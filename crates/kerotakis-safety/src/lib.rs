@@ -685,6 +685,10 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // Iodoform (haloform lane, 2026-11-28): a sparingly soluble yellow
         // organic solid; nothing in this mixture matrix is about it.
         | "CHI3"
+        // Lead(II) oxide (2026-11-30, the residue of heated lead nitrate):
+        // its hazard is lead toxicity, carried by `handling_hazards`, not a
+        // mixture reaction this matrix rates.
+        | "PbO"
         // The sparingly soluble chromates (C1 chromate lane, 2026-11-27):
         // their hazard is chromium(VI) toxicity and carcinogenicity, carried
         // by `handling_hazards`, not a mixture reaction this matrix rates.
@@ -1020,6 +1024,7 @@ pub const COVERED_KEYS: &[&str] = &[
     "ZnS",
     "PbI2",
     "CHI3",
+    "PbO",
     "PbCrO4",
     "Ag2CrO4",
     "BaCrO4",

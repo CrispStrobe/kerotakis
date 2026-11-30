@@ -3,7 +3,7 @@
   "solvent": "hexane",
   "counts": {
     "ion-stays-aqueous": 51,
-    "neutral-refused": 198,
+    "neutral-refused": 199,
     "partitions": 9
   },
   "cases": [
@@ -898,6 +898,11 @@
     },
     {
       "species": "PbI2",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "PbO",
       "class": "neutral-refused",
       "basis": null
     },

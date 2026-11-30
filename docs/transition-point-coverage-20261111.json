@@ -1,9 +1,9 @@
 {
   "schema": "kerotakis.transition-point-coverage.v2",
   "counts": {
-    "boiling.no_data": 190,
+    "boiling.no_data": 191,
     "boiling.reported": 68,
-    "melting.no_data": 157,
+    "melting.no_data": 158,
     "melting.range": 5,
     "melting.reported": 96
   },
@@ -2437,6 +2437,16 @@
         "outcome": "boiling",
         "kelvin": 1145.0,
         "source": "literature/transition-points/PbI2"
+      }
+    },
+    {
+      "species": "PbO",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
       }
     },
     {

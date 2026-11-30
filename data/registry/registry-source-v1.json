@@ -2216,6 +2216,15 @@
       "retrieved": null
     },
     {
+      "id": "legacy/PbO",
+      "citation": "lead(II) oxide, PbO: added by the open-gaps lane (2026-11-30) as the residue of lead(II) nitrate's thermal decomposition, Pb(NO3)2 = PbO + 2 NO2 + 1/2 O2, whose overall products PbO, NO2 and O2 are given by K. H. Stern, J. Phys. Chem. Ref. Data 1 (1972) 747, p. 758-759 (product written 'PbO (yellow)'). IDENTITY VERIFIED against PubChem CID 14827 on 2026-11-30 (PUG REST property record): InChIKey YEXPOXQUZXUXJW-UHFFFAOYSA-N, formula OPb. Molar mass 223.1994 g/mol from the vendored NASA CEA thermo.inp records PbO(II-r)/PbO(I-y) (Gurvich 1991), equal to IUPAC/CIAAW 207.2 + 15.9994. DENSITY 9.6 g/mL from HSDB as reproduced in PubChem CID 14827 (Density: '9.53 g/cu cm (alpha); 9.6 g/cu cm (beta)', read 2026-11-30); the beta (yellow, orthorhombic, massicot) value is used to match the yellow form recorded here. HEAT CAPACITY 46.41 J/(mol.K) at 298.15 K evaluated from the vendored NASA CEA PbO(II-r) polynomial (Gurvich 1991 pt1 p409, 298.15-762 K interval: Cp/R = -6651.023/T^2 + 4.939557 + 2.406636e-3 T). APPEARANCE `yellow`: HSDB 'Yellow orthorhombic crystals' and 'Exists in 2 forms: red to reddish-yellow, tetragonal crystals at ordinary temperature; yellow, orthorhombic crystals, stable above 489 C' (PubChem CID 14827, Color/Form); the red tetragonal litharge is not separately modelled. The reflective sRGB is the lead(II) iodide row's editorial yellow, not a measured colour. NOT CLAIMED: melting point, solubility, dissolution enthalpy, the litharge/massicot transition.",
+      "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
+      "lane": "build_oracle",
+      "origin": "crates/kerotakis-core/src/species.rs",
+      "revision": null,
+      "retrieved": null
+    },
+    {
       "id": "legacy/CHI3",
       "citation": "iodoform (triiodomethane), CHI3: added by the haloform lane (2026-11-28, sweep gap S4) as the yellow precipitate of the iodoform test (Vogel's Textbook of Practical Organic Chemistry, 5th ed.; R. C. Fuson and B. A. Bull, Chem. Rev. 15 (1934) 275, doi:10.1021/cr60052a001). IDENTITY: PubChem CID 6374, InChIKey OKJPEAGHQZHRQV-UHFFFAOYSA-N, formula CHI3. Molar mass 393.732 g/mol from IUPAC/CIAAW 2021 standard atomic weights (12.011 + 1.008 + 3 x 126.904). DENSITY 4.008 g/mL at 25 C: CRC Handbook of Chemistry and Physics, 'Physical Constants of Organic Compounds' (triiodomethane), as reproduced in PubChem CID 6374 Experimental Properties > Density (HSDB). APPEARANCE `yellow`: HSDB 'Yellow powder or crystals' (PubChem CID 6374, Color/Form); the reflective sRGB #E8D060 is the registry's editorial rendering of the word `yellow` (as for Ag3PO4), not a measured colour. HEAT CAPACITY 95.1 J/(mol.K) IS AN ESTIMATE AND IS NOT OFFERED AS A MEASUREMENT: Kopp's rule over the standard atomic contributions, 1 x 7.5 (C) + 1 x 9.6 (H) + 3 x 26.0 (I) = 95.1, the same editorial method the calcium phosphate rows use. WHAT IS NOT CLAIMED: no solubility, solubility product, dissolution enthalpy, melting point or reaction heat; the solid is booked only by the qualitative haloform route.",
       "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
@@ -7281,6 +7290,22 @@
       "synonyms": [],
       "evidence": {
         "source_id": "legacy/KNO2",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "PbO",
+      "canonical_key": "YEXPOXQUZXUXJW-UHFFFAOYSA-N",
+      "name": "lead(II) oxide",
+      "identifiers": {
+        "inchikey": "YEXPOXQUZXUXJW-UHFFFAOYSA-N"
+      },
+      "synonyms": [],
+      "evidence": {
+        "source_id": "legacy/PbO",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
@@ -34453,6 +34478,98 @@
       },
       "evidence": {
         "source_id": "legacy/KNO2",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "composition/PbO",
+      "species_id": "PbO",
+      "formula": "PbO",
+      "elements": [
+        {
+          "element": "Pb",
+          "count": {
+            "value": 1.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "legacy/PbO",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        },
+        {
+          "element": "O",
+          "count": {
+            "value": 1.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "legacy/PbO",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        }
+      ],
+      "net_charge": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "legacy/PbO",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      },
+      "evidence": {
+        "source_id": "legacy/PbO",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
@@ -64633,6 +64750,36 @@
       }
     },
     {
+      "id": "molar-mass/PbO",
+      "species_id": "PbO",
+      "phase": "solid",
+      "property": "molar_mass",
+      "quantity": {
+        "value": 223.1994,
+        "unit": {
+          "symbol": "g/mol",
+          "dimension": "molar_mass"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/PbO",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
       "id": "heat-capacity/KNO2",
       "species_id": "KNO2",
       "phase": "solid",
@@ -64663,6 +64810,36 @@
       }
     },
     {
+      "id": "heat-capacity/PbO",
+      "species_id": "PbO",
+      "phase": "solid",
+      "property": "molar_heat_capacity",
+      "quantity": {
+        "value": 46.41,
+        "unit": {
+          "symbol": "J/(mol.K)",
+          "dimension": "molar_heat_capacity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/PbO",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
       "id": "density/KNO2",
       "species_id": "KNO2",
       "phase": "solid",
@@ -64686,6 +64863,36 @@
           "kind": "unestablished"
         },
         "source_id": "legacy/KNO2",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "density/PbO",
+      "species_id": "PbO",
+      "phase": "solid",
+      "property": "mass_density",
+      "quantity": {
+        "value": 9.6,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/PbO",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
@@ -75906,6 +76113,22 @@
       "spectrum": [],
       "evidence": {
         "source_id": "legacy/KNO2",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "optical/PbO",
+      "species_id": "PbO",
+      "phase": "solid",
+      "appearance": "yellow",
+      "flame_colour": null,
+      "reflective_srgb": "#F5D000",
+      "spectrum": [],
+      "evidence": {
+        "source_id": "legacy/PbO",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
@@ -89330,6 +89553,39 @@
       }
     },
     {
+      "id": "dissolves-without-speciation/PbO",
+      "subject": {
+        "kind": "species",
+        "id": "PbO"
+      },
+      "model": "legacy-runtime",
+      "parameter": "dissolves-without-speciation",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "legacy/PbO",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      }
+    },
+    {
       "id": "legacy-tint-strength/KNO2",
       "subject": {
         "kind": "species",
@@ -89356,6 +89612,39 @@
           "kind": "unestablished"
         },
         "source_id": "legacy/KNO2",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "legacy-tint-strength/PbO",
+      "subject": {
+        "kind": "species",
+        "id": "PbO"
+      },
+      "model": "legacy-tint",
+      "parameter": "strength",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "L/(mol.cm)",
+          "dimension": "molar_absorptivity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/PbO",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"

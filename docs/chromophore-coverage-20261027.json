@@ -23,7 +23,7 @@
     "brown"
   ],
   "counts": {
-    "missing_absorptivity": 72,
+    "missing_absorptivity": 73,
     "outside_method": 134,
     "parameterised": 7,
     "parameterised_ph": 5,
@@ -312,6 +312,11 @@
     },
     {
       "species": "PbI2",
+      "appearance": "yellow",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "PbO",
       "appearance": "yellow",
       "class": "missing_absorptivity"
     },

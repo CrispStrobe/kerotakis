@@ -98,18 +98,22 @@ use kerotakis_phreeqc::derived::{self, mineral_crosswalk, solubility_gap, Solubi
 /// solid that is not a database phase (registry solids and the
 /// not-a-database-phase count each +1; the gate printed these totals).
 /// 2026-11-28 (haloform): iodoform joins the same way (+1 each).
+/// 2026-11-30 (open gaps): lead(II) oxide joins and matches three database
+/// phase names (Litharge and Massicot across wateq4f/minteq.v4), without a
+/// reviewed solubility: registry solids, database phases and the gap +1,
+/// several-names +1, unmatched names -3 (as the gate printed).
 #[test]
 fn the_gap_is_counted_from_both_datasets() {
     assert_eq!(
         solubility_gap(),
         SolubilityGap {
-            registry_solids: 144,
-            database_phases: 68,
+            registry_solids: 145,
+            database_phases: 69,
             with_reviewed_solubility: 14,
-            without_reviewed_solubility: 54,
+            without_reviewed_solubility: 55,
             not_a_database_phase: 76,
-            phases_without_a_registry_solid: 588,
-            several_phase_names: 15,
+            phases_without_a_registry_solid: 585,
+            several_phase_names: 16,
             not_posable: 12,
         },
         "the crosswalk has drifted from the shipped databases or registry"
@@ -209,6 +213,7 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "PbCO3",
             "PbCrO4",
             "PbI2",
+            "PbO",
             "PbS",
             "PbSO4",
             "Prussian_blue",

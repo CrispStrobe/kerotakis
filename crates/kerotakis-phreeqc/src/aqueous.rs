@@ -2557,16 +2557,11 @@ impl PhreeqcEquilibrator {
         // oxidation held out of the solve (`build_input_at`).
         let search = if top > FULL.1 && search.saw_below && !search.saw_above {
             let above = self.bisect_pe(vessel, problem, db_tag, coupling, FULL.1, top, root_tol)?;
-            // `oxidation_sum` reads dissolved oxidation-state totals only.
-            // An answer that put a coupled element into a solid (iron(III)
-            // hydroxide once an acid-starved flask's pH climbs) has
-            // electrons in it the balance did not count, and its "root"
-            // would leave too much oxidant standing. That answer is not
-            // taken; the refusal below stands.
-            let solid_held = above.best.as_ref().is_some_and(|out| {
-                coupled_element_in_solid(&out.selected, problem, &coupling.columns)
-            });
-            if above.best.is_some() && !solid_held {
+            // Electrons a coupled element carries into a solid (iron(III)
+            // hydroxide once an acid-starved flask's pH climbs) are part of
+            // the balance (`solid_oxidation_delta`), so an above-ceiling root
+            // is taken on the same books as any other.
+            if above.best.is_some() {
                 PeSearch {
                     saw_below: true,
                     ..above
@@ -2716,7 +2711,12 @@ impl PhreeqcEquilibrator {
                 interior_probe += 1;
                 continue;
             };
-            let Some(sum) = oxidation_sum(&out.selected, &coupling.columns, problem.kgw) else {
+            let Some(sum) = oxidation_sum(&out.selected, &coupling.columns, problem.kgw).and_then(
+                |dissolved| {
+                    solid_oxidation_delta(&out.selected, &problem.phases, &coupling.columns)
+                        .map(|solid| dissolved + solid)
+                },
+            ) else {
                 return Err(SolveError::NotConverged {
                     reason: Some(Box::new(AqueousReason::RedoxTotalsMissing.phrase())),
                     solver: "phreeqc-aqueous (redox)".to_string(),
@@ -13557,6 +13557,32 @@ fn unspeciated_solute_notes(vessel: &Vessel) -> Vec<Event> {
         {
             continue;
         }
+        // An acid-base indicator dye (methyl orange's sulfonate, bromothymol
+        // blue's, phenolphthalein's carboxylate) has no aqueous component in
+        // any shipped database: PHREEQC has no species for an organic dye
+        // anion, and booking its sulfonate as sulfite or sulfate would be
+        // formula arithmetic dressed as speciation (see `extract_sulfite`).
+        // Its observable — the colour — is carried by the indicator table
+        // (`kerotakis_core::indicator`), which reads the acid/base split from
+        // the solved pH of the represented components. What is left out is
+        // the dye's own ions in the charge balance, ionic strength and
+        // conductivity. That is a scoped model limitation, said as one; the
+        // dye still counts as unrepresented for every completeness
+        // certificate (`holds_unspeciated_solute`), so nothing is claimed
+        // complete that is not. Any dye with an indicator row follows this
+        // rule; a new indicator is one row there, no code here.
+        if kerotakis_core::indicator::lookup(key).is_some() {
+            events.push(Event::not_modeled(
+                vessel.id,
+                kerotakis_core::ops::NotModelledCause::ModelBoundary,
+                Phrase::new(
+                    "not-modeled.indicator-dye-ions",
+                    "{name} is an acid-base indicator: its colour follows the indicator table from this solution's pH, but its own ions are not part of the charge balance, ionic strength or conductivity, which describe the other components",
+                    vec![("name".to_string(), Slot::term("species", key))],
+                ),
+            ));
+            continue;
+        }
         events.push(Event::not_modeled(
             vessel.id,
             kerotakis_core::ops::NotModelledCause::NotSpeciated,
@@ -14225,12 +14251,34 @@ fn redox_coupling_totals(totals: &[(String, f64)], db_tag: &str) -> Option<Redox
     })
 }
 
-/// Whether a solved answer holds any of the coupled elements (the bases of
-/// `columns`) in a posed equilibrium phase. A phase the derived index does
-/// not know counts as holding one: its composition cannot be ruled out.
-fn coupled_element_in_solid(rows: &[Vec<String>], problem: &Problem, columns: &[String]) -> bool {
+/// Σ (oxidation state × moles) the coupled elements moved INTO posed
+/// equilibrium phases during a solve: final minus initial amount of each
+/// phase, times the oxidation state of every coupled element in its
+/// formula unit.
+///
+/// `oxidation_sum` reads dissolved totals only, and the electron target is
+/// struck over dissolved totals as added (supplied solids sit in
+/// `EQUILIBRIUM_PHASES`, not in `totals`). An answer that precipitated
+/// iron(III) hydroxide therefore had electrons in the solid the balance did
+/// not see, and the pe search compensated by leaving too much oxidant: an
+/// acid-starved HCl flask with 0.005 mol FeSO4 and 0.0015 mol KMnO4 stood
+/// at 0.635 mmol MnO4- instead of the 0.5 mmol stoichiometry gives
+/// (2026-11-28 sweep, S1c). Counting the change in each phase closes the
+/// books for any solid, at any pe.
+///
+/// The state comes from the phase's derived elements, which carry it in
+/// the tag the dissolution books (`Fe(3)` for Fe(OH)3, fixed by the
+/// hydroxide's own stoichiometry in `contribution_from_counts`). A phase
+/// whose amount changed and whose composition is unknown, or which holds a
+/// coupled element without a tagged state, cannot close the ledger: `None`,
+/// which refuses the trial rather than guessing.
+fn solid_oxidation_delta(
+    rows: &[Vec<String>],
+    phases: &[(String, f64, f64)],
+    columns: &[String],
+) -> Option<f64> {
     let (Some(header), Some(last)) = (rows.first(), rows.last()) else {
-        return false;
+        return Some(0.0);
     };
     let coupled = |element: &str| {
         let base = element.split('(').next().unwrap_or(element);
@@ -14238,17 +14286,34 @@ fn coupled_element_in_solid(rows: &[Vec<String>], problem: &Problem, columns: &[
             .iter()
             .any(|column| column.split('(').next() == Some(base))
     };
-    problem.phases.iter().any(|(name, ..)| {
-        let holds = derived::phase_by_name(name)
-            .is_none_or(|phase| phase.elements.iter().any(|(e, _)| coupled(e)));
-        let amount = header
-            .iter()
-            .position(|h| h == name)
-            .and_then(|i| last.get(i))
-            .and_then(|v| v.parse::<f64>().ok())
-            .unwrap_or(0.0);
-        holds && amount > 0.0
-    })
+    let mut sum = 0.0;
+    for (name, initial, _) in phases {
+        let Some(i) = header.iter().position(|h| h == name) else {
+            continue;
+        };
+        let final_moles: f64 = last.get(i)?.parse().ok()?;
+        if !final_moles.is_finite() || final_moles < 0.0 {
+            return None;
+        }
+        let moved = final_moles - initial.max(0.0);
+        if moved == 0.0 {
+            continue;
+        }
+        let Some(phase) = derived::phase_by_name(name) else {
+            return None;
+        };
+        for (element, coefficient) in &phase.elements {
+            if !coupled(element) {
+                continue;
+            }
+            let state = tagged_state(element)? as f64;
+            sum += state * coefficient * moved;
+        }
+        if !sum.is_finite() {
+            return None;
+        }
+    }
+    Some(sum)
 }
 
 /// Σ (oxidation state × moles) read back from a solved distribution.
