@@ -201,6 +201,10 @@ codesign --verify -R="anchor apple generic" --verbose "$APP" 2>&1 | tail -2
     || { echo "embedded.mobileprovision is missing"; exit 1; }
 /usr/libexec/PlistBuddy -c "Print :ITSAppUsesNonExemptEncryption" "$APP/Info.plist"
 /usr/libexec/PlistBuddy -c "Print :UIRequiredDeviceCapabilities" "$APP/Info.plist"
+# iPadOS 27 traps at launch without the UIScene lifecycle (0.1.7 (7) was
+# rejected for it). tao only adopts scenes when this key is true.
+[ "$(/usr/libexec/PlistBuddy -c "Print :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes" "$APP/Info.plist" 2>/dev/null)" = "true" ] \
+    || { echo "Info.plist has no UIApplicationSceneManifest with multiple scenes — tao stays on the legacy lifecycle and iPadOS 27 crashes on launch"; exit 1; }
 PLIST_VERSION="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist")"
 [ "$PLIST_VERSION" = "$VERSION" ] \
     || { echo "Info.plist says $PLIST_VERSION, tauri.conf.json says $VERSION"; exit 1; }
