@@ -63,6 +63,7 @@ pub mod foam;
 pub mod gas_colour;
 pub mod gas_tests;
 pub mod gel;
+pub mod haloform;
 pub mod halogen_redox;
 pub mod heat_capacity;
 pub mod heterogeneous;
