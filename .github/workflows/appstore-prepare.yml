@@ -5,7 +5,7 @@ on:
     inputs:
       action:
         type: choice
-        options: [audit, listing, store, testflight, submit-check, submit]
+        options: [audit, listing, store, testflight, testflight-internal, submit-check, submit]
         default: audit
       platform:
         type: choice
@@ -50,6 +50,16 @@ jobs:
                 python3 tools/asc/store.py macos
               else
                 python3 tools/asc/store.py "$PLATFORM"
+              fi
+              ;;
+            # Internal group only: assigns the build to internal testers and
+            # stops before the external group and Beta App Review.
+            testflight-internal)
+              if [ "$PLATFORM" = both ]; then
+                python3 tools/asc/testflight.py ios --internal-only
+                python3 tools/asc/testflight.py macos --internal-only
+              else
+                python3 tools/asc/testflight.py "$PLATFORM" --internal-only
               fi
               ;;
             testflight)
