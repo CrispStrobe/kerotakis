@@ -2225,6 +2225,15 @@
       "retrieved": null
     },
     {
+      "id": "legacy/KClO3",
+      "citation": "potassium chlorate, KClO3: added by the sweep-fix lane (2026-12-01, sweep gap D8) as the salt of the classic oxygen preparation, KClO3 = KCl + 3/2 O2 (K. H. Stern, J. Phys. Chem. Ref. Data 3 (1974) 481, doi:10.1063/1.3253144, p. 482 and p. 495-496), decomposed by kerotakis_core::salt_decomposition. IDENTITY VERIFIED against PubChem CID 6426889 on 2026-12-01 (PUG REST property record): InChIKey VKJKEPKFPUWCAS-UHFFFAOYSA-M, formula ClKO3, IUPAC name potassium chlorate. Molar mass 122.545 g/mol from IUPAC/CIAAW 2021 standard atomic weights (39.0983 + 35.45 + 3 x 15.999); PubChem lists 122.55. DENSITY 2.338 g/mL at 293 K: Stern 1974, Table 2.80 'Properties of K-Cl salts', Density, KClO3 293 K 2.338 g/cm3 (ref. 22); HSDB as reproduced in PubChem gives 2.32-2.34. HEAT CAPACITY 99.8 J/(mol.K) at 20 C: PubChem CID 6426889, Other Experimental Properties, 'Molar heat capacity: 99.8 kJ/mol at 20 C' - the unit as printed there is a typographical slip for J/(mol.K) (a kJ value would be a thousand times any salt's); no vendored thermochemical record exists for KClO3 (neither NASA CEA thermo.inp nor the PHREEQC databases list the solid). APPEARANCE `white`: HSDB 'colorless crystals or white powder' (PubChem CID 6426889, Color/Form); flame colour violet as for every potassium salt in this registry. NOT CLAIMED: melting point (published values disagree, 357 C and 368 C), solubility, dissolution enthalpy, the perchlorate intermediate.",
+      "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
+      "lane": "build_oracle",
+      "origin": "crates/kerotakis-core/src/species.rs",
+      "revision": null,
+      "retrieved": null
+    },
+    {
       "id": "legacy/CHI3",
       "citation": "iodoform (triiodomethane), CHI3: added by the haloform lane (2026-11-28, sweep gap S4) as the yellow precipitate of the iodoform test (Vogel's Textbook of Practical Organic Chemistry, 5th ed.; R. C. Fuson and B. A. Bull, Chem. Rev. 15 (1934) 275, doi:10.1021/cr60052a001). IDENTITY: PubChem CID 6374, InChIKey OKJPEAGHQZHRQV-UHFFFAOYSA-N, formula CHI3. Molar mass 393.732 g/mol from IUPAC/CIAAW 2021 standard atomic weights (12.011 + 1.008 + 3 x 126.904). DENSITY 4.008 g/mL at 25 C: CRC Handbook of Chemistry and Physics, 'Physical Constants of Organic Compounds' (triiodomethane), as reproduced in PubChem CID 6374 Experimental Properties > Density (HSDB). APPEARANCE `yellow`: HSDB 'Yellow powder or crystals' (PubChem CID 6374, Color/Form); the reflective sRGB #E8D060 is the registry's editorial rendering of the word `yellow` (as for Ag3PO4), not a measured colour. HEAT CAPACITY 95.1 J/(mol.K) IS AN ESTIMATE AND IS NOT OFFERED AS A MEASUREMENT: Kopp's rule over the standard atomic contributions, 1 x 7.5 (C) + 1 x 9.6 (H) + 3 x 26.0 (I) = 95.1, the same editorial method the calcium phosphate rows use. WHAT IS NOT CLAIMED: no solubility, solubility product, dissolution enthalpy, melting point or reaction heat; the solid is booked only by the qualitative haloform route.",
       "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
@@ -7306,6 +7315,22 @@
       "synonyms": [],
       "evidence": {
         "source_id": "legacy/PbO",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "KClO3",
+      "canonical_key": "VKJKEPKFPUWCAS-UHFFFAOYSA-M",
+      "name": "potassium chlorate",
+      "identifiers": {
+        "inchikey": "VKJKEPKFPUWCAS-UHFFFAOYSA-M"
+      },
+      "synonyms": [],
+      "evidence": {
+        "source_id": "legacy/KClO3",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
@@ -34570,6 +34595,125 @@
       },
       "evidence": {
         "source_id": "legacy/PbO",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "composition/KClO3",
+      "species_id": "KClO3",
+      "formula": "KClO3",
+      "elements": [
+        {
+          "element": "Cl",
+          "count": {
+            "value": 1.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "legacy/KClO3",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        },
+        {
+          "element": "K",
+          "count": {
+            "value": 1.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "legacy/KClO3",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        },
+        {
+          "element": "O",
+          "count": {
+            "value": 3.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "legacy/KClO3",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        }
+      ],
+      "net_charge": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "legacy/KClO3",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      },
+      "evidence": {
+        "source_id": "legacy/KClO3",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
@@ -64900,6 +65044,96 @@
       }
     },
     {
+      "id": "molar-mass/KClO3",
+      "species_id": "KClO3",
+      "phase": "solid",
+      "property": "molar_mass",
+      "quantity": {
+        "value": 122.545,
+        "unit": {
+          "symbol": "g/mol",
+          "dimension": "molar_mass"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/KClO3",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "heat-capacity/KClO3",
+      "species_id": "KClO3",
+      "phase": "solid",
+      "property": "molar_heat_capacity",
+      "quantity": {
+        "value": 99.8,
+        "unit": {
+          "symbol": "J/(mol.K)",
+          "dimension": "molar_heat_capacity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/KClO3",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "density/KClO3",
+      "species_id": "KClO3",
+      "phase": "solid",
+      "property": "mass_density",
+      "quantity": {
+        "value": 2.338,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/KClO3",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
       "id": "molar-mass/CHI3",
       "species_id": "CHI3",
       "phase": "solid",
@@ -76129,6 +76363,22 @@
       "spectrum": [],
       "evidence": {
         "source_id": "legacy/PbO",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "optical/KClO3",
+      "species_id": "KClO3",
+      "phase": "solid",
+      "appearance": "white",
+      "flame_colour": "violet",
+      "reflective_srgb": "#FAFAFA",
+      "spectrum": [],
+      "evidence": {
+        "source_id": "legacy/KClO3",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
@@ -89645,6 +89895,72 @@
           "kind": "unestablished"
         },
         "source_id": "legacy/PbO",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "dissolves-without-speciation/KClO3",
+      "subject": {
+        "kind": "species",
+        "id": "KClO3"
+      },
+      "model": "legacy-runtime",
+      "parameter": "dissolves-without-speciation",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "legacy/KClO3",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      }
+    },
+    {
+      "id": "legacy-tint-strength/KClO3",
+      "subject": {
+        "kind": "species",
+        "id": "KClO3"
+      },
+      "model": "legacy-tint",
+      "parameter": "strength",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "L/(mol.cm)",
+          "dimension": "molar_absorptivity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/KClO3",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"

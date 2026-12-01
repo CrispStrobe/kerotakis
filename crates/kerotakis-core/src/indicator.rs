@@ -114,13 +114,17 @@ impl Indicator {
     pub fn form_word(&self, ph: f64) -> Option<&'static str> {
         let acid_colourless = (self.acid)().iter().all(|e| *e == 0.0);
         let base_colourless = (self.base)().iter().all(|e| *e == 0.0);
-        if acid_colourless || base_colourless || !ph.is_finite() {
+        if !ph.is_finite() {
             return None;
         }
+        // A one-colour indicator names its coloured form too: phenolphthalein
+        // in base was drawn from its spectrum as "purple" when the sourced
+        // colour is pink (D9, 2026-12-01 sweep). Its colourless form names
+        // nothing, so the spectrum (which has nothing to say) decides.
         let (lo, hi) = self.transition;
-        if ph < lo {
+        if ph < lo && !acid_colourless {
             Some(self.acid_colour)
-        } else if ph > hi {
+        } else if ph > hi && !base_colourless {
             Some(self.base_colour)
         } else {
             None
@@ -171,7 +175,9 @@ pub const INDICATORS: &[Indicator] = &[
         // which is why a drop of it colours a whole flask.
         base: || bands(&[(553.0, 20_000.0, 45.0)]),
         acid_colour: "colourless",
-        base_colour: "magenta",
+        // "colourless → pink": the visual range as Rathod et al. (2019) and
+        // the CRC indicator table state it.
+        base_colour: "pink",
         provenance: "stepwise pKa 9.05 / 9.50 from Tamura et al., Anal. Sci. 12 (1996) 927, doi:10.2116/analsci.12.927; visual range 8.3–10.0 from Rathod et al., J. Chem. Educ. 96 (2019) 486 and the CRC Handbook indicator table; λmax 553 nm are literature values; ε ≈ 2.0e4 L/mol/cm good to about a significant figure; Gaussian band shape is ours",
     },
     Indicator {
@@ -487,7 +493,12 @@ mod indicator_tests {
         assert_eq!(btb.form_word(7.0), None);
         assert_eq!(btb.form_word(5.0), Some("yellow"));
         assert_eq!(btb.form_word(11.0), Some("blue"));
-        assert_eq!(lookup("phenolphthalein").unwrap().form_word(11.0), None);
+        // D9 (2026-12-01 sweep): the one-colour indicator names its sourced
+        // coloured form above its range, and nothing in or below it.
+        let p = lookup("phenolphthalein").unwrap();
+        assert_eq!(p.form_word(11.0), Some("pink"));
+        assert_eq!(p.form_word(9.0), None);
+        assert_eq!(p.form_word(7.0), None);
         for i in INDICATORS {
             let (lo, hi) = i.transition;
             if let Some(word) = i.form_word(lo - 0.5) {

@@ -1580,12 +1580,17 @@ pub struct SolventElectrolysis {
     pub cathode_plates: bool,
     /// The ion consumed to make it, if a metal plated.
     pub cathode_ion: Option<(SpeciesId, f64)>,
-    /// What comes off at the anode — chlorine where there is chloride to
-    /// oxidise, oxygen otherwise.
+    /// What forms at the anode — the halogen of the most easily oxidised
+    /// halide there is enough of ([`ANODE_ANIONS`]), oxygen otherwise.
     pub anode: SpeciesId,
     pub anode_moles: f64,
+    /// Whether the anode product leaves as a gas (chlorine, oxygen) or
+    /// stays dissolved (iodine, bromine).
+    pub anode_phase: Phase,
     /// Chloride spent at the anode.
     pub chloride_spent: f64,
+    /// The halide spent at the anode and how much, whichever it is.
+    pub anion_spent: Option<(SpeciesId, f64)>,
     /// Hydroxide left at the cathode when water was reduced there. This is
     /// the chloralkali process: brine in, hydrogen and chlorine off, and
     /// caustic soda left in the cell.
@@ -1617,6 +1622,69 @@ pub struct SolventElectrolysis {
     /// model resolves, an exhausted ion. See [`Electrolysis::current_efficiency`]
     /// for what the number still does not include.
     pub current_efficiency: f64,
+}
+
+/// One oxidisable anion an inert anode takes before water:
+/// `2 anion → product + 2 e⁻`.
+#[derive(Debug, Clone, Copy)]
+pub struct AnodeAnion {
+    pub anion: &'static str,
+    pub product: &'static str,
+    /// The `crate::halogen_redox::HALVES` row whose standard potential
+    /// orders this anion against the others.
+    pub half: &'static str,
+    /// Gas (bubbles off) or aqueous (stays in the solution it colours).
+    pub product_phase: Phase,
+}
+
+/// The anions an inert anode oxidises before water, in no particular
+/// order: [`anode_anion`] orders them by the standard potential of their
+/// `half`, which is the halogen table's own derived E° (llnl.dat, with an
+/// independent cross-check), not a second copy of the number.
+///
+/// Chlorine leaves as a gas, as it always did here. Iodine and bromine
+/// stay in the solution: 1.5 mmol of iodine in 100 mL is far below what
+/// a potassium iodide solution holds as triiodide, which is why the
+/// electrolysis of KI turns the liquid round the anode brown rather than
+/// bubbling.
+pub const ANODE_ANIONS: &[AnodeAnion] = &[
+    AnodeAnion {
+        anion: "I-",
+        product: "I2",
+        half: "I2/I-",
+        product_phase: Phase::Aqueous,
+    },
+    AnodeAnion {
+        anion: "Br-",
+        product: "Br2",
+        half: "Br2/Br-",
+        product_phase: Phase::Aqueous,
+    },
+    AnodeAnion {
+        anion: "Cl-",
+        product: "Cl2",
+        half: "Cl2/Cl-",
+        product_phase: Phase::Gas,
+    },
+];
+
+/// The standard potential of an anode row's half, V.
+pub fn anode_e0(row: &AnodeAnion) -> Option<f64> {
+    crate::halogen_redox::HALVES
+        .iter()
+        .find(|h| h.id == row.half)
+        .map(|h| h.e0_v)
+}
+
+/// The most easily oxidised anion with enough moles to take every electron
+/// of the dose (one per anion), if any.
+pub fn anode_anion(vessel: &Vessel, electrons: f64) -> Option<&'static AnodeAnion> {
+    ANODE_ANIONS
+        .iter()
+        .filter(|row| moles_in(vessel, row.anion, Phase::Aqueous) >= electrons)
+        .filter_map(|row| anode_e0(row).map(|e0| (row, e0)))
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(row, _)| row)
 }
 
 /// The current does something to the solution even with no metal cell.
@@ -1711,17 +1779,27 @@ pub fn electrolyse_solvent(
         1.0
     };
 
-    // ANODE. Chloride goes before water where there is chloride to go —
-    // which is why brine gives chlorine and sodium sulfate gives oxygen,
-    // the same cell and a different anion.
+    // ANODE. A halide goes before water where there is enough of it to
+    // carry the charge — which is why brine gives chlorine and sodium
+    // sulfate gives oxygen, the same cell and a different anion — and of
+    // the halides the one with the lowest standard potential goes first:
+    // iodide (0.54 V) before bromide (1.10 V) before chloride (1.36 V).
     //
-    // 2 Cl⁻ → Cl₂ + 2 e⁻, one electron per chloride; or
+    // 2 X⁻ → X₂ + 2 e⁻, one electron per halide; or
     // 2 H₂O → O₂ + 4 H⁺ + 4 e⁻, four per molecule of oxygen.
-    let chloride = moles_in(vessel, "Cl-", Phase::Aqueous);
-    let (anode, anode_moles, chloride_spent) = if chloride >= electrons {
-        (SpeciesId::new("Cl2"), electrons / 2.0, electrons)
-    } else {
-        (SpeciesId::new("O2"), electrons / 4.0, 0.0)
+    let halide = anode_anion(vessel, electrons);
+    let (anode, anode_moles, anode_phase, anion_spent) = match halide {
+        Some(row) => (
+            SpeciesId::new(row.product),
+            electrons / 2.0,
+            row.product_phase,
+            Some((SpeciesId::new(row.anion), electrons)),
+        ),
+        None => (SpeciesId::new("O2"), electrons / 4.0, Phase::Gas, None),
+    };
+    let chloride_spent = match &anion_spent {
+        Some((ion, n)) if ion.0 == "Cl-" => *n,
+        _ => 0.0,
     };
 
     // Water, acid and alkali, written once for both cathode products
@@ -1757,7 +1835,9 @@ pub fn electrolyse_solvent(
         cathode_ion,
         anode,
         anode_moles,
+        anode_phase,
         chloride_spent,
+        anion_spent,
         hydroxide_made,
         water_spent,
         protons_made,

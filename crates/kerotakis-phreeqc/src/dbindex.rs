@@ -54,6 +54,12 @@ pub struct PhaseInfo {
     /// the same gas leaving the same beaker.
     #[serde(default)]
     pub products: Vec<(String, f64)>,
+    /// Electrons in the dissolution reaction as written (either side).
+    /// Non-zero means the phase is reached only through a change of
+    /// oxidation state, so its saturation index is a statement about the
+    /// solution's pe: elemental sulfur against sulfide, for one.
+    #[serde(default)]
+    pub electrons: f64,
     /// Name ends in "(g)".
     pub is_gas: bool,
 }
@@ -719,10 +725,26 @@ fn parse_phase_equation(line: &str, idx: &DbIndex, name: &str) -> Option<PhaseIn
         }
     }
 
+    // Electrons on either side: `S + 2 e- = S-2` (wateq4f's Sulfur) has
+    // them on the left, where the product loop above does not look.
+    let electrons: f64 = lhs
+        .split(" + ")
+        .chain(rhs.split(" + "))
+        .filter_map(|term| {
+            let mut parts = term.split_whitespace();
+            match (parts.next(), parts.next()) {
+                (Some("e-"), None) => Some(1.0),
+                (Some(c), Some("e-")) => c.parse::<f64>().ok(),
+                _ => None,
+            }
+        })
+        .sum();
+
     Some(PhaseInfo {
         formula,
         composition,
         waters,
+        electrons,
         products,
         elements,
         log_k: None,

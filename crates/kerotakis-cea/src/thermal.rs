@@ -378,7 +378,14 @@ const CEA_WITHHELD: &[&str] = &["NO", "NO2", "HNO3", "Br2", "Cu(NO3)2", "KHSO4",
 /// oxidiser of a combustion, potassium nitrate and sugar, and that is this
 /// route's: withholding the salt there too made the charge unmappable and
 /// the mixture stopped burning at all (regression of #941).
-const CEA_FUEL_GATED: &[&str] = &["NaNO3", "KNO3", "AgNO3", "Pb(NO3)2", "NaNO2", "KNO2"];
+///
+/// Copper(II) sulfate joined (2026-12-01 sweep, D1) for the same reason:
+/// heated alone through this route it became CuO + SO2 and the half mole of
+/// O2 per formula unit was folded into the air reservoir and never reported.
+/// `kerotakis_core::salt_decomposition` owns the salt heated on its own.
+const CEA_FUEL_GATED: &[&str] = &[
+    "NaNO3", "KNO3", "AgNO3", "Pb(NO3)2", "NaNO2", "KNO2", "CuSO4",
+];
 
 /// Registry key → CEA species name, derived by matching chemical formulas.
 fn mapping() -> &'static BTreeMap<&'static str, &'static str> {
@@ -1329,18 +1336,24 @@ impl Equilibrator for ThermalEquilibrator {
             if !s.is_gas() {
                 continue;
             }
-            // Air that stayed air is the reservoir's business.
-            if AIR.iter().any(|(n, _)| n == name) {
-                continue;
-            }
-            if *moles < kerotakis_core::OBSERVABLE_MOLES {
+            // Air that stayed air is the reservoir's business; only what
+            // the charge itself added to it was evolved. Skipping the whole
+            // air species hid the oxygen a decomposition releases: copper
+            // sulfate reported CuO + SO2 and an O atom per formula unit went
+            // unreported (2026-12-01 sweep, D1).
+            let evolved = if AIR.iter().any(|(n, _)| n == name) {
+                moles - charge.air.get(name).copied().unwrap_or(0.0)
+            } else {
+                *moles
+            };
+            if evolved < kerotakis_core::OBSERVABLE_MOLES {
                 continue;
             }
             let reg = registry_row(name)?;
             events.push(Event::GasEvolved {
                 vessel: vessel.id,
                 species: SpeciesId::new(reg.key),
-                moles: Moles(*moles),
+                moles: Moles(evolved),
             });
         }
 

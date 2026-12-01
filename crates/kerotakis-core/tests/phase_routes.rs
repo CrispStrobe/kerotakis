@@ -61,6 +61,25 @@ fn heat(bench: &mut Bench, stack: &mut SolverStack, joules: f64) -> Vec<Event> {
         .expect("heat")
 }
 
+/// Heat on a hot plate, whose 550 °C ceiling stays below the 600 °C onset
+/// at which anhydrous copper sulfate itself begins to decompose
+/// (`salt_decomposition`): the dehydration lessons below are about the
+/// water, and a Bunsen flame at 1500 °C would now, correctly, also drive
+/// SO2 and O2 off the anhydrous salt.
+fn heat_on_hot_plate(bench: &mut Bench, stack: &mut SolverStack, joules: f64) -> Vec<Event> {
+    bench
+        .step_with(
+            Operator::Heat {
+                vessel: VesselId(0),
+                energy: Joules(joules),
+                source: Some(kerotakis_core::apparatus::HeatSource::hot_plate()),
+            },
+            stack,
+            &PermissiveScreen,
+        )
+        .expect("heat")
+}
+
 fn cool(bench: &mut Bench, stack: &mut SolverStack, joules: f64) -> Vec<Event> {
     bench
         .step_with(
@@ -684,7 +703,7 @@ fn heating_the_pentahydrate_drives_off_exactly_five_waters() {
     let expected_before = n * molar_mass("chalcanthite");
     assert!((before - expected_before).abs() < 1e-12);
 
-    let events = heat(&mut bench, &mut stack, 40_000.0);
+    let events = heat_on_hot_plate(&mut bench, &mut stack, 40_000.0);
 
     let dehydrated = events
         .iter()
@@ -729,7 +748,7 @@ fn the_water_goes_back_in_and_the_ledger_closes_both_ways() {
     add(&mut bench, &mut stack, "chalcanthite", n);
     let start = mass(&bench);
 
-    heat(&mut bench, &mut stack, 40_000.0);
+    heat_on_hot_plate(&mut bench, &mut stack, 40_000.0);
     assert!((moles(&bench, "CuSO4", Phase::Solid) - n).abs() < 1e-12);
 
     // Cool it back down, then give it back exactly its own water.
@@ -770,7 +789,7 @@ fn plenty_of_water_dissolves_the_salt_instead_of_hydrating_it() {
     let mut bench = Bench::new();
     let mut stack = stack();
     add(&mut bench, &mut stack, "chalcanthite", 0.01);
-    heat(&mut bench, &mut stack, 40_000.0);
+    heat_on_hot_plate(&mut bench, &mut stack, 40_000.0);
     cool(&mut bench, &mut stack, 200_000.0);
 
     let events = bench
@@ -960,4 +979,35 @@ fn ambient_cooling_completes_cuprite_freezing_without_a_stranded_liquid_tail() {
     );
     assert_eq!(vessel.contents, settled.contents);
     assert_eq!(vessel.temperature, settled.temperature);
+}
+
+/// D1 (2026-12-01 sweep): above its onset in a Bunsen flame the anhydrous
+/// salt goes on to CuO, SO2 and O2, and every copper, sulfur and oxygen atom
+/// is accounted for between the crucible and the evolved gas.
+#[test]
+fn a_bunsen_flame_takes_copper_sulfate_on_to_copper_oxide_with_its_oxygen() {
+    let mut bench = Bench::new();
+    let mut stack = stack();
+    let n = 0.01;
+    add(&mut bench, &mut stack, "CuSO4", n);
+    let events = heat(&mut bench, &mut stack, 3_000.0);
+    let cuo = moles(&bench, "CuO", Phase::Solid);
+    assert!(cuo > 1e-6, "no decomposition at the flame: {events:#?}");
+    assert!((moles(&bench, "CuSO4", Phase::Solid) + cuo - n).abs() < 1e-12);
+    let gas = |key: &str| -> f64 {
+        events
+            .iter()
+            .filter_map(|e| match e {
+                Event::GasEvolved { species, moles, .. }
+                | Event::GasContained { species, moles, .. }
+                    if species.0 == key =>
+                {
+                    Some(moles.0)
+                }
+                _ => None,
+            })
+            .sum()
+    };
+    assert!((gas("SO2") - cuo).abs() < 1e-12, "S: {events:#?}");
+    assert!((gas("O2") - cuo / 2.0).abs() < 1e-12, "O: {events:#?}");
 }

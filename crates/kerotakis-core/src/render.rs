@@ -4307,7 +4307,16 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                 .is_some_and(|data| data.standard_phase == Phase::Gas);
             if let (true, Some(anode), Some(anode_n)) = (gaseous, anode_species, anode_moles) {
                 let anode_name = species_name(locale, anode);
+                // Iodine and bromine form at the anode but stay in the
+                // solution (D2): only one electrode bubbles.
+                let anode_gaseous = crate::species::lookup(anode)
+                    .is_some_and(|data| data.standard_phase == Phase::Gas);
                 let line = match register.level() {
+                    1 if !anode_gaseous => locale.fill(
+                        "event.electrolysed.gas-dissolved-anode.lv1",
+                        "Gas bubbles off one electrode in {vessel}: {name}. At the other, {anode_name} forms and stays in the solution.",
+                        &[("vessel", &vessel.to_string()), ("name", name), ("anode_name", anode_name)],
+                    ),
                     1 => locale.fill(
                         "event.electrolysed.gas.lv1",
                         "Gas bubbles off both electrodes in {vessel}: {name} at one and {anode_name} at the other.",

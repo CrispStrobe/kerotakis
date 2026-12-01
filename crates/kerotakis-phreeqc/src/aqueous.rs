@@ -11726,6 +11726,7 @@ impl PhreeqcEquilibrator {
             saturation,
             &offered,
             SUPERSATURATION_REPORTING_SI,
+            pe_constrained,
         ));
     }
 }

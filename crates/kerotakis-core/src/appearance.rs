@@ -349,11 +349,20 @@ pub fn observe(vessel: &Vessel) -> Appearance {
     // liquid, which is the single most visible thing in a school kinetics
     // practical. This field existed and was hardcoded `false`, so a flask
     // holding 0.05 mol of oxygen was described as "colourless and clear".
-    let bubbling = has_liquid
-        && vessel
-            .contents
-            .iter()
-            .any(|p| p.phase == Phase::Gas && p.moles.0 >= crate::OBSERVABLE_MOLES);
+    //
+    // "Observable" in the ledger sense (a micromole) is not "visible" to the
+    // eye: 2 µmol of oxygen from slow peroxide decomposition is 0.05 mL of
+    // gas, and the look said "bubbles of gas are rising" (D9, 2026-12-01
+    // sweep). The clause now needs the gas to make a visible volume,
+    // [`BUBBLES_VISIBLE_ML`] at the vessel's temperature and 1 atm.
+    let gas_moles: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Gas)
+        .map(|p| p.moles.0)
+        .sum();
+    let bubbling =
+        has_liquid && gas_volume_ml(gas_moles, vessel.temperature.0) >= BUBBLES_VISIBLE_ML;
 
     let clauses = describe(
         LiquidState {
@@ -562,6 +571,21 @@ fn appearance_word_colour(word: &str) -> Option<Colour> {
     })
 }
 
+/// The least gas, mL at the vessel's temperature and 1 atm, that the look
+/// calls "bubbles rising".
+///
+/// An editorial visibility floor, not a measurement: a tenth of a
+/// millilitre is a few dozen bubbles of the 1-2 mm a school demonstration
+/// shows (one 1.5 mm bubble is about 0.002 mL), which is roughly where a
+/// learner watching the beaker would say anything is happening at all.
+pub const BUBBLES_VISIBLE_ML: f64 = 0.1;
+
+/// Ideal-gas volume of `moles` at `t_k` and 101 325 Pa, mL.
+pub fn gas_volume_ml(moles: f64, t_k: f64) -> f64 {
+    const R: f64 = 8.314_462_618;
+    moles * R * t_k / 101_325.0 * 1e6
+}
+
 pub(crate) fn liquid_colour_word(c: &Colour, cloudiness: f64) -> &'static str {
     let max = c.r.max(c.g).max(c.b);
     let min = c.r.min(c.g).min(c.b);
@@ -597,8 +621,16 @@ fn describe(
         present: has_liquid,
         density: liquid_density,
     } = liquid;
+    let place = vessel_place(vessel);
     if vessel.is_empty() {
-        return vec![Phrase::bare("look.empty", "the beaker is empty")];
+        return vec![match &place {
+            Some(place) => Phrase::new(
+                "look.empty-in",
+                "there is nothing {place}",
+                vec![("place".to_string(), place.clone())],
+            ),
+            None => Phrase::bare("look.empty", "the beaker is empty"),
+        }];
     }
     let mut parts: Vec<Phrase> = Vec::new();
     if has_liquid {
@@ -666,6 +698,15 @@ fn describe(
                 "there is {what} at the bottom",
                 vec![("what".to_string(), list)],
             )
+        } else if let Some(place) = &place {
+            Phrase::new(
+                "look.deposit-dry-in",
+                "there is {what} {place}",
+                vec![
+                    ("what".to_string(), list),
+                    ("place".to_string(), place.clone()),
+                ],
+            )
         } else {
             Phrase::new(
                 "look.deposit-dry",
@@ -713,7 +754,7 @@ fn describe(
             &solid.colour_word,
             Slot::term("material", solid.material.clone()),
         ));
-        parts.push(piece_clause(has_liquid, position, what));
+        parts.push(piece_clause(has_liquid, position, what, place.as_ref()));
     }
     for object in crate::material::bulk_solid_objects(vessel) {
         // Role-backed conserved solids were already described above with
@@ -729,6 +770,7 @@ fn describe(
             has_liquid,
             position,
             Slot::term("material", object.material),
+            place.as_ref(),
         ));
     }
     // A vessel that is not empty and has nothing to look at.
@@ -744,12 +786,35 @@ fn describe(
     // does not colour a gas, so a flask of it looks like an empty flask
     // and saying so is the honest answer rather than the absent one.
     if parts.is_empty() {
-        parts.push(Phrase::bare(
-            "look.nothing-visible",
-            "there is nothing to see in the beaker",
-        ));
+        parts.push(match &place {
+            Some(place) => Phrase::new(
+                "look.nothing-visible-in",
+                "there is nothing to see {place}",
+                vec![("place".to_string(), place.clone())],
+            ),
+            None => Phrase::bare(
+                "look.nothing-visible",
+                "there is nothing to see in the beaker",
+            ),
+        });
     }
     parts
+}
+
+/// Where "in the beaker" is, said with the vessel's own noun (D9,
+/// 2026-12-01 sweep: a crucible was called "the beaker").
+///
+/// `None` for the beaker itself and for any label that is not a drawable
+/// kind, which keep the original beaker clauses word for word. The place is
+/// a term of the `in-vessel` table rather than "in the {vessel}", because
+/// German and French inflect it with the noun (im Tiegel, dans
+/// l'éprouvette).
+fn vessel_place(vessel: &Vessel) -> Option<Slot> {
+    let kind = crate::vessel::VESSEL_KINDS
+        .iter()
+        .map(|(kind, _)| *kind)
+        .find(|kind| *kind == vessel.label && *kind != "beaker")?;
+    Some(Slot::term("in-vessel", format!("in the {kind}")))
 }
 
 /// `{colour} {name}` — one clause, because the two words are not
@@ -785,8 +850,13 @@ fn coloured_list(items: &[(String, Colour)]) -> Slot {
 }
 
 /// Where a named object sits, if anywhere: floating, sunk, or simply here.
-fn piece_clause(has_liquid: bool, floats: Option<bool>, what: Slot) -> Phrase {
-    let slots = vec![("what".to_string(), what)];
+fn piece_clause(
+    has_liquid: bool,
+    floats: Option<bool>,
+    what: Slot,
+    place: Option<&Slot>,
+) -> Phrase {
+    let mut slots = vec![("what".to_string(), what)];
     match (has_liquid, floats) {
         (true, Some(true)) => Phrase::new(
             "look.piece-floats",
@@ -798,11 +868,17 @@ fn piece_clause(has_liquid: bool, floats: Option<bool>, what: Slot) -> Phrase {
             "a piece of {what} is at the bottom",
             slots,
         ),
-        _ => Phrase::new(
-            "look.piece-here",
-            "a piece of {what} is in the beaker",
-            slots,
-        ),
+        _ => match place {
+            Some(place) => {
+                slots.push(("place".to_string(), place.clone()));
+                Phrase::new("look.piece-here-in", "a piece of {what} is {place}", slots)
+            }
+            None => Phrase::new(
+                "look.piece-here",
+                "a piece of {what} is in the beaker",
+                slots,
+            ),
+        },
     }
 }
 
@@ -817,6 +893,46 @@ mod tests {
             v.deposit(SpeciesId::new(key), Moles(*moles), *phase);
         }
         v
+    }
+
+    /// D9 (2026-12-01 sweep): a dry crucible is called a crucible, in
+    /// every language; the beaker keeps its original clause.
+    #[test]
+    fn a_crucible_is_not_called_the_beaker() {
+        let mut crucible = Vessel::new(VesselId(0), "crucible");
+        crucible.deposit(SpeciesId::new("CuO"), Moles(0.01), Phase::Solid);
+        let look = observe(&crucible);
+        assert!(look.words.contains("in the crucible"), "{}", look.words);
+        assert!(!look.words.contains("beaker"), "{}", look.words);
+        let de = compose(&look.clauses, Locale::parse("de"));
+        assert!(de.contains("Tiegel"), "{de}");
+        let fr = compose(&look.clauses, Locale::parse("fr"));
+        assert!(fr.contains("creuset"), "{fr}");
+
+        let mut beaker = Vessel::new(VesselId(0), "beaker");
+        beaker.deposit(SpeciesId::new("CuO"), Moles(0.01), Phase::Solid);
+        assert!(observe(&beaker)
+            .clauses
+            .iter()
+            .any(|c| c.key == "look.deposit-dry"));
+        for (kind, _) in crate::vessel::VESSEL_KINDS {
+            let v = Vessel::new(VesselId(0), kind);
+            let words = compose(&observe(&v).clauses, Locale::parse("de"));
+            assert!(!words.contains("in the"), "{kind}: {words}");
+        }
+    }
+
+    /// D9 (2026-12-01 sweep): a trace of gas is not bubbles; a visible
+    /// volume is.
+    #[test]
+    fn trace_gas_is_not_bubbles_but_a_visible_volume_is() {
+        let looks = |o2: f64| {
+            let v = vessel_with(&[("water", 2.775, Phase::Liquid), ("O2", o2, Phase::Gas)]);
+            observe(&v).clauses.iter().any(|c| c.key == "look.bubbling")
+        };
+        assert!(!looks(2.1e-6), "2 µmol O2 (0.05 mL) is not bubbling");
+        assert!(looks(1e-4), "0.1 mmol O2 (2.4 mL) is");
+        assert!((gas_volume_ml(1.0, 273.15) - 22_413.97).abs() < 0.1);
     }
 
     /// Silver bromide is the cream halide precipitate; silver iodide, a
