@@ -23,7 +23,7 @@
     "brown"
   ],
   "counts": {
-    "missing_absorptivity": 73,
+    "missing_absorptivity": 75,
     "outside_method": 135,
     "parameterised": 7,
     "parameterised_ph": 5,
@@ -156,6 +156,11 @@
       "class": "missing_absorptivity"
     },
     {
+      "species": "Cu2S",
+      "appearance": "black",
+      "class": "missing_absorptivity"
+    },
+    {
       "species": "CuCl2",
       "appearance": "yellow-brown powder",
       "class": "missing_absorptivity"
@@ -213,6 +218,11 @@
     {
       "species": "FeCl3",
       "appearance": "dark green-black crystals",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "FeS",
+      "appearance": "black",
       "class": "missing_absorptivity"
     },
     {

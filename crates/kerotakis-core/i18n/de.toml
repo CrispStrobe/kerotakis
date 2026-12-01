@@ -173,6 +173,8 @@ copper = "Kupfer"
 "copper(II) sulfide" = "Kupfer(II)-sulfid"
 "lead(II) sulfide" = "Blei(II)-sulfid"
 "zinc sulfide" = "Zinksulfid"
+"iron(II) sulfide" = "Eisen(II)-sulfid"
+"copper(I) sulfide" = "Kupfer(I)-sulfid"
 "copper(I) oxide" = "Kupfer(I)-oxid"
 "curcumin (turmeric yellow)" = "Curcumin (Kurkuma-Gelb)"
 "D-fructose (fruit sugar)" = "D-Fructose (Fruchtzucker)"
@@ -1845,6 +1847,7 @@ chlorine-water-pool = "Chlorwasser: Gelöstes molekulares Chlor wird zusammen mi
 nitric-oxide-oxidation = "farbloses Stickstoffmonoxid traf auf den Sauerstoff im Gasraum, und {amount} mol braunes Stickstoffdioxid entstanden (2 NO + O₂ → 2 NO₂, ΔrG° −70,5 kJ/mol aus den NBS-Tabellen); die Reaktion wird vollständig gebucht: Die trimolekulare Geschwindigkeit (IUPAC) ist bei diesen Mengen schnell, wird aber nicht integriert, und die Reaktionswärme wird nicht bepreist"
 nitric-oxide-meets-air = "das Stickstoffmonoxid, das dieses offene Gefäß verlässt, ist farblos, wird aber braun, wo es an der Gefäßöffnung auf die Raumluft trifft (2 NO + O₂ → 2 NO₂); die Raumluft liegt außerhalb der Bilanz, daher wird dieses Stickstoffdioxid nicht gebucht"
 nitrate-decomposition-residue-missing = "{nitrate} ist über der Temperatur, bei der es sich zersetzt ({onset} K), aber was zurückbleibt, {residue}, ist kein Stoff, den dieses Labor benennen kann; es bleibt daher unzersetzt, statt ein erfundenes Produkt zu erhalten"
+sulfide-synthesis-product-missing = "{metal} und Schwefel sind über der Temperatur, bei der sie sich gemeinsam entzünden ({ignition} K), aber das Produkt, {sulfide}, ist kein Stoff, den dieses Labor benennen kann; sie bleiben daher, wie sie sind, statt ein erfundenes Produkt zu erhalten oder an der Luft zu verbrennen"
 nitrogen-dioxide-absorption = "Stickstoffdioxid hat sich im Wasser als Salpeter- und salpetrige Säure gelöst ({amount} mol NO₂; 2 NO₂ + H₂O ⇌ HNO₃ + HNO₂), gelöst mit seiner NBS-Konstante gegen den Druck des Monomers, mit Molalität statt Aktivität; salpetrige Säure wird als ihre Ionen H⁺ + NO₂⁻ geführt, und Aufnahmegeschwindigkeit und Reaktionswärme werden nicht modelliert"
 nitrous-acid-decomposition = "salpetrige Säure (pKs 3,2) ist instabil: {amount} mol davon zerfielen zu Salpetersäure und Stickstoffmonoxid (3 HNO₂ → HNO₃ + 2 NO + H₂O), gelöst mit der NBS-Konstante gegen den Stickstoffmonoxid-Druck (eine Atmosphäre in einem offenen Gefäß), mit Molalität statt Aktivität; der echte Zerfall dauert Minuten bis Stunden, und es wird weder eine Geschwindigkeit noch eine Reaktionswärme behauptet"
 nitrogen-dioxide-dimer-pool = "Stickstoffdioxid im Gasraum steht im Gleichgewicht mit farblosem Distickstofftetroxid (2 NO₂ ⇌ N₂O₄, NBS-Konstante, van 't Hoff ab 25 °C): {share} davon liegt bei dieser Temperatur als Dimer vor, kälter mehr, daher verblasst das Braun beim Abkühlen; das Gas wird als ein NO₂-Vorrat geführt, der angezeigte Druck zählt jedes Dimer als ein Molekül, und die Dimerisierungswärme wird nicht bepreist"
@@ -1981,6 +1984,7 @@ finite-acid-inventory = "{reaction} verbraucht einen endlichen Säurevorrat. Inn
 pathway-owner-below-measured-acid = "{reaction} verbucht H2O2 + I- vollständig als Iod, wie es das gemessene Geschwindigkeitsgesetz für saure Lösung tut; dieses Gesetz wurde ab einer (H+) von {floor} mol/L gemessen, hier beträgt (H+) {proton} mol/L. Welcher Anteil des Zwischenprodukts HOI bei dieser Acidität stattdessen mit einem zweiten Peroxid zu Sauerstoff reagieren würde, dafür hat dieses Labor keine Geschwindigkeitskonstante; die reine Iod-Aufteilung ist daher eine Extrapolation, keine Messung."
 catalyst-branch-acid-unowned = "{reaction} lief über seinen von {catalyst} katalysierten Zweig in einer Lösung, die so sauer ist wie der Bereich, in dem das gemessene Gesetz diesen Schritt zu Iod statt zu Sauerstoff führt; die Acidität liegt aber nicht als Säurevorrat vor, den die iodbildenden Reaktionen verbrauchen können. Der hier verbuchte Sauerstoff entspricht daher nicht der Vorhersage des gemessenen Gesetzes, und das vorhergesagte Iod entsteht nicht."
 family-declined-at-gate = "{family} v{version} passte, wurde aber an {gate} abgelehnt: {why}. Warten liefert keine fehlende Reaktionsgeschwindigkeit und erfüllt auch kein Bedingungstor"
+yeast-unfermented-sugar = "Backhefe vergärt {sugar} nicht: Es steht nicht in der Tabelle vergärbarer Zucker (Glucose, Fructose, Saccharose, Maltose), daher entsteht daraus nichts"
 
 # ── I18N-10, tranche three: the last twenty-six ────────────────────────
 #
@@ -2328,9 +2332,12 @@ numerical-range = "der Aktivitätskoeffizient für Komponente {component} lässt
 "iodate-bisulfite-clock" = "Iodat-Bisulfit-Uhrreaktion"
 "iron-corrosion" = "Eisenkorrosion"
 "zinc-corrosion" = "Zinkkorrosion"
+"iron-acid-dissolution" = "Auflösung von Eisen in Säure"
+"zinc-acid-dissolution" = "Auflösung von Zink in Säure"
 "peroxide-melanin-bleach" = "Melaninbleichung durch Peroxid"
 
 [family-gate]
+"rate-row-too-slow" = "bei {actual} K ergibt die belegte Geschwindigkeit für {species} hier eine Halbwertszeit von {seconds} s, länger als die {window} s, innerhalb derer diese Familie abläuft"
 "temperature" = "das Gefäß steht bei {actual} K und die Familie benötigt {window} K"
 "ph-uncharacterised" = "keine charakterisierte wässrige Lösung, an der sich ein pH ablesen lässt — die Bedingung wird abgelehnt, statt Neutralität anzunehmen"
 "ph-outside" = "pH {actual} liegt außerhalb des Bereichs {window}"
@@ -2366,6 +2373,7 @@ numerical-range = "der Aktivitätskoeffizient für Komponente {component} lässt
 "ester" = "Ester"
 
 [family-species]
+"ethyl_acetate" = "Ethylacetat"
 "H2SO4" = "Schwefelsäure"
 "H+" = "Wasserstoffionen"
 "OH-" = "Hydroxidionen"

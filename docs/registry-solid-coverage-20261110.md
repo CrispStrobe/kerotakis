@@ -22,7 +22,7 @@ Chromates are absent from every class below for a different reason: the registry
 chromate ion, so a chromate solid could be neither fed nor read back. The `unbookable`
 class lists every such case.
 
-Counts: bookable-unclaimed 185, declined 12, registry-solid 70, unbookable 321.
+Counts: bookable-unclaimed 183, declined 12, registry-solid 72, unbookable 321.
 
 ## Matched registry solids
 
@@ -50,6 +50,7 @@ Counts: bookable-unclaimed 185, declined 12, registry-solid 70, unbookable 321.
 | `Cu2(OH)2CO3` | Cu2(OH)2CO3 | minteq.v4:`Malachite`, wateq4f:`Malachite` |
 | `Cu2Fe(CN)6` | Cu2(Ferrocyanide) | minteq.v4:`Cu_hexacyanoferrate_II` |
 | `Cu2O` | Cu2O | minteq.v4:`Cuprite`, wateq4f:`Cuprite` |
+| `Cu2S` | Cu2S | minteq.v4:`Chalcocite`, wateq4f:`Chalcocite` |
 | `CuCl2` | CuCl2 | minteq.v4:`Melanothallite`, wateq4f:`Melanothallite` |
 | `CuO` | CuO | minteq.v4:`Tenorite`, wateq4f:`Tenorite` |
 | `CuS` | CuS | minteq.v4:`Covellite`, wateq4f:`Covellite` |
@@ -58,6 +59,7 @@ Counts: bookable-unclaimed 185, declined 12, registry-solid 70, unbookable 321.
 | `Fe(OH)3` | Fe(OH)3 | minteq.v4:`Ferrihydrite`, wateq4f:`Fe(OH)3(a)` |
 | `Fe2O3` | Fe2O3 | minteq.v4:`Hematite`, minteq.v4:`Maghemite`, wateq4f:`Hematite`, wateq4f:`Maghemite` |
 | `Fe3O4` | Fe3O4 | minteq.v4:`Magnetite`, wateq4f:`Magnetite` |
+| `FeS` | FeS | minteq.v4:`FeS(ppt)`, minteq.v4:`Mackinawite`, wateq4f:`FeS(ppt)`, wateq4f:`Mackinawite` |
 | `K2Cr2O7` | K2Cr2O7 | minteq.v4:`K2Cr2O7` |
 | `K2CrO4` | K2CrO4 | minteq.v4:`K2CrO4` |
 | `K2SO4` | K2SO4 | pitzer:`Arcanite` |
@@ -175,7 +177,6 @@ Counts: bookable-unclaimed 185, declined 12, registry-solid 70, unbookable 321.
 | Cu0.9Cu0.2S | minteq.v4:`BlaubleiI`, wateq4f:`BlaubleiI` |
 | Cu2(OH)3Br | minteq.v4:`Cu2(OH)3Br` |
 | Cu2(OH)3NO3 | minteq.v4:`Cu2(OH)3NO3`, wateq4f:`Cu2(OH)3NO3` |
-| Cu2S | minteq.v4:`Chalcocite`, wateq4f:`Chalcocite` |
 | Cu2SO4 | minteq.v4:`Cu2SO4`, wateq4f:`Cu2SO4` |
 | Cu3(OH)2(CO3)2 | minteq.v4:`Azurite`, wateq4f:`Azurite` |
 | Cu3(PO4)2 | minteq.v4:`Cu3(PO4)2`, wateq4f:`Cu3(PO4)2` |
@@ -200,7 +201,6 @@ Counts: bookable-unclaimed 185, declined 12, registry-solid 70, unbookable 321.
 | FeCr2O4 | minteq.v4:`FeCr2O4` |
 | FeOOH | minteq.v4:`Goethite`, minteq.v4:`Lepidocrocite`, wateq4f:`Goethite` |
 | FePO4:2H2O | minteq.v4:`Strengite`, wateq4f:`Strengite` |
-| FeS | minteq.v4:`FeS(ppt)`, minteq.v4:`Mackinawite`, wateq4f:`FeS(ppt)`, wateq4f:`Mackinawite` |
 | FeS2 | minteq.v4:`Pyrite`, wateq4f:`Pyrite` |
 | FeSO4:7H2O | minteq.v4:`Melanterite`, wateq4f:`Melanterite` |
 | K2B4O7:4H2O | pitzer:`K2B4O7:4H2O` |

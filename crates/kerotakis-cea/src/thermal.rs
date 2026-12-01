@@ -907,6 +907,12 @@ fn charge(vessel: &Vessel) -> Option<Charge> {
     if has_liquid_water {
         return None;
     }
+    // A metal and sulfur heated together, or the sulfide they made, are
+    // `kerotakis_core::sulfide_synthesis`'s (D6, 2026-12-01 sweep): left to
+    // this route the pair burnt to Fe3O4 and SO2 in room air and never met.
+    if kerotakis_core::sulfide_synthesis::holds_synthesis_charge(vessel) {
+        return None;
+    }
 
     let mut budget: BTreeMap<String, f64> = BTreeMap::new();
     let mut mapped = Vec::new();

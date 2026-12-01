@@ -2225,6 +2225,24 @@
       "retrieved": null
     },
     {
+      "id": "legacy/FeS",
+      "citation": "iron(II) sulfide, FeS (troilite, the stoichiometric hexagonal solid): added by the sweep-B lane (2026-12-01) as the product of iron and sulfur heated together in a crucible (kerotakis_core::sulfide_synthesis). IDENTITY VERIFIED against PubChem CID 14828 on 2026-12-01 (PUG REST property record): InChIKey MBMLMWLHJBBADN-UHFFFAOYSA-N, formula FeS. Molar mass 87.905 g/mol from IUPAC/CIAAW standard atomic weights (55.845 + 32.06, the registry's own Fe and S values), agreeing with the 87.91 of the vendored NASA CEA thermo.inp record FeS(a) (Pankratz 1987; Chase, NIST-JANAF 1998 pp1241-3). HEAT CAPACITY 50.49 J/(mol.K) at 298.15 K and DENSITY 4.83 g/mL (= formula weight 87.913 / molar volume 18.20 cm3/mol) from Robie, R. A. and Hemingway, B. S. (1995), Thermodynamic properties of minerals and related substances at 298.15 K and 1 bar (10^5 pascals) pressure and at higher temperatures, U.S. Geological Survey Bulletin 2131 (a United States Government work), https://pubs.usgs.gov/bul/2131/report.pdf, read 2026-12-01 from the text layer, the TROILITE rows (298.15 K summary table and the temperature table). APPEARANCE `black` (the registry's existing colour word nearest the source): HSDB in PubChem CID 14828, Color/Form, 'Dark-brown or black metallic pieces, sticks, or granules' and 'usually gray to brownish-black lumps, rods or granular powder' (colourless only when pure; read 2026-12-01). SURFACE SWATCH #1A1614: the registry's existing black swatch (CuS, PbS, CuO), reused for the cited appearance word, not a measured reflectance; tint strength 0. Insoluble in water; no reviewed aqueous solubility limit is claimed. NOT CLAIMED: melting point, the alpha/beta transitions at 411 K and 598 K, non-stoichiometric pyrrhotite Fe1-xS, magnetism.",
+      "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
+      "lane": "build_oracle",
+      "origin": "crates/kerotakis-core/src/species.rs",
+      "revision": null,
+      "retrieved": null
+    },
+    {
+      "id": "legacy/Cu2S",
+      "citation": "copper(I) sulfide, Cu2S (chalcocite, the stoichiometric orthorhombic solid): added by the sweep-B lane (2026-12-01) as the product of copper and sulfur heated together (kerotakis_core::sulfide_synthesis). IDENTITY VERIFIED against PubChem CID 10130093 on 2026-12-01 (PUG REST property record for the name 'copper(I) sulfide'): InChIKey AQMRBJNRFUQADD-UHFFFAOYSA-N, formula Cu2S. Molar mass 159.152 g/mol from IUPAC/CIAAW standard atomic weights (2 x 63.546 + 32.06, the registry's own Cu and S values), agreeing with the 159.157 of the vendored NASA CEA thermo.inp record Cu2S(a) (Pankratz 1987 p101). HEAT CAPACITY 76.84 J/(mol.K) at 298.15 K and DENSITY 5.79 g/mL (= formula weight 159.158 / molar volume 27.48 cm3/mol) from Robie, R. A. and Hemingway, B. S. (1995), Thermodynamic properties of minerals and related substances at 298.15 K and 1 bar (10^5 pascals) pressure and at higher temperatures, U.S. Geological Survey Bulletin 2131 (a United States Government work), https://pubs.usgs.gov/bul/2131/report.pdf, read 2026-12-01 from the text layer, the CHALCOCITE rows (298.15 K summary table and the temperature table). APPEARANCE `black` (the registry's existing colour word nearest the source): 'Color: Blackish lead-gray. Streak: Blackish lead-gray' (J. W. Anthony, R. A. Bideaux, K. W. Bladh, M. C. Nichols, Handbook of Mineralogy, Mineralogical Society of America, chalcocite, https://www.handbookofmineralogy.org/pdfs/chalcocite.pdf, read 2026-12-01); PubChem carries no colour for this CID. SURFACE SWATCH #1A1614: the registry's existing black swatch, reused for the cited appearance word, not a measured reflectance; tint strength 0. Insoluble in water; no reviewed aqueous solubility limit is claimed. The aqueous route books copper as copper(II), so this solid is not posed there. NOT CLAIMED: melting point, the 376 K and 720 K transitions, djurleite/digenite non-stoichiometry.",
+      "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
+      "lane": "build_oracle",
+      "origin": "crates/kerotakis-core/src/species.rs",
+      "revision": null,
+      "retrieved": null
+    },
+    {
       "id": "legacy/KClO3",
       "citation": "potassium chlorate, KClO3: added by the sweep-fix lane (2026-12-01, sweep gap D8) as the salt of the classic oxygen preparation, KClO3 = KCl + 3/2 O2 (K. H. Stern, J. Phys. Chem. Ref. Data 3 (1974) 481, doi:10.1063/1.3253144, p. 482 and p. 495-496), decomposed by kerotakis_core::salt_decomposition. IDENTITY VERIFIED against PubChem CID 6426889 on 2026-12-01 (PUG REST property record): InChIKey VKJKEPKFPUWCAS-UHFFFAOYSA-M, formula ClKO3, IUPAC name potassium chlorate. Molar mass 122.545 g/mol from IUPAC/CIAAW 2021 standard atomic weights (39.0983 + 35.45 + 3 x 15.999); PubChem lists 122.55. DENSITY 2.338 g/mL at 293 K: Stern 1974, Table 2.80 'Properties of K-Cl salts', Density, KClO3 293 K 2.338 g/cm3 (ref. 22); HSDB as reproduced in PubChem gives 2.32-2.34. HEAT CAPACITY 99.8 J/(mol.K) at 20 C: PubChem CID 6426889, Other Experimental Properties, 'Molar heat capacity: 99.8 kJ/mol at 20 C' - the unit as printed there is a typographical slip for J/(mol.K) (a kJ value would be a thousand times any salt's); no vendored thermochemical record exists for KClO3 (neither NASA CEA thermo.inp nor the PHREEQC databases list the solid). APPEARANCE `white`: HSDB 'colorless crystals or white powder' (PubChem CID 6426889, Color/Form); flame colour violet as for every potassium salt in this registry. NOT CLAIMED: melting point (published values disagree, 357 C and 368 C), solubility, dissolution enthalpy, the perchlorate intermediate.",
       "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
@@ -7315,6 +7333,38 @@
       "synonyms": [],
       "evidence": {
         "source_id": "legacy/PbO",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "FeS",
+      "canonical_key": "MBMLMWLHJBBADN-UHFFFAOYSA-N",
+      "name": "iron(II) sulfide",
+      "identifiers": {
+        "inchikey": "MBMLMWLHJBBADN-UHFFFAOYSA-N"
+      },
+      "synonyms": [],
+      "evidence": {
+        "source_id": "legacy/FeS",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "Cu2S",
+      "canonical_key": "AQMRBJNRFUQADD-UHFFFAOYSA-N",
+      "name": "copper(I) sulfide",
+      "identifiers": {
+        "inchikey": "AQMRBJNRFUQADD-UHFFFAOYSA-N"
+      },
+      "synonyms": [],
+      "evidence": {
+        "source_id": "legacy/Cu2S",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
@@ -34595,6 +34645,190 @@
       },
       "evidence": {
         "source_id": "legacy/PbO",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "composition/FeS",
+      "species_id": "FeS",
+      "formula": "FeS",
+      "elements": [
+        {
+          "element": "Fe",
+          "count": {
+            "value": 1.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "legacy/FeS",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        },
+        {
+          "element": "S",
+          "count": {
+            "value": 1.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "legacy/FeS",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        }
+      ],
+      "net_charge": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "legacy/FeS",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      },
+      "evidence": {
+        "source_id": "legacy/FeS",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "composition/Cu2S",
+      "species_id": "Cu2S",
+      "formula": "Cu2S",
+      "elements": [
+        {
+          "element": "Cu",
+          "count": {
+            "value": 2.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "legacy/Cu2S",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        },
+        {
+          "element": "S",
+          "count": {
+            "value": 1.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "legacy/Cu2S",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        }
+      ],
+      "net_charge": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "legacy/Cu2S",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      },
+      "evidence": {
+        "source_id": "legacy/Cu2S",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
@@ -65044,6 +65278,186 @@
       }
     },
     {
+      "id": "molar-mass/FeS",
+      "species_id": "FeS",
+      "phase": "solid",
+      "property": "molar_mass",
+      "quantity": {
+        "value": 87.905,
+        "unit": {
+          "symbol": "g/mol",
+          "dimension": "molar_mass"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/FeS",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "heat-capacity/FeS",
+      "species_id": "FeS",
+      "phase": "solid",
+      "property": "molar_heat_capacity",
+      "quantity": {
+        "value": 50.49,
+        "unit": {
+          "symbol": "J/(mol.K)",
+          "dimension": "molar_heat_capacity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/FeS",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "density/FeS",
+      "species_id": "FeS",
+      "phase": "solid",
+      "property": "mass_density",
+      "quantity": {
+        "value": 4.83,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/FeS",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "molar-mass/Cu2S",
+      "species_id": "Cu2S",
+      "phase": "solid",
+      "property": "molar_mass",
+      "quantity": {
+        "value": 159.152,
+        "unit": {
+          "symbol": "g/mol",
+          "dimension": "molar_mass"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/Cu2S",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "heat-capacity/Cu2S",
+      "species_id": "Cu2S",
+      "phase": "solid",
+      "property": "molar_heat_capacity",
+      "quantity": {
+        "value": 76.84,
+        "unit": {
+          "symbol": "J/(mol.K)",
+          "dimension": "molar_heat_capacity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/Cu2S",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "density/Cu2S",
+      "species_id": "Cu2S",
+      "phase": "solid",
+      "property": "mass_density",
+      "quantity": {
+        "value": 5.79,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/Cu2S",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
       "id": "molar-mass/KClO3",
       "species_id": "KClO3",
       "phase": "solid",
@@ -76363,6 +76777,38 @@
       "spectrum": [],
       "evidence": {
         "source_id": "legacy/PbO",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "optical/FeS",
+      "species_id": "FeS",
+      "phase": "solid",
+      "appearance": "black",
+      "flame_colour": null,
+      "reflective_srgb": "#1A1614",
+      "spectrum": [],
+      "evidence": {
+        "source_id": "legacy/FeS",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "optical/Cu2S",
+      "species_id": "Cu2S",
+      "phase": "solid",
+      "appearance": "black",
+      "flame_colour": null,
+      "reflective_srgb": "#1A1614",
+      "spectrum": [],
+      "evidence": {
+        "source_id": "legacy/Cu2S",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
@@ -89895,6 +90341,138 @@
           "kind": "unestablished"
         },
         "source_id": "legacy/PbO",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "dissolves-without-speciation/FeS",
+      "subject": {
+        "kind": "species",
+        "id": "FeS"
+      },
+      "model": "legacy-runtime",
+      "parameter": "dissolves-without-speciation",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "legacy/FeS",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      }
+    },
+    {
+      "id": "legacy-tint-strength/FeS",
+      "subject": {
+        "kind": "species",
+        "id": "FeS"
+      },
+      "model": "legacy-tint",
+      "parameter": "strength",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "L/(mol.cm)",
+          "dimension": "molar_absorptivity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/FeS",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "dissolves-without-speciation/Cu2S",
+      "subject": {
+        "kind": "species",
+        "id": "Cu2S"
+      },
+      "model": "legacy-runtime",
+      "parameter": "dissolves-without-speciation",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "legacy/Cu2S",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      }
+    },
+    {
+      "id": "legacy-tint-strength/Cu2S",
+      "subject": {
+        "kind": "species",
+        "id": "Cu2S"
+      },
+      "model": "legacy-tint",
+      "parameter": "strength",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "L/(mol.cm)",
+          "dimension": "molar_absorptivity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/Cu2S",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"

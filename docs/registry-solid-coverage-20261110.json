@@ -6,9 +6,9 @@
     "pitzer"
   ],
   "counts": {
-    "bookable-unclaimed": 185,
+    "bookable-unclaimed": 183,
     "declined": 12,
-    "registry-solid": 70,
+    "registry-solid": 72,
     "unbookable": 321
   },
   "registry_solids_matched": [
@@ -34,6 +34,7 @@
     "Cu2(OH)2CO3",
     "Cu2Fe(CN)6",
     "Cu2O",
+    "Cu2S",
     "CuCl2",
     "CuO",
     "CuS",
@@ -42,6 +43,7 @@
     "Fe(OH)3",
     "Fe2O3",
     "Fe3O4",
+    "FeS",
     "K2Cr2O7",
     "K2CrO4",
     "K2SO4",
@@ -440,6 +442,22 @@
       "class": "registry-solid"
     },
     {
+      "formula": "Cu2S",
+      "registry_species": "Cu2S",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Chalcocite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Chalcocite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
       "formula": "CuCl2",
       "registry_species": "CuCl2",
       "reason": null,
@@ -567,6 +585,30 @@
         {
           "database": "wateq4f",
           "phase": "Magnetite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "FeS",
+      "registry_species": "FeS",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "FeS(ppt)"
+        },
+        {
+          "database": "minteq.v4",
+          "phase": "Mackinawite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "FeS(ppt)"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Mackinawite"
         }
       ],
       "class": "registry-solid"
@@ -2268,22 +2310,6 @@
       "class": "bookable-unclaimed"
     },
     {
-      "formula": "Cu2S",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Chalcocite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Chalcocite"
-        }
-      ],
-      "class": "bookable-unclaimed"
-    },
-    {
       "formula": "Cu2SO4",
       "registry_species": null,
       "reason": null,
@@ -2635,30 +2661,6 @@
         {
           "database": "wateq4f",
           "phase": "Strengite"
-        }
-      ],
-      "class": "bookable-unclaimed"
-    },
-    {
-      "formula": "FeS",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "FeS(ppt)"
-        },
-        {
-          "database": "minteq.v4",
-          "phase": "Mackinawite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "FeS(ppt)"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Mackinawite"
         }
       ],
       "class": "bookable-unclaimed"

@@ -1037,6 +1037,7 @@ impl Equilibrator for CuratedEquilibrator {
             || crate::nitrogen_oxides::fires(vessel)
             || crate::nitrate_decomposition::fires(vessel)
             || crate::salt_decomposition::fires(vessel)
+            || crate::sulfide_synthesis::fires(vessel)
     }
 
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
@@ -1258,6 +1259,12 @@ impl Equilibrator for CuratedEquilibrator {
             // Dry sulfates and chlorates with a cited row (D1/D8, 2026-12-01
             // sweep): the same heat-limited shape, products per salt.
             if crate::salt_decomposition::apply(vessel, &mut events) {
+                progressed = true;
+            }
+            // A metal and sulfur lit together make the metal sulfide, one
+            // row per metal (D6, 2026-12-01 sweep). It consumes the limiting
+            // reagent at once, so it cannot loop.
+            if crate::sulfide_synthesis::apply(vessel, &mut events) {
                 progressed = true;
             }
             if !progressed {

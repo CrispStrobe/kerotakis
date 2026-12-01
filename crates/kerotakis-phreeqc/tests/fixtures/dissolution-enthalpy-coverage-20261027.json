@@ -169,6 +169,11 @@
     "pitzer": "refused: a reaction species is not defined on the routed database",
     "wateq4f": "reference:wateq4f:Cuprite"
   },
+  "Cu2S": {
+    "minteq.v4": "reference:minteq.v4:Chalcocite",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "reference:wateq4f:Chalcocite"
+  },
   "CuCl2": {
     "minteq.v4": "curated",
     "pitzer": "refused: a dissociation product the routed database does not define",
@@ -218,6 +223,11 @@
     "minteq.v4": "reference:llnl.dat:Molysite",
     "pitzer": "refused: a reaction species is not defined on the routed database",
     "wateq4f": "refused: a product's convention differs between the reviewed source and the routed database"
+  },
+  "FeS": {
+    "minteq.v4": "refused: the reviewed phase states an exact-zero enthalpy placeholder",
+    "pitzer": "refused: the reviewed phase states no 25 C dissolution enthalpy",
+    "wateq4f": "reference:llnl.dat:Troilite"
   },
   "FeSO4": {
     "minteq.v4": "refused: a product's convention differs between the reviewed source and the routed database",

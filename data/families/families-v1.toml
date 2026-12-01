@@ -67,8 +67,11 @@ thermodynamic sink under base. Stoichiometry proven against the atom-mapped temp
 the InChIKey level (kerotakis-org template_oracle); the hydroxide arrives as the registry's \
 NaOH, or as the free alkalinity the aqueous tail leaves behind, and any sodium is \
 carried through the ledger as Na+."""
-refusal_domain = """Claims only an ester meeting hydroxide in water-majority liquid warm enough to notice \
-(≥ 50 °C); runs the limiting reagent to completion and says so. No rate, no heat of reaction, \
+refusal_domain = """Claims only an ester meeting hydroxide in water-majority liquid. An ester with a sourced \
+second-order rate row runs when that rate, at the vessel's temperature and concentrations, gives the \
+limiting reagent a half-life within 30 minutes; an ester without a row still needs ≥ 50 °C. Either way \
+it runs the limiting reagent to completion in one step and says so — the time course is not resolved. \
+No heat of reaction, \
 no acid-catalysed hydrolysis, no amide or nitrile hydrolysis, no fats or triglycerides yet — \
 those are registry tasks before they are family tasks."""
 
@@ -78,3 +81,13 @@ required_groups = ["ester"]
 
 [family.gates.temperature_k]
 min = 323.15
+
+# Per-ester rate rows replace the temperature gate for the ester they name
+# (`kerotakis_core::family::RateRow`). A new ester is a new row.
+[[family.rate_rows]]
+substrate = "ethyl_acetate"
+k_298_l_per_mol_s = 0.1120
+ea_kj_per_mol = 48.37
+source = """Tsujikawa, H.; Inoue, H. Bull. Chem. Soc. Jpn. 39 (1966) 1837-1842, doi:10.1246/bcsj.39.1837: \
+initial second-order rate constant 0.1120 L mol⁻¹ s⁻¹ at 25 °C; activation energy 11.56 kcal/mol \
+(48.37 kJ/mol)"""

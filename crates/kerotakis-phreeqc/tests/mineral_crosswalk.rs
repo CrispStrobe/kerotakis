@@ -105,19 +105,24 @@ use kerotakis_phreeqc::derived::{self, mineral_crosswalk, solubility_gap, Solubi
 /// 2026-12-01 (sweep gap D8): potassium chlorate joins as a registry solid
 /// that is not a database phase (registry solids and not-a-database-phase
 /// +1 each, as the gate printed).
+/// 2026-12-01 (sweep-B): iron(II) sulfide and copper(I) sulfide join, both
+/// database phases without a reviewed solubility: registry solids, database
+/// phases and the gap +2, unmatched names -3, several-names +1. Cu2S is not
+/// posable (the route books copper as copper(II)), so not-posable +1. Totals
+/// as the gate printed.
 #[test]
 fn the_gap_is_counted_from_both_datasets() {
     assert_eq!(
         solubility_gap(),
         SolubilityGap {
-            registry_solids: 146,
-            database_phases: 69,
+            registry_solids: 148,
+            database_phases: 71,
             with_reviewed_solubility: 14,
-            without_reviewed_solubility: 55,
+            without_reviewed_solubility: 57,
             not_a_database_phase: 77,
-            phases_without_a_registry_solid: 585,
-            several_phase_names: 16,
-            not_posable: 12,
+            phases_without_a_registry_solid: 582,
+            several_phase_names: 17,
+            not_posable: 13,
         },
         "the crosswalk has drifted from the shipped databases or registry"
     );
@@ -194,6 +199,7 @@ fn which_database_phases_have_a_reviewed_solubility() {
             // the minteq.v4 slice, not a reviewed bench solubility.
             "Cu2Fe(CN)6",
             "Cu2O",
+            "Cu2S",
             // A2 (2026-11-21): anhydrous CuCl2 is Melanothallite in both
             // routed databases; no reviewed solubility is claimed.
             "CuCl2",
@@ -204,6 +210,7 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "Fe(OH)2",
             "Fe2O3",
             "Fe3O4",
+            "FeS",
             // 2026-11-25: arcanite; no reviewed solubility is claimed.
             "K2SO4",
             "MgCO3",
@@ -333,6 +340,7 @@ fn unbookable_database_phases_are_never_posed() {
             "Cu",
             "Cu2(OH)2CO3",
             "Cu2O",
+            "Cu2S",
             "Fe2O3",
             "Fe3O4",
             "MnO2",
