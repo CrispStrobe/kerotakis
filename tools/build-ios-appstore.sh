@@ -94,6 +94,25 @@ rm -rf "$GEN/Externals" "$GEN/build" "$GEN/project.yml" "$GEN"/*.xcodeproj
 echo "== tauri ios init"
 npx tauri ios init
 
+echo "== our app icon into the asset catalogue"
+# `tauri ios init` fills AppIcon.appiconset with Tauri's stock artwork, and
+# gen/ is not tracked, so without this copy every build ships the generic
+# Tauri icon (0.1.8 (8) did, while the build checks only that SOME icon existed). The file names are the ones `tauri icon`
+# writes, which are the names the generated Contents.json references.
+APPICON="$GEN/Assets.xcassets/AppIcon.appiconset"
+[ -d "$APPICON" ] || { echo "no $APPICON after tauri ios init"; exit 1; }
+for f in "$TAURI"/icons/ios/AppIcon-*.png; do
+    name="$(basename "$f")"
+    grep -q "\"$name\"" "$APPICON/Contents.json" \
+        || { echo "Contents.json does not reference $name"; exit 1; }
+    cp "$f" "$APPICON/$name"
+done
+for name in $(python3 -c 'import json,sys; print("\n".join(i["filename"] for i in json.load(open(sys.argv[1]))["images"] if "filename" in i))' "$APPICON/Contents.json"); do
+    cmp -s "$APPICON/$name" "$TAURI/icons/ios/$name" \
+        || { echo "$name in the catalogue is not our committed icon"; exit 1; }
+done
+echo "   $(ls "$TAURI"/icons/ios/AppIcon-*.png | wc -l | tr -d ' ') icons copied and verified"
+
 echo "== the privacy manifest"
 python3 "$ROOT/tools/ios/patch-privacy.py"
 (cd "$GEN" && xcodegen generate >/dev/null)
