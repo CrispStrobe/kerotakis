@@ -215,7 +215,7 @@ above the water ceiling to the oxidant's own standard pe + 4, with the O(0)
 master held from forming (a separate engine instance, the same pinning
 device as the fast-redox state pins). Manganate and other unlisted states
 keep the old ceiling. An above-ceiling answer that leaves a coupled element
-in a solid is refused (see S1c). The equivalence point now earns its own
+in a solid was refused until S1c counted solid electrons (see S1c). The equivalence point now earns its own
 pe (18.6 in the redox tests), between the iron and permanganate couples. Acceptance: the 0.5 mL titration stops at 25 mL
 with MnO4- left and Fe(II) consumed. Below equivalence, MnO4- still reacts
 completely with Fe(II) (negative control).
@@ -235,7 +235,7 @@ electron target, so the ledger drifted. Fix: locate a bracketed root to
 write the trial pe with 12 decimals, and keep the verdict tolerance
 unchanged. Acceptance: the 1 mL titration reaches the endpoint.
 
-### S1c. The coupled electron balance ignores electrons held in solids (bug) — OPEN
+### S1c. The coupled electron balance ignores electrons held in solids (bug) — FIXED (fix/open-gaps-20261130)
 
 `oxidation_sum` reads dissolved oxidation-state totals only. When a solve
 puts a coupled element into a posed phase, that solid's electrons are not
@@ -246,6 +246,20 @@ KMnO4. There the found root left 0.635 mmol MnO4- against an expected
 beaker is shown as added. The undercount below pe 17 predates this sweep
 and is not fixed. Generic fix: add phase moles × state to the sum, using
 each phase's oxidation-state composition from its dissolution reaction.
+
+Fix: `solid_oxidation_delta` (aqueous.rs) adds, for every posed phase,
+(final − initial moles) × the oxidation state each coupled element carries
+in the phase's derived elements (`Fe(3)` for Fe(OH)3, fixed by the
+hydroxide's own stoichiometry). It applies at every pe, below and above the
+water ceiling. A phase whose amount changed and whose composition is
+unknown, or holds a coupled element without a tagged state, refuses the
+trial instead of being counted as zero. The above-ceiling refusal of S1a is
+lifted, because the books now include the solid. Acceptance
+(`tests/redox.rs`): the acid-starved HCl flask leaves 0.5 mmol MnO4-, no
+Fe(II), Fe(OH)3 in the solid, and the electrons over solution plus solid
+close to 1e-7 mol; the H2SO4 flask gives the same answer. The stand-down
+announcement test now uses excess permanganate under a sealed headspace,
+which still keeps the water ceiling.
 
 ### S2. Sodium nitrate decomposes to sodium metal, with no oxygen (bug) — FIXED (fix/nitrate-decomp-20261128)
 
@@ -273,8 +287,13 @@ Cu(NO3)2 500 K, AgNO3 513 K, Pb(NO3)2 539 K. The reaction is paid from the
 heat the vessel holds above the onset. The Gibbs route no longer maps the
 nitrates and nitrites, and no longer offers an alkali metal as a product
 unless the charge already holds that metal. KNO2 joins the registry.
-Cu(NO3)2 is drawn blue-green (word-colour table). Pb(NO3)2 is refused with a
-typed note because PbO is not yet a registry species.
+Cu(NO3)2 is drawn blue-green (word-colour table). Pb(NO3)2 was refused with a
+typed note because PbO was not a registry species. FIXED
+(fix/open-gaps-20261130): PbO joins the registry (PubChem CID 14827
+identity, CEA molar mass 223.1994 g/mol, HSDB beta density 9.6 g/mL, Cp
+46.41 J/(mol K) at 298.15 K from the vendored CEA PbO(II-r) polynomial,
+yellow per HSDB), and Pb(NO3)2 now decomposes to PbO + NO2 + O2 above
+539 K and not below it (`crates/kerotakis-core/tests/nitrate_decomposition.rs`).
 
 ### S4. No haloform (iodoform) route (missing reaction and species) — FIXED (fix/haloform-indicators-20261128)
 
@@ -300,9 +319,20 @@ Cp). Indicators: `Indicator::form_word` names the sourced acid colour below
 the CRC transition range and the base colour above it, for every two-colour
 indicator in the table; inside the range the computed hue is kept. Methyl
 orange's pKa 3.47 now cites Sandberg et al., J. Phys. Chem. 76 (1972) 4023.
-Still open: methyl orange keeps its "ionic solute without an aqueous
-mapping" notice (its sulfonate is not speciated), and the mixed-band colour
-of an overdosed dye is still the computed hue.
+Still open: the mixed-band colour of an overdosed dye is still the
+computed hue.
+
+Notice — SCOPED (fix/open-gaps-20261130): methyl orange also raised "ionic solute without an
+aqueous component mapping". No sound generic speciation exists: no vendored
+database has a species for an organic dye anion, and booking a sulfonate as
+sulfite or sulfate is formula arithmetic (see `extract_sulfite`). So any
+solute with a row in `kerotakis_core::indicator` now gets a scoped
+limitation instead (`not-modeled.indicator-dye-ions`, cause
+ModelBoundary): the colour follows the indicator table from the solved pH,
+and the dye's own ions are left out of the charge balance, ionic strength
+and conductivity. The dye still counts as unrepresented for every
+completeness certificate. Other unmapped salts (KIO3) keep the warning.
+Test: `tests/unsupported_ionic.rs`.
 
 ### S6. No KNO3 crystallisation on cooling; cooling passes the freezing boundary (missing species) — CLOSED (fix/kno3-cooling-20261128)
 

@@ -198,25 +198,26 @@ fn silver_nitrate_gives_the_metal() {
 }
 
 #[test]
-fn lead_nitrate_is_refused_while_lead_oxide_is_not_a_species() {
-    // Pb(NO3)2 has a cited onset (539 K) and a class (oxide), but PbO is not
-    // a registry species: the salt is left whole, and the bench says why.
+fn lead_nitrate_gives_yellow_oxide_brown_gas_and_oxygen() {
+    // 2 Pb(NO3)2 → 2 PbO + 4 NO2 + O2 (Stern 1972, p. 758-759). Until
+    // 2026-11-30 PbO was not a registry species and the salt was refused
+    // with a typed note; it now decomposes like any other oxide-class salt.
     let n = 0.003;
-    let mut bench = Bench::new();
-    let mut s = stack();
-    add(&mut bench, &mut s, "Pb(NO3)2", n);
-    let v = bench.vessel(V).unwrap();
-    let dose = v.energy_between(v.temperature.0, 700.0);
-    let events = heat(&mut bench, &mut s, dose);
-    assert!(bench.vessel(V).unwrap().temperature.0 > 539.0);
-    assert!((moles(&bench, "Pb(NO3)2") - n).abs() < 1e-12);
-    assert_eq!(evolved(&events, "NO2"), 0.0);
-    assert!(
-        events.iter().any(|e| matches!(e,
+    let (bench, events) = decomposes("Pb(NO3)2", n);
+    assert!(moles(&bench, "Pb(NO3)2") < 1e-12, "{events:#?}");
+    assert!((moles(&bench, "PbO") - n).abs() < 1e-12);
+    assert!((evolved(&events, "NO2") - 2.0 * n).abs() < 1e-12);
+    assert!((evolved(&events, "O2") - n / 2.0).abs() < 1e-12);
+    assert_eq!(moles(&bench, "Pb"), 0.0);
+    assert!(events.iter().any(|e| matches!(e,
+        Event::ReactionOccurred { equation, .. } if equation == "2 Pb(NO₃)₂ →Δ 2 PbO + 4 NO₂↑ + O₂↑")),
+        "{events:#?}");
+    assert!(!events.iter().any(|e| matches!(e,
         Event::NotYetModeled { reason: Some(r), .. }
-            if r.key == "not-modeled.nitrate-decomposition-residue-missing")),
-        "{events:#?}"
-    );
+            if r.key == "not-modeled.nitrate-decomposition-residue-missing")));
+    assert_conserved(&bench, &events, "Pb(NO3)2", n);
+    let look = appearance::observe(bench.vessel(V).unwrap()).words;
+    assert!(look.contains("yellow"), "{look}");
 }
 
 #[test]
@@ -226,6 +227,7 @@ fn nothing_decomposes_below_the_onset() {
         ("KNO3", 0.01),
         ("Cu(NO3)2", 0.005),
         ("AgNO3", 0.005),
+        ("Pb(NO3)2", 0.003),
     ] {
         let d = decomposition(nitrate).unwrap();
         let mut bench = Bench::new();

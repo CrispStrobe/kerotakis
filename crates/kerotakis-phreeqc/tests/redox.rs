@@ -125,19 +125,21 @@ fn excess_permanganate_stays_permanganate_and_the_books_balance() {
     );
 }
 
-/// An acid-starved flask is refused, and refused for the right reason.
+/// An acid-starved flask is balanced with the electrons its solid holds.
 ///
 /// With only 0.005 mol HCl the 8 protons each permanganate consumes run
 /// out, the pH climbs, and the iron(III) that forms precipitates as its
-/// hydroxide. The coupled balance counts dissolved oxidation states only,
-/// so a root found there would leave too much permanganate standing
-/// against electrons locked in the solid. The bench declines that answer
-/// and shows the elements as added. In sulfuric acid at the same amount
-/// the protons suffice, no solid forms, and the excess is balanced — so
-/// the acid matters through its protons, not through its chloride.
+/// hydroxide. Until 2026-11-30 the coupled balance counted dissolved
+/// oxidation states only, so the root it found left 0.635 mmol MnO4-
+/// standing where stoichiometry leaves 0.5 (the 2026-11-28 sweep's S1c),
+/// and the above-ceiling search refused the answer outright. The balance
+/// now counts what moves into each posed phase (`solid_oxidation_delta`):
+/// 0.005 mol Fe(II) supplies 0.005 mol of electrons, 1 mmol of the 1.5 mmol
+/// permanganate takes them, and 0.5 mmol stays Mn(VII) whether or not the
+/// iron(III) ends up dissolved. In sulfuric acid at the same amount the
+/// protons suffice, no solid forms, and the answer is the same.
 #[test]
-fn an_acid_starved_flask_is_refused_and_a_sulfuric_one_is_balanced() {
-    let mut fractions = Vec::new();
+fn an_acid_starved_flask_balances_the_iron_held_in_its_solid() {
     for acid in ["HCl", "H2SO4"] {
         let mut eq = PhreeqcEquilibrator::new().expect("engine");
         let mut bench = Bench::new();
@@ -146,25 +148,80 @@ fn an_acid_starved_flask_is_refused_and_a_sulfuric_one_is_balanced() {
         add(&mut bench, &mut eq, v, acid, 0.005);
         add(&mut bench, &mut eq, v, "FeSO4", 0.005);
         add(&mut bench, &mut eq, v, "KMnO4", 0.0015);
-        let states = bench
-            .vessel(v)
-            .expect("vessel")
+        let vessel = bench.vessel(v).expect("vessel");
+        let states = vessel
             .solution
             .as_ref()
             .map(|s| s.redox.clone())
             .unwrap_or_default();
-        fractions.push((fraction(&states, "Mn", 7), fraction(&states, "Fe", 2)));
+        let solution = vessel.solution.as_ref().expect("solved");
+        // `solvent_kg` is the water before the solve; the reaction makes and
+        // the precipitate takes water, so the solved molalities are on a
+        // slightly different basis. No manganese phase is posed here, so
+        // all 1.5 mmol of manganese is dissolved, and that fixes the basis;
+        // it must agree with the reported water to the reaction's share.
+        assert!(
+            !vessel.contents.iter().any(|p| p.phase == Phase::Solid
+                && species::lookup(&p.species).is_some_and(|d| d.formula.contains("Mn"))),
+            "{acid}: no manganese solid"
+        );
+        let mn_molality: f64 = states
+            .iter()
+            .filter(|s| s.element == "Mn")
+            .map(|s| s.molality)
+            .sum();
+        let kg = 0.0015 / mn_molality;
+        let reported = solution.solvent_kg.expect("the solve reports its water");
+        assert!(
+            (kg / reported - 1.0).abs() < 1e-3,
+            "{acid}: water basis {kg} kg against {reported} kg"
+        );
+        let dissolved = |element: &str, state: i32| -> f64 {
+            states
+                .iter()
+                .filter(|s| s.element == element && s.oxidation == state)
+                .map(|s| s.molality * kg)
+                .sum()
+        };
+        let mn7 = dissolved("Mn", 7);
+        assert!(
+            (mn7 - 0.0005).abs() < 0.0005 * 0.01,
+            "{acid}: 0.5 mmol MnO4- is the excess, got {:.4} mmol: {states:?}",
+            mn7 * 1e3
+        );
+        // Iron(III) may sit in solution or in the solid; iron(II) is gone.
+        let fe2 = dissolved("Fe", 2);
+        assert!(
+            fe2 < 1e-6,
+            "{acid}: every iron(II) is oxidised, {fe2:e} mol left"
+        );
+        if acid == "HCl" {
+            assert!(
+                vessel.moles_of(&SpeciesId::new("Fe(OH)3")).0 > 0.0,
+                "HCl: the acid-starved flask is the case with iron(III) in a solid"
+            );
+        }
+        // 0.005 Fe(II) + 0.0015 Mn(VII) went in: 0.0205 mol of oxidation.
+        // Every state the solve read back counts (a trace of Mn(III) is
+        // among them); the iron not in solution is iron(III) in the solid.
+        let total = |element: &str| -> f64 {
+            states
+                .iter()
+                .filter(|s| s.element == element)
+                .map(|s| s.molality * kg)
+                .sum()
+        };
+        let in_solution: f64 = states
+            .iter()
+            .filter(|s| s.element == "Fe" || s.element == "Mn")
+            .map(|s| s.oxidation as f64 * s.molality * kg)
+            .sum();
+        let booked = in_solution + 3.0 * (0.005 - total("Fe"));
+        assert!(
+            (booked - 0.0205).abs() < 1e-7,
+            "{acid}: the electron books must close, booked {booked:.9e} of 2.05e-2: {states:?}"
+        );
     }
-    let (hcl_mn7, hcl_fe2) = fractions[0];
-    let (h2so4_mn7, h2so4_fe2) = fractions[1];
-    assert!(
-        hcl_mn7 > 0.98 && hcl_fe2 > 0.98,
-        "refused: shown as added, Mn(VII) {hcl_mn7:.3}, Fe(II) {hcl_fe2:.3}"
-    );
-    assert!(
-        (h2so4_mn7 - 1.0 / 3.0).abs() < 0.005 && h2so4_fe2 < 1e-3,
-        "balanced: Mn(VII) {h2so4_mn7:.3}, Fe(II) {h2so4_fe2:.3}"
-    );
 }
 
 /// Solve a titration and hand back both what happened and what the beaker
@@ -235,10 +292,39 @@ fn the_potential_jumps_at_the_equivalence_point() {
 /// purple, iron still iron(II) — which looks like an ordinary answer. The
 /// reason it is not one used to live only in `explain`'s routing, and the
 /// reader most likely to be misled is exactly the one who does not know to
-/// ask for it. The acid-starved flask is the case that still stands down.
+/// ask for it. Excess permanganate under a sealed headspace is a case that
+/// still stands down: a finite gas phase keeps the search inside the
+/// stability field of water (the above-ceiling hold needs no gas exchange).
 #[test]
 fn a_stood_down_coupling_is_announced_where_it_happens() {
-    let (events, _) = titrate_in("HCl", 0.0015);
+    let mut eq = PhreeqcEquilibrator::new().expect("engine");
+    let mut bench = Bench::new();
+    let v = VesselId(0);
+    bench
+        .step_with(
+            Operator::Seal {
+                vessel: v,
+                headspace_volume: Liters(0.5),
+            },
+            &mut eq,
+            &PermissiveScreen,
+        )
+        .expect("seal");
+    add(&mut bench, &mut eq, v, "water", 5.55);
+    add(&mut bench, &mut eq, v, "H2SO4", 0.005);
+    add(&mut bench, &mut eq, v, "FeSO4", 0.005);
+    let events = bench
+        .step_with(
+            Operator::Add {
+                vessel: v,
+                species: SpeciesId::new("KMnO4"),
+                moles: Moles(0.0015),
+                at: None,
+            },
+            &mut eq,
+            &PermissiveScreen,
+        )
+        .expect("step");
     assert!(
         events.iter().any(|e| matches!(
             e,

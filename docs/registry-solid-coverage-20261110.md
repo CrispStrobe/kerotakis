@@ -22,7 +22,7 @@ Chromates are absent from every class below for a different reason: the registry
 chromate ion, so a chromate solid could be neither fed nor read back. The `unbookable`
 class lists every such case.
 
-Counts: bookable-unclaimed 187, declined 12, registry-solid 68, unbookable 321.
+Counts: bookable-unclaimed 185, declined 12, registry-solid 70, unbookable 321.
 
 ## Matched registry solids
 
@@ -74,6 +74,8 @@ Counts: bookable-unclaimed 187, declined 12, registry-solid 68, unbookable 321.
 | `PbCO3` | PbCO3 | minteq.v4:`Cerussite`, wateq4f:`Cerussite` |
 | `PbCrO4` | PbCrO4 | minteq.v4:`PbCrO4` |
 | `PbI2` | PbI2 | minteq.v4:`PbI2`, wateq4f:`PbI2` |
+| `PbO` | PbO | minteq.v4:`Litharge`, minteq.v4:`Massicot`, wateq4f:`Litharge`, wateq4f:`Massicot` |
+| `PbO` | PbO:0.33H2O | minteq.v4:`PbO:0.3H2O`, wateq4f:`PbO:0.3H2O` |
 | `PbS` | PbS | minteq.v4:`Galena`, wateq4f:`Galena` |
 | `PbSO4` | PbSO4 | minteq.v4:`Anglesite`, wateq4f:`Anglesite` |
 | `Prussian_blue` | Fe4(Ferrocyanide)3 | minteq.v4:`Prussian_blue` |
@@ -284,9 +286,7 @@ Counts: bookable-unclaimed 187, declined 12, registry-solid 68, unbookable 321.
 | PbAl3(PO4)2(OH)5:H2O | minteq.v4:`Plumbgummite`, wateq4f:`Plumbogummite` |
 | PbAl3PO4SO4(OH)6 | minteq.v4:`Hinsdalite`, wateq4f:`Hinsdalite` |
 | PbHPO4 | minteq.v4:`PbHPO4`, wateq4f:`PbHPO4` |
-| PbO | minteq.v4:`Litharge`, minteq.v4:`Massicot`, wateq4f:`Litharge`, wateq4f:`Massicot` |
 | PbO2 | minteq.v4:`Plattnerite`, wateq4f:`Plattnerite` |
-| PbO:0.33H2O | minteq.v4:`PbO:0.3H2O`, wateq4f:`PbO:0.3H2O` |
 | PbOHCl | minteq.v4:`Laurionite`, wateq4f:`Laurionite` |
 | SrCrO4 | minteq.v4:`SrCrO4` |
 | SrHPO4 | minteq.v4:`SrHPO4` |

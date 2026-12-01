@@ -670,8 +670,11 @@ fn formula_composition(formula: &str) -> Option<BTreeMap<String, f64>> {
 /// these records make no claim about it. So each such oxide is a candidate
 /// product only when the charge already holds a compound of its metal (its
 /// carbonate, hydroxide, or the oxide itself); for the bare metal alone the
-/// pool is exactly what it was before these rows existed.
-const COMPOUND_ONLY_OXIDES: &[(&str, &str)] = &[("ZnO", "Zn"), ("Al2O3", "Al")];
+/// pool is exactly what it was before these rows existed. Lead(II) oxide
+/// joined (2026-11-30) as the residue of heated lead nitrate, under the same
+/// rule: a bead of lead melting in air keeps its dross skin, and these rows
+/// make no claim about how fast it oxidises.
+const COMPOUND_ONLY_OXIDES: &[(&str, &str)] = &[("ZnO", "Zn"), ("Al2O3", "Al"), ("PbO", "Pb")];
 
 /// The alkali metals. No thermal route may make one out of its salt.
 const ALKALI_METALS: &[&str] = &["Li", "Na", "K", "Rb", "Cs"];

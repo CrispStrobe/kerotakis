@@ -26,7 +26,7 @@ melt on their plateau.
 | batch3-diverse:th-004 | paraffin wax melting range; warning above it |
 | batch3-diverse:po-009 | PE / PP melting ranges; blend warning above them |
 
-Counts: boiling.no_data 190, boiling.reported 68, melting.no_data 157, melting.range 5, melting.reported 96.
+Counts: boiling.no_data 191, boiling.reported 68, melting.no_data 158, melting.range 5, melting.reported 96.
 
 ## Melting ranges
 
@@ -209,6 +209,7 @@ Counts: boiling.no_data 190, boiling.reported 68, melting.no_data 157, melting.r
 | PbCO3 | solid | decomposition 588.15 K | decomposition 588.15 K | literature/transition-points/PbCO3 |
 | PbCrO4 | solid | no_data | no_data | — |
 | PbI2 | solid | melting 685 K | boiling 1145 K | literature/transition-points/PbI2 |
+| PbO | solid | no_data | no_data | — |
 | PbS | solid | no_data | no_data | — |
 | PbSO4 | solid | melting 1360 K | no_data | literature/transition-points/PbSO4 |
 | Prussian_blue | solid | no_data | no_data | — |

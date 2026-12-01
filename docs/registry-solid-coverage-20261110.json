@@ -6,9 +6,9 @@
     "pitzer"
   ],
   "counts": {
-    "bookable-unclaimed": 187,
+    "bookable-unclaimed": 185,
     "declined": 12,
-    "registry-solid": 68,
+    "registry-solid": 70,
     "unbookable": 321
   },
   "registry_solids_matched": [
@@ -58,6 +58,7 @@
     "PbCO3",
     "PbCrO4",
     "PbI2",
+    "PbO",
     "PbS",
     "PbSO4",
     "Prussian_blue",
@@ -834,6 +835,46 @@
         {
           "database": "wateq4f",
           "phase": "PbI2"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "PbO",
+      "registry_species": "PbO",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Litharge"
+        },
+        {
+          "database": "minteq.v4",
+          "phase": "Massicot"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Litharge"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Massicot"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "PbO:0.33H2O",
+      "registry_species": "PbO",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "PbO:0.3H2O"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "PbO:0.3H2O"
         }
       ],
       "class": "registry-solid"
@@ -3827,30 +3868,6 @@
       "class": "bookable-unclaimed"
     },
     {
-      "formula": "PbO",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Litharge"
-        },
-        {
-          "database": "minteq.v4",
-          "phase": "Massicot"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Litharge"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Massicot"
-        }
-      ],
-      "class": "bookable-unclaimed"
-    },
-    {
       "formula": "PbO2",
       "registry_species": null,
       "reason": null,
@@ -3862,22 +3879,6 @@
         {
           "database": "wateq4f",
           "phase": "Plattnerite"
-        }
-      ],
-      "class": "bookable-unclaimed"
-    },
-    {
-      "formula": "PbO:0.33H2O",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "PbO:0.3H2O"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "PbO:0.3H2O"
         }
       ],
       "class": "bookable-unclaimed"
