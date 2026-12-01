@@ -155,7 +155,27 @@ fn an_acid_starved_flask_balances_the_iron_held_in_its_solid() {
             .map(|s| s.redox.clone())
             .unwrap_or_default();
         let solution = vessel.solution.as_ref().expect("solved");
-        let kg = solution.solvent_kg.expect("the solve reports its water");
+        // `solvent_kg` is the water before the solve; the reaction makes and
+        // the precipitate takes water, so the solved molalities are on a
+        // slightly different basis. No manganese phase is posed here, so
+        // all 1.5 mmol of manganese is dissolved, and that fixes the basis;
+        // it must agree with the reported water to the reaction's share.
+        assert!(
+            !vessel.contents.iter().any(|p| p.phase == Phase::Solid
+                && species::lookup(&p.species).is_some_and(|d| d.formula.contains("Mn"))),
+            "{acid}: no manganese solid"
+        );
+        let mn_molality: f64 = states
+            .iter()
+            .filter(|s| s.element == "Mn")
+            .map(|s| s.molality)
+            .sum();
+        let kg = 0.0015 / mn_molality;
+        let reported = solution.solvent_kg.expect("the solve reports its water");
+        assert!(
+            (kg / reported - 1.0).abs() < 1e-3,
+            "{acid}: water basis {kg} kg against {reported} kg"
+        );
         let dissolved = |element: &str, state: i32| -> f64 {
             states
                 .iter()
@@ -183,8 +203,7 @@ fn an_acid_starved_flask_balances_the_iron_held_in_its_solid() {
         }
         // 0.005 Fe(II) + 0.0015 Mn(VII) went in: 0.0205 mol of oxidation.
         // Every state the solve read back counts (a trace of Mn(III) is
-        // among them); manganese is all dissolved, and the iron not in
-        // solution is iron(III) in the solid.
+        // among them); the iron not in solution is iron(III) in the solid.
         let total = |element: &str| -> f64 {
             states
                 .iter()
@@ -192,10 +211,6 @@ fn an_acid_starved_flask_balances_the_iron_held_in_its_solid() {
                 .map(|s| s.molality * kg)
                 .sum()
         };
-        assert!(
-            (total("Mn") - 0.0015).abs() < 1e-9,
-            "{acid}: all manganese is accounted for in solution: {states:?}"
-        );
         let in_solution: f64 = states
             .iter()
             .filter(|s| s.element == "Fe" || s.element == "Mn")

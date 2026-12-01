@@ -2711,12 +2711,17 @@ impl PhreeqcEquilibrator {
                 interior_probe += 1;
                 continue;
             };
-            let Some(sum) = oxidation_sum(&out.selected, &coupling.columns, problem.kgw).and_then(
-                |dissolved| {
+            // The totals are per kg of the *solved* water (`mass_H2O`), which
+            // the reaction itself changes: permanganate reduction makes
+            // water and a precipitating hydroxide takes it, so converting
+            // them with the input water mass mixes two bases in one sum.
+            let solved_kgw = solved_water_kg(&out.selected).unwrap_or(problem.kgw);
+            let Some(sum) =
+                oxidation_sum(&out.selected, &coupling.columns, solved_kgw).and_then(|dissolved| {
                     solid_oxidation_delta(&out.selected, &problem.phases, &coupling.columns)
                         .map(|solid| dissolved + solid)
-                },
-            ) else {
+                })
+            else {
                 return Err(SolveError::NotConverged {
                     reason: Some(Box::new(AqueousReason::RedoxTotalsMissing.phrase())),
                     solver: "phreeqc-aqueous (redox)".to_string(),
@@ -14314,6 +14319,15 @@ fn solid_oxidation_delta(
         }
     }
     Some(sum)
+}
+
+/// PHREEQC's solved water mass, kg, from the last selected-output row, when
+/// the run reported one.
+fn solved_water_kg(rows: &[Vec<String>]) -> Option<f64> {
+    let (header, last) = (rows.first()?, rows.last()?);
+    let i = header.iter().position(|h| h == "mass_H2O")?;
+    let kg: f64 = last.get(i)?.parse().ok()?;
+    (kg.is_finite() && kg > 0.0).then_some(kg)
 }
 
 /// Σ (oxidation state × moles) read back from a solved distribution.
