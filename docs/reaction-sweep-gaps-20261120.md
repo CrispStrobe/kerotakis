@@ -536,6 +536,22 @@ with MnO2 (Martins, Fernandes & Mojumdar, J. Therm. Anal. Calorim. 119
 (2015) 831). The perchlorate intermediate and the melting point are not
 claimed; no standard formation enthalpy is stored on the row.
 
+Follow-up (fix/kclo3-fuel-20261201), KClO3 heated WITH a fuel: before,
+charcoal or sulfur with chlorate did nothing on `ignite` (NASA CEA has no
+KClO3 record, so the Gibbs route declined the whole charge, and the
+decomposition table stands down beside a fuel); only the potassium flame
+colour was shown. Sugar burned in the room's air while the chlorate sat
+untouched. Now any decomposition-table salt with no NASA record enters the
+Gibbs charge, beside a fuel and above its cited onset, as its row's
+products, priced by the row's cited enthalpy (ΔCp of the decomposition taken
+as zero, as the row already assumes); below the onset the route refuses with
+`not-modeled.oxidiser-below-onset` (no reviewed ignition temperature for the
+mixture). The curated combustion route (sugar, paraffin, paper) releases the
+salt's oxygen from its onset before it burns. Still open: nitrates beside a
+curated fuel (KNO3 + sugar) take the same path as chlorate did (the sugar
+burns in air, the nitrate is untouched); a spark in a sealed vessel stays at
+room temperature, below every onset.
+
 ### D9. Minor text issues (misleading text) — FIXED
 
 - The water-reactive hazard for sodium shows real-world text about

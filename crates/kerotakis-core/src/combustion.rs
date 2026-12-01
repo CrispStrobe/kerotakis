@@ -584,8 +584,17 @@ impl Equilibrator for CombustionEquilibrator {
         if fuels.is_empty() {
             return Ok(Vec::new());
         }
+        // An oxidiser salt beside the fuel gives up its oxygen first, from
+        // its cited onset (potassium chlorate and sugar); a closed vessel's
+        // flame then burns in that oxygen. See
+        // `salt_decomposition::release_beside_curated_fuel`.
+        let mut released = Vec::new();
+        crate::salt_decomposition::release_beside_curated_fuel(vessel, &mut released);
+        let fuels = burnable(vessel);
         let air_at_start = air(vessel);
-        let (mut events, released_j) = burn_condensed(vessel, &fuels, air_at_start);
+        let (burned, released_j) = burn_condensed(vessel, &fuels, air_at_start);
+        let mut events = released;
+        events.extend(burned);
         if released_j <= 0.0 {
             return Ok(events);
         }

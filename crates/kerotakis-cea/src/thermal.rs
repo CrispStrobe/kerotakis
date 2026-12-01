@@ -825,6 +825,77 @@ struct Charge {
     used_feed_thermo: bool,
     /// Core-owned, explicitly model-limited superheated solid feeds.
     solid_continuations: Vec<(SpeciesId, f64)>,
+    /// Oxidiser salts with a decomposition row but no NASA record, beside a
+    /// fuel and still below their cited onset: `(salt, onset K)`. Nothing is
+    /// solved while one is held; see [`oxidiser_feeds`].
+    held_oxidisers: Vec<(SpeciesId, f64)>,
+}
+
+/// An oxidiser salt beside a fuel, entered into the charge as the products
+/// of its cited decomposition row.
+///
+/// Potassium chlorate has no record in NASA CEA's `thermo.inp`, so a charge
+/// holding it and a fuel (sugar, sulfur, charcoal) used to decline outright:
+/// the mixture did nothing at all, and an `ignite` showed only the potassium
+/// flame colour (2026-12-01 follow-up to sweep D8). Heated alone the salt is
+/// `kerotakis_core::salt_decomposition`'s; beside a fuel, past its cited
+/// onset, its oxygen is what the fuel burns in. So any row of that table
+/// whose salt has no NASA record enters this charge as its row's residues
+/// and gases (each of which must have one), and the row's cited standard
+/// reaction enthalpy prices the difference:
+///
+/// H(salt, T) = Σ n·H(product, T) − ΔH°r(298.15 K),
+///
+/// which assumes the reaction's ΔCp is zero, the same assumption the row
+/// already makes when it decomposes the salt alone. The offset is carried
+/// on the first residue's feed (one mole of KCl per mole of KClO3).
+///
+/// Returns `None` when this portion is not such a salt, its row does not
+/// balance, or a product has no in-range record; `Some(Err(onset))` when it
+/// is one but the vessel is below the onset that applies; otherwise the
+/// feeds `(record, moles, enthalpy per mole)`.
+#[allow(clippy::type_complexity)]
+fn oxidiser_feeds(
+    vessel: &Vessel,
+    portion: &Portion,
+) -> Option<Result<Vec<(&'static Species, f64, f64)>, f64>> {
+    use kerotakis_core::salt_decomposition as salts;
+    if !matches!(portion.phase, Phase::Solid | Phase::Liquid) {
+        return None;
+    }
+    let row = salts::ROWS.iter().find(|r| r.salt == portion.species.0)?;
+    if !salts::row_balances(row) {
+        return None;
+    }
+    let onset = salts::onset_k(row, vessel)?;
+    let t = vessel.temperature.0;
+    if t < onset {
+        return Some(Err(onset));
+    }
+    let mut feeds = Vec::new();
+    for (index, (key, n)) in row.residues.iter().enumerate() {
+        let record = [Phase::Solid, Phase::Liquid]
+            .into_iter()
+            .filter_map(|phase| feed_species(key, phase, t))
+            .find(|s| in_record(s, t) && !s.is_gas())?;
+        let mut h = enthalpy_within_record(record, t)?;
+        if index == 0 {
+            h -= row.heat_j_per_mol / n;
+        }
+        feeds.push((record, n * portion.moles.0, h));
+    }
+    if feeds.is_empty() {
+        return None;
+    }
+    for (key, n) in row.gases {
+        let record = feed_species(key, Phase::Gas, t).filter(|s| s.is_gas() && in_record(s, t))?;
+        feeds.push((
+            record,
+            n * portion.moles.0,
+            enthalpy_within_record(record, t)?,
+        ));
+    }
+    Some(Ok(feeds))
 }
 
 fn charge(vessel: &Vessel) -> Option<Charge> {
@@ -843,10 +914,31 @@ fn charge(vessel: &Vessel) -> Option<Charge> {
     let mut solid_continuations = Vec::new();
     let mut condensed_moles = 0.0;
     let mut used_feed_thermo = false;
+    let mut held_oxidisers = Vec::new();
     let fuel = kerotakis_core::combustion::holds_fuel(vessel);
     for p in &vessel.contents {
         let Some(cea) = cea_name_with_fuel(&p.species.0, fuel) else {
-            return None; // something here is outside the NASA data: decline
+            match fuel.then(|| oxidiser_feeds(vessel, p)).flatten() {
+                Some(Ok(products)) => {
+                    for (s, moles, h) in products {
+                        feeds.push((s, moles, Some(h)));
+                        for (el, count) in &s.composition {
+                            *budget.entry(el.clone()).or_insert(0.0) += count * moles;
+                        }
+                        if !s.is_gas() {
+                            condensed_moles += moles;
+                        }
+                    }
+                    mapped.push((p.species.clone(), p.moles.0));
+                    continue;
+                }
+                Some(Err(onset)) => {
+                    held_oxidisers.push((p.species.clone(), onset));
+                    continue;
+                }
+                // Something here is outside the NASA data: decline.
+                None => return None,
+            }
         };
         used_feed_thermo |= db().get(cea).is_none() && db().get_reactant(cea).is_some();
         let s = feed_species(&p.species.0, p.phase, vessel.temperature.0)?;
@@ -928,6 +1020,7 @@ fn charge(vessel: &Vessel) -> Option<Charge> {
         feeds,
         used_feed_thermo,
         solid_continuations,
+        held_oxidisers,
     })
 }
 
@@ -1067,6 +1160,24 @@ impl Equilibrator for ThermalEquilibrator {
                     temperature: vessel.temperature,
                 })
                 .collect());
+        }
+        // An oxidiser beside a fuel below its cited decomposition onset: the
+        // lab holds no reviewed ignition temperature for the mixture, so it
+        // burns nothing and says which datum is missing.
+        if let Some((salt, onset)) = charge.held_oxidisers.first() {
+            return Ok(vec![Event::not_modeled(
+                vessel.id,
+                kerotakis_core::ops::NotModelledCause::NoReviewedDatum,
+                Phrase::new(
+                    "not-modeled.oxidiser-below-onset",
+                    "{species} beside a fuel at {temperature} K: below its cited {onset} K decomposition onset the lab has no reviewed ignition temperature for the mixture, so nothing is burned and the contents are left as they are",
+                    vec![
+                        ("species".into(), Slot::text(salt.0.clone())),
+                        ("temperature".into(), Slot::number(format!("{:.1}", vessel.temperature.0))),
+                        ("onset".into(), Slot::number(format!("{onset:.1}"))),
+                    ],
+                ),
+            )]);
         }
         // This route admits a room-air reservoir and vents its gaseous
         // products. A finite or swept boundary cannot borrow that reservoir:
@@ -2206,5 +2317,82 @@ mod fuel_gated_oxidiser_tests {
         assert!(is_fuel("C"));
         assert!(!is_fuel("KNO3"));
         assert!(!is_fuel("NaCl"));
+    }
+}
+
+#[cfg(test)]
+mod oxidiser_beside_fuel_tests {
+    use super::*;
+    use kerotakis_core::VesselId;
+
+    fn charcoal_and_chlorate(t: f64) -> Vessel {
+        let mut v = Vessel::new(VesselId(0), "crucible");
+        v.deposit(SpeciesId::new("KClO3"), Moles(0.01), Phase::Solid);
+        v.deposit(SpeciesId::new("C"), Moles(0.015), Phase::Solid);
+        v.temperature = Kelvin(t);
+        v
+    }
+
+    #[test]
+    fn chlorate_has_no_nasa_record_of_its_own() {
+        // The premise: if CEA ever gains KClO3 the substitution is moot.
+        assert!(cea_name_with_fuel("KClO3", true).is_none());
+    }
+
+    #[test]
+    fn above_its_onset_chlorate_enters_as_its_cited_products() {
+        let t = 1200.0;
+        let vessel = charcoal_and_chlorate(t);
+        let charge = charge(&vessel).expect("the charge is admitted");
+        assert!(charge.held_oxidisers.is_empty());
+        for el in ["K", "Cl"] {
+            assert!(charge.budget.get(el).copied().unwrap_or(0.0) > 0.0, "{el}");
+        }
+        // One mole of KCl per mole of KClO3, carrying the cited -45.41 kJ
+        // back as +45.41 kJ of feed enthalpy, plus 3/2 O2 at T.
+        let kcl = charge
+            .feeds
+            .iter()
+            .find(|(s, _, _)| s.name.starts_with("KCL("))
+            .expect("KCl feed");
+        assert!((kcl.1 - 0.01).abs() < 1e-15);
+        let bare = enthalpy_within_record(kcl.0, t).unwrap();
+        assert!((kcl.2.unwrap() - bare - 45_410.0).abs() < 1e-6);
+        let o2: f64 = charge
+            .feeds
+            .iter()
+            .filter(|(s, _, _)| s.name == "O2")
+            .map(|(_, n, _)| n)
+            .sum();
+        assert!((o2 - 0.015).abs() < 1e-15, "{o2}");
+        assert!(charge.mapped.iter().any(|(id, _)| id.0 == "KClO3"));
+    }
+
+    #[test]
+    fn below_its_onset_the_route_names_the_missing_datum() {
+        // 600 K: above the CEA route's 500 K threshold, below 480 °C.
+        let mut vessel = charcoal_and_chlorate(600.0);
+        let before = vessel.contents.clone();
+        let charge = charge(&vessel).expect("held, not declined");
+        assert_eq!(charge.held_oxidisers.len(), 1);
+        assert!(ThermalEquilibrator.applies(&vessel));
+        let events = ThermalEquilibrator.equilibrate(&mut vessel).unwrap();
+        assert!(
+            events.iter().any(|e| matches!(
+                e,
+                Event::NotYetModeled { reason: Some(r), .. }
+                    if r.key == "not-modeled.oxidiser-below-onset"
+            )),
+            "{events:?}"
+        );
+        assert_eq!(vessel.contents, before);
+    }
+
+    #[test]
+    fn chlorate_alone_still_belongs_to_the_decomposition_table() {
+        let mut v = Vessel::new(VesselId(0), "crucible");
+        v.deposit(SpeciesId::new("KClO3"), Moles(0.01), Phase::Solid);
+        v.temperature = Kelvin(1200.0);
+        assert!(charge(&v).is_none());
     }
 }
