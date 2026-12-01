@@ -239,10 +239,12 @@ fn dry_moles(vessel: &Vessel, key: &str) -> f64 {
 }
 
 /// The salts that are hot enough and present.
-fn candidates(vessel: &Vessel) -> Vec<(&'static Row, f64, f64)> {
+fn candidates(vessel: &Vessel, beside_fuel: bool) -> Vec<(&'static Row, f64, f64)> {
     // Beside a fuel the salt is an oxidiser in a combustion, which the
-    // Gibbs route owns; this table is the salt heated on its own.
-    if wet(vessel) || crate::combustion::holds_fuel(vessel) {
+    // Gibbs route owns; this table is the salt heated on its own. The one
+    // exception is [`release_beside_curated_fuel`], called by the curated
+    // combustion route for fuels the Gibbs route cannot name.
+    if wet(vessel) || (!beside_fuel && crate::combustion::holds_fuel(vessel)) {
         return Vec::new();
     }
     ROWS.iter()
@@ -269,7 +271,7 @@ fn extent(vessel: &Vessel, row: &Row, moles: f64, onset: f64) -> f64 {
 
 /// Whether any salt would decompose on this solve.
 pub fn fires(vessel: &Vessel) -> bool {
-    candidates(vessel)
+    candidates(vessel, false)
         .iter()
         .any(|(row, moles, onset)| row_balances(row) && extent(vessel, row, *moles, *onset) > TRACE)
 }
@@ -299,8 +301,26 @@ fn gas(vessel: &mut Vessel, events: &mut Vec<Event>, key: &str, moles: f64) {
 /// onset pays for (endothermic) or completely (exothermic). Returns whether
 /// anything happened.
 pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+    apply_with(vessel, events, false)
+}
+
+/// The same decomposition, beside a fuel: for the curated combustion route
+/// ([`crate::combustion::CombustionEquilibrator`]), which burns the fuels
+/// NASA CEA has no record for (sugar, paraffin, paper). Potassium chlorate
+/// and sugar is the classic case: the Gibbs route cannot take the charge
+/// (no sucrose record, and no chlorate record either), so the curated route
+/// burns the sugar, and this releases the salt's oxygen FIRST, from its
+/// cited onset, so that a closed vessel's flame burns in it rather than
+/// starving beside an untouched oxidiser. In an open vessel the oxygen
+/// leaves with the exhaust exactly as the room's would. Same rows, same
+/// onsets, same atom-balance check, same cited enthalpy.
+pub fn release_beside_curated_fuel(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+    apply_with(vessel, events, true)
+}
+
+fn apply_with(vessel: &mut Vessel, events: &mut Vec<Event>, beside_fuel: bool) -> bool {
     let mut progressed = false;
-    for (row, moles, onset) in candidates(vessel) {
+    for (row, moles, onset) in candidates(vessel, beside_fuel) {
         // The atom-balance assertion: a row that does not balance through
         // the registry formulas moves nothing. `every_row_balances` keeps
         // this unreachable; the check is here so an edit to a formula can
