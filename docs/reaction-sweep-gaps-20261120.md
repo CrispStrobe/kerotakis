@@ -404,3 +404,134 @@ Still open: `add` dissolves a whole charge past saturation, as at t29's
   nitrates and nitrites are now fuel-gated (`CEA_FUEL_GATED`): CEA takes
   them beside a fuel (`combustion::holds_fuel`), and the nitrate table keeps
   the salt heated alone.
+
+## 2026-12-01 sweep
+
+Thirty own-design experiments in families the earlier sweeps did not
+cover: thiosulfate/acid turbidity, peroxide/iodide, ester saponification,
+alcohol and methane combustion, weak-acid metal attack, carbonate
+titration to a methyl-orange endpoint, antacid neutralisation, retrograde
+Ca(OH)2 solubility, NaCl saturation, Fe(OH)2, iron in HCl, copper in
+silver nitrate, halogen displacement, CaCl2 dissolution heat, sulfate and
+sulfide precipitation tests, amphoteric Al(OH)3, iodide electrolysis, a
+Mg|Cu cell, salt hydrolysis pH (Na2CO3, NH4Cl, NaOAc), yeast fermentation,
+ethanol/water distillation, iron + sulfur, chlorate + MnO2, sodium in
+water, acid-concentration comparison on marble, and dehydrating blue
+copper sulfate. Predictions were written before any run. Each script was
+posted once to the production API at revision `32325a1c` (engine binary
+sha256 `782b8dc7…`); two combustion scripts were rerun with corrected
+amounts after the first runs were (correctly) oxygen-starved or below the
+lower flammability limit, and two heating scripts were rerun in a crucible.
+
+Tally: 22 pass, 1 partial (correct dehydration, but an atom-balance bug
+on further heating), 7 fail. Verdicts: 45 MATCH, 9 ENGINE_DISCREPANCY,
+1 UNSUPPORTED.
+
+Passes include sulfur turbidity from thiosulfate, iodine from acidified
+peroxide, NaCl saturation (4.4 g left over, −5.6 K), CaCl2 warming
+(+17.9 K), retrograde Ca(OH)2 on heating, Fe(OH)2, Cu/Ag displacement,
+BaSO4, PbS, Al(OH)3 dissolving in excess base, a 2.71 V Mg|Cu cell, salt
+hydrolysis pH within 0.4, Na2CO3/HCl endpoint at 20.0 mL, Mg in acetic
+acid, sodium in water, methane combustion (and refusal below 5 % methane),
+and distillation enrichment from 5.8 to 25.5 mol % ethanol.
+
+Gaps, most impactful first:
+
+### D1. CuSO4 decomposition loses an oxygen atom (wrong quantity, bug) — OPEN
+
+Heating CuSO4·5H2O dehydrates it correctly (5 H2O per formula unit, white
+anhydrous salt). Heated further, part of the CuSO4 becomes CuO + SO2 with
+no O2 or SO3 booked, so one O atom per formula unit disappears — the same
+class of bug as the earlier NaNO3 decomposition. Generic fix: a
+sulfate-decomposition table like `nitrate_decomposition` (one row per
+cation class: oxide + SO3, or oxide + SO2 + ½ O2 above the cited
+equilibrium; cited onset and enthalpy per salt), plus an atom-balance
+assertion on every thermal decomposition event. Acceptance: O conserved to
+1e-12 mol; no decomposition below the cited onset.
+
+### D2. Anode product ignores halides other than chloride (wrong quantity) — OPEN
+
+Electrolysing 0.1 M KI at 0.5 A for 600 s gives H2 at the cathode
+(correct) but O2 at the anode; the iodide is untouched. Iodide (E° 0.54 V)
+and bromide (1.07 V) are oxidised before water in practice. Generic fix: one
+anode table row per oxidisable anion (standard potential + cited
+overpotential/concentration rule), the same table that already chooses
+Cl2 for brine; product I2/I3− or Br2 by Faraday. Acceptance: ~1.55 mmol I2
+for this charge; dilute sulfate still gives O2.
+
+### D3. Ester saponification gated by an editorial temperature floor (refusal that should work) — OPEN
+
+Ethyl acetate + NaOH (0.1 M each) is declined: "needs at least 323.1 K".
+Alkaline ester hydrolysis runs at room temperature (second order, half-life
+of minutes at 0.1 M). Generic fix: replace the temperature gate of the
+`alkaline-ester-hydrolysis` family by a sourced Arrhenius rate row per
+ester (k and Ea from the primary kinetics literature); keep the gate only
+where no rate row exists, and then say so. Acceptance: ester consumed and
+pH falling within 30 min at 25 °C.
+
+### D4. Iron in dilute HCl refused by the hydrogen-overpotential rule (refusal that should work) — OPEN, extends G3
+
+0.2 M HCl leaves iron filings untouched ("kinetically blocked …
+overpotential about 0.40 V"). Iron (and zinc, G3) visibly fizz in dilute
+acid on a lesson timescale. Generic fix: a per-metal sourced corrosion-rate
+row (exchange current / Tafel slope or measured dissolution rate in
+1 M HCl), applied by the clock, instead of a binary overpotential veto.
+Acceptance: Fe2+ and H2 appear within 30 min, pale green solution, no Fe3+.
+
+### D5. Glucose is not fermented by yeast, silently (missing reaction) — OPEN
+
+Glucose + dry yeast for 24 h: nothing happens, and no notice says why.
+The fermentation lane accepts sucrose only, and the dry-yeast material is a
+catalase surrogate. Generic fix: a fermentable-substrate table
+(sucrose, glucose, fructose, maltose; stoichiometry to ethanol + CO2,
+sourced rate scaling), the yeast material carrying fermentation activity,
+and a typed not-modelled notice whenever yeast meets an unlisted sugar.
+Acceptance: ethanol and CO2 from glucose; lactose gives the notice.
+
+### D6. No metal + sulfur synthesis (missing reaction) — OPEN
+
+Iron + sulfur heated in a crucible gives Fe3O4 and SO2 from the air and
+no FeS, then an adiabatic 2790 K. Generic fix: a sulfide-synthesis table
+(Fe, Zn, Cu, Mg rows; cited ignition temperature and formation enthalpy;
+FeS, ZnS, Cu2S products), run before open-air oxidation when the metal and
+sulfur share a charge. Acceptance: ~10 mmol FeS, exothermic, no SO2 when
+sulfur is not in excess.
+
+### D7. Bromine from displacement drawn colourless and booked as a separate liquid (wrong observation) — OPEN
+
+Cl2 + KBr makes 1 mmol Br2 in 50 mL — below its aqueous solubility — but
+it is booked as a separate liquid phase and the look says "colourless and
+clear". Generic fix: the halogen partition uses Br2's sourced solubility
+(as for I2), and the word-colour table gets a sourced Br2(aq) colour
+(yellow-orange). Acceptance: Br2 aqueous, liquid drawn yellow-orange.
+
+### D8. Missing species: KClO3 (missing species) — OPEN
+
+KClO3 is not a registry species, so the classic oxygen preparation with
+MnO2 is refused at parse. Fix: a registry row with sourced identity, molar
+mass, density, Cp and formation enthalpy, plus a chlorate decomposition row
+(KCl + 3/2 O2, MnO2-catalysed onset cited) in the same table as D1.
+
+### D9. Minor text issues (misleading text) — OPEN
+
+- The water-reactive hazard for sodium shows real-world text about
+  quicklime (CaO). Fix: per-substance real-world text in the hazard table
+  row, not per rule.
+- During a titration with methyl orange, the indicator-dye limitation
+  notice is repeated at every increment (~40 times). Fix: emit each
+  limitation once per titrate command (dedupe by key).
+- Look reports "bubbles of gas rising" when only 2 µmol O2 formed from slow
+  peroxide decomposition. Fix: a visibility floor for the bubbling clause
+  (gas flux per liquid area), as the safety screen's dissolved-gas floor.
+- An oxygen-free sulfide/lead mix warns of supersaturation against
+  elemental sulfur (SI +27). Fix: suppress redox-implied phases whose
+  oxidation state is not reachable without an oxidant in the charge.
+- The look text says "in the beaker" for a crucible. Fix: name the vessel
+  by its label.
+- Phenolphthalein in base is drawn "purple"; its sourced base colour is
+  pink. Fix: use `Indicator::form_word` above the transition range here too.
+
+Not defects: an ethanol flame in a closed jar stops at ~16 % O2 (candle-jar
+behaviour); 4.7 % methane is correctly refused as below its lower
+flammability limit; 1 M CuSO4 precipitating chalcanthite is the known
+open item in S7.
