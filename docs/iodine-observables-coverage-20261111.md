@@ -18,7 +18,7 @@ not a measured zero coefficient. Partition rows and their sources are in
 `docs/separation-coverage-20261109.md` (I2: K = 85; aqueous solubility Hartley & Campbell,
 J. Chem. Soc. Trans. 93 (1908) 741-745, doi:10.1039/CT9089300741).
 
-Counts: ion-stays-aqueous 51, neutral-refused 199, partitions 9.
+Counts: ion-stays-aqueous 51, neutral-refused 200, partitions 9.
 
 | class | species | basis |
 |---|---|---|
@@ -143,6 +143,7 @@ Counts: ion-stays-aqueous 51, neutral-refused 199, partitions 9.
 | neutral-refused | K4Fe(CN)6 | — |
 | neutral-refused | KBr | — |
 | neutral-refused | KCl | — |
+| neutral-refused | KClO3 | — |
 | neutral-refused | KHSO4 | — |
 | neutral-refused | KI | — |
 | neutral-refused | KIO3 | — |

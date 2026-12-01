@@ -441,8 +441,8 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
         // to: a row that does not balance moves nothing.
         let balanced =
             species::lookup_key(d.nitrate).is_some_and(|data| balances(&d, data.formula));
+        debug_assert!(balanced, "{} does not balance", d.nitrate);
         if !balanced {
-            debug_assert!(false, "{} does not balance", d.nitrate);
             continue;
         }
         let x = extent(vessel, &d, moles);

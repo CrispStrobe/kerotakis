@@ -1,9 +1,9 @@
 {
   "schema": "kerotakis.transition-point-coverage.v2",
   "counts": {
-    "boiling.no_data": 191,
+    "boiling.no_data": 192,
     "boiling.reported": 68,
-    "melting.no_data": 158,
+    "melting.no_data": 159,
     "melting.range": 5,
     "melting.reported": 96
   },
@@ -1661,6 +1661,16 @@
         "outcome": "boiling",
         "kelvin": 1680.0,
         "source": "literature/transition-points/KCl"
+      }
+    },
+    {
+      "species": "KClO3",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
       }
     },
     {

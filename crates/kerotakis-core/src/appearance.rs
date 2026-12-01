@@ -916,7 +916,7 @@ mod tests {
             .iter()
             .any(|c| c.key == "look.deposit-dry"));
         for (kind, _) in crate::vessel::VESSEL_KINDS {
-            let v = Vessel::new(VesselId(0), kind);
+            let v = Vessel::new(VesselId(0), *kind);
             let words = compose(&observe(&v).clauses, Locale::parse("de"));
             assert!(!words.contains("in the"), "{kind}: {words}");
         }

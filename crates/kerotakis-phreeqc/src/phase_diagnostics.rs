@@ -227,7 +227,7 @@ mod tests {
     #[test]
     fn gases_and_registered_solids_are_never_reported_as_missing_precipitates() {
         let input = vec![("N2(g)".into(), 5.0), ("Hematite".into(), 4.0)];
-        let output = events(VesselId(0), 298.15, "wateq4f", &input, &[], 1.0);
+        let output = events(VesselId(0), 298.15, "wateq4f", &input, &[], 1.0, true);
         assert_eq!(output.len(), 2);
         for event in &output {
             assert!(matches!(

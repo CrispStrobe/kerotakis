@@ -305,8 +305,9 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
         // the registry formulas moves nothing. `every_row_balances` keeps
         // this unreachable; the check is here so an edit to a formula can
         // never turn into matter appearing or vanishing on the bench.
-        if !row_balances(row) {
-            debug_assert!(false, "{} does not balance", row.salt);
+        let balanced = row_balances(row);
+        debug_assert!(balanced, "{} does not balance", row.salt);
+        if !balanced {
             continue;
         }
         let x = extent(vessel, row, moles, onset);
