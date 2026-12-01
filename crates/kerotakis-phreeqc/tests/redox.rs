@@ -183,7 +183,7 @@ fn an_acid_starved_flask_balances_the_iron_held_in_its_solid() {
                 .map(|s| s.molality * kg)
                 .sum()
         };
-        let (mn7, mn2) = (dissolved("Mn", 7), dissolved("Mn", 2));
+        let mn7 = dissolved("Mn", 7);
         assert!(
             (mn7 - 0.0005).abs() < 0.0005 * 0.01,
             "{acid}: 0.5 mmol MnO4- is the excess, got {:.4} mmol: {states:?}",

@@ -107,7 +107,7 @@ for f in "$TAURI"/icons/ios/AppIcon-*.png; do
         || { echo "Contents.json does not reference $name"; exit 1; }
     cp "$f" "$APPICON/$name"
 done
-for name in $(python3 -c 'import json,sys; print("\n".join(i["filename"] for i in json.load(open(sys.argv[1]))["images"] if "filename" in i))' "$APPICON/Contents.json"); do
+for name in $(python3 -c 'import json,sys; print("\n".join(i["filename"] for i in json.load(open(sys.argv[1], encoding="utf-8"))["images"] if "filename" in i))' "$APPICON/Contents.json"); do
     cmp -s "$APPICON/$name" "$TAURI/icons/ios/$name" \
         || { echo "$name in the catalogue is not our committed icon"; exit 1; }
 done
