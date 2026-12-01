@@ -1036,6 +1036,11 @@
       "source": "name:de"
     },
     {
+      "alias": "Kaliumchlorat",
+      "canonical": "KClO3",
+      "source": "name:de"
+    },
+    {
       "alias": "Kaliumchlorid",
       "canonical": "KCl",
       "source": "name:de"
@@ -2534,6 +2539,11 @@
       "alias": "chloramine",
       "canonical": "NH2Cl",
       "source": "name:en"
+    },
+    {
+      "alias": "chlorate de potassium",
+      "canonical": "KClO3",
+      "source": "name:fr"
     },
     {
       "alias": "chloride",
@@ -4268,6 +4278,11 @@
     {
       "alias": "potassium bromide",
       "canonical": "KBr",
+      "source": "name:en"
+    },
+    {
+      "alias": "potassium chlorate",
+      "canonical": "KClO3",
       "source": "name:en"
     },
     {
