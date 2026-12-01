@@ -248,6 +248,10 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         "NH4NO3" => &[OxidizerStrong],
         "H2O2" => &[OxidizerStrong],
         "KMnO4" | "KIO3" => &[OxidizerStrong],
+        // Potassium chlorate (2026-12-01 sweep, D8): a class 5.1 oxidiser
+        // (UN 1485) that forms sensitive explosive mixtures with sulfur,
+        // sugar, charcoal and other fuels (HSDB via PubChem CID 6426889).
+        "KClO3" => &[OxidizerStrong],
         // H3 (2026-11-21). Dichromate and chromate are chromium(VI): strong
         // oxidisers (UN 3086/UN 1479, class 5.1) and soluble acute
         // toxicants whose hazard is the dissolved anion, the same argument
@@ -953,6 +957,7 @@ pub const COVERED_KEYS: &[&str] = &[
     "KI",
     "I-",
     "KIO3",
+    "KClO3",
     "KMnO4",
     "K2Cr2O7",
     "K2CrO4",
@@ -1379,8 +1384,20 @@ pub fn assess_exposures<'a>(
                     None
                 };
             if let Some((reactive, water)) = water_reactive {
-                push_unique(
-                    &mut findings,
+                // The real-world sentence belongs to the substance, not to
+                // the rule: sodium in water was told about quicklime (D9,
+                // 2026-12-01 sweep). Metals that make hydrogen get their
+                // own sentence; the oxide keeps the slaking one.
+                let finding = if reactive.groups.contains(&ReactiveGroup::ActiveMetal) {
+                    ExposureFinding {
+                        severity: Severity::Caution,
+                        rule: WATER_REACTIVE_SLAKING.rule.to_string(),
+                        hazard: "this substance reacts violently with water, releasing a large amount of heat".to_string(),
+                        real_world: "Reactive metals such as sodium, potassium and calcium react with water to give flammable hydrogen and caustic hydroxide; sodium and potassium release enough heat to ignite the hydrogen, so only a piece the size of a lentil is used, behind a safety screen.".to_string(),
+                        species: [reactive.key.to_string(), water.key.to_string()],
+                        locations: [reactive.location.to_string(), water.location.to_string()],
+                    }
+                } else {
                     ExposureFinding {
                         severity: Severity::Caution,
                         rule: WATER_REACTIVE_SLAKING.rule.to_string(),
@@ -1388,8 +1405,9 @@ pub fn assess_exposures<'a>(
                         real_world: "Quicklime (CaO) in water can reach 100 °C and cause severe burns. Always add the solid to the water slowly, never the reverse.".to_string(),
                         species: [reactive.key.to_string(), water.key.to_string()],
                         locations: [reactive.location.to_string(), water.location.to_string()],
-                    },
-                );
+                    }
+                };
+                push_unique(&mut findings, finding);
             }
         }
     }
@@ -2167,6 +2185,26 @@ mod tests {
             "sulfate is not sulfide"
         );
         assert!(raised(&["water", "Na2S", "HCl"]));
+    }
+
+    /// D9 (2026-12-01 sweep): sodium in water is told about sodium, and
+    /// quicklime keeps its own sentence.
+    #[test]
+    fn water_reactive_real_world_text_names_the_substance() {
+        let real_world = |keys: &[&str]| {
+            assess_exposures([("vessel", &vessel_with(keys))])
+                .into_iter()
+                .find(|finding| finding.rule == WATER_REACTIVE_SLAKING.rule)
+                .map(|finding| finding.real_world)
+                .unwrap()
+        };
+        let sodium = real_world(&["Na", "water"]);
+        assert!(
+            sodium.contains("sodium") && !sodium.contains("Quicklime"),
+            "{sodium}"
+        );
+        let lime = real_world(&["CaO", "water"]);
+        assert!(lime.contains("Quicklime"), "{lime}");
     }
 
     #[test]

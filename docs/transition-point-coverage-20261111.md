@@ -26,7 +26,7 @@ melt on their plateau.
 | batch3-diverse:th-004 | paraffin wax melting range; warning above it |
 | batch3-diverse:po-009 | PE / PP melting ranges; blend warning above them |
 
-Counts: boiling.no_data 191, boiling.reported 68, melting.no_data 158, melting.range 5, melting.reported 96.
+Counts: boiling.no_data 192, boiling.reported 68, melting.no_data 159, melting.range 5, melting.reported 96.
 
 ## Melting ranges
 
@@ -144,6 +144,7 @@ Counts: boiling.no_data 191, boiling.reported 68, melting.no_data 158, melting.r
 | K4Fe(CN)6 | solid | no_data | no_data | — |
 | KBr | solid | no_data | no_data | — |
 | KCl | solid | melting 1044 K | boiling 1680 K | literature/transition-points/KCl |
+| KClO3 | solid | no_data | no_data | — |
 | KHSO4 | solid | no_data | no_data | — |
 | KI | solid | melting 958 K | boiling 1597 K | literature/transition-points/KI |
 | KIO3 | solid | melting 833 K | no_data | literature/transition-points/KIO3 |

@@ -437,7 +437,7 @@ and distillation enrichment from 5.8 to 25.5 mol % ethanol.
 
 Gaps, most impactful first:
 
-### D1. CuSO4 decomposition loses an oxygen atom (wrong quantity, bug) — OPEN
+### D1. CuSO4 decomposition loses an oxygen atom (wrong quantity, bug) — FIXED
 
 Heating CuSO4·5H2O dehydrates it correctly (5 H2O per formula unit, white
 anhydrous salt). Heated further, part of the CuSO4 becomes CuO + SO2 with
@@ -449,7 +449,16 @@ equilibrium; cited onset and enthalpy per salt), plus an atom-balance
 assertion on every thermal decomposition event. Acceptance: O conserved to
 1e-12 mol; no decomposition below the cited onset.
 
-### D2. Anode product ignores halides other than chloride (wrong quantity) — OPEN
+FIXED (fix/sweep-a-20261201): the O2 was not destroyed but folded into the
+Gibbs route's air reservoir, whose species were never reported. New
+`salt_decomposition` table (sibling of `nitrate_decomposition`, one cited
+row per salt): CuSO4 = CuO + SO2 + 1/2 O2, ΔH° 317.86 kJ (Stern & Weise,
+NSRDS-NBS 7, 1966, p. 12-13), onset the registry's reviewed 873 K. CuSO4 is
+fuel-gated out of CEA like the nitrates, and CEA now reports the net gain of
+an air species instead of skipping it. Every row of both tables passes one
+`balanced` check, in a test and again at run time before anything moves.
+
+### D2. Anode product ignores halides other than chloride (wrong quantity) — FIXED
 
 Electrolysing 0.1 M KI at 0.5 A for 600 s gives H2 at the cathode
 (correct) but O2 at the anode; the iodide is untouched. Iodide (E° 0.54 V)
@@ -458,6 +467,12 @@ anode table row per oxidisable anion (standard potential + cited
 overpotential/concentration rule), the same table that already chooses
 Cl2 for brine; product I2/I3− or Br2 by Faraday. Acceptance: ~1.55 mmol I2
 for this charge; dilute sulfate still gives O2.
+
+FIXED (fix/sweep-a-20261201): `displacement::ANODE_ANIONS` (I-, Br-, Cl-),
+ordered by the E° of their `halogen_redox::HALVES` rows (0.54, 1.10,
+1.36 V); the lowest halide with enough moles for the charge is oxidised,
+else water. Iodine and bromine stay dissolved; chlorine still bubbles.
+Overpotential and concentration effects are not modelled.
 
 ### D3. Ester saponification gated by an editorial temperature floor (refusal that should work) — OPEN
 
@@ -505,14 +520,23 @@ clear". Generic fix: the halogen partition uses Br2's sourced solubility
 (as for I2), and the word-colour table gets a sourced Br2(aq) colour
 (yellow-orange). Acceptance: Br2 aqueous, liquid drawn yellow-orange.
 
-### D8. Missing species: KClO3 (missing species) — OPEN
+### D8. Missing species: KClO3 (missing species) — FIXED
 
 KClO3 is not a registry species, so the classic oxygen preparation with
 MnO2 is refused at parse. Fix: a registry row with sourced identity, molar
 mass, density, Cp and formation enthalpy, plus a chlorate decomposition row
 (KCl + 3/2 O2, MnO2-catalysed onset cited) in the same table as D1.
 
-### D9. Minor text issues (misleading text) — OPEN
+FIXED (fix/sweep-a-20261201): registry row (PubChem CID 6426889 identity,
+CIAAW molar mass, density 2.338 g/mL from Stern 1974 Table 2.80, Cp
+99.8 J/(mol K) from PubChem; no vendored thermochemical record exists), DE/FR
+and web names, strong-oxidiser safety row. Decomposition row KClO3 = KCl +
+3/2 O2, ΔH° −45.41 kJ from Stern's formation enthalpies; onset 480 °C, 350 °C
+with MnO2 (Martins, Fernandes & Mojumdar, J. Therm. Anal. Calorim. 119
+(2015) 831). The perchlorate intermediate and the melting point are not
+claimed; no standard formation enthalpy is stored on the row.
+
+### D9. Minor text issues (misleading text) — FIXED
 
 - The water-reactive hazard for sodium shows real-world text about
   quicklime (CaO). Fix: per-substance real-world text in the hazard table
@@ -530,6 +554,16 @@ mass, density, Cp and formation enthalpy, plus a chlorate decomposition row
   by its label.
 - Phenolphthalein in base is drawn "purple"; its sourced base colour is
   pink. Fix: use `Indicator::form_word` above the transition range here too.
+
+FIXED (fix/sweep-a-20261201), all six: the water-reactive real-world text is
+chosen by the substance (reactive metals vs quicklime); the titration keeps
+one copy of each identical limitation notice; "bubbles rising" needs 0.1 mL
+of gas (`appearance::BUBBLES_VISIBLE_ML`, editorial); phases whose
+dissolution moves electrons are not reported as supersaturated unless the
+solve pinned its own pe (`PhaseInfo::electrons`); a dry crucible, flask,
+tube or cylinder is named by its kind (`in-vessel` terms, DE/FR); a
+one-colour indicator names its sourced coloured form, and phenolphthalein's
+base colour is pink.
 
 Not defects: an ethanol flame in a closed jar stops at ~16 % O2 (candle-jar
 behaviour); 4.7 % methane is correctly refused as below its lower

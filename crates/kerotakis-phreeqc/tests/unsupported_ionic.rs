@@ -272,3 +272,51 @@ fn an_indicator_dye_is_a_scoped_limitation_not_an_unmapped_ion() {
         assert!(v.solution.is_some(), "{base}: the represented pH is solved");
     }
 }
+
+/// D9 (2026-12-01 sweep): a titration states each limitation once. The
+/// methyl-orange notice above used to repeat at every increment, about
+/// forty times for one Na2CO3/HCl run; it is still stated, exactly once.
+#[test]
+fn a_titration_states_the_indicator_limitation_once() {
+    let mut eq = PhreeqcEquilibrator::new().unwrap();
+    let mut bench = Bench::new();
+    {
+        let v = &mut bench.vessels[0];
+        v.deposit(SpeciesId::new("water"), Moles(2.775), Phase::Liquid);
+        v.deposit(SpeciesId::new("Na2CO3"), Moles(1e-3), Phase::Aqueous);
+        v.deposit(SpeciesId::new("methyl_orange"), Moles(1e-6), Phase::Aqueous);
+        eq.equilibrate(v).unwrap();
+    }
+    let events = bench
+        .step_with(
+            Operator::Titrate {
+                vessel: VesselId(0),
+                titrant: SpeciesId::new("HCl"),
+                concentration: 0.1,
+                step: Liters(0.0005),
+                target_ph: 4.0,
+                max_steps: 100,
+                endpoint: ops::Endpoint::Ph,
+            },
+            &mut eq,
+            &PermissiveScreen,
+        )
+        .unwrap();
+    let steps = events
+        .iter()
+        .find_map(|e| match e {
+            Event::Titrated { steps, .. } => Some(*steps),
+            _ => None,
+        })
+        .expect("titration event");
+    assert!(steps > 5, "a real curve: {steps} increments");
+    let notices = events
+        .iter()
+        .filter(|e| {
+            matches!(e,
+            Event::NotYetModeled { reason: Some(r), .. }
+            if r.key == "not-modeled.indicator-dye-ions")
+        })
+        .count();
+    assert_eq!(notices, 1, "{events:?}");
+}

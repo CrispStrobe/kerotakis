@@ -6038,15 +6038,24 @@ impl Bench {
                                     Phase::Aqueous,
                                 );
                             }
-                            // Anode.
-                            if run.chloride_spent > crate::OBSERVABLE_MOLES {
-                                v.withdraw_phase(
-                                    &SpeciesId::new("Cl-"),
-                                    Moles(run.chloride_spent),
-                                    Phase::Aqueous,
-                                );
+                            // Anode: the halide it oxidised, if any.
+                            if let Some((ion, spent)) = &run.anion_spent {
+                                if *spent > crate::OBSERVABLE_MOLES {
+                                    v.withdraw_phase(ion, Moles(*spent), Phase::Aqueous);
+                                }
                             }
-                            if run.anode_moles > crate::OBSERVABLE_MOLES {
+                            // Iodine and bromine stay in the solution they
+                            // colour (D2, 2026-12-01 sweep); the Electrolysed
+                            // event above already names them and their moles.
+                            if run.anode_moles > crate::OBSERVABLE_MOLES
+                                && run.anode_phase != Phase::Gas
+                            {
+                                v.deposit(
+                                    run.anode.clone(),
+                                    Moles(run.anode_moles),
+                                    run.anode_phase,
+                                );
+                            } else if run.anode_moles > crate::OBSERVABLE_MOLES {
                                 let m = Moles(run.anode_moles);
                                 if v.retain_gas(run.anode.clone(), m) {
                                     events.push(Event::GasContained {
@@ -7141,6 +7150,14 @@ impl Bench {
                 }
             }
             *self.vessel_mut(vessel)? = accepted;
+            // A limitation is said once per titration, not once per drop: a
+            // methyl-orange run repeated the indicator-dye notice at every
+            // increment, about forty times (D9, 2026-12-01 sweep). Only an
+            // identical notice (same key, same slots) is dropped, so a
+            // limitation that changes along the curve is still reported.
+            accepted_events.retain(|event| {
+                !(matches!(event, Event::NotYetModeled { .. }) && events.contains(event))
+            });
             events.append(&mut accepted_events);
             total_volume = Liters(total_volume.0 + step.0 * fraction);
 

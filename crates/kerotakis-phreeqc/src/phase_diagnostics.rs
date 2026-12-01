@@ -48,9 +48,24 @@ fn describe(list: &[(&str, f64)]) -> String {
     }
 }
 
+/// Whether a phase is reached only through a change of oxidation state.
+fn redox_implied(phase: &str, db_tag: &str) -> bool {
+    derived::index_for(db_tag)
+        .phases
+        .get(phase)
+        .is_some_and(|info| info.electrons != 0.0)
+}
+
 /// Diagnose only unoffered finite indices above the caller's reporting floor.
 /// Gas SI uses the database reference fugacity, not the vessel's total pressure;
 /// a positive value alone is not a bubble-formation or transfer-rate prediction.
+///
+/// `pe_pinned` says whether the solve had an electron potential of its own.
+/// Without one the pe is the engine's default, and the index of a phase
+/// whose dissolution moves electrons is a statement about that default, not
+/// the solution: an oxygen-free sulfide mix warned of supersaturation
+/// against elemental sulfur at SI +27 (D9, 2026-12-01 sweep). Those phases
+/// are left out; nothing else changes.
 pub(crate) fn events(
     vessel: VesselId,
     temperature_k: f64,
@@ -58,6 +73,7 @@ pub(crate) fn events(
     saturation: &[(String, f64)],
     offered: &[&str],
     reporting_si: f64,
+    pe_pinned: bool,
 ) -> Vec<Event> {
     let mut result = Vec::new();
     for category in [
@@ -73,6 +89,7 @@ pub(crate) fn events(
                 si.is_finite()
                     && *si >= reporting_si
                     && !offered.contains(&name.as_str())
+                    && (pe_pinned || !redox_implied(name, db_tag))
                     && classify(name, db_tag, temperature_k) == category
             })
             .map(|(name, si)| (name.as_str(), *si))
@@ -195,13 +212,22 @@ mod tests {
             ("Tenorite".into(), f64::NAN),
             ("unknown".into(), f64::INFINITY),
         ];
-        assert!(events(VesselId(0), 298.15, "wateq4f", &input, &["N2(g)"], 1.0).is_empty());
+        assert!(events(
+            VesselId(0),
+            298.15,
+            "wateq4f",
+            &input,
+            &["N2(g)"],
+            1.0,
+            true
+        )
+        .is_empty());
     }
 
     #[test]
     fn gases_and_registered_solids_are_never_reported_as_missing_precipitates() {
         let input = vec![("N2(g)".into(), 5.0), ("Hematite".into(), 4.0)];
-        let output = events(VesselId(0), 298.15, "wateq4f", &input, &[], 1.0);
+        let output = events(VesselId(0), 298.15, "wateq4f", &input, &[], 1.0, true);
         assert_eq!(output.len(), 2);
         for event in &output {
             assert!(matches!(
@@ -216,5 +242,25 @@ mod tests {
         assert!(serialized.contains("reference fugacity"));
         assert!(serialized.contains("Matching solids exist"));
         assert!(!serialized.contains("would not stay like this"));
+    }
+
+    /// D9 (2026-12-01 sweep): elemental sulfur's index under a default pe
+    /// is not reported; with a pinned pe it is, and a non-redox phase is
+    /// reported either way.
+    #[test]
+    fn redox_implied_phases_need_a_pinned_pe() {
+        assert!(redox_implied("Sulfur", "wateq4f"));
+        assert!(!redox_implied("Gypsum", "wateq4f"));
+        let input = vec![("Sulfur".to_string(), 27.0)];
+        assert!(events(VesselId(0), 298.15, "wateq4f", &input, &[], 1.0, false).is_empty());
+        assert_eq!(
+            events(VesselId(0), 298.15, "wateq4f", &input, &[], 1.0, true).len(),
+            1
+        );
+        let gypsum = vec![("Gypsum".to_string(), 2.0)];
+        assert_eq!(
+            events(VesselId(0), 298.15, "wateq4f", &gypsum, &[], 1.0, false).len(),
+            1
+        );
     }
 }

@@ -8,7 +8,7 @@
   "counts": {
     "derived": 25,
     "melting_point_without_latent_heat": 38,
-    "no_melting_point": 103,
+    "no_melting_point": 104,
     "not_condensed": 93
   },
   "species": [
@@ -1340,6 +1340,19 @@
     },
     {
       "species": "KBr",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "KClO3",
       "standard_phase": "solid",
       "melting_k": null,
       "boiling_k": null,

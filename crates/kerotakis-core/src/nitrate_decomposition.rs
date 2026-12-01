@@ -254,6 +254,20 @@ pub fn decomposition(nitrate: &str) -> Option<Decomposition> {
     })
 }
 
+/// Whether `d` balances atom for atom against the salt's own formula,
+/// through the same check every thermal decomposition row answers to
+/// ([`crate::salt_decomposition::balanced`]).
+pub fn balances(d: &Decomposition, salt_formula: &str) -> bool {
+    crate::salt_decomposition::balanced(
+        &[(salt_formula, 1.0)],
+        &[
+            (d.residue.as_str(), d.residue_per_mol),
+            ("NO2", d.no2_per_mol),
+            ("O2", d.o2_per_mol),
+        ],
+    )
+}
+
 /// The written equation, with the smallest whole-number coefficients.
 pub fn equation(d: &Decomposition) -> String {
     let terms = [1.0, d.residue_per_mol, d.no2_per_mol, d.o2_per_mol];
@@ -421,6 +435,14 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
                     ],
                 ),
             );
+            continue;
+        }
+        // The atom-balance assertion every thermal decomposition answers
+        // to: a row that does not balance moves nothing.
+        let balanced =
+            species::lookup_key(d.nitrate).is_some_and(|data| balances(&d, data.formula));
+        debug_assert!(balanced, "{} does not balance", d.nitrate);
+        if !balanced {
             continue;
         }
         let x = extent(vessel, &d, moles);

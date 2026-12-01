@@ -277,3 +277,81 @@ fn admitted_metal_half_cells_book_only_the_uncancelled_anodic_protons() {
         close(evolved(&events, "H2"), (ELECTRONS - metal_electrons) / 2.0);
     }
 }
+
+/// D2 (2026-12-01 sweep): iodide is oxidised before water. Potassium iodide
+/// gives hydrogen at the cathode and iodine, kept in solution, at the anode;
+/// no oxygen. Atoms and charge close over vessel plus evolved gas.
+#[test]
+fn iodide_is_oxidised_to_iodine_before_water() {
+    let mut bench = water();
+    deposit(&mut bench, "K+", 0.01, Phase::Aqueous);
+    deposit(&mut bench, "I-", 0.01, Phase::Aqueous);
+    let predicted = displacement::electrolyse_solvent(
+        bench.vessel(VesselId(0)).unwrap(),
+        AMPS,
+        ELECTRONS * displacement::FARADAY / AMPS,
+    )
+    .unwrap();
+    assert_eq!(predicted.anode.0, "I2");
+    assert_eq!(predicted.anode_phase, Phase::Aqueous);
+    close(predicted.anode_moles, ELECTRONS / 2.0);
+    close(predicted.chloride_spent, 0.0);
+    let events = run_and_close(&mut bench);
+    let final_vessel = bench.vessel(VesselId(0)).unwrap();
+    close(amount(final_vessel, "I-"), 0.01 - ELECTRONS);
+    close(amount(final_vessel, "I2"), ELECTRONS / 2.0);
+    close(amount(final_vessel, "OH-"), ELECTRONS);
+    close(evolved(&events, "H2"), ELECTRONS / 2.0);
+    close(evolved(&events, "O2"), 0.0);
+}
+
+/// The anode takes the halide with the lowest standard potential first:
+/// with bromide and chloride together, bromine forms and chloride stays.
+#[test]
+fn bromide_goes_before_chloride() {
+    let mut bench = water();
+    deposit(&mut bench, "Na+", 0.02, Phase::Aqueous);
+    deposit(&mut bench, "Br-", 0.01, Phase::Aqueous);
+    deposit(&mut bench, "Cl-", 0.01, Phase::Aqueous);
+    let events = run_and_close(&mut bench);
+    let final_vessel = bench.vessel(VesselId(0)).unwrap();
+    close(amount(final_vessel, "Br2"), ELECTRONS / 2.0);
+    close(amount(final_vessel, "Cl-"), 0.01);
+    close(evolved(&events, "Cl2"), 0.0);
+}
+
+/// Negative control: a sulfate solution has no halide to oxidise and still
+/// gives oxygen, as does an iodide too dilute to carry the charge.
+#[test]
+fn sulfate_and_too_little_iodide_still_give_oxygen() {
+    let mut bench = water();
+    deposit(&mut bench, "Na+", 0.02, Phase::Aqueous);
+    deposit(&mut bench, "SO4-2", 0.01, Phase::Aqueous);
+    let events = run_and_close(&mut bench);
+    close(evolved(&events, "O2"), ELECTRONS / 4.0);
+
+    let mut bench = water();
+    deposit(&mut bench, "K+", 0.0001, Phase::Aqueous);
+    deposit(&mut bench, "I-", 0.0001, Phase::Aqueous);
+    let predicted = displacement::electrolyse_solvent(
+        bench.vessel(VesselId(0)).unwrap(),
+        AMPS,
+        ELECTRONS * displacement::FARADAY / AMPS,
+    )
+    .unwrap();
+    assert_eq!(predicted.anode.0, "O2");
+    assert!(predicted.anion_spent.is_none());
+}
+
+#[test]
+fn anode_table_is_ordered_by_its_halogen_potentials() {
+    let e0 = |anion: &str| {
+        let row = displacement::ANODE_ANIONS
+            .iter()
+            .find(|r| r.anion == anion)
+            .unwrap();
+        displacement::anode_e0(row).unwrap()
+    };
+    assert!(e0("I-") < e0("Br-") && e0("Br-") < e0("Cl-"));
+    assert!((e0("I-") - 0.5355).abs() < 1e-9);
+}

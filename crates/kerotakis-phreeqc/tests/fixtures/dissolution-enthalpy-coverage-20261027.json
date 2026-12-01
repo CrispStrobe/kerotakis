@@ -274,6 +274,11 @@
     "pitzer": "curated",
     "wateq4f": "curated"
   },
+  "KClO3": {
+    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+  },
   "KHSO4": {
     "minteq.v4": "refused: the reviewed phase states an exact-zero enthalpy placeholder",
     "pitzer": "refused: the reviewed phase states an exact-zero enthalpy placeholder",

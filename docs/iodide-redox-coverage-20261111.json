@@ -60,11 +60,14 @@
     },
     {
       "oxidant": "ClO3-/Cl-",
-      "halogen_status": "no_registry_form",
-      "handling": "not_reachable",
-      "oxidant_forms": [],
+      "halogen_status": "rate_not_reviewed",
+      "handling": "refused",
+      "oxidant_forms": [
+        "KClO3"
+      ],
       "e0_v": 1.4421,
-      "delta_e_vs_i2aq_v": 0.8211
+      "delta_e_vs_i2aq_v": 0.8211,
+      "refusal_key": "not-modeled.redox-pair-unpriced"
     },
     {
       "oxidant": "Cl2/Cl-",
@@ -145,8 +148,8 @@
   ],
   "counts": {
     "self": 1,
-    "not_reachable": 5,
-    "refused": 4,
+    "not_reachable": 4,
+    "refused": 5,
     "complete_writer": 2,
     "equilibrium_solver": 1,
     "owned_elsewhere": 1
