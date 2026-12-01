@@ -101,3 +101,43 @@ fn chlorate_and_sugar_release_the_chlorate_oxygen_and_burn_the_sugar() {
     let events = ignite(&mut bench);
     assert_chlorate_spent(&bench, &events, "sucrose");
 }
+
+#[test]
+fn nitrate_and_sugar_release_nitrate_oxygen_before_the_sugar_burns() {
+    let mut bench = Bench::new();
+    {
+        let vessel = &mut bench.vessels[0];
+        vessel.headspace = Headspace::Open;
+        vessel.deposit(SpeciesId::new("KNO3"), Moles(0.01), Phase::Solid);
+        vessel.deposit(SpeciesId::new("sucrose"), Moles(0.001), Phase::Solid);
+    }
+    let events = ignite(&mut bench);
+    assert!(consumed(&events, "KNO3") > 0.0, "{events:?}");
+    assert!(consumed(&events, "sucrose") > 0.0, "{events:?}");
+}
+
+#[test]
+fn a_spark_in_a_sealed_jar_names_the_missing_local_flame_temperature() {
+    let mut bench = Bench::new();
+    {
+        let vessel = &mut bench.vessels[0];
+        vessel.headspace = Headspace::Sealed {
+            volume: Liters(0.5),
+        };
+        vessel.deposit(SpeciesId::new("KClO3"), Moles(0.01), Phase::Solid);
+        vessel.deposit(SpeciesId::new("sucrose"), Moles(0.001), Phase::Solid);
+        vessel.deposit(SpeciesId::new("O2"), Moles(0.004), Phase::Gas);
+        vessel.deposit(SpeciesId::new("N2"), Moles(0.016), Phase::Gas);
+        vessel.refresh_pressure();
+    }
+    let events = ignite(&mut bench);
+    assert!(
+        events.iter().any(|e| matches!(
+            e,
+            Event::NotYetModeled { reason: Some(r), .. }
+                if r.key == "not-modeled.oxidiser-spark-local-temperature"
+        )),
+        "{events:?}"
+    );
+    assert!((bench.vessels[0].moles_of(&SpeciesId::new("KClO3")).0 - 0.01).abs() < 1e-12);
+}

@@ -552,6 +552,18 @@ curated fuel (KNO3 + sugar) take the same path as chlorate did (the sugar
 burns in air, the nitrate is untouched); a spark in a sealed vessel stays at
 room temperature, below every onset.
 
+Follow-up 2 (fix/oxidiser-fuel-followup-20261201): the nitrate table now
+releases its oxygen beside a curated fuel through the same hook (KNO3 +
+sugar), heat-limited from its cited onset. A spark in a closed vessel with an
+oxidiser salt below its onset says `not-modeled.oxidiser-spark-local-temperature`:
+no sourced local flame temperature at the salt exists in the lab, so the salt
+keeps its oxygen. Mixture ignition temperatures: the lead is Hosseini,
+Pourmortazavi & Hajimirsadeghi, Combust. Flame 141 (2005) 322-326 (DTA of
+sucrose with KClO3/KClO4); its numbers were not read from the paper, so no row
+was added and the below-onset refusal stays. Red phosphorus: not a registry
+species, so it is refused at parse as an unknown substance; no sourced
+datum was added.
+
 ### D9. Minor text issues (misleading text) — FIXED
 
 - The water-reactive hazard for sodium shows real-world text about

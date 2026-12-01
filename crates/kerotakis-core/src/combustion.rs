@@ -590,6 +590,7 @@ impl Equilibrator for CombustionEquilibrator {
         // `salt_decomposition::release_beside_curated_fuel`.
         let mut released = Vec::new();
         crate::salt_decomposition::release_beside_curated_fuel(vessel, &mut released);
+        crate::nitrate_decomposition::release_beside_curated_fuel(vessel, &mut released);
         let fuels = burnable(vessel);
         let air_at_start = air(vessel);
         let (burned, released_j) = burn_condensed(vessel, &fuels, air_at_start);
@@ -1079,6 +1080,63 @@ fn wall_loss_note(vessel: crate::VesselId) -> Event {
 /// wrong physics, or return `None` to leave `ignite` on that path (a dry,
 /// open vessel with no fuel gas: a match to sugar, a spirit burner).
 pub fn flame_at_spark(vessel: &mut Vessel) -> Option<Vec<Event>> {
+    let held = oxidisers_below_onset(vessel);
+    let mut events = spark_flame(vessel)?;
+    // The spark route resolves a closed vessel's flame at the vessel's own
+    // temperature. An oxidiser salt beside the fuel (potassium chlorate or
+    // nitrate with sugar) would release its oxygen only at its cited
+    // onset, and the lab has no sourced local flame temperature at the
+    // salt to say whether that onset is reached. So the salt is left as it
+    // is, and the bench says which datum is missing rather than burning
+    // the fuel as though the salt were not there without comment.
+    for (salt, onset) in held {
+        events.push(Event::not_modeled(
+            vessel.id,
+            crate::ops::NotModelledCause::NoReviewedDatum,
+            crate::phrase::Phrase::new(
+                "not-modeled.oxidiser-spark-local-temperature",
+                "{species} beside the fuel: a spark heats only a small zone, and the lab has no sourced local flame temperature at the salt to tell whether it reaches the cited {onset} K decomposition onset, so the salt gives up no oxygen here",
+                vec![
+                    ("species".to_string(), crate::phrase::Slot::text(salt.to_string())),
+                    ("onset".to_string(), crate::phrase::Slot::number(format!("{onset:.1}"))),
+                ],
+            ),
+        ));
+    }
+    Some(events)
+}
+
+/// Dry oxidiser salts with a decomposition row (`salt_decomposition`,
+/// `nitrate_decomposition`) present beside a fuel and below the onset that
+/// applies in this vessel: `(registry key, onset K)`.
+pub fn oxidisers_below_onset(vessel: &Vessel) -> Vec<(&'static str, f64)> {
+    if !holds_fuel(vessel) || has_liquid_water(vessel) {
+        return Vec::new();
+    }
+    let dry = |key: &str| {
+        vessel
+            .contents
+            .iter()
+            .filter(|p| p.species.0 == key && matches!(p.phase, Phase::Solid | Phase::Liquid))
+            .map(|p| p.moles.0)
+            .sum::<f64>()
+            > crate::OBSERVABLE_MOLES
+    };
+    let t = vessel.temperature.0;
+    let salts = crate::salt_decomposition::ROWS.iter().filter_map(|row| {
+        let onset = crate::salt_decomposition::onset_k(row, vessel)?;
+        (dry(row.salt) && t < onset).then_some((row.salt, onset))
+    });
+    let nitrates = crate::nitrate_decomposition::ONSETS
+        .iter()
+        .filter_map(|row| {
+            let onset = crate::nitrate_decomposition::decomposition(row.nitrate)?.onset_k;
+            (dry(row.nitrate) && t < onset).then_some((row.nitrate, onset))
+        });
+    salts.chain(nitrates).collect()
+}
+
+fn spark_flame(vessel: &mut Vessel) -> Option<Vec<Event>> {
     let closed = matches!(
         vessel.headspace,
         Headspace::Sealed { .. } | Headspace::PressureControlled { .. }

@@ -337,11 +337,12 @@ fn dry_moles(vessel: &Vessel, key: &str) -> f64 {
 }
 
 /// The salts that are hot enough and present, each with its decomposition.
-fn candidates(vessel: &Vessel) -> Vec<(Decomposition, f64)> {
+fn candidates(vessel: &Vessel, beside_fuel: bool) -> Vec<(Decomposition, f64)> {
     // With a fuel beside it the nitrate is an oxidiser in a combustion,
     // which the Gibbs route owns (`kerotakis_cea`'s fuel-gated nitrates);
-    // this table is the salt heated on its own.
-    if wet(vessel) || crate::combustion::holds_fuel(vessel) {
+    // this table is the salt heated on its own. The exception is
+    // [`release_beside_curated_fuel`], for fuels the Gibbs route cannot name.
+    if wet(vessel) || (!beside_fuel && crate::combustion::holds_fuel(vessel)) {
         return Vec::new();
     }
     ONSETS
@@ -374,7 +375,7 @@ fn residue_known(d: &Decomposition) -> bool {
 
 /// Whether any salt would decompose (or be refused) on this solve.
 pub fn fires(vessel: &Vessel) -> bool {
-    candidates(vessel)
+    candidates(vessel, false)
         .iter()
         .any(|(d, moles)| !residue_known(d) || extent(vessel, d, *moles) > TRACE)
 }
@@ -419,8 +420,23 @@ fn gas(vessel: &mut Vessel, events: &mut Vec<Event>, key: &str, moles: f64) {
 /// Decompose every hot dry nitrate as far as the heat above its onset pays
 /// for. Returns whether anything happened.
 pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+    apply_with(vessel, events, false)
+}
+
+/// The same decomposition beside a fuel, for the curated combustion route
+/// ([`crate::combustion::CombustionEquilibrator`]): potassium nitrate and
+/// sugar cannot reach the Gibbs route (no sucrose record), so the curated
+/// route burns the sugar and this first releases the nitrate's oxygen from
+/// its cited onset, as far as the heat above the onset pays for. Same rows,
+/// onsets, balance check and enthalpy as [`apply`]; the sibling of
+/// `salt_decomposition::release_beside_curated_fuel`.
+pub fn release_beside_curated_fuel(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+    apply_with(vessel, events, true)
+}
+
+fn apply_with(vessel: &mut Vessel, events: &mut Vec<Event>, beside_fuel: bool) -> bool {
     let mut progressed = false;
-    for (d, moles) in candidates(vessel) {
+    for (d, moles) in candidates(vessel, beside_fuel) {
         if !residue_known(&d) {
             note_once(
                 events,
