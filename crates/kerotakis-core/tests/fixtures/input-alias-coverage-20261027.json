@@ -251,6 +251,11 @@
       "source": "name:de"
     },
     {
+      "alias": "Blei(II)-oxid",
+      "canonical": "PbO",
+      "source": "name:de"
+    },
+    {
       "alias": "Blei(II)-sulfat",
       "canonical": "PbSO4",
       "source": "name:de"
@@ -3651,6 +3656,11 @@
       "source": "name:en"
     },
     {
+      "alias": "lead(II) oxide",
+      "canonical": "PbO",
+      "source": "name:en"
+    },
+    {
       "alias": "lead(II) sulfate",
       "canonical": "PbSO4",
       "source": "name:en"
@@ -4103,6 +4113,11 @@
     {
       "alias": "oxyde de magnésium",
       "canonical": "MgO",
+      "source": "name:fr"
+    },
+    {
+      "alias": "oxyde de plomb(II)",
+      "canonical": "PbO",
       "source": "name:fr"
     },
     {

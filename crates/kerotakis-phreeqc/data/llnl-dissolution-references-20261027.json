@@ -813,6 +813,28 @@
       "delta_h_kj": -193.832
     },
     {
+      "phase": "Litharge",
+      "formula": "PbO",
+      "lhs": [
+        [
+          "H+",
+          2.0
+        ]
+      ],
+      "rhs": [
+        [
+          "H2O",
+          1.0
+        ],
+        [
+          "Pb+2",
+          1.0
+        ]
+      ],
+      "log_k": 12.6388,
+      "delta_h_kj": -65.9118
+    },
+    {
       "phase": "Lopezite",
       "formula": "K2Cr2O7",
       "lhs": [
@@ -911,6 +933,28 @@
       ],
       "log_k": 5.9399,
       "delta_h_kj": -76.2827
+    },
+    {
+      "phase": "Massicot",
+      "formula": "PbO",
+      "lhs": [
+        [
+          "H+",
+          2.0
+        ]
+      ],
+      "rhs": [
+        [
+          "H2O",
+          1.0
+        ],
+        [
+          "Pb+2",
+          1.0
+        ]
+      ],
+      "log_k": 12.821,
+      "delta_h_kj": -67.6078
     },
     {
       "phase": "Mercallite",

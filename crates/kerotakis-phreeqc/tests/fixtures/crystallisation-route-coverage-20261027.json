@@ -2079,6 +2079,27 @@
     "reason": "the routed database defines no phase for this solid"
   },
   {
+    "solid": "PbO",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": "Litharge",
+    "reason": "the phase saturates at ionic strength >= 10496149204995.48 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "PbO",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": "Litharge",
+    "reason": "the phase saturates at ionic strength >= 9886213739736.77 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "PbO",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
     "solid": "PbS",
     "route": "wateq4f",
     "class": "crystallises-with-priced-heat",

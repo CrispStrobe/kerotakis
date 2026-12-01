@@ -69,9 +69,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 <!-- coverage:begin -->
 | route | crystallises-with-priced-heat | solubility-only | refused |
 |---|---|---|---|
-| wateq4f | 19 | 1 | 124 |
-| minteq.v4 | 25 | 4 | 115 |
-| pitzer | 10 | 3 | 131 |
+| wateq4f | 19 | 1 | 125 |
+| minteq.v4 | 25 | 4 | 116 |
+| pitzer | 10 | 3 | 132 |
 
 | solid | route | class | phase | reason |
 |---|---|---|---|---|
@@ -372,6 +372,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `PbI2` | wateq4f | crystallises-with-priced-heat | PbI2 | PHREEQC phase saturation, delta_h 63.429 kJ/mol; solid priced |
 | `PbI2` | minteq.v4 | crystallises-with-priced-heat | PbI2 | PHREEQC phase saturation, delta_h 62.000 kJ/mol; solid priced |
 | `PbI2` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `PbO` | wateq4f | refused | Litharge | the phase saturates at ionic strength >= 10496149204995.48 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `PbO` | minteq.v4 | refused | Litharge | the phase saturates at ionic strength >= 9886213739736.77 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `PbO` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `PbS` | wateq4f | crystallises-with-priced-heat | Galena | PHREEQC phase saturation, delta_h 81.170 kJ/mol; solid priced |
 | `PbS` | minteq.v4 | crystallises-with-priced-heat | Galena | PHREEQC phase saturation, delta_h 80.000 kJ/mol; solid priced |
 | `PbS` | pitzer | refused | - | the routed database defines no phase for this solid |

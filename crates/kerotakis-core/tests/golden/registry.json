@@ -8025,6 +8025,31 @@
   {
     "appearance": "yellow",
     "colour": {
+      "b": 0,
+      "g": 208,
+      "r": 245,
+      "strength": 0.0
+    },
+    "density": 9.6,
+    "dissolution_enthalpy_kj": null,
+    "dissolves_without_speciation": false,
+    "flame_colour": null,
+    "forms_only_above_k": null,
+    "formula": "PbO",
+    "heat_capacity": 46.41,
+    "heat_capacity_polys": [],
+    "inchikey": "YEXPOXQUZXUXJW-UHFFFAOYSA-N",
+    "key": "PbO",
+    "magnetic": false,
+    "molar_mass": 223.1994,
+    "name": "lead(II) oxide",
+    "provenance": "lead(II) oxide, PbO: added by the open-gaps lane (2026-11-30) as the residue of lead(II) nitrate's thermal decomposition, Pb(NO3)2 = PbO + 2 NO2 + 1/2 O2, whose overall products PbO, NO2 and O2 are given by K. H. Stern, J. Phys. Chem. Ref. Data 1 (1972) 747, p. 758-759 (product written 'PbO (yellow)'). IDENTITY VERIFIED against PubChem CID 14827 on 2026-11-30 (PUG REST property record): InChIKey YEXPOXQUZXUXJW-UHFFFAOYSA-N, formula OPb. Molar mass 223.1994 g/mol from the vendored NASA CEA thermo.inp records PbO(II-r)/PbO(I-y) (Gurvich 1991), equal to IUPAC/CIAAW 207.2 + 15.9994. DENSITY 9.6 g/mL from HSDB as reproduced in PubChem CID 14827 (Density: '9.53 g/cu cm (alpha); 9.6 g/cu cm (beta)', read 2026-11-30); the beta (yellow, orthorhombic, massicot) value is used to match the yellow form recorded here. HEAT CAPACITY 46.41 J/(mol.K) at 298.15 K evaluated from the vendored NASA CEA PbO(II-r) polynomial (Gurvich 1991 pt1 p409, 298.15-762 K interval: Cp/R = -6651.023/T^2 + 4.939557 + 2.406636e-3 T). APPEARANCE `yellow`: HSDB 'Yellow orthorhombic crystals' and 'Exists in 2 forms: red to reddish-yellow, tetragonal crystals at ordinary temperature; yellow, orthorhombic crystals, stable above 489 C' (PubChem CID 14827, Color/Form); the red tetragonal litharge is not separately modelled. The reflective sRGB is the lead(II) iodide row's editorial yellow, not a measured colour. NOT CLAIMED: melting point, solubility, dissolution enthalpy, the litharge/massicot transition.",
+    "spectrum_bands": null,
+    "standard_phase": "solid"
+  },
+  {
+    "appearance": "yellow",
+    "colour": {
       "b": 96,
       "g": 208,
       "r": 232,

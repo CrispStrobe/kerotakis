@@ -34490,7 +34490,7 @@
       "formula": "PbO",
       "elements": [
         {
-          "element": "Pb",
+          "element": "O",
           "count": {
             "value": 1.0,
             "unit": {
@@ -34517,7 +34517,7 @@
           }
         },
         {
-          "element": "O",
+          "element": "Pb",
           "count": {
             "value": 1.0,
             "unit": {
@@ -64750,36 +64750,6 @@
       }
     },
     {
-      "id": "molar-mass/PbO",
-      "species_id": "PbO",
-      "phase": "solid",
-      "property": "molar_mass",
-      "quantity": {
-        "value": 223.1994,
-        "unit": {
-          "symbol": "g/mol",
-          "dimension": "molar_mass"
-        },
-        "conditions": {
-          "temperature": null,
-          "pressure": null,
-          "ph": null,
-          "ionic_strength": null,
-          "medium": null,
-          "phase": "solid",
-          "notes": null
-        },
-        "uncertainty": {
-          "kind": "unestablished"
-        },
-        "source_id": "legacy/PbO",
-        "method": {
-          "kind": "imported",
-          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
-        }
-      }
-    },
-    {
       "id": "heat-capacity/KNO2",
       "species_id": "KNO2",
       "phase": "solid",
@@ -64810,36 +64780,6 @@
       }
     },
     {
-      "id": "heat-capacity/PbO",
-      "species_id": "PbO",
-      "phase": "solid",
-      "property": "molar_heat_capacity",
-      "quantity": {
-        "value": 46.41,
-        "unit": {
-          "symbol": "J/(mol.K)",
-          "dimension": "molar_heat_capacity"
-        },
-        "conditions": {
-          "temperature": null,
-          "pressure": null,
-          "ph": null,
-          "ionic_strength": null,
-          "medium": null,
-          "phase": "solid",
-          "notes": null
-        },
-        "uncertainty": {
-          "kind": "unestablished"
-        },
-        "source_id": "legacy/PbO",
-        "method": {
-          "kind": "imported",
-          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
-        }
-      }
-    },
-    {
       "id": "density/KNO2",
       "species_id": "KNO2",
       "phase": "solid",
@@ -64863,6 +64803,66 @@
           "kind": "unestablished"
         },
         "source_id": "legacy/KNO2",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "molar-mass/PbO",
+      "species_id": "PbO",
+      "phase": "solid",
+      "property": "molar_mass",
+      "quantity": {
+        "value": 223.1994,
+        "unit": {
+          "symbol": "g/mol",
+          "dimension": "molar_mass"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/PbO",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "heat-capacity/PbO",
+      "species_id": "PbO",
+      "phase": "solid",
+      "property": "molar_heat_capacity",
+      "quantity": {
+        "value": 46.41,
+        "unit": {
+          "symbol": "J/(mol.K)",
+          "dimension": "molar_heat_capacity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/PbO",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
@@ -89553,39 +89553,6 @@
       }
     },
     {
-      "id": "dissolves-without-speciation/PbO",
-      "subject": {
-        "kind": "species",
-        "id": "PbO"
-      },
-      "model": "legacy-runtime",
-      "parameter": "dissolves-without-speciation",
-      "quantity": {
-        "value": 0.0,
-        "unit": {
-          "symbol": "1",
-          "dimension": "dimensionless"
-        },
-        "conditions": {
-          "temperature": null,
-          "pressure": null,
-          "ph": null,
-          "ionic_strength": null,
-          "medium": null,
-          "phase": null,
-          "notes": null
-        },
-        "uncertainty": {
-          "kind": "exact"
-        },
-        "source_id": "legacy/PbO",
-        "method": {
-          "kind": "derived",
-          "detail": "parsed from the verbatim legacy declaration"
-        }
-      }
-    },
-    {
       "id": "legacy-tint-strength/KNO2",
       "subject": {
         "kind": "species",
@@ -89615,6 +89582,39 @@
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "dissolves-without-speciation/PbO",
+      "subject": {
+        "kind": "species",
+        "id": "PbO"
+      },
+      "model": "legacy-runtime",
+      "parameter": "dissolves-without-speciation",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "legacy/PbO",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
         }
       }
     },

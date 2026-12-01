@@ -494,6 +494,11 @@
     "pitzer": "refused: a reaction species is not defined on the routed database",
     "wateq4f": "routed"
   },
+  "PbO": {
+    "minteq.v4": "reference:minteq.v4:Litharge",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "reference:wateq4f:Litharge"
+  },
   "PbS": {
     "minteq.v4": "reference:minteq.v4:Galena",
     "pitzer": "refused: a reaction species is not defined on the routed database",

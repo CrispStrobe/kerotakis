@@ -21,7 +21,7 @@ Anything else is a whole-step refusal (`not-modeled.aqueous-heat-unpriced`) nami
 | minteq.v4 | 22 | 42 |
 | pitzer | 13 | 22 |
 
-Priced after this change: wateq4f 68/144, minteq.v4 77/144, pitzer 29/144.
+Priced after this change: wateq4f 69/145, minteq.v4 78/145, pitzer 29/145.
 
 The "before" column counts the routes that were already owned at ef9e9632 (curated, the CaO hydration row, the routed neutral mineral); those paths are unchanged, so it is read off this table rather than recomputed.
 
@@ -128,6 +128,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `PbCO3` | routed | routed | refused: a reaction species is not defined on the routed database |
 | `PbCrO4` | refused: a reaction species is not defined on the routed database | routed | refused: a reaction species is not defined on the routed database |
 | `PbI2` | routed | routed | refused: a reaction species is not defined on the routed database |
+| `PbO` | reference:wateq4f:Litharge | reference:minteq.v4:Litharge | refused: a reaction species is not defined on the routed database |
 | `PbS` | reference:wateq4f:Galena | reference:minteq.v4:Galena | refused: a reaction species is not defined on the routed database |
 | `PbSO4` | routed | routed | refused: a reaction species is not defined on the routed database |
 | `Prussian_blue` | refused: the reviewed phase states no 25 C dissolution enthalpy | refused: the reviewed phase states no 25 C dissolution enthalpy | refused: the reviewed phase states no 25 C dissolution enthalpy |
