@@ -69,9 +69,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 <!-- coverage:begin -->
 | route | crystallises-with-priced-heat | solubility-only | refused |
 |---|---|---|---|
-| wateq4f | 19 | 1 | 125 |
-| minteq.v4 | 25 | 4 | 116 |
-| pitzer | 10 | 3 | 132 |
+| wateq4f | 19 | 1 | 126 |
+| minteq.v4 | 25 | 4 | 117 |
+| pitzer | 10 | 3 | 133 |
 
 | solid | route | class | phase | reason |
 |---|---|---|---|---|
@@ -240,6 +240,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `KCl` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `KCl` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `KCl` | pitzer | crystallises-with-priced-heat | Sylvite | PHREEQC phase saturation, delta_h 18.310 kJ/mol; solid priced |
+| `KClO3` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `KClO3` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `KClO3` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `KHSO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `KHSO4` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `KHSO4` | pitzer | refused | - | the routed database defines no phase for this solid |

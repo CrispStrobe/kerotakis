@@ -821,8 +821,10 @@
       "oxidant": "ClO3-/Cl-",
       "reductant": "S4O6-2/S2O3-2",
       "delta_e_v": -2.3972,
-      "status": "no_registry_form",
-      "oxidant_forms": [],
+      "status": "couple_rejected",
+      "oxidant_forms": [
+        "KClO3"
+      ],
       "reductant_forms": [
         "S2O3-2",
         "Na2S2O3"
@@ -833,8 +835,10 @@
       "oxidant": "ClO3-/Cl-",
       "reductant": "SO4-2/S2O3-2",
       "delta_e_v": 1.1578,
-      "status": "no_registry_form",
-      "oxidant_forms": [],
+      "status": "product_not_determined",
+      "oxidant_forms": [
+        "KClO3"
+      ],
       "reductant_forms": [
         "S2O3-2",
         "Na2S2O3"
@@ -845,8 +849,10 @@
       "oxidant": "ClO3-/Cl-",
       "reductant": "SO4-2/SO3-2",
       "delta_e_v": 1.5494,
-      "status": "no_registry_form",
-      "oxidant_forms": [],
+      "status": "rate_not_reviewed",
+      "oxidant_forms": [
+        "KClO3"
+      ],
       "reductant_forms": [
         "SO3-2",
         "Na2SO3"
@@ -857,8 +863,10 @@
       "oxidant": "ClO3-/Cl-",
       "reductant": "SO4-2/HSO3-",
       "delta_e_v": 1.3362,
-      "status": "no_registry_form",
-      "oxidant_forms": [],
+      "status": "rate_not_reviewed",
+      "oxidant_forms": [
+        "KClO3"
+      ],
       "reductant_forms": [
         "HSO3-",
         "NaHSO3"
@@ -869,8 +877,10 @@
       "oxidant": "ClO3-/Cl-",
       "reductant": "Fe+3/Fe+2",
       "delta_e_v": 0.6725,
-      "status": "no_registry_form",
-      "oxidant_forms": [],
+      "status": "rate_not_reviewed",
+      "oxidant_forms": [
+        "KClO3"
+      ],
       "reductant_forms": [
         "Fe+2"
       ],
@@ -880,8 +890,10 @@
       "oxidant": "ClO3-/Cl-",
       "reductant": "I2/I-",
       "delta_e_v": 0.9066,
-      "status": "no_registry_form",
-      "oxidant_forms": [],
+      "status": "rate_not_reviewed",
+      "oxidant_forms": [
+        "KClO3"
+      ],
       "reductant_forms": [
         "I-",
         "KI"
@@ -892,8 +904,10 @@
       "oxidant": "ClO3-/Cl-",
       "reductant": "DHA/ascorbic_acid",
       "delta_e_v": 1.0521,
-      "status": "no_registry_form",
-      "oxidant_forms": [],
+      "status": "rate_not_reviewed",
+      "oxidant_forms": [
+        "KClO3"
+      ],
       "reductant_forms": [
         "ascorbic_acid"
       ],
@@ -1635,14 +1649,14 @@
   ],
   "counts": {
     "admitted": 15,
-    "couple_rejected": 6,
+    "couple_rejected": 7,
     "equilibrium_limited": 1,
-    "no_registry_form": 35,
+    "no_registry_form": 28,
     "no_reviewed_couple": 13,
     "not_favourable": 1,
     "owned_elsewhere": 5,
-    "product_not_determined": 3,
-    "rate_not_reviewed": 17,
+    "product_not_determined": 4,
+    "rate_not_reviewed": 22,
     "self": 2
   }
 }

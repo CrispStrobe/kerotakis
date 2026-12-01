@@ -24,7 +24,7 @@
   ],
   "counts": {
     "missing_absorptivity": 73,
-    "outside_method": 134,
+    "outside_method": 135,
     "parameterised": 7,
     "parameterised_ph": 5,
     "unclassified": 40
@@ -562,6 +562,11 @@
     },
     {
       "species": "KCl",
+      "appearance": "white",
+      "class": "outside_method"
+    },
+    {
+      "species": "KClO3",
       "appearance": "white",
       "class": "outside_method"
     },

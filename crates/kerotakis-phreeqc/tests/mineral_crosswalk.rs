@@ -102,16 +102,19 @@ use kerotakis_phreeqc::derived::{self, mineral_crosswalk, solubility_gap, Solubi
 /// phase names (Litharge and Massicot across wateq4f/minteq.v4), without a
 /// reviewed solubility: registry solids, database phases and the gap +1,
 /// several-names +1, unmatched names -3 (as the gate printed).
+/// 2026-12-01 (sweep gap D8): potassium chlorate joins as a registry solid
+/// that is not a database phase (registry solids and not-a-database-phase
+/// +1 each, as the gate printed).
 #[test]
 fn the_gap_is_counted_from_both_datasets() {
     assert_eq!(
         solubility_gap(),
         SolubilityGap {
-            registry_solids: 145,
+            registry_solids: 146,
             database_phases: 69,
             with_reviewed_solubility: 14,
             without_reviewed_solubility: 55,
-            not_a_database_phase: 76,
+            not_a_database_phase: 77,
             phases_without_a_registry_solid: 585,
             several_phase_names: 16,
             not_posable: 12,

@@ -8048,6 +8048,31 @@
     "standard_phase": "solid"
   },
   {
+    "appearance": "white",
+    "colour": {
+      "b": 250,
+      "g": 250,
+      "r": 250,
+      "strength": 0.0
+    },
+    "density": 2.338,
+    "dissolution_enthalpy_kj": null,
+    "dissolves_without_speciation": false,
+    "flame_colour": "violet",
+    "forms_only_above_k": null,
+    "formula": "KClO3",
+    "heat_capacity": 99.8,
+    "heat_capacity_polys": [],
+    "inchikey": "VKJKEPKFPUWCAS-UHFFFAOYSA-M",
+    "key": "KClO3",
+    "magnetic": false,
+    "molar_mass": 122.545,
+    "name": "potassium chlorate",
+    "provenance": "potassium chlorate, KClO3: added by the sweep-fix lane (2026-12-01, sweep gap D8) as the salt of the classic oxygen preparation, KClO3 = KCl + 3/2 O2 (K. H. Stern, J. Phys. Chem. Ref. Data 3 (1974) 481, doi:10.1063/1.3253144, p. 482 and p. 495-496), decomposed by kerotakis_core::salt_decomposition. IDENTITY VERIFIED against PubChem CID 6426889 on 2026-12-01 (PUG REST property record): InChIKey VKJKEPKFPUWCAS-UHFFFAOYSA-M, formula ClKO3, IUPAC name potassium chlorate. Molar mass 122.545 g/mol from IUPAC/CIAAW 2021 standard atomic weights (39.0983 + 35.45 + 3 x 15.999); PubChem lists 122.55. DENSITY 2.338 g/mL at 293 K: Stern 1974, Table 2.80 'Properties of K-Cl salts', Density, KClO3 293 K 2.338 g/cm3 (ref. 22); HSDB as reproduced in PubChem gives 2.32-2.34. HEAT CAPACITY 99.8 J/(mol.K) at 20 C: PubChem CID 6426889, Other Experimental Properties, 'Molar heat capacity: 99.8 kJ/mol at 20 C' - the unit as printed there is a typographical slip for J/(mol.K) (a kJ value would be a thousand times any salt's); no vendored thermochemical record exists for KClO3 (neither NASA CEA thermo.inp nor the PHREEQC databases list the solid). APPEARANCE `white`: HSDB 'colorless crystals or white powder' (PubChem CID 6426889, Color/Form); flame colour violet as for every potassium salt in this registry. NOT CLAIMED: melting point (published values disagree, 357 C and 368 C), solubility, dissolution enthalpy, the perchlorate intermediate.",
+    "spectrum_bands": null,
+    "standard_phase": "solid"
+  },
+  {
     "appearance": "yellow",
     "colour": {
       "b": 96,

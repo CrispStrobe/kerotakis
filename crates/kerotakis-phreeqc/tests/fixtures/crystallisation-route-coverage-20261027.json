@@ -1155,6 +1155,27 @@
     "reason": "PHREEQC phase saturation, delta_h 18.310 kJ/mol; solid priced"
   },
   {
+    "solid": "KClO3",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "KClO3",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "KClO3",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
     "solid": "KHSO4",
     "route": "wateq4f",
     "class": "refused",
