@@ -14304,9 +14304,7 @@ fn solid_oxidation_delta(
         if moved == 0.0 {
             continue;
         }
-        let Some(phase) = derived::phase_by_name(name) else {
-            return None;
-        };
+        let phase = derived::phase_by_name(name)?;
         for (element, coefficient) in &phase.elements {
             if !coupled(element) {
                 continue;
