@@ -1749,10 +1749,30 @@ pub fn electrolyse_solvent(
     // rods; sodium (E° −2.71) does not plate out of brine, and anyone who
     // has run the experiment has seen hydrogen instead. The series already
     // holds the number that decides it.
+    //
+    // The line a metal must clear is not E° = 0. It is water's own
+    // hydrogen line at this pH (−slope·pH), pushed further down by the
+    // hydrogen overpotential on the surface the hydrogen would have to form
+    // on — and once plating starts that surface IS the deposited metal.
+    // That is why zinc (E° −0.76 V) plates from zinc sulfate on carbon rods
+    // in the school demonstration: at pH ≈ 5 the line is ≈ −0.30 V and
+    // hydrogen on zinc costs a further ≈ 0.72 V ([`HYDROGEN_OVERPOTENTIAL`]),
+    // so the zinc couple sits above it. Sodium (−2.71 V) sits far below any
+    // plausible barrier and gives hydrogen. A vessel whose solution has not
+    // been characterised is read at neutral pH 7 — dissolved salt in water —
+    // and the overpotential table is curated, labelled as such at its source.
+    let slope = nernst_slope(vessel.temperature);
+    let ph = vessel
+        .solution
+        .as_ref()
+        .map(|s| s.ph)
+        .filter(|ph| ph.is_finite())
+        .unwrap_or(7.0);
+    let hydrogen_line = -slope * ph;
     let platable = SERIES
         .iter()
         .filter(|c| c.reduced_phase == Phase::Solid)
-        .filter(|c| c.e0_volts > 0.0)
+        .filter(|c| c.e0_volts > hydrogen_line - hydrogen_overpotential(c.reduced))
         .filter(|c| moles_in(vessel, c.oxidised, Phase::Aqueous) > crate::OBSERVABLE_MOLES)
         .max_by(|a, b| a.e0_volts.total_cmp(&b.e0_volts));
     let (cathode, cathode_moles, cathode_plates, cathode_ion, electrons_to_cathode) = match platable
@@ -2452,6 +2472,31 @@ mod tests {
             heat_joules: 0.0,
         };
         assert_eq!(d.equation(), "Zn + 2 H+ → Zn+2 + H2");
+    }
+
+    #[test]
+    fn inert_electrode_electrolysis_plates_zinc_but_not_sodium() {
+        use crate::vessel::VesselId;
+        // Zinc sulfate on carbon rods: zinc sits above water's hydrogen
+        // line once the overpotential of hydrogen on zinc is counted.
+        let mut v = Vessel::new(VesselId(0), "beaker");
+        v.deposit(SpeciesId::new("water"), Moles(5.0), Phase::Liquid);
+        v.deposit(SpeciesId::new("Zn+2"), Moles(0.01), Phase::Aqueous);
+        v.deposit(SpeciesId::new("SO4-2"), Moles(0.01), Phase::Aqueous);
+        let e = electrolyse_solvent(&v, 0.5, 600.0).expect("conducts");
+        assert!(e.cathode_plates, "zinc must plate");
+        assert_eq!(e.cathode.0, "Zn");
+        assert!(e.cathode_moles > 0.0);
+        assert_eq!(e.anode.0, "O2");
+
+        // Sodium sulfate: sodium is far below the line, hydrogen comes off.
+        let mut v = Vessel::new(VesselId(0), "beaker");
+        v.deposit(SpeciesId::new("water"), Moles(5.0), Phase::Liquid);
+        v.deposit(SpeciesId::new("Na+"), Moles(0.02), Phase::Aqueous);
+        v.deposit(SpeciesId::new("SO4-2"), Moles(0.01), Phase::Aqueous);
+        let e = electrolyse_solvent(&v, 0.5, 600.0).expect("conducts");
+        assert!(!e.cathode_plates);
+        assert_eq!(e.cathode.0, HYDROGEN_GAS);
     }
 
     #[test]

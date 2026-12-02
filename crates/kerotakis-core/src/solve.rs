@@ -3518,8 +3518,8 @@ fn frozen_liquid(vessel: &Vessel, species: &SpeciesId) -> bool {
 fn only_own_melt(vessel: &Vessel, species: &SpeciesId) -> bool {
     let mut any = false;
     for p in &vessel.contents {
-        let liquid = p.phase == Phase::Liquid
-            || (p.phase == Phase::Aqueous && p.species.0 == SOLVENT);
+        let liquid =
+            p.phase == Phase::Liquid || (p.phase == Phase::Aqueous && p.species.0 == SOLVENT);
         if !liquid || p.moles.0 <= crate::OBSERVABLE_MOLES {
             continue;
         }

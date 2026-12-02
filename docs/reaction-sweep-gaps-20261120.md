@@ -861,7 +861,7 @@ ammonia weak buffer in the strong-reserve table. Newly enabled: ammonium
 sulfate + NaOH releasing ammonia; the acidity of a fertiliser solution;
 the sulfate test with BaCl2 on a fertiliser.
 
-### G-D1. Permanganate does not decompose on heating (missing reaction) — OPEN
+### G-D1. Permanganate does not decompose on heating (missing reaction) — TYPED REFUSAL (sweep E)
 
 2 KMnO4 = K2MnO4 + MnO2 + O2 needs a K2MnO4 registry row (PubChem CID
 160931) and a `salt_decomposition` row (onset about 240 °C; ΔH from the
@@ -869,7 +869,7 @@ NBS formation enthalpies). Until then the heated salt should carry the
 same typed notice the hydrates now get, rather than nothing. The gas test
 also says "gas left as it formed" when no gas formed.
 
-### G-D2. Crucible heating drives small charges to the burner ceiling (model boundary) — OPEN
+### G-D2. Crucible heating drives small charges to the burner ceiling (model boundary) — PARTLY FIXED (sweep E)
 
 3 kJ into 1 g of Cu(OH)2 heats it to 1773 K, so CuO goes on to Cu2O + O2
 and melts; the melt is drawn as a "colourless and clear" liquid and gets
@@ -878,7 +878,7 @@ the script's, but a molten oxide needs its own appearance, and the
 "in contact with liquid" check should not treat a melt of the same
 substance as a solvent.
 
-### G-D3. Displacement heat notice contradicts the thermometer (misleading text) — OPEN
+### G-D3. Displacement heat notice contradicts the thermometer (misleading text) — FIXED (sweep E)
 
 Fe or Mg in CuSO4: the aqueous tail says "Cu changed amount and has no
 reviewed enthalpy ... the temperature stays where the step began", then
@@ -909,19 +909,132 @@ freezing route probably uses a different activity of water. The step also
 says "water changed amount and has no reviewed enthalpy", though the
 fusion enthalpy is in the registry.
 
-### G-D7. Peroxide does not oxidise iron(II) (missing reaction) — OPEN
+### G-D7. Peroxide does not oxidise iron(II) (missing reaction) — FIXED (sweep E)
 
 Fe2+ + H2O2 in sulfuric acid stays Fe2+, with no notice, and H2O2 is
 booked as a liquid phase beside the water. Needs H2O2 as an aqueous
 oxidant couple (it already is one for iodide) for any reductant with a
 lower potential.
 
-### G-D8. Zinc oxide in alkali (needs review) — OPEN
+### G-D8. Zinc oxide in alkali (needs review) — NOT A BUG (sweep E)
 
 Only 1.9e-5 mol of 1 mmol ZnO dissolves in 0.2 mol/L NaOH. Compare with
 the zincate constants in the routed database before calling it a bug.
 
-### G-D9. `pour` is not in the API command subset (API boundary) — OPEN
+### G-D9. `pour` is not in the API command subset (API boundary) — FIXED (sweep E)
 
 Mixing two prepared solutions is the usual way to measure a
 neutralisation heat; the API rejects the script with HTTP 422.
+
+## 2026-12-02 sweep E
+
+Production `c5444016` (PR #958). First the sweep-D gaps were worked, then 30
+new experiments were run once each against the production API, forecasts
+written before the run. Raw responses, forecasts and summaries are kept
+privately beside the earlier batches. Fixes below are on branch
+`fix/sweep-e-20261202` and are not yet deployed, so the verdicts are those of
+`c5444016`.
+
+### Sweep-D gaps
+
+| gap | status | what was done |
+|---|---|---|
+| G-D1 KMnO4 heating | typed refusal | No K2MnO4(cr) formation enthalpy in the NBS tables (only K2MnO4 in KOH solution, PDF p. 357), so no cited row is possible. Generic: any dry solid above its registry `decomposition_k` with no route (salt row, nitrate rule, curated thermal row) gets `not-modeled.decomposition-unsourced`. The open-vessel gas-test refusal no longer claims a gas formed. |
+| G-D2 molten oxide | partly fixed | A liquid made only of melted solids with no spectrum is described as "a melt of X; the colour of the melt is not recorded" (`look.melt-colour-unrecorded`). A solid beside only its own melt is no longer "in contact with liquid: no solver". The 1773 K burner ceiling itself is the script's dose, unchanged. |
+| G-D3 displacement heat notice | fixed | When an earlier route in the step paid heat, the aqueous remainder notice names only the still-unpriced movers (`not-modeled.aqueous-heat-unpriced-remainder`) and no longer says the temperature stayed put. |
+| G-D4 kinetic gas in open beaker | open | A fix (open-vessel kinetic gases leave with `gas_evolved`) broke the peroxide lessons' frozen behaviour, the codex claim `the-oxygen-is-counted-but-never-seen`, the peroxide heat-basis tests and a perturbation test; reverted. Needs the foam/heat-basis contracts revised together with the boundary change. |
+| G-D5 bleach + acid Cl2 | open | Routing curated Cl2 through the Henry-partitioned chlorine pool (`chlorine::emit_chlorine`) gave pH 2.2 and broke the codex claim `bleach-and-acid` (pH 6.8–7.1) and two chlorine tests; reverted pending a review of those claims. |
+| G-D6 NaCl freezing onset | open | Freezing and boiling already share the water activity; the scene's liquidus is −3.49 °C (Pitzer a_w 0.9667). The onset is read from a speciation solved at the supercooled trial temperature (−3.4 °C for a 12 kJ cool, −2.2 °C for 40 kJ). A ledger change treating ice as solvent made the aqueous/ice loop stop settling (partial_freezing, aq-099, th-005); reverted. Fix belongs in `equilibrate_phase_coupled`: read the activity at the liquidus. |
+| G-D7 H2O2 + Fe2+ | fixed | H2O2/H2O (E° 1.776 V, CRC/Vanýsek) is an oxidant of the potential-driven redox table with a cited H2O2 + 2 Fe2+ + 2 H+ row; peroxide/iodide stays with the kinetic clock. Further reductants are data rows. |
+| G-D8 ZnO in NaOH | not a bug | wateq4f Zincite log K 11.14 (ΔH −21.86 kcal) with Zn(OH)3−/Zn(OH)4 2− at pH 13.08, I = 0.2 gives ≈ 2e-5 mol in 50 mL at 27 °C; the bench gives 1.9e-5. `inspect` naming the dissolved zinc "zinc ion" although ~80 % is zincate is a display nit. |
+| G-D9 `pour` | fixed | New verb synonym `pour <from> <to> [fraction]` = `decant` (fraction 1 by default), DE `gießen/umfüllen`, FR `déverser`; admitted by the API. |
+
+Newly enabled: D10-style neutralisation by pouring one prepared solution into
+another; any decomposition-temperature salt without a route now says so
+(KMnO4, and sugar heated dry); molten salts/oxides in a crucible; peroxide
+oxidation of iron(II) and the thiocyanate test after it; clean heat text for
+metal displacement (Fe, Mg, Zn in Cu2+, Pb2+ salts).
+
+### Fixes from sweep E
+
+- **G-E2 inert-electrode plating — fixed.** `electrolyse_solvent` only plated
+  metals with E° > 0. A metal ion now plates when its E° is above the
+  hydrogen line at the vessel pH lowered by the existing
+  `hydrogen_overpotential` of that metal (Zn 0.72 V). Newly enables:
+  electroplating/electrowinning of Zn, Fe, Ni, Pb from their salts on inert
+  electrodes. Na+ still gives H2.
+
+### Verdicts
+
+| id | experiment | forecast | verdict | evidence |
+|---|---|---|---|---|
+| e01 | Ca(OH)2 ppt from CaCl2 + NaOH | ~9 of 10 mmol white Ca(OH)2 | PASS | 8.60 mmol Ca(OH)2 solid, pH 12.27, "white…cloudy" |
+| e02 | Ni(OH)2 green ppt | green Ni(OH)2 1 mmol | TYPED REFUSAL | `unknown species NiSO4` |
+| e03 | Mn(OH)2 ppt | pale Mn(OH)2 1 mmol | TYPED REFUSAL | `unknown species MnSO4` |
+| e04 | Pb(OH)2 redissolves in excess NaOH | white ppt, then clear plumbite | PARTIAL | final liquid clear but Pb kept as free Pb2+ at pH 12.8; notice says supersaturated vs Pb(OH)2/plattnerite SI +3.8, with no Pb(OH)2 solid in the registry |
+| e05 | BaCO3 ppt | white BaCO3 1 mmol | PASS | 0.991 mmol BaCO3, white, pH 9.9 |
+| e06 | Calcium oxalate ppt | CaC2O4 1 mmol | TYPED REFUSAL | `unknown species Na2C2O4` |
+| e07 | Ag3PO4 yellow ppt | yellow 1 mmol | PASS | 0.994 mmol Ag3PO4, "yellow silver phosphate" |
+| e08 | CuSO4 + Na2CO3 (basic copper carbonate) | blue-green basic carbonate, some CO2 | PARTIAL | brochantite 0.50 mmol (basic sulfate) instead; malachite "withheld below formation-temperature threshold 26 °C"; azurite not in registry; liquid "colourless" |
+| e09 | Zn + dilute H2SO4, pop test | H2 5 mmol, pop | PARTIAL | only 0.129 mmol H2 in 10 min (2.6 %); pop test is a typed refusal in an open vessel ("collect over a sealed vessel first") |
+| e10 | Cu + dilute HCl | no reaction | PASS | `inert` Cu, E° +0.342 V explanation, Cu 5 mmol kept |
+| e11 | Zn displaces Pb (lead tree) | Pb 2 mmol plated | PASS | Pb 2.000 mmol plated, Zn2+ 2 mmol, Zn 3 mmol left |
+| e12 | Cu does not displace Zn | no reaction | PASS | `inert` Cu, uphill-electrons explanation |
+| e13 | Daniell cell (1 M) | 1.10 V | NOT RUN (my script error: missing `new`) | refused: `no vessel v2` |
+| e13b | same, corrected | 1.10 V | PASS (minor) | 1.1022 V (std 1.1037). Side issue: 1 M CuSO4 half-cell precipitated 8.4 mmol chalcanthite at 42.8 °C |
+| e14 | Electrolysis of dilute H2SO4 | H2 3.11, O2 1.55 mmol | PASS | H2 3.109, O2 1.555 mmol (2:1) |
+| e15 | Electrolysis of ZnSO4 (inert electrodes) | Zn ~1.55 mmol plated, O2, acid | FAIL | only H2 1.555 + O2 0.777 mmol; no Zn plated; pH unchanged at 5.30 |
+| e16 | KNO3 dissolving cools water | ≈ −8 K | PASS | 25.00 → 16.49 °C (−8.5 K) |
+| e17 | Quicklime slaking | ≈ +6 K, pH 12.4, Ca(OH)2 solid | PASS | +6.36 K, pH 12.23, 19.1 mmol Ca(OH)2 solid, hazard warning |
+| e18 | Mg + HCl reaction heat | ≈ +11 K, H2 5 mmol | PASS (misleading text) | +11.2 K, H2 5.000 mmol; yet a notice says "reaction heat … not modelled … temperature stays where the step began" |
+| e19 | Acetic acid vs 0.1 M NaOH | 25 mL, pH ~8.7 | PASS | 25.00 mL, endpoint pH 8.70 |
+| e20 | H2SO4 vs 0.1 M NaOH | 20 mL | PASS | 20.00 mL to pH 8.5 |
+| e21 | Sugar solution freezes below 0 °C | Tf −1.86 °C (1 molal), ice forms | FAIL | liquid at −81.6 °C, no ice; ideal-solution ceiling notice "at 6.0 mol/kgw"; pH 10.4 for neutral sucrose; dissolution flagged as "reaction heat not modelled" |
+| e22 | Sucrose + conc. H2SO4 | 0.12 mol C, steam, strongly exothermic | PARTIAL | C 0.109 mol (sucrose 0.9 mmol left); no heat (T 25 °C, typed no-datum); look says "liquid white and so cloudy" |
+| e23 | Methanol + acetic acid esterification | methyl acetate toward K≈5, fruity smell | FAIL | ester structure `C(=O)(OC)C` "the registry cannot name"; 3 kJ heat boiled off all 50 mmol methanol; no ester |
+| e24 | Glucose combustion | CO2/H2O 30 mmol each, ~14 kJ | TYPED REFUSAL | "no wired solver models combustion for them" |
+| e25 | Thiosulfate + acid, concentration effect | S cloud, ~2× more S in the stronger solution | NOT RUN (my script error) | v1 ran (9.05 mmol S/SO2 in 2 min); refused at `v2` |
+| e25b | same, corrected | as above | PASS (weak contrast) | v1 9.05 mmol S vs v2 4.99 mmol (1.8×), but v2 is ~100 % converted so the 2-min snapshot shows stoichiometry, not rate; 90 % conversion in 2 min looks fast |
+| e26 | Flame test K | lilac | PASS | `flame_test` colour lilac |
+| e27 | Flame test Li | crimson | TYPED REFUSAL | `unknown species LiCl` |
+| e28 | Bromothymol blue acid/base | yellow / blue | NOT RUN (my script error) | v1 yellow, then refused at v2 |
+| e28b | same, corrected | yellow / blue | PASS | v1 "yellow and clear", v2 "blue and clear" |
+| e29 | KNO3 solubility rises with temperature | ~0.19 of 0.5 mol dissolves at 25 °C; nearly all near 80 °C | FAIL | all 0.5 mol dissolved at the start (I = 10), no Niter solid ever; partial-freezing boundary (−21.1 °C) triggered on adding; final 35.8 °C, all dissolved |
+| e30 | NH3 gas dissolves to alkaline solution | pH ~11.3, litmus blue | PARTIAL | pH 11.27 correct; `test v1 litmus` refused "gas left as it formed" though 9.9 mmol NH3(aq) is in the liquid |
+
+Summary: 17 PASS, 6 PARTIAL, 4 FAIL (one fixed here), 5 typed refusals; three
+script errors re-run once as `b` variants.
+
+### Gaps
+
+**G-E1 — Missing salt rows for common teaching cations and anions (missing species/data row).** NiSO4, MnSO4, Na2C2O4 and LiCl are all unknown species (e02, e03, e06, e27). The aqueous ions exist elsewhere: Ni+2 and Mn+2 appear in safety tables, and wateq4f carries Ni/Mn/oxalate/Li phases. Fix: add data rows for each salt and its solid hydroxide/oxalate phases from the database the lab already ships, and add flame colours for Li, plus Sr/Ca if absent. No new code.
+
+**G-E2 (FIXED, see above) — Inert-electrode electrolysis never plates a metal more active than hydrogen (missing reaction class / solver capability).** In e15, ZnSO4 with 0.5 A for 600 s gave H2 1.555 + O2 0.777 mmol and no Zn. Real zinc electrowinning plates Zn because of the large H2 overpotential on Zn. The table `HYDROGEN_OVERPOTENTIAL` already has Zn 0.72 V. In `displacement.rs::electrolyse`, the metal is only plated when the vessel is already a half-cell (`electrode(vessel)` needs the metal present). Otherwise the solvent route runs. Fix: choose the cathode product generically by comparing E°(M^n+/M) with E(H+/H2) − η_H2(M), using the existing table. Keep the documented current-efficiency upper bound, and give a typed notice when the margin is marginal.
+
+**G-E3 (OPEN: the cap contract in `phase_cap_energy.rs` requires refusal before any mutation with delivered = requested energy; holding at the limit needs that contract changed) — Freezing a non-electrolyte solution supercools to −81.6 °C with no ice (bug / solver capability).** e21 was 1 mol/kg sucrose with 25 kJ removed. The ideal-route ceiling notice fired at "6.0 mol/kgw". The partial-freezing pass seems to concentrate the brine to the Raoult ceiling (`states.rs` `IDEAL_MAX_PARTICLE_MOLALITY`, `out_of_range_reason`), then roll back the ice and book all the cooling as sensible heat. Fix: when the transition hits the model ceiling, hold the vessel at the boundary temperature with the ice formed so far (or refuse the rest of the energy as uncommitted). Never send refused latent heat into sensible cooling of a liquid. Add an energy-ledger test.
+
+**G-E4 — Sucrose solution shows pH 10.4, and its dissolution is called "reaction heat not modelled" (wrong quantity + misleading text).** In e21, neutral sucrose water read pH 10.41 at 25 °C (expected ≈ 7; sucrose pKa ≈ 12.6). The dissolution also printed the "reaction heat … sucrose changed amount" no-datum notice. Fix: check where the sucrose (or ice/cold-state) pH comes from. A non-electrolyte with no charge or acid inventory should leave pH at the water value. Route molecular dissolution through the dissolution-enthalpy notice key, not the reaction-heat key.
+
+**G-E5 — KNO3 has no solubility limit, so it never crystallises (missing species/data row; known TH007 blocker).** In e29, 0.5 mol dissolved in 50 g of water (I = 10). Dissolving it in one go drove the bench to the −21.1 °C partial-freezing boundary. Heating gave 35.8 °C with no solid at any point. Fix: register the Niter solid with the full logK(T) analytic law already in pinned LLNL, together with a nitrate activity route valid at high ionic strength, or refuse when I is beyond that range. This is consistent with the open TH007 entry. Until then, emit a typed "solubility limit not modelled" notice instead of dissolving everything silently.
+
+**G-E6 — Esterification products other than ethyl acetate cannot be named (missing species/data row).** In e23 the family `fischer-esterification` produced `C(=O)(OC)C` (methyl acetate), which "the registry cannot name". Fix: add the methyl acetate row (plus the common teaching esters: methyl/propyl/butyl/pentyl acetate, ethyl butanoate). Generically, register the family's product set rather than single instances.
+
+**G-E7 — Heating a mixture boils off the whole volatile component in one pass (solver capability).** In e23, 3 kJ from a Bunsen burner boiled all 50 mmol of methanol and 20 mmol of acetic acid. Only 359 J went to sensible heating, and there was no reflux or vapour-liquid partitioning, so the reaction lost its reactant. Fix: boil-off should follow mixture VLE (Raoult, already used in distil) and be limited by the delivered energy. Add a `heat … reflux` or sealed-condenser option so classic esterification under reflux can be modelled.
+
+**G-E8 — Combustion of solid organic fuels is not wired (missing reaction class).** In e24, igniting glucose gave "no wired solver models combustion". Ethanol, methane and propane already burn. Fix: a generic CHO combustion route (complete combustion with O2 from the headspace, ΔcH from registry formation enthalpies) for any CHO(N) solid or liquid with a reviewed ΔfH. Refuse only when no ΔfH exists.
+
+**G-E9 — Basic copper carbonate does not form at room temperature (data row / threshold policy).** In e8, CuSO4 + Na2CO3 gave brochantite 0.5 mmol. Malachite was withheld by the "formation-temperature threshold 26 °C", and azurite "has no matching solid in the registry". Fix: review the malachite formation threshold, because the classroom precipitate is the room-temperature basic carbonate. Add an azurite/basic-carbonate row, or a typed note that the amorphous basic carbonate is the real product. Also check why the look text says "colourless" over a blue-green solid.
+
+**G-E10 — Lead(II) in excess hydroxide: no Pb(OH)2 solid and no plumbite complex (missing data row).** In e04, a clear solution at pH 12.8 holds 1 mmol of free Pb2+, with "supersaturated vs Pb(OH)2 SI +3.8 … not in registry". Fix: add the Pb(OH)2 solid row, and make sure the hydroxo complexes (PbOH3-) are active so the amphoteric redissolution comes out of the equilibrium rather than by accident.
+
+**G-E11 — The "reaction heat not modelled" notice contradicts a temperature change that did happen (misleading text).** In e18, Mg + HCl warmed the vessel by 11.2 K (the right value), but the same step printed "Mg … has no reviewed enthalpy … the temperature stays where the step began". Fix: emit the no-datum notice only when no thermal update was applied, or attach it to the part that really was not priced.
+
+**G-E12 — The litmus test refuses a solution that holds dissolved gas (API boundary / misleading text).** In e30, damp litmus on 0.2 M NH3(aq) was refused with "gas left as it formed". e09 had the same pop-test refusal in an open beaker. Fix: let indicator-paper tests read the liquid (pH) when there is no headspace gas. Phrase the refusal as "test the solution with the pH meter or seal to collect the gas", not as an absence of NH3.
+
+**G-E13 — Zn + dilute H2SO4 is very slow (kinetics calibration).** In e09, only 2.6 % of 5 mmol Zn reacted in 10 min (0.13 mmol H2). This is plausible for pure granules, but slower than the classroom experience. Fix: no data change without a source. Add a typed note on surface area and the copper-catalysis effect, and consider a `grind` or catalyst hook.
+
+**G-E14 — The thiosulfate clock converts almost fully within 2 min (kinetics calibration / weak contrast).** In e25b, 0.2 M thiosulfate with 0.4 M HCl was about 90 % converted at 120 s. The concentration-effect lesson then reduces to stoichiometry (1.8×). Fix: check the A/Ea against a primary rate study, and report the cloud-onset time (the time to reach the observable S threshold) as a typed quantity so rate comparisons are possible.
+
+**G-E15 — Concentrated sulfuric acid charring: carbon forms but there is no heat, and the look text is wrong (missing datum + misleading text).** In e22, 0.109 mol C formed and T stayed at 25 °C (no-datum notice). The look reported "liquid white and so cloudy" for a vessel holding 0.1 mol water and black carbon. Fix: price the step with ΔfH(sucrose, H2SO4 hydration) from existing rows. The turbidity text should not call black solids "white" when only 0.1 mol of liquid is left.
+
+**G-E16 — A 1 M CuSO4 half-cell precipitates chalcanthite at 42.8 °C (solver / data check).** In e13b, 8.4 mmol chalcanthite formed in 1.0 M CuSO4. Literature solubility is about 1.4 mol/kg at 25 °C and higher at 43 °C, so the solution should be undersaturated. The +17.8 K heat itself matches ΔsolH(anhydrous CuSO4) ≈ −73 kJ/mol. Fix: check the chalcanthite logK(T) and the activity route at I ≈ 4.

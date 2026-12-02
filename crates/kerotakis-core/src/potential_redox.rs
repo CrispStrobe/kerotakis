@@ -1409,7 +1409,10 @@ mod tests {
         assert!(!covers("I2", "Fe+2"));
         assert!(!covers("I2", "Cl-"));
         assert!(covers("H2O2", "Fe+2"));
-        assert!(!covers("H2O2", "I-"), "the kinetic rate laws own peroxide/iodide");
+        assert!(
+            !covers("H2O2", "I-"),
+            "the kinetic rate laws own peroxide/iodide"
+        );
     }
 
     /// G-D7 (2026-12-02 sweep d28): 2 mmol H2O2 (booked as its shelf
@@ -1435,7 +1438,10 @@ mod tests {
         assert!((fe3 - 0.002).abs() < 1e-6, "Fe3+ = {fe3}");
         assert!(phase_moles(&v, "Fe+2", Phase::Aqueous) < 1e-6);
         let left = phase_moles(&v, "H2O2", Phase::Liquid) + phase_moles(&v, "H2O2", Phase::Aqueous);
-        assert!((left - 0.001).abs() < 1e-6, "half the peroxide spent: {left}");
+        assert!(
+            (left - 0.001).abs() < 1e-6,
+            "half the peroxide spent: {left}"
+        );
     }
 
     /// Negative: with no acid beyond room air the proton-consuming route

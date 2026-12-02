@@ -519,19 +519,7 @@ impl Clock for CuratedKineticsClock {
                 activation_energy: ea,
             });
         }
-        let settled = crate::volatility::settle_open_vessel_gas(vessel, &gas_made);
-        // Gas that left through the open boundary is an outward transfer
-        // on the step's snapshot, exactly as `solve.rs` books a solver's
-        // `GasEvolved`: a later whole-step heat balance must not see the
-        // vented oxygen cease to exist (G-D4).
-        if let Some(start) = vessel.step_start.as_mut() {
-            for event in &settled {
-                if let Event::GasEvolved { species, moles, .. } = event {
-                    start.note_gas_out(species, moles.0);
-                }
-            }
-        }
-        events.extend(settled);
+        events.extend(crate::volatility::settle_open_vessel_gas(vessel, &gas_made));
         Ok(())
     }
 }

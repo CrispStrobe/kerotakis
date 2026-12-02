@@ -908,9 +908,17 @@ fn magnesium_in_acid_states_no_false_unmodelled_heat() {
 fn displacement_heat_refusal_names_only_unpaid_movers() {
     let (bench, events) = run(&[("CuSO4", 0.002), ("Fe", 0.005)]);
     assert!(moles_of(&bench, "Cu", Phase::Solid) > 0.0019, "{events:?}");
-    assert!(vessel(&bench).temperature.0 > 298.3, "displacement heat must stand");
+    assert!(
+        vessel(&bench).temperature.0 > 298.3,
+        "displacement heat must stand"
+    );
     for e in &events {
-        if let Event::NotYetModeled { reason: Some(r), what, .. } = e {
+        if let Event::NotYetModeled {
+            reason: Some(r),
+            what,
+            ..
+        } = e
+        {
             if r.key.starts_with("not-modeled.aqueous-heat-unpriced") {
                 assert_ne!(
                     r.key, "not-modeled.aqueous-heat-unpriced",

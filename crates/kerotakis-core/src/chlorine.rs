@@ -209,14 +209,6 @@ fn reaction(events: &mut Vec<Event>, vessel: &Vessel, equation: &str) {
     });
 }
 
-/// Whether a reaction's gas product is the molecular-chlorine pool this
-/// module partitions (see module notes), so writers route it through
-/// [`emit_chlorine`] rather than evolving all of it. Keyed on the Henry
-/// row's formula so the same pool rule covers every writer.
-pub fn owns_product_gas(key: &str) -> bool {
-    key == CHLORINE
-}
-
 /// Write chlorine made by a reaction: an owned headspace keeps it; an
 /// open vessel keeps what its liquid holds at one atmosphere and the rest
 /// escapes.
@@ -808,22 +800,6 @@ mod tests {
         assert!((k - 4.58e-4).abs() < 0.01e-4, "{k}");
         // Endothermic: more hydrolysis when warmer.
         assert!(hydrolysis_k(318.15) > k);
-    }
-
-    #[test]
-    fn open_beaker_keeps_henry_share_of_reaction_chlorine() {
-        // G-D5: 5 mmol Cl2 made in 50 mL water, open, 25 C. Henry
-        // (Sander 2015, 0.092 mol/(L atm)) caps the dissolved pool at
-        // about 4.6 mmol; only the excess escapes.
-        let mut v = Vessel::new(crate::VesselId(0), "beaker");
-        v.deposit(SpeciesId::new("water"), Moles(50.0 / 18.015), Phase::Liquid);
-        let mut ev = Vec::new();
-        emit_chlorine(&mut v, 0.005, &mut ev);
-        let cap = henry(v.temperature.0) * v.liquid_volume().0;
-        let kept = chlorine_pool(&v);
-        assert!((kept - cap.min(0.005)).abs() < 1e-9, "{kept} {cap}");
-        assert!(kept > 0.004, "{kept}");
-        assert!(owns_product_gas("Cl2") && !owns_product_gas("CO2"));
     }
 
     #[test]
