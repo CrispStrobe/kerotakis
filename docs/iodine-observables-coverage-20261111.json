@@ -3,7 +3,7 @@
   "solvent": "hexane",
   "counts": {
     "ion-stays-aqueous": 51,
-    "neutral-refused": 200,
+    "neutral-refused": 202,
     "partitions": 9
   },
   "cases": [
@@ -487,6 +487,11 @@
       "basis": null
     },
     {
+      "species": "Cu2S",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "CuCl2",
       "class": "neutral-refused",
       "basis": null
@@ -533,6 +538,11 @@
     },
     {
       "species": "FeCl3",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "FeS",
       "class": "neutral-refused",
       "basis": null
     },

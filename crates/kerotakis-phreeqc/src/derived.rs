@@ -2733,8 +2733,10 @@ mod tests {
             Some(&[("H2S", "H2S(aq)"), ("HS-", "HS-"), ("S-2", "S-2")][..])
         );
         // The metal sulfides of the C1 sulfur lane (covellite, galena,
-        // sphalerite; 2026-11-24) are S(-2) minerals by definition.
-        let metal_sulfides = ["CuS", "PbS", "ZnS"];
+        // sphalerite; 2026-11-24) are S(-2) minerals by definition, and so
+        // is troilite, FeS (sweep-B, 2026-12-01). Chalcocite, Cu2S, is not
+        // booked: the lab has no copper(I).
+        let metal_sulfides = ["CuS", "PbS", "ZnS", "FeS"];
         for s in species::REGISTRY {
             if metal_sulfides.contains(&s.key) {
                 continue;

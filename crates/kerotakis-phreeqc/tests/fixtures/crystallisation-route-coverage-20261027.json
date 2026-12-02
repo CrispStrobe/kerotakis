@@ -714,6 +714,27 @@
     "reason": "the routed database defines no phase for this solid"
   },
   {
+    "solid": "Cu2S",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": "Chalcocite",
+    "reason": "the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model"
+  },
+  {
+    "solid": "Cu2S",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": "Chalcocite",
+    "reason": "the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model"
+  },
+  {
+    "solid": "Cu2S",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
     "solid": "CuCl2",
     "route": "wateq4f",
     "class": "refused",
@@ -918,6 +939,27 @@
   },
   {
     "solid": "FeCl3",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "FeS",
+    "route": "wateq4f",
+    "class": "solubility-only",
+    "phase": "Mackinawite",
+    "reason": "the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved"
+  },
+  {
+    "solid": "FeS",
+    "route": "minteq.v4",
+    "class": "solubility-only",
+    "phase": "Mackinawite",
+    "reason": "PHREEQC phase saturation, but the solid is unpriced (FeS: the reviewed phase states an exact-zero enthalpy placeholder)"
+  },
+  {
+    "solid": "FeS",
     "route": "pitzer",
     "class": "refused",
     "phase": null,

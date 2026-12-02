@@ -343,6 +343,11 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // scheme separates it from the acid-insoluble copper and lead
         // sulfides. Insoluble in water, so not `ToxicSoluble`.
         "ZnS" => &[ReducingAgent, Sulfide],
+        // Iron(II) sulfide (sweep-B, 2026-12-01, the iron + sulfur
+        // synthesis product): dilute acid on it is the classic laboratory
+        // source of hydrogen sulfide (Kipp's apparatus), so it raises the
+        // same acid-sulfide screen as zinc sulfide. Insoluble in water.
+        "FeS" => &[ReducingAgent, Sulfide],
         // Iodide speciates since 2026-10-27; the bottle and its ion carry
         // the same screen, as hypo and `S2O3-2` do.
         "KI" | "I-" => &[ReducingAgent],
@@ -693,6 +698,10 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // its hazard is lead toxicity, carried by `handling_hazards`, not a
         // mixture reaction this matrix rates.
         | "PbO"
+        // Copper(I) sulfide (sweep-B, 2026-12-01, the copper + sulfur
+        // synthesis product): like CuS it is not attacked by dilute
+        // non-oxidising acid at bench scale, so no gas-release group.
+        | "Cu2S"
         // The sparingly soluble chromates (C1 chromate lane, 2026-11-27):
         // their hazard is chromium(VI) toxicity and carcinogenicity, carried
         // by `handling_hazards`, not a mixture reaction this matrix rates.
@@ -1030,6 +1039,8 @@ pub const COVERED_KEYS: &[&str] = &[
     "PbI2",
     "CHI3",
     "PbO",
+    "FeS",
+    "Cu2S",
     "PbCrO4",
     "Ag2CrO4",
     "BaCrO4",

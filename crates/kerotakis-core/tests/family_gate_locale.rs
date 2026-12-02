@@ -35,6 +35,7 @@ fn router(gates: GateSet) -> FamilyRouter<GateOracle> {
             gates,
             priority: 0,
             outcome: OutcomeModel::ToCompletion,
+            rate_rows: Vec::new(),
             confidence: FamilyConfidence::CuratedInstance,
             provenance: "Presentation fixture; no chemical yield assertion".into(),
             refusal_domain: "Gate diagnostics only".into(),

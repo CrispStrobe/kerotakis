@@ -974,6 +974,16 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
             } else {
                 1.0
             };
+            // A metal the clock dissolves by its measured acid-dissolution
+            // row must not be handed back to the at-once route by the trace
+            // of its own ion that row has just made (a micromole of Fe2+
+            // lowers the Nernst potential enough to "clear" the barrier).
+            // For such a metal the barrier is judged at unit ion activity,
+            // the conservative fresh-metal reading: only acid strong enough
+            // to clear it there takes the metal at once.
+            let rate_owned = crate::kinetics::acid_dissolution_row(red.reduced)
+                .is_some_and(|row| row.proton_consumption_boundary(vessel).is_none());
+            let a_red = if rate_owned { a_red.max(1.0) } else { a_red };
             let e_red = red.e0_volts + slope / red.electrons * a_red.log10();
             let driving = e_h - e_red;
             let name = species::lookup_key(red.reduced)
@@ -990,12 +1000,26 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
                 settled.push((red.reduced, ox.oxidised));
                 continue;
             }
+            // D4: a metal with a measured acid-dissolution rate row is not
+            // vetoed. The overpotential says the Nernst root is not reached
+            // at once; the row says how fast the metal goes instead, and
+            // the clock dissolves it on `wait`. Only where that row can
+            // actually run here — no buffer the uncoupled rate step would
+            // treat as a fixed acid reservoir — does it replace the veto;
+            // a metal without a row keeps the veto exactly as before.
+            if driving <= eta
+                && crate::kinetics::acid_dissolution_row(red.reduced)
+                    .is_some_and(|row| row.proton_consumption_boundary(vessel).is_none())
+            {
+                settled.push((red.reduced, ox.oxidised));
+                continue;
+            }
             if driving <= eta {
                 // Blocked by rate, not by thermodynamics — a different
-                // sentence, because a learner needs to know which. The
-                // codex entry `charging-fights-the-series` quotes the
-                // sentence below verbatim as its thesis: reword it and the
-                // entry's prose moves with it (its lint will say so).
+                // sentence, because a learner needs to know which. (The
+                // codex entry `charging-fights-the-series` once quoted it;
+                // zinc now has a measured rate row above, so that entry
+                // teaches the slow dissolution instead.)
                 // I18N-8: the reason is the phrase and the English is
                 // generated from it, so the sentence exists once. The
                 // codex entry quotes it verbatim and still finds it

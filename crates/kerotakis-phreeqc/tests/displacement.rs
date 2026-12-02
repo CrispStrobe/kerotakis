@@ -1121,3 +1121,149 @@ fn magnesium_in_cold_water_still_stands() {
     let (bench, _) = run(&[("Mg", 0.01)]);
     assert!((moles_of(&bench, "Mg", Phase::Solid) - 0.01).abs() < 1e-12);
 }
+
+fn wait(bench: &mut Bench, stack: &mut SolverStack, seconds: f64) -> Vec<Event> {
+    bench
+        .step_with(Operator::Wait { seconds }, stack, &PermissiveScreen)
+        .expect("wait")
+}
+
+fn inert_keys(events: &[Event]) -> Vec<(String, String)> {
+    events
+        .iter()
+        .filter_map(|e| match e {
+            Event::Inert {
+                species,
+                reason: Some(p),
+                ..
+            } => Some((species.0.clone(), p.key.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Iron (and any other metal) holding a measured acid-dissolution row in
+/// 0.2 M HCl, then half an hour on the clock.
+fn metal_in_dilute_hcl(metal: &str, moles: f64, seconds: f64) -> (Bench, Vec<Event>, Vec<Event>) {
+    let mut stack = stack();
+    let mut bench = Bench::new();
+    add(&mut bench, &mut stack, "water", 5.55);
+    add(&mut bench, &mut stack, "HCl", 0.02);
+    let added = add(&mut bench, &mut stack, metal, moles);
+    let waited = wait(&mut bench, &mut stack, seconds);
+    (bench, added, waited)
+}
+
+/// D4 (2026-12-01 sweep): iron filings in 0.2 M HCl fizz on a lesson
+/// timescale. The overpotential veto no longer speaks for iron — its
+/// measured dissolution row does — and within thirty minutes iron(II) and
+/// hydrogen appear, with no iron(III).
+#[test]
+fn iron_dissolves_in_dilute_hydrochloric_acid_at_its_measured_rate() {
+    assert!(kerotakis_core::kinetics::acid_dissolution_row("Fe").is_some());
+    let (bench, added, waited) = metal_in_dilute_hcl("Fe", 0.05, 1800.0);
+    assert!(
+        !inert_keys(&added)
+            .iter()
+            .any(|(s, k)| s == "Fe" && k == "inert.hydrogen-overpotential"),
+        "iron is no longer vetoed: {added:?}"
+    );
+    let left = moles_of(&bench, "Fe", Phase::Solid);
+    let gone = 0.05 - left;
+    assert!(
+        gone > 1e-5 && gone < 0.01,
+        "a measurable, partial dissolution in 30 min, got {gone:e} mol"
+    );
+    assert!(
+        waited.iter().any(|e| matches!(
+            e,
+            Event::GasProduced { species, reaction, .. }
+                if species.0 == "H2" && reaction == "iron-acid-dissolution"
+        )),
+        "hydrogen from iron: {waited:?}"
+    );
+    assert!(
+        moles_of(&bench, "Fe+3", Phase::Aqueous) < 1e-12,
+        "H+ does not make iron(III)"
+    );
+}
+
+/// G3 (2026-12-01 sweep): zinc in 0.2 M HCl dissolves slowly, with
+/// hydrogen, at its measured rate (Pesha et al. 2023) instead of being
+/// vetoed; zinc and protons are conserved into zinc(II) and H2.
+#[test]
+fn zinc_dissolves_slowly_in_dilute_hydrochloric_acid() {
+    assert!(kerotakis_core::kinetics::acid_dissolution_row("Zn").is_some());
+    let (bench, added, waited) = metal_in_dilute_hcl("Zn", 0.05, 1800.0);
+    assert!(
+        !inert_keys(&added)
+            .iter()
+            .any(|(s, k)| s == "Zn" && k == "inert.hydrogen-overpotential"),
+        "zinc is no longer vetoed: {added:?}"
+    );
+    let gone = 0.05 - moles_of(&bench, "Zn", Phase::Solid);
+    assert!(
+        gone > 1e-5 && gone < 0.01,
+        "a measurable, partial dissolution in 30 min, got {gone:e} mol"
+    );
+    let h2: f64 = waited
+        .iter()
+        .filter_map(|e| match e {
+            Event::GasProduced {
+                species,
+                reaction,
+                moles,
+                ..
+            } if species.0 == "H2" && reaction == "zinc-acid-dissolution" => Some(moles.0),
+            _ => None,
+        })
+        .sum();
+    assert!(
+        (h2 - gone).abs() < 1e-3 * gone,
+        "one H2 per Zn: {h2:e} vs {gone:e}"
+    );
+}
+
+/// The same row grows with time: an hour dissolves more than a minute.
+#[test]
+fn iron_in_dilute_acid_is_a_rate_not_an_equilibrium() {
+    let (short, _, _) = metal_in_dilute_hcl("Fe", 0.05, 60.0);
+    let (long, _, _) = metal_in_dilute_hcl("Fe", 0.05, 3600.0);
+    let gone_short = 0.05 - moles_of(&short, "Fe", Phase::Solid);
+    let gone_long = 0.05 - moles_of(&long, "Fe", Phase::Solid);
+    assert!(gone_short >= 0.0 && gone_long > 5.0 * gone_short.max(1e-9));
+}
+
+/// A metal with no acid-dissolution row keeps the overpotential veto, word
+/// for word, and waiting changes nothing.
+#[test]
+fn a_metal_without_a_rate_row_keeps_the_overpotential_veto() {
+    assert!(kerotakis_core::kinetics::acid_dissolution_row("Pb").is_none());
+    let (bench, added, waited) = metal_in_dilute_hcl("Pb", 0.02, 1800.0);
+    assert!(
+        inert_keys(&added)
+            .iter()
+            .any(|(s, k)| s == "Pb" && k == "inert.hydrogen-overpotential"),
+        "{added:?}"
+    );
+    assert!(!waited.iter().any(|e| matches!(
+        e,
+        Event::GasProduced { species, .. } if species.0 == "H2"
+    )));
+    assert!((moles_of(&bench, "Pb", Phase::Solid) - 0.02).abs() < 1e-12);
+}
+
+/// Iron in plain water: no acid beyond the room's, so the row never runs.
+#[test]
+fn iron_in_neutral_water_does_not_dissolve_by_the_acid_row() {
+    let mut stack = stack();
+    let mut bench = Bench::new();
+    add(&mut bench, &mut stack, "water", 5.55);
+    add(&mut bench, &mut stack, "Fe", 0.05);
+    let waited = wait(&mut bench, &mut stack, 1800.0);
+    assert!(!waited.iter().any(|e| matches!(
+        e,
+        Event::GasProduced { species, .. } if species.0 == "H2"
+    )));
+    assert!(moles_of(&bench, "Fe+2", Phase::Aqueous) < 1e-9);
+}

@@ -21,7 +21,7 @@ Anything else is a whole-step refusal (`not-modeled.aqueous-heat-unpriced`) nami
 | minteq.v4 | 22 | 42 |
 | pitzer | 13 | 22 |
 
-Priced after this change: wateq4f 69/146, minteq.v4 78/146, pitzer 29/146.
+Priced after this change: wateq4f 71/148, minteq.v4 79/148, pitzer 29/148.
 
 The "before" column counts the routes that were already owned at ef9e9632 (curated, the CaO hydration row, the routed neutral mineral); those paths are unchanged, so it is read off this table rather than recomputed.
 
@@ -63,6 +63,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `Cu2(OH)2CO3` | reference:wateq4f:Malachite | reference:minteq.v4:Malachite | refused: a reaction species is not defined on the routed database |
 | `Cu2Fe(CN)6` | refused: the reviewed phase states no 25 C dissolution enthalpy | refused: the reviewed phase states no 25 C dissolution enthalpy | refused: the reviewed phase states no 25 C dissolution enthalpy |
 | `Cu2O` | reference:wateq4f:Cuprite | reference:minteq.v4:Cuprite | refused: a reaction species is not defined on the routed database |
+| `Cu2S` | reference:wateq4f:Chalcocite | reference:minteq.v4:Chalcocite | refused: a reaction species is not defined on the routed database |
 | `CuCl2` | curated | curated | refused: a dissociation product the routed database does not define |
 | `CuO` | hydration:wateq4f:Cu(OH)2 | hydration:wateq4f:Cu(OH)2 | refused: a reaction species is not defined on the routed database |
 | `CuS` | reference:wateq4f:Covellite | reference:minteq.v4:Covellite | refused: a reaction species is not defined on the routed database |
@@ -73,6 +74,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `Fe2O3` | reference:wateq4f:Hematite | hydration:minteq.v4:Fe(OH)3 | refused: a reaction species is not defined on the routed database |
 | `Fe3O4` | reference:wateq4f:Magnetite | reference:minteq.v4:Magnetite | refused: a reaction species is not defined on the routed database |
 | `FeCl3` | refused: a product's convention differs between the reviewed source and the routed database | reference:llnl.dat:Molysite | refused: a reaction species is not defined on the routed database |
+| `FeS` | reference:llnl.dat:Troilite | refused: the reviewed phase states an exact-zero enthalpy placeholder | refused: the reviewed phase states no 25 C dissolution enthalpy |
 | `FeSO4` | reference:llnl.dat:FeSO4 | refused: a product's convention differs between the reviewed source and the routed database | reference:llnl.dat:FeSO4 |
 | `H2C2O4` | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution |
 | `I2` | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution |

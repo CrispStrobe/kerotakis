@@ -746,6 +746,11 @@
       "source": "name:de"
     },
     {
+      "alias": "Eisen(II)-sulfid",
+      "canonical": "FeS",
+      "source": "name:de"
+    },
+    {
       "alias": "Eisen(II,III)-oxid",
       "canonical": "Fe3O4",
       "source": "name-prefix:de"
@@ -1158,6 +1163,11 @@
     {
       "alias": "Kupfer(I)-oxid",
       "canonical": "Cu2O",
+      "source": "name:de"
+    },
+    {
+      "alias": "Kupfer(I)-sulfid",
+      "canonical": "Cu2S",
       "source": "name:de"
     },
     {
@@ -2726,6 +2736,11 @@
       "source": "name:en"
     },
     {
+      "alias": "copper(I) sulfide",
+      "canonical": "Cu2S",
+      "source": "name:en"
+    },
+    {
       "alias": "copper(II) chloride",
       "canonical": "CuCl2",
       "source": "name:en"
@@ -3578,6 +3593,11 @@
     {
       "alias": "iron(II) sulfate",
       "canonical": "FeSO4",
+      "source": "name:en"
+    },
+    {
+      "alias": "iron(II) sulfide",
+      "canonical": "FeS",
       "source": "name:en"
     },
     {
@@ -4661,8 +4681,18 @@
       "source": "name:fr"
     },
     {
+      "alias": "sulfure de cuivre(I)",
+      "canonical": "Cu2S",
+      "source": "name:fr"
+    },
+    {
       "alias": "sulfure de cuivre(II)",
       "canonical": "CuS",
+      "source": "name:fr"
+    },
+    {
+      "alias": "sulfure de fer(II)",
+      "canonical": "FeS",
       "source": "name:fr"
     },
     {

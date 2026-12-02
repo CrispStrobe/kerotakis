@@ -1730,6 +1730,50 @@ pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
     out
 }
 
+/// Moles of `species` the vessel's liquid water could still dissolve, up to
+/// the species' reviewed aqueous solubility (pure-water capacity; iodine
+/// takes its triiodide-enhanced capacity, as in [`saturation_moves`]).
+/// Zero without liquid water or without a reviewed solubility row, so a
+/// product with no row keeps its own phase exactly as before.
+///
+/// A reaction that MAKES a bounded condensed product in water uses this to
+/// book what dissolves as dissolved at birth: 1 mmol of bromine displaced
+/// into 50 mL of water (capacity 33.6 g/L, HSDB) is bromine water, not a
+/// separate liquid layer (2026-12-01 sweep, D7).
+pub(crate) fn aqueous_room(vessel: &Vessel, species: &SpeciesId) -> f64 {
+    let water_moles = vessel
+        .contents
+        .iter()
+        .filter(|portion| portion.species.0 == SOLVENT && portion.phase == Phase::Liquid)
+        .map(|portion| portion.moles.0)
+        .sum::<f64>();
+    if water_moles <= 0.0 {
+        return 0.0;
+    }
+    let Some(data) = species::lookup(species) else {
+        return 0.0;
+    };
+    let Some(limit) = data.aqueous_solubility_at(vessel.temperature.0) else {
+        return 0.0;
+    };
+    let water_ml = species::lookup_key(SOLVENT)
+        .map(|water| water.liters_from_moles(Moles(water_moles)).0 * 1000.0)
+        .unwrap_or(0.0);
+    let pure = limit * water_ml / 100.0 / data.molar_mass;
+    let capacity = if species.0 == "I2" {
+        crate::iodine_chemistry::enhanced_capacity(vessel, pure, water_ml / 1000.0)
+    } else {
+        pure
+    };
+    let dissolved = vessel
+        .contents
+        .iter()
+        .filter(|portion| &portion.species == species && portion.phase == Phase::Aqueous)
+        .map(|portion| portion.moles.0)
+        .sum::<f64>();
+    (capacity - dissolved).max(0.0)
+}
+
 fn rephase_lots(vessel: &mut Vessel, species: &SpeciesId, moles: Moles) {
     let mut remaining = moles.0;
     let mut split = Vec::new();

@@ -69,9 +69,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 <!-- coverage:begin -->
 | route | crystallises-with-priced-heat | solubility-only | refused |
 |---|---|---|---|
-| wateq4f | 19 | 1 | 126 |
-| minteq.v4 | 25 | 4 | 117 |
-| pitzer | 10 | 3 | 133 |
+| wateq4f | 19 | 2 | 127 |
+| minteq.v4 | 25 | 5 | 118 |
+| pitzer | 10 | 3 | 135 |
 
 | solid | route | class | phase | reason |
 |---|---|---|---|---|
@@ -177,6 +177,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `Cu2O` | wateq4f | refused | Cuprite | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
 | `Cu2O` | minteq.v4 | refused | Cuprite | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
 | `Cu2O` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Cu2S` | wateq4f | refused | Chalcocite | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
+| `Cu2S` | minteq.v4 | refused | Chalcocite | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
+| `Cu2S` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `CuCl2` | wateq4f | refused | Melanothallite | the phase saturates at ionic strength >= 33.10 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `CuCl2` | minteq.v4 | refused | Melanothallite | the phase saturates at ionic strength >= 230.23 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `CuCl2` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -207,6 +210,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `FeCl3` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `FeCl3` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `FeCl3` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `FeS` | wateq4f | solubility-only | Mackinawite | the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved |
+| `FeS` | minteq.v4 | solubility-only | Mackinawite | PHREEQC phase saturation, but the solid is unpriced (FeS: the reviewed phase states an exact-zero enthalpy placeholder) |
+| `FeS` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `FeSO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `FeSO4` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `FeSO4` | pitzer | refused | - | the routed database defines no phase for this solid |

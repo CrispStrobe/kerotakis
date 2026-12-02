@@ -321,6 +321,28 @@
       "delta_h_kj": 31.4093
     },
     {
+      "phase": "Chalcocite",
+      "formula": "Cu2S",
+      "lhs": [
+        [
+          "H+",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "HS-",
+          1.0
+        ],
+        [
+          "Cu+",
+          2.0
+        ]
+      ],
+      "log_k": -34.7342,
+      "delta_h_kj": 206.748
+    },
+    {
       "phase": "Chalcocyanite",
       "formula": "CuSO4",
       "lhs": [],
@@ -1202,6 +1224,28 @@
       "delta_h_kj": 83.3804
     },
     {
+      "phase": "Pyrrhotite",
+      "formula": "FeS",
+      "lhs": [
+        [
+          "H+",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "Fe+2",
+          1.0
+        ],
+        [
+          "HS-",
+          1.0
+        ]
+      ],
+      "log_k": -3.7193,
+      "delta_h_kj": -7.9496
+    },
+    {
       "phase": "Quartz",
       "formula": "SiO2",
       "lhs": [],
@@ -1356,6 +1400,28 @@
       ],
       "log_k": -3.8278,
       "delta_h_kj": 31.3664
+    },
+    {
+      "phase": "Troilite",
+      "formula": "FeS",
+      "lhs": [
+        [
+          "H+",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "Fe+2",
+          1.0
+        ],
+        [
+          "HS-",
+          1.0
+        ]
+      ],
+      "log_k": -3.8184,
+      "delta_h_kj": -7.3296
     }
   ],
   "species": {

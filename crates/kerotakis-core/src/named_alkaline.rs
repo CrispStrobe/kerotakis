@@ -29,6 +29,15 @@ struct Capacity {
 }
 
 fn capacity(v: &Vessel) -> Result<Capacity, String> {
+    capacity_with(v, false)
+}
+
+/// `implicit_basis`: the aqueous tail may hold a strong base as its
+/// spectator cation plus alkalinity carried only in the solute charge, with
+/// no hydroxide or basis portion. A read-only gate may count that positive
+/// charge excess as owned hydroxide; the spending path never does, because
+/// there is no portion to retire.
+fn capacity_with(v: &Vessel, implicit_basis: bool) -> Result<Capacity, String> {
     if !v.unresolved_materials.is_empty()
         || !v.material_objects.is_empty()
         || !v.surfaces.is_empty()
@@ -36,9 +45,10 @@ fn capacity(v: &Vessel) -> Result<Capacity, String> {
         || !v.exchanges.is_empty()
         || !v.adsorbed.is_empty()
         || !v.solid_solutions.is_empty()
-        || v.pending_co2_transfer_mol != 0.0
-        || v.pending_h2s_transfer_mol != 0.0
-        || v.pending_nh3_transfer_mol != 0.0
+        || (!implicit_basis
+            && (v.pending_co2_transfer_mol != 0.0
+                || v.pending_h2s_transfer_mol != 0.0
+                || v.pending_nh3_transfer_mol != 0.0))
     {
         return Err("strong-base capacity is not established for unresolved, bound or pending material reservoirs".into());
     }
@@ -61,6 +71,11 @@ fn capacity(v: &Vessel) -> Result<Capacity, String> {
             continue;
         }
         let key = p.species.0.as_str();
+        // Read-only gate: a gas portion (the headspace's air and CO2) holds
+        // no hydroxide; its uptake is booked below as a weak reservoir.
+        if implicit_basis && matches!(p.phase, Phase::Gas) {
+            continue;
+        }
         let aqueous = matches!(p.phase, Phase::Aqueous);
         let fluid = matches!(p.phase, Phase::Liquid | Phase::Aqueous);
         // The reaction's own pool (solvent, ester, acetate, inert gases) is
@@ -80,7 +95,18 @@ fn capacity(v: &Vessel) -> Result<Capacity, String> {
         let admitted = pool
             .or_else(|| carrier.map(|c| c.admit.admits(p.phase)))
             .unwrap_or(false);
-        if !admitted {
+        // Read-only gate: a weak buffer (room CO2 taken up by an open
+        // beaker, carbonate, ammonia) is not refused but booked as a
+        // reservoir that could neutralise up to three hydroxides per mole,
+        // so it can only lower the certified excess, never raise it.
+        let weak_reservoir = implicit_basis
+            && !admitted
+            && !matches!(p.phase, Phase::Gas)
+            && crate::strong_reserve::weak_buffer_class(key).is_some();
+        if weak_reservoir {
+            acetate += 3.0 * n;
+        }
+        if !admitted && !weak_reservoir {
             if let Some(class) = crate::strong_reserve::weak_buffer_class(key) {
                 return Err(format!(
                     "owned {key} is a weak {class} buffer whose acid/base capacity is pH-dependent, not a certified strong-base reserve; no named hydrolysis applied"
@@ -113,6 +139,13 @@ fn capacity(v: &Vessel) -> Result<Capacity, String> {
             _ => {}
         }
     }
+    if implicit_basis {
+        // Gas parcels in flight to or from the liquid may neutralise base.
+        acetate += 3.0
+            * (v.pending_co2_transfer_mol.abs()
+                + v.pending_h2s_transfer_mol.abs()
+                + v.pending_nh3_transfer_mol.abs());
+    }
     if ![metal, anion, acetate, hydroxide, charge, charge_scale]
         .iter()
         .all(|n| n.is_finite())
@@ -131,7 +164,12 @@ fn capacity(v: &Vessel) -> Result<Capacity, String> {
     {
         return Err("ionic strong-base capacity requires a water-majority liquid; no named hydrolysis applied".into());
     }
-    let tolerance = RECONCILIATION * (metal + anion + acetate + hydroxide + charge_scale);
+    let mut tolerance = RECONCILIATION * (metal + anion + acetate + hydroxide + charge_scale);
+    if implicit_basis && charge > tolerance {
+        hydroxide += charge;
+        charge = 0.0;
+        tolerance = RECONCILIATION * (metal + anion + acetate + hydroxide + charge_scale);
+    }
     let excess = metal - anion - acetate;
     if charge.abs() > tolerance || excess > hydroxide + tolerance {
         return Err(
@@ -145,6 +183,14 @@ fn capacity(v: &Vessel) -> Result<Capacity, String> {
         excess.min(hydroxide)
     };
     Ok(Capacity { moles, ionic })
+}
+
+/// The certified strong-base reserve of this pool in moles, or zero where
+/// the pool cannot certify one (a weak buffer, an unknown species, an
+/// unresolved reservoir). Used by the ester rate row's gate, which must not
+/// read a buffer's free hydroxide as caustic.
+pub(crate) fn strong_base_reserve(v: &Vessel) -> f64 {
+    capacity_with(v, true).map(|c| c.moles).unwrap_or(0.0)
 }
 
 /// Propose on a clone, retire actual owned hydroxide carriers, then commit atomically.

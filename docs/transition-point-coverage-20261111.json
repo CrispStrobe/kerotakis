@@ -1,9 +1,9 @@
 {
   "schema": "kerotakis.transition-point-coverage.v2",
   "counts": {
-    "boiling.no_data": 192,
+    "boiling.no_data": 194,
     "boiling.reported": 68,
-    "melting.no_data": 159,
+    "melting.no_data": 161,
     "melting.range": 5,
     "melting.reported": 96
   },
@@ -1144,6 +1144,16 @@
       }
     },
     {
+      "species": "Cu2S",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "CuCl2",
       "standard_phase": "solid",
       "melting": {
@@ -1293,6 +1303,16 @@
         "outcome": "melting",
         "kelvin": 577.0,
         "source": "literature/transition-points/FeCl3"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "FeS",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
       },
       "boiling": {
         "basis": "no_data"

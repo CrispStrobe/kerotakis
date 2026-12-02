@@ -26,7 +26,7 @@ melt on their plateau.
 | batch3-diverse:th-004 | paraffin wax melting range; warning above it |
 | batch3-diverse:po-009 | PE / PP melting ranges; blend warning above them |
 
-Counts: boiling.no_data 192, boiling.reported 68, melting.no_data 159, melting.range 5, melting.reported 96.
+Counts: boiling.no_data 194, boiling.reported 68, melting.no_data 161, melting.range 5, melting.reported 96.
 
 ## Melting ranges
 
@@ -98,6 +98,7 @@ Counts: boiling.no_data 192, boiling.reported 68, melting.no_data 159, melting.r
 | Cu2(OH)2CO3 | solid | no_data | no_data | — |
 | Cu2Fe(CN)6 | solid | no_data | no_data | — |
 | Cu2O | solid | melting 1516.7 K | no_data | literature/transition-points/Cu2O |
+| Cu2S | solid | no_data | no_data | — |
 | CuCl2 | solid | no_data | no_data | — |
 | CuO | solid | no_data | no_data | — |
 | CuS | solid | no_data | no_data | — |
@@ -112,6 +113,7 @@ Counts: boiling.no_data 192, boiling.reported 68, melting.no_data 159, melting.r
 | Fe2O3 | solid | no_data | no_data | — |
 | Fe3O4 | solid | no_data | no_data | — |
 | FeCl3 | solid | melting 577 K | no_data | literature/transition-points/FeCl3 |
+| FeS | solid | no_data | no_data | — |
 | FeSO4 | solid | decomposition 873.15 K | decomposition 873.15 K | literature/transition-points/FeSO4 |
 | H+ | aqueous | no_data | no_data | — |
 | H2 | gas | melting 13.96 K | boiling 20.39 K | literature/transition-points/H2 |

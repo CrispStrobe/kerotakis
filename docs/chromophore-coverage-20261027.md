@@ -14,7 +14,7 @@ The refusal is the spectrophotometer's half of the shared instrument coverage di
 (`instrument_coverage::InstrumentCoverage`: supported / missing parameters / outside
 method); `instrument_coverage::disclosure_of` enumerates every instrument's status.
 
-Counts: missing_absorptivity 73, outside_method 135, parameterised 7, parameterised_ph 5, unclassified 40.
+Counts: missing_absorptivity 75, outside_method 135, parameterised 7, parameterised_ph 5, unclassified 40.
 
 | class | species | curated appearance |
 |---|---|---|
@@ -43,6 +43,7 @@ Counts: missing_absorptivity 73, outside_method 135, parameterised 7, parameteri
 | missing_absorptivity | Cu2(OH)2CO3 | green |
 | missing_absorptivity | Cu2Fe(CN)6 | red-brown |
 | missing_absorptivity | Cu2O | red |
+| missing_absorptivity | Cu2S | black |
 | missing_absorptivity | CuCl2 | yellow-brown powder |
 | missing_absorptivity | CuO | black |
 | missing_absorptivity | CuS | black |
@@ -55,6 +56,7 @@ Counts: missing_absorptivity 73, outside_method 135, parameterised 7, parameteri
 | missing_absorptivity | Fe2O3 | reddish brown |
 | missing_absorptivity | Fe3O4 | black |
 | missing_absorptivity | FeCl3 | dark green-black crystals |
+| missing_absorptivity | FeS | black |
 | missing_absorptivity | FeSO4 | pale green |
 | missing_absorptivity | HCrO4- | orange |
 | missing_absorptivity | K | silvery |

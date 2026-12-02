@@ -15,7 +15,7 @@ and boiled, with its latent heat paid, by the vaporising route.
 After a non-burning `ignite`, whatever the flame melted is refrozen when the vessel is
 put back at its starting temperature (`phase_route::refreeze_flame_melts`).
 
-Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 104, not_condensed 93.
+Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 106, not_condensed 93.
 
 | basis | species | standard | mp / K | bp / K | fusion owner | 10 °C | 25 °C | 40 °C |
 |---|---|---|---|---|---|---|---|---|
@@ -102,6 +102,7 @@ Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 104, 
 | no_melting_point | Cu(OH)2 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | Cu2(OH)2CO3 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | Cu2Fe(CN)6 | solid | — | — | no | solid | solid | solid |
+| no_melting_point | Cu2S | solid | — | — | no | solid | solid | solid |
 | no_melting_point | CuCl2 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | CuO | solid | — | — | no | solid | solid | solid |
 | no_melting_point | CuS | solid | — | — | no | solid | solid | solid |
@@ -110,6 +111,7 @@ Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 104, 
 | no_melting_point | Fe(OH)3 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | Fe2O3 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | Fe3O4 | solid | — | — | no | solid | solid | solid |
+| no_melting_point | FeS | solid | — | — | no | solid | solid | solid |
 | no_melting_point | FeSO4 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | H3PO4 | liquid | — | — | no | liquid | liquid | liquid |
 | no_melting_point | HCl | liquid | — | — | no | liquid | liquid | liquid |

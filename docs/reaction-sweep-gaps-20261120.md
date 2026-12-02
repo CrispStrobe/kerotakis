@@ -597,3 +597,44 @@ Not defects: an ethanol flame in a closed jar stops at ~16 % O2 (candle-jar
 behaviour); 4.7 % methane is correctly refused as below its lower
 flammability limit; 1 M CuSO4 precipitating chalcanthite is the known
 open item in S7.
+
+## 2026-12-01 sweep — batch B status
+
+The D-numbered entries are listed in the 2026-12-01 sweep section.
+
+- **D3 FIXED.** A family record can carry `rate_rows` (`family::RateRow`), sourced
+  second-order k at 298.15 K plus an Arrhenius Ea. A row replaces the temperature gate
+  for its ester. The family fires when the limiting reagent's half-life, at the vessel's
+  temperature and concentrations, is within 30 min, and otherwise declines with
+  `family-gate.rate-row-too-slow`. The ethyl acetate row is k = 0.1120 L mol⁻¹ s⁻¹ and
+  Ea = 11.56 kcal/mol (Tsujikawa & Inoue, Bull. Chem. Soc. Jpn. 39 (1966) 1837). Esters
+  without a row keep the 323.15 K gate.
+- **D4 FIXED for iron and zinc (G3 FIXED).** Acid-dissolution rows in `kinetics::REGISTRY`
+  are found by shape. Their sources:
+  - Fe row: Diki et al., J. Electrochem. Sci. Eng. 11 (2021) 97.
+  - Zn row: Pesha et al., J. Anal. Pharm. Res. 12 (2023) 60, blank weight-loss rate in
+    1.0 M HCl at 318 K and Ea 30.85 kJ/mol; room temperature is an Arrhenius
+    extrapolation. The codex lesson `charging-fights-the-series` (EN/DE/FR) now waits ten
+    minutes and teaches the slow dissolution with hydrogen instead of quoting the refusal.
+    Zinc in vinegar keeps the veto (weak-acid proton boundary).
+
+  Metals without a row keep the overpotential refusal word for word.
+- **D5 FIXED.** `FERMENTABLE_SUGARS` has rows for sucrose, glucose, fructose and maltose
+  (Barnett 1976). Starch, cellulose and the lactose in milk solids give the typed notice
+  `not-modeled.yeast-unfermented-sugar`. Each sugar uses the recipe's sucrose-fitted rate
+  fraction, because no sourced rate per sugar was found.
+- **D6 PARTIAL.** `sulfide_synthesis` table with Fe, Zn, Cu and Mg rows (cited ignition
+  temperatures and formation enthalpies). It runs ahead of open-air oxidation for a dry
+  charge of metal plus sulfur.
+  - Zn → ZnS, Fe → FeS and Cu → Cu2S work end to end. FeS (troilite) and Cu2S
+    (chalcocite) are registry rows: PubChem identities, CEA molar masses, Robie &
+    Hemingway 1995 Cp and density, HSDB / Handbook of Mineralogy appearance.
+  - MgS is still not a registry species: no Cp at 298.15 K (the vendored CEA record
+    starts at 300 K, Robie gives no temperature table) and no sourced appearance for
+    the bench product (only meteoritic niningerite in reflected light). The Mg row gives
+    the typed "product missing" notice instead of burning the pair.
+  - Still open: the Fe and Cu ignition temperatures are weakly sourced (NIMS DSC pages)
+    and need review.
+- **D7 FIXED.** Condensed products of the potential-redox route now dissolve at birth up
+  to their reviewed solubility (`solve::aqueous_room`). Br2 uses its existing HSDB row
+  (33.6 g/L) and is drawn with the existing Br2 optics row (yellow-orange).

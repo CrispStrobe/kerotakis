@@ -18,7 +18,7 @@ not a measured zero coefficient. Partition rows and their sources are in
 `docs/separation-coverage-20261109.md` (I2: K = 85; aqueous solubility Hartley & Campbell,
 J. Chem. Soc. Trans. 93 (1908) 741-745, doi:10.1039/CT9089300741).
 
-Counts: ion-stays-aqueous 51, neutral-refused 200, partitions 9.
+Counts: ion-stays-aqueous 51, neutral-refused 202, partitions 9.
 
 | class | species | basis |
 |---|---|---|
@@ -112,6 +112,7 @@ Counts: ion-stays-aqueous 51, neutral-refused 200, partitions 9.
 | neutral-refused | Cu2(OH)2CO3 | — |
 | neutral-refused | Cu2Fe(CN)6 | — |
 | neutral-refused | Cu2O | — |
+| neutral-refused | Cu2S | — |
 | neutral-refused | CuCl2 | — |
 | neutral-refused | CuO | — |
 | neutral-refused | CuS | — |
@@ -122,6 +123,7 @@ Counts: ion-stays-aqueous 51, neutral-refused 200, partitions 9.
 | neutral-refused | Fe2O3 | — |
 | neutral-refused | Fe3O4 | — |
 | neutral-refused | FeCl3 | — |
+| neutral-refused | FeS | — |
 | neutral-refused | FeSO4 | — |
 | neutral-refused | H2 | — |
 | neutral-refused | H2C2O4 | — |

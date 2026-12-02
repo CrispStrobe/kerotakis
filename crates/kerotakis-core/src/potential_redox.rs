@@ -1139,7 +1139,22 @@ fn emit_product(vessel: &mut Vessel, key: &str, n: f64, phase: Phase, events: &m
         }
         return;
     }
-    vessel.deposit(SpeciesId::new(key), Moles(n), phase);
+    let species = SpeciesId::new(key);
+    // A condensed product with a reviewed aqueous solubility is dissolved
+    // at birth up to that solubility; only the excess is its own phase
+    // (bromine water from chlorine + bromide, 2026-12-01 sweep D7).
+    if matches!(phase, Phase::Liquid | Phase::Solid) {
+        let dissolved = crate::solve::aqueous_room(vessel, &species).min(n);
+        if dissolved > 0.0 {
+            vessel.deposit(species.clone(), Moles(dissolved), Phase::Aqueous);
+        }
+        let rest = n - dissolved;
+        if rest > 0.0 {
+            vessel.deposit(species, Moles(rest), phase);
+        }
+        return;
+    }
+    vessel.deposit(species, Moles(n), phase);
 }
 
 /// The product a dormant route lacks, if its reagents are both here.
@@ -1359,5 +1374,73 @@ mod tests {
         assert!(!covers("MnO4-", "Fe+2"), "the aqueous engine owns it");
         assert!(!covers("I2", "Fe+2"));
         assert!(!covers("I2", "Cl-"));
+    }
+
+    fn water_beaker(water_mol: f64) -> Vessel {
+        let mut v = Vessel::new(crate::VesselId(0), "beaker");
+        v.deposit(SpeciesId::new("water"), Moles(water_mol), Phase::Liquid);
+        v
+    }
+
+    fn phase_moles(v: &Vessel, key: &str, phase: Phase) -> f64 {
+        v.contents
+            .iter()
+            .filter(|p| p.species.0 == key && p.phase == phase)
+            .map(|p| p.moles.0)
+            .sum()
+    }
+
+    /// D7 (2026-12-01 sweep): 1 mmol Br2 displaced into 50 mL of water is
+    /// far below its 33.6 g/L solubility, so it is bromine WATER — aqueous,
+    /// and coloured by the cited Br2(aq) row — not a separate liquid layer.
+    #[test]
+    fn displaced_bromine_below_its_solubility_is_bromine_water() {
+        let mut v = water_beaker(2.775); // ~50 mL
+        v.deposit(SpeciesId::new("K+"), Moles(0.002), Phase::Aqueous);
+        v.deposit(SpeciesId::new("Br-"), Moles(0.002), Phase::Aqueous);
+        v.deposit(SpeciesId::new("Cl2"), Moles(0.001), Phase::Aqueous);
+        refresh_charge(&mut v);
+        let mut events = Vec::new();
+        assert!(apply_in(&mut v, &mut events, Scope::ChlorineOxidant));
+        let aq = phase_moles(&v, "Br2", Phase::Aqueous);
+        assert!((aq - 0.001).abs() < 1e-6, "Br2(aq) = {aq}");
+        assert!(phase_moles(&v, "Br2", Phase::Liquid) < 1e-12);
+        let a = crate::solution_optics::absorbance(&v, crate::spectrum::BEAKER_PATH_CM);
+        let c = crate::spectrum::transmitted_colour(&a);
+        assert!(c.r > c.b, "bromine water is yellow-orange: {c:?}");
+    }
+
+    /// Negative: bromine beyond its solubility keeps the excess as its own
+    /// liquid layer, with exactly the saturated amount dissolved.
+    #[test]
+    fn bromine_past_its_solubility_separates_the_excess() {
+        let mut v = water_beaker(2.775);
+        let mut events = Vec::new();
+        emit_product(&mut v, "Br2", 0.05, Phase::Liquid, &mut events);
+        let room = crate::solve::aqueous_room(&water_beaker(2.775), &SpeciesId::new("Br2"));
+        assert!(
+            room > 0.008 && room < 0.013,
+            "50 mL holds ~10.5 mmol Br2: {room}"
+        );
+        let aq = phase_moles(&v, "Br2", Phase::Aqueous);
+        let liquid = phase_moles(&v, "Br2", Phase::Liquid);
+        assert!((aq - room).abs() < 1e-12, "{aq} vs {room}");
+        assert!((aq + liquid - 0.05).abs() < 1e-12, "bromine conserved");
+        assert!(liquid > 0.03);
+    }
+
+    /// Negative: with no water, or for a product with no reviewed
+    /// solubility, the product keeps its own phase as before.
+    #[test]
+    fn no_water_or_no_solubility_row_keeps_the_product_phase() {
+        let mut dry = Vessel::new(crate::VesselId(0), "beaker");
+        let mut events = Vec::new();
+        emit_product(&mut dry, "Br2", 0.001, Phase::Liquid, &mut events);
+        assert_eq!(phase_moles(&dry, "Br2", Phase::Aqueous), 0.0);
+        assert!((phase_moles(&dry, "Br2", Phase::Liquid) - 0.001).abs() < 1e-15);
+        assert_eq!(
+            crate::solve::aqueous_room(&water_beaker(2.775), &SpeciesId::new("no-such-species")),
+            0.0
+        );
     }
 }

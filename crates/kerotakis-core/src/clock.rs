@@ -414,22 +414,7 @@ impl Clock for CuratedKineticsClock {
                     vessel.temperature = Kelvin(vessel.temperature_after(energy_j));
                 }
                 if moles.0 >= crate::OBSERVABLE_MOLES {
-                    for gas in reaction
-                        .products()
-                        .filter(|term| term.phase == crate::species::Phase::Gas)
-                    {
-                        events.push(Event::GasProduced {
-                            vessel: vessel.id,
-                            reaction: reaction.id.to_string(),
-                            species: SpeciesId::new(gas.species),
-                            moles,
-                            rate_moles_per_second: if seconds > 0.0 {
-                                moles.0 / seconds
-                            } else {
-                                0.0
-                            },
-                        });
-                    }
+                    push_gas_produced(events, vessel.id, reaction, moles, seconds);
                     events.push(Event::ReactionHeatReleased {
                         vessel: vessel.id,
                         reaction: reaction.id.to_string(),
@@ -443,6 +428,14 @@ impl Clock for CuratedKineticsClock {
                         });
                     }
                 }
+            }
+            // A rate law whose heat is not priced still makes its gas: the
+            // narration of the gas must not hang on the heat (the iron and
+            // zinc acid-dissolution rows price no heat).
+            if moles.0 >= crate::OBSERVABLE_MOLES
+                && crate::reaction_heat::kinetic_heat_released_j(reaction, moles.0).is_none()
+            {
+                push_gas_produced(events, vessel.id, reaction, moles, seconds);
             }
             // KI-011: an extent below `OBSERVABLE_MOLES` still changes the
             // ledger (9.1e-7 mol of H2O2 left a 2 mmol pool and 8e-8 mol of
@@ -654,7 +647,7 @@ impl Clock for GasMechanismClock {
     }
 }
 
-/// Yeast on sucrose.
+/// Yeast on the fermentable-sugar table.
 pub struct FermentationClock;
 
 impl Clock for FermentationClock {
@@ -686,6 +679,53 @@ impl Clock for FermentationClock {
                     active_yeast_grams: step.active_yeast_grams,
                     seconds,
                 });
+            }
+            for done in &step.other_sugars {
+                if done.moles < crate::OBSERVABLE_MOLES {
+                    continue;
+                }
+                let reaction = format!("yeast-{}-fermentation", done.sugar.key);
+                events.push(Event::GasProduced {
+                    vessel: vessel.id,
+                    reaction: reaction.clone(),
+                    species: SpeciesId::new("CO2"),
+                    moles: Moles(done.carbon_dioxide_moles),
+                    rate_moles_per_second: done.carbon_dioxide_moles / seconds.max(f64::EPSILON),
+                });
+                let units = 2.0 * done.sugar.hexose_units;
+                let equation = if done.sugar.hydrolysis_water > 0.0 {
+                    format!(
+                        "{} + H2O -> {units} C2H5OH + {units} CO2",
+                        done.sugar.formula
+                    )
+                } else {
+                    format!("{} -> {units} C2H5OH + {units} CO2", done.sugar.formula)
+                };
+                events.push(Event::OrgReacted {
+                    vessel: vessel.id,
+                    name: reaction,
+                    equation,
+                    extent: Moles(done.moles),
+                    boundary: "yeast fermentable-sugar table (crate::fermentation::FERMENTABLE_SUGARS): the rate fitted on sucrose is applied per sugar; no per-sugar rate or glucose repression is modelled".to_string(),
+                });
+            }
+            for carbohydrate in &step.unfermented {
+                let reason = Phrase::new(
+                    "not-modeled.yeast-unfermented-sugar",
+                    "baker's yeast does not ferment {sugar}: it is not in the fermentable-sugar table (glucose, fructose, sucrose, maltose), so nothing is made from it",
+                    vec![("sugar".to_string(), Slot::text(*carbohydrate))],
+                );
+                let already = events.iter().any(|event| {
+                    matches!(event, Event::NotYetModeled { vessel: v, reason: Some(r), .. }
+                        if *v == vessel.id && *r == reason)
+                });
+                if !already {
+                    events.push(Event::not_modeled(
+                        vessel.id,
+                        crate::ops::NotModelledCause::ModelBoundary,
+                        reason,
+                    ));
+                }
             }
         }
         Ok(())
@@ -1771,6 +1811,32 @@ pub(crate) fn settle_vessel_under_gravity(
         vessel.resolved.invalidate();
     }
     separations
+}
+
+/// One `GasProduced` per gaseous product of a rate law that advanced.
+fn push_gas_produced(
+    events: &mut Vec<Event>,
+    vessel: crate::VesselId,
+    reaction: &crate::kinetics::KineticReaction<'_>,
+    moles: crate::Moles,
+    seconds: f64,
+) {
+    for gas in reaction
+        .products()
+        .filter(|term| term.phase == crate::species::Phase::Gas)
+    {
+        events.push(Event::GasProduced {
+            vessel,
+            reaction: reaction.id.to_string(),
+            species: SpeciesId::new(gas.species),
+            moles,
+            rate_moles_per_second: if seconds > 0.0 {
+                moles.0 / seconds
+            } else {
+                0.0
+            },
+        });
+    }
 }
 
 #[cfg(test)]

@@ -21,7 +21,7 @@ fn dynamic_english_temperature_and_catalyst_messages_remain_exact() {
         (GateSet { temperature_k: Some(KelvinWindow { min: Some(350.0), max: Some(400.0) }), ..GateSet::default() }, "the vessel stands at 298.1 K and the family needs between 350.0 and 400.0 K"),
         (GateSet { catalyst: Some(CatalystGate::AnyOf { keys: vec!["H2SO4".into(), "H+".into(), "unlisted-catalyst".into()] }), ..GateSet::default() }, "no H2SO4 or H+ or unlisted-catalyst in the vessel — the family needs its catalyst present"),
     ] {
-        let record = FamilyRecord { id: "legacy-gate-control".into(), version: 1, smirks: String::new(), substrates: Vec::new(), ledger_reactants: BTreeMap::from([("ethanol".into(), 1.0)]), ledger_products: BTreeMap::from([("ethanol".into(), 1.0)]), gates, priority: 0, outcome: OutcomeModel::ToCompletion, confidence: FamilyConfidence::CuratedInstance, provenance: "Gate presentation control only".into(), refusal_domain: "No chemical-yield claim".into() };
+        let record = FamilyRecord { id: "legacy-gate-control".into(), version: 1, smirks: String::new(), substrates: Vec::new(), ledger_reactants: BTreeMap::from([("ethanol".into(), 1.0)]), ledger_products: BTreeMap::from([("ethanol".into(), 1.0)]), gates, priority: 0, outcome: OutcomeModel::ToCompletion, rate_rows: Vec::new(), confidence: FamilyConfidence::CuratedInstance, provenance: "Gate presentation control only".into(), refusal_domain: "No chemical-yield claim".into() };
         let mut vessel = Vessel::new(VesselId(0), "beaker");
         vessel.temperature = Kelvin(298.125);
         vessel.deposit(SpeciesId::new("ethanol"), Moles(0.01), Phase::Liquid);

@@ -3,7 +3,8 @@
 //! Every route here is one balanced aggregate reaction on a disaccharide,
 //! or on ethanol, and each conserves mass exactly:
 //!
-//! * alcoholic    C12H22O11 + H2O -> 4 C2H5OH + 4 CO2
+//! * alcoholic    C12H22O11 + H2O -> 4 C2H5OH + 4 CO2 (sucrose, maltose);
+//!   C6H12O6 -> 2 C2H5OH + 2 CO2 (glucose, fructose)
 //! * homolactic   C12H22O11 + H2O -> 4 C3H6O3
 //! * heterolactic C12H22O11 + H2O -> 2 C3H6O3 + 2 C2H5OH + 2 CO2
 //! * acetic       C2H5OH + O2 -> CH3COOH + H2O
@@ -75,7 +76,84 @@ const OXYGEN: &str = "O2";
 /// error against a buffer error and left both defects in place.
 const REFERENCE_VOLUME_LITRES: f64 = 1.0;
 
+/// One sugar baker's yeast ferments, as a data row.
+///
+/// `hexose_units` is the number of C6 units one molecule yields (and so
+/// half the ethanol and half the CO2 per molecule); `hydrolysis_water` is
+/// the water a disaccharide takes up on the way. Every row balances:
+/// `C6H12O6 -> 2 C2H5OH + 2 CO2` and
+/// `C12H22O11 + H2O -> 4 C2H5OH + 4 CO2`.
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FermentableSugar {
+    /// Registry key of the dissolved sugar.
+    pub key: &'static str,
+    /// Molecular formula, for the equation a learner reads.
+    pub formula: &'static str,
+    pub hexose_units: f64,
+    pub hydrolysis_water: f64,
+}
+
+/// The sugars *Saccharomyces cerevisiae* ferments.
+///
+/// Which sugars: Barnett, J. A. "The utilization of sugars by yeasts",
+/// Adv. Carbohydr. Chem. Biochem. 32 (1976) 125-234 (doi:10.1016/S0065-2318(08)60337-6),
+/// and the type-species description in Kurtzman, Fell & Boekhout, *The
+/// Yeasts, a Taxonomic Study*, 5th ed. (Elsevier 2011), ch. 61: glucose,
+/// fructose, sucrose (via invertase) and maltose (via maltose permease and
+/// maltase) are fermented; lactose, starch and cellulose are not.
+///
+/// THE RATE IS NOT RESOLVED PER SUGAR. Every row is spent at the same
+/// first-order fraction per second the culture's recipe declares, which
+/// was fitted on sucrose (`kerotakis/fermentation-rate-calibration-v1`).
+/// No sourced relative rate is carried here: glucose repression of maltose
+/// uptake (the brewer's diauxie) and the fructose-after-glucose preference
+/// are real and are NOT modelled, so a mixture of sugars ferments each in
+/// parallel at the one fitted fraction.
+pub const FERMENTABLE_SUGARS: &[FermentableSugar] = &[
+    FermentableSugar {
+        key: SUCROSE,
+        formula: "C12H22O11",
+        hexose_units: 2.0,
+        hydrolysis_water: 1.0,
+    },
+    FermentableSugar {
+        key: "glucose",
+        formula: "C6H12O6",
+        hexose_units: 1.0,
+        hydrolysis_water: 0.0,
+    },
+    FermentableSugar {
+        key: "fructose",
+        formula: "C6H12O6",
+        hexose_units: 1.0,
+        hydrolysis_water: 0.0,
+    },
+    FermentableSugar {
+        key: "maltose",
+        formula: "C12H22O11",
+        hexose_units: 2.0,
+        hydrolysis_water: 1.0,
+    },
+];
+
+/// Carbohydrates baker's yeast meets but does not ferment (same sources as
+/// [`FERMENTABLE_SUGARS`]). Meeting one is a typed notice, never silence.
+pub const UNFERMENTED_CARBOHYDRATES: &[&str] = &["starch", "cellulose"];
+
+/// The milk sugar, which lives inside conserved milk solids rather than as
+/// a registry species; named in the notice by this word.
+const LACTOSE_WORD: &str = "lactose";
+
+/// A non-sucrose sugar the alcoholic route consumed this interval.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SugarFermented {
+    pub sugar: FermentableSugar,
+    pub moles: f64,
+    pub ethanol_moles: f64,
+    pub carbon_dioxide_moles: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct FermentationStep {
     /// Sucrose consumed by the routes that make gas and alcohol, and only
     /// those. The event the clock builds from this field names sucrose,
@@ -90,6 +168,11 @@ pub struct FermentationStep {
     pub acetic_acid_moles: f64,
     /// Milk lactose taken out of conserved unresolved material, in grams.
     pub unresolved_lactose_grams: f64,
+    /// Glucose, fructose, maltose: the other rows of
+    /// [`FERMENTABLE_SUGARS`], announced separately from sucrose.
+    pub other_sugars: Vec<SugarFermented>,
+    /// Carbohydrates an active alcoholic culture met and did not ferment.
+    pub unfermented: Vec<&'static str>,
 }
 
 /// One culture's contribution, already reduced to a first-order rate.
@@ -116,7 +199,15 @@ pub fn advance(vessel: &mut Vessel, seconds: f64) -> Option<FermentationStep> {
         lactic_acid_moles: 0.0,
         acetic_acid_moles: 0.0,
         unresolved_lactose_grams: 0.0,
+        other_sugars: Vec::new(),
+        unfermented: Vec::new(),
     };
+    if cultures
+        .iter()
+        .any(|culture| culture.metabolism == CultureMetabolism::Alcoholic)
+    {
+        step.unfermented = unfermented_carbohydrates(vessel);
+    }
     for culture in &cultures {
         let extent = 1.0 - (-culture.rate_per_second * seconds).exp();
         if extent <= 0.0 {
@@ -132,6 +223,34 @@ pub fn advance(vessel: &mut Vessel, seconds: f64) -> Option<FermentationStep> {
                     step.active_yeast_grams += culture.active_grams;
                     deposit(vessel, ETHANOL, 4.0 * moles, Phase::Aqueous);
                     deposit(vessel, CARBON_DIOXIDE, 4.0 * moles, Phase::Gas);
+                }
+                for sugar in FERMENTABLE_SUGARS.iter().filter(|s| s.key != SUCROSE) {
+                    let moles = consume_sugar(vessel, sugar, extent);
+                    if moles <= 0.0 {
+                        continue;
+                    }
+                    let products = 2.0 * sugar.hexose_units * moles;
+                    deposit(vessel, ETHANOL, products, Phase::Aqueous);
+                    deposit(vessel, CARBON_DIOXIDE, products, Phase::Gas);
+                    step.ethanol_moles += products;
+                    step.carbon_dioxide_moles += products;
+                    match step
+                        .other_sugars
+                        .iter_mut()
+                        .find(|done| done.sugar.key == sugar.key)
+                    {
+                        Some(done) => {
+                            done.moles += moles;
+                            done.ethanol_moles += products;
+                            done.carbon_dioxide_moles += products;
+                        }
+                        None => step.other_sugars.push(SugarFermented {
+                            sugar: *sugar,
+                            moles,
+                            ethanol_moles: products,
+                            carbon_dioxide_moles: products,
+                        }),
+                    }
                 }
             }
             CultureMetabolism::Homolactic => {
@@ -177,11 +296,13 @@ pub fn advance(vessel: &mut Vessel, seconds: f64) -> Option<FermentationStep> {
     let changed = step.sucrose_moles > 0.0
         || step.lactic_acid_moles > 0.0
         || step.acetic_acid_moles > 0.0
-        || step.unresolved_lactose_grams > 0.0;
-    if !changed {
+        || step.unresolved_lactose_grams > 0.0
+        || !step.other_sugars.is_empty();
+    if changed {
+        vessel.resolved.invalidate();
+    } else if step.unfermented.is_empty() {
         return None;
     }
-    vessel.resolved.invalidate();
     Some(step)
 }
 
@@ -277,6 +398,53 @@ fn consume_sucrose(vessel: &mut Vessel, extent: f64) -> f64 {
     withdraw_phase(vessel, SUCROSE, Phase::Aqueous, moles);
     withdraw_phase(vessel, WATER, Phase::Liquid, moles);
     moles
+}
+
+/// Take a share of one dissolved sugar row, plus the water its hydrolysis
+/// needs, and report the moles actually taken. Sucrose keeps its own
+/// [`consume_sucrose`], which this generalises.
+fn consume_sugar(vessel: &mut Vessel, sugar: &FermentableSugar, extent: f64) -> f64 {
+    let available = phase_moles(vessel, sugar.key, Phase::Aqueous);
+    if available <= 0.0 {
+        return 0.0;
+    }
+    let mut moles = available * extent;
+    if sugar.hydrolysis_water > 0.0 {
+        let water = phase_moles(vessel, WATER, Phase::Liquid);
+        moles = moles.min(water / sugar.hydrolysis_water);
+    }
+    let moles = moles.max(0.0);
+    if moles <= 0.0 {
+        return 0.0;
+    }
+    withdraw_phase(vessel, sugar.key, Phase::Aqueous, moles);
+    if sugar.hydrolysis_water > 0.0 {
+        withdraw_phase(vessel, WATER, Phase::Liquid, sugar.hydrolysis_water * moles);
+    }
+    moles
+}
+
+/// Carbohydrates in the vessel that no [`FERMENTABLE_SUGARS`] row covers:
+/// the [`UNFERMENTED_CARBOHYDRATES`] species in any phase, and milk lactose
+/// held inside conserved material.
+fn unfermented_carbohydrates(vessel: &Vessel) -> Vec<&'static str> {
+    let mut found: Vec<&'static str> = UNFERMENTED_CARBOHYDRATES
+        .iter()
+        .copied()
+        .filter(|key| {
+            vessel
+                .contents
+                .iter()
+                .any(|portion| portion.species.0 == *key && portion.moles.0 > 0.0)
+        })
+        .collect();
+    if vessel.unresolved_materials.iter().any(|portion| {
+        portion.amount > 0.0
+            && crate::enzyme_activity::unresolved_lactose_share(&portion.recipe_id).is_some()
+    }) {
+        found.push(LACTOSE_WORD);
+    }
+    found
 }
 
 /// The milk sugar the whole-milk recipe conserves as unresolved solids.

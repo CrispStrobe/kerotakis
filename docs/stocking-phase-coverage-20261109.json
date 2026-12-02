@@ -8,7 +8,7 @@
   "counts": {
     "derived": 25,
     "melting_point_without_latent_heat": 38,
-    "no_melting_point": 104,
+    "no_melting_point": 106,
     "not_condensed": 93
   },
   "species": [
@@ -1092,6 +1092,19 @@
       }
     },
     {
+      "species": "Cu2S",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "CuCl2",
       "standard_phase": "solid",
       "melting_k": null,
@@ -1184,6 +1197,19 @@
     },
     {
       "species": "Fe3O4",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "FeS",
       "standard_phase": "solid",
       "melting_k": null,
       "boiling_k": null,
