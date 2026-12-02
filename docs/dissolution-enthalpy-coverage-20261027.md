@@ -21,7 +21,7 @@ Anything else is a whole-step refusal (`not-modeled.aqueous-heat-unpriced`) nami
 | minteq.v4 | 22 | 42 |
 | pitzer | 13 | 22 |
 
-Priced after this change: wateq4f 73/150, minteq.v4 81/150, pitzer 30/150.
+Priced after this change: wateq4f 73/150, minteq.v4 81/150, pitzer 29/150.
 
 The "before" column counts the routes that were already owned at ef9e9632 (curated, the CaO hydration row, the routed neutral mineral); those paths are unchanged, so it is read off this table rather than recomputed.
 
@@ -29,7 +29,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 
 | solid | wateq4f | minteq.v4 | pitzer |
 |---|---|---|---|
-| `(NH4)2SO4` | curated | curated | molecular:registry |
+| `(NH4)2SO4` | curated | curated | refused: a dissociation product the routed database does not define |
 | `Ag` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
 | `Ag2CO3` | routed | routed | refused: a reaction species is not defined on the routed database |
 | `Ag2CrO4` | refused: a reaction species is not defined on the routed database | routed | refused: a reaction species is not defined on the routed database |

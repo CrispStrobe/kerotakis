@@ -1,7 +1,7 @@
 {
   "(NH4)2SO4": {
     "minteq.v4": "curated",
-    "pitzer": "molecular:registry",
+    "pitzer": "refused: a dissociation product the routed database does not define",
     "wateq4f": "curated"
   },
   "Ag": {

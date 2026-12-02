@@ -66167,7 +66167,7 @@
           "ionic_strength": null,
           "medium": "water, infinite-dilution standard state",
           "phase": "solid",
-          "notes": "(NH4)2SO4(cr) -> 2 NH4+(aq) + SO4-2(aq). PDF page 79 (nitrogen table): dfH (NH4)2SO4 cr -1180.85, (NH4)2SO4 ai -1174.28 kJ/mol; -1174.28 - (-1180.85) = +6.57."
+          "notes": "(NH4)2SO4(cr) -> 2 NH4+(aq) + SO4-2(aq). Table 18:N (p. 2-71): dfH (NH4)2SO4 cr -1180.85, (NH4)2SO4 ai -1174.28 kJ/mol; -1174.28 - (-1180.85) = +6.57."
         },
         "uncertainty": {
           "kind": "unestablished"
