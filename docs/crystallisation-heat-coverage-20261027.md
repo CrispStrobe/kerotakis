@@ -69,12 +69,15 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 <!-- coverage:begin -->
 | route | crystallises-with-priced-heat | solubility-only | refused |
 |---|---|---|---|
-| wateq4f | 19 | 2 | 127 |
-| minteq.v4 | 25 | 5 | 118 |
-| pitzer | 10 | 3 | 135 |
+| wateq4f | 19 | 2 | 129 |
+| minteq.v4 | 25 | 5 | 120 |
+| pitzer | 10 | 3 | 137 |
 
 | solid | route | class | phase | reason |
 |---|---|---|---|---|
+| `(NH4)2SO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `(NH4)2SO4` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `(NH4)2SO4` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `Ag` | wateq4f | refused | AgMetal | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Ag` | minteq.v4 | refused | Agmetal | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Ag` | pitzer | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
@@ -84,6 +87,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `Ag2CrO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `Ag2CrO4` | minteq.v4 | crystallises-with-priced-heat | Ag2CrO4 | PHREEQC phase saturation, delta_h 62.000 kJ/mol; solid priced |
 | `Ag2CrO4` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Ag2O` | wateq4f | refused | Ag2O | the phase saturates at ionic strength >= 974922.30 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `Ag2O` | minteq.v4 | refused | Ag2O | the phase saturates at ionic strength >= 968210.98 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `Ag2O` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `Ag3PO4` | wateq4f | solubility-only | Ag3PO4 | the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved |
 | `Ag3PO4` | minteq.v4 | crystallises-with-priced-heat | Ag3PO4 | PHREEQC phase saturation, delta_h -0.000 kJ/mol; solid priced |
 | `Ag3PO4` | pitzer | refused | - | the routed database defines no phase for this solid |

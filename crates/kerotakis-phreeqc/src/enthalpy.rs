@@ -136,6 +136,8 @@ pub const DISSOCIATION: &[(&str, &[(&str, f64)])] = &[
     ("KMnO4", &[("K+", 1.0), ("MnO4-", 1.0)]),
     ("NH4Cl", &[("NH4+", 1.0), ("Cl-", 1.0)]),
     ("NH4NO3", &[("NH4+", 1.0), ("NO3-", 1.0)]),
+    // Sweep-D (2026-12-02), NBS/Wagman 1982 cr -> ai, the registry row.
+    ("(NH4)2SO4", &[("NH4+", 2.0), ("SO4-2", 1.0)]),
     // Below here the registry names a substance that is ALREADY in
     // solution and that the database spells only as its ions. These carry
     // no enthalpy of dissolution — there is no dissolution left to do —

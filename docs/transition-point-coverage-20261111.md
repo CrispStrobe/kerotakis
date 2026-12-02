@@ -26,7 +26,7 @@ melt on their plateau.
 | batch3-diverse:th-004 | paraffin wax melting range; warning above it |
 | batch3-diverse:po-009 | PE / PP melting ranges; blend warning above them |
 
-Counts: boiling.no_data 194, boiling.reported 68, melting.no_data 161, melting.range 5, melting.reported 96.
+Counts: boiling.no_data 196, boiling.reported 68, melting.no_data 163, melting.range 5, melting.reported 96.
 
 ## Melting ranges
 
@@ -42,10 +42,12 @@ Counts: boiling.no_data 194, boiling.reported 68, melting.no_data 161, melting.r
 
 | species | standard phase | melting apparatus | boiling apparatus | source |
 |---|---|---|---|---|
+| (NH4)2SO4 | solid | no_data | no_data | — |
 | Ag | solid | melting 1234.93 K | boiling 2483 K | literature/transition-points/Ag |
 | Ag+ | aqueous | no_data | no_data | — |
 | Ag2CO3 | solid | no_data | no_data | — |
 | Ag2CrO4 | solid | no_data | no_data | — |
+| Ag2O | solid | no_data | no_data | — |
 | Ag3PO4 | solid | melting 1122 K | no_data | literature/transition-points/Ag3PO4 |
 | AgBr | solid | melting 703 K | boiling 1806 K | literature/transition-points/AgBr |
 | AgCl | solid | melting 728 K | boiling 1830 K | literature/transition-points/AgCl |

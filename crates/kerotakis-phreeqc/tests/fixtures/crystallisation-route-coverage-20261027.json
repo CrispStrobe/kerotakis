@@ -1,5 +1,26 @@
 [
   {
+    "solid": "(NH4)2SO4",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "(NH4)2SO4",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "(NH4)2SO4",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
     "solid": "Ag",
     "route": "wateq4f",
     "class": "refused",
@@ -57,6 +78,27 @@
   },
   {
     "solid": "Ag2CrO4",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Ag2O",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": "Ag2O",
+    "reason": "the phase saturates at ionic strength >= 974922.30 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "Ag2O",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": "Ag2O",
+    "reason": "the phase saturates at ionic strength >= 968210.98 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "Ag2O",
     "route": "pitzer",
     "class": "refused",
     "phase": null,

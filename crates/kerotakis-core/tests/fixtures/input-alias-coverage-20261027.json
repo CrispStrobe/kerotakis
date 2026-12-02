@@ -126,6 +126,11 @@
       "source": "name:de"
     },
     {
+      "alias": "Ammoniumsulfat",
+      "canonical": "(NH4)2SO4",
+      "source": "name:de"
+    },
+    {
       "alias": "Anthocyan",
       "canonical": "anthocyanin",
       "source": "name-prefix:de"
@@ -1701,6 +1706,11 @@
       "source": "name:de"
     },
     {
+      "alias": "Silber(I)-oxid",
+      "canonical": "Ag2O",
+      "source": "name:de"
+    },
+    {
       "alias": "Silber-Ion",
       "canonical": "Ag+",
       "source": "name:de"
@@ -2113,6 +2123,11 @@
     {
       "alias": "ammonium ion",
       "canonical": "NH4+",
+      "source": "name:en"
+    },
+    {
+      "alias": "ammonium sulfate",
+      "canonical": "(NH4)2SO4",
       "source": "name:en"
     },
     {
@@ -4111,6 +4126,11 @@
       "source": "name:fr"
     },
     {
+      "alias": "oxyde d'argent(I)",
+      "canonical": "Ag2O",
+      "source": "name:fr"
+    },
+    {
       "alias": "oxyde de cuivre(I)",
       "canonical": "Cu2O",
       "source": "name:fr"
@@ -4456,6 +4476,11 @@
       "source": "name:en"
     },
     {
+      "alias": "silver(I) oxide",
+      "canonical": "Ag2O",
+      "source": "name:en"
+    },
+    {
       "alias": "slaked lime",
       "canonical": "Ca(OH)2",
       "source": "name-prefix:en"
@@ -4563,6 +4588,11 @@
     {
       "alias": "sulfate d'aluminium",
       "canonical": "Al2(SO4)3",
+      "source": "name:fr"
+    },
+    {
+      "alias": "sulfate d'ammonium",
+      "canonical": "(NH4)2SO4",
       "source": "name:fr"
     },
     {

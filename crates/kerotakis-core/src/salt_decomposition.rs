@@ -102,6 +102,18 @@ pub const ROWS: &[Row] = &[
         heat_j_per_mol: -45_410.0,
         source: "Overall products: Stern, J. Phys. Chem. Ref. Data 3 (1974) 481, p. 482 'Chlorates': ClO3- = Cl- + 3/2 O2 (with the disproportionation 4 ClO3- = 3 ClO4- + Cl- alongside, whose perchlorate at higher temperature again gives the chloride and oxygen), and p. 495-496 (KClO3, KClO4): 'since KCl and O2 are formed irreversibly'. Enthalpy from Stern's Table 2.80 formation enthalpies, KClO3 -391.27 and KCl -436.68 kJ/mol (ref. 11b, NBS TN 270), so KClO3 = KCl + 3/2 O2 is -45.41 kJ (exothermic). Onsets: M. A. Martins, L. Fernandes, S. C. Mojumdar, 'Catalysed thermal decomposition of KClO3 and carbon gasification', J. Therm. Anal. Calorim. 119 (2015) 831-835, doi:10.1007/s10973-014-3907-z (abstract): MnO2 lowers the decomposition temperature of KClO3 from 480 to 350 °C; HSDB (PubChem CID 6426889) 'decomposes on heating above 400 °C' agrees with the uncatalysed figure being above 400 °C",
     },
+    // Sweep-D (2026-12-02): an oxide, not an oxy-salt, but the same claim
+    // shape — cited products, cited onset, cited enthalpy — so it is a row
+    // here rather than a new mechanism.
+    Row {
+        salt: "Ag2O",
+        residues: &[("Ag", 2.0)],
+        gases: &[("O2", 0.5)],
+        onset: Onset::Cited(623.15),
+        catalyst: None,
+        heat_j_per_mol: 31_050.0,
+        source: "Products and onset: P. J. Herley and E. G. Prout, 'The Thermal Decomposition of Silver Oxide', J. Am. Chem. Soc. 82 (1960) 1540-1543, doi:10.1021/ja01492a006, as quoted by the Wikipedia 'Silver oxide' infobox (read 2026-12-02: 'decomposes from >= 350 C'): 2 Ag2O = 4 Ag + O2. Enthalpy: the reverse of the standard formation enthalpy of Ag2O(cr), -31.05 kJ/mol, Wagman et al., NBS tables, J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2, PDF page 168 (Ag and O2 are elements in their standard states), so Ag2O = 2 Ag + 1/2 O2 is +31.05 kJ (endothermic)",
+    },
 ];
 
 /// Element counts of a registry key's formula, or `None`.
@@ -513,5 +525,28 @@ mod tests {
         let mut events = Vec::new();
         assert!(apply(&mut v, &mut events));
         assert!((v.moles_of(&SpeciesId::new("KCl")).0 - 0.01).abs() < 1e-12);
+    }
+
+    #[test]
+    fn silver_oxide_above_350_c_leaves_silver_and_oxygen() {
+        // Sweep-D: the cited onset is 350 °C; 900 K is above it.
+        let mut v = hot("Ag2O", 0.01, 900.0);
+        let mut events = Vec::new();
+        assert!(fires(&v));
+        assert!(apply(&mut v, &mut events));
+        let ag = v.moles_of(&SpeciesId::new("Ag")).0;
+        let left = v.moles_of(&SpeciesId::new("Ag2O")).0;
+        assert!(ag > 0.0, "silver formed");
+        assert!((ag + 2.0 * left - 0.02).abs() < 1e-12, "Ag conserved");
+        let o = element_total(&v, &events, "O");
+        assert!((o - 0.01).abs() < 1e-12, "O: {o}");
+        // Endothermic: the heat comes out of the vessel.
+        assert!(v.temperature.0 < 900.0);
+    }
+
+    #[test]
+    fn silver_oxide_below_its_onset_is_left_alone() {
+        let v = hot("Ag2O", 0.01, 573.15);
+        assert!(!fires(&v));
     }
 }

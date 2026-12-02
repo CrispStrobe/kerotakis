@@ -76,9 +76,11 @@ fn allocation_budget() {
     // added seven species and #926 eight more (the same once-built registry
     // tables). The chromium(VI) ions (2026-11-26) measured 4012 on their own
     // branch (+270 over the shared base); summed with the 4050 that is about
-    // 4320, so the budget moved past it.
+    // 4320, so the budget moved past it. Sweep D (2026-12-02) added two
+    // registry species and measured 4404 on the Kaggle gate: the same
+    // once-built registry tables, so the budget moves to 4500.
     assert!(
-        stats.total_blocks < 4_400,
+        stats.total_blocks < 4_500,
         "combined workload allocated {} blocks — investigate hot spots",
         stats.total_blocks
     );

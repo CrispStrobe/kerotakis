@@ -20,7 +20,7 @@ Ba, Cu flames) from Pearse and Gaydon, *The Identification of Molecular Spectra*
 | Ba | apple green | 553.548 | BaOH | no |
 | Cu | blue-green | 324.754, 327.396 | CuCl/CuOH | no |
 
-Registry species carrying a metal: emits 70, refused 76.
+Registry species carrying a metal: emits 70, refused 77.
 
 | class | species | metals | curated colour |
 |---|---|---|---|
@@ -98,6 +98,7 @@ Registry species carrying a metal: emits 70, refused 76.
 | refused | Ag+ | Ag | — |
 | refused | Ag2CO3 | Ag | — |
 | refused | Ag2CrO4 | Ag+Cr | — |
+| refused | Ag2O | Ag | — |
 | refused | Ag3PO4 | Ag | — |
 | refused | AgBr | Ag | — |
 | refused | AgCl | Ag | — |

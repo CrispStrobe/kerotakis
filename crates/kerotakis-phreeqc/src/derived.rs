@@ -125,6 +125,10 @@ pub fn gas_component_elements(phase: &str) -> Option<BTreeMap<String, f64>> {
     Some(formula)
 }
 
+/// The rows of [`oxyanion_groups`] that are cations: a formula holding one
+/// of them has a cation to balance its anions and is not a free acid.
+const CATIONIC_GROUPS: &[&str] = &["NH4"];
+
 /// Oxyanion groups: the valence-carrying units formulas decompose into.
 /// (Element-count signatures; order matters — longest/most specific first.)
 fn oxyanion_groups() -> &'static [(&'static str, &'static str)] {
@@ -1902,6 +1906,7 @@ fn contribution_from_counts(
     // Group units fitted, for the free-acid guard below (a dichromate is
     // ONE unit carrying two chromium atoms).
     let mut fitted_units: Vec<f64> = contrib.iter().map(|(_, n)| *n).collect();
+    let mut cationic_group = false;
     for (group_formula, element) in oxyanion_groups() {
         let sig = parse_formula(group_formula).expect("group formulas parse");
         let fit = sig
@@ -1920,6 +1925,7 @@ fn contribution_from_counts(
             let atoms = sig.get(base).copied().unwrap_or(1.0);
             contrib.push((element.to_string(), fit * atoms));
             fitted_units.push(fit);
+            cationic_group |= CATIONIC_GROUPS.contains(group_formula);
         }
     }
     counts.retain(|_, n| *n > 0.0);
@@ -1941,9 +1947,16 @@ fn contribution_from_counts(
     // salt is two acetates because the metal says so. Only the
     // no-cation case is constrained, and only per group, so a mixed salt
     // like NH4NO3 (one ammonium, one nitrate) is untouched.
-    let no_cation_residue = !counts
-        .keys()
-        .any(|el| el != "H" && el != "O" && RESIDUE_OK.contains(&el.as_str()));
+    //
+    // A cationic group fitted above (ammonium) IS a cation, so a salt of
+    // it is not a free acid: (NH4)2SO4 is two ammonium units and one
+    // sulfate because the ammonium says so, exactly as Na2SO4 is two
+    // sodium. Before sweep D (2026-12-02) only metal residues counted, and
+    // ammonium sulfate was refused here and stayed undissolved, silently.
+    let no_cation_residue = !cationic_group
+        && !counts
+            .keys()
+            .any(|el| el != "H" && el != "O" && RESIDUE_OK.contains(&el.as_str()));
     if no_cation_residue && fitted_units.iter().any(|fit| *fit > 1.0) {
         return None;
     }
@@ -2328,6 +2341,10 @@ mod tests {
             vec![("N(-3)".into(), 1.0), ("Cl".into(), 1.0)]
         );
         assert_eq!(dissolves("NH4+"), vec![("N(-3)".into(), 1.0)]);
+        // Sweep D: two ammonium units are a cation, not a free acid.
+        let mut sulfate = dissolves("(NH4)2SO4");
+        sulfate.sort_by(|a, b| a.0.cmp(&b.0));
+        assert_eq!(sulfate, vec![("N(-3)".into(), 2.0), ("S(6)".into(), 1.0)]);
         // A metal halide's stoichiometry fixes the metal's oxidation
         // state — three chlorides mean iron(III), whatever this lab's
         // default for bare iron is.

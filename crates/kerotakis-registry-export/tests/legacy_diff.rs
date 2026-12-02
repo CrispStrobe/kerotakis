@@ -62,6 +62,8 @@ const NBS_WAGMAN_DISSOLUTION: &[&str] = &[
     "Ca(CH3COO)2",
     // Sweep fixes C (2026-12-02): neat-liquid dilution heat.
     "H2SO4",
+    // Sweep D (2026-12-02): ammonium sulfate.
+    "(NH4)2SO4",
 ];
 
 fn reaches_the_atomic_weight_table(species: &SpeciesData) -> bool {
@@ -313,6 +315,8 @@ fn every_legacy_field_is_present_and_unchanged() {
                         | "HNO3" | "Br2"
                         // Sweep fixes C (2026-12-02), NBS/Wagman 1982.
                         | "H2SO4"
+                        // Sweep D (2026-12-02), NBS/Wagman 1982.
+                        | "(NH4)2SO4"
                 ))
             .count()
     );
@@ -1295,7 +1299,7 @@ fn the_atomic_weight_table_reaches_the_molar_masses_it_is_said_to_reach() {
         .iter()
         .filter(|record| record.property == PhaseProperty::MolarMass)
         .collect();
-    assert_eq!(masses.len(), 262, "one molar mass per species");
+    assert_eq!(masses.len(), 264, "one molar mass per species");
     let with_band = masses
         .iter()
         .filter(|record| matches!(record.quantity.uncertainty, Uncertainty::Interval { .. }))
