@@ -2866,6 +2866,7 @@
   "{what} flame test": "essai à la flamme sur {what}",
   "{what} froze": "{what} gelé",
   "{what} evolved as gas": "{what} dégagé sous forme de gaz",
+  "{what} produced as gas": "{what} produit sous forme de gaz",
   "{what} stayed inert": "{what} resté inerte",
   "{what} plated out": "{what} déposé",
   "{what} heated as a polymer": "{what} chauffé comme polymère",
