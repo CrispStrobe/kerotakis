@@ -1968,8 +1968,8 @@ reason_code = "curated-route"
 [[observation]]
 id = "mat-077"
 owning_task = "BRD-060"
-outcome = "computed"
-reason_code = "typed-engine-event"
+outcome = "missing"
+reason_code = "not-yet-modeled"
 
 [[observation]]
 id = "mat-078"

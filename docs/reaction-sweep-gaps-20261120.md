@@ -638,3 +638,150 @@ The D-numbered entries are listed in the 2026-12-01 sweep section.
 - **D7 FIXED.** Condensed products of the potential-redox route now dissolve at birth up
   to their reviewed solubility (`solve::aqueous_room`). Br2 uses its existing HSDB row
   (33.6 g/L) and is drawn with the existing Br2 optics row (yellow-orange).
+
+## 2026-12-02 sweep
+
+Thirty own-design experiments in families the earlier sweeps did not
+cover: copper ammine and iron thiocyanate colours, silver chromate,
+dichromate and ethanol, permanganate and oxalic acid, vitamin C and iodine,
+calcium/potassium in water, MgO and SO2 in water, a sealed H2/O2 and a
+propane explosion, heating NH4Cl, Mg(OH)2 and gypsum, NaOH electrolysis,
+Zn|Ag and Cu concentration cells, an iodine clock, PbCl2 hot/cold
+solubility, CuSO4 crystallisation on cooling, KCl dissolution, diluting
+sulfuric acid, bromine water and cyclohexene, iodine into hexane,
+evaporating brine, H3PO4 and NH3 titrations, hydrogen over hot CuO, and a
+CuSO4 spectrophotometer reading. Predictions were written before any run.
+Each script was posted once to the production API at revision `ddc1d7d8`
+(engine binary sha256 `bcf718d5…`); one script (evaporation) was rerun
+because it omitted the required fraction.
+
+Tally: 18 pass, 5 partial, 3 fail, 4 typed refusals.
+
+| ID | Experiment | Verdict | Note |
+| --- | --- | --- | --- |
+| C01 | CuSO4 + excess NH3 | partial | 82 % of the Cu precipitates as Cu(OH)2 at 0.2 M NH3; deep blue clear solution expected (E1) |
+| C02 | FeCl3 + KSCN | pass | red |
+| C03 | K2CrO4 + AgNO3 | pass | 0.99 mmol red Ag2CrO4 |
+| C04 | Dichromate + ethanol | fail | acidified dichromate drawn blue (E2, fixed); acetaldehyde missing, typed refusal |
+| C05 | KMnO4 + oxalic acid | pass | 5 mmol CO2, colourless; equation written with OH- in acid (E9) |
+| C06 | Vitamin C + iodine | pass | decolourised, dehydroascorbic acid |
+| C07 | Ca + water | pass | 5 mmol H2, pH 12.3 |
+| C08 | K + water | pass | 2.5 mmol H2, pH 12.5 |
+| C09 | MgO in water | pass | pH 10.4 |
+| C10 | SO2 in water | pass | pH 2.19 |
+| C11 | Sealed H2/O2 spark | pass | 4 mmol water, burst stated as adiabatic bound |
+| C12 | Heating NH4Cl | partial | sublimes as NH4Cl molecules, not NH3 + HCl (E5) |
+| C13 | Heating Mg(OH)2 | pass | 10 mmol MgO + water |
+| C14 | NaOH electrolysis | pass | H2 1.55 / O2 0.78 mmol |
+| C15 | Zn\|Ag cell | pass | 1.53 V |
+| C16 | Cu concentration cell | pass | 0.034 V (1 M side precipitates chalcanthite, known S7) |
+| C17 | Iodine clock | partial | final blue-black right, but acid decomposes the thiosulfate to sulfur before iodine reaches it (E6) |
+| C18 | PbCl2 hot vs cold | refused | PbCl2 is not a registry species (E7) |
+| C19 | CuSO4 crystallising on cooling | partial | crystals on cooling, but the hot step overshoots to 146 °C and the solver fails at the boil (E8) |
+| C20 | KCl dissolving | pass | −5.5 K |
+| C21 | Diluting H2SO4 | fail | no temperature change at all (E3, fixed) |
+| C22 | Bromine water + cyclohexene | refused | cyclohexene not a registry species; no alkene addition (E7) |
+| C23 | Propane combustion | pass | 3 mmol CO2, 4 mmol water |
+| C24 | Iodine into hexane | partial | layers form, iodine stays drawn in the water (E4, notice added) |
+| C25 | Evaporating brine | pass (rerun) | 70 mmol NaCl crystals |
+| C26 | H3PO4 + NaOH | pass | 20.0 mL to pH 9.5 |
+| C27 | NH3 + HCl | pass | 20.0 mL to pH 5.3 |
+| C28 | H2 over hot CuO, sealed | refused | sealed boundary not modelled by the open-air thermal route (typed) |
+| C29 | CuSO4 absorbance | refused | "no absorption spectrum for copper sulfate": the CuSO4° ion pair has no row (E10) |
+| C30 | Heating gypsum | fail | gypsum unchanged at 1500 °C, no notice (E4b, notice added) |
+
+### E1. Copper ammine loses to Cu(OH)2 at 0.2 M ammonia (wrong quantity) — OPEN
+
+1 mmol CuSO4 + 10 mmol NH3 in 50 mL precipitates 0.82 mmol Cu(OH)2 (pH
+10.0); classrooms see a clear deep-blue solution. The solid is in
+equilibrium with the USBM IC 9429 ammine constants the speciation uses
+(effective log β4 ≈ 11.8 here) and wateq4f's Cu(OH)2; the outcome is
+sensitive to which β4 (10^11.8–10^13 in the literature) and which Cu(OH)2
+solubility are used. Needs a reviewed, consistent constant set, not a
+patch.
+
+### E2. Acidified dichromate speciated as Cr(III) and drawn blue (bug) — FIXED
+
+K2Cr2O7 in dilute H2SO4 or HCl: the ledger keeps Cr(VI), but PHREEQC's
+speciation at the air's pe (≈ 20) puts 97 % of the chromium in Cr+3 and
+CrSO4+, and the eye draws Cr(III) blue instead of orange. In neutral water
+it was right. Cause: `fast_redox_pin_block` only synthesised the
+state-holding pin when the element's primary master is a bare cation;
+minteq.v4 writes chromium's primary as `CrO4-2`, so chromium got no pin.
+Fix (generic, every database and element): `pin_equation` balances any
+master holding one atom of the element with O and H against any such
+primary (`CrO4-2 + 6 H+ + 3 e- = Cr(OH)2+ + 2 H2O`), and the primary's
+own state comes from the tagged master of the same species. Cation
+primaries produce exactly the old equations.
+
+### E3. Diluting a neat liquid acid releases no heat (silent omission) — FIXED
+
+0.05 mol H2SO4 (98 %) into 50 mL water stays at 25.0 °C (expected about
++20 K); HNO3 likewise, although HNO3 already carried a reviewed −33.26
+kJ/mol. The enthalpy ledger priced a stocked liquid like the already
+dissolved acid (as its ions), so dilution was free. Fix: a liquid whose
+standard phase is liquid and which has a `DISSOCIATION` row and a registry
+dissolution enthalpy is priced like a solid, its ions less the enthalpy of
+dissolution. New registry datum: H2SO4(l) → 2 H+ + SO4-2, −95.28 kJ/mol
+(Wagman et al. 1982, −909.27 − (−813.989)). HCl, stocked as the
+concentrated aqueous reagent with no reviewed datum, keeps the ions-only
+price.
+
+### E4. Silent no-ops at a model edge (silent omission) — FIXED as typed notices
+
+- **a. Two liquid layers.** Iodine + hexane + water forms layers, but the
+  iodine stays drawn in the water (orange) and 0.13 mmol stays solid. The
+  layers exchange solutes only on `drain`/`extract`. Now every solute with
+  a distribution coefficient (empirical row or UNIFAC) gets
+  `not-modeled.layer-partition-on-drain`. Still open: in-vessel
+  equilibrium partition and dissolving the solid into the organic layer.
+- **b. Hydrates that cannot be taken apart.** Gypsum (dehydration 180 °C
+  reviewed, but no anhydrous CaSO4 species) and cobalt nitrate
+  hexahydrate (no dehydration datum) stayed hydrates at 1500 °C with no
+  notice. Now `not-modeled.dehydration-anhydrous-missing` or
+  `not-modeled.dehydration-temperature-unsourced` (above 100 °C,
+  editorial) for any hydrate outside `phase_route::hydrate_pairs`.
+  Adding an anhydrite row (Robie & Hemingway 1995) would turn gypsum into
+  a real dehydration; not done here.
+
+### E5. Ammonium chloride sublimes as molecules (documented limitation) — OPEN
+
+The vapour is NH3 + HCl recombining on the cold wall. `phase_route`
+states this in its module docs but emits nothing to the learner. Generic
+fix: a dissociative-sublimation row (cited enthalpy, products) in the
+salt-decomposition table, with recombination on cooling.
+
+### E6. Iodine clock ordering (wrong mechanism) — OPEN
+
+All 0.1 mmol thiosulfate is decomposed by the acid to sulfur and SO2 over
+the wait, because the kinetic interval runs the slow thiosulfate–acid rate
+before the instantaneous I2 + S2O3^2- reaction gets the iodine. The end
+state (blue-black) is right, the delay and the sulfur are not. Needs
+instantaneous reactions interleaved with the clock.
+
+### E7. Missing species (typed refusals) — OPEN
+
+PbCl2 (cotunnite exists in wateq4f/minteq; without a registry solid
+Pb(NO3)2 + HCl precipitates nothing), cyclohexene and its dibromide (no
+alkene addition route), acetaldehyde (dichromate oxidation of ethanol
+refuses by name), anhydrous CaSO4.
+
+### E8. Concentrated CuSO4 heated past its boil (numerical) — OPEN
+
+20 g CuSO4 in 50 mL heated with 15 kJ reports 146 °C and
+`solver_failed` (coupled temperature not converged). The boiling plateau
+of the concentrated solution is not held.
+
+### E9. Wording — OPEN
+
+Permanganate/oxalate in sulfuric acid is written
+`2 KMnO4 + 5 H2C2O4 → 2 Mn2+ + 2 K+ + 10 CO2 + 2 H2O + 6 OH-`; in acid
+the balancing species should be H+ on the left.
+
+### E10. Ion-pair spectra (typed refusal) — OPEN
+
+The spectrophotometer refuses CuSO4 solution because the CuSO4° ion pair
+has no `complex_optics` row. Outer-sphere sulfate/nitrate ion pairs of a
+coloured aqua ion could take that ion's spectrum (a `LikeIon` rule over
+formula decomposition instead of per-pair rows), except where the ligand
+changes the colour (Fe(III) sulfato complexes).

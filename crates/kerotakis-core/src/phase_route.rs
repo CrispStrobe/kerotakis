@@ -1511,6 +1511,7 @@ impl Equilibrator for PhaseRouteEquilibrator {
         // anything is said about what stays solid.
         events.extend(crate::melting_range::settle_range_melts(vessel));
         events.extend(crate::melting_range::unmodelled_melts(vessel));
+        events.extend(crate::melting_range::unmodelled_dehydrations(vessel));
         events.extend(crate::melting_range::unmodelled_boils(vessel));
         Ok(events)
     }
