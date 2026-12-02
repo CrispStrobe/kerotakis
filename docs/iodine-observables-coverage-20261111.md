@@ -18,7 +18,7 @@ not a measured zero coefficient. Partition rows and their sources are in
 `docs/separation-coverage-20261109.md` (I2: K = 85; aqueous solubility Hartley & Campbell,
 J. Chem. Soc. Trans. 93 (1908) 741-745, doi:10.1039/CT9089300741).
 
-Counts: ion-stays-aqueous 51, neutral-refused 202, partitions 9.
+Counts: ion-stays-aqueous 51, neutral-refused 204, partitions 9.
 
 | class | species | basis |
 |---|---|---|
@@ -73,9 +73,11 @@ Counts: ion-stays-aqueous 51, neutral-refused 202, partitions 9.
 | ion-stays-aqueous | SO4-2 | — |
 | ion-stays-aqueous | Sr+2 | — |
 | ion-stays-aqueous | Zn+2 | — |
+| neutral-refused | (NH4)2SO4 | — |
 | neutral-refused | Ag | — |
 | neutral-refused | Ag2CO3 | — |
 | neutral-refused | Ag2CrO4 | — |
+| neutral-refused | Ag2O | — |
 | neutral-refused | Ag3PO4 | — |
 | neutral-refused | AgBr | — |
 | neutral-refused | AgCl | — |

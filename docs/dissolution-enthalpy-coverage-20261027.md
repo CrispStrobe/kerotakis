@@ -21,7 +21,7 @@ Anything else is a whole-step refusal (`not-modeled.aqueous-heat-unpriced`) nami
 | minteq.v4 | 22 | 42 |
 | pitzer | 13 | 22 |
 
-Priced after this change: wateq4f 71/148, minteq.v4 79/148, pitzer 29/148.
+Priced after this change: wateq4f 73/150, minteq.v4 81/150, pitzer 30/150.
 
 The "before" column counts the routes that were already owned at ef9e9632 (curated, the CaO hydration row, the routed neutral mineral); those paths are unchanged, so it is read off this table rather than recomputed.
 
@@ -29,9 +29,11 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 
 | solid | wateq4f | minteq.v4 | pitzer |
 |---|---|---|---|
+| `(NH4)2SO4` | curated | curated | molecular:registry |
 | `Ag` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
 | `Ag2CO3` | routed | routed | refused: a reaction species is not defined on the routed database |
 | `Ag2CrO4` | refused: a reaction species is not defined on the routed database | routed | refused: a reaction species is not defined on the routed database |
+| `Ag2O` | reference:wateq4f:Ag2O | reference:minteq.v4:Ag2O | refused: a reaction species is not defined on the routed database |
 | `Ag3PO4` | refused: the reviewed phase states no 25 C dissolution enthalpy | routed | refused: the reviewed phase states no 25 C dissolution enthalpy |
 | `AgBr` | routed | routed | refused: a reaction species is not defined on the routed database |
 | `AgCl` | curated | curated | refused: a dissociation product the routed database does not define |

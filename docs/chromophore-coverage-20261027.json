@@ -23,8 +23,8 @@
     "brown"
   ],
   "counts": {
-    "missing_absorptivity": 75,
-    "outside_method": 135,
+    "missing_absorptivity": 76,
+    "outside_method": 136,
     "parameterised": 7,
     "parameterised_ph": 5,
     "unclassified": 40
@@ -43,6 +43,11 @@
     {
       "species": "Ag2CrO4",
       "appearance": "brick red",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Ag2O",
+      "appearance": "brown",
       "class": "missing_absorptivity"
     },
     {
@@ -404,6 +409,11 @@
       "species": "uranium",
       "appearance": "dull silvery grey",
       "class": "missing_absorptivity"
+    },
+    {
+      "species": "(NH4)2SO4",
+      "appearance": "white",
+      "class": "outside_method"
     },
     {
       "species": "AgCl",

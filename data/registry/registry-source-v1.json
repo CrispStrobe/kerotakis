@@ -2261,6 +2261,24 @@
       "retrieved": null
     },
     {
+      "id": "legacy/Ag2O",
+      "citation": "silver(I) oxide, Ag2O: added by the sweep-D lane (2026-12-02) because silver nitrate with sodium hydroxide was reported supersaturated against the wateq4f phase Ag2O with no registry solid to book it as. IDENTITY VERIFIED against PubChem CID 9794626 on 2026-12-02 (PUG REST: InChIKey NDVLTYZPCACLMA-UHFFFAOYSA-N, formula Ag2O, 231.736 g/mol). Molar mass 231.735 g/mol from the registry's own IUPAC/CIAAW Ag and O values (2 x 107.868 + 15.999). HEAT CAPACITY 65.86 J/(mol.K) at 298.15 K: Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2, a United States Government work, NIST reprint https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf (SHA-256 65249690c25a3c98275279863264b870e9a955f51651ff3845ac3bc47f32de59), PDF page 168, row 'Ag2O cr': dfH -31.05 kJ/mol, dfG -11.20 kJ/mol, Cp 65.86 J/(mol.K), read 2026-12-02 from an OCR of the page image. Consistency: Ag2O + 2 H+ = 2 Ag+ + H2O from the same tables (Ag+ ai +105.579, H2O l -285.830) is -43.2 kJ, against the vendored wateq4f Ag2O delta_h of -10.430 kcal = -43.6 kJ. DENSITY 7.14 g/mL: the Wikipedia 'Silver oxide' infobox (read 2026-12-02, action=raw), which cites no primary for it; SECONDARY AND FLAGGED, it sets only the volume of the solid. APPEARANCE: PubChem/HSDB 'brownish gray to white crystals according to degree of purity'; the freshly precipitated solid is the dark brown form. SURFACE SWATCH #3B2A20 is an editorial dark brown for that word, not a measured reflectance; tint strength 0. NOT CLAIMED: a solubility limit.",
+      "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
+      "lane": "build_oracle",
+      "origin": "crates/kerotakis-core/src/species.rs",
+      "revision": null,
+      "retrieved": null
+    },
+    {
+      "id": "legacy/(NH4)2SO4",
+      "citation": "ammonium sulfate, (NH4)2SO4: added by the sweep-D lane (2026-12-02); the fertiliser salt was an unknown name. IDENTITY VERIFIED against PubChem CID 6097028 on 2026-12-02 (PUG REST: InChIKey BFNBIHQBYMNNAN-UHFFFAOYSA-N, formula H8N2O4S, 132.14 g/mol). Molar mass 132.134 g/mol from the registry's own IUPAC/CIAAW values (2 x 14.007 + 8 x 1.008 + 32.06 + 4 x 15.999). HEAT CAPACITY 187.49 J/(mol.K) at 298.15 K: Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2, a United States Government work, NIST reprint https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf (SHA-256 65249690c25a3c98275279863264b870e9a955f51651ff3845ac3bc47f32de59), PDF page 79, row '(NH4)2SO4 cr': dfH -1180.85 kJ/mol, dfG -901.67 kJ/mol, S 220.1 J/(mol.K), Cp 187.49 J/(mol.K), read 2026-12-02 from an OCR of the page image. DENSITY 1.77 g/mL at 25 C: PubChem CID 6097028, HSDB record ('1.77 @25 C'). APPEARANCE: HSDB 'orthorhombic crystals or white granules'. SURFACE SWATCH #F7F7F5: the registry's existing white swatch; tint strength 0. NOT CLAIMED: a solubility limit, the decomposition on heating (to ammonia and ammonium hydrogen sulfate), crystallisation on cooling.",
+      "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
+      "lane": "build_oracle",
+      "origin": "crates/kerotakis-core/src/species.rs",
+      "revision": null,
+      "retrieved": null
+    },
+    {
       "id": "literature/transition-points/Ag",
       "citation": "Melting point 1234.93 K: H. Preston-Thomas, 'The International Temperature Scale of 1990 (ITS-90)', Metrologia 27 (1990) 3-10, doi:10.1088/0026-1394/27/1/002, defining fixed point (freezing point at 101.325 kPa). Normal boiling point 2483 K (2210 degrees Celsius): Y. Zhang, J. R. G. Evans and S. Yang, 'Corrected Values for Boiling Points and Enthalpies of Vaporization of Elements in Handbooks', J. Chem. Eng. Data 56 (2011) 328-337, doi:10.1021/je1011086, value as quoted by Wikipedia, 'Boiling points of the elements (data page)', row 'Zhang et al.' (https://en.wikipedia.org/w/index.php?title=Boiling_points_of_the_elements_(data_page)&oldid=1337535288, read 2026-11-11); the paper itself was not read (paywalled). Preferred over the 1949 NBS Circular 500 normal boiling points, which Zhang et al. show to be low for several metals.",
       "licence": "CC0-1.0",
@@ -3294,24 +3312,6 @@
       "origin": "https://pubchem.ncbi.nlm.nih.gov/compound/24408",
       "revision": "HSDB via PubChem, accessed 2026-11-21",
       "retrieved": "2026-11-21"
-    },
-    {
-      "id": "legacy/Ag2O",
-      "citation": "silver(I) oxide, Ag2O: added by the sweep-D lane (2026-12-02) because silver nitrate with sodium hydroxide was reported supersaturated against the wateq4f phase Ag2O with no registry solid to book it as. IDENTITY VERIFIED against PubChem CID 9794626 on 2026-12-02 (PUG REST: InChIKey NDVLTYZPCACLMA-UHFFFAOYSA-N, formula Ag2O, 231.736 g/mol). Molar mass 231.735 g/mol from the registry's own IUPAC/CIAAW Ag and O values (2 x 107.868 + 15.999). HEAT CAPACITY 65.86 J/(mol.K) at 298.15 K: Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2, a United States Government work, NIST reprint https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf (SHA-256 65249690c25a3c98275279863264b870e9a955f51651ff3845ac3bc47f32de59), PDF page 168, row 'Ag2O cr': dfH -31.05 kJ/mol, dfG -11.20 kJ/mol, Cp 65.86 J/(mol.K), read 2026-12-02 from an OCR of the page image. Consistency: Ag2O + 2 H+ = 2 Ag+ + H2O from the same tables (Ag+ ai +105.579, H2O l -285.830) is -43.2 kJ, against the vendored wateq4f Ag2O delta_h of -10.430 kcal = -43.6 kJ. DENSITY 7.14 g/mL: the Wikipedia 'Silver oxide' infobox (read 2026-12-02, action=raw), which cites no primary for it; SECONDARY AND FLAGGED, it sets only the volume of the solid. APPEARANCE: PubChem/HSDB 'brownish gray to white crystals according to degree of purity'; the freshly precipitated solid is the dark brown form. SURFACE SWATCH #3B2A20 is an editorial dark brown for that word, not a measured reflectance; tint strength 0. NOT CLAIMED: a solubility limit.",
-      "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
-      "lane": "build_oracle",
-      "origin": "crates/kerotakis-core/src/species.rs",
-      "revision": null,
-      "retrieved": null
-    },
-    {
-      "id": "legacy/(NH4)2SO4",
-      "citation": "ammonium sulfate, (NH4)2SO4: added by the sweep-D lane (2026-12-02); the fertiliser salt was an unknown name. IDENTITY VERIFIED against PubChem CID 6097028 on 2026-12-02 (PUG REST: InChIKey BFNBIHQBYMNNAN-UHFFFAOYSA-N, formula H8N2O4S, 132.14 g/mol). Molar mass 132.134 g/mol from the registry's own IUPAC/CIAAW values (2 x 14.007 + 8 x 1.008 + 32.06 + 4 x 15.999). HEAT CAPACITY 187.49 J/(mol.K) at 298.15 K: Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2, a United States Government work, NIST reprint https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf (SHA-256 65249690c25a3c98275279863264b870e9a955f51651ff3845ac3bc47f32de59), PDF page 79, row '(NH4)2SO4 cr': dfH -1180.85 kJ/mol, dfG -901.67 kJ/mol, S 220.1 J/(mol.K), Cp 187.49 J/(mol.K), read 2026-12-02 from an OCR of the page image. DENSITY 1.77 g/mL at 25 C: PubChem CID 6097028, HSDB record ('1.77 @25 C'). APPEARANCE: HSDB 'orthorhombic crystals or white granules'. SURFACE SWATCH #F7F7F5: the registry's existing white swatch; tint strength 0. NOT CLAIMED: a solubility limit, the decomposition on heating (to ammonia and ammonium hydrogen sulfate), crystallisation on cooling.",
-      "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
-      "lane": "build_oracle",
-      "origin": "crates/kerotakis-core/src/species.rs",
-      "revision": null,
-      "retrieved": null
     }
   ],
   "identities": [

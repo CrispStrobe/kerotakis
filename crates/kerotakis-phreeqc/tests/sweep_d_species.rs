@@ -65,6 +65,10 @@ fn ammonium_sulfate_dissolves_to_a_mildly_acidic_solution() {
         .expect("characterised")
         .ph;
     // 0.2 mol/kg ammonium, pKa 9.25: pH near 5, acidic.
-    assert!(ph > 4.0 && ph < 6.5, "pH {ph}");
+    assert!(
+        ph > 4.0 && ph < 6.5,
+        "pH {ph}: {:?}",
+        bench.vessels[0].contents
+    );
     assert!(solid(&bench, "(NH4)2SO4") < 1e-9);
 }

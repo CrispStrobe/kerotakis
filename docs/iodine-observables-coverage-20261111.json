@@ -3,7 +3,7 @@
   "solvent": "hexane",
   "counts": {
     "ion-stays-aqueous": 51,
-    "neutral-refused": 202,
+    "neutral-refused": 204,
     "partitions": 9
   },
   "cases": [
@@ -292,6 +292,11 @@
       "basis": null
     },
     {
+      "species": "(NH4)2SO4",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "Ag",
       "class": "neutral-refused",
       "basis": null
@@ -303,6 +308,11 @@
     },
     {
       "species": "Ag2CrO4",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "Ag2O",
       "class": "neutral-refused",
       "basis": null
     },

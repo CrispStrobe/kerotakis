@@ -22,7 +22,7 @@ Chromates are absent from every class below for a different reason: the registry
 chromate ion, so a chromate solid could be neither fed nor read back. The `unbookable`
 class lists every such case.
 
-Counts: bookable-unclaimed 183, declined 12, registry-solid 72, unbookable 321.
+Counts: bookable-unclaimed 183, declined 11, registry-solid 73, unbookable 321.
 
 ## Matched registry solids
 
@@ -31,6 +31,7 @@ Counts: bookable-unclaimed 183, declined 12, registry-solid 72, unbookable 321.
 | `Ag` | Ag | minteq.v4:`Agmetal`, wateq4f:`AgMetal` |
 | `Ag2CO3` | Ag2CO3 | minteq.v4:`Ag2CO3`, wateq4f:`Ag2CO3` |
 | `Ag2CrO4` | Ag2CrO4 | minteq.v4:`Ag2CrO4` |
+| `Ag2O` | Ag2O | minteq.v4:`Ag2O`, wateq4f:`Ag2O` |
 | `Ag3PO4` | Ag3PO4 | minteq.v4:`Ag3PO4`, wateq4f:`Ag3PO4` |
 | `AgBr` | AgBr | minteq.v4:`Bromyrite`, wateq4f:`Bromyrite` |
 | `AgCl` | AgCl | minteq.v4:`Cerargyrite`, wateq4f:`Cerargyrite` |
@@ -105,7 +106,6 @@ Counts: bookable-unclaimed 183, declined 12, registry-solid 72, unbookable 321.
 
 | formula | phases | why not yet |
 |---|---|---|
-| Ag2O | minteq.v4:`Ag2O`, wateq4f:`Ag2O` | no sourced density on PubChem; the brown AgNO3 + NaOH precipitate needs a citable crystal density before it can ship |
 | Ag2SO4 | minteq.v4:`Ag2SO4`, wateq4f:`Ag2SO4` | about 0.8 g/100 mL soluble; only a precipitate from concentrated mixtures, and an unverified addition could change existing silver/sulfate vessels |
 | CaHPO4:2H2O | minteq.v4:`CaHPO4:2H2O` | brushite competes with the calcium phosphate milk lane (octacalcium phosphate); needs the milk replay before it may be posed |
 | CaMg(CO3)2 | minteq.v4:`Dolomite(disordered)`, minteq.v4:`Dolomite(ordered)`, pitzer:`Dolomite`, wateq4f:`Dolomite`, wateq4f:`Dolomite(d)` | dolomite: same kinetic objection as magnesite |

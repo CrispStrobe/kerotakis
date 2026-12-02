@@ -8146,5 +8146,55 @@
     "provenance": "iodoform (triiodomethane), CHI3: added by the haloform lane (2026-11-28, sweep gap S4) as the yellow precipitate of the iodoform test (Vogel's Textbook of Practical Organic Chemistry, 5th ed.; R. C. Fuson and B. A. Bull, Chem. Rev. 15 (1934) 275, doi:10.1021/cr60052a001). IDENTITY: PubChem CID 6374, InChIKey OKJPEAGHQZHRQV-UHFFFAOYSA-N, formula CHI3. Molar mass 393.732 g/mol from IUPAC/CIAAW 2021 standard atomic weights (12.011 + 1.008 + 3 x 126.904). DENSITY 4.008 g/mL at 25 C: CRC Handbook of Chemistry and Physics, 'Physical Constants of Organic Compounds' (triiodomethane), as reproduced in PubChem CID 6374 Experimental Properties > Density (HSDB). APPEARANCE `yellow`: HSDB 'Yellow powder or crystals' (PubChem CID 6374, Color/Form); the reflective sRGB #E8D060 is the registry's editorial rendering of the word `yellow` (as for Ag3PO4), not a measured colour. HEAT CAPACITY 95.1 J/(mol.K) IS AN ESTIMATE AND IS NOT OFFERED AS A MEASUREMENT: Kopp's rule over the standard atomic contributions, 1 x 7.5 (C) + 1 x 9.6 (H) + 3 x 26.0 (I) = 95.1, the same editorial method the calcium phosphate rows use. WHAT IS NOT CLAIMED: no solubility, solubility product, dissolution enthalpy, melting point or reaction heat; the solid is booked only by the qualitative haloform route.",
     "spectrum_bands": null,
     "standard_phase": "solid"
+  },
+  {
+    "appearance": "brown",
+    "colour": {
+      "b": 32,
+      "g": 42,
+      "r": 59,
+      "strength": 0.0
+    },
+    "density": 7.14,
+    "dissolution_enthalpy_kj": null,
+    "dissolves_without_speciation": false,
+    "flame_colour": null,
+    "forms_only_above_k": null,
+    "formula": "Ag2O",
+    "heat_capacity": 65.86,
+    "heat_capacity_polys": [],
+    "inchikey": "NDVLTYZPCACLMA-UHFFFAOYSA-N",
+    "key": "Ag2O",
+    "magnetic": false,
+    "molar_mass": 231.735,
+    "name": "silver(I) oxide",
+    "provenance": "silver(I) oxide, Ag2O: added by the sweep-D lane (2026-12-02) because silver nitrate with sodium hydroxide was reported supersaturated against the wateq4f phase Ag2O with no registry solid to book it as. IDENTITY VERIFIED against PubChem CID 9794626 on 2026-12-02 (PUG REST: InChIKey NDVLTYZPCACLMA-UHFFFAOYSA-N, formula Ag2O, 231.736 g/mol). Molar mass 231.735 g/mol from the registry's own IUPAC/CIAAW Ag and O values (2 x 107.868 + 15.999). HEAT CAPACITY 65.86 J/(mol.K) at 298.15 K: Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2, a United States Government work, NIST reprint https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf (SHA-256 65249690c25a3c98275279863264b870e9a955f51651ff3845ac3bc47f32de59), PDF page 168, row 'Ag2O cr': dfH -31.05 kJ/mol, dfG -11.20 kJ/mol, Cp 65.86 J/(mol.K), read 2026-12-02 from an OCR of the page image. Consistency: Ag2O + 2 H+ = 2 Ag+ + H2O from the same tables (Ag+ ai +105.579, H2O l -285.830) is -43.2 kJ, against the vendored wateq4f Ag2O delta_h of -10.430 kcal = -43.6 kJ. DENSITY 7.14 g/mL: the Wikipedia 'Silver oxide' infobox (read 2026-12-02, action=raw), which cites no primary for it; SECONDARY AND FLAGGED, it sets only the volume of the solid. APPEARANCE: PubChem/HSDB 'brownish gray to white crystals according to degree of purity'; the freshly precipitated solid is the dark brown form. SURFACE SWATCH #3B2A20 is an editorial dark brown for that word, not a measured reflectance; tint strength 0. NOT CLAIMED: a solubility limit.",
+    "spectrum_bands": null,
+    "standard_phase": "solid"
+  },
+  {
+    "appearance": "white",
+    "colour": {
+      "b": 245,
+      "g": 247,
+      "r": 247,
+      "strength": 0.0
+    },
+    "density": 1.77,
+    "dissolution_enthalpy_kj": 6.57,
+    "dissolves_without_speciation": false,
+    "flame_colour": null,
+    "forms_only_above_k": null,
+    "formula": "(NH4)2SO4",
+    "heat_capacity": 187.49,
+    "heat_capacity_polys": [],
+    "inchikey": "BFNBIHQBYMNNAN-UHFFFAOYSA-N",
+    "key": "(NH4)2SO4",
+    "magnetic": false,
+    "molar_mass": 132.134,
+    "name": "ammonium sulfate",
+    "provenance": "ammonium sulfate, (NH4)2SO4: added by the sweep-D lane (2026-12-02); the fertiliser salt was an unknown name. IDENTITY VERIFIED against PubChem CID 6097028 on 2026-12-02 (PUG REST: InChIKey BFNBIHQBYMNNAN-UHFFFAOYSA-N, formula H8N2O4S, 132.14 g/mol). Molar mass 132.134 g/mol from the registry's own IUPAC/CIAAW values (2 x 14.007 + 8 x 1.008 + 32.06 + 4 x 15.999). HEAT CAPACITY 187.49 J/(mol.K) at 298.15 K: Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2, a United States Government work, NIST reprint https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf (SHA-256 65249690c25a3c98275279863264b870e9a955f51651ff3845ac3bc47f32de59), PDF page 79, row '(NH4)2SO4 cr': dfH -1180.85 kJ/mol, dfG -901.67 kJ/mol, S 220.1 J/(mol.K), Cp 187.49 J/(mol.K), read 2026-12-02 from an OCR of the page image. DENSITY 1.77 g/mL at 25 C: PubChem CID 6097028, HSDB record ('1.77 @25 C'). APPEARANCE: HSDB 'orthorhombic crystals or white granules'. SURFACE SWATCH #F7F7F5: the registry's existing white swatch; tint strength 0. NOT CLAIMED: a solubility limit, the decomposition on heating (to ammonia and ammonium hydrogen sulfate), crystallisation on cooling.",
+    "spectrum_bands": null,
+    "standard_phase": "solid"
   }
 ]

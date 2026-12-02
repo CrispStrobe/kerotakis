@@ -110,17 +110,22 @@ use kerotakis_phreeqc::derived::{self, mineral_crosswalk, solubility_gap, Solubi
 /// phases and the gap +2, unmatched names -3, several-names +1. Cu2S is not
 /// posable (the route books copper as copper(II)), so not-posable +1. Totals
 /// as the gate printed.
+/// 2026-12-02 (sweep D): silver(I) oxide joins as a database phase
+/// (wateq4f and minteq.v4 `Ag2O`) without a reviewed solubility, and
+/// ammonium sulfate as a registry solid that is not a database phase:
+/// registry solids +2, database phases and the gap +1, not-a-database-phase
+/// +1, unmatched names -1 (as the gate printed).
 #[test]
 fn the_gap_is_counted_from_both_datasets() {
     assert_eq!(
         solubility_gap(),
         SolubilityGap {
-            registry_solids: 148,
-            database_phases: 71,
+            registry_solids: 150,
+            database_phases: 72,
             with_reviewed_solubility: 14,
-            without_reviewed_solubility: 57,
-            not_a_database_phase: 77,
-            phases_without_a_registry_solid: 582,
+            without_reviewed_solubility: 58,
+            not_a_database_phase: 78,
+            phases_without_a_registry_solid: 581,
             several_phase_names: 17,
             not_posable: 13,
         },
@@ -180,6 +185,8 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "Ag2CO3",
             // 2026-11-27: the chromate solids, minteq.v4 log K only.
             "Ag2CrO4",
+            // 2026-12-02 (sweep D): silver(I) oxide, database log K only.
+            "Ag2O",
             "Ag3PO4",
             "AgBr",
             "AgI",
