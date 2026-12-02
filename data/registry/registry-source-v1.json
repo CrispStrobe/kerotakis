@@ -3294,6 +3294,24 @@
       "origin": "https://pubchem.ncbi.nlm.nih.gov/compound/24408",
       "revision": "HSDB via PubChem, accessed 2026-11-21",
       "retrieved": "2026-11-21"
+    },
+    {
+      "id": "legacy/Ag2O",
+      "citation": "silver(I) oxide, Ag2O: added by the sweep-D lane (2026-12-02) because silver nitrate with sodium hydroxide was reported supersaturated against the wateq4f phase Ag2O with no registry solid to book it as. IDENTITY VERIFIED against PubChem CID 9794626 on 2026-12-02 (PUG REST: InChIKey NDVLTYZPCACLMA-UHFFFAOYSA-N, formula Ag2O, 231.736 g/mol). Molar mass 231.735 g/mol from the registry's own IUPAC/CIAAW Ag and O values (2 x 107.868 + 15.999). HEAT CAPACITY 65.86 J/(mol.K) at 298.15 K: Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2, a United States Government work, NIST reprint https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf (SHA-256 65249690c25a3c98275279863264b870e9a955f51651ff3845ac3bc47f32de59), PDF page 168, row 'Ag2O cr': dfH -31.05 kJ/mol, dfG -11.20 kJ/mol, Cp 65.86 J/(mol.K), read 2026-12-02 from an OCR of the page image. Consistency: Ag2O + 2 H+ = 2 Ag+ + H2O from the same tables (Ag+ ai +105.579, H2O l -285.830) is -43.2 kJ, against the vendored wateq4f Ag2O delta_h of -10.430 kcal = -43.6 kJ. DENSITY 7.14 g/mL: the Wikipedia 'Silver oxide' infobox (read 2026-12-02, action=raw), which cites no primary for it; SECONDARY AND FLAGGED, it sets only the volume of the solid. APPEARANCE: PubChem/HSDB 'brownish gray to white crystals according to degree of purity'; the freshly precipitated solid is the dark brown form. SURFACE SWATCH #3B2A20 is an editorial dark brown for that word, not a measured reflectance; tint strength 0. NOT CLAIMED: a solubility limit.",
+      "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
+      "lane": "build_oracle",
+      "origin": "crates/kerotakis-core/src/species.rs",
+      "revision": null,
+      "retrieved": null
+    },
+    {
+      "id": "legacy/(NH4)2SO4",
+      "citation": "ammonium sulfate, (NH4)2SO4: added by the sweep-D lane (2026-12-02); the fertiliser salt was an unknown name. IDENTITY VERIFIED against PubChem CID 6097028 on 2026-12-02 (PUG REST: InChIKey BFNBIHQBYMNNAN-UHFFFAOYSA-N, formula H8N2O4S, 132.14 g/mol). Molar mass 132.134 g/mol from the registry's own IUPAC/CIAAW values (2 x 14.007 + 8 x 1.008 + 32.06 + 4 x 15.999). HEAT CAPACITY 187.49 J/(mol.K) at 298.15 K: Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2, a United States Government work, NIST reprint https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf (SHA-256 65249690c25a3c98275279863264b870e9a955f51651ff3845ac3bc47f32de59), PDF page 79, row '(NH4)2SO4 cr': dfH -1180.85 kJ/mol, dfG -901.67 kJ/mol, S 220.1 J/(mol.K), Cp 187.49 J/(mol.K), read 2026-12-02 from an OCR of the page image. DENSITY 1.77 g/mL at 25 C: PubChem CID 6097028, HSDB record ('1.77 @25 C'). APPEARANCE: HSDB 'orthorhombic crystals or white granules'. SURFACE SWATCH #F7F7F5: the registry's existing white swatch; tint strength 0. NOT CLAIMED: a solubility limit, the decomposition on heating (to ammonia and ammonium hydrogen sulfate), crystallisation on cooling.",
+      "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
+      "lane": "build_oracle",
+      "origin": "crates/kerotakis-core/src/species.rs",
+      "revision": null,
+      "retrieved": null
     }
   ],
   "identities": [
@@ -7397,6 +7415,38 @@
       "synonyms": [],
       "evidence": {
         "source_id": "legacy/CHI3",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "Ag2O",
+      "canonical_key": "NDVLTYZPCACLMA-UHFFFAOYSA-N",
+      "name": "silver(I) oxide",
+      "identifiers": {
+        "inchikey": "NDVLTYZPCACLMA-UHFFFAOYSA-N"
+      },
+      "synonyms": [],
+      "evidence": {
+        "source_id": "legacy/Ag2O",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "(NH4)2SO4",
+      "canonical_key": "BFNBIHQBYMNNAN-UHFFFAOYSA-N",
+      "name": "ammonium sulfate",
+      "identifiers": {
+        "inchikey": "BFNBIHQBYMNNAN-UHFFFAOYSA-N"
+      },
+      "synonyms": [],
+      "evidence": {
+        "source_id": "legacy/(NH4)2SO4",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
@@ -35067,6 +35117,244 @@
       },
       "evidence": {
         "source_id": "legacy/CHI3",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "composition/Ag2O",
+      "species_id": "Ag2O",
+      "formula": "Ag2O",
+      "elements": [
+        {
+          "element": "Ag",
+          "count": {
+            "value": 2.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "legacy/Ag2O",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        },
+        {
+          "element": "O",
+          "count": {
+            "value": 1.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "legacy/Ag2O",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        }
+      ],
+      "net_charge": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "legacy/Ag2O",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      },
+      "evidence": {
+        "source_id": "legacy/Ag2O",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "composition/(NH4)2SO4",
+      "species_id": "(NH4)2SO4",
+      "formula": "(NH4)2SO4",
+      "elements": [
+        {
+          "element": "H",
+          "count": {
+            "value": 8.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "legacy/(NH4)2SO4",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        },
+        {
+          "element": "N",
+          "count": {
+            "value": 2.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "legacy/(NH4)2SO4",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        },
+        {
+          "element": "O",
+          "count": {
+            "value": 4.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "legacy/(NH4)2SO4",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        },
+        {
+          "element": "S",
+          "count": {
+            "value": 1.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "legacy/(NH4)2SO4",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        }
+      ],
+      "net_charge": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "legacy/(NH4)2SO4",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      },
+      "evidence": {
+        "source_id": "legacy/(NH4)2SO4",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
@@ -65673,6 +65961,223 @@
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
         }
       }
+    },
+    {
+      "id": "molar-mass/Ag2O",
+      "species_id": "Ag2O",
+      "phase": "solid",
+      "property": "molar_mass",
+      "quantity": {
+        "value": 231.735,
+        "unit": {
+          "symbol": "g/mol",
+          "dimension": "molar_mass"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/Ag2O",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "heat-capacity/Ag2O",
+      "species_id": "Ag2O",
+      "phase": "solid",
+      "property": "molar_heat_capacity",
+      "quantity": {
+        "value": 65.86,
+        "unit": {
+          "symbol": "J/(mol.K)",
+          "dimension": "molar_heat_capacity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/Ag2O",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "density/Ag2O",
+      "species_id": "Ag2O",
+      "phase": "solid",
+      "property": "mass_density",
+      "quantity": {
+        "value": 7.14,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/Ag2O",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "molar-mass/(NH4)2SO4",
+      "species_id": "(NH4)2SO4",
+      "phase": "solid",
+      "property": "molar_mass",
+      "quantity": {
+        "value": 132.134,
+        "unit": {
+          "symbol": "g/mol",
+          "dimension": "molar_mass"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/(NH4)2SO4",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "heat-capacity/(NH4)2SO4",
+      "species_id": "(NH4)2SO4",
+      "phase": "solid",
+      "property": "molar_heat_capacity",
+      "quantity": {
+        "value": 187.49,
+        "unit": {
+          "symbol": "J/(mol.K)",
+          "dimension": "molar_heat_capacity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/(NH4)2SO4",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "density/(NH4)2SO4",
+      "species_id": "(NH4)2SO4",
+      "phase": "solid",
+      "property": "mass_density",
+      "quantity": {
+        "value": 1.77,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/(NH4)2SO4",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "dissolution-enthalpy/(NH4)2SO4",
+      "species_id": "(NH4)2SO4",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 6.57,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "(NH4)2SO4(cr) -> 2 NH4+(aq) + SO4-2(aq). PDF page 79 (nitrogen table): dfH (NH4)2SO4 cr -1180.85, (NH4)2SO4 ai -1174.28 kJ/mol; -1174.28 - (-1180.85) = +6.57."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "literature/nbs-wagman-1982-dissolution",
+        "method": {
+          "kind": "curated",
+          "detail": "One standard dissolution enthalpy computed from two (or more) tabulated standard formation enthalpies of the NBS/Wagman 1982 tables, each read from the NIST reprint page; the arithmetic is in `notes`."
+        }
+      }
     }
   ],
   "heat_capacity_polynomials": [
@@ -76878,6 +77383,38 @@
       "spectrum": [],
       "evidence": {
         "source_id": "legacy/CHI3",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "optical/Ag2O",
+      "species_id": "Ag2O",
+      "phase": "solid",
+      "appearance": "brown",
+      "flame_colour": null,
+      "reflective_srgb": "#3B2A20",
+      "spectrum": [],
+      "evidence": {
+        "source_id": "legacy/Ag2O",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "optical/(NH4)2SO4",
+      "species_id": "(NH4)2SO4",
+      "phase": "solid",
+      "appearance": "white",
+      "flame_colour": null,
+      "reflective_srgb": "#F7F7F5",
+      "spectrum": [],
+      "evidence": {
+        "source_id": "legacy/(NH4)2SO4",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
@@ -90642,6 +91179,138 @@
           "kind": "unestablished"
         },
         "source_id": "legacy/CHI3",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "dissolves-without-speciation/Ag2O",
+      "subject": {
+        "kind": "species",
+        "id": "Ag2O"
+      },
+      "model": "legacy-runtime",
+      "parameter": "dissolves-without-speciation",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "legacy/Ag2O",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      }
+    },
+    {
+      "id": "legacy-tint-strength/Ag2O",
+      "subject": {
+        "kind": "species",
+        "id": "Ag2O"
+      },
+      "model": "legacy-tint",
+      "parameter": "strength",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "L/(mol.cm)",
+          "dimension": "molar_absorptivity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/Ag2O",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "dissolves-without-speciation/(NH4)2SO4",
+      "subject": {
+        "kind": "species",
+        "id": "(NH4)2SO4"
+      },
+      "model": "legacy-runtime",
+      "parameter": "dissolves-without-speciation",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "legacy/(NH4)2SO4",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      }
+    },
+    {
+      "id": "legacy-tint-strength/(NH4)2SO4",
+      "subject": {
+        "kind": "species",
+        "id": "(NH4)2SO4"
+      },
+      "model": "legacy-tint",
+      "parameter": "strength",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "L/(mol.cm)",
+          "dimension": "molar_absorptivity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "solid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/(NH4)2SO4",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"

@@ -785,3 +785,143 @@ has no `complex_optics` row. Outer-sphere sulfate/nitrate ion pairs of a
 coloured aqua ion could take that ion's spectrum (a `LikeIon` rule over
 formula decomposition instead of per-pair rows), except where the ligand
 changes the colour (Fe(III) sulfato complexes).
+
+## 2026-12-02 sweep D
+
+Production `599b203b` (PR #956). Batch-C reruns first, then 30 new
+experiments, each run once against the production API, forecasts written
+before the run. Raw responses, forecasts and summaries are kept privately
+next to the earlier batches.
+
+### Batch-C reruns on 599b
+
+| id | experiment | verdict |
+|---|---|---|
+| C04 | acidified dichromate + ethanol | HOLDS: Cr(VI) stays as HCrO4- / Cr2O7 2-, drawn orange; the oxidation itself is still refused by name (no acetaldehyde, E7) |
+| C21 | diluting sulfuric acid | HOLDS: 25.0 → 47.85 °C for 0.05 mol into 50 mL |
+| C30 | heating gypsum | HOLDS: typed `no-reviewed-datum` dehydration notice; gypsum still shown at 1500 °C (anhydrite row still missing) |
+
+### Verdicts
+
+| id | experiment | forecast | verdict |
+|---|---|---|---|
+| D01 | NaOH pellets in water | ≈ +10 K, pH ≈ 13.9 | PASS (+10.7 K, pH 13.5 at I = 1) |
+| D02 | NH4NO3 cold pack | ≈ −10 K | PASS (−12.3 K) |
+| D03 | CuSO4 + NaOH | blue Cu(OH)2 ≈ 1 mmol | PASS |
+| D04 | FeCl3 + NaOH | rust-brown Fe(OH)3 1 mmol | PASS (composition); heat typed as unpriced |
+| D05 | CaCl2 + Na2CO3 | white CaCO3 | PASS |
+| D06 | MgSO4 + NaOH | white Mg(OH)2 | PASS |
+| D07 | AgNO3 + NaOH | brown Ag2O 0.5 mmol | FAIL → FIXED (F1): solution stayed clear, Ag2O had no registry solid |
+| D08 | iron nail in CuSO4 | Cu plated, Fe2+ | PASS chemistry; heat notice contradicts the temperature (G-D3) |
+| D09 | Mg ribbon in CuSO4 | Cu plated, warm | PASS chemistry; same notice (G-D3) |
+| D10 | neutralisation by pouring | ≈ +6.5 K, pH 7 | NOT RUN: `pour` is outside the API command subset (HTTP 422) (G-D9) |
+| D11 | citric acid + baking soda | fizz, cooling | PARTIAL: 11.4 mmol CO2 (rest dissolved), −1.7 K; citrate dissolution heat typed as unpriced |
+| D12 | limewater + CO2 dose | CaCO3 | PASS |
+| D13 | washing soda + slaked lime | CaCO3, pH ≈ 13 | PASS |
+| D14 | magnesium burns | MgO, very hot | PASS |
+| D15 | heating KMnO4 | K2MnO4 + MnO2 + O2, splint relights | FAIL: KMnO4 unchanged at 1500 °C, silently (G-D1) |
+| D16 | heating Cu(OH)2 | black CuO | FAIL: 3 kJ drives 1 g to the 1773 K burner ceiling, CuO → Cu2O + O2, melt drawn "colourless and clear" (G-D2) |
+| D17 | Al in HCl | H2, Al3+ | TYPED REFUSAL: aluminium outside the activity series (G2) |
+| D18 | electrolysis of CuCl2 | Cu + Cl2 1.55 mmol | PASS |
+| D19 | iron–copper cell | ≈ 0.78 V | NOT RUN: script error (second beaker never created) |
+| D20 | Fischer esterification | ester at K = 4 | PARTIAL: K = 4 extent booked, 2 mmol catalyst acid reported as a concentrated-acid medium, then 3 kJ boils every volatile off |
+| D21 | Na2SO3 + HCl | SO2, choking smell | PASS (SO2 stays dissolved at this scale) |
+| D22 | bleach + HCl | Cl2, hazard | PARTIAL: hazard and Cl2 right, but all 5 mmol leaves as gas and the liquid is colourless (G-D5) |
+| D23 | KI catalyses H2O2 | O2, warm | PARTIAL: 3.1 mmol O2 in 5 min, +2.3 K; open beaker still lists O2 gas while the splint says the gas left (G-D4) |
+| D24 | (NH4)2SO4 + warm NaOH | NH3, litmus blue | FAIL → FIXED (F2): unknown species |
+| D25 | salted water boils | ≈ 101.0 °C | PASS (100.95 °C) |
+| D26 | salted water freezes | ≈ −3.4 °C onset | FAIL: freezing onset −2.24 °C for 1.0 mol/kg NaCl (G-D6) |
+| D27 | Ba(OH)2 + H2SO4 | BaSO4, pH 7 | PASS |
+| D28 | H2O2 oxidises acidified Fe2+ | Fe3+ | FAIL: nothing happens, silently; H2O2 booked as a separate liquid (G-D7) |
+| D29 | ZnO in NaOH | zincate | UNCLEAR: 1.9e-5 mol dissolves; needs a solubility check against the database (G-D8) |
+| D30 | sugar dissolves | clear, slight cooling | PASS (dissolution heat typed as unpriced) |
+
+Summary: 16 PASS, 2 FAIL fixed here, 4 FAIL open, 4 PARTIAL, 1 unclear,
+1 typed refusal, 2 not run (one API subset, one script error).
+
+### F1. Silver oxide had no registry solid (missing species) — FIXED
+
+wateq4f defines `Ag2O` and reported SI +6.9, but the crosswalk had no
+registry solid of that composition. New registry row `Ag2O` (PubChem
+CID 9794626; Cp 65.86 J/(mol K) and ΔfH −31.05 kJ/mol from NBS/Wagman
+1982, cross-checked against wateq4f's own ΔH; density flagged as
+secondary). The crosswalk then finds the phase by composition, no code.
+A cited decomposition row joins `salt_decomposition`:
+Ag2O = 2 Ag + 1/2 O2 from 350 °C (Herley & Prout 1960), +31.05 kJ.
+Newly enabled: Tollens reagent preparation step (AgNO3 + NaOH, then
+ammonia); heating silver oxide to silver and oxygen (glowing splint in a
+sealed tube); silver(I) with KOH or limewater.
+
+### F2. Ammonium sulfate unknown (missing species) — FIXED
+
+Registry row `(NH4)2SO4` (PubChem CID 6097028; Cp 187.49 J/(mol K) and
+dissolution enthalpy +6.57 kJ/mol from NBS/Wagman 1982 cr and ai rows;
+HSDB density). It is also a dissociation row in the heat ledger and an
+ammonia weak buffer in the strong-reserve table. Newly enabled: ammonium
+sulfate + NaOH releasing ammonia; the acidity of a fertiliser solution;
+the sulfate test with BaCl2 on a fertiliser.
+
+### G-D1. Permanganate does not decompose on heating (missing reaction) — OPEN
+
+2 KMnO4 = K2MnO4 + MnO2 + O2 needs a K2MnO4 registry row (PubChem CID
+160931) and a `salt_decomposition` row (onset about 240 °C; ΔH from the
+NBS formation enthalpies). Until then the heated salt should carry the
+same typed notice the hydrates now get, rather than nothing. The gas test
+also says "gas left as it formed" when no gas formed.
+
+### G-D2. Crucible heating drives small charges to the burner ceiling (model boundary) — OPEN
+
+3 kJ into 1 g of Cu(OH)2 heats it to 1773 K, so CuO goes on to Cu2O + O2
+and melts; the melt is drawn as a "colourless and clear" liquid and gets
+`no-solver` for "copper(I) oxide in contact with liquid". The heat dose is
+the script's, but a molten oxide needs its own appearance, and the
+"in contact with liquid" check should not treat a melt of the same
+substance as a solvent.
+
+### G-D3. Displacement heat notice contradicts the thermometer (misleading text) — OPEN
+
+Fe or Mg in CuSO4: the aqueous tail says "Cu changed amount and has no
+reviewed enthalpy ... the temperature stays where the step began", then
+the temperature rises by the displacement module's own Hess sum (+1.5 K,
++5.1 K, both about right). Copper metal is an element in its standard
+state; the notice should not fire for a mover another route has already
+priced.
+
+### G-D4. Kinetic gas stays in an open beaker (bug) — OPEN
+
+The iodide-catalysed peroxide decomposition deposits O2 as a gas portion
+in an open vessel (`apply_coupled_extents` deposits every product), so
+the bench lists 3.1 mmol O2 while the splint test says the gas left. A
+gaseous kinetic product in a vessel that does not own its headspace
+should leave with a `gas_evolved` event.
+
+### G-D5. Bleach + acid sends all chlorine out as gas (wrong quantity) — OPEN
+
+5 mmol Cl2 in 50 mL is about the solubility at 1 atm (≈ 0.09 mol/L), so
+most should stay as chlorine water (pale yellow-green). The curated row
+evolves it all.
+
+### G-D6. Freezing-point depression too small for NaCl (wrong quantity) — OPEN
+
+Onset −2.24 °C at 1.0 mol/kg NaCl, against about −3.4 °C (osmotic
+coefficient ≈ 0.93, i = 2). The boiling side is right (+0.95 K), so the
+freezing route probably uses a different activity of water. The step also
+says "water changed amount and has no reviewed enthalpy", though the
+fusion enthalpy is in the registry.
+
+### G-D7. Peroxide does not oxidise iron(II) (missing reaction) — OPEN
+
+Fe2+ + H2O2 in sulfuric acid stays Fe2+, with no notice, and H2O2 is
+booked as a liquid phase beside the water. Needs H2O2 as an aqueous
+oxidant couple (it already is one for iodide) for any reductant with a
+lower potential.
+
+### G-D8. Zinc oxide in alkali (needs review) — OPEN
+
+Only 1.9e-5 mol of 1 mmol ZnO dissolves in 0.2 mol/L NaOH. Compare with
+the zincate constants in the routed database before calling it a bug.
+
+### G-D9. `pour` is not in the API command subset (API boundary) — OPEN
+
+Mixing two prepared solutions is the usual way to measure a
+neutralisation heat; the API rejects the script with HTTP 422.

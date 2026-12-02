@@ -677,6 +677,9 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // under `AmmoniaAmines`, whose rules describe ammonia itself.
         | "NH4Cl"
         | "NH4+"
+        // Ammonium sulfate (sweep-D, 2026-12-02): the same ammonium salt
+        // class as ammonium chloride, for the same reason.
+        | "(NH4)2SO4"
         | "Na2SO4"
         | "K2SO4"
         // The insoluble sulfate: barium that cannot be absorbed.
@@ -698,6 +701,10 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // its hazard is lead toxicity, carried by `handling_hazards`, not a
         // mixture reaction this matrix rates.
         | "PbO"
+        // Silver(I) oxide (sweep-D, 2026-12-02, the precipitate of silver
+        // nitrate with hydroxide): a mild oxidant that nothing in this
+        // mixture matrix rates; the absence is a gap in the matrix.
+        | "Ag2O"
         // Copper(I) sulfide (sweep-B, 2026-12-01, the copper + sulfur
         // synthesis product): like CuS it is not attacked by dilute
         // non-oxidising acid at bench scale, so no gas-release group.
@@ -1039,6 +1046,8 @@ pub const COVERED_KEYS: &[&str] = &[
     "PbI2",
     "CHI3",
     "PbO",
+    "Ag2O",
+    "(NH4)2SO4",
     "FeS",
     "Cu2S",
     "PbCrO4",

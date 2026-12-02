@@ -183,6 +183,7 @@ pub const WEAK_BUFFERS: &[(&str, &str)] = &[
     ("NH4+", "ammonia"),
     ("NH4Cl", "ammonia"),
     ("NH4NO3", "ammonia"),
+    ("(NH4)2SO4", "ammonia"),
     ("H3PO4", "phosphate"),
     ("H2PO4-", "phosphate"),
     ("HPO4-2", "phosphate"),
