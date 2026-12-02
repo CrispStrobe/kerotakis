@@ -1166,7 +1166,14 @@ impl Equilibrator for CuratedEquilibrator {
                 }
                 for (key, coeff, phase) in reaction.products {
                     let n = Moles(x * coeff);
-                    if *phase == Phase::Gas {
+                    if *phase == Phase::Gas && crate::chlorine::owns_product_gas(key) {
+                        // G-D5: a gas the chlorine module holds as one
+                        // Henry-partitioned pool (molecular Cl₂) is written
+                        // through it, so an open beaker keeps what its
+                        // liquid dissolves (chlorine water) and only the
+                        // excess escapes, instead of all of it leaving.
+                        crate::chlorine::emit_chlorine(vessel, n.0, &mut events);
+                    } else if *phase == Phase::Gas {
                         let species = SpeciesId::new(key);
                         if vessel.retain_gas(species.clone(), n) {
                             events.push(Event::GasContained {

@@ -497,11 +497,8 @@ impl Equilibrator for HeadspacePartitionEquilibrator {
 ///
 /// The other tabulated gases are deliberately NOT here. O2, H2, N2, CO2 and
 /// Cl2 are registry gases whose dissolution belongs to the aqueous solver's
-/// own gas phase (see the module notes above). Their kinetic parcels are
-/// left exactly as before by this pass: peroxide's oxygen over an open
-/// beaker is read by the foam, heat-basis and perturbation contracts as a
-/// Gas portion, and moving it is a separate, reviewed change (it is named
-/// as an open gap rather than folded in here).
+/// own gas phase (see the module notes above). Over an open vessel their
+/// kinetic parcels escape whole (G-D4); no Henry uptake is applied to them.
 ///
 /// Hydrogen sulfide joined on 2026-11-24 (C1 sulfur lane): a dose of the gas
 /// bubbled into a beaker of copper or lead salt solution sat as a Gas
@@ -535,7 +532,11 @@ pub fn dissolved_key(gas: &str) -> (&str, &str) {
 ///   less what is already dissolved — because below that threshold no
 ///   bubble can form. Only the excess escapes; with no liquid water, all
 ///   of it escapes;
-/// * every other gas is left as it was (see [`OPEN_BOUNDARY_UPTAKE`]).
+/// * every other gas leaves whole (G-D4, sweep D23). Oxygen from the
+///   iodide-catalysed peroxide decomposition used to stay in an open beaker
+///   as a Gas portion while the splint test said the gas had left. With no
+///   headspace there is nowhere for it to wait; its small dissolved share
+///   belongs to the aqueous solver's own gas phase, not to this boundary.
 ///
 /// Escape is reported as [`Event::GasEvolved`], the same event the open
 /// boundary uses everywhere else; dissolution is a phase relabel of the
@@ -563,9 +564,7 @@ pub fn settle_open_vessel_gas(vessel: &mut Vessel, made: &[(SpeciesId, f64)]) ->
         .any(|p| p.species.0 == "water" && p.phase == Phase::Liquid && p.moles.0 > 0.0);
     let v_liq = vessel.liquid_volume().0;
     for (species, moles) in merged {
-        if !OPEN_BOUNDARY_UPTAKE.contains(&species.0.as_str()) {
-            continue;
-        }
+        let soluble = OPEN_BOUNDARY_UPTAKE.contains(&species.0.as_str());
         let held: f64 = vessel
             .contents
             .iter()
@@ -579,7 +578,7 @@ pub fn settle_open_vessel_gas(vessel: &mut Vessel, made: &[(SpeciesId, f64)]) ->
         let (formula, aqueous) = dissolved_key(&species.0);
         let aqueous = SpeciesId::new(aqueous);
         let mut dissolve = 0.0;
-        if water_present && v_liq > 0.0 {
+        if soluble && water_present && v_liq > 0.0 {
             if let Some(coeff) = henry_lookup(formula) {
                 let h = henry_at_t(coeff, vessel.temperature.0).value;
                 let dissolved: f64 = vessel
@@ -779,14 +778,16 @@ mod tests {
     }
 
     #[test]
-    fn h6_gases_outside_the_uptake_list_are_untouched_and_dry_vessels_vent() {
+    fn h6_gases_outside_the_uptake_list_escape_whole_and_dry_vessels_vent() {
+        // G-D4: oxygen a rate law made over an open beaker leaves; it does
+        // not linger as a Gas portion and none of it is relabelled aqueous.
         let mut v = open_water_beaker();
         v.deposit(SpeciesId::new("O2"), Moles(0.001), Phase::Gas);
         let events = settle_open_vessel_gas(&mut v, &[(SpeciesId::new("O2"), 0.001)]);
-        assert!(events.is_empty(), "{events:?}");
-        assert!(v.contents.iter().any(|p| p.species.0 == "O2"
-            && p.phase == Phase::Gas
-            && (p.moles.0 - 0.001).abs() < 1e-15));
+        assert_eq!(events.len(), 1, "{events:?}");
+        assert!(matches!(&events[0], Event::GasEvolved { species, moles, .. }
+            if species.0 == "O2" && (moles.0 - 0.001).abs() < 1e-15));
+        assert!(!v.contents.iter().any(|p| p.species.0 == "O2"));
 
         let mut dry = Vessel::new(VesselId(0), "crucible");
         dry.deposit(SpeciesId::new("SO2"), Moles(0.002), Phase::Gas);

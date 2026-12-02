@@ -603,6 +603,40 @@ struct LiquidState<'a> {
     density: Option<f64>,
 }
 
+/// The names of the melts that make up ALL of this vessel's liquid, or
+/// nothing: every liquid portion is a species whose standard state is
+/// solid (it is here only because it melted), with no absorption spectrum
+/// to colour it. Any solvent, solution or ordinary liquid beside it, and
+/// the existing colour words stand.
+fn unrecorded_melts(vessel: &Vessel) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for p in &vessel.contents {
+        if p.moles.0 <= crate::OBSERVABLE_MOLES {
+            continue;
+        }
+        match p.phase {
+            Phase::Aqueous => return Vec::new(),
+            Phase::Liquid => {
+                let Some(data) = species::lookup(&p.species) else {
+                    return Vec::new();
+                };
+                if data.standard_phase != Phase::Solid
+                    || data.spectrum.is_some()
+                    || crate::indicator::lookup(&p.species.0).is_some()
+                {
+                    return Vec::new();
+                }
+                let name = data.name.to_string();
+                if !names.contains(&name) {
+                    names.push(name);
+                }
+            }
+            _ => {}
+        }
+    }
+    names
+}
+
 /// The observation as clauses, in the order a person would say them.
 ///
 /// Returns the recipe, not the sentence: nothing here knows or needs to
@@ -633,7 +667,19 @@ fn describe(
         }];
     }
     let mut parts: Vec<Phrase> = Vec::new();
-    if has_liquid {
+    // A liquid that is nothing but melted solids — copper(I) oxide in a
+    // crucible at 1500 °C — has no absorption spectrum in this bench, and
+    // "the liquid is colourless and clear" was a claim about a melt nobody
+    // recorded (sweep D, G-D2, 2026-12-02). Name the melt and say its
+    // colour is not recorded, rather than call it colourless.
+    let melts = unrecorded_melts(vessel);
+    if has_liquid && !melts.is_empty() {
+        parts.push(Phrase::new(
+            "look.melt-colour-unrecorded",
+            "there is a melt of {species}; the colour of the melt is not recorded",
+            vec![("species".to_string(), Slot::terms("species", melts))],
+        ));
+    } else if has_liquid {
         let word = if crate::starch_iodine::complex_moles(vessel) > 0.0 {
             "blue-black"
         } else if crate::starch_iodine::has_aqueous_lugol_colour(vessel) {
@@ -893,6 +939,20 @@ mod tests {
             v.deposit(SpeciesId::new(key), Moles(*moles), *phase);
         }
         v
+    }
+
+    /// Sweep D, G-D2: a crucible of molten copper(I) oxide is a melt whose
+    /// colour this bench does not know, not a "colourless and clear" liquid.
+    #[test]
+    fn a_melt_of_a_solid_is_not_called_colourless() {
+        let mut v = vessel_with(&[("Cu2O", 0.005, Phase::Liquid)]);
+        v.temperature = Kelvin(1600.0);
+        let a = observe(&v);
+        assert!(a.words.contains("melt of"), "{}", a.words);
+        assert!(!a.words.contains("colourless"), "{}", a.words);
+        // Water beside it: the ordinary words stand.
+        let w = vessel_with(&[("water", 2.0, Phase::Liquid)]);
+        assert!(observe(&w).words.contains("colourless"));
     }
 
     /// D9 (2026-12-01 sweep): a dry crucible is called a crucible, in

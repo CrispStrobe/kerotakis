@@ -121,17 +121,34 @@ fn h6_a_sealed_vessel_keeps_the_sulfur_dioxide_it_makes() {
 }
 
 #[test]
-fn h6_peroxide_oxygen_is_outside_this_change() {
-    // O2's open-boundary handling is a separate gap (see
-    // `volatility::OPEN_BOUNDARY_UPTAKE`); this pins that the SO2 change
-    // did not move it.
+fn g_d4_peroxide_oxygen_leaves_an_open_beaker() {
+    // G-D4 (sweep D23): the open beaker owns no headspace, so the oxygen
+    // the iodide-catalysed decomposition makes leaves with `gas_evolved`
+    // instead of lingering as a Gas portion the splint test cannot find.
     let (bench, steps) = run(&[
         "add v1 water 100mL",
         "add v1 H2O2 0.05mol",
         "add v1 KI 0.001mol",
         "wait 60s",
     ]);
-    assert!(evolved(&steps[3], "O2") < 1e-12, "{:#?}", steps[3]);
+    assert!(evolved(&steps[3], "O2") > 1e-5, "{:#?}", steps[3]);
+    assert!(
+        phase_moles(&bench, "O2", Phase::Gas) < 1e-12,
+        "{:#?}",
+        vessel(&bench).contents
+    );
+}
+
+#[test]
+fn g_d4_a_sealed_vessel_keeps_the_peroxide_oxygen() {
+    let (bench, steps) = run(&[
+        "add v1 water 100mL",
+        "add v1 H2O2 0.05mol",
+        "seal v1 500mL",
+        "add v1 KI 0.001mol",
+        "wait 60s",
+    ]);
+    assert!(evolved(&steps[4], "O2") < 1e-12, "{:#?}", steps[4]);
     assert!(phase_moles(&bench, "O2", Phase::Gas) > 1e-5);
 }
 

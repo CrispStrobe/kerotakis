@@ -631,7 +631,20 @@ fn tally(contents: &[Portion]) -> BTreeMap<(String, u8), f64> {
         if p.phase == Phase::Aqueous && species::is_acid_base_basis(&p.species.0) {
             continue;
         }
-        *t.entry((p.species.0.clone(), phase_key(p.phase)))
+        // Ice is booked as liquid water here (G-D6, sweep D). Freezing and
+        // melting of the solvent are owned and priced by the solvent phase
+        // pass (`kerotakis_core::water_fusion`, the same fusion enthalpy
+        // that sets the liquidus); they are not a reaction. Pricing them
+        // again here would double-charge the latent heat, and failing to
+        // price them refused the whole step's heat with "water changed
+        // amount and has no reviewed enthalpy", which also discarded the
+        // latent heat the phase pass had already charged.
+        let phase = if p.phase == Phase::Solid && p.species.0 == "water" {
+            Phase::Liquid
+        } else {
+            p.phase
+        };
+        *t.entry((p.species.0.clone(), phase_key(phase)))
             .or_insert(0.0) += p.moles.0;
     }
     t
@@ -1522,6 +1535,29 @@ mod tests {
         // Nothing without a registry hydroxide partner is invented.
         for oxide in ["Na2O", "CaCO3", "SiO2", "glitter"] {
             assert!(hydration_enthalpy(oxide).is_none(), "{oxide}");
+        }
+    }
+
+    /// G-D6 (sweep D): freezing part of a brine's solvent is the solvent
+    /// phase pass's latent heat, not a reaction. The ledger must neither
+    /// refuse the step for it nor charge it a second time.
+    #[test]
+    fn solvent_freezing_is_not_a_reaction_in_the_ledger() {
+        for db in ["pitzer", "wateq4f", "minteq.v4"] {
+            let before = [
+                portion("water", 5.5343, Phase::Liquid),
+                portion("Na+", 0.1, Phase::Aqueous),
+                portion("Cl-", 0.1, Phase::Aqueous),
+            ];
+            let after = [
+                portion("water", 1.0399, Phase::Liquid),
+                portion("water", 4.4944, Phase::Solid),
+                portion("Na+", 0.1, Phase::Aqueous),
+                portion("Cl-", 0.1, Phase::Aqueous),
+            ];
+            let q = heat_released_j(&before, 0.0, &after, 0.0, &[], db)
+                .unwrap_or_else(|e| panic!("{db}: refused {e:?}"));
+            assert!(q.abs() < 1e-6, "{db}: {q} J");
         }
     }
 

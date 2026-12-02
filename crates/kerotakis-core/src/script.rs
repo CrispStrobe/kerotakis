@@ -67,7 +67,17 @@ pub const VERBS: &[(&str, &str)] = &[
 ///
 /// A whole verb to the person typing it, so each needs its own word in
 /// every language: `i18n_coverage` gates them beside `VERBS`.
-pub const VERB_SYNONYMS: &[&str] = &["look", "observe", "waft", "zoom", "mix", "voltmeter"];
+pub const VERB_SYNONYMS: &[&str] = &[
+    "look",
+    "observe",
+    "waft",
+    "zoom",
+    "mix",
+    "voltmeter",
+    // `pour v2 v1` is `decant v2 v1 1`: the word a learner reaches for when
+    // two prepared solutions are combined (sweep D, G-D9, 2026-12-02).
+    "pour",
+];
 
 /// The same word, spelt the other way. Nothing to translate — a language
 /// that is not English has one spelling of its own word — so these are
@@ -1151,7 +1161,7 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
         | "zoom" | "chromatograph" => Some(2),
         "wait" | "react" | "stock" | "cool" | "filter" | "magnet" | "evaporate" | "drain"
         | "measure" | "test" | "cell" | "voltmeter" | "dilute" => Some(3),
-        "decant" | "electrolyse" | "electrolyze" | "grind" | "irradiate" => Some(4),
+        "decant" | "pour" | "electrolyse" | "electrolyze" | "grind" | "irradiate" => Some(4),
         "centrifuge" => Some(6),
         _ => None,
     };
@@ -1520,6 +1530,28 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
                         .with("what", "fraction")
                         .with("raw", words[3])
                 })?,
+            }
+        }
+        // `pour <from> <to> [fraction]`: the liquid of one vessel into
+        // another, all of it unless a fraction is given. The same operator
+        // as `decant`, so the solids stay behind and the heat and the
+        // chemistry are the ones a decant already books.
+        "pour" => {
+            if words.len() < 3 {
+                return Err(usage("pour <from> <to> [fraction]"));
+            }
+            let fraction = match words.get(3) {
+                None => 1.0,
+                Some(raw) => raw.parse().map_err(|_| {
+                    Refusal::new("error.bad-quantity", "bad {what} '{raw}'")
+                        .with("what", "fraction")
+                        .with("raw", *raw)
+                })?,
+            };
+            Operator::Decant {
+                from: parse_vessel(words[1])?,
+                to: parse_vessel(words[2])?,
+                fraction,
             }
         }
         "drain" => {
@@ -2667,6 +2699,7 @@ mod localised_grammar {
             "distill" => "distill v1 v2 0.5".to_string(),
             "electrolyze" => "electrolyze v1 0.5A 30min".to_string(),
             "voltmeter" => "voltmeter v1 v2".to_string(),
+            "pour" => "pour v1 v2".to_string(),
             other => panic!("no example line for '{other}'"),
         }
     }

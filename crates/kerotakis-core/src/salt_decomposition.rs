@@ -384,6 +384,89 @@ fn apply_with(vessel: &mut Vessel, events: &mut Vec<Event>, beside_fuel: bool) -
     progressed
 }
 
+/// Margin above a registry decomposition point before a solid still
+/// standing there is said to be unmodelled, K: a heat-limited row leaves
+/// its salt AT the onset, and that is a decomposition in progress, not a
+/// missing one.
+const UNSOURCED_MARGIN_K: f64 = 1.0;
+
+/// Whether some route of this bench takes `key` apart on heating: a row
+/// here, the nitrate rule, or a curated thermal row whose only reactant
+/// is the salt (2 NaHCO3 ->Δ ...).
+fn has_decomposition_route(key: &str) -> bool {
+    ROWS.iter().any(|row| row.salt == key)
+        || crate::nitrate_decomposition::decomposition(key).is_some()
+        || crate::curated::REACTIONS.iter().any(|reaction| {
+            reaction.min_temp_k.is_some()
+                && reaction.reactants.len() == 1
+                && reaction.reactants[0].0 == key
+        })
+}
+
+/// One typed refusal per dry solid standing above the registry's reviewed
+/// decomposition point when no route here can take it apart (sweep D,
+/// G-D1, 2026-12-02).
+///
+/// Potassium permanganate heated in a crucible stayed KMnO4 to 1500 °C with
+/// no word said: its products (K2MnO4 + MnO2 + O2) need a manganate(VI)
+/// row whose solid enthalpy of formation is not in the NBS tables (only
+/// K2MnO4 in KOH solution is), so there is no cited reaction enthalpy for a
+/// row. The honest answer until one is reviewed is this sentence — the
+/// decomposition twin of the hydrate notice in
+/// [`crate::melting_range::unmodelled_dehydrations`]. Called by the honesty
+/// pass, which runs after every route, so a salt some later route takes
+/// apart is never reported.
+pub fn unsourced_decompositions(vessel: &Vessel) -> Vec<Event> {
+    if wet(vessel) {
+        return Vec::new();
+    }
+    let now = vessel.temperature.0;
+    let mut seen: Vec<&str> = Vec::new();
+    let mut events = Vec::new();
+    for portion in &vessel.contents {
+        if !matches!(portion.phase, Phase::Solid | Phase::Liquid) || portion.moles.0 <= TRACE {
+            continue;
+        }
+        let key = portion.species.0.as_str();
+        if seen.contains(&key) || has_decomposition_route(key) {
+            continue;
+        }
+        let Some(data) = species::lookup(&portion.species) else {
+            continue;
+        };
+        // Hydrates have their own notice.
+        if crate::phase_route::split_hydrate(data.formula).is_some() {
+            continue;
+        }
+        let Some(k) = data.transitions.as_ref().and_then(|t| t.decomposition_k) else {
+            continue;
+        };
+        if now < k + UNSOURCED_MARGIN_K {
+            continue;
+        }
+        seen.push(key);
+        events.push(Event::not_modeled(
+            vessel.id,
+            crate::ops::NotModelledCause::NoReviewedDatum,
+            crate::phrase::Phrase::new(
+                "not-modeled.decomposition-unsourced",
+                "{name} heated above its decomposition temperature ({decomposition} °C): this bench has no reviewed products and reaction enthalpy for its decomposition, so the solid shown is not a prediction that it survives the heat",
+                vec![
+                    (
+                        "name".to_string(),
+                        crate::phrase::Slot::term("species", species::english_name(key)),
+                    ),
+                    (
+                        "decomposition".to_string(),
+                        crate::phrase::Slot::number(format!("{:.0}", k - 273.15)),
+                    ),
+                ],
+            ),
+        ));
+    }
+    events
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -548,5 +631,22 @@ mod tests {
     fn silver_oxide_below_its_onset_is_left_alone() {
         let v = hot("Ag2O", 0.01, 573.15);
         assert!(!fires(&v));
+    }
+
+    #[test]
+    fn permanganate_past_its_decomposition_point_is_said_to_be_unmodelled() {
+        // Sweep D, G-D1: no row for KMnO4, registry decomposition 250 °C.
+        let v = hot("KMnO4", 0.01, 900.0);
+        let events = unsourced_decompositions(&v);
+        assert_eq!(events.len(), 1, "{events:?}");
+        let cold = hot("KMnO4", 0.01, 400.0);
+        assert!(unsourced_decompositions(&cold).is_empty());
+    }
+
+    #[test]
+    fn a_salt_with_a_route_is_never_said_to_be_unmodelled() {
+        // CuSO4 has a row; NaHCO3 has a curated thermal row.
+        assert!(unsourced_decompositions(&hot("CuSO4", 0.01, 1200.0)).is_empty());
+        assert!(unsourced_decompositions(&hot("NaHCO3", 0.01, 360.0)).is_empty());
     }
 }

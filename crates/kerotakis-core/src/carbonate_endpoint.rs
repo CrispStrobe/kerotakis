@@ -314,6 +314,7 @@ fn blocking(gas: EndpointGas, event: &Event) -> bool {
                         "not-modeled.sulfide-open-air"
                             | "not-modeled.supersaturated-solid-not-offered"
                             | "not-modeled.aqueous-heat-unpriced"
+                            | "not-modeled.aqueous-heat-unpriced-remainder"
                     )
                 }))
         }
