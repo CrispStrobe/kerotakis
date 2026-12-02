@@ -60,6 +60,8 @@ const NBS_WAGMAN_DISSOLUTION: &[&str] = &[
     // Generic-Cp lane (2026-11-25).
     "Co(NO3)2",
     "Ca(CH3COO)2",
+    // Sweep fixes C (2026-12-02): neat-liquid dilution heat.
+    "H2SO4",
 ];
 
 fn reaches_the_atomic_weight_table(species: &SpeciesData) -> bool {
@@ -309,6 +311,8 @@ fn every_legacy_field_is_present_and_unchanged() {
                         | "Co(NO3)2" | "Ca(CH3COO)2"
                         // Redox species (2026-11-25), ported NBS/Wagman 1982 rows.
                         | "HNO3" | "Br2"
+                        // Sweep fixes C (2026-12-02), NBS/Wagman 1982.
+                        | "H2SO4"
                 ))
             .count()
     );

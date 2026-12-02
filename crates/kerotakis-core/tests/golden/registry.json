@@ -803,7 +803,7 @@
     "appearance": "colourless, oily",
     "colour": null,
     "density": 1.84,
-    "dissolution_enthalpy_kj": null,
+    "dissolution_enthalpy_kj": -95.28,
     "dissolves_without_speciation": false,
     "flame_colour": null,
     "forms_only_above_k": null,
