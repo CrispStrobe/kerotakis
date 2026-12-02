@@ -527,6 +527,20 @@ pub fn species_enthalpy(key: &str, phase: Phase, db_tag: &str) -> Result<f64, Un
         // of MIXING to `hmix`, where it already lives, rather than counting
         // it twice.
         Phase::Liquid | Phase::Aqueous => {
+            // A neat liquid reagent that is ITSELF a stocked liquid (oleum-free
+            // sulfuric acid, fuming nitric acid) and carries a reviewed
+            // enthalpy of dissolution is priced exactly like a solid: its ions
+            // less what the trip into water costs. Priced as bare ions it
+            // diluted for free, and 0.05 mol of 98 % sulfuric acid poured into
+            // 50 mL of water stayed at 25.0 °C instead of warming by about
+            // 20 K. Any liquid with a `DISSOCIATION` row and a registry
+            // dissolution enthalpy takes this route; one without the datum
+            // keeps the ions-only price below.
+            let neat_liquid = phase == Phase::Liquid
+                && species::lookup_key(key).is_some_and(|d| d.standard_phase == Phase::Liquid);
+            if let Some(curated) = neat_liquid.then(|| curated_solid(key, db_tag)).flatten() {
+                return curated;
+            }
             // `CaCO3` here is an analytical amount of the mineral already
             // dissolved. A native ion pair with the same spelling is not
             // automatically that amount, and no solid dissolution remains
@@ -1465,6 +1479,30 @@ mod tests {
             species_enthalpy(key, Phase::Aqueous, DB)
                 .unwrap_or_else(|e| panic!("{key} in solution: {} ({})", e.species, e.why));
         }
+    }
+
+    /// A neat liquid acid with a reviewed dissolution enthalpy warms the
+    /// water it is poured into: liquid -> ions releases -dH_dissolution.
+    #[test]
+    fn a_neat_liquid_acid_prices_its_dilution_heat() {
+        for key in ["HNO3", "H2SO4"] {
+            let data = species::lookup_key(key).expect("registry acid");
+            assert_eq!(data.standard_phase, Phase::Liquid, "{key}");
+            let dissolution = data
+                .dissolution_enthalpy_kj
+                .unwrap_or_else(|| panic!("{key}: reviewed dissolution enthalpy"));
+            assert!(dissolution < 0.0, "{key}: dilution is exothermic");
+            let liquid = species_enthalpy(key, Phase::Liquid, DB).expect("liquid prices");
+            let aqueous = species_enthalpy(key, Phase::Aqueous, DB).expect("aqueous prices");
+            assert!(
+                (aqueous - liquid - dissolution).abs() < 1e-9,
+                "{key}: liquid {liquid}, aqueous {aqueous}, dissolution {dissolution}"
+            );
+        }
+        // Without the datum a liquid still prices as its ions.
+        let hcl_liquid = species_enthalpy("HCl", Phase::Liquid, DB).expect("HCl liquid");
+        let hcl_aqueous = species_enthalpy("HCl", Phase::Aqueous, DB).expect("HCl aqueous");
+        assert!((hcl_liquid - hcl_aqueous).abs() < 1e-9);
     }
 
     /// TH-009. Quicklime's hydration comes from ONE database that writes

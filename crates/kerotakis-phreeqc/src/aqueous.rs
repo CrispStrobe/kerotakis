@@ -14110,21 +14110,11 @@ fn simple_cation_charge(base: &str, formula: &str) -> Option<i32> {
     }
 }
 
-/// The half-reaction defining a tagged oxidation state's master species
-/// against the element's primary master, balanced with water and protons:
-/// `Fe+2 = Fe+3 + 1 e-`, `Mn+2 + 4 H2O = MnO4- + 8 H+ + 5 e-`. `None`
-/// when the master species contains anything besides the element, oxygen
-/// and hydrogen, or when the electron count disagrees with the tagged
-/// state — the synthesis refuses rather than write a wrong reaction.
-fn pin_equation(
-    base: &str,
-    q_prim: i32,
-    primary: &str,
-    state: i32,
-    master: &str,
-) -> Option<String> {
+/// The element, oxygen and hydrogen counts and charge of a master species
+/// holding exactly one atom of `base` and nothing besides O and H.
+fn oxo_master(base: &str, formula: &str) -> Option<(i32, i32, i32)> {
     let parsed = kerotakis_core::stoich::parse_formula_with(
-        master,
+        formula,
         kerotakis_core::stoich::FormulaDialect::PhreeqcMaster,
     )
     .ok()?;
@@ -14140,30 +14130,73 @@ fn pin_equation(
     if parsed.charge.fract() != 0.0 || o.fract() != 0.0 || h.fract() != 0.0 {
         return None;
     }
-    let q = parsed.charge as i32;
-    let water = o as i32;
-    let protons = 2 * water - h as i32;
-    if protons < 0 {
-        return None;
-    }
-    let electrons = q + protons - q_prim;
+    Some((o as i32, h as i32, parsed.charge as i32))
+}
+
+/// The half-reaction defining a tagged oxidation state's master species
+/// against the element's primary master, balanced with water and protons:
+/// `Fe+2 = Fe+3 + 1 e-`, `Mn+2 + 4 H2O = MnO4- + 8 H+ + 5 e-`, and for an
+/// oxyanion primary `CrO4-2 + 6 H+ + 3 e- = Cr(OH)2+ + 2 H2O`. `None`
+/// when either species contains anything besides the element, oxygen
+/// and hydrogen, or when the electron count disagrees with the tagged
+/// states — the synthesis refuses rather than write a wrong reaction.
+fn pin_equation(
+    base: &str,
+    q_prim: i32,
+    primary: &str,
+    state: i32,
+    master: &str,
+) -> Option<String> {
+    let (o_p, h_p, c_p) = oxo_master(base, primary)?;
+    let (o_m, h_m, c_m) = oxo_master(base, master)?;
+    // primary + water H2O = master + protons H+ + electrons e-, each term
+    // moving to the other side when negative.
+    let water = o_m - o_p;
+    let protons = h_p + 2 * water - h_m;
+    let electrons = c_m + protons - c_p;
     if electrons != state - q_prim || electrons == 0 {
         return None;
     }
     let mut lhs = primary.to_string();
+    let mut rhs = master.to_string();
     if water > 0 {
         lhs += &format!(" + {water} H2O");
     }
-    let mut rhs = master.to_string();
+    if protons < 0 {
+        lhs += &format!(" + {} H+", -protons);
+    }
+    if electrons < 0 {
+        lhs += &format!(" + {} e-", -electrons);
+    }
     if protons > 0 {
         rhs += &format!(" + {protons} H+");
     }
+    if water < 0 {
+        rhs += &format!(" + {} H2O", -water);
+    }
     if electrons > 0 {
         rhs += &format!(" + {electrons} e-");
-    } else {
-        lhs += &format!(" + {} e-", -electrons);
     }
     Some(format!("{lhs} = {rhs}"))
+}
+
+/// The oxidation state of an element's primary master: the bare cation's
+/// charge, or else the tagged state whose master IS the primary species
+/// (minteq.v4 writes chromium's primary as `CrO4-2`, the same species as
+/// `Cr(6)`).
+fn primary_state(
+    base: &str,
+    primary: &str,
+    masters: &BTreeMap<String, crate::dbindex::MasterSpecies>,
+) -> Option<i32> {
+    simple_cation_charge(base, primary).or_else(|| {
+        masters
+            .iter()
+            .filter(|(key, master)| {
+                key.split_once('(').is_some_and(|(b, _)| b == base) && master.species == primary
+            })
+            .find_map(|(key, _)| tagged_state(key))
+    })
 }
 
 /// The oxidation state written into an element key: `Mn(7)` → 7, `Fe` → None.
@@ -14677,11 +14710,13 @@ fn mix_selected_output(merged: &Problem, db_tag: &str) -> String {
 /// an answer that depended on the order reagents were added in. The
 /// state is pinned *inside* the solve instead: the couple's own log K
 /// is redefined in the input stream to ±50, far enough that the other
-/// state cannot carry mass. Only simple cation↔cation couples are
-/// synthesized; an oxyanion state (permanganate) keeps its database
-/// reaction, because writing its equation needs O/H bookkeeping this
-/// synthesis does not do — and its natural log K already keeps phantom
-/// formation negligible.
+/// state cannot carry mass. Every master holding one atom of the element
+/// with only O and H is synthesized, balanced with water and protons
+/// against the primary master (`pin_equation`) — also where the primary
+/// itself is an oxyanion: minteq.v4 writes chromium's primary as
+/// `CrO4-2`, and while that skipped the pin, acidified dichromate in an
+/// open beaker was speciated as Cr(III) at the air's pe (drawn blue, not
+/// orange) although the ledger kept Cr(VI).
 ///
 /// Taken over the *problem's* totals rather than a vessel's, because the
 /// MIX path needs the same pin over the merged totals of two solutions and
@@ -14722,7 +14757,7 @@ fn fast_redox_pin_block(totals: &[(String, f64)], db_tag: &str) -> String {
         let Some(primary) = idx.masters.get(base) else {
             continue;
         };
-        let Some(q_prim) = simple_cation_charge(base, &primary.species) else {
+        let Some(q_prim) = primary_state(base, &primary.species, &idx.masters) else {
             continue;
         };
         for (key, master) in &idx.masters {
@@ -16578,6 +16613,30 @@ mod comparison_phase_inventory_tests {
                 .err()
                 .expect("supplied phase must be refused"),
             vec!["Fe(OH)2"]
+        );
+    }
+
+    #[test]
+    fn an_oxyanion_primary_master_is_pinned_in_its_added_state() {
+        // minteq.v4: Cr's primary master is CrO4-2 (= Cr(6)); the other
+        // states are written against it with water and protons.
+        let block = fast_redox_pin_block(&[("Cr(6)".to_string(), 1e-4)], "minteq.v4");
+        assert!(
+            block.contains("CrO4-2 + 6 H+ + 3 e- = Cr(OH)2+ + 2 H2O\n        log_k -50"),
+            "{block}"
+        );
+        assert!(
+            block.contains("CrO4-2 + 8 H+ + 4 e- = Cr+2 + 4 H2O\n        log_k -50"),
+            "{block}"
+        );
+        // A cation primary keeps its old equations exactly.
+        assert_eq!(
+            pin_equation("Mn", 2, "Mn+2", 7, "MnO4-").as_deref(),
+            Some("Mn+2 + 4 H2O = MnO4- + 8 H+ + 5 e-")
+        );
+        assert_eq!(
+            pin_equation("Fe", 2, "Fe+2", 3, "Fe+3").as_deref(),
+            Some("Fe+2 = Fe+3 + 1 e-")
         );
     }
 

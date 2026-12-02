@@ -594,6 +594,72 @@ pub fn unmodelled_melts(vessel: &Vessel) -> Vec<Event> {
     events
 }
 
+/// Where a hydrate with no reviewed dehydration temperature is said to be
+/// past it: the normal boiling point of water, K. Editorial, and the
+/// notice says so — it is the temperature above which no crystal water is
+/// expected to survive an open crucible, not a measured onset.
+pub const HYDRATE_UNSOURCED_DEHYDRATION_K: f64 = 373.15;
+
+/// One typed refusal per solid HYDRATE heated past the point where it
+/// would lose its water when this bench cannot take it apart (sweep
+/// 2026-12-02). [`crate::phase_route::hydrate_pairs`] dehydrates a hydrate
+/// only when it has a reviewed dehydration temperature AND its anhydrous
+/// salt is a registry species; any other hydrate was carried unchanged to
+/// 1500 °C (gypsum, cobalt nitrate hexahydrate) with no word said. This is
+/// the hydrate twin of [`unmodelled_melts`].
+pub fn unmodelled_dehydrations(vessel: &Vessel) -> Vec<Event> {
+    let now = vessel.temperature.0;
+    let pairs = crate::phase_route::hydrate_pairs();
+    let mut seen: Vec<&str> = Vec::new();
+    let mut events = Vec::new();
+    for portion in &vessel.contents {
+        if portion.phase != Phase::Solid || portion.moles.0 <= 1e-12 {
+            continue;
+        }
+        let key = portion.species.0.as_str();
+        if seen.contains(&key) || pairs.iter().any(|pair| pair.hydrate == key) {
+            continue;
+        }
+        let Some(data) = species::lookup(&SpeciesId::new(key)) else {
+            continue;
+        };
+        if crate::phase_route::split_hydrate(data.formula).is_none() {
+            continue;
+        }
+        let dehydration_k = data.transitions.and_then(|t| t.dehydration_k);
+        let name = (
+            "name".to_string(),
+            Slot::term("species", species::english_name(key)),
+        );
+        let phrase = match dehydration_k {
+            Some(k) if now >= k => Phrase::new(
+                "not-modeled.dehydration-anhydrous-missing",
+                "{name} heated above its dehydration temperature ({dehydration} °C): its water of crystallisation would leave, but the anhydrous salt is not a registry species, so the hydrate shown is not a prediction that it keeps its water",
+                vec![
+                    name,
+                    (
+                        "dehydration".to_string(),
+                        Slot::number(format!("{:.0}", k - 273.15)),
+                    ),
+                ],
+            ),
+            None if now >= HYDRATE_UNSOURCED_DEHYDRATION_K => Phrase::new(
+                "not-modeled.dehydration-temperature-unsourced",
+                "{name} heated above the boiling point of water: no reviewed dehydration temperature is stored for this hydrate, so the hydrate shown is not a prediction that it keeps its water of crystallisation",
+                vec![name],
+            ),
+            _ => continue,
+        };
+        seen.push(key);
+        events.push(Event::not_modeled(
+            vessel.id,
+            NotModelledCause::NoReviewedDatum,
+            phrase,
+        ));
+    }
+    events
+}
+
 /// One typed refusal per LIQUID species (not the solvent) standing above
 /// its registry boiling point with no enthalpy of vaporisation for the
 /// boiling route to pay (C1 audit, 2026-11-24).

@@ -1095,6 +1095,40 @@ impl Equilibrator for MixingEquilibrator {
                 upper: SpeciesId::new(upper),
                 lower: SpeciesId::new(lower),
             });
+            // Sweep 2026-12-02: the layers share a solute only when the
+            // lower one is drained or the vessel is extracted. Say so for
+            // every solute that has a distribution coefficient, rather than
+            // drawing iodine in the water under a colourless hexane layer.
+            let upper_id = SpeciesId::new(upper);
+            let mut solutes: Vec<String> = Vec::new();
+            for portion in &vessel.contents {
+                let key = portion.species.0.as_str();
+                if !matches!(portion.phase, Phase::Aqueous | Phase::Solid)
+                    || portion.moles.0 <= crate::OBSERVABLE_MOLES
+                    || key == upper
+                    || key == lower
+                    || solutes.iter().any(|s| s == key)
+                    || crate::bench::extraction_partition_basis(&portion.species, &upper_id)
+                        .is_none()
+                {
+                    continue;
+                }
+                solutes.push(key.to_string());
+            }
+            if !solutes.is_empty() {
+                events.push(Event::not_modeled(
+                    vessel.id,
+                    crate::ops::NotModelledCause::ModelBoundary,
+                    crate::phrase::Phrase::new(
+                        "not-modeled.layer-partition-on-drain",
+                        "{species} is shared between the two liquid layers only when the lower layer is drained or the vessel is extracted: until then it is shown where it was added, not distributed by its partition coefficient",
+                        vec![(
+                            "species".to_string(),
+                            crate::phrase::Slot::terms("species", solutes),
+                        )],
+                    ),
+                ));
+            }
         }
         if vessel
             .contents
