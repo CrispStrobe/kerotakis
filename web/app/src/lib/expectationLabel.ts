@@ -83,6 +83,7 @@ export const EXPECTATION_VERBS_WITH: Readonly<Record<string, string>> = {
   flame_test: "{what} flame test",
   froze: "{what} froze",
   gas_evolved: "{what} evolved as gas",
+  gas_produced: "{what} produced as gas",
   inert: "{what} stayed inert",
   plated: "{what} plated out",
   polymer_heated: "{what} heated as a polymer",

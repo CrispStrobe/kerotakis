@@ -111,7 +111,7 @@ describe("expectationLabel", () => {
     const bare = Object.keys(EXPECTATION_VERBS);
     const withOperand = Object.keys(EXPECTATION_VERBS_WITH);
     expect(bare.filter((verb) => withOperand.includes(verb))).toEqual([]);
-    expect(bare.length + withOperand.length).toBe(29);
+    expect(bare.length + withOperand.length).toBe(30);
     // Every operand template must actually have somewhere to put the
     // operand, or the name it renders vanishes.
     for (const [verb, template] of Object.entries(EXPECTATION_VERBS_WITH)) {
