@@ -3143,7 +3143,18 @@ pub fn equilibrate_phase_coupled(
     // asked about what remains. Solving it the other way round (speciating a
     // superheated liquid first) is how a baking-soda mixture was left as
     // liquid water at 394 K when the native solve refused that state.
-    if superheated_liquid_water(vessel) {
+    // Only when the boiling point can be read: from a current speciation,
+    // or because nothing but water is dissolved. An uncharacterised brine
+    // would boil at pure water's 100 C here, which is the wrong plateau;
+    // chemistry answers first for it, and the failure path below still
+    // pays the plateau if that answer is refused.
+    if superheated_liquid_water(vessel)
+        && (vessel.solution.is_some()
+            || vessel
+                .contents
+                .iter()
+                .all(|p| p.species.0 == SOLVENT || p.phase != Phase::Aqueous))
+    {
         events.extend(states.equilibrate(vessel)?);
     }
 

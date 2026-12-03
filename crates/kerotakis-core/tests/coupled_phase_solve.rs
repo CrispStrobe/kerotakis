@@ -173,7 +173,15 @@ fn freezing_onset_uses_the_activity_at_the_liquidus_not_at_the_trial_temperature
 
 #[test]
 fn a_superheated_mixture_boils_at_its_plateau_before_it_is_speciated() {
-    let mut vessel = brine(400.0);
+    // Characterised at 373 K, then heated past its boiling point.
+    let mut vessel = brine(373.0);
+    TrialTemperatureSolver {
+        particle_moles: 0.1,
+        refuse_above_k: f64::INFINITY,
+    }
+    .equilibrate(&mut vessel)
+    .unwrap();
+    vessel.temperature = Kelvin(400.0);
     let before_water = water(&vessel, Phase::Liquid);
     let mut coupled = PhaseEquilibrator::wrapping(Box::new(TrialTemperatureSolver {
         particle_moles: 0.1,
