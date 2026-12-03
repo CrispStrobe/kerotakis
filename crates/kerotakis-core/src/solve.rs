@@ -3508,6 +3508,29 @@ fn frozen_liquid(vessel: &Vessel, species: &SpeciesId) -> bool {
     })
 }
 
+/// Is the only liquid in this vessel the solid's own melt?
+///
+/// Copper(I) oxide half-melted at 1517 K is one substance in two states,
+/// and "copper(I) oxide in contact with liquid: no wired solver models
+/// this dissolution" read it as a solid sitting in a solvent (sweep D,
+/// G-D2, 2026-12-02). A melt of the same species is not a medium the
+/// solid could dissolve in; the melting route already placed both.
+fn only_own_melt(vessel: &Vessel, species: &SpeciesId) -> bool {
+    let mut any = false;
+    for p in &vessel.contents {
+        let liquid =
+            p.phase == Phase::Liquid || (p.phase == Phase::Aqueous && p.species.0 == SOLVENT);
+        if !liquid || p.moles.0 <= crate::OBSERVABLE_MOLES {
+            continue;
+        }
+        if &p.species != species {
+            return false;
+        }
+        any = true;
+    }
+    any
+}
+
 /// Is there a liquid here for a solid to be in contact with?
 ///
 /// Not `any(Phase::Liquid | Phase::Aqueous)`, which is what the honesty
@@ -3670,6 +3693,9 @@ impl Equilibrator for HonestyEquilibrator {
         // any early return below: a silent unreacted pair reads as
         // "nothing happens" (halogen_redox::unpriced_notes owns the table).
         let mut events = crate::halogen_redox::unpriced_notes(vessel);
+        // A dry solid past its decomposition point that no route took
+        // apart (sweep D, G-D1): said here, after every route has run.
+        events.extend(crate::salt_decomposition::unsourced_decompositions(vessel));
         // What the reader was last told about each solid here, and what
         // will be standing when this pass ends. See `Vessel::honesty_said`:
         // these sentences answer the same question every step and used to
@@ -3826,7 +3852,7 @@ impl Equilibrator for HonestyEquilibrator {
             if p.species == SpeciesId::new(SOLVENT) {
                 continue;
             }
-            if p.phase == Phase::Solid && has_liquid {
+            if p.phase == Phase::Solid && has_liquid && !only_own_melt(vessel, &p.species) {
                 // A pair the non-aqueous rung has a computed verdict for
                 // was already answered; an apology after an answer is
                 // noise dressed as honesty.
@@ -3977,6 +4003,9 @@ impl Equilibrator for HonestyEquilibrator {
     ) -> Result<(crate::delta::StateDelta, Vec<Event>), SolveError> {
         let delta = crate::delta::StateDelta::new("honesty");
         let mut events = crate::halogen_redox::unpriced_notes(vessel);
+        // A dry solid past its decomposition point that no route took
+        // apart (sweep D, G-D1): said here, after every route has run.
+        events.extend(crate::salt_decomposition::unsourced_decompositions(vessel));
 
         // Same order and same reason as `equilibrate` above: the solvent's
         // state is asked before a standing answer can short-circuit it.
@@ -4001,7 +4030,7 @@ impl Equilibrator for HonestyEquilibrator {
             if p.species == SpeciesId::new(SOLVENT) {
                 continue;
             }
-            if p.phase == Phase::Solid && has_liquid {
+            if p.phase == Phase::Solid && has_liquid && !only_own_melt(vessel, &p.species) {
                 if let Some(solvent) = crate::nonaqueous::single_organic_solvent(vessel) {
                     if crate::nonaqueous::verdict_exists(&p.species, solvent) {
                         continue;

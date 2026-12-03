@@ -75,6 +75,7 @@ COMPOSERS = [
     ROOT / "crates/kerotakis-core/src/concentrated_sulfuric.rs",
     ROOT / "crates/kerotakis-core/src/dryness.rs",
     ROOT / "crates/kerotakis-core/src/melting_range.rs",
+    ROOT / "crates/kerotakis-core/src/salt_decomposition.rs",
     ROOT / "crates/kerotakis-core/src/iodine_chemistry.rs",
     ROOT / "crates/kerotakis-core/src/solve.rs",
     ROOT / "crates/kerotakis-core/src/nonaqueous.rs",

@@ -43,7 +43,7 @@
 //! Standard reduction potentials at 25 °C, CRC Handbook of Chemistry and
 //! Physics, "Electrochemical Series" (P. Vanýsek): MnO₂/Mn²⁺ 1.224 V,
 //! MnO₄⁻/Mn²⁺ 1.507 V, Cr₂O₇²⁻/Cr³⁺ 1.36 V (Bard, Parsons & Jordan 1985), Cl₂(g)/Cl⁻ 1.35827 V,
-//! Br₂(l)/Br⁻ 1.066 V, HClO/Cl⁻ 1.482 V, I₂(s)/I⁻ 0.5355 V, Fe³⁺/Fe²⁺ 0.771 V.
+//! Br₂(l)/Br⁻ 1.066 V, HClO/Cl⁻ 1.482 V, H₂O₂/H₂O 1.776 V, I₂(s)/I⁻ 0.5355 V, Fe³⁺/Fe²⁺ 0.771 V.
 //!
 //! Iron(II) oxidised by permanganate is NOT a route here: the aqueous engine
 //! already equilibrates Mn and Fe redox (wateq4f), and a second owner would
@@ -80,6 +80,11 @@ pub const E0_HCLO: f64 = 1.482;
 /// (Vanýsek). Hydrogen peroxide is the REDUCTANT of this couple: oxidised to
 /// oxygen by an oxidant stronger than itself (acidified dichromate).
 pub const E0_O2_H2O2: f64 = 0.695;
+/// H₂O₂ + 2 H⁺ + 2 e⁻ → 2 H₂O: 1.776 V, CRC Electrochemical Series
+/// (Vanýsek). Hydrogen peroxide as the OXIDANT (G-D7): it oxidises any
+/// routed reductant couple below it, iron(II) in acid first. Its iodide
+/// reaction is NOT a route: the kinetic rate laws own it (kinetics.rs).
+pub const E0_H2O2_H2O: f64 = 1.776;
 /// [Fe(CN)₆]³⁻ + e⁻ ⇌ [Fe(CN)₆]⁴⁻ (CRC Electrochemical Series, Vanýsek).
 /// Below Fe³⁺/Fe²⁺ (0.771 V): hexacyanoferrate(III) does NOT oxidise free
 /// iron(II) on potentials alone; Turnbull's blue forms only because Prussian
@@ -332,6 +337,27 @@ pub const COUPLES: &[Couple] = &[
         source: CRC,
     },
     Couple {
+        id: "H2O2/H2O",
+        oxidised: "H2O2",
+        oxidised_forms: &[],
+        // Booked as its liquid by the shelf; the oxidant pool reads every
+        // condensed phase (`PHASES`).
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "water",
+        reduced_per_oxidised: 2.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Liquid,
+        // The solvent: unit activity.
+        reduced_unit_activity: true,
+        electrons: 2.0,
+        protons: 2.0,
+        water: 0.0,
+        e0_v: E0_H2O2_H2O,
+        source: CRC,
+    },
+    Couple {
         id: "O2/H2O2",
         oxidised: "O2",
         oxidised_forms: &[],
@@ -407,6 +433,8 @@ const PEROXIDE_ON_DICHROMATE: &str = "Greenwood & Earnshaw, Chemistry of the Ele
 /// product as iron(III) with hexacyanoferrate(II), by electron transfer
 /// followed by precipitation.
 const TURNBULL: &str = "Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., §25.3.3 (Prussian blue and Turnbull's blue are the same compound: Fe(II) with [Fe(CN)6]3- gives Fe(III) and [Fe(CN)6]4- by electron transfer)";
+/// Hydrogen peroxide oxidises iron(II) to iron(III) in acid (G-D7).
+const PEROXIDE_ON_IRON: &str = "Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., §14.5.4 and §25.3.2 (hydrogen peroxide in acid solution oxidises Fe(II) to Fe(III), E° H2O2/H2O 1.776 V against Fe3+/Fe2+ 0.771 V); Vogel's Textbook of Quantitative Chemical Analysis, 6th ed. (iron(II) oxidised with hydrogen peroxide before iron(III) determinations)";
 const DICHROMATOMETRY: &str = "Vogel's Textbook of Quantitative Chemical Analysis, 6th ed., titrations with potassium dichromate (iron(II) in acid)";
 
 /// Every route, in the order they run: halogen preparations, then the
@@ -512,6 +540,12 @@ pub const ROUTES: &[Route] = &[
         oxidant: "Cr2O7-2/Cr+3",
         reductant: "O2/H2O2",
         source: PEROXIDE_ON_DICHROMATE,
+        sink: None,
+    },
+    Route {
+        oxidant: "H2O2/H2O",
+        reductant: "Fe+3/Fe+2",
+        source: PEROXIDE_ON_IRON,
         sink: None,
     },
     Route {
@@ -1374,6 +1408,52 @@ mod tests {
         assert!(!covers("MnO4-", "Fe+2"), "the aqueous engine owns it");
         assert!(!covers("I2", "Fe+2"));
         assert!(!covers("I2", "Cl-"));
+        assert!(covers("H2O2", "Fe+2"));
+        assert!(
+            !covers("H2O2", "I-"),
+            "the kinetic rate laws own peroxide/iodide"
+        );
+    }
+
+    /// G-D7 (2026-12-02 sweep d28): 2 mmol H2O2 (booked as its shelf
+    /// liquid) in 50 mL of sulfuric acid with 2 mmol FeSO4 oxidises the
+    /// iron(II): H2O2 + 2 H+ + 2 Fe2+ -> 2 Fe3+ + 2 H2O, limited by Fe2+.
+    #[test]
+    fn acidified_peroxide_oxidises_iron_two() {
+        assert_eq!(
+            equation(route("H2O2/H2O", "Fe+3/Fe+2")),
+            "H₂O₂ + 2 H⁺ + 2 Fe²⁺ → 2 Fe³⁺ + 2 H₂O"
+        );
+        let mut v = water_beaker(2.767);
+        v.deposit(SpeciesId::new("Fe+2"), Moles(0.002), Phase::Aqueous);
+        // Sulfuric acid as a solve leaves it: sulfate with its protons
+        // carried by the charge imbalance (`unspent_acidity`).
+        v.deposit(SpeciesId::new("SO4-2"), Moles(0.004), Phase::Aqueous);
+        v.deposit(SpeciesId::new("H2O2"), Moles(0.002), Phase::Liquid);
+        refresh_charge(&mut v);
+        let mut events = Vec::new();
+        assert!(fires_in(&v, Scope::Rest));
+        assert!(apply_in(&mut v, &mut events, Scope::Rest));
+        let fe3 = phase_moles(&v, "Fe+3", Phase::Aqueous);
+        assert!((fe3 - 0.002).abs() < 1e-6, "Fe3+ = {fe3}");
+        assert!(phase_moles(&v, "Fe+2", Phase::Aqueous) < 1e-6);
+        let left = phase_moles(&v, "H2O2", Phase::Liquid) + phase_moles(&v, "H2O2", Phase::Aqueous);
+        assert!(
+            (left - 0.001).abs() < 1e-6,
+            "half the peroxide spent: {left}"
+        );
+    }
+
+    /// Negative: with no acid beyond room air the proton-consuming route
+    /// does not fire.
+    #[test]
+    fn peroxide_on_iron_needs_acid() {
+        let mut v = water_beaker(2.767);
+        v.deposit(SpeciesId::new("Fe+2"), Moles(0.002), Phase::Aqueous);
+        v.deposit(SpeciesId::new("SO4-2"), Moles(0.002), Phase::Aqueous);
+        v.deposit(SpeciesId::new("H2O2"), Moles(0.002), Phase::Liquid);
+        refresh_charge(&mut v);
+        assert_eq!(extent(&v, route("H2O2/H2O", "Fe+3/Fe+2")), 0.0);
     }
 
     fn water_beaker(water_mol: f64) -> Vessel {

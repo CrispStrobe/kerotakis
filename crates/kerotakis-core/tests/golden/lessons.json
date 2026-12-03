@@ -4076,7 +4076,7 @@
     ]
   },
   "invisible-ink-boundary": {
-    "event_count": 27,
+    "event_count": 29,
     "events_sample": [
       "v1: +2.000 g paper (1 known ingredient(s))",
       "v1: +2.060 g lemon juice surrogate (5 known ingredient(s))",
@@ -4096,8 +4096,8 @@
       "v1: 114 µmol D-glucose (dextrose) precipitated ↓",
       "v1: 30.1 µmol sucrose precipitated ↓",
       "v1: not yet modelled — the dry residue is booked as D-fructose (fruit sugar), D-glucose (dextrose) and sucrose: a dissolved molecule dries to its own solid, and ions that share one common partner can form only these salts; the residue is booked anhydrous, so any water of crystallisation a real dish keeps and the heat of crystallisation at dryness are not modelled",
-      "v1: 217.7 °C → 1065.1 °C",
-      "v1: 2.00 kJ requested; 2.00 kJ delivered — time model not yet coupled"
+      "v1: not yet modelled — sucrose heated above its decomposition temperature (188 °C): this bench has no reviewed products and reaction enthalpy for its decomposition, so the solid shown is not a prediction that it survives the heat",
+      "v1: 217.7 °C → 1065.1 °C"
     ],
     "lesson": "invisible-ink-boundary.lab",
     "vessels": [

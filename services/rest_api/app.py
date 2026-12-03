@@ -44,7 +44,7 @@ VERBS = frozenset("new add heat cool wait stir seal open "
                   "irradiate dilute magnet react test inspect particles sweep "
                   "register look observe explain evaporate regulate mix "
                   "extract distil distill titrate transport "
-                  "remove discard stock smell waft zoom voltmeter".split())
+                  "remove discard stock smell waft zoom voltmeter pour".split())
 # These shell words either emit plain text or are no-ops in `kero run --json`.
 # Admitting them as if they were observations would silently mislead clients.
 UNAVAILABLE_SESSION_WORDS = frozenset(
@@ -615,6 +615,9 @@ def validate_script(script: str):
         if verb in ("look", "observe", "explain", "smell", "waft", "particles", "zoom", "inspect") and (
                 len(words) > 2 or len(words) == 2 and not re.fullmatch(r"v[1-9][0-9]*", words[1])):
             raise HTTPException(422, "Observation expects an optional vessel")
+        if verb == "pour" and (
+                len(words) not in (3, 4) or any(not re.fullmatch(r"v[1-9][0-9]*", word) for word in words[1:3])):
+            raise HTTPException(422, "Pour expects two vessels and an optional fraction")
         if verb == "evaporate" and len(words) != 3:
             raise HTTPException(422, "Evaporation expects vessel and fraction")
         if verb == "regulate" and len(words) != 4:

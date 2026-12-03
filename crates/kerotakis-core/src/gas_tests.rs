@@ -94,11 +94,15 @@ pub fn dispatch(vessel: &mut Vessel, vessel_id: VesselId, test: GasTest) -> Vec<
     let mut events = Vec::new();
 
     if matches!(vessel.headspace, Headspace::Open) {
+        // Worded for any open vessel, gas or no gas: heating KMnO4 that
+        // this bench does not decompose (sweep D, G-D1) was told its gas
+        // "left as it formed" when none had formed.
+        //
         // The test's NAME is a word — Knallgasprobe — so it is a term
         // and the sentence is a clause, which is the whole of I18N-10.
         let reason = Phrase::new(
             "not-modeled.gas-already-gone",
-            "nothing to test — gas left as it formed; \
+            "nothing to test — an open vessel keeps no gas, any that forms leaves as it forms; \
              collect over a sealed vessel first, then run the {test}",
             vec![("test".to_string(), Slot::term("gas-test", test.to_string()))],
         );

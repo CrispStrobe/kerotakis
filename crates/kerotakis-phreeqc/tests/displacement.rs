@@ -900,6 +900,37 @@ fn magnesium_in_acid_states_no_false_unmodelled_heat() {
     );
 }
 
+/// G-D3 (sweep D08): iron in copper sulfate. The displacement solver
+/// prices the swap by its Hess sum and the beaker warms; any heat refusal
+/// the aqueous tail still gives must neither blame the copper that swap
+/// already paid for nor claim the temperature stayed where the step began.
+#[test]
+fn displacement_heat_refusal_names_only_unpaid_movers() {
+    let (bench, events) = run(&[("CuSO4", 0.002), ("Fe", 0.005)]);
+    assert!(moles_of(&bench, "Cu", Phase::Solid) > 0.0019, "{events:?}");
+    assert!(
+        vessel(&bench).temperature.0 > 298.3,
+        "displacement heat must stand"
+    );
+    for e in &events {
+        if let Event::NotYetModeled {
+            reason: Some(r),
+            what,
+            ..
+        } = e
+        {
+            if r.key.starts_with("not-modeled.aqueous-heat-unpriced") {
+                assert_ne!(
+                    r.key, "not-modeled.aqueous-heat-unpriced",
+                    "paid step must use the remainder wording: {what}"
+                );
+                assert!(!what.contains(" Cu changed"), "{what}");
+                assert!(!what.contains("temperature stays"), "{what}");
+            }
+        }
+    }
+}
+
 /// Production report: 1 g Zn (0.0153 mol) in 0.1 mol HCl, 25.00 -> 30.64 C.
 #[test]
 fn zinc_in_acid_states_no_false_unmodelled_heat() {

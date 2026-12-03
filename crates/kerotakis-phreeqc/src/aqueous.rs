@@ -5080,7 +5080,15 @@ impl Equilibrator for PhreeqcEquilibrator {
                 && matches!(vessel.thermal_mode, ThermalMode::Adiabatic)
                 && kerotakis_core::aqueous_continuation::whole_step_heat_available(&start)
         }) {
-            events.push(unpriced_heat_note(vessel.id, &unpriced));
+            let partly_paid = vessel
+                .step_start
+                .as_ref()
+                .is_some_and(|start| !start.heat_paid.is_empty());
+            events.push(if partly_paid {
+                unpriced_remainder_heat_note(vessel.id, &unpriced)
+            } else {
+                unpriced_heat_note(vessel.id, &unpriced)
+            });
         }
         let ph_now = vessel.solution.as_ref().map(|s| s.ph);
         events.extend(milk_buffer_notes(vessel, ph_now));
@@ -5613,6 +5621,26 @@ fn unpriced_heat_note(vessel: kerotakis_core::VesselId, unpriced: &enthalpy::Unp
         Phrase::new(
             "not-modeled.aqueous-heat-unpriced",
             "the reaction heat of this step is not modelled: {species} changed amount and has no reviewed enthalpy on this route. No partial heat is charged; the temperature stays where the step began, and the composition, pH and speciation are unaffected",
+            vec![("species".to_string(), Slot::text(unpriced.species.clone()))],
+        ),
+    )
+}
+
+/// The refusal for a step in which an earlier owner (the displacement
+/// solver's Hess sum, say) already charged its own heat and only the
+/// remainder declines. The earlier heat stands, so the "temperature stays
+/// where the step began" wording of [`unpriced_heat_note`] would contradict
+/// the thermometer (G-D3).
+fn unpriced_remainder_heat_note(
+    vessel: kerotakis_core::VesselId,
+    unpriced: &enthalpy::Unpriced,
+) -> Event {
+    Event::not_modeled(
+        vessel,
+        kerotakis_core::ops::NotModelledCause::NoReviewedDatum,
+        Phrase::new(
+            "not-modeled.aqueous-heat-unpriced-remainder",
+            "part of the reaction heat of this step is not modelled: {species} changed amount and has no reviewed enthalpy on this route. The heat of the reaction already priced in this step is charged; nothing more is added for the rest, and the composition, pH and speciation are unaffected",
             vec![("species".to_string(), Slot::text(unpriced.species.clone()))],
         ),
     )
@@ -9233,20 +9261,34 @@ impl PhreeqcEquilibrator {
                     // from the snapshot with those paid changes applied.
                     // Only a fully priced remainder clears the refusal; the
                     // heat mode — and so the temperature — is untouched.
-                    self.last_heat_paid_elsewhere =
-                        vessel.step_start.as_ref().is_some_and(|start| {
-                            !start.heat_paid.is_empty()
-                                && enthalpy::heat_quote(
-                                    &start.contents_after_paid(),
-                                    before_oh,
-                                    &vessel.contents,
-                                    measured_oh,
-                                    &gas_out,
-                                    db_tag,
-                                )
-                                .is_ok_and(|remainder| remainder.unpriced.is_none())
-                        });
-                    self.last_heat_unpriced = Some(unpriced);
+                    //
+                    // When the remainder still declines, the refusal names
+                    // the remainder's own unpriced mover (G-D3): naming a
+                    // mover the earlier owner already priced — copper
+                    // plated by the displacement solver's Hess sum — told
+                    // the reader the wrong species was missing.
+                    let remainder = vessel.step_start.as_ref().and_then(|start| {
+                        (!start.heat_paid.is_empty()).then(|| {
+                            enthalpy::heat_quote(
+                                &start.contents_after_paid(),
+                                before_oh,
+                                &vessel.contents,
+                                measured_oh,
+                                &gas_out,
+                                db_tag,
+                            )
+                        })
+                    });
+                    let (paid_elsewhere, reported) = match remainder {
+                        Some(Ok(rest)) => match rest.unpriced {
+                            None => (true, unpriced),
+                            Some(rest_unpriced) => (false, rest_unpriced),
+                        },
+                        Some(Err(rest_unpriced)) => (false, rest_unpriced),
+                        None => (false, unpriced),
+                    };
+                    self.last_heat_paid_elsewhere = paid_elsewhere;
+                    self.last_heat_unpriced = Some(reported);
                 }
             }
         }
