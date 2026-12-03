@@ -355,28 +355,59 @@ fn check_result(
         .iter()
         .any(|e| matches!(e, Event::SolverFailed { .. })));
     if matches!(position, Position::Outside) {
-        assert_eq!(
-            serde_json::to_value(after).unwrap(),
-            serde_json::to_value(before).unwrap(),
-            "Refusal must precede ANY state mutation"
-        );
-        assert!(!events
-            .iter()
-            .any(|e| matches!(e, Event::StateChanged { .. })));
-        assert!(reasons.contains(&route.reason()));
-        assert!(reasons.iter().all(|key| *key == route.reason()));
+        // Rewritten 2026-12-03 (was: refuse before mutation and leave the
+        // whole liquid supercooled). A real solution cooled past what
+        // freezing down to the model boundary can absorb does not stay
+        // ice-free: e21 (1 mol/kg sucrose, 25 kJ removed) reached -81.6 C as
+        // a liquid with no ice. Pure ice forms exactly as far as the
+        // boundary (liquidus, latent heat and energy all close there) and
+        // only the remainder cools the ice and retained brine sensibly
+        // below it, with the boundary named. Energy closure stays strict.
         assert!((reference.energy(after) - reference.energy(before)).abs() < ENERGY_TOL_J);
+        assert!((water(after, Phase::Liquid) - route.cap_liquid()).abs() < AMOUNT_TOL_MOL);
+        let cap_k = route.liquidus(route.cap_liquid());
+        assert!(
+            after.temperature.0 < cap_k - 1e-7,
+            "remainder cools below the boundary: {} vs {cap_k}",
+            after.temperature.0
+        );
+        let moved = 1.0 - water(after, Phase::Liquid);
+        let reported: f64 = events
+            .iter()
+            .filter_map(|e| match e {
+                Event::StateChanged {
+                    species,
+                    from: Phase::Liquid,
+                    to: Phase::Solid,
+                    moles: Some(n),
+                    ..
+                } if species.0 == "water" => Some(n.0),
+                _ => None,
+            })
+            .sum();
+        assert!(moved > AMOUNT_TOL_MOL && (reported - moved).abs() < AMOUNT_TOL_MOL);
+        assert!(!boundary_notes.is_empty());
+        assert!(boundary_notes
+            .iter()
+            .all(|phrase| exact_boundary_notice(phrase, route)));
+        // Settled: asking again changes nothing and still names a boundary.
         let mut repeated = after.clone();
         for _ in 0..3 {
             let again = StateEquilibrator.equilibrate(&mut repeated).unwrap();
             assert_eq!(
                 serde_json::to_value(&repeated).unwrap(),
-                serde_json::to_value(before).unwrap()
+                serde_json::to_value(after).unwrap()
             );
             assert!(!again
                 .iter()
                 .any(|e| matches!(e, Event::StateChanged { .. })));
-            assert!(again.iter().any(|e| matches!(e, Event::NotYetModeled { vessel: VesselId(0), cause: ops::NotModelledCause::ModelBoundary, reason: Some(p), .. } if p.key == route.reason())));
+            assert!(again.iter().any(|e| matches!(
+                e,
+                Event::NotYetModeled {
+                    cause: ops::NotModelledCause::ModelBoundary,
+                    ..
+                }
+            )));
         }
     } else {
         assert!((reference.energy(after) - reference.energy(before)).abs() < ENERGY_TOL_J);
@@ -535,7 +566,7 @@ fn ideal_exact_direct_commits_only_closed_boundary() {
     direct(Route::Ideal, Position::Exact);
 }
 #[test]
-fn ideal_outside_direct_refuses_before_mutation_and_repeats() {
+fn ideal_outside_direct_freezes_to_boundary_and_cools_remainder() {
     direct(Route::Ideal, Position::Outside);
 }
 #[test]
@@ -547,7 +578,7 @@ fn eutectic_exact_direct_commits_only_closed_boundary() {
     direct(Route::Eutectic, Position::Exact);
 }
 #[test]
-fn eutectic_outside_direct_refuses_before_mutation_and_repeats() {
+fn eutectic_outside_direct_freezes_to_boundary_and_cools_remainder() {
     direct(Route::Eutectic, Position::Outside);
 }
 #[test]
@@ -559,7 +590,7 @@ fn ideal_exact_real_cool_closes_delivered_energy() {
     bench_cool(Route::Ideal, Position::Exact);
 }
 #[test]
-fn ideal_outside_real_cool_preserves_delivered_energy_and_refuses() {
+fn ideal_outside_real_cool_closes_delivered_energy_below_boundary() {
     bench_cool(Route::Ideal, Position::Outside);
 }
 #[test]
@@ -571,6 +602,6 @@ fn eutectic_exact_real_cool_closes_delivered_energy() {
     bench_cool(Route::Eutectic, Position::Exact);
 }
 #[test]
-fn eutectic_outside_real_cool_preserves_delivered_energy_and_refuses() {
+fn eutectic_outside_real_cool_closes_delivered_energy_below_boundary() {
     bench_cool(Route::Eutectic, Position::Outside);
 }

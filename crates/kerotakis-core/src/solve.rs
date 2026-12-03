@@ -2416,20 +2416,65 @@ impl Equilibrator for StateEquilibrator {
                     activity,
                     cap_temperature,
                 );
-                // A positive endpoint residual asks for more freezing than
-                // this model permits. Refuse BEFORE mutation: cooling has
-                // already been delivered and belongs to this entering state.
-                // Never turn an unresolved comparison into an energy sink or
-                // widen the independent millijoule conservation contract.
-                if !residual.is_finite()
-                    || !uncertainty.is_finite()
-                    || (residual >= -uncertainty && uncertainty >= 1e-3)
-                    || residual > uncertainty
-                {
+                // An unresolvable comparison is still refused before any
+                // mutation: never turn arithmetic noise into an energy sink.
+                if !residual.is_finite() || !uncertainty.is_finite() {
                     events.push(Event::not_modeled(
                         vessel.id,
                         crate::ops::NotModelledCause::ModelBoundary,
                         boundary_reason.clone(),
+                    ));
+                    return Ok(events);
+                }
+                // A positive endpoint residual: the delivered cooling is more
+                // than freezing down to the boundary can absorb. Refusing it
+                // used to leave the WHOLE liquid supercooled — 1 mol/kg
+                // sucrose reached −81.6 °C with no ice at all, which no real
+                // solution does. Ice forms as far as the boundary allows
+                // (that is the computed part: liquidus, latent heat, energy
+                // all close there), and only the remainder is spent as
+                // sensible cooling of the ice and the retained brine below
+                // the boundary, with the boundary named. Energy is
+                // conserved exactly; the uncertain part is said to be
+                // uncertain rather than replaced by an impossible state.
+                if residual > 0.0 {
+                    if maximum_freezing <= PHASE_TRANSFER_RESOLUTION_MOLES {
+                        events.push(Event::not_modeled(
+                            vessel.id,
+                            crate::ops::NotModelledCause::ModelBoundary,
+                            boundary_reason.clone(),
+                        ));
+                        return Ok(events);
+                    }
+                    for p in vessel.contents.iter_mut() {
+                        if p.species == solvent && p.phase == Phase::Liquid {
+                            p.moles = Moles((p.moles.0 - maximum_freezing).max(0.0));
+                        }
+                    }
+                    vessel.contents.retain(|p| {
+                        p.species != solvent || p.phase != Phase::Liquid || p.moles.0 > 1e-12
+                    });
+                    vessel.deposit(solvent.clone(), Moles(maximum_freezing), Phase::Solid);
+                    let below = settle_from(vessel, cap_temperature, -residual, cp).max(0.0);
+                    vessel.temperature = Kelvin(below);
+                    events.push(Event::state_changed(
+                        vessel.id,
+                        solvent.clone(),
+                        Phase::Liquid,
+                        Phase::Solid,
+                        Kelvin(t.freezing_k),
+                        -t.freezing_depression(),
+                        Moles(maximum_freezing),
+                    ));
+                    vessel.solution = None;
+                    events.push(Event::not_modeled(
+                        vessel.id,
+                        crate::ops::NotModelledCause::ModelBoundary,
+                        Phrase::new(
+                            "not-modeled.brine-retained-at-boundary",
+                            "pure ice was removed and the residual brine retained, but further cooling meets {boundary}",
+                            vec![("boundary".to_string(), Slot::phrase(boundary_reason.clone()))],
+                        ),
                     ));
                     return Ok(events);
                 }
@@ -3092,11 +3137,24 @@ pub fn equilibrate_phase_coupled(
         }
     }
 
+    // A liquid that a heat step has carried past its own boiling point is
+    // not a state any speciation describes: the energy above the boiling
+    // point belongs to vaporisation, at the plateau, before chemistry is
+    // asked about what remains. Solving it the other way round (speciating a
+    // superheated liquid first) is how a baking-soda mixture was left as
+    // liquid water at 394 K when the native solve refused that state.
+    if superheated_liquid_water(vessel) {
+        events.extend(states.equilibrate(vessel)?);
+    }
+
     for pass in 0..MAX_PASSES {
         if chemistry.applies(vessel) {
             let checkpoint = vessel.clone();
             match chemistry.equilibrate(vessel) {
-                Ok(mut more) => events.append(&mut more),
+                Ok(mut more) => {
+                    events.append(&mut more);
+                    activity_at_liquidus(chemistry, vessel);
+                }
                 Err(error) => {
                     // As in SolverStack, an error must not commit a partial
                     // proposal or resurrect this owner's stale diagnostics.
@@ -3122,6 +3180,16 @@ pub fn equilibrate_phase_coupled(
                         vessel.resolved.invalidate();
                         vessel.free_proton = 0.0;
                         vessel.free_hydroxide = 0.0;
+                        events.extend(states.equilibrate(vessel)?);
+                    } else if superheated_liquid_water(vessel) {
+                        // Boiling is the one boundary a failed speciation
+                        // cannot leave unpaid: liquid water above its
+                        // boiling point is not a supercooled-style
+                        // metastable state but energy the step delivered
+                        // and nothing spent. The boiling point is read from
+                        // the last characterised activity (or Raoult for
+                        // unspeciated solutes), which moves it by tenths of
+                        // a kelvin, not by the tens a missing plateau does.
                         events.extend(states.equilibrate(vessel)?);
                     }
                     return Ok(events);
@@ -3227,6 +3295,116 @@ pub fn equilibrate_phase_coupled(
         }
     }
     Ok(events)
+}
+
+/// Liquid water standing at or above the boiling point this vessel's own
+/// activity and pressure give it.
+fn superheated_liquid_water(vessel: &Vessel) -> bool {
+    let liquid = vessel
+        .contents
+        .iter()
+        .any(|p| p.species.0 == SOLVENT && p.phase == Phase::Liquid && p.moles.0 > 0.0);
+    if !liquid {
+        return false;
+    }
+    let boiling = vessel_transitions(vessel).0.boiling_k;
+    boiling.is_finite() && vessel.temperature.0 >= boiling
+}
+
+/// The solvent activity a speciation reported, packaged with the molality
+/// and ionic strength it belongs to, or `None` where the activity is ideal
+/// (Raoult carries no temperature dependence worth re-reading).
+fn solvent_activity_reading(vessel: &Vessel) -> Option<crate::vessel::SolventActivityProvenance> {
+    let info = vessel.solution.as_ref()?;
+    if let Some(second) = info.solvent_activity.as_ref() {
+        return Some(second.clone());
+    }
+    let provenance = info.provenance.as_ref()?;
+    if !provenance
+        .model
+        .starts_with(crate::states::ION_INTERACTION_MODEL_PREFIX)
+    {
+        return None;
+    }
+    let water = info.species.iter().find(|species| species.name == "H2O")?;
+    let (speciated, _) = dissolved_particles(vessel);
+    (water.activity.is_finite() && water.activity > 0.0 && speciated > 0.0).then(|| {
+        crate::vessel::SolventActivityProvenance {
+            dataset: provenance.dataset.clone(),
+            model: provenance.model.clone(),
+            dataset_phrase: provenance.dataset_phrase.clone(),
+            model_phrase: provenance.model_phrase.clone(),
+            water_activity: water.activity,
+            particle_molality: speciated,
+            ionic_strength: info.ionic_strength,
+        }
+    })
+}
+
+/// Reads the solvent activity AT the liquidus, not at the trial temperature.
+///
+/// A cooling step delivers its energy first, so the speciation that answers
+/// next solves a liquid at the trial temperature — tens of kelvin below
+/// any place a solution actually exists as a liquid, where an ion-interaction
+/// fit is extrapolated far outside its data. Freezing then started at the
+/// liquidus that extrapolation implied: 1 mol/kg NaCl "began to freeze" at
+/// −2.24 °C after 40 kJ and at −3.4 °C after 12 kJ, the same solution.
+///
+/// The liquidus is a fixed point of T = T_f(a_w(T)): re-solve the chemistry
+/// on a clone at the current liquidus estimate until the estimate stops
+/// moving, then hand the activity found there to the phase pass. Only the
+/// activity is carried back. The vessel's contents, temperature and energy
+/// are untouched, and the record it is written into is withdrawn by the
+/// freezing it triggers. Nothing is written when the corrected liquidus
+/// says no freezing happens, so a probe can never invent a phase change.
+fn activity_at_liquidus(chemistry: &mut dyn Equilibrator, vessel: &mut Vessel) {
+    const PROBES: usize = 8;
+    const SETTLED_K: f64 = 1e-4;
+    let has = |v: &Vessel, phase: Phase| {
+        v.contents
+            .iter()
+            .any(|p| p.species.0 == SOLVENT && p.phase == phase && p.moles.0 > 0.0)
+    };
+    if !has(vessel, Phase::Liquid) || has(vessel, Phase::Solid) || vessel.solution.is_none() {
+        return;
+    }
+    let mut liquidus = vessel_transitions(vessel).0.freezing_k;
+    if !liquidus.is_finite()
+        || vessel.temperature.0 >= liquidus - PHASE_COUPLED_TEMPERATURE_TOLERANCE_K
+    {
+        return;
+    }
+    let mut reading = None;
+    for _ in 0..PROBES {
+        let mut probe = vessel.clone();
+        probe.temperature = Kelvin(liquidus);
+        if chemistry.equilibrate(&mut probe).is_err() {
+            return;
+        }
+        let Some(found) = solvent_activity_reading(&probe) else {
+            return;
+        };
+        let mut candidate = vessel.clone();
+        if let Some(info) = candidate.solution.as_mut() {
+            info.solvent_activity = Some(found.clone());
+        }
+        let next = vessel_transitions(&candidate).0.freezing_k;
+        if !next.is_finite() {
+            return;
+        }
+        reading = Some(found);
+        let settled = (next - liquidus).abs() < SETTLED_K;
+        liquidus = next;
+        if settled {
+            break;
+        }
+    }
+    if vessel.temperature.0 >= liquidus - PHASE_COUPLED_TEMPERATURE_TOLERANCE_K {
+        return;
+    }
+    if let (Some(found), Some(info)) = (reading, vessel.solution.as_mut()) {
+        info.solvent_activity = Some(found);
+    }
 }
 
 fn independent_water_phase_inventory(vessel: &Vessel) -> bool {
