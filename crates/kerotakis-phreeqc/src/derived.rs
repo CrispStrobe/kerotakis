@@ -1437,8 +1437,13 @@ pub(crate) fn registry_solid_matching(
     static SOLIDS: OnceLock<Vec<SolidIdentity>> = OnceLock::new();
     SOLIDS
         .get_or_init(|| {
+            // WS-A: the bulk reagent solids are matched too, after the
+            // curated ones, so a database phase that IS a bulk solid
+            // (Pyrochroite, Retgersite, Strontianite...) precipitates as a
+            // named registry solid instead of "not in registry".
             species::REGISTRY
                 .iter()
+                .chain(kerotakis_core::precision::bulk_registry().iter())
                 .filter(|s| s.standard_phase == Phase::Solid)
                 .filter_map(|s| {
                     let (base, waters) = split_hydrate(s.formula);

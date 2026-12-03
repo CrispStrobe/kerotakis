@@ -1038,6 +1038,20 @@ fn lookup_index() -> &'static std::collections::HashMap<&'static str, &'static S
     INDEX.get_or_init(|| registry().iter().map(|s| (s.key, s)).collect())
 }
 
+/// WS-A: the bulk reagent set (`crate::precision::bulk_registry`), indexed
+/// once. Consulted after the curated table, so a curated row always wins.
+fn bulk_index() -> &'static std::collections::HashMap<&'static str, &'static SpeciesData> {
+    use std::sync::OnceLock;
+    static INDEX: OnceLock<std::collections::HashMap<&'static str, &'static SpeciesData>> =
+        OnceLock::new();
+    INDEX.get_or_init(|| {
+        crate::precision::bulk_registry()
+            .iter()
+            .map(|s| (s.key, s))
+            .collect()
+    })
+}
+
 // ── DATA-010: the loaded-species overlay ────────────────────────────
 // Pack-loaded species live beside the compiled REGISTRY: the static
 // table stays zero-cost, and loaded entries are leaked once per pack
@@ -1073,6 +1087,7 @@ pub fn register_loaded(list: Vec<SpeciesData>) -> (usize, usize) {
     for s in candidates {
         if reserved_input_alias(s.key)
             || lookup_index().contains_key(s.key)
+            || bulk_index().contains_key(s.key)
             || map.contains_key(s.key)
         {
             skipped += 1;
@@ -1091,6 +1106,7 @@ pub fn all_species() -> Vec<&'static SpeciesData> {
     let map = loaded_index().read().expect("loaded-species lock");
     registry()
         .iter()
+        .chain(crate::precision::bulk_registry().iter())
         .chain(crate::enzyme::ADDITIONAL_ENZYME_SPECIES.iter())
         .chain(crate::reducing_sugar::PRODUCT_SPECIES.iter())
         .chain(crate::haloform::PRODUCT_SPECIES.iter())
@@ -1213,6 +1229,9 @@ pub fn lookup_key(key: &str) -> Option<&'static SpeciesData> {
 
 fn lookup_resolved_key(key: &str) -> Option<&'static SpeciesData> {
     if let Some(s) = lookup_index().get(key).copied() {
+        return Some(s);
+    }
+    if let Some(s) = bulk_index().get(key).copied() {
         return Some(s);
     }
     if let Some(s) = basis_species_data(key) {

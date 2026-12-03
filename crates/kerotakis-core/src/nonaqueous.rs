@@ -801,6 +801,8 @@ pub fn liquid_medium(key: &str) -> Option<LiquidMedium> {
         .iter()
         .find(|(k, _)| *k == key)
         .map(|(_, m)| *m)
+        // WS-A: a bulk-imported liquid declares its class in its data row.
+        .or_else(|| crate::precision::bulk_organic_liquid(key).then_some(LiquidMedium::Organic))
 }
 
 /// Owned liquid/aqueous moles of each matrix class.

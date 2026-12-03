@@ -124,6 +124,7 @@ pub mod senses;
 pub mod solution_optics;
 pub mod solution_stock;
 pub mod solve;
+pub mod precision;
 pub mod species;
 pub mod species_loader;
 pub mod spectrum;

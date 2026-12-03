@@ -501,6 +501,27 @@ pub fn render_vessel_in(v: &Vessel, register: Register, locale: Locale) -> Vec<S
     }
     for p in &v.contents {
         let name = species_name(locale, &p.species);
+        // A dissolved metal booked on its cation can sit mostly as an
+        // anionic complex: zinc in lye is ~80 % zincate, Zn(OH)4-2, and
+        // calling all of it "zinc ion" told the learner the wrong thing.
+        let dominant = (p.phase == Phase::Aqueous)
+            .then(|| v.solution.as_ref())
+            .flatten()
+            .and_then(|info| dominant_opposite_form(info, &p.species.0));
+        let name: std::borrow::Cow<str> = match dominant {
+            Some((form, share)) => locale
+                .fill(
+                    "vessel.dominant-form",
+                    "{name}, {share}% as {form}",
+                    &[
+                        ("name", name),
+                        ("share", &format!("{:.0}", 100.0 * share)),
+                        ("form", form),
+                    ],
+                )
+                .into(),
+            None => name.into(),
+        };
         // `{:?}` on the phase printed "Liquid" in every language. It is a
         // closed set of four words, so it is worth naming properly.
         let phase = locale.t(phase_key(p.phase), phase_english(p.phase));
@@ -560,6 +581,42 @@ pub fn render_vessel_in(v: &Vessel, register: Register, locale: Locale) -> Vec<S
         }
     }
     out
+}
+
+/// The species that holds most of a dissolved metal when it carries the
+/// OPPOSITE charge sign to the cation the ledger books the metal on —
+/// zincate for zinc in strong base, aluminate for aluminium, plumbite for
+/// lead — with its share of the metal. `None` for anything else, including
+/// a cation that is merely complexed as another cation, which the
+/// speciation block at LV3 already shows.
+pub fn dominant_opposite_form<'a>(info: &'a SolutionInfo, key: &str) -> Option<(&'a str, f64)> {
+    let ion = crate::stoich::parse_formula(species::lookup_key(key)?.formula).ok()?;
+    if ion.charge <= 0.0 {
+        return None;
+    }
+    let mut heavy = ion.counts.iter().filter(|(e, _)| *e != "H" && *e != "O");
+    let (element, count) = heavy.next()?;
+    if heavy.next().is_some() || (*count - 1.0).abs() > 1e-9 {
+        return None;
+    }
+    let mut total = 0.0;
+    let mut best: Option<(&str, f64, f64)> = None;
+    for sp in &info.species {
+        let Ok(f) = crate::stoich::parse_formula(&sp.name) else {
+            continue;
+        };
+        let n = f.counts.get(element).copied().unwrap_or(0.0);
+        if n <= 0.0 || !sp.molality.is_finite() {
+            continue;
+        }
+        let w = n * sp.molality;
+        total += w;
+        if best.is_none_or(|(_, bw, _)| w > bw) {
+            best = Some((sp.name.as_str(), w, f.charge));
+        }
+    }
+    let (form, w, charge) = best?;
+    (total > 0.0 && charge < 0.0 && w / total >= 0.5).then_some((form, w / total))
 }
 
 fn redox_words(locale: Locale, solution: Option<&SolutionInfo>) -> Option<String> {

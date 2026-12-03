@@ -932,6 +932,8 @@ impl Bench {
                         });
                         return Ok(events);
                     }
+                    let mut events = events;
+                    events.extend(self.settle_supersaturated_curve_salts());
                     self.validate_numeric_state()?;
                     // What crossed the open boundary this step is what the
                     // eye sees bubbling and what a splint at the mouth meets.
@@ -955,6 +957,66 @@ impl Bench {
             vessel.aqueous_heat = crate::vessel::AqueousHeatOwnership::WholeStep;
         }
         result
+    }
+
+    /// WS-A / G-E5: a solution left SUPERSATURATED by any step — a whole
+    /// charge of potassium nitrate added to a little water, a hot saturated
+    /// solution whose crystals were redissolved — owes its excess as solid.
+    ///
+    /// The aqueous engine dissolves a curve salt it owns no phase for in
+    /// full, so without this `add` put 0.5 mol of KNO3 into 50 g of water
+    /// (ten times its 20 °C solubility) and kept it all dissolved. The
+    /// answer is the same coupled ledger the cooling path already uses
+    /// (`crystallisation::cool_with_crystallisation`) with no heat removed:
+    /// the excess crystallises against the admitted measured curve, and its
+    /// heat of crystallisation warms the solution, which the solve accounts
+    /// for. An unsaturated or non-binary solution, or one the curve cannot
+    /// price, is left exactly as it was.
+    fn settle_supersaturated_curve_salts(&mut self) -> Vec<Event> {
+        let mut events = Vec::new();
+        for v in &mut self.vessels {
+            if v.heat_capacity() <= 0.0 {
+                continue;
+            }
+            let Some(Ok((curve, _))) = crate::crystallisation::binary_solution(v) else {
+                continue;
+            };
+            if !curve.runtime_admitted {
+                continue;
+            }
+            let from = v.temperature;
+            let owned = {
+                let start: &Vessel = v;
+                let sensible_after = |t_f: f64, n: f64| -> f64 {
+                    let mut end = start.clone();
+                    crate::crystallisation::apply(&mut end, curve, n);
+                    end.energy_between(t_f, from.0)
+                };
+                crate::crystallisation::cool_with_crystallisation(start, 0.0, &sensible_after)
+            };
+            let Some(Ok(owned)) = owned else { continue };
+            if owned.moles <= 1e-12 {
+                continue;
+            }
+            crate::crystallisation::apply(v, curve, owned.moles);
+            let to = Kelvin(owned.final_k);
+            v.temperature = to;
+            v.resolved.invalidate();
+            events.push(Event::Precipitated {
+                vessel: v.id,
+                species: SpeciesId::new(owned.salt),
+                moles: Moles(owned.moles),
+                dry: false,
+            });
+            if (to.0 - from.0).abs() > 1e-9 {
+                events.push(Event::TemperatureChanged {
+                    vessel: v.id,
+                    from,
+                    to,
+                });
+            }
+        }
+        events
     }
 
     fn validate_numeric_state(&self) -> Result<(), BenchError> {
