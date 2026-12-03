@@ -1198,7 +1198,11 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
                     }
                 }
                 if let Some(start) = vessel.step_start.as_mut() {
-                    crate::displacement::book_paid_change(start, &contents_before, &vessel.contents);
+                    crate::displacement::book_paid_change(
+                        start,
+                        &contents_before,
+                        &vessel.contents,
+                    );
                 }
                 dehydration_priced = true;
             }
