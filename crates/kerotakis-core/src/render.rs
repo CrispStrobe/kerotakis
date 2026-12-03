@@ -505,7 +505,7 @@ pub fn render_vessel_in(v: &Vessel, register: Register, locale: Locale) -> Vec<S
         // anionic complex: zinc in lye is ~80 % zincate, Zn(OH)4-2, and
         // calling all of it "zinc ion" told the learner the wrong thing.
         let dominant = (p.phase == Phase::Aqueous)
-            .then(|| v.solution.as_ref())
+            .then_some(v.solution.as_ref())
             .flatten()
             .and_then(|info| dominant_opposite_form(info, &p.species.0));
         let name: std::borrow::Cow<str> = match dominant {

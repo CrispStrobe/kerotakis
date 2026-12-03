@@ -136,9 +136,9 @@ pub fn tiers_for(key: &str) -> Vec<FieldTier> {
         .filter(|(k, ..)| *k == key)
         .filter_map(|(_, field, tier, source, method)| {
             Some(FieldTier {
-                field: *field,
+                field,
                 tier: Tier::parse(tier)?,
-                source: *source,
+                source,
                 method: (!method.is_empty()).then_some(*method),
             })
         })
@@ -150,9 +150,9 @@ pub fn tiers_for(key: &str) -> Vec<FieldTier> {
         .iter()
         .filter(|(k, ..)| *k == key)
         .map(|(_, field, kind, citation)| FieldTier {
-            field: *field,
+            field,
             tier: classify(kind, citation),
-            source: *citation,
+            source: citation,
             method: (*kind == "derived").then_some("computed from the formula"),
         })
         .collect();
@@ -166,7 +166,7 @@ pub fn tiers_for(key: &str) -> Vec<FieldTier> {
         out = REQUIRED_FIELDS
             .iter()
             .map(|field| FieldTier {
-                field: *field,
+                field,
                 tier,
                 source: data.provenance,
                 method: None,
