@@ -246,6 +246,51 @@ pub const FUELS: &[Fuel] = &[
         equation: "C6H14 + 9.5 O2 -> 6 CO2 + 7 H2O",
         provenance: "Complete combustion of liquid n-hexane, the registry petrol surrogate. -ΔH°c = 4163.17 kJ/mol computed from CO2(g) and H2O(l) as in NBS Circular 500 (Rossini et al. 1952, Series I, a public-domain U.S. Government work, values read from the page images), and C6H14(l) -198.7 kJ/mol (Good & Smith 1969, as quoted by the NIST Chemistry WebBook, whose combustion average is 4163 ± 20). Autoignition is the GAS_AUTOIGNITION row (Zabetakis 1965, pending page review)",
     },
+    // Sweep E (e24, 2026-12-02): every CHO solid or liquid fuel is one row:
+    // the stoichiometry is CxHyOz + (x + y/4 − z/2) O2 → x CO2 + y/2 H2O
+    // (checked against the registry formula by `every_curated_fuel_balances`
+    // and `cho_rows_follow_the_generic_stoichiometry`), the heat is the
+    // measured standard enthalpy of combustion.
+    Fuel {
+        species: "glucose",
+        oxygen: 6.0,
+        carbon_dioxide: 6.0,
+        water: 6.0,
+        heat_j_per_mol: 2_803_000.0,
+        autoignition_k: 683.0,
+        equation: "C6H12O6 + 6 O2 -> 6 CO2 + 6 H2O",
+        provenance: "Complete combustion of α-D-glucose. -ΔH°c(cr) = 2803 kJ/mol, NIST Chemistry WebBook condensed-phase thermochemistry for α-D-glucose (primary: bomb calorimetry, as quoted there; secondary-quoted tier). Autoignition: ESTIMATE, taken equal to the sucrose row's 683 K (same carbohydrate class, which caramelises and chars before it burns); no primary autoignition value for crystalline glucose was found",
+    },
+    Fuel {
+        species: "fructose",
+        oxygen: 6.0,
+        carbon_dioxide: 6.0,
+        water: 6.0,
+        heat_j_per_mol: 2_810_000.0,
+        autoignition_k: 683.0,
+        equation: "C6H12O6 + 6 O2 -> 6 CO2 + 6 H2O",
+        provenance: "Complete combustion of β-D-fructose. -ΔH°c(cr) = 2810 kJ/mol, NIST Chemistry WebBook condensed-phase thermochemistry (secondary-quoted tier). Autoignition: ESTIMATE, taken equal to the sucrose row's 683 K (same carbohydrate class); no primary value was found",
+    },
+    Fuel {
+        species: "isopropanol",
+        oxygen: 4.5,
+        carbon_dioxide: 3.0,
+        water: 4.0,
+        heat_j_per_mol: 2_006_000.0,
+        autoignition_k: 672.15,
+        equation: "C3H8O + 4.5 O2 -> 3 CO2 + 4 H2O",
+        provenance: "Complete combustion of liquid propan-2-ol. -ΔH°c(l) = 2006 kJ/mol, NIST Chemistry WebBook (secondary-quoted tier). Autoignition 399 °C as commonly tabulated from Zabetakis, U.S. Bureau of Mines Bulletin 627 (1965) — pending-review lane, page not cited",
+    },
+    Fuel {
+        species: "ethyl_acetate",
+        oxygen: 5.0,
+        carbon_dioxide: 4.0,
+        water: 4.0,
+        heat_j_per_mol: 2_238_000.0,
+        autoignition_k: 699.15,
+        equation: "C4H8O2 + 5 O2 -> 4 CO2 + 4 H2O",
+        provenance: "Complete combustion of liquid ethyl acetate. -ΔH°c(l) = 2238 kJ/mol, NIST Chemistry WebBook (secondary-quoted tier). Autoignition 426 °C as commonly tabulated from Zabetakis, U.S. Bureau of Mines Bulletin 627 (1965) — pending-review lane, page not cited",
+    },
 ];
 
 /// The fuel table entry for a species key, if it has one.
@@ -1426,6 +1471,22 @@ mod tests {
     /// Every equation in the table conserves C, H and O. A heat of
     /// combustion attached to an unbalanced equation would be a number
     /// with nothing behind it.
+    #[test]
+    fn sugars_burn_with_their_food_energy() {
+        // A nutrition label's 3.75 kcal/g (15.7 kJ/g) for glucose; the
+        // combustion rows must land within 2 % of it, per gram.
+        for key in ["glucose", "fructose"] {
+            let fuel = fuel_of(key).expect("CHO fuel row");
+            let m = crate::species::lookup(&SpeciesId::new(key))
+                .expect("registry sugar")
+                .molar_mass;
+            let kj_per_g = fuel.heat_j_per_mol / m / 1000.0;
+            assert!((kj_per_g - 15.6).abs() < 0.35, "{key}: {kj_per_g} kJ/g");
+            // CxHyOz + (x + y/4 − z/2) O2: 6 + 3 − 3 = 6.
+            assert_eq!(fuel.oxygen, 6.0);
+        }
+    }
+
     #[test]
     fn every_curated_fuel_balances() {
         for fuel in FUELS {

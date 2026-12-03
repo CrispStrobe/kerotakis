@@ -491,6 +491,48 @@ fn carbohydrates(vessel: &Vessel) -> Vec<(String, f64, f64)> {
     out
 }
 
+/// Standard formation enthalpy of a carbohydrate the acid chars, J/mol, with
+/// its source. One row per carbohydrate; a carbohydrate without a row still
+/// chars, and its heat stays unpriced (the aqueous tail says so by name).
+///
+/// The dehydration Cn(H2O)m → n C(graphite) + m H2O(l) releases
+/// m·ΔfH°(H2O, l) − ΔfH°(carbohydrate); graphite is the reference state
+/// (ΔfH° = 0). The heat of the acid taking up the product water is not
+/// included, and a typed note says so.
+pub struct DehydrationHeat {
+    pub key: &'static str,
+    pub dfh_j_per_mol: f64,
+    pub source: &'static str,
+}
+
+/// ΔfH°(H2O, l), J/mol (NBS Tables, Wagman et al. 1982).
+pub const DFH_WATER_LIQUID_J: f64 = -285_830.0;
+
+pub const DEHYDRATION_HEATS: &[DehydrationHeat] = &[
+    DehydrationHeat {
+        key: "sucrose",
+        dfh_j_per_mol: -2_226_100.0,
+        source: "NBS Tables of Chemical Thermodynamic Properties (Wagman et al. 1982), sucrose cr: -2226.1 kJ/mol",
+    },
+    DehydrationHeat {
+        key: "glucose",
+        dfh_j_per_mol: -1_273_300.0,
+        source: "NIST Chemistry WebBook, alpha-D-glucose solid: -1273.3 kJ/mol (secondary-quoted)",
+    },
+    DehydrationHeat {
+        key: "fructose",
+        dfh_j_per_mol: -1_265_600.0,
+        source: "NIST Chemistry WebBook, beta-D-fructose solid: -1265.6 kJ/mol (secondary-quoted)",
+    },
+];
+
+/// Heat released (J, positive = given to the vessel) by charring `moles` of
+/// `key` that gives `water` H2O per formula unit, or `None` without a row.
+pub fn dehydration_heat_released_j(key: &str, water: f64, moles: f64) -> Option<f64> {
+    let row = DEHYDRATION_HEATS.iter().find(|r| r.key == key)?;
+    Some(-(water * DFH_WATER_LIQUID_J - row.dfh_j_per_mol) * moles)
+}
+
 /// Concentrated acids that dehydrate carbohydrates.
 pub const DEHYDRATING_ACIDS: &[&str] = &["H2SO4"];
 
@@ -985,7 +1027,7 @@ fn concentrated_note(vessel: &Vessel) -> Event {
         NotModelledCause::ModelBoundary,
         Phrase::bare(
             "not-modeled.concentrated-sulfuric-qualitative",
-            "this reaction of concentrated sulfuric acid is a qualitative curated route, not calibrated: the textbook stoichiometry is booked to the limiting reagent, the acid counts as concentrated only while water stays below half of the liquid (an editorial boundary, which also ends the dehydration once the product water has diluted it), \"hot\" is an editorial onset at the boiling point of water, and no rate, no reaction heat and no measured yield are claimed",
+            "this reaction of concentrated sulfuric acid is a qualitative curated route, not calibrated: the textbook stoichiometry is booked to the limiting reagent, the acid counts as concentrated only while water stays below half of the liquid (an editorial boundary, which also ends the dehydration once the product water has diluted it), \"hot\" is an editorial onset at the boiling point of water, and no rate and no measured yield are claimed; a reaction heat is charged only where a separate note says it is priced",
         ),
     )
 }
@@ -1112,6 +1154,7 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     let mut concentrated_fired = false;
     let mut peroxide_fired = false;
     let mut oxidising: Vec<&'static str> = Vec::new();
+    let mut dehydration_priced = false;
 
     let x = peroxide_extent(vessel);
     if x > TRACE {
@@ -1132,9 +1175,33 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
             if x <= TRACE {
                 continue;
             }
+            let contents_before = vessel.contents.clone();
+            let before = vessel.temperature.0;
             withdraw(vessel, &key, x, DEHYDRATABLE_PHASES);
             vessel.deposit(SpeciesId::new("C"), Moles(carbon * x), Phase::Solid);
             vessel.deposit(SpeciesId::new("water"), Moles(water * x), Phase::Liquid);
+            // Price the char from formation enthalpies where the
+            // carbohydrate has a row (sweep E, G-E15: sucrose charred at
+            // 25 °C). Same shape as the metal-sulfide route.
+            if let Some(q) = dehydration_heat_released_j(&key, water, x) {
+                if matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic)
+                    && vessel.heat_capacity() > 0.0
+                {
+                    let to = vessel.temperature_after(q);
+                    if to.is_finite() && to != before {
+                        vessel.temperature = crate::units::Kelvin(to);
+                        events.push(Event::TemperatureChanged {
+                            vessel: vessel.id,
+                            from: crate::units::Kelvin(before),
+                            to: crate::units::Kelvin(to),
+                        });
+                    }
+                }
+                if let Some(start) = vessel.step_start.as_mut() {
+                    crate::displacement::book_paid_change(start, &contents_before, &vessel.contents);
+                }
+                dehydration_priced = true;
+            }
             let formula = crate::species::lookup_key(&key)
                 .map(|d| d.formula)
                 .unwrap_or(key.as_str());
@@ -1220,6 +1287,16 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     if concentrated_fired {
         events.push(concentrated_note(vessel));
     }
+    if dehydration_priced {
+        events.push(Event::not_modeled(
+            vessel.id,
+            NotModelledCause::ModelBoundary,
+            Phrase::bare(
+                "not-modeled.dehydration-heat-partial",
+                "the charring heat is priced from standard formation enthalpies (carbohydrate to graphite and liquid water); the further heat of the acid taking up that water is not included, so the real mixture gets hotter than shown",
+            ),
+        ));
+    }
     for acid in &oxidising {
         events.push(oxidising_acid_note(vessel, acid));
     }
@@ -1284,6 +1361,23 @@ mod tests {
         }
         // Now diluted to the boundary: nothing more fires.
         assert!(!fires(&v));
+    }
+
+    #[test]
+    fn charring_sugar_releases_its_formation_enthalpy_difference() {
+        // C12H22O11 -> 12 C + 11 H2O(l): 11(-285.83) - (-2226.1) = -918.03 kJ/mol.
+        let q = dehydration_heat_released_j("sucrose", 11.0, 1.0).unwrap();
+        assert!((q - 918_030.0).abs() < 1.0, "{q}");
+        assert!(dehydration_heat_released_j("cellulose", 5.0, 1.0).is_none());
+        let mut v = beaker();
+        v.deposit(SpeciesId::new("sucrose"), Moles(0.01), Phase::Solid);
+        v.deposit(SpeciesId::new(ACID), Moles(0.1), Phase::Liquid);
+        let t0 = v.temperature.0;
+        let mut events = Vec::new();
+        assert!(apply(&mut v, &mut events));
+        // The sign of ΔT follows the exothermic sign of the reaction.
+        assert!(v.temperature.0 > t0 + 20.0, "{} K", v.temperature.0);
+        assert!(noted(&events, "not-modeled.dehydration-heat-partial"));
     }
 
     #[test]

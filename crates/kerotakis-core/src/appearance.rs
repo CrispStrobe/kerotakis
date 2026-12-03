@@ -243,6 +243,21 @@ pub fn observe(vessel: &Vessel) -> Appearance {
         // a white or uncoloured powder's cloud is already the scattering
         // white `liquid_colour_word` reports, and greying it would lose that.
         let chromatic = !matches!(colour_word(&colour, true), "white" | "grey" | "black");
+        // A dark solid that counts towards the cloud darkens it, tracked or
+        // not: carbon charred out of sugar by concentrated sulfuric acid made
+        // the liquid "white and so cloudy" (sweep E, G-E15), because only
+        // tracked chromatic lots tinted and the cloud of an untracked solid
+        // fell back to scattering white. Black particles absorb; they do not
+        // scatter white. Elemental metals are not a suspension (see above).
+        let dark = matches!(colour_word(&colour, true), "grey" | "black")
+            && !crate::displacement::is_elemental_metal(&p.species.0);
+        if has_liquid && !rises && dark {
+            let m = p.moles.0 * tracked_suspension.unwrap_or(1.0);
+            suspended_tint.0 += m;
+            suspended_tint.1[0] += m * colour.r as f64;
+            suspended_tint.1[1] += m * colour.g as f64;
+            suspended_tint.1[2] += m * colour.b as f64;
+        }
         if has_liquid && !rises && chromatic {
             if let Some(fraction) = tracked_suspension {
                 let m = p.moles.0 * fraction;
@@ -1084,6 +1099,19 @@ mod tests {
         assert!(!a.words.contains("cloudy"), "{}", a.words);
         // Still seen, still named — it is the deposit, not a suspension.
         assert!(a.words.contains("copper"), "{}", a.words);
+    }
+
+    #[test]
+    fn a_black_suspension_is_not_a_white_cloud() {
+        // Charred sugar in a little liquid (sweep E, G-E15): the cloud is
+        // carbon, and carbon is black.
+        let a = observe(&vessel_with(&[
+            ("water", 0.1, Phase::Liquid),
+            ("C", 0.1, Phase::Solid),
+        ]));
+        assert!(a.cloudiness > 0.6, "cloudiness {}", a.cloudiness);
+        assert!(!a.words.contains("white"), "{}", a.words);
+        assert!(a.words.contains("black"), "{}", a.words);
     }
 
     #[test]

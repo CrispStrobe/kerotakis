@@ -1,0 +1,3173 @@
+{
+ "schema": "kerotakis-acceptance-corpus/v1",
+ "description": "Live acceptance corpus: lab scripts with real-world expected outcomes, tolerances and sources. Graded by tools/acceptance_corpus.py against an API base URL. Physical expectations only; they are never relaxed to match the engine.",
+ "vessel_numbering": "vN in a script and in an expectation is the N-th vessel: v1 exists at start, each `new` adds one.",
+ "experiments": [
+  {
+   "id": "c01",
+   "category": "colour-complex",
+   "origin": "sweep-20261202-c",
+   "title": "Copper(II) with excess ammonia turns deep blue",
+   "script": "add v1 water 50mL\nadd v1 CuSO4 0.001mol\nadd v1 NH3 0.01mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "blue",
+      "violet"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    },
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Cu(OH)2"
+     ],
+     "vessel": 1,
+     "source": "tetraamminecopper(II) beta4 ~1e13, CRC; 10 eq NH3 redissolves Cu(OH)2",
+     "max_mol": 0.0001
+    }
+   ]
+  },
+  {
+   "id": "c02",
+   "category": "colour-complex",
+   "origin": "sweep-20261202-c",
+   "title": "Iron(III) and thiocyanate give blood-red colour",
+   "script": "add v1 water 50mL\nadd v1 FeCl3 0.0001mol\nadd v1 KSCN 0.001mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "red"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "c03",
+   "category": "precipitation",
+   "origin": "sweep-20261202-c",
+   "title": "Silver chromate red precipitate",
+   "script": "add v1 water 50mL\nadd v1 K2CrO4 0.001mol\nadd v1 AgNO3 0.002mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Ag2CrO4"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'; Ksp 1.1e-12",
+     "min_mol": 0.0009
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "red",
+      "brown"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "c04",
+   "category": "redox",
+   "origin": "sweep-20261202-c",
+   "title": "Acidified dichromate oxidises ethanol (breathalyser)",
+   "script": "add v1 water 50mL\nadd v1 H2SO4 0.01mol\nadd v1 K2Cr2O7 0.001mol\nadd v1 ethanol 0.003mol\nheat v1 5kJ\nwait 10min\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "aqueous",
+     "species": [
+      "Cr+3"
+     ],
+     "vessel": 1,
+     "source": "Cr2O7^2- + 3 C2H5OH + 8 H+ -> 2 Cr3+ + 3 CH3CHO + 7 H2O; stoichiometry of the balanced equation",
+     "min_mol": 0.0015
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "green"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "c05",
+   "category": "redox",
+   "origin": "sweep-20261202-c",
+   "title": "Permanganate decolourised by oxalic acid",
+   "script": "add v1 water 50mL\nadd v1 H2SO4 0.01mol\nadd v1 H2C2O4 0.0025mol\nadd v1 KMnO4 0.001mol\nheat v1 8kJ\nwait 10min\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "aqueous",
+     "species": [
+      "MnO4-"
+     ],
+     "vessel": 1,
+     "source": "2 MnO4- + 5 H2C2O4 + 6 H+ -> 2 Mn2+ + 10 CO2 + 8 H2O (fast at 60 C)",
+     "max_mol": 2e-05
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "colourless"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "c06",
+   "category": "redox",
+   "origin": "sweep-20261202-c",
+   "title": "Vitamin C decolourises iodine",
+   "script": "add v1 water 50mL\nadd v1 I2 0.001mol\nadd v1 KI 0.002mol\nadd v1 ascorbic_acid 0.002mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "I2"
+     ],
+     "vessel": 1,
+     "source": "C6H8O6 + I2 -> C6H6O6 + 2 HI, fast (iodometric vitamin C titration)",
+     "max_mol": 2e-05
+    }
+   ]
+  },
+  {
+   "id": "c07",
+   "category": "alkali-metal",
+   "origin": "sweep-20261202-c",
+   "title": "Calcium reacts with water",
+   "script": "add v1 water 100mL\nadd v1 Ca 0.005mol\nwait 5min\nmeasure v1 ph\ninspect v1\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "H2",
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.0045
+    },
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 12.4,
+     "tol": 0.4,
+     "source": "saturated Ca(OH)2, pH 12.4 at 25 C (CRC)"
+    }
+   ]
+  },
+  {
+   "id": "c08",
+   "category": "alkali-metal",
+   "origin": "sweep-20261202-c",
+   "title": "Potassium reacts violently with water",
+   "script": "add v1 water 100mL\nadd v1 K 0.005mol\nmeasure v1 ph\ninspect v1\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "H2",
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.0024
+    },
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 12.7,
+     "tol": 0.3,
+     "source": "0.05 M KOH"
+    }
+   ]
+  },
+  {
+   "id": "c09",
+   "category": "acid-base",
+   "origin": "sweep-20261202-c",
+   "title": "Magnesium oxide in water is mildly basic",
+   "script": "add v1 water 100mL\nadd v1 MgO 0.005mol\nwait 10min\nmeasure v1 ph\ninspect v1\n",
+   "expect": [
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 10.4,
+     "tol": 0.6,
+     "source": "saturated Mg(OH)2, Ksp 5.6e-12 (CRC) -> pH 10.4"
+    }
+   ]
+  },
+  {
+   "id": "c10",
+   "category": "acid-base",
+   "origin": "sweep-20261202-c",
+   "title": "Sulfur dioxide dissolves to an acid",
+   "script": "add v1 water 100mL\nadd v1 SO2 0.001mol\nmeasure v1 ph\ninspect v1\n",
+   "expect": [
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 2.2,
+     "tol": 0.3,
+     "source": "CRC Handbook, 'Dissociation Constants of Inorganic/Organic Acids in Aqueous Solution'; H2SO3 pKa1 1.86, 0.01 M"
+    }
+   ]
+  },
+  {
+   "id": "c11",
+   "category": "combustion",
+   "origin": "sweep-20261202-c",
+   "title": "Hydrogen-oxygen explosion in a sealed vessel",
+   "script": "add v1 H2 0.004mol\nadd v1 O2 0.002mol\nseal v1 500mL\nignite v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "H2"
+     ],
+     "vessel": 1,
+     "source": "2 H2 + O2 -> 2 H2O, stoichiometric mixture",
+     "max_mol": 0.0001
+    },
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "water"
+     ],
+     "vessel": 1,
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.0039
+    }
+   ]
+  },
+  {
+   "id": "c12",
+   "category": "thermal-decomposition",
+   "origin": "sweep-20261202-c",
+   "title": "Ammonium chloride decomposes on heating",
+   "script": "new crucible\nadd v2 NH4Cl 1g\nheat v2 5kJ\ninspect v2\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "NH4Cl"
+     ],
+     "vessel": 2,
+     "source": "NH4Cl -> NH3 + HCl, dH 176 kJ/mol (NBS); 5 kJ suffices for 18.7 mmol",
+     "max_mol": 0.002
+    }
+   ]
+  },
+  {
+   "id": "c13",
+   "category": "thermal-decomposition",
+   "origin": "sweep-20261202-c",
+   "title": "Heating magnesium hydroxide gives magnesia",
+   "script": "new crucible\nadd v2 Mg(OH)2 0.01mol\nheat v2 10kJ\ninspect v2\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "MgO"
+     ],
+     "vessel": 2,
+     "source": "Mg(OH)2 -> MgO + H2O above ~350 C, dH 81 kJ/mol (NBS)",
+     "min_mol": 0.009
+    }
+   ]
+  },
+  {
+   "id": "c14",
+   "category": "electrolysis",
+   "origin": "sweep-20261202-c",
+   "title": "Electrolysis of sodium hydroxide solution",
+   "script": "add v1 water 100mL\nadd v1 NaOH 0.01mol\nelectrolyse v1 0.5A 600s\ninspect v1\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "H2",
+     "source": "Faraday's law, n = It/(zF)",
+     "min_mol": 0.0014,
+     "max_mol": 0.0017
+    },
+    {
+     "type": "gas",
+     "species": "O2",
+     "source": "Faraday's law, n = It/(zF)",
+     "min_mol": 0.0007,
+     "max_mol": 0.00085
+    }
+   ]
+  },
+  {
+   "id": "c15",
+   "category": "electrochemistry",
+   "origin": "sweep-20261202-c",
+   "title": "Zinc-silver cell voltage",
+   "script": "add v1 water 50mL\nadd v1 ZnSO4 0.05mol\nadd v1 Zn 0.01mol\nnew beaker\nadd v2 water 50mL\nadd v2 AgNO3 0.005mol\nadd v2 Ag 0.01mol\ncell v1 v2\n",
+   "expect": [
+    {
+     "type": "voltage",
+     "value": 1.5,
+     "tol": 0.06,
+     "source": "CRC Electrochemical Series (Vanysek), E deg at 25 C; Nernst with [Zn2+] 1 M, [Ag+] 0.1 M"
+    }
+   ]
+  },
+  {
+   "id": "c16",
+   "category": "electrochemistry",
+   "origin": "sweep-20261202-c",
+   "title": "Copper concentration cell",
+   "script": "add v1 water 50mL\nadd v1 CuSO4 0.05mol\nadd v1 Cu 0.01mol\nnew beaker\nadd v2 water 50mL\nadd v2 CuSO4 0.0005mol\nadd v2 Cu 0.01mol\ncell v1 v2\n",
+   "expect": [
+    {
+     "type": "voltage",
+     "value": 0.059,
+     "tol": 0.02,
+     "source": "Nernst: (RT/2F) ln(100) = 0.059 V"
+    }
+   ]
+  },
+  {
+   "id": "c17",
+   "category": "kinetics",
+   "origin": "sweep-20261202-c",
+   "title": "Iodine clock with peroxide and thiosulfate",
+   "script": "add v1 water 100mL\nadd v1 H2SO4 0.005mol\nadd v1 KI 0.005mol\nadd v1 Na2S2O3 0.0001mol\nadd v1 starch 0.0001mol\nadd v1 H2O2 0.005mol\nwait 10min\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "blue",
+      "black"
+     ],
+     "source": "starch-iodine complex after thiosulfate is consumed (Landolt/Harcourt-Esson clock)"
+    }
+   ]
+  },
+  {
+   "id": "c18",
+   "category": "solubility",
+   "origin": "sweep-20261202-c",
+   "title": "Lead chloride more soluble in hot water",
+   "script": "add v1 water 50mL\nadd v1 PbCl2 1g\nwait 5min\ninspect v1\nheat v1 15kJ\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "PbCl2"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Aqueous Solubility of Inorganic Compounds at Various Temperatures'; 10.8 g/L at 25 C",
+     "min_mol": 0.0015,
+     "at_command": 4
+    },
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "PbCl2"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Aqueous Solubility of Inorganic Compounds at Various Temperatures'; 33.4 g/L at 100 C",
+     "max_mol": 0.0003
+    }
+   ]
+  },
+  {
+   "id": "c19",
+   "category": "solubility",
+   "origin": "sweep-20261202-c",
+   "title": "Copper sulfate crystallises on cooling",
+   "script": "add v1 water 50mL\nadd v1 CuSO4 20g\nheat v1 15kJ\ninspect v1\ncool v1 20kJ\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "chalcanthite",
+      "CuSO4"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Aqueous Solubility of Inorganic Compounds at Various Temperatures'; CuSO4 20.3 g/100 g at 20 C vs 73.6 at 100 C",
+     "min_mol": 0.02
+    }
+   ]
+  },
+  {
+   "id": "c20",
+   "category": "thermochemistry",
+   "origin": "sweep-20261202-c",
+   "title": "Potassium chloride dissolving cools water",
+   "script": "add v1 water 50mL\nadd v1 KCl 5g\nmeasure v1 thermometer\n",
+   "expect": [
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "value": 20.0,
+     "tol": 1.5,
+     "source": "NBS Tables of Chemical Thermodynamic Properties (Wagman et al. 1982); dsolH(KCl) +17.2 kJ/mol"
+    }
+   ]
+  },
+  {
+   "id": "c21",
+   "category": "thermochemistry",
+   "origin": "sweep-20261202-c",
+   "title": "Diluting sulfuric acid warms water",
+   "script": "add v1 water 50mL\nadd v1 H2SO4 0.05mol\nmeasure v1 thermometer\n",
+   "expect": [
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "value": 44.0,
+     "tol": 5.0,
+     "source": "NBS Tables of Chemical Thermodynamic Properties (Wagman et al. 1982); integral dsolH(H2SO4 -> 55 H2O) about -73 kJ/mol"
+    }
+   ]
+  },
+  {
+   "id": "c22",
+   "category": "organic",
+   "origin": "sweep-20261202-c",
+   "title": "Bromine water decolourised by cyclohexene",
+   "script": "add v1 water 50mL\nadd v1 Br2 0.0005mol\nadd v1 cyclohexene 0.001mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "Br2"
+     ],
+     "vessel": 1,
+     "source": "electrophilic addition Br2 + C6H10 -> C6H10Br2, fast",
+     "max_mol": 2e-05
+    }
+   ]
+  },
+  {
+   "id": "c23",
+   "category": "combustion",
+   "origin": "sweep-20261202-c",
+   "title": "Propane burns in air",
+   "script": "add v1 propane 0.001mol\nseal v1 1L\nignite v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "CO2"
+     ],
+     "vessel": 1,
+     "source": "C3H8 + 5 O2 -> 3 CO2 + 4 H2O; 1 L air holds 8.6 mmol O2",
+     "min_mol": 0.0028
+    },
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "propane"
+     ],
+     "vessel": 1,
+     "source": "stoichiometry of the balanced equation",
+     "max_mol": 5e-05
+    }
+   ]
+  },
+  {
+   "id": "c24",
+   "category": "separation",
+   "origin": "sweep-20261202-c",
+   "title": "Iodine extracted from water into hexane",
+   "script": "add v1 water 50mL\nadd v1 I2 0.0002mol\nadd v1 hexane 20mL\nstir v1\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "violet",
+      "purple",
+      "pink"
+     ],
+     "source": "I2 in alkanes is violet; partition coefficient hexane/water ~ 40 (CRC)"
+    }
+   ]
+  },
+  {
+   "id": "c25",
+   "category": "separation",
+   "origin": "sweep-20261202-c",
+   "title": "Evaporating salt water leaves crystals",
+   "script": "add v1 water 50mL\nadd v1 NaCl 5g\nevaporate v1 1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "NaCl"
+     ],
+     "vessel": 1,
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.08
+    }
+   ]
+  },
+  {
+   "id": "c26",
+   "category": "titration",
+   "origin": "sweep-20261202-c",
+   "title": "Phosphoric acid titrated with NaOH",
+   "script": "add v1 water 50mL\nadd v1 H3PO4 0.001mol\ntitrate v1 NaOH 0.1M 0.5mL until ph 9.5\n",
+   "expect": [
+    {
+     "type": "titration_volume_ml",
+     "value": 19.5,
+     "tol": 1.5,
+     "source": "CRC Handbook, 'Dissociation Constants of Inorganic/Organic Acids in Aqueous Solution'; second equivalence (pKa2 7.2, pKa3 12.4) at 20 mL, pH ~9.7"
+    }
+   ]
+  },
+  {
+   "id": "c27",
+   "category": "titration",
+   "origin": "sweep-20261202-c",
+   "title": "Ammonia titrated with hydrochloric acid",
+   "script": "add v1 water 50mL\nadd v1 NH3 0.002mol\ntitrate v1 HCl 0.1M 0.5mL until ph 5.3\n",
+   "expect": [
+    {
+     "type": "titration_volume_ml",
+     "value": 20.0,
+     "tol": 1.5,
+     "source": "CRC Handbook, 'Dissociation Constants of Inorganic/Organic Acids in Aqueous Solution'; NH4+ pKa 9.25, equivalence pH ~5.4"
+    }
+   ]
+  },
+  {
+   "id": "c28",
+   "category": "redox",
+   "origin": "sweep-20261202-c",
+   "title": "Hydrogen reduces hot copper oxide",
+   "script": "new crucible\nadd v2 CuO 0.005mol\nadd v2 H2 0.01mol\nseal v2 1L\nheat v2 10kJ\ninspect v2\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Cu"
+     ],
+     "vessel": 2,
+     "source": "CuO + H2 -> Cu + H2O, fast above ~250 C",
+     "min_mol": 0.0045
+    }
+   ]
+  },
+  {
+   "id": "c29",
+   "category": "spectroscopy",
+   "origin": "sweep-20261202-c",
+   "title": "Copper sulfate absorbance at 800 nm",
+   "script": "add v1 water 50mL\nadd v1 CuSO4 0.005mol\nmeasure v1 spectrophotometer\n",
+   "expect": [
+    {
+     "type": "event",
+     "event": "measured",
+     "source": "Cu(H2O)6 2+ band max ~800 nm, eps ~12 L/(mol cm)"
+    }
+   ]
+  },
+  {
+   "id": "c30",
+   "category": "thermal-decomposition",
+   "origin": "sweep-20261202-c",
+   "title": "Gypsum loses its water on heating",
+   "script": "new crucible\nadd v2 gypsum 0.01mol\nheat v2 8kJ\ninspect v2\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "gypsum"
+     ],
+     "vessel": 2,
+     "source": "CaSO4.2H2O -> CaSO4 + 2 H2O by ~200 C; dH ~ +105 kJ/mol (NBS)",
+     "max_mol": 0.001
+    }
+   ]
+  },
+  {
+   "id": "d01",
+   "category": "thermochemistry",
+   "origin": "sweep-20261202-d",
+   "title": "Sodium hydroxide pellets warm water on dissolving",
+   "script": "add v1 water 50mL\nadd v1 NaOH 0.05mol\nmeasure v1 thermometer\nmeasure v1 ph\n",
+   "expect": [
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "value": 35.5,
+     "tol": 2.0,
+     "source": "NBS Tables of Chemical Thermodynamic Properties (Wagman et al. 1982); dsolH(NaOH) -44.5 kJ/mol"
+    },
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 13.8,
+     "tol": 0.4,
+     "source": "1 M NaOH, gamma(OH-) ~0.68"
+    }
+   ]
+  },
+  {
+   "id": "d02",
+   "category": "thermochemistry",
+   "origin": "sweep-20261202-d",
+   "title": "Ammonium nitrate cold pack cools water",
+   "script": "add v1 water 50mL\nadd v1 NH4NO3 0.1mol\nmeasure v1 thermometer\n",
+   "expect": [
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "value": 13.0,
+     "tol": 2.5,
+     "source": "NBS Tables of Chemical Thermodynamic Properties (Wagman et al. 1982); dsolH(NH4NO3) +25.7 kJ/mol"
+    }
+   ]
+  },
+  {
+   "id": "d03",
+   "category": "precipitation",
+   "origin": "sweep-20261202-d",
+   "title": "Copper(II) hydroxide blue precipitate",
+   "script": "add v1 water 50mL\nadd v1 CuSO4 0.001mol\nadd v1 NaOH 0.002mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Cu(OH)2",
+      "brochantite"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.0009
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "blue"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "d04",
+   "category": "precipitation",
+   "origin": "sweep-20261202-d",
+   "title": "Iron(III) hydroxide rust-brown precipitate",
+   "script": "add v1 water 50mL\nadd v1 FeCl3 0.001mol\nadd v1 NaOH 0.003mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Fe(OH)3"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.0009
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "brown",
+      "orange",
+      "rust"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "d05",
+   "category": "precipitation",
+   "origin": "sweep-20261202-d",
+   "title": "Calcium carbonate precipitates from washing soda",
+   "script": "add v1 water 50mL\nadd v1 CaCl2 0.001mol\nadd v1 Na2CO3 0.001mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "CaCO3"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.0008
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "white",
+      "cloudy",
+      "milky"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "d06",
+   "category": "precipitation",
+   "origin": "sweep-20261202-d",
+   "title": "Magnesium hydroxide white precipitate",
+   "script": "add v1 water 50mL\nadd v1 MgSO4 0.001mol\nadd v1 NaOH 0.002mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Mg(OH)2"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.0008
+    }
+   ]
+  },
+  {
+   "id": "d07",
+   "category": "precipitation",
+   "origin": "sweep-20261202-d",
+   "title": "Silver oxide brown precipitate from silver nitrate and NaOH",
+   "script": "add v1 water 50mL\nadd v1 AgNO3 0.001mol\nadd v1 NaOH 0.001mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Ag2O"
+     ],
+     "vessel": 1,
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)",
+     "min_mol": 0.00045
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "brown",
+      "black"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "d08",
+   "category": "displacement",
+   "origin": "sweep-20261202-d",
+   "title": "Iron nail in copper sulfate",
+   "script": "add v1 water 50mL\nadd v1 CuSO4 0.002mol\nadd v1 Fe 0.005mol\nwait 10min\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Cu"
+     ],
+     "vessel": 1,
+     "source": "CRC Electrochemical Series (Vanysek), E deg at 25 C",
+     "min_mol": 0.0019
+    },
+    {
+     "type": "species",
+     "phase": "aqueous",
+     "species": [
+      "Fe+2"
+     ],
+     "vessel": 1,
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.0018
+    }
+   ]
+  },
+  {
+   "id": "d09",
+   "category": "displacement",
+   "origin": "sweep-20261202-d",
+   "title": "Magnesium ribbon in copper sulfate",
+   "script": "add v1 water 50mL\nadd v1 CuSO4 0.002mol\nadd v1 Mg 0.003mol\nwait 10min\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Cu"
+     ],
+     "vessel": 1,
+     "source": "CRC Electrochemical Series (Vanysek), E deg at 25 C",
+     "min_mol": 0.0019
+    }
+   ]
+  },
+  {
+   "id": "d10",
+   "category": "thermochemistry",
+   "origin": "sweep-20261202-d",
+   "title": "Neutralisation HCl + NaOH warms solution",
+   "script": "add v1 water 25mL\nadd v1 HCl 0.025mol\nnew beaker\nadd v2 water 25mL\nadd v2 NaOH 0.025mol\npour v2 v1\nmeasure v1 thermometer\nmeasure v1 ph\n",
+   "expect": [
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "value": 31.5,
+     "tol": 1.5,
+     "source": "NBS Tables of Chemical Thermodynamic Properties (Wagman et al. 1982); dneutH -55.8 kJ/mol"
+    },
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 7.0,
+     "tol": 0.7,
+     "source": "stoichiometry of the balanced equation"
+    }
+   ],
+   "note": "Sweep script lacked `new beaker`; corrected here."
+  },
+  {
+   "id": "d11",
+   "category": "gas",
+   "origin": "sweep-20261202-d",
+   "title": "Citric acid and baking soda cool and fizz",
+   "script": "add v1 water 50mL\nadd v1 citric acid 0.005mol\nadd v1 NaHCO3 0.015mol\nmeasure v1 thermometer\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "CO2",
+     "source": "stoichiometry of the balanced equation; ~1.7 mmol CO2 stays dissolved at saturation (Henry)",
+     "min_mol": 0.009
+    },
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "min": 17.0,
+     "max": 24.5,
+     "source": "endothermic: dsolH NaHCO3 +17 kJ/mol plus CO2 release"
+    }
+   ]
+  },
+  {
+   "id": "d12",
+   "category": "gas",
+   "origin": "sweep-20261202-d",
+   "title": "Limewater turns milky with CO2 gas",
+   "script": "add v1 water 100mL\nadd v1 Ca(OH)2 0.001mol\nadd v1 CO2 0.001mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "CaCO3"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.0008
+    }
+   ]
+  },
+  {
+   "id": "d13",
+   "category": "precipitation",
+   "origin": "sweep-20261202-d",
+   "title": "Causticising washing soda with slaked lime",
+   "script": "add v1 water 50mL\nadd v1 Na2CO3 0.005mol\nadd v1 Ca(OH)2 0.005mol\nlook v1\ninspect v1\nmeasure v1 ph\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "CaCO3"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.0045
+    },
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 13.1,
+     "tol": 0.4,
+     "source": "0.2 M NaOH formed"
+    }
+   ]
+  },
+  {
+   "id": "d14",
+   "category": "combustion",
+   "origin": "sweep-20261202-d",
+   "title": "Magnesium ribbon burns in air",
+   "script": "new crucible\nadd v2 Mg 0.01mol\nignite v2\nlook v2\ninspect v2\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "MgO"
+     ],
+     "vessel": 2,
+     "source": "2 Mg + O2 -> 2 MgO, dcH -601.6 kJ/mol (NBS)",
+     "min_mol": 0.009
+    }
+   ]
+  },
+  {
+   "id": "d15",
+   "category": "thermal-decomposition",
+   "origin": "sweep-20261202-d",
+   "title": "Heating potassium permanganate releases oxygen",
+   "script": "new crucible\nadd v2 KMnO4 0.01mol\nheat v2 5kJ\ntest v2 splint\ninspect v2\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "O2",
+     "source": "2 KMnO4 -> K2MnO4 + MnO2 + O2 above ~240 C (Greenwood & Earnshaw)",
+     "min_mol": 0.004
+    },
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "MnO2"
+     ],
+     "vessel": 2,
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.004
+    }
+   ]
+  },
+  {
+   "id": "d16",
+   "category": "thermal-decomposition",
+   "origin": "sweep-20261202-d",
+   "title": "Heating copper(II) hydroxide gives black oxide",
+   "script": "new crucible\nadd v2 Cu(OH)2 0.01mol\nheat v2 3kJ\nlook v2\ninspect v2\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "CuO"
+     ],
+     "vessel": 2,
+     "source": "Cu(OH)2 -> CuO + H2O ~185 C",
+     "min_mol": 0.009
+    },
+    {
+     "type": "colour",
+     "vessel": 2,
+     "any": [
+      "black"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "d17",
+   "category": "acid-metal",
+   "origin": "sweep-20261202-d",
+   "title": "Aluminium in hydrochloric acid",
+   "script": "add v1 water 50mL\nadd v1 HCl 0.03mol\nadd v1 Al 0.005mol\nwait 10min\ntest v1 pop\ninspect v1\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "H2",
+     "source": "2 Al + 6 H+ -> 2 Al3+ + 3 H2 after oxide-film induction; 0.6 M HCl",
+     "min_mol": 0.004
+    },
+    {
+     "type": "species",
+     "phase": "aqueous",
+     "species": [
+      "Al+3"
+     ],
+     "vessel": 1,
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.003
+    }
+   ]
+  },
+  {
+   "id": "d18",
+   "category": "electrolysis",
+   "origin": "sweep-20261202-d",
+   "title": "Electrolysis of copper(II) chloride",
+   "script": "add v1 water 100mL\nadd v1 CuCl2 0.01mol\nelectrolyse v1 0.5A 600s\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Cu"
+     ],
+     "vessel": 1,
+     "source": "Faraday's law, n = It/(zF)",
+     "min_mol": 0.0014
+    },
+    {
+     "type": "gas",
+     "species": "Cl2",
+     "source": "Faraday's law, n = It/(zF); some Cl2 dissolves, some O2 at 0.1 M",
+     "min_mol": 0.0008
+    }
+   ]
+  },
+  {
+   "id": "d19",
+   "category": "electrochemistry",
+   "origin": "sweep-20261202-d",
+   "title": "Iron-copper cell voltage",
+   "script": "add v1 water 50mL\nadd v1 FeSO4 0.005mol\nadd v1 Fe 0.01mol\nnew beaker\nadd v2 water 50mL\nadd v2 CuSO4 0.005mol\nadd v2 Cu 0.01mol\ncell v1 v2\n",
+   "expect": [
+    {
+     "type": "voltage",
+     "value": 0.79,
+     "tol": 0.06,
+     "source": "CRC Electrochemical Series (Vanysek), E deg at 25 C"
+    }
+   ],
+   "note": "Sweep script lacked `new beaker`; corrected here."
+  },
+  {
+   "id": "d20",
+   "category": "organic",
+   "origin": "sweep-20261202-d",
+   "title": "Ethyl acetate from ethanol and acetic acid",
+   "script": "add v1 ethanol 0.05mol\nadd v1 acetic acid 0.05mol\nadd v1 H2SO4 0.002mol\nheat v1 3kJ\nwait 10min\ninspect v1\nsmell v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "ethyl_acetate"
+     ],
+     "vessel": 1,
+     "source": "Fischer esterification K ~4 (Berthelot & Pean de St Gilles): 2/3 conversion",
+     "min_mol": 0.02
+    }
+   ]
+  },
+  {
+   "id": "d21",
+   "category": "gas",
+   "origin": "sweep-20261202-d",
+   "title": "Sodium sulfite and acid release sulfur dioxide",
+   "script": "add v1 water 50mL\nadd v1 Na2SO3 0.005mol\nadd v1 HCl 0.01mol\nsmell v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 1.6,
+     "tol": 0.6,
+     "source": "CRC Handbook, 'Dissociation Constants of Inorganic/Organic Acids in Aqueous Solution'; 0.1 M H2SO3"
+    }
+   ]
+  },
+  {
+   "id": "d22",
+   "category": "gas",
+   "origin": "sweep-20261202-d",
+   "title": "Bleach and acid release chlorine",
+   "script": "add v1 water 50mL\nadd v1 NaOCl 0.005mol\nadd v1 HCl 0.01mol\nlook v1\nsmell v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "Cl2"
+     ],
+     "vessel": 1,
+     "source": "OCl- + Cl- + 2 H+ -> Cl2 + H2O; Cl2 solubility ~0.09 M (CRC) keeps most dissolved",
+     "min_mol": 0.002
+    },
+    {
+     "type": "gas",
+     "species": "Cl2",
+     "source": "Cl2 solubility 6.4 g/L at 25 C (CRC)",
+     "max_mol": 0.004
+    }
+   ]
+  },
+  {
+   "id": "d23",
+   "category": "kinetics",
+   "origin": "sweep-20261202-d",
+   "title": "Potassium iodide catalyses peroxide decomposition",
+   "script": "add v1 water 50mL\nadd v1 H2O2 0.05mol\nadd v1 KI 0.001mol\nwait 5min\ntest v1 splint\ninspect v1\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "O2",
+     "source": "rate = k[H2O2][I-], k 0.0115 L/(mol s) at 25 C (Liebhafsky 1932)",
+     "min_mol": 0.0005,
+     "max_mol": 0.012
+    }
+   ]
+  },
+  {
+   "id": "d24",
+   "category": "gas",
+   "origin": "sweep-20261202-d",
+   "title": "Ammonium sulfate with warm NaOH releases ammonia",
+   "script": "add v1 water 50mL\nadd v1 (NH4)2SO4 0.005mol\nadd v1 NaOH 0.01mol\nheat v1 5kJ\ntest v1 litmus\nsmell v1\n",
+   "expect": [
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 11.0,
+     "tol": 0.8,
+     "source": "CRC Handbook, 'Dissociation Constants of Inorganic/Organic Acids in Aqueous Solution'; ~0.2 M NH3"
+    }
+   ]
+  },
+  {
+   "id": "d25",
+   "category": "colligative",
+   "origin": "sweep-20261202-d",
+   "title": "Salt raises the boiling point of water",
+   "script": "add v1 water 100mL\nadd v1 NaCl 0.1mol\nheat v1 40kJ\nmeasure v1 thermometer\ninspect v1\n",
+   "expect": [
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "value": 100.95,
+     "tol": 0.35,
+     "source": "colligative properties: dTb = i Kb m (Kb 0.512 K kg/mol), dTf = i Kf m (Kf 1.86); CRC 'Freezing point depression'"
+    }
+   ]
+  },
+  {
+   "id": "d26",
+   "category": "colligative",
+   "origin": "sweep-20261202-d",
+   "title": "Salt water freezes below 0 C",
+   "script": "add v1 water 100mL\nadd v1 NaCl 0.1mol\ncool v1 40kJ\nmeasure v1 thermometer\ninspect v1\n",
+   "expect": [
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "min": -21.2,
+     "max": -3.4,
+     "source": "colligative properties: dTb = i Kb m (Kb 0.512 K kg/mol), dTf = i Kf m (Kf 1.86); CRC 'Freezing point depression'; NaCl-water eutectic -21.1 C"
+    },
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "water"
+     ],
+     "vessel": 1,
+     "source": "ice forms below the -3.4 C liquidus",
+     "min_mol": 1.0
+    }
+   ]
+  },
+  {
+   "id": "d27",
+   "category": "precipitation",
+   "origin": "sweep-20261202-d",
+   "title": "Barium hydroxide and sulfuric acid",
+   "script": "add v1 water 50mL\nadd v1 Ba(OH)2 0.001mol\nadd v1 H2SO4 0.001mol\nlook v1\ninspect v1\nmeasure v1 ph\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "BaSO4"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.0009
+    },
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 7.0,
+     "tol": 1.0,
+     "source": "stoichiometry of the balanced equation"
+    }
+   ]
+  },
+  {
+   "id": "d28",
+   "category": "redox",
+   "origin": "sweep-20261202-d",
+   "title": "Hydrogen peroxide oxidises iron(II) to iron(III)",
+   "script": "add v1 water 50mL\nadd v1 FeSO4 0.002mol\nadd v1 H2SO4 0.002mol\nadd v1 H2O2 0.002mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "aqueous",
+     "species": [
+      "Fe+2"
+     ],
+     "vessel": 1,
+     "source": "2 Fe2+ + H2O2 + 2 H+ -> 2 Fe3+ + 2 H2O (Fenton-type, fast)",
+     "max_mol": 0.0001
+    }
+   ]
+  },
+  {
+   "id": "d29",
+   "category": "amphoteric",
+   "origin": "sweep-20261202-d",
+   "title": "Zinc oxide is amphoteric in NaOH",
+   "script": "add v1 water 50mL\nadd v1 ZnO 0.001mol\nadd v1 NaOH 0.01mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 13.2,
+     "tol": 0.4,
+     "source": "0.2 M NaOH"
+    }
+   ]
+  },
+  {
+   "id": "d30",
+   "category": "thermochemistry",
+   "origin": "sweep-20261202-d",
+   "title": "Sugar dissolves in water",
+   "script": "add v1 water 50mL\nadd v1 sucrose 0.01mol\nlook v1\ninspect v1\nmeasure v1 thermometer\n",
+   "expect": [
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "value": 24.75,
+     "tol": 0.5,
+     "source": "NBS Tables of Chemical Thermodynamic Properties (Wagman et al. 1982); dsolH(sucrose) +5.4 kJ/mol"
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "colourless",
+      "clear"
+     ],
+     "source": "sucrose solution is clear"
+    }
+   ]
+  },
+  {
+   "id": "e01",
+   "category": "precipitation",
+   "origin": "sweep-20261202-e",
+   "title": "Calcium hydroxide white precipitate from CaCl2 and NaOH",
+   "script": "add v1 water 50mL\nadd v1 CaCl2 0.01mol\nadd v1 NaOH 0.02mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Ca(OH)2"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Aqueous Solubility of Inorganic Compounds at Various Temperatures'; Ca(OH)2 1.7 g/L",
+     "min_mol": 0.007
+    }
+   ]
+  },
+  {
+   "id": "e02",
+   "category": "precipitation",
+   "origin": "sweep-20261202-e",
+   "title": "Nickel hydroxide green precipitate",
+   "script": "add v1 water 50mL\nadd v1 NiSO4 0.001mol\nadd v1 NaOH 0.002mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Ni(OH)2"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.0009
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "green"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "e03",
+   "category": "precipitation",
+   "origin": "sweep-20261202-e",
+   "title": "Manganese(II) hydroxide precipitate",
+   "script": "add v1 water 50mL\nadd v1 MnSO4 0.001mol\nadd v1 NaOH 0.002mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Mn(OH)2",
+      "pyrochroite"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.0009
+    }
+   ]
+  },
+  {
+   "id": "e04",
+   "category": "amphoteric",
+   "origin": "sweep-20261202-e",
+   "title": "Lead hydroxide redissolves in excess NaOH",
+   "script": "add v1 water 50mL\nadd v1 Pb(NO3)2 0.001mol\nadd v1 NaOH 0.01mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Pb(OH)2",
+      "PbO"
+     ],
+     "vessel": 1,
+     "source": "plumbite Pb(OH)3- dominates above pH 12 (Baes & Mesmer 1976)",
+     "max_mol": 0.0001
+    },
+    {
+     "type": "species",
+     "phase": "aqueous",
+     "species": [
+      "Pb+2"
+     ],
+     "vessel": 1,
+     "source": "free Pb2+ negligible at 0.16 M OH-",
+     "max_mol": 0.0001
+    }
+   ]
+  },
+  {
+   "id": "e05",
+   "category": "precipitation",
+   "origin": "sweep-20261202-e",
+   "title": "Barium carbonate white precipitate",
+   "script": "add v1 water 50mL\nadd v1 BaCl2 0.001mol\nadd v1 Na2CO3 0.001mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "BaCO3"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.0009
+    }
+   ]
+  },
+  {
+   "id": "e06",
+   "category": "precipitation",
+   "origin": "sweep-20261202-e",
+   "title": "Calcium oxalate precipitate",
+   "script": "add v1 water 50mL\nadd v1 CaCl2 0.001mol\nadd v1 Na2C2O4 0.001mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "CaC2O4",
+      "whewellite"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.0009
+    }
+   ]
+  },
+  {
+   "id": "e07",
+   "category": "precipitation",
+   "origin": "sweep-20261202-e",
+   "title": "Silver phosphate yellow precipitate",
+   "script": "add v1 water 50mL\nadd v1 AgNO3 0.003mol\nadd v1 Na3PO4 0.001mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Ag3PO4"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.0009
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "yellow"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "e08",
+   "category": "precipitation",
+   "origin": "sweep-20261202-e",
+   "title": "Copper carbonate precipitate from CuSO4 and washing soda",
+   "script": "add v1 water 50mL\nadd v1 CuSO4 0.002mol\nadd v1 Na2CO3 0.002mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Cu2(OH)2CO3",
+      "malachite",
+      "azurite"
+     ],
+     "vessel": 1,
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.); basic copper carbonate",
+     "min_mol": 0.0005
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "blue",
+      "green"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "e09",
+   "category": "acid-metal",
+   "origin": "sweep-20261202-e",
+   "title": "Zinc in sulfuric acid gives hydrogen",
+   "script": "add v1 water 50mL\nadd v1 H2SO4 0.01mol\nadd v1 Zn 0.005mol\nwait 10min\ntest v1 pop\ninspect v1\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "H2",
+     "source": "classroom zinc granules in 0.2 M H2SO4 react visibly within minutes (qualitative)",
+     "min_mol": 0.0005
+    }
+   ]
+  },
+  {
+   "id": "e10",
+   "category": "acid-metal",
+   "origin": "sweep-20261202-e",
+   "title": "Copper does not react with dilute HCl",
+   "script": "add v1 water 50mL\nadd v1 HCl 0.01mol\nadd v1 Cu 0.005mol\nwait 10min\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Cu"
+     ],
+     "vessel": 1,
+     "source": "CRC Electrochemical Series (Vanysek), E deg at 25 C",
+     "min_mol": 0.00499
+    },
+    {
+     "type": "gas",
+     "species": "H2",
+     "source": "CRC Electrochemical Series (Vanysek), E deg at 25 C",
+     "max_mol": 1e-06
+    }
+   ]
+  },
+  {
+   "id": "e11",
+   "category": "displacement",
+   "origin": "sweep-20261202-e",
+   "title": "Zinc displaces lead from lead nitrate (lead tree)",
+   "script": "add v1 water 50mL\nadd v1 Pb(NO3)2 0.002mol\nadd v1 Zn 0.005mol\nwait 10min\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Pb"
+     ],
+     "vessel": 1,
+     "source": "CRC Electrochemical Series (Vanysek), E deg at 25 C",
+     "min_mol": 0.0019
+    }
+   ]
+  },
+  {
+   "id": "e12",
+   "category": "displacement",
+   "origin": "sweep-20261202-e",
+   "title": "Copper does not displace zinc",
+   "script": "add v1 water 50mL\nadd v1 ZnSO4 0.002mol\nadd v1 Cu 0.005mol\nwait 10min\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Zn"
+     ],
+     "vessel": 1,
+     "source": "CRC Electrochemical Series (Vanysek), E deg at 25 C",
+     "max_mol": 1e-06
+    },
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Cu"
+     ],
+     "vessel": 1,
+     "source": "CRC Electrochemical Series (Vanysek), E deg at 25 C",
+     "min_mol": 0.00499
+    }
+   ]
+  },
+  {
+   "id": "e13",
+   "category": "electrochemistry",
+   "origin": "sweep-20261202-e",
+   "title": "Zinc-copper cell (Daniell, 1 M)",
+   "script": "add v1 water 50mL\nadd v1 ZnSO4 0.05mol\nadd v1 Zn 0.01mol\nnew beaker\nadd v2 water 50mL\nadd v2 CuSO4 0.05mol\nadd v2 Cu 0.01mol\ncell v1 v2\n",
+   "expect": [
+    {
+     "type": "voltage",
+     "value": 1.1,
+     "tol": 0.03,
+     "source": "CRC Electrochemical Series (Vanysek), E deg at 25 C"
+    }
+   ]
+  },
+  {
+   "id": "e14",
+   "category": "electrolysis",
+   "origin": "sweep-20261202-e",
+   "title": "Electrolysis of dilute sulfuric acid gas volumes",
+   "script": "add v1 water 100mL\nadd v1 H2SO4 0.05mol\nelectrolyse v1 1A 600s\ninspect v1\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "H2",
+     "source": "Faraday's law, n = It/(zF)",
+     "min_mol": 0.0029,
+     "max_mol": 0.0032
+    },
+    {
+     "type": "gas",
+     "species": "O2",
+     "source": "Faraday's law, n = It/(zF)",
+     "min_mol": 0.0014,
+     "max_mol": 0.0016
+    }
+   ]
+  },
+  {
+   "id": "e15",
+   "category": "electrolysis",
+   "origin": "sweep-20261202-e",
+   "title": "Electrolysis of zinc sulfate plates zinc",
+   "script": "add v1 water 100mL\nadd v1 ZnSO4 0.05mol\nelectrolyse v1 0.5A 600s\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Zn"
+     ],
+     "vessel": 1,
+     "source": "Faraday's law, n = It/(zF); zinc electrowinning current efficiency 85-95 %",
+     "min_mol": 0.001
+    }
+   ]
+  },
+  {
+   "id": "e16",
+   "category": "thermochemistry",
+   "origin": "sweep-20261202-e",
+   "title": "Potassium nitrate dissolving cools water",
+   "script": "add v1 water 50mL\nadd v1 KNO3 0.05mol\nmeasure v1 thermometer\n",
+   "expect": [
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "value": 17.0,
+     "tol": 2.0,
+     "source": "NBS Tables of Chemical Thermodynamic Properties (Wagman et al. 1982); dsolH(KNO3) +34.9 kJ/mol"
+    }
+   ]
+  },
+  {
+   "id": "e17",
+   "category": "thermochemistry",
+   "origin": "sweep-20261202-e",
+   "title": "Calcium oxide (quicklime) slakes exothermically",
+   "script": "add v1 water 50mL\nadd v1 CaO 0.02mol\nmeasure v1 thermometer\nmeasure v1 ph\ninspect v1\n",
+   "expect": [
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "value": 31.0,
+     "tol": 2.0,
+     "source": "NBS Tables of Chemical Thermodynamic Properties (Wagman et al. 1982); CaO + H2O -> Ca(OH)2 dH -65 kJ/mol"
+    },
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 12.4,
+     "tol": 0.3,
+     "source": "saturated Ca(OH)2"
+    },
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Ca(OH)2"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Aqueous Solubility of Inorganic Compounds at Various Temperatures'",
+     "min_mol": 0.015
+    }
+   ]
+  },
+  {
+   "id": "e18",
+   "category": "thermochemistry",
+   "origin": "sweep-20261202-e",
+   "title": "Magnesium in HCl enthalpy of reaction",
+   "script": "add v1 water 50mL\nadd v1 HCl 0.05mol\nadd v1 Mg 0.005mol\nwait 5min\nmeasure v1 thermometer\ninspect v1\n",
+   "expect": [
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "value": 36.0,
+     "tol": 2.0,
+     "source": "NBS Tables of Chemical Thermodynamic Properties (Wagman et al. 1982); Mg + 2 H+ -> Mg2+ + H2, dH -466.9 kJ/mol"
+    },
+    {
+     "type": "gas",
+     "species": "H2",
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.0049
+    }
+   ]
+  },
+  {
+   "id": "e19",
+   "category": "titration",
+   "origin": "sweep-20261202-e",
+   "title": "Acetic acid titrated with NaOH (equivalence pH)",
+   "script": "add v1 water 25mL\nadd v1 CH3COOH 0.0025mol\ntitrate v1 NaOH 0.1M 1mL until ph 8.7\n",
+   "expect": [
+    {
+     "type": "titration_volume_ml",
+     "value": 25.0,
+     "tol": 1.0,
+     "source": "stoichiometry of the balanced equation"
+    }
+   ]
+  },
+  {
+   "id": "e20",
+   "category": "titration",
+   "origin": "sweep-20261202-e",
+   "title": "Sulfuric acid titrated with NaOH",
+   "script": "add v1 water 25mL\nadd v1 H2SO4 0.001mol\ntitrate v1 NaOH 0.1M 1mL until ph 8.5\n",
+   "expect": [
+    {
+     "type": "titration_volume_ml",
+     "value": 20.0,
+     "tol": 1.0,
+     "source": "stoichiometry of the balanced equation"
+    }
+   ]
+  },
+  {
+   "id": "e21",
+   "category": "colligative",
+   "origin": "sweep-20261202-e",
+   "title": "Sugar solution freezes below 0 C",
+   "script": "add v1 water 50mL\nadd v1 sucrose 0.05mol\ncool v1 25kJ\nmeasure v1 thermometer\ninspect v1\n",
+   "expect": [
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "min": -14.5,
+     "max": -1.86,
+     "source": "colligative properties: dTb = i Kb m (Kb 0.512 K kg/mol), dTf = i Kf m (Kf 1.86); CRC 'Freezing point depression'; sucrose-water eutectic about -14 C"
+    },
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "water"
+     ],
+     "vessel": 1,
+     "source": "ice forms below the -1.86 C liquidus",
+     "min_mol": 0.5
+    }
+   ]
+  },
+  {
+   "id": "e22",
+   "category": "dehydration",
+   "origin": "sweep-20261202-e",
+   "title": "Sucrose dehydrated by concentrated sulfuric acid",
+   "script": "add v1 sucrose 0.01mol\nadd v1 H2SO4 0.1mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "C",
+      "graphite"
+     ],
+     "vessel": 1,
+     "source": "C12H22O11 -> 12 C + 11 H2O; dH -918 kJ/mol from NBS dfH",
+     "min_mol": 0.1
+    },
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "min": 80.0,
+     "max": 400.0,
+     "source": "strongly exothermic; real mass steams"
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "black"
+     ],
+     "source": "carbon is black"
+    }
+   ]
+  },
+  {
+   "id": "e23",
+   "category": "organic",
+   "origin": "sweep-20261202-e",
+   "title": "Esterification: methanol + acetic acid",
+   "script": "add v1 methanol 0.05mol\nadd v1 CH3COOH 0.05mol\nadd v1 H2SO4 0.002mol\nheat v1 3kJ\nwait 10min\ninspect v1\nsmell v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "methyl_acetate"
+     ],
+     "vessel": 1,
+     "source": "Fischer esterification K ~5 for methyl acetate",
+     "min_mol": 0.02
+    }
+   ]
+  },
+  {
+   "id": "e24",
+   "category": "combustion",
+   "origin": "sweep-20261202-e",
+   "title": "Glucose combustion",
+   "script": "new crucible\nadd v2 glucose 0.005mol\nignite v2\ninspect v2\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "CO2",
+     "source": "C6H12O6 + 6 O2 -> 6 CO2 + 6 H2O, dcH -2803 kJ/mol (NIST)",
+     "min_mol": 0.025
+    },
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "glucose"
+     ],
+     "vessel": 2,
+     "source": "stoichiometry of the balanced equation",
+     "max_mol": 0.0005
+    }
+   ]
+  },
+  {
+   "id": "e25",
+   "category": "kinetics",
+   "origin": "sweep-20261202-e",
+   "title": "Sodium thiosulfate + acid gives a sulfur cloud",
+   "script": "add v1 water 50mL\nadd v1 Na2S2O3 0.01mol\nadd v1 HCl 0.02mol\nwait 2min\nlook v1\ninspect v1\nnew beaker\nadd v2 water 50mL\nadd v2 Na2S2O3 0.005mol\nadd v2 HCl 0.02mol\nwait 2min\nlook v2\ninspect v2\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "S"
+     ],
+     "vessel": 1,
+     "source": "S2O3^2- + 2 H+ -> S + SO2 + H2O; cloud within ~30 s at 0.2 M",
+     "min_mol": 1e-05
+    },
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "S"
+     ],
+     "vessel": 2,
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 1e-05
+    }
+   ]
+  },
+  {
+   "id": "e26",
+   "category": "flame-test",
+   "origin": "sweep-20261202-e",
+   "title": "Flame test potassium (lilac)",
+   "script": "add v1 KCl 0.5g\nignite v1\nlook v1\n",
+   "expect": [
+    {
+     "type": "flame_colour",
+     "any": [
+      "lilac",
+      "violet"
+     ],
+     "source": "flame-emission colours, Vogel's Qualitative Inorganic Analysis"
+    }
+   ]
+  },
+  {
+   "id": "e27",
+   "category": "flame-test",
+   "origin": "sweep-20261202-e",
+   "title": "Flame test lithium (crimson)",
+   "script": "add v1 LiCl 0.5g\nignite v1\nlook v1\n",
+   "expect": [
+    {
+     "type": "flame_colour",
+     "any": [
+      "crimson",
+      "red"
+     ],
+     "source": "flame-emission colours, Vogel's Qualitative Inorganic Analysis"
+    }
+   ]
+  },
+  {
+   "id": "e28",
+   "category": "indicator",
+   "origin": "sweep-20261202-e",
+   "title": "Bromothymol blue in acid and base",
+   "script": "add v1 water 50mL\nadd v1 HCl 0.001mol\nadd v1 bromothymol_blue 0.00001mol\nlook v1\nnew beaker\nadd v2 water 50mL\nadd v2 NaOH 0.001mol\nadd v2 bromothymol_blue 0.00001mol\nlook v2\n",
+   "expect": [
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "yellow"
+     ],
+     "source": "indicator transition ranges, CRC Handbook 'Acid-Base Indicators'"
+    },
+    {
+     "type": "colour",
+     "vessel": 2,
+     "any": [
+      "blue"
+     ],
+     "source": "indicator transition ranges, CRC Handbook 'Acid-Base Indicators'"
+    }
+   ]
+  },
+  {
+   "id": "e29",
+   "category": "solubility",
+   "origin": "sweep-20261202-e",
+   "title": "Potassium nitrate solubility rises with temperature",
+   "script": "add v1 water 50mL\nadd v1 KNO3 0.5mol\nheat v1 20kJ\nmeasure v1 thermometer\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "KNO3",
+      "niter"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Aqueous Solubility of Inorganic Compounds at Various Temperatures'; 38 g/100 g at 25 C",
+     "min_mol": 0.2,
+     "at_command": 2
+    }
+   ]
+  },
+  {
+   "id": "e30",
+   "category": "acid-base",
+   "origin": "sweep-20261202-e",
+   "title": "Ammonia gas dissolves to an alkaline solution",
+   "script": "add v1 water 50mL\nadd v1 NH3 0.01mol\nmeasure v1 ph\ntest v1 litmus\n",
+   "expect": [
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 11.3,
+     "tol": 0.3,
+     "source": "CRC Handbook, 'Dissociation Constants of Inorganic/Organic Acids in Aqueous Solution'; 0.2 M NH3, pKb 4.75"
+    }
+   ]
+  },
+  {
+   "id": "n01",
+   "category": "acid-base",
+   "origin": "new-20261203",
+   "title": "0.1 M hydrochloric acid pH",
+   "script": "add v1 water 100mL\nadd v1 HCl 0.01mol\nmeasure v1 ph\n",
+   "expect": [
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 1.08,
+     "tol": 0.12,
+     "source": "strong acid, gamma 0.80 at 0.1 M"
+    }
+   ]
+  },
+  {
+   "id": "n02",
+   "category": "acid-base",
+   "origin": "new-20261203",
+   "title": "0.1 M sodium hydroxide pH",
+   "script": "add v1 water 100mL\nadd v1 NaOH 0.01mol\nmeasure v1 ph\n",
+   "expect": [
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 12.88,
+     "tol": 0.15,
+     "source": "strong base, gamma 0.77"
+    }
+   ]
+  },
+  {
+   "id": "n03",
+   "category": "acid-base",
+   "origin": "new-20261203",
+   "title": "0.1 M acetic acid pH",
+   "script": "add v1 water 100mL\nadd v1 CH3COOH 0.01mol\nmeasure v1 ph\n",
+   "expect": [
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 2.88,
+     "tol": 0.12,
+     "source": "CRC Handbook, 'Dissociation Constants of Inorganic/Organic Acids in Aqueous Solution'; pKa 4.76"
+    }
+   ]
+  },
+  {
+   "id": "n04",
+   "category": "acid-base",
+   "origin": "new-20261203",
+   "title": "0.1 M ammonia pH",
+   "script": "add v1 water 100mL\nadd v1 NH3 0.01mol\nmeasure v1 ph\n",
+   "expect": [
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 11.1,
+     "tol": 0.15,
+     "source": "CRC Handbook, 'Dissociation Constants of Inorganic/Organic Acids in Aqueous Solution'; pKb 4.75"
+    }
+   ]
+  },
+  {
+   "id": "n05",
+   "category": "acid-base",
+   "origin": "new-20261203",
+   "title": "0.1 M sodium carbonate pH",
+   "script": "add v1 water 100mL\nadd v1 Na2CO3 0.01mol\nmeasure v1 ph\n",
+   "expect": [
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 11.6,
+     "tol": 0.2,
+     "source": "CRC Handbook, 'Dissociation Constants of Inorganic/Organic Acids in Aqueous Solution'; pKa2(H2CO3) 10.33"
+    }
+   ]
+  },
+  {
+   "id": "n06",
+   "category": "acid-base",
+   "origin": "new-20261203",
+   "title": "0.1 M ammonium chloride pH",
+   "script": "add v1 water 100mL\nadd v1 NH4Cl 0.01mol\nmeasure v1 ph\n",
+   "expect": [
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 5.13,
+     "tol": 0.2,
+     "source": "CRC Handbook, 'Dissociation Constants of Inorganic/Organic Acids in Aqueous Solution'; pKa(NH4+) 9.25"
+    }
+   ]
+  },
+  {
+   "id": "n07",
+   "category": "acid-base",
+   "origin": "new-20261203",
+   "title": "0.1 M sodium acetate pH",
+   "script": "add v1 water 100mL\nadd v1 NaOAc 0.01mol\nmeasure v1 ph\n",
+   "expect": [
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 8.88,
+     "tol": 0.2,
+     "source": "CRC Handbook, 'Dissociation Constants of Inorganic/Organic Acids in Aqueous Solution'; pKa 4.76"
+    }
+   ]
+  },
+  {
+   "id": "n08",
+   "category": "acid-base",
+   "origin": "new-20261203",
+   "title": "0.1 M sodium bicarbonate pH",
+   "script": "add v1 water 100mL\nadd v1 NaHCO3 0.01mol\nmeasure v1 ph\n",
+   "expect": [
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 8.3,
+     "tol": 0.2,
+     "source": "CRC Handbook, 'Dissociation Constants of Inorganic/Organic Acids in Aqueous Solution'; (pKa1+pKa2)/2 = 8.35"
+    }
+   ]
+  },
+  {
+   "id": "n09",
+   "category": "acid-base",
+   "origin": "new-20261203",
+   "title": "0.1 M phosphoric acid pH",
+   "script": "add v1 water 100mL\nadd v1 H3PO4 0.01mol\nmeasure v1 ph\n",
+   "expect": [
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 1.63,
+     "tol": 0.15,
+     "source": "CRC Handbook, 'Dissociation Constants of Inorganic/Organic Acids in Aqueous Solution'; pKa1 2.15"
+    }
+   ]
+  },
+  {
+   "id": "n10",
+   "category": "acid-base",
+   "origin": "new-20261203",
+   "title": "Acetate buffer is not needed: 0.01 M sulfuric acid",
+   "script": "add v1 water 100mL\nadd v1 H2SO4 0.001mol\nmeasure v1 ph\n",
+   "expect": [
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 1.85,
+     "tol": 0.15,
+     "source": "CRC Handbook, 'Dissociation Constants of Inorganic/Organic Acids in Aqueous Solution'; HSO4- pKa2 1.99"
+    }
+   ]
+  },
+  {
+   "id": "n11",
+   "category": "indicator",
+   "origin": "new-20261203",
+   "title": "Phenolphthalein turns pink in alkali",
+   "script": "add v1 water 50mL\nadd v1 NaOH 0.001mol\nadd v1 phenolphthalein 0.00001mol\nlook v1\n",
+   "expect": [
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "pink",
+      "magenta",
+      "red",
+      "purple"
+     ],
+     "source": "indicator transition ranges, CRC Handbook 'Acid-Base Indicators'; phenolphthalein 8.2-10"
+    }
+   ]
+  },
+  {
+   "id": "n12",
+   "category": "indicator",
+   "origin": "new-20261203",
+   "title": "Phenolphthalein stays colourless in acid",
+   "script": "add v1 water 50mL\nadd v1 HCl 0.001mol\nadd v1 phenolphthalein 0.00001mol\nlook v1\n",
+   "expect": [
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "colourless",
+      "clear"
+     ],
+     "source": "indicator transition ranges, CRC Handbook 'Acid-Base Indicators'"
+    }
+   ]
+  },
+  {
+   "id": "n13",
+   "category": "indicator",
+   "origin": "new-20261203",
+   "title": "Methyl orange is red in acid",
+   "script": "add v1 water 50mL\nadd v1 HCl 0.001mol\nadd v1 methyl_orange 0.00001mol\nlook v1\n",
+   "expect": [
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "red",
+      "pink"
+     ],
+     "source": "indicator transition ranges, CRC Handbook 'Acid-Base Indicators'; methyl orange 3.1-4.4"
+    }
+   ]
+  },
+  {
+   "id": "n14",
+   "category": "indicator",
+   "origin": "new-20261203",
+   "title": "Methyl orange is yellow in alkali",
+   "script": "add v1 water 50mL\nadd v1 NaOH 0.001mol\nadd v1 methyl_orange 0.00001mol\nlook v1\n",
+   "expect": [
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "yellow",
+      "orange"
+     ],
+     "source": "indicator transition ranges, CRC Handbook 'Acid-Base Indicators'"
+    }
+   ]
+  },
+  {
+   "id": "n15",
+   "category": "precipitation",
+   "origin": "new-20261203",
+   "title": "Silver chloride white precipitate",
+   "script": "add v1 water 50mL\nadd v1 AgNO3 0.001mol\nadd v1 NaCl 0.001mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "AgCl"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'; Ksp 1.8e-10",
+     "min_mol": 0.00099
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "white"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "n16",
+   "category": "precipitation",
+   "origin": "new-20261203",
+   "title": "Silver bromide cream precipitate",
+   "script": "add v1 water 50mL\nadd v1 AgNO3 0.001mol\nadd v1 KBr 0.001mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "AgBr"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.00099
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "cream",
+      "yellow",
+      "white"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "n17",
+   "category": "precipitation",
+   "origin": "new-20261203",
+   "title": "Silver iodide yellow precipitate",
+   "script": "add v1 water 50mL\nadd v1 AgNO3 0.001mol\nadd v1 KI 0.001mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "AgI"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.00099
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "yellow"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "n18",
+   "category": "precipitation",
+   "origin": "new-20261203",
+   "title": "Lead iodide golden precipitate",
+   "script": "add v1 water 50mL\nadd v1 Pb(NO3)2 0.001mol\nadd v1 KI 0.002mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "PbI2"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'; Ksp 9.8e-9",
+     "min_mol": 0.0007
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "yellow",
+      "gold"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "n19",
+   "category": "precipitation",
+   "origin": "new-20261203",
+   "title": "Barium sulfate white precipitate",
+   "script": "add v1 water 50mL\nadd v1 BaCl2 0.001mol\nadd v1 Na2SO4 0.001mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "BaSO4"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.00099
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "white"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "n20",
+   "category": "precipitation",
+   "origin": "new-20261203",
+   "title": "Copper sulfide black precipitate",
+   "script": "add v1 water 50mL\nadd v1 CuSO4 0.001mol\nadd v1 Na2S 0.001mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "CuS",
+      "covellite"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.0009
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "black",
+      "brown"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "n21",
+   "category": "precipitation",
+   "origin": "new-20261203",
+   "title": "Lead sulfide black precipitate",
+   "script": "add v1 water 50mL\nadd v1 Pb(NO3)2 0.001mol\nadd v1 Na2S 0.001mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "PbS",
+      "galena"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.0009
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "black"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "n22",
+   "category": "precipitation",
+   "origin": "new-20261203",
+   "title": "Zinc sulfide white precipitate",
+   "script": "add v1 water 50mL\nadd v1 ZnSO4 0.001mol\nadd v1 Na2S 0.001mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "ZnS",
+      "sphalerite"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.0009
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "white"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "n23",
+   "category": "precipitation",
+   "origin": "new-20261203",
+   "title": "Iron(II) hydroxide green precipitate",
+   "script": "add v1 water 50mL\nadd v1 FeSO4 0.001mol\nadd v1 NaOH 0.002mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Fe(OH)2"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.0008
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "green"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "n24",
+   "category": "precipitation",
+   "origin": "new-20261203",
+   "title": "Aluminium hydroxide white precipitate",
+   "script": "add v1 water 50mL\nadd v1 Al2(SO4)3 0.0005mol\nadd v1 NaOH 0.003mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Al(OH)3",
+      "gibbsite"
+     ],
+     "vessel": 1,
+     "source": "CRC Handbook, 'Solubility Product Constants'",
+     "min_mol": 0.0008
+    }
+   ]
+  },
+  {
+   "id": "n25",
+   "category": "amphoteric",
+   "origin": "new-20261203",
+   "title": "Aluminium hydroxide redissolves in excess NaOH",
+   "script": "add v1 water 50mL\nadd v1 Al2(SO4)3 0.0005mol\nadd v1 NaOH 0.008mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Al(OH)3",
+      "gibbsite"
+     ],
+     "vessel": 1,
+     "source": "Al(OH)3 + OH- -> Al(OH)4-, log K ~1.1 (Baes & Mesmer)",
+     "max_mol": 0.0001
+    }
+   ]
+  },
+  {
+   "id": "n26",
+   "category": "amphoteric",
+   "origin": "new-20261203",
+   "title": "Zinc hydroxide redissolves in excess NaOH",
+   "script": "add v1 water 50mL\nadd v1 ZnSO4 0.001mol\nadd v1 NaOH 0.008mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Zn(OH)2",
+      "ZnO"
+     ],
+     "vessel": 1,
+     "source": "zincate Zn(OH)4 2- (Baes & Mesmer)",
+     "max_mol": 0.0002
+    }
+   ]
+  },
+  {
+   "id": "n27",
+   "category": "gas",
+   "origin": "new-20261203",
+   "title": "Marble chips in hydrochloric acid",
+   "script": "add v1 water 50mL\nadd v1 HCl 0.02mol\nadd v1 CaCO3 0.005mol\nwait 10min\ninspect v1\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "CO2",
+     "source": "CaCO3 + 2 HCl -> CaCl2 + CO2 + H2O; ~1.7 mmol stays dissolved",
+     "min_mol": 0.003
+    },
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "CaCO3"
+     ],
+     "vessel": 1,
+     "source": "stoichiometry of the balanced equation",
+     "max_mol": 0.0005
+    }
+   ]
+  },
+  {
+   "id": "n28",
+   "category": "gas",
+   "origin": "new-20261203",
+   "title": "Washing soda in hydrochloric acid",
+   "script": "add v1 water 50mL\nadd v1 Na2CO3 0.005mol\nadd v1 HCl 0.012mol\ninspect v1\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "CO2",
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.003
+    }
+   ]
+  },
+  {
+   "id": "n29",
+   "category": "gas",
+   "origin": "new-20261203",
+   "title": "Baking soda and vinegar",
+   "script": "add v1 water 50mL\nadd v1 CH3COOH 0.02mol\nadd v1 NaHCO3 0.01mol\nmeasure v1 thermometer\ninspect v1\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "CO2",
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.006
+    },
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "min": 19.0,
+     "max": 24.8,
+     "source": "endothermic: dsolH(NaHCO3) +17 kJ/mol (NBS)"
+    }
+   ]
+  },
+  {
+   "id": "n30",
+   "category": "thermal-decomposition",
+   "origin": "new-20261203",
+   "title": "Heating limestone gives quicklime",
+   "script": "new crucible\nadd v2 CaCO3 0.01mol\nheat v2 20kJ\ninspect v2\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "CaO"
+     ],
+     "vessel": 2,
+     "source": "CaCO3 -> CaO + CO2 above 840 C, dH +178 kJ/mol (NBS)",
+     "min_mol": 0.009
+    },
+    {
+     "type": "gas",
+     "species": "CO2",
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.009
+    }
+   ]
+  },
+  {
+   "id": "n31",
+   "category": "thermal-decomposition",
+   "origin": "new-20261203",
+   "title": "Heating malachite gives black copper oxide",
+   "script": "new crucible\nadd v2 Cu2(OH)2CO3 0.005mol\nheat v2 10kJ\nlook v2\ninspect v2\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "CuO"
+     ],
+     "vessel": 2,
+     "source": "Cu2(OH)2CO3 -> 2 CuO + CO2 + H2O ~290 C",
+     "min_mol": 0.009
+    },
+    {
+     "type": "colour",
+     "vessel": 2,
+     "any": [
+      "black"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "n32",
+   "category": "thermal-decomposition",
+   "origin": "new-20261203",
+   "title": "Heating baking soda",
+   "script": "new crucible\nadd v2 NaHCO3 0.02mol\nheat v2 10kJ\ninspect v2\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Na2CO3"
+     ],
+     "vessel": 2,
+     "source": "2 NaHCO3 -> Na2CO3 + CO2 + H2O above ~80-200 C, dH +135 kJ/mol",
+     "min_mol": 0.009
+    },
+    {
+     "type": "gas",
+     "species": "CO2",
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.009
+    }
+   ]
+  },
+  {
+   "id": "n33",
+   "category": "thermal-decomposition",
+   "origin": "new-20261203",
+   "title": "Heating lead nitrate gives brown gas",
+   "script": "new crucible\nadd v2 Pb(NO3)2 0.005mol\nheat v2 10kJ\ninspect v2\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "PbO"
+     ],
+     "vessel": 2,
+     "source": "2 Pb(NO3)2 -> 2 PbO + 4 NO2 + O2 ~470 C",
+     "min_mol": 0.0045
+    },
+    {
+     "type": "gas",
+     "species": "NO2",
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.008
+    }
+   ]
+  },
+  {
+   "id": "n34",
+   "category": "thermal-decomposition",
+   "origin": "new-20261203",
+   "title": "Potassium chlorate with manganese dioxide releases oxygen",
+   "script": "new crucible\nadd v2 KClO3 0.01mol\nadd v2 MnO2 0.001mol\nheat v2 5kJ\ninspect v2\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "O2",
+     "source": "2 KClO3 -> 2 KCl + 3 O2, MnO2-catalysed ~250 C",
+     "min_mol": 0.013
+    },
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "KCl"
+     ],
+     "vessel": 2,
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.009
+    }
+   ]
+  },
+  {
+   "id": "n35",
+   "category": "kinetics",
+   "origin": "new-20261203",
+   "title": "Manganese dioxide catalyses peroxide decomposition",
+   "script": "add v1 water 50mL\nadd v1 H2O2 0.03mol\nadd v1 MnO2 0.001mol\nwait 5min\ninspect v1\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "O2",
+     "source": "2 H2O2 -> 2 H2O + O2, fast on MnO2 (qualitative)",
+     "min_mol": 0.01
+    }
+   ]
+  },
+  {
+   "id": "n36",
+   "category": "electrolysis",
+   "origin": "new-20261203",
+   "title": "Electrolysis of brine",
+   "script": "add v1 water 100mL\nadd v1 NaCl 0.1mol\nelectrolyse v1 0.5A 600s\ninspect v1\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "H2",
+     "source": "Faraday's law, n = It/(zF)",
+     "min_mol": 0.0014,
+     "max_mol": 0.0017
+    },
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "Cl2"
+     ],
+     "vessel": 1,
+     "source": "Faraday's law, n = It/(zF); chlorine at the anode from 1 M chloride",
+     "min_mol": 0.0005
+    }
+   ]
+  },
+  {
+   "id": "n37",
+   "category": "electrolysis",
+   "origin": "new-20261203",
+   "title": "Electrolysis of copper sulfate plates copper",
+   "script": "add v1 water 100mL\nadd v1 CuSO4 0.01mol\nelectrolyse v1 0.5A 600s\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Cu"
+     ],
+     "vessel": 1,
+     "source": "Faraday's law, n = It/(zF)",
+     "min_mol": 0.0014
+    },
+    {
+     "type": "gas",
+     "species": "O2",
+     "source": "Faraday's law, n = It/(zF)",
+     "min_mol": 0.0006,
+     "max_mol": 0.0009
+    }
+   ]
+  },
+  {
+   "id": "n38",
+   "category": "redox",
+   "origin": "new-20261203",
+   "title": "Chlorine displaces bromine from bromide",
+   "script": "add v1 water 50mL\nadd v1 KBr 0.002mol\nadd v1 NaOCl 0.001mol\nadd v1 HCl 0.002mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "Br2"
+     ],
+     "vessel": 1,
+     "source": "CRC Electrochemical Series (Vanysek), E deg at 25 C; Cl2/Cl- 1.358 V > Br2/Br- 1.087 V",
+     "min_mol": 0.0007
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "orange",
+      "yellow",
+      "brown"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "n39",
+   "category": "redox",
+   "origin": "new-20261203",
+   "title": "Bromine displaces iodine from iodide",
+   "script": "add v1 water 50mL\nadd v1 KI 0.002mol\nadd v1 Br2 0.0005mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "I2"
+     ],
+     "vessel": 1,
+     "source": "CRC Electrochemical Series (Vanysek), E deg at 25 C",
+     "min_mol": 0.00045
+    },
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "brown",
+      "yellow",
+      "orange"
+     ],
+     "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+    }
+   ]
+  },
+  {
+   "id": "n40",
+   "category": "redox",
+   "origin": "new-20261203",
+   "title": "Permanganate titration of iron(II) decolourises",
+   "script": "add v1 water 50mL\nadd v1 H2SO4 0.005mol\nadd v1 FeSO4 0.005mol\nadd v1 KMnO4 0.0009mol\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "aqueous",
+     "species": [
+      "MnO4-"
+     ],
+     "vessel": 1,
+     "source": "MnO4- + 5 Fe2+ + 8 H+ -> Mn2+ + 5 Fe3+ + 4 H2O",
+     "max_mol": 2e-05
+    },
+    {
+     "type": "species",
+     "phase": "aqueous",
+     "species": [
+      "Fe+3"
+     ],
+     "vessel": 1,
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.0043
+    }
+   ]
+  },
+  {
+   "id": "n41",
+   "category": "colour-complex",
+   "origin": "new-20261203",
+   "title": "Starch turns blue-black with iodine",
+   "script": "add v1 water 50mL\nadd v1 KI 0.001mol\nadd v1 I2 0.0002mol\nadd v1 starch 0.0001mol\nlook v1\n",
+   "expect": [
+    {
+     "type": "colour",
+     "vessel": 1,
+     "any": [
+      "blue",
+      "black"
+     ],
+     "source": "amylose-triiodide complex"
+    }
+   ]
+  },
+  {
+   "id": "n42",
+   "category": "combustion",
+   "origin": "new-20261203",
+   "title": "Ethanol burns in a sealed flask of air",
+   "script": "add v1 ethanol 0.001mol\nseal v1 1L\nignite v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "CO2"
+     ],
+     "vessel": 1,
+     "source": "C2H5OH + 3 O2 -> 2 CO2 + 3 H2O, dcH -1367 kJ/mol (NIST)",
+     "min_mol": 0.0019
+    },
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "ethanol"
+     ],
+     "vessel": 1,
+     "source": "stoichiometry of the balanced equation",
+     "max_mol": 5e-05
+    }
+   ]
+  },
+  {
+   "id": "n43",
+   "category": "combustion",
+   "origin": "new-20261203",
+   "title": "Methane burns in a sealed flask of air",
+   "script": "add v1 methane 0.002mol\nseal v1 1L\nignite v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "CO2"
+     ],
+     "vessel": 1,
+     "source": "CH4 + 2 O2 -> CO2 + 2 H2O",
+     "min_mol": 0.0019
+    },
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "methane"
+     ],
+     "vessel": 1,
+     "source": "stoichiometry of the balanced equation",
+     "max_mol": 5e-05
+    }
+   ]
+  },
+  {
+   "id": "n44",
+   "category": "combustion",
+   "origin": "new-20261203",
+   "title": "Candle wax burns in air",
+   "script": "new crucible\nadd v2 paraffin 0.0005mol\nignite v2\ninspect v2\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "CO2",
+     "source": "C25H52 + 38 O2 -> 25 CO2 + 26 H2O",
+     "min_mol": 0.01
+    },
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "paraffin"
+     ],
+     "vessel": 2,
+     "source": "stoichiometry of the balanced equation",
+     "max_mol": 5e-05
+    }
+   ]
+  },
+  {
+   "id": "n45",
+   "category": "combustion",
+   "origin": "new-20261203",
+   "title": "Table sugar burns in air",
+   "script": "new crucible\nadd v2 sucrose 0.002mol\nignite v2\ninspect v2\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "CO2",
+     "source": "C12H22O11 + 12 O2 -> 12 CO2 + 11 H2O, dcH -5640 kJ/mol (NIST)",
+     "min_mol": 0.02
+    },
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "sucrose"
+     ],
+     "vessel": 2,
+     "source": "stoichiometry of the balanced equation",
+     "max_mol": 0.0002
+    }
+   ]
+  },
+  {
+   "id": "n46",
+   "category": "synthesis",
+   "origin": "new-20261203",
+   "title": "Iron and sulfur form iron sulfide",
+   "script": "new crucible\nadd v2 Fe 0.01mol\nadd v2 S 0.01mol\nheat v2 5kJ\ninspect v2\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "FeS"
+     ],
+     "vessel": 2,
+     "source": "Fe + S -> FeS, dH -100 kJ/mol (NBS), self-sustaining once lit",
+     "min_mol": 0.009
+    }
+   ]
+  },
+  {
+   "id": "n47",
+   "category": "acid-metal",
+   "origin": "new-20261203",
+   "title": "Iron filings in hydrochloric acid",
+   "script": "add v1 water 50mL\nadd v1 HCl 0.02mol\nadd v1 Fe 0.005mol\nwait 10min\ninspect v1\n",
+   "expect": [
+    {
+     "type": "gas",
+     "species": "H2",
+     "source": "Fe + 2 HCl -> FeCl2 + H2, visibly bubbling",
+     "min_mol": 0.0005
+    },
+    {
+     "type": "species",
+     "phase": "aqueous",
+     "species": [
+      "Fe+2"
+     ],
+     "vessel": 1,
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.0005
+    }
+   ]
+  },
+  {
+   "id": "n48",
+   "category": "thermochemistry",
+   "origin": "new-20261203",
+   "title": "Ammonium chloride dissolving cools water",
+   "script": "add v1 water 50mL\nadd v1 NH4Cl 5g\nmeasure v1 thermometer\n",
+   "expect": [
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "value": 18.8,
+     "tol": 1.5,
+     "source": "NBS Tables of Chemical Thermodynamic Properties (Wagman et al. 1982); dsolH(NH4Cl) +14.8 kJ/mol"
+    }
+   ]
+  },
+  {
+   "id": "n49",
+   "category": "thermochemistry",
+   "origin": "new-20261203",
+   "title": "Calcium chloride dissolving warms water",
+   "script": "add v1 water 50mL\nadd v1 CaCl2 0.05mol\nmeasure v1 thermometer\n",
+   "expect": [
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "value": 43.0,
+     "tol": 4.0,
+     "source": "NBS Tables of Chemical Thermodynamic Properties (Wagman et al. 1982); dsolH(CaCl2) -81.3 kJ/mol"
+    }
+   ]
+  },
+  {
+   "id": "n50",
+   "category": "phase-change",
+   "origin": "new-20261203",
+   "title": "Pure water boils at 100 C",
+   "script": "add v1 water 100mL\nheat v1 40kJ\nmeasure v1 thermometer\n",
+   "expect": [
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "value": 100.0,
+     "tol": 0.3,
+     "source": "CRC Handbook of Chemistry and Physics (97th ed.); normal boiling point"
+    }
+   ]
+  },
+  {
+   "id": "n51",
+   "category": "phase-change",
+   "origin": "new-20261203",
+   "title": "Pure water freezes at 0 C",
+   "script": "add v1 water 100mL\ncool v1 20kJ\nmeasure v1 thermometer\ninspect v1\n",
+   "expect": [
+    {
+     "type": "temperature",
+     "vessel": 1,
+     "value": 0.0,
+     "tol": 0.3,
+     "source": "CRC Handbook of Chemistry and Physics (97th ed.); ice-water equilibrium"
+    },
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "water"
+     ],
+     "vessel": 1,
+     "source": "20 kJ - 10.5 kJ sensible = 9.5 kJ / 6.01 kJ/mol = 1.6 mol ice",
+     "min_mol": 0.5
+    }
+   ]
+  },
+  {
+   "id": "n52",
+   "category": "redox",
+   "origin": "new-20261203",
+   "title": "Copper wire in silver nitrate grows silver crystals",
+   "script": "add v1 water 50mL\nadd v1 AgNO3 0.002mol\nadd v1 Cu 0.005mol\nwait 10min\nlook v1\ninspect v1\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "solid",
+     "species": [
+      "Ag"
+     ],
+     "vessel": 1,
+     "source": "CRC Electrochemical Series (Vanysek), E deg at 25 C; Ag+/Ag 0.7996 V > Cu2+/Cu 0.342 V",
+     "min_mol": 0.0019
+    },
+    {
+     "type": "species",
+     "phase": "aqueous",
+     "species": [
+      "Cu+2"
+     ],
+     "vessel": 1,
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.0009
+    }
+   ]
+  },
+  {
+   "id": "n53",
+   "category": "electrochemistry",
+   "origin": "new-20261203",
+   "title": "Zinc-lead cell voltage",
+   "script": "add v1 water 50mL\nadd v1 ZnSO4 0.05mol\nadd v1 Zn 0.01mol\nnew beaker\nadd v2 water 50mL\nadd v2 Pb(NO3)2 0.005mol\nadd v2 Pb 0.01mol\ncell v1 v2\n",
+   "expect": [
+    {
+     "type": "voltage",
+     "value": 0.61,
+     "tol": 0.06,
+     "source": "CRC Electrochemical Series (Vanysek), E deg at 25 C; Pb2+/Pb -0.126 V, Zn2+/Zn -0.762 V, Nernst for 1 M/0.1 M"
+    }
+   ]
+  },
+  {
+   "id": "n54",
+   "category": "combustion",
+   "origin": "new-20261203",
+   "title": "Thermite: aluminium reduces iron(III) oxide",
+   "script": "new crucible\nadd v2 Al 0.02mol\nadd v2 Fe2O3 0.01mol\nignite v2\ninspect v2\n",
+   "expect": [
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "Fe"
+     ],
+     "vessel": 2,
+     "source": "2 Al + Fe2O3 -> Al2O3 + 2 Fe, dH -851 kJ/mol (NBS)",
+     "min_mol": 0.018
+    },
+    {
+     "type": "species",
+     "phase": "any",
+     "species": [
+      "Al2O3"
+     ],
+     "vessel": 2,
+     "source": "stoichiometry of the balanced equation",
+     "min_mol": 0.009
+    }
+   ]
+  },
+  {
+   "id": "n55",
+   "category": "gas",
+   "origin": "new-20261203",
+   "title": "Ammonium chloride and sodium hydroxide release ammonia on warming",
+   "script": "add v1 water 50mL\nadd v1 NH4Cl 0.01mol\nadd v1 NaOH 0.01mol\nheat v1 8kJ\ninspect v1\n",
+   "expect": [
+    {
+     "type": "ph",
+     "vessel": 1,
+     "value": 10.8,
+     "tol": 1.0,
+     "source": "CRC Handbook, 'Dissociation Constants of Inorganic/Organic Acids in Aqueous Solution'; ~0.2 M NH3 less what leaves"
+    }
+   ]
+  }
+ ]
+}
