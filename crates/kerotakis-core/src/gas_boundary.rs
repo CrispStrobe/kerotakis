@@ -271,7 +271,7 @@ mod tests {
         let mut v = Vessel::new(VesselId(0), "beaker");
         v.deposit(
             SpeciesId::new("water"),
-            Moles(water_ml * 0.997 / 18.015),
+            Moles(water_ml * 0.997 / crate::constants::WATER_MOLAR_MASS_G_PER_MOL),
             Phase::Liquid,
         );
         v

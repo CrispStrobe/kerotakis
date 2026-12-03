@@ -806,14 +806,20 @@ mod tests {
     }
 
     #[test]
-    fn h6_gases_outside_the_uptake_list_are_untouched_and_dry_vessels_vent() {
+    fn h6_sparingly_soluble_gases_escape_carbon_dioxide_is_the_tails_and_dry_vessels_vent() {
+        // O2's Henry constant is 1.3e-3 mol/(L atm) (Sander 2015) and it has
+        // no aqueous owner here: made over an open beaker, it leaves whole.
         let mut v = open_water_beaker();
         v.deposit(SpeciesId::new("O2"), Moles(0.001), Phase::Gas);
         let events = settle_open_vessel_gas(&mut v, &[(SpeciesId::new("O2"), 0.001)]);
-        assert!(events.is_empty(), "{events:?}");
-        assert!(v.contents.iter().any(|p| p.species.0 == "O2"
-            && p.phase == Phase::Gas
-            && (p.moles.0 - 0.001).abs() < 1e-15));
+        assert!(matches!(
+            events.as_slice(),
+            [Event::GasEvolved { moles, .. }] if (moles.0 - 0.001).abs() < 1e-15
+        ));
+        assert!(!v.contents.iter().any(|p| p.species.0 == "O2"));
+        // CO2 is owned by the carbonate tail's exchange with the room.
+        v.deposit(SpeciesId::new("CO2"), Moles(0.001), Phase::Gas);
+        assert!(settle_open_vessel_gas(&mut v, &[(SpeciesId::new("CO2"), 0.001)]).is_empty());
 
         let mut dry = Vessel::new(VesselId(0), "crucible");
         dry.deposit(SpeciesId::new("SO2"), Moles(0.002), Phase::Gas);
