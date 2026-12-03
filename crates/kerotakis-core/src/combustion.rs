@@ -272,16 +272,6 @@ pub const FUELS: &[Fuel] = &[
         provenance: "Complete combustion of β-D-fructose. -ΔH°c(cr) = 2810 kJ/mol, NIST Chemistry WebBook condensed-phase thermochemistry (secondary-quoted tier). Autoignition: ESTIMATE, taken equal to the sucrose row's 683 K (same carbohydrate class); no primary value was found",
     },
     Fuel {
-        species: "isopropanol",
-        oxygen: 4.5,
-        carbon_dioxide: 3.0,
-        water: 4.0,
-        heat_j_per_mol: 2_006_000.0,
-        autoignition_k: 672.15,
-        equation: "C3H8O + 4.5 O2 -> 3 CO2 + 4 H2O",
-        provenance: "Complete combustion of liquid propan-2-ol. -ΔH°c(l) = 2006 kJ/mol, NIST Chemistry WebBook (secondary-quoted tier). Autoignition 399 °C as commonly tabulated from Zabetakis, U.S. Bureau of Mines Bulletin 627 (1965) — pending-review lane, page not cited",
-    },
-    Fuel {
         species: "ethyl_acetate",
         oxygen: 5.0,
         carbon_dioxide: 4.0,
