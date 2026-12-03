@@ -245,6 +245,153 @@ impl HeatSource {
     }
 }
 
+/// The vessel itself, as a heat sink that warms with what it holds.
+///
+/// A burner heats the crucible, and the crucible heats the charge. For a
+/// gram of salt in a 25 g porcelain crucible the crucible is by far the
+/// larger heat capacity: 3 kJ that the bench used to pour into the charge
+/// alone (about 1 J/K) drove it straight to the 1500 C flame ceiling, when
+/// in a real crucible it warms crucible and charge together by about a
+/// hundred kelvin. Masses are typical catalogue figures for the size a
+/// school bench uses, not a measured vessel, and the note the bench emits
+/// says so.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct VesselWall {
+    /// Material, in English, for the learner note.
+    pub material: &'static str,
+    /// Typical mass of the empty vessel, g.
+    pub mass_g: f64,
+    /// Specific heat of the material near room temperature, J/(g K).
+    pub specific_heat: f64,
+    /// The hottest a flame-heated vessel of this kind sits at, K, where a
+    /// steady balance between flame and losses (or the glass softening)
+    /// stops it below the flame's own temperature.
+    pub max_heated_k: Option<f64>,
+    /// Where the material property and the mass come from, and their tier.
+    pub source: &'static str,
+}
+
+impl VesselWall {
+    /// Heat capacity of the empty vessel, J/K.
+    pub fn heat_capacity(&self) -> f64 {
+        self.mass_g * self.specific_heat
+    }
+}
+
+/// Borosilicate 3.3 mean specific heat 20-100 C: SCHOTT DURAN technical
+/// data, cp = 0.83 J/(g K) (primary, manufacturer data sheet).
+const BOROSILICATE_CP: f64 = 0.83;
+/// Borosilicate 3.3 softening point 825 C (SCHOTT DURAN data sheet): a dry
+/// glass vessel in a flame deforms there, so it is the most it can carry.
+const BOROSILICATE_SOFTENING_K: f64 = 1098.15;
+/// Technical porcelain (IEC 60672 class C110): specific heat 0.75-0.9
+/// J/(g K); the midpoint 0.85 (secondary, standard's class range).
+const PORCELAIN_CP: f64 = 0.85;
+/// A porcelain crucible over a Bunsen burner glows dull red and levels off
+/// at about 900 C, where flame input and radiative/convective loss balance
+/// (estimated: standard teaching-laboratory figure for crucible ignition
+/// with a Bunsen; a Meker burner reaches higher).
+const CRUCIBLE_BUNSEN_STEADY_K: f64 = 1173.15;
+
+/// The wall of a vessel of this kind, or `None` for a kind with no
+/// tabulated material.
+pub fn vessel_wall(label: &str) -> Option<VesselWall> {
+    let glass = |mass_g: f64, size: &'static str| VesselWall {
+        material: "borosilicate glass",
+        mass_g,
+        specific_heat: BOROSILICATE_CP,
+        max_heated_k: Some(BOROSILICATE_SOFTENING_K),
+        source: size,
+    };
+    Some(match label {
+        "beaker" => glass(
+            65.0,
+            "estimated: typical 150 mL low-form borosilicate beaker, 65 g; cp SCHOTT DURAN 0.83 J/(g K)",
+        ),
+        "flask" => glass(
+            105.0,
+            "estimated: typical 250 mL borosilicate Erlenmeyer flask, 105 g; cp SCHOTT DURAN 0.83 J/(g K)",
+        ),
+        "tube" => glass(
+            10.0,
+            "estimated: typical 16 x 150 mm borosilicate test tube, 10 g; cp SCHOTT DURAN 0.83 J/(g K)",
+        ),
+        "cylinder" => glass(
+            90.0,
+            "estimated: typical 100 mL borosilicate measuring cylinder, 90 g; cp SCHOTT DURAN 0.83 J/(g K)",
+        ),
+        "crucible" => VesselWall {
+            material: "porcelain",
+            mass_g: 25.0,
+            specific_heat: PORCELAIN_CP,
+            max_heated_k: Some(CRUCIBLE_BUNSEN_STEADY_K),
+            source: "estimated: typical 30 mL porcelain crucible, 25 g; cp IEC 60672 C110 0.75-0.9 J/(g K)",
+        },
+        _ => return None,
+    })
+}
+
+/// The learner note for heat the vessel itself took up.
+pub fn wall_heat_note(
+    vessel: crate::vessel::VesselId,
+    kind: &str,
+    wall: VesselWall,
+) -> crate::ops::Event {
+    use crate::phrase::{Phrase, Slot};
+    crate::ops::Event::not_modeled(
+        vessel,
+        crate::ops::NotModelledCause::ModelBoundary,
+        Phrase::new(
+            "not-modeled.vessel-wall-heat-capacity",
+            "the vessel ({kind}) itself warms with its contents and takes its share of the heat: it is counted as {mass} g of {material} at {cp} J/(g·K), a typical vessel of this kind rather than a weighed one, so the temperature reached is approximate to that extent",
+            vec![
+                ("kind".to_string(), Slot::term("glassware", kind)),
+                ("mass".to_string(), Slot::number(format!("{:.0}", wall.mass_g))),
+                ("material".to_string(), Slot::term("material", wall.material)),
+                ("cp".to_string(), Slot::number(format!("{:.2}", wall.specific_heat))),
+            ],
+        ),
+    )
+}
+
+/// Splits `joules` delivered from `from` between a vessel's contents and its
+/// wall at a common temperature, never above `ceiling`.
+///
+/// The wall is tracked by `wall_k`, the hottest it has been driven in this
+/// dose: heat already paid into it is not charged again when chemistry
+/// pulls the contents back down. Returns (joules into the whole system,
+/// joules into the wall, common temperature). The contents receive the
+/// first minus the second.
+pub fn split_with_wall(
+    vessel: &Vessel,
+    wall_cp: f64,
+    wall_k: f64,
+    joules: f64,
+    ceiling: f64,
+) -> (f64, f64, f64) {
+    let from = vessel.temperature.0;
+    let wall = |t: f64| wall_cp * (t - wall_k).max(0.0);
+    let total = |t: f64| vessel.energy_between(from, t) + wall(t);
+    if ceiling <= from {
+        return (0.0, 0.0, from);
+    }
+    let room = total(ceiling).max(0.0);
+    if joules >= room {
+        return (room, wall(ceiling), ceiling);
+    }
+    let (mut lo, mut hi) = (from, ceiling);
+    for _ in 0..80 {
+        let mid = 0.5 * (lo + hi);
+        if total(mid) < joules {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let t = 0.5 * (lo + hi);
+    (joules, wall(t).min(joules), t)
+}
+
 impl Default for HeatSource {
     fn default() -> Self {
         Self::bunsen_burner()
