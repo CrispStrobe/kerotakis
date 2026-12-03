@@ -118,16 +118,19 @@ def lint_corpus(corpus: dict, verbs: frozenset[str]) -> list[str]:
 # ── grading ─────────────────────────────────────────────────────────────
 
 
-def _obs(body: dict, x: dict) -> dict:
+def _vessel_at(body: dict, x: dict) -> dict | None:
+    """The vessel's state after command `at_command` (default: the last).
+
+    A step's bench may list only the vessels it touched, so walk back to the
+    latest observation that shows this vessel."""
     obs = body["observations"]
     at = x.get("at_command")
-    return obs[min(at, len(obs)) - 1] if at else obs[-1]
-
-
-def _vessel(obs: dict, n: int) -> dict | None:
-    for v in obs["bench"]["vessels"]:
-        if v["id"] == n - 1:
-            return v
+    end = min(at, len(obs)) if at else len(obs)
+    n = x.get("vessel", 1)
+    for o in reversed(obs[:end]):
+        for v in o["bench"]["vessels"]:
+            if v["id"] == n - 1:
+                return v
     return None
 
 
@@ -151,12 +154,12 @@ def _in(x: dict, value: float | None) -> tuple[bool, str]:
 
 
 def g_temperature(body, x):
-    v = _vessel(_obs(body, x), x.get("vessel", 1))
+    v = _vessel_at(body, x)
     return _in(x, None if v is None else v["temperature"] - 273.15)
 
 
 def g_ph(body, x):
-    v = _vessel(_obs(body, x), x.get("vessel", 1))
+    v = _vessel_at(body, x)
     ph = ((v or {}).get("solution") or {}).get("ph")
     return _in(x, ph)
 
@@ -172,8 +175,14 @@ def _moles(vessel: dict | None, names: list[str], phase: str) -> float:
 
 
 def g_species(body, x):
-    v = _vessel(_obs(body, x), x.get("vessel", 1))
+    v = _vessel_at(body, x)
     mol = _moles(v, x["species"], x.get("phase", "any"))
+    if x.get("phase", "any") in ("any", "gas"):
+        # A product that left as gas (open vessel, burst seal) was still made.
+        vid = x.get("vessel", 1) - 1
+        mol += sum(e.get("moles", 0.0) for e in _events(body, x.get("at_command"))
+                   if e.get("event") == "gas_evolved" and e.get("vessel") == vid
+                   and e.get("species") in x["species"])
     lo, hi = x.get("min_mol", float("-inf")), x.get("max_mol", float("inf"))
     return lo <= mol <= hi, f"{'/'.join(x['species'])} {x.get('phase')} {mol:.4g} mol (want {lo:.4g}..{hi:.4g})"
 
@@ -183,7 +192,11 @@ def g_gas(body, x):
     sp = x["species"]
     left = sum(e.get("moles", 0.0) for e in _events(body)
                if e.get("event") == "gas_evolved" and e.get("species") == sp)
-    held = sum(_moles(v, [sp], "gas") for v in body["observations"][-1]["bench"]["vessels"])
+    last: dict[int, dict] = {}
+    for o in body["observations"]:
+        for v in o["bench"]["vessels"]:
+            last[v["id"]] = v
+    held = sum(_moles(v, [sp], "gas") for v in last.values())
     mol = left + held
     lo, hi = x.get("min_mol", float("-inf")), x.get("max_mol", float("inf"))
     return lo <= mol <= hi, f"{sp} gas {mol:.4g} mol (left {left:.3g}, held {held:.3g}; want {lo:.4g}..{hi:.4g})"
