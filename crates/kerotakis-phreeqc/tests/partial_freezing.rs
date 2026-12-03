@@ -304,7 +304,6 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
                 "{command}: {events:?}"
             );
         }
-        let entering = bench.vessel(VesselId(0)).unwrap().clone();
         let events = step(
             &mut bench,
             &mut solvers,
