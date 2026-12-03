@@ -930,7 +930,8 @@
       "0.1 mol of peroxide.",
       "A thousandth of a gram of catalase, which will finish it inside a second.",
       "One second, and the peroxide is gone.",
-      "Look at it: bubbles rising through the liquid, and about 0.05 mol of oxygen — some 1.2 litres — now in the flask. The amount is exact and there is no way to measure it here: a real bench would push the gas into a syringe and read millilitres, and that reading would be the experiment. Knowing which part of an answer is the calculation and which is the equipment is worth having about any simulation."
+      "Look at it: the flask fizzes and about 0.05 mol of oxygen — some 1.2 litres — streams out of its open neck. Water holds only about 1.3 mmol of oxygen per litre per atmosphere, so almost all of it has to leave as bubbles; the bench counts it as it goes.",
+      "A glowing splint in the neck bursts back into flame: the gas streaming out is oxygen, not air. A gas syringe on the same neck would read the volume."
     ],
     "the-plating-bath-turns-acid": [
       "100 mL of water.",

@@ -1,0 +1,387 @@
+//! One gas–liquid boundary for every route that makes a gas.
+//!
+//! # The cause this closes
+//!
+//! Before this module each route decided on its own what a gas it made
+//! did at the vessel's boundary. The curated rows wrote every `↑` product
+//! straight out of an open vessel (`Event::GasEvolved`), so bleach and acid
+//! sent all of its chlorine into the room and left a neutral salt solution
+//! behind, although chlorine is soluble (Henry's constant 0.092 mol L⁻¹
+//! atm⁻¹, Sander 2015) and hydrolyses to HClO, H⁺ and Cl⁻. The kinetic
+//! clocks did the opposite for most gases: the oxygen from peroxide stayed
+//! as a gas portion inside an OPEN beaker, so it was listed in the ledger,
+//! never left, and could not be tested because an open vessel "keeps no
+//! gas". Sulfur dioxide and hydrogen sulfide had a third, correct path
+//! ([`crate::volatility::settle_open_vessel_gas`]).
+//!
+//! # The model
+//!
+//! A gas made in a vessel goes to exactly one owner, chosen by the gas, not
+//! by the route that made it ([`open_owner`]):
+//!
+//! * an owned headspace (sealed or pressure-controlled) keeps it;
+//! * over an open vessel, a gas whose dissolved form has an aqueous owner
+//!   on this bench dissolves up to its **bubble threshold** — the amount
+//!   the liquid holds under one atmosphere of the pure gas, `H(T)·V_liq` —
+//!   and only the excess escapes as bubbles. Chlorine is held in the
+//!   chlorine-water pool whose hydrolysis [`crate::chlorine`] solves to its
+//!   NBS constant; SO₂ and H₂S dissolve to their aqueous keys;
+//! * CO₂ stays with the carbonate tail, which already owns its exchange
+//!   with the room (`GasExchangeClock`, `carbonate_endpoint`);
+//! * every other gas escapes. These are the sparingly soluble ones — O₂
+//!   (1.3·10⁻³ mol L⁻¹ atm⁻¹), H₂ (7.8·10⁻⁴), N₂ (6.4·10⁻⁴), Sander 2015 —
+//!   whose bubble threshold in a 50 mL beaker is a few tens of micromoles,
+//!   below what the ledger reports and with no aqueous owner to hold it.
+//!   That omission is the model boundary, stated here.
+//!
+//! What crossed the boundary is remembered on the vessel for one step
+//! ([`crate::vessel::Vessel::gas_evolution`]): the eye reads it as bubbling
+//! and the gas tests read it as the gas at the mouth of the vessel, which
+//! is where a learner holds a glowing splint over fizzing peroxide.
+//!
+//! Dissolved chlorine left over in an open vessel then relaxes toward
+//! chlorine-free room air through the same still-surface liquid film the
+//! bench uses for CO₂ and ammonia ([`chlorine_film_outflux`]).
+//!
+//! All of it is a phase relabel or a departure of whole moles: atoms and
+//! charge are conserved exactly, and no heat is booked for the crossing.
+
+use crate::ops::Event;
+use crate::species::{Phase, SpeciesId};
+use crate::units::Moles;
+use crate::vessel::{Headspace, Vessel};
+
+/// One parcel of gas that left through the open boundary.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct EvolvedGas {
+    pub species: SpeciesId,
+    pub moles: f64,
+    /// Duration of the step the gas left in; zero for an instantaneous step.
+    pub seconds: f64,
+}
+
+/// Who owns a gas that a route made in an open vessel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OpenOwner {
+    /// Molecular chlorine: the chlorine-water pool (Henry cap + hydrolysis).
+    ChlorinePool,
+    /// A Henry's-law uptake to an aqueous key, up to the bubble threshold.
+    HenryUptake,
+    /// The carbonate tail owns CO₂'s exchange with the room.
+    CarbonateTail,
+    /// Sparingly soluble with no aqueous owner: escapes as bubbles.
+    Escapes,
+}
+
+/// The single table: the gas decides its owner.
+pub fn open_owner(species: &str) -> OpenOwner {
+    if species == "Cl2" {
+        OpenOwner::ChlorinePool
+    } else if crate::volatility::OPEN_BOUNDARY_UPTAKE.contains(&species) {
+        OpenOwner::HenryUptake
+    } else if species == "CO2" {
+        OpenOwner::CarbonateTail
+    } else {
+        OpenOwner::Escapes
+    }
+}
+
+/// Write `n` mol of a gas a route just made, through the one boundary.
+///
+/// An owned headspace keeps it (`GasContained`); an open vessel routes it
+/// by [`open_owner`]; a swept or otherwise non-retaining boundary loses it
+/// (`GasEvolved`).
+pub fn release(vessel: &mut Vessel, species: SpeciesId, n: Moles, events: &mut Vec<Event>) {
+    if !(n.0.is_finite() && n.0 > 0.0) {
+        return;
+    }
+    if vessel.retain_gas(species.clone(), n) {
+        events.push(Event::GasContained {
+            vessel: vessel.id,
+            species,
+            moles: n,
+        });
+        return;
+    }
+    if matches!(vessel.headspace, Headspace::Open) {
+        match open_owner(&species.0) {
+            OpenOwner::ChlorinePool => {
+                crate::chlorine::emit_chlorine(vessel, n.0, events);
+                return;
+            }
+            OpenOwner::HenryUptake => {
+                vessel.deposit(species.clone(), n, Phase::Gas);
+                events.extend(crate::volatility::settle_open_vessel_gas(
+                    vessel,
+                    &[(species, n.0)],
+                ));
+                return;
+            }
+            OpenOwner::CarbonateTail | OpenOwner::Escapes => {}
+        }
+    }
+    events.push(Event::GasEvolved {
+        vessel: vessel.id,
+        species,
+        moles: n,
+    });
+}
+
+/// Update every vessel's [`Vessel::gas_evolution`] from one step's events.
+///
+/// A step that evolved gas from a vessel replaces its record; a step that
+/// advanced time (`seconds > 0`) and evolved none clears it, because the
+/// bubbling has stopped. An instantaneous step that evolved nothing (an
+/// observation, a dose of something inert) leaves the record alone.
+pub fn record(vessels: &mut [Vessel], events: &[Event], seconds: f64) {
+    for vessel in vessels.iter_mut() {
+        let mut parcels: Vec<EvolvedGas> = Vec::new();
+        for event in events {
+            if let Event::GasEvolved {
+                vessel: id,
+                species,
+                moles,
+            } = event
+            {
+                if *id != vessel.id || !(moles.0.is_finite() && moles.0 > 0.0) {
+                    continue;
+                }
+                match parcels.iter_mut().find(|p| &p.species == species) {
+                    Some(p) => p.moles += moles.0,
+                    None => parcels.push(EvolvedGas {
+                        species: species.clone(),
+                        moles: moles.0,
+                        seconds,
+                    }),
+                }
+            }
+        }
+        if !parcels.is_empty() {
+            vessel.gas_evolution = parcels;
+        } else if seconds > 0.0 {
+            vessel.gas_evolution.clear();
+        }
+    }
+}
+
+/// Molar volume of an ideal gas at `t` K and 1 atm, mL/mol.
+fn molar_volume_ml(t: f64) -> f64 {
+    crate::volatility::R_LITRE_ATM * t * 1000.0
+}
+
+/// Volume (mL at the vessel temperature, 1 atm) of gas evolved in the
+/// last step that made any.
+pub fn evolved_volume_ml(vessel: &Vessel) -> f64 {
+    let n: f64 = vessel.gas_evolution.iter().map(|p| p.moles).sum();
+    n * molar_volume_ml(vessel.temperature.0)
+}
+
+/// Mole fraction of `key` in the gas streaming out of the vessel's mouth,
+/// or `None` when no visible volume of gas left in the last step.
+///
+/// A vessel bubbling a visible volume of gas sweeps the air out of its own
+/// neck, so the gas at the mouth is the evolved gas (the reason a glowing
+/// splint held in the neck of a test tube of fizzing peroxide relights).
+pub fn mouth_fraction(vessel: &Vessel, key: &str) -> Option<f64> {
+    if evolved_volume_ml(vessel) < crate::appearance::BUBBLES_VISIBLE_ML {
+        return None;
+    }
+    let total: f64 = vessel.gas_evolution.iter().map(|p| p.moles).sum();
+    let of: f64 = vessel
+        .gas_evolution
+        .iter()
+        .filter(|p| p.species.0 == key)
+        .map(|p| p.moles)
+        .sum();
+    Some(of / total)
+}
+
+/// Partial pressure (atm) of a dissolved volatile above an open solution,
+/// from Henry's law on its aqueous inventory: `p = c / H(T)`. `None` when
+/// the gas has no reviewed coefficient or nothing is dissolved.
+///
+/// This is what damp litmus held over a beaker of ammonia solution meets:
+/// the vapour in equilibrium with the surface, not a collected headspace.
+pub fn vapour_over_solution_atm(vessel: &Vessel, key: &str) -> Option<f64> {
+    let coeff = crate::properties::henry_lookup(key)?;
+    let v = vessel.liquid_volume().0;
+    if v <= 0.0 {
+        return None;
+    }
+    let dissolved: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == key && p.phase != Phase::Gas)
+        .map(|p| p.moles.0)
+        .sum();
+    if dissolved <= 0.0 {
+        return None;
+    }
+    let h = crate::properties::henry_at_t(coeff, vessel.temperature.0).value;
+    Some(dissolved / v / h)
+}
+
+/// Dissolved molecular chlorine leaving an open beaker for room air.
+///
+/// Room air holds no chlorine, so the whole dissolved pool is driving
+/// force; it is spent in the closed form the bench uses for CO₂ and
+/// ammonia, `n(t) = n₀(1 − exp(−t/τ))`, `τ = V/(k_L·A)`, with the
+/// still-surface liquid-film coefficient [`crate::clock::STILL_SURFACE_K_L_M_PER_S`]
+/// and the vessel's free-surface area. Only the molecular Cl₂ pool leaves;
+/// HClO re-forms it through the hydrolysis solve at the next chlorine pass.
+/// This is a liquid-film estimate (no gas-side resistance, no stirring),
+/// not a calibrated rate. Returns the moles that left.
+pub fn chlorine_film_outflux(vessel: &mut Vessel, seconds: f64, events: &mut Vec<Event>) -> f64 {
+    if !matches!(vessel.headspace, Headspace::Open) || seconds <= 0.0 {
+        return 0.0;
+    }
+    let pool = crate::chlorine::chlorine_pool(vessel);
+    let volume_l = vessel.liquid_volume().0;
+    if !(pool > 0.0 && volume_l > 0.0) {
+        return 0.0;
+    }
+    let area = crate::clock::free_surface_area_m2(&vessel.label);
+    let tau_s = volume_l / (crate::clock::STILL_SURFACE_K_L_M_PER_S * area * 1000.0);
+    if !(tau_s.is_finite() && tau_s > 0.0) {
+        return 0.0;
+    }
+    let leave = pool * (-(-seconds / tau_s).exp_m1());
+    if !(leave.is_finite() && leave > 1e-12) {
+        return 0.0;
+    }
+    let got = crate::chlorine::take_chlorine(vessel, leave);
+    if got > 0.0 {
+        vessel.refresh_pressure();
+        events.push(Event::GasEvolved {
+            vessel: vessel.id,
+            species: SpeciesId::new("Cl2"),
+            moles: Moles(got),
+        });
+    }
+    got
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::units::{Kelvin, Liters};
+    use crate::vessel::VesselId;
+
+    fn beaker(water_ml: f64) -> Vessel {
+        let mut v = Vessel::new(VesselId(0), "beaker");
+        v.deposit(
+            SpeciesId::new("water"),
+            Moles(water_ml * 0.997 / 18.015),
+            Phase::Liquid,
+        );
+        v
+    }
+
+    fn gas(v: &Vessel, key: &str) -> f64 {
+        v.contents
+            .iter()
+            .filter(|p| p.species.0 == key && p.phase == Phase::Gas)
+            .map(|p| p.moles.0)
+            .sum()
+    }
+
+    #[test]
+    fn the_gas_not_the_route_chooses_the_owner() {
+        assert_eq!(open_owner("Cl2"), OpenOwner::ChlorinePool);
+        assert_eq!(open_owner("SO2"), OpenOwner::HenryUptake);
+        assert_eq!(open_owner("hydrogen_sulfide"), OpenOwner::HenryUptake);
+        assert_eq!(open_owner("CO2"), OpenOwner::CarbonateTail);
+        for g in ["O2", "H2", "N2", "NH2Cl"] {
+            assert_eq!(open_owner(g), OpenOwner::Escapes, "{g}");
+        }
+    }
+
+    #[test]
+    fn oxygen_made_in_an_open_beaker_leaves_it() {
+        let mut v = beaker(50.0);
+        let mut events = Vec::new();
+        release(&mut v, SpeciesId::new("O2"), Moles(0.003), &mut events);
+        assert_eq!(gas(&v, "O2"), 0.0, "an open beaker keeps no oxygen");
+        assert!(matches!(
+            events.as_slice(),
+            [Event::GasEvolved { moles, .. }] if (moles.0 - 0.003).abs() < 1e-15
+        ));
+    }
+
+    #[test]
+    fn a_sealed_flask_keeps_what_it_makes() {
+        let mut v = beaker(50.0);
+        v.headspace = Headspace::Sealed {
+            volume: Liters(0.2),
+        };
+        let mut events = Vec::new();
+        release(&mut v, SpeciesId::new("O2"), Moles(0.003), &mut events);
+        assert!((gas(&v, "O2") - 0.003).abs() < 1e-15);
+        assert!(matches!(events.as_slice(), [Event::GasContained { .. }]));
+    }
+
+    #[test]
+    fn chlorine_dissolves_to_its_bubble_threshold_and_only_the_excess_bubbles() {
+        // 0.092 mol/(L·atm) × 0.05 L = 4.6 mmol held at 1 atm (Sander 2015).
+        let mut v = beaker(50.0);
+        let mut events = Vec::new();
+        release(&mut v, SpeciesId::new("Cl2"), Moles(0.01), &mut events);
+        let kept = crate::chlorine::chlorine_pool(&v);
+        let escaped: f64 = events
+            .iter()
+            .filter_map(|e| match e {
+                Event::GasEvolved { moles, .. } => Some(moles.0),
+                _ => None,
+            })
+            .sum();
+        assert!(kept > 4.0e-3 && kept < 5.0e-3, "kept {kept}");
+        assert!((kept + escaped - 0.01).abs() < 1e-12, "conserved");
+    }
+
+    #[test]
+    fn the_record_keeps_the_last_burst_and_clears_on_a_quiet_wait() {
+        let mut vs = vec![beaker(50.0)];
+        let events = vec![Event::GasEvolved {
+            vessel: VesselId(0),
+            species: SpeciesId::new("O2"),
+            moles: Moles(0.002),
+        }];
+        record(&mut vs, &events, 60.0);
+        assert_eq!(vs[0].gas_evolution.len(), 1);
+        assert!(evolved_volume_ml(&vs[0]) > 40.0);
+        assert_eq!(mouth_fraction(&vs[0], "O2"), Some(1.0));
+        record(&mut vs, &[], 0.0);
+        assert_eq!(vs[0].gas_evolution.len(), 1, "a look does not stop bubbles");
+        record(&mut vs, &[], 10.0);
+        assert!(vs[0].gas_evolution.is_empty(), "a quiet wait does");
+        assert_eq!(mouth_fraction(&vs[0], "O2"), None);
+    }
+
+    #[test]
+    fn ammonia_solution_has_a_vapour_litmus_can_meet() {
+        // 0.01 mol in 50 mL is 0.2 mol/L; over Sander's 59 mol/(L·atm) that
+        // is ~3.4e-3 atm of ammonia at the surface.
+        let mut v = beaker(50.0);
+        v.deposit(SpeciesId::new("NH3"), Moles(0.01), Phase::Aqueous);
+        let p = vapour_over_solution_atm(&v, "NH3").unwrap();
+        assert!(p > 1e-3 && p < 1e-2, "{p}");
+    }
+
+    #[test]
+    fn dissolved_chlorine_relaxes_toward_room_air() {
+        let mut v = beaker(50.0);
+        v.temperature = Kelvin(298.15);
+        let mut events = Vec::new();
+        release(&mut v, SpeciesId::new("Cl2"), Moles(0.004), &mut events);
+        let before = crate::chlorine::chlorine_pool(&v);
+        let mut out = Vec::new();
+        let left = chlorine_film_outflux(&mut v, 600.0, &mut out);
+        let after = crate::chlorine::chlorine_pool(&v);
+        assert!(
+            left > 0.0 && left < before,
+            "some, not all, leaves in 10 min"
+        );
+        assert!((before - after - left).abs() < 1e-15, "conserved");
+        assert!(matches!(out.as_slice(), [Event::GasEvolved { .. }]));
+    }
+}

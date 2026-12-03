@@ -1167,20 +1167,11 @@ impl Equilibrator for CuratedEquilibrator {
                 for (key, coeff, phase) in reaction.products {
                     let n = Moles(x * coeff);
                     if *phase == Phase::Gas {
-                        let species = SpeciesId::new(key);
-                        if vessel.retain_gas(species.clone(), n) {
-                            events.push(Event::GasContained {
-                                vessel: vessel.id,
-                                species,
-                                moles: n,
-                            });
-                        } else {
-                            events.push(Event::GasEvolved {
-                                vessel: vessel.id,
-                                species,
-                                moles: n,
-                            });
-                        }
+                        // One boundary for every route's gas: a soluble
+                        // gas (Cl₂, SO₂, H₂S) is held up to its bubble
+                        // threshold over an open vessel, the rest leaves
+                        // (see `gas_boundary`).
+                        crate::gas_boundary::release(vessel, SpeciesId::new(key), n, &mut events);
                     } else {
                         vessel.deposit(SpeciesId::new(key), n, *phase);
                     }

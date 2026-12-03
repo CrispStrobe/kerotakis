@@ -495,13 +495,10 @@ impl Equilibrator for HeadspacePartitionEquilibrator {
 /// S(IV) pool in `sulfur_iv.rs` and the SO2/HSO3- acid pair in
 /// `displacement.rs` both read `SO2` held as Aqueous.
 ///
-/// The other tabulated gases are deliberately NOT here. O2, H2, N2, CO2 and
-/// Cl2 are registry gases whose dissolution belongs to the aqueous solver's
-/// own gas phase (see the module notes above). Their kinetic parcels are
-/// left exactly as before by this pass: peroxide's oxygen over an open
-/// beaker is read by the foam, heat-basis and perturbation contracts as a
-/// Gas portion, and moving it is a separate, reviewed change (it is named
-/// as an open gap rather than folded in here).
+/// The other tabulated gases are deliberately NOT here: their open-vessel
+/// owner is chosen in [`crate::gas_boundary::open_owner`] — Cl₂ to the
+/// chlorine-water pool, CO₂ to the carbonate tail, and the sparingly
+/// soluble rest (O₂ from peroxide, H₂, N₂) out through the boundary.
 ///
 /// Hydrogen sulfide joined on 2026-11-24 (C1 sulfur lane): a dose of the gas
 /// bubbled into a beaker of copper or lead salt solution sat as a Gas
@@ -535,7 +532,10 @@ pub fn dissolved_key(gas: &str) -> (&str, &str) {
 ///   less what is already dissolved — because below that threshold no
 ///   bubble can form. Only the excess escapes; with no liquid water, all
 ///   of it escapes;
-/// * every other gas is left as it was (see [`OPEN_BOUNDARY_UPTAKE`]).
+/// * chlorine goes to the chlorine-water pool ([`crate::chlorine`]), CO₂
+///   stays with the carbonate tail, and every other gas — sparingly soluble
+///   with no aqueous owner, O₂ from peroxide among them — leaves as bubbles
+///   (see [`crate::gas_boundary`]).
 ///
 /// Escape is reported as [`Event::GasEvolved`], the same event the open
 /// boundary uses everywhere else; dissolution is a phase relabel of the
@@ -563,8 +563,35 @@ pub fn settle_open_vessel_gas(vessel: &mut Vessel, made: &[(SpeciesId, f64)]) ->
         .any(|p| p.species.0 == "water" && p.phase == Phase::Liquid && p.moles.0 > 0.0);
     let v_liq = vessel.liquid_volume().0;
     for (species, moles) in merged {
-        if !OPEN_BOUNDARY_UPTAKE.contains(&species.0.as_str()) {
-            continue;
+        // One boundary (`gas_boundary`): the gas, not the rate law that
+        // made it, decides where it goes.
+        match crate::gas_boundary::open_owner(&species.0) {
+            crate::gas_boundary::OpenOwner::HenryUptake => {}
+            crate::gas_boundary::OpenOwner::CarbonateTail => continue,
+            crate::gas_boundary::OpenOwner::ChlorinePool => {
+                let held = crate::chlorine::chlorine_pool(vessel);
+                let parcel = moles.min(held);
+                if parcel <= 0.0 {
+                    continue;
+                }
+                // Hand the parcel to the chlorine-water owner exactly as a
+                // curated row would: it keeps what the liquid holds at one
+                // atmosphere and evolves the rest.
+                let taken = crate::chlorine::take_chlorine(vessel, parcel);
+                crate::chlorine::emit_chlorine(vessel, taken, &mut events);
+                continue;
+            }
+            crate::gas_boundary::OpenOwner::Escapes => {
+                let taken = vessel.withdraw_phase(&species, Moles(moles), Phase::Gas).0;
+                if taken > 0.0 {
+                    events.push(Event::GasEvolved {
+                        vessel: vessel.id,
+                        species,
+                        moles: Moles(taken),
+                    });
+                }
+                continue;
+            }
         }
         let held: f64 = vessel
             .contents

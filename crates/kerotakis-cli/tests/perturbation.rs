@@ -390,7 +390,9 @@ fn a_steeper_barrier_is_the_more_temperature_sensitive_one() {
              add v1 H2O2 0.1mol @ {celsius}C\n\
              wait 30min\n"
         );
-        moles_of(&vessel(&run(&script), 0), "O2")
+        // Oxygen made in an open beaker leaves it (gas_boundary), so the
+        // extent is read from the peroxide consumed: O2 = ΔH2O2 / 2.
+        (0.1 - moles_of(&vessel(&run(&script), 0), "H2O2")) / 2.0
     };
     let clock = |celsius: u32| {
         let script = format!(

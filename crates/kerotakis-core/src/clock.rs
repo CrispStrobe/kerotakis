@@ -1383,7 +1383,7 @@ impl Clock for GasExchangeClock {
         vessel: &mut Vessel,
         seconds: f64,
         _ctx: &ClockContext,
-        _events: &mut Vec<Event>,
+        events: &mut Vec<Event>,
     ) -> Result<(), IntegrationError> {
         if seconds <= 0.0 {
             return Ok(());
@@ -1395,6 +1395,7 @@ impl Clock for GasExchangeClock {
             return Ok(());
         }
         ammonia_film_outflux(vessel, seconds);
+        crate::gas_boundary::chlorine_film_outflux(vessel, seconds, events);
         // Nothing has characterised this solution, so there is no measured
         // pressure to drive anything. A vessel nobody has solved is not
         // yet carbonating: the first solve measures it, and the next wait
