@@ -553,8 +553,10 @@ fn bulk_registry(manifest: &str, curated: &[String]) -> String {
             .to_string()
     };
     let f = |v: f64| format!("{v:?}");
-    let opt_f = |v: &serde_json::Value| v.as_f64().map_or("None".into(), |x| format!("Some({x:?})"));
-    let opt_s = |v: &serde_json::Value| v.as_str().map_or("None".into(), |x| format!("Some({x:?})"));
+    let opt_f =
+        |v: &serde_json::Value| v.as_f64().map_or("None".into(), |x| format!("Some({x:?})"));
+    let opt_s =
+        |v: &serde_json::Value| v.as_str().map_or("None".into(), |x| format!("Some({x:?})"));
     let mut reg = String::from(
         "/// The bulk reagent set (tools/registry_bulk.py).\n\
          pub static BULK_REGISTRY: &[crate::species::SpeciesData] = &[\n",
@@ -633,8 +635,12 @@ fn bulk_registry(manifest: &str, curated: &[String]) -> String {
         writeln!(
             extra,
             "    ({key:?}, {}, {}, {}),",
-            s["formation_enthalpy_kj"].as_f64().map_or("f64::NAN".into(), f),
-            s["solubility_g_per_100g_20c"].as_f64().map_or("f64::NAN".into(), f),
+            s["formation_enthalpy_kj"]
+                .as_f64()
+                .map_or("f64::NAN".into(), f),
+            s["solubility_g_per_100g_20c"]
+                .as_f64()
+                .map_or("f64::NAN".into(), f),
             s["medium"].as_str() == Some("organic"),
         )
         .unwrap();

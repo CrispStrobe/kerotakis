@@ -74,8 +74,8 @@ pub const REQUIRED_FIELDS: &[&str] = &["molar_mass", "density", "heat_capacity"]
 
 /// Citation words that name a primary table or a primary measurement.
 const PRIMARY_MARKERS: &[&str] = &[
-    "IUPAC", "CIAAW", "NBS", "Wagman", "JANAF", "CODATA", "NASA", "Gurvich", "McBride",
-    "Berkeley", "Robie", "NIST",
+    "IUPAC", "CIAAW", "NBS", "Wagman", "JANAF", "CODATA", "NASA", "Gurvich", "McBride", "Berkeley",
+    "Robie", "NIST",
 ];
 
 /// Classify a curated record from its evidence: an estimate says so, a
@@ -85,9 +85,7 @@ pub fn classify(method_kind: &str, citation: &str) -> Tier {
     let lower = citation.to_ascii_lowercase();
     if method_kind == "estimated" || lower.contains("estimate") || lower.contains("kopp") {
         Tier::Estimated
-    } else if method_kind == "measured"
-        || PRIMARY_MARKERS.iter().any(|m| citation.contains(m))
-    {
+    } else if method_kind == "measured" || PRIMARY_MARKERS.iter().any(|m| citation.contains(m)) {
         Tier::Primary
     } else {
         Tier::SecondaryQuoted
@@ -126,7 +124,9 @@ pub fn solubility_g_per_100g_20c(key: &str) -> Option<f64> {
 
 /// Whether a bulk liquid is an organic liquid medium.
 pub fn bulk_organic_liquid(key: &str) -> bool {
-    BULK_EXTRA.iter().any(|(k, _, _, organic)| *k == key && *organic)
+    BULK_EXTRA
+        .iter()
+        .any(|(k, _, _, organic)| *k == key && *organic)
 }
 
 /// Every field tier this registry entry carries.
@@ -205,9 +205,15 @@ mod tests {
     #[test]
     fn classification_follows_the_evidence() {
         assert_eq!(classify("derived", "IUPAC/CIAAW 2021"), Tier::Primary);
-        assert_eq!(classify("imported", "NBS tables (Wagman 1982)"), Tier::Primary);
+        assert_eq!(
+            classify("imported", "NBS tables (Wagman 1982)"),
+            Tier::Primary
+        );
         assert_eq!(classify("imported", "CRC Handbook"), Tier::SecondaryQuoted);
-        assert_eq!(classify("imported", "estimated by Kopp's rule"), Tier::Estimated);
+        assert_eq!(
+            classify("imported", "estimated by Kopp's rule"),
+            Tier::Estimated
+        );
     }
 
     #[test]

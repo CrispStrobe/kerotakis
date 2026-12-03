@@ -37,8 +37,16 @@ fn the_bulk_set_is_large_and_reachable_by_key() {
     let bulk = precision::bulk_registry();
     assert!(bulk.len() >= 150, "only {} bulk reagents", bulk.len());
     for key in [
-        "NiSO4", "MnSO4", "Na2C2O4", "LiCl", "K2MnO4", "methyl_acetate", "Pb(OH)2",
-        "Mn(OH)2", "SrCl2", "CaC2O4·H2O",
+        "NiSO4",
+        "MnSO4",
+        "Na2C2O4",
+        "LiCl",
+        "K2MnO4",
+        "methyl_acetate",
+        "Pb(OH)2",
+        "Mn(OH)2",
+        "SrCl2",
+        "CaC2O4·H2O",
     ] {
         let s = species::lookup_key(key).unwrap_or_else(|| panic!("{key} not found"));
         assert!(s.molar_mass > 0.0 && s.density > 0.0, "{key}");
@@ -70,9 +78,18 @@ fn bulk_liquids_are_classified_and_carry_a_sourced_heat_capacity() {
 
 #[test]
 fn flame_colours_come_with_the_cation() {
-    assert_eq!(species::lookup_key("LiCl").unwrap().flame_colour, Some("crimson red"));
-    assert_eq!(species::lookup_key("SrCl2").unwrap().flame_colour, Some("crimson red"));
-    assert_eq!(species::lookup_key("Ba(NO3)2").unwrap().flame_colour, Some("apple green"));
+    assert_eq!(
+        species::lookup_key("LiCl").unwrap().flame_colour,
+        Some("crimson red")
+    );
+    assert_eq!(
+        species::lookup_key("SrCl2").unwrap().flame_colour,
+        Some("crimson red")
+    );
+    assert_eq!(
+        species::lookup_key("Ba(NO3)2").unwrap().flame_colour,
+        Some("apple green")
+    );
 }
 
 fn zinc_in_lye() -> Vessel {
@@ -90,9 +107,21 @@ fn zinc_in_lye() -> Vessel {
         pe: None,
         redox: vec![],
         species: vec![
-            SpeciesDetail { name: "Zn(OH)4-2".into(), molality: 3.2e-4, activity: 1e-4 },
-            SpeciesDetail { name: "Zn(OH)3-".into(), molality: 6.0e-5, activity: 4e-5 },
-            SpeciesDetail { name: "Zn+2".into(), molality: 1e-12, activity: 1e-13 },
+            SpeciesDetail {
+                name: "Zn(OH)4-2".into(),
+                molality: 3.2e-4,
+                activity: 1e-4,
+            },
+            SpeciesDetail {
+                name: "Zn(OH)3-".into(),
+                molality: 6.0e-5,
+                activity: 4e-5,
+            },
+            SpeciesDetail {
+                name: "Zn+2".into(),
+                molality: 1e-12,
+                activity: 1e-13,
+            },
         ],
         provenance: None,
     });
