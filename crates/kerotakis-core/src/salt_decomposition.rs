@@ -102,6 +102,17 @@ pub const ROWS: &[Row] = &[
         heat_j_per_mol: -45_410.0,
         source: "Overall products: Stern, J. Phys. Chem. Ref. Data 3 (1974) 481, p. 482 'Chlorates': ClO3- = Cl- + 3/2 O2 (with the disproportionation 4 ClO3- = 3 ClO4- + Cl- alongside, whose perchlorate at higher temperature again gives the chloride and oxygen), and p. 495-496 (KClO3, KClO4): 'since KCl and O2 are formed irreversibly'. Enthalpy from Stern's Table 2.80 formation enthalpies, KClO3 -391.27 and KCl -436.68 kJ/mol (ref. 11b, NBS TN 270), so KClO3 = KCl + 3/2 O2 is -45.41 kJ (exothermic). Onsets: M. A. Martins, L. Fernandes, S. C. Mojumdar, 'Catalysed thermal decomposition of KClO3 and carbon gasification', J. Therm. Anal. Calorim. 119 (2015) 831-835, doi:10.1007/s10973-014-3907-z (abstract): MnO2 lowers the decomposition temperature of KClO3 from 480 to 350 °C; HSDB (PubChem CID 6426889) 'decomposes on heating above 400 °C' agrees with the uncatalysed figure being above 400 °C",
     },
+    // Corpus n31 (2026-12-04): basic copper carbonate did nothing in a
+    // crucible because it had no row. Same claim shape as the rows above.
+    Row {
+        salt: "Cu2(OH)2CO3",
+        residues: &[("CuO", 2.0)],
+        gases: &[("CO2", 1.0), ("water", 1.0)],
+        onset: Onset::Cited(563.15),
+        catalyst: None,
+        heat_j_per_mol: 101_473.0,
+        source: "Products: malachite and azurite 'both decompose forming H2O, CO2, and CuO' (A. M. Brown, K. J. D. Mackenzie, G. J. Gainsford, Thermochim. Acta 1984, as quoted by the Wikipedia 'Basic copper carbonate' article, read 2026-12-04). Onset 290 C (563 K, 'decomposes'), the same article's infobox (secondary-quoted, no primary opened). Enthalpy from the NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2): Cu2(OH)2CO3 malachite -1051.4, CuO -157.3, CO2(g) -393.509, H2O(g) -241.818 kJ/mol, so Cu2(OH)2CO3 = 2 CuO + CO2 + H2O(g) is +101.473 kJ (endothermic)",
+    },
     // Sweep-D (2026-12-02): an oxide, not an oxy-salt, but the same claim
     // shape — cited products, cited onset, cited enthalpy — so it is a row
     // here rather than a new mechanism.

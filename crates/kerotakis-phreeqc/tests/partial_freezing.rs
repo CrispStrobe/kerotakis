@@ -275,8 +275,8 @@ fn hot_saturated_kcl_reaches_the_strict_thermal_fixed_point() {
 #[test]
 fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cycles() {
     // Preserve the actual curiosity protocols. aq-099 has an interior root;
-    // th-004 asks for more cooling than the capped liquid/ice model can own.
-    // Requiring ice for th-004 would reinstate the unbooked cap-energy loss.
+    // th-004 asks for more cooling than freezing to the boundary absorbs:
+    // ice forms to the boundary and the remainder cools below it, booked.
     let inventory = |v: &Vessel| {
         let mut contents = v.contents.clone();
         contents.sort_by(|a, b| (&a.species, a.phase).cmp(&(&b.species, b.phase)));
@@ -304,7 +304,6 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
                 "{command}: {events:?}"
             );
         }
-        let entering = bench.vessel(VesselId(0)).unwrap().clone();
         let events = step(
             &mut bench,
             &mut solvers,
@@ -318,7 +317,9 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
         );
         let settled = bench.vessel(VesselId(0)).unwrap();
         assert!(water_moles(settled, Phase::Liquid) > 0.0);
-        assert!(settled.solution.is_some());
+        // Below the model boundary the retained brine carries no claimed
+        // speciation; inside it the coupled loop re-solves the brine.
+        assert!(beyond_cap || settled.solution.is_some());
         let cap_refusal = |events: &[Event]| {
             events.iter().any(|event| {
                 matches!(event,
@@ -326,16 +327,36 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
                         cause: kerotakis_core::ops::NotModelledCause::ModelBoundary,
                         reason: Some(reason), ..
                     } if reason.key == "not-modeled.partial-freezing-cap"
+                        || (reason.key == "not-modeled.brine-retained-at-boundary"
+                            && reason.slots.iter().any(|(_, slot)| matches!(
+                                slot,
+                                kerotakis_core::phrase::Slot::Phrase { phrase }
+                                    if phrase.key == "not-modeled.partial-freezing-cap"
+                            )))
                 )
             })
         };
         if beyond_cap {
+            // Rewritten 2026-12-03 (was: refuse and leave the whole brine
+            // supercooled with no ice). 50 kJ out of 100 mL is more than
+            // freezing down to the eutectic boundary absorbs; a real brine
+            // still freezes as far as that boundary, and only the rest
+            // cools the ice and retained brine below it, named as such.
             assert!(cap_refusal(&events), "{salt}: {events:?}");
-            assert!(!events
-                .iter()
-                .any(|e| matches!(e, Event::StateChanged { .. })));
-            assert_eq!(inventory(settled), inventory(&entering));
-            assert_eq!(settled.excess_enthalpy_j, entering.excess_enthalpy_j);
+            assert!(events.iter().any(|e| matches!(
+                e,
+                Event::StateChanged {
+                    from: Phase::Liquid,
+                    to: Phase::Solid,
+                    ..
+                }
+            )));
+            assert!(water_moles(settled, Phase::Solid) > 0.0);
+            assert!(
+                settled.temperature.0 <= kerotakis_core::states::BRINE_MODEL_MIN_K + 1e-6,
+                "{salt}: remainder must cool below the boundary, got {} K",
+                settled.temperature.0
+            );
             let delivered: Vec<_> = events
                 .iter()
                 .filter_map(|event| match event {
@@ -349,13 +370,6 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
                 .collect();
             assert_eq!(delivered.len(), 1);
             assert!((delivered[0] - requested_j).abs() < 0.001);
-            assert!(
-                (entering.energy_between(settled.temperature.0, entering.temperature.0)
-                    - delivered[0])
-                    .abs()
-                    < 0.001,
-                "{salt}: refusal must retain delivered cooling, not force the cap temperature"
-            );
         } else {
             assert!(!cap_refusal(&events), "{salt}: {events:?}");
             assert!(water_moles(settled, Phase::Solid) > 0.0);
@@ -387,13 +401,26 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
         );
         if beyond_cap {
             assert!(
-                cap_refusal(&repeat),
-                "{salt}: repeat must retain the named boundary"
+                repeat.iter().any(|event| matches!(
+                    event,
+                    Event::NotYetModeled {
+                        cause: kerotakis_core::ops::NotModelledCause::ModelBoundary,
+                        ..
+                    }
+                )),
+                "{salt}: repeat must retain a named boundary"
             );
         }
         let after = bench.vessel(VesselId(0)).unwrap();
         if beyond_cap {
-            assert_eq!(inventory(after), inventory(&before));
+            // The repeat re-solves the retained brine; its speciation may
+            // move amounts at the last few ulps, never the inventory.
+            let (a, b) = (inventory(after), inventory(&before));
+            assert_eq!(a.len(), b.len());
+            for (x, y) in a.iter().zip(&b) {
+                assert_eq!((&x.species, x.phase), (&y.species, y.phase));
+                assert!((x.moles.0 - y.moles.0).abs() < 1e-12, "{x:?} / {y:?}");
+            }
         }
         assert!((after.temperature.0 - before.temperature.0).abs() < 1e-8);
         assert!(
