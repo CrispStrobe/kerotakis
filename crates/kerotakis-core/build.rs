@@ -569,6 +569,10 @@ fn bulk_registry(manifest: &str, curated: &[String]) -> String {
         "/// (key, standard enthalpy of formation kJ/mol or NaN, solubility g/100 g water at 20 C or NaN, organic liquid medium)\n\
          pub static BULK_EXTRA: &[(&str, f64, f64, bool)] = &[\n",
     );
+    let mut db_phases = String::from(
+        "/// (key, routed database phase name) a bulk solid is declared to be.\n\
+         pub static BULK_DB_PHASES: &[(&str, &str)] = &[\n",
+    );
     for s in doc["species"].as_array().expect("bulk species") {
         let key = s["key"].as_str().expect("bulk key");
         assert!(
@@ -644,9 +648,22 @@ fn bulk_registry(manifest: &str, curated: &[String]) -> String {
             s["medium"].as_str() == Some("organic"),
         )
         .unwrap();
+        for phase in s["database_phases"]
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+        {
+            writeln!(
+                db_phases,
+                "    ({key:?}, {:?}),",
+                phase.as_str().expect("database phase name")
+            )
+            .unwrap();
+        }
     }
     reg.push_str("];\n");
     tiers.push_str("];\n");
     extra.push_str("];\n");
-    format!("{reg}{tiers}{extra}")
+    db_phases.push_str("];\n");
+    format!("{reg}{tiers}{extra}{db_phases}")
 }

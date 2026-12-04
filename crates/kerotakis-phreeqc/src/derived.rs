@@ -1022,8 +1022,19 @@ pub fn solubility_gap() -> SolubilityGap {
                 .map(|(n, _)| n.as_str()),
         );
     }
+    // Curated solids plus the bulk solids that declare a database phase
+    // (the only bulk rows the crosswalk can pair).
     let registry_solids = species::REGISTRY
         .iter()
+        .chain(
+            kerotakis_core::precision::bulk_registry()
+                .iter()
+                .filter(|s| {
+                    kerotakis_core::precision::bulk_database_phases(s.key)
+                        .next()
+                        .is_some()
+                }),
+        )
         .filter(|s| s.standard_phase == Phase::Solid)
         .count();
     let with = rows.iter().filter(|r| r.reviewed_solubility).count();
@@ -1123,7 +1134,11 @@ impl Derived {
                     else {
                         continue;
                     };
-                    elements
+                    if kerotakis_core::precision::is_bulk(reg) {
+                        pin_bulk_phase_valences(elements, indexes)
+                    } else {
+                        elements
+                    }
                 };
                 // Sort key: a freshly precipitated sulfide ranks ahead of
                 // every crystalline polymorph (`fresh_precipitate_rank`),
@@ -1207,7 +1222,15 @@ impl Derived {
 
         // --- Roles from formulas.
         let mut roles: BTreeMap<&'static str, DerivedRole> = BTreeMap::new();
-        for s in species::REGISTRY {
+        // Bulk reagent rows (WS-A) get roles by the same formula rules as
+        // curated ones. Without this a bulk salt (NiSO4, MnSO4, Na2C2O4,
+        // PbCl2) had no role at all and passed through every solve as an
+        // inert solid, and a bulk solid posed as a database phase became,
+        // once precipitated, an inert portion no later step could touch.
+        for s in species::REGISTRY
+            .iter()
+            .chain(kerotakis_core::precision::bulk_registry().iter())
+        {
             if s.key == "water" {
                 roles.insert(s.key, DerivedRole::Solvent);
                 continue;
@@ -1240,6 +1263,11 @@ impl Derived {
                     );
                     continue;
                 }
+            }
+            // A bulk row with no database phase gets a freely dissolving
+            // role only where its own data says it is freely soluble.
+            if kerotakis_core::precision::is_bulk(s.key) && !bulk_freely_soluble(s) {
+                continue;
             }
             // A species that *is* one of the database's master species
             // carries its oxidation state in its element name: Mn+2 is
@@ -1311,6 +1339,11 @@ impl Derived {
                 continue;
             }
             if let Some(contrib) = derive_contribution(s.formula, indexes) {
+                let contrib = if kerotakis_core::precision::is_bulk(s.key) {
+                    pin_bulk_phase_valences(contrib, indexes)
+                } else {
+                    contrib
+                };
                 roles.insert(s.key, DerivedRole::Dissolves(contrib));
             }
             // else: honestly unmappable — no role, the honesty pass speaks.
@@ -1437,15 +1470,23 @@ pub(crate) fn registry_solid_matching(
     static SOLIDS: OnceLock<Vec<SolidIdentity>> = OnceLock::new();
     SOLIDS
         .get_or_init(|| {
-            // WS-A: the bulk reagent solids are deliberately NOT matched to
-            // database phases yet. Pairing them changed which solids the
-            // engine poses (PbCl2 as Cotunnite, Ag2SO4, MnCO3, ...), and the
-            // downstream conversions those new phases must take part in
-            // (PbCl2 -> PbS with H2S, oxalate/permanganate endpoints) were
-            // not all correct on the first CI run, so routing them is a
-            // reviewed follow-up rather than a side effect of the import.
+            // A bulk reagent solid (WS-A) is paired with a database phase
+            // only when its row DECLARES that phase (`dbphase` column of
+            // data/registry/bulk/reagents-v1.tsv). The pairing is still the
+            // exact-composition test below; the declaration makes each new
+            // posed phase a reviewed data row rather than a side effect of
+            // the import (tests/bulk_database_phases.rs checks both ways).
             species::REGISTRY
                 .iter()
+                .chain(
+                    kerotakis_core::precision::bulk_registry()
+                        .iter()
+                        .filter(|s| {
+                            kerotakis_core::precision::bulk_database_phases(s.key)
+                                .next()
+                                .is_some()
+                        }),
+                )
                 .filter(|s| s.standard_phase == Phase::Solid)
                 .filter_map(|s| {
                     let (base, waters) = split_hydrate(s.formula);
@@ -1460,6 +1501,67 @@ pub(crate) fn registry_solid_matching(
         .iter()
         .find(|s| s.waters == waters && &s.composition == composition)
         .map(|s| s.key)
+}
+
+/// Whether a bulk reagent row (WS-A) with no database phase may take a
+/// `Dissolves` role, which enters ALL of it into solution.
+///
+/// `Dissolves` is phase-blind and unbounded, which is right only for a
+/// freely soluble inorganic salt. So a bulk row qualifies only when its own
+/// sourced room-temperature solubility (or that of its anhydrous form, for
+/// a hydrate) is at least 1 g per 100 g water, and its carbon, if any, is
+/// carbonate (every C with three O). Sparingly soluble solids with no
+/// database phase (CaF2, SrCO3, oxides) and organics stay inert solids the
+/// honesty pass names, instead of dissolving entirely.
+fn bulk_freely_soluble(s: &species::SpeciesData) -> bool {
+    const FREELY_SOLUBLE_G_PER_100G: f64 = 1.0;
+    if s.standard_phase != Phase::Solid {
+        return false;
+    }
+    let (base, _) = split_hydrate(s.formula);
+    let Some(counts) = parse_formula(&base) else {
+        return false;
+    };
+    let carbon = counts.get("C").copied().unwrap_or(0.0);
+    let oxygen = counts.get("O").copied().unwrap_or(0.0);
+    if carbon > 0.0 && oxygen < 3.0 * carbon {
+        return false;
+    }
+    let solubility = kerotakis_core::precision::solubility_g_per_100g_20c(s.key).or_else(|| {
+        kerotakis_core::precision::bulk_registry()
+            .iter()
+            .chain(species::REGISTRY.iter())
+            .filter(|b| b.formula == base)
+            .find_map(|b| kerotakis_core::precision::solubility_g_per_100g_20c(b.key))
+    });
+    solubility.is_some_and(|g| g >= FREELY_SOLUBLE_G_PER_100G)
+}
+
+/// A bulk solid's phase books a redox-active metal at the valence it holds
+/// in the solid (Pyrochroite and Rhodochrosite are Mn(2)), not as the bare
+/// element. A bare `Mn` total lets PHREEQC redistribute every manganese in
+/// the solution over all its states at the solution's pe, which turned the
+/// Mn2+ of a finished permanganate/oxalate titration back into purple
+/// MnO4- the moment a manganese(II) phase was posed. The valence is the
+/// charge of the element's booking ion; the bare element stays where the
+/// database defines no such state.
+fn pin_bulk_phase_valences(
+    elements: Vec<(String, f64)>,
+    indexes: [&DbIndex; 3],
+) -> Vec<(String, f64)> {
+    elements
+        .into_iter()
+        .map(|(element, k)| {
+            if element.contains('(') {
+                return (element, k);
+            }
+            let state = cation_charge(&element, indexes)
+                .filter(|c| *c > 0.0 && c.fract() == 0.0)
+                .map(|c| format!("{element}({})", c as i64))
+                .filter(|state| indexes.iter().any(|idx| idx.has_element(state)));
+            (state.unwrap_or(element), k)
+        })
+        .collect()
 }
 
 /// Decompose a formula into element contributions: greedy oxyanion-group
