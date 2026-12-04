@@ -877,12 +877,6 @@ impl Bench {
             Box::new(crate::volatility::HeadspacePartitionEquilibrator),
             Box::new(crate::nonaqueous::NonAqueousEquilibrator),
             Box::new(crate::hmix::MixingEnthalpyEquilibrator),
-            // The solvent's phase plateaus belong to the core bench too:
-            // without this, `heat v3 240kJ` snapshotted 100 mL of water as
-            // LIQUID at 470 C. Freezing and boiling are water physics, not
-            // an aqueous engine's; with no speciation the boundary is read
-            // from Raoult's law on what is dissolved.
-            Box::new(crate::solve::StateEquilibrator),
             Box::new(HonestyEquilibrator),
         ]);
         self.step_with(op, &mut default_stack, &PermissiveScreen)
@@ -1952,35 +1946,10 @@ impl Bench {
         };
 
         let mut delivered = first;
-        // The wall was driven to where the first pass landed; later passes
-        // only pay for lifting it further.
-        let wall_cp = self
-            .vessel(id)
-            .ok()
-            .and_then(|v| crate::apparatus::vessel_wall(&v.label))
-            .map_or(0.0, |w| w.heat_capacity());
-        let mut wall_k = events
-            .iter()
-            .find_map(|e| match e {
-                Event::TemperatureChanged { vessel, to, .. } if *vessel == id => Some(to.0),
-                _ => None,
-            })
-            .unwrap_or(0.0);
         delivered -= self.hold_at_source_ceiling(id, ceiling, delivered, events);
         let mut passes = 1u32;
         let mut capped = false;
         loop {
-            // Chemistry that pulled the contents below the wall (an
-            // endothermic decomposition, a boil) is fed back by the hot
-            // wall: its stored heat above the contents is re-offered and
-            // split again at a common temperature.
-            if let Ok(vessel) = self.vessel(id) {
-                let now_k = vessel.temperature.0;
-                if wall_cp > 0.0 && wall_k > now_k + 1e-9 {
-                    delivered -= wall_cp * (wall_k - now_k);
-                    wall_k = now_k;
-                }
-            }
             let remaining = requested - delivered;
             // A joule is not an observation; stopping a millijoule short of
             // the dose is not a claim worth making.
@@ -2005,26 +1974,21 @@ impl Bench {
                 // Billed at the room-temperature rectangle, a crucible on
                 // its way to 1500 K is charged about a third too little,
                 // which is most of the hole the #488 balance named.
-                let (room, wall_j, _) = crate::apparatus::split_with_wall(
-                    vessel,
-                    wall_cp,
-                    wall_k.max(now.0),
-                    remaining,
-                    ceiling,
-                );
+                let room = vessel
+                    .energy_between(now.0, ceiling)
+                    .max(0.0)
+                    .min(remaining);
                 // The vessel is as hot as the flame and the last pass
                 // bought nothing: there is no route left for the rest.
                 if room <= 1e-9 {
                     break;
                 }
-                let into_contents = room - wall_j;
                 vessel.heat_input = Some(crate::vessel::HeatInput {
                     contents: vessel.contents.clone(),
                     temperature: now,
-                    delivered_j: into_contents,
+                    delivered_j: room,
                 });
-                let landed = vessel.temperature_after(into_contents);
-                wall_k = wall_k.max(landed);
+                let landed = vessel.temperature_after(room);
                 vessel.temperature = Kelvin(landed);
                 vessel.solution = None;
                 vessel.step_start = Some(crate::vessel::StepStart::capture(vessel));
@@ -2703,15 +2667,8 @@ impl Bench {
                 }
                 // A script that names no apparatus is standing at a school
                 // bench, and the thing under the tripod there is a burner.
-                let mut source = source.clone().unwrap_or_default();
+                let source = source.clone().unwrap_or_default();
                 let v = self.vessel_mut(*vessel)?;
-                // The vessel warms with its contents (crucible, glass), and
-                // a flame-heated vessel levels off where its losses balance
-                // the flame or its glass softens, below the flame itself.
-                let wall = crate::apparatus::vessel_wall(&v.label);
-                if let Some(limit) = wall.and_then(|w| w.max_heated_k) {
-                    source.ceiling = Kelvin(source.ceiling.0.min(limit));
-                }
                 let cp = v.heat_capacity();
                 if cp > 0.0 {
                     let from = v.temperature;
@@ -2722,22 +2679,14 @@ impl Bench {
                     // they pull the vessel back down and make room for
                     // more, which is what `deliver_remaining_heat` finds
                     // out — it has the solver, and `apply` does not.
-                    let wall_cp = wall.map_or(0.0, |w| w.heat_capacity());
-                    let (head, wall_j, _) = crate::apparatus::split_with_wall(
-                        v,
-                        wall_cp,
-                        from.0,
-                        energy.0,
-                        source.ceiling.0,
-                    );
-                    let into_contents = head - wall_j;
+                    let head = source.headroom_for(v).min(energy.0);
                     // The disclosed COOL floor has no valid native feed record.
                     v.heat_input = (from.0 > 0.0).then(|| crate::vessel::HeatInput {
                         contents: v.contents.clone(),
                         temperature: from,
-                        delivered_j: into_contents,
+                        delivered_j: head,
                     });
-                    let to = Kelvin(v.temperature_after(into_contents));
+                    let to = Kelvin(v.temperature_after(head));
                     v.temperature = to;
                     events.push(Event::TemperatureChanged {
                         vessel: *vessel,
@@ -2757,13 +2706,10 @@ impl Bench {
                         time_coupled: false,
                         source: Some(source.name.clone()),
                         ceiling_k: Some(source.ceiling.0),
-                        sensible_j: into_contents,
+                        sensible_j: head,
                         passes: 1,
                         capped: false,
                     });
-                    if let Some(w) = wall.filter(|_| wall_j > 0.0) {
-                        events.push(crate::apparatus::wall_heat_note(*vessel, &v.label, w));
-                    }
                     brown_dry_lemon_mark(v, &mut events);
                     events.extend(crate::dryness::estimated_heat_capacity_event(v));
                 } else {

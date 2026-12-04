@@ -39,7 +39,7 @@ impl TrialTemperatureSolver {
         if temperature >= 265.0 {
             1.0
         } else {
-            0.6
+            1.6
         }
     }
 }
