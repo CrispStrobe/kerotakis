@@ -877,6 +877,12 @@ impl Bench {
             Box::new(crate::volatility::HeadspacePartitionEquilibrator),
             Box::new(crate::nonaqueous::NonAqueousEquilibrator),
             Box::new(crate::hmix::MixingEnthalpyEquilibrator),
+            // The solvent's phase plateaus belong to the core bench too:
+            // without this, `heat v3 240kJ` snapshotted 100 mL of water as
+            // LIQUID at 470 C. Freezing and boiling are water physics, not
+            // an aqueous engine's; with no speciation the boundary is read
+            // from Raoult's law on what is dissolved.
+            Box::new(crate::solve::StateEquilibrator),
             Box::new(HonestyEquilibrator),
         ]);
         self.step_with(op, &mut default_stack, &PermissiveScreen)
