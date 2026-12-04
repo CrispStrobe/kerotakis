@@ -1891,7 +1891,7 @@ impl Bench {
         let gap = candidate.autoignition_k - v.temperature.0;
         // A vessel open to the room always has the room's air, so the
         // oxygen reading can only condemn a boundary that owns its gas.
-        let starved = oxygen < combustion::LIMITING_OXYGEN_FRACTION;
+        let starved = oxygen < combustion::limiting_oxygen_fraction(&candidate.fuel.0);
         let reason = if starved {
             Why::NoOxygen
         } else if gap > 0.0 {

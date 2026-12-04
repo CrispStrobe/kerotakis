@@ -101,6 +101,15 @@ def rows():
         assert len(cells) == len(header), l
         yield dict(zip(header, cells))
 
+# Curated InChIKeys for bulk rows that a reaction family must be able to
+# name. Each is recomputed from its curated SMILES by the official IUPAC
+# InChI library in `crates/kerotakis-org/tests/native_identity.rs`, so a
+# wrong key fails the gate rather than misnaming a product.
+INCHIKEYS = {
+    "methyl_acetate": "KXKVLQRXCPHEJC-UHFFFAOYSA-N",
+    "cyclohexene": "HGCIXCUEYOPUTN-UHFFFAOYSA-N",
+}
+
 def build():
     cur = json.loads(CURATED.read_text(encoding="utf-8"))
     ckeys = {i["id"] for i in cur["identities"]}
@@ -161,6 +170,8 @@ def build():
             "appearance": r["appearance"] or None, "solubility_g_per_100g_20c": sol,
             "medium": "organic" if phase == "liquid" else None, "tiers": t,
         })
+        if key in INCHIKEYS:
+            species[-1]["inchikey"] = INCHIKEYS[key]
     return {"schema": 1, "generator": "tools/registry_bulk.py", "sources": SOURCES, "species": species}
 
 BEGIN, END = "# BEGIN generated bulk reagent names (tools/registry_bulk.py)", "# END generated bulk reagent names"
