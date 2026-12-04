@@ -83,6 +83,12 @@ const PRIMARY_MARKERS: &[&str] = &[
 /// primary, anything else is a quotation.
 pub fn classify(method_kind: &str, citation: &str) -> Tier {
     let lower = citation.to_ascii_lowercase();
+    // A value computed from the formula (molar mass from atomic weights) is
+    // exact whatever else the species' citation line says about its other
+    // constants.
+    if method_kind == "derived" {
+        return Tier::Primary;
+    }
     if method_kind == "estimated" || lower.contains("estimate") || lower.contains("kopp") {
         Tier::Estimated
     } else if method_kind == "measured" || PRIMARY_MARKERS.iter().any(|m| citation.contains(m)) {
@@ -153,7 +159,11 @@ pub fn tiers_for(key: &str) -> Vec<FieldTier> {
             field,
             tier: classify(kind, citation),
             source: citation,
-            method: (*kind == "derived").then_some("computed from the formula"),
+            method: match (*kind, classify(kind, citation)) {
+                ("derived", _) => Some("computed from the formula"),
+                (_, Tier::Estimated) => Some("as stated in the cited source"),
+                _ => None,
+            },
         })
         .collect();
     let Some(data) = species::lookup_key(key) else {
@@ -169,7 +179,7 @@ pub fn tiers_for(key: &str) -> Vec<FieldTier> {
                 field,
                 tier,
                 source: data.provenance,
-                method: None,
+                method: (tier == Tier::Estimated).then_some("as stated in the cited source"),
             })
             .collect();
     }

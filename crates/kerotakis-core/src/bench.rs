@@ -933,7 +933,12 @@ impl Bench {
                         return Ok(events);
                     }
                     let mut events = events;
-                    events.extend(self.settle_supersaturated_curve_salts());
+                    // `cool` runs its own coupled crystallisation solve and
+                    // deliberately stops at the freezing boundary; settling
+                    // after it would undo that stop.
+                    if !matches!(op, Operator::Cool { .. }) {
+                        events.extend(self.settle_supersaturated_curve_salts());
+                    }
                     self.validate_numeric_state()?;
                     // What crossed the open boundary this step is what the
                     // eye sees bubbling and what a splint at the mouth meets.

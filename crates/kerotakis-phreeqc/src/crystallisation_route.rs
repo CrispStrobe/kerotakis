@@ -190,6 +190,9 @@ pub fn coverage() -> Vec<RouteRow> {
     let mut solids: Vec<&str> = species::all_species()
         .into_iter()
         .filter(|d| d.standard_phase == Phase::Solid)
+        // WS-A bulk solids are not paired with database phases yet
+        // (derived::registry_solid_matching), so they have no route to list.
+        .filter(|d| !kerotakis_core::precision::is_bulk(d.key))
         .map(|d| d.key)
         .collect();
     solids.sort_unstable();

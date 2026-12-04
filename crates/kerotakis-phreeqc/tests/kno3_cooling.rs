@@ -237,12 +237,18 @@ fn cool_stops_at_the_partial_freezing_boundary_it_announces() {
 fn adding_more_kno3_than_the_water_holds_leaves_the_excess_solid() {
     let mut bench = Bench::new();
     let mut solvers = stack();
+    let mut log = Vec::new();
     for line in ["add v1 water 50mL", "add v1 KNO3 50.55g", "stir v1"] {
-        run(&mut bench, &mut solvers, line);
+        log.push(run(&mut bench, &mut solvers, line));
     }
     let v = &bench.vessels[0];
     let solid = moles(v, "KNO3", Phase::Solid);
-    assert!(solid > 0.2, "only {solid} mol stayed solid");
+    assert!(
+        solid > 0.2,
+        "only {solid} mol stayed solid at {} K; contents {:?}; events {log:?}",
+        v.temperature.0,
+        v.contents
+    );
     let dissolved_g = moles(v, "K+", Phase::Aqueous) * KNO3_G_PER_MOL;
     let curve = crystallisation::curve_for("KNO3").unwrap();
     let on_curve = curve
