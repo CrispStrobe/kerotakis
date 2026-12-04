@@ -196,6 +196,9 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | combustion | `methanol` | -dHc per mol fuel | 1 | 726.62 kJ |
 | combustion | `propanone` | -dHc per mol fuel | 1 | 1788.62 kJ |
 | combustion | `hexane` | -dHc per mol fuel | 1 | 4163.17 kJ |
+| combustion | `glucose` | -dHc per mol fuel | 1 | 2803 kJ |
+| combustion | `fructose` | -dHc per mol fuel | 1 | 2810 kJ |
+| combustion | `ethyl_acetate` | -dHc per mol fuel | 1 | 2238 kJ |
 | gas-pack:h2-o2-skeletal-v1 | every reaction with formation enthalpies | per extent (sum of coefficient x dfH) | as written | derived |
 | gas-pack:co-h2-wet-v1 | every reaction with formation enthalpies | per extent (sum of coefficient x dfH) | as written | derived |
 | gas-pack:hydrocarbon-global-v1 | every reaction with formation enthalpies | per extent (sum of coefficient x dfH) | as written | derived |
