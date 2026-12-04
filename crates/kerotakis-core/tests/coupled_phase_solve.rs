@@ -156,7 +156,7 @@ fn freezing_onset_uses_the_activity_at_the_liquidus_not_at_the_trial_temperature
                 } if species.0 == "water" => Some(at.0),
                 _ => None,
             })
-            .last()
+            .next_back()
             .expect("a supercooled brine freezes");
         // The reported boundary is the coexistence liquidus the solve
         // settles at (the last freezing event is annotated with it). It
