@@ -79,27 +79,6 @@ fn gas_evolved(events: &[Event], species: &str) -> f64 {
         .sum()
 }
 
-fn no_observable(events: &[Event]) {
-    for e in events {
-        if let Event::Precipitated { species, moles, .. } = e {
-            assert!(
-                moles.0 <= 1e-6,
-                "unexpected precipitate {} ({})",
-                species.0,
-                moles.0
-            );
-        }
-        if let Event::GasEvolved { species, moles, .. } = e {
-            assert!(
-                moles.0 <= 1e-6,
-                "unexpected gas {} ({})",
-                species.0,
-                moles.0
-            );
-        }
-    }
-}
-
 const WATER: (&str, f64) = ("water", 5.0);
 
 #[test]
