@@ -604,9 +604,12 @@ fn bulk_registry(manifest: &str, curated: &[String]) -> String {
         );
         writeln!(
             reg,
-            "    crate::species::SpeciesData {{ key: {key:?}, name: {:?}, formula: {:?}, inchikey: \"\", molar_mass: {}, heat_capacity: {}, heat_capacity_polys: &[], density: {}, standard_phase: {phase}, appearance: {}, flame_colour: {}, colour: None, spectrum: None, dissolution_enthalpy_kj: None, dissolves_without_speciation: false, aqueous_solubility_g_per_100_ml: None, aqueous_solubility_g_per_100_ml_at_100c: None, forms_only_above_k: None, magnetic: false, transitions: {transitions}, electrical_resistivity: None, provenance: {provenance:?} }},",
+            "    crate::species::SpeciesData {{ key: {key:?}, name: {:?}, formula: {:?}, inchikey: {:?}, molar_mass: {}, heat_capacity: {}, heat_capacity_polys: &[], density: {}, standard_phase: {phase}, appearance: {}, flame_colour: {}, colour: None, spectrum: None, dissolution_enthalpy_kj: None, dissolves_without_speciation: false, aqueous_solubility_g_per_100_ml: None, aqueous_solubility_g_per_100_ml_at_100c: None, forms_only_above_k: None, magnetic: false, transitions: {transitions}, electrical_resistivity: None, provenance: {provenance:?} }},",
             s["name"].as_str().unwrap(),
             s["formula"].as_str().unwrap(),
+            // A bulk row carries an InChIKey only where one was curated
+            // and is recomputed by `kerotakis-org`'s native identity gate.
+            s["inchikey"].as_str().unwrap_or(""),
             f(s["molar_mass"].as_f64().unwrap()),
             f(s["heat_capacity"].as_f64().unwrap()),
             f(s["density"].as_f64().unwrap()),
