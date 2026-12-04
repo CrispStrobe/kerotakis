@@ -146,7 +146,7 @@ fn freezing_onset_uses_the_activity_at_the_liquidus_not_at_the_trial_temperature
         let events = coupled.equilibrate(&mut vessel).unwrap();
         let onset = events
             .iter()
-            .find_map(|e| match e {
+            .filter_map(|e| match e {
                 Event::StateChanged {
                     species,
                     from: Phase::Liquid,
@@ -156,13 +156,28 @@ fn freezing_onset_uses_the_activity_at_the_liquidus_not_at_the_trial_temperature
                 } if species.0 == "water" => Some(at.0),
                 _ => None,
             })
+            .last()
             .expect("a supercooled brine freezes");
-        assert!(
-            (onset - expected).abs() < 0.01,
-            "{start} K: onset {onset} K, liquidus {expected} K (extrapolated {extrapolated} K)"
-        );
+        // The reported boundary is the coexistence liquidus the solve
+        // settles at (the last freezing event is annotated with it). It
+        // must be the one the activity AT that liquidus gives, never the
+        // one the cold extrapolation would give for the same brine.
         assert!(water(&vessel, Phase::Solid) > 0.0);
         let liquidus = solve::vessel_transitions(&vessel).0.freezing_k;
+        let mut cold_reading = vessel.clone();
+        cold_reading.temperature = Kelvin(250.0);
+        TrialTemperatureSolver {
+            particle_moles: 0.1,
+            refuse_above_k: f64::INFINITY,
+        }
+        .equilibrate(&mut cold_reading)
+        .unwrap();
+        let cold_liquidus = solve::vessel_transitions(&cold_reading).0.freezing_k;
+        assert!(
+            (onset - liquidus).abs() < 0.01 && (onset - cold_liquidus).abs() > 0.3,
+            "{start} K: reported {onset} K, liquidus {liquidus} K, cold-read {cold_liquidus} K \
+             (initial {expected} K, extrapolated {extrapolated} K)"
+        );
         assert!(
             (vessel.temperature.0 - liquidus).abs() < 0.05,
             "{start} K: settled {} K vs liquidus {liquidus} K",

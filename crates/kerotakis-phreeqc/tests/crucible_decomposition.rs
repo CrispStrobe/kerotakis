@@ -34,7 +34,11 @@ fn malachite_gives_black_copper_oxide_in_a_crucible() {
     let v = run(&[
         "new crucible",
         "add v2 Cu2(OH)2CO3 0.005mol",
-        "heat v2 10kJ",
+        // About 1 kJ: 0.2 kJ to reach the 290 C onset, 0.51 kJ for the
+        // decomposition, the rest warms the 0.42 J/K of oxide to about
+        // 1000 C. A larger dose into a charge this small (no crucible heat
+        // capacity is modelled yet) runs on to the flame and CuO -> Cu2O.
+        "heat v2 1kJ",
     ]);
     assert!(solid(&v, "Cu2(OH)2CO3") < 1e-9, "{:?}", v.contents);
     assert!((solid(&v, "CuO") - 0.01).abs() < 1e-6, "{:?}", v.contents);

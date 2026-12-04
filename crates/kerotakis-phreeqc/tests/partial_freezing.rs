@@ -413,7 +413,14 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
         }
         let after = bench.vessel(VesselId(0)).unwrap();
         if beyond_cap {
-            assert_eq!(inventory(after), inventory(&before));
+            // The repeat re-solves the retained brine; its speciation may
+            // move amounts at the last few ulps, never the inventory.
+            let (a, b) = (inventory(after), inventory(&before));
+            assert_eq!(a.len(), b.len());
+            for (x, y) in a.iter().zip(&b) {
+                assert_eq!((&x.species, x.phase), (&y.species, y.phase));
+                assert!((x.moles.0 - y.moles.0).abs() < 1e-12, "{x:?} / {y:?}");
+            }
         }
         assert!((after.temperature.0 - before.temperature.0).abs() < 1e-8);
         assert!(
