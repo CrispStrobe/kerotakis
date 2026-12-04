@@ -78,9 +78,13 @@ fn allocation_budget() {
     // branch (+270 over the shared base); summed with the 4050 that is about
     // 4320, so the budget moved past it. Sweep D (2026-12-02) added two
     // registry species and measured 4404 on the Kaggle gate: the same
-    // once-built registry tables, so the budget moves to 4500.
+    // once-built registry tables, so the budget moves to 4500. WS-A
+    // (2026-12-03) added the 177-row bulk reagent set, which is on the shelf
+    // (`all_species`) and therefore in the same one-time proton-donor
+    // formula cache: 8094 blocks on CI, about 21 per new species, all built
+    // once on the first kinetics call. Budget moves to 8500.
     assert!(
-        stats.total_blocks < 4_500,
+        stats.total_blocks < 8_500,
         "combined workload allocated {} blocks — investigate hot spots",
         stats.total_blocks
     );

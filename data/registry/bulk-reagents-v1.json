@@ -1,0 +1,7675 @@
+{
+ "schema": 1,
+ "generator": "tools/registry_bulk.py",
+ "sources": {
+  "iupac-ciaaw-2021": "Molar mass: sum of the IUPAC/CIAAW 2021 standard atomic weights (abridged values) over the formula unit, computed by tools/registry_bulk.py.",
+  "crc-97": "CRC Handbook of Chemistry and Physics, 97th ed. (2016), 'Physical Constants of Inorganic Compounds' / 'Physical Constants of Organic Compounds' and 'Aqueous Solubility of Inorganic Compounds at Various Temperatures'.",
+  "nbs-1982-via-crc": "D. D. Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11, Suppl. 2 (1982), as reproduced in CRC Handbook 97th ed., 'Standard Thermodynamic Properties of Chemical Substances' (298.15 K, 1 bar).",
+  "kopp-1865": "Estimate: Kopp's rule (Neumann-Kopp additivity of tabulated atomic heat capacities, H. Kopp, Ann. Chem. Pharm. Suppl. 3 (1864-65) 1, 289), applied at runtime by heat_capacity::kopp_solid_heat_capacity.",
+  "chueh-swanson-1973": "Estimate: C. F. Chueh, A. C. Swanson, 'Estimation of liquid heat capacity', Can. J. Chem. Eng. 51 (1973) 596, group contributions CH3 36.82, CH2 30.38, CH 20.92, -COO- 60.67 J/(mol K).",
+  "wikipedia-pboh2": "Wikipedia, 'Lead(II) hydroxide' infobox (density 7.41 g/cm3), itself citing the CRC Handbook; secondary quotation.",
+  "vogel-flame": "Characteristic flame colour of the cation: G. Svehla, Vogel's Qualitative Inorganic Analysis, 7th ed. (1996), flame tests."
+ },
+ "species": [
+  {
+   "key": "LiCl",
+   "name": "lithium chloride",
+   "name_de": "Lithiumchlorid",
+   "name_fr": "chlorure de lithium",
+   "formula": "LiCl",
+   "phase": "solid",
+   "molar_mass": 42.39,
+   "density": 2.07,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -408.61,
+   "melting_k": 883.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "crimson red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 83.2,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "LiBr",
+   "name": "lithium bromide",
+   "name_de": "Lithiumbromid",
+   "name_fr": "bromure de lithium",
+   "formula": "LiBr",
+   "phase": "solid",
+   "molar_mass": 86.844,
+   "density": 3.46,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -351.2,
+   "melting_k": 823.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "crimson red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 166.0,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "LiOH",
+   "name": "lithium hydroxide",
+   "name_de": "Lithiumhydroxid",
+   "name_fr": "hydroxyde de lithium",
+   "formula": "LiOH",
+   "phase": "solid",
+   "molar_mass": 23.947,
+   "density": 1.46,
+   "heat_capacity": 49.66,
+   "formation_enthalpy_kj": -484.93,
+   "melting_k": 735.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "crimson red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 12.8,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Li2CO3",
+   "name": "lithium carbonate",
+   "name_de": "Lithiumcarbonat",
+   "name_fr": "carbonate de lithium",
+   "formula": "Li2CO3",
+   "phase": "solid",
+   "molar_mass": 73.888,
+   "density": 2.11,
+   "heat_capacity": 99.12,
+   "formation_enthalpy_kj": -1215.9,
+   "melting_k": 996.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "crimson red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 1.33,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Li2SO4",
+   "name": "lithium sulfate",
+   "name_de": "Lithiumsulfat",
+   "name_fr": "sulfate de lithium",
+   "formula": "Li2SO4",
+   "phase": "solid",
+   "molar_mass": 109.936,
+   "density": 2.22,
+   "heat_capacity": 117.6,
+   "formation_enthalpy_kj": -1436.49,
+   "melting_k": 1132.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "crimson red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 34.8,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "LiF",
+   "name": "lithium fluoride",
+   "name_de": "Lithiumfluorid",
+   "name_fr": "fluorure de lithium",
+   "formula": "LiF",
+   "phase": "solid",
+   "molar_mass": 25.938,
+   "density": 2.64,
+   "heat_capacity": 41.6,
+   "formation_enthalpy_kj": -615.97,
+   "melting_k": 1121.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "crimson red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 0.13,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Li2O",
+   "name": "lithium oxide",
+   "name_de": "Lithiumoxid",
+   "name_fr": "oxyde de lithium",
+   "formula": "Li2O",
+   "phase": "solid",
+   "molar_mass": 29.879,
+   "density": 2.01,
+   "heat_capacity": 54.1,
+   "formation_enthalpy_kj": -597.94,
+   "melting_k": 1711.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "crimson red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "NaF",
+   "name": "sodium fluoride",
+   "name_de": "Natriumfluorid",
+   "name_fr": "fluorure de sodium",
+   "formula": "NaF",
+   "phase": "solid",
+   "molar_mass": 41.988,
+   "density": 2.78,
+   "heat_capacity": 46.86,
+   "formation_enthalpy_kj": -573.65,
+   "melting_k": 1269.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 4.13,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "NaI",
+   "name": "sodium iodide",
+   "name_de": "Natriumiodid",
+   "name_fr": "iodure de sodium",
+   "formula": "NaI",
+   "phase": "solid",
+   "molar_mass": 149.89,
+   "density": 3.67,
+   "heat_capacity": 52.09,
+   "formation_enthalpy_kj": -287.78,
+   "melting_k": 934.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 184.0,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "NaH2PO4",
+   "name": "sodium dihydrogen phosphate",
+   "name_de": "Natriumdihydrogenphosphat",
+   "name_fr": "dihydrogénophosphate de sodium",
+   "formula": "NaH2PO4",
+   "phase": "solid",
+   "molar_mass": 119.976,
+   "density": 2.36,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 85.0,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Na2HPO4",
+   "name": "disodium hydrogen phosphate",
+   "name_de": "Dinatriumhydrogenphosphat",
+   "name_fr": "hydrogénophosphate de disodium",
+   "formula": "Na2HPO4",
+   "phase": "solid",
+   "molar_mass": 141.958,
+   "density": 1.7,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 7.7,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Na2HPO4·12H2O",
+   "name": "disodium hydrogen phosphate dodecahydrate",
+   "name_de": "Dinatriumhydrogenphosphat-Dodecahydrat",
+   "name_fr": "hydrogénophosphate de disodium dodécahydraté",
+   "formula": "Na2HPO4·12H2O",
+   "phase": "solid",
+   "molar_mass": 358.138,
+   "density": 1.52,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "Na3PO4·12H2O",
+   "name": "trisodium phosphate dodecahydrate",
+   "name_de": "Trinatriumphosphat-Dodecahydrat",
+   "name_fr": "phosphate trisodique dodécahydraté",
+   "formula": "Na3PO4·12H2O",
+   "phase": "solid",
+   "molar_mass": 380.12,
+   "density": 1.62,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "Na4P2O7",
+   "name": "sodium pyrophosphate",
+   "name_de": "Natriumdiphosphat",
+   "name_fr": "pyrophosphate de sodium",
+   "formula": "Na4P2O7",
+   "phase": "solid",
+   "molar_mass": 265.901,
+   "density": 2.53,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "Na2C2O4",
+   "name": "sodium oxalate",
+   "name_de": "Natriumoxalat",
+   "name_fr": "oxalate de sodium",
+   "formula": "Na2C2O4",
+   "phase": "solid",
+   "molar_mass": 133.998,
+   "density": 2.34,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1318.0,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 523.0,
+   "flame_colour": "bright yellow",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 3.7,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Na2SiO3",
+   "name": "sodium metasilicate",
+   "name_de": "Natriummetasilicat",
+   "name_fr": "métasilicate de sodium",
+   "formula": "Na2SiO3",
+   "phase": "solid",
+   "molar_mass": 122.062,
+   "density": 2.61,
+   "heat_capacity": 111.8,
+   "formation_enthalpy_kj": -1554.9,
+   "melting_k": 1361.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "Na2S2O5",
+   "name": "sodium metabisulfite",
+   "name_de": "Natriumdisulfit",
+   "name_fr": "métabisulfite de sodium",
+   "formula": "Na2S2O5",
+   "phase": "solid",
+   "molar_mass": 190.095,
+   "density": 1.48,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 423.0,
+   "flame_colour": "bright yellow",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 65.0,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Na2O",
+   "name": "sodium oxide",
+   "name_de": "Natriumoxid",
+   "name_fr": "oxyde de sodium",
+   "formula": "Na2O",
+   "phase": "solid",
+   "molar_mass": 61.979,
+   "density": 2.27,
+   "heat_capacity": 69.12,
+   "formation_enthalpy_kj": -414.22,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "Na2O2",
+   "name": "sodium peroxide",
+   "name_de": "Natriumperoxid",
+   "name_fr": "peroxyde de sodium",
+   "formula": "Na2O2",
+   "phase": "solid",
+   "molar_mass": 77.978,
+   "density": 2.81,
+   "heat_capacity": 89.24,
+   "formation_enthalpy_kj": -510.87,
+   "melting_k": 948.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "pale yellow",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "NaClO3",
+   "name": "sodium chlorate",
+   "name_de": "Natriumchlorat",
+   "name_fr": "chlorate de sodium",
+   "formula": "NaClO3",
+   "phase": "solid",
+   "molar_mass": 106.437,
+   "density": 2.5,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -365.77,
+   "melting_k": 521.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 95.9,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Na2CrO4",
+   "name": "sodium chromate",
+   "name_de": "Natriumchromat",
+   "name_fr": "chromate de sodium",
+   "formula": "Na2CrO4",
+   "phase": "solid",
+   "molar_mass": 161.972,
+   "density": 2.72,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1342.2,
+   "melting_k": 1065.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "yellow crystals",
+   "solubility_g_per_100g_20c": 87.6,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Na2S2O8",
+   "name": "sodium persulfate",
+   "name_de": "Natriumperoxodisulfat",
+   "name_fr": "persulfate de sodium",
+   "formula": "Na2S2O8",
+   "phase": "solid",
+   "molar_mass": 238.092,
+   "density": 2.4,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 55.6,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Na2S2O3·5H2O",
+   "name": "sodium thiosulfate pentahydrate",
+   "name_de": "Natriumthiosulfat-Pentahydrat",
+   "name_fr": "thiosulfate de sodium pentahydraté",
+   "formula": "Na2S2O3·5H2O",
+   "phase": "solid",
+   "molar_mass": 248.172,
+   "density": 1.69,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 321.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "Na2S·9H2O",
+   "name": "sodium sulfide nonahydrate",
+   "name_de": "Natriumsulfid-Nonahydrat",
+   "name_fr": "sulfure de sodium nonahydraté",
+   "formula": "Na2S·9H2O",
+   "phase": "solid",
+   "molar_mass": 240.175,
+   "density": 1.43,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "Na2B4O7·10H2O",
+   "name": "borax",
+   "name_de": "Borax",
+   "name_fr": "borax",
+   "formula": "Na2B4O7·10H2O",
+   "phase": "solid",
+   "molar_mass": 381.363,
+   "density": 1.73,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "Na2CO3·10H2O",
+   "name": "sodium carbonate decahydrate",
+   "name_de": "Natriumcarbonat-Decahydrat",
+   "name_fr": "carbonate de sodium décahydraté",
+   "formula": "Na2CO3·10H2O",
+   "phase": "solid",
+   "molar_mass": 286.138,
+   "density": 1.46,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "Na2SO4·10H2O",
+   "name": "sodium sulfate decahydrate (Glauber's salt)",
+   "name_de": "Natriumsulfat-Decahydrat (Glaubersalz)",
+   "name_fr": "sulfate de sodium décahydraté (sel de Glauber)",
+   "formula": "Na2SO4·10H2O",
+   "phase": "solid",
+   "molar_mass": 322.186,
+   "density": 1.46,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 305.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "NaCH3COO·3H2O",
+   "name": "sodium acetate trihydrate",
+   "name_de": "Natriumacetat-Trihydrat",
+   "name_fr": "acétate de sodium trihydraté",
+   "formula": "NaCH3COO·3H2O",
+   "phase": "solid",
+   "molar_mass": 136.079,
+   "density": 1.45,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 331.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "Na3C6H5O7·2H2O",
+   "name": "trisodium citrate dihydrate",
+   "name_de": "Trinatriumcitrat-Dihydrat",
+   "name_fr": "citrate trisodique dihydraté",
+   "formula": "Na3C6H5O7·2H2O",
+   "phase": "solid",
+   "molar_mass": 294.099,
+   "density": 1.76,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "sodium_benzoate",
+   "name": "sodium benzoate",
+   "name_de": "Natriumbenzoat",
+   "name_fr": "benzoate de sodium",
+   "formula": "NaC7H5O2",
+   "phase": "solid",
+   "molar_mass": 144.105,
+   "density": 1.44,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 62.9,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "KF",
+   "name": "potassium fluoride",
+   "name_de": "Kaliumfluorid",
+   "name_fr": "fluorure de potassium",
+   "formula": "KF",
+   "phase": "solid",
+   "molar_mass": 58.096,
+   "density": 2.48,
+   "heat_capacity": 49.04,
+   "formation_enthalpy_kj": -567.27,
+   "melting_k": 1131.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "lilac",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 94.9,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "KIO4",
+   "name": "potassium periodate",
+   "name_de": "Kaliumperiodat",
+   "name_fr": "periodate de potassium",
+   "formula": "KIO4",
+   "phase": "solid",
+   "molar_mass": 229.994,
+   "density": 3.62,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "lilac",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 0.42,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "K2CO3",
+   "name": "potassium carbonate",
+   "name_de": "Kaliumcarbonat",
+   "name_fr": "carbonate de potassium",
+   "formula": "K2CO3",
+   "phase": "solid",
+   "molar_mass": 138.204,
+   "density": 2.29,
+   "heat_capacity": 114.43,
+   "formation_enthalpy_kj": -1151.02,
+   "melting_k": 1164.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "lilac",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 111.0,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "KHCO3",
+   "name": "potassium hydrogen carbonate",
+   "name_de": "Kaliumhydrogencarbonat",
+   "name_fr": "hydrogénocarbonate de potassium",
+   "formula": "KHCO3",
+   "phase": "solid",
+   "molar_mass": 100.114,
+   "density": 2.17,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -963.2,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 373.0,
+   "flame_colour": "lilac",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 33.7,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "KClO4",
+   "name": "potassium perchlorate",
+   "name_de": "Kaliumperchlorat",
+   "name_fr": "perchlorate de potassium",
+   "formula": "KClO4",
+   "phase": "solid",
+   "molar_mass": 138.544,
+   "density": 2.52,
+   "heat_capacity": 112.38,
+   "formation_enthalpy_kj": -432.75,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 673.0,
+   "flame_colour": "lilac",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 1.7,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "KH2PO4",
+   "name": "potassium dihydrogen phosphate",
+   "name_de": "Kaliumdihydrogenphosphat",
+   "name_fr": "dihydrogénophosphate de potassium",
+   "formula": "KH2PO4",
+   "phase": "solid",
+   "molar_mass": 136.084,
+   "density": 2.34,
+   "heat_capacity": 116.57,
+   "formation_enthalpy_kj": -1568.33,
+   "melting_k": 526.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "lilac",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 22.6,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "K2HPO4",
+   "name": "dipotassium hydrogen phosphate",
+   "name_de": "Dikaliumhydrogenphosphat",
+   "name_fr": "hydrogénophosphate de dipotassium",
+   "formula": "K2HPO4",
+   "phase": "solid",
+   "molar_mass": 174.174,
+   "density": 2.44,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "lilac",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 160.0,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "K3PO4",
+   "name": "potassium phosphate",
+   "name_de": "Kaliumphosphat",
+   "name_fr": "phosphate de potassium",
+   "formula": "K3PO4",
+   "phase": "solid",
+   "molar_mass": 212.264,
+   "density": 2.56,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 1653.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "lilac",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "KHP",
+   "name": "potassium hydrogen phthalate",
+   "name_de": "Kaliumhydrogenphthalat",
+   "name_fr": "hydrogénophtalate de potassium",
+   "formula": "KC8H5O4",
+   "phase": "solid",
+   "molar_mass": 204.222,
+   "density": 1.64,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "lilac",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 8.0,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "K2C2O4·H2O",
+   "name": "potassium oxalate monohydrate",
+   "name_de": "Kaliumoxalat-Monohydrat",
+   "name_fr": "oxalate de potassium monohydraté",
+   "formula": "K2C2O4·H2O",
+   "phase": "solid",
+   "molar_mass": 184.229,
+   "density": 2.13,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "lilac",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "K2MnO4",
+   "name": "potassium manganate",
+   "name_de": "Kaliummanganat",
+   "name_fr": "manganate de potassium",
+   "formula": "K2MnO4",
+   "phase": "solid",
+   "molar_mass": 197.13,
+   "density": 2.77,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 463.0,
+   "flame_colour": "lilac",
+   "appearance": "dark green-black crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "isostructural molar volume of K2CrO4 (2.73 g/mL, CRC) scaled by molar mass"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "K2S2O8",
+   "name": "potassium persulfate",
+   "name_de": "Kaliumperoxodisulfat",
+   "name_fr": "persulfate de potassium",
+   "formula": "K2S2O8",
+   "phase": "solid",
+   "molar_mass": 270.308,
+   "density": 2.48,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 373.0,
+   "flame_colour": "lilac",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 5.2,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "KAl(SO4)2·12H2O",
+   "name": "potassium alum",
+   "name_de": "Kaliumalaun",
+   "name_fr": "alun de potassium",
+   "formula": "KAl(SO4)2·12H2O",
+   "phase": "solid",
+   "molar_mass": 474.372,
+   "density": 1.725,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 366.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "lilac",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": 11.4,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "KCr(SO4)2·12H2O",
+   "name": "chrome alum",
+   "name_de": "Chromalaun",
+   "name_fr": "alun de chrome",
+   "formula": "KCr(SO4)2·12H2O",
+   "phase": "solid",
+   "molar_mass": 499.386,
+   "density": 1.83,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 362.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "lilac",
+   "appearance": "dark purple crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "KNaC4H4O6·4H2O",
+   "name": "potassium sodium tartrate (Rochelle salt)",
+   "name_de": "Kaliumnatriumtartrat (Seignettesalz)",
+   "name_fr": "tartrate double de sodium et potassium (sel de Seignette)",
+   "formula": "KNaC4H4O6·4H2O",
+   "phase": "solid",
+   "molar_mass": 282.218,
+   "density": 1.79,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 348.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "lilac",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "NH4Br",
+   "name": "ammonium bromide",
+   "name_de": "Ammoniumbromid",
+   "name_fr": "bromure d'ammonium",
+   "formula": "NH4Br",
+   "phase": "solid",
+   "molar_mass": 97.943,
+   "density": 2.43,
+   "heat_capacity": 96.0,
+   "formation_enthalpy_kj": -270.83,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 725.0,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 78.3,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "NH4HCO3",
+   "name": "ammonium hydrogen carbonate",
+   "name_de": "Ammoniumhydrogencarbonat",
+   "name_fr": "hydrogénocarbonate d'ammonium",
+   "formula": "NH4HCO3",
+   "phase": "solid",
+   "molar_mass": 79.055,
+   "density": 1.58,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -849.4,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 315.0,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 24.8,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "NH4H2PO4",
+   "name": "ammonium dihydrogen phosphate",
+   "name_de": "Ammoniumdihydrogenphosphat",
+   "name_fr": "dihydrogénophosphate d'ammonium",
+   "formula": "NH4H2PO4",
+   "phase": "solid",
+   "molar_mass": 115.025,
+   "density": 1.8,
+   "heat_capacity": 142.3,
+   "formation_enthalpy_kj": -1445.07,
+   "melting_k": 463.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 40.4,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "(NH4)2HPO4",
+   "name": "diammonium hydrogen phosphate",
+   "name_de": "Diammoniumhydrogenphosphat",
+   "name_fr": "hydrogénophosphate de diammonium",
+   "formula": "(NH4)2HPO4",
+   "phase": "solid",
+   "molar_mass": 132.056,
+   "density": 1.62,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 428.0,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 69.0,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "(NH4)2C2O4·H2O",
+   "name": "ammonium oxalate monohydrate",
+   "name_de": "Ammoniumoxalat-Monohydrat",
+   "name_fr": "oxalate d'ammonium monohydraté",
+   "formula": "(NH4)2C2O4·H2O",
+   "phase": "solid",
+   "molar_mass": 142.111,
+   "density": 1.5,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 4.4,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "(NH4)2Fe(SO4)2·6H2O",
+   "name": "ammonium iron(II) sulfate hexahydrate (Mohr's salt)",
+   "name_de": "Ammoniumeisen(II)-sulfat-Hexahydrat (Mohrsches Salz)",
+   "name_fr": "sulfate de fer(II) et d'ammonium hexahydraté (sel de Mohr)",
+   "formula": "(NH4)2Fe(SO4)2·6H2O",
+   "phase": "solid",
+   "molar_mass": 392.125,
+   "density": 1.86,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pale green",
+   "solubility_g_per_100g_20c": 26.9,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "NH4SCN",
+   "name": "ammonium thiocyanate",
+   "name_de": "Ammoniumthiocyanat",
+   "name_fr": "thiocyanate d'ammonium",
+   "formula": "NH4SCN",
+   "phase": "solid",
+   "molar_mass": 76.117,
+   "density": 1.3,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 422.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": 128.0,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "NH4F",
+   "name": "ammonium fluoride",
+   "name_de": "Ammoniumfluorid",
+   "name_fr": "fluorure d'ammonium",
+   "formula": "NH4F",
+   "phase": "solid",
+   "molar_mass": 37.037,
+   "density": 1.01,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -464.0,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 83.5,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "(NH4)2S2O8",
+   "name": "ammonium persulfate",
+   "name_de": "Ammoniumperoxodisulfat",
+   "name_fr": "persulfate d'ammonium",
+   "formula": "(NH4)2S2O8",
+   "phase": "solid",
+   "molar_mass": 228.19,
+   "density": 1.98,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 393.0,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 58.2,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "(NH4)6Mo7O24·4H2O",
+   "name": "ammonium heptamolybdate tetrahydrate",
+   "name_de": "Ammoniumheptamolybdat-Tetrahydrat",
+   "name_fr": "heptamolybdate d'ammonium tétrahydraté",
+   "formula": "(NH4)6Mo7O24·4H2O",
+   "phase": "solid",
+   "molar_mass": 1235.92,
+   "density": 2.498,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 363.0,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Mg(NO3)2·6H2O",
+   "name": "magnesium nitrate hexahydrate",
+   "name_de": "Magnesiumnitrat-Hexahydrat",
+   "name_fr": "nitrate de magnésium hexahydraté",
+   "formula": "Mg(NO3)2·6H2O",
+   "phase": "solid",
+   "molar_mass": 256.403,
+   "density": 1.46,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 362.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Mg(NO3)2",
+   "name": "magnesium nitrate",
+   "name_de": "Magnesiumnitrat",
+   "name_fr": "nitrate de magnésium",
+   "formula": "Mg(NO3)2",
+   "phase": "solid",
+   "molar_mass": 148.313,
+   "density": 2.3,
+   "heat_capacity": 141.92,
+   "formation_enthalpy_kj": -790.65,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 71.2,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "CaF2",
+   "name": "calcium fluoride",
+   "name_de": "Calciumfluorid",
+   "name_fr": "fluorure de calcium",
+   "formula": "CaF2",
+   "phase": "solid",
+   "molar_mass": 78.074,
+   "density": 3.18,
+   "heat_capacity": 67.03,
+   "formation_enthalpy_kj": -1219.6,
+   "melting_k": 1691.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "brick red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 0.0016,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Ca(NO3)2",
+   "name": "calcium nitrate",
+   "name_de": "Calciumnitrat",
+   "name_fr": "nitrate de calcium",
+   "formula": "Ca(NO3)2",
+   "phase": "solid",
+   "molar_mass": 164.086,
+   "density": 2.5,
+   "heat_capacity": 149.37,
+   "formation_enthalpy_kj": -938.39,
+   "melting_k": 834.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "brick red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 121.0,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Ca(NO3)2·4H2O",
+   "name": "calcium nitrate tetrahydrate",
+   "name_de": "Calciumnitrat-Tetrahydrat",
+   "name_fr": "nitrate de calcium tétrahydraté",
+   "formula": "Ca(NO3)2·4H2O",
+   "phase": "solid",
+   "molar_mass": 236.146,
+   "density": 1.82,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 316.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "brick red",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "CaC2O4·H2O",
+   "name": "calcium oxalate monohydrate",
+   "name_de": "Calciumoxalat-Monohydrat",
+   "name_fr": "oxalate de calcium monohydraté",
+   "formula": "CaC2O4·H2O",
+   "phase": "solid",
+   "molar_mass": 146.111,
+   "density": 2.12,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "brick red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 0.00067,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "CaSO4",
+   "name": "calcium sulfate (anhydrite)",
+   "name_de": "Calciumsulfat (Anhydrit)",
+   "name_fr": "sulfate de calcium (anhydrite)",
+   "formula": "CaSO4",
+   "phase": "solid",
+   "molar_mass": 136.134,
+   "density": 2.96,
+   "heat_capacity": 99.66,
+   "formation_enthalpy_kj": -1434.11,
+   "melting_k": 1733.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "brick red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 0.205,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "CaC2",
+   "name": "calcium carbide",
+   "name_de": "Calciumcarbid",
+   "name_fr": "carbure de calcium",
+   "formula": "CaC2",
+   "phase": "solid",
+   "molar_mass": 64.1,
+   "density": 2.22,
+   "heat_capacity": 62.72,
+   "formation_enthalpy_kj": -59.8,
+   "melting_k": 2433.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "brick red",
+   "appearance": "grey",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "SrCl2",
+   "name": "strontium chloride",
+   "name_de": "Strontiumchlorid",
+   "name_fr": "chlorure de strontium",
+   "formula": "SrCl2",
+   "phase": "solid",
+   "molar_mass": 158.52,
+   "density": 3.05,
+   "heat_capacity": 75.6,
+   "formation_enthalpy_kj": -828.9,
+   "melting_k": 1147.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "crimson red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 53.8,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "SrCl2·6H2O",
+   "name": "strontium chloride hexahydrate",
+   "name_de": "Strontiumchlorid-Hexahydrat",
+   "name_fr": "chlorure de strontium hexahydraté",
+   "formula": "SrCl2·6H2O",
+   "phase": "solid",
+   "molar_mass": 266.61,
+   "density": 1.93,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "crimson red",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "SrCO3",
+   "name": "strontium carbonate",
+   "name_de": "Strontiumcarbonat",
+   "name_fr": "carbonate de strontium",
+   "formula": "SrCO3",
+   "phase": "solid",
+   "molar_mass": 147.628,
+   "density": 3.5,
+   "heat_capacity": 81.42,
+   "formation_enthalpy_kj": -1220.1,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 1767.0,
+   "flame_colour": "crimson red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 0.00011,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Sr(NO3)2",
+   "name": "strontium nitrate",
+   "name_de": "Strontiumnitrat",
+   "name_fr": "nitrate de strontium",
+   "formula": "Sr(NO3)2",
+   "phase": "solid",
+   "molar_mass": 211.628,
+   "density": 2.99,
+   "heat_capacity": 149.91,
+   "formation_enthalpy_kj": -978.22,
+   "melting_k": 843.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "crimson red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 69.5,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "SrSO4",
+   "name": "strontium sulfate",
+   "name_de": "Strontiumsulfat",
+   "name_fr": "sulfate de strontium",
+   "formula": "SrSO4",
+   "phase": "solid",
+   "molar_mass": 183.676,
+   "density": 3.96,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1453.1,
+   "melting_k": 1879.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "crimson red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 0.0135,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "BaO",
+   "name": "barium oxide",
+   "name_de": "Bariumoxid",
+   "name_fr": "oxyde de baryum",
+   "formula": "BaO",
+   "phase": "solid",
+   "molar_mass": 153.329,
+   "density": 5.72,
+   "heat_capacity": 47.78,
+   "formation_enthalpy_kj": -553.5,
+   "melting_k": 2246.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "apple green",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "Ba(NO3)2",
+   "name": "barium nitrate",
+   "name_de": "Bariumnitrat",
+   "name_fr": "nitrate de baryum",
+   "formula": "Ba(NO3)2",
+   "phase": "solid",
+   "molar_mass": 261.338,
+   "density": 3.24,
+   "heat_capacity": 151.38,
+   "formation_enthalpy_kj": -992.07,
+   "melting_k": 863.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "apple green",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 10.5,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "BaCl2·2H2O",
+   "name": "barium chloride dihydrate",
+   "name_de": "Bariumchlorid-Dihydrat",
+   "name_fr": "chlorure de baryum dihydraté",
+   "formula": "BaCl2·2H2O",
+   "phase": "solid",
+   "molar_mass": 244.26,
+   "density": 3.1,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "apple green",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "Ba(OH)2·8H2O",
+   "name": "barium hydroxide octahydrate",
+   "name_de": "Bariumhydroxid-Octahydrat",
+   "name_fr": "hydroxyde de baryum octahydraté",
+   "formula": "Ba(OH)2·8H2O",
+   "phase": "solid",
+   "molar_mass": 315.464,
+   "density": 2.18,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 351.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "apple green",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "Sr(OH)2·8H2O",
+   "name": "strontium hydroxide octahydrate",
+   "name_de": "Strontiumhydroxid-Octahydrat",
+   "name_fr": "hydroxyde de strontium octahydraté",
+   "formula": "Sr(OH)2·8H2O",
+   "phase": "solid",
+   "molar_mass": 265.754,
+   "density": 1.9,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "crimson red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "AlCl3",
+   "name": "aluminium chloride",
+   "name_de": "Aluminiumchlorid",
+   "name_fr": "chlorure d'aluminium",
+   "formula": "AlCl3",
+   "phase": "solid",
+   "molar_mass": 133.332,
+   "density": 2.48,
+   "heat_capacity": 91.84,
+   "formation_enthalpy_kj": -704.2,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 45.8,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "AlCl3·6H2O",
+   "name": "aluminium chloride hexahydrate",
+   "name_de": "Aluminiumchlorid-Hexahydrat",
+   "name_fr": "chlorure d'aluminium hexahydraté",
+   "formula": "AlCl3·6H2O",
+   "phase": "solid",
+   "molar_mass": 241.422,
+   "density": 2.4,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    }
+   }
+  },
+  {
+   "key": "Al(NO3)3·9H2O",
+   "name": "aluminium nitrate nonahydrate",
+   "name_de": "Aluminiumnitrat-Nonahydrat",
+   "name_fr": "nitrate d'aluminium nonahydraté",
+   "formula": "Al(NO3)3·9H2O",
+   "phase": "solid",
+   "molar_mass": 375.129,
+   "density": 1.72,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 346.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "ZnCl2",
+   "name": "zinc chloride",
+   "name_de": "Zinkchlorid",
+   "name_fr": "chlorure de zinc",
+   "formula": "ZnCl2",
+   "phase": "solid",
+   "molar_mass": 136.28,
+   "density": 2.91,
+   "heat_capacity": 71.34,
+   "formation_enthalpy_kj": -415.05,
+   "melting_k": 563.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 408.0,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "ZnSO4·7H2O",
+   "name": "zinc sulfate heptahydrate",
+   "name_de": "Zinksulfat-Heptahydrat",
+   "name_fr": "sulfate de zinc heptahydraté",
+   "formula": "ZnSO4·7H2O",
+   "phase": "solid",
+   "molar_mass": 287.541,
+   "density": 1.97,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    }
+   }
+  },
+  {
+   "key": "Zn(NO3)2·6H2O",
+   "name": "zinc nitrate hexahydrate",
+   "name_de": "Zinknitrat-Hexahydrat",
+   "name_fr": "nitrate de zinc hexahydraté",
+   "formula": "Zn(NO3)2·6H2O",
+   "phase": "solid",
+   "molar_mass": 297.478,
+   "density": 2.07,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 309.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Zn(CH3COO)2·2H2O",
+   "name": "zinc acetate dihydrate",
+   "name_de": "Zinkacetat-Dihydrat",
+   "name_fr": "acétate de zinc dihydraté",
+   "formula": "Zn(CH3COO)2·2H2O",
+   "phase": "solid",
+   "molar_mass": 219.498,
+   "density": 1.735,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    }
+   }
+  },
+  {
+   "key": "CuCl",
+   "name": "copper(I) chloride",
+   "name_de": "Kupfer(I)-chlorid",
+   "name_fr": "chlorure de cuivre(I)",
+   "formula": "CuCl",
+   "phase": "solid",
+   "molar_mass": 98.996,
+   "density": 4.14,
+   "heat_capacity": 48.5,
+   "formation_enthalpy_kj": -137.2,
+   "melting_k": 696.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "blue-green",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "CuCl2·2H2O",
+   "name": "copper(II) chloride dihydrate",
+   "name_de": "Kupfer(II)-chlorid-Dihydrat",
+   "name_fr": "chlorure de cuivre(II) dihydraté",
+   "formula": "CuCl2·2H2O",
+   "phase": "solid",
+   "molar_mass": 170.476,
+   "density": 2.51,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "blue-green",
+   "appearance": "blue-green",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "Cu(NO3)2·3H2O",
+   "name": "copper(II) nitrate trihydrate",
+   "name_de": "Kupfer(II)-nitrat-Trihydrat",
+   "name_fr": "nitrate de cuivre(II) trihydraté",
+   "formula": "Cu(NO3)2·3H2O",
+   "phase": "solid",
+   "molar_mass": 241.599,
+   "density": 2.32,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 387.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "blue-green",
+   "appearance": "deep blue crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "Cu(CH3COO)2·H2O",
+   "name": "copper(II) acetate monohydrate",
+   "name_de": "Kupfer(II)-acetat-Monohydrat",
+   "name_fr": "acétate de cuivre(II) monohydraté",
+   "formula": "Cu(CH3COO)2·H2O",
+   "phase": "solid",
+   "molar_mass": 199.649,
+   "density": 1.88,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "blue-green",
+   "appearance": "dark blue powder",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "CuI",
+   "name": "copper(I) iodide",
+   "name_de": "Kupfer(I)-iodid",
+   "name_fr": "iodure de cuivre(I)",
+   "formula": "CuI",
+   "phase": "solid",
+   "molar_mass": 190.446,
+   "density": 5.67,
+   "heat_capacity": 54.06,
+   "formation_enthalpy_kj": -67.8,
+   "melting_k": 879.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "blue-green",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   }
+  },
+  {
+   "key": "FeCl2",
+   "name": "iron(II) chloride",
+   "name_de": "Eisen(II)-chlorid",
+   "name_fr": "chlorure de fer(II)",
+   "formula": "FeCl2",
+   "phase": "solid",
+   "molar_mass": 126.745,
+   "density": 3.16,
+   "heat_capacity": 76.65,
+   "formation_enthalpy_kj": -341.79,
+   "melting_k": 950.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pale green",
+   "solubility_g_per_100g_20c": 68.5,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "FeCl2·4H2O",
+   "name": "iron(II) chloride tetrahydrate",
+   "name_de": "Eisen(II)-chlorid-Tetrahydrat",
+   "name_fr": "chlorure de fer(II) tétrahydraté",
+   "formula": "FeCl2·4H2O",
+   "phase": "solid",
+   "molar_mass": 198.805,
+   "density": 1.93,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pale green",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    }
+   }
+  },
+  {
+   "key": "FeCl3·6H2O",
+   "name": "iron(III) chloride hexahydrate",
+   "name_de": "Eisen(III)-chlorid-Hexahydrat",
+   "name_fr": "chlorure de fer(III) hexahydraté",
+   "formula": "FeCl3·6H2O",
+   "phase": "solid",
+   "molar_mass": 270.285,
+   "density": 1.82,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 310.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "yellow-brown powder",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "FeSO4·7H2O",
+   "name": "iron(II) sulfate heptahydrate",
+   "name_de": "Eisen(II)-sulfat-Heptahydrat",
+   "name_fr": "sulfate de fer(II) heptahydraté",
+   "formula": "FeSO4·7H2O",
+   "phase": "solid",
+   "molar_mass": 278.006,
+   "density": 1.895,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pale green",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    }
+   }
+  },
+  {
+   "key": "Fe(NO3)3·9H2O",
+   "name": "iron(III) nitrate nonahydrate",
+   "name_de": "Eisen(III)-nitrat-Nonahydrat",
+   "name_fr": "nitrate de fer(III) nonahydraté",
+   "formula": "Fe(NO3)3·9H2O",
+   "phase": "solid",
+   "molar_mass": 403.992,
+   "density": 1.68,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 320.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "very pale pink",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Fe2(SO4)3",
+   "name": "iron(III) sulfate",
+   "name_de": "Eisen(III)-sulfat",
+   "name_fr": "sulfate de fer(III)",
+   "formula": "Fe2(SO4)3",
+   "phase": "solid",
+   "molar_mass": 399.858,
+   "density": 3.1,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -2581.5,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pale yellow",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    }
+   }
+  },
+  {
+   "key": "FeO",
+   "name": "iron(II) oxide",
+   "name_de": "Eisen(II)-oxid",
+   "name_fr": "oxyde de fer(II)",
+   "formula": "FeO",
+   "phase": "solid",
+   "molar_mass": 71.844,
+   "density": 5.7,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -272.0,
+   "melting_k": 1650.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "black",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "NiSO4",
+   "name": "nickel(II) sulfate",
+   "name_de": "Nickel(II)-sulfat",
+   "name_fr": "sulfate de nickel(II)",
+   "formula": "NiSO4",
+   "phase": "solid",
+   "molar_mass": 154.749,
+   "density": 4.01,
+   "heat_capacity": 138.0,
+   "formation_enthalpy_kj": -872.91,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 1113.0,
+   "flame_colour": null,
+   "appearance": "green",
+   "solubility_g_per_100g_20c": 44.4,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "NiSO4·6H2O",
+   "name": "nickel(II) sulfate hexahydrate",
+   "name_de": "Nickel(II)-sulfat-Hexahydrat",
+   "name_fr": "sulfate de nickel(II) hexahydraté",
+   "formula": "NiSO4·6H2O",
+   "phase": "solid",
+   "molar_mass": 262.839,
+   "density": 2.07,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "green",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    }
+   }
+  },
+  {
+   "key": "NiCl2",
+   "name": "nickel(II) chloride",
+   "name_de": "Nickel(II)-chlorid",
+   "name_fr": "chlorure de nickel(II)",
+   "formula": "NiCl2",
+   "phase": "solid",
+   "molar_mass": 129.593,
+   "density": 3.51,
+   "heat_capacity": 71.67,
+   "formation_enthalpy_kj": -305.33,
+   "melting_k": 1304.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "yellow",
+   "solubility_g_per_100g_20c": 67.5,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "NiCl2·6H2O",
+   "name": "nickel(II) chloride hexahydrate",
+   "name_de": "Nickel(II)-chlorid-Hexahydrat",
+   "name_fr": "chlorure de nickel(II) hexahydraté",
+   "formula": "NiCl2·6H2O",
+   "phase": "solid",
+   "molar_mass": 237.683,
+   "density": 1.92,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "green",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    }
+   }
+  },
+  {
+   "key": "Ni(NO3)2·6H2O",
+   "name": "nickel(II) nitrate hexahydrate",
+   "name_de": "Nickel(II)-nitrat-Hexahydrat",
+   "name_fr": "nitrate de nickel(II) hexahydraté",
+   "formula": "Ni(NO3)2·6H2O",
+   "phase": "solid",
+   "molar_mass": 290.791,
+   "density": 2.05,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 329.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "green",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "NiO",
+   "name": "nickel(II) oxide",
+   "name_de": "Nickel(II)-oxid",
+   "name_fr": "oxyde de nickel(II)",
+   "formula": "NiO",
+   "phase": "solid",
+   "molar_mass": 74.692,
+   "density": 6.67,
+   "heat_capacity": 44.3,
+   "formation_enthalpy_kj": -239.7,
+   "melting_k": 2228.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "green",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "CoSO4",
+   "name": "cobalt(II) sulfate",
+   "name_de": "Cobalt(II)-sulfat",
+   "name_fr": "sulfate de cobalt(II)",
+   "formula": "CoSO4",
+   "phase": "solid",
+   "molar_mass": 154.989,
+   "density": 3.71,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -888.3,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 1008.0,
+   "flame_colour": null,
+   "appearance": "red",
+   "solubility_g_per_100g_20c": 38.3,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "CoSO4·7H2O",
+   "name": "cobalt(II) sulfate heptahydrate",
+   "name_de": "Cobalt(II)-sulfat-Heptahydrat",
+   "name_fr": "sulfate de cobalt(II) heptahydraté",
+   "formula": "CoSO4·7H2O",
+   "phase": "solid",
+   "molar_mass": 281.094,
+   "density": 2.03,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 314.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pink",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "CoCl2·6H2O",
+   "name": "cobalt(II) chloride hexahydrate",
+   "name_de": "Cobalt(II)-chlorid-Hexahydrat",
+   "name_fr": "chlorure de cobalt(II) hexahydraté",
+   "formula": "CoCl2·6H2O",
+   "phase": "solid",
+   "molar_mass": 237.923,
+   "density": 1.92,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 359.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "red crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "CoO",
+   "name": "cobalt(II) oxide",
+   "name_de": "Cobalt(II)-oxid",
+   "name_fr": "oxyde de cobalt(II)",
+   "formula": "CoO",
+   "phase": "solid",
+   "molar_mass": 74.932,
+   "density": 6.44,
+   "heat_capacity": 55.2,
+   "formation_enthalpy_kj": -237.94,
+   "melting_k": 2103.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "grey-black",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "MnSO4",
+   "name": "manganese(II) sulfate",
+   "name_de": "Mangan(II)-sulfat",
+   "name_fr": "sulfate de manganèse(II)",
+   "formula": "MnSO4",
+   "phase": "solid",
+   "molar_mass": 150.994,
+   "density": 3.25,
+   "heat_capacity": 100.5,
+   "formation_enthalpy_kj": -1065.25,
+   "melting_k": 983.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "very pale pink",
+   "solubility_g_per_100g_20c": 52.0,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "MnSO4·H2O",
+   "name": "manganese(II) sulfate monohydrate",
+   "name_de": "Mangan(II)-sulfat-Monohydrat",
+   "name_fr": "sulfate de manganèse(II) monohydraté",
+   "formula": "MnSO4·H2O",
+   "phase": "solid",
+   "molar_mass": 169.009,
+   "density": 2.95,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "very pale pink",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    }
+   }
+  },
+  {
+   "key": "MnCl2",
+   "name": "manganese(II) chloride",
+   "name_de": "Mangan(II)-chlorid",
+   "name_fr": "chlorure de manganèse(II)",
+   "formula": "MnCl2",
+   "phase": "solid",
+   "molar_mass": 125.838,
+   "density": 2.98,
+   "heat_capacity": 72.93,
+   "formation_enthalpy_kj": -481.29,
+   "melting_k": 923.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pink",
+   "solubility_g_per_100g_20c": 73.9,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "MnCl2·4H2O",
+   "name": "manganese(II) chloride tetrahydrate",
+   "name_de": "Mangan(II)-chlorid-Tetrahydrat",
+   "name_fr": "chlorure de manganèse(II) tétrahydraté",
+   "formula": "MnCl2·4H2O",
+   "phase": "solid",
+   "molar_mass": 197.898,
+   "density": 2.01,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 331.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pink",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "MnO",
+   "name": "manganese(II) oxide",
+   "name_de": "Mangan(II)-oxid",
+   "name_fr": "oxyde de manganèse(II)",
+   "formula": "MnO",
+   "phase": "solid",
+   "molar_mass": 70.937,
+   "density": 5.37,
+   "heat_capacity": 45.44,
+   "formation_enthalpy_kj": -385.22,
+   "melting_k": 2115.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "green",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Mn(OH)2",
+   "name": "manganese(II) hydroxide",
+   "name_de": "Mangan(II)-hydroxid",
+   "name_fr": "hydroxyde de manganèse(II)",
+   "formula": "Mn(OH)2",
+   "phase": "solid",
+   "molar_mass": 88.952,
+   "density": 3.26,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -695.4,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    }
+   }
+  },
+  {
+   "key": "MnCO3",
+   "name": "manganese(II) carbonate",
+   "name_de": "Mangan(II)-carbonat",
+   "name_fr": "carbonate de manganèse(II)",
+   "formula": "MnCO3",
+   "phase": "solid",
+   "molar_mass": 114.946,
+   "density": 3.7,
+   "heat_capacity": 81.5,
+   "formation_enthalpy_kj": -894.1,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "very pale pink",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    }
+   }
+  },
+  {
+   "key": "Cr2O3",
+   "name": "chromium(III) oxide",
+   "name_de": "Chrom(III)-oxid",
+   "name_fr": "oxyde de chrome(III)",
+   "formula": "Cr2O3",
+   "phase": "solid",
+   "molar_mass": 151.989,
+   "density": 5.22,
+   "heat_capacity": 118.74,
+   "formation_enthalpy_kj": -1139.7,
+   "melting_k": 2708.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "green",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "CrCl3·6H2O",
+   "name": "chromium(III) chloride hexahydrate",
+   "name_de": "Chrom(III)-chlorid-Hexahydrat",
+   "name_fr": "chlorure de chrome(III) hexahydraté",
+   "formula": "CrCl3·6H2O",
+   "phase": "solid",
+   "molar_mass": 266.436,
+   "density": 1.76,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 356.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "dark green-black crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Cr(NO3)3·9H2O",
+   "name": "chromium(III) nitrate nonahydrate",
+   "name_de": "Chrom(III)-nitrat-Nonahydrat",
+   "name_fr": "nitrate de chrome(III) nonahydraté",
+   "formula": "Cr(NO3)3·9H2O",
+   "phase": "solid",
+   "molar_mass": 400.143,
+   "density": 1.8,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 333.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "dark purple crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Pb(OH)2",
+   "name": "lead(II) hydroxide",
+   "name_de": "Blei(II)-hydroxid",
+   "name_fr": "hydroxyde de plomb(II)",
+   "formula": "Pb(OH)2",
+   "phase": "solid",
+   "molar_mass": 241.214,
+   "density": 7.41,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 418.0,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "wikipedia-pboh2"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "PbCl2",
+   "name": "lead(II) chloride",
+   "name_de": "Blei(II)-chlorid",
+   "name_fr": "chlorure de plomb(II)",
+   "formula": "PbCl2",
+   "phase": "solid",
+   "molar_mass": 278.1,
+   "density": 5.85,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -359.41,
+   "melting_k": 774.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 0.99,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Pb(CH3COO)2·3H2O",
+   "name": "lead(II) acetate trihydrate",
+   "name_de": "Blei(II)-acetat-Trihydrat",
+   "name_fr": "acétate de plomb(II) trihydraté",
+   "formula": "Pb(CH3COO)2·3H2O",
+   "phase": "solid",
+   "molar_mass": 379.333,
+   "density": 2.55,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 348.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Ag2SO4",
+   "name": "silver sulfate",
+   "name_de": "Silbersulfat",
+   "name_fr": "sulfate d'argent",
+   "formula": "Ag2SO4",
+   "phase": "solid",
+   "molar_mass": 311.796,
+   "density": 5.45,
+   "heat_capacity": 131.38,
+   "formation_enthalpy_kj": -715.88,
+   "melting_k": 933.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 0.83,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "SnCl2",
+   "name": "tin(II) chloride",
+   "name_de": "Zinn(II)-chlorid",
+   "name_fr": "chlorure d'étain(II)",
+   "formula": "SnCl2",
+   "phase": "solid",
+   "molar_mass": 189.61,
+   "density": 3.95,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -325.1,
+   "melting_k": 520.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "SnCl2·2H2O",
+   "name": "tin(II) chloride dihydrate",
+   "name_de": "Zinn(II)-chlorid-Dihydrat",
+   "name_fr": "chlorure d'étain(II) dihydraté",
+   "formula": "SnCl2·2H2O",
+   "phase": "solid",
+   "molar_mass": 225.64,
+   "density": 2.71,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 311.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "SnO2",
+   "name": "tin(IV) oxide",
+   "name_de": "Zinn(IV)-oxid",
+   "name_fr": "oxyde d'étain(IV)",
+   "formula": "SnO2",
+   "phase": "solid",
+   "molar_mass": 150.708,
+   "density": 6.95,
+   "heat_capacity": 52.59,
+   "formation_enthalpy_kj": -580.7,
+   "melting_k": 1903.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "TiO2",
+   "name": "titanium dioxide (rutile)",
+   "name_de": "Titandioxid (Rutil)",
+   "name_fr": "dioxyde de titane (rutile)",
+   "formula": "TiO2",
+   "phase": "solid",
+   "molar_mass": 79.865,
+   "density": 4.23,
+   "heat_capacity": 55.02,
+   "formation_enthalpy_kj": -944.0,
+   "melting_k": 2116.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "B2O3",
+   "name": "boron trioxide",
+   "name_de": "Bortrioxid",
+   "name_fr": "trioxyde de bore",
+   "formula": "B2O3",
+   "phase": "solid",
+   "molar_mass": 69.617,
+   "density": 2.46,
+   "heat_capacity": 62.93,
+   "formation_enthalpy_kj": -1272.77,
+   "melting_k": 723.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "Bi(NO3)3·5H2O",
+   "name": "bismuth(III) nitrate pentahydrate",
+   "name_de": "Bismut(III)-nitrat-Pentahydrat",
+   "name_fr": "nitrate de bismuth(III) pentahydraté",
+   "formula": "Bi(NO3)3·5H2O",
+   "phase": "solid",
+   "molar_mass": 485.067,
+   "density": 2.83,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    }
+   }
+  },
+  {
+   "key": "Bi2O3",
+   "name": "bismuth(III) oxide",
+   "name_de": "Bismut(III)-oxid",
+   "name_fr": "oxyde de bismuth(III)",
+   "formula": "Bi2O3",
+   "phase": "solid",
+   "molar_mass": 465.957,
+   "density": 8.9,
+   "heat_capacity": 113.51,
+   "formation_enthalpy_kj": -573.88,
+   "melting_k": 1090.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pale yellow",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "oxalic_acid_dihydrate",
+   "name": "oxalic acid dihydrate",
+   "name_de": "Oxalsäure-Dihydrat",
+   "name_fr": "acide oxalique dihydraté",
+   "formula": "H2C2O4·2H2O",
+   "phase": "solid",
+   "molar_mass": 126.064,
+   "density": 1.65,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 375.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "benzoic_acid",
+   "name": "benzoic acid",
+   "name_de": "Benzoesäure",
+   "name_fr": "acide benzoïque",
+   "formula": "C7H6O2",
+   "phase": "solid",
+   "molar_mass": 122.123,
+   "density": 1.27,
+   "heat_capacity": 146.8,
+   "formation_enthalpy_kj": -385.2,
+   "melting_k": 395.5,
+   "boiling_k": 522.3,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 0.29,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "salicylic_acid",
+   "name": "salicylic acid",
+   "name_de": "Salicylsäure",
+   "name_fr": "acide salicylique",
+   "formula": "C7H6O3",
+   "phase": "solid",
+   "molar_mass": 138.122,
+   "density": 1.44,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -589.9,
+   "melting_k": 432.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 0.2,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "tartaric_acid",
+   "name": "L-tartaric acid",
+   "name_de": "L-Weinsäure",
+   "name_fr": "acide L-tartrique",
+   "formula": "C4H6O6",
+   "phase": "solid",
+   "molar_mass": 150.086,
+   "density": 1.76,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1282.4,
+   "melting_k": 443.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 139.0,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "sulfamic_acid",
+   "name": "sulfamic acid",
+   "name_de": "Amidosulfonsäure",
+   "name_fr": "acide sulfamique",
+   "formula": "H3NSO3",
+   "phase": "solid",
+   "molar_mass": 97.088,
+   "density": 2.15,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 478.0,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 14.7,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "glycine",
+   "name": "glycine",
+   "name_de": "Glycin",
+   "name_fr": "glycine",
+   "formula": "C2H5NO2",
+   "phase": "solid",
+   "molar_mass": 75.067,
+   "density": 1.61,
+   "heat_capacity": 99.2,
+   "formation_enthalpy_kj": -528.5,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 506.0,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 25.0,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "phenol",
+   "name": "phenol",
+   "name_de": "Phenol",
+   "name_fr": "phénol",
+   "formula": "C6H6O",
+   "phase": "solid",
+   "molar_mass": 94.113,
+   "density": 1.07,
+   "heat_capacity": 127.4,
+   "formation_enthalpy_kj": -165.1,
+   "melting_k": 314.0,
+   "boiling_k": 455.0,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": 8.3,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "acetanilide",
+   "name": "acetanilide",
+   "name_de": "Acetanilid",
+   "name_fr": "acétanilide",
+   "formula": "C8H9NO",
+   "phase": "solid",
+   "molar_mass": 135.166,
+   "density": 1.22,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 387.4,
+   "boiling_k": 577.0,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 0.54,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "aspirin",
+   "name": "acetylsalicylic acid (aspirin)",
+   "name_de": "Acetylsalicylsäure (Aspirin)",
+   "name_fr": "acide acétylsalicylique (aspirine)",
+   "formula": "C9H8O4",
+   "phase": "solid",
+   "molar_mass": 180.159,
+   "density": 1.4,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -815.6,
+   "melting_k": 408.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 0.3,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "paracetamol",
+   "name": "paracetamol",
+   "name_de": "Paracetamol",
+   "name_fr": "paracétamol",
+   "formula": "C8H9NO2",
+   "phase": "solid",
+   "molar_mass": 151.165,
+   "density": 1.26,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 442.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 1.4,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "caffeine",
+   "name": "caffeine",
+   "name_de": "Koffein",
+   "name_fr": "caféine",
+   "formula": "C8H10N4O2",
+   "phase": "solid",
+   "molar_mass": 194.194,
+   "density": 1.23,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 511.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 2.2,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "vanillin",
+   "name": "vanillin",
+   "name_de": "Vanillin",
+   "name_fr": "vanilline",
+   "formula": "C8H8O3",
+   "phase": "solid",
+   "molar_mass": 152.149,
+   "density": 1.06,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 355.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 1.0,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "menthol",
+   "name": "menthol",
+   "name_de": "Menthol",
+   "name_fr": "menthol",
+   "formula": "C10H20O",
+   "phase": "solid",
+   "molar_mass": 156.269,
+   "density": 0.89,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 316.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "camphor",
+   "name": "camphor",
+   "name_de": "Campher",
+   "name_fr": "camphre",
+   "formula": "C10H16O",
+   "phase": "solid",
+   "molar_mass": 152.237,
+   "density": 0.99,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 452.0,
+   "boiling_k": 480.0,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "stearic_acid",
+   "name": "stearic acid",
+   "name_de": "Stearinsäure",
+   "name_fr": "acide stéarique",
+   "formula": "C18H36O2",
+   "phase": "solid",
+   "molar_mass": 284.484,
+   "density": 0.94,
+   "heat_capacity": 501.5,
+   "formation_enthalpy_kj": -947.7,
+   "melting_k": 342.6,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "palmitic_acid",
+   "name": "palmitic acid",
+   "name_de": "Palmitinsäure",
+   "name_fr": "acide palmitique",
+   "formula": "C16H32O2",
+   "phase": "solid",
+   "molar_mass": 256.43,
+   "density": 0.85,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 336.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "cholesterol",
+   "name": "cholesterol",
+   "name_de": "Cholesterin",
+   "name_fr": "cholestérol",
+   "formula": "C27H46O",
+   "phase": "solid",
+   "molar_mass": 386.664,
+   "density": 1.05,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 421.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "lactose_monohydrate",
+   "name": "lactose monohydrate",
+   "name_de": "Lactose-Monohydrat",
+   "name_fr": "lactose monohydraté",
+   "formula": "C12H22O11·H2O",
+   "phase": "solid",
+   "molar_mass": 360.312,
+   "density": 1.53,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 475.0,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "sorbitol",
+   "name": "D-sorbitol",
+   "name_de": "D-Sorbit",
+   "name_fr": "D-sorbitol",
+   "formula": "C6H14O6",
+   "phase": "solid",
+   "molar_mass": 182.172,
+   "density": 1.49,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 368.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "galactose",
+   "name": "D-galactose",
+   "name_de": "D-Galactose",
+   "name_fr": "D-galactose",
+   "formula": "C6H12O6",
+   "phase": "solid",
+   "molar_mass": 180.156,
+   "density": 1.5,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 441.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "naphthol",
+   "name": "2-naphthol",
+   "name_de": "2-Naphthol",
+   "name_fr": "2-naphtol",
+   "formula": "C10H8O",
+   "phase": "solid",
+   "molar_mass": 144.173,
+   "density": 1.28,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 396.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "methyl_acetate",
+   "name": "methyl acetate",
+   "name_de": "Methylacetat",
+   "name_fr": "acétate de méthyle",
+   "formula": "C3H6O2",
+   "phase": "liquid",
+   "molar_mass": 74.079,
+   "density": 0.932,
+   "heat_capacity": 141.9,
+   "formation_enthalpy_kj": -445.9,
+   "melting_k": 175.0,
+   "boiling_k": 330.0,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "propyl_acetate",
+   "name": "propyl acetate",
+   "name_de": "Propylacetat",
+   "name_fr": "acétate de propyle",
+   "formula": "C5H10O2",
+   "phase": "liquid",
+   "molar_mass": 102.133,
+   "density": 0.888,
+   "heat_capacity": 196.2,
+   "formation_enthalpy_kj": -502.7,
+   "melting_k": 178.0,
+   "boiling_k": 374.7,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "butyl_acetate",
+   "name": "butyl acetate",
+   "name_de": "Butylacetat",
+   "name_fr": "acétate de butyle",
+   "formula": "C6H12O2",
+   "phase": "liquid",
+   "molar_mass": 116.16,
+   "density": 0.88,
+   "heat_capacity": 225.1,
+   "formation_enthalpy_kj": -529.2,
+   "melting_k": 199.0,
+   "boiling_k": 399.2,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "pentyl_acetate",
+   "name": "pentyl acetate",
+   "name_de": "Pentylacetat",
+   "name_fr": "acétate de pentyle",
+   "formula": "C7H14O2",
+   "phase": "liquid",
+   "molar_mass": 130.187,
+   "density": 0.876,
+   "heat_capacity": 261.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 202.0,
+   "boiling_k": 422.0,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "ethyl_formate",
+   "name": "ethyl formate",
+   "name_de": "Ethylformiat",
+   "name_fr": "formiate d'éthyle",
+   "formula": "C3H6O2",
+   "phase": "liquid",
+   "molar_mass": 74.079,
+   "density": 0.917,
+   "heat_capacity": 149.3,
+   "formation_enthalpy_kj": -371.0,
+   "melting_k": 193.8,
+   "boiling_k": 327.4,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "methyl_salicylate",
+   "name": "methyl salicylate",
+   "name_de": "Methylsalicylat",
+   "name_fr": "salicylate de méthyle",
+   "formula": "C8H8O3",
+   "phase": "liquid",
+   "molar_mass": 152.149,
+   "density": 1.17,
+   "heat_capacity": 249.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": 264.0,
+   "boiling_k": 495.0,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "propanoic_acid",
+   "name": "propanoic acid",
+   "name_de": "Propansäure",
+   "name_fr": "acide propanoïque",
+   "formula": "C3H6O2",
+   "phase": "liquid",
+   "molar_mass": 74.079,
+   "density": 0.99,
+   "heat_capacity": 152.8,
+   "formation_enthalpy_kj": -510.7,
+   "melting_k": 252.0,
+   "boiling_k": 414.0,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "butanoic_acid",
+   "name": "butanoic acid",
+   "name_de": "Butansäure",
+   "name_fr": "acide butanoïque",
+   "formula": "C4H8O2",
+   "phase": "liquid",
+   "molar_mass": 88.106,
+   "density": 0.958,
+   "heat_capacity": 178.6,
+   "formation_enthalpy_kj": -533.8,
+   "melting_k": 268.0,
+   "boiling_k": 437.0,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "acetic_anhydride",
+   "name": "acetic anhydride",
+   "name_de": "Essigsäureanhydrid",
+   "name_fr": "anhydride acétique",
+   "formula": "C4H6O3",
+   "phase": "liquid",
+   "molar_mass": 102.089,
+   "density": 1.08,
+   "heat_capacity": 168.2,
+   "formation_enthalpy_kj": -624.4,
+   "melting_k": 200.0,
+   "boiling_k": 412.7,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "propan_1_ol",
+   "name": "1-propanol",
+   "name_de": "1-Propanol",
+   "name_fr": "propan-1-ol",
+   "formula": "C3H8O",
+   "phase": "liquid",
+   "molar_mass": 60.096,
+   "density": 0.8,
+   "heat_capacity": 143.96,
+   "formation_enthalpy_kj": -302.6,
+   "melting_k": 147.0,
+   "boiling_k": 370.3,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "butan_1_ol",
+   "name": "1-butanol",
+   "name_de": "1-Butanol",
+   "name_fr": "butan-1-ol",
+   "formula": "C4H10O",
+   "phase": "liquid",
+   "molar_mass": 74.123,
+   "density": 0.81,
+   "heat_capacity": 177.2,
+   "formation_enthalpy_kj": -327.3,
+   "melting_k": 183.0,
+   "boiling_k": 390.9,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "butan_2_ol",
+   "name": "2-butanol",
+   "name_de": "2-Butanol",
+   "name_fr": "butan-2-ol",
+   "formula": "C4H10O",
+   "phase": "liquid",
+   "molar_mass": 74.123,
+   "density": 0.806,
+   "heat_capacity": 196.9,
+   "formation_enthalpy_kj": -342.6,
+   "melting_k": 158.0,
+   "boiling_k": 372.7,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "pentan_1_ol",
+   "name": "1-pentanol",
+   "name_de": "1-Pentanol",
+   "name_fr": "pentan-1-ol",
+   "formula": "C5H12O",
+   "phase": "liquid",
+   "molar_mass": 88.15,
+   "density": 0.811,
+   "heat_capacity": 208.1,
+   "formation_enthalpy_kj": -351.6,
+   "melting_k": 195.0,
+   "boiling_k": 411.0,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "ethylene_glycol",
+   "name": "ethylene glycol",
+   "name_de": "Ethylenglycol",
+   "name_fr": "éthylène glycol",
+   "formula": "C2H6O2",
+   "phase": "liquid",
+   "molar_mass": 62.068,
+   "density": 1.11,
+   "heat_capacity": 149.8,
+   "formation_enthalpy_kj": -460.0,
+   "melting_k": 260.0,
+   "boiling_k": 470.5,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless, syrupy",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "glycerol",
+   "name": "glycerol",
+   "name_de": "Glycerin",
+   "name_fr": "glycérol",
+   "formula": "C3H8O3",
+   "phase": "liquid",
+   "molar_mass": 92.094,
+   "density": 1.26,
+   "heat_capacity": 218.9,
+   "formation_enthalpy_kj": -668.5,
+   "melting_k": 291.0,
+   "boiling_k": 563.0,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless, syrupy",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "cyclohexane",
+   "name": "cyclohexane",
+   "name_de": "Cyclohexan",
+   "name_fr": "cyclohexane",
+   "formula": "C6H12",
+   "phase": "liquid",
+   "molar_mass": 84.162,
+   "density": 0.779,
+   "heat_capacity": 156.0,
+   "formation_enthalpy_kj": -156.4,
+   "melting_k": 279.6,
+   "boiling_k": 353.9,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "cyclohexene",
+   "name": "cyclohexene",
+   "name_de": "Cyclohexen",
+   "name_fr": "cyclohexène",
+   "formula": "C6H10",
+   "phase": "liquid",
+   "molar_mass": 82.146,
+   "density": 0.811,
+   "heat_capacity": 148.3,
+   "formation_enthalpy_kj": -38.5,
+   "melting_k": 169.7,
+   "boiling_k": 356.1,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "cyclohexanol",
+   "name": "cyclohexanol",
+   "name_de": "Cyclohexanol",
+   "name_fr": "cyclohexanol",
+   "formula": "C6H12O",
+   "phase": "liquid",
+   "molar_mass": 100.161,
+   "density": 0.962,
+   "heat_capacity": 213.6,
+   "formation_enthalpy_kj": -348.2,
+   "melting_k": 298.9,
+   "boiling_k": 434.3,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "toluene",
+   "name": "toluene",
+   "name_de": "Toluol",
+   "name_fr": "toluène",
+   "formula": "C7H8",
+   "phase": "liquid",
+   "molar_mass": 92.141,
+   "density": 0.867,
+   "heat_capacity": 157.3,
+   "formation_enthalpy_kj": 12.4,
+   "melting_k": 178.0,
+   "boiling_k": 383.8,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "benzene",
+   "name": "benzene",
+   "name_de": "Benzol",
+   "name_fr": "benzène",
+   "formula": "C6H6",
+   "phase": "liquid",
+   "molar_mass": 78.114,
+   "density": 0.877,
+   "heat_capacity": 136.0,
+   "formation_enthalpy_kj": 49.1,
+   "melting_k": 278.7,
+   "boiling_k": 353.2,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "heptane",
+   "name": "heptane",
+   "name_de": "Heptan",
+   "name_fr": "heptane",
+   "formula": "C7H16",
+   "phase": "liquid",
+   "molar_mass": 100.205,
+   "density": 0.684,
+   "heat_capacity": 224.7,
+   "formation_enthalpy_kj": -224.2,
+   "melting_k": 182.6,
+   "boiling_k": 371.6,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "octane",
+   "name": "octane",
+   "name_de": "Octan",
+   "name_fr": "octane",
+   "formula": "C8H18",
+   "phase": "liquid",
+   "molar_mass": 114.232,
+   "density": 0.703,
+   "heat_capacity": 254.6,
+   "formation_enthalpy_kj": -250.1,
+   "melting_k": 216.4,
+   "boiling_k": 398.8,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "pentane",
+   "name": "pentane",
+   "name_de": "Pentan",
+   "name_fr": "pentane",
+   "formula": "C5H12",
+   "phase": "liquid",
+   "molar_mass": 72.151,
+   "density": 0.626,
+   "heat_capacity": 167.2,
+   "formation_enthalpy_kj": -173.5,
+   "melting_k": 143.5,
+   "boiling_k": 309.2,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "diethyl_ether",
+   "name": "diethyl ether",
+   "name_de": "Diethylether",
+   "name_fr": "éther diéthylique",
+   "formula": "C4H10O",
+   "phase": "liquid",
+   "molar_mass": 74.123,
+   "density": 0.713,
+   "heat_capacity": 172.5,
+   "formation_enthalpy_kj": -279.5,
+   "melting_k": 156.9,
+   "boiling_k": 307.6,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "dichloromethane",
+   "name": "dichloromethane",
+   "name_de": "Dichlormethan",
+   "name_fr": "dichlorométhane",
+   "formula": "CH2Cl2",
+   "phase": "liquid",
+   "molar_mass": 84.927,
+   "density": 1.33,
+   "heat_capacity": 101.2,
+   "formation_enthalpy_kj": -124.2,
+   "melting_k": 176.0,
+   "boiling_k": 313.0,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "chloroform",
+   "name": "chloroform",
+   "name_de": "Chloroform",
+   "name_fr": "chloroforme",
+   "formula": "CHCl3",
+   "phase": "liquid",
+   "molar_mass": 119.369,
+   "density": 1.48,
+   "heat_capacity": 114.2,
+   "formation_enthalpy_kj": -134.1,
+   "melting_k": 209.6,
+   "boiling_k": 334.3,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "acetonitrile",
+   "name": "acetonitrile",
+   "name_de": "Acetonitril",
+   "name_fr": "acétonitrile",
+   "formula": "C2H3N",
+   "phase": "liquid",
+   "molar_mass": 41.053,
+   "density": 0.786,
+   "heat_capacity": 91.4,
+   "formation_enthalpy_kj": 31.4,
+   "melting_k": 229.3,
+   "boiling_k": 354.8,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "dmso",
+   "name": "dimethyl sulfoxide",
+   "name_de": "Dimethylsulfoxid",
+   "name_fr": "diméthylsulfoxyde",
+   "formula": "C2H6OS",
+   "phase": "liquid",
+   "molar_mass": 78.129,
+   "density": 1.1,
+   "heat_capacity": 153.0,
+   "formation_enthalpy_kj": -204.2,
+   "melting_k": 291.7,
+   "boiling_k": 462.0,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "aniline",
+   "name": "aniline",
+   "name_de": "Anilin",
+   "name_fr": "aniline",
+   "formula": "C6H7N",
+   "phase": "liquid",
+   "molar_mass": 93.129,
+   "density": 1.02,
+   "heat_capacity": 191.9,
+   "formation_enthalpy_kj": 31.6,
+   "melting_k": 267.0,
+   "boiling_k": 457.3,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless, oily",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "butanone",
+   "name": "butanone",
+   "name_de": "Butanon",
+   "name_fr": "butanone",
+   "formula": "C4H8O",
+   "phase": "liquid",
+   "molar_mass": 72.107,
+   "density": 0.805,
+   "heat_capacity": 158.7,
+   "formation_enthalpy_kj": -273.3,
+   "melting_k": 186.5,
+   "boiling_k": 352.7,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "benzaldehyde",
+   "name": "benzaldehyde",
+   "name_de": "Benzaldehyd",
+   "name_fr": "benzaldéhyde",
+   "formula": "C7H6O",
+   "phase": "liquid",
+   "molar_mass": 106.124,
+   "density": 1.04,
+   "heat_capacity": 172.0,
+   "formation_enthalpy_kj": -87.0,
+   "melting_k": 247.0,
+   "boiling_k": 452.0,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless, oily",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "styrene",
+   "name": "styrene",
+   "name_de": "Styrol",
+   "name_fr": "styrène",
+   "formula": "C8H8",
+   "phase": "liquid",
+   "molar_mass": 104.152,
+   "density": 0.906,
+   "heat_capacity": 182.0,
+   "formation_enthalpy_kj": 103.4,
+   "melting_k": 242.5,
+   "boiling_k": 418.3,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "methyl_methacrylate",
+   "name": "methyl methacrylate",
+   "name_de": "Methylmethacrylat",
+   "name_fr": "méthacrylate de méthyle",
+   "formula": "C5H8O2",
+   "phase": "liquid",
+   "molar_mass": 100.117,
+   "density": 0.94,
+   "heat_capacity": 191.2,
+   "formation_enthalpy_kj": null,
+   "melting_k": 225.0,
+   "boiling_k": 373.5,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "ethyl_propanoate",
+   "name": "ethyl propanoate",
+   "name_de": "Ethylpropanoat",
+   "name_fr": "propanoate d'éthyle",
+   "formula": "C5H10O2",
+   "phase": "liquid",
+   "molar_mass": 102.133,
+   "density": 0.888,
+   "heat_capacity": 195.1,
+   "formation_enthalpy_kj": null,
+   "melting_k": 200.0,
+   "boiling_k": 372.0,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "chueh-swanson-1973",
+     "method": "Chueh-Swanson liquid group additivity at 20 C"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "isoamyl_acetate",
+   "name": "isoamyl acetate",
+   "name_de": "Isoamylacetat",
+   "name_fr": "acétate d'isoamyle",
+   "formula": "C7H14O2",
+   "phase": "liquid",
+   "molar_mass": 130.187,
+   "density": 0.876,
+   "heat_capacity": 252.8,
+   "formation_enthalpy_kj": null,
+   "melting_k": 195.0,
+   "boiling_k": 415.0,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "chueh-swanson-1973",
+     "method": "Chueh-Swanson liquid group additivity at 20 C"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   }
+  }
+ ]
+}
