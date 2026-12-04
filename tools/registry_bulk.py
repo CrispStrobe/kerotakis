@@ -119,6 +119,8 @@ def build():
         if f in cform and not is_organic(f):
             sys.exit(f"bulk row {key}: formula {f} is already curated as {cform[f]}")
         seen.add(key)
+        if r.get("dbphase") and not r["dbphase"].startswith("declined:") and r["phase"] != "s":
+            sys.exit(f"{key}: only a solid can be declared a database phase")
         phase = {"s": "solid", "l": "liquid", "g": "gas"}[r["phase"]]
         t = {"molar_mass": tier("primary", "iupac-ciaaw-2021", "computed from formula")}
         dt = r["dtier"]
@@ -160,6 +162,7 @@ def build():
             "decomposition_k": dec, "flame_colour": r["flame"] or None,
             "appearance": r["appearance"] or None, "solubility_g_per_100g_20c": sol,
             "medium": "organic" if phase == "liquid" else None, "tiers": t,
+            "database_phases": [] if r.get("dbphase", "").startswith("declined:") else [x.strip() for x in r.get("dbphase", "").split(",") if x.strip()],
         })
     return {"schema": 1, "generator": "tools/registry_bulk.py", "sources": SOURCES, "species": species}
 
