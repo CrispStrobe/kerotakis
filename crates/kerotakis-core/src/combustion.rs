@@ -86,6 +86,31 @@ use crate::SpeciesId;
 /// heat away per mole, and this constant does not distinguish them.
 pub const LIMITING_OXYGEN_FRACTION: f64 = 0.16;
 
+/// Measured limiting oxygen concentrations (nitrogen diluent, 25 °C,
+/// 1 atm) for the volatile curated fuels, as a mole fraction.
+///
+/// Source: NFPA 69, Standard on Explosion Prevention Systems (2019),
+/// Annex C, Table C.1(a), which reproduces the U.S. Bureau of Mines
+/// determinations (Zabetakis, Bulletin 627, 1965). Tier: secondary
+/// quoted. These are premixed-vapour limits; a spirit burner's liquid
+/// evaporates into the closed gas before and while it burns, so the
+/// vapour limit, not the candle-wick teaching value, is what ends it.
+/// A fuel without a row keeps [`LIMITING_OXYGEN_FRACTION`].
+pub const MEASURED_LIMITING_OXYGEN: &[(&str, f64)] = &[
+    ("ethanol", 0.105),
+    ("methanol", 0.100),
+    ("propanone", 0.115),
+    ("hexane", 0.120),
+];
+
+/// The oxygen fraction below which this curated fuel's flame goes out.
+pub fn limiting_oxygen_fraction(fuel: &str) -> f64 {
+    MEASURED_LIMITING_OXYGEN
+        .iter()
+        .find(|(key, _)| *key == fuel)
+        .map_or(LIMITING_OXYGEN_FRACTION, |(_, f)| *f)
+}
+
 /// One curated fuel, burned completely.
 #[derive(Debug, Clone, Copy)]
 pub struct Fuel {
@@ -543,7 +568,7 @@ fn air(vessel: &Vessel) -> Air {
 /// less: that is the carbon-dioxide extinguisher, and it needs no
 /// special case.
 fn oxygen_limited_extent(fuel: &Fuel, oxygen: f64, total: f64) -> f64 {
-    let f = LIMITING_OXYGEN_FRACTION;
+    let f = limiting_oxygen_fraction(fuel.species);
     let swell = fuel.carbon_dioxide + fuel.water - fuel.oxygen;
     let denominator = fuel.oxygen + f * swell;
     if denominator <= 0.0 {
@@ -712,16 +737,21 @@ fn burn_condensed(
                 // came from outside the ledger and the products leave
                 // it again. Nothing about the room is tracked, which
                 // is why a candle in the open never runs out of air.
-                events.push(Event::GasEvolved {
-                    vessel: vessel.id,
-                    species: SpeciesId::new("CO2"),
-                    moles: Moles(carbon_dioxide),
-                });
-                events.push(Event::GasEvolved {
-                    vessel: vessel.id,
-                    species: SpeciesId::new("water"),
-                    moles: Moles(steam),
-                });
+                // Through the one gas boundary, like every other route
+                // that makes a gas (`gas_boundary::release`), so CO2 and
+                // steam meet the same owner table as peroxide's oxygen.
+                crate::gas_boundary::release(
+                    vessel,
+                    SpeciesId::new("CO2"),
+                    Moles(carbon_dioxide),
+                    &mut events,
+                );
+                crate::gas_boundary::release(
+                    vessel,
+                    SpeciesId::new("water"),
+                    Moles(steam),
+                    &mut events,
+                );
             }
             Air::Owned { oxygen, total } => {
                 let taken =
@@ -732,18 +762,18 @@ fn burn_condensed(
                     moles: taken,
                     remaining: Some(vessel.moles_of(&SpeciesId::new("O2"))),
                 });
-                vessel.deposit(SpeciesId::new("CO2"), Moles(carbon_dioxide), Phase::Gas);
-                vessel.deposit(SpeciesId::new("water"), Moles(steam), Phase::Gas);
-                events.push(Event::GasContained {
-                    vessel: vessel.id,
-                    species: SpeciesId::new("CO2"),
-                    moles: Moles(carbon_dioxide),
-                });
-                events.push(Event::GasContained {
-                    vessel: vessel.id,
-                    species: SpeciesId::new("water"),
-                    moles: Moles(steam),
-                });
+                crate::gas_boundary::release(
+                    vessel,
+                    SpeciesId::new("CO2"),
+                    Moles(carbon_dioxide),
+                    &mut events,
+                );
+                crate::gas_boundary::release(
+                    vessel,
+                    SpeciesId::new("water"),
+                    Moles(steam),
+                    &mut events,
+                );
                 let oxygen_left = (oxygen - taken.0).max(0.0);
                 let total_left = total - taken.0 + carbon_dioxide + steam;
                 air = Air::Owned {

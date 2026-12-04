@@ -680,7 +680,14 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
                 species: "MnO2",
                 activation_energy: 58_000.0,
                 activity: CatalystActivity::Surface {
-                    default_diameter_um: 100.0,
+                    // The as-bought powder, not a granule: reagent MnO2
+                    // is sold as a powder of <10 µm particles (supplier
+                    // grade, editorial tier), and the BET area Do et al.
+                    // measured (6.06 m²/g) is finer still. 100 µm made an
+                    // unground spatula-tip of catalyst a coarse sand whose
+                    // fizz took most of ten minutes; a ground lot keeps
+                    // its own `particle_size_um`.
+                    default_diameter_um: 10.0,
                     reference_area_m2: 0.001,
                     max_mixing_gain: 1.0,
                     mixing_half_speed_m_s: 0.10,

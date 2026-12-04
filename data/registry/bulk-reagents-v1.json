@@ -6259,7 +6259,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "inchikey": "KXKVLQRXCPHEJC-UHFFFAOYSA-N"
   },
   {
    "key": "propyl_acetate",
@@ -6923,7 +6924,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "inchikey": "HGCIXCUEYOPUTN-UHFFFAOYSA-N"
   },
   {
    "key": "cyclohexanol",
