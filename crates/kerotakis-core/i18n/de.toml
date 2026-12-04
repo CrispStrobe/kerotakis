@@ -537,6 +537,8 @@ calcium = "Calcium"
 "benzaldehyde" = "Benzaldehyd"
 "styrene" = "Styrol"
 "methyl methacrylate" = "Methylmethacrylat"
+"ethyl propanoate" = "Ethylpropanoat"
+"isoamyl acetate" = "Isoamylacetat"
 # END generated bulk reagent names
 
 [material]

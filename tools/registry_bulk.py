@@ -35,6 +35,7 @@ SOURCES = {
     "crc-97": "CRC Handbook of Chemistry and Physics, 97th ed. (2016), 'Physical Constants of Inorganic Compounds' / 'Physical Constants of Organic Compounds' and 'Aqueous Solubility of Inorganic Compounds at Various Temperatures'.",
     "nbs-1982-via-crc": "D. D. Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11, Suppl. 2 (1982), as reproduced in CRC Handbook 97th ed., 'Standard Thermodynamic Properties of Chemical Substances' (298.15 K, 1 bar).",
     "kopp-1865": "Estimate: Kopp's rule (Neumann-Kopp additivity of tabulated atomic heat capacities, H. Kopp, Ann. Chem. Pharm. Suppl. 3 (1864-65) 1, 289), applied at runtime by heat_capacity::kopp_solid_heat_capacity.",
+    "chueh-swanson-1973": "Estimate: C. F. Chueh, A. C. Swanson, 'Estimation of liquid heat capacity', Can. J. Chem. Eng. 51 (1973) 596, group contributions CH3 36.82, CH2 30.38, CH 20.92, -COO- 60.67 J/(mol K).",
     "wikipedia-pboh2": "Wikipedia, 'Lead(II) hydroxide' infobox (density 7.41 g/cm3), itself citing the CRC Handbook; secondary quotation.",
     "vogel-flame": "Characteristic flame colour of the cation: G. Svehla, Vogel's Qualitative Inorganic Analysis, 7th ed. (1996), flame tests.",
 }
@@ -129,8 +130,12 @@ def build():
             t["density"] = tier("estimated", "crc-97", dt[2:])
         else:
             sys.exit(f"{key}: density needs a tier")
-        cp = num(r["cp"])
-        if cp is None:
+        cp_cell = r["cp"]
+        cp_estimated = cp_cell.endswith("E")
+        cp = num(cp_cell.rstrip("E"))
+        if cp_estimated:
+            t["heat_capacity"] = tier("estimated", "chueh-swanson-1973", "Chueh-Swanson liquid group additivity at 20 C")
+        elif cp is None:
             if phase != "solid":
                 sys.exit(f"{key}: a non-solid needs a sourced heat capacity (Kopp is for solids)")
             t["heat_capacity"] = tier("estimated", "kopp-1865", "Kopp's rule from the formula, at runtime")
