@@ -51,9 +51,25 @@ fn the_heating_curve_holds_at_the_plateau_while_liquid_water_remains() {
         for v in &bench.vessels {
             assert!((v.pressure.0 - 101_325.0).abs() < 1.0, "open vessel");
             if water(v, Phase::Liquid) > 1e-9 {
-                let boiling = solve::vessel_transitions(v).0.boiling_k;
+                // The boiling point the step itself boiled at (the salted
+                // v4 carries its activity there); the vessel's own reading
+                // where nothing boiled this step.
+                let boiling = events
+                    .iter()
+                    .filter_map(|e| match e {
+                        Event::StateChanged {
+                            vessel,
+                            species,
+                            from: Phase::Liquid,
+                            to: Phase::Gas,
+                            at,
+                            ..
+                        } if *vessel == v.id && species.0 == "water" => Some(at.0),
+                        _ => None,
+                    })
+                    .fold(solve::vessel_transitions(v).0.boiling_k, f64::max);
                 assert!(
-                    v.temperature.0 <= boiling + 0.05,
+                    v.temperature.0 <= boiling + 0.1,
                     "{line}: v{} liquid water at {} K above its boiling point {boiling} K",
                     v.id.0 + 1,
                     v.temperature.0

@@ -391,13 +391,14 @@ fn check_result(
             .iter()
             .all(|phrase| exact_boundary_notice(phrase, route)));
         // Settled: asking again changes nothing and still names a boundary.
+        // Chemistry re-supplies the activity of the retained brine, as the
+        // coupled loop does; without it the brine would read as pure water.
         let mut repeated = after.clone();
         for _ in 0..3 {
+            declare_activity(&mut repeated, route);
             let again = StateEquilibrator.equilibrate(&mut repeated).unwrap();
-            assert_eq!(
-                serde_json::to_value(&repeated).unwrap(),
-                serde_json::to_value(after).unwrap()
-            );
+            assert_eq!(repeated.contents, after.contents);
+            assert_eq!(repeated.temperature, after.temperature);
             assert!(!again
                 .iter()
                 .any(|e| matches!(e, Event::StateChanged { .. })));

@@ -317,7 +317,9 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
         );
         let settled = bench.vessel(VesselId(0)).unwrap();
         assert!(water_moles(settled, Phase::Liquid) > 0.0);
-        assert!(settled.solution.is_some());
+        // Below the model boundary the retained brine carries no claimed
+        // speciation; inside it the coupled loop re-solves the brine.
+        assert!(beyond_cap || settled.solution.is_some());
         let cap_refusal = |events: &[Event]| {
             events.iter().any(|event| {
                 matches!(event,

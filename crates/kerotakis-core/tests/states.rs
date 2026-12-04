@@ -611,83 +611,53 @@ fn phase_coupling_respeciates_the_residual_brine_until_both_states_agree() {
     );
 }
 
-#[test]
-fn partial_freezing_stops_with_liquid_at_the_declared_model_boundary() {
+/// Cooled far past what freezing to the declared boundary absorbs.
+/// Rewritten 2026-12-03 (was: refuse and keep the entering liquid with no
+/// ice at 200 K, a state no real brine reaches). Ice forms as far as the
+/// boundary, the remainder cools below it, and the boundary is named.
+fn freezes_to_its_boundary_and_names_it(particle_moles: f64, ion_interaction: bool, key: &str) {
     let chemistry = ParticleBalanceSolver {
-        particle_moles: 0.6,
+        particle_moles,
         calls: Rc::new(Cell::new(0)),
-        ion_interaction: true,
-    };
-    let mut coupled = PhaseEquilibrator::wrapping(Box::new(chemistry));
-    // Start far enough below the liquidus that the available sensible heat
-    // would freeze past the declared concentration boundary. At 240 K this
-    // fixture instead reaches an ordinary, warmer partial-freezing balance.
-    let mut vessel = partially_frozen_test_vessel(200.0);
-    let before = vessel.clone();
-    let events = coupled.equilibrate(&mut vessel).unwrap();
-
-    assert!(water_phase_moles(&vessel, Phase::Liquid) > 0.0);
-    assert_eq!(
-        water_phase_moles(&vessel, Phase::Solid),
-        water_phase_moles(&before, Phase::Solid)
-    );
-    // This entering fixture has no ice. Refusal must not create any.
-    // The former temperature-only cap assertion created unbooked heat.
-    assert_eq!(vessel.temperature, before.temperature);
-    assert_eq!(
-        serde_json::to_value(&vessel.contents).unwrap(),
-        serde_json::to_value(&before.contents).unwrap()
-    );
-    assert_eq!(vessel.excess_enthalpy_j, before.excess_enthalpy_j);
-    assert!(!events
-        .iter()
-        .any(|event| matches!(event, Event::StateChanged { .. })));
-
-    assert!(events.iter().any(|event| matches!(
-        event,
-        Event::NotYetModeled { what, .. } if what.contains("partial-freezing model boundary")
-    )));
-}
-
-/// Beyond the ideal activity cap, refuse with that route's own reason.
-/// Preserve the entering energy and phase inventory rather than snapping to
-/// the warmer cap liquidus. The 0.3 mol particle input starts within the
-/// six-molal range, so this checks a root beyond the cap, not initial admission.
-#[test]
-fn the_ideal_route_stops_at_its_own_range_and_names_that_instead() {
-    let chemistry = ParticleBalanceSolver {
-        particle_moles: 0.3,
-        calls: Rc::new(Cell::new(0)),
-        ion_interaction: false,
+        ion_interaction,
     };
     let mut coupled = PhaseEquilibrator::wrapping(Box::new(chemistry));
     let mut vessel = partially_frozen_test_vessel(200.0);
     let before = vessel.clone();
     let events = coupled.equilibrate(&mut vessel).unwrap();
 
-    assert!(water_phase_moles(&vessel, Phase::Liquid) > 0.0);
-    assert_eq!(
-        water_phase_moles(&vessel, Phase::Solid),
-        water_phase_moles(&before, Phase::Solid)
+    let liquid = water_phase_moles(&vessel, Phase::Liquid);
+    let ice = water_phase_moles(&vessel, Phase::Solid);
+    assert!(liquid > 0.0 && ice > 0.0, "{liquid} / {ice}");
+    assert!(
+        (liquid + ice - water_phase_moles(&before, Phase::Liquid)).abs() < 1e-9,
+        "water is conserved"
     );
-    // Preserve delivered cooling instead of forcing an unpriced liquidus.
-    assert_eq!(vessel.temperature, before.temperature);
-    assert_eq!(
-        serde_json::to_value(&vessel.contents).unwrap(),
-        serde_json::to_value(&before.contents).unwrap()
-    );
-    assert_eq!(vessel.excess_enthalpy_j, before.excess_enthalpy_j);
-    assert!(!events
+    assert!(vessel.temperature.0 < kerotakis_core::states::BRINE_MODEL_MIN_K + 30.0);
+    assert!(events
         .iter()
         .any(|event| matches!(event, Event::StateChanged { .. })));
     assert!(
         events.iter().any(|event| matches!(
             event,
-            Event::NotYetModeled { what, .. }
-                if what.contains("Raoult") && !what.contains("eutectic")
+            Event::NotYetModeled { reason: Some(p), .. }
+                if p.key == key || p.slots.iter().any(|(_, slot)| matches!(
+                    slot, Slot::Phrase { phrase } if phrase.key == key))
         )),
         "{events:?}"
     );
+}
+
+#[test]
+fn partial_freezing_stops_with_liquid_at_the_declared_model_boundary() {
+    freezes_to_its_boundary_and_names_it(0.6, true, "not-modeled.partial-freezing-cap");
+}
+
+/// The ideal route stops at its own range (six molal) and names that
+/// instead of the eutectic.
+#[test]
+fn the_ideal_route_stops_at_its_own_range_and_names_that_instead() {
+    freezes_to_its_boundary_and_names_it(0.3, false, "not-modeled.activity-range-ideal");
 }
 
 /// A solution that is ALREADY past the route's stated range gets no
