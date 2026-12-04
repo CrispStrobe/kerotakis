@@ -843,9 +843,9 @@
     {
      "type": "temperature",
      "vessel": 1,
-     "value": 31.5,
+     "value": 37.0,
      "tol": 1.5,
-     "source": "NBS Tables of Chemical Thermodynamic Properties (Wagman et al. 1982); dneutH -55.8 kJ/mol"
+     "source": "NBS Tables (Wagman et al. 1982): NaOH(s) -425.61, NaOH(aq) -470.11 kJ/mol, so the solid NaOH this script adds releases 44.5 kJ/mol on dissolving (0.025 mol in 25 mL: v2 about 35.7 C); mixed with v1 at 25 C about 30.3 C; neutralisation dneutH -55.8 kJ/mol over about 210 J/K adds about 6.6 K"
     },
     {
      "type": "ph",
@@ -855,7 +855,7 @@
      "source": "stoichiometry of the balanced equation"
     }
    ],
-   "note": "Sweep script lacked `new beaker`; corrected here."
+   "note": "Sweep script lacked `new beaker`; corrected here. 2026-12-04: expectation was 31.5 C, which counted only the neutralisation as if both solutions started at 25 C; the script dissolves SOLID NaOH, whose -44.5 kJ/mol is real heat."
   },
   {
    "id": "d11",

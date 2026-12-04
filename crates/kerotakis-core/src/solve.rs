@@ -2471,7 +2471,7 @@ impl Equilibrator for StateEquilibrator {
                         vessel.id,
                         crate::ops::NotModelledCause::ModelBoundary,
                         Phrase::new(
-                            "not-modeled.brine-retained-at-boundary",
+                            BRINE_RETAINED_AT_BOUNDARY,
                             "pure ice was removed and the residual brine retained, but further cooling meets {boundary}",
                             vec![("boundary".to_string(), Slot::phrase(boundary_reason.clone()))],
                         ),
@@ -3093,6 +3093,10 @@ fn annotate_last_water_boundary(events: &mut [Event], liquidus: f64) {
     }
 }
 
+/// Notice key for ice formed to the freezing model's boundary with the
+/// residual brine retained below it (a terminal state for one step).
+const BRINE_RETAINED_AT_BOUNDARY: &str = "not-modeled.brine-retained-at-boundary";
+
 /// Couples an aqueous/speciation solver to the solvent phase pass until the
 /// liquid composition and ice fraction describe the same state.
 ///
@@ -3239,6 +3243,23 @@ pub fn equilibrate_phase_coupled(
                 } if species.0 == SOLVENT
             )
         });
+        // Ice formed down to the freezing model's boundary and the rest of
+        // the delivered cooling was spent sensibly below it. That state is
+        // terminal for this step: the brine below the boundary has no
+        // liquidus this model can read, so another chemistry + phase pass
+        // only re-freezes the same water against a re-read activity (e21:
+        // 1 mol/kg sucrose chased 5e-3 mol per pass for 32 passes, then the
+        // whole step was rolled back to an ice-free liquid at -81.6 C).
+        if phase_events.iter().any(|event| {
+            matches!(
+                event,
+                Event::NotYetModeled { reason: Some(reason), .. }
+                    if reason.key == BRINE_RETAINED_AT_BOUNDARY
+            )
+        }) {
+            events.append(&mut phase_events);
+            return Ok(events);
+        }
         if transferred_water {
             if let (Some(previous), Some(current)) = (previous_fresh.as_ref(), fresh.as_ref()) {
                 if let Some(liquidus) = certified_phase_residual(
