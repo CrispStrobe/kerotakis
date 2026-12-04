@@ -1970,6 +1970,17 @@ impl Bench {
         let mut passes = 1u32;
         let mut capped = false;
         loop {
+            // Chemistry that pulled the contents below the wall (an
+            // endothermic decomposition, a boil) is fed back by the hot
+            // wall: its stored heat above the contents is re-offered and
+            // split again at a common temperature.
+            if let Ok(vessel) = self.vessel(id) {
+                let now_k = vessel.temperature.0;
+                if wall_cp > 0.0 && wall_k > now_k + 1e-9 {
+                    delivered -= wall_cp * (wall_k - now_k);
+                    wall_k = now_k;
+                }
+            }
             let remaining = requested - delivered;
             // A joule is not an observation; stopping a millijoule short of
             // the dose is not a claim worth making.
