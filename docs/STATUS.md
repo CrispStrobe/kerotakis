@@ -3,6 +3,12 @@
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## iPad startup crash (2026-12-04)
+
+Kerotakis 0.1.9 build 9 crashed in `objc_retain` while UIKit connected its scene on an iPad Air
+(3rd generation) running iPadOS 26.3.1. The shell moves from Tao 0.35.3 to 0.37.3 via Tauri 2.12,
+which includes [Tao's scene configuration lifetime fix](https://github.com/tauri-apps/tao/pull/1245).
+
 ## Release v0.1.7 (2026-11-23)
 
 - GitHub release [v0.1.7](https://github.com/CrispStrobe/kerotakis/releases/tag/v0.1.7) published (latest): AppImage, deb, universal dmg, x64 setup.exe, msi (tag `0f4ebc1b`), plus signed Android `Kerotakis_0.1.7_universal.apk` / `.aab` built from main `52de0b69` (version 0.1.7). APK (v2) and AAB certificate SHA-256 `55940a57…d345` = `ANDROID_RELEASE_CERT_SHA256`, checked in the workflow and independently.

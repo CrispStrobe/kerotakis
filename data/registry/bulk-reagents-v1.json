@@ -60,7 +60,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "LiBr",
@@ -111,7 +112,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "LiOH",
@@ -161,7 +163,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Li2CO3",
@@ -211,7 +214,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Li2SO4",
@@ -261,7 +265,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "LiF",
@@ -311,7 +316,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Li2O",
@@ -357,7 +363,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "NaF",
@@ -407,7 +414,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "NaI",
@@ -457,7 +465,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "NaH2PO4",
@@ -500,7 +509,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Na2HPO4",
@@ -543,7 +553,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Na2HPO4·12H2O",
@@ -582,7 +593,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Na3PO4·12H2O",
@@ -621,7 +633,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Na4P2O7",
@@ -660,7 +673,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Na2C2O4",
@@ -711,7 +725,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Na2SiO3",
@@ -757,7 +772,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Na2S2O5",
@@ -804,7 +820,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Na2O",
@@ -846,7 +863,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Na2O2",
@@ -892,7 +910,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "NaClO3",
@@ -943,7 +962,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Na2CrO4",
@@ -994,7 +1014,10 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [
+    "Na2CrO4"
+   ]
   },
   {
    "key": "Na2S2O8",
@@ -1037,7 +1060,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Na2S2O3·5H2O",
@@ -1080,7 +1104,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Na2S·9H2O",
@@ -1119,7 +1144,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Na2B4O7·10H2O",
@@ -1158,7 +1184,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Na2CO3·10H2O",
@@ -1197,7 +1224,10 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": [
+    "Natron"
+   ]
   },
   {
    "key": "Na2SO4·10H2O",
@@ -1240,7 +1270,10 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": [
+    "Mirabilite"
+   ]
   },
   {
    "key": "NaCH3COO·3H2O",
@@ -1283,7 +1316,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Na3C6H5O7·2H2O",
@@ -1322,7 +1356,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "sodium_benzoate",
@@ -1365,7 +1400,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "KF",
@@ -1415,7 +1451,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "KIO4",
@@ -1458,7 +1495,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "K2CO3",
@@ -1508,7 +1546,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "KHCO3",
@@ -1559,7 +1598,10 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [
+    "Kalicinite"
+   ]
   },
   {
    "key": "KClO4",
@@ -1609,7 +1651,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "KH2PO4",
@@ -1659,7 +1702,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "K2HPO4",
@@ -1702,7 +1746,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "K3PO4",
@@ -1745,7 +1790,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "KHP",
@@ -1788,7 +1834,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "K2C2O4·H2O",
@@ -1827,7 +1874,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "K2MnO4",
@@ -1871,7 +1919,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "K2S2O8",
@@ -1918,7 +1967,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "KAl(SO4)2·12H2O",
@@ -1965,7 +2015,10 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [
+    "AlumK"
+   ]
   },
   {
    "key": "KCr(SO4)2·12H2O",
@@ -2008,7 +2061,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "KNaC4H4O6·4H2O",
@@ -2051,7 +2105,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "NH4Br",
@@ -2097,7 +2152,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "NH4HCO3",
@@ -2144,7 +2200,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "NH4H2PO4",
@@ -2190,7 +2247,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "(NH4)2HPO4",
@@ -2233,7 +2291,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "(NH4)2C2O4·H2O",
@@ -2272,7 +2331,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "(NH4)2Fe(SO4)2·6H2O",
@@ -2311,7 +2371,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "NH4SCN",
@@ -2354,7 +2415,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "NH4F",
@@ -2397,7 +2459,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "(NH4)2S2O8",
@@ -2440,7 +2503,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "(NH4)6Mo7O24·4H2O",
@@ -2479,7 +2543,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Mg(NO3)2·6H2O",
@@ -2518,7 +2583,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Mg(NO3)2",
@@ -2560,7 +2626,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "CaF2",
@@ -2610,7 +2677,10 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [
+    "Fluorite"
+   ]
   },
   {
    "key": "Ca(NO3)2",
@@ -2660,7 +2730,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Ca(NO3)2·4H2O",
@@ -2703,7 +2774,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "CaC2O4·H2O",
@@ -2746,7 +2818,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "CaSO4",
@@ -2796,7 +2869,10 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [
+    "Anhydrite"
+   ]
   },
   {
    "key": "CaC2",
@@ -2842,7 +2918,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "SrCl2",
@@ -2892,7 +2969,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "SrCl2·6H2O",
@@ -2931,7 +3009,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "SrCO3",
@@ -2981,7 +3060,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Sr(NO3)2",
@@ -3031,7 +3111,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "SrSO4",
@@ -3082,7 +3163,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "BaO",
@@ -3128,7 +3210,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Ba(NO3)2",
@@ -3178,7 +3261,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "BaCl2·2H2O",
@@ -3217,7 +3301,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Ba(OH)2·8H2O",
@@ -3260,7 +3345,10 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": [
+    "Ba(OH)2:8H2O"
+   ]
   },
   {
    "key": "Sr(OH)2·8H2O",
@@ -3299,7 +3387,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "AlCl3",
@@ -3341,7 +3430,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "AlCl3·6H2O",
@@ -3376,7 +3466,8 @@
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Al(NO3)3·9H2O",
@@ -3415,7 +3506,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "ZnCl2",
@@ -3461,7 +3553,10 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [
+    "ZnCl2"
+   ]
   },
   {
    "key": "ZnSO4·7H2O",
@@ -3496,7 +3591,10 @@
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
     }
-   }
+   },
+   "database_phases": [
+    "Goslarite"
+   ]
   },
   {
    "key": "Zn(NO3)2·6H2O",
@@ -3535,7 +3633,10 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [
+    "Zn(NO3)2:6H2O"
+   ]
   },
   {
    "key": "Zn(CH3COO)2·2H2O",
@@ -3570,7 +3671,8 @@
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "CuCl",
@@ -3616,7 +3718,10 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": [
+    "Nantokite"
+   ]
   },
   {
    "key": "CuCl2·2H2O",
@@ -3655,7 +3760,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Cu(NO3)2·3H2O",
@@ -3698,7 +3804,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Cu(CH3COO)2·H2O",
@@ -3737,7 +3844,8 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "CuI",
@@ -3783,7 +3891,10 @@
      "tier": "secondary_quoted",
      "source": "vogel-flame"
     }
-   }
+   },
+   "database_phases": [
+    "CuI"
+   ]
   },
   {
    "key": "FeCl2",
@@ -3829,7 +3940,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "FeCl2·4H2O",
@@ -3864,7 +3976,8 @@
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "FeCl3·6H2O",
@@ -3903,7 +4016,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "FeSO4·7H2O",
@@ -3938,7 +4052,10 @@
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
     }
-   }
+   },
+   "database_phases": [
+    "Melanterite"
+   ]
   },
   {
    "key": "Fe(NO3)3·9H2O",
@@ -3977,7 +4094,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Fe2(SO4)3",
@@ -4016,7 +4134,10 @@
      "tier": "secondary_quoted",
      "source": "nbs-1982-via-crc"
     }
-   }
+   },
+   "database_phases": [
+    "Fe2(SO4)3"
+   ]
   },
   {
    "key": "FeO",
@@ -4059,7 +4180,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "NiSO4",
@@ -4105,7 +4227,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "NiSO4·6H2O",
@@ -4140,7 +4263,10 @@
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
     }
-   }
+   },
+   "database_phases": [
+    "Retgersite"
+   ]
   },
   {
    "key": "NiCl2",
@@ -4186,7 +4312,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "NiCl2·6H2O",
@@ -4221,7 +4348,8 @@
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Ni(NO3)2·6H2O",
@@ -4260,7 +4388,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "NiO",
@@ -4302,7 +4431,10 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [
+    "Bunsenite"
+   ]
   },
   {
    "key": "CoSO4",
@@ -4349,7 +4481,10 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [
+    "CoSO4"
+   ]
   },
   {
    "key": "CoSO4·7H2O",
@@ -4388,7 +4523,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "CoCl2·6H2O",
@@ -4427,7 +4563,10 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [
+    "CoCl2:6H2O"
+   ]
   },
   {
    "key": "CoO",
@@ -4469,7 +4608,10 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [
+    "CoO"
+   ]
   },
   {
    "key": "MnSO4",
@@ -4515,7 +4657,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "MnSO4·H2O",
@@ -4550,7 +4693,8 @@
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "MnCl2",
@@ -4596,7 +4740,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "MnCl2·4H2O",
@@ -4635,7 +4780,10 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [
+    "MnCl2:4H2O"
+   ]
   },
   {
    "key": "MnO",
@@ -4677,7 +4825,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Mn(OH)2",
@@ -4716,7 +4865,10 @@
      "tier": "secondary_quoted",
      "source": "nbs-1982-via-crc"
     }
-   }
+   },
+   "database_phases": [
+    "Pyrochroite"
+   ]
   },
   {
    "key": "MnCO3",
@@ -4754,7 +4906,10 @@
      "tier": "secondary_quoted",
      "source": "nbs-1982-via-crc"
     }
-   }
+   },
+   "database_phases": [
+    "Rhodochrosite"
+   ]
   },
   {
    "key": "Cr2O3",
@@ -4796,7 +4951,10 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [
+    "Cr2O3"
+   ]
   },
   {
    "key": "CrCl3·6H2O",
@@ -4835,7 +4993,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Cr(NO3)3·9H2O",
@@ -4874,7 +5033,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Pb(OH)2",
@@ -4913,7 +5073,10 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [
+    "Pb(OH)2"
+   ]
   },
   {
    "key": "PbCl2",
@@ -4960,7 +5123,10 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [
+    "Cotunnite"
+   ]
   },
   {
    "key": "Pb(CH3COO)2·3H2O",
@@ -4999,7 +5165,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Ag2SO4",
@@ -5045,7 +5212,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "SnCl2",
@@ -5088,7 +5256,10 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [
+    "SnCl2"
+   ]
   },
   {
    "key": "SnCl2·2H2O",
@@ -5127,7 +5298,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "SnO2",
@@ -5169,7 +5341,10 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [
+    "SnO2"
+   ]
   },
   {
    "key": "TiO2",
@@ -5211,7 +5386,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "B2O3",
@@ -5253,7 +5429,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Bi(NO3)3·5H2O",
@@ -5288,7 +5465,8 @@
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "Bi2O3",
@@ -5330,7 +5508,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "oxalic_acid_dihydrate",
@@ -5369,7 +5548,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "benzoic_acid",
@@ -5415,7 +5595,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "salicylic_acid",
@@ -5462,7 +5643,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "tartaric_acid",
@@ -5509,7 +5691,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "sulfamic_acid",
@@ -5552,7 +5735,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "glycine",
@@ -5598,7 +5782,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "phenol",
@@ -5644,7 +5829,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "acetanilide",
@@ -5687,7 +5873,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "aspirin",
@@ -5734,7 +5921,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "paracetamol",
@@ -5777,7 +5965,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "caffeine",
@@ -5820,7 +6009,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "vanillin",
@@ -5863,7 +6053,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "menthol",
@@ -5902,7 +6093,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "camphor",
@@ -5941,7 +6133,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "stearic_acid",
@@ -5983,7 +6176,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "palmitic_acid",
@@ -6022,7 +6216,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "cholesterol",
@@ -6061,7 +6256,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "lactose_monohydrate",
@@ -6100,7 +6296,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "sorbitol",
@@ -6139,7 +6336,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "galactose",
@@ -6178,7 +6376,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "naphthol",
@@ -6217,7 +6416,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "methyl_acetate",
@@ -6259,7 +6459,9 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [],
+   "inchikey": "KXKVLQRXCPHEJC-UHFFFAOYSA-N"
   },
   {
    "key": "propyl_acetate",
@@ -6301,7 +6503,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "butyl_acetate",
@@ -6343,7 +6546,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "pentyl_acetate",
@@ -6381,7 +6585,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "ethyl_formate",
@@ -6423,7 +6628,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "methyl_salicylate",
@@ -6461,7 +6667,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "propanoic_acid",
@@ -6503,7 +6710,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "butanoic_acid",
@@ -6545,7 +6753,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "acetic_anhydride",
@@ -6587,7 +6796,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "propan_1_ol",
@@ -6629,7 +6839,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "butan_1_ol",
@@ -6671,7 +6882,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "butan_2_ol",
@@ -6713,7 +6925,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "pentan_1_ol",
@@ -6755,7 +6968,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "ethylene_glycol",
@@ -6797,7 +7011,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "glycerol",
@@ -6839,7 +7054,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "cyclohexane",
@@ -6881,7 +7097,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "cyclohexene",
@@ -6923,7 +7140,9 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": [],
+   "inchikey": "HGCIXCUEYOPUTN-UHFFFAOYSA-N"
   },
   {
    "key": "cyclohexanol",
@@ -6965,7 +7184,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "toluene",
@@ -7007,7 +7227,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "benzene",
@@ -7049,7 +7270,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "heptane",
@@ -7091,7 +7313,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "octane",
@@ -7133,7 +7356,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "pentane",
@@ -7175,7 +7399,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "diethyl_ether",
@@ -7217,7 +7442,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "dichloromethane",
@@ -7259,7 +7485,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "chloroform",
@@ -7301,7 +7528,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "acetonitrile",
@@ -7343,7 +7571,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "dmso",
@@ -7385,7 +7614,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "aniline",
@@ -7427,7 +7657,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "butanone",
@@ -7469,7 +7700,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "benzaldehyde",
@@ -7511,7 +7743,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "styrene",
@@ -7553,7 +7786,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "methyl_methacrylate",
@@ -7591,7 +7825,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "ethyl_propanoate",
@@ -7630,7 +7865,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   },
   {
    "key": "isoamyl_acetate",
@@ -7669,7 +7905,8 @@
      "tier": "secondary_quoted",
      "source": "crc-97"
     }
-   }
+   },
+   "database_phases": []
   }
  ]
 }
