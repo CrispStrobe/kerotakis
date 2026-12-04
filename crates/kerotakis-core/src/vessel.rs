@@ -1633,6 +1633,15 @@ pub struct Vessel {
     /// crossing. Omitted from saved state while zero.
     #[serde(default, skip_serializing_if = "is_zero_mol")]
     pub pending_nh3_transfer_mol: f64,
+    /// Gas that crossed the open boundary in the most recent step that
+    /// made any (`Event::GasEvolved`), as `(species, moles, seconds)`.
+    /// Written by the bench after each step; cleared by a time-advancing
+    /// step that evolved nothing. It is an observation record, not an
+    /// inventory: the moles have left the vessel. The appearance reads it
+    /// as bubbling and the open-vessel gas tests as the gas at the mouth.
+    /// Omitted from saved state while empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gas_evolution: Vec<crate::gas_boundary::EvolvedGas>,
     /// `Some` once an aqueous solver has characterised the solution; `None`
     /// means no solver has — and the honesty pass says so.
     #[serde(default)]
@@ -1796,6 +1805,7 @@ impl Vessel {
             pending_co2_transfer_mol: 0.0,
             pending_h2s_transfer_mol: 0.0,
             pending_nh3_transfer_mol: 0.0,
+            gas_evolution: Vec::new(),
             solution: None,
             lots: Vec::new(),
             resolved: ResolvedState::default(),

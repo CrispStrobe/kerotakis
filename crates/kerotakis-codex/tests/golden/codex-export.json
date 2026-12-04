@@ -3506,8 +3506,8 @@
           "question_fr": "L'eau de Javel et le détartrant sont tous deux des produits d'entretien ordinaires. Que se passe-t-il s'ils sont utilisés dans la même cuvette de toilettes ?"
         },
         "ph": {
-          "min": 6.8,
-          "max": 7.1
+          "min": 1.5,
+          "max": 2.6
         },
         "temperature_c": null
       },
@@ -3515,15 +3515,15 @@
         "lv1": "Never mix bleach with anything else. Never. In the lab this is a picture on a screen; in a bathroom it is an ambulance. The lab will show you what happens and will not let you smell it.",
         "lv1_de": "Niemals Bleiche mit irgendetwas anderem mischen. Niemals. Im Labor ist das ein Bild auf einem Bildschirm; in einem Badezimmer ist es ein Krankenwagen. Das Labor zeigt dir, was passiert, und lässt dich nicht daran riechen.",
         "lv1_fr": "Ne mélange jamais l'eau de Javel avec quoi que ce soit d'autre. Jamais. Dans le laboratoire, c'est une image sur un écran ; dans une salle de bains, c'est une ambulance. Le laboratoire te montrera ce qui se passe et ne te laissera pas le sentir.",
-        "lv2": "NaOCl + 2 HCl → Cl₂↑ + NaCl + H₂O. 0.1 mol of hypochlorite with 0.2 mol of acid releases 0.1 mol of chlorine — about 2.4 L at room temperature, in a room you are standing in. What remains in the beaker is only salt water, pH 6.96.",
-        "lv2_de": "NaOCl + 2 HCl → Cl₂↑ + NaCl + H₂O. 0,1 mol Hypochlorit mit 0,2 mol Säure setzt 0,1 mol Chlor frei — etwa 2,4 L bei Raumtemperatur, in einem Raum, in dem du stehst. Was im Becherglas bleibt, ist nur Salzwasser, pH 6,96.",
-        "lv2_fr": "NaOCl + 2 HCl → Cl₂↑ + NaCl + H₂O. 0,1 mol d'hypochlorite avec 0,2 mol d'acide libère 0,1 mol de chlore — environ 2,4 L à température ambiante, dans une pièce où tu te tiens. Ce qui reste dans le becher n'est que de l'eau salée, pH 6,96.",
-        "lv3": "The hazard is L0: the reactive-group screen assesses the prospective vessel state *before* the addition is applied and warns from the pairing itself, independently of whether any solver models the chemistry. The gas release is then curated stoichiometry, and the leftover brine is computed. Safety that depends on a solver having an opinion is safety that fails when the solver does not.",
-        "lv3_de": "Die Gefahr ist L0: Der Screen für reaktive Gruppen bewertet den voraussichtlichen Gefäßzustand *bevor* die Zugabe angewendet wird und warnt bereits aufgrund der Paarung selbst, unabhängig davon, ob irgendein Solver die Chemie modelliert. Die Gasfreisetzung ist dann kuratierte Stöchiometrie, und die übrig gebliebene Sole ist berechnet. Sicherheit, die davon abhängt, dass ein Solver eine Meinung hat, ist Sicherheit, die versagt, wenn der Solver keine hat.",
-        "lv3_fr": "Le danger est de niveau L0 : le filtre de groupes réactifs évalue l'état prospectif du récipient *avant* que l'ajout ne soit appliqué, et avertit dès l'appariement lui-même, indépendamment du fait qu'un solveur modélise ou non la chimie. La libération de gaz est ensuite une stœchiométrie mise en scène, et la saumure restante est calculée. Une sécurité qui dépend de l'opinion d'un solveur est une sécurité qui échoue quand le solveur n'en a pas."
+        "lv2": "NaOCl + 2 HCl → Cl₂ + NaCl + H₂O. 0.1 mol of hypochlorite with 0.2 mol of acid makes 0.1 mol of chlorine. Water dissolves chlorine well — about 0.092 mol per litre per atmosphere (Henry's law) — so the 200 mL keeps about 0.018 mol and the rest, about 0.08 mol or some 2 L at room temperature, bubbles out into the room you are standing in. The dissolved chlorine partly reacts back with the water, Cl₂ + H₂O ⇌ HClO + H⁺ + Cl⁻, so what remains is yellowish chlorine water near pH 2, still smelling of chlorine and still giving it off.",
+        "lv2_de": "NaOCl + 2 HCl → Cl₂ + NaCl + H₂O. 0,1 mol Hypochlorit mit 0,2 mol Säure bilden 0,1 mol Chlor. Wasser löst Chlor gut — etwa 0,092 mol pro Liter und Atmosphäre (Henry-Gesetz) —, die 200 mL halten also etwa 0,018 mol, und der Rest, etwa 0,08 mol oder rund 2 L bei Raumtemperatur, perlt in den Raum, in dem du stehst. Das gelöste Chlor reagiert teilweise mit dem Wasser zurück, Cl₂ + H₂O ⇌ HClO + H⁺ + Cl⁻, sodass gelbliches Chlorwasser bei etwa pH 2 zurückbleibt, das noch nach Chlor riecht und es weiter abgibt.",
+        "lv2_fr": "NaOCl + 2 HCl → Cl₂ + NaCl + H₂O. 0,1 mol d'hypochlorite et 0,2 mol d'acide forment 0,1 mol de chlore. L'eau dissout bien le chlore — environ 0,092 mol par litre et par atmosphère (loi de Henry) —, les 200 mL en gardent donc environ 0,018 mol et le reste, environ 0,08 mol soit près de 2 L à température ambiante, s'échappe en bulles dans la pièce où tu te trouves. Le chlore dissous réagit en partie avec l'eau, Cl₂ + H₂O ⇌ HClO + H⁺ + Cl⁻, de sorte qu'il reste une eau de chlore jaunâtre vers pH 2, qui sent encore le chlore et continue d'en dégager.",
+        "lv3": "The hazard is L0: the reactive-group screen assesses the prospective vessel state *before* the addition is applied and warns from the pairing itself, independently of whether any solver models the chemistry. The chlorine then goes through the bench's one gas–liquid boundary: it dissolves up to its bubble threshold H(T)·V, only the excess escapes, the dissolved pool is hydrolysed to its NBS constant (K = 4.58 × 10⁻⁴), and over the following minutes it keeps leaving the open beaker through a still-surface liquid film. Safety that depends on a solver having an opinion is safety that fails when the solver does not.",
+        "lv3_de": "Die Gefahr ist L0: Der Screen für reaktive Gruppen bewertet den künftigen Gefäßzustand, *bevor* die Zugabe angewendet wird, und warnt allein aufgrund der Paarung, unabhängig davon, ob ein Solver die Chemie modelliert. Das Chlor durchläuft dann die eine Gas-Flüssig-Grenze des Labors: Es löst sich bis zu seiner Blasenschwelle H(T)·V, nur der Überschuss entweicht, der gelöste Anteil wird bis zu seiner NBS-Konstante hydrolysiert (K = 4,58 × 10⁻⁴), und in den folgenden Minuten verlässt er das offene Becherglas weiter über einen ruhenden Flüssigkeitsfilm. Sicherheit, die davon abhängt, dass ein Solver eine Meinung hat, versagt, wenn der Solver keine hat.",
+        "lv3_fr": "Le danger est de niveau L0 : le filtre des groupes réactifs évalue l'état futur du récipient *avant* que l'ajout ne soit appliqué et avertit à partir de l'association elle-même, que le solveur modélise ou non la chimie. Le chlore passe ensuite par l'unique interface gaz–liquide du banc : il se dissout jusqu'à son seuil de bullage H(T)·V, seul l'excès s'échappe, la part dissoute est hydrolysée jusqu'à sa constante NBS (K = 4,58 × 10⁻⁴), et dans les minutes qui suivent elle continue de quitter le bécher ouvert à travers un film liquide calme. Une sécurité qui dépend de l'avis d'un solveur échoue quand le solveur n'en a pas."
       },
       "provenance": {
-        "source": "Standard household-chemical safety guidance (bleach + acid → chlorine); reaction stoichiometry curated in the Kerotakis safety layer. Diagnoses: Editorial judgement (Kerotakis), drafted with model assistance (Claude, 2026-08-20)",
+        "source": "Standard household-chemical safety guidance (bleach + acid → chlorine); reaction stoichiometry curated in the Kerotakis safety layer. Cl₂ Henry constant 0.092 mol L⁻¹ atm⁻¹: R. Sander, Atmos. Chem. Phys. 15 (2015) 4399. Hydrolysis constant 4.58 × 10⁻⁴ mol² kg⁻² derived from D. D. Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2. Diagnoses: Editorial judgement (Kerotakis), drafted with model assistance (Claude, 2026-08-20)",
         "licence": null,
         "computed_by": "L0 reactive-group screen (Kerotakis safety); residual solution by PHREEQC via Kerotakis L2"
       }
@@ -10816,8 +10816,8 @@
       "id": "the-oxygen-is-counted-but-never-seen",
       "progress": "advanced",
       "equation": null,
-      "summary": "0.05 mol of oxygen — about 1.2 L — is in the flask; you can see it bubbling and you cannot measure it.",
-      "summary_de": "0,05 mol Sauerstoff — etwa 1,2 L — befinden sich im Kolben; man sieht ihn aufsteigen und kann ihn nicht messen.",
+      "summary": "0.05 mol of oxygen — about 1.2 L — bubbles out of the open flask: the balance counts it leaving, and a glowing splint at the mouth relights.",
+      "summary_de": "0,05 mol Sauerstoff — etwa 1,2 L — perlen aus dem offenen Kolben: Die Bilanz zählt ihn beim Entweichen, und ein glimmender Span an der Öffnung flammt wieder auf.",
       "concepts": [
         "unrendered-observable"
       ],
@@ -10859,96 +10859,96 @@
         "model-boundaries"
       ],
       "setup": {
-        "script": "add v1 water 100mL\nadd v1 H2O2 0.1mol\nadd v1 catalase 0.001g\nwait 1s\nlook v1\n"
+        "script": "add v1 water 100mL\nadd v1 H2O2 0.1mol\nadd v1 catalase 0.001g\nwait 1s\nlook v1\ntest v1 splint\n"
       },
       "expect": {
         "events": [
           "reacted:peroxide-decomposition",
+          "gas_evolved:O2",
           "observed"
         ],
         "absent": [
-          "gas_evolved:O2",
           "solver_failed"
         ],
         "predict": {
-          "question": "Catalase destroys 0.1 mol of peroxide, releasing 0.05 mol of oxygen — roughly 1.2 litres, the demonstration's whole point. The bench reports bubbles rising. What can you do with that gas?",
-          "question_de": "Katalase zerstört 0,1 mol Peroxid und setzt dabei 0,05 mol Sauerstoff frei — rund 1,2 Liter, der ganze Sinn der Demonstration. Das Labor meldet aufsteigende Bläschen. Was kannst du mit diesem Gas anfangen?",
+          "question": "Catalase destroys 0.1 mol of peroxide in an open conical flask, releasing 0.05 mol of oxygen — roughly 1.2 litres. Where is that oxygen a moment later?",
+          "question_de": "Katalase zerstört 0,1 mol Peroxid in einem offenen Erlenmeyerkolben und setzt dabei 0,05 mol Sauerstoff frei — rund 1,2 Liter. Wo ist dieser Sauerstoff einen Augenblick später?",
           "options": [
-            "Read its volume off the gas syringe, which is how the rate is measured",
-            "See it, and nothing else — no volume is measurable here, and no gas-evolution event fires",
-            "Nothing: bubbles are only a picture, so the oxygen is not really counted",
-            "Collect and weigh it, since the balance tracks everything in the vessel"
+            "Still in the flask as a gas, waiting in the ledger to be read",
+            "Bubbling out of the open flask: the balance records it leaving, and a glowing splint held at the mouth relights",
+            "Dissolved in the water, since the oxygen was made in solution",
+            "Nowhere yet — gas only forms once the flask is sealed"
           ],
           "options_de": [
-            "Sein Volumen an der Gasspritze ablesen, so wird die Geschwindigkeit gemessen",
-            "Es sehen, und sonst nichts — hier ist kein Volumen messbar, und kein Gasentwicklungs-Ereignis wird ausgelöst",
-            "Nichts: Bläschen sind nur ein Bild, der Sauerstoff wird also nicht wirklich gezählt",
-            "Es sammeln und wiegen, da die Waage alles im Gefäß erfasst"
+            "Noch als Gas im Kolben, wo er im Inventar abgelesen werden kann",
+            "Er perlt aus dem offenen Kolben: Die Bilanz verzeichnet sein Entweichen, und ein glimmender Span an der Öffnung flammt wieder auf",
+            "Im Wasser gelöst, weil der Sauerstoff in Lösung entstanden ist",
+            "Noch nirgends — Gas entsteht erst, wenn der Kolben verschlossen ist"
           ],
           "answer": 1,
-          "misconception": "This one is not about chemistry, and pretending otherwise would be the dishonest move. The engine's bookkeeping is right — 0.05 mol of O₂ is exactly half the peroxide, and it is there in the vessel and now visible as bubbles. What is still missing is downstream: there is no gas syringe, no volume reading, and the rate engine deposits products into a phase without raising the `gas_evolved` event the aqueous and thermal solvers raise. So the practical's actual measurement — millilitres against seconds — cannot be taken. A simulation has a model layer and a presentation layer and they fail independently, which is worth knowing about any simulation you are handed.",
-          "misconception_de": "Hier geht es nicht um Chemie, und etwas anderes zu behaupten wäre der unehrliche Weg. Die Buchführung des Motors stimmt — 0,05 mol O₂ ist genau die Hälfte des Peroxids, es ist im Gefäß vorhanden und nun als Bläschen sichtbar. Was noch fehlt, liegt weiter unten in der Kette: Es gibt keine Gasspritze, keine Volumenanzeige, und der Kinetikmotor lagert Produkte in eine Phase ein, ohne das `gas_evolved`-Ereignis auszulösen, das die wässrigen und thermischen Solver auslösen. Die eigentliche Messung des Experiments — Milliliter gegen Sekunden — lässt sich deshalb nicht vornehmen. Eine Simulation besitzt eine Modellschicht und eine Darstellungsschicht, und diese können unabhängig voneinander versagen — das lohnt sich bei jeder Simulation zu wissen, die man in die Hand bekommt.",
+          "misconception": "An open flask has no lid to keep a gas in, and water holds very little oxygen: Henry's constant for O₂ is about 1.3 × 10⁻³ mol L⁻¹ atm⁻¹ at 25 °C (Sander 2015), so 100 mL can hold at most about 0.13 mmol even under pure oxygen — some four hundred times less than the 0.05 mol made here. Everything above that threshold forms bubbles, rises and leaves. The bench says so with a gas-evolution event for each step, draws the bubbles from that departing gas, and lets a glowing splint at the mouth meet it: the stream sweeps the air out of the neck, so the splint sits in nearly pure oxygen and relights. To measure the volume you would lead the same stream into a gas syringe.",
+          "misconception_de": "Ein offener Kolben hat keinen Deckel, der ein Gas zurückhält, und Wasser löst sehr wenig Sauerstoff: Die Henry-Konstante von O₂ beträgt bei 25 °C etwa 1,3 × 10⁻³ mol L⁻¹ atm⁻¹ (Sander 2015), sodass 100 mL selbst unter reinem Sauerstoff höchstens rund 0,13 mmol aufnehmen — etwa vierhundertmal weniger als die hier gebildeten 0,05 mol. Alles darüber bildet Blasen, steigt auf und entweicht. Das Labor meldet dafür in jedem Schritt ein Gasentwicklungs-Ereignis, zeichnet die Blasen aus diesem entweichenden Gas und lässt einen glimmenden Span an der Öffnung darauf treffen: Der Gasstrom verdrängt die Luft aus dem Hals, der Span steht in fast reinem Sauerstoff und flammt auf. Um das Volumen zu messen, leitet man denselben Strom in eine Gasspritze.",
           "diagnosis": [
             {
               "option": 0,
-              "reveals": "Whatever a real practical measures, the simulation must measure too — if the chemistry is right, the instruments must be there.",
-              "reveals_de": "Was ein echtes Experiment misst, müsse auch die Simulation messen — sei die Chemie richtig, müssten auch die Instrumente vorhanden sein.",
-              "next": "Separate the two. Read the vessel's inventory (0.05 mol of O₂, correct to the last digit), then ask what instrument would give you a number from it. Apparatus is a modelling decision, and this bench has not made it yet.",
-              "next_de": "Die beiden Ebenen werden getrennt. Das Inventar des Gefäßes wird abgelesen (0,05 mol O₂, korrekt bis zur letzten Ziffer), dann wird gefragt, welches Instrument daraus eine Zahl liefern würde. Apparatur ist eine Modellierungsentscheidung, und dieses Labor hat sie noch nicht getroffen.",
+              "reveals": "Whatever a reaction makes stays in the vessel until someone takes it out.",
+              "reveals_de": "Was eine Reaktion bildet, bleibe im Gefäß, bis jemand es herausholt.",
+              "next": "A flask with an open neck is not a container for a gas. Read the step's events: the oxygen is counted exactly — half the peroxide — as it LEAVES, not as something left behind. Seal the flask first if you want to keep it.",
+              "next_de": "Ein Kolben mit offenem Hals ist kein Behälter für ein Gas. Lies die Ereignisse des Schritts: Der Sauerstoff wird exakt gezählt — die Hälfte des Peroxids —, und zwar beim ENTWEICHEN, nicht als Rückstand. Verschließe den Kolben zuerst, wenn du ihn behalten willst.",
               "source": null,
-              "next_fr": "Sépare les deux niveaux. Lis l'inventaire du récipient (0,05 mol de O₂, correct jusqu'au dernier chiffre), puis demande-toi quel instrument t'en donnerait un chiffre. L'appareillage est une décision de modélisation, et ce banc ne l'a pas encore prise.",
-              "reveals_fr": "Tout ce que mesure une manipulation réelle, la simulation devrait aussi le mesurer — si la chimie est juste, les instruments devraient être là."
+              "next_fr": "Un flacon au col ouvert n'est pas un contenant pour un gaz. Lis les événements de l'étape : l'oxygène est compté exactement — la moitié du peroxyde — au moment où il SORT, pas comme un reste. Ferme d'abord le flacon si tu veux le garder.",
+              "reveals_fr": "Ce qu'une réaction produit resterait dans le récipient jusqu'à ce que quelqu'un l'en retire."
             },
             {
               "option": 2,
-              "reveals": "A picture is decoration, so anything you can only see is not really in the model.",
-              "reveals_de": "Ein Bild sei bloß Dekoration, alles, was man nur sehen kann, sei also nicht wirklich im Modell enthalten.",
-              "next": "The opposite of the first mistake, and just as wrong. Ask the vessel what it holds: the oxygen is there to the last digit, and the bubbles are drawn *from* that number rather than instead of it.",
-              "next_de": "Das Gegenteil des ersten Fehlers, und ebenso falsch. Man fragt das Gefäß, was es enthält: Der Sauerstoff ist bis zur letzten Ziffer vorhanden, und die Bläschen werden *aus* dieser Zahl gezeichnet, nicht anstelle von ihr.",
+              "reveals": "A gas made in water stays in water, because that is where it was made.",
+              "reveals_de": "Ein in Wasser gebildetes Gas bleibe im Wasser, weil es dort entstanden sei.",
+              "next": "Compare the oxygen made with what water can hold: about 1.3 mmol per litre per atmosphere (Henry's law). 100 mL keeps a tenth of a millimole; the other 99.7 % has to come out as bubbles. Carbon dioxide, ammonia and chlorine are far more soluble, which is why they behave so differently.",
+              "next_de": "Vergleiche den gebildeten Sauerstoff mit dem, was Wasser aufnehmen kann: etwa 1,3 mmol pro Liter und Atmosphäre (Henry-Gesetz). 100 mL halten ein Zehntel Millimol; die übrigen 99,7 % müssen als Blasen heraus. Kohlenstoffdioxid, Ammoniak und Chlor sind weit besser löslich, deshalb verhalten sie sich so anders.",
               "source": null,
-              "next_fr": "L'inverse de la première erreur, et tout aussi faux. Demande au récipient ce qu'il contient : l'oxygène y est jusqu'au dernier chiffre, et les bulles sont dessinées *à partir de* ce chiffre plutôt qu'à sa place.",
-              "reveals_fr": "Une image serait de la décoration, donc tout ce qu'on ne peut que voir ne serait pas vraiment dans le modèle."
+              "next_fr": "Compare l'oxygène formé à ce que l'eau peut retenir : environ 1,3 mmol par litre et par atmosphère (loi de Henry). 100 mL en gardent un dixième de millimole ; les 99,7 % restants doivent sortir en bulles. Le dioxyde de carbone, l'ammoniac et le chlore sont bien plus solubles, d'où leur comportement si différent.",
+              "reveals_fr": "Un gaz formé dans l'eau resterait dans l'eau, puisque c'est là qu'il est né."
             },
             {
               "option": 3,
-              "reveals": "Any change in the flask should show up as a change in what you see, and oxygen is faintly blue in bulk.",
-              "reveals_de": "Jede Veränderung im Kolben müsse sich in dem zeigen, was man sieht, und Sauerstoff sei in großer Menge schwach bläulich.",
-              "next": "True of liquid oxygen at −183 °C and irrelevant here. The bench computes colour from curated absorption spectra, and oxygen gas at 1 atm has none worth the name — so this is the rare case where 'no colour change' is the right answer for the right reason.",
-              "next_de": "Zutreffend für flüssigen Sauerstoff bei −183 °C, aber hier belanglos. Das Labor berechnet Farbe aus kuratierten Absorptionsspektren, und Sauerstoffgas bei 1 atm hat kein nennenswertes — dies ist also der seltene Fall, in dem 'keine Farbänderung' die richtige Antwort aus dem richtigen Grund ist.",
+              "reveals": "A gas is only real once it is collected.",
+              "reveals_de": "Ein Gas sei erst wirklich da, wenn man es auffängt.",
+              "next": "The bubbles are the gas. Sealing changes where it ends up — a headspace instead of the room — not whether it forms. Run the same steps after `seal v1` and the oxygen is kept and the pressure rises.",
+              "next_de": "Die Blasen sind das Gas. Das Verschließen ändert, wohin es gelangt — in einen Gasraum statt in den Raum —, nicht, ob es entsteht. Führe dieselben Schritte nach `seal v1` aus, und der Sauerstoff bleibt erhalten und der Druck steigt.",
               "source": null,
-              "next_fr": "Vrai pour l'oxygène liquide à −183 °C, sans rapport ici. Le banc calcule la couleur à partir de spectres d'absorption mis en scène, et le gaz oxygène à 1 atm n'en possède aucun digne de ce nom — c'est donc le cas rare où « pas de changement de couleur » est la bonne réponse, pour la bonne raison.",
-              "reveals_fr": "Tout changement dans le flacon devrait se traduire par un changement de ce qu'on voit, et l'oxygène serait faiblement bleuté en masse."
+              "next_fr": "Les bulles sont le gaz. Fermer le flacon change l'endroit où il aboutit — un espace de tête plutôt que la pièce —, pas le fait qu'il se forme. Refais les mêmes étapes après `seal v1` : l'oxygène est conservé et la pression monte.",
+              "reveals_fr": "Un gaz ne serait réel qu'une fois recueilli."
             }
           ],
-          "misconception_fr": "Celle-ci ne concerne pas la chimie, et prétendre le contraire serait le geste malhonnête. La comptabilité du moteur est juste — 0,05 mol de O₂ représente exactement la moitié du peroxyde, elle est là dans le récipient et désormais visible sous forme de bulles. Ce qui manque encore se situe en aval : il n'y a pas de seringue à gaz, pas de lecture de volume, et le moteur de vitesse dépose les produits dans une phase sans déclencher l'événement `gas_evolved` que déclenchent les solveurs aqueux et thermique. La mesure réelle de la manipulation — millilitres contre secondes — ne peut donc pas être effectuée. Une simulation possède une couche modèle et une couche de présentation, et elles peuvent échouer indépendamment l'une de l'autre — cela vaut la peine de le savoir pour toute simulation qu'on te confie.",
+          "misconception_fr": "Un flacon ouvert n'a pas de couvercle pour retenir un gaz, et l'eau dissout très peu d'oxygène : la constante de Henry de O₂ vaut environ 1,3 × 10⁻³ mol L⁻¹ atm⁻¹ à 25 °C (Sander 2015), donc 100 mL retiennent au plus environ 0,13 mmol même sous oxygène pur — quelque quatre cents fois moins que les 0,05 mol formées ici. Tout ce qui dépasse ce seuil forme des bulles, monte et s'en va. Le banc le dit par un événement de dégagement gazeux à chaque étape, dessine les bulles à partir de ce gaz qui part, et laisse une bûchette incandescente à l'ouverture le rencontrer : le flux chasse l'air du col, la bûchette baigne dans un oxygène presque pur et se rallume. Pour mesurer le volume, on dirigerait ce même flux dans une seringue à gaz.",
           "options_fr": [
-            "Lire son volume sur la seringue à gaz, c'est ainsi que se mesure la vitesse",
-            "Le voir, et rien d'autre — aucun volume n'est mesurable ici, et aucun événement de dégagement gazeux ne se déclenche",
-            "Rien : les bulles ne sont qu'une image, l'oxygène n'est donc pas vraiment compté",
-            "Le recueillir et le peser, puisque la balance suit tout dans le récipient"
+            "Toujours dans le flacon sous forme de gaz, prêt à être lu dans l'inventaire",
+            "Il s'échappe en bulles du flacon ouvert : le bilan enregistre son départ, et une bûchette incandescente tenue à l'ouverture se rallume",
+            "Dissous dans l'eau, puisque l'oxygène s'est formé en solution",
+            "Nulle part encore — le gaz ne se forme qu'une fois le flacon fermé"
           ],
-          "question_fr": "La catalase détruit 0,1 mol de peroxyde, libérant 0,05 mol d'oxygène — environ 1,2 litre, tout l'intérêt de la démonstration. Le banc rapporte des bulles qui montent. Que peux-tu faire de ce gaz ?"
+          "question_fr": "La catalase détruit 0,1 mol de peroxyde dans un erlenmeyer ouvert, libérant 0,05 mol d'oxygène — environ 1,2 litre. Où est cet oxygène un instant plus tard ?"
         },
         "ph": null,
         "temperature_c": null
       },
       "registers": {
-        "lv1": "The flask is full of oxygen — enough to fill a large drinks bottle — and you can see it bubbling up through the liquid. What you cannot do is measure it. In a real lab you would push the gas into a syringe and read off how many millilitres arrive each ten seconds, and that reading *is* the experiment. This lab has not been given a gas syringe yet. Knowing which part of an answer is the calculation and which part is the equipment is a useful habit to have about any simulation.",
-        "lv1_de": "Der Kolben ist voller Sauerstoff — genug, um eine große Getränkeflasche zu füllen —, und du siehst ihn durch die Flüssigkeit aufsteigen. Was du nicht kannst, ist ihn zu messen. In einem echten Labor würdest du das Gas in eine Spritze drücken und ablesen, wie viele Milliliter alle zehn Sekunden ankommen, und genau diese Ablesung *ist* das Experiment. Dieses Labor hat noch keine Gasspritze bekommen. Zu wissen, welcher Teil einer Antwort die Berechnung ist und welcher die Ausrüstung, ist eine nützliche Gewohnheit im Umgang mit jeder Simulation.",
-        "lv1_fr": "Le flacon est plein d'oxygène — assez pour remplir une grande bouteille de boisson — et tu le vois pétiller à travers le liquide. Ce que tu ne peux pas faire, c'est le mesurer. Dans un vrai laboratoire, tu pousserais le gaz dans une seringue et lirais combien de millilitres arrivent toutes les dix secondes, et cette lecture *est* l'expérience. Ce laboratoire n'a pas encore reçu de seringue à gaz. Savoir quelle partie d'une réponse relève du calcul et quelle partie relève de l'équipement est une habitude utile à avoir face à toute simulation.",
-        "lv2": "The vessel holds 5.0000 × 10⁻² mol of O₂ in the gas phase after one second, which is 1.6 g and, as an ideal gas at 25 °C and 1 atm, about 1.22 L. `look` now reports bubbles rising through the liquid. What it cannot report is a volume: there is no gas-collection apparatus, and no `gas_evolved` event either, because the rate engine deposits its products into a phase while only the aqueous and thermal solvers raise gas-evolution events. The quantity is exact and the measurement is missing.",
-        "lv2_de": "Das Gefäß enthält nach einer Sekunde 5,0000 × 10⁻² mol O₂ in der Gasphase, das sind 1,6 g und, als ideales Gas bei 25 °C und 1 atm, etwa 1,22 L. `look` meldet nun Bläschen, die durch die Flüssigkeit aufsteigen. Was es nicht melden kann, ist ein Volumen: Es gibt keine Gasauffangvorrichtung und auch kein `gas_evolved`-Ereignis, weil der Kinetikmotor seine Produkte in eine Phase einlagert, während nur die wässrigen und thermischen Solver Gasentwicklungsereignisse auslösen. Die Menge ist exakt, und die Messung fehlt.",
-        "lv2_fr": "Le récipient contient 5,0000 × 10⁻² mol de O₂ en phase gazeuse après une seconde, soit 1,6 g et, comme gaz idéal à 25 °C et 1 atm, environ 1,22 L. `look` rapporte désormais des bulles montant à travers le liquide. Ce qu'il ne peut pas rapporter, c'est un volume : il n'y a pas d'appareil de collecte de gaz, ni d'événement `gas_evolved`, parce que le moteur de vitesse dépose ses produits dans une phase alors que seuls les solveurs aqueux et thermique déclenchent des événements de dégagement gazeux. La quantité est exacte, et la mesure manque.",
-        "lv3": "`appearance::observe` builds three things — a transmitted colour from Beer–Lambert over curated ε(λ), a cloudiness from suspended solid per litre, and a deposit — and then sets `bubbling: false` as a literal, with the struct field documented as 'whether anything is visibly not-liquid-not-settled'. So the field exists, the data to fill it exists in the vessel's gas-phase portions, and the connection between them has not been made. This is a renderer gap rather than a modelling one, which puts it in a different category from the rest of this file: it is cheap to close, it costs no chemistry, and it currently makes the single most visual practical in school kinetics invisible. Stated here so that nobody builds a lesson around watching a flask fizz until it is.",
-        "lv3_de": "`appearance::observe` erzeugt drei Dinge — eine transmittierte Farbe nach Beer-Lambert über kuratierte ε(λ), eine Trübung aus suspendiertem Feststoff pro Liter und einen Bodensatz — und setzt dann `bubbling: false` als festen Wert, wobei das Struct-Feld dokumentiert ist als 'ob irgendetwas sichtbar nicht-flüssig-nicht-abgesetzt ist'. Das Feld existiert also, die Daten, um es zu füllen, existieren in den Gasphasen-Anteilen des Gefäßes, und die Verbindung zwischen beidem wurde noch nicht hergestellt. Das ist eine Lücke im Renderer, keine im Modell, was sie in eine andere Kategorie stellt als den Rest dieser Datei: Sie ist billig zu schließen, kostet keine Chemie, und macht derzeit das visuell eindrucksvollste Experiment der Schulkinetik unsichtbar. Hier festgehalten, damit niemand eine Unterrichtsstunde darauf aufbaut, einen sprudelnden Kolben zu beobachten, bevor das behoben ist.",
-        "lv3_fr": "`appearance::observe` construit trois choses — une couleur transmise selon Beer-Lambert sur des ε(λ) mis en scène, une turbidité issue du solide en suspension par litre, et un dépôt — puis fixe `bubbling: false` comme une valeur littérale, le champ de la structure étant documenté comme « si quelque chose est visiblement non-liquide-non-déposé ». Le champ existe donc, les données pour le remplir existent dans les portions en phase gazeuse du récipient, et le lien entre les deux n'a pas été établi. C'est une lacune du moteur de rendu plutôt que du modèle, ce qui la place dans une catégorie différente du reste de ce fichier : elle est bon marché à combler, ne coûte aucune chimie, et rend actuellement invisible la manipulation la plus visuelle de toute la cinétique scolaire. Consigné ici afin que personne ne bâtisse une leçon sur l'observation d'un flacon qui pétille avant que ce ne soit corrigé."
+        "lv1": "The flask fizzes hard and the oxygen pours out of its mouth — about 1.2 litres, enough to fill a large drinks bottle. Hold a glowing splint in the neck and it bursts back into flame. In a real lab you would catch the gas in a syringe and read how many millilitres arrive every ten seconds; that reading is how the speed of the reaction is measured.",
+        "lv1_de": "Der Kolben sprudelt kräftig, und der Sauerstoff strömt aus seiner Öffnung — etwa 1,2 Liter, genug für eine große Getränkeflasche. Halte einen glimmenden Span in den Hals, und er flammt wieder auf. In einem echten Labor würdest du das Gas in einer Spritze auffangen und ablesen, wie viele Milliliter alle zehn Sekunden ankommen; so misst man die Geschwindigkeit der Reaktion.",
+        "lv1_fr": "Le flacon pétille fort et l'oxygène s'échappe par son ouverture — environ 1,2 litre, de quoi remplir une grande bouteille. Tiens une bûchette incandescente dans le col : elle se rallume. Dans un vrai laboratoire, tu recueillerais le gaz dans une seringue et lirais combien de millilitres arrivent toutes les dix secondes ; c'est ainsi qu'on mesure la vitesse de la réaction.",
+        "lv2": "0.1 mol H₂O₂ → 0.05 mol O₂ (2 H₂O₂ → 2 H₂O + O₂), about 1.22 L at 25 °C and 1 atm. Water holds only about 1.3 × 10⁻³ mol L⁻¹ atm⁻¹ of oxygen (Henry's law), so 100 mL keeps about 0.13 mmol at most and the rest leaves as bubbles: the bench reports a `gas_evolved` event for it, `look` sees the bubbles, and the glowing splint at the mouth relights because the gas streaming out is oxygen, not air.",
+        "lv2_de": "0,1 mol H₂O₂ → 0,05 mol O₂ (2 H₂O₂ → 2 H₂O + O₂), etwa 1,22 L bei 25 °C und 1 atm. Wasser löst nur etwa 1,3 × 10⁻³ mol L⁻¹ atm⁻¹ Sauerstoff (Henry-Gesetz), 100 mL halten also höchstens etwa 0,13 mmol, und der Rest entweicht als Blasen: Das Labor meldet dafür ein `gas_evolved`-Ereignis, `look` sieht die Blasen, und der glimmende Span an der Öffnung flammt auf, weil das ausströmende Gas Sauerstoff ist und keine Luft.",
+        "lv2_fr": "0,1 mol H₂O₂ → 0,05 mol O₂ (2 H₂O₂ → 2 H₂O + O₂), environ 1,22 L à 25 °C et 1 atm. L'eau ne dissout qu'environ 1,3 × 10⁻³ mol L⁻¹ atm⁻¹ d'oxygène (loi de Henry), donc 100 mL en retiennent au plus environ 0,13 mmol et le reste part en bulles : le banc le signale par un événement `gas_evolved`, `look` voit les bulles, et la bûchette à l'ouverture se rallume parce que le gaz qui sort est de l'oxygène, pas de l'air.",
+        "lv3": "Every route that makes a gas hands it to one boundary model: the gas, not the route, decides where it goes. Over an open vessel a soluble gas (chlorine, sulfur dioxide, hydrogen sulfide) dissolves up to its bubble threshold — the amount the liquid holds under one atmosphere of it, H(T)·V — and only the excess bubbles away; carbon dioxide stays with the carbonate tail; sparingly soluble gases such as oxygen, hydrogen and nitrogen leave. What left is remembered for one step, which is what the eye and the gas tests read. The dissolved oxygen (≤ 0.13 mmol here) has no aqueous owner on this bench and is not kept; that is the stated boundary.",
+        "lv3_de": "Jeder Weg, der ein Gas bildet, übergibt es einem einzigen Grenzflächenmodell: Das Gas, nicht der Weg, entscheidet, wohin es geht. Über einem offenen Gefäß löst sich ein gut lösliches Gas (Chlor, Schwefeldioxid, Schwefelwasserstoff) bis zu seiner Blasenschwelle — der Menge, die die Flüssigkeit unter einer Atmosphäre davon hält, H(T)·V —, und nur der Überschuss perlt ab; Kohlenstoffdioxid bleibt beim Carbonat-Teil; schwer lösliche Gase wie Sauerstoff, Wasserstoff und Stickstoff entweichen. Was entwichen ist, wird für einen Schritt gemerkt, und das lesen das Auge und die Gasnachweise. Der gelöste Sauerstoff (hier ≤ 0,13 mmol) hat in diesem Labor keinen wässrigen Träger und wird nicht gehalten; das ist die benannte Modellgrenze.",
+        "lv3_fr": "Chaque voie qui forme un gaz le confie à un seul modèle d'interface : c'est le gaz, et non la voie, qui décide où il va. Au-dessus d'un récipient ouvert, un gaz soluble (chlore, dioxyde de soufre, sulfure d'hydrogène) se dissout jusqu'à son seuil de bullage — la quantité que le liquide retient sous une atmosphère de ce gaz, H(T)·V — et seul l'excès s'échappe ; le dioxyde de carbone reste à la partie carbonate ; les gaz peu solubles comme l'oxygène, l'hydrogène et l'azote s'en vont. Ce qui est parti est mémorisé pendant une étape, et c'est ce que lisent l'œil et les tests de gaz. L'oxygène dissous (≤ 0,13 mmol ici) n'a pas de porteur aqueux sur ce banc et n'est pas conservé ; c'est la limite annoncée."
       },
       "provenance": {
-        "source": "Editorial judgement (Kerotakis): this entry is a claim about the current renderer, not about chemistry. The molar volume used to convert 0.05 mol to 1.22 L is ideal-gas arithmetic at 298.15 K and 101325 Pa, performed here rather than by the engine.",
+        "source": "Henry's law solubility of O₂ in water, 1.3 × 10⁻³ mol L⁻¹ atm⁻¹ at 298.15 K: R. Sander, Atmos. Chem. Phys. 15 (2015) 4399–4981. Stoichiometry 2 H₂O₂ → 2 H₂O + O₂; molar volume from the ideal-gas law at 298.15 K and 101325 Pa. A glowing splint relights in oxygen-enriched gas (CLEAPSS / Nuffield practical chemistry).",
         "licence": null,
-        "computed_by": "kerotakis-core kinetics for the oxygen; kerotakis-core::appearance for the description"
+        "computed_by": "kerotakis-core kinetics for the oxygen; kerotakis-core::gas_boundary for the open-vessel boundary and the splint at the mouth"
       },
-      "summary_fr": "0,05 mol d'oxygène — environ 1,2 L — se trouve dans le flacon ; tu le vois pétiller et tu ne peux pas le mesurer."
+      "summary_fr": "0,05 mol d'oxygène — environ 1,2 L — s'échappent en bulles du flacon ouvert : le bilan le compte en sortant, et une bûchette incandescente à l'ouverture se rallume."
     },
     {
       "id": "same-destination-different-journey",

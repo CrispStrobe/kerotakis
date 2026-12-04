@@ -831,10 +831,24 @@ fn a_trace_of_acid_makes_only_a_trace_of_chlorine() {
         })
         .sum();
     // Two protons per molecule of chlorine: 0.002 mol of acid can reach
-    // 0.001 mol of gas and no more, though there is 0.05 mol of bleach.
+    // 0.001 mol of chlorine and no more, though there is 0.05 mol of bleach.
+    // That much chlorine is far below what 100 mL dissolves at one
+    // atmosphere (0.092 mol/(L atm) x 0.1 L = 9.2 mmol, Sander 2015), and
+    // the excess alkaline bleach takes it back up (Cl2 + 2 OH- -> ClO- +
+    // Cl- + H2O), so none bubbles off and at most 0.001 mol of the
+    // hypochlorite is spent.
     assert!(
-        (cl2 - 0.001).abs() < 1e-4,
-        "0.002 mol of acid is worth 0.001 mol of chlorine, got {cl2:.5}"
+        cl2 < 1e-9,
+        "a trace of chlorine stays in the beaker, got {cl2:.5}"
+    );
+    let vessel = bench.vessel(v).unwrap();
+    let oxidant = vessel.moles_of(&SpeciesId::new("ClO-")).0
+        + vessel.moles_of(&SpeciesId::new("HClO")).0
+        + vessel.moles_of(&SpeciesId::new("NaOCl")).0
+        + 2.0 * vessel.moles_of(&SpeciesId::new("Cl2")).0;
+    assert!(
+        oxidant > 0.05 - 0.001 - 1e-6,
+        "0.002 mol of acid is worth at most 0.001 mol of chlorine, oxidant left {oxidant:.5}"
     );
 }
 

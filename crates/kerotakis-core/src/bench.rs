@@ -933,6 +933,15 @@ impl Bench {
                         return Ok(events);
                     }
                     self.validate_numeric_state()?;
+                    // What crossed the open boundary this step is what the
+                    // eye sees bubbling and what a splint at the mouth meets.
+                    let advanced = self
+                        .vessels
+                        .iter()
+                        .zip(checkpoint.0.iter())
+                        .map(|(now, before)| now.elapsed_seconds - before.elapsed_seconds)
+                        .fold(0.0f64, f64::max);
+                    crate::gas_boundary::record(&mut self.vessels, &events, advanced);
                     Ok(events)
                 });
         if result.is_err() {

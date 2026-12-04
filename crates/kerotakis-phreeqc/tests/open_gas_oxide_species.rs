@@ -121,18 +121,19 @@ fn h6_a_sealed_vessel_keeps_the_sulfur_dioxide_it_makes() {
 }
 
 #[test]
-fn h6_peroxide_oxygen_is_outside_this_change() {
-    // O2's open-boundary handling is a separate gap (see
-    // `volatility::OPEN_BOUNDARY_UPTAKE`); this pins that the SO2 change
-    // did not move it.
+fn h6_peroxide_oxygen_leaves_the_open_beaker() {
+    // One boundary (`gas_boundary`): O2 is sparingly soluble
+    // (1.3e-3 mol/(L atm), Sander 2015) with no aqueous owner, so the
+    // oxygen made over an open beaker leaves as gas_evolved instead of
+    // sitting in the vessel as a Gas portion.
     let (bench, steps) = run(&[
         "add v1 water 100mL",
         "add v1 H2O2 0.05mol",
         "add v1 KI 0.001mol",
         "wait 60s",
     ]);
-    assert!(evolved(&steps[3], "O2") < 1e-12, "{:#?}", steps[3]);
-    assert!(phase_moles(&bench, "O2", Phase::Gas) > 1e-5);
+    assert!(evolved(&steps[3], "O2") > 1e-5, "{:#?}", steps[3]);
+    assert_eq!(phase_moles(&bench, "O2", Phase::Gas), 0.0);
 }
 
 fn equations(events: &[Event]) -> Vec<String> {

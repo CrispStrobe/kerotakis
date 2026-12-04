@@ -137,8 +137,11 @@ fn acid_iodide_peroxide_has_one_owner_no_catalytic_oxygen() {
     let mut run = ki011_vessel();
     advance(&mut run, 60.0).unwrap();
     let iodine = moles(&run, "I2");
-    let oxygen = moles(&run, "O2");
     let peroxide_lost = 0.002 - moles(&run, "H2O2");
+    // Oxygen made in an open beaker leaves through the boundary
+    // (gas_boundary), so it is read from the peroxide balance:
+    // ΔH2O2 = I2 + 2·O2.
+    let oxygen = (peroxide_lost - iodine) / 2.0 + moles(&run, "O2");
     assert!(iodine > 2e-5, "iodine {iodine}");
     // Only the uncatalysed (day-scale) decomposition may make oxygen: about
     // 1.5 % of the iodine here, against roughly twice the iodine when the
@@ -168,5 +171,7 @@ fn neutral_iodide_still_catalyses_decomposition_and_makes_no_iodine() {
     ));
     advance(&mut v, 30.0).unwrap();
     assert_eq!(moles(&v, "I2"), 0.0);
-    assert!(moles(&v, "O2") > 0.0);
+    // The oxygen bubbles out of the open beaker; the peroxide it came from
+    // is what the ledger still shows going.
+    assert!(moles(&v, "H2O2") < 0.005);
 }

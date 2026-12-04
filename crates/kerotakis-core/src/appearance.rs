@@ -376,8 +376,11 @@ pub fn observe(vessel: &Vessel) -> Appearance {
         .filter(|p| p.phase == Phase::Gas)
         .map(|p| p.moles.0)
         .sum();
-    let bubbling =
-        has_liquid && gas_volume_ml(gas_moles, vessel.temperature.0) >= BUBBLES_VISIBLE_ML;
+    // Over an open vessel the gas does not stay to be seen: it is the gas
+    // that just crossed the boundary (`gas_boundary`) that rose as bubbles.
+    let bubbling = has_liquid
+        && (gas_volume_ml(gas_moles, vessel.temperature.0) >= BUBBLES_VISIBLE_ML
+            || crate::gas_boundary::evolved_volume_ml(vessel) >= BUBBLES_VISIBLE_ML);
 
     let clauses = describe(
         LiquidState {
