@@ -2888,7 +2888,7 @@
    "category": "combustion",
    "origin": "new-20261203",
    "title": "Methane burns in a sealed flask of air",
-   "script": "add v1 methane 0.002mol\nseal v1 1L\nignite v1\ninspect v1\n",
+   "script": "add v1 methane 0.003mol\nseal v1 1L\nignite v1\ninspect v1\n",
    "expect": [
     {
      "type": "species",
@@ -2897,8 +2897,8 @@
       "CO2"
      ],
      "vessel": 1,
-     "source": "CH4 + 2 O2 -> CO2 + 2 H2O",
-     "min_mol": 0.0019
+     "source": "CH4 + 2 O2 -> CO2 + 2 H2O; 0.003 mol in 1 L air is ~6.8 vol%, inside methane flammability limits 5.0-15 vol% (Zabetakis 1965, USBM Bull. 627). The previous 0.002 mol (4.7 vol%) is below the LFL and must not ignite.",
+     "min_mol": 0.00285
     },
     {
      "type": "species",

@@ -147,12 +147,15 @@ fn carbonate_effervesces_with_acid() {
 }
 
 #[test]
-fn lead_chloride_stays_dissolved_when_dilute() {
-    // The conditional verdict, verified against the engine's own
-    // solubility product: at 0.1 mol/kgw lead and 0.3 mol/kgw chloride
-    // the ion product sits under Ksp, so the "white precipitate with
-    // chloride" of the tables — written for concentrated spot tests —
-    // correctly does not appear.
+fn lead_chloride_precipitates_past_its_solubility() {
+    // Rewritten 2026-12-04 (WS-A2). The old premise -- "0.1 mol/kgw lead
+    // and 0.3 mol/kgw chloride sit under Ksp" -- held only while no lead
+    // chloride phase was posed. PbCl2 is soluble to about 10.8 g/L at
+    // 25 C (CRC Handbook, 'Aqueous Solubility of Inorganic Compounds at
+    // Various Temperatures'), i.e. ~0.039 mol/L, so 0.1 mol/L lead with
+    // 0.3 mol/L chloride is far past saturation and most of the lead comes
+    // down as white Cotunnite, PbCl2, now that the bulk row declares it.
     let events = run(&[WATER, ("Pb(NO3)2", 0.01), ("NaCl", 0.03)]);
-    no_observable(&events);
+    let made = precipitated(&events, "PbCl2");
+    assert!(made > 0.005 && made < 0.0095, "{made}: {events:?}");
 }
