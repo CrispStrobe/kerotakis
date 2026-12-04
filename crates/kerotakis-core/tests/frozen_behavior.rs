@@ -155,6 +155,10 @@ fn lessons_produce_stable_output() {
             // Write the actual for diffing
             let actual_path = golden.join("lessons.actual.json");
             fs::write(&actual_path, &current).unwrap();
+            // CI has no working tree to read the actual file out of, and a
+            // shifted line count makes the line diff below useless: put the
+            // whole actual snapshot in the log so a reviewer can lift it.
+            eprintln!("ARCH-001-GOLDEN-BEGIN\n{current}ARCH-001-GOLDEN-END");
             let expected_lines = expected.lines().collect::<Vec<_>>();
             let actual_lines = current.lines().collect::<Vec<_>>();
             // Every differing line, not only the first. A golden that
