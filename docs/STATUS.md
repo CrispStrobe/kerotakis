@@ -5,9 +5,10 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
 
 ## Periodic table and atomic models (2026-12-06)
 
-The periodic table opens with all 118 elements by default. Each element has a schematic
-Bohr model with optional motion, an interactive subshell configuration, and a view of
-its valence electrons or related shell occupancies for transition metals. The configurations
+The periodic table opens with all 118 elements by default. An element's detail panel opens
+to its existing lab information and offers an Atomic model view alongside it. The model
+includes a schematic Bohr diagram with optional motion, an interactive subshell configuration,
+and a view of its valence electrons or related shell occupancies for transition metals. The configurations
 follow [NIST SP 966 (June 2024)](https://www.nist.gov/system/files/documents/2024/06/25/NIST_periodictable_June24_iupac.pdf).
 The app labels the theoretical configurations of elements 109–118.
 

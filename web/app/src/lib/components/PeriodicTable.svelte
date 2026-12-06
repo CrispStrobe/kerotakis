@@ -1,6 +1,6 @@
 <script lang="ts">
   import { typesetFormulaTokens } from "../formula";
-  import { onMount, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import {
     ELEMENTS,
     LAB_ELEMENTS,
@@ -52,6 +52,8 @@
   );
   let fullTable = $state(true);
   let query = $state("");
+  let detailView = $state<"lab" | "atom">("lab");
+  let detailHeader: HTMLElement | undefined = $state();
   const visibleElements = $derived(elementsMatchingSearch(
     query,
     fullTable ? ELEMENTS : LAB_ELEMENTS,
@@ -78,6 +80,12 @@
     } catch {
       // A privacy-restricted host may reject storage; the view still works.
     }
+  }
+
+  async function pickElement(element: ElementInfo) {
+    picked = element;
+    await tick();
+    detailHeader?.scrollIntoView({ block: "nearest" });
   }
 
   // Grid placement: main body rows 1-7 by period/group; the f-block sits
@@ -202,7 +210,7 @@
           aria-selected={picked?.z === e.z}
           aria-label={`${t(e.name)}, ${e.symbol}, ${t("{count} shelf examples", { count })}`}
           title={`${t(e.name)} (${e.z}) · ${t("{count} shelf examples", { count })}`}
-          onclick={() => (picked = e)}
+          onclick={() => void pickElement(e)}
         >
           <span class="z">{e.z}</span>
           <span class="sym">{e.symbol}</span>
@@ -216,7 +224,17 @@
 
     {#if picked}
       <aside class="detail">
-        <h3>{t(picked.name)} <small>{picked.symbol} · {picked.z}</small></h3>
+        <div class="detail-heading" bind:this={detailHeader}>
+          <h3>{t(picked.name)} <small>{picked.symbol} · {picked.z}</small></h3>
+          <div class="detail-views" role="group" aria-label={t("Element details")}>
+            <button type="button" aria-pressed={detailView === "lab"} onclick={() => (detailView = "lab")}>
+              {t("Lab details")}
+            </button>
+            <button type="button" aria-pressed={detailView === "atom"} onclick={() => (detailView = "atom")}>
+              {t("Atomic model")}
+            </button>
+          </div>
+        </div>
         <p class="cat">{t(CATEGORY_WORDS[picked.category] ?? picked.category)}</p>
         <p class="capability">{t("coverage: {level}", { level: t(CAPABILITY_WORDS[capability]) })}</p>
         {#if register !== "lv1"}
@@ -224,53 +242,56 @@
             {t("period {period} · group {group} · {block}-block", { period: picked.period, group: picked.group, block: picked.block })}
           </p>
         {/if}
-        {#key picked.z}
-          <AtomModel element={picked} />
-        {/key}
-        {#if flames.length > 0}
-          <p class="facts">{t("flame test: {flames}", { flames: flames.map((f) => t(f)).join(", ") })}</p>
-        {/if}
-        {#if inLab.length > 0}
-          <p class="facts">{t("on the shelf, containing {symbol}:", { symbol: picked.symbol })}</p>
-          <ul class="species">
-            {#each inLab as item (item.key)}
-              <li>
-                <button class="add" data-key={item.key} onclick={() => onadd(item)}>
-                  <SpeciesChip {item} />
-                  <span>{t(item.name)}</span>
-                  <span class="formula">{typesetFormulaTokens(item.formula)}</span>
-                </button>
-              </li>
-            {/each}
-          </ul>
+        {#if detailView === "atom"}
+          {#key picked.z}
+            <AtomModel element={picked} />
+          {/key}
         {:else}
-          <p class="facts none">
-            {t("nothing on the shelf contains {symbol} yet — the registry grows by provenance-carrying tranches, not by wishful entries.", { symbol: picked.symbol })}
-          </p>
-        {/if}
-        {#if routes.length > 0}
-          <p class="facts">{t("things you can run with this element:")}</p>
-          <ul class="routes">
-            {#each routes as route (route.kind + route.key)}
-              <li>
-                <button
-                  onclick={() => route.kind === "lesson"
-                    ? onlesson?.(route.key)
-                    : onexperiment?.(route.key)}
-                  disabled={route.kind === "lesson" ? !onlesson : !onexperiment}
-                >
-                  <strong>{route.kind === "lesson" ? t("lesson") : t("experiment")}</strong>
-                  <span>{t(route.title)}</span>
-                  {#if tEngine(route, "summary")}
-                    <small class="route-summary">{tEngine(route, "summary")}</small>
-                  {/if}
-                  <small>{t("needs: {materials}", { materials: route.requiredShelfKeys.map(tShelfKey).join(", ") })}</small>
-                </button>
-              </li>
-            {/each}
-          </ul>
-        {:else}
-          <p class="facts none">{t("No installed reaction or lesson is linked to this element yet.")}</p>
+          {#if flames.length > 0}
+            <p class="facts">{t("flame test: {flames}", { flames: flames.map((f) => t(f)).join(", ") })}</p>
+          {/if}
+          {#if inLab.length > 0}
+            <p class="facts">{t("on the shelf, containing {symbol}:", { symbol: picked.symbol })}</p>
+            <ul class="species">
+              {#each inLab as item (item.key)}
+                <li>
+                  <button class="add" data-key={item.key} onclick={() => onadd(item)}>
+                    <SpeciesChip {item} />
+                    <span>{t(item.name)}</span>
+                    <span class="formula">{typesetFormulaTokens(item.formula)}</span>
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          {:else}
+            <p class="facts none">
+              {t("nothing on the shelf contains {symbol} yet — the registry grows by provenance-carrying tranches, not by wishful entries.", { symbol: picked.symbol })}
+            </p>
+          {/if}
+          {#if routes.length > 0}
+            <p class="facts">{t("things you can run with this element:")}</p>
+            <ul class="routes">
+              {#each routes as route (route.kind + route.key)}
+                <li>
+                  <button
+                    onclick={() => route.kind === "lesson"
+                      ? onlesson?.(route.key)
+                      : onexperiment?.(route.key)}
+                    disabled={route.kind === "lesson" ? !onlesson : !onexperiment}
+                  >
+                    <strong>{route.kind === "lesson" ? t("lesson") : t("experiment")}</strong>
+                    <span>{t(route.title)}</span>
+                    {#if tEngine(route, "summary")}
+                      <small class="route-summary">{tEngine(route, "summary")}</small>
+                    {/if}
+                    <small>{t("needs: {materials}", { materials: route.requiredShelfKeys.map(tShelfKey).join(", ") })}</small>
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          {:else}
+            <p class="facts none">{t("No installed reaction or lesson is linked to this element yet.")}</p>
+          {/if}
         {/if}
       </aside>
     {/if}
@@ -412,6 +433,25 @@
     border-top: 1px solid var(--edge);
     padding-top: 0.6rem;
   }
+  .detail-heading, .detail-views {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .detail-heading { justify-content: space-between; }
+  .detail-views button {
+    background: var(--panel-raised);
+    color: var(--ink);
+    border: 1px solid var(--edge);
+    border-radius: 0.4rem;
+    min-height: 36px;
+    padding: 0.25rem 0.55rem;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .detail-views button[aria-pressed="true"] { border-color: var(--hot); box-shadow: inset 0 -2px var(--hot); }
   h3 {
     margin: 0;
     font-size: 0.95rem;
