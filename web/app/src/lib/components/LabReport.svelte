@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from "svelte";
   import Chart from "./Chart.svelte";
   import { t } from "../i18n.svelte";
   import { studyChart, studyTitle, type LabWork, type LabReport, type PinnedObservation } from "../labWork";
@@ -10,11 +9,9 @@
     onchange: (report: LabReport) => void;
     onclose: () => void;
   } = $props();
-  let dialog: HTMLDialogElement;
   const report = $derived(work.report);
   const attachedStudy = $derived(work.studies.find(({ id }) => id === report.studyId));
   const chart = $derived(attachedStudy ? studyChart(attachedStudy) : null);
-  onMount(() => dialog.showModal());
 
   function pin() {
     if (!observation) return;
@@ -22,7 +19,7 @@
   }
 </script>
 
-<dialog bind:this={dialog} aria-labelledby="lab-report" onclose={onclose} onkeydown={(event) => event.stopPropagation()}>
+<section class="lab-report-editor" aria-labelledby="lab-report">
   <h2 id="lab-report">{t("Lab report")}</h2>
   <label>{t("Prediction")}
     <textarea rows="3" placeholder={t("What do you expect at the titration endpoint?")} value={report.prediction}
@@ -56,12 +53,12 @@
     <textarea rows="3" placeholder={t("How does the evidence support your explanation?")} value={report.explanation}
       onchange={(event) => onchange({ ...report, explanation: event.currentTarget.value })}></textarea>
   </label>
-  <button type="button" onclick={() => dialog.close()}>{t("close")}</button>
-</dialog>
+  <button type="button" onclick={onclose}>{t("close")}</button>
+</section>
 
 <style>
-  dialog { width: min(94vw, 36rem); max-height: 90dvh; overflow: auto; border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); color: var(--ink); }
-  dialog::backdrop { background: rgb(10 18 26 / 60%); }
+  .lab-report-editor { padding: .8rem; border-bottom: 1px solid var(--edge); background: var(--panel); color: var(--ink); }
+  @media print { .lab-report-editor { display: none; } }
   h2 { margin-top: 0; }
   label { display: grid; gap: .35rem; margin: .9rem 0; }
   textarea { width: 100%; resize: vertical; }

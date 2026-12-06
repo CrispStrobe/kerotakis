@@ -13,7 +13,7 @@ final class FilesOpen: DocumentAssertions {
         fixtures.launch()
         XCTAssertTrue(fixtures.staticTexts["Kerotakis Fixtures"].waitForExistence(timeout: 20))
         lab.launch()
-        XCTAssertTrue(lab.buttons["File"].waitForExistence(timeout: 90), lab.debugDescription)
+        waitForBenchMenu()
         lab.terminate()
         XCTAssertEqual(lab.state, .notRunning)
         files.launch()

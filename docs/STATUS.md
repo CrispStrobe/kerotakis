@@ -39,13 +39,19 @@ the current engine and its safety screen on copies of the sample bench. The
 curves share axes and show each run's endpoint status. The live bench and its
 history and quest progress are independent of these trials.
 
-## File commands (2026-12-06)
+## Bench and desktop menus (2026-12-06)
 
-The bench File menu offers opening and saving a lab script, naming a copy with
-Save As, sharing the lab or notebook, and printing the notebook. The same
-controls appear at touch and desktop widths. Charts and result cards each
-provide a single export surface for SVG, PNG, and sharing. The iOS shell opens
-the system share and print sheets, verified on an iPadOS 26.3.1 simulator.
+The bench has one Menu at touch and desktop widths. It offers opening and
+appending files, Save and Save As, saving and sharing sessions, and notebook
+export, sharing and printing. The macOS menu bar uses the same bench actions.
+Its Edit menu includes text editing and separate bench history actions. View
+opens the existing bench panels. Lab opens the existing Mission Control,
+experiment catalog, periodic table, journal report, Studies and command line.
+The application menu and the bench Menu both open About, which includes the
+publisher notice, build information, credits and bundled offline licences.
+Charts and result cards each provide one export surface for SVG, PNG and
+sharing. The iOS shell opens the system share and print sheets, verified on an
+iPadOS 26.3.1 simulator.
 The notebook flows across printed pages at its content height, including when
 the journal pane is closed. Chromium PDF checks cover both a short notebook
 and a 150-entry notebook.
@@ -56,8 +62,12 @@ Open prepares a fresh bench with the current engine and replaces the active benc
 only after successful replay. Append to Current Bench executes a lab script on
 the existing bench. A portable `.kerolab` file carries the command history, timeline
 cursor, detail register, learner notes, and bench layout. Editable `.lab` scripts
-remain available from File. The Apple bundles declare both document types for
+remain available from the menu. The Apple bundles declare both document types for
 opening from Finder and Files.
+
+On macOS, the file commands open the system Open and Save panels, plus the
+system sharing and printing controls. After saving a lab script to a selected
+destination, Save reuses it until the file destination or bench changes.
 
 Studies varies titrant concentration at a fixed timeline step and records the
 engine’s endpoint volume for each trial. The chart plots reached endpoints.
@@ -80,12 +90,17 @@ still need packaged verification.
 
 ### Guided lab reports and saved studies (2026-12-06)
 
-The strong-acid/strong-base titration lesson links to the report editor. A
-report stores a prediction, pinned timeline evidence, an optional saved study,
+The strong-acid/strong-base titration lesson opens the report editor inside the
+existing bench journal. A report stores a prediction, pinned timeline evidence, an optional saved study,
 and an explanation. The notebook's Print and Share commands include the report.
 The printed study includes its chart and trial table. Portable `.kerolab`
 sessions carry report and study data and still open files produced before these
 fields were added.
+
+Mission Control remains the guided lesson chooser. The experiment catalog
+remains the shared browser for examples, published experiments and answered
+questions. Catalog cards continue to use their existing lesson, quest and
+sandbox actions.
 
 Studies can sweep titrant concentration or the volume added per dose. A saved
 study records the settings, sample history and cursor, and every trial's reported

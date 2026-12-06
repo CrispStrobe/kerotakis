@@ -6,6 +6,7 @@ class DocumentAssertions: XCTestCase {
 
     private func button(_ command: String) -> XCUIElement {
         let localizations = [
+            "Bench menu": ["Labormenü", "Menu du laboratoire"],
             "File": ["Datei", "Fichier"],
             "Open…": ["Öffnen…", "Ouvrir…"],
             "cancel": ["abbrechen", "annuler"],
@@ -21,6 +22,13 @@ class DocumentAssertions: XCTestCase {
             #endif
         }
         return lab.buttons.matching(NSCompoundPredicate(orPredicateWithSubpredicates: matches)).firstMatch
+    }
+
+    func waitForBenchMenu() {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            self.button("Bench menu").exists || self.button("File").exists
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 90), .completed, lab.debugDescription)
     }
 
     @discardableResult
@@ -39,7 +47,11 @@ class DocumentAssertions: XCTestCase {
     func requireOpened(_ filename: String, saveCommand: String) {
         XCTAssertTrue(lab.wait(for: .runningForeground, timeout: 30), lab.debugDescription)
         let save = button(saveCommand)
-        if !save.exists { button("File").tap() }
+        if !save.exists {
+            let menu = button("Bench menu")
+            if menu.exists { menu.tap() }
+            else { button("File").tap() }
+        }
         XCTAssertTrue(save.waitForExistence(timeout: 40), lab.debugDescription)
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: save)
         XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 35), .completed, lab.debugDescription)

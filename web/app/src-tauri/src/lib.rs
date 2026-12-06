@@ -725,6 +725,11 @@ fn take_opened_documents(
     Ok(std::mem::take(&mut *pending))
 }
 
+#[cfg(desktop)]
+mod desktop_menu;
+#[cfg(target_os = "macos")]
+mod macos_documents;
+
 /// The shell, started.
 ///
 /// Both hosts come through here. On desktop `main.rs` calls it; on iOS
@@ -735,6 +740,10 @@ fn take_opened_documents(
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default().manage(spawn_engine());
+    #[cfg(desktop)]
+    let builder = builder
+        .menu(desktop_menu::build)
+        .on_menu_event(desktop_menu::dispatch);
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     let builder = builder.manage(OpenDocuments::default());
     #[cfg(target_os = "ios")]
@@ -745,11 +754,25 @@ pub fn run() {
         ios_documents::print_document
     ]);
     #[cfg(target_os = "macos")]
+    let builder = builder
+        .manage(macos_documents::SharedDocuments::default())
+        .manage(macos_documents::SavedLab::default())
+        .invoke_handler(tauri::generate_handler![
+            engine_request,
+            take_opened_documents,
+            desktop_menu::set_desktop_menu_locale,
+            macos_documents::pick_bench_document,
+            macos_documents::save_document,
+            macos_documents::overwrite_lab_document,
+            macos_documents::share_document,
+            macos_documents::print_document
+        ]);
+    #[cfg(all(desktop, not(target_os = "macos")))]
     let builder = builder.invoke_handler(tauri::generate_handler![
         engine_request,
-        take_opened_documents
+        desktop_menu::set_desktop_menu_locale
     ]);
-    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+    #[cfg(not(any(desktop, target_os = "ios")))]
     let builder = builder.invoke_handler(tauri::generate_handler![engine_request]);
 
     builder

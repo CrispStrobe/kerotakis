@@ -18,7 +18,7 @@
   import TitrationComparison from "./lib/components/TitrationComparison.svelte";
   import SaveAsDialog from "./lib/components/SaveAsDialog.svelte";
   import { exportPortableLab, readPortableLab } from "./lib/portableLab";
-  import { exportName, printDocument, saveDocument, savePicker, shareDocument, writeDocument } from "./lib/documentExport";
+  import { exportName, pickNativeBenchDocument, printDocument, saveDocument, saveNativeLabAs, savePicker, shareDocument, writeDocument } from "./lib/documentExport";
   import Timeline from "./lib/components/Timeline.svelte";
   import LessonBar from "./lib/components/LessonBar.svelte";
   import Burette from "./lib/components/Burette.svelte";
@@ -610,6 +610,7 @@
     // in sequence, reached through the mode switch instead.
     const connected = session.connect();
     const stopNativeDocuments = listenForNativeDocuments(connected);
+    const stopDesktopMenu = listenForDesktopMenu();
     // Offline-first and installable: the bench registers the payload-root
     // service worker itself rather than inheriting one from a visit to the
     // console page, which is the only reason /app/ ever worked offline.
@@ -671,7 +672,7 @@
         }
       })
       .catch(() => {});
-    return stopNativeDocuments;
+    return () => { stopNativeDocuments?.(); stopDesktopMenu?.(); };
   });
 
   async function startLesson(file: string) {
@@ -776,7 +777,6 @@
   let catalogInitial = $state<CodexEntry | null>(null);
   let catalogOpen = $state(false);
   let capabilityInitial = $state<string | null>(null);
-  let capabilityOpen = $state(false);
   let kidsOpen = $state(false);
   /** A kids task handed over from the concept map, opened on its own card. */
   let kidsInitial = $state<string | null>(null);
@@ -792,7 +792,6 @@
   function closeCatalog() {
     kidsOpen = false;
     catalogOpen = false;
-    capabilityOpen = false;
     catalogInitial = null;
     kidsInitial = null;
     capabilityInitial = null;
@@ -936,7 +935,7 @@
       path.push({ tag: node.tagName, keepsDrawer: node.hasAttribute("data-keeps-drawer") });
       node = node.parentElement;
     }
-    if (dismissesUtilityDrawer(path)) toolsOpen = false;
+    if (dismissesUtilityDrawer(path)) fileOpen = false;
   }
   $effect(() => {
     saveApparatusInstallation(
@@ -1007,7 +1006,7 @@
   let pane = $state<"bench" | "shelf" | "notes">("bench");
   /** File/research actions live in one utility drawer instead of competing
    * with the bench in the permanent top rail. */
-  let toolsOpen = $state(false);
+
   let titrationComparisonOpen = $state<"compare" | "sweep" | null>(null);
   /** The supply room keeps chemicals and reusable equipment distinct. */
   let kidsSandboxBrief = $state<KidsSandboxBrief | null>(labMode === "sandbox" ? takePendingKidsSandbox(appStorage) : null);
@@ -1064,20 +1063,23 @@
     catch { persistenceNotice = "Changes could not be saved. Existing save evidence was not overwritten."; }
   }
 
-  session.registerBenchExtra({
-    active: () => hasLabWork(labWork),
-    reset: () => { if (!replacingLab) saveLabWork(emptyLabWork()); },
-  });
-
   let fileOpen = $state(false);
   let saveAsOpen = $state<"lab" | "session" | null>(null);
   let documentError = $state("");
   let labName = $state("session.lab");
-  let savedLabHandle: FileSystemFileHandle | undefined;
+  let writeSavedLab: ((file: File) => Promise<void>) | undefined;
   let labFileInput: HTMLInputElement | undefined = $state();
   let appendLabInput: HTMLInputElement | undefined = $state();
   let portableName = $state("session.kerolab");
   let replaceDialog: HTMLDialogElement | undefined = $state();
+
+  session.registerBenchExtra({
+    active: () => hasLabWork(labWork),
+    reset: () => {
+      writeSavedLab = undefined;
+      if (!replacingLab) saveLabWork(emptyLabWork());
+    },
+  });
 
   function confirmOpen(): Promise<boolean> {
     const dialog = replaceDialog;
@@ -1120,11 +1122,16 @@
 
   async function saveLabAs(name: string) {
     const file = labDocument(exportName(name, "lab"));
+    const native = saveNativeLabAs(file);
     const picker = savePicker();
-    if (picker) {
+    if (native) {
+      const saved = await native;
+      writeSavedLab = saved.write;
+      labName = saved.name;
+    } else if (picker) {
       const handle = await picker({ suggestedName: file.name });
       await writeDocument(handle, file);
-      savedLabHandle = handle;
+      writeSavedLab = (updated) => writeDocument(handle, updated);
       labName = handle.name;
     } else {
       await saveDocument(file);
@@ -1162,7 +1169,7 @@
       replacingLab = false;
     }
     saveBenchLayout(saved?.layout ?? benchLayoutFromLab(text) ?? EMPTY_BENCH_LAYOUT);
-    savedLabHandle = undefined;
+    writeSavedLab = undefined;
     const stem = name.replace(/\.(lab|kerolab)$/i, "");
     labName = exportName(stem, "lab");
     portableName = exportName(stem, "kerolab");
@@ -1215,7 +1222,6 @@
   }
 
   function openFileMenu() {
-    toolsOpen = false;
     fileOpen = true;
   }
 
@@ -1224,9 +1230,95 @@
       && !event.target.closest(".file-toggle, .file-drawer")) fileOpen = false;
   }
 
+  function openLabReport() {
+    fileOpen = false;
+    if (journalCollapsed) setPanelCollapsed("journal", false);
+    pane = "notes";
+    labReportOpen = true;
+  }
+
+  function openAbout() {
+    fileOpen = false;
+    aboutOpen = true;
+  }
+
   function printNotebook() {
     fileOpen = false;
     void tick().then(() => documentAction(printDocument));
+  }
+
+  function chooseBenchDocument(append: boolean) {
+    if (session.busy) return;
+    const picked = pickNativeBenchDocument();
+    if (!picked) {
+      (append ? appendLabInput : labFileInput)?.click();
+      return;
+    }
+    void documentAction(async () => {
+      const document = await picked;
+      if (!document) return;
+      if (append) {
+        if (!/\.lab$/i.test(document.name)) throw new Error(t("Choose a lab script to append."));
+        await session.importLab(document.name, document.text);
+      } else {
+        await openDocument(document.name, document.text);
+      }
+    });
+  }
+
+  function runBenchMenu(command: string) {
+    switch (command) {
+      case "about": openAbout(); break;
+      case "help": fileOpen = false; helpOpen = true; break;
+      case "open": chooseBenchDocument(false); break;
+      case "append": chooseBenchDocument(true); break;
+      case "save":
+        if (!session.busy && session.commandLog.length) void documentAction(() => writeSavedLab
+          ? writeSavedLab(labDocument()) : saveLabAs(labName));
+        break;
+      case "save-as": if (!session.busy && session.commandLog.length) saveAsOpen = "lab"; break;
+      case "save-session": if (!session.busy) saveAsOpen = "session"; break;
+      case "share-lab": if (!session.busy && session.commandLog.length) void documentAction(() => shareDocument(labDocument())); break;
+      case "share-session": if (!session.busy) void documentAction(() => shareDocument(portableDocument())); break;
+      case "share-notebook": if (notebookHasContents) void documentAction(() => shareDocument(notebookDocument())); break;
+      case "save-notebook": if (notebookHasContents) void documentAction(() => saveDocument(notebookDocument())); break;
+      case "print": if (notebookHasContents) printNotebook(); break;
+      case "bench-undo": void session.undo(); break;
+      case "bench-redo": void session.redo(); break;
+      case "bench": fileOpen = false; pane = "bench"; break;
+      case "cabinet": fileOpen = false; if (cabinetCollapsed) setPanelCollapsed("cabinet", false); pane = "shelf"; break;
+      case "journal": fileOpen = false; if (journalCollapsed) setPanelCollapsed("journal", false); pane = "notes"; break;
+      case "lessons": fileOpen = false; missionOpen = true; break;
+      case "experiments": fileOpen = false; catalogOpen = true; break;
+      case "elements": fileOpen = false; tableOpen = true; break;
+      case "studies": if (session.position && !session.busy) { fileOpen = false; titrationComparisonOpen = "sweep"; } break;
+      case "report": openLabReport(); break;
+      case "console":
+        fileOpen = false;
+        if (!consoleOpen) setConsoleOpen(true);
+        void tick().then(() => document.querySelector<HTMLInputElement>(".bar input")?.focus());
+        break;
+    }
+  }
+
+  function listenForDesktopMenu() {
+    const shell = (window as Window & { __TAURI__?: {
+      event: { listen(name: string, handler: (event: { payload: string }) => void): Promise<() => void> };
+      core: { invoke(name: string, arguments_: { locale: string }): Promise<unknown> };
+    } }).__TAURI__;
+    if (!shell) return undefined;
+    const listening = shell.event.listen("bench-menu-command", ({ payload }) => {
+      if (!replaceDialog?.open && !saveAsOpen) runBenchMenu(payload);
+    });
+    void listening.catch(() => {});
+    const mobile = /iPhone|iPad|iPod|Android/.test(navigator.userAgent)
+      || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const syncLocale = (locale: string) => {
+      if (!mobile) void shell.core.invoke("set_desktop_menu_locale", { locale }).catch(() => {});
+    };
+    syncLocale(i18n.locale);
+    const stopLocale = i18n.onChange(syncLocale);
+    return () => { stopLocale(); void listening.then((stop) => stop(), () => undefined); };
   }
 
   function onkeydown(e: KeyboardEvent) {
@@ -1235,32 +1327,14 @@
       e.target instanceof HTMLElement && ["INPUT", "TEXTAREA"].includes(e.target.tagName);
     if (mod && !e.altKey && ["o", "s", "p"].includes(e.key.toLowerCase())) {
       e.preventDefault();
-      switch (e.key.toLowerCase()) {
-        case "o":
-          if (!session.busy) labFileInput?.click();
-          break;
-        case "s":
-          if (!session.busy && session.commandLog.length > 0) {
-            openFileMenu();
-            if (e.shiftKey) saveAsOpen = "lab";
-            else void documentAction(() => savedLabHandle
-              ? writeDocument(savedLabHandle, labDocument())
-              : saveDocument(labDocument()));
-          }
-          break;
-        case "p":
-          if (notebookHasContents) printNotebook();
-          break;
-      }
-    } else if (mod && e.key.toLowerCase() === "z") {
+      const key = e.key.toLowerCase();
+      runBenchMenu(key === "o" ? "open" : key === "p" ? "print" : e.shiftKey ? "save-as" : "save");
+    } else if (mod && !typing && e.key.toLowerCase() === "z") {
       e.preventDefault();
-      void (e.shiftKey ? session.redo() : session.undo());
+      runBenchMenu(e.shiftKey ? "bench-redo" : "bench-undo");
     } else if (mod && e.key.toLowerCase() === "k") {
       e.preventDefault();
-      // Focusing a control that is not on screen is a shortcut that does
-      // nothing; the console the reader asked for opens first.
-      if (!consoleOpen) setConsoleOpen(true);
-      void tick().then(() => document.querySelector<HTMLInputElement>(".bar input")?.focus());
+      runBenchMenu("console");
     } else if (e.key === "?" && !typing) {
       helpOpen = true;
     } else if (e.key === "Escape") {
@@ -1274,7 +1348,7 @@
       else if (removeRequest !== null) removeRequest = null;
       else if (homeOpen) homeOpen = false;
       else if (missionOpen) missionOpen = false;
-      else if (kidsOpen || catalogOpen || capabilityOpen) closeCatalog();
+      else if (kidsOpen || catalogOpen) closeCatalog();
       else if (mapOpen) mapOpen = false;
       else if (roomOpen) roomOpen = false;
       else if (utilityStationOpen) utilityStationOpen = false;
@@ -1285,7 +1359,6 @@
       else if (aboutOpen) aboutOpen = false;
       else if (helpOpen) helpOpen = false;
       else if (fileOpen) fileOpen = false;
-      else if (toolsOpen) toolsOpen = false;
       else session.closeInspector();
     }
   }
@@ -1359,17 +1432,9 @@
       </button>
     {/if}
     <button class="utility-toggle file-toggle"
-      aria-expanded={fileOpen} aria-controls="lab-file-actions"
-      onclick={() => { if (fileOpen) fileOpen = false; else openFileMenu(); }}
-    >{t("File")}</button>
-    <button
-      class="utility-toggle"
-      aria-expanded={toolsOpen}
-      aria-label={t("open utilities")}
-      onclick={() => { fileOpen = false; toolsOpen = !toolsOpen; }}
-    >
-      <span aria-hidden="true">•••</span>
-      <span class="utility-label">{t("utilities")}</span>
+      aria-expanded={fileOpen} aria-controls="lab-file-actions" aria-label={t("Bench menu")}
+      onclick={() => (fileOpen = !fileOpen)}>
+      <span aria-hidden="true">•••</span><span>{t("Menu")}</span>
     </button>
   </div>
 </header>
@@ -1381,11 +1446,6 @@
         saveLabWork({ ...labWork, studies: [...labWork.studies, study] });
       }
     }} onclose={() => (titrationComparisonOpen = null)} />
-{/if}
-
-{#if labReportOpen}
-  <LabReport work={labWork} observation={pinnedStep} onchange={(report) => saveLabWork({ ...labWork, report })}
-    onclose={() => (labReportOpen = false)} />
 {/if}
 
 <input bind:this={labFileInput} type="file" accept=".lab,.kerolab,text/plain,application/json" onchange={(event) => openLabFile(event)} hidden />
@@ -1402,52 +1462,38 @@
 </dialog>
 
 {#if fileOpen}
-  <section id="lab-file-actions" class="utility-drawer file-drawer" aria-label={t("File")}>
+  <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+  <section id="lab-file-actions" class="utility-drawer file-drawer" aria-label={t("Bench menu")} onclick={utilityDrawerClick}>
     <div class="utility-group">
       <strong>{t("Lab file")}</strong>
-      <button class="tool" onclick={() => labFileInput?.click()} disabled={session.busy}>{t("Open…")}</button>
-      <button class="tool" onclick={() => appendLabInput?.click()} disabled={session.busy}>{t("Append to Current Bench…")}</button>
-      <button class="tool" onclick={() => (saveAsOpen = "session")} disabled={session.busy}>{t("Save Session…")}</button>
-      <button class="tool" onclick={() => void documentAction(() => shareDocument(portableDocument()))}
+      <button class="tool" data-keeps-drawer onclick={() => runBenchMenu("open")} disabled={session.busy}>{t("Open…")}</button>
+      <button class="tool" data-keeps-drawer onclick={() => runBenchMenu("append")} disabled={session.busy}>{t("Append to Current Bench…")}</button>
+      <button class="tool" disabled={session.busy || session.commandLog.length === 0}
+        onclick={() => runBenchMenu("save")}>{t("Save")}</button>
+      <button class="tool" disabled={session.busy || session.commandLog.length === 0}
+        onclick={() => runBenchMenu("save-as")}>{t("Save As…")}</button>
+      <button class="tool" onclick={() => runBenchMenu("save-session")} disabled={session.busy}>{t("Save Session…")}</button>
+      <button class="tool" disabled={session.busy || session.commandLog.length === 0}
+        onclick={() => runBenchMenu("share-lab")}>{t("Share Lab File…")}</button>
+      <button class="tool" onclick={() => runBenchMenu("share-session")}
         disabled={session.busy}>{t("Share Session…")}</button>
-      <button class="tool" disabled={session.busy || session.commandLog.length === 0}
-        onclick={() => void documentAction(() => savedLabHandle
-          ? writeDocument(savedLabHandle, labDocument())
-          : saveDocument(labDocument()))}>{t("Save")}</button>
-      <button class="tool" disabled={session.busy || session.commandLog.length === 0}
-        onclick={() => (saveAsOpen = "lab")}>{t("Save As…")}</button>
-      <button class="tool" disabled={session.busy || session.commandLog.length === 0}
-        onclick={() => void documentAction(() => shareDocument(labDocument()))}>{t("Share Lab File…")}</button>
     </div>
     <div class="utility-group">
-      <strong>{t("files and notebook")}</strong>
-      <button class="tool" onclick={() => { fileOpen = false; labReportOpen = true; }}>{t("Lab report")}</button>
+      <strong>{t("journal")}</strong>
+      <button class="tool" onclick={openLabReport}>{t("Lab report")}</button>
       <button class="tool" disabled={!notebookHasContents}
-        onclick={() => void documentAction(() => saveDocument(notebookDocument()))}>{t("save notes")}</button>
+        onclick={() => runBenchMenu("save-notebook")}>{t("save notes")}</button>
       <button class="tool" disabled={!notebookHasContents}
-        onclick={() => void documentAction(() => shareDocument(notebookDocument()))}>{t("Share Notebook…")}</button>
+        onclick={() => runBenchMenu("share-notebook")}>{t("Share Notebook…")}</button>
       <button class="tool" onclick={printNotebook} disabled={!notebookHasContents}
         title={t("print the notebook — or save it as PDF from the print dialog")}>{t("print")}</button>
     </div>
     {#if documentError}<p class="document-error" role="alert">{documentError}</p>{/if}
-  </section>
-{/if}
-
-{#if saveAsOpen}
-  <SaveAsDialog suggestedName={saveAsOpen === "session" ? portableName : labName}
-    onsave={saveAsOpen === "session" ? savePortableAs : saveLabAs} onclose={() => (saveAsOpen = null)} />
-{/if}
-
-{#if toolsOpen}
-  <!-- The listener is delegation, not an affordance: every control inside
-       is already a button, a link or a select, reachable and operable on
-       its own. This only observes which one was used. -->
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <section class="utility-drawer" aria-label={t("utilities")} onclick={utilityDrawerClick}>
     <div class="utility-group">
       <strong>{t("time and history")}</strong>
-      <button class="tool" onclick={() => void session.undo()} disabled={session.commandLog.length === 0 || session.busy}>{t("undo")}</button>
+      <button class="tool" onclick={() => runBenchMenu("bench-undo")} disabled={!session.position || session.busy}>{t("Undo Bench Step")}</button>
+      <button class="tool" onclick={() => runBenchMenu("bench-redo")} disabled={session.position >= session.commandLog.length || session.busy}>{t("Redo Bench Step")}</button>
       <button class="tool" onclick={() => void session.submit("wait 30s")} disabled={session.busy} title={t("let 30 seconds of bench time pass")}>{t("wait 30 s")}</button>
       <!-- A toggle reports its own state, so the drawer stays open to show
            it flip rather than reporting the change by disappearing. -->
@@ -1471,18 +1517,14 @@
       <strong>{t("explore and study")}</strong>
       <button class="tool" disabled={!session.position || session.busy}
         onclick={() => (titrationComparisonOpen = "sweep")}>{t("Studies")}</button>
-      <button class="tool" onclick={() => { toolsOpen = false; homeOpen = true; }}>{t("world map")}</button>
       <button class="tool" onclick={() => (tableOpen = true)}>{t("elements")}</button>
       <button class="tool" onclick={() => (toolboxOpen = true)}>{t("toolbox")}</button>
       <button class="tool" onclick={() => (provenanceOpen = true)}>{t("provenance")}</button>
       <button class="tool" onclick={() => (drillOpen = true)}>{t("balance it")}</button>
-      <button class="tool" onclick={() => { toolsOpen = false; roomOpen = true; }}>{t("lab rooms")}</button>
+      <button class="tool" onclick={() => { fileOpen = false; roomOpen = true; }}>{t("lab rooms")}</button>
       {#if codexEntries.length > 0}
-        <button class="tool" onclick={() => (catalogOpen = true)}>{t("experiments")}</button>
+        <button class="tool" onclick={() => runBenchMenu("experiments")}>{t("Research Library")}</button>
         <button class="tool" onclick={() => (mapOpen = true)}>{t("map")}</button>
-      {/if}
-      {#if capabilityPrompts.length > 0}
-        <button class="tool" onclick={() => { toolsOpen = false; capabilityOpen = true; }}>{t("answered questions")}</button>
       {/if}
       {#if quests.length > 0 && !session.quest}
         <label class="quest-picker" data-keeps-drawer>
@@ -1509,10 +1551,10 @@
           </select>
         </label>
       {/if}
-      <button class="tool mission-tool" onclick={() => { toolsOpen = false; missionOpen = true; }}>{t("Mission Control")}</button>
+      <button class="tool mission-tool" onclick={() => { fileOpen = false; missionOpen = true; }}>{t("Mission Control")}</button>
       {#if pwa.installable}<button class="tool" onclick={() => void pwa.install()}>{t("install")}</button>{/if}
       {#if !isTauri()}<a class="console-link" href="../">{t("console")}</a>{/if}
-      <button class="tool" onclick={() => (aboutOpen = true)}>{t("about")}</button>
+      <button class="tool" onclick={openAbout}>{t("About Kerotakis")}</button>
       <div class="utility-locale" data-keeps-drawer><span>{t("Language")}</span><LocaleSwitcher /></div>
       <div class="theme-choice" role="radiogroup" aria-label={t("appearance")} data-keeps-drawer>
         <span>{t("appearance")}</span>
@@ -1522,6 +1564,11 @@
       </div>
     </div>
   </section>
+{/if}
+
+{#if saveAsOpen}
+  <SaveAsDialog suggestedName={saveAsOpen === "session" ? portableName : labName}
+    onsave={saveAsOpen === "session" ? savePortableAs : saveLabAs} onclose={() => (saveAsOpen = null)} />
 {/if}
 
 {#if pwa.updateReady}
@@ -1565,7 +1612,7 @@
     evidence={session.lessonEvidence}
     bind:journalOpen={missionJournalOpen}
     onreport={session.lesson.lesson.name === "titration" || session.lesson.lesson.name === "titration-manual"
-      ? () => (labReportOpen = true) : undefined}
+      ? openLabReport : undefined}
     onnext={() => void session.lessonNext()}
     onreturn={() => void session.lessonReturn()}
     onexit={() => {
@@ -1899,6 +1946,10 @@
           onprovenance={provenance.empty ? undefined : () => (provenanceOpen = true)}
         />
       {/if}
+      {#if labReportOpen}
+        <LabReport work={labWork} observation={pinnedStep} onchange={(report) => saveLabWork({ ...labWork, report })}
+          onclose={() => (labReportOpen = false)} />
+      {/if}
       <LabReportPrint work={labWork} />
       <Feed
         entries={session.feed}
@@ -2083,17 +2134,12 @@
   <BalanceDrill {session} entries={codexEntries} onclose={() => (drillOpen = false)} />
 {/if}
 
-<!-- ONE index, one surface (GUI-105). `kidsOpen`, `catalogOpen` and
-     `capabilityOpen` survive only as three doors into the SAME list: one
-     opens it whole, one pre-filtered to the first level, one pre-filtered
-     to the reviewed questions. Every existing entry point — the home
-     screen, the story map, the periodic table, the concept map, the tools
-     menu — lands on the same cards, so "can this bench do X?" is asked
-     once and answered over all three populations. -->
-{#if kidsOpen || catalogOpen || capabilityOpen}
+<!-- Home, Mission Control, the periodic table and the concept map share this
+     catalog. The starter entry point opens it at the first level. -->
+{#if kidsOpen || catalogOpen}
   <Catalog
     initialLevel={kidsOpen && kidsInitial === null ? "starter" : null}
-    initialSource={capabilityOpen && !kidsOpen && !catalogOpen ? "capability" : null}
+    initialSource={null}
     initialQuestion={capabilityInitial}
     entries={codexEntries}
     models={codexModels}
@@ -2695,7 +2741,6 @@
     font-weight: 650;
   }
   .utility-toggle.file-toggle { min-width: max-content; padding-inline: 0.55rem; }
-  .file-drawer { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
   .document-error { grid-column: 1 / -1; margin: 0; color: var(--danger); }
   .replace-document { max-width: min(24rem, 90vw); color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: .6rem; }
   .replace-document::backdrop { background: rgb(10 18 26 / 60%); }
@@ -2710,9 +2755,11 @@
     position: fixed;
     top: calc(env(safe-area-inset-top) + 58px);
     right: calc(env(safe-area-inset-right) + 1rem);
-    width: min(52rem, calc(100vw - 2rem));
+    width: min(44rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 72px);
+    overflow-y: auto;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
     padding: 0.85rem;
     z-index: 40;
@@ -3149,8 +3196,7 @@
       height: 32px;
       border-radius: 10px;
     }
-    .mode-pill,
-    .utility-label {
+    .mode-pill {
       display: none;
     }
     .top-controls {
