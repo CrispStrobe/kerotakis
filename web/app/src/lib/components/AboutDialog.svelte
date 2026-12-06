@@ -18,9 +18,27 @@
   let dialog: HTMLDialogElement;
   onMount(() => dialog.showModal());
   let reloading = $state(false);
-  let licencesOpen = $state(false);
+  let licences = $state<string | null>(null);
+  let licenceStatus = $state<"idle" | "loading" | "failed">("idle");
   const when = $derived(builtAt(i18n.locale));
   const commit = commitUrl();
+
+  async function loadLicences(open: boolean) {
+    if (!open || licences !== null || licenceStatus === "loading") return;
+    licenceStatus = "loading";
+    try {
+      const response = await fetch(THIRD_PARTY_LICENSES);
+      if (!response.ok) throw new Error(String(response.status));
+      // The bundled generator escapes source text. Import its body without
+      // the response's frame restriction or the standalone page's styles.
+      const document = new DOMParser().parseFromString(await response.text(), "text/html");
+      if (!document.getElementById("kerotakis-license")) throw new Error("Missing licence inventory");
+      licences = document.body.innerHTML;
+      licenceStatus = "idle";
+    } catch {
+      licenceStatus = "failed";
+    }
+  }
 
   async function refresh() {
     // No confirmation: nothing is lost. Notes and preferences are in
@@ -67,11 +85,12 @@
     </dl>
 
     <h3>{t("Licences and legal notice")}</h3>
-    <details class="licence-details" ontoggle={(event) => (licencesOpen = event.currentTarget.open)}>
+    <details class="licence-details" ontoggle={(event) => void loadLicences(event.currentTarget.open)}>
       <summary>{t("open complete open-source licences")}</summary>
-      {#if licencesOpen}
-        <iframe title={t("open complete open-source licences")} sandbox="allow-scripts"
-          src={`${THIRD_PARTY_LICENSES}?lang=${encodeURIComponent(i18n.locale)}`}></iframe>
+      {#if licences !== null}
+        <div class="licence-inventory">{@html licences}</div>
+      {:else if licenceStatus === "failed"}
+        <p role="status">{t("Could not load the bundled licences.")}</p>
       {/if}
     </details>
     <p class="note">
@@ -197,7 +216,16 @@
     border-radius: 0.6rem;
     font-weight: 700;
   }
-  .licence-details iframe { width: 100%; height: min(45vh, 24rem); border: 1px solid var(--edge); border-radius: .4rem; margin-top: .5rem; }
+  .licence-inventory {
+    max-height: min(45vh, 24rem);
+    overflow: auto;
+    border: 1px solid var(--edge);
+    border-radius: .4rem;
+    margin-top: .5rem;
+    padding: .6rem;
+  }
+  .licence-inventory :global(details) { margin: .35rem 0; }
+  .licence-inventory :global(pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
   ul {
     margin: 0;
     padding-left: 1.1rem;

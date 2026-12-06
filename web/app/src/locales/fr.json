@@ -875,6 +875,7 @@
     "Vary one setting from timeline step {step}. Each run starts with the same sample.": "Fais varier un réglage à partir de l’étape {step}. Chaque essai part du même échantillon.",
     "Saved studies": "Études enregistrées",
     "Journal options": "Options du journal",
+    "Could not load the bundled licences.": "Impossible de charger les licences fournies avec l’application.",
     "Clear bench and journal?": "Vider la paillasse et le journal ?",
     "Clear bench and journal": "Vider la paillasse et le journal",
     "Choose a saved study": "Choisir une étude enregistrée",
