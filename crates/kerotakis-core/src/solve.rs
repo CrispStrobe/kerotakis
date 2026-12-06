@@ -2221,6 +2221,53 @@ fn dissolved_particles(vessel: &Vessel) -> (f64, f64) {
     (speciated, unspeciated)
 }
 
+fn condensed_inventory(vessel: &Vessel) -> impl Iterator<Item = &crate::vessel::Portion> {
+    vessel
+        .contents
+        .iter()
+        .filter(|portion| portion.phase != Phase::Gas)
+}
+
+fn retained_brine_notice(vessel: &mut Vessel) -> Option<Event> {
+    let retained = vessel.retained_brine.as_ref()?;
+    if vessel.temperature <= retained.cap
+        && vessel.pressure == retained.pressure
+        && vessel.solute_charge == retained.solute_charge
+        && vessel.unresolved_materials == retained.unresolved
+        && condensed_inventory(vessel).eq(&retained.condensed)
+    {
+        return Some(Event::not_modeled(
+            vessel.id,
+            crate::ops::NotModelledCause::ModelBoundary,
+            retained.reason.clone(),
+        ));
+    }
+    vessel.retained_brine = None;
+    None
+}
+
+fn retain_brine(vessel: &mut Vessel, cap: Kelvin, boundary: Phrase) -> Event {
+    vessel.invalidate_aqueous_diagnostics();
+    let reason = Phrase::new(
+        BRINE_RETAINED_AT_BOUNDARY,
+        "pure ice was removed and the residual brine retained, but further cooling meets {boundary}",
+        vec![("boundary".to_string(), Slot::phrase(boundary))],
+    );
+    vessel.retained_brine = Some(crate::vessel::RetainedBrine {
+        cap,
+        pressure: vessel.pressure,
+        condensed: condensed_inventory(vessel).cloned().collect(),
+        unresolved: vessel.unresolved_materials.clone(),
+        solute_charge: vessel.solute_charge,
+        reason: reason.clone(),
+    });
+    Event::not_modeled(
+        vessel.id,
+        crate::ops::NotModelledCause::ModelBoundary,
+        reason,
+    )
+}
+
 impl Equilibrator for StateEquilibrator {
     fn name(&self) -> &'static str {
         "states"
@@ -2231,6 +2278,9 @@ impl Equilibrator for StateEquilibrator {
     }
 
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
+        if let Some(notice) = retained_brine_notice(vessel) {
+            return Ok(vec![notice]);
+        }
         let mut events = Vec::new();
         let solvent = SpeciesId::new(SOLVENT);
 
@@ -2467,14 +2517,10 @@ impl Equilibrator for StateEquilibrator {
                         Moles(maximum_freezing),
                     ));
                     vessel.solution = None;
-                    events.push(Event::not_modeled(
-                        vessel.id,
-                        crate::ops::NotModelledCause::ModelBoundary,
-                        Phrase::new(
-                            BRINE_RETAINED_AT_BOUNDARY,
-                            "pure ice was removed and the residual brine retained, but further cooling meets {boundary}",
-                            vec![("boundary".to_string(), Slot::phrase(boundary_reason.clone()))],
-                        ),
+                    events.push(retain_brine(
+                        vessel,
+                        Kelvin(cap_temperature),
+                        boundary_reason,
                     ));
                     return Ok(events);
                 }
@@ -2572,21 +2618,7 @@ impl Equilibrator for StateEquilibrator {
             // leave a stale one beside a frozen vessel.
             vessel.solution = None;
             if reached_boundary {
-                // The boundary sentence is NESTED, not interpolated: it is
-                // a clause of its own with its own holes, and a language
-                // that puts the subordinate clause first needs it whole.
-                events.push(Event::not_modeled(
-                    vessel.id,
-                    crate::ops::NotModelledCause::ModelBoundary,
-                    Phrase::new(
-                        "not-modeled.brine-retained-at-boundary",
-                        "pure ice was removed and the residual brine retained, but further cooling meets {boundary}",
-                        vec![(
-                            "boundary".to_string(),
-                            Slot::phrase(boundary_reason.clone()),
-                        )],
-                    ),
-                ));
+                events.push(retain_brine(vessel, settled, boundary_reason));
             }
         } else if frozen_water && now > t.freezing_k {
             // Melting, with the same plateau in reverse — and the same
@@ -3110,6 +3142,11 @@ pub fn equilibrate_phase_coupled(
     chemistry: &mut dyn Equilibrator,
     vessel: &mut Vessel,
 ) -> Result<Vec<Event>, SolveError> {
+    // Re-reading activity after an admitted cap does not admit a second
+    // phase transfer. Heating past the cap or changing the feed reopens it.
+    if let Some(notice) = retained_brine_notice(vessel) {
+        return Ok(vec![notice]);
+    }
     const MAX_PASSES: usize = 32;
     let mut events = Vec::new();
     let mut states = StateEquilibrator;

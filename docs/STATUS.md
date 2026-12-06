@@ -34,8 +34,11 @@ and gas balance, the thermal onset, and absence of fuel products.
 The regenerated LLNL dissolution table adds 25 phases and 10 aqueous
 species identified by the current solid registry. Its three source and
 ownership checks pass.
-Concentrated freezing, the redox endpoint, and lead carbonate still need
-verification against the first
+Concentrated freezing now retains the ice and brine at the admitted model
+boundary across repeated solves and snapshot restore. Warming above the cap
+allows melting again. The five partial-freezing tests, both production-path
+tests, and the 18 composed-locale checks passed locally.
+The redox endpoint and lead carbonate still need verification against the first
 [hosted preflight](https://github.com/CrispStrobe/kerotakis/actions/runs/47408976624).
 
 ### Classroom sweep (2026-12-06)

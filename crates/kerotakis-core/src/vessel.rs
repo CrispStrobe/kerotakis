@@ -1411,6 +1411,17 @@ pub struct HeatInput {
     pub delivered_j: f64,
 }
 
+/// The ice/brine inventory at the model's admitted cooling limit.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct RetainedBrine {
+    pub(crate) cap: Kelvin,
+    pub(crate) pressure: Pascal,
+    pub(crate) condensed: Vec<Portion>,
+    pub(crate) unresolved: Vec<UnresolvedMaterialPortion>,
+    pub(crate) solute_charge: f64,
+    pub(crate) reason: crate::phrase::Phrase,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Vessel {
     /// Seconds of bench time this vessel has experienced.
@@ -1432,6 +1443,8 @@ pub struct Vessel {
     /// state-function anchor for incremental heat-of-mixing.
     #[serde(default)]
     pub excess_enthalpy_j: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) retained_brine: Option<RetainedBrine>,
     pub id: VesselId,
     pub label: String,
     #[serde(serialize_with = "serialize_contents")]
@@ -1795,6 +1808,7 @@ impl Vessel {
             elapsed_seconds: 0.0,
             nuclides: Default::default(),
             excess_enthalpy_j: 0.0,
+            retained_brine: None,
             id,
             label: label.into(),
             contents: Vec::new(),
