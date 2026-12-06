@@ -401,7 +401,7 @@ impl Lab {
     /// Solve a file on a fresh bench, leaving the active session untouched.
     #[wasm_bindgen(js_name = prepareScript)]
     pub fn prepare_script(&mut self, text: &str) -> Result<String, JsError> {
-        let previous = std::mem::replace(&mut self.bench, Bench::new());
+        let previous = std::mem::take(&mut self.bench);
         let register = self.register;
         let routes = std::mem::take(&mut self.stack.last_routes);
         let quest = self.quest.take();

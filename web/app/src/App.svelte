@@ -1084,6 +1084,7 @@
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       documentError = error instanceof Error ? error.message : String(error);
+      openFileMenu();
     }
   }
 
@@ -1182,15 +1183,13 @@
   }
 
   function dismissFileMenu(event: PointerEvent) {
-    if (fileOpen && !saveAsOpen && event.target instanceof Element
+    if (fileOpen && !saveAsOpen && !replaceDialog?.open && event.target instanceof Element
       && !event.target.closest(".file-toggle, .file-drawer")) fileOpen = false;
   }
 
   function printNotebook() {
     fileOpen = false;
-    void tick().then(() => documentAction(printDocument)).then(() => {
-      if (documentError) openFileMenu();
-    });
+    void tick().then(() => documentAction(printDocument));
   }
 
   function onkeydown(e: KeyboardEvent) {

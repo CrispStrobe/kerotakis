@@ -158,6 +158,30 @@ for (const file of lessons) {
     console.log("snapshot/restore: round-trip exact, garbage refused");
 }
 
+// --- Prepare .lab files without changing the open bench ------------------
+{
+    const lab = new Lab();
+    lab.runScript("new\nnew");
+    const snapshot = lab.snapshot();
+    let rejected = false;
+    try { lab.prepareScript("register lv3\nnew\ninvalid-verb"); } catch { rejected = true; }
+    checks++;
+    if (!rejected || lab.snapshot() !== snapshot) {
+        fail("prepareScript", "invalid input must leave the open bench intact");
+    }
+    const prepared = JSON.parse(lab.prepareScript("register lv2\nnew"));
+    checks++;
+    if (lab.snapshot() !== snapshot || prepared.register !== "lv2"
+        || prepared.steps[0]?.source_line !== 2 || prepared.scene.vessels.length !== 2) {
+        fail("prepareScript", "preparation must start on an empty bench without installing it");
+    }
+    lab.restore(prepared.snapshot, prepared.register);
+    checks++;
+    if (JSON.parse(lab.state()).vessels.length !== 2) {
+        fail("prepareScript", "restore must install the prepared bench");
+    }
+}
+
 // --- hello carries the pack inventory (WEB-003) --------------------------
 {
     const lab = new Lab();

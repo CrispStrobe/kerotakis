@@ -227,7 +227,7 @@ pub(crate) fn dispatch(lab: &mut NativeLab, req: &Value) -> Result<String, Strin
             .to_string())
         }
         "prepare_script" => {
-            let previous = std::mem::replace(&mut lab.bench, Bench::new());
+            let previous = std::mem::take(&mut lab.bench);
             let register = lab.register;
             let routes = std::mem::take(&mut lab.stack.last_routes);
             let quest = lab.quest.take();

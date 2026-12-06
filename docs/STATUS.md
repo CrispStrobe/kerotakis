@@ -64,6 +64,12 @@ engine’s endpoint volume for each trial. The chart plots reached endpoints.
 The CSV also records trials with no endpoint and includes the sample and dose
 settings.
 
+The web suite and a Chromium exercise with a simulated native transport cover
+the File menu, refused replacement, append, session download, and study CSV.
+Finder and Files delivery still need verification on a packaged Apple build.
+The current Tao iOS source forwards URLs to running scenes and does not
+forward the initial scene's URL contexts to Tauri's Opened event.
+
 ## Release v0.1.7 (2026-11-23)
 
 - GitHub release [v0.1.7](https://github.com/CrispStrobe/kerotakis/releases/tag/v0.1.7) published (latest): AppImage, deb, universal dmg, x64 setup.exe, msi (tag `0f4ebc1b`), plus signed Android `Kerotakis_0.1.7_universal.apk` / `.aab` built from main `52de0b69` (version 0.1.7). APK (v2) and AAB certificate SHA-256 `55940a57…d345` = `ANDROID_RELEASE_CERT_SHA256`, checked in the workflow and independently.
