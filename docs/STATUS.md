@@ -114,6 +114,13 @@ workspace. The bench and guide occupy separate space, and the guide scrolls
 when its contents exceed that space. The selected edge is remembered on the
 device.
 
+The Research Library's run guide also docks on any of the four edges, with
+its own saved position. It opens compact, retaining the current command and
+run controls. Expanding it shows the step's guidance and engine output.
+The instrument wall lists apparatus and instruments. Curated reaction
+commands are available to scripts and the command line. The bench's
+Add a vessel control opens its existing glassware choices.
+
 Studies can sweep titrant concentration or the volume added per dose. A saved
 study records the settings, sample history and cursor, and every trial's reported
 endpoint status. The results can be inspected and exported after reopening the

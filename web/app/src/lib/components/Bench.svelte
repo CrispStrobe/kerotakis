@@ -48,7 +48,6 @@
     onselect,
     onmicroscope,
     ondropspecies,
-    pristine = false,
     effects = {},
     titrationPlayback = null,
     onnewvessel,
@@ -64,8 +63,7 @@
     apparatusValues = {},
     layout,
     onmove,
-    showZones = true,
-    ontogglezones,
+    showZones = false,
     onopenperiodic,
     onopencabinet,
     onopensafety,
@@ -85,7 +83,6 @@
     onselect: (id: number) => void;
     onmicroscope?: (id: number, species: string) => void;
     ondropspecies?: (id: number, payload: { key: string; phase: string }) => void;
-    pristine?: boolean;
     effects?: Record<number, Effect[]>;
     titrationPlayback?: { vessel: number; delivered: number; total: number } | null;
     onnewvessel?: (kind: string) => void;
@@ -103,7 +100,6 @@
     layout: BenchLayout;
     onmove?: (layout: BenchLayout) => void;
     showZones?: boolean;
-    ontogglezones?: () => void;
     onopenperiodic?: () => void;
     onopencabinet?: () => void;
     onopensafety?: () => void;
@@ -137,11 +133,7 @@
   });
   const VESSEL_KINDS = ["beaker", "flask", "tube", "cylinder", "crucible"];
   const FREESTANDING_TOOLS = ["grind", "centrifuge", "burette", "evaporate", "dilute"];
-  const zoneHints: Record<BenchZone, string> = {
-    prepare: "set up and measure",
-    react: "mix and transform",
-    analyse: "measure and compare",
-  };
+
   const spatialEffects = $derived(
     Object.values(effects)
       .flat()
@@ -427,64 +419,47 @@
   }
 </script>
 
-<section class="bench" class:mission-active={Boolean(missionName && onopenmission)} data-room={room} aria-label={t("the bench")}>
+<section class="bench" data-room={room} aria-label={t("the bench")}>
   <div class="lab-backdrop" aria-hidden="true"></div>
-  {#if onopenperiodic}
-    <button
-      class="wall-poster"
-      aria-label={t("open periodic table")}
-      onclick={onopenperiodic}
-    >
-      <span class="poster-grid" aria-hidden="true">
-        {#each ["H", "He", "Li", "C", "N", "O", "Na", "Mg", "Cl", "Fe", "Cu", "Ag"] as symbol, index}
-          <span class:hot-cell={index === 0 || index === 5} class:metal-cell={index > 5}>{symbol}</span>
-        {/each}
-      </span>
-      <span class="poster-copy">
-        <strong>{t("periodic table")}</strong>
-        <small>{t("tap to explore")}</small>
-      </span>
-    </button>
-  {/if}
-  {#if onopencabinet}
-    <button class="wall-cabinet" aria-label={t("open instrument cabinet")} onclick={onopencabinet}>
-      <span class="cabinet-drawing" aria-hidden="true">
-        <span></span><span></span><span></span><span></span>
-      </span>
-      <span class="poster-copy">
-        <strong>{t("Instrument wall")}</strong>
-        <small>{t("choose a tool")}</small>
-      </span>
-    </button>
-  {/if}
-  {#if ontogglezones}
-    <button class="guide-toggle" aria-pressed={showZones} onclick={ontogglezones}>
-      <span aria-hidden="true">{showZones ? "▦" : "☷"}</span>
-      {showZones ? t("hide workflow guides") : t("show workflow guides")}
-    </button>
-  {/if}
-  {#if tidyable}
-    <button
-      class="guide-toggle tidy-toggle"
-      class:stacked={Boolean(ontogglezones)}
-      title={t("arrange the bench: full vessels first, empty ones last")}
-      onclick={tidyBench}
-    >
-      <span aria-hidden="true">⇲</span>
-      {t("tidy bench")}
-    </button>
-  {/if}
-  {#if onopensafety}
-    <button class="wall-safety" aria-label={t("open safety station")} onclick={onopensafety}>
-      <span class="safety-mark" aria-hidden="true">✦</span>
-      <span class="poster-copy"><strong>{t("safety station")}</strong><small>{t("tap for the real-lab rules")}</small></span>
-    </button>
-  {/if}
-  {#if onopenutilities}
-    <button class="wall-utilities" aria-label={t("open utility station")} title={t("utility station")} onclick={onopenutilities}>
-      <span aria-hidden="true">⌁</span><i aria-hidden="true"></i>
-    </button>
-  {/if}
+  <div class="wall-controls">
+    {#if onopenperiodic}
+      <button
+        class="wall-poster"
+        aria-label={t("open periodic table")}
+        onclick={onopenperiodic}
+      >
+        <span class="poster-grid" aria-hidden="true">
+          {#each ["H", "He", "Li", "C", "N", "O", "Na", "Mg", "Cl", "Fe", "Cu", "Ag"] as symbol, index}
+            <span class:hot-cell={index === 0 || index === 5} class:metal-cell={index > 5}>{symbol}</span>
+          {/each}
+        </span>
+        <span class="poster-copy">
+          <strong>{t("periodic table")}</strong>
+        </span>
+      </button>
+    {/if}
+    {#if onopencabinet}
+      <button class="wall-cabinet" aria-label={t("open instrument cabinet")} onclick={onopencabinet}>
+        <span class="cabinet-drawing" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </span>
+        <span class="poster-copy">
+          <strong>{t("Instrument wall")}</strong>
+        </span>
+      </button>
+    {/if}
+    {#if onopenutilities}
+      <button class="wall-utilities" aria-label={t("open utility station")} title={t("utility station")} onclick={onopenutilities}>
+        <span aria-hidden="true">⌁</span><i aria-hidden="true"></i>
+      </button>
+    {/if}
+    {#if onopensafety}
+      <button class="wall-safety" aria-label={t("open safety station")} onclick={onopensafety}>
+        <span class="safety-mark" aria-hidden="true">✦</span>
+        <span class="poster-copy"><strong>{t("safety station")}</strong></span>
+      </button>
+    {/if}
+  </div>
   {#if missionName && onopenmission}
     <button
       class="mission-briefing"
@@ -507,6 +482,31 @@
     {#each spatialEffects as effect (effect.at + ":" + effect.source + ":" + effect.target + ":" + effect.operation)}
       <BenchEffect {effect} layoutKey={spatialLayoutKey} />
     {/each}
+    {#if onnewvessel || tidyable}
+      <div class="add-vessel">
+        {#if onnewvessel}
+          {#if choosing}
+            {#each VESSEL_KINDS as kind (kind)}
+              <button class="kind" onclick={() => { choosing = false; onnewvessel(kind); }}>{kind === "flask" ? t("Erlenmeyer flask") : t(kind)}</button>
+            {/each}
+            <button class="kind cancel" aria-label={t("cancel")} onclick={() => (choosing = false)}>×</button>
+          {:else}
+            <button class="plus" onclick={() => (choosing = true)}><span aria-hidden="true">+</span> {t("add a vessel")}</button>
+          {/if}
+        {/if}
+        {#if tidyable}
+          <button
+            class="tidy-toggle"
+            title={t("arrange the bench: full vessels first, empty ones last")}
+            onclick={tidyBench}
+          >
+            <span aria-hidden="true">⇲</span>
+            {t("tidy bench")}
+          </button>
+        {/if}
+      </div>
+    {/if}
+
     <div
       class="work-surface"
       bind:this={workSurface}
@@ -523,7 +523,7 @@
            the glassware rests on, from its far edge down to the lip, drawn
            behind everything that stands on it. -->
       <div class="bench-deck" aria-hidden="true" style={`--deck-top:${BENCH_DECK_TOP * 100}%`}></div>
-      {#if showZones}
+      {#if showZones || dropZone !== null}
         <div class="zone-guides" aria-label={t("bench work zones")}>
           {#each BENCH_ZONES as zone (zone)}
             {@const zoneCount = scene.vessels.filter(
@@ -539,7 +539,7 @@
             >
               <header>
                 <span class="zone-icon" aria-hidden="true">{zone === "prepare" ? "◒" : zone === "react" ? "⚡" : "⌁"}</span>
-                <span><strong>{t(zone)}</strong><small>{t(zoneHints[zone])}</small></span>
+                <span><strong>{t(zone)}</strong></span>
                 <span class="zone-count">{zoneCount}</span>
               </header>
             </section>
@@ -683,26 +683,9 @@
           {/key}
         </div>
       {/if}
-      {#if onnewvessel}
-        <div class="add-vessel">
-          {#if choosing}
-            {#each VESSEL_KINDS as kind (kind)}
-              <button class="kind" onclick={() => { choosing = false; onnewvessel(kind); }}>{t(kind)}</button>
-            {/each}
-            <button class="kind cancel" aria-label={t("cancel")} onclick={() => (choosing = false)}>×</button>
-          {:else}
-            <button class="plus" aria-label={t("add a vessel")} onclick={() => (choosing = true)}>+</button>
-          {/if}
-        </div>
-      {/if}
       {#if dragged !== null}<div class="drop-callout" class:invalid={vesselDropInvalid}>{t(vesselDropInvalid ? "space occupied" : "place vessel here")}</div>{/if}
       {#if apparatusPointer}<div class="drop-callout" class:invalid={apparatusDropInvalid}>{t(apparatusDropInvalid ? "space occupied" : "place instrument here")}</div>{/if}
     </div>
-    {#if pristine}
-      <p class="hint">
-        {t("Drag something in from the shelf, type a command below — or pick a lesson.")}
-      </p>
-    {/if}
     <p class="move-status" aria-live="polite">{moveMessage}</p>
   {:else}
     <p class="empty">{t("The bench is warming up…")}</p>
@@ -736,7 +719,7 @@
     flex: 1;
     display: block;
     min-height: 384px;
-    padding: 2.7rem 0.75rem 2.6rem;
+    padding: .45rem .75rem 2.6rem;
     overflow: auto;
     position: relative;
     /* The counter the glassware stands on. */
@@ -752,7 +735,6 @@
       );
     isolation: isolate;
   }
-  .bench.mission-active { padding-top: 6.8rem; }
   .bench::after {
     content: "";
     position: absolute;
@@ -805,15 +787,12 @@
     background-size: 18px 18px, 100% 100%;
     mask-image: linear-gradient(to bottom, black, transparent 82%);
   }
+  .wall-controls { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .35rem; }
   .wall-poster {
-    position: absolute;
-    z-index: 8;
-    top: 0.45rem;
-    left: 0.7rem;
     display: flex;
     align-items: center;
     gap: 0.55rem;
-    max-width: min(14rem, 48%);
+    max-width: 14rem;
     min-height: 34px;
     padding: 0.3rem 0.55rem;
     border: 1px solid color-mix(in srgb, var(--primary) 42%, var(--edge));
@@ -859,13 +838,7 @@
   }
   .poster-copy { min-width: 0; display: flex; flex-direction: column; }
   .poster-copy strong { font-size: 0.67rem; line-height: 1.1; }
-  .poster-copy small { color: var(--dim); font-size: 0.52rem; white-space: nowrap; }
   .wall-cabinet {
-    position: absolute;
-    z-index: 8;
-    top: 0.45rem;
-    left: 50%;
-    translate: -50% 0;
     display: flex;
     align-items: center;
     gap: .5rem;
@@ -895,11 +868,8 @@
     background: color-mix(in srgb, var(--action) 9%, var(--surface));
   }
   .cabinet-drawing span { border-radius: 2px; background: color-mix(in srgb, var(--action) 45%, var(--surface)); }
-  .guide-toggle {
-    position: absolute;
-    z-index: 9;
-    right: 0.7rem;
-    top: 2.9rem;
+  .tidy-toggle {
+    margin-inline-start: auto;
     display: flex;
     align-items: center;
     gap: 0.35rem;
@@ -913,16 +883,8 @@
     font-size: 0.62rem;
     cursor: pointer;
   }
-  .guide-toggle:hover { color: var(--primary); border-color: var(--primary); }
-  /* Same pill, same rail as the workflow-guide toggle — both are
-     bench-arrangement controls and belong to one another. It takes the
-     rail's second slot only when that toggle is actually there. */
-  .tidy-toggle.stacked { top: 5.1rem; }
+  .tidy-toggle:hover { color: var(--primary); border-color: var(--primary); }
   .wall-safety {
-    position: absolute;
-    z-index: 8;
-    top: .45rem;
-    right: .7rem;
     display: flex;
     align-items: center;
     gap: .48rem;
@@ -940,16 +902,12 @@
   }
   .wall-safety:hover, .wall-safety:focus-visible { border-color: var(--success); box-shadow: 0 7px 18px var(--shadow); transform: translateY(-1px); }
   .safety-mark { width: 29px; height: 25px; display: grid; place-items: center; flex: none; border-radius: 7px; color: var(--on-accent); background: var(--success); font-weight: 900; }
-  .wall-utilities { position: absolute; z-index: 9; top: .45rem; right: 10.3rem; width: 36px; height: 34px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--cool) 52%, var(--edge)); border-radius: 10px; color: var(--instrument); background: color-mix(in srgb, var(--cool) 11%, var(--surface)); box-shadow: 0 4px 12px color-mix(in srgb, var(--shadow) 72%, transparent); cursor: pointer; font: inherit; font-size: 1.05rem; }
+  .wall-utilities { position: relative; width: 36px; height: 34px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--cool) 52%, var(--edge)); border-radius: 10px; color: var(--instrument); background: color-mix(in srgb, var(--cool) 11%, var(--surface)); box-shadow: 0 4px 12px color-mix(in srgb, var(--shadow) 72%, transparent); cursor: pointer; font: inherit; font-size: 1.05rem; }
   .wall-utilities i { position: absolute; right: 5px; bottom: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--action); box-shadow: 0 0 0 2px var(--surface); }
   .wall-utilities:hover, .wall-utilities:focus-visible { border-color: var(--cool); transform: translateY(-1px); }
   .mission-briefing {
-    position: absolute;
-    z-index: 8;
-    top: 3.05rem;
-    left: 50%;
-    translate: -50% 0;
-    width: min(23rem, 48%);
+    margin: 0 auto .35rem;
+    width: min(23rem, 100%);
     min-height: 52px;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -1248,12 +1206,8 @@
   .placement-controls .remove { color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, var(--surface)); }
   .move-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @media (max-width: 780px) {
-    .bench { padding-top: 2.7rem; }
-    .bench.mission-active { padding-top: 6.6rem; }
     .poster-copy { display: none; }
     .wall-poster, .wall-cabinet, .wall-safety { max-width: none; padding-inline: 0.4rem; }
-    .wall-utilities { right: 3.75rem; }
-    .mission-briefing { width: min(20rem, 58%); }
     .briefing-copy small, .briefing-progress small { display: none; }
   }
   .empty {
@@ -1261,23 +1215,24 @@
     align-self: center;
   }
   .add-vessel {
-    position: absolute;
+    position: relative;
     z-index: 7;
-    left: 0.8rem;
-    bottom: 0.9rem;
     display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    align-self: center;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .3rem;
+    margin-bottom: .35rem;
   }
   .plus {
-    width: 58px;
-    height: 58px;
-    border: 2px dashed color-mix(in srgb, var(--primary) 50%, var(--edge));
-    border-radius: 18px;
-    background: color-mix(in srgb, var(--primary) 7%, var(--surface));
+    min-height: 36px;
+    padding: .3rem .6rem;
+    border: 1px solid var(--edge);
+    border-radius: 9px;
+    background: var(--surface);
     color: var(--primary);
-    font-size: 1.65rem;
+    font: inherit;
+    font-size: .75rem;
+    font-weight: 700;
     cursor: pointer;
   }
   .plus:hover {
@@ -1302,28 +1257,6 @@
   }
   .cancel {
     color: var(--dim);
-  }
-  .hint {
-    position: absolute;
-    z-index: 7;
-    right: 1rem;
-    bottom: 3.4rem;
-    color: var(--ink);
-    max-width: 18rem;
-    margin: 0;
-    padding: 0.75rem 0.9rem;
-    border: 1px solid var(--edge);
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--surface) 86%, transparent);
-    box-shadow: 0 8px 24px var(--shadow);
-    font-size: 0.82rem;
-  }
-  @media (max-width: 640px) {
-    .hint { right: 0.65rem; bottom: 3rem; max-width: min(17rem, calc(100% - 5rem)); font-size: 0.72rem; }
-  }
-  @media (max-height: 680px) {
-    .bench { padding-top: 2.7rem; }
-    .bench.mission-active { padding-top: 6.3rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     .apparatus-target-link.working .route-line { animation: none; }

@@ -1049,19 +1049,13 @@ const runningCaptionAudit = () => page.evaluate(`(() => {
   const coveredPct = (el) => {
     if (!el) return null;
     const a = el.getBoundingClientRect();
-    const overlap = Math.max(0, Math.min(a.bottom, box.bottom) - Math.max(a.top, box.top));
-    return a.height ? Math.round((overlap / a.height) * 100) : 0;
+    const x = Math.max(0, Math.min(a.right, box.right) - Math.max(a.left, box.left));
+    const y = Math.max(0, Math.min(a.bottom, box.bottom) - Math.max(a.top, box.top));
+    return a.width && a.height ? Math.round((x * y) / (a.width * a.height) * 100) : 0;
   };
-  // GUI-130: the run aligns the glass to the top of the caption, and the
-  // pane reserves the caption's height at its foot. Do what the run does
-  // before measuring, so this asks what a learner actually sees.
-  document.querySelector('.work-surface .vessel-position')?.scrollIntoView({ block: 'end' });
-  const paneReserve = parseFloat(getComputedStyle(
-    document.querySelector('main .bench-pane')).paddingBottom) || 0;
   return JSON.stringify({
     running: true,
-    paneReserve: Math.round(paneReserve),
-    reserveMatchesCaption: Math.abs(paneReserve - box.height) <= 2,
+    workspaceCoveredPct: coveredPct(document.querySelector('main')),
     rootFontPx: Math.round(parseFloat(getComputedStyle(document.documentElement).fontSize)),
     panelPx: Math.round(box.height),
     viewportPx: vh,
@@ -1574,9 +1568,8 @@ try {
         check(`the glass is clear of the caption (${regime})`,
           caption.vesselCoveredPct !== null && caption.vesselCoveredPct < 15,
           `${regime}: vessel ${caption.vesselCoveredPct}% covered`);
-        check(`the bench pane reserves the caption's height at its foot (${regime})`,
-          caption.reserveMatchesCaption === true,
-          `${regime}: reserve ${caption.paneReserve}px against a ${caption.panelPx}px caption`);
+        check(`the run guide leaves the workspace uncovered (${regime})`,
+          caption.workspaceCoveredPct === 0, said);
         check(`the run's controls are on screen and inside the caption (${regime})`,
           caption.controlsOnScreen === true && caption.controlsInsidePanel === true,
           JSON.stringify({ onScreen: caption.controlsOnScreen, inside: caption.controlsInsidePanel }));
@@ -2058,7 +2051,7 @@ try {
   // column train and the reaction studio. The reaction studio is counted
   // whether or not this session offers one, so the denominator cannot move
   // mid-session; the kits are names for these and are not counted twice.
-  check("the cupboard knows the whole catalogue", cupboard.catalogue === 34, `${cupboard.catalogue} tools`);
+  check("the cupboard knows the whole catalogue", cupboard.catalogue === 33, `${cupboard.catalogue} tools`);
   check("the cupboard shows what this learner has", cupboard.items >= 12, `${cupboard.items} items`);
   check("every cupboard item is named", cupboard.unnamed === 0, `${cupboard.unnamed} unnamed`);
   check("every cupboard item can say what it models", cupboard.info === cupboard.items, `${cupboard.info} of ${cupboard.items}`);

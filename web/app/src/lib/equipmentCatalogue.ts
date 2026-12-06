@@ -274,15 +274,7 @@ const SPECIAL_ENTRIES: EquipmentEntry[] = [
     render: { kind: "icon", name: "transport" },
     action: { kind: "install", verb: "transport" },
   },
-  {
-    id: "react",
-    group: "prepare",
-    name: "curated reaction",
-    blurb: "choose a verified reaction family",
-    boundary: boundaryOf("react"),
-    render: { kind: "icon", name: "react" },
-    action: { kind: "install", verb: "react" },
-  },
+
 ];
 
 /**
@@ -394,15 +386,7 @@ export const setSkinOf = (id: string): EquipmentEntry | undefined =>
  * a property of the flame, not a different device.
  */
 
-/**
- * The ids the tally counts: every tool the learner can EVER have.
- *
- * A constant, deliberately. The old denominator dropped `react` whenever
- * this session had no curated reaction to offer, so the wall read "31/33"
- * and then "32/34" a command later — a fraction whose bottom half moved is
- * a fraction that measures nothing. Kits are excluded because they are
- * names for these ids, not extra things to unlock.
- */
+/** All equipment counted by the cupboard, across all progress levels. */
 export const GATED_IDS: readonly string[] = SHELF_ENTRIES.map((entry) => entry.id);
 
 export interface CupboardTally {

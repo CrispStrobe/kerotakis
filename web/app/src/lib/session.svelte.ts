@@ -643,8 +643,6 @@ export class Session {
   shelf = $state<ShelfItem[]>([]);
   /** Core-generated coverage; null only for an older/degraded host. */
   elementCoverage = $state<ElementCoverageReport | null>(null);
-  /** Curated reaction names the `react` verb accepts (from the grammar). */
-  reactOptions = $state<string[]>([]);
   /**
    * The engine's verb inventory, whole: canonical verb, canonical
    * example, and (I18N) the same line as a learner of the CURRENT
@@ -1977,7 +1975,6 @@ export class Session {
         typed?: string | null;
         options?: string[];
       }[];
-      this.reactOptions = grammar.find((g) => g.verb === "react")?.options ?? [];
       this.grammarRows = grammar
         .filter((g) => typeof g.example === "string" && g.example.length > 0)
         .map((g) => ({ verb: g.verb, example: g.example!, typed: g.typed ?? null }));

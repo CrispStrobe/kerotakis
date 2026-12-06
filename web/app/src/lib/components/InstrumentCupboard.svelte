@@ -46,7 +46,6 @@
     mode,
     scope = "all",
     missionVerbs = [],
-    reactAvailable,
     apparatusOut,
     buretteOut,
     transferVerb,
@@ -66,7 +65,6 @@
     mode: LabMode;
     scope?: CatalogScope;
     missionVerbs?: string[];
-    reactAvailable: boolean;
     apparatusOut: string | null;
     buretteOut: boolean;
     transferVerb: TwoVesselAction | null;
@@ -116,15 +114,6 @@
   }
   $effect(() => () => clearTimeout(pinned));
 
-  /**
-   * The header fraction.
-   *
-   * Over every tool the learner can EVER have, `react` included whether or
-   * not this session has a curated reaction to offer — a denominator that
-   * changed when the engine's answer changed made the fraction unreadable.
-   * And it is printed only while something is still locked: in Sandbox,
-   * where everything is reachable, "34/34" is a fact rather than progress.
-   */
   const tally = $derived(cupboardTally((id) => equipmentAccess(catalog, id, mode).available));
   const accessOf = (entry: EquipmentEntry) => equipmentAccess(catalog, accessId(entry), mode);
   const inScope = (entry: EquipmentEntry) => {
@@ -165,8 +154,7 @@
   };
   const shown = $derived(
     SHELF_ENTRIES.filter((entry) =>
-      (accessId(entry) !== "react" || reactAvailable)
-      && inScope(entry)
+      inScope(entry)
       && equipmentMatches(
         { verb: accessId(entry), title: entry.name, blurb: entry.blurb },
         filter,

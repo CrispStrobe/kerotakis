@@ -108,10 +108,13 @@ describe("world and mode persistence", () => {
   it("remembers the guide edge as a device preference", () => {
     const root = new MemoryStorage();
     expect(readLessonGuidePosition(root)).toBe("top");
+    expect(readLessonGuidePosition(root, "run")).toBe("bottom");
+    writeLessonGuidePosition(root, "left", "run");
     for (const edge of ["left", "right", "bottom", "top"] as const) {
       writeLessonGuidePosition(root, edge);
       writeLabMode(root, "story");
       expect(readLessonGuidePosition(root)).toBe(edge);
+      expect(readLessonGuidePosition(root, "run")).toBe("left");
     }
   });
 });

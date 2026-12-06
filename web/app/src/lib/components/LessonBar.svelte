@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { ShelfItem } from "../session.svelte";
+  import GuidePositionSelect from "./GuidePositionSelect.svelte";
   import KitStrip from "./KitStrip.svelte";
   import { t } from "../i18n.svelte";
   import { missionHint, missionObjective } from "../missionJournal";
@@ -58,15 +59,7 @@
       <button onclick={onreturn} disabled={busy}>{t("return to the script")}</button>
     {/if}
     <button class="journal-button" aria-expanded={journalOpen} onclick={() => (journalOpen = !journalOpen)}>▤ {t("mission journal")}</button>
-    <label class="guide-position">
-      {t("Lesson guide position")}
-      <select value={position} onchange={(event) => onposition(event.currentTarget.value as LessonGuidePosition)}>
-        <option value="top">{t("Top")}</option>
-        <option value="bottom">{t("Bottom")}</option>
-        <option value="left">{t("Left")}</option>
-        <option value="right">{t("Right")}</option>
-      </select>
-    </label>
+    <GuidePositionSelect label={t("Lesson guide position")} {position} onchange={onposition} />
     {#if onreport}<button onclick={onreport}>{t("Lab report")}</button>{/if}
     {#if confirmingExit}
       <span class="leave-confirm">{t("End this mission? It will not be recorded as complete, and your bench keeps everything on it.")}</span>
@@ -152,24 +145,6 @@
   .side .instruction, .side .journal { grid-template-columns: minmax(0, 1fr); }
   .side .evidence-ledger { grid-column: 1; grid-row: auto; padding: .65rem 0 0; border: 0; border-top: 1px solid var(--edge); }
   .side .solver-badge { white-space: normal; }
-  .guide-position {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .3rem;
-    color: var(--dim);
-    font-size: .7rem;
-  }
-  .guide-position select {
-    max-width: 100%;
-    min-height: 40px;
-    padding: .2rem .4rem;
-    border: 1px solid var(--edge);
-    border-radius: 8px;
-    background: var(--panel-raised);
-    color: var(--ink);
-    font: inherit;
-  }
   .mission-identity { display: flex; min-width: 0; align-items: center; gap: 0.55rem; }
   .mission-identity > span:last-child { display: flex; min-width: 0; flex-direction: column; line-height: 1.15; }
   .mission-identity small, .objective small, .journal small { color: var(--discovery); font-size: 0.57rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }

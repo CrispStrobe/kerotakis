@@ -27,7 +27,9 @@ export const CONTAMINATED_SAMPLE_BRIEFED_KEY = "kero.case.contaminated-sample.br
  */
 export const CONSOLE_KEY = "kerotakis.console.v1";
 const LESSON_GUIDE_KEY = "kerotakis.lesson-guide-position.v1";
+const RUN_GUIDE_KEY = "kerotakis.run-guide-position.v1";
 export type LessonGuidePosition = "top" | "bottom" | "left" | "right";
+type Guide = "lesson" | "run";
 
 const LEGACY_SESSION_KEYS = ["kero.session.v1", "kero.codex.done.v1"];
 const SANDBOX_MIGRATION_KEY = "kero.mode.sandbox.migrated-v1";
@@ -56,19 +58,23 @@ export function writeConsoleVisible(storage: KeyValueStorage | null, visible: bo
   }
 }
 
-export function readLessonGuidePosition(storage: KeyValueStorage | null): LessonGuidePosition {
+export function readLessonGuidePosition(storage: KeyValueStorage | null, guide: Guide = "lesson"): LessonGuidePosition {
   try {
-    const saved = storage?.getItem(LESSON_GUIDE_KEY);
-    if (saved === "bottom" || saved === "left" || saved === "right") return saved;
+    const saved = storage?.getItem(guide === "lesson" ? LESSON_GUIDE_KEY : RUN_GUIDE_KEY);
+    if (saved === "top" || saved === "bottom" || saved === "left" || saved === "right") return saved;
   } catch {
     // Keep the guide available when storage is blocked.
   }
-  return "top";
+  return guide === "lesson" ? "top" : "bottom";
 }
 
-export function writeLessonGuidePosition(storage: KeyValueStorage | null, position: LessonGuidePosition): void {
+export function writeLessonGuidePosition(
+  storage: KeyValueStorage | null,
+  position: LessonGuidePosition,
+  guide: Guide = "lesson",
+): void {
   try {
-    storage?.setItem(LESSON_GUIDE_KEY, position);
+    storage?.setItem(guide === "lesson" ? LESSON_GUIDE_KEY : RUN_GUIDE_KEY, position);
   } catch {
     // The chosen edge still applies for this visit.
   }

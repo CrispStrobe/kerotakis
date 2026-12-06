@@ -22,7 +22,6 @@
   import Timeline from "./lib/components/Timeline.svelte";
   import LessonBar from "./lib/components/LessonBar.svelte";
   import Burette from "./lib/components/Burette.svelte";
-  import ReactPicker from "./lib/components/ReactPicker.svelte";
   import TransportBuilder from "./lib/components/TransportBuilder.svelte";
   import ApparatusForm from "./lib/components/ApparatusForm.svelte";
   import { APPARATUS } from "./lib/apparatus";
@@ -98,7 +97,6 @@
     AppSaveModeStorage,
     MODE_APPARATUS_KEY,
     MODE_CABINET_PANEL_KEY,
-    MODE_GUIDES_KEY,
     MODE_JOURNAL_PANEL_KEY,
     MODE_LAYOUT_KEY,
     MODE_ROOM_KEY,
@@ -184,6 +182,11 @@
     lessonGuidePosition = position;
     writeLessonGuidePosition(appStorage, position);
   }
+  let runGuidePosition = $state(readLessonGuidePosition(appStorage, "run"));
+  function setRunGuidePosition(position: LessonGuidePosition) {
+    runGuidePosition = position;
+    writeLessonGuidePosition(appStorage, position, "run");
+  }
   let cabinetCollapsed = $state(modeStorage?.getItem(MODE_CABINET_PANEL_KEY) === "yes");
   let journalCollapsed = $state(modeStorage?.getItem(MODE_JOURNAL_PANEL_KEY) === "yes");
   /**
@@ -209,10 +212,6 @@
   const savedTheme = appSaveRepository ? readSharedSetting(appSaveRepository, "theme") : undefined;
   let theme = $state<Theme>(savedTheme === "dark" || savedTheme === "contrast" ? savedTheme : "light");
   let benchLayout = $state<BenchLayout>(EMPTY_BENCH_LAYOUT);
-  let workGuides = $state(
-    modeStorage?.getItem(MODE_GUIDES_KEY) === "shown" ||
-      (modeStorage?.getItem(MODE_GUIDES_KEY) === null && labMode === "story"),
-  );
   function appSaveProfile(): LabProfile {
     const profile = appSaveRepository ? readSharedProfile(appSaveRepository) : null;
     if (profile?.version === 1 && typeof profile.name === "string" && typeof profile.createdAt === "string") {
@@ -783,6 +782,7 @@
   /** An entry handed from the map straight to the experiment page. */
   let catalogInitial = $state<CodexEntry | null>(null);
   let catalogOpen = $state(enteredStory);
+  let catalogRunning = $state(false);
   let catalogGuided = $state(enteredStory);
   let capabilityInitial = $state<string | null>(null);
   let kidsOpen = $state(false);
@@ -790,6 +790,7 @@
   let kidsInitial = $state<string | null>(null);
 
   function openResearchLibrary(guided = false) {
+    if (catalogRunning) return;
     fileOpen = false;
     homeOpen = false;
     mapOpen = false;
@@ -799,6 +800,7 @@
   }
 
   function closeCatalog() {
+    if (catalogRunning) return;
     kidsOpen = false;
     catalogOpen = false;
     catalogGuided = false;
@@ -819,7 +821,8 @@
   let buretteOut = $state(false);
   let buretteTarget = $state<number | null>(null);
   /** Which parameter-form apparatus is out, by verb (GUI-033). */
-  const restoredApparatus = loadApparatusInstallation(modeStorage, MODE_APPARATUS_KEY);
+  const savedApparatus = loadApparatusInstallation(modeStorage, MODE_APPARATUS_KEY);
+  const restoredApparatus = savedApparatus?.tool === "react" ? null : savedApparatus;
   let apparatusOut = $state<string | null>(restoredApparatus?.tool ?? null);
   /** Physical installation target. Selection may change without teleporting it. */
   let apparatusTarget = $state<number | null>(restoredApparatus?.target ?? null);
@@ -1625,8 +1628,8 @@
 
 <QuestBar {session} />
 
-<div class="work-area" data-guide={session.lesson ? lessonGuidePosition : undefined}>
-{#if session.lesson}
+<div class="work-area" data-guide={catalogRunning ? runGuidePosition : session.lesson ? lessonGuidePosition : undefined}>
+{#if session.lesson && !catalogRunning}
   <LessonBar
     name={session.lesson.lesson.name}
     next={session.lessonNextCommand}
@@ -1651,6 +1654,64 @@
       session.exitLesson();
     }}
     onadd={(line) => void session.submit(line)}
+  />
+{/if}
+
+{#if kidsOpen || catalogOpen}
+  <Catalog
+    initialLevel={kidsOpen && kidsInitial === null ? "starter" : null}
+    initialSource={null}
+    initialQuestion={capabilityInitial}
+    entries={codexEntries}
+    models={codexModels}
+    kidsEntries={kidsExperiments}
+    prompts={capabilityPrompts}
+    {stepProse}
+    {session}
+    kidsInitial={kidsInitial}
+    {capabilityIds}
+    {codexIds}
+    initial={catalogInitial}
+    bind:guidedOpen={catalogGuided}
+    bind:running={catalogRunning}
+    runPosition={runGuidePosition}
+    onrunposition={setRunGuidePosition}
+    onrunstart={() => (pane = "bench")}
+    missions={lessons}
+    caseBriefed={contaminatedSampleBriefed}
+    oncasebriefed={() => {
+      contaminatedSampleBriefed = true;
+      try {
+        modeStorage?.setItem(CONTAMINATED_SAMPLE_BRIEFED_KEY, "yes");
+      } catch {
+        // The briefing still opens for this visit when storage is blocked.
+      }
+    }}
+    onabandonlesson={() => {
+      session.exitLesson();
+      missionJournalOpen = false;
+    }}
+    onlesson={(file) => void startLesson(file)}
+    onquest={(id) => {
+      const quest = quests.find((item) => item.id === id);
+      if (!quest) return;
+      closeCatalog();
+      void session.startQuest(quest as Parameters<typeof session.startQuest>[0]);
+    }}
+    onsandbox={(entry) => {
+      const brief = briefFor(entry);
+      closeCatalog();
+      if (labMode === "sandbox") {
+        kidsSandboxBrief = brief;
+        catalogScope = "mission";
+        pane = "shelf";
+        homeOpen = false;
+      } else {
+        try { storePendingKidsSandbox(appStorage, brief); } catch { /* sandbox still opens without persisted guidance */ }
+        enterLab("sandbox");
+      }
+    }}
+    onclose={closeCatalog}
   />
 {/if}
 
@@ -1742,15 +1803,7 @@
     </div>
   </nav>
   <div class="bench-pane">
-    {#if apparatusOut === "react"}
-      <ReactPicker
-        vessel={session.selected}
-        options={session.reactOptions}
-        busy={session.busy}
-        onrun={(line) => void session.submit(line)}
-        onclose={closeApparatus}
-      />
-    {:else if apparatusOut === "transport"}
+    {#if apparatusOut === "transport"}
       <TransportBuilder
         vessels={session.scene?.vessels ?? []}
         busy={session.busy}
@@ -1807,7 +1860,7 @@
         pane = "notes";
         void session.inspect(id, species);
       }}
-      pristine={session.commandLog.length === 0 && !session.lesson && !apparatusOut && !buretteOut}
+
       effects={session.vesselEffects}
       titrationPlayback={session.titrationPlayback}
       onnewvessel={(kind) => void addVessel(kind)}
@@ -1833,7 +1886,6 @@
       )}
       apparatusValues={apparatusPreview}
       layout={benchLayout}
-      showZones={workGuides}
       onopenperiodic={() => (tableOpen = true)}
       onopensafety={() => (safetyOpen = true)}
       onopenutilities={() => (utilityStationOpen = true)}
@@ -1847,14 +1899,6 @@
       missionEvidence={Boolean(session.missionOutcome)}
       onopenmission={session.lesson ? () => (missionJournalOpen = true) : undefined}
       onopencabinet={() => (instrumentSurface.open = true)}
-      ontogglezones={() => {
-        workGuides = !workGuides;
-        try {
-          modeStorage?.setItem(MODE_GUIDES_KEY, workGuides ? "shown" : "hidden");
-        } catch {
-          // The visible choice still works when persistence is unavailable.
-        }
-      }}
       onremove={(vessel) => (removeRequest = vessel)}
       onmove={saveBenchLayout}
       ondropspecies={(id, p) =>
@@ -2096,7 +2140,6 @@
     mode={labMode}
     scope={catalogScope}
     missionVerbs={missionEquipmentVerbs}
-    reactAvailable={session.reactOptions.length > 0}
     {apparatusOut}
     {buretteOut}
     transferVerb={transfer?.verb ?? null}
@@ -2128,59 +2171,6 @@
   <BalanceDrill {session} entries={codexEntries} onclose={() => (drillOpen = false)} />
 {/if}
 
-{#if kidsOpen || catalogOpen}
-  <Catalog
-    initialLevel={kidsOpen && kidsInitial === null ? "starter" : null}
-    initialSource={null}
-    initialQuestion={capabilityInitial}
-    entries={codexEntries}
-    models={codexModels}
-    kidsEntries={kidsExperiments}
-    prompts={capabilityPrompts}
-    {stepProse}
-    {session}
-    kidsInitial={kidsInitial}
-    {capabilityIds}
-    {codexIds}
-    initial={catalogInitial}
-    bind:guidedOpen={catalogGuided}
-    missions={lessons}
-    caseBriefed={contaminatedSampleBriefed}
-    oncasebriefed={() => {
-      contaminatedSampleBriefed = true;
-      try {
-        modeStorage?.setItem(CONTAMINATED_SAMPLE_BRIEFED_KEY, "yes");
-      } catch {
-        // The briefing still opens for this visit when storage is blocked.
-      }
-    }}
-    onabandonlesson={() => {
-      session.exitLesson();
-      missionJournalOpen = false;
-    }}
-    onlesson={(file) => void startLesson(file)}
-    onquest={(id) => {
-      const quest = quests.find((item) => item.id === id);
-      if (!quest) return;
-      closeCatalog();
-      void session.startQuest(quest as Parameters<typeof session.startQuest>[0]);
-    }}
-    onsandbox={(entry) => {
-      const brief = briefFor(entry);
-      closeCatalog();
-      if (labMode === "sandbox") {
-        kidsSandboxBrief = brief;
-        catalogScope = "mission";
-        pane = "shelf";
-        homeOpen = false;
-      } else {
-        try { storePendingKidsSandbox(appStorage, brief); } catch { /* sandbox still opens without persisted guidance */ }
-        enterLab("sandbox");
-      }
-    }}
-    onclose={closeCatalog}
-  />
-{/if}
 
 {#if mapOpen}
   <ConceptMap
@@ -2967,21 +2957,6 @@
     border-radius: var(--radius-lg);
     background: var(--surface);
     box-shadow: 0 10px 32px var(--shadow);
-  }
-  /* GUI-130. While a catalogue run is in progress the caption sits over
-     the foot of this pane — 201 px at 1440x900, 288 px at a 32 px root —
-     so the pane reserves exactly that much at its own foot. Its content
-     then ENDS above the caption instead of running under it, and
-     `scroll-padding-bottom` makes every `scrollIntoView` inside the pane
-     respect the same edge.
-
-     The height is a custom property set by `Catalog.svelte` from the
-     caption it measures, because a constant would be right in one regime
-     and wrong in the other. `0px` when no run is in progress, which is
-     every other moment of the session. */
-  :global(html[data-bench-run]) .bench-pane {
-    padding-bottom: var(--run-caption, 0px);
-    scroll-padding-bottom: var(--run-caption, 0px);
   }
   /* One line. The second was a restatement — "choose what goes on the
      bench" under a cabinet full of bottles, and "observations and

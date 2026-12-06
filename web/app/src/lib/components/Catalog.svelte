@@ -57,6 +57,8 @@
   } from "../codex";
   import type { Session } from "../session.svelte";
   import KitStrip from "./KitStrip.svelte";
+  import GuidePositionSelect from "./GuidePositionSelect.svelte";
+  import type { LessonGuidePosition } from "../worldState";
   import GuidedLessons from "./GuidedLessons.svelte";
   import { missionTitle, type MissionSummary } from "../storyProgress";
   import ComparisonResults from "./ComparisonResults.svelte";
@@ -137,6 +139,10 @@
     initialSource = null,
     initialQuestion = null,
     guidedOpen = $bindable(false),
+    running = $bindable(false),
+    runPosition,
+    onrunposition,
+    onrunstart,
     missions,
     caseBriefed,
     oncasebriefed,
@@ -171,6 +177,10 @@
      * index and has a page of its own here. */
     initialQuestion?: string | null;
     guidedOpen?: boolean;
+    running?: boolean;
+    runPosition: LessonGuidePosition;
+    onrunposition: (position: LessonGuidePosition) => void;
+    onrunstart: () => void;
     missions: MissionSummary[];
     caseBriefed: boolean;
     oncasebriefed: () => void;
@@ -258,89 +268,24 @@
   let panelEl = $state<HTMLElement | null>(null);
   let cardsEl = $state<HTMLElement | null>(null);
 
-  /**
-   * GUI-130: while a run is in progress, the bench pane reserves the
-   * caption's height at its foot.
-   *
-   * GUI-126 capped the caption so it could not be a lid. It still SITS
-   * over the bottom of the pane, and at 200% text zoom that is 49% of the
-   * stage — measured, with the routing announcement already switched off,
-   * so it is not the prose. It is the controls: a pressable "next step"
-   * at a 32 px root is 190 px on its own, and no amount of trimming the
-   * account gets a caption under that.
-   *
-   * So the answer is not a smaller caption, it is a REACHABLE bench. The
-   * pane already scrolls (GUI-122); giving it bottom padding equal to the
-   * caption means its content ends above the caption rather than under
-   * it, and `scroll-padding-bottom` makes every `scrollIntoView` inside
-   * it respect the same edge. That turns "half the stage is behind the
-   * caption" into "all of the stage can be brought out from behind it",
-   * which is the promise GUI-122 made about the pane's own foot.
-   *
-   * The height is measured rather than assumed: the caption is 201 px at
-   * 1440x900 and 288 px at a 32 px root, and a constant would be wrong in
-   * one of them. It rides on the document element because the pane is in
-   * `App.svelte` and this is in the dialog — one custom property is a
-   * smaller seam than a prop drilled through the layout.
-   */
-  $effect(() => {
-    const root = typeof document === "undefined" ? null : document.documentElement;
-    if (!root) return;
-    if (!running || !panelEl) {
-      root.removeAttribute("data-bench-run");
-      root.style.removeProperty("--run-caption");
-      return;
-    }
-    const panel = panelEl;
-    const measure = () => {
-      root.style.setProperty("--run-caption", `${Math.round(panel.getBoundingClientRect().height)}px`);
-      // Re-align after the reserve changes, not only when the run
-      // advances. A caption that grows — the reader zooms, or a step
-      // writes more than the last one — moves the edge the glass was
-      // aligned to, and nothing else would notice.
-      alignVessel();
-    };
-    measure();
-    root.setAttribute("data-bench-run", "");
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    observer?.observe(panel);
-    return () => {
-      observer?.disconnect();
-      root.removeAttribute("data-bench-run");
-      root.style.removeProperty("--run-caption");
-    };
-  });
-
-  /**
-   * And the vessel is brought into the clear as each step lands.
-   *
-   * `block: "end"`, which with the pane's `scroll-padding-bottom` means
-   * "align the bottom of the glass with the top of the caption". That is
-   * the alignment the phenomena need: foam, bubbles, a precipitate and a
-   * liquid line are all drawn in the BOTTOM of the vessel, and at 200%
-   * text zoom the glass is 480 px inside a 371 px pane, so it cannot be
-   * wholly clear at any scroll position and something has to choose which
-   * half survives.
-   *
-   * `"nearest"` was tried first and was worse than doing nothing — 59% of
-   * the glass covered against 21% — because for an element taller than
-   * the scrollport it aligns the wrong edge.
-   */
   function alignVessel(): void {
-    if (typeof document === "undefined") return;
     const vessel = document.querySelector<HTMLElement>(".work-surface .vessel-position");
-    if (!vessel) return;
     const still = typeof matchMedia === "function"
       && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    vessel.scrollIntoView({ block: "end", behavior: still ? "auto" : "smooth" });
+    vessel?.scrollIntoView({ block: "end", inline: "nearest", behavior: still ? "auto" : "smooth" });
   }
 
   $effect(() => {
-    if (!running) return;
-    // Read the step so this runs again when the run advances.
+    if (!running || !panelEl) return;
     void step?.index;
+    void runPosition;
     alignVessel();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(alignVessel);
+    observer.observe(panelEl);
+    return () => observer.disconnect();
   });
+
   /** Resolved grid columns. Zero means "no layout has been read yet". */
   let columns = $state(0);
   let cardGap = $state(0);
@@ -595,7 +540,7 @@
     )])));
 
   /** Run state: the panel docks while these are live, so the stage shows. */
-  let running = $state(false);
+  let compact = $state(true);
   let step = $state<RunStep | null>(null);
   let asking = $state(false);
   let decision = $state<BenchDecision | null>(null);
@@ -869,6 +814,7 @@
     asking = false;
     decision = chosen;
     running = true;
+    onrunstart();
     result = null;
     comparisons = [];
     refusedLine = null;
@@ -953,12 +899,14 @@
   </div>
 {/snippet}
 
-<!-- While a script runs the scrim goes transparent and stops swallowing
+<!-- While a script runs the wrapper goes transparent and stops swallowing
      pointer events: the whole point is that the learner watches the bench
      react, which they cannot do through a blurred sheet of glass. -->
 <div
   class="scrim"
   class:running
+  class:side={running && (runPosition === "left" || runPosition === "right")}
+  class:compact={running && compact}
   role="presentation"
   onclick={() => !running && onclose()}
   onkeydown={(e) => e.key === "Escape" && !running && onclose()}
@@ -974,38 +922,39 @@
     onclick={(e) => e.stopPropagation()}
   >
     {#if running}
-      <!-- GUI-126: an account that can scroll, over controls that cannot.
-           The account is the part that grows without limit — a step
-           sentence, the bench's own lines, and at lv3 a routing paragraph
-           — so it is the part that gives way. The controls are the press
-           the learner repeats, and they stay put. Same shape as GUI-122's
-           ruling for the bench pane, for the same reason. -->
-      <div class="dock" class:waiting={awaiting} role="status" aria-live="polite">
-        <div class="dock-account">
+      <div class="dock" class:waiting={awaiting}>
+        <div class="dock-toolbar">
+          <GuidePositionSelect label={t("Run guide position")} position={runPosition} onchange={onrunposition} />
+          <button type="button" class="stop" aria-expanded={!compact} aria-controls="run-guide-details"
+            onclick={() => (compact = !compact)}>{compact ? t("Expand guide") : t("Compact guide")}</button>
+        </div>
+        <div class="dock-account" role="status" aria-live="polite">
           <span class="dock-kicker">{awaiting ? t("your turn") : t("running on the bench")}</span>
           <strong>{open?.title ?? ""}</strong>
           <code>{step?.line ?? ""}</code>
-          <!-- What this step is FOR, above the account of what it did.
-               Stepped runs only: the sentence is there to be read, and a
-               run that paces itself gives nobody time to read it. -->
-          {#if stepping && step?.say}
-            <p class="dock-say">{step.say}</p>
-          {/if}
-          <!-- What that line DID, in the bench's own words. The feed is
-               already the record a learner reads when they type a command
-               themselves, so quoting its tail here is the same account, not
-               a second one written for the catalogue. -->
-          {#if awaiting && stepReport}
-            {#if stepReport.produced.length > 0}
-              <ul class="dock-produced">
-                {#each stepReport.produced as line, i (i)}
-                  <li data-kind={line.kind}>{line.text}</li>
-                {/each}
-              </ul>
-            {:else}
-              <span class="dock-quiet">{t("the bench reported nothing for that step")}</span>
+          <div id="run-guide-details" hidden={compact}>
+            <!-- What this step is FOR, above the account of what it did.
+                 Stepped runs only: the sentence is there to be read, and a
+                 run that paces itself gives nobody time to read it. -->
+            {#if stepping && step?.say}
+              <p class="dock-say">{step.say}</p>
             {/if}
-          {/if}
+            <!-- What that line DID, in the bench's own words. The feed is
+                 already the record a learner reads when they type a command
+                 themselves, so quoting its tail here is the same account, not
+                 a second one written for the catalogue. -->
+            {#if awaiting && stepReport}
+              {#if stepReport.produced.length > 0}
+                <ul class="dock-produced">
+                  {#each stepReport.produced as line, i (i)}
+                    <li data-kind={line.kind}>{line.text}</li>
+                  {/each}
+                </ul>
+              {:else}
+                <span class="dock-quiet">{t("the bench reported nothing for that step")}</span>
+              {/if}
+            {/if}
+          </div>
         </div>
         <div class="dock-controls">
           <span class="dock-count">{t("step {step} of {total}", { step: (step?.index ?? 0) + 1, total: step?.total ?? stepCount })}</span>
@@ -1647,15 +1596,22 @@
     z-index: 50;
     padding: 1rem;
   }
-  /* The run is the experiment. While it happens the catalogue is a caption
-     at the foot of the screen, not a lid on top of it. */
   .scrim.running {
+    position: static;
+    display: flex;
+    flex: none;
+    min-height: 0;
+    min-width: 0;
+    max-height: 38dvh;
     background: none;
-    backdrop-filter: none;
-    pointer-events: none;
-    place-items: end center;
-    padding: 0 0 1rem;
+    padding: .3rem;
+    z-index: auto;
   }
+  .scrim.running.side {
+    flex-basis: min(38%, clamp(8rem, 26%, 21rem));
+    max-height: none;
+  }
+  .scrim.running.side.compact { flex-basis: min(34%, clamp(7rem, 19%, 15rem)); }
   .panel {
     position: static;
     margin: 0;
@@ -1668,82 +1624,46 @@
     max-height: 90vh;
     overflow-y: auto;
   }
-  /* GUI-126. The cap is the whole ruling: a caption may take at most a
-     THIRD of the screen, and the bench keeps the rest.
-
-     `max-height: none` was the old value and it was measured, in Chrome,
-     against the deployed engine: at 1440x900 the running panel was 250 px
-     and read as a caption; on a 390x844 phone it was 390 px — 46% of the
-     viewport, 39% of the stage; and at 200% text zoom it was **713 px of
-     900**, covering **100% of the stage**. That last reading is the
-     owner's report in numbers: "the dialog is in the way, overlaying the
-     complete bench".
-
-     The cap is `vh` and not `rem` on purpose. It bounds a fixed overlay
-     whose container IS the viewport, so a viewport percentage is a bound
-     on the thing being bounded — and the regime that broke this is text
-     zoom, under which every rem doubles and a rem-based cap doubles with
-     the overflow it was meant to stop. (GUI-122's `45vh` mistake was the
-     mirror of this one: there the container was a PANE, so vh bounded the
-     wrong box. The rule is the same rule — measure the cap in the units
-     of whatever actually contains it.)
-
-     The `clamp` is the second half of the ruling, and it is the one place
-     a rem belongs here. At 200% text zoom a 900 px viewport genuinely
-     cannot hold a readable account AND a button row big enough to press
-     inside 30% of itself: at a flat 30vh the controls took 190 of 270 px
-     and the account was one clipped line. So the floor is **9 rem**, in
-     the reader's own type size, and the caption grows to it rather than
-     squeezing the account to nothing. At a 16 px root that is 144 px,
-     well under 30vh, so nothing about the ordinary case changes; at a
-     32 px root it is 288 px and wins, leaving the kicker and the title
-     legible with the rest a scroll away.
-
-     A larger floor was tried and rejected with the measurement: 11 rem
-     bought a third line of account and cost 29 more points of covered
-     stage (66% against 37%). The bench is the experiment, so the bench
-     won. What actually fixes the 200% case is not geometry at all — most
-     of that account is ONE lv3 routing paragraph, 454 characters of the
-     step's 550 — and that is the verbosity switch's job, not this cap's.
-
-     The ceiling is there so a very tall screen does not hand a caption a
-     third of itself simply because it can. */
   .panel.running {
-    pointer-events: auto;
-    max-height: clamp(9rem, 30vh, 26rem);
-    padding: 0.55rem 0.85rem;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    min-width: 0;
+    min-height: 0;
+    padding: .45rem .65rem;
     border-color: var(--hot);
     display: flex;
     flex-direction: column;
-    /* The scroller is INSIDE, on the account. A scrolling panel would take
-       the buttons off the bottom of the caption. */
-    overflow: hidden;
+    overflow: auto;
   }
   .dock {
     display: flex;
-    align-items: center;
-    gap: 0.8rem;
+    flex-direction: column;
+    gap: .45rem;
     min-height: 0;
     flex: 1 1 auto;
   }
+  .dock-toolbar, .dock-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .35rem;
+    flex: none;
+  }
+  .dock-toolbar { justify-content: space-between; }
+  .dock-controls { justify-content: flex-end; }
+  .side .dock-controls { flex-direction: column; align-items: stretch; }
+  .side .dock-controls button { white-space: normal; }
   .dock-account {
     display: flex;
     flex-direction: column;
-    gap: 0.1rem;
+    gap: .1rem;
     min-width: 0;
-    min-height: 0;
+    min-height: min-content;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
   }
-  .dock-controls {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    /* Never the item that gives way: this is the press a learner repeats,
-       and a "next step" button scrolled out of a capped caption is a run
-       they cannot continue without finding the scrollbar first. */
-    flex: none;
-    margin-left: auto;
-    flex-wrap: wrap;
-  }
+  .dock-account:not(:has([hidden])) { min-height: 2rem; }
   .dock-kicker {
     color: var(--hot);
     font-size: 0.6rem;
@@ -1762,24 +1682,6 @@
     color: var(--dim);
     font-size: 0.74rem;
     white-space: nowrap;
-  }
-  /* Waiting is a state, not a pause in the same state: the strip grows to
-     hold the account of the step and says whose turn it is — up to the
-     cap, at which point the ACCOUNT scrolls and the controls do not.
-     A column rather than a wrapping row: in a wrapping row each line
-     sizes to its own content, so the account cannot be told to give way
-     and the controls get clipped by the cap instead. */
-  .dock.waiting {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .dock.waiting .dock-account {
-    flex: 1 1 auto;
-    overflow-y: auto;
-  }
-  .dock.waiting .dock-controls {
-    margin-left: 0;
-    justify-content: flex-end;
   }
   /* The step's own sentence, above the bench's account of it: authored
      guidance and machine report are different kinds of claim, so they do
