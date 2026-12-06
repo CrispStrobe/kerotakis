@@ -135,11 +135,18 @@ fn lead_nitrate_and_sodium_sulfate_give_lead_sulfate() {
 
 #[test]
 fn lead_nitrate_and_soda_give_lead_carbonate() {
-    assert_precipitates(
-        &[WATER, ("Na2CO3", 0.012), ("Pb(NO3)2", 0.01)],
-        "PbCO3",
-        0.009,
-    );
+    let reagents = &[WATER, ("Na2CO3", 0.012), ("Pb(NO3)2", 0.01)];
+    assert_precipitates(reagents, "PbCO3", 0.009);
+    let derived = kerotakis_phreeqc::derived::mineral_crosswalk();
+    let hydroxide = derived.iter().find(|row| row.species == "Pb(OH)2").unwrap();
+    // The WATEQ match remains visible as database evidence. It does not
+    // grant an equilibrium role to the disputed pure solid.
+    assert!(hydroxide
+        .phases
+        .iter()
+        .any(|(database, _)| *database == "wateq4f"));
+    assert!(!hydroxide.posable);
+    assert!(kerotakis_phreeqc::derived::role("Pb(OH)2").is_none());
 }
 
 /// Negative: with the carbonate already driven off by excess acid there is

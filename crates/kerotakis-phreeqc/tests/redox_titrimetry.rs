@@ -233,7 +233,15 @@ fn permanganate_standardised_against_oxalic_acid_stops_within_one_drop() {
 
     // And the flask really is pink: the endpoint is a statement about
     // the vessel, not a counter in the loop.
-    let seen = appearance::observe(bench.vessel(VesselId(0)).expect("vessel"));
+    let vessel = bench.vessel(VesselId(0)).expect("vessel");
+    let info = vessel.solution.as_ref().expect("native solution");
+    assert!(
+        info.species
+            .iter()
+            .any(|species| species.name == "MnO4-" && species.molality > 0.0),
+        "native speciation must report the excess permanganate"
+    );
+    let seen = appearance::observe(vessel);
     assert!(
         !seen.words.contains("colourless"),
         "the flask must be visibly coloured at the endpoint: {}",

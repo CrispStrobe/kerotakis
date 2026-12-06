@@ -429,6 +429,14 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     ("Cu", "Cu+2"),
 ];
 
+// Database presence alone does not establish a realizable solid. Powell
+// et al. (IUPAC, 2009), §7.1, find that nominal solid Pb(OH)2 preparations
+// are basic salts or oxide mixtures and cannot establish the pure phase.
+// Keep the database match visible in the crosswalk without posing it as
+// an aqueous equilibrium solid. Pb(OH)2(aq) is a separate native species.
+// https://doi.org/10.1351/PAC-REP-09-03-05
+const UNADMITTED_AQUEOUS_SOLIDS: &[&str] = &["Pb(OH)2"];
+
 pub struct Derived {
     pub wateq4f: DbIndex,
     pub minteq: DbIndex,
@@ -1090,6 +1098,9 @@ impl Derived {
                 let Some(reg) = registry_solid_matching(&info.composition, info.waters) else {
                     continue;
                 };
+                if UNADMITTED_AQUEOUS_SOLIDS.contains(&reg) {
+                    continue;
+                }
                 // wateq4f defines AgMetal, CuMetal and ZnMetal, and the
                 // moment elemental silver entered the registry the matcher
                 // paired them — so PHREEQC began plating silver out of
@@ -1231,6 +1242,9 @@ impl Derived {
             .iter()
             .chain(kerotakis_core::precision::bulk_registry().iter())
         {
+            if UNADMITTED_AQUEOUS_SOLIDS.contains(&s.key) {
+                continue;
+            }
             if s.key == "water" {
                 roles.insert(s.key, DerivedRole::Solvent);
                 continue;

@@ -133,7 +133,7 @@ fn the_gap_is_counted_from_both_datasets() {
             not_a_database_phase: 78,
             phases_without_a_registry_solid: 551,
             several_phase_names: 19,
-            not_posable: 18,
+            not_posable: 19,
         },
         "the crosswalk has drifted from the shipped databases or registry"
     );
@@ -378,6 +378,7 @@ fn unbookable_database_phases_are_never_posed() {
             "MnO2",
             "NiO",
             "Pb",
+            "Pb(OH)2",
             "S",
             "SiO2",
             "SnCl2",

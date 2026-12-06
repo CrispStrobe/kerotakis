@@ -1220,7 +1220,8 @@ pub enum PeAuthority {
     /// The reviewed fast-redox electron budget paid its residual and found
     /// a bracketed root, rather than merely returning a trial distribution.
     CoupledRoot,
-    /// The electron budget settled at equivalence without a finite root.
+    /// The electron budget settled without a publishable potential, either
+    /// at equivalence or while respeciating an already held oxidation split.
     CoupledUnpinned,
     /// The actual canonical input imposed the open atmospheric O2 poise.
     OpenOxygen,
@@ -10425,7 +10426,7 @@ impl PhreeqcEquilibrator {
             let (out, pe_authority) = match coupling {
                 Some(coupling) => match self.solve_coupled(vessel, problem, db_tag, &coupling) {
                     Ok(out) => {
-                        let authority = if out.pe_undetermined {
+                        let authority = if out.pe_undetermined || coupling.held_only {
                             PeAuthority::CoupledUnpinned
                         } else {
                             PeAuthority::CoupledRoot
@@ -10471,7 +10472,7 @@ impl PhreeqcEquilibrator {
             };
             let speciation = numerical_species_distribution(&out.report, &out.selected)?;
             let cached = Rc::new(CachedSolve {
-                pe_determined: !out.pe_undetermined,
+                pe_determined: !out.pe_undetermined && pe_authority != PeAuthority::CoupledUnpinned,
                 pe_authority,
                 rows: out.selected,
                 speciation,
@@ -10736,7 +10737,9 @@ impl PhreeqcEquilibrator {
             // N/S are independently conserved by the native component
             // problem. Reassigning those totals here would erase legitimate
             // mixed-state feeds entering through a mineral or MIX.
-            if FAST_REDOX.contains(&base) && redox_coupling(problem, db_tag).is_none() {
+            if FAST_REDOX.contains(&base)
+                && redox_coupling(problem, db_tag).is_none_or(|coupling| coupling.held_only)
+            {
                 let inputs: Vec<(&String, f64)> = problem
                     .totals
                     .iter()
@@ -14051,6 +14054,8 @@ struct RedoxCoupling {
     /// present only when the inventory holds an oxidant listed in
     /// `WATER_INERT_OXIDANTS` (see `water_inert_ceiling`).
     water_inert_ceiling: Option<f64>,
+    /// Respeciates one element without claiming a potential for the vessel.
+    held_only: bool,
 }
 
 /// Top of the coupled pe search where water itself sets the limit. Above
@@ -14276,9 +14281,10 @@ fn tagged_state(key: &str) -> Option<i32> {
 /// electron budget is.
 ///
 /// Needs at least two coupled elements *in different oxidation states than
-/// each other would settle at* — in practice, two coupled elements at all.
-/// One element on its own has nothing to react with here, because water's
-/// own redox is deliberately not part of the budget.
+/// each other would settle at*. A water-inert couple can also constrain the
+/// potential on its own when a prior reaction left both oxidation states.
+/// Solving its electron budget keeps a native reaction step from spending
+/// the excess oxidant on water while reporting the species distribution.
 fn redox_coupling(problem: &Problem, db_tag: &str) -> Option<RedoxCoupling> {
     redox_coupling_totals(&problem.totals, db_tag)
 }
@@ -14335,8 +14341,20 @@ fn redox_coupling_totals(totals: &[(String, f64)], db_tag: &str) -> Option<Redox
             coupled.push(base);
         }
     }
-    if coupled.len() < 2 {
-        return None;
+    let water_inert_ceiling = water_inert_ceiling(totals, &coupled)
+        .filter(|_| !water_oxidation_hold_block(db_tag).is_empty());
+    match coupled.as_slice() {
+        [] => return None,
+        [base] => {
+            let states = held_states(totals, base);
+            if water_inert_ceiling.is_none()
+                || states.len() < 2
+                || !can_pose_held_split(totals, db_tag, base, &states)
+            {
+                return None;
+            }
+        }
+        _ => {}
     }
     let mut columns: Vec<String> = Vec::new();
     for master in idx.masters.keys() {
@@ -14347,13 +14365,12 @@ fn redox_coupling_totals(totals: &[(String, f64)], db_tag: &str) -> Option<Redox
             columns.push(master.clone());
         }
     }
-    let water_inert_ceiling = water_inert_ceiling(totals, &coupled)
-        .filter(|_| !water_oxidation_hold_block(db_tag).is_empty());
     Some(RedoxCoupling {
         target,
         columns,
         scale,
         water_inert_ceiling,
+        held_only: coupled.len() == 1,
     })
 }
 
@@ -14948,6 +14965,32 @@ fn held_state(key: &str, base: &str) -> Option<i32> {
     })
 }
 
+fn held_states(totals: &[(String, f64)], base: &str) -> Vec<i32> {
+    let mut states: Vec<i32> = totals
+        .iter()
+        .filter(|(key, moles)| *moles > 0.0 && key.split('(').next() == Some(base))
+        .filter_map(|(key, _)| held_state(key, base))
+        .collect();
+    states.sort_unstable();
+    states.dedup();
+    states
+}
+
+fn can_pose_held_split(totals: &[(String, f64)], db_tag: &str, base: &str, states: &[i32]) -> bool {
+    let index = derived::index_for(db_tag);
+    let posable = posable_fast_redox_states(db_tag, base);
+    states.iter().all(|state| posable.contains(state))
+        && totals.iter().all(|(key, moles)| {
+            let partner = key.split('(').next().unwrap_or(key);
+            *moles <= 0.0
+                || partner == base
+                || partner == "H"
+                || partner == "O"
+                || !index.redox_elements.contains(partner)
+                || RESPECIATION_SAFE_PARTNERS.contains(&partner)
+        })
+}
+
 fn held_redox_split(totals: &[(String, f64)], db_tag: &str) -> HeldRedoxSplit {
     let mut split = HeldRedoxSplit::default();
     // A coupled problem bisects pe over every fast element; nothing is held.
@@ -14959,28 +15002,11 @@ fn held_redox_split(totals: &[(String, f64)], db_tag: &str) -> HeldRedoxSplit {
         if !idx.redox_elements.contains(*base) {
             continue;
         }
-        let mut states: Vec<i32> = totals
-            .iter()
-            .filter(|(k, n)| k.split('(').next().unwrap_or(k) == *base && *n > 0.0)
-            .filter_map(|(k, _)| held_state(k, base))
-            .collect();
-        states.sort_unstable();
-        states.dedup();
+        let states = held_states(totals, base);
         if states.len() < 2 {
             continue;
         }
-        let posable = posable_fast_redox_states(db_tag, base);
-        let every_state_posable = states.iter().all(|s| posable.contains(s));
-        let partners_safe = totals.iter().all(|(k, n)| {
-            let b = k.split('(').next().unwrap_or(k);
-            *n <= 0.0
-                || b == *base
-                || b == "H"
-                || b == "O"
-                || !idx.redox_elements.contains(b)
-                || RESPECIATION_SAFE_PARTNERS.contains(&b)
-        });
-        if every_state_posable && partners_safe {
+        if can_pose_held_split(totals, db_tag, base, &states) {
             split.posed.push(base.to_string());
         } else {
             split.refused.push(base.to_string());

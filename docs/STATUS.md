@@ -38,8 +38,19 @@ Concentrated freezing now retains the ice and brine at the admitted model
 boundary across repeated solves and snapshot restore. Warming above the cap
 allows melting again. The five partial-freezing tests, both production-path
 tests, and the 18 composed-locale checks passed locally.
-The redox endpoint and lead carbonate still need verification against the first
+
+The native permanganate report now resolves the species distribution from the
+electron budget of the existing manganese oxidation-state split. The swept
+flask still withholds pe. The seven titration controls passed, including the
+one-drop colour endpoint and the swept-flask conservation check.
+
+The lead carbonate reaction now leaves hypothetical pure solid Pb(OH)₂ out
+of aqueous phase selection. The database match remains visible in the mineral
+crosswalk, and aqueous Pb(OH)₂ remains available for speciation. All 15 registry
+solid tests and seven mineral crosswalk checks passed. The original failures
+are preserved in the first
 [hosted preflight](https://github.com/CrispStrobe/kerotakis/actions/runs/47408976624).
+[IUPAC phase review, §7.1](https://doi.org/10.1351/PAC-REP-09-03-05).
 
 ### Classroom sweep (2026-12-06)
 
