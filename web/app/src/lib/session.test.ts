@@ -2043,15 +2043,29 @@ describe("Session", () => {
     await s.submit("add v1 water 100mL");
     const feed = [...s.feed];
     const scene = s.scene;
-    const study = await s.studyTitrantConcentration({ vessel: 0, titrant: "NaOH", incrementMl: 1, targetPh: 7 }, 0.25, 0.75, 3);
-    expect(study).toEqual({ position: 1, rows: [
-      { molarity: 0.25, endpointMl: 8, reached: true },
-      { molarity: 0.5, endpointMl: null, reached: false },
-      { molarity: 0.75, endpointMl: null, reached: null },
+    const study = await s.studyTitration({ vessel: 0, titrant: "NaOH", molarity: 0.25, incrementMl: 1, targetPh: 7, maxSteps: 100 }, "molarity", 0.25, 0.75, 3);
+    expect(study).toEqual({ position: 1, source: ["add v1 water 100mL"], rows: [
+      { value: 0.25, endpointMl: 8, reached: true },
+      { value: 0.5, endpointMl: null, reached: false },
+      { value: 0.75, endpointMl: null, reached: null },
     ] });
     expect(s.feed).toEqual(feed);
     expect(s.scene).toBe(scene);
     expect(s.busy).toBe(false);
+  });
+
+  it("varies the dose size with concentration held fixed on each preview", async () => {
+    const host = new FakeHost();
+    const previewTitration = vi.fn<NonNullable<EngineHost["previewTitration"]>>()
+      .mockResolvedValue({ events: [], charts: [] });
+    const parse = vi.spyOn(host, "parse");
+    const s = new Session(Object.assign(host, { previewTitration }));
+    await s.studyTitration({ vessel: 0, titrant: "NaOH", molarity: 0.1, incrementMl: 0.5, targetPh: 7, maxSteps: 100 }, "incrementMl", 0.5, 1, 2);
+    expect(parse.mock.calls.map(([line]) => line)).toEqual([
+      "titrate v1 NaOH 0.1M 0.5mL until ph 7 max 100",
+      "titrate v1 NaOH 0.1M 1mL until ph 7 max 100",
+    ]);
+    expect(s.position).toBe(0);
   });
 
   it("importLab composes onto the bench, skips comments, stops at a bad line", async () => {

@@ -78,6 +78,25 @@ after replacement. Finder delivery and access through other file providers
 still need packaged verification.
 [Upstream iOS scene fix](https://github.com/tauri-apps/tao/pull/1376).
 
+### Guided lab reports and saved studies (2026-12-06)
+
+The strong-acid/strong-base titration lesson links to the report editor. A
+report stores a prediction, pinned timeline evidence, an optional saved study,
+and an explanation. The notebook's Print and Share commands include the report.
+The printed study includes its chart and trial table. Portable `.kerolab`
+sessions carry report and study data and still open files produced before these
+fields were added.
+
+Studies can sweep titrant concentration or the volume added per dose. A saved
+study records the settings, sample history and cursor, and every trial's reported
+endpoint status. The results can be inspected and exported after reopening the
+session. Returning to the recorded timeline step makes the study repeatable
+when the session still contains the original sample history.
+
+The [Apple document test runner](../tools/apple-documents/README.md) exercises
+the Files and Launch Services workflows against a packaged app. The web replay
+also covers cancelling a replacement and reopening a downloaded session.
+
 ## Release v0.1.7 (2026-11-23)
 
 - GitHub release [v0.1.7](https://github.com/CrispStrobe/kerotakis/releases/tag/v0.1.7) published (latest): AppImage, deb, universal dmg, x64 setup.exe, msi (tag `0f4ebc1b`), plus signed Android `Kerotakis_0.1.7_universal.apk` / `.aab` built from main `52de0b69` (version 0.1.7). APK (v2) and AAB certificate SHA-256 `55940a57…d345` = `ANDROID_RELEASE_CERT_SHA256`, checked in the workflow and independently.

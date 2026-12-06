@@ -15,6 +15,7 @@
 
 import type { EngineHost, ParticleCensus, Scene, ScriptResult } from "./host/EngineHost";
 import { EngineError } from "./host/EngineHost";
+import { studyRange, type StudyVariable, type StudyRow } from "./labWork";
 import { buildTitrateLine, type TitrationSetup } from "./titration";
 import { isChartSpec, type ChartSpec } from "./chart";
 import { precipitations, type Precipitation } from "./reactionMicroscope";
@@ -2019,33 +2020,36 @@ export class Session {
     return this.host.previewTitration(JSON.stringify(parsed.operator));
   }
 
-  async studyTitrantConcentration(
-    setup: Omit<TitrationSetup, "molarity">,
+  async studyTitration(
+    setup: Required<TitrationSetup>,
+    variable: StudyVariable,
     lower: number,
     upper: number,
     samples: number,
-  ): Promise<{ position: number; rows: { molarity: number; endpointMl: number | null; reached: boolean | null }[] }> {
+  ): Promise<{ position: number; source: string[]; rows: StudyRow[] }> {
     if (this.busy || !this.host.previewTitration) throw new Error(t("Titration comparison is unavailable."));
-    if (!Number.isFinite(lower) || !Number.isFinite(upper) || lower <= 0 || lower >= upper
+    const [min, max] = studyRange(variable);
+    if (!Number.isFinite(lower) || !Number.isFinite(upper) || lower < min || upper > max || lower >= upper
       || !Number.isInteger(samples) || samples < 2 || samples > 20) {
       throw new Error(t("Enter valid titration settings."));
     }
     this.busy = true;
     try {
-      const rows = [];
+      const rows: StudyRow[] = [];
       const position = this.position;
+      const source = this.commandLog.slice(0, position);
       for (let index = 0; index < samples; index += 1) {
-        const molarity = index === samples - 1 ? upper : lower + (upper - lower) * index / (samples - 1);
-        const preview = await this.previewTitration({ ...setup, molarity });
+        const value = index === samples - 1 ? upper : lower + (upper - lower) * index / (samples - 1);
+        const preview = await this.previewTitration({ ...setup, [variable]: value });
         const event = preview.events.find((value) =>
           (value as { event?: string } | null)?.event === "titrated"
         ) as { endpoint_reached?: boolean; total_volume?: number } | undefined;
         const reached = event?.endpoint_reached ?? null;
         const liters = event?.total_volume;
         const endpointMl = reached && typeof liters === "number" && Number.isFinite(liters) ? liters * 1000 : null;
-        rows.push({ molarity, endpointMl, reached });
+        rows.push({ value, endpointMl, reached });
       }
-      return { position, rows };
+      return { position, source, rows };
     } finally {
       this.busy = false;
     }

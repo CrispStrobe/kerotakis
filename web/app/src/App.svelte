@@ -12,6 +12,9 @@
   import Inspector from "./lib/components/Inspector.svelte";
   import LatestResultCard from "./lib/components/LatestResultCard.svelte";
   import ProvenanceDrawer from "./lib/components/ProvenanceDrawer.svelte";
+  import LabReport from "./lib/components/LabReport.svelte";
+  import LabReportPrint from "./lib/components/LabReportPrint.svelte";
+  import { emptyLabWork, hasLabWork, LAB_WORK_KEY, readLabWork, type LabWork } from "./lib/labWork";
   import TitrationComparison from "./lib/components/TitrationComparison.svelte";
   import SaveAsDialog from "./lib/components/SaveAsDialog.svelte";
   import { exportPortableLab, readPortableLab } from "./lib/portableLab";
@@ -1040,6 +1043,32 @@
    */
   const provenance = $derived(session.latestProvenance);
 
+  let labWork = $state<LabWork>((() => {
+    try {
+      const saved = modeStorage?.getItem(LAB_WORK_KEY);
+      return readLabWork(saved ? JSON.parse(saved) : undefined);
+    } catch { return emptyLabWork(); }
+  })());
+  let labReportOpen = $state(false);
+  let replacingLab = false;
+  const pinnedStep = $derived(session.position > 0 && session.commandLog[session.position - 1] ? {
+    position: session.position,
+    command: session.commandLog[session.position - 1]!,
+    observation: session.latestResult?.observation ?? "",
+  } : null);
+  const notebookHasContents = $derived(session.feed.length > 0 || hasLabWork(labWork));
+
+  function saveLabWork(next: LabWork) {
+    labWork = next;
+    try { modeStorage?.setItem(LAB_WORK_KEY, JSON.stringify(next)); }
+    catch { persistenceNotice = "Changes could not be saved. Existing save evidence was not overwritten."; }
+  }
+
+  session.registerBenchExtra({
+    active: () => hasLabWork(labWork),
+    reset: () => { if (!replacingLab) saveLabWork(emptyLabWork()); },
+  });
+
   let fileOpen = $state(false);
   let saveAsOpen = $state<"lab" | "session" | null>(null);
   let documentError = $state("");
@@ -1061,7 +1090,7 @@
   }
 
   function portableDocument(name = portableName) {
-    return new File([exportPortableLab(session, benchLayout)], exportName(name, "kerolab"),
+    return new File([exportPortableLab(session, benchLayout, labWork)], exportName(name, "kerolab"),
       { type: "application/json" });
   }
 
@@ -1073,6 +1102,7 @@
     return new File([notebookMarkdown(session.feed, {
       date: new Date().toISOString().slice(0, 10),
       register: session.register,
+      labWork,
     })], "notebook.md", { type: "text/markdown" });
   }
 
@@ -1121,9 +1151,16 @@
     const saved = name.toLowerCase().endsWith(".kerolab") ? readPortableLab(text) : null;
     const occupied = session.commandLog.length > 0 || session.lesson
       || session.feed.some(({ kind }) => kind === "user-note")
+      || hasLabWork(labWork)
       || Object.keys(benchLayout.placements).length > 0 || Object.keys(benchLayout.apparatus).length > 0;
     if (occupied && !await confirmOpen()) return;
-    await session.openLab(name, saved?.script ?? text, saved ?? undefined);
+    replacingLab = true;
+    try {
+      await session.openLab(name, saved?.script ?? text, saved ?? undefined);
+      saveLabWork(saved?.labWork ?? emptyLabWork());
+    } finally {
+      replacingLab = false;
+    }
     saveBenchLayout(saved?.layout ?? benchLayoutFromLab(text) ?? EMPTY_BENCH_LAYOUT);
     savedLabHandle = undefined;
     const stem = name.replace(/\.(lab|kerolab)$/i, "");
@@ -1212,7 +1249,7 @@
           }
           break;
         case "p":
-          if (session.feed.length) printNotebook();
+          if (notebookHasContents) printNotebook();
           break;
       }
     } else if (mod && e.key.toLowerCase() === "z") {
@@ -1338,7 +1375,17 @@
 </header>
 
 {#if titrationComparisonOpen}
-  <TitrationComparison {session} sweep={titrationComparisonOpen === "sweep"} onclose={() => (titrationComparisonOpen = null)} />
+  <TitrationComparison {session} sweep={titrationComparisonOpen === "sweep"} savedStudies={labWork.studies}
+    onSaveStudy={(study) => {
+      if (!labWork.studies.some(({ id }) => id === study.id)) {
+        saveLabWork({ ...labWork, studies: [...labWork.studies, study] });
+      }
+    }} onclose={() => (titrationComparisonOpen = null)} />
+{/if}
+
+{#if labReportOpen}
+  <LabReport work={labWork} observation={pinnedStep} onchange={(report) => saveLabWork({ ...labWork, report })}
+    onclose={() => (labReportOpen = false)} />
 {/if}
 
 <input bind:this={labFileInput} type="file" accept=".lab,.kerolab,text/plain,application/json" onchange={(event) => openLabFile(event)} hidden />
@@ -1374,11 +1421,12 @@
     </div>
     <div class="utility-group">
       <strong>{t("files and notebook")}</strong>
-      <button class="tool" disabled={session.feed.length === 0}
+      <button class="tool" onclick={() => { fileOpen = false; labReportOpen = true; }}>{t("Lab report")}</button>
+      <button class="tool" disabled={!notebookHasContents}
         onclick={() => void documentAction(() => saveDocument(notebookDocument()))}>{t("save notes")}</button>
-      <button class="tool" disabled={session.feed.length === 0}
+      <button class="tool" disabled={!notebookHasContents}
         onclick={() => void documentAction(() => shareDocument(notebookDocument()))}>{t("Share Notebook…")}</button>
-      <button class="tool" onclick={printNotebook} disabled={session.feed.length === 0}
+      <button class="tool" onclick={printNotebook} disabled={!notebookHasContents}
         title={t("print the notebook — or save it as PDF from the print dialog")}>{t("print")}</button>
     </div>
     {#if documentError}<p class="document-error" role="alert">{documentError}</p>{/if}
@@ -1516,6 +1564,8 @@
     total={session.missionProgress?.total ?? commandCount(session.lesson.lesson)}
     evidence={session.lessonEvidence}
     bind:journalOpen={missionJournalOpen}
+    onreport={session.lesson.lesson.name === "titration" || session.lesson.lesson.name === "titration-manual"
+      ? () => (labReportOpen = true) : undefined}
     onnext={() => void session.lessonNext()}
     onreturn={() => void session.lessonReturn()}
     onexit={() => {
@@ -1849,6 +1899,7 @@
           onprovenance={provenance.empty ? undefined : () => (provenanceOpen = true)}
         />
       {/if}
+      <LabReportPrint work={labWork} />
       <Feed
         entries={session.feed}
         selectedVessel={session.selected}

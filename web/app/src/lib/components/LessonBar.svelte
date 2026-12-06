@@ -8,7 +8,7 @@
 
   let {
     name, next, outcome = null, busy, deviation = 0, kit = [], register = "lv2", target = 0,
-    cursor = 0, total = 0, evidence = [], journalOpen = $bindable(false), onnext, onreturn, onexit, onadd,
+    cursor = 0, total = 0, evidence = [], journalOpen = $bindable(false), onnext, onreturn, onexit, onadd, onreport,
   }: {
     name: string; next: string | null;
     outcome?: { contract: OutcomeMissionContract; secured: string[] } | null;
@@ -18,6 +18,7 @@
     journalOpen?: boolean;
     onnext: () => void; onreturn?: () => void; onexit: () => void;
     onadd?: (line: string) => void;
+    onreport?: () => void;
   } = $props();
 
   let hintOpen = $state(false);
@@ -53,6 +54,7 @@
       <button onclick={onreturn} disabled={busy}>{t("return to the script")}</button>
     {/if}
     <button class="journal-button" aria-expanded={journalOpen} onclick={() => (journalOpen = !journalOpen)}>▤ {t("mission journal")}</button>
+    {#if onreport}<button onclick={onreport}>{t("Lab report")}</button>{/if}
     {#if confirmingExit}
       <span class="leave-confirm">{t("End this mission? It will not be recorded as complete, and your bench keeps everything on it.")}</span>
       <button class="leave" onclick={() => { confirmingExit = false; onexit(); }}>{t("abandon mission")}</button>

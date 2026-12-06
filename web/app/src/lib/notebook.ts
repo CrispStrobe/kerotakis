@@ -8,11 +8,12 @@
 import { seriesPoints } from "./chart";
 import type { FeedEntry } from "./session.svelte";
 import { t } from "./i18n.svelte";
+import { reportMarkdown, type LabWork } from "./labWork";
 import { engineText } from "./engineText";
 
 export function notebookMarkdown(
   entries: FeedEntry[],
-  meta: { title?: string; date?: string; register?: string } = {},
+  meta: { title?: string; date?: string; register?: string; labWork?: LabWork } = {},
 ): string {
   const out: string[] = [];
   out.push(`# ${meta.title ?? t("Kerotakis lab notebook")}`);
@@ -21,6 +22,8 @@ export function notebookMarkdown(
   if (meta.register) line2.push(`${t("register")} ${meta.register}`);
   if (line2.length > 0) out.push("", line2.join(" · "));
   out.push("");
+
+  if (meta.labWork) out.push(...reportMarkdown(meta.labWork));
 
   for (const entry of entries) {
     switch (entry.kind) {
