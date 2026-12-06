@@ -302,6 +302,15 @@ input {
    Chrome goes away; the feed IS the document, charts and all. The
    provenance line each chart carries prints with it. */
 @media print {
+  html,
+  body,
+  #app {
+    height: auto;
+  }
+  #app {
+    display: block;
+    padding: 0;
+  }
   header,
   .tabs,
   .bar,
@@ -315,26 +324,30 @@ input {
   .file-command,
   .inspector,
   .result-card,
-  .pane-heading {
+  .pane-heading,
+  .note-composer,
+  .note-editor {
     display: none !important;
   }
   main,
-  aside {
+  aside,
+  aside .pane-body,
+  .feed {
     display: block !important;
+    overflow: visible !important;
+  }
+  main,
+  aside {
     width: 100% !important;
     border: 0 !important;
-    overflow: visible !important;
+    padding: 0 !important;
+    box-shadow: none !important;
   }
-  aside .pane-body {
-    display: block !important;
-    overflow: visible !important;
+  .feed figure {
+    break-inside: avoid;
   }
+  body,
   .feed {
-    overflow: visible !important;
-    color: #000;
-    background: #fff;
-  }
-  body {
     background: #fff;
     color: #000;
   }
