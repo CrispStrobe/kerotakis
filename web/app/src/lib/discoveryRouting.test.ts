@@ -3,13 +3,16 @@ import { describe, expect, it } from "vitest";
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-describe("discovery uses the two live product surfaces", () => {
+describe("discovery uses the Research Library", () => {
   const app = source("../App.svelte");
 
-  it("mounts StoryMap for Missions and does not mount retired MissionControl", () => {
-    expect(app).toContain('import StoryMap from "./lib/components/StoryMap.svelte"');
-    expect(app).toContain("<StoryMap");
-    expect(app).not.toContain("MissionControl");
+  it("opens Guided Lessons inside the same library from the desktop shortcut", () => {
+    expect(app).toContain('case "lessons": openResearchLibrary(true)');
+    expect(app).toContain("bind:guidedOpen={catalogGuided}");
+    const catalog = source("components/Catalog.svelte");
+    expect(catalog).toContain('<details class="guided-lessons"');
+    expect(catalog).toContain("<GuidedLessons");
+    expect(source("components/GuidedLessons.svelte")).not.toContain("<dialog");
   });
 
   it("mounts the unified Catalog with engine-owned session access", () => {
@@ -20,8 +23,8 @@ describe("discovery uses the two live product surfaces", () => {
     expect(catalog).toContain("data-catalog-reason");
   });
 
-  it("shows the live map's exact remaining prerequisite", () => {
-    const story = source("components/StoryMap.svelte");
+  it("shows the library's exact remaining prerequisite", () => {
+    const story = source("components/GuidedLessons.svelte");
     expect(story).toContain("remainingMissions(district.minimumCompleted, completedCount)");
     expect(story).toContain("remainingMissions(selected.minimumCompleted, completedCount)");
   });

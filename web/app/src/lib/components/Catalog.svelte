@@ -57,6 +57,8 @@
   } from "../codex";
   import type { Session } from "../session.svelte";
   import KitStrip from "./KitStrip.svelte";
+  import GuidedLessons from "./GuidedLessons.svelte";
+  import { missionTitle, type MissionSummary } from "../storyProgress";
   import ComparisonResults from "./ComparisonResults.svelte";
   import { comparisonRows, type ComparisonRow } from "../comparisonResults";
   import { t, tSlug, tEngine, i18n } from "../i18n.svelte";
@@ -134,6 +136,11 @@
     initialLevel = null,
     initialSource = null,
     initialQuestion = null,
+    guidedOpen = $bindable(false),
+    missions,
+    caseBriefed,
+    oncasebriefed,
+    onabandonlesson,
     onlesson,
     onquest,
     onsandbox,
@@ -163,11 +170,18 @@
      * makes for a codex entry, now that a question is a row of this same
      * index and has a page of its own here. */
     initialQuestion?: string | null;
+    guidedOpen?: boolean;
+    missions: MissionSummary[];
+    caseBriefed: boolean;
+    oncasebriefed: () => void;
+    onabandonlesson: () => void;
     onlesson?: (file: string) => void;
     onquest?: (id: string) => void;
     onsandbox?: (entry: KidsExperiment) => void;
     onclose: () => void;
   } = $props();
+
+  const activeMission = $derived(session.lesson?.lesson.name ?? null);
 
   /** Materials the learner can actually reach right now.
    *
@@ -956,7 +970,7 @@
     bind:this={panelEl}
     onscroll={onPanelScroll}
     aria-modal={!running}
-    aria-label={t("experiments and answered questions")}
+    aria-label={t("Research Library")}
     onclick={(e) => e.stopPropagation()}
   >
     {#if running}
@@ -1007,7 +1021,7 @@
       </div>
     {:else if !open}
       <header>
-        <h2 id="catalog-title">{t("experiments and answered questions")}</h2>
+        <h2 id="catalog-title">{t("Research Library")}</h2>
         <!-- Two claims, because there are two kinds of thing here and one
              sentence over both of them would be false. The experiments
              keep the claim they earned; the questions get their own,
@@ -1023,6 +1037,33 @@
         <span class="hint">{t("{count} shown", { count: shown.length })}</span>
         <button class="icon-close" aria-label={t("close")} title={t("close")} onclick={onclose}>×</button>
       </header>
+
+      {#if activeMission !== null}
+        <button class="continue-lesson go" onclick={onclose}>
+          {t("Continue lesson")} <span>{t(missionTitle(activeMission))}</span>
+        </button>
+      {/if}
+      <details class="guided-lessons" bind:open={guidedOpen} ontoggle={onPanelScroll}>
+        <summary>
+          {t("Guided lessons")}
+          {#if missions.length > 0}
+            <small>{t("{done} of {total} complete", { done: session.completedMissions.size, total: missions.length })}</small>
+          {/if}
+        </summary>
+        {#if guidedOpen && onlesson}
+          <div class="guided-content">
+            <GuidedLessons
+              {missions}
+              completed={session.completedMissions}
+              active={activeMission}
+              {caseBriefed}
+              {oncasebriefed}
+              onstart={onlesson}
+              onabandon={onabandonlesson}
+            />
+          </div>
+        {/if}
+      </details>
 
       <!-- ONE row. The search box keeps its place beside the chips and the
            chips scroll sideways past it, so no filter ever wraps the list
@@ -1551,6 +1592,32 @@
 </div>
 
 <style>
+  .continue-lesson {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .3rem .75rem;
+    margin-bottom: .65rem;
+  }
+  .continue-lesson span { font-weight: 500; }
+  .guided-lessons {
+    margin: 0 0 .75rem;
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+    background: var(--surface-raised);
+  }
+  .guided-lessons > summary {
+    padding: .65rem .8rem;
+    cursor: pointer;
+    font-weight: 800;
+  }
+  .guided-lessons > summary small {
+    margin-inline-start: .55rem;
+    color: var(--dim);
+    font-weight: 500;
+  }
+  .guided-content { padding: .15rem .8rem .8rem; }
+
   .model-library {
     margin: .75rem 0 1rem;
     border: 1px solid var(--edge);

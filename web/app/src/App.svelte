@@ -43,7 +43,6 @@
   import SafetyBoard from "./lib/components/SafetyBoard.svelte";
   import LocaleSwitcher from "./lib/components/LocaleSwitcher.svelte";
   import VesselActionDock from "./lib/components/VesselActionDock.svelte";
-  import StoryMap from "./lib/components/StoryMap.svelte";
   import WorldHome from "./lib/components/WorldHome.svelte";
   import MissionDebrief from "./lib/components/MissionDebrief.svelte";
   import RoomPicker, { type RoomStyle } from "./lib/components/RoomPicker.svelte";
@@ -86,11 +85,14 @@
     loadLabProfile,
     readConsoleVisible,
     readLabMode,
+    readLessonGuidePosition,
     writeConsoleVisible,
     writeLabMode,
+    writeLessonGuidePosition,
     type KeyValueStorage,
     type LabMode,
     type LabProfile,
+    type LessonGuidePosition,
   } from "./lib/worldState";
   import {
     AppSaveModeStorage,
@@ -176,6 +178,11 @@
   function setConsoleOpen(next: boolean) {
     consoleOpen = next;
     writeConsoleVisible(appStorage, next);
+  }
+  let lessonGuidePosition = $state(readLessonGuidePosition(appStorage));
+  function setLessonGuidePosition(position: LessonGuidePosition) {
+    lessonGuidePosition = position;
+    writeLessonGuidePosition(appStorage, position);
   }
   let cabinetCollapsed = $state(modeStorage?.getItem(MODE_CABINET_PANEL_KEY) === "yes");
   let journalCollapsed = $state(modeStorage?.getItem(MODE_JOURNAL_PANEL_KEY) === "yes");
@@ -677,12 +684,17 @@
 
   async function startLesson(file: string) {
     if (!file) return;
+    if (session.lesson?.lesson.name === file.replace(/\.lab$/, "")) {
+      closeCatalog();
+      return;
+    }
     if (labMode !== "story") {
       try {
         appStorage?.setItem(PENDING_MISSION_KEY, file);
       } catch {
         // Mode switching still follows the best available storage path.
       }
+      closeCatalog();
       enterLab("story");
       return;
     }
@@ -692,7 +704,7 @@
       // absolutely and needs the bench the engine hands over. On a bench
       // that is not that, it asks instead of taking (BenchGateDialog).
       session.requestLesson(file.replace(/\.lab$/, ""), await res.text());
-      missionOpen = false;
+      closeCatalog();
     }
   }
 
@@ -747,18 +759,16 @@
   let aboutOpen = $state(false);
   /** Set when the reader chose the story; read once, on arrival. */
   const STORY_ENTRY_KEY = "kerotakis.story.just-entered.v1";
-  let missionOpen = $state(
-    (() => {
-      if (labMode !== "story") return false;
-      try {
-        if (appStorage?.getItem(STORY_ENTRY_KEY) !== "yes") return false;
-        appStorage.removeItem(STORY_ENTRY_KEY);
-        return true;
-      } catch {
-        return false;
-      }
-    })(),
-  );
+  const enteredStory = (() => {
+    if (labMode !== "story") return false;
+    try {
+      if (appStorage?.getItem(STORY_ENTRY_KEY) !== "yes") return false;
+      appStorage.removeItem(STORY_ENTRY_KEY);
+      return true;
+    } catch {
+      return false;
+    }
+  })();
   let tableOpen = $state(false);
   let safetyOpen = $state(false);
   /** GUI-052: the provenance drawer over the latest step's routing. */
@@ -775,23 +785,26 @@
   let mapOpen = $state(false);
   /** An entry handed from the map straight to the experiment page. */
   let catalogInitial = $state<CodexEntry | null>(null);
-  let catalogOpen = $state(false);
+  let catalogOpen = $state(enteredStory);
+  let catalogGuided = $state(enteredStory);
   let capabilityInitial = $state<string | null>(null);
   let kidsOpen = $state(false);
   /** A kids task handed over from the concept map, opened on its own card. */
   let kidsInitial = $state<string | null>(null);
 
-  /**
-   * The three flags are three doors onto ONE surface, so they close as one.
-   *
-   * They used to close in three places each, and the capability explorer
-   * was a fourth overlay with its own Escape rung. Leaving one flag set
-   * while another closed left the catalogue open on a hand-over it had
-   * already made — so every exit goes through here.
-   */
+  function openResearchLibrary(guided = false) {
+    fileOpen = false;
+    homeOpen = false;
+    mapOpen = false;
+    closeCatalog();
+    catalogGuided = guided;
+    catalogOpen = true;
+  }
+
   function closeCatalog() {
     kidsOpen = false;
     catalogOpen = false;
+    catalogGuided = false;
     catalogInitial = null;
     kidsInitial = null;
     capabilityInitial = null;
@@ -1288,8 +1301,8 @@
       case "bench": fileOpen = false; pane = "bench"; break;
       case "cabinet": fileOpen = false; if (cabinetCollapsed) setPanelCollapsed("cabinet", false); pane = "shelf"; break;
       case "journal": fileOpen = false; if (journalCollapsed) setPanelCollapsed("journal", false); pane = "notes"; break;
-      case "lessons": fileOpen = false; missionOpen = true; break;
-      case "experiments": fileOpen = false; catalogOpen = true; break;
+      case "lessons": openResearchLibrary(true); break;
+      case "experiments": openResearchLibrary(); break;
       case "elements": fileOpen = false; tableOpen = true; break;
       case "studies": if (session.position && !session.busy) { fileOpen = false; titrationComparisonOpen = "sweep"; } break;
       case "report": openLabReport(); break;
@@ -1347,7 +1360,6 @@
       else if (session.lessonGate) void session.resolveLessonGate(null);
       else if (removeRequest !== null) removeRequest = null;
       else if (homeOpen) homeOpen = false;
-      else if (missionOpen) missionOpen = false;
       else if (kidsOpen || catalogOpen) closeCatalog();
       else if (mapOpen) mapOpen = false;
       else if (roomOpen) roomOpen = false;
@@ -1522,8 +1534,8 @@
       <button class="tool" onclick={() => (provenanceOpen = true)}>{t("provenance")}</button>
       <button class="tool" onclick={() => (drillOpen = true)}>{t("balance it")}</button>
       <button class="tool" onclick={() => { fileOpen = false; roomOpen = true; }}>{t("lab rooms")}</button>
+      <button class="tool mission-tool" onclick={() => runBenchMenu("experiments")}>{t("Research Library")}</button>
       {#if codexEntries.length > 0}
-        <button class="tool" onclick={() => runBenchMenu("experiments")}>{t("Research Library")}</button>
         <button class="tool" onclick={() => (mapOpen = true)}>{t("map")}</button>
       {/if}
       {#if quests.length > 0 && !session.quest}
@@ -1551,7 +1563,6 @@
           </select>
         </label>
       {/if}
-      <button class="tool mission-tool" onclick={() => { fileOpen = false; missionOpen = true; }}>{t("Mission Control")}</button>
       {#if pwa.installable}<button class="tool" onclick={() => void pwa.install()}>{t("install")}</button>{/if}
       {#if !isTauri()}<a class="console-link" href="../">{t("console")}</a>{/if}
       <button class="tool" onclick={openAbout}>{t("About Kerotakis")}</button>
@@ -1597,6 +1608,9 @@
   </div>
 {/if}
 
+<QuestBar {session} />
+
+<div class="work-area" data-guide={session.lesson ? lessonGuidePosition : undefined}>
 {#if session.lesson}
   <LessonBar
     name={session.lesson.lesson.name}
@@ -1610,6 +1624,8 @@
     cursor={session.missionProgress?.done ?? completedCommandCount(session.lesson.lesson, session.lesson.cursor)}
     total={session.missionProgress?.total ?? commandCount(session.lesson.lesson)}
     evidence={session.lessonEvidence}
+    position={lessonGuidePosition}
+    onposition={setLessonGuidePosition}
     bind:journalOpen={missionJournalOpen}
     onreport={session.lesson.lesson.name === "titration" || session.lesson.lesson.name === "titration-manual"
       ? openLabReport : undefined}
@@ -1622,8 +1638,6 @@
     onadd={(line) => void session.submit(line)}
   />
 {/if}
-
-<QuestBar {session} />
 
 <main data-pane={pane}>
   <!-- Collapsed, a side panel is gone: not a column, not an overlay, not a
@@ -1963,6 +1977,7 @@
     </div>
   </aside>
 </main>
+</div>
 
 {#if consoleOpen}
   <CommandBar
@@ -2003,58 +2018,13 @@
     {sandboxHasBench}
     onclone={copyStoryBenchToSandbox}
     onenter={enterLab}
-    onmissions={() => {
-      homeOpen = false;
-      missionOpen = true;
-    }}
-    onresearch={() => {
-      homeOpen = false;
-      catalogOpen = true;
-    }}
+    onresearch={() => openResearchLibrary()}
     onkids={() => {
       homeOpen = false;
       kidsOpen = true;
     }}
     onrename={renameLab}
     onclose={() => (homeOpen = false)}
-  />
-{/if}
-
-{#if missionOpen}
-  <StoryMap
-    missions={lessons}
-    completed={session.completedMissions}
-    active={session.lesson?.lesson.name ?? null}
-    caseBriefed={contaminatedSampleBriefed}
-    oncasebriefed={() => {
-      contaminatedSampleBriefed = true;
-      try {
-        modeStorage?.setItem(CONTAMINATED_SAMPLE_BRIEFED_KEY, "yes");
-      } catch {
-        // The briefing still opens for this visit when storage is blocked.
-      }
-    }}
-    onstart={(file) => void startLesson(file)}
-    onabandon={() => {
-      // Ending it leaves the map open: abandoning a mission is how a
-      // learner gets to choose another one, so it must not close the
-      // place they choose from.
-      session.exitLesson();
-      missionJournalOpen = false;
-    }}
-    onsandbox={() => {
-      missionOpen = false;
-      enterLab("sandbox");
-    }}
-    onexperiments={() => {
-      missionOpen = false;
-      catalogOpen = true;
-    }}
-    onmap={() => {
-      missionOpen = false;
-      mapOpen = true;
-    }}
-    onclose={() => (missionOpen = false)}
   />
 {/if}
 
@@ -2074,7 +2044,7 @@
     }}
     onmap={() => {
       session.closeMissionDebrief();
-      missionOpen = true;
+      openResearchLibrary(true);
     }}
   />
 {/if}
@@ -2134,8 +2104,6 @@
   <BalanceDrill {session} entries={codexEntries} onclose={() => (drillOpen = false)} />
 {/if}
 
-<!-- Home, Mission Control, the periodic table and the concept map share this
-     catalog. The starter entry point opens it at the first level. -->
 {#if kidsOpen || catalogOpen}
   <Catalog
     initialLevel={kidsOpen && kidsInitial === null ? "starter" : null}
@@ -2151,10 +2119,22 @@
     {capabilityIds}
     {codexIds}
     initial={catalogInitial}
-    onlesson={(file) => {
-      closeCatalog();
-      void startLesson(file);
+    bind:guidedOpen={catalogGuided}
+    missions={lessons}
+    caseBriefed={contaminatedSampleBriefed}
+    oncasebriefed={() => {
+      contaminatedSampleBriefed = true;
+      try {
+        modeStorage?.setItem(CONTAMINATED_SAMPLE_BRIEFED_KEY, "yes");
+      } catch {
+        // The briefing still opens for this visit when storage is blocked.
+      }
     }}
+    onabandonlesson={() => {
+      session.exitLesson();
+      missionJournalOpen = false;
+    }}
+    onlesson={(file) => void startLesson(file)}
     onquest={(id) => {
       const quest = quests.find((item) => item.id === id);
       if (!quest) return;
@@ -2403,9 +2383,25 @@
   .console-link:hover {
     text-decoration: underline;
   }
+  .work-area {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    reading-flow: flex-visual;
+  }
+  .work-area[data-guide="left"],
+  .work-area[data-guide="right"] { flex-direction: row; }
+  .work-area[data-guide="bottom"] > main,
+  .work-area[data-guide="right"] > main { order: -1; }
+  @media print {
+    .work-area { display: block; }
+  }
   main {
     display: flex;
     flex: 1;
+    min-width: 0;
     min-height: 0;
   }
   .shelf-pane {

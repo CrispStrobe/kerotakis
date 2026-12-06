@@ -45,8 +45,8 @@ The bench has one Menu at touch and desktop widths. It offers opening and
 appending files, Save and Save As, saving and sharing sessions, and notebook
 export, sharing and printing. The macOS menu bar uses the same bench actions.
 Its Edit menu includes text editing and separate bench history actions. View
-opens the existing bench panels. Lab opens the existing Mission Control,
-experiment catalog, periodic table, journal report, Studies and command line.
+opens the existing bench panels. Lab opens the Research Library, its Guided
+Lessons section, the periodic table, journal report, Studies and command line.
 The application menu and the bench Menu both open About, which includes the
 publisher notice, build information, credits and bundled offline licences.
 Charts and result cards each provide one export surface for SVG, PNG and
@@ -97,10 +97,17 @@ The printed study includes its chart and trial table. Portable `.kerolab`
 sessions carry report and study data and still open files produced before these
 fields were added.
 
-Mission Control remains the guided lesson chooser. The experiment catalog
-remains the shared browser for examples, published experiments and answered
-questions. Catalog cards continue to use their existing lesson, quest and
-sandbox actions.
+The Research Library contains Guided Lessons alongside the shared catalog
+for examples, published experiments and answered questions. Guided Lessons
+shows the next investigation, district unlocks and completion counts. An
+active lesson can be resumed from the top of the library, with its current
+step and bench intact. Catalog cards continue to use their existing lesson,
+quest and sandbox actions.
+
+The lesson guide can dock above, below, to the left or to the right of the
+workspace. The bench and guide occupy separate space, and the guide scrolls
+when its contents exceed that space. The selected edge is remembered on the
+device.
 
 Studies can sweep titrant concentration or the volume added per dose. A saved
 study records the settings, sample history and cursor, and every trial's reported

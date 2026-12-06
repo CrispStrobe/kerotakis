@@ -12,7 +12,6 @@
     kidsExperiments,
     canclose = true,
     onenter,
-    onmissions,
     onresearch,
     onkids,
     persistenceNotice = null,
@@ -40,7 +39,6 @@
     kidsExperiments: number;
     canclose?: boolean;
     onenter: (mode: LabMode) => void;
-    onmissions: () => void;
     onresearch: () => void;
     onkids: () => void;
     persistenceNotice?: string | null;
@@ -115,10 +113,6 @@
           </button>
         </article>
 
-        <button class="map-node mission-node" onclick={onmissions}>
-          <span aria-hidden="true">◎</span><strong>{t("Mission Board")}</strong><small>{t("choose an investigation")}</small>
-        </button>
-
         <button class="map-node research-node" onclick={onresearch}>
           <span aria-hidden="true">⌬</span><strong>{t("Research Library")}</strong><small>{experiments > 0
             ? (questions > 0
@@ -189,13 +183,13 @@
   .intro h2 { margin: .3rem 0 .55rem; font-size: clamp(1.6rem, 3.4vw, 2.7rem); line-height: 1; letter-spacing: -.04em; }
   .intro p { margin: 0; color: var(--dim); }
   .intro .save-notice { margin: .75rem auto 0; padding: .55rem .75rem; border: 1px solid var(--edge); border-radius: 10px; color: var(--ink); background: var(--surface-raised); font-size: .75rem; }
-  .campus-map { position: relative; min-height: 29rem; display: grid; grid-template-columns: minmax(15rem, 1fr) minmax(10rem, .65fr) minmax(15rem, 1fr); grid-template-rows: repeat(3, 1fr); gap: .7rem 1rem; align-items: center; }
+  .campus-map { position: relative; min-height: 29rem; display: grid; grid-template-columns: minmax(15rem, 1fr) minmax(10rem, .65fr) minmax(15rem, 1fr); grid-template-rows: repeat(2, 1fr); gap: .7rem 1rem; align-items: center; }
   .routes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .routes path { fill: none; stroke: color-mix(in srgb, var(--primary) 30%, var(--edge)); stroke-width: 3; stroke-dasharray: 9 7; }
   .routes circle { fill: var(--discovery); }
   .destination { position: relative; z-index: 2; min-height: 23rem; display: flex; flex-direction: column; padding: 1.1rem; border: 1px solid var(--edge); border-radius: 22px; background: color-mix(in srgb, var(--surface) 94%, var(--primary) 6%); box-shadow: 0 12px 28px var(--shadow); }
-  .story-destination { grid-row: 1 / 4; }
-  .sandbox-destination { grid-column: 3; grid-row: 1 / 4; background: color-mix(in srgb, var(--surface) 94%, var(--instrument) 6%); }
+  .story-destination { grid-row: 1 / 3; }
+  .sandbox-destination { grid-column: 3; grid-row: 1 / 3; background: color-mix(in srgb, var(--surface) 94%, var(--instrument) 6%); }
   .destination.current { border-color: var(--discovery); box-shadow: 0 0 0 3px color-mix(in srgb, var(--discovery) 13%, transparent), 0 18px 34px var(--shadow); }
   .sandbox-destination.current { border-color: var(--instrument); box-shadow: 0 0 0 3px color-mix(in srgb, var(--instrument) 13%, transparent), 0 18px 34px var(--shadow); }
   .current-flag { align-self: end; color: var(--discovery); }

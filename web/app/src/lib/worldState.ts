@@ -26,6 +26,8 @@ export const CONTAMINATED_SAMPLE_BRIEFED_KEY = "kero.case.contaminated-sample.br
  * you ask for from the utilities menu, not the first thing you meet.
  */
 export const CONSOLE_KEY = "kerotakis.console.v1";
+const LESSON_GUIDE_KEY = "kerotakis.lesson-guide-position.v1";
+export type LessonGuidePosition = "top" | "bottom" | "left" | "right";
 
 const LEGACY_SESSION_KEYS = ["kero.session.v1", "kero.codex.done.v1"];
 const SANDBOX_MIGRATION_KEY = "kero.mode.sandbox.migrated-v1";
@@ -51,6 +53,24 @@ export function writeConsoleVisible(storage: KeyValueStorage | null, visible: bo
     storage?.setItem(CONSOLE_KEY, visible ? "shown" : "hidden");
   } catch {
     // The console still opens for this visit when persistence is blocked.
+  }
+}
+
+export function readLessonGuidePosition(storage: KeyValueStorage | null): LessonGuidePosition {
+  try {
+    const saved = storage?.getItem(LESSON_GUIDE_KEY);
+    if (saved === "bottom" || saved === "left" || saved === "right") return saved;
+  } catch {
+    // Keep the guide available when storage is blocked.
+  }
+  return "top";
+}
+
+export function writeLessonGuidePosition(storage: KeyValueStorage | null, position: LessonGuidePosition): void {
+  try {
+    storage?.setItem(LESSON_GUIDE_KEY, position);
+  } catch {
+    // The chosen edge still applies for this visit.
   }
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { continuationLabel, missionAvailability, missionDistrictId, missionId, missionTitle, nextUnlockedMission, remainingMissions, storyDistricts, type MissionSummary } from "./storyProgress";
+import { missionAvailability, missionDistrictId, missionId, missionTitle, nextUnlockedMission, remainingMissions, storyDistricts, type MissionSummary } from "./storyProgress";
 
 /** The seven Discovery Hall ships: six `start here` plus one `safety`,
  * exactly as `tools/lessons-index.py` buckets them. */
@@ -82,9 +82,8 @@ describe("story progression", () => {
     expect(missionDistrictId(missions, new Set(), null)).toBeNull();
   });
 
-  it("labels an active mission Continue and a selected successor Next", () => {
-    expect(continuationLabel(missions[1]!, "never-mix")).toBe("continue investigation");
-    expect(continuationLabel(missions[2]!, "never-mix")).toBe("next investigation");
+  it("recommends an unfinished mission once the active mission is complete", () => {
+    expect(nextUnlockedMission(missions, new Set(["never-mix"]), "never-mix")?.file).toBe("silver-and-salt.lab");
   });
 
   it("states an exact remaining prerequisite without going below zero", () => {

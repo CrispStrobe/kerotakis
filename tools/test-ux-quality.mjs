@@ -791,21 +791,23 @@ const learningProgressJourney = async () => {
   await page.evaluate(`document.querySelector('button.brand')?.click()`);
   await waitFor(page, `document.querySelector('.story-destination .destination-meta')?.textContent.includes('missions') && !document.querySelector('.story-destination .destination-meta')?.textContent.includes('arriving')`, { timeout: 60000 });
 
-  check("the Mission Board opens with seeded progress", await clickButtonContaining("Mission Board")
-    && await waitFor(page, `document.querySelector('dialog.story-map')`, { timeout: 5000 }));
+  check("the Research Library opens with seeded progress", await clickButtonContaining("Research Library")
+    && await waitFor(page, `document.querySelector('dialog.panel .guided-lessons summary')`, { timeout: 5000 }));
+  await page.evaluate(`document.querySelector('dialog.panel .guided-lessons summary')?.click()`);
+  await waitFor(page, `document.querySelector('dialog.panel .guided-lessons[open] .next-investigation')`, { timeout: 5000 });
   const story = JSON.parse(await page.evaluate(`(() => {
-    const dialog = document.querySelector('dialog.story-map');
-    const next = dialog?.querySelector('button.next-investigation strong')?.textContent?.trim() || "";
-    const selected = dialog?.querySelector('button.district[aria-pressed="true"]');
+    const guided = document.querySelector('dialog.panel .guided-lessons[open]');
+    const next = guided?.querySelector('button.next-investigation strong')?.textContent?.trim() || "";
+    const selected = guided?.querySelector('button.district[aria-pressed="true"]');
     return JSON.stringify({ next, selected: selected?.textContent?.trim() || "" });
   })()`));
-  check("Story exposes its Next investigation and selected district", Boolean(story.next && story.selected), `${story.selected}: ${story.next}`);
-  check("the Experiment Library opens from the Mission Board", await page.evaluate(`(() => {
-    const button = [...document.querySelectorAll('dialog.story-map footer button')]
-      .find((item) => /experiment library/i.test(item.textContent || ""));
-    button?.click(); return Boolean(button);
-  })()`)
-    && await waitFor(page, `document.querySelector('dialog.panel .progress-filters')`, { timeout: 5000 }));
+  check("Guided Lessons shows the next investigation and selected district", Boolean(story.next && story.selected), `${story.selected}: ${story.next}`);
+  check("Guided Lessons and experiment filters share the Research Library dialog", await page.evaluate(`(() => {
+    const dialog = document.querySelector('dialog.panel');
+    const summary = dialog?.querySelector('.guided-lessons summary');
+    summary?.click();
+    return Boolean(dialog?.querySelector('.progress-filters') && !dialog?.querySelector('.guided-lessons[open]'));
+  })()`));
   await waitFor(page, `document.querySelectorAll('dialog.panel article .completion').length > 0`, { timeout: 5000 });
   const experimentInitial = JSON.parse(await page.evaluate(`(() => {
     const group = document.querySelector('dialog.panel .progress-filters');

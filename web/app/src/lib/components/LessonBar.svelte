@@ -5,10 +5,11 @@
   import { missionHint, missionObjective } from "../missionJournal";
   import { missionTitle } from "../storyProgress";
   import type { OutcomeMissionContract } from "../outcomeMission";
+  import type { LessonGuidePosition } from "../worldState";
 
   let {
     name, next, outcome = null, busy, deviation = 0, kit = [], register = "lv2", target = 0,
-    cursor = 0, total = 0, evidence = [], journalOpen = $bindable(false), onnext, onreturn, onexit, onadd, onreport,
+    cursor = 0, total = 0, evidence = [], journalOpen = $bindable(false), position, onposition, onnext, onreturn, onexit, onadd, onreport,
   }: {
     name: string; next: string | null;
     outcome?: { contract: OutcomeMissionContract; secured: string[] } | null;
@@ -16,6 +17,8 @@
     kit?: ShelfItem[]; register?: string; target?: number; cursor?: number; total?: number;
     evidence?: string[];
     journalOpen?: boolean;
+    position: LessonGuidePosition;
+    onposition: (position: LessonGuidePosition) => void;
     onnext: () => void; onreturn?: () => void; onexit: () => void;
     onadd?: (line: string) => void;
     onreport?: () => void;
@@ -30,7 +33,8 @@
   const activeHint = $derived(outcome?.contract.hint ?? (next ? missionHint(next) : ""));
 </script>
 
-<div class="lesson" role="region" aria-label={t("lesson {name}", { name: t(missionTitle(name)) })}>
+<div class="lesson" class:side={position === "left" || position === "right"} role="region"
+  aria-label={t("lesson {name}", { name: t(missionTitle(name)) })}>
   <div class="mission-identity">
     <span class="mission-mark" aria-hidden="true">◆</span>
     <span><small>{t("mission in progress")}</small><strong>{t(missionTitle(name))}</strong></span>
@@ -54,6 +58,15 @@
       <button onclick={onreturn} disabled={busy}>{t("return to the script")}</button>
     {/if}
     <button class="journal-button" aria-expanded={journalOpen} onclick={() => (journalOpen = !journalOpen)}>▤ {t("mission journal")}</button>
+    <label class="guide-position">
+      {t("Lesson guide position")}
+      <select value={position} onchange={(event) => onposition(event.currentTarget.value as LessonGuidePosition)}>
+        <option value="top">{t("Top")}</option>
+        <option value="bottom">{t("Bottom")}</option>
+        <option value="left">{t("Left")}</option>
+        <option value="right">{t("Right")}</option>
+      </select>
+    </label>
     {#if onreport}<button onclick={onreport}>{t("Lab report")}</button>{/if}
     {#if confirmingExit}
       <span class="leave-confirm">{t("End this mission? It will not be recorded as complete, and your bench keeps everything on it.")}</span>
@@ -108,6 +121,11 @@
   .outcome-checks .route-head.alternative { margin-top: .35rem; }
   .lesson {
     display: grid;
+    flex: none;
+    min-width: 0;
+    max-height: 38dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
     grid-template-columns: auto minmax(8rem, 0.6fr) minmax(18rem, 1fr);
     align-items: center;
     gap: 0.9rem;
@@ -117,6 +135,40 @@
     box-shadow: 0 5px 16px var(--shadow);
     font-size: 0.85rem;
     z-index: 10;
+  }
+  .lesson.side {
+    flex-basis: min(38%, clamp(8rem, 24%, 18rem));
+    max-height: none;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    border-bottom: 0;
+    border-inline: 1px solid var(--edge);
+  }
+  .side .controls { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; }
+  .side .mission-mark, .side .journal-icon { display: none; }
+  .side .mission-progress { display: flex; }
+  .side .mission-identity strong, .side .objective strong { white-space: normal; overflow-wrap: anywhere; }
+  .side .instruction, .side .journal { grid-template-columns: minmax(0, 1fr); }
+  .side .evidence-ledger { grid-column: 1; grid-row: auto; padding: .65rem 0 0; border: 0; border-top: 1px solid var(--edge); }
+  .side .solver-badge { white-space: normal; }
+  .guide-position {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .3rem;
+    color: var(--dim);
+    font-size: .7rem;
+  }
+  .guide-position select {
+    max-width: 100%;
+    min-height: 40px;
+    padding: .2rem .4rem;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    background: var(--panel-raised);
+    color: var(--ink);
+    font: inherit;
   }
   .mission-identity { display: flex; align-items: center; gap: 0.55rem; }
   .mission-identity > span:last-child { display: flex; flex-direction: column; line-height: 1.15; }

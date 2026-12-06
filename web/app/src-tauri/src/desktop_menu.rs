@@ -114,8 +114,8 @@ fn build_localized(app: &AppHandle, locale: &str) -> tauri::Result<Menu<Wry>> {
         text("Lab"),
         true,
         &[
-            &action("lessons", "Mission Control", None)?,
             &action("experiments", "Research Library", None)?,
+            &action("lessons", "Guided lessons", None)?,
             &action("elements", "Periodic Table", None)?,
             &separator()?,
             &action("studies", "Studies", None)?,

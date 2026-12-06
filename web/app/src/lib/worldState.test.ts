@@ -6,9 +6,11 @@ import {
   loadLabProfile,
   readConsoleVisible,
   readLabMode,
+  readLessonGuidePosition,
   saveLabProfile,
   writeConsoleVisible,
   writeLabMode,
+  writeLessonGuidePosition,
 } from "./worldState";
 
 class MemoryStorage {
@@ -99,5 +101,17 @@ describe("world and mode persistence", () => {
     expect(readConsoleVisible(blocked)).toBe(false);
     expect(() => writeConsoleVisible(blocked, true)).not.toThrow();
     expect(readLabMode(blocked)).toBe("sandbox");
+    expect(readLessonGuidePosition(blocked)).toBe("top");
+    expect(() => writeLessonGuidePosition(blocked, "right")).not.toThrow();
+  });
+
+  it("remembers the guide edge as a device preference", () => {
+    const root = new MemoryStorage();
+    expect(readLessonGuidePosition(root)).toBe("top");
+    for (const edge of ["left", "right", "bottom", "top"] as const) {
+      writeLessonGuidePosition(root, edge);
+      writeLabMode(root, "story");
+      expect(readLessonGuidePosition(root)).toBe(edge);
+    }
   });
 });
