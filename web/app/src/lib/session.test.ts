@@ -575,6 +575,71 @@ describe("Session", () => {
     expect(host.calls).toEqual(["reset", "run:add v1 water 100mL"]);
   });
 
+  it("drops a prior precipitation observation if replay no longer produces it", async () => {
+    const host = new FakeHost();
+    host.noSnapshots = true;
+    const scene = { scene: 1, vessels: [{ id: 0 }] } as Scene;
+    let precipitates = true;
+    host.runScript = async (script) => ({
+      steps: [{
+        operator: {},
+        events: precipitates && script.startsWith("decant")
+          ? [{ event: "precipitated", vessel: 0, species: "AgCl", moles: 0.01 }]
+          : [],
+        rendered: [],
+      }],
+      scene,
+    });
+    const s = new Session(host);
+    await s.submit("decant v2 v1 1.0");
+    await s.submit("wait 30s");
+    await s.inspect(0, "AgCl");
+    expect(s.microscopeReaction?.position).toBe(1);
+
+    precipitates = false;
+    await s.undo();
+    expect(s.inspector?.microscope).toBe("AgCl");
+    expect(s.position).toBe(1);
+    expect(s.microscopeReaction).toBeNull();
+  });
+
+  it("releases the bench after a failed second titration preview", async () => {
+    const host = new FakeHost();
+    const previewTitration = vi.fn<NonNullable<EngineHost["previewTitration"]>>()
+      .mockResolvedValueOnce({
+        events: [{ event: "titrated", endpoint_reached: true }],
+        charts: [{
+          title: "Native curve",
+          x: { label: "titrant added", unit: "mL" },
+          y: { label: "pH" },
+          series: [{ kind: "line", name: "pH", points: [[0, 3], [1, 7]] }],
+          provenance: "equilibrated after each step",
+        }],
+      })
+      .mockRejectedValueOnce(new Error("solver unavailable"));
+    const s = new Session(Object.assign(host, { previewTitration }));
+    await s.submit("add v1 water 100mL");
+    await s.submit("add v1 HCl 0.01mol");
+    await s.undo();
+    const before = { log: [...s.commandLog], feed: [...s.feed], scene: s.scene };
+    host.calls.length = 0;
+
+    await expect(s.compareTitrations({
+      vessel: 0, titrant: "NaOH", incrementMl: 1, targetPh: 7,
+    }, [0.1, 0.2])).rejects.toThrow("solver unavailable");
+
+    expect(previewTitration).toHaveBeenCalledTimes(2);
+    expect(host.calls).toEqual([
+      "parse:titrate v1 NaOH 0.1M 1mL until ph 7",
+      "parse:titrate v1 NaOH 0.2M 1mL until ph 7",
+    ]);
+    expect(s.busy).toBe(false);
+    expect(s.position).toBe(1);
+    expect(s.commandLog).toEqual(before.log);
+    expect(s.feed).toEqual(before.feed);
+    expect(s.scene).toBe(before.scene);
+  });
+
   it("a new command mid-history truncates the undone future", async () => {
     const host = new FakeHost();
     const s = new Session(host);

@@ -666,6 +666,10 @@ export class Session {
   private precipitationHistory = $state<Record<number, Precipitation[]>>({});
 
   private recordPrecipitationReplay(log: string[], steps: ScriptResult["steps"]): void {
+    // Replayed reactions supersede observations from an earlier solve of this prefix.
+    for (const key of Object.keys(this.precipitationHistory).map(Number)) {
+      if (key <= log.length) delete this.precipitationHistory[key];
+    }
     let index = 0;
     for (const step of steps) {
       // A comment may have occupied a timeline position without an engine step.
