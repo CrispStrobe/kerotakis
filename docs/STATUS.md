@@ -67,9 +67,11 @@ settings.
 The web suite and a Chromium exercise with a simulated native transport cover
 the File menu, refused replacement, append, session download, and study CSV.
 Tauri 2.13 and Tao 0.38 supply the initial scene's URLs through the same
-event used for files opened while the app is running. Kerotakis opens an
-imported copy on iOS. Finder and Files delivery still need verification on a
-packaged Apple build.
+event used for files opened while the app is running. The iOS bundle accepts
+open-in-place URLs from Files and reads the document into the bench. Saving
+uses the app's explicit export commands. A local `.lab` launched the app and
+loaded its bench on the iPadOS 26.3.1 simulator. Finder delivery and access
+through other file providers still need packaged verification.
 [Upstream iOS scene fix](https://github.com/tauri-apps/tao/pull/1376).
 
 ## Release v0.1.7 (2026-11-23)
