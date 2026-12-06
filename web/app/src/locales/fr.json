@@ -829,6 +829,16 @@
   "fatty_soap": "réactif au savon d'acide gras"
  },
  "messages": {
+  "File": "Fichier",
+  "Save": "Enregistrer",
+  "Save As…": "Enregistrer sous…",
+  "File name": "Nom du fichier",
+  "Lab file": "Fichier de laboratoire",
+  "Share Lab File…": "Partager le fichier de laboratoire…",
+  "Share Notebook…": "Partager le carnet…",
+  "Share Image…": "Partager l’image…",
+  "File sharing is unavailable here. Save a copy to share it from another app.": "Le partage de fichiers est indisponible ici. Enregistrez une copie pour la partager depuis une autre application.",
+  "Could not export the image.": "Impossible d’exporter l’image.",
   "Boron loses a 2p electron more readily than beryllium loses a 2s electron.": "Le bore perd plus facilement un électron 2p que le béryllium un électron 2s.",
   "Compare pH curves": "Comparer les courbes de pH",
   "Compare titrations here": "Comparer les titrages à partir d’ici",

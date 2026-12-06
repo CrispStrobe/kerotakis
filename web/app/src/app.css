@@ -311,6 +311,10 @@ input {
   .update-banner,
   .lesson,
   .utility-drawer,
+  .pane-rail,
+  .file-command,
+  .inspector,
+  .result-card,
   .pane-heading {
     display: none !important;
   }
@@ -319,6 +323,10 @@ input {
     display: block !important;
     width: 100% !important;
     border: 0 !important;
+    overflow: visible !important;
+  }
+  aside .pane-body {
+    display: block !important;
     overflow: visible !important;
   }
   .feed {

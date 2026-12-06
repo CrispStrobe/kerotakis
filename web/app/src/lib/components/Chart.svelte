@@ -8,6 +8,8 @@
     seriesPoints,
     type ChartSpec,
   } from "../chart";
+  import FigureFileMenu from "./FigureFileMenu.svelte";
+  import { exportName } from "../documentExport";
   import { t } from "../i18n.svelte";
   import { engineText } from "../engineText";
 
@@ -76,41 +78,13 @@
     return clone;
   }
 
-  const stem = () => engineText(spec.title).replace(/\s+/g, "-") || t("chart");
+  let fileOpen = $state(false);
 
-  function save(href: string, name: string) {
-    const a = document.createElement("a");
-    a.href = href;
-    a.download = name;
-    a.click();
-  }
-
-  function exportSvg() {
+  function makeSvg(): File {
     const clone = styledClone();
-    if (!clone) return;
-    const blob = new Blob([clone.outerHTML], { type: "image/svg+xml" });
-    const url = URL.createObjectURL(blob);
-    save(url, `${stem()}.svg`);
-    URL.revokeObjectURL(url);
-  }
-
-  function exportPng() {
-    const clone = styledClone();
-    if (!clone) return;
-    const url = URL.createObjectURL(
-      new Blob([clone.outerHTML], { type: "image/svg+xml" }),
-    );
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = W * 2; // 2x for slide decks and print
-      canvas.height = H * 2;
-      canvas.getContext("2d")?.drawImage(img, 0, 0, W * 2, H * 2);
-      URL.revokeObjectURL(url);
-      save(canvas.toDataURL("image/png"), `${stem()}.png`);
-    };
-    img.onerror = () => URL.revokeObjectURL(url);
-    img.src = url;
+    if (!clone) throw new Error(t("Could not export the image."));
+    const filename = exportName(engineText(spec.title).replace(/\s+/g, "-"), "svg");
+    return new File([clone.outerHTML], filename, { type: "image/svg+xml" });
   }
 </script>
 
@@ -193,11 +167,15 @@
   </details>
 
   <figcaption>
-    <button class="export" onclick={exportSvg}>{t("save SVG")}</button>
-    <button class="export" onclick={exportPng}>{t("save PNG")}</button>
+    <button class="export file-command" aria-haspopup="dialog"
+      onclick={() => (fileOpen = true)}>{t("File")}</button>
     <span class="prov">{engineText(spec.provenance)}</span>
   </figcaption>
 </figure>
+
+{#if fileOpen}
+  <FigureFileMenu {makeSvg} width={W * 2} height={H * 2} onclose={() => (fileOpen = false)} />
+{/if}
 
 <style>
   .chart {

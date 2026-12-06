@@ -19,6 +19,8 @@
    * a bordered badge, because a badge that says "mixing" is not a reaction
    * class and must not be dressed as one.
    */
+  import FigureFileMenu from "./FigureFileMenu.svelte";
+  import { saveDocument, svgToPng } from "../documentExport";
   import { i18n, t } from "../i18n.svelte";
   import { engineText } from "../engineText";
   import type { ResultSummary } from "../resultSummary";
@@ -129,45 +131,18 @@
     }, format);
   }
 
-  function save(href: string, extension: "svg" | "png") {
-    const anchor = document.createElement("a");
-    anchor.href = href;
-    anchor.download = resultCardFilename(result, extension);
-    anchor.click();
-  }
-
-  /** One entry point, so the header menu and the shell run the same code. */
-  function exportCard(format: "svg" | "png"): void {
-    exporting = false;
-    if (format === "svg") exportSvg();
-    else exportPng();
+  function makeSvg(): File {
+    return new File([cardSvg()], resultCardFilename(result, "svg"), { type: "image/svg+xml" });
   }
 
   $effect(() => {
-    onexport?.(exportCard);
+    onexport?.((format) => {
+      const svg = makeSvg();
+      void (format === "svg" ? saveDocument(svg) : svgToPng(svg, 1600, 1060).then(saveDocument))
+        .catch(() => (exporting = true));
+    });
     return () => onexport?.(null);
   });
-
-  function exportSvg() {
-    const url = URL.createObjectURL(new Blob([cardSvg()], { type: "image/svg+xml;charset=utf-8" }));
-    save(url, "svg");
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
-  }
-
-  function exportPng() {
-    const url = URL.createObjectURL(new Blob([cardSvg()], { type: "image/svg+xml;charset=utf-8" }));
-    const image = new Image();
-    image.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 1600;
-      canvas.height = 1060;
-      canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      save(canvas.toDataURL("image/png"), "png");
-    };
-    image.onerror = () => URL.revokeObjectURL(url);
-    image.src = url;
-  }
 
   /** Kelvin is the engine's unit; the bench reads in degrees Celsius. */
   function celsius(kelvin: number): string {
@@ -226,8 +201,7 @@
         class="icon-export"
         type="button"
         aria-expanded={exporting}
-        aria-haspopup="true"
-        aria-controls="result-card-export"
+        aria-haspopup="dialog"
         aria-label={t("export the result card")}
         title={t("export the result card")}
         onclick={(event) => { event.preventDefault(); event.stopPropagation(); exporting = !exporting; }}
@@ -239,12 +213,6 @@
         title={t("close")}
         onclick={(event) => { event.preventDefault(); event.stopPropagation(); onclose(); }}
       >×</button>
-      {#if exporting}
-        <span id="result-card-export" class="export-menu" role="group" aria-label={t("export the result card")}>
-          <button type="button" onclick={(event) => { event.preventDefault(); event.stopPropagation(); exportCard("svg"); }}>{t("save SVG")}</button>
-          <button type="button" onclick={(event) => { event.preventDefault(); event.stopPropagation(); exportCard("png"); }}>{t("save PNG")}</button>
-        </span>
-      {/if}
     </span>
   </summary>
   <div class="result-body">
@@ -285,6 +253,10 @@
     {/if}
   </div>
 </details>
+
+{#if exporting}
+  <FigureFileMenu {makeSvg} width={1600} height={1060} onclose={() => (exporting = false)} />
+{/if}
 
 <style>
   /* GUI-108 — the card takes what is left of the journal pane, never what
@@ -454,22 +426,6 @@
   .icon-provenance:hover { color: var(--primary); border-color: var(--primary); }
   .icon-export:hover,
   .icon-export[aria-expanded="true"] { color: var(--primary); border-color: var(--primary); }
-  .export-menu {
-    position: absolute;
-    top: calc(100% + .25rem);
-    right: 0;
-    z-index: 6;
-    display: flex;
-    flex-direction: column;
-    gap: .15rem;
-    padding: .2rem;
-    border: 1px solid var(--edge);
-    border-radius: 9px;
-    background: var(--surface-raised);
-    box-shadow: 0 8px 22px var(--shadow);
-  }
-  .export-menu button { min-height: 32px; padding: .25rem .55rem; border: 0; border-radius: 7px; color: var(--ink); background: transparent; font: inherit; font-size: .68rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
-  .export-menu button:hover { background: color-mix(in srgb, var(--primary) 12%, transparent); }
   summary::-webkit-details-marker { display: none; }
   /* 20px rather than 30px, and in px so it does not double: it is a tick
      on a green card, and every pixel it gives back is a pixel of the name

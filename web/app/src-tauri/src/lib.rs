@@ -11,6 +11,9 @@
 //! reached over a channel — the same actor shape as the web worker, and
 //! required besides: the solver stack is deliberately !Send (Rc-shared
 //! caches), so it must live where it was born.
+#[cfg(target_os = "ios")]
+mod ios_documents;
+
 use std::sync::{mpsc, Mutex};
 
 use kerotakis_core::{
@@ -644,9 +647,16 @@ fn engine_request(state: tauri::State<'_, EngineHandle>, req: Value) -> Result<S
 /// function. That is the whole reason the shell is a library.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .manage(spawn_engine())
-        .invoke_handler(tauri::generate_handler![engine_request])
+    let builder = tauri::Builder::default().manage(spawn_engine());
+    #[cfg(target_os = "ios")]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        engine_request,
+        ios_documents::share_document,
+        ios_documents::print_document
+    ]);
+    #[cfg(not(target_os = "ios"))]
+    let builder = builder.invoke_handler(tauri::generate_handler![engine_request]);
+    builder
         .run(tauri::generate_context!())
         .expect("error while running the Kerotakis shell");
 }

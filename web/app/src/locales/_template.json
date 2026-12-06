@@ -830,6 +830,16 @@
   "brown": ""
  },
  "messages": {
+  "File": "",
+  "Save": "",
+  "Save As…": "",
+  "File name": "",
+  "Lab file": "",
+  "Share Lab File…": "",
+  "Share Notebook…": "",
+  "Share Image…": "",
+  "File sharing is unavailable here. Save a copy to share it from another app.": "",
+  "Could not export the image.": "",
   "Boron loses a 2p electron more readily than beryllium loses a 2s electron.": "",
   "Compare pH curves": "",
   "Compare titrations here": "",

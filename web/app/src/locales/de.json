@@ -830,6 +830,16 @@
   "fatty_soap": "Fettsäureseifen-Reagenz"
  },
  "messages": {
+  "File": "Datei",
+  "Save": "Speichern",
+  "Save As…": "Speichern unter …",
+  "File name": "Dateiname",
+  "Lab file": "Labordatei",
+  "Share Lab File…": "Labordatei teilen …",
+  "Share Notebook…": "Laborjournal teilen …",
+  "Share Image…": "Bild teilen …",
+  "File sharing is unavailable here. Save a copy to share it from another app.": "Hier können keine Dateien geteilt werden. Speichere eine Kopie, um sie über eine andere App zu teilen.",
+  "Could not export the image.": "Das Bild konnte nicht exportiert werden.",
   "Boron loses a 2p electron more readily than beryllium loses a 2s electron.": "Bor gibt ein 2p-Elektron leichter ab als Beryllium ein 2s-Elektron.",
   "Compare pH curves": "pH-Kurven vergleichen",
   "Compare titrations here": "Titrationen ab hier vergleichen",

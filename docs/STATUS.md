@@ -39,6 +39,15 @@ the current engine and its safety screen on copies of the sample bench. The
 curves share axes and show each run's endpoint status. The live bench and its
 history and quest progress are independent of these trials.
 
+## File commands (2026-12-06)
+
+The bench File menu offers opening and saving a lab script, naming a copy with
+Save As, sharing the lab or notebook, and printing the notebook. The same
+controls appear at touch and desktop widths. Charts and result cards each
+provide a single export surface for SVG, PNG, and sharing. The iOS shell opens
+the system share and print sheets, and browser builds use the available
+browser file and sharing capabilities.
+
 ## Release v0.1.7 (2026-11-23)
 
 - GitHub release [v0.1.7](https://github.com/CrispStrobe/kerotakis/releases/tag/v0.1.7) published (latest): AppImage, deb, universal dmg, x64 setup.exe, msi (tag `0f4ebc1b`), plus signed Android `Kerotakis_0.1.7_universal.apk` / `.aab` built from main `52de0b69` (version 0.1.7). APK (v2) and AAB certificate SHA-256 `55940a57…d345` = `ANDROID_RELEASE_CERT_SHA256`, checked in the workflow and independently.

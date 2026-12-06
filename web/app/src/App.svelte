@@ -13,6 +13,8 @@
   import LatestResultCard from "./lib/components/LatestResultCard.svelte";
   import ProvenanceDrawer from "./lib/components/ProvenanceDrawer.svelte";
   import TitrationComparison from "./lib/components/TitrationComparison.svelte";
+  import SaveAsDialog from "./lib/components/SaveAsDialog.svelte";
+  import { exportName, printDocument, saveDocument, savePicker, shareDocument, writeDocument } from "./lib/documentExport";
   import Timeline from "./lib/components/Timeline.svelte";
   import LessonBar from "./lib/components/LessonBar.svelte";
   import Burette from "./lib/components/Burette.svelte";
@@ -1035,42 +1037,106 @@
    */
   const provenance = $derived(session.latestProvenance);
 
-  function download(name: string, text: string, type = "text/plain") {
-    const blob = new Blob([text], { type });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    a.click();
-    URL.revokeObjectURL(a.href);
+  let fileOpen = $state(false);
+  let saveAsOpen = $state(false);
+  let documentError = $state("");
+  let labName = $state("session.lab");
+  let savedLabHandle: FileSystemFileHandle | undefined;
+  let labFileInput: HTMLInputElement | undefined = $state();
+
+  function labDocument(name = labName) {
+    return new File([labWithBenchLayout(session.exportLab(), benchLayout)], name, { type: "text/plain" });
   }
 
-  const saveLab = () => download("session.lab", labWithBenchLayout(session.exportLab(), benchLayout));
-  let labFileInput: HTMLInputElement | undefined = $state();
+  function notebookDocument() {
+    return new File([notebookMarkdown(session.feed, {
+      date: new Date().toISOString().slice(0, 10),
+      register: session.register,
+    })], "notebook.md", { type: "text/markdown" });
+  }
+
+  async function documentAction(action: () => Promise<void>) {
+    documentError = "";
+    try {
+      await action();
+      fileOpen = false;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      documentError = error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  async function saveLabAs(name: string) {
+    const file = labDocument(exportName(name, "lab"));
+    const picker = savePicker();
+    if (picker) {
+      const handle = await picker({ suggestedName: file.name });
+      await writeDocument(handle, file);
+      savedLabHandle = handle;
+      labName = handle.name;
+    } else {
+      await saveDocument(file);
+      labName = file.name;
+    }
+    fileOpen = false;
+  }
+
   async function openLabFile(e: Event) {
     const input = e.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
     input.value = "";
     if (!file) return;
-    const text = await file.text();
-    const importedLayout = benchLayoutFromLab(text);
-    await session.importLab(file.name, text);
-    if (importedLayout) saveBenchLayout(importedLayout);
+    await documentAction(async () => {
+      const text = await file.text();
+      const importedLayout = benchLayoutFromLab(text);
+      await session.importLab(file.name, text);
+      if (importedLayout) saveBenchLayout(importedLayout);
+      savedLabHandle = undefined;
+      labName = exportName(file.name, "lab");
+    });
   }
-  const saveNotes = () =>
-    download(
-      "notebook.md",
-      notebookMarkdown(session.feed, {
-        date: new Date().toISOString().slice(0, 10),
-        register: session.register,
-      }),
-      "text/markdown",
-    );
+
+  function openFileMenu() {
+    toolsOpen = false;
+    fileOpen = true;
+  }
+
+  function dismissFileMenu(event: PointerEvent) {
+    if (fileOpen && !saveAsOpen && event.target instanceof Element
+      && !event.target.closest(".file-toggle, .file-drawer")) fileOpen = false;
+  }
+
+  function printNotebook() {
+    fileOpen = false;
+    void tick().then(() => documentAction(printDocument)).then(() => {
+      if (documentError) openFileMenu();
+    });
+  }
 
   function onkeydown(e: KeyboardEvent) {
     const mod = e.ctrlKey || e.metaKey;
     const typing =
       e.target instanceof HTMLElement && ["INPUT", "TEXTAREA"].includes(e.target.tagName);
-    if (mod && e.key.toLowerCase() === "z") {
+    if (mod && !e.altKey && ["o", "s", "p"].includes(e.key.toLowerCase())) {
+      e.preventDefault();
+      switch (e.key.toLowerCase()) {
+        case "o":
+          if (!session.busy) labFileInput?.click();
+          break;
+        case "s":
+          if (!session.busy && session.commandLog.length > 0) {
+            openFileMenu();
+            if (e.shiftKey) saveAsOpen = true;
+            else void documentAction(() => savedLabHandle
+              ? writeDocument(savedLabHandle, labDocument())
+              : saveDocument(labDocument()));
+          }
+          break;
+        case "p":
+          if (session.feed.length) printNotebook();
+          break;
+      }
+    } else if (mod && e.key.toLowerCase() === "z") {
       e.preventDefault();
       void (e.shiftKey ? session.redo() : session.undo());
     } else if (mod && e.key.toLowerCase() === "k") {
@@ -1102,13 +1168,14 @@
       else if (toolboxOpen) toolboxOpen = false;
       else if (aboutOpen) aboutOpen = false;
       else if (helpOpen) helpOpen = false;
+      else if (fileOpen) fileOpen = false;
       else if (toolsOpen) toolsOpen = false;
       else session.closeInspector();
     }
   }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} onpointerdown={dismissFileMenu} />
 
 <header class="topbar">
   <button class="brand" aria-label={t("open world map")} title={t("a chemistry bench that computes")} onclick={() => (homeOpen = true)}>
@@ -1175,11 +1242,15 @@
         <span class="clear-label">{t("clear")}</span>
       </button>
     {/if}
+    <button class="utility-toggle file-toggle"
+      aria-expanded={fileOpen} aria-controls="lab-file-actions"
+      onclick={() => { if (fileOpen) fileOpen = false; else openFileMenu(); }}
+    >{t("File")}</button>
     <button
       class="utility-toggle"
       aria-expanded={toolsOpen}
       aria-label={t("open utilities")}
-      onclick={() => (toolsOpen = !toolsOpen)}
+      onclick={() => { fileOpen = false; toolsOpen = !toolsOpen; }}
     >
       <span aria-hidden="true">•••</span>
       <span class="utility-label">{t("utilities")}</span>
@@ -1189,6 +1260,39 @@
 
 {#if titrationComparisonOpen}
   <TitrationComparison {session} onclose={() => (titrationComparisonOpen = false)} />
+{/if}
+
+<input bind:this={labFileInput} type="file" accept=".lab,text/plain" onchange={openLabFile} hidden />
+
+{#if fileOpen}
+  <section id="lab-file-actions" class="utility-drawer file-drawer" aria-label={t("File")}>
+    <div class="utility-group">
+      <strong>{t("Lab file")}</strong>
+      <button class="tool" onclick={() => labFileInput?.click()} disabled={session.busy}>{t("open .lab")}</button>
+      <button class="tool" disabled={session.busy || session.commandLog.length === 0}
+        onclick={() => void documentAction(() => savedLabHandle
+          ? writeDocument(savedLabHandle, labDocument())
+          : saveDocument(labDocument()))}>{t("Save")}</button>
+      <button class="tool" disabled={session.busy || session.commandLog.length === 0}
+        onclick={() => (saveAsOpen = true)}>{t("Save As…")}</button>
+      <button class="tool" disabled={session.busy || session.commandLog.length === 0}
+        onclick={() => void documentAction(() => shareDocument(labDocument()))}>{t("Share Lab File…")}</button>
+    </div>
+    <div class="utility-group">
+      <strong>{t("files and notebook")}</strong>
+      <button class="tool" disabled={session.feed.length === 0}
+        onclick={() => void documentAction(() => saveDocument(notebookDocument()))}>{t("save notes")}</button>
+      <button class="tool" disabled={session.feed.length === 0}
+        onclick={() => void documentAction(() => shareDocument(notebookDocument()))}>{t("Share Notebook…")}</button>
+      <button class="tool" onclick={printNotebook} disabled={session.feed.length === 0}
+        title={t("print the notebook — or save it as PDF from the print dialog")}>{t("print")}</button>
+    </div>
+    {#if documentError}<p class="document-error" role="alert">{documentError}</p>{/if}
+  </section>
+{/if}
+
+{#if saveAsOpen}
+  <SaveAsDialog suggestedName={labName} onsave={saveLabAs} onclose={() => (saveAsOpen = false)} />
 {/if}
 
 {#if toolsOpen}
@@ -1219,14 +1323,6 @@
       </div>
       <button class="tool" data-keeps-drawer disabled={!session.position || session.busy}
         onclick={() => (titrationComparisonOpen = true)}>{t("Compare titrations here")}</button>
-    </div>
-    <div class="utility-group">
-      <strong>{t("files and notebook")}</strong>
-      <button class="tool" onclick={saveLab} disabled={session.commandLog.length === 0}>{t("save .lab")}</button>
-      <button class="tool" onclick={() => labFileInput?.click()} disabled={session.busy}>{t("open .lab")}</button>
-      <button class="tool" onclick={saveNotes} disabled={session.feed.length === 0}>{t("save notes")}</button>
-      <button class="tool" onclick={() => window.print()} disabled={session.feed.length === 0} title={t("print the notebook — or save it as PDF from the print dialog")}>{t("print")}</button>
-      <input bind:this={labFileInput} type="file" accept=".lab,text/plain" onchange={openLabFile} style="display:none" aria-hidden="true" tabindex="-1" />
     </div>
     <div class="utility-group">
       <strong>{t("explore and study")}</strong>
@@ -2450,6 +2546,9 @@
     cursor: pointer;
     font-weight: 650;
   }
+  .utility-toggle.file-toggle { min-width: max-content; padding-inline: 0.55rem; }
+  .file-drawer { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+  .document-error { grid-column: 1 / -1; margin: 0; color: var(--danger); }
   .utility-toggle:hover,
   .utility-toggle[aria-expanded="true"] {
     border-color: var(--primary);
