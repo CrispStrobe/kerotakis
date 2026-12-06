@@ -1728,6 +1728,63 @@ describe("Session", () => {
     expect(s.feed.at(-1)!.kind).toBe("error");
   });
 
+  it("resumes a guided lesson on its saved bench without replaying its own steps", async () => {
+    const storage = new FakeStorage();
+    const first = new Session(new FakeHost(), storage);
+    first.startLesson("resume-sample", "# Prepare the sample\nregister lv2\nadd v1 water 20mL\n# Observe it\nlook v1");
+
+    const reopened = new Session(new FakeHost(), storage);
+    await reopened.connect();
+    expect(reopened.lessonNextCommand).toBe("register lv2");
+    await reopened.lessonNext();
+    expect(reopened.lessonNextCommand).toBe("add v1 water 20mL");
+    await reopened.lessonNext();
+    await reopened.submit("wait 1s");
+
+    const host = new FakeHost();
+    const resumed = new Session(host, storage);
+    await resumed.connect();
+    expect(resumed.commandLog).toEqual(["add v1 water 20mL", "wait 1s"]);
+    expect(resumed.register).toBe("lv2");
+    expect(resumed.lessonNextCommand).toBe("look v1");
+    expect(resumed.lessonDeviation).toBe(1);
+    expect(resumed.lessonEvidence).toContain("did: add v1 water 20mL");
+    expect(host.calls.filter((call) => call.startsWith("run:"))).toEqual([]);
+    await resumed.lessonNext();
+    expect(resumed.lesson).toBeNull();
+    expect(resumed.completedMissions.has("resume-sample")).toBe(true);
+
+    const finished = new Session(new FakeHost(), storage);
+    await finished.connect();
+    expect(finished.lesson).toBeNull();
+    expect(finished.completedMissions.has("resume-sample")).toBe(true);
+  });
+
+  it("does not revive an abandoned lesson", async () => {
+    const storage = new FakeStorage();
+    const before = new Session(new FakeHost(), storage);
+    before.startLesson("abandon-sample", "add v1 water 20mL");
+    before.exitLesson();
+    const after = new Session(new FakeHost(), storage);
+    await after.connect();
+    expect(after.lesson).toBeNull();
+    expect(after.completedMissions.has("abandon-sample")).toBe(false);
+  });
+
+  it("clears the journal and active lesson when the user clears the bench", async () => {
+    const storage = new FakeStorage();
+    const session = new Session(new FakeHost(), storage);
+    session.startLesson("clear-sample", "add v1 water 20mL\nlook v1");
+    await session.lessonNext();
+    session.addUserNote("This note belongs to the old bench.");
+    await session.clear({ journalNotice: false });
+    expect(session.commandLog).toEqual([]);
+    expect(session.feed).toEqual([]);
+    expect(session.lesson).toBeNull();
+    expect(session.clearable).toBe(false);
+    expect(storage.getItem("kero.session.v1")).toBeNull();
+  });
+
   it("autosaves, and a reloaded session replays back to the same bench", async () => {
     const storage = new FakeStorage();
     const host = new FakeHost();

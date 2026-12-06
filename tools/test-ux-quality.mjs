@@ -1991,15 +1991,10 @@ try {
   check("the periodic table opens from the bench", await openPeriodicTable());
   await sweepLegibility("periodic table", "1440 px");
   const labTable = JSON.parse(await periodicAudit());
-  check("the default table keeps Fe, Cu, and Zn", ["Fe", "Cu", "Zn"].every((symbol) => labTable.symbols.includes(symbol)));
-  check("the default table omits hazardous and synthetic identities",
-    ["Po", "At", "Fr", "Ra", "Og"].every((symbol) => !labTable.symbols.includes(symbol)));
+  check("the default table exposes all 118 identities", labTable.options === 118, `${labTable.options} cells`);
   check("every element cell has an accessible name", labTable.unnamed === 0, `${labTable.unnamed} unnamed`);
 
-  // "Nothing happens when I click a reagent in the periodic table." The
-  // press did reach the engine, but the surface never came back to the
-  // bench that had just changed, so the whole gesture looked ignored. The
-  // only honest way to test that is to press it and see the bench move.
+  // Choosing a reagent opens the regular dose form. Confirming it changes the bench.
   const reagentPress = JSON.parse(await page.evaluate(`(async () => {
     const before = document.querySelectorAll('.feed > *').length;
     const cell = [...document.querySelectorAll('dialog.table-panel button.el')]
@@ -2009,26 +2004,34 @@ try {
     const chip = document.querySelector('dialog.table-panel button.add[data-key]');
     const key = chip?.getAttribute('data-key') ?? null;
     chip?.click();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const form = document.querySelector('.shelf-pane form.amounts');
+    const beforeConfirm = document.querySelectorAll('.feed > *').length;
+    form?.requestSubmit();
     await new Promise((resolve) => setTimeout(resolve, 900));
     return JSON.stringify({
       element: Boolean(cell),
       chip: Boolean(chip),
       key,
       closed: !document.querySelector('dialog.table-panel'),
-      grew: document.querySelectorAll('.feed > *').length > before,
+      openedAmount: Boolean(form?.querySelector('input[type="number"]')),
+      unchanged: beforeConfirm === before,
+      grew: document.querySelectorAll('.feed > *').length > beforeConfirm,
     });
   })()`));
   check("picking an element offers its shelf reagents", reagentPress.element && reagentPress.chip);
   check("a periodic-table reagent carries the key the bench command needs",
     Boolean(reagentPress.key), String(reagentPress.key));
-  check("pressing a periodic-table reagent closes the table and moves the bench",
-    reagentPress.closed && reagentPress.grew,
-    `closed ${reagentPress.closed}, journal grew ${reagentPress.grew}`);
+  check("a periodic-table reagent opens the dose form before dispensing",
+    reagentPress.closed && reagentPress.openedAmount && reagentPress.unchanged && reagentPress.grew,
+    JSON.stringify(reagentPress));
 
   check("the periodic table reopens from the bench", await openPeriodicTable());
   await page.evaluate(`document.querySelector('dialog.table-panel button.mode')?.click()`);
-  const fullTable = JSON.parse(await periodicAudit());
-  check("the explicit full-table mode exposes all 118 identities", fullTable.options === 118, `${fullTable.options} cells`);
+  const shelfTable = JSON.parse(await periodicAudit());
+  check("the lab table keeps elements with shelf examples",
+    ["Fe", "Cu", "Zn"].every((symbol) => shelfTable.symbols.includes(symbol)) && shelfTable.options < 118,
+    `${shelfTable.options} cells`);
   await page.evaluate(`document.querySelector('dialog.table-panel button.icon-close')?.click()`);
 
   check("the provenance drawer opens from the bench", await openProvenance());
@@ -2547,7 +2550,9 @@ try {
   // "which view am I in", so a toggle that did not reach the feed leaves it
   // unchanged — which is the failure this check exists for.
   const traceToggle = JSON.parse(await page.evaluate(`(() => {
-    const group = document.querySelector('main > aside .pane-heading .journal-view');
+    const menu = document.querySelector('main > aside .journal-menu');
+    if (menu && !menu.open) menu.querySelector('summary')?.click();
+    const group = menu?.querySelector('.journal-view');
     const buttons = [...(group?.querySelectorAll('button') ?? [])];
     const before = buttons.map((item) => item.getAttribute('aria-pressed')).join(",");
     buttons[1]?.click();
@@ -2569,7 +2574,9 @@ try {
   // The composer chevron is the other half of the same binding: the button
   // is in the heading, the textarea is in the feed.
   const composer = JSON.parse(await page.evaluate(`(() => {
-    const chevron = document.querySelector('main > aside .pane-heading button.composer-toggle');
+    const menu = document.querySelector('main > aside .journal-menu');
+    if (menu && !menu.open) menu.querySelector('summary')?.click();
+    const chevron = menu?.querySelector('button.composer-toggle');
     chevron?.click();
     return JSON.stringify({ chevron: Boolean(chevron) });
   })()`));

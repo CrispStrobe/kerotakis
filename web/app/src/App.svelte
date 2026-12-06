@@ -297,12 +297,7 @@
   }
 
   /**
-   * Choosing a reagent means the same thing wherever it is chosen: pour it
-   * into the selected vessel and put the bench in front of the person who
-   * poured it. The cabinet did the second half and the periodic table did
-   * not, so on a narrow window a tap in the table dispensed correctly into
-   * a bench nobody was looking at — the reported "nothing happens". One
-   * handler now, so the two cannot drift apart again.
+   * Confirming a dose puts the selected vessel back in view.
    */
   function addReagent(line: string) {
     void dispense(line);
@@ -316,12 +311,14 @@
    * normal command, so elapsed time is replayable and visible in the notebook.
    */
   async function dispense(line: string) {
+    const benchGeneration = journalGeneration;
     if (!(await session.submit(line))) return;
     let previousFoam = (session.scene?.vessels ?? []).reduce(
       (total, vessel) => total + (vessel.foam?.volume_liters ?? 0),
       0,
     );
     for (let second = 0; second < 10; second += 1) {
+      if (journalGeneration !== benchGeneration) break;
       if (!(await session.submit("wait 1s"))) break;
       await tick();
       const vessels = session.scene?.vessels ?? [];
@@ -938,7 +935,7 @@
   }
   function clearBench() {
     disarmClear();
-    void session.clear();
+    void session.clear({ journalNotice: false });
   }
   /** One decision for the whole overflow drawer (see `overflowMenu.ts`). */
   function utilityDrawerClick(event: MouseEvent) {
@@ -1025,6 +1022,12 @@
   let kidsSandboxBrief = $state<KidsSandboxBrief | null>(labMode === "sandbox" ? takePendingKidsSandbox(appStorage) : null);
   let catalogScope = $state<CatalogScope>(kidsSandboxBrief ? "mission" : labMode === "sandbox" ? "all" : "unlocked");
   let shelfFocusRequest = $state<{ key: string; nonce: number } | null>(null);
+  function chooseShelfReagent(key: string) {
+    if (cabinetCollapsed) setPanelCollapsed("cabinet", false);
+    catalogScope = labMode === "story" ? "all" : catalogScope;
+    shelfFocusRequest = { key, nonce: (shelfFocusRequest?.nonce ?? 0) + 1 };
+    pane = "shelf";
+  }
   /** BRD-002: the engine's finite bottles, refreshed with every scene —
    * so the shelf card tracks the ledger through undo and scrub without a
    * second source of truth to keep in step. */
@@ -1085,12 +1088,24 @@
   let appendLabInput: HTMLInputElement | undefined = $state();
   let portableName = $state("session.kerolab");
   let replaceDialog: HTMLDialogElement | undefined = $state();
+  let journalGeneration = $state(0);
 
   session.registerBenchExtra({
-    active: () => hasLabWork(labWork),
+    active: () => hasLabWork(labWork) || journalComposing
+      || Object.keys(benchLayout.placements).length > 0 || Object.keys(benchLayout.apparatus).length > 0,
     reset: () => {
       writeSavedLab = undefined;
-      if (!replacingLab) saveLabWork(emptyLabWork());
+      journalGeneration += 1;
+      journalComposing = false;
+      journalTrace = false;
+      labReportOpen = false;
+      missionJournalOpen = false;
+      transfer = null;
+      mix = null;
+      if (!replacingLab) {
+        saveLabWork(emptyLabWork());
+        saveBenchLayout(EMPTY_BENCH_LAYOUT);
+      }
     },
   });
 
@@ -1304,7 +1319,7 @@
       case "lessons": openResearchLibrary(true); break;
       case "experiments": openResearchLibrary(); break;
       case "elements": fileOpen = false; tableOpen = true; break;
-      case "studies": if (session.position && !session.busy) { fileOpen = false; titrationComparisonOpen = "sweep"; } break;
+      case "studies": if ((session.position || labWork.studies.length) && !session.busy) { fileOpen = false; titrationComparisonOpen = "sweep"; } break;
       case "report": openLabReport(); break;
       case "console":
         fileOpen = false;
@@ -1427,8 +1442,8 @@
          are separate laboratories, so this can only ever empty the one you
          are standing in. -->
     {#if clearArmed}
-      <span class="clear-confirm" role="group" aria-label={t("clear the bench?")}>
-        <button class="clear-yes" onclick={clearBench} disabled={session.busy}>{t("clear the bench")}</button>
+      <span class="clear-confirm" role="group" aria-label={t("Clear bench and journal?")}>
+        <button class="clear-yes" onclick={clearBench} disabled={session.busy}>{t("Clear bench and journal")}</button>
         <button class="clear-no" onclick={disarmClear}>{t("keep it")}</button>
       </span>
     {:else}
@@ -1527,8 +1542,8 @@
     </div>
     <div class="utility-group">
       <strong>{t("explore and study")}</strong>
-      <button class="tool" disabled={!session.position || session.busy}
-        onclick={() => (titrationComparisonOpen = "sweep")}>{t("Studies")}</button>
+      <button class="tool" disabled={(!session.position && !labWork.studies.length) || session.busy}
+        onclick={() => runBenchMenu("studies")}>{t("Studies")}</button>
       <button class="tool" onclick={() => (tableOpen = true)}>{t("elements")}</button>
       <button class="tool" onclick={() => (toolboxOpen = true)}>{t("toolbox")}</button>
       <button class="tool" onclick={() => (provenanceOpen = true)}>{t("provenance")}</button>
@@ -1921,15 +1936,22 @@
            heading carries the journal's own controls now — the view toggle
            and the note chevron used to sit in a second row inside the feed
            below it. -->
+      {#key journalGeneration}
       <JournalHeader
         entryCount={session.feed.length}
         hiddenCommands={journalCommands}
         collapsed={journalCollapsed}
         canCompose={true}
+        canExport={notebookHasContents}
+        onreport={openLabReport}
+        onsave={() => runBenchMenu("save-notebook")}
+        onshare={() => runBenchMenu("share-notebook")}
+        onprint={() => runBenchMenu("print")}
         bind:showTrace={journalTrace}
         bind:composing={journalComposing}
         oncollapse={() => setPanelCollapsed("journal", !journalCollapsed)}
       />
+      {/key}
       {#if session.inspector}
         <Inspector
           vessel={session.inspector.vessel}
@@ -1965,6 +1987,7 @@
           onclose={() => (labReportOpen = false)} />
       {/if}
       <LabReportPrint work={labWork} />
+      {#key journalGeneration}
       <Feed
         entries={session.feed}
         selectedVessel={session.selected}
@@ -1974,6 +1997,7 @@
         oneditnote={(createdAt, text) => session.editUserNote(createdAt, text)}
         onremovenote={(createdAt) => session.removeUserNote(createdAt)}
       />
+      {/key}
     </div>
   </aside>
 </main>
@@ -2190,11 +2214,9 @@
     coverage={session.elementCoverage}
     {lessons}
     experiments={codexEntries}
-    onadd={(item) => {
+    onchoose={(item) => {
       tableOpen = false;
-      addReagent(
-        `add v${session.selected + 1} ${item.key} ${defaultAmount(session.register, item.phase)}`,
-      );
+      chooseShelfReagent(item.key);
     }}
     onlesson={(file) => {
       tableOpen = false;
@@ -2239,10 +2261,7 @@
     onwater={() => {
       const water = session.shelf.find((item) => item.formula === "H2O" && item.phase === "liquid");
       utilityStationOpen = false;
-      setPanelCollapsed("cabinet", false);
-      catalogScope = labMode === "story" ? "unlocked" : "all";
-      if (water) shelfFocusRequest = { key: water.key, nonce: Date.now() };
-      pane = "shelf";
+      if (water) chooseShelfReagent(water.key);
     }}
     onequipment={() => {
       utilityStationOpen = false;

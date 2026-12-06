@@ -44,7 +44,7 @@ function body(): string {
       register: "lv2",
       element: "Na",
       experiments: codex.reactions,
-      onadd: () => {},
+      onchoose: () => {},
       onexperiment: () => {},
       onclose: () => {},
     },
@@ -109,7 +109,7 @@ describe("the periodic table's German", () => {
         register: "lv2",
         element: "Na",
         experiments: untranslated,
-        onadd: () => {},
+        onchoose: () => {},
         onexperiment: () => {},
         onclose: () => {},
       },
@@ -146,7 +146,7 @@ describe("the periodic table's reagents", () => {
 describe("the periodic table's atom models", () => {
   it("includes all elements and offers the model within the existing element details", () => {
     const rendered = render(PeriodicTable, {
-      props: { shelf: [], register: "lv1", element: "Og", onadd: () => {}, onclose: () => {} },
+      props: { shelf: [], register: "lv1", element: "Og", onchoose: () => {}, onclose: () => {} },
     }).body;
     expect(rendered.match(/role="option"/g)).toHaveLength(118);
     expect(text(rendered)).toContain("Lab details");

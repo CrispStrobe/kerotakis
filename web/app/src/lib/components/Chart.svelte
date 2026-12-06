@@ -122,13 +122,15 @@
           <title>{engineText(s.name)}</title>
         </path>
       {:else if s.kind === "scatter"}
-        {#each s.points as [px, py], i (i)}
+        {#each s.points as [px, py], pointIndex (pointIndex)}
           <circle
             class="dot"
+            class:overlay={distinguishSeries}
+            class:alternate={distinguishSeries && i === 1}
             cx={sx(px)}
             cy={sy(py)}
-            r="2.2"
-            style={`animation-delay:${Math.min(i * 90, 1800)}ms`}
+            r={distinguishSeries && i === 1 ? 4 : 2.2}
+            style={`animation-delay:${Math.min(pointIndex * 90, 1800)}ms`}
           />
         {/each}
       {:else}
@@ -143,7 +145,7 @@
   {#if distinguishSeries}
     <ul class="legend">
       {#each spec.series as series, i (series.name)}
-        <li><span class:alternate={i === 1} aria-hidden="true"></span>{engineText(series.name)}</li>
+        <li><span class:alternate={i === 1} class:marker={series.kind === "scatter"} aria-hidden="true"></span>{engineText(series.name)}</li>
       {/each}
     </ul>
   {/if}
@@ -233,6 +235,8 @@
   .legend li { display: flex; align-items: center; gap: 0.4em; }
   .legend span { width: 1.5em; border-top: 2px solid var(--hot); }
   .legend span.alternate { border-top: 2px dashed var(--ink); }
+  .legend span.marker { width: .65em; height: .65em; border: 0; border-radius: 50%; background: var(--hot); }
+  .legend span.marker.alternate { border: 1.5px solid var(--ink); background: transparent; }
   @media (prefers-reduced-motion: reduce) {
     .series {
       animation: none;
@@ -253,6 +257,8 @@
     opacity: 0;
     animation: dot-pop 0.25s ease-out forwards;
   }
+  .dot.overlay { animation: none; opacity: 1; }
+  .dot.alternate { fill: none; stroke: var(--ink); stroke-width: 1.5; }
   @keyframes dot-pop {
     from {
       opacity: 0;

@@ -92,14 +92,40 @@ export function studyAxis(variable: StudyVariable): { label: string; unit: strin
 }
 
 export function studyChart(study: TitrationStudy): ChartSpec | null {
-  const points: [number, number][] = study.rows.flatMap(({ value, endpointMl }) =>
-    endpointMl === null ? [] : [[value, endpointMl]]);
+  const points = studyPoints(study);
   return points.length ? {
     title: studyTitle(study.variable), x: studyAxis(study.variable),
     y: { label: t("Endpoint volume"), unit: "mL" },
     provenance: t("Computed from the sample at timeline step {step}.", { step: study.position }),
     series: [{ kind: "scatter", name: t("Endpoint volume"), points }],
   } : null;
+}
+
+function studyPoints(study: TitrationStudy): [number, number][] {
+  return study.rows.flatMap(({ value, endpointMl }) => endpointMl === null ? [] : [[value, endpointMl]]);
+}
+
+export function savedStudyComparison(
+  first: TitrationStudy,
+  second: TitrationStudy,
+  labels: readonly [string, string],
+): ChartSpec | null {
+  if (first.id === second.id || first.variable !== second.variable) return null;
+  const series = [first, second].map((study, index) => ({
+    kind: "scatter" as const,
+    name: labels[index]!,
+    points: studyPoints(study),
+  }));
+  if (series.every(({ points }) => points.length === 0)) return null;
+  return {
+    title: t("Saved study comparison"),
+    x: studyAxis(first.variable),
+    y: { label: t("Endpoint volume"), unit: "mL" },
+    series,
+    provenance: t("Computed from the samples at timeline steps {first} and {second}.", {
+      first: first.position, second: second.position,
+    }),
+  };
 }
 
 export function studyCsv(study: TitrationStudy): string {

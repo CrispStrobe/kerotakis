@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { typesetFormulaTokens } from "../formula";
   import type { ShelfItem } from "../session.svelte";
   import { amountUnits, suggestedAmount, type AmountUnit } from "../amounts";
@@ -309,6 +310,7 @@
   }
 
   let handledFocus = -1;
+  let amountForm: HTMLFormElement | undefined = $state();
   $effect(() => {
     if (!focusRequest || focusRequest.nonce === handledFocus) return;
     const item = items.find((candidate) => candidate.key === focusRequest.key);
@@ -322,6 +324,7 @@
     amountValue = suggested.value;
     amountUnit = suggested.unit;
     resetConcentration(item);
+    void tick().then(() => amountForm?.querySelector("input")?.focus());
   });
 
   function add(item: ShelfItem, amount: string) {
@@ -461,6 +464,7 @@
     {#if open === item.key}
       {#if usable}
         <form
+          bind:this={amountForm}
           class="amounts"
           aria-label={t("amount of {name}", { name: t(item.name) })}
           onsubmit={(e) => {
@@ -519,13 +523,9 @@
             {/if}
           {/if}
           <button class="add-amount" type="submit">{t("add")}</button>
-          {#if item.phase === "liquid"}
-            <!-- Short enough to share a line. The sentence it was is
-                 still here, as the tooltip. -->
-            <small title={t("selected vessel capacity: {capacity} mL", { capacity: targetCapacityMl })}>
-              {t("vessel: {capacity} mL", { capacity: targetCapacityMl })}
-            </small>
-          {/if}
+          <small title={t("selected vessel capacity: {capacity} mL", { capacity: targetCapacityMl })}>
+            {t("vessel: {capacity} mL", { capacity: targetCapacityMl })}
+          </small>
         </form>
       {:else if !access.available}
         <p class="stock-lock">{lockNote(access, t, cabinet)}</p>

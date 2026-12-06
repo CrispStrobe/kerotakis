@@ -218,6 +218,14 @@ export interface StorageLike {
 }
 
 const SAVE_KEY = "kero.session.v1";
+type SavedLesson = {
+  name: string;
+  source: string;
+  cursor: number;
+  baseline: number;
+  secured: string[];
+  evidence: string[];
+};
 /** Learner progress: ids of codex entries whose run checked out. Kept
  * apart from the bench save — clearing the bench must not unlearn. */
 const DONE_KEY = "kero.codex.done.v1";
@@ -613,7 +621,7 @@ export class Session {
   /** The lesson being walked, if any. `kit` is the reagent set the lesson
    * itself uses — "what the teacher put out for you" — derived from its
    * own command lines, so it can never drift from the lesson. */
-  lesson = $state<{ lesson: Lesson; cursor: number; kit: string[] } | null>(null);
+  lesson = $state<{ lesson: Lesson; source: string; cursor: number; kit: string[] } | null>(null);
   private lessonKits = new WeakMap<object, Promise<string[]>>();
   /** An open-ended mission is evaluated from typed engine events instead of
    * advancing through the source .lab commands. The .lab remains its source
@@ -630,6 +638,7 @@ export class Session {
   private lessonBaseline = $state(0);
   /** Feed boundary for the active mission's engine-backed evidence ledger. */
   private lessonFeedStart = $state(0);
+  private restoredLessonEvidence = $state<string[]>([]);
   /** The registry, for the shelf. */
   shelf = $state<ShelfItem[]>([]);
   /** Core-generated coverage; null only for an older/degraded host. */
@@ -954,13 +963,14 @@ export class Session {
          * instead of a replay. Absent in v1 saves; replay covers those. */
         snapshot?: string;
         microscope?: { revision: string; history: Record<number, Precipitation[]> };
+        lesson?: SavedLesson;
       };
       if (!Array.isArray(saved.log)) return;
       validHistory = true;
       const notes = Array.isArray(saved.notes)
         ? saved.notes.filter((note) => typeof note?.text === "string" && typeof note?.createdAt === "string")
         : [];
-      if (saved.log.length === 0 && notes.length === 0) return;
+      if (saved.log.length === 0 && notes.length === 0 && !saved.lesson) return;
       let migratedLog: string[];
       try {
         migratedLog = await this.migrateSavedLog(saved.log);
@@ -1035,6 +1045,7 @@ export class Session {
         text: t("restored your last session: {count} step(s) {how}", { count: position, how }),
       });
       this.feed.push(...notes.map((note) => ({ kind: "user-note" as const, ...note })));
+      if (this.restoreLesson(saved.lesson)) await this.refreshCatalog();
       this.persist();
     } catch (error) {
       if (validHistory) {
@@ -1064,6 +1075,28 @@ export class Session {
     }
   }
 
+  private restoreLesson(saved: SavedLesson | undefined): boolean {
+    if (!saved || typeof saved.name !== "string" || !saved.name || typeof saved.source !== "string"
+      || !Number.isInteger(saved.cursor) || saved.cursor < 0
+      || !Number.isInteger(saved.baseline) || saved.baseline < 0 || saved.baseline > this.commandLog.length) return false;
+    const lesson = parseLesson(saved.name, saved.source);
+    if (lesson.steps[saved.cursor]?.kind !== "command") return false;
+    const contract = outcomeMissionContract(saved.name);
+    const criteria = new Set(contract?.routes.flatMap((route) => route.criteria.map(({ id }) => id)));
+    const secured = Array.isArray(saved.secured)
+      ? [...new Set(saved.secured.filter((id) => criteria.has(id)))]
+      : [];
+    if (contract && outcomeComplete(contract, secured)) return false;
+    this.lesson = { lesson, source: saved.source, cursor: saved.cursor, kit: [] };
+    this.missionOutcome = contract ? { contract, secured } : null;
+    this.lessonBaseline = saved.baseline;
+    this.lessonFeedStart = this.feed.length;
+    this.restoredLessonEvidence = Array.isArray(saved.evidence)
+      ? saved.evidence.filter((entry) => typeof entry === "string").slice(-6)
+      : [];
+    return true;
+  }
+
   private persist(): void {
     if (this.saveMigrationBlocked) return;
     try {
@@ -1082,6 +1115,14 @@ export class Session {
             revision: this.precipitationEngine,
             history: this.precipitationHistory,
           } : undefined,
+          lesson: this.lesson ? ({
+            name: this.lesson.lesson.name,
+            source: this.lesson.source,
+            cursor: this.lesson.cursor,
+            baseline: Math.min(this.lessonBaseline, this.commandLog.length),
+            secured: this.missionOutcome?.secured ?? [],
+            evidence: this.lessonEvidence,
+          } satisfies SavedLesson) : undefined,
         }),
       );
     } catch {
@@ -1164,10 +1205,11 @@ export class Session {
    * clear that left the burner deployed and the old observations in the
    * feed was not a clear, it was a reset of the engine with the evidence
    * of the last session still on screen. */
-  async clear(): Promise<void> {
+  async clear({ journalNotice = true }: { journalNotice?: boolean } = {}): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     try {
+      if (this.quest) await this.stopQuest();
       await this.host.reset();
       this.commandLog = [];
       this.position = 0;
@@ -1176,6 +1218,19 @@ export class Session {
       this.storage?.removeItem(SAVE_KEY);
       this.saveMigrationBlocked = false;
       this.scene = await this.host.scene();
+      this.selected = this.scene.vessels[0]?.id ?? 0;
+      const hadLesson = this.lesson !== null;
+      this.lesson = null;
+      this.lessonGate = null;
+      this.missionOutcome = null;
+      this.missionDebrief = null;
+      this.restoredLessonEvidence = [];
+      this.lessonBaseline = 0;
+      this.lessonFeedStart = 0;
+      this.playback?.cancel();
+      this.playback = null;
+      this.titrationPlayback = null;
+      this.vesselEffects = {};
       this.closeInspector();
       this.latestResult = null;
       this.latestStep = null;
@@ -1185,11 +1240,10 @@ export class Session {
       this.lastDiscard = null;
       this.benchEquations = [];
       for (const extra of this.benchExtras) extra.reset();
-      // The single note is the whole journal now: the feed is the record of
-      // a bench that no longer exists.
-      this.feed = [{ kind: "note", text: t("the bench is empty again") }];
+      this.feed = journalNotice ? [{ kind: "note", text: t("the bench is empty again") }] : [];
       this.lastTick = null;
       this.clearedFeedLength = this.feed.length;
+      if (hadLesson) void this.refreshCatalog();
     } catch (e) {
       this.feed.push({
         kind: "error",
@@ -1203,6 +1257,10 @@ export class Session {
   /** Run one command line — from the command bar or compiled from a
    * gesture. Returns whether the engine accepted it. */
   async submit(line: string): Promise<boolean> {
+    return this.submitCommand(line);
+  }
+
+  private async submitCommand(line: string, onAccepted?: () => void): Promise<boolean> {
     const trimmed = line.trim();
     if (!trimmed || this.busy) return false;
     this.busy = true;
@@ -1214,7 +1272,7 @@ export class Session {
     this.feed.push({ kind: "command", text: trimmed });
     try {
       if (trimmed.startsWith("register ")) {
-        return await this.applyRegister(trimmed.slice("register ".length).trim());
+        return await this.applyRegister(trimmed.slice("register ".length).trim(), onAccepted);
       }
       // Availability and stock must use the same identities the engine applies.
       // Raw spellings can be aliases or localized ingredient/verb names.
@@ -1449,10 +1507,11 @@ export class Session {
         persistStockUsed(this.storage, this.storyStockUsed);
       }
       await this.takeSnapshot(this.position);
+      onAccepted?.();
+      this.finishOutcomeMissionIfComplete();
       this.persist();
       // The inspected vessel's detail is stale after any step.
       if (this.inspector) await this.refreshInspector();
-      this.finishOutcomeMissionIfComplete();
       return true;
     } catch (e) {
       const refusal = e instanceof EngineError && e.kind === "refused";
@@ -1927,17 +1986,18 @@ export class Session {
     }
   }
 
-  private async applyRegister(level: string): Promise<boolean> {
+  private async applyRegister(level: string, onAccepted?: () => void): Promise<boolean> {
     try {
       await this.host.setRegister(level);
       this.register = level;
-      this.persist();
       // `lv1` is a protocol token, not a word. It reached the notebook
       // verbatim, so a German lesson announced "Detailstufe lv1"; the
       // token is translated through the same catalogue as everything
       // else, and falls back to itself for a register a locale has not
       // named yet.
       this.feed.push({ kind: "note", text: t("speaking at {level}", { level: t(level) }) });
+      onAccepted?.();
+      this.persist();
       if (this.inspector) await this.refreshInspector();
       return true;
     } catch (e) {
@@ -2215,16 +2275,19 @@ export class Session {
     this.missionOutcome = contract ? { contract, secured: [] } : null;
     this.lesson = {
       lesson: parseLesson(name, text),
+      source: text,
       cursor: 0,
       kit: [],
     };
     this.lessonBaseline = this.position;
     this.feed.push({ kind: "note", text: t("lesson started: {name}", { name: t(missionTitle(name)) }) });
     this.lessonFeedStart = this.feed.length;
+    this.restoredLessonEvidence = [];
     // The mission's kit is part of what the engine is asked, so entering a
     // mission changes the answer: its loaned apparatus appears on the wall.
     void this.refreshCatalog();
     this.advanceLessonNotes();
+    this.persist();
   }
 
   /**
@@ -2241,11 +2304,11 @@ export class Session {
   /** Mission-only results, excluding narration and the commands themselves. */
   get lessonEvidence(): string[] {
     if (!this.lesson) return [];
-    return this.feed
+    const newEvidence = this.feed
       .slice(this.lessonFeedStart)
       .filter((entry) => entry.kind === "line" || entry.kind === "hazard" || entry.kind === "chart")
-      .map((entry) => entry.text)
-      .slice(-6);
+      .map((entry) => entry.text);
+    return [...this.restoredLessonEvidence, ...newEvidence].slice(-6);
   }
 
   /** Surface consecutive narration, stopping at the next command. */
@@ -2281,11 +2344,7 @@ export class Session {
       outcome && outcome.contract.routes.length > 1
         ? (completedRoute(outcome.contract, outcome.secured)?.label ?? null)
         : null;
-    const evidence = this.feed
-      .slice(this.lessonFeedStart)
-      .filter((entry) => entry.kind === "line" || entry.kind === "hazard" || entry.kind === "chart")
-      .map((entry) => entry.text)
-      .slice(-6);
+    const evidence = this.lessonEvidence;
     this.markMissionDone(name);
     const caseAward =
       caseWasOpen && contaminatedSampleComplete(this.completedMissions)
@@ -2321,11 +2380,14 @@ export class Session {
    * free commands do not move the lesson cursor. */
   async lessonNext(): Promise<void> {
     const line = this.lessonNextCommand;
-    if (!line || !this.lesson) return;
-    if (!(await this.submit(line))) return;
-    this.lessonBaseline = this.position;
-    this.lesson.cursor += 1;
-    this.advanceLessonNotes();
+    const active = this.lesson;
+    if (!line || !active) return;
+    await this.submitCommand(line, () => {
+      if (this.lesson !== active) return;
+      this.lessonBaseline = this.position;
+      active.cursor += 1;
+      this.advanceLessonNotes();
+    });
   }
 
   /** How far the learner has wandered off the script, in commands. */
@@ -2353,6 +2415,7 @@ export class Session {
     this.feed.push({ kind: "note", text: t("lesson left: {name}", { name: t(missionTitle(this.lesson.lesson.name)) }) });
     this.lesson = null;
     this.missionOutcome = null;
+    this.persist();
   }
 
   closeMissionDebrief(): void {

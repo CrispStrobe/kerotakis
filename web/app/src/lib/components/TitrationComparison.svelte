@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import Chart from "./Chart.svelte";
-  import { endpointText, studyAxis, studyChart, studyCsv, studyRange, studyTitle, type StudyVariable, type TitrationStudy } from "../labWork";
+  import { endpointText, savedStudyComparison, studyAxis, studyChart, studyCsv, studyRange, studyTitle, type StudyVariable, type TitrationStudy } from "../labWork";
   import { saveDocument } from "../documentExport";
   import { t } from "../i18n.svelte";
   import type { Session } from "../session.svelte";
@@ -30,7 +30,15 @@
   let result = $state<Awaited<ReturnType<Session["compareTitrations"]>> | null>(null);
 
   let study = $state<TitrationStudy | null>(null);
-  const chart = $derived(study ? studyChart(study) : null);
+  let comparisonId = $state("");
+  const primarySaved = $derived(savedStudies.some(({ id }) => id === study?.id));
+  // i18n-ok: compare stored ids and sweep variables rather than display labels.
+  const comparable = $derived(primarySaved ? savedStudies.filter(({ id, variable }) => id !== study?.id
+    && variable === study?.variable) : []);
+  const comparison = $derived(comparable.find(({ id }) => id === comparisonId) ?? null);
+  const chart = $derived(study ? comparison
+    ? savedStudyComparison(study, comparison, [savedName(study), savedName(comparison)])
+    : studyChart(study) : null);
   const hasSavedSample = $derived(study !== null && study.position <= session.commandLog.length
     && study.source.every((line, index) => line === session.commandLog[index]));
   const canRepeat = $derived(hasSavedSample && study?.position === session.position);
@@ -42,12 +50,22 @@
 
   function loadStudy(stored: TitrationStudy) {
     study = stored;
+    comparisonId = "";
     variable = stored.variable;
     ({ vessel, titrant, incrementMl, targetPh, molarity: fixedMolarity } = stored.setup);
     first = stored.rows[0]!.value;
     second = stored.rows.at(-1)!.value;
     samples = stored.rows.length;
     error = "";
+  }
+
+  function savedName(stored: TitrationStudy): string {
+    const number = savedStudies.findIndex(({ id }) => id === stored.id) + 1;
+    return t("Study {number}", { number });
+  }
+
+  function savedLabel(stored: TitrationStudy): string {
+    return `${savedName(stored)} · ${studyTitle(stored.variable)} · v${stored.setup.vessel + 1} · ${t("Step {step}", { step: stored.position })}`;
   }
 
   async function exportStudy() {
@@ -67,6 +85,7 @@
     comparing = true;
     result = null;
     study = null;
+    comparisonId = "";
     error = "";
     try {
       const setup = { vessel, titrant, incrementMl, targetPh, maxSteps: 100 };
@@ -103,12 +122,12 @@
       }}>
         <option value="">{t("Choose a saved study")}</option>
         {#each savedStudies as stored (stored.id)}
-          <option value={stored.id}>{studyTitle(stored.variable)} · v{stored.setup.vessel + 1} · {t("Step {step}", { step: stored.position })}</option>
+          <option value={stored.id}>{savedLabel(stored)}</option>
         {/each}
       </select>
     </label>
   {/if}
-  <form onsubmit={run} oninput={() => { result = null; study = null; error = ""; }}>
+  <form onsubmit={run} oninput={() => { result = null; study = null; comparisonId = ""; error = ""; }}>
     <fieldset disabled={comparing}>
       <label>{t("Sample vessel")}
         <select bind:value={vessel}>
@@ -144,7 +163,7 @@
       {/if}
       <label>{t("Target pH")} <input type="number" bind:value={targetPh} min="0" max="14" step="any" required /></label>
     </fieldset>
-    <button type="submit" disabled={session.busy || (sweep ? first >= second || (study !== null && !canRepeat) : first === second)}>{sweep ? t("Run study") : t("Compare pH curves")}</button>
+    <button type="submit" disabled={session.busy || (sweep ? !session.position || first >= second || (study !== null && !canRepeat) : first === second)}>{sweep ? t("Run study") : t("Compare pH curves")}</button>
   </form>
   {#if comparing}<p role="status">{sweep ? t("Computing the study…") : t("Computing both curves…")}</p>{/if}
   {#if error}<p role="alert">{error}</p>{/if}
@@ -165,16 +184,43 @@
         <button type="button" disabled={session.busy} onclick={() => study && void session.jumpTo(study.position)}>{t("Go to study step")}</button>
       {/if}
     {/if}
-    {#if chart}<Chart spec={chart} />{/if}
-    <table>
-      <thead><tr><th scope="col">{studyAxis(study.variable).label} ({studyAxis(study.variable).unit})</th><th scope="col">{t("Endpoint volume")} (mL)</th></tr></thead>
-      <tbody>
-        {#each study.rows as row (row.value)}
-          <tr><td>{row.value.toPrecision(5)}</td><td>{endpointText(row, study.setup.maxSteps)}</td></tr>
-        {/each}
-      </tbody>
-    </table>
-    {#if onSaveStudy && !savedStudies.some(({ id }) => id === study?.id)}
+    {#if comparable.length > 0}
+      <label>{t("Compare with saved study")}
+        <select bind:value={comparisonId}>
+          <option value="">{t("Choose a saved study")}</option>
+          {#each comparable as stored (stored.id)}
+            <option value={stored.id}>{savedLabel(stored)}</option>
+          {/each}
+        </select>
+      </label>
+    {:else if primarySaved && savedStudies.length > 1}
+      <p>{t("Compare studies that sweep the same variable.")}</p>
+    {/if}
+    {#if chart}
+      <Chart spec={chart} distinguishSeries={Boolean(comparison)} />
+    {:else if comparison}
+      <p>{t("Neither study recorded an endpoint volume.")}</p>
+    {/if}
+    <div class="study-results">
+      {#each comparison ? [study, comparison] : [study] as item (item.id)}
+        <table>
+          <caption>
+            <strong>{comparison ? savedName(item) : studyTitle(item.variable)}</strong>
+            <span>{item.setup.titrant} · v{item.setup.vessel + 1} · {t("Step {step}", { step: item.position })}</span>
+            <span>{t("Target pH")} {item.setup.targetPh} · {item.variable === "molarity"
+              ? t("Dose size (mL)") + " " + item.setup.incrementMl
+              : t("Fixed titrant concentration (M)") + " " + item.setup.molarity}</span>
+          </caption>
+          <thead><tr><th scope="col">{studyAxis(item.variable).label} ({studyAxis(item.variable).unit})</th><th scope="col">{t("Endpoint volume")} (mL)</th></tr></thead>
+          <tbody>
+            {#each item.rows as row (row.value)}
+              <tr><td>{row.value.toPrecision(5)}</td><td>{endpointText(row, item.setup.maxSteps)}</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      {/each}
+    </div>
+    {#if onSaveStudy && !primarySaved}
       <button type="button" onclick={() => study && onSaveStudy?.(study)}>{t("Keep study in session")}</button>
     {/if}
     <button type="button" onclick={() => void exportStudy()}>{t("Save study data (CSV)")}</button>
@@ -195,6 +241,9 @@
   header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
   h2 { margin: 0; font-size: 1.15rem; }
   table { width: 100%; margin: 0.75rem 0; text-align: left; }
+  .study-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem; align-items: start; }
+  caption { text-align: start; padding: 0 .3rem .4rem; }
+  caption span { display: block; font-size: .8rem; color: var(--dim); }
   th, td { padding: .3rem; }
   p, .endpoints { font-size: 0.88rem; }
   fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.55rem; padding: 0; border: 0; margin: 0.8rem 0; }

@@ -11,6 +11,8 @@ includes a schematic Bohr diagram with optional motion, an interactive subshell 
 and a view of its valence electrons or related shell occupancies for transition metals. The configurations
 follow [NIST SP 966 (June 2024)](https://www.nist.gov/system/files/documents/2024/06/25/NIST_periodictable_June24_iupac.pdf).
 The app labels the theoretical configurations of elements 109–118.
+Choosing a reagent from an element opens its amount controls in the cabinet.
+The cabinet shows the target vessel capacity and dispenses on confirmation.
 
 The same panel offers comparisons between two pinned neutral atoms, charge-state
 comparisons for eight elements, and a rotatable teaching model of orbital angular
@@ -52,6 +54,9 @@ publisher notice, build information, credits and bundled offline licences.
 Charts and result cards each provide one export surface for SVG, PNG and
 sharing. The iOS shell opens the system share and print sheets, verified on an
 iPadOS 26.3.1 simulator.
+The journal heading's ellipsis opens its views, note, report and export
+actions. The bench toolbar's confirmed clear empties the active bench and
+journal, including notes, report, saved studies and the current lesson.
 The notebook flows across printed pages at its content height, including when
 the journal pane is closed. Chromium PDF checks cover both a short notebook
 and a 150-entry notebook.
@@ -101,8 +106,8 @@ The Research Library contains Guided Lessons alongside the shared catalog
 for examples, published experiments and answered questions. Guided Lessons
 shows the next investigation, district unlocks and completion counts. An
 active lesson can be resumed from the top of the library, with its current
-step and bench intact. Catalog cards continue to use their existing lesson,
-quest and sandbox actions.
+step, bench and recent evidence intact after restarting the app. Catalog
+cards continue to use their existing lesson, quest and sandbox actions.
 
 The lesson guide can dock above, below, to the left or to the right of the
 workspace. The bench and guide occupy separate space, and the guide scrolls
@@ -114,6 +119,9 @@ study records the settings, sample history and cursor, and every trial's reporte
 endpoint status. The results can be inspected and exported after reopening the
 session. Returning to the recorded timeline step makes the study repeatable
 when the session still contains the original sample history.
+Two saved studies that vary the same setting can share an endpoint chart.
+Each study still shows its own sample, settings and trial table, including
+trials that did not produce an endpoint volume.
 
 The [Apple document test runner](../tools/apple-documents/README.md) exercises
 the Files and Launch Services workflows against a packaged app. The web replay

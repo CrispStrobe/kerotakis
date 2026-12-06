@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_BENCH_LAYOUT } from "./benchLayout";
-import { emptyLabWork, readLabWork, reportMarkdown, studyChart, studyCsv, type LabWork } from "./labWork";
+import { emptyLabWork, readLabWork, reportMarkdown, savedStudyComparison, studyChart, studyCsv, type LabWork } from "./labWork";
 import { exportPortableLab, readPortableLab } from "./portableLab";
 import type { Session } from "./session.svelte";
 
@@ -30,6 +30,19 @@ describe("portable lab evidence", () => {
     const old = exportPortableLab(session, EMPTY_BENCH_LAYOUT);
     expect(JSON.parse(old)).not.toHaveProperty("labWork");
     expect(readPortableLab(old).labWork).toEqual(emptyLabWork());
+  });
+
+  it("uses a common axis for compatible studies and leaves missing endpoints unplotted", () => {
+    const first = workSample().studies[0]!;
+    const second = { ...first, id: "study-2",
+      rows: [{ value: 0.5, endpointMl: null, reached: null }, { value: 1, endpointMl: 9, reached: true }] };
+    const labels = ["Study 1", "Study 3"] as const;
+    expect(savedStudyComparison(first, second, labels)).toMatchObject({
+      x: { unit: "mL" },
+      series: [{ name: "Study 1", points: [[0.5, 8]] }, { name: "Study 3", points: [[1, 9]] }],
+    });
+    expect(savedStudyComparison(first, { ...second, variable: "molarity" }, labels)).toBeNull();
+    expect(savedStudyComparison(first, first, labels)).toBeNull();
   });
 
   it("rejects detached study references and samples whose history does not match their recorded position", () => {

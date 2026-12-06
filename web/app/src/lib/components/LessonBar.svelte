@@ -170,8 +170,8 @@
     color: var(--ink);
     font: inherit;
   }
-  .mission-identity { display: flex; align-items: center; gap: 0.55rem; }
-  .mission-identity > span:last-child { display: flex; flex-direction: column; line-height: 1.15; }
+  .mission-identity { display: flex; min-width: 0; align-items: center; gap: 0.55rem; }
+  .mission-identity > span:last-child { display: flex; min-width: 0; flex-direction: column; line-height: 1.15; }
   .mission-identity small, .objective small, .journal small { color: var(--discovery); font-size: 0.57rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
   .mission-identity strong { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; }
   .mission-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; color: var(--on-accent); background: var(--discovery); box-shadow: 0 5px 13px color-mix(in srgb, var(--discovery) 27%, transparent); }
@@ -212,8 +212,7 @@
   .evidence-ledger li, .evidence-ledger > p { margin: .25rem 0; color: var(--dim); font-size: .68rem; line-height: 1.35; }
   .lesson > :global(.kit-strip) { grid-column: 1 / -1; }
   @media (max-width: 820px) {
-    .lesson { grid-template-columns: 1fr auto; }
-    .mission-progress { display: none; }
+    .lesson { grid-template-columns: minmax(0, 1fr) auto; }
     .controls { grid-column: 1 / -1; justify-content: stretch; }
     .objective { flex: 1; }
     .journal { grid-template-columns: 1fr; }
