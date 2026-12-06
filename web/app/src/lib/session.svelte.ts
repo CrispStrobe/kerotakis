@@ -1478,6 +1478,110 @@ export class Session {
    * rejects, naming it. Every accepted line enters the log, so an import
    * is undoable like anything else.
    */
+  async openLab(name: string, script: string, saved?: {
+    position: number;
+    register: string;
+    notes: { text: string; createdAt: string }[];
+  }): Promise<void> {
+    if (this.busy || !this.host.prepareScript) throw new Error(t("Opening a lab file is unavailable."));
+    this.busy = true;
+    try {
+      const initialRegister = saved?.register ?? this.register;
+      const complete = await this.host.prepareScript(saved ? `register ${initialRegister}\n${script}` : script);
+      const log: string[] = [];
+      const stock = { ...this.storyStockUsed };
+      for (const step of complete.steps) {
+        const events = step.events as Record<string, unknown>[];
+        const failure = events.find(({ event }) => event === "safety_veto" || event === "solver_failed");
+        if (failure) {
+          const line = step.source_line === undefined ? log.length + 1 : step.source_line - Number(Boolean(saved));
+          const reason = typeof failure.reason === "string" ? failure.reason
+            : typeof failure.detail === "string" ? failure.detail : t("the bench refused this operation");
+          throw new Error(`${name}:${line} — ${reason}`);
+        }
+        if (!step.canonical) throw new Error(t("The lab file contains a command with no replay form."));
+        if (this.mode === "story") {
+          const supplied = suppliedSpeciesFromOperator(step.operator);
+          const item = this.shelf.find(({ key }) => key === supplied);
+          if (item) {
+            const access = this.catalogAccess(item.key);
+            if (access && (!access.available || access.loaned)) {
+              throw new Error(t("That material is not yet available. Accept an investigation that supplies it or complete more missions."));
+            }
+            if (stockRemaining(item, stock) <= 0) {
+              throw new Error(t("That bottle is empty. Mission kits still supply required materials, and the stockroom refills after a new discovery."));
+            }
+            if (events.some(isStoryDispenseEvent)) stock[item.key] = (stock[item.key] ?? 0) + 1;
+          }
+        }
+        log.push(step.canonical);
+      }
+
+      const position = saved?.position ?? log.length;
+      if (!Number.isInteger(position) || position < 0 || position > log.length) {
+        throw new Error(t("Invalid session file."));
+      }
+      const active = position === log.length ? complete : await this.host.prepareScript(
+        `register ${initialRegister}\n${log.slice(0, position).join("\n")}`,
+      );
+      await this.host.restore(active.snapshot, active.register);
+
+      this.exitLesson();
+      this.lessonGate = null;
+      this.missionDebrief = null;
+      this.quest = null;
+      this.closeInspector();
+      this.scene = active.scene;
+      this.selected = active.scene.vessels[0]?.id ?? 0;
+      this.register = active.register;
+      this.commandLog = log;
+      this.position = position;
+      this.snapshots.clear();
+      this.snapshots.set(position, active.snapshot);
+      this.latestResult = null;
+      this.latestStep = null;
+      this.carriedRouting = {};
+      this.lastDiscard = null;
+      this.lastEquation = null;
+      this.lastIonic = null;
+      this.benchEquations = [];
+      this.vesselEffects = {};
+      this.playback?.cancel();
+      this.playback = null;
+      this.titrationPlayback = null;
+      this.precipitationHistory = {};
+      this.recordPrecipitationReplay(log.slice(0, position), active.steps);
+      for (const extra of this.benchExtras) extra.reset();
+      this.feed = [];
+      this.lastTick = null;
+      this.clearedFeedLength = 0;
+      for (const [index, step] of active.steps.entries()) {
+        this.feed.push({ kind: "command", text: log[index]! });
+        for (const text of step.rendered) this.feed.push({ kind: "line", text });
+        for (const chart of step.charts ?? []) {
+          if (isChartSpec(chart)) this.feed.push({ kind: "chart", text: chart.title, chart });
+        }
+        if (this.register !== "lv1") {
+          const equations = equationsFromEvents(step.events);
+          for (const equation of equations) this.rememberEquation(equation);
+          const equation = equations.at(-1);
+          if (equation) this.lastEquation = equation;
+          const ionic = latestNetIonic([step]);
+          if (equation || ionic) this.lastIonic = ionic;
+        }
+      }
+      for (const note of saved?.notes ?? []) this.feed.push({ kind: "user-note", ...note });
+      if (this.mode === "story") {
+        this.storyStockUsed = stock;
+        persistStockUsed(this.storage, stock);
+      }
+      this.saveMigrationBlocked = false;
+      this.persist();
+    } finally {
+      this.busy = false;
+    }
+  }
+
   async importLab(name: string, text: string): Promise<void> {
     this.feed.push({ kind: "note", text: t("running {name} on this bench", { name }) });
     let lineno = 0;
@@ -1906,6 +2010,47 @@ export class Session {
     }
   }
 
+  private async previewTitration(setup: TitrationSetup) {
+    const line = buildTitrateLine(setup);
+    if (!line) throw new Error(t("Enter valid titration settings."));
+    const parsed = await this.host.parse(line);
+    if (!parsed.ok || !parsed.operator) throw new Error(parsed.error ?? t("Enter valid titration settings."));
+    if (!this.host.previewTitration) throw new Error(t("Titration comparison is unavailable."));
+    return this.host.previewTitration(JSON.stringify(parsed.operator));
+  }
+
+  async studyTitrantConcentration(
+    setup: Omit<TitrationSetup, "molarity">,
+    lower: number,
+    upper: number,
+    samples: number,
+  ): Promise<{ position: number; rows: { molarity: number; endpointMl: number | null; reached: boolean | null }[] }> {
+    if (this.busy || !this.host.previewTitration) throw new Error(t("Titration comparison is unavailable."));
+    if (!Number.isFinite(lower) || !Number.isFinite(upper) || lower <= 0 || lower >= upper
+      || !Number.isInteger(samples) || samples < 2 || samples > 20) {
+      throw new Error(t("Enter valid titration settings."));
+    }
+    this.busy = true;
+    try {
+      const rows = [];
+      const position = this.position;
+      for (let index = 0; index < samples; index += 1) {
+        const molarity = index === samples - 1 ? upper : lower + (upper - lower) * index / (samples - 1);
+        const preview = await this.previewTitration({ ...setup, molarity });
+        const event = preview.events.find((value) =>
+          (value as { event?: string } | null)?.event === "titrated"
+        ) as { endpoint_reached?: boolean; total_volume?: number } | undefined;
+        const reached = event?.endpoint_reached ?? null;
+        const liters = event?.total_volume;
+        const endpointMl = reached && typeof liters === "number" && Number.isFinite(liters) ? liters * 1000 : null;
+        rows.push({ molarity, endpointMl, reached });
+      }
+      return { position, rows };
+    } finally {
+      this.busy = false;
+    }
+  }
+
   async compareTitrations(
     setup: Omit<TitrationSetup, "molarity">,
     concentrations: [number, number],
@@ -1916,11 +2061,7 @@ export class Session {
       const curves = [];
       const endpoints = [];
       for (const molarity of concentrations) {
-        const line = buildTitrateLine({ ...setup, molarity });
-        if (!line) throw new Error(t("Enter valid titration settings."));
-        const parsed = await this.host.parse(line);
-        if (!parsed.ok || !parsed.operator) throw new Error(parsed.error ?? t("Enter valid titration settings."));
-        const preview = await this.host.previewTitration(JSON.stringify(parsed.operator));
+        const preview = await this.previewTitration({ ...setup, molarity });
         const event = preview.events.find((value) =>
           (value as { event?: string } | null)?.event === "titrated"
         ) as { endpoint_reached?: boolean } | undefined;

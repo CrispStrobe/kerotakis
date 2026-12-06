@@ -17,6 +17,7 @@ import {
   type MessagePortLike,
   type Scene,
   type ScriptResult,
+  type PreparedScript,
   type StepResult,
 } from "./EngineHost";
 
@@ -94,6 +95,10 @@ export class WorkerHost implements EngineHost {
     return JSON.parse(await this.channel.request("preview_titration", { operator_json: operatorJson }));
   }
 
+  async prepareScript(script: string): Promise<PreparedScript> {
+    return JSON.parse(await this.channel.request("prepare_script", { script }));
+  }
+
   async runScript(script: string): Promise<ScriptResult> {
     return JSON.parse(await this.channel.request("run_script", { script }));
   }
@@ -158,8 +163,8 @@ export class WorkerHost implements EngineHost {
     return doc.snapshot;
   }
 
-  async restore(snapshot: string): Promise<void> {
-    await this.channel.request("restore", { snapshot });
+  async restore(snapshot: string, register?: string): Promise<void> {
+    await this.channel.request("restore", { snapshot, register });
   }
 
   async setLocale(code: string): Promise<void> {

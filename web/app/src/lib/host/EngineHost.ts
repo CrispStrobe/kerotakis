@@ -487,6 +487,7 @@ export interface StepResult {
 export interface ScriptResult {
   steps: {
     operator: unknown;
+    source_line?: number;
     /** The line as the engine understood it, always in the canonical
      * English grammar however it was typed (I18N). What the log keeps,
      * so a session typed in German replays on any bench. Absent from an
@@ -494,12 +495,19 @@ export interface ScriptResult {
     canonical?: string;
     events: unknown[];
     rendered: string[];
+    charts?: unknown[];
     ionic?: unknown[];
     /** GUI-052; see `StepResult.routes`. */
     routes?: unknown[];
     quest?: QuestOutput[];
   }[];
   scene?: Scene;
+}
+
+export interface PreparedScript extends ScriptResult {
+  snapshot: string;
+  register: string;
+  scene: Scene;
 }
 
 /**
@@ -595,6 +603,7 @@ export interface EngineHost {
   /** A titration from the current timeline position on a detached bench. */
   previewTitration?(operatorJson: string): Promise<{ events: unknown[]; charts: unknown[] }>;
   runScript(script: string): Promise<ScriptResult>;
+  prepareScript?(script: string): Promise<PreparedScript>;
   /** Validate one line without executing it (GUI-005). */
   parse(line: string): Promise<{ ok: boolean; operator?: unknown; error?: string; canonical?: string }>;
   /** Resolve saved history against engine-owned historical defaults, without execution.
@@ -650,7 +659,7 @@ export interface EngineHost {
   /** The bench as an opaque restorable token (O(1) undo/scrub). */
   snapshot(): Promise<string>;
   /** Replace the bench with a `snapshot()` token; session state survives. */
-  restore(snapshot: string): Promise<void>;
+  restore(snapshot: string, register?: string): Promise<void>;
   setRegister(level: string): Promise<void>;
   /** The language the ENGINE renders its own prose in (I18N-5).
    *

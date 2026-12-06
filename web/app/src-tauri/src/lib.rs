@@ -226,6 +226,26 @@ pub(crate) fn dispatch(lab: &mut NativeLab, req: &Value) -> Result<String, Strin
             })
             .to_string())
         }
+        "prepare_script" => {
+            let previous = std::mem::replace(&mut lab.bench, Bench::new());
+            let register = lab.register;
+            let routes = std::mem::take(&mut lab.stack.last_routes);
+            let quest = lab.quest.take();
+            let prepared = (|| {
+                let script = field("script")?;
+                let output = dispatch(lab, &json!({"cmd": "run_script", "script": script}))?;
+                let mut doc: Value = serde_json::from_str(&output).map_err(|e| e.to_string())?;
+                doc["snapshot"] =
+                    json!(serde_json::to_string(&lab.bench).map_err(|e| e.to_string())?);
+                doc["register"] = json!(format!("lv{}", lab.register.level()));
+                Ok(doc.to_string())
+            })();
+            lab.bench = previous;
+            lab.register = register;
+            lab.stack.last_routes = routes;
+            lab.quest = quest;
+            prepared
+        }
         "run_script" => {
             let mut steps = Vec::new();
             for (lineno, line) in field("script")?.lines().enumerate() {
@@ -244,9 +264,14 @@ pub(crate) fn dispatch(lab: &mut NativeLab, req: &Value) -> Result<String, Strin
                         canonical,
                         operator: Some(op),
                     }) => {
-                        let events = localize_events(&lab.run(op.clone())?, lab.locale);
+                        let events = localize_events(
+                            &lab.run(op.clone())
+                                .map_err(|e| format!("line {}: {e}", lineno + 1))?,
+                            lab.locale,
+                        );
                         let quest = lab.quest_observe(&events);
                         steps.push(json!({
+                            "source_line": lineno + 1,
                             "canonical": canonical,
                             "operator": op,
                             "events": events,
@@ -474,8 +499,16 @@ pub(crate) fn dispatch(lab: &mut NativeLab, req: &Value) -> Result<String, Strin
             Ok(json!({ "snapshot": snap }).to_string())
         }
         "restore" => {
-            lab.bench = serde_json::from_str(field("snapshot")?)
+            let bench = serde_json::from_str(field("snapshot")?)
                 .map_err(|e| format!("the snapshot did not parse: {e}"))?;
+            if let Some(register) = req.get("register").and_then(Value::as_str) {
+                lab.register = Register::parse(register)
+                    .ok_or_else(|| format!("unknown level {register:?}"))?;
+                lab.quest = None;
+                lab.quest_states.clear();
+                lab.stack.last_routes.clear();
+            }
+            lab.bench = bench;
             Ok("{}".into())
         }
         "quest_start" => {
@@ -638,6 +671,55 @@ fn engine_request(state: tauri::State<'_, EngineHandle>, req: Value) -> Result<S
         .map_err(|_| "the engine thread is gone".to_string())?
 }
 
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[derive(Default)]
+struct OpenDocuments(Mutex<Vec<Result<OpenedDocument, String>>>);
+
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[derive(serde::Serialize)]
+struct OpenedDocument {
+    name: String,
+    text: String,
+}
+
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+fn read_opened_document(path: &std::path::Path) -> Option<Result<OpenedDocument, String>> {
+    use std::io::Read;
+
+    let name = path.file_name()?.to_str()?.to_owned();
+    let extension = path.extension()?.to_str()?;
+    if !extension.eq_ignore_ascii_case("lab") && !extension.eq_ignore_ascii_case("kerolab") {
+        return None;
+    }
+    const MAX_DOCUMENT: u64 = 20 * 1024 * 1024;
+    Some((|| {
+        let file = std::fs::File::open(path).map_err(|error| error.to_string())?;
+        let info = file.metadata().map_err(|error| error.to_string())?;
+        if !info.is_file() || info.len() > MAX_DOCUMENT {
+            return Err(format!(
+                "Cannot open {name}: expected a lab file of at most 20 MiB"
+            ));
+        }
+        let mut text = String::new();
+        file.take(MAX_DOCUMENT + 1)
+            .read_to_string(&mut text)
+            .map_err(|error| format!("Cannot open {name}: {error}"))?;
+        if text.len() as u64 > MAX_DOCUMENT {
+            return Err(format!("Cannot open {name}: the document exceeds 20 MiB"));
+        }
+        Ok(OpenedDocument { name, text })
+    })())
+}
+
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[tauri::command]
+fn take_opened_documents(
+    state: tauri::State<'_, OpenDocuments>,
+) -> Result<Vec<Result<OpenedDocument, String>>, String> {
+    let mut pending = state.0.lock().map_err(|error| error.to_string())?;
+    Ok(std::mem::take(&mut *pending))
+}
+
 /// The shell, started.
 ///
 /// Both hosts come through here. On desktop `main.rs` calls it; on iOS
@@ -648,17 +730,47 @@ fn engine_request(state: tauri::State<'_, EngineHandle>, req: Value) -> Result<S
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default().manage(spawn_engine());
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    let builder = builder.manage(OpenDocuments::default());
     #[cfg(target_os = "ios")]
     let builder = builder.invoke_handler(tauri::generate_handler![
         engine_request,
+        take_opened_documents,
         ios_documents::share_document,
         ios_documents::print_document
     ]);
-    #[cfg(not(target_os = "ios"))]
+    #[cfg(target_os = "macos")]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        engine_request,
+        take_opened_documents
+    ]);
+    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
     let builder = builder.invoke_handler(tauri::generate_handler![engine_request]);
+
     builder
-        .run(tauri::generate_context!())
-        .expect("error while running the Kerotakis shell");
+        .build(tauri::generate_context!())
+        .expect("error while building the Kerotakis shell")
+        .run(|app, event| {
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            if let tauri::RunEvent::Opened { urls } = event {
+                use tauri::{Emitter, Manager};
+                let state = app.state::<OpenDocuments>();
+                let documents = urls
+                    .iter()
+                    .filter_map(|url| url.to_file_path().ok())
+                    .filter_map(|path| read_opened_document(&path));
+                if let Ok(mut pending) = state.0.lock() {
+                    let before = pending.len();
+                    pending.extend(documents);
+                    if pending.len() > before {
+                        drop(pending);
+                        let _ = app.emit("lab-documents-opened", ());
+                    }
+                };
+            }
+            #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+            let _ = (app, event);
+        });
 }
 
 // The shell half of PROTOCOL.md conformance: the same dispatch the GUI
@@ -697,6 +809,39 @@ mod protocol_conformance {
         // The bench opens with one beaker; `new` stood a second one up —
         // the wasm host answers exactly the same (checked live).
         assert_eq!(doc["scene"]["vessels"].as_array().map(Vec::len), Some(2));
+    }
+
+    #[test]
+    fn prepare_script_replaces_only_after_restoring_the_prepared_snapshot() {
+        let mut lab = NativeLab::new();
+        ask(&mut lab, json!({"cmd": "run_script", "script": "new\nnew"}));
+        let original = ask(&mut lab, json!({"cmd": "snapshot"}));
+        assert!(dispatch(
+            &mut lab,
+            &json!({"cmd": "prepare_script", "script": "register lv3\nnew\nunknown-verb"}),
+        )
+        .is_err());
+        assert_eq!(ask(&mut lab, json!({"cmd": "snapshot"})), original);
+        assert_eq!(lab.register, Register::LV1);
+
+        let prepared = ask(
+            &mut lab,
+            json!({"cmd": "prepare_script", "script": "register lv2\nnew"}),
+        );
+        assert_eq!(prepared["steps"][0]["source_line"], 2);
+        assert_eq!(
+            prepared["scene"]["vessels"].as_array().map(Vec::len),
+            Some(2)
+        );
+        assert_eq!(ask(&mut lab, json!({"cmd": "snapshot"})), original);
+        assert_eq!(lab.register, Register::LV1);
+
+        ask(
+            &mut lab,
+            json!({"cmd": "restore", "snapshot": prepared["snapshot"], "register": prepared["register"]}),
+        );
+        assert_eq!(lab.bench.vessels.len(), 2);
+        assert_eq!(lab.register, Register::LV2);
     }
 
     #[test]

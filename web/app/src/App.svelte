@@ -14,6 +14,7 @@
   import ProvenanceDrawer from "./lib/components/ProvenanceDrawer.svelte";
   import TitrationComparison from "./lib/components/TitrationComparison.svelte";
   import SaveAsDialog from "./lib/components/SaveAsDialog.svelte";
+  import { exportPortableLab, readPortableLab } from "./lib/portableLab";
   import { exportName, printDocument, saveDocument, savePicker, shareDocument, writeDocument } from "./lib/documentExport";
   import Timeline from "./lib/components/Timeline.svelte";
   import LessonBar from "./lib/components/LessonBar.svelte";
@@ -605,6 +606,7 @@
     // full a moment later — the same contamination as playing two lessons
     // in sequence, reached through the mode switch instead.
     const connected = session.connect();
+    const stopNativeDocuments = listenForNativeDocuments(connected);
     // Offline-first and installable: the bench registers the payload-root
     // service worker itself rather than inheriting one from a visit to the
     // console page, which is the only reason /app/ ever worked offline.
@@ -666,6 +668,7 @@
         }
       })
       .catch(() => {});
+    return stopNativeDocuments;
   });
 
   async function startLesson(file: string) {
@@ -1002,7 +1005,7 @@
   /** File/research actions live in one utility drawer instead of competing
    * with the bench in the permanent top rail. */
   let toolsOpen = $state(false);
-  let titrationComparisonOpen = $state(false);
+  let titrationComparisonOpen = $state<"compare" | "sweep" | null>(null);
   /** The supply room keeps chemicals and reusable equipment distinct. */
   let kidsSandboxBrief = $state<KidsSandboxBrief | null>(labMode === "sandbox" ? takePendingKidsSandbox(appStorage) : null);
   let catalogScope = $state<CatalogScope>(kidsSandboxBrief ? "mission" : labMode === "sandbox" ? "all" : "unlocked");
@@ -1038,11 +1041,29 @@
   const provenance = $derived(session.latestProvenance);
 
   let fileOpen = $state(false);
-  let saveAsOpen = $state(false);
+  let saveAsOpen = $state<"lab" | "session" | null>(null);
   let documentError = $state("");
   let labName = $state("session.lab");
   let savedLabHandle: FileSystemFileHandle | undefined;
   let labFileInput: HTMLInputElement | undefined = $state();
+  let appendLabInput: HTMLInputElement | undefined = $state();
+  let portableName = $state("session.kerolab");
+  let replaceDialog: HTMLDialogElement | undefined = $state();
+
+  function confirmOpen(): Promise<boolean> {
+    const dialog = replaceDialog;
+    if (!dialog || dialog.open) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      dialog.returnValue = "";
+      dialog.addEventListener("close", () => resolve(dialog.returnValue === "open"), { once: true });
+      dialog.showModal();
+    });
+  }
+
+  function portableDocument(name = portableName) {
+    return new File([exportPortableLab(session, benchLayout)], exportName(name, "kerolab"),
+      { type: "application/json" });
+  }
 
   function labDocument(name = labName) {
     return new File([labWithBenchLayout(session.exportLab(), benchLayout)], name, { type: "text/plain" });
@@ -1081,19 +1102,78 @@
     fileOpen = false;
   }
 
-  async function openLabFile(e: Event) {
-    const input = e.currentTarget as HTMLInputElement;
+  async function savePortableAs(name: string) {
+    const file = portableDocument(name);
+    const picker = savePicker();
+    if (picker) {
+      const handle = await picker({ suggestedName: file.name });
+      await writeDocument(handle, file);
+      portableName = handle.name;
+    } else {
+      await saveDocument(file);
+      portableName = file.name;
+    }
+    fileOpen = false;
+  }
+
+  async function openDocument(name: string, text: string) {
+    const saved = name.toLowerCase().endsWith(".kerolab") ? readPortableLab(text) : null;
+    const occupied = session.commandLog.length > 0 || session.lesson
+      || session.feed.some(({ kind }) => kind === "user-note")
+      || Object.keys(benchLayout.placements).length > 0 || Object.keys(benchLayout.apparatus).length > 0;
+    if (occupied && !await confirmOpen()) return;
+    await session.openLab(name, saved?.script ?? text, saved ?? undefined);
+    saveBenchLayout(saved?.layout ?? benchLayoutFromLab(text) ?? EMPTY_BENCH_LAYOUT);
+    savedLabHandle = undefined;
+    const stem = name.replace(/\.(lab|kerolab)$/i, "");
+    labName = exportName(stem, "lab");
+    portableName = exportName(stem, "kerolab");
+  }
+
+  async function openLabFile(event: Event, append = false) {
+    const input = event.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
     input.value = "";
     if (!file) return;
     await documentAction(async () => {
       const text = await file.text();
-      const importedLayout = benchLayoutFromLab(text);
-      await session.importLab(file.name, text);
-      if (importedLayout) saveBenchLayout(importedLayout);
-      savedLabHandle = undefined;
-      labName = exportName(file.name, "lab");
+      if (append) await session.importLab(file.name, text);
+      else await openDocument(file.name, text);
     });
+  }
+
+  function listenForNativeDocuments(connected: Promise<void>): (() => void) | undefined {
+    const shell = (window as Window & { __TAURI__?: {
+      core: { invoke<T>(command: string): Promise<T> };
+      event: { listen(event: string, handler: () => void): Promise<() => void> };
+    } }).__TAURI__;
+    if (!shell || !/Mac|iPad|iPhone|iPod/.test(navigator.platform)) return;
+    let active = true;
+    let queue = connected;
+    const consume = () => {
+      queue = queue.then(async () => {
+        if (!active) return;
+        const recent = await shell.core.invoke<({ Ok: { name: string; text: string } } | { Err: string })[]>(
+          "take_opened_documents",
+        );
+        for (const result of recent) {
+          openFileMenu();
+          await documentAction(async () => {
+            if ("Err" in result) throw new Error(result.Err);
+            await openDocument(result.Ok.name, result.Ok.text);
+          });
+        }
+      }).catch((error: unknown) => {
+        documentError = error instanceof Error ? error.message : String(error);
+        openFileMenu();
+      });
+    };
+    const listening = shell.event.listen("lab-documents-opened", consume);
+    void listening.then(consume, consume);
+    return () => {
+      active = false;
+      void listening.then((stop) => stop(), () => undefined);
+    };
   }
 
   function openFileMenu() {
@@ -1126,7 +1206,7 @@
         case "s":
           if (!session.busy && session.commandLog.length > 0) {
             openFileMenu();
-            if (e.shiftKey) saveAsOpen = true;
+            if (e.shiftKey) saveAsOpen = "lab";
             else void documentAction(() => savedLabHandle
               ? writeDocument(savedLabHandle, labDocument())
               : saveDocument(labDocument()));
@@ -1259,22 +1339,37 @@
 </header>
 
 {#if titrationComparisonOpen}
-  <TitrationComparison {session} onclose={() => (titrationComparisonOpen = false)} />
+  <TitrationComparison {session} sweep={titrationComparisonOpen === "sweep"} onclose={() => (titrationComparisonOpen = null)} />
 {/if}
 
-<input bind:this={labFileInput} type="file" accept=".lab,text/plain" onchange={openLabFile} hidden />
+<input bind:this={labFileInput} type="file" accept=".lab,.kerolab,text/plain,application/json" onchange={(event) => openLabFile(event)} hidden />
+<input bind:this={appendLabInput} type="file" accept=".lab,text/plain" onchange={(event) => openLabFile(event, true)} hidden />
+<dialog class="replace-document" bind:this={replaceDialog} aria-labelledby="replace-document-title"
+  onkeydown={(event) => event.stopPropagation()}>
+  <form method="dialog">
+    <h2 id="replace-document-title">{t("Replace the current bench with this file?")}</h2>
+    <footer>
+      <button class="tool" value="cancel">{t("cancel")}</button>
+      <button class="tool" value="open">{t("Open…")}</button>
+    </footer>
+  </form>
+</dialog>
 
 {#if fileOpen}
   <section id="lab-file-actions" class="utility-drawer file-drawer" aria-label={t("File")}>
     <div class="utility-group">
       <strong>{t("Lab file")}</strong>
-      <button class="tool" onclick={() => labFileInput?.click()} disabled={session.busy}>{t("open .lab")}</button>
+      <button class="tool" onclick={() => labFileInput?.click()} disabled={session.busy}>{t("Open…")}</button>
+      <button class="tool" onclick={() => appendLabInput?.click()} disabled={session.busy}>{t("Append to Current Bench…")}</button>
+      <button class="tool" onclick={() => (saveAsOpen = "session")} disabled={session.busy}>{t("Save Session…")}</button>
+      <button class="tool" onclick={() => void documentAction(() => shareDocument(portableDocument()))}
+        disabled={session.busy}>{t("Share Session…")}</button>
       <button class="tool" disabled={session.busy || session.commandLog.length === 0}
         onclick={() => void documentAction(() => savedLabHandle
           ? writeDocument(savedLabHandle, labDocument())
           : saveDocument(labDocument()))}>{t("Save")}</button>
       <button class="tool" disabled={session.busy || session.commandLog.length === 0}
-        onclick={() => (saveAsOpen = true)}>{t("Save As…")}</button>
+        onclick={() => (saveAsOpen = "lab")}>{t("Save As…")}</button>
       <button class="tool" disabled={session.busy || session.commandLog.length === 0}
         onclick={() => void documentAction(() => shareDocument(labDocument()))}>{t("Share Lab File…")}</button>
     </div>
@@ -1292,7 +1387,8 @@
 {/if}
 
 {#if saveAsOpen}
-  <SaveAsDialog suggestedName={labName} onsave={saveLabAs} onclose={() => (saveAsOpen = false)} />
+  <SaveAsDialog suggestedName={saveAsOpen === "session" ? portableName : labName}
+    onsave={saveAsOpen === "session" ? savePortableAs : saveLabAs} onclose={() => (saveAsOpen = null)} />
 {/if}
 
 {#if toolsOpen}
@@ -1322,10 +1418,12 @@
         <Timeline position={session.position} total={session.commandLog.length} busy={session.busy} onjump={(to) => void session.jumpTo(to)} />
       </div>
       <button class="tool" data-keeps-drawer disabled={!session.position || session.busy}
-        onclick={() => (titrationComparisonOpen = true)}>{t("Compare titrations here")}</button>
+        onclick={() => (titrationComparisonOpen = "compare")}>{t("Compare titrations here")}</button>
     </div>
     <div class="utility-group">
       <strong>{t("explore and study")}</strong>
+      <button class="tool" disabled={!session.position || session.busy}
+        onclick={() => (titrationComparisonOpen = "sweep")}>{t("Studies")}</button>
       <button class="tool" onclick={() => { toolsOpen = false; homeOpen = true; }}>{t("world map")}</button>
       <button class="tool" onclick={() => (tableOpen = true)}>{t("elements")}</button>
       <button class="tool" onclick={() => (toolboxOpen = true)}>{t("toolbox")}</button>
@@ -2549,6 +2647,10 @@
   .utility-toggle.file-toggle { min-width: max-content; padding-inline: 0.55rem; }
   .file-drawer { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
   .document-error { grid-column: 1 / -1; margin: 0; color: var(--danger); }
+  .replace-document { max-width: min(24rem, 90vw); color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: .6rem; }
+  .replace-document::backdrop { background: rgb(10 18 26 / 60%); }
+  .replace-document h2 { font-size: 1.1rem; margin: 0 0 1rem; }
+  .replace-document footer { display: flex; justify-content: flex-end; gap: .5rem; }
   .utility-toggle:hover,
   .utility-toggle[aria-expanded="true"] {
     border-color: var(--primary);

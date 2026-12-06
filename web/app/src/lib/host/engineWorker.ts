@@ -20,6 +20,7 @@ type Lab = {
   step(operatorJson: string): string;
   previewTitration(operatorJson: string): string;
   runScript(text: string): string;
+  prepareScript(text: string): string;
   parse(line: string): string;
   parse_legacy(line: string): string;
   grammar(): string;
@@ -28,7 +29,7 @@ type Lab = {
   questStop(): void;
   questAnswer(alias: string, guess: string): string;
   snapshot(): string;
-  restore(snapshot: string): void;
+  restore(snapshot: string, register?: string): void;
   relations(): string;
   calc(name: string, argsJson: string): string;
   balanceExercise(equation: string): string;
@@ -183,6 +184,9 @@ onmessage = async (ev: MessageEvent) => {
       case "preview_titration":
         done(id, lab.previewTitration(String(msg.operator_json)));
         break;
+      case "prepare_script":
+        done(id, lab.prepareScript(String(msg.script)));
+        break;
       case "run_script":
         done(id, lab.runScript(String(msg.script)));
         break;
@@ -228,7 +232,7 @@ onmessage = async (ev: MessageEvent) => {
         done(id, JSON.stringify({ snapshot: lab.snapshot() }));
         break;
       case "restore":
-        lab.restore(String(msg.snapshot));
+        lab.restore(String(msg.snapshot), typeof msg.register === "string" ? msg.register : undefined);
         done(id, "{}");
         break;
       case "calc":
