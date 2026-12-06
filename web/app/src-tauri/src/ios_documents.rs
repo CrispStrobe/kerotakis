@@ -2,14 +2,75 @@ use std::path::{Component, Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use block2::RcBlock;
+use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Bool};
 use objc2::MainThreadMarker;
-use objc2_foundation::{NSArray, NSError, NSString, NSURL};
+use objc2_foundation::{NSArray, NSError, NSSet, NSString, NSURL};
 use objc2_ui_kit::{
-    UIActivityType, UIActivityViewController, UIPopoverArrowDirection,
-    UIPrintInteractionController, UIView, UIViewController,
+    UIActivityType, UIActivityViewController, UIApplication, UIOpenURLContext,
+    UIPopoverArrowDirection, UIPrintInteractionController, UIScene, UISceneConnectionOptions,
+    UIView, UIViewController, UIWindowScene,
 };
-use tauri::{webview::PlatformWebview, WebviewWindow};
+use tauri::{webview::PlatformWebview, AppHandle, Manager, WebviewWindow};
+
+pub fn show_bench_in_document_scene(
+    app: &AppHandle,
+    requested_scene: &UIScene,
+    options: &UISceneConnectionOptions,
+) {
+    // UIKit can supply nil even though the generated binding declares a set.
+    let contexts: Option<Retained<NSSet<UIOpenURLContext>>> =
+        unsafe { objc2::msg_send![options, URLContexts] };
+    let is_lab_document = contexts.is_some_and(|contexts| {
+        contexts.iter().any(|context| {
+            let url = context.URL();
+            url.isFileURL()
+                && url.pathExtension().is_some_and(|extension| {
+                    super::is_lab_document_extension(&extension.to_string())
+                })
+        })
+    });
+    if !is_lab_document {
+        return;
+    }
+    let requested_session = requested_scene.session().persistentIdentifier().to_string();
+    let Some(bench) = app.get_webview_window("main") else {
+        return;
+    };
+    let _ = bench.with_webview(move |webview| {
+        let Some(mtm) = MainThreadMarker::new() else {
+            return;
+        };
+        // Tauri supplies this borrowed view on its UIKit thread.
+        let Some(view) = (unsafe { webview.inner().cast::<UIView>().as_ref() }) else {
+            return;
+        };
+        let Some(window) = view.window() else {
+            return;
+        };
+        let application = UIApplication::sharedApplication(mtm);
+        let active_scenes = application.connectedScenes();
+        let Some(scene) = active_scenes
+            .iter()
+            .find(|scene| scene.session().persistentIdentifier().to_string() == requested_session)
+        else {
+            return;
+        };
+        let Some(scene) = scene.downcast_ref::<UIWindowScene>() else {
+            return;
+        };
+        let previous_scene = window.windowScene();
+        window.setWindowScene(Some(scene));
+        window.makeKeyAndVisible();
+        if let Some(previous_scene) = previous_scene.filter(|previous| &**previous != scene) {
+            application.requestSceneSessionDestruction_options_errorHandler(
+                &previous_scene.session(),
+                None,
+                None,
+            );
+        }
+    });
+}
 
 struct SharedFile(PathBuf);
 
