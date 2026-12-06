@@ -92,13 +92,28 @@ def _event(record, relation, occurrence=None):
     raise ValueError("occurrence must be first, last, or a nonnegative integer")
 
 
-def _before(record, operator):
+def _before_index(record, operator):
     if not isinstance(operator, str) or not operator:
         raise ValueError("before_op must be a nonempty operator name")
-    index = next(index for index, row in enumerate(record["rows"])
-                 if row.get("operator", {}).get("op") == operator)
-    return next(row["bench"] for row in reversed(record["rows"][:index])
-                if isinstance(row.get("bench"), dict))
+    return next(index for index, row in enumerate(record["rows"])
+                if row.get("operator", {}).get("op") == operator)
+
+
+def _net_gas_export(rows, composition, elements):
+    totals = dict.fromkeys(elements, 0.0)
+    directions = {"gas_evolved": 1.0, "gas_absorbed": -1.0}
+    for row in rows:
+        for event in row.get("events", []):
+            direction = directions.get(event["event"])
+            if direction is None:
+                continue
+            formula = composition[event["species"]]
+            moles = float(event["moles"])
+            if not math.isfinite(moles) or moles < 0:
+                raise ValueError("gas exchange requires a finite nonnegative amount")
+            for element in elements:
+                totals[element] += direction * moles * formula.get(element, 0)
+    return totals
 
 
 def _vessels(bench):
@@ -186,12 +201,22 @@ def _relation(relation, records, composition):
     if assertion == "case-elements-conserved":
         evidence, passed = {}, True
         for record in selected:
-            initial = (_before(record, relation["before_op"])
-                       if "before_op" in relation else record["initial"])
-            pair = [_elements(initial, composition, relation),
-                    _elements(record["final"], composition, relation)]
-            evidence[record["id"]] = pair
-            passed &= _equal_maps(pair, relation)
+            rows = record["rows"]
+            if "before_op" in relation:
+                start = _before_index(record, relation["before_op"])
+                initial = next(row["bench"] for row in reversed(rows[:start])
+                               if isinstance(row.get("bench"), dict))
+            else:
+                start = next(index for index, row in enumerate(rows)
+                             if isinstance(row.get("bench"), dict)) + 1
+                initial = record["initial"]
+            before = _elements(initial, composition, relation)
+            after = _elements(record["final"], composition, relation)
+            exports = _net_gas_export(rows[start:], composition, before)
+            accounted = {element: amount + exports[element] for element, amount in after.items()}
+            evidence[record["id"]] = {"before": before, "after": after,
+                                      "net_gas_export": exports, "after_with_exports": accounted}
+            passed &= _equal_maps([before, accounted], relation)
         return passed, evidence
     if assertion.startswith("final-scalar-"):
         values = [_path(record["final"], _relation_path(relation)) for record in selected]
@@ -469,6 +494,20 @@ def self_test():
             result = analyse(evidence, manifests)
             assert result["unmet"] > 0, (name, result)
             tests[name] = "rejected"
+    peroxide = {"vessels": [{"contents": [{"species": "H2O2", "moles": 2.0}]}]}
+    water = {"vessels": [{"contents": [{"species": "water", "moles": 2.0}]}]}
+    relation = {"assertion": "case-elements-conserved", "cases": ["sample"],
+                "elements": ["H", "O"], "before_op": "wait"}
+    composition = {"H2O2": {"H": 2, "O": 2}, "water": {"H": 2, "O": 1}, "O2": {"O": 2}}
+    rows = [{"bench": peroxide, "operator": {"op": "add"},
+             "events": [{"event": "gas_evolved", "species": "O2", "moles": 1.0}]},
+            {"bench": water, "operator": {"op": "wait"},
+             "events": [{"event": "gas_evolved", "species": "O2", "moles": 1.0}]}]
+    records = {"sample": {"id": "sample", "rows": rows, "initial": peroxide, "final": water}}
+    assert _relation(relation, records, composition)[0]
+    rows[1]["events"][0]["event"] = "gas_produced"
+    assert not _relation(relation, records, composition)[0]
+    tests["gas-export-and-production"] = "passed"
     print(json.dumps({"safe_assertions": sorted(ASSERTIONS), "mutation_tests": tests}))
 
 

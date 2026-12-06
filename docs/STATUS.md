@@ -9,6 +9,27 @@ Kerotakis 0.1.9 build 9 crashed in `objc_retain` while UIKit connected its scene
 (3rd generation) running iPadOS 26.3.1. The shell moves from Tao 0.35.3 to 0.37.3 via Tauri 2.12,
 which includes [Tao's scene configuration lifetime fix](https://github.com/tauri-apps/tao/pull/1245).
 
+## Integration validation for PR #968
+
+The first hosted preflight failed in a crucible corpus test. Its final named
+inspection returns a single vessel, so the test now identifies the crucible by
+its stable vessel ID. The bicarbonate unit test uses a starting temperature
+that leaves the decomposition heat-limited with the porcelain wall included.
+The locale gate resolves the production brine-boundary key, and the licence
+bundle was regenerated from the integration branch's Tauri lockfile.
+
+The archived kinetics-boundaries run recorded the oxygen that escaped the open
+peroxide sample. The analyzer now balances the inventory with the reported
+net exchange over the checked interval, counting escaped gas and absorbed gas
+with opposite signs. Reanalysis passed all 30 checks on the archived
+`18a696b9` run without changing its manifest or raw output. The first report
+remains available in the
+[hosted run](https://github.com/CrispStrobe/kerotakis/actions/runs/47409008764).
+
+Native validation still needs to resolve the nitrate conversion, concentrated
+freezing, redox endpoint, lead carbonate, and fixture failures reported by
+the first [hosted preflight](https://github.com/CrispStrobe/kerotakis/actions/runs/47408976624).
+
 ## Release v0.1.7 (2026-11-23)
 
 - GitHub release [v0.1.7](https://github.com/CrispStrobe/kerotakis/releases/tag/v0.1.7) published (latest): AppImage, deb, universal dmg, x64 setup.exe, msi (tag `0f4ebc1b`), plus signed Android `Kerotakis_0.1.7_universal.apk` / `.aab` built from main `52de0b69` (version 0.1.7). APK (v2) and AAB certificate SHA-256 `55940a57…d345` = `ANDROID_RELEASE_CERT_SHA256`, checked in the workflow and independently.

@@ -3095,7 +3095,8 @@ fn annotate_last_water_boundary(events: &mut [Event], liquidus: f64) {
 
 /// Notice key for ice formed to the freezing model's boundary with the
 /// residual brine retained below it (a terminal state for one step).
-const BRINE_RETAINED_AT_BOUNDARY: &str = "not-modeled.brine-retained-at-boundary";
+#[doc(hidden)]
+pub const BRINE_RETAINED_AT_BOUNDARY: &str = "not-modeled.brine-retained-at-boundary";
 
 /// Couples an aqueous/speciation solver to the solvent phase pass until the
 /// liquid composition and ice fraction describe the same state.

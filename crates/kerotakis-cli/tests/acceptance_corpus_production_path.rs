@@ -65,7 +65,15 @@ fn run(script: &str) -> Vec<serde_json::Value> {
 
 /// The N-th vessel (1-based, as the corpus counts) after the last step.
 fn vessel(steps: &[serde_json::Value], n: usize) -> serde_json::Value {
-    steps.last().unwrap()["bench"]["vessels"][n - 1].clone()
+    // A final inspect returns only the named vessel. Its ID is stable
+    // even when its index in the inspection output changes.
+    steps
+        .iter()
+        .rev()
+        .flat_map(|step| step["bench"]["vessels"].as_array().into_iter().flatten())
+        .find(|vessel| vessel["id"] == n - 1)
+        .unwrap_or_else(|| panic!("v{n} missing from the run"))
+        .clone()
 }
 
 fn moles(v: &serde_json::Value, species: &str, phase: &str) -> f64 {
