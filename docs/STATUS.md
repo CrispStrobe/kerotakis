@@ -45,8 +45,10 @@ The bench File menu offers opening and saving a lab script, naming a copy with
 Save As, sharing the lab or notebook, and printing the notebook. The same
 controls appear at touch and desktop widths. Charts and result cards each
 provide a single export surface for SVG, PNG, and sharing. The iOS shell opens
-the system share and print sheets, and browser builds use the available
-browser file and sharing capabilities.
+the system share and print sheets, verified on an iPadOS 26.3.1 simulator.
+The notebook flows across printed pages at its content height, including when
+the journal pane is closed. Chromium PDF checks cover both a short notebook
+and a 150-entry notebook.
 
 ## Release v0.1.7 (2026-11-23)
 
