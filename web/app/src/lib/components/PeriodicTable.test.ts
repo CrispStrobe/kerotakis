@@ -140,3 +140,22 @@ describe("the periodic table's reagents", () => {
     expect(text(rendered)).toContain("NaCl");
   });
 });
+
+describe("the periodic table's atom models", () => {
+  it("includes all elements in the default view and opens a model for oganesson", () => {
+    const rendered = render(PeriodicTable, {
+      props: { shelf: [], register: "lv1", element: "Og", onadd: () => {}, onclose: () => {} },
+    }).body;
+    expect(rendered.match(/role="option"/g)).toHaveLength(118);
+    expect(text(rendered)).toContain("Neutral atom: 118 electrons");
+    expect(text(rendered)).toContain("Theoretical electron configuration");
+  });
+
+  it("labels the three model views in German", () => {
+    i18n.setLocale("de");
+    const rendered = text(body());
+    expect(rendered).toContain("Bohrsches Atommodell");
+    expect(rendered).toContain("Unterschalenkonfiguration");
+    expect(rendered).toContain("Valenzelektronen");
+  });
+});

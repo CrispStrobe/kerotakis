@@ -3,6 +3,14 @@
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## Periodic table and atomic models (2026-12-06)
+
+The periodic table opens with all 118 elements by default. Each element has a schematic
+Bohr model with optional motion, an interactive subshell configuration, and a view of
+its valence electrons or related shell occupancies for transition metals. The configurations
+follow [NIST SP 966 (June 2024)](https://www.nist.gov/system/files/documents/2024/06/25/NIST_periodictable_June24_iupac.pdf).
+The app labels the theoretical configurations of elements 109–118.
+
 ## Release v0.1.7 (2026-11-23)
 
 - GitHub release [v0.1.7](https://github.com/CrispStrobe/kerotakis/releases/tag/v0.1.7) published (latest): AppImage, deb, universal dmg, x64 setup.exe, msi (tag `0f4ebc1b`), plus signed Android `Kerotakis_0.1.7_universal.apk` / `.aab` built from main `52de0b69` (version 0.1.7). APK (v2) and AAB certificate SHA-256 `55940a57…d345` = `ANDROID_RELEASE_CERT_SHA256`, checked in the workflow and independently.

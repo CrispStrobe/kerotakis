@@ -1,9 +1,10 @@
 <script lang="ts">
   import { typesetFormulaTokens } from "../formula";
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import {
     ELEMENTS,
     LAB_ELEMENTS,
+    LAB_ELEMENT_SYMBOLS,
     contentRoutesForElement,
     elementCapability,
     elementsMatchingSearch,
@@ -15,6 +16,7 @@
   } from "../elements";
   import type { ShelfItem } from "../session.svelte";
   import SpeciesChip from "./SpeciesChip.svelte";
+  import AtomModel from "./AtomModel.svelte";
   import { t, tEngine } from "../i18n.svelte";
   import { slugWords } from "../catalogEntry";
 
@@ -46,9 +48,9 @@
   // The opening selection, not a binding: once the table is up, which
   // element is chosen belongs to whoever is reading it.
   let picked = $state<ElementInfo | null>(
-    element ? (ELEMENTS.find((candidate) => candidate.symbol === element) ?? null) : null,
+    untrack(() => ELEMENTS.find((candidate) => candidate.symbol === element) ?? null),
   );
-  let fullTable = $state(false);
+  let fullTable = $state(true);
   let query = $state("");
   const visibleElements = $derived(elementsMatchingSearch(
     query,
@@ -59,15 +61,16 @@
 
   onMount(() => {
     try {
-      fullTable = localStorage.getItem("kerotakis-periodic-table") === "full";
+      const saved = localStorage.getItem("kerotakis-periodic-table");
+      fullTable = saved !== "lab" || (picked !== null && !LAB_ELEMENT_SYMBOLS.has(picked.symbol));
     } catch {
-      // Storage is optional; the approachable table remains the default.
+      // Storage is optional; the full table remains the default.
     }
   });
 
   function setFullTable(value: boolean) {
     fullTable = value;
-    if (!value && picked && !LAB_ELEMENTS.some((element) => element.z === picked!.z)) {
+    if (!value && picked && !LAB_ELEMENT_SYMBOLS.has(picked.symbol)) {
       picked = null;
     }
     try {
@@ -165,7 +168,7 @@
   >
     <header>
       <h2>{t("the elements")}</h2>
-      <span class="hint">{t("tap one to see what the lab has of it")}</span>
+      <span class="hint">{t("Choose an element to explore its atom and lab materials.")}</span>
       <button
         class="mode"
         aria-pressed={fullTable}
@@ -221,6 +224,9 @@
             {t("period {period} · group {group} · {block}-block", { period: picked.period, group: picked.group, block: picked.block })}
           </p>
         {/if}
+        {#key picked.z}
+          <AtomModel element={picked} />
+        {/key}
         {#if flames.length > 0}
           <p class="facts">{t("flame test: {flames}", { flames: flames.map((f) => t(f)).join(", ") })}</p>
         {/if}
