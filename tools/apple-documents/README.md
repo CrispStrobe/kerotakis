@@ -1,8 +1,11 @@
 # Apple document regression tests
 
 Run these against the packaged Kerotakis app on a Mac with Xcode and XcodeGen.
-Use an English test login and an iPad simulator reserved for test sessions.
-The tests open and replace the bench in the installed app on that test target.
+Use an iPad simulator reserved for test sessions. The iPad test expects an
+English Files interface. Kerotakis may use English, German, or French.
+Run the macOS tests in a dedicated login with Kerotakis closed and a fresh
+bench. The test stops if the app is already running. A cold-open replacement
+prompt is cancelled, preserving any existing bench.
 
 ```sh
 tools/apple-documents/run.sh ios /path/to/simulator/Kerotakis.app IPAD_SIMULATOR_UDID

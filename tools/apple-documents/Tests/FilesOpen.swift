@@ -6,7 +6,7 @@ final class FilesOpen: DocumentAssertions {
     func testColdAndWarmOpenFromFiles() {
         continueAfterFailure = false
         let fixtures = XCUIApplication()
-        let suffix = "-" + UUID().uuidString.prefix(6)
+        let suffix = "-" + String(UUID().uuidString.prefix(6))
         let cold = "ColdOpenProof\(suffix)"
         let warm = "WarmOpenProof\(suffix)"
         fixtures.launchEnvironment["KEROTAKIS_FIXTURE_RUN"] = String(suffix)

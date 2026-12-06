@@ -43,7 +43,7 @@ targets:
   FinderOpen:
     type: bundle.ui-testing
     platform: macOS
-    sources: [Tests/FinderOpen.swift, Tests/DocumentAssertions.swift]
+    sources: [Tests/FinderOpen.swift, Tests/DocumentAssertions.swift, Host/FixtureDocuments.swift]
     info:
       path: MacTestInfo.plist
       properties:

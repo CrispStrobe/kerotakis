@@ -6,7 +6,7 @@ if [[ $# != 3 || ($1 != ios && $1 != macos) || ! -d $2 ]]; then
   exit 2
 fi
 platform=$1
-app=$(cd "$2" && pwd)
+app=$(cd "$2" && pwd -P)
 target=$3
 source_dir=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/kerotakis-document-tests.XXXXXX")
@@ -20,8 +20,7 @@ if [[ $platform == ios ]]; then
 else
   destination='platform=macOS'
   scheme=MacDocumentFixtures
-  # The host opens the exact application supplied here through Launch Services.
-  /usr/libexec/PlistBuddy -c "Add :RegressionAppPath string $app" "$work/MacFixtureInfo.plist"
+  # The test opens the exact application supplied here through Launch Services.
   /usr/libexec/PlistBuddy -c "Set :RegressionAppPath $app" "$work/MacTestInfo.plist"
 fi
 printf 'XCTest results: %s/Documents.xcresult\n' "$work"
