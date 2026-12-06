@@ -26,9 +26,40 @@ with opposite signs. Reanalysis passed all 30 checks on the archived
 remains available in the
 [hosted run](https://github.com/CrispStrobe/kerotakis/actions/runs/47409008764).
 
-Native validation still needs to resolve the nitrate conversion, concentrated
-freezing, redox endpoint, lead carbonate, and fixture failures reported by
-the first [hosted preflight](https://github.com/CrispStrobe/kerotakis/actions/runs/47408976624).
+The local CLI now passes both production-path tests. The original nitrate
+checks reproduced incomplete conversion with the porcelain wall included.
+The full-conversion check exercises a dose that funds the whole reaction.
+The original dose remains covered by a partial-conversion check for residue
+and gas balance, the thermal onset, and absence of fuel products.
+The regenerated LLNL dissolution table adds 25 phases and 10 aqueous
+species identified by the current solid registry. Its three source and
+ownership checks pass.
+Concentrated freezing, the redox endpoint, and lead carbonate still need
+verification against the first
+[hosted preflight](https://github.com/CrispStrobe/kerotakis/actions/runs/47408976624).
+
+### Classroom sweep (2026-12-06)
+
+A fresh local CLI at `ebbae598` met the frozen expectations for 14 of 15
+selected corpus cases (`c05,d01,d02,d10,d11,d12,e09,e11,e19,n15,n18,n19,n27,n42,n50`).
+The case verdicts retain their typed model-boundary notices. These are checks
+against the corpus expectations for the selected cases.
+
+In `e09`, zinc in dilute sulfuric acid evolved 0.1293 mmol H₂ in ten minutes
+against the original 0.5000 mmol minimum. The simulated gas identification
+was positive. A separate run with ten shorter waits gave 0.1249 mmol, leaving
+the quantitative mismatch unresolved. The current rate row uses an extrapolation
+from hydrochloric-acid coupon measurements and an assumed particle geometry.
+The classroom source supports the qualitative observation. Matching the yield
+requires independent rate data for dilute sulfuric acid and defined zinc
+geometry. The original forecast and raw output are preserved.
+[Rate study](https://doi.org/10.15406/japlr.2023.12.00424).
+[Classroom reference](https://www.ncert.nic.in/textbook/pdf/jesc102.pdf#page=3).
+
+The CLI binary SHA-256 was
+`310b19ce084116ca40dea2206862c3ff4a644a2d332e82652dddb937a2a4c8c8`.
+The generated Cargo lock SHA-256 was
+`3dbebedbd9375efe888248ef4ac30c538434e05543c2b8bc455887a4485960f2`.
 
 ## Release v0.1.7 (2026-11-23)
 
