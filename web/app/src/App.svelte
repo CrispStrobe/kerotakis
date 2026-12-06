@@ -12,6 +12,7 @@
   import Inspector from "./lib/components/Inspector.svelte";
   import LatestResultCard from "./lib/components/LatestResultCard.svelte";
   import ProvenanceDrawer from "./lib/components/ProvenanceDrawer.svelte";
+  import type { ProvenanceReport } from "./lib/provenance";
   import LabReport from "./lib/components/LabReport.svelte";
   import LabReportPrint from "./lib/components/LabReportPrint.svelte";
   import { emptyLabWork, hasLabWork, LAB_WORK_KEY, readLabWork, type LabWork } from "./lib/labWork";
@@ -254,6 +255,7 @@
       Object.values(benchLayout.apparatus),
     ));
     session.selected = created.id;
+    pane = "bench";
   }
   $effect(() => {
     if (typeof document !== "undefined") document.documentElement.dataset.theme = theme;
@@ -769,6 +771,7 @@
   let safetyOpen = $state(false);
   /** GUI-052: the provenance drawer over the latest step's routing. */
   let provenanceOpen = $state(false);
+  let journalProvenance = $state<ProvenanceReport | null>(null);
   let utilityStationOpen = $state(false);
   let removeRequest = $state<number | null>(null);
   const removeVessel = $derived(
@@ -1382,6 +1385,7 @@
       else if (mapOpen) mapOpen = false;
       else if (roomOpen) roomOpen = false;
       else if (utilityStationOpen) utilityStationOpen = false;
+      else if (journalProvenance) journalProvenance = null;
       else if (provenanceOpen) provenanceOpen = false;
       else if (safetyOpen) safetyOpen = false;
       else if (drillOpen) drillOpen = false;
@@ -1427,8 +1431,6 @@
     <RegisterDial
       value={session.register}
       onchange={(lv) => void session.setRegister(lv)}
-      routing={session.announceRouting}
-      onroutingchange={(on) => void session.setAnnounceRouting(on)}
     />
     <span
       class="status"
@@ -1495,6 +1497,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <section id="lab-file-actions" class="utility-drawer file-drawer" aria-label={t("Bench menu")} onclick={utilityDrawerClick}>
+    <button class="tool menu-about" onclick={openAbout}>{t("About Kerotakis")}</button>
     <div class="utility-group">
       <strong>{t("Lab file")}</strong>
       <button class="tool" data-keeps-drawer onclick={() => runBenchMenu("open")} disabled={session.busy}>{t("Open…")}</button>
@@ -1583,7 +1586,6 @@
       {/if}
       {#if pwa.installable}<button class="tool" onclick={() => void pwa.install()}>{t("install")}</button>{/if}
       {#if !isTauri()}<a class="console-link" href="../">{t("console")}</a>{/if}
-      <button class="tool" onclick={openAbout}>{t("About Kerotakis")}</button>
       <div class="utility-locale" data-keeps-drawer><span>{t("Language")}</span><LocaleSwitcher /></div>
       <div class="theme-choice" role="radiogroup" aria-label={t("appearance")} data-keeps-drawer>
         <span>{t("appearance")}</span>
@@ -1762,7 +1764,7 @@
       <div class="cabinet-rail">
         <div class="cabinet-tabs" role="group" aria-label={t("supply cabinet")}>
           <button class="active" onclick={() => setPanelCollapsed("cabinet", false)}>{t("reagents")}</button>
-          <button title={t("Open the equipment cabinet")} onclick={() => (instrumentSurface.open = true)}>{t("equipment")}</button>
+          <button title={t("equipment")} onclick={() => (instrumentSurface.open = true)}>{t("equipment")}</button>
         </div>
         {#if labMode === "story"}
           <div class="catalog-scope" role="radiogroup" aria-label={t("cabinet contents")}>
@@ -1863,7 +1865,6 @@
 
       effects={session.vesselEffects}
       titrationPlayback={session.titrationPlayback}
-      onnewvessel={(kind) => void addVessel(kind)}
       onbadge={(vessel, reading) => (inset = { vessel, reading })}
       fluidLookup={(key) => {
         const item = session.shelf.find((s) => s.key === key);
@@ -2014,12 +2015,7 @@
           onaction={(line) => void session.submit(line)}
         />
       {/if}
-      <!-- GUI-090's register rule: lv3 is the machine view, where the feed IS
-           the answer and a summary above it is a second, softer telling of
-           what the transcript already says exactly. The card is dropped
-           rather than shrunk — the feed underneath is complete on its own,
-           which is the same reason the card degrades away with JavaScript. -->
-      {#if session.latestResult && session.register !== "lv3"}
+      {#if session.latestResult}
         <LatestResultCard
           result={session.latestResult}
           onclose={() => (session.latestResult = null)}
@@ -2040,6 +2036,7 @@
         onaddnote={(text) => session.addUserNote(text)}
         oneditnote={(createdAt, text) => session.editUserNote(createdAt, text)}
         onremovenote={(createdAt) => session.removeUserNote(createdAt)}
+        onprovenance={(report) => (journalProvenance = report)}
       />
       {/key}
     </div>
@@ -2145,6 +2142,7 @@
     transferVerb={transfer?.verb ?? null}
     mixActive={mix !== null}
     busy={session.busy}
+    onvessel={(kind) => void addVessel(kind)}
     onmeasure={(line) => {
       void session.submit(line);
       pane = "bench";
@@ -2233,11 +2231,12 @@
 <!-- GUI-052: which solver answered, on what data, within what bounds, and
      what it declined. Opened from the result card's header and from the
      overflow menu, so it is reachable whether or not a card is showing. -->
-{#if provenanceOpen}
+{#if provenanceOpen || journalProvenance}
   <ProvenanceDrawer
-    report={provenance}
+    report={journalProvenance ?? provenance}
     register={session.register}
-    onclose={() => (provenanceOpen = false)}
+    showFullDetails={journalProvenance !== null}
+    onclose={() => { provenanceOpen = false; journalProvenance = null; }}
   />
 {/if}
 
@@ -2536,6 +2535,7 @@
      the migration remains reviewable while every child component retains its
      semantic token aliases. */
   .topbar {
+    --toolbar-control-height: 40px;
     /* Every row of chrome is a row the bench does not get. The tagline
        moved to the brand's title, which took the header from two lines of
        type to one and 68 px to 52. */
@@ -2613,7 +2613,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    min-height: 40px;
+    min-height: var(--toolbar-control-height);
     padding: 0.35rem 0.45rem 0.35rem 0.55rem;
     border: 1px solid color-mix(in srgb, var(--discovery) 38%, var(--edge));
     border-radius: 999px;
@@ -2675,6 +2675,32 @@
     justify-content: flex-end;
     gap: 0.45rem;
     min-width: 0;
+    font-size: 0.78rem;
+  }
+  .top-controls > :global(.dial),
+  .top-controls > :global(.locale) {
+    position: relative;
+    display: inline-flex;
+  }
+  .top-controls :global(.dial select),
+  .top-controls :global(.locale select) {
+    appearance: none;
+    block-size: var(--toolbar-control-height);
+    padding-inline: 0.55rem 1.5rem;
+    border-radius: var(--radius-sm);
+  }
+  .top-controls > :global(.dial)::after,
+  .top-controls > :global(.locale)::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 0.6rem;
+    top: 50%;
+    width: 0.35rem;
+    height: 0.35rem;
+    border: solid var(--dim);
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
   }
   .tool {
     background: var(--surface-raised);
@@ -2701,7 +2727,7 @@
   }
   .clear-toggle,
   .clear-confirm button {
-    min-height: 40px;
+    min-height: var(--toolbar-control-height);
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
@@ -2733,7 +2759,7 @@
     background: var(--danger);
   }
   .utility-toggle {
-    min-height: 40px;
+    min-height: var(--toolbar-control-height);
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
@@ -2743,6 +2769,7 @@
     color: var(--ink);
     background: var(--surface-raised);
     cursor: pointer;
+    font: inherit;
     font-weight: 650;
   }
   .utility-toggle.file-toggle { min-width: max-content; padding-inline: 0.55rem; }
@@ -2772,6 +2799,10 @@
     border-radius: var(--radius-lg);
     background: color-mix(in srgb, var(--surface) 97%, transparent);
     box-shadow: 0 18px 55px var(--shadow-strong);
+  }
+  .menu-about {
+    grid-column: 1 / -1;
+    justify-self: end;
   }
   .utility-group {
     display: flex;

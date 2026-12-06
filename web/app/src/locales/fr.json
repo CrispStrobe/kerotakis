@@ -3159,6 +3159,8 @@
   "more than this flame can deliver: at full power with the collar open it reaches 150 kJ in the longest exposure the panel allows": "plus que ce que cette flamme peut fournir : à pleine puissance, col ouvert, elle atteint 150 kJ pour la durée d'exposition la plus longue que permette le panneau",
   "suggestions": "suggestions",
   "vessel": "récipient",
+  "vessels": "récipients",
+  "solver sources": "sources du calcul",
   "chemical": "produit chimique",
   "a cell voltage was read": "une tension de cellule a été relevée",
   "something distilled over": "quelque chose a été distillé",

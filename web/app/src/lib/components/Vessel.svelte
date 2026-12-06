@@ -242,6 +242,8 @@
         : { effect: calorimeterEffect, kind: "calorimeter", glyph: "kJ", digits: 2, unit: "kJ", value: calorimeterEffect.reading ?? 0 },
       uvvisEffect === undefined ? undefined
         : { effect: uvvisEffect, kind: "uvvis", glyph: "λ", digits: 3, unit: "AU", value: uvvisEffect.reading ?? 0 },
+      geigerEffect === undefined ? undefined
+        : { effect: geigerEffect, kind: "geiger_counter", glyph: "Bq", digits: 2, unit: "Bq", value: geigerEffect.reading ?? 0 },
     ];
     let newest: (InstrumentReadout & { value: number }) | undefined;
     for (const candidate of candidates) {
@@ -2599,17 +2601,21 @@
       {@const volume = Math.max(0, volumeEffect.reading ?? 0)}
       {@const reading = formatReading(volume, volume < 100 ? 1 : 0)}
       {@const fraction = Math.min(1, volume / 1000)}
-      {@const pistonX = 38 - fraction * 28}
+      {@const pistonX = 60 - fraction * 36}
+      {@const handleX = pistonX - 18}
       <g class="instrument volume-inst" aria-label={t("gas volume meter reading: {value} mL", { value: reading })}>
-        <path class="syringe-hose" d="M43 23 H50 C57 23 55 39 58 48" />
-        <rect class="syringe-barrel" x="5" y="16" width="38" height="14" rx="3" />
-        <rect class="syringe-gas" x={pistonX} y="18" width={43 - pistonX} height="10" rx="1" />
-        <line class="syringe-piston" x1={pistonX} y1="16" x2={pistonX} y2="30" />
-        <line class="syringe-rod" x1="0" y1="23" x2={pistonX} y2="23" />
-        <line class="syringe-handle" x1="1" y1="17" x2="1" y2="29" />
-        {#each [10, 20, 30, 40] as x (x)}<line class="syringe-tick" x1={x} y1="16" x2={x} y2="19" />{/each}
-        <rect class="syringe-screen" x="12" y="32" width="25" height="7" rx="1.5" />
-        <text class="syringe-value" x="24.5" y="37" text-anchor="middle">{reading} mL</text>
+        <path class="syringe-hose" d="M67 24 H75 C85 24 83 7 73 7 H58 Q50 7 50 14" />
+        <rect class="syringe-barrel" x="20" y="14" width="47" height="20" rx="3" />
+        <rect class="syringe-gas" x={pistonX} y="16" width={65 - pistonX} height="16" rx="1" />
+        <line class="syringe-flange" x1="20" y1="11" x2="20" y2="37" />
+        <line class="syringe-piston" x1={pistonX} y1="16" x2={pistonX} y2="32" />
+        <line class="syringe-rod" x1={handleX} y1="24" x2={pistonX} y2="24" />
+        <line class="syringe-handle" x1={handleX} y1="17" x2={handleX} y2="31" />
+        {#each [26, 32, 38, 44, 50, 56, 62] as x, index (x)}
+          <line class="syringe-tick" x1={x} y1="14" x2={x} y2={index % 2 === 0 ? 20 : 18} />
+        {/each}
+        <rect class="syringe-screen" x="24" y="38" width="39" height="10" rx="2" />
+        <text class="syringe-value" x="43.5" y="45" text-anchor="middle">{reading} mL</text>
       </g>
     {/if}
     {#if conductivityEffect}
@@ -4404,14 +4410,15 @@
   .gauge-readout { fill: color-mix(in srgb, var(--success) 18%, var(--ink)); }
   .gauge-value { fill: var(--surface); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 3.8px; font-weight: 850; }
   .gauge-unit { fill: var(--ink); font-size: 3px; font-weight: 800; }
-  .volume-inst { transform-origin: 43px 23px; }
-  .syringe-hose { fill: none; stroke: var(--edge-strong); stroke-width: 1.5; stroke-linecap: round; }
-  .syringe-barrel { fill: color-mix(in srgb, var(--glass) 78%, transparent); stroke: var(--edge-strong); stroke-width: 1; }
-  .syringe-gas { fill: color-mix(in srgb, var(--cool) 18%, var(--surface)); transition: x .45s ease, width .45s ease; }
-  .syringe-piston, .syringe-rod, .syringe-handle { stroke: var(--instrument); stroke-width: 1.4; transition: x1 .45s ease, x2 .45s ease; }
-  .syringe-tick { stroke: var(--dim); stroke-width: .55; }
+  .volume-inst { transform-origin: 67px 24px; }
+  .syringe-hose { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
+  .syringe-barrel { fill: var(--surface-raised); stroke: var(--ink); stroke-width: 1.5; }
+  .syringe-gas { fill: color-mix(in srgb, var(--cool) 38%, var(--surface)); transition: x .45s ease, width .45s ease; }
+  .syringe-piston, .syringe-rod, .syringe-handle, .syringe-flange { stroke: var(--instrument); stroke-width: 2; stroke-linecap: round; transition: x1 .45s ease, x2 .45s ease; }
+  .syringe-tick { stroke: var(--ink); stroke-width: .8; }
   .syringe-screen, .conductivity-screen { fill: color-mix(in srgb, var(--success) 18%, var(--ink)); }
   .syringe-value, .conductivity-value { fill: var(--surface); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 3.5px; font-weight: 850; }
+  .syringe-value { font-size: 5px; }
   .conductivity-meter { fill: color-mix(in srgb, var(--cool) 24%, var(--surface)); stroke: var(--edge-strong); stroke-width: .8; filter: drop-shadow(0 1px 1px var(--shadow)); }
   .conductivity-unit { fill: var(--ink); font-size: 3px; font-weight: 800; }
   .conductivity-wire { fill: none; stroke: var(--dim); stroke-width: 1; }
@@ -4510,7 +4517,7 @@
     .instrument-readout { animation: none; }
     .balance-inst { animation: none; }
     .gauge-needle { transition: none; }
-    .syringe-gas, .syringe-piston, .syringe-rod { transition: none; }
+    .syringe-gas, .syringe-piston, .syringe-rod, .syringe-handle { transition: none; }
     .chromatograph-flow, .chromatograph-band { animation: none; }
     .inspection-inst, .inspection-bubble { animation: none; }
     .geiger-led, .geiger-pulse { animation: none; }

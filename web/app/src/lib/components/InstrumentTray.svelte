@@ -79,16 +79,7 @@
       title={t(inst.label)}
       onclick={() => measure(inst.token)}
     >
-      <!-- GUI-109: the same portrait the cupboard draws. The strip and the
-           cupboard are two doors onto one instrument, so a reading that is
-           a balance in one and a `⚖` in the other is two vocabularies for
-           one tool. Where `instruments.ts` kept a letter (pH, Bq) the
-           letter is drawn here too. -->
-      {#if inst.icon}
-        <span class="glyph" aria-hidden="true"><ToolIcon name={inst.icon} /></span>
-      {:else}
-        <span class="glyph" class:word={inst.glyph.length > 1} aria-hidden="true">{inst.glyph}</span>
-      {/if}
+      <span class="glyph" aria-hidden="true"><ToolIcon name={inst.icon} /></span>
       <span class="name">{t(inst.label)}</span>
     </button>
   {/each}
@@ -96,8 +87,8 @@
        instruments rather than over them. -->
   <button
     class="cupboard-door"
-    title={t("Open the equipment cabinet")}
-    aria-label={t("Open the equipment cabinet")}
+    title={t("equipment")}
+    aria-label={t("equipment")}
     onclick={() => (instrumentSurface.open = true)}
   >
     <span class="glyph" aria-hidden="true">▦</span>
@@ -172,14 +163,6 @@
     margin: 0;
     vertical-align: 0;
   }
-  /* The two that are still typographic (pH, Bq) are read, not looked at,
-     so they want the smaller, steadier treatment the emoji do not. */
-  .glyph.word {
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    opacity: 0.85;
-  }
   /* Below a phone's width the names are what costs the room, so the glyphs
      carry the row alone and the name survives as the accessible name. */
   @media (max-width: 30rem) {
@@ -205,9 +188,6 @@
     .glyph :global(svg) {
       width: 20px;
       height: 20px;
-    }
-    .glyph.word {
-      font-size: 0.8rem;
     }
   }
 </style>

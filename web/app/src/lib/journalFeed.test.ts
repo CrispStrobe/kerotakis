@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FeedEntry } from "./session.svelte";
-import { JOURNAL_WINDOW, displayText, entryVessel, journalEntries, statusIcon } from "./journalFeed";
+import { JOURNAL_WINDOW, displayText, entryVessel, journalEntries, resultFeedEntries, statusIcon } from "./journalFeed";
 
 /**
  * The feed a returning learner actually has.
@@ -95,5 +95,34 @@ describe("the session's own bookkeeping", () => {
     expect(statusIcon({ kind: "note", status: "restored", text: "" })).toBe("⟳");
     expect(statusIcon({ kind: "note", status: "restore-failed", text: "" })).toBe("⚠");
     expect(statusIcon({ kind: "note", text: "the bench is empty again" })).toBeUndefined();
+  });
+});
+
+
+describe("solver sources next to results", () => {
+  const routed = (vessel: number, dataset: string) => ({
+    event: "solution_routed",
+    vessel,
+    provenance: { engine: "PHREEQC", dataset },
+  });
+
+  it("attaches each vessel's dataset to its own result", () => {
+    const rendered = ["v1: added water", "v2: pH 7.00", "v1: pH 2.04"];
+    const entries = resultFeedEntries({
+      rendered,
+      events: [routed(0, "wateq4f.dat"), routed(1, "phreeqc.dat")],
+    }, "solver sources");
+    expect(entries.map((entry) => entry.text)).toEqual(rendered);
+    expect(entries.map((entry) => entry.solverProvenance?.sources[0]?.dataset)).toEqual([undefined, "phreeqc.dat", "wateq4f.dat"]);
+  });
+
+  it("keeps the vessel label when a route produces no rendered result", () => {
+    expect(resultFeedEntries({
+      rendered: ["v2: pH 7.00"],
+      events: [routed(0, "phreeqc.dat")],
+    }, "solver sources")).toEqual([
+      { kind: "line", text: "v2: pH 7.00" },
+      expect.objectContaining({ text: "v1: solver sources", solverProvenance: expect.objectContaining({ vessel: 0, sources: [expect.objectContaining({ dataset: "phreeqc.dat" })] }) }),
+    ]);
   });
 });

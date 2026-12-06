@@ -34,20 +34,14 @@ const openBench = async () => {
  * pane. Three surfaces used to list overlapping equipment; this asserts the
  * survivor exists, groups what it holds, and names every item. */
 const openCupboard = async () => {
-  await page.evaluate(`(() => {
-    const button = [...document.querySelectorAll('button')].find((item) =>
-      /Geräteschrank|equipment cabinet/i.test(
-        [item.textContent, item.getAttribute('title'), item.getAttribute('aria-label')]
-          .filter(Boolean).join(' ')));
-    button?.click();
-  })()`);
+  await page.evaluate(`document.querySelector('.bench .wall-cabinet')?.click()`);
   return waitFor(page, `document.querySelector('dialog.cupboard')`, { timeout: 20000 });
 };
 
 const cupboardAudit = () => page.evaluate(`(() => {
   const panel = document.querySelector('dialog.cupboard');
-  if (!panel) return JSON.stringify({ catalogue: 0, shelves: 0, items: 0, unnamed: 1, info: 0, viewportOverflow: 0, locked: 0, tally: 0, kitNames: 0, setsChip: 1, unexplainedShelves: 1, drawn: 0, lettered: 0, blankPortraits: 1, smallInfo: 1, infoOverDrawing: 1, infoOverName: 1, drawingShare: 0, tile: '', portrait: '', looseDrawings: 1, smallDrawings: 1, letterShare: 0, unlevelRows: 1 });
-  const items = [...panel.querySelectorAll('button.item')];
+  if (!panel) return JSON.stringify({ catalogue: 0, shelves: 0, items: 0, unnamed: 1, info: 0, viewportOverflow: 0, locked: 0, tally: 0, kitNames: 0, setsChip: 1, unexplainedShelves: 1, drawn: 0, blankPortraits: 1, smallInfo: 1, infoOverDrawing: 1, infoOverName: 1, drawingShare: 0, tile: '', portrait: '', looseDrawings: 1, smallDrawings: 1, unlevelRows: 1 });
+  const items = [...panel.querySelectorAll('button.item:not(.vessel-item)')];
   const visible = items.filter((item) => item.offsetParent);
   const rect = panel.getBoundingClientRect();
   // The catalogue size is on the dialog rather than read out of the header
@@ -61,10 +55,11 @@ const cupboardAudit = () => page.evaluate(`(() => {
   // Split rather than match: this whole function is a template literal, so a
   // regex written here loses its backslashes on the way to the browser — an
   // escaped slash arrives as a bare one and closes the literal early.
-  const shelves = [...panel.querySelectorAll('section.shelf')];
+  const shelves = [...panel.querySelectorAll('section.shelf:not(.vessel-shelf)')];
   return JSON.stringify({
     catalogue: Number(panel.getAttribute('data-catalogue') || 0),
     shelves: shelves.length,
+    vesselKinds: [...panel.querySelectorAll(".vessel-shelf [data-vessel-kind]")].map((item) => item.dataset.vesselKind),
     unexplainedShelves: shelves.filter((shelf) => !(shelf.querySelector('h3')?.getAttribute('title') || '').trim()).length,
     items: items.length,
     unnamed: items.filter((item) => !(item.textContent.trim() || item.getAttribute('aria-label'))).length,
@@ -74,10 +69,9 @@ const cupboardAudit = () => page.evaluate(`(() => {
     // with no path in ToolIcon renders as. Counted here because an empty
     // box on a shelf looks like a design choice from the outside.
     drawn: items.filter((item) => item.querySelector('.item-render svg')).length,
-    lettered: items.filter((item) => item.querySelector('.item-render .glyph')).length,
     blankPortraits: items.filter((item) => {
       const render = item.querySelector('.item-render');
-      return !render || (!render.querySelector('svg') && !render.textContent.trim());
+      return !render?.querySelector('svg path');
     }).length,
     // GUI-110. The (i) shrank to a 19 px mark in the tile's corner; its
     // BUTTON did not shrink, and must still clear the 44 px touch floor.
@@ -158,16 +152,6 @@ const cupboardAudit = () => page.evaluate(`(() => {
       const box = item.querySelector('.item-render')?.getBoundingClientRect();
       return !box || Math.min(box.width, box.height) < 72;
     }).length,
-    // pH and Bq stay letters, deliberately (GUI-109), so they cannot be
-    // held to the drawings' rule — but they must grow with the
-    // compartment, or two tiles in thirty-four read as a mistake.
-    letterShare: (() => {
-      const shares = [...panel.querySelectorAll('.item-render .glyph')].map((glyph) => {
-        const port = glyph.parentElement.getBoundingClientRect();
-        return port.height < 1 ? 0 : glyph.getBoundingClientRect().height / port.height * 100;
-      });
-      return shares.length === 0 ? 0 : Math.round(Math.min(...shares));
-    })(),
     // Things standing where you would reach for them: within one row of a
     // shelf every device's feet are on the same line, however many lines
     // its name ran to.
@@ -395,15 +379,14 @@ const benchStandsReady = () => waitFor(page,
  * of glassware, standing. The audits in this file share one page, and what
  * an earlier one left behind is not a precondition anything here may rely
  * on — the same lesson #674 learned about the shelf's chips. If the scene
- * has no vessel, add one through the bench's own `+`. */
+ * has no vessel, add one from the equipment shelf. */
 const ensureGlassware = async () => {
   await waitFor(page, `Boolean(document.querySelector('.work-surface'))`, { timeout: 60000 });
   const already = await page.evaluate(
     `Boolean(document.querySelector('.work-surface .vessel-position'))`);
   if (already !== true && already !== "true") {
-    await page.evaluate(`document.querySelector('.bench .add-vessel button.plus')?.click()`);
-    await settle();
-    await page.evaluate(`document.querySelector('.bench .add-vessel button.kind')?.click()`);
+    await openCupboard();
+    await page.evaluate(`document.querySelector('dialog.cupboard [data-vessel-kind=beaker]')?.click()`);
   }
   return benchStandsReady();
 };
@@ -2046,11 +2029,11 @@ try {
   // the kits stopped being a shelf. A missing one means an entry lost its
   // group; a sixth means one was added without a decision.
   check("the cupboard groups its equipment on five shelves", cupboard.shelves === 5, `${cupboard.shelves} shelves`);
-  check("every shelf says what lives on it", cupboard.unexplainedShelves === 0, `${cupboard.unexplainedShelves} unexplained`);
+  check("the equipment cupboard offers all five vessels on its first shelf",
+    cupboard.vesselKinds?.join(",") === "beaker,flask,tube,cylinder,crucible");
+  check("every instrument shelf says what lives on it", cupboard.unexplainedShelves === 0, `${cupboard.unexplainedShelves} unexplained`);
   // 12 instruments + 12 apparatus + 6 transfer verbs + burette, mixer,
-  // column train and the reaction studio. The reaction studio is counted
-  // whether or not this session offers one, so the denominator cannot move
-  // mid-session; the kits are names for these and are not counted twice.
+  // and column train. Kits are names for existing instruments and are not counted twice.
   check("the cupboard knows the whole catalogue", cupboard.catalogue === 33, `${cupboard.catalogue} tools`);
   check("the cupboard shows what this learner has", cupboard.items >= 12, `${cupboard.items} items`);
   check("every cupboard item is named", cupboard.unnamed === 0, `${cupboard.unnamed} unnamed`);
@@ -2069,10 +2052,9 @@ try {
    * shrank while what you can hit did not, which is two rectangles and
    * cannot be asserted from markup.
    */
-  check("every cupboard item is drawn or lettered, never blank",
-    cupboard.blankPortraits === 0, `${cupboard.blankPortraits} empty portraits`);
-  check("most cupboard items are a drawing rather than a character",
-    cupboard.drawn > cupboard.lettered, `${cupboard.drawn} drawn, ${cupboard.lettered} lettered`);
+  check("every equipment item has a portrait",
+    cupboard.blankPortraits === 0 && cupboard.drawn === cupboard.items,
+    `${cupboard.drawn} portraits for ${cupboard.items} items`);
   check("the (i) keeps a 44 px hit area after shrinking to a corner mark",
     cupboard.smallInfo === 0, `${cupboard.smallInfo} under the floor`);
   check("and does not buy that hit area out of the tool's own drawing",
@@ -2095,8 +2077,6 @@ try {
     cupboard.looseDrawings === 0, `${cupboard.looseDrawings} drawings loose in their box`);
   check("no device is drawn too small to recognise",
     cupboard.smallDrawings === 0, `${cupboard.smallDrawings} under 72 px`);
-  check("pH and Bq are lettered, and the letters grew with the compartment",
-    cupboard.letterShare >= 25, `${cupboard.letterShare}% of the compartment`);
   check("every device on a shelf row stands on the same line",
     cupboard.unlevelRows === 0, `${cupboard.unlevelRows} rows with uneven feet`);
   // The press. A corner (i) that is drawn but cannot be reached — because
@@ -3140,14 +3120,16 @@ try {
     heated || "no command bar to type into");
   await waitFor(page, `!document.querySelector('form.bar input')?.disabled`, { timeout: 60000 });
   await new Promise((resolve) => setTimeout(resolve, 3000));
-  // The card is hidden at lv3 BY DESIGN — `session.latestResult &&
-  // session.register !== "lv3"` — so a register left on lv3 by an audit
-  // above looks exactly like a missing card from here. Say which it is
-  // rather than letting the next reader guess, which is the lesson #674
-  // paid for on the check below this one.
-  const cardRegister = await page.evaluate(`document.querySelector('.dial select')?.value ?? ""`);
-  check("the journal is on a register that shows the card", cardRegister !== "lv3",
-    cardRegister || "no register dial on screen");
+  const cardRegister = await page.evaluate(`(() => {
+    const dial = document.querySelector('.dial select');
+    if (!dial) return "";
+    dial.value = "lv3";
+    dial.dispatchEvent(new Event("change", { bubbles: true }));
+    return dial.value;
+  })()`);
+  await settle();
+  check("the result card remains visible at lv3",
+    cardRegister === "lv3" && await page.evaluate(`Boolean(document.querySelector('.result-card'))`));
 
   const journalShare = JSON.parse(await page.evaluate(`(() => {
     const pane = document.querySelector('main > aside .pane-body');

@@ -117,9 +117,16 @@ device.
 The Research Library's run guide also docks on any of the four edges, with
 its own saved position. It opens compact, retaining the current command and
 run controls. Expanding it shows the step's guidance and engine output.
-The instrument wall lists apparatus and instruments. Curated reaction
-commands are available to scripts and the command line. The bench's
-Add a vessel control opens its existing glassware choices.
+The Equipment panel opens from the bench or the supply cabinet. Its first
+shelf adds beakers, Erlenmeyer flasks, test tubes, measuring cylinders and
+crucibles. The bench menu opens the same About dialog as the macOS app menu.
+The journal puts a collapsed source disclosure next to the result that
+introduced a solver route at every detail level. The disclosure opens the
+existing provenance drawer for that step and vessel. The latest-result card
+is available at every detail level. All equipment entries have portraits,
+including the pH meter and Geiger counter. The live gas-volume meter shows
+a graduated syringe, moving plunger and a numeric reading.
+Curated reaction commands are available to scripts and the command line.
 
 Studies can sweep titrant concentration or the volume added per dose. A saved
 study records the settings, sample history and cursor, and every trial's reported

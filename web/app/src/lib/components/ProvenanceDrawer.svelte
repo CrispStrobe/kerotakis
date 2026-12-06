@@ -25,14 +25,16 @@
   let {
     report,
     register = "lv1",
+    showFullDetails = false,
     onclose,
   }: {
     report: ProvenanceReport;
     register?: string;
+    showFullDetails?: boolean;
     onclose: () => void;
   } = $props();
 
-  const detailed = $derived(register !== "lv1");
+  const detailed = $derived(showFullDetails || register !== "lv1");
 
   /**
    * `NotModelledCause`, as words. The kebab id is what a reader groups by

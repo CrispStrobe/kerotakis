@@ -1,4 +1,5 @@
 import type { FeedEntry } from "./session.svelte";
+import { buildProvenance, carryRouting, type ProvenanceStep } from "./provenance";
 
 /**
  * What the journal shows, as a function rather than as markup.
@@ -59,6 +60,29 @@ export function entryVessel(entry: FeedEntry): number | null {
 /** The chip carries the vessel, so the line does not repeat it. */
 export function displayText(entry: FeedEntry): string {
   return entry.kind === "line" ? entry.text.replace(/^\s*v\d+\s*:\s*/i, "") : entry.text;
+}
+
+/** Place each routing change beside an observation from the same step and vessel. */
+export function resultFeedEntries(step: ProvenanceStep & { rendered: string[]; events: unknown[] }, sourceLabel: string): FeedEntry[] {
+  const entries = step.rendered.map((text): FeedEntry => ({ kind: "line", text }));
+  const changes = carryRouting({}, {
+    events: step.events.filter((event) => (event as { event?: string } | null)?.event === "solution_routed"),
+  });
+  const matched = new Map<number, FeedEntry>();
+  for (const entry of entries) {
+    const vessel = entryVessel(entry);
+    if (vessel !== null) matched.set(vessel, entry);
+  }
+  for (const id of Object.keys(changes)) {
+    const vessel = Number(id);
+    let entry = matched.get(vessel);
+    if (!entry) {
+      entry = { kind: "line", text: `v${vessel + 1}: ${sourceLabel}` };
+      entries.push(entry);
+    }
+    entry.solverProvenance = buildProvenance(step, { vessel });
+  }
+  return entries;
 }
 
 /**

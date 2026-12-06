@@ -1,6 +1,7 @@
 <script lang="ts">
   import { typesetFormulaTokens } from "../formula";
   import { i18n, t } from "../i18n.svelte";
+  import type { ProvenanceReport } from "../provenance";
   import type { FeedEntry } from "../session.svelte";
   import Chart from "./Chart.svelte";
   import { engineText } from "../engineText";
@@ -17,6 +18,7 @@
     onaddnote,
     oneditnote,
     onremovenote,
+    onprovenance,
     selectedVessel = 0,
     showTrace = $bindable(false),
     composing = $bindable(false),
@@ -25,6 +27,7 @@
     onaddnote?: (text: string) => void;
     oneditnote?: (createdAt: string, text: string) => void;
     onremovenote?: (createdAt: string) => void;
+    onprovenance?: (report: ProvenanceReport) => void;
     selectedVessel?: number;
     /**
      * Which view the log is drawn in. GUI-107 moved the two buttons that
@@ -101,7 +104,7 @@
   {#if trimmed > 0}
     <p class="note">{t("…{count} earlier entries not shown (the exports keep them)", { count: trimmed })}</p>
   {/if}
-  {#each shown as entry, i (i)}
+  {#each shown as entry (entry)}
     {#if entry.kind === "nudge"}
       <p class="nudge">💡 {entry.text}</p>
     {:else if entry.kind === "claim"}
@@ -151,15 +154,24 @@
     {:else}
       {@const vesselId = entryVessel(entry)}
       {@const status = statusIcon(entry)}
-      <p class={entry.kind} class:status-note={status !== undefined} data-status={entry.status}>
-        {#if entry.kind === "command"}<span class="prompt">kero&gt;</span>{/if}
-        {#if status}<span class="status-mark" aria-hidden="true">{status}</span>{/if}
-        <!-- The chip is a marker, not a filter: the vessel you have
-             selected is marked so its lines are findable in a long log,
-             and every other vessel's lines stay exactly where they are. -->
-        {#if vesselId !== null}<span class="vessel-chip" class:current={vesselId === selectedVessel}>v{vesselId + 1}</span>{/if}
-        {entry.kind === "command" ? engineText(displayText(entry)) : typesetFormulaTokens(engineText(displayText(entry)))}
-      </p>
+      <div class:has-solver-source={Boolean(entry.solverProvenance && onprovenance)}>
+        <p class={entry.kind} class:status-note={status !== undefined} data-status={entry.status}>
+          {#if entry.kind === "command"}<span class="prompt">kero&gt;</span>{/if}
+          {#if status}<span class="status-mark" aria-hidden="true">{status}</span>{/if}
+          <!-- The chip is a marker, not a filter: the vessel you have
+               selected is marked so its lines are findable in a long log,
+               and every other vessel's lines stay exactly where they are. -->
+          {#if vesselId !== null}<span class="vessel-chip" class:current={vesselId === selectedVessel}>v{vesselId + 1}</span>{/if}
+          {entry.kind === "command" ? engineText(displayText(entry)) : typesetFormulaTokens(engineText(displayText(entry)))}
+        </p>
+        {#if entry.solverProvenance && onprovenance}
+          {@const report = entry.solverProvenance}
+          <button class="solver-source" aria-haspopup="dialog" aria-label={t("solver sources")}
+            title={t("solver sources")} onclick={() => onprovenance(report)}>
+            <span aria-hidden="true">ⓘ</span>
+          </button>
+        {/if}
+      </div>
     {/if}
   {/each}
 </section>
@@ -184,6 +196,23 @@
   .status-note[data-status="restore-failed"] .status-mark { color: var(--bad); }
   .status-note[data-status="cabinet-silent"] .status-mark { color: var(--bad); }
   .status-note[data-status="cabinet-answered"] .status-mark { color: var(--good); }
+  .has-solver-source { position: relative; min-height: 32px; }
+  .has-solver-source > p { padding-inline-end: 36px; }
+  .solver-source {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    color: var(--instrument);
+    background: var(--surface-raised);
+    cursor: pointer;
+  }
+  .solver-source:hover { border-color: var(--instrument); }
   /* The composer form, where the chevron in the pane heading puts it:
      at the top of the log, immediately above the entries the note is
      about to join. */

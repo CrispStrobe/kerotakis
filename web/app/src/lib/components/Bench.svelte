@@ -50,7 +50,6 @@
     ondropspecies,
     effects = {},
     titrationPlayback = null,
-    onnewvessel,
     onbadge,
     fluidLookup = null,
     transferFrom = null,
@@ -85,7 +84,6 @@
     ondropspecies?: (id: number, payload: { key: string; phase: string }) => void;
     effects?: Record<number, Effect[]>;
     titrationPlayback?: { vessel: number; delivered: number; total: number } | null;
-    onnewvessel?: (kind: string) => void;
     onbadge?: (vessel: number, badge: { key: string; value: number; confidence: string }) => void;
     fluidLookup?: ((key: string) => import("../fluidScene").FluidSpecies) | null;
     transferFrom?: number | null;
@@ -114,7 +112,6 @@
     gpuMetricsRegistry?: WebGpuMetricsRegistry;
   } = $props();
 
-  let choosing = $state(false);
   let workSurface = $state<HTMLDivElement | null>(null);
   let dragged = $state<number | null>(null);
   let dropZone = $state<BenchZone | null>(null);
@@ -131,7 +128,6 @@
     decision: { backend: "lightweight", reason: "effect-not-approved" },
     preferredCanvasFormat: null,
   });
-  const VESSEL_KINDS = ["beaker", "flask", "tube", "cylinder", "crucible"];
   const FREESTANDING_TOOLS = ["grind", "centrifuge", "burette", "evaporate", "dilute"];
 
   const spatialEffects = $derived(
@@ -439,12 +435,12 @@
       </button>
     {/if}
     {#if onopencabinet}
-      <button class="wall-cabinet" aria-label={t("open instrument cabinet")} onclick={onopencabinet}>
+      <button class="wall-cabinet" aria-label={t("equipment")} onclick={onopencabinet}>
         <span class="cabinet-drawing" aria-hidden="true">
           <span></span><span></span><span></span><span></span>
         </span>
         <span class="poster-copy">
-          <strong>{t("Instrument wall")}</strong>
+          <strong>{t("equipment")}</strong>
         </span>
       </button>
     {/if}
@@ -457,6 +453,16 @@
       <button class="wall-safety" aria-label={t("open safety station")} onclick={onopensafety}>
         <span class="safety-mark" aria-hidden="true">✦</span>
         <span class="poster-copy"><strong>{t("safety station")}</strong></span>
+      </button>
+    {/if}
+    {#if tidyable}
+      <button
+        class="tidy-toggle"
+        title={t("arrange the bench: full vessels first, empty ones last")}
+        onclick={tidyBench}
+      >
+        <span aria-hidden="true">⇲</span>
+        {t("tidy bench")}
       </button>
     {/if}
   </div>
@@ -482,30 +488,6 @@
     {#each spatialEffects as effect (effect.at + ":" + effect.source + ":" + effect.target + ":" + effect.operation)}
       <BenchEffect {effect} layoutKey={spatialLayoutKey} />
     {/each}
-    {#if onnewvessel || tidyable}
-      <div class="add-vessel">
-        {#if onnewvessel}
-          {#if choosing}
-            {#each VESSEL_KINDS as kind (kind)}
-              <button class="kind" onclick={() => { choosing = false; onnewvessel(kind); }}>{kind === "flask" ? t("Erlenmeyer flask") : t(kind)}</button>
-            {/each}
-            <button class="kind cancel" aria-label={t("cancel")} onclick={() => (choosing = false)}>×</button>
-          {:else}
-            <button class="plus" onclick={() => (choosing = true)}><span aria-hidden="true">+</span> {t("add a vessel")}</button>
-          {/if}
-        {/if}
-        {#if tidyable}
-          <button
-            class="tidy-toggle"
-            title={t("arrange the bench: full vessels first, empty ones last")}
-            onclick={tidyBench}
-          >
-            <span aria-hidden="true">⇲</span>
-            {t("tidy bench")}
-          </button>
-        {/if}
-      </div>
-    {/if}
 
     <div
       class="work-surface"
@@ -1009,7 +991,6 @@
     letter-spacing: 0.1em;
     text-transform: uppercase;
   }
-  .work-zone > header small { overflow: hidden; color: var(--dim); font-size: 0.58rem; text-overflow: ellipsis; white-space: nowrap; }
   .zone-icon {
     width: 1.75rem;
     height: 1.75rem;
@@ -1213,50 +1194,6 @@
   .empty {
     color: var(--dim);
     align-self: center;
-  }
-  .add-vessel {
-    position: relative;
-    z-index: 7;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .3rem;
-    margin-bottom: .35rem;
-  }
-  .plus {
-    min-height: 36px;
-    padding: .3rem .6rem;
-    border: 1px solid var(--edge);
-    border-radius: 9px;
-    background: var(--surface);
-    color: var(--primary);
-    font: inherit;
-    font-size: .75rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .plus:hover {
-    color: var(--action);
-    border-color: var(--action);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px var(--shadow);
-  }
-  .kind {
-    border: 1px solid var(--edge);
-    border-radius: 6px;
-    background: var(--panel);
-    color: var(--ink);
-    font: inherit;
-    font-size: 0.8rem;
-    padding: 0.3rem 0.6rem;
-    cursor: pointer;
-    min-height: 34px;
-  }
-  .kind:hover {
-    border-color: var(--hot);
-  }
-  .cancel {
-    color: var(--dim);
   }
   @media (prefers-reduced-motion: reduce) {
     .apparatus-target-link.working .route-line { animation: none; }

@@ -93,11 +93,6 @@ export type EquipmentAction =
   | { kind: "mix" }
   | { kind: "burette" };
 
-/** A line-art portrait, or the instrument's own typographic glyph. */
-export type EquipmentRender =
-  | { kind: "icon"; name: string }
-  | { kind: "glyph"; text: string };
-
 export interface EquipmentEntry {
   /** The catalog id `equipmentAccess()` answers about. */
   id: string;
@@ -107,7 +102,7 @@ export interface EquipmentEntry {
   blurb: string;
   /** What the model computes, and what it does not. Behind the (i). */
   boundary: string;
-  render: EquipmentRender;
+  render: { kind: "icon"; name: string };
   action: EquipmentAction;
   /** A kit stands for this id; availability is read from it, not from the kit. */
   aliasOf?: string;
@@ -211,13 +206,7 @@ const instrumentEntries = (): EquipmentEntry[] =>
     name: item.label,
     blurb: item.purpose,
     boundary: boundaryOf(instrumentVerb(item.token)),
-    // GUI-109: a drawing of the apparatus where one exists, and the
-    // instrument's own notation where `instruments.ts` decided a letter is
-    // the honest answer — `pH` and `Bq`. The apparatus have had portraits
-    // since GUI-033; the twelve readings had single characters.
-    render: item.icon
-      ? { kind: "icon" as const, name: item.icon }
-      : { kind: "glyph" as const, text: item.glyph },
+    render: { kind: "icon" as const, name: item.icon },
     action: { kind: "measure" as const, token: item.token },
   }));
 

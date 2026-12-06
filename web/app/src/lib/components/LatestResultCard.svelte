@@ -8,9 +8,7 @@
    * here asks the engine a second question. The feed underneath stays the
    * notebook and the transcript — this is what you look at while you work.
    *
-   * `<details>` on purpose: with no JavaScript the disclosure still opens,
-   * and the card is one element the register rule can drop entirely, which
-   * is how it "degrades to the current feed" at lv3 (App.svelte decides).
+   * The card uses a native disclosure so its details are available on demand.
    *
    * GUI-023's confidence encoding rides on `data-confidence`, so a
    * temperature that came out of a fitted excess-enthalpy model is dashed

@@ -32,6 +32,12 @@ export function notebookMarkdown(
         break;
       case "line":
         out.push(engineText(entry.text), "");
+        for (const source of entry.solverProvenance?.sources ?? []) {
+          const details = [source.engine, source.dataset, source.model, source.routing]
+            .filter(Boolean).map(engineText).join(" · ");
+          if (details) out.push(`> **${t("solver sources")}** · ${details}`);
+          out.push(...source.datasetSources.map((citation) => `> - ${citation}`), "");
+        }
         break;
       case "note":
         out.push(`*${engineText(entry.text)}*`, "");
