@@ -1012,6 +1012,7 @@ mod tests {
         let mut v = Vessel::new(VesselId(0), "beaker");
         v.temperature = Kelvin::STANDARD;
         v.solution = Some(SolutionInfo {
+            native_density: None,
             solvent_activity: None,
             scope: Default::default(),
             solvent_kg: None,
