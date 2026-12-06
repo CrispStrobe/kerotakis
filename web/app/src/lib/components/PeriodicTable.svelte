@@ -17,6 +17,8 @@
   import type { ShelfItem } from "../session.svelte";
   import SpeciesChip from "./SpeciesChip.svelte";
   import AtomModel from "./AtomModel.svelte";
+  import ElementComparison from "./ElementComparison.svelte";
+  import FlameChallenge from "./FlameChallenge.svelte";
   import { t, tEngine } from "../i18n.svelte";
   import { slugWords } from "../catalogEntry";
 
@@ -54,6 +56,7 @@
   let query = $state("");
   let detailView = $state<"lab" | "atom">("lab");
   let detailHeader: HTMLElement | undefined = $state();
+  let pinned = $state<ElementInfo | null>(null);
   const visibleElements = $derived(elementsMatchingSearch(
     query,
     fullTable ? ELEMENTS : LAB_ELEMENTS,
@@ -118,6 +121,11 @@
   const routes = $derived(picked
     ? contentRoutesForElement(picked.symbol, shelf, lessons, experiments)
     : []);
+  const relatedLesson = $derived(routes.find((route) => route.kind === "lesson"));
+  const flameLessonAvailable = $derived(lessons.some((lesson) => lesson.file === "alkali-flame-predictions.lab"
+    && lesson.kit?.every((key) => shelf.some((item) => item.key === key))));
+  const flameSeriesAvailable = $derived(lessons.some((lesson) => lesson.file === "flame-colour-series.lab"
+    && lesson.kit?.every((key) => shelf.some((item) => item.key === key))));
   /**
    * A shelf key as the shelf itself says it.
    *
@@ -197,6 +205,11 @@
       />
     </label>
 
+    <details class="flame-challenge">
+      <summary>{t("Flame colour challenge")}</summary>
+      <FlameChallenge runAvailable={flameLessonAvailable} seriesAvailable={flameSeriesAvailable} {onlesson} />
+    </details>
+
     <div class="grid" role="listbox" aria-label={t("elements")}>
       {#each visibleElements as e (e.z)}
         {@const p = place(e)}
@@ -233,6 +246,15 @@
             <button type="button" aria-pressed={detailView === "atom"} onclick={() => (detailView = "atom")}>
               {t("Atomic model")}
             </button>
+            {#if pinned}
+              <button type="button" onclick={() => (pinned = null)}>
+                {t("Unpin {element}", { element: t(pinned.name) })}
+              </button>
+            {:else}
+              <button type="button" onclick={() => (pinned = picked)}>
+                {t("Pin to compare")}
+              </button>
+            {/if}
           </div>
         </div>
         <p class="cat">{t(CATEGORY_WORDS[picked.category] ?? picked.category)}</p>
@@ -242,9 +264,14 @@
             {t("period {period} · group {group} · {block}-block", { period: picked.period, group: picked.group, block: picked.block })}
           </p>
         {/if}
+        {#if pinned?.z === picked.z}
+          <p class="facts">{t("Select another element to compare with {element}.", { element: t(pinned.name) })}</p>
+        {:else if pinned}
+          <ElementComparison {pinned} element={picked} />
+        {/if}
         {#if detailView === "atom"}
           {#key picked.z}
-            <AtomModel element={picked} />
+            <AtomModel element={picked} lesson={relatedLesson} {onlesson} />
           {/key}
         {:else}
           {#if flames.length > 0}
@@ -373,6 +400,13 @@
     padding: 0.45rem 0.55rem;
   }
   .empty-search { color: var(--dim); font-size: 0.8rem; }
+  .flame-challenge {
+    margin-bottom: 0.65rem;
+    padding: 0.4rem 0.55rem;
+    border: 1px solid var(--edge);
+    border-radius: 0.4rem;
+  }
+  .flame-challenge summary { font-size: 0.8rem; cursor: pointer; }
   .el {
     aspect-ratio: 1;
     border: 1px solid var(--edge);

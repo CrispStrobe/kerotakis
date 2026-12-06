@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atomModel } from "./atomModel";
+import { atomModel, ionConfigurations, ionSubshellChanges } from "./atomModel";
 import { ELEMENTS } from "./elements";
 
 describe("neutral atom models", () => {
@@ -29,5 +29,26 @@ describe("neutral atom models", () => {
     expect(atomModel(ELEMENTS[45]!)).toMatchObject({
       outer: 0, transition: true, inner: [{ name: "4d", electrons: 10 }],
     });
+  });
+
+  it("conserves electron counts for every listed charge state", () => {
+    for (const element of ELEMENTS) {
+      for (const ion of ionConfigurations(element)) {
+        const model = atomModel(element, ion.charge);
+        expect(model.shells.reduce((sum, shell) => sum + shell.electrons, 0), ion.label)
+          .toBe(element.z - ion.charge);
+        expect(model.electrons).toBe(element.z - ion.charge);
+      }
+    }
+  });
+
+  it("uses the documented occupancies for iron cations and chloride", () => {
+    const iron = ELEMENTS[25]!;
+    expect(ionSubshellChanges(iron, 2)).toEqual([{ name: "4s", before: 2, after: 0 }]);
+    expect(ionSubshellChanges(iron, 3)).toEqual([
+      { name: "4s", before: 2, after: 0 },
+      { name: "3d", before: 6, after: 5 },
+    ]);
+    expect(ionSubshellChanges(ELEMENTS[16]!, -1)).toEqual([{ name: "3p", before: 5, after: 6 }]);
   });
 });

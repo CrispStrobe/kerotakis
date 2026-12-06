@@ -24,6 +24,13 @@
 # `intro.2` — never `intro` plus `intro.2`, because a dotted label makes its
 # stem a TOML table and the two cannot share one.
 
+["alkali-flame-predictions"]
+title = "Predict and compare three alkali flame colours"
+intro = "Compare three separate virtual samples of sodium, potassium and lithium chloride. Make your predictions in the periodic table, then return to the challenge to see the reference wavelengths."
+part.1 = "Observe the sodium chloride sample."
+part.2 = "Observe the potassium chloride sample on its own."
+part.3 = "Observe the lithium chloride sample on its own."
+
 ["antacid-suspension"]
 title = "An antacid suspension: neutralisation stops when the acid runs out"
 intro = "Excess sparingly soluble magnesium hydroxide remains. This is chemistry, not medical advice or a dose recommendation."

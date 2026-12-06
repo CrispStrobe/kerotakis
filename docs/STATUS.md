@@ -12,6 +12,13 @@ and a view of its valence electrons or related shell occupancies for transition 
 follow [NIST SP 966 (June 2024)](https://www.nist.gov/system/files/documents/2024/06/25/NIST_periodictable_June24_iupac.pdf).
 The app labels the theoretical configurations of elements 109–118.
 
+The same panel offers comparisons between two pinned neutral atoms, charge-state
+comparisons for eight elements, and a rotatable teaching model of orbital angular
+shapes and phases. The flame-colour challenge remembers predictions while the
+reader runs the three-salt companion lesson or the original flame-colour series.
+Its wavelength markers are generated from the existing engine emission table and
+show line positions without intensities.
+
 ## Release v0.1.7 (2026-11-23)
 
 - GitHub release [v0.1.7](https://github.com/CrispStrobe/kerotakis/releases/tag/v0.1.7) published (latest): AppImage, deb, universal dmg, x64 setup.exe, msi (tag `0f4ebc1b`), plus signed Android `Kerotakis_0.1.7_universal.apk` / `.aab` built from main `52de0b69` (version 0.1.7). APK (v2) and AAB certificate SHA-256 `55940a57…d345` = `ANDROID_RELEASE_CERT_SHA256`, checked in the workflow and independently.

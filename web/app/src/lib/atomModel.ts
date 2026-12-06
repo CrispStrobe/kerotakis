@@ -36,7 +36,35 @@ const EXCEPTIONS: Record<number, Partial<Record<SubshellName, number>>> = {
   111: { "6d": 10, "7s": 1 },
 };
 
-export function atomModel(element: ElementInfo) {
+interface IonConfiguration {
+  label: string;
+  charge: number;
+  occupancy: Partial<Record<SubshellName, number>>;
+}
+
+// Introductory monatomic ion configurations. The changed occupancies follow
+// OpenStax Chemistry §6.4, Electronic Structure of Atoms (Electron Configurations).
+// https://openstax.org/books/chemistry/pages/6-4-electronic-structure-of-atoms-electron-configurations
+const IONS: Record<string, IonConfiguration[]> = {
+  Li: [{ label: "Li⁺", charge: 1, occupancy: { "2s": 0 } }],
+  F: [{ label: "F⁻", charge: -1, occupancy: { "2p": 6 } }],
+  Na: [{ label: "Na⁺", charge: 1, occupancy: { "3s": 0 } }],
+  Mg: [{ label: "Mg²⁺", charge: 2, occupancy: { "3s": 0 } }],
+  Cl: [{ label: "Cl⁻", charge: -1, occupancy: { "3p": 6 } }],
+  K: [{ label: "K⁺", charge: 1, occupancy: { "4s": 0 } }],
+  Ca: [{ label: "Ca²⁺", charge: 2, occupancy: { "4s": 0 } }],
+  Fe: [
+    { label: "Fe²⁺", charge: 2, occupancy: { "4s": 0 } },
+    { label: "Fe³⁺", charge: 3, occupancy: { "3d": 5, "4s": 0 } },
+  ],
+};
+
+export function ionConfigurations(element: ElementInfo): readonly IonConfiguration[] {
+  return IONS[element.symbol] ?? [];
+}
+
+export function atomModel(element: ElementInfo, charge = 0) {
+  const ion = ionConfigurations(element).find((candidate) => candidate.charge === charge);
   let remaining = element.z;
   const subshells = FILLING_ORDER.map((name) => {
     const n = Number(name[0]);
@@ -44,7 +72,7 @@ export function atomModel(element: ElementInfo) {
     const orbitals = ORBITALS[kind];
     const filled = Math.min(remaining, 2 * orbitals);
     remaining -= filled;
-    const electrons = EXCEPTIONS[element.z]?.[name] ?? filled;
+    const electrons = ion?.occupancy[name] ?? EXCEPTIONS[element.z]?.[name] ?? filled;
     return {
       name, n, kind, electrons,
       boxes: Array.from({ length: orbitals }, (_, index) =>
@@ -67,5 +95,19 @@ export function atomModel(element: ElementInfo) {
     (kind === "d" && n === element.period - 1)
     || (innerTransition && kind === "f" && n === element.period - 2)
   ) : [];
-  return { subshells, shells, outer, inner, transition, predicted: element.z >= 109 };
+  return {
+    subshells, shells, outer, inner, transition, predicted: element.z >= 109,
+    electrons: element.z - (ion?.charge ?? 0),
+    symbol: ion?.label ?? element.symbol,
+  };
+}
+
+export function ionSubshellChanges(element: ElementInfo, charge: number) {
+  const neutral = atomModel(element).subshells;
+  const charged = atomModel(element, charge).subshells;
+  return FILLING_ORDER.flatMap((name) => {
+    const before = neutral.find((subshell) => subshell.name === name)?.electrons ?? 0;
+    const after = charged.find((subshell) => subshell.name === name)?.electrons ?? 0;
+    return before === after ? [] : [{ name, before, after }];
+  });
 }

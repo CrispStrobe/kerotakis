@@ -44,7 +44,7 @@ TOPICS = {
                         "neutral-sugars-are-conductivity-controls"],
     "corrosion & materials": ["rusting", "copper-patina", "instant-snow"],
     "density & buoyancy": ["density", "whole-object-buoyancy"],
-    "tests & indicators": ["starch-iodine-test"],
+    "tests & indicators": ["starch-iodine-test", "alkali-flame-predictions"],
     "crystals & solubility": ["rock-candy", "borax-snowflake", "blue-crystals",
                                 "salt-from-brine"],
     "gases & pressure": ["sealed-gas", "warm-the-gas-stop-before-burst"],

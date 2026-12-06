@@ -1,26 +1,40 @@
 <script lang="ts">
-  import { atomModel } from "../atomModel";
-  import type { ElementInfo } from "../elements";
+  import { atomModel, ionConfigurations, ionSubshellChanges } from "../atomModel";
+  import type { ElementContentRoute, ElementInfo } from "../elements";
   import { t } from "../i18n.svelte";
+  import OrbitalViewer from "./OrbitalViewer.svelte";
 
-  let { element }: { element: ElementInfo } = $props();
+  let { element, lesson, onlesson }: {
+    element: ElementInfo;
+    lesson?: ElementContentRoute;
+    onlesson?: (file: string) => void;
+  } = $props();
 
   const MODES = [
     { id: "shells", label: "Bohr model" },
     { id: "subshells", label: "Subshell configuration" },
     { id: "valence", label: "Valence electrons" },
+    { id: "ions", label: "Atom and ion" },
+    { id: "orbitals", label: "Orbital shapes" },
   ] as const;
 
   let mode = $state<(typeof MODES)[number]["id"]>("shells");
   let animated = $state(false);
   let selection = $state<string | null>(null);
-  const model = $derived(atomModel(element));
+  let charge = $state(0);
+  const ions = $derived(ionConfigurations(element));
+  const model = $derived(atomModel(element, mode === "ions" ? charge : 0));
+  const ionChanges = $derived(ionSubshellChanges(element, charge));
   const selectedSubshell = $derived(model.subshells.find(({ name }) => name === selection));
-  const highlightedSubshells = $derived(new Set(mode === "valence"
-    ? model.subshells.filter((s) => s.n === element.period || model.inner.includes(s)).map((s) => s.name)
-    : mode === "subshells"
-      ? [selectedSubshell?.name]
-      : model.subshells.filter((s) => s.n === Number(selection)).map((s) => s.name)));
+  const highlightedSubshells = $derived.by(() => {
+    switch (mode) {
+      case "ions": return new Set(ionChanges.map(({ name }) => name));
+      case "valence": return new Set(model.subshells.filter((s) =>
+        s.n === element.period || model.inner.includes(s)).map((s) => s.name));
+      case "subshells": return new Set([selectedSubshell?.name]);
+      default: return new Set(model.subshells.filter((s) => s.n === Number(selection)).map((s) => s.name));
+    }
+  });
   const diagramShells = $derived(model.shells.map((shell) => ({
     ...shell,
     highlights: model.subshells.filter((s) => s.n === shell.n)
@@ -41,89 +55,119 @@
         </button>
       {/each}
     </div>
-    <button class="motion" type="button" onclick={() => (animated = !animated)}>
-      {t(animated ? "Pause animation" : "Play animation")}
-    </button>
+    {#if mode !== "orbitals"}
+      <button class="motion" type="button" onclick={() => (animated = !animated)}>
+        {t(animated ? "Pause animation" : "Play animation")}
+      </button>
+    {/if}
   </div>
 
-  <div class="atom-body">
-    <div class="diagram" aria-hidden="true">
-      <span class="nucleus">{element.symbol}</span>
-      {#each diagramShells as shell (shell.n)}
-        <div
-          class="orbit"
-          class:highlight={shell.highlights.includes(true)}
-          style:--diameter={`${19 + shell.n * 10.6}%`}
-          style:--duration={`${7 + shell.n * 2}s`}
-        >
-          <div class="orbit-points" class:animated>
-            {#each shell.highlights as highlighted, i (i)}
-              {@const angle = 2 * Math.PI * i / shell.electrons + shell.n * 0.37}
-              <span class="electron"
-                class:highlighted
-                style:left={`${50 + 50 * Math.cos(angle)}%`}
-                style:top={`${50 + 50 * Math.sin(angle)}%`}
-              ></span>
+  {#if mode === "orbitals"}
+    <OrbitalViewer />
+  {:else}
+    <div class="atom-body">
+      <div class="diagram" aria-hidden="true">
+        <span class="nucleus">{model.symbol}</span>
+        {#each diagramShells as shell (shell.n)}
+          <div
+            class="orbit"
+            class:highlight={shell.highlights.includes(true)}
+            style:--diameter={`${19 + shell.n * 10.6}%`}
+            style:--duration={`${7 + shell.n * 2}s`}
+          >
+            <div class="orbit-points" class:animated>
+              {#each shell.highlights as highlighted, i (i)}
+                {@const angle = 2 * Math.PI * i / shell.electrons + shell.n * 0.37}
+                <span class="electron"
+                  class:highlighted
+                  style:left={`${50 + 50 * Math.cos(angle)}%`}
+                  style:top={`${50 + 50 * Math.sin(angle)}%`}
+                ></span>
+              {/each}
+            </div>
+          </div>
+        {/each}
+      </div>
+
+      <div class="readout">
+        {#if mode === "shells"}
+          <p>{t("Neutral atom: {count} electrons", { count: element.z })}</p>
+          <div class="chips" role="group" aria-label={t("Electron shells")}>
+            {#each model.shells as shell (shell.n)}
+              <button type="button" aria-pressed={selection === String(shell.n)} onclick={() => select(String(shell.n))}>
+                <span>n = {shell.n}</span>
+                <strong>{shell.electrons} e⁻</strong>
+              </button>
             {/each}
           </div>
-        </div>
-      {/each}
-    </div>
-
-    <div class="readout">
-      {#if mode === "shells"}
-        <p>{t("Neutral atom: {count} electrons", { count: element.z })}</p>
-        <div class="chips" role="group" aria-label={t("Electron shells")}>
-          {#each model.shells as shell (shell.n)}
-            <button type="button" aria-pressed={selection === String(shell.n)} onclick={() => select(String(shell.n))}>
-              <span>n = {shell.n}</span>
-              <strong>{shell.electrons} e⁻</strong>
-            </button>
-          {/each}
-        </div>
-        <p class="note">{t("The Bohr model shows shell populations schematically.")}</p>
-      {:else if mode === "subshells"}
-        <p>{t("Ground-state electron configuration")}</p>
-        <div class="chips" role="group" aria-label={t("Occupied subshells")}>
-          {#each model.subshells as subshell (subshell.name)}
-            <button type="button" aria-pressed={selection === subshell.name}
-              aria-label={t("{name}: {count} electrons", { name: subshell.name, count: subshell.electrons })}
-              onclick={() => select(subshell.name)}>
-              {subshell.name}<sup>{subshell.electrons}</sup>
-            </button>
-          {/each}
-        </div>
-        {#if selectedSubshell}
-          <div class="orbital-row">
-            <span>{t("{name}: {count} electrons", { name: selectedSubshell.name, count: selectedSubshell.electrons })}</span>
-            <div class="orbital-boxes" aria-hidden="true">
-              {#each selectedSubshell.boxes as box, i (i)}
-                <span>{box}</span>
-              {/each}
-            </div>
+          <p class="note">{t("The Bohr model shows shell populations schematically.")}</p>
+        {:else if mode === "subshells"}
+          <p>{t("Ground-state electron configuration")}</p>
+          <div class="chips" role="group" aria-label={t("Occupied subshells")}>
+            {#each model.subshells as subshell (subshell.name)}
+              <button type="button" aria-pressed={selection === subshell.name}
+                aria-label={t("{name}: {count} electrons", { name: subshell.name, count: subshell.electrons })}
+                onclick={() => select(subshell.name)}>
+                {subshell.name}<sup>{subshell.electrons}</sup>
+              </button>
+            {/each}
           </div>
-        {/if}
-      {:else}
-        {#if model.transition}
-          <p>{t("Period shell n = {n}: {count} electrons", { n: element.period, count: model.outer })}</p>
-          {#if model.inner.length}
-            <p>{t("Nearby d and f subshells")}</p>
-            <div class="chips">
-              {#each model.inner as subshell (subshell.name)}
-                <span class="occupancy">{subshell.name}<sup>{subshell.electrons}</sup></span>
-              {/each}
+          {#if selectedSubshell}
+            <div class="orbital-row">
+              <span>{t("{name}: {count} electrons", { name: selectedSubshell.name, count: selectedSubshell.electrons })}</span>
+              <div class="orbital-boxes" aria-hidden="true">
+                {#each selectedSubshell.boxes as box, i (i)}
+                  <span>{box}</span>
+                {/each}
+              </div>
             </div>
           {/if}
-          <p class="note">{t("For these metals, which electrons participate in bonding depends on the compound.")}</p>
+        {:else if mode === "ions"}
+          {#if ions.length}
+            <div class="chips" role="group" aria-label={t("Charge state")}>
+              <button type="button" aria-pressed={charge === 0} onclick={() => (charge = 0)}>{element.symbol}</button>
+              {#each ions as ion (ion.charge)}
+                <button type="button" aria-pressed={charge === ion.charge} onclick={() => (charge = ion.charge)}>
+                  {ion.label}
+                </button>
+              {/each}
+            </div>
+            <p aria-live="polite">
+              {t("{protons} protons · {electrons} electrons", { protons: element.z, electrons: model.electrons })}
+            </p>
+            {#each ionChanges as change (change.name)}
+              <p>{t("{name}: {before} → {after} electrons", change)}</p>
+            {/each}
+            {#if lesson && onlesson}
+              <button type="button" onclick={() => onlesson?.(lesson!.key)}>
+                {t("Related lab lesson: {title}", { title: t(lesson.title) })}
+              </button>
+            {/if}
+          {:else}
+            <p>{t("Try lithium, fluorine, sodium, magnesium, chlorine, potassium, calcium or iron for an ion comparison.")}</p>
+          {/if}
         {:else}
-          <p>{t("Valence electrons in the outer shell: {count}", { count: model.outer })}</p>
+          {#if model.transition}
+            <p>{t("Period shell n = {n}: {count} electrons", { n: element.period, count: model.outer })}</p>
+            {#if model.inner.length}
+              <p>{t("Nearby d and f subshells")}</p>
+              <div class="chips">
+                {#each model.inner as subshell (subshell.name)}
+                  <span class="occupancy">{subshell.name}<sup>{subshell.electrons}</sup></span>
+                {/each}
+              </div>
+            {/if}
+            <p class="note">{t("For these metals, which electrons participate in bonding depends on the compound.")}</p>
+          {:else}
+            <p>{t("Valence electrons in the outer shell: {count}", { count: model.outer })}</p>
+          {/if}
         {/if}
-      {/if}
-      {#if model.predicted}
-        <p class="note">{t("Theoretical electron configuration")}</p>
-      {/if}
+        {#if model.predicted}
+          <p class="note">{t("Theoretical electron configuration")}</p>
+        {/if}
+      </div>
     </div>
-  </div>
+  {/if}
 </section>
 
 <style>
