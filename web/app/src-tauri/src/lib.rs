@@ -206,6 +206,23 @@ pub(crate) fn dispatch(lab: &mut NativeLab, req: &Value) -> Result<String, Strin
             })
             .to_string())
         }
+        "preview_titration" => {
+            let op: Operator =
+                serde_json::from_str(field("operator_json")?).map_err(|e| e.to_string())?;
+            if !matches!(op, Operator::Titrate { .. }) {
+                return Err("preview requires a titration operator".into());
+            }
+            let mut fork = lab.bench.clone();
+            let routes = std::mem::take(&mut lab.stack.last_routes);
+            let result = fork.step_with(op, &mut lab.stack, &kerotakis_safety::ReactiveGroupScreen);
+            lab.stack.last_routes = routes;
+            let events = result.map_err(|e| e.localize(lab.locale))?;
+            Ok(json!({
+                "events": events,
+                "charts": kerotakis_core::chart::charts_for_events(&events, lab.locale),
+            })
+            .to_string())
+        }
         "run_script" => {
             let mut steps = Vec::new();
             for (lineno, line) in field("script")?.lines().enumerate() {
@@ -670,6 +687,41 @@ mod protocol_conformance {
         // The bench opens with one beaker; `new` stood a second one up —
         // the wasm host answers exactly the same (checked live).
         assert_eq!(doc["scene"]["vessels"].as_array().map(Vec::len), Some(2));
+    }
+
+    #[test]
+    fn preview_titration_leaves_bench_and_routes_at_the_fork() {
+        let mut lab = NativeLab::new();
+        ask(
+            &mut lab,
+            json!({"cmd": "run_script", "script": "add v1 water 200mL\nadd v1 HCl 0.0023mol"}),
+        );
+        let snapshot = ask(&mut lab, json!({"cmd": "snapshot"}));
+        let routes = serde_json::to_value(&lab.stack.last_routes).unwrap();
+        let mut curves = Vec::new();
+        for concentration in ["0.1", "0.2"] {
+            let line = format!("titrate v1 NaOH {concentration}M 1mL until ph 7 max 100");
+            let parsed = ask(&mut lab, json!({"cmd": "parse", "line": line}));
+            let preview = ask(
+                &mut lab,
+                json!({"cmd": "preview_titration", "operator_json": parsed["operator"].to_string()}),
+            );
+            let points = &preview["charts"][0]["series"][0]["points"];
+            assert!(points.as_array().is_some_and(|points| points.len() >= 2));
+            curves.push(points.clone());
+        }
+        assert_ne!(curves[0], curves[1]);
+        let new_vessel = ask(&mut lab, json!({"cmd": "parse", "line": "new"}));
+        assert!(dispatch(
+            &mut lab,
+            &json!({"cmd": "preview_titration", "operator_json": new_vessel["operator"].to_string()})
+        )
+        .is_err());
+        assert_eq!(ask(&mut lab, json!({"cmd": "snapshot"})), snapshot);
+        assert_eq!(
+            serde_json::to_value(&lab.stack.last_routes).unwrap(),
+            routes
+        );
     }
 
     /// GUI-052: routing evidence travels beside the events, in the same

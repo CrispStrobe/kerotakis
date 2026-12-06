@@ -592,6 +592,8 @@ export interface EngineHost {
     }[];
   }>;
   step(operatorJson: string): Promise<StepResult>;
+  /** A titration from the current timeline position on a detached bench. */
+  previewTitration?(operatorJson: string): Promise<{ events: unknown[]; charts: unknown[] }>;
   runScript(script: string): Promise<ScriptResult>;
   /** Validate one line without executing it (GUI-005). */
   parse(line: string): Promise<{ ok: boolean; operator?: unknown; error?: string; canonical?: string }>;

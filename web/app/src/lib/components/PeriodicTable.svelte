@@ -20,6 +20,7 @@
   import ElementComparison from "./ElementComparison.svelte";
   import FlameChallenge from "./FlameChallenge.svelte";
   import { t, tEngine } from "../i18n.svelte";
+  import { firstIonization, FIRST_IONIZATION_SOURCE } from "../ionizationEnergy";
   import { slugWords } from "../catalogEntry";
 
   let {
@@ -56,6 +57,18 @@
   let query = $state("");
   let detailView = $state<"lab" | "atom">("lab");
   let detailHeader: HTMLElement | undefined = $state();
+  let ionization = $state(false);
+  const energyClasses = ["< 6", "6–9", "9–12", "12–16", "≥ 16"];
+  const basisLabels = {
+    evaluated: "evaluated experimental data",
+    calculated: "theoretical value",
+    semiempirical: "semi-empirical value",
+  } as const;
+
+  function energyBand(ev: number) {
+    return ev < 6 ? 0 : ev < 9 ? 1 : ev < 12 ? 2 : ev < 16 ? 3 : 4;
+  }
+
   let pinned = $state<ElementInfo | null>(null);
   const visibleElements = $derived(elementsMatchingSearch(
     query,
@@ -192,6 +205,9 @@
       >
         {fullTable ? t("show lab table") : t("show all 118 elements")}
       </button>
+      <button class="mode" aria-pressed={ionization} onclick={() => (ionization = !ionization)}>
+        {t("First ionization energy")}
+      </button>
       <button class="icon-close" aria-label={t("close")} title={t("close")} onclick={onclose}>×</button>
     </header>
 
@@ -210,24 +226,42 @@
       <FlameChallenge runAvailable={flameLessonAvailable} seriesAvailable={flameSeriesAvailable} {onlesson} />
     </details>
 
+    {#if ionization}
+      <section class="trend-legend" aria-label={t("First ionization energy")}>
+        <p>{t("Energy needed to remove one electron from a neutral gas-phase atom.")}</p>
+        <div>
+          {#each energyClasses as band, i}
+            <span class="swatch" data-band={i}>{band} eV</span>
+          {/each}
+          <span class="swatch" data-band="missing">{t("No NIST value")}</span>
+        </div>
+        <a href={FIRST_IONIZATION_SOURCE} target="_blank" rel="noreferrer">NIST Atomic Spectra Database 5.12</a>
+      </section>
+    {/if}
+
     <div class="grid" role="listbox" aria-label={t("elements")}>
       {#each visibleElements as e (e.z)}
         {@const p = place(e)}
         {@const count = installedExamples(e.symbol).length}
+        {@const energy = ionization ? firstIonization(e.symbol) : null}
+        {@const description = ionization
+          ? energy ? `${energy.ev} eV, ${t(basisLabels[energy.basis])}` : t("No NIST value")
+          : t("{count} shelf examples", { count })}
         <button
           class={`el cat-${e.category}`}
           class:picked={picked?.z === e.z}
-          class:unsupported={count === 0}
+          class:unsupported={!ionization && count === 0}
+          data-band={ionization ? energy ? energyBand(energy.ev) : "missing" : undefined}
           style={`grid-column:${p.col};grid-row:${p.row}`}
           role="option"
           aria-selected={picked?.z === e.z}
-          aria-label={`${t(e.name)}, ${e.symbol}, ${t("{count} shelf examples", { count })}`}
-          title={`${t(e.name)} (${e.z}) · ${t("{count} shelf examples", { count })}`}
+          aria-label={`${t(e.name)}, ${e.symbol}, ${description}`}
+          title={`${t(e.name)} (${e.z}) · ${description}`}
           onclick={() => void pickElement(e)}
         >
           <span class="z">{e.z}</span>
           <span class="sym">{e.symbol}</span>
-          <span class="coverage" aria-hidden="true">{count}</span>
+          {#if !ionization}<span class="coverage" aria-hidden="true">{count}</span>{/if}
         </button>
       {/each}
     </div>
@@ -236,6 +270,7 @@
     {/if}
 
     {#if picked}
+      {@const energy = firstIonization(picked.symbol)}
       <aside class="detail">
         <div class="detail-heading" bind:this={detailHeader}>
           <h3>{t(picked.name)} <small>{picked.symbol} · {picked.z}</small></h3>
@@ -257,6 +292,11 @@
             {/if}
           </div>
         </div>
+        {#if ionization}
+          <p class="trend-value">
+            {energy ? `${energy.ev} eV · ${t(basisLabels[energy.basis])}` : t("No NIST value")}
+          </p>
+        {/if}
         <p class="cat">{t(CATEGORY_WORDS[picked.category] ?? picked.category)}</p>
         <p class="capability">{t("coverage: {level}", { level: t(CAPABILITY_WORDS[capability]) })}</p>
         {#if register !== "lv1"}
@@ -267,7 +307,7 @@
         {#if pinned?.z === picked.z}
           <p class="facts">{t("Select another element to compare with {element}.", { element: t(pinned.name) })}</p>
         {:else if pinned}
-          <ElementComparison {pinned} element={picked} />
+          <ElementComparison {pinned} element={picked} {ionization} />
         {/if}
         {#if detailView === "atom"}
           {#key picked.z}
@@ -407,6 +447,16 @@
     border-radius: 0.4rem;
   }
   .flame-challenge summary { font-size: 0.8rem; cursor: pointer; }
+  .trend-legend { margin-block: 0.6rem; font-size: 0.78rem; }
+  .trend-legend p { margin: 0 0 0.35rem; }
+  .trend-legend a { color: var(--hot); display: inline-block; margin-block: 0.35rem; }
+  .swatch { display: inline-block; padding: 0.2rem 0.35rem; margin: 0.1rem; border-radius: 4px; }
+  [data-band="0"] { --energy-color: #e6f4f8; }
+  [data-band="1"] { --energy-color: #c4e7ef; }
+  [data-band="2"] { --energy-color: #9bd5e4; }
+  [data-band="3"] { --energy-color: #74bed5; }
+  [data-band="4"] { --energy-color: #57a3c4; }
+  [data-band="missing"] { --energy-color: repeating-linear-gradient(135deg, #f3f4f6 0 4px, #cbd5e1 4px 6px); }
   .el {
     aspect-ratio: 1;
     border: 1px solid var(--edge);
@@ -423,6 +473,10 @@
     min-width: 0;
     position: relative;
   }
+  .el[data-band], .swatch { background: var(--energy-color); color: #0c2432; }
+  .el[data-band] { border-left: 1px solid var(--edge); }
+  .el[data-band] .z { color: inherit; }
+  .trend-value { font-size: 0.85rem; font-weight: 650; }
   .el.unsupported {
     opacity: 0.58;
   }

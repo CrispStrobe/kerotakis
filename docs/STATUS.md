@@ -19,6 +19,26 @@ reader runs the three-salt companion lesson or the original flame-colour series.
 Its wavelength markers are generated from the existing engine emission table and
 show line positions without intensities.
 
+The first-ionization-energy view uses neutral spectra from the
+[NIST Atomic Spectra Database 5.12](https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-Og+i&units=1&at_num_out=on&sp_name_out=on&unc_out=on&e_out=0).
+It retains NIST's evaluated, theoretical and semi-empirical distinctions and shows
+elements 109–118 as gaps in this dataset. The existing pinned comparison includes
+the energy when this view is enabled.
+
+## Bench timeline tools (2026-12-06)
+
+Tapping a visible solid opens its vessel in the reaction microscope. The particle
+census follows the timeline. A precipitation event is linked by species and
+vessel to its own net ionic equation when the solver provided one, as in the
+silver-and-salt lesson. From a later step the microscope can jump back to the
+recorded precipitation.
+
+The timeline’s titration comparison takes a sample at the selected step and runs
+two concentrations with the same titrant, dose size and target pH. Both runs use
+the current engine and its safety screen on copies of the sample bench. The
+curves share axes and show each run's endpoint status. The live bench and its
+history and quest progress are independent of these trials.
+
 ## Release v0.1.7 (2026-11-23)
 
 - GitHub release [v0.1.7](https://github.com/CrispStrobe/kerotakis/releases/tag/v0.1.7) published (latest): AppImage, deb, universal dmg, x64 setup.exe, msi (tag `0f4ebc1b`), plus signed Android `Kerotakis_0.1.7_universal.apk` / `.aab` built from main `52de0b69` (version 0.1.7). APK (v2) and AAB certificate SHA-256 `55940a57…d345` = `ANDROID_RELEASE_CERT_SHA256`, checked in the workflow and independently.

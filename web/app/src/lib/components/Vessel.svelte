@@ -59,6 +59,7 @@
     register,
     selected = false,
     onselect,
+    onmicroscope,
     ondropspecies,
     effects = [],
     titrationPlayback = null,
@@ -77,6 +78,7 @@
     register: string;
     selected?: boolean;
     onselect?: (id: number) => void;
+    onmicroscope?: (id: number, species: string) => void;
     ondropspecies?: (id: number, payload: { key: string; phase: string }) => void;
     effects?: Effect[];
     titrationPlayback?: { vessel: number; delivered: number; total: number } | null;
@@ -703,7 +705,11 @@
     class:pouring={active("pour", effectWindowMs("pour"))}
     aria-label={`${t(vessel.label)} v${vessel.id + 1}: ${t(vessel.words)}${transferTarget ? ` · ${t("transfer target")}` : ""}${apparatusRelationship ? ` · ${apparatusRelationship}` : ""}`}
     aria-pressed={selected}
-    onclick={() => onselect?.(vessel.id)}
+    onclick={(event) => {
+      const solid = (event.target as Element).closest(".scene-solid[data-species]")?.getAttribute("data-species");
+      if (solid && onmicroscope) onmicroscope(vessel.id, solid);
+      else onselect?.(vessel.id);
+    }}
     ondragover={(e) => {
       if (e.dataTransfer?.types.includes("application/x-kero-species")) {
         e.preventDefault();
@@ -3383,6 +3389,13 @@
         <small>{t(apparatusOperating ? "running…" : "ready")}</small>
       </span>
     {/if}
+    {#if onmicroscope}
+      {#each shownSolids as solid (solid.species)}
+        <button class="badge microscope" onclick={() => onmicroscope?.(vessel.id, solid.species)}>
+          {t("Examine {solid}", { solid: t(solid.name) })}
+        </button>
+      {/each}
+    {/if}
     {#if register !== "lv1"}
       <button
         class="badge"
@@ -4104,6 +4117,7 @@
     from { transform: translateY(0) scale(1); opacity: .85; }
     to { transform: translateY(var(--sink, 20px)) scale(.15); opacity: 0; }
   }
+  .microscope { min-height: 28px; }
   .saturation-haze { fill: var(--cloud); pointer-events: none; }
   .supersaturation .saturation-readout { fill: color-mix(in srgb, var(--surface) 82%, transparent); stroke: var(--edge); stroke-width: .5; }
   .supersaturation text { fill: var(--ink); font: 700 5px system-ui, sans-serif; }

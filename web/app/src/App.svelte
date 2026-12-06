@@ -12,6 +12,7 @@
   import Inspector from "./lib/components/Inspector.svelte";
   import LatestResultCard from "./lib/components/LatestResultCard.svelte";
   import ProvenanceDrawer from "./lib/components/ProvenanceDrawer.svelte";
+  import TitrationComparison from "./lib/components/TitrationComparison.svelte";
   import Timeline from "./lib/components/Timeline.svelte";
   import LessonBar from "./lib/components/LessonBar.svelte";
   import Burette from "./lib/components/Burette.svelte";
@@ -999,6 +1000,7 @@
   /** File/research actions live in one utility drawer instead of competing
    * with the bench in the permanent top rail. */
   let toolsOpen = $state(false);
+  let titrationComparisonOpen = $state(false);
   /** The supply room keeps chemicals and reusable equipment distinct. */
   let kidsSandboxBrief = $state<KidsSandboxBrief | null>(labMode === "sandbox" ? takePendingKidsSandbox(appStorage) : null);
   let catalogScope = $state<CatalogScope>(kidsSandboxBrief ? "mission" : labMode === "sandbox" ? "all" : "unlocked");
@@ -1185,6 +1187,10 @@
   </div>
 </header>
 
+{#if titrationComparisonOpen}
+  <TitrationComparison {session} onclose={() => (titrationComparisonOpen = false)} />
+{/if}
+
 {#if toolsOpen}
   <!-- The listener is delegation, not an affordance: every control inside
        is already a button, a link or a select, reachable and operable on
@@ -1211,6 +1217,8 @@
       <div class="timeline-slot" data-keeps-drawer>
         <Timeline position={session.position} total={session.commandLog.length} busy={session.busy} onjump={(to) => void session.jumpTo(to)} />
       </div>
+      <button class="tool" data-keeps-drawer disabled={!session.position || session.busy}
+        onclick={() => (titrationComparisonOpen = true)}>{t("Compare titrations here")}</button>
     </div>
     <div class="utility-group">
       <strong>{t("files and notebook")}</strong>
@@ -1474,6 +1482,12 @@
       register={session.register}
       selected={session.selected}
       onselect={(id) => vesselTapped(id)}
+      onmicroscope={transfer || mix ? undefined : (id, species) => {
+        if (session.busy) return;
+        if (journalCollapsed) setPanelCollapsed("journal", false);
+        pane = "notes";
+        void session.inspect(id, species);
+      }}
       pristine={session.commandLog.length === 0 && !session.lesson && !apparatusOut && !buretteOut}
       effects={session.vesselEffects}
       titrationPlayback={session.titrationPlayback}
@@ -1617,6 +1631,11 @@
           vessel={session.inspector.vessel}
           lines={session.inspector.lines}
           particles={session.inspector.particles}
+          microscope={session.inspector.microscope}
+          reaction={session.microscopeReaction}
+          position={session.position}
+          total={session.commandLog.length}
+          onjump={(position) => void session.jumpTo(position)}
           boundary={session.scene?.vessels.find((v) => v.id === session.inspector?.vessel)
             ?.boundary ?? "open"}
           busy={session.busy}

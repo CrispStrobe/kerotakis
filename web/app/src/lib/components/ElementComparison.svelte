@@ -1,9 +1,10 @@
 <script lang="ts">
   import { atomModel } from "../atomModel";
   import type { ElementInfo } from "../elements";
+  import { firstIonization } from "../ionizationEnergy";
   import { t } from "../i18n.svelte";
 
-  let { pinned, element }: { pinned: ElementInfo; element: ElementInfo } = $props();
+  let { pinned, element, ionization = false }: { pinned: ElementInfo; element: ElementInfo; ionization?: boolean } = $props();
 
   const pair = $derived([pinned, element].map((item) => ({ item, model: atomModel(item) })));
   const shellCount = $derived(Math.max(...pair.map(({ model }) => model.shells.length)));
@@ -21,6 +22,15 @@
       </tr>
     </thead>
     <tbody>
+      {#if ionization}
+        <tr>
+          <th scope="row">{t("First ionization energy")}</th>
+          {#each pair as { item }}
+            {@const energy = firstIonization(item.symbol)}
+            <td>{energy ? `${energy.ev} eV` : t("No NIST value")}</td>
+          {/each}
+        </tr>
+      {/if}
       <tr>
         <th scope="row">{t("Electrons")}</th>
         {#each pair as { model }}<td>{model.electrons}</td>{/each}
@@ -54,6 +64,9 @@
       {/if}
     </tbody>
   </table>
+  {#if ionization && (pinned.symbol === "Be" && element.symbol === "B" || pinned.symbol === "B" && element.symbol === "Be")}
+    <p>{t("Boron loses a 2p electron more readily than beryllium loses a 2s electron.")}</p>
+  {/if}
 </div>
 
 <style>
@@ -63,5 +76,6 @@
   th, td { padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--edge); text-align: left; }
   thead th { background: var(--panel-raised); }
   tbody th { color: var(--dim); }
+  p { color: var(--dim); font-size: 0.8rem; }
   .subshell { display: inline-block; margin-inline-start: 0.25rem; }
 </style>

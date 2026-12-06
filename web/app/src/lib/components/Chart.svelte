@@ -11,7 +11,7 @@
   import { t } from "../i18n.svelte";
   import { engineText } from "../engineText";
 
-  let { spec }: { spec: ChartSpec } = $props();
+  let { spec, distinguishSeries = false }: { spec: ChartSpec; distinguishSeries?: boolean } = $props();
 
   const W = 420;
   const H = 260;
@@ -42,6 +42,7 @@
     "fill",
     "stroke",
     "stroke-width",
+    "stroke-dasharray",
     "opacity",
     "font-size",
     "font-family",
@@ -58,6 +59,9 @@
       const target = copied[i]!;
       for (const prop of STYLE_PROPS) {
         target.style.setProperty(prop, computed.getPropertyValue(prop));
+      }
+      if (el.classList.contains("series") && !el.classList.contains("overlay")) {
+        target.style.removeProperty("stroke-dasharray");
       }
       target.removeAttribute("class");
     });
@@ -138,7 +142,7 @@
       {axisLabel(spec.y)}
     </text>
 
-    {#each spec.series as s (s.name)}
+    {#each spec.series as s, i (s.name)}
       {#if s.kind === "band"}
         <path class="band" d={bandPath(s.lower, s.upper, sx, sy)}>
           <title>{engineText(s.name)}</title>
@@ -154,12 +158,21 @@
           />
         {/each}
       {:else}
-        <path class="series" pathLength="1" d={linePath(s.points, sx, sy)}>
+        <path class="series" class:overlay={distinguishSeries} class:alternate={distinguishSeries && i === 1}
+          pathLength={distinguishSeries ? undefined : "1"} d={linePath(s.points, sx, sy)}>
           <title>{engineText(s.name)}</title>
         </path>
       {/if}
     {/each}
   </svg>
+
+  {#if distinguishSeries}
+    <ul class="legend">
+      {#each spec.series as series, i (series.name)}
+        <li><span class:alternate={i === 1} aria-hidden="true"></span>{engineText(series.name)}</li>
+      {/each}
+    </ul>
+  {/if}
 
   <!-- The same data as a table, for screen readers and for checking. -->
   <details class="data">
@@ -236,6 +249,12 @@
     stroke-dashoffset: 1;
     animation: chart-draw 1.6s ease-out forwards;
   }
+  .series.overlay { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+  .series.alternate { stroke: var(--ink); stroke-dasharray: 4 3; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.6em 1.2em; list-style: none; margin: 0.25em 0; padding: 0; font-size: 0.8rem; }
+  .legend li { display: flex; align-items: center; gap: 0.4em; }
+  .legend span { width: 1.5em; border-top: 2px solid var(--hot); }
+  .legend span.alternate { border-top: 2px dashed var(--ink); }
   @media (prefers-reduced-motion: reduce) {
     .series {
       animation: none;

@@ -13,13 +13,16 @@
  * command log exactly, so the session never snapshots chemistry itself.
  */
 
-import type { EngineHost, ParticleCensus, Scene } from "./host/EngineHost";
+import type { EngineHost, ParticleCensus, Scene, ScriptResult } from "./host/EngineHost";
 import { EngineError } from "./host/EngineHost";
+import { buildTitrateLine, type TitrationSetup } from "./titration";
 import { isChartSpec, type ChartSpec } from "./chart";
+import { precipitations, type Precipitation } from "./reactionMicroscope";
 import { equationsFromEvents } from "./benchEquation";
 import {
   completeIonic,
   latestNetIonic,
+  isNetIonic,
   spectatorPhrase,
   type CompleteIonic,
   type NetIonic,
@@ -656,7 +659,37 @@ export class Session {
     vessel: number;
     lines: string[];
     particles?: ParticleCensus;
+    microscope?: string;
   } | null>(null);
+  private inspectorRequest = 0;
+  private precipitationEngine: string | null = null;
+  private precipitationHistory = $state<Record<number, Precipitation[]>>({});
+
+  private recordPrecipitationReplay(log: string[], steps: ScriptResult["steps"]): void {
+    let index = 0;
+    for (const step of steps) {
+      // A comment may have occupied a timeline position without an engine step.
+      while (index < log.length && log[index]?.startsWith("#")) index += 1;
+      if (index >= log.length) break;
+      index += 1;
+      const findings = precipitations([step]);
+      if (findings.length) this.precipitationHistory[index] = findings;
+    }
+  }
+
+  get microscopeReaction(): (Precipitation & { position: number }) | null {
+    if (!this.inspector?.microscope) return null;
+    const { vessel, microscope } = this.inspector;
+    for (const key of Object.keys(this.precipitationHistory).reverse()) {
+      const position = Number(key);
+      if (position > this.position) continue;
+      const match = this.precipitationHistory[position]?.find(
+        (finding) => finding.vessel === vessel && finding.species === microscope,
+      );
+      if (match) return { ...match, position };
+    }
+    return null;
+  }
   /**
    * What the bench's shared waste container took last, from the engine's
    * own `Event::Discarded` (the `discard vN` verb).
@@ -807,6 +840,7 @@ export class Session {
       this.stopWatchingLocale?.();
       this.stopWatchingLocale = i18n.onChange((code) => void this.applyEngineLocale(code));
       this.canSolve = hello.can_solve ?? false;
+      this.precipitationEngine = hello.git_rev ?? null;
       if (hello.engine_version) {
         this.engineIdentity = hello.git_rev
           ? `${hello.engine_version} @ ${hello.git_rev}`
@@ -914,6 +948,7 @@ export class Session {
         /** v2: the engine snapshot at `position` — one restore() call
          * instead of a replay. Absent in v1 saves; replay covers those. */
         snapshot?: string;
+        microscope?: { revision: string; history: Record<number, Precipitation[]> };
       };
       if (!Array.isArray(saved.log)) return;
       validHistory = true;
@@ -965,12 +1000,25 @@ export class Session {
             instant = true;
             how = t("restored instantly");
             this.snapshots.set(position, saved.snapshot);
+            if (this.precipitationEngine && saved.microscope?.revision === this.precipitationEngine) {
+              for (const [key, findings] of Object.entries(saved.microscope.history ?? {})) {
+                const step = Number(key);
+                if (Number.isInteger(step) && step > 0 && step <= migratedLog.length && Array.isArray(findings)) {
+                  this.precipitationHistory[step] = findings.filter((finding) =>
+                    typeof finding?.species === "string" && Number.isInteger(finding.vessel)
+                    && (finding.ionic === null || isNetIonic(finding.ionic))
+                  );
+                }
+              }
+            }
           } catch {
             // Stale/incompatible token (engine upgraded): replay.
           }
         }
         if (!instant) {
-          await this.host.runScript(migratedLog.slice(0, position).join("\n"));
+          const prefix = migratedLog.slice(0, position);
+          const replay = await this.host.runScript(prefix.join("\n"));
+          this.recordPrecipitationReplay(prefix, replay.steps);
         }
       }
       this.commandLog = migratedLog;
@@ -990,6 +1038,7 @@ export class Session {
         this.saveMigrationBlocked = true;
         try { await this.host.reset(); } catch { /* keep the original save */ }
         this.snapshots.clear();
+        this.precipitationHistory = {};
         this.commandLog = [];
         this.position = 0;
         this.feed.push({
@@ -1024,6 +1073,10 @@ export class Session {
             .filter((entry) => entry.kind === "user-note")
             .map(({ text, createdAt }) => ({ text, createdAt: createdAt ?? new Date().toISOString() })),
           snapshot: this.snapshots.get(this.position),
+          microscope: this.precipitationEngine ? {
+            revision: this.precipitationEngine,
+            history: this.precipitationHistory,
+          } : undefined,
         }),
       );
     } catch {
@@ -1114,10 +1167,11 @@ export class Session {
       this.commandLog = [];
       this.position = 0;
       this.snapshots.clear();
+      this.precipitationHistory = {};
       this.storage?.removeItem(SAVE_KEY);
       this.saveMigrationBlocked = false;
       this.scene = await this.host.scene();
-      this.inspector = null;
+      this.closeInspector();
       this.latestResult = null;
       this.latestStep = null;
       this.carriedRouting = {};
@@ -1147,6 +1201,7 @@ export class Session {
     const trimmed = line.trim();
     if (!trimmed || this.busy) return false;
     this.busy = true;
+    this.inspectorRequest += 1;
     this.activeCommand = trimmed;
     // The echo is replaced once the engine says what it understood — see
     // `canonical` below — so its place in the feed is held from here.
@@ -1335,7 +1390,7 @@ export class Session {
           !result.scene.vessels.some((vessel) => vessel.id === this.selected)
         ) {
           this.selected = result.scene.vessels[0]?.id ?? 0;
-          this.inspector = null;
+          this.closeInspector();
         }
       }
       const resultEvents = result.steps.flatMap((step) => step.events);
@@ -1358,6 +1413,9 @@ export class Session {
         for (const k of [...this.snapshots.keys()]) {
           if (k > this.position) this.snapshots.delete(k);
         }
+        for (const k of Object.keys(this.precipitationHistory).map(Number)) {
+          if (k > this.position) delete this.precipitationHistory[k];
+        }
       }
       // I18N: what the log keeps is the line the ENGINE understood, always
       // in the canonical English grammar however it was typed. A session
@@ -1370,6 +1428,8 @@ export class Session {
       if (canonical !== trimmed) this.feed[echo] = { kind: "command", text: canonical };
       this.commandLog.push(canonical);
       this.position = this.commandLog.length;
+      const findings = precipitations(result.steps);
+      if (findings.length) this.precipitationHistory[this.position] = findings;
       this.lastTick = collapseTick(this.feed, echo, canonical, this.lastTick, (count) => ({
         kind: "note",
         text: t("↻ same as previous tick ×{count}", { count: String(count) }),
@@ -1386,7 +1446,7 @@ export class Session {
       await this.takeSnapshot(this.position);
       this.persist();
       // The inspected vessel's detail is stale after any step.
-      if (this.inspector) await this.inspect(this.inspector.vessel);
+      if (this.inspector) await this.refreshInspector();
       this.finishOutcomeMissionIfComplete();
       return true;
     } catch (e) {
@@ -1728,7 +1788,7 @@ export class Session {
   private async applyEngineLocale(code: string): Promise<void> {
     try {
       await this.host.setLocale(code);
-      if (this.inspector) await this.inspect(this.inspector.vessel);
+      if (this.inspector) await this.refreshInspector();
     } catch {
       // English is a working fallback; a dead session is not.
     }
@@ -1769,7 +1829,7 @@ export class Session {
       // else, and falls back to itself for a register a locale has not
       // named yet.
       this.feed.push({ kind: "note", text: t("speaking at {level}", { level: t(level) }) });
-      if (this.inspector) await this.inspect(this.inspector.vessel);
+      if (this.inspector) await this.refreshInspector();
       return true;
     } catch (e) {
       this.feed.push({
@@ -1791,6 +1851,7 @@ export class Session {
     const target = Math.max(0, Math.min(this.commandLog.length, Math.floor(to)));
     if (this.busy || target === this.position) return;
     this.busy = true;
+    this.inspectorRequest += 1;
     const prefix = this.commandLog.slice(0, target);
     try {
       // O(1) path first: a snapshot taken at this position restores in
@@ -1805,6 +1866,7 @@ export class Session {
         if (prefix.length > 0) {
           const replay = await this.host.runScript(prefix.join("\n"));
           if (replay.scene) this.scene = replay.scene;
+          this.recordPrecipitationReplay(prefix, replay.steps);
         } else {
           this.scene = await this.host.scene();
         }
@@ -1827,7 +1889,7 @@ export class Session {
             ? t("stepped back to {position} of {total}", { position: target, total: this.commandLog.length })
             : t("stepped forward to {position} of {total}", { position: target, total: this.commandLog.length }),
       });
-      if (this.inspector) await this.inspect(this.inspector.vessel);
+      if (this.inspector) await this.refreshInspector();
     } catch (e) {
       this.feed.push({
         kind: "error",
@@ -1835,6 +1897,41 @@ export class Session {
           reason: e instanceof Error ? e.message : String(e),
         }),
       });
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  async compareTitrations(
+    setup: Omit<TitrationSetup, "molarity">,
+    concentrations: [number, number],
+  ): Promise<{ chart: ChartSpec; endpoints: (boolean | null)[] }> {
+    if (this.busy || !this.host.previewTitration) throw new Error(t("Titration comparison is unavailable."));
+    this.busy = true;
+    try {
+      const curves = [];
+      const endpoints = [];
+      for (const molarity of concentrations) {
+        const line = buildTitrateLine({ ...setup, molarity });
+        if (!line) throw new Error(t("Enter valid titration settings."));
+        const parsed = await this.host.parse(line);
+        if (!parsed.ok || !parsed.operator) throw new Error(parsed.error ?? t("Enter valid titration settings."));
+        const preview = await this.host.previewTitration(JSON.stringify(parsed.operator));
+        const event = preview.events.find((value) =>
+          (value as { event?: string } | null)?.event === "titrated"
+        ) as { endpoint_reached?: boolean } | undefined;
+        const chart = preview.charts.find((value) => isChartSpec(value) && value.y.label === "pH") as ChartSpec | undefined;
+        const curve = chart?.series.find((series) => series.kind === "line");
+        if (!chart || !curve) {
+          throw new Error(t("The engine returned no pH curve for {concentration} M.", { concentration: molarity }));
+        }
+        curves.push({ chart, series: { ...curve, name: `${molarity} M` } });
+        endpoints.push(event?.endpoint_reached ?? null);
+      }
+      return {
+        chart: { ...curves[0]!.chart, title: t("Titration comparison"), series: curves.map(({ series }) => series) },
+        endpoints,
+      };
     } finally {
       this.busy = false;
     }
@@ -2113,13 +2210,35 @@ export class Session {
     this.missionDebrief = null;
   }
 
-  /** Open (or refresh) the register-dependent detail for one vessel. */
-  async inspect(vessel: number): Promise<void> {
+  /** Open the register-dependent detail for one vessel. */
+  async inspect(vessel: number, microscope?: string): Promise<void> {
+    if (this.busy) return;
     this.selected = vessel;
+    await this.readInspector(vessel, microscope, Boolean(microscope));
+  }
+
+  private async refreshInspector(): Promise<void> {
+    const detail = this.inspector;
+    if (!detail) return;
+    if (detail.microscope && !this.scene?.vessels.some((vessel) => vessel.id === detail.vessel)) {
+      this.closeInspector();
+      return;
+    }
+    await this.readInspector(detail.vessel, detail.microscope, Boolean(detail.particles || detail.microscope));
+  }
+
+  private async readInspector(vessel: number, microscope: string | undefined, showParticles: boolean): Promise<void> {
+    const request = ++this.inspectorRequest;
     try {
       const detail = await this.host.inspect(vessel);
-      this.inspector = { vessel, lines: detail.rendered };
+      const particles = showParticles ? await this.host.particles(vessel) : null;
+      if (request !== this.inspectorRequest) return;
+      const lines = particles && !particles.census
+        ? [...detail.rendered, "", ...particles.rendered]
+        : detail.rendered;
+      this.inspector = { vessel, lines, microscope, particles: particles?.census };
     } catch (e) {
+      if (request !== this.inspectorRequest) return;
       this.feed.push({
         kind: "error",
         text: e instanceof Error ? e.message : String(e),
@@ -2127,29 +2246,14 @@ export class Session {
     }
   }
 
-  /** Add the submicroscopic view to the open inspector — drawn from the
-   * census when the host supplies one, with the words kept alongside. */
   async particles(): Promise<void> {
-    if (!this.inspector) return;
-    try {
-      const p = await this.host.particles(this.inspector.vessel);
-      this.inspector = {
-        vessel: this.inspector.vessel,
-        lines: this.inspector.lines,
-        particles: p.census,
-      };
-      if (!p.census) {
-        this.inspector.lines = [...this.inspector.lines, "", ...p.rendered];
-      }
-    } catch (e) {
-      this.feed.push({
-        kind: "error",
-        text: e instanceof Error ? e.message : String(e),
-      });
-    }
+    if (this.busy || !this.inspector) return;
+    const { vessel, microscope } = this.inspector;
+    await this.readInspector(vessel, microscope, true);
   }
 
   closeInspector(): void {
+    this.inspectorRequest += 1;
     this.inspector = null;
   }
 

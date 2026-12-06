@@ -463,8 +463,22 @@ if (!resultsPath) {
 } else {
     const lab = new Lab();
     lab.loadResults(readFileSync(resultsPath));
+    const script = readFileSync("lessons/titration.lab", "utf8");
+    const [baseline, titration] = script.trimEnd().split(/\n(?=titrate )/);
+    lab.runScript(baseline);
+    const fork = lab.snapshot();
+    const op = JSON.parse(lab.parse(titration)).operator;
+    const trial = JSON.parse(lab.previewTitration(JSON.stringify(op)));
+    checks++;
+    if (lab.snapshot() !== fork) fail("preview_titration", "the preview changed the active bench");
+    const run = JSON.parse(lab.step(JSON.stringify(op)));
+    checks++;
+    if (!trial.charts?.length || JSON.stringify(trial.charts) !== JSON.stringify(run.charts)) {
+        fail("preview_titration", "preview and live titration from the same fork returned different curves");
+    }
+    lab.reset();
     // The exact pre-warmed lesson, so every increment's state is cached.
-    const doc = JSON.parse(lab.runScript(readFileSync("lessons/titration.lab", "utf8")));
+    const doc = JSON.parse(lab.runScript(script));
     const withCharts = doc.steps.filter((s) => Array.isArray(s.charts) && s.charts.length > 0);
     checks++;
     if (withCharts.length === 0) {

@@ -50,6 +50,10 @@ export class TauriHost implements EngineHost {
   async step(operatorJson: string): Promise<StepResult> {
     return JSON.parse(await this.req("step", { operator_json: operatorJson }));
   }
+  async previewTitration(operatorJson: string): Promise<{ events: unknown[]; charts: unknown[] }> {
+    return JSON.parse(await this.req("preview_titration", { operator_json: operatorJson }));
+  }
+
   async runScript(script: string): Promise<ScriptResult> {
     return JSON.parse(await this.req("run_script", { script }));
   }
