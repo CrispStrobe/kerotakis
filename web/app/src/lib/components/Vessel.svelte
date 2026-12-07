@@ -1965,7 +1965,10 @@
            and the ring's tempo is the rate that separates them. -->
       {@const run = reactEffect.reaction}
       {@const period = Math.max(0.5, Math.min(6, 1 / Math.max(0.0001, run.molesPerSecond * 400)))}
-      {@const readoutY = liquidH > 14 ? BOTTOM_Y - liquidH + 2 : Math.max(2, BOTTOM_Y - liquidH - 12)}
+      {@const surfaceY = BOTTOM_Y - liquidH}
+      {@const readoutY = effervescence > 0
+        ? Math.max(2, surfaceY - (run.catalyst ? 29 : 25))
+        : liquidH > 14 ? surfaceY + 2 : Math.max(2, surfaceY - 12)}
       <g
         class="reacting"
         data-reaction-moles={run.moles.toExponential(3)}
