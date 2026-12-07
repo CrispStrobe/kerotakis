@@ -98,7 +98,6 @@
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
-    overflow-y: auto;
   }
   .population {
     display: flex;

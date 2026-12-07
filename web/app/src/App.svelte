@@ -2017,6 +2017,7 @@
             vessel={session.inspector.vessel}
             lines={session.inspector.lines}
             particles={session.inspector.particles}
+            particleLines={session.inspector.particleLines}
             microscope={detail.microscope}
             microscopeName={session.scene?.vessels.find((vessel) => vessel.id === detail.vessel)
               ?.solids.find((solid) => solid.species === detail.microscope)?.name}

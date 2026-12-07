@@ -582,6 +582,14 @@ export class Session {
   private snapshots = new Map<number, string>();
   private static readonly SNAPSHOT_CAP = 40;
 
+  async readComparisonSnapshot(): Promise<string | null> {
+    try {
+      return this.snapshots.get(this.position) ?? await this.host.snapshot();
+    } catch {
+      return null;
+    }
+  }
+
   private async takeSnapshot(position: number): Promise<void> {
     try {
       this.snapshots.set(position, await this.host.snapshot());
@@ -653,6 +661,7 @@ export class Session {
     vessel: number;
     lines: string[];
     particles?: ParticleCensus;
+    particleLines?: string[];
     microscope?: string;
   } | null>(null);
   private inspectorRequest = 0;
@@ -2361,7 +2370,7 @@ export class Session {
   async inspect(vessel: number, microscope?: string): Promise<void> {
     if (this.busy) return;
     this.selected = vessel;
-    await this.readInspector(vessel, microscope, Boolean(microscope));
+    await this.readInspector(vessel, microscope, false);
   }
 
   private async refreshInspector(): Promise<void> {
@@ -2371,7 +2380,7 @@ export class Session {
       this.closeInspector();
       return;
     }
-    await this.readInspector(detail.vessel, detail.microscope, Boolean(detail.particles || detail.microscope));
+    await this.readInspector(detail.vessel, detail.microscope, Boolean(detail.particles || detail.particleLines));
   }
 
   private async readInspector(vessel: number, microscope: string | undefined, showParticles: boolean): Promise<void> {
@@ -2380,10 +2389,13 @@ export class Session {
       const detail = await this.host.inspect(vessel);
       const particles = showParticles ? await this.host.particles(vessel) : null;
       if (request !== this.inspectorRequest) return;
-      const lines = particles && !particles.census
-        ? [...detail.rendered, "", ...particles.rendered]
-        : detail.rendered;
-      this.inspector = { vessel, lines, microscope, particles: particles?.census };
+      this.inspector = {
+        vessel,
+        lines: detail.rendered,
+        microscope,
+        particles: particles?.census,
+        particleLines: particles && !particles.census ? particles.rendered : undefined,
+      };
     } catch (e) {
       if (request !== this.inspectorRequest) return;
       this.feed.push({

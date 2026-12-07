@@ -31,7 +31,7 @@
  * `RunnerBench` by shape, and a fake satisfies it in the tests.
  */
 import { checkExpect, type CheckResult, type CodexExpect } from "./codex";
-import type { ComparisonSnapshot } from "./comparisonResults";
+import { comparisonInventory, comparisonRows, type ComparisonRow, type ComparisonSnapshot } from "./comparisonResults";
 import type { Scene } from "./host/EngineHost";
 
 /** What the runner needs of a bench. `Session` satisfies this by shape. */
@@ -44,6 +44,7 @@ export interface RunnerBench {
   endEventCapture(): string[];
   finalStateForCheck(): { phValues: number[]; temperaturesC: number[] };
   markExperimentDone(id: string): void;
+  readComparisonSnapshot?(): Promise<string | null>;
   /**
    * The learner-visible feed, oldest first.
    *
@@ -179,14 +180,11 @@ export interface CatalogRunOutcome {
   /** True only when every runnable line was accepted and completed. */
   walked: boolean;
   snapshots: ComparisonSnapshot[];
+  comparisons: ComparisonRow[];
   /** One-based vessel numbers owned by the (possibly shifted) script. */
   comparisonVessels: number[];
   /** Number added to authored vessel labels when fresh glassware was chosen. */
   vesselOffset: number;
-}
-
-function comparisonSnapshot(step: ComparisonSnapshot["step"], scene: RunnerBench["scene"]): ComparisonSnapshot {
-  return { step, scene: scene ? structuredClone(scene) as Scene : null };
 }
 
 /** Lines the runner will submit: comments and blanks are not steps. */
@@ -423,15 +421,27 @@ export async function runCatalogEntry(
   const vesselOffset = decision === "fresh" ? highestVesselNumber(bench.scene) : 0;
   const script = scriptForDecision(entry.setup.script, decision, bench.scene);
   const lines = runnableLines(script);
+  const preludeLength = lines.length - runnableLines(entry.setup.script).length;
   const comparisonVessels = scriptVesselNumbers(script);
   const say = alignSay(options.say, entry.setup.script, script);
 
   const ran: string[] = [];
-  const requestedSnapshots = new Set(
-    (entry.expect?.assertions ?? []).flatMap((assertion) => assertion.samples.map((sample) => sample.step)),
-  );
+  const assertions = entry.expect?.assertions ?? [];
+  const samples = assertions.flatMap((assertion) => assertion.samples);
+  const requestedSnapshots = new Set(samples.map((sample) => sample.step));
+  const requestedInventories = new Set(samples.filter((sample) => sample.metric.startsWith("moles:")).map((sample) => sample.step));
   const snapshots: ComparisonSnapshot[] = [];
-  if (requestedSnapshots.has("initial")) snapshots.push(comparisonSnapshot("initial", bench.scene));
+  async function capture(step: ComparisonSnapshot["step"]) {
+    if (!requestedSnapshots.has(step)) return;
+    // The host scene is JSON data wrapped in reactive proxies. Capture the
+    // payload without asking structuredClone to clone the proxies themselves.
+    const scene = bench.scene ? JSON.parse(JSON.stringify(bench.scene)) as Scene : null;
+    const inventory = requestedInventories.has(step)
+      ? comparisonInventory(await bench.readComparisonSnapshot?.() ?? null)
+      : undefined;
+    snapshots.push({ step, scene, inventory });
+  }
+  if (preludeLength === 0) await capture("initial");
   let refusedAt: number | null = null;
   let halted = false;
   // Manual until the learner says otherwise: "finish the rest" is a
@@ -453,8 +463,9 @@ export async function runCatalogEntry(
         refusedAt = index;
         break;
       }
-      const snapshotStep = `after:${index + 1}` as const;
-      if (requestedSnapshots.has(snapshotStep)) snapshots.push(comparisonSnapshot(snapshotStep, bench.scene));
+      const authoredStep = index + 1 - preludeLength;
+      if (authoredStep === 0) await capture("initial");
+      else if (authoredStep > 0) await capture(`after:${authoredStep}`);
       const more = index < lines.length - 1;
       if (onstepdone && manual && more) {
         const verdict = await onstepdone({
@@ -484,7 +495,7 @@ export async function runCatalogEntry(
   }
 
   const result = checkExpect(entry.expect ?? {}, observed, bench.finalStateForCheck());
-  if (requestedSnapshots.has("final")) snapshots.push(comparisonSnapshot("final", bench.scene));
+  await capture("final");
   // Completion is recorded once, and only for a script that actually ran
   // out. A run the learner stopped after one lucky line can satisfy the
   // expectations by accident; crediting it would be crediting the check,
@@ -492,7 +503,9 @@ export async function runCatalogEntry(
   // green run from re-writing progress that is already saved, which is
   // what makes "recorded" answerable at all.
   const walked = refusedAt === null && !halted && ran.length === lines.length;
+  const comparisons = walked ? comparisonRows(assertions, snapshots, comparisonVessels, vesselOffset) : [];
+  if (walked && comparisons.some((comparison) => comparison.holds !== true)) result.allOk = false;
   const recorded = result.allOk && walked && !bench.completedExperiments.has(entry.id);
   if (recorded) bench.markExperimentDone(entry.id);
-  return { ran, observed, result, refusedAt, recorded, halted, walked, snapshots, comparisonVessels, vesselOffset };
+  return { ran, observed, result, refusedAt, recorded, halted, walked, snapshots, comparisons, comparisonVessels, vesselOffset };
 }

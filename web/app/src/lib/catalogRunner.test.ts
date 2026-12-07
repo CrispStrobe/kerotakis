@@ -93,6 +93,31 @@ describe("what the runner will submit", () => {
 });
 
 describe("running an entry on the visible bench", () => {
+  it("uses the current engine inventory to judge a comparison on a reactive bench", async () => {
+    const bench = Object.assign(new FakeBench(), {
+      scene: new Proxy({ vessels: [new Proxy({ id: 0 }, {}), new Proxy({ id: 1 }, {})] }, {}),
+      readComparisonSnapshot: async () => JSON.stringify({
+        vessels: [0, 1].map((id) => ({
+          id, contents: [{ species: "CaCO3", moles: id === 0 ? 0.003 : 0.002 }],
+        })),
+      }),
+    });
+    const outcome = await runCatalogEntry(bench, {
+      ...ENTRY,
+      expect: {
+        assertions: [{ kind: "equal", samples: [
+          { step: "final", metric: "moles:CaCO3", vessel: "v1" },
+          { step: "final", metric: "moles:CaCO3", vessel: "v2" },
+        ] }],
+      },
+    }, { pause: instantly });
+    expect(outcome.walked).toBe(true);
+    expect(outcome.comparisons[0]?.cells.map((cell) => cell.value)).toEqual([0.003, 0.002]);
+    expect(outcome.comparisons[0]?.holds).toBe(false);
+    expect(outcome.result.allOk).toBe(false);
+    expect(bench.marked).toEqual([]);
+  });
+
   it("captures only authored semantic checkpoints", async () => {
     const bench = new FakeBench();
     const without = await runCatalogEntry(bench, ENTRY, { pause: instantly });

@@ -9,6 +9,7 @@
 
   // 18×18 viewBox, stroke-only line art.
   const PATHS: Record<string, string> = {
+    microscope: "M 3 16 H 16 M 13 16 V 13 A 3 3 0 0 0 10 10 H 8 M 5 11 H 11 M 8 4 L 10 2 L 13 5 L 11 7 Z M 8 6 L 6 8",
     burette: "M 9 1 V 12 M 7 1 H 11 M 9 12 L 7.5 14 H 10.5 L 9 12 M 9 14 V 17 M 6 8 H 12",
     bunsen: "M 5 16 H 13 M 7 16 V 9 H 11 V 16 M 6 9 H 12 M 9 8 Q 5 5 9 1 Q 13 5 9 8 Z",
     filter: "M 2 3 H 16 L 10.5 9 V 15 L 7.5 16.5 V 9 Z",

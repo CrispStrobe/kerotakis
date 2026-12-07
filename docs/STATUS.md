@@ -146,6 +146,12 @@ Journal dividers can resize the vessel details, latest result, report and
 observations with pointer or keyboard controls. The sections can fold
 individually, and the device remembers the chosen sizes. Printing keeps
 the full journal even when observations are folded on screen.
+Vessel details put the microscope timeline and its precipitation jump in one
+row. Measurement shortcuts use labeled icons, and particles, gas tests and
+computed state open on demand inside a single scroll region.
+Experiment verdicts combine the event checks with comparisons at authored
+checkpoints. Species comparisons use the engine's stored inventory, including
+the four final calcite amounts in the carbonate feed-order experiment.
 The card is available at every detail level. All equipment entries have portraits,
 including the pH meter and Geiger counter. The live gas-volume meter shows
 a graduated syringe, moving plunger and a numeric reading.

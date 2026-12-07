@@ -53,6 +53,15 @@ describe("how long an instrument reading stays up", () => {
 });
 
 describe("the reading a phone can actually read", () => {
+  it("renders a bounded liquid shape for an inspection instead of a clipped rectangle", () => {
+    const drawn = draw([{
+      kind: "inspect", at: Date.now(), magnitude: 0.5,
+      appearance: { liquidRgb: [250, 250, 250], cloudiness: 0.2, bubbling: false },
+    }]);
+    expect(drawn).toMatch(/<path class="inspection-liquid\b[^"]*" d="[^"]+ A18 18 /);
+    expect(drawn).not.toMatch(/<rect class="inspection-liquid\b/);
+  });
+
   it("prints the number in the page's own type, not in viewBox units", () => {
     const drawn = draw([reading("thermometer", 21.81, "°C")]);
     expect(drawn).toContain('class="instrument-readout');

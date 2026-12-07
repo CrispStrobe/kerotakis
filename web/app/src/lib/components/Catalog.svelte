@@ -46,7 +46,7 @@
   makes none of those claims.
 -->
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import {
     conceptIndex,
     relatedConcepts,
@@ -62,7 +62,7 @@
   import GuidedLessons from "./GuidedLessons.svelte";
   import { missionTitle, type MissionSummary } from "../storyProgress";
   import ComparisonResults from "./ComparisonResults.svelte";
-  import { comparisonRows, type ComparisonRow } from "../comparisonResults";
+  import type { ComparisonRow } from "../comparisonResults";
   import { t, tSlug, tEngine, i18n } from "../i18n.svelte";
   import { expectationLabel } from "../expectationLabel";
   import { shelfAccess } from "../catalogProgress";
@@ -530,6 +530,8 @@
   let predicted = $state<number | null>(null);
   let result = $state<CheckResult | null>(null);
   let comparisons = $state<ComparisonRow[]>([]);
+  let verdictEl: HTMLDivElement | undefined = $state();
+  let runError = $state(false);
   let refusedLine = $state<string | null>(null);
 
   /** Linked learning, for the entries that name any. */
@@ -665,6 +667,7 @@
     predicted = null;
     result = null;
     comparisons = [];
+    runError = false;
     refusedLine = null;
     asking = false;
     decision = null;
@@ -817,6 +820,7 @@
     onrunstart();
     result = null;
     comparisons = [];
+    runError = false;
     refusedLine = null;
     step = null;
     stepReport = null;
@@ -844,12 +848,13 @@
             })
           : undefined,
       });
-      result = outcome.result;
-      comparisons = outcome.walked
-        ? comparisonRows(script.expect.assertions ?? [], outcome.snapshots, outcome.comparisonVessels, outcome.vesselOffset)
-        : [];
+      result = outcome.walked ? outcome.result : null;
+      comparisons = outcome.comparisons;
       halted = outcome.halted;
       refusedLine = outcome.refusedAt === null ? null : (outcome.ran.at(-1) ?? null);
+    } catch (error) {
+      console.error("Experiment run failed", error);
+      runError = true;
     } finally {
       running = false;
       step = null;
@@ -861,6 +866,8 @@
       // learner cleared the bench for must ask again, or the second tap
       // is the silent wipe the first one was written to prevent.
       decision = null;
+      await tick();
+      verdictEl?.focus();
     }
   }
 
@@ -1442,8 +1449,8 @@
               <button
                 class="option"
                 class:picked={predicted === i}
-                class:right={result !== null && i === prediction.answer}
-                class:wrong={result !== null && predicted === i && i !== prediction.answer}
+                class:right={result?.allOk && i === prediction.answer}
+                class:wrong={result?.allOk && predicted === i && i !== prediction.answer}
                 disabled={result !== null}
                 onclick={() => (predicted = i)}
               >
@@ -1484,7 +1491,11 @@
           </p>
         {/if}
 
-        {#if refusedLine}
+        {#if runError}
+          <div class="verdict" role="status" tabindex="-1" bind:this={verdictEl}>
+            {t("The run could not produce a verdict.")}
+          </div>
+        {:else if refusedLine}
           <p class="meta refused">{t("the bench stopped at {line} — the rest of the script did not run", { line: refusedLine })}</p>
         {/if}
         {#if halted}
@@ -1494,8 +1505,25 @@
           <p class="meta refused">{t("you stopped the run — the rest did not happen, and nothing was recorded")}</p>
         {/if}
         {#if result}
-          <div class="verdict" class:ok={result.allOk}>
-            <strong>{result.allOk ? t("the chemistry agrees") : t("not everything checked out")}</strong>
+          <div class="verdict" class:ok={result.allOk} role="status" tabindex="-1" bind:this={verdictEl}>
+            <strong>{prediction && predicted !== null
+              ? result.allOk
+                ? (predicted === prediction.answer ? t("Yes. Your prediction held.") : t("No. Your prediction did not hold."))
+                : comparisons.some((comparison) => comparison.holds === null)
+                  ? t("The run could not verify this prediction.")
+                  : t("No. The results did not match the expected answer.")
+              : result.allOk ? t("the chemistry agrees") : t("not everything checked out")}</strong>
+            {#if result.allOk && prediction && predicted !== null}
+              <p class="meta">
+                {t("the bench answered {answer}.", { answer: `“${optionText(prediction, prediction.answer) ?? t(prediction.options[prediction.answer] ?? "")}”` })}
+                {#if diagnosisForPick}
+                  {tEngine(diagnosisForPick, "reveals")}
+                  {#if diagnosisForPick.next}{t("Try: {next}", { next: tEngine(diagnosisForPick, "next") })}{/if}
+                {:else if predicted !== prediction.answer && prediction.misconception}
+                  {tEngine(prediction, "misconception")}
+                {/if}
+              </p>
+            {/if}
             <ul>
               {#each result.events as e (e.want)}
                 <li class:ok={e.seen}>{e.seen ? "✓" : "✗"} {expectationLabel(e.want)}</li>
@@ -1518,21 +1546,6 @@
             </ul>
             <ComparisonResults rows={comparisons} />
             <button class="link" onclick={onclose}>{t("look at the bench")} →</button>
-            {#if prediction && predicted !== null}
-              {#if predicted === prediction.answer}
-                <p class="meta">{t("your prediction held.")}</p>
-              {:else}
-                <p class="meta">
-                  {t("the bench answered {answer}.", { answer: `“${optionText(prediction, prediction.answer) ?? t(prediction.options[prediction.answer] ?? "")}”` })}
-                  {#if diagnosisForPick}
-                    {tEngine(diagnosisForPick, "reveals")}
-                    {#if diagnosisForPick.next}{t("Try: {next}", { next: tEngine(diagnosisForPick, "next") })}{/if}
-                  {:else if prediction.misconception}
-                    {tEngine(prediction, "misconception")}
-                  {/if}
-                </p>
-              {/if}
-            {/if}
           </div>
         {/if}
       {/if}
