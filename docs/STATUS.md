@@ -173,6 +173,10 @@ Emulsification shows oil dispersing from the upper layer. During a computed
 separation, droplets return to that layer as its boundary moves and the
 mixture clears. The display compresses the elapsed time using the model's
 half-life and the recorded endpoints. Both transitions can be replayed.
+A centrifuge cutaway shows particles moving along the radial tube by the
+distance and direction the model reports. The outward and inward ends collect
+different populations as applicable. Rotor playback follows the reported RPM
+on a slowed display, and replay leaves the sample state and journal unchanged.
 
 The lesson guide can dock above, below, to the left or to the right of the
 workspace. The bench and guide occupy separate space, and the guide scrolls

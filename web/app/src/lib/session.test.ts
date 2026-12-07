@@ -1032,7 +1032,7 @@ describe("Session", () => {
         fluid_density_kg_m3: 998, dynamic_viscosity_pa_s: .001, state_coupled: false,
         separations: [{ species: "CuO", particle_diameter_um: 40, particle_size_assumed: false, particle_density_kg_m3: 6310, terminal_speed_m_s: .01, distance_m: .03, separated_fraction: .75, direction: "outward" }],
       }], rendered: [] }],
-      scene: { scene: 2, vessels: [] } as Scene,
+      scene: { scene: 2, vessels: [{ id: 0 }] } as Scene,
     });
     const s = new Session(host);
     s.scene = { scene: 1, vessels: [{
@@ -1043,6 +1043,17 @@ describe("Session", () => {
     expect(s.vesselEffects[0]?.[0]?.centrifuge?.populations[0]).toMatchObject({
       species: "CuO", colour: "rgb(38 32 28)", separatedFraction: .75,
     });
+    expect(s.vesselEffects[0]?.[0]?.centrifuge?.populations[0]?.suspendedFraction).toBeCloseTo(.9);
+    vi.useFakeTimers();
+    try {
+      expect(s.replayLatestAnimation()).toBe(0);
+      const replay = s.vesselEffects[0]?.[0];
+      expect(replay?.centrifuge?.populations[0]?.distanceM).toBe(.03);
+      vi.advanceTimersByTime((replay?.durationMs ?? 0) + 50);
+      expect(s.vesselEffects[0]).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows computed stirring resuspension using the pre-stir non-metal solids", async () => {

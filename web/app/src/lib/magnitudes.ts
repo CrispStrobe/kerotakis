@@ -89,6 +89,7 @@ export interface SettlingRun {
 export interface CentrifugePopulation extends SettlingPopulation {
   particleSizeAssumed: boolean;
   particleDensityKgM3: number;
+  suspendedFraction?: number;
 }
 
 export interface CentrifugeRun {

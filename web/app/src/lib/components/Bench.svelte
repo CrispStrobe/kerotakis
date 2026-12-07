@@ -210,6 +210,15 @@
     [...(effects[vessel] ?? [])].reverse().find((effect) =>
       kind === "dilute" ? effect.kind === "swirl" && effect.dilution !== undefined : effect.kind === kind,
     );
+  const transientSpin = $derived.by(() => {
+    let active: { target: number; effect: Effect } | undefined;
+    for (const vessel of scene?.vessels ?? []) {
+      if (deployedTool === "centrifuge" && deployedTarget === vessel.id) continue;
+      const effect = latestApparatusEffect(vessel.id, "centrifuge");
+      if (effect && (!active || effect.at > active.effect.at)) active = { target: vessel.id, effect };
+    }
+    return active;
+  });
 
   const apparatusName = (tool: string) =>
     tool === "grind"
@@ -619,14 +628,24 @@
           oncancel={() => ontransfercancel?.()}
         />
       {/if}
-      {#if deployedTarget !== null && deployedTool && FREESTANDING_TOOLS.includes(deployedTool)}
+      {#if transientSpin}
+        {@const position = machinePlacement("centrifuge", transientSpin.target)}
+        <div class="apparatus-position transient-apparatus"
+          style={`left:${position.x * 100}%;top:${position.y * 100}%`}>
+          {#key transientSpin.effect.at}
+            <StandaloneApparatus tool="centrifuge" target={transientSpin.target} effect={transientSpin.effect} />
+          {/key}
+        </div>
+      {:else if deployedTarget !== null && deployedTool && FREESTANDING_TOOLS.includes(deployedTool)}
         {@const machinePosition = machinePlacement(deployedTool, deployedTarget)}
         {@const targetPosition = placement(deployedTarget)}
         {@const route = apparatusRoute(machinePosition, targetPosition)}
         {@const apparatusEffect = latestApparatusEffect(deployedTarget, deployedTool)}
+        {@const spin = apparatusEffect?.centrifuge}
+        {@const stationWorking = standaloneWorking || Boolean(spin && spin.rpm > 0 && spin.seconds > 0)}
         <svg
           class="apparatus-target-link"
-          class:working={standaloneWorking}
+          class:working={stationWorking}
           class:physical={deployedTool === "burette"}
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
@@ -656,7 +675,7 @@
           role="button"
           tabindex="0"
           title={t("drag or use arrow keys to move")}
-          aria-label={`${t("{tool} workstation for vessel v{vessel}", { tool: t(apparatusName(deployedTool)), vessel: deployedTarget + 1 })}. ${t(standaloneWorking ? "running…" : "ready")}. ${t("drag or use arrow keys to move")}`}
+          aria-label={`${t("{tool} workstation for vessel v{vessel}", { tool: t(apparatusName(deployedTool)), vessel: deployedTarget + 1 })}. ${t(stationWorking ? "running…" : "ready")}. ${t("drag or use arrow keys to move")}`}
           onpointerdown={(event) => startApparatusPointer(event, deployedTool, deployedTarget)}
           onpointermove={trackApparatusPointer}
           onpointerup={(event) => finishApparatusPointer(event, deployedTarget)}
@@ -668,7 +687,7 @@
             <StandaloneApparatus
               tool={deployedTool}
               target={deployedTarget}
-              working={standaloneWorking}
+              working={stationWorking}
               intensity={apparatusEffect?.magnitude ?? 0.5}
               effect={apparatusEffect}
               values={deployedTool === "burette"
@@ -1080,6 +1099,8 @@
     border-radius: 16px;
   }
   .apparatus-position:active { cursor: grabbing; }
+  .apparatus-position.transient-apparatus { cursor: default; }
+  .apparatus-position:has(:global(.centrifuge.spinning)) { z-index: 8; }
   .apparatus-position.moving { opacity: 0.62; }
   .apparatus-position.invalid-drop { opacity: .72; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--bad) 72%, transparent)); }
   .apparatus-grip {

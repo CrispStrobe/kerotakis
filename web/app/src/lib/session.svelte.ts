@@ -775,10 +775,12 @@ export class Session {
         greatestSpill = spill;
       }
     }
+    const remaining = { ...this.vesselEffects };
     for (const vessel of new Set(recorded.effects.map((entry) => entry.vessel))) {
       const kinds = new Set(recorded.effects.filter((entry) => entry.vessel === vessel).map((entry) => entry.effect.kind));
-      this.vesselEffects[vessel] = (this.vesselEffects[vessel] ?? []).filter((effect) => !kinds.has(effect.kind));
+      remaining[vessel] = (remaining[vessel] ?? []).filter((effect) => !kinds.has(effect.kind));
     }
+    this.vesselEffects = remaining;
     for (const { vessel, effect } of recorded.effects) this.showEffect(vessel, { ...effect, at });
     return focus.vessel;
   }
@@ -805,7 +807,8 @@ export class Session {
    * it. Entries age out; the canvas animates what is younger than its
    * animation.
    */
-  vesselEffects = $state<Record<number, Effect[]>>({});
+  // Effects are immutable records. Expiration uses the scheduled record's identity.
+  vesselEffects = $state.raw<Record<number, Effect[]>>({});
   /** Story-only material dispenses. The engine owns vessel amounts; this
    * ledger owns only what remains on the physical supply shelf. */
   storyStockUsed = $state<Record<string, number>>({});
@@ -1342,6 +1345,8 @@ export class Session {
             ["foam", "vent", "contain", "precipitate", "dissolve", "settle"].includes(visual.effect.kind)
             || visual.effect.stir !== undefined
             || visual.effect.electrolysis !== undefined
+            || (visual.effect.centrifuge !== undefined
+              && visual.effect.centrifuge.rpm > 0 && visual.effect.centrifuge.seconds > 0)
             || visual.effect.emulsion?.playback !== undefined
             || visual.effect.operation === "pour"
             || visual.effect.phase?.bed !== undefined
@@ -1842,8 +1847,10 @@ export class Session {
     }
     if (effect?.kind === "centrifuge" && effect.centrifuge) {
       const vessel = this.scene?.vessels.find((candidate) => candidate.id === Number(event.vessel ?? 0));
+      const liquid = vessel?.liquid;
       effect = {
         ...effect,
+        fluidColour: liquid ? `rgb(${liquid.srgb.join(" ")})` : undefined,
         centrifuge: {
           ...effect.centrifuge,
           populations: effect.centrifuge.populations.map((population) => {
@@ -1851,6 +1858,9 @@ export class Session {
             return {
               ...population,
               colour: solid ? `rgb(${solid.srgb[0]} ${solid.srgb[1]} ${solid.srgb[2]})` : undefined,
+              suspendedFraction: solid && Number.isFinite(solid.settled_fraction)
+                ? Math.max(0, Math.min(1, 1 - solid.settled_fraction))
+                : undefined,
             };
           }),
         },
