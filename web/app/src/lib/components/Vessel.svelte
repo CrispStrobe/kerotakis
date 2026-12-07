@@ -177,9 +177,19 @@
   const sweepEffect = $derived(latestEffect("sweep", effectWindowMs("sweep")));
   const irradiationEffect = $derived(latestEffect("irradiate", effectWindowMs("irradiate")));
   const electrolysisEffect = $derived(latestEffect("electrolyse", effectWindowMs("electrolyse")));
-  const thermalEffect = $derived.by(() => {
-    const effect = latestEffect(deployedTool === "cool" ? "cool" : "heat", 2600);
-    return effect?.thermal ? effect : undefined;
+  const thermalEnergy = $derived(
+    effects.filter((effect) => effect.thermal && effectAlive(effect, 2600, effectClock)).at(-1),
+  );
+  const thermalEffect = $derived(
+    thermalEnergy?.thermal?.heating === (deployedTool !== "cool") ? thermalEnergy : undefined,
+  );
+  const temperatureMotion = $derived.by(() => {
+    const change = effects.filter((effect) => effect.temperatureFromK !== undefined && effect.temperatureK !== undefined
+      && effectAlive(effect, effectWindowMs(effect.kind), effectClock)).at(-1);
+    if (change?.temperatureFromK === undefined || change.temperatureK === undefined) return null;
+    const delta = change.temperatureK - change.temperatureFromK;
+    if (Math.abs(delta) < .1) return null;
+    return { at: change.at, from: change.temperatureFromK, to: change.temperatureK, delta, magnitude: change.magnitude };
   });
   const electrolysisDeposit = $derived.by(() => {
     const species = electrolysisEffect?.electrolysis?.species;
@@ -708,18 +718,16 @@
   // refuses to cross, so `melting_point_k` arrives absent and this fell
   // back on frosting it at 272 K, which is 20 K early. An absent melting
   // point is the engine saying it does not know, and the honest picture of
-  // not knowing is no frost rather than water's. A vessel being cooled
-  // still shows the cooling: the frost layer below is drawn for the `cool`
-  // and `freeze` effects too.
+  // not knowing is no frost rather than water's. The temperature sweep can
+  // show a decrease anywhere on the thermometer's range.
   const frosty = $derived(
     vessel.melting_point_k !== undefined && vessel.temperature_k < vessel.melting_point_k,
   );
-  const hot = $derived(Math.min(1, Math.max(0, (vessel.temperature_k - 310) / 300)));
   const cold = $derived(Math.min(1, Math.max(0, (273.15 - vessel.temperature_k) / 60)));
   const motionMag = $derived(Math.max(mag("swirl", effectWindowMs("swirl")), mag("burst", effectWindowMs("burst")), mag("heat", effectWindowMs("heat")), mag("cool", effectWindowMs("cool"))));
   // A melt is the engine saying the ice went: the frost recedes with it.
   const frostIntensity = $derived(
-    Math.max(cold, mag("cool", effectWindowMs("cool")), mag("freeze", effectWindowMs("freeze"))) * (1 - mag("melt", effectWindowMs("melt"))),
+    Math.max(cold, mag("freeze", effectWindowMs("freeze"))) * (1 - mag("melt", effectWindowMs("melt"))),
   );
   const apparatusOperating = $derived(
     apparatusWorking ||
@@ -765,7 +773,7 @@
   data-vessel-id={vessel.id}
   data-temperature-k={vessel.temperature_k.toFixed(2)}
   data-boiling-k={boilingK.toFixed(2)}
-  style={`--swirl-duration:${2.2 - motionMag * 1.25}s;--stir-duration:${1.15 - motionMag * 0.65}s;--heat-duration:${1.8 - Math.max(hot, mag("heat", effectWindowMs("heat"))) * 0.8}s;--heat-opacity:${0.25 + Math.max(hot, mag("heat", effectWindowMs("heat"))) * 0.65}`}
+  style={`--swirl-duration:${2.2 - motionMag * 1.25}s;--stir-duration:${1.15 - motionMag * 0.65}s`}
 >
   {#if onmicroscope && microscopeSolids.length > 0}
     {#if microscopeSolids.length === 1}
@@ -1034,6 +1042,29 @@
         height={liquidH}
         fill={`url(#vdepth-${vessel.id})`}
       />
+      {#if temperatureMotion}
+        {@const warming = temperatureMotion.delta > 0}
+        {@const sign = warming ? -1 : 1}
+        {@const arc = Math.min(4, liquidH * .15)}
+        {@const origin = warming ? BOTTOM_Y - arc : BOTTOM_Y - liquidH + arc}
+        {@const travel = sign * (liquidH - 2 * arc)}
+        {@const count = Math.round(3 + 3 * temperatureMotion.magnitude)}
+        {#key temperatureMotion.at}
+          <g class="temperature-motion" class:warming
+            data-from-k={temperatureMotion.from} data-to-k={temperatureMotion.to} data-delta-k={temperatureMotion.delta}
+            style={`--thermal-travel:${travel}px;--thermal-strength:${.45 + .45 * temperatureMotion.magnitude}`}>
+            <title>{t("temperature change")} · {formatReading(temperatureMotion.from - 273.15, 1)} °C → {formatReading(temperatureMotion.to - 273.15, 1)} °C</title>
+            {#each Array.from({ length: count }, (_, i) => i) as i (i)}
+              {@const halfWidth = INNER_W * (.23 + .20 * scatter(i, 2))}
+              <path class="temperature-band"
+                d={`M ${50 - halfWidth} ${origin} Q 50 ${origin + arc * sign} ${50 + halfWidth} ${origin}`}
+                style={`--thermal-delay:${i * .17}s`} />
+            {/each}
+            <path class="temperature-direction"
+              d={`M 50 ${BOTTOM_Y - liquidH / 2 - arc * sign} v ${arc * sign * 2} m -3 ${-arc * sign} l 3 ${arc * sign} l 3 ${-arc * sign}`} />
+          </g>
+        {/key}
+      {/if}
       {#if spectralGaps.length > 0 || opticalPhGaps.length > 0}
         <!-- The colour above is incomplete and the engine named the part
              it could not compute. The hatch covers the liquid column the
@@ -1654,11 +1685,9 @@
     {/if}
 
     <!-- State-driven effects: every one traces to a computed number. -->
-    {#if hot > 0.02}
-      <ellipse class="glow" cx="50" cy="132" rx="34" ry="5" style={`opacity:${0.15 + hot * 0.5}`} />
-    {/if}
-    {#if hot > 0.02 || active("heat", effectWindowMs("heat"))}
-      <g class="heater" aria-hidden="true">
+    {#if !deployedTool && thermalEffect?.thermal?.heating && thermalEffect.thermal.deliveredJ > 0}
+      <g class="heater" aria-hidden="true"
+        style={`--heat-duration:${1.8 - thermalEffect.magnitude * .8}s;--heat-opacity:${.25 + thermalEffect.magnitude * .65}`}>
         <rect x="25" y="130" width="50" height="7" rx="2" />
         {#each [35, 50, 65] as x, i (x)}
           <path class="heat-wave" d={`M ${x} 128 q -4 -5 0 -10 q 4 -5 0 -10`} style={`animation-delay:${i * 0.18}s`} />
@@ -1820,7 +1849,7 @@
         {/each}
       </g>
     {/if}
-    {#if frosty || active("cool", effectWindowMs("cool")) || active("freeze", effectWindowMs("freeze"))}
+    {#if frosty || active("freeze", effectWindowMs("freeze"))}
       {@const frostPoints = [[18, 40], [80, 60], [22, 90], [78, 105], [30, 55], [68, 78], [40, 100], [60, 42], [50, 68], [28, 112], [72, 116]]}
       {@const frostCount = Math.round(3 + frostIntensity * 8)}
       <g class="frost" aria-hidden="true" style={`opacity:${0.35 + frostIntensity * 0.65}`}>
@@ -4162,10 +4191,6 @@
     fill: color-mix(in srgb, var(--shadow) 62%, transparent);
     filter: blur(1.6px);
   }
-  .glow {
-    fill: var(--hot);
-    filter: blur(3px);
-  }
   .flame .outer {
     fill: var(--hot);
     animation: flicker var(--flame-duration, 0.4s) ease-in-out infinite alternate;
@@ -4439,8 +4464,30 @@
   .scene-liquid-layer {
     transition: fill .55s ease-out, opacity .55s ease-out;
   }
+  .temperature-motion { --thermal-ink: var(--cool); pointer-events: none; }
+  .temperature-motion.warming { --thermal-ink: var(--hot); }
+  .temperature-band, .temperature-direction {
+    fill: none;
+    stroke: var(--thermal-ink);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .temperature-band {
+    stroke-width: 1.8;
+    animation: temperature-sweep 1.28s var(--thermal-delay) ease-out both;
+  }
+  .temperature-direction {
+    stroke-width: 1.6;
+    filter: drop-shadow(0 0 1px var(--surface));
+  }
+  @keyframes temperature-sweep {
+    from { opacity: 0; transform: translateY(0); }
+    28%, 65% { opacity: var(--thermal-strength); }
+    to { opacity: 0; transform: translateY(var(--thermal-travel)); }
+  }
   @media (prefers-reduced-motion: reduce) {
     .scene-liquid-layer { transition: none; }
+    .temperature-band { display: none; }
   }
   .headspace {
     fill: var(--cool);

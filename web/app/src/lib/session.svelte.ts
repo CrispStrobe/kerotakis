@@ -474,7 +474,8 @@ export class Session {
     const movesParticles = effect.kind === "settle" || effect.stir !== undefined;
     const list = (this.vesselEffects[vessel] ?? []).filter((e) =>
       now - e.at < (e.durationMs ?? 4000)
-      && !(movesParticles && (e.kind === "settle" || e.stir !== undefined)),
+      && !(movesParticles && (e.kind === "settle" || e.stir !== undefined))
+      && !(effect.temperatureFromK !== undefined && e.temperatureFromK !== undefined),
     );
     list.push(effect);
     this.vesselEffects = { ...this.vesselEffects, [vessel]: list };
@@ -1335,6 +1336,10 @@ export class Session {
             ["foam", "vent", "contain", "precipitate", "dissolve", "settle"].includes(visual.effect.kind)
             || visual.effect.stir !== undefined
             || visual.effect.operation === "pour"
+            || (visual.effect.temperatureFromK !== undefined
+              && visual.effect.temperatureK !== undefined
+              && Math.abs(visual.effect.temperatureK - visual.effect.temperatureFromK) >= .1
+              && result.scene?.vessels.some((vessel) => vessel.id === visual.vessel && (vessel.liquid?.volume_l ?? 0) > 0))
           )) animation.push(visual);
           const incidentEvidence = incidentNotebookEvidence(event);
           if (incidentEvidence) this.feed.push({ kind: "note", text: incidentEvidence });

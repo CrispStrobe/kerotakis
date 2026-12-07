@@ -148,6 +148,10 @@ according to the reported travel and separated fraction. Stirring lifts grains
 from the bed into the liquid when the solid's settled fraction decreases. Both
 effects can be replayed. The bench blends between computed liquid colours, with
 immediate updates in reduced-motion mode.
+Warming and cooling play directional sweeps inside the liquid from the
+engine's before-and-after temperatures. The sweeps can be replayed. Reduced
+motion keeps the direction marker. Frost appears during freezing or below the
+liquid's modelled freezing point.
 
 The lesson guide can dock above, below, to the left or to the right of the
 workspace. The bench and guide occupy separate space, and the guide scrolls

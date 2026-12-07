@@ -26,6 +26,22 @@ function draw(effects: Effect[]): string {
 }
 
 describe("computed gas and foam motion", () => {
+  it("draws the reported temperatures and sweeps in opposite directions without inventing phase changes", () => {
+    const heat = draw([effectFromEvent({ event: "temperature_changed", from: 294, to: 312 })!]);
+    const cool = draw([
+      effectFromEvent({ event: "temperature_changed", from: 312, to: 294 })!,
+      effectFromEvent({ event: "energy_transferred", heating: false, requested_j: 9000, delivered_j: 9000 })!,
+    ]);
+    expect(heat).toContain('data-from-k="294" data-to-k="312" data-delta-k="18"');
+    expect(heat).toMatch(/--thermal-travel:-[\d.]+px/);
+    expect(heat).not.toContain('class="heater"');
+    expect(cool).toContain('data-from-k="312" data-to-k="294" data-delta-k="-18"');
+    expect(cool).toMatch(/--thermal-travel:[\d.]+px/);
+    expect(cool).not.toContain('class="frost"');
+    expect(draw([effectFromEvent({ event: "temperature_changed", from: 300, to: 300.01 })!]))
+      .not.toContain('class="temperature-motion');
+  });
+
   it("exposes the engine gas rate alongside the illustrated bubbles", () => {
     const html = draw([{
       kind: "vent", at: Date.now(), magnitude: 0.5, reading: 4.1e-5,

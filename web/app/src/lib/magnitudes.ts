@@ -835,6 +835,8 @@ export interface Effect {
   target?: number;
   /** Computed endpoint, used by thermal presentation without duplicating state. */
   temperatureK?: number;
+  /** Starting point paired with temperatureK by a temperature_changed event. */
+  temperatureFromK?: number;
   /** Scalar emitted by an engine-owned measurement event. */
   reading?: number;
   /** Unit emitted with the measurement. */
@@ -2758,12 +2760,14 @@ export function effectFromEvent(e: EngineEvent): Effect | null {
       };
     }
     case "temperature_changed": {
-      const to = Number(e.to ?? 0);
+      if (typeof e.from !== "number" || typeof e.to !== "number"
+        || !Number.isFinite(e.from) || !Number.isFinite(e.to)) return null;
       return {
-        kind: to >= Number(e.from ?? to) ? "heat" : "cool",
+        kind: e.to >= e.from ? "heat" : "cool",
         at: now,
         magnitude: thermalMag(e),
-        temperatureK: to,
+        temperatureFromK: e.from,
+        temperatureK: e.to,
       };
     }
     case "energy_transferred": {

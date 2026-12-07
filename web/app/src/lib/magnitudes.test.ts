@@ -355,9 +355,10 @@ describe("effectFromEvent", () => {
     const warm = effectFromEvent({ event: "temperature_changed", vessel: 0, from: 293.15, to: 313.15 });
     const hot = effectFromEvent({ event: "temperature_changed", vessel: 0, from: 293.15, to: 493.15 });
     const cool = effectFromEvent({ event: "temperature_changed", vessel: 1, from: 293.15, to: 253.15 });
-    expect(warm).toMatchObject({ kind: "heat", temperatureK: 313.15 });
+    expect(warm).toMatchObject({ kind: "heat", temperatureFromK: 293.15, temperatureK: 313.15 });
     expect(hot!.magnitude).toBeGreaterThan(warm!.magnitude);
-    expect(cool).toMatchObject({ kind: "cool", temperatureK: 253.15 });
+    expect(cool).toMatchObject({ kind: "cool", temperatureFromK: 293.15, temperatureK: 253.15 });
+    expect(effectFromEvent({ event: "temperature_changed", vessel: 0, to: 313.15 })).toBeNull();
   });
 
   it("only creates an explosion for the engine's typed burst event", () => {
