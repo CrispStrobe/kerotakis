@@ -3,6 +3,21 @@
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## Kerotakis 0.1.10
+
+- The campus presents the Discovery Wing, Research Library and Open Bench as
+  three equal cards. At narrow widths the cards stack. The campus and bench
+  menu open the same Research Library.
+- The bench menu and macOS menu bar share file and notebook actions. About
+  includes the publisher notice, credits and offline licences. The iOS app
+  handles document launches from Files through its scene lifecycle.
+- The periodic table includes 118 elements and interactive atom models. Reagents
+  selected there open the cabinet's amount controls for the selected vessel.
+- The lab journal puts provenance and modelling limits behind disclosure icons
+  and lets readers resize and collapse sections. The run guide can dock on any
+  edge and collapse to its controls. At large text sizes, the account scrolls
+  independently of the run controls.
+
 ## Periodic table and atomic models (2026-12-06)
 
 The periodic table opens with all 118 elements by default. An element's detail panel opens

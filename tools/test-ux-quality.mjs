@@ -754,6 +754,14 @@ const learningProgressJourney = async () => {
   await page.evaluate(`document.querySelector('button.brand')?.click()`);
   await waitFor(page, `document.querySelector('.story-destination .destination-meta')?.textContent.includes('missions') && !document.querySelector('.story-destination .destination-meta')?.textContent.includes('arriving')`, { timeout: 60000 });
 
+  check("the campus presents three aligned destination cards", await page.evaluate(`(() => {
+    const cards = [...document.querySelectorAll('.campus-map > article.destination')];
+    if (cards.length !== 3 || !cards[1].matches('.library-destination')) return false;
+    const boxes = cards.map((card) => card.getBoundingClientRect());
+    return boxes.every((box) => Math.abs(box.top - boxes[0].top) < 1
+      && Math.abs(box.width - boxes[0].width) < 1 && Math.abs(box.height - boxes[0].height) < 1)
+      && boxes[0].left < boxes[1].left && boxes[1].left < boxes[2].left;
+  })()`));
   check("the Research Library opens with seeded progress", await clickButtonContaining("Research Library")
     && await waitFor(page, `document.querySelector('dialog.panel .guided-lessons summary')`, { timeout: 5000 }));
   await page.evaluate(`document.querySelector('dialog.panel .guided-lessons summary')?.click()`);
@@ -794,13 +802,7 @@ const learningProgressJourney = async () => {
   await page.evaluate(`document.querySelector('dialog.panel button.icon-close')?.click()`);
   await waitFor(page, `!document.querySelector('dialog.panel')`, { timeout: 5000 });
 
-  await page.evaluate(`document.querySelector('button.brand')?.click()`);
-  await waitFor(page, `document.querySelector('button.kids-node')`, { timeout: 5000 });
-  await waitFor(page, `!document.querySelector('button.kids-node small')?.textContent.includes('syncing')`, { timeout: 60000 });
-  // The second home-screen door opens the SAME catalogue pre-filtered to
-  // the first level, so the walk widens it back to everything before
-  // looking for a card that sits at another level. One surface, one list.
-  check("the catalogue opens from the second home door", await page.evaluate(`(() => { const button = document.querySelector('button.kids-node'); button?.click(); return Boolean(button); })()`)
+  check("the bench menu opens the same Research Library", await openExperimentCatalogue()
     && await waitFor(page, `document.querySelector('dialog #catalog-title')`, { timeout: 5000 }));
   await page.evaluate(`document.querySelector('dialog .chips.levels button')?.click()`);
   // The list is a WINDOW: only the rows near the viewport are in the DOM,
@@ -934,11 +936,9 @@ const sweepPaneWidths = async () => {
   return { opened: true, widths: PANE_SWEEP_WIDTHS.length, clipped, narrowest };
 };
 
-/** The experiment catalogue, reached the way a learner reaches it in
- *  Sandbox: through the utilities drawer. Matched whole rather than by
- *  substring, for the reason `openConceptMap` gives. */
+/** Open the same Research Library destination as the bench menu. */
 const openExperimentCatalogue = async () => {
-  const wanted = ["experiments", "experimente"];
+  const wanted = ["research library", "forschungsbibliothek"];
   const present = () => page.evaluate(`Boolean([...document.querySelectorAll('button.tool')].find((item) =>
     ${JSON.stringify(wanted)}.includes((item.textContent || "").trim().toLocaleLowerCase())))`);
   if (!(await present())) {
@@ -959,9 +959,9 @@ const openExperimentCatalogue = async () => {
 
 const startAStepByStepRun = async () => {
   const opened = await page.evaluate(`(() => {
-    const entry = [...document.querySelectorAll('dialog.panel article[data-id]')]
+    const entry = [...document.querySelectorAll('dialog.panel article[data-run="script"]')]
       .find((item) => item.offsetParent);
-    entry?.querySelector('button')?.click();
+    entry?.querySelector('button.details')?.click();
     return Boolean(entry);
   })()`);
   if (!opened) return { stage: "no entry to open" };
@@ -1544,7 +1544,7 @@ try {
     }
     await stopTheRun();
   } else {
-    check("the experiment catalogue opens from the utilities drawer", false);
+    check("the Research Library opens from the bench menu", false);
   }
   await ensureGlassware();
   await settle();
@@ -2436,7 +2436,8 @@ try {
     // glyphs are a design choice and the labels are translated, and #674
     // is the standing lesson about matching a control on a substring of
     // what it happens to render today.
-    const controls = [...pane.querySelectorAll('.pane-heading button')].filter((item) => item.offsetParent);
+    const controls = [...pane.querySelectorAll('.journal-heading > button, .journal-heading > .journal-menu > summary')]
+      .filter((item) => item.offsetParent);
     const tops = new Set(controls.map((item) => Math.round(item.getBoundingClientRect().top)));
     return JSON.stringify({
       present: true,
@@ -2445,6 +2446,7 @@ try {
       // the log and the composer form and nothing else.
       strayChrome: feed ? feed.querySelectorAll('.journal-view, .composer-toggle').length : 1,
       controls: controls.length,
+      menu: controls.some((item) => item.matches('.journal-menu > summary')),
       unnamed: controls.filter((item) => !(item.getAttribute('aria-label') || '').trim()).length,
       rows: tops.size,
       // A hit target is the whole heading row's height for these: they are
@@ -2457,7 +2459,7 @@ try {
     journalChrome.present && journalChrome.headings === 1 && journalChrome.strayChrome === 0,
     JSON.stringify(journalChrome));
   check("320 px journal keeps its controls on that one row",
-    journalChrome.rows === 1 && journalChrome.controls >= 3,
+    journalChrome.rows === 1 && journalChrome.menu && journalChrome.controls === 1,
     `${journalChrome.controls} controls on ${journalChrome.rows} row(s)`);
   check("320 px journal chrome is named and not squeezed flat",
     journalChrome.unnamed === 0 && journalChrome.short === 0,
@@ -2780,7 +2782,7 @@ try {
   /* -- GUI-122: what falls out of the bottom is under a scroller ------- *
    *
    * Still inside the `#ux-text-zoom` bracket: every number below is a
-   * ZOOMED one, taken at 1440x900 with a 32 px root, and the audit
+   * ZOOMED one, taken at 1440x800 with a 32 px root, and the audit
    * carries the regime and the root it read so the log can be trusted
    * without counting lines.
    *
@@ -2796,6 +2798,8 @@ try {
    * and it is the dock that the fold cuts, and at the bottom of it the
    * dock is whole and the stage has still not gone.
    */
+  await viewport(1440, 800);
+  await settle();
   const benchScrolls200 = JSON.parse(await benchScrollAudit("200% text zoom"));
   check("200% text zoom: the bench pane still has a stage, a vessel and a dock in it",
     benchScrolls200.present && benchScrolls200.hasStage && benchScrolls200.hasVessel
@@ -2852,6 +2856,8 @@ try {
     (benchScrolls200.atBottom.dock?.visible ?? 0) >= (benchScrolls200.atBottom.dock?.height ?? 1) - 1
       && (benchScrolls200.atBottom.stage?.visible ?? 0) > 0,
     JSON.stringify({ dock: benchScrolls200.atBottom.dock, stage: benchScrolls200.atBottom.stage }));
+  await viewport(1440, 900);
+  await settle();
   // The cabinet's half of the same finding. `p.tally` is the list's
   // SIBLING, so the scroller on the list never covered it; the pane is
   // now the fallback scroller that does.
@@ -3536,8 +3542,12 @@ try {
     // nothing has said they are reachable. What #599 left was the sentence
     // underneath, which said "not yet" and meant "not ever".
     await page.evaluate(`(() => {
-      const chips = [...document.querySelectorAll('nav.shelf-pane [role="radio"]')];
-      chips[chips.length - 1]?.click();
+      const filters = document.querySelector('nav.shelf-pane details.shelf-filters');
+      filters?.querySelector('summary')?.click();
+      const scope = filters?.querySelector('select:has(option[value="all"])');
+      if (!scope) return;
+      scope.value = 'all';
+      scope.dispatchEvent(new Event('change', { bubbles: true }));
     })()`);
     await settle();
     const stranded = JSON.parse(await page.evaluate(`(() => {
@@ -3546,7 +3556,7 @@ try {
       rows[0]?.querySelector('button.species')?.click();
       return JSON.stringify({ rows: rows.length });
     })()`));
-    check("the whole cabinet is reachable through the scope chips", stranded.rows > 0,
+    check("the whole cabinet is reachable through the cabinet contents filter", stranded.rows > 0,
       `${stranded.rows} rows`);
     await settle();
     const note = JSON.parse(await page.evaluate(`(() => {

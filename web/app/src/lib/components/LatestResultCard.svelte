@@ -169,13 +169,13 @@
            first, and the pixels go to the one string that differs between
            two cards — what the bench just did. -->
       {#if partial}
-        <strong class="operation">{resultTitle}</strong>
+        <strong class="operation" title={resultTitle}>{resultTitle}</strong>
       {:else if result.reactionClass}
         <span class="sr-only">{resultTitle}</span>
-        <strong class="badge" data-confidence="computed">{t(result.reactionClass)}</strong>
+        <strong class="badge" data-confidence="computed" title={t(result.reactionClass)}>{t(result.reactionClass)}</strong>
       {:else}
         <span class="sr-only">{resultTitle}</span>
-        <strong class="operation">{t(result.kind)}</strong>
+        <strong class="operation" title={t(result.kind)}>{t(result.kind)}</strong>
       {/if}
       <!-- Which vessel is the one fact in the old eyebrow that is not
            deducible from anything else on the card, so it stays visible. -->
@@ -455,7 +455,7 @@
      colour are the card's, so an unclassified tag is visibly a different
      kind of claim without a second colour vocabulary. */
   .badge { padding: .05rem .3rem; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 7px; }
-  .badge, .operation { min-width: 0; font-size: .9rem; overflow-wrap: anywhere; hyphens: auto; }
+  .badge, .operation { min-width: 0; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   summary b { grid-area: delta; justify-self: start; margin-top: 3px; padding: .2rem .38rem; border: 1px solid transparent; border-radius: 999px; color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, var(--surface)); font-size: .72rem; white-space: nowrap; }
   /* Open, the thermal row in the body says this and more; a header that
      repeated it was spending a third of its width on a duplicate. */
@@ -478,7 +478,7 @@
      be in. Browsers without `::details-content` never had the bug: there
      the body IS the flex child, and both rules say the same thing. */
   .result-card::details-content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-  .result-body { flex: 1 1 auto; min-height: 0; max-height: 8rem; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: .45rem; padding: 0 .7rem .65rem .6rem; overflow-y: auto; overflow-wrap: anywhere; overscroll-behavior: contain; border-top: 1px solid color-mix(in srgb, var(--success) 22%, transparent); }
+  .result-body { flex: 1 1 auto; min-height: 0; max-height: 8rem; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: .45rem; padding: 0 .7rem 8px .6rem; overflow-y: auto; overflow-wrap: anywhere; overscroll-behavior: contain; border-top: 1px solid color-mix(in srgb, var(--success) 22%, transparent); }
   p { margin: .55rem 0 0; }
   .equation { font-family: ui-monospace, SFMono-Regular, monospace; font-size: .78rem; font-weight: 700; }
   .reactants { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0; padding: 0; list-style: none; }

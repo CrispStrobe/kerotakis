@@ -1644,7 +1644,6 @@
   .panel.running {
     width: 100%;
     max-width: none;
-    max-height: none;
     min-width: 0;
     min-height: 0;
     padding: .45rem .65rem;
@@ -1653,6 +1652,8 @@
     flex-direction: column;
     overflow: auto;
   }
+  .scrim.running:not(.side) .panel.running { max-height: calc(38dvh - .6rem); }
+  .scrim.running.side .panel.running { max-height: none; }
   .dock {
     display: flex;
     flex-direction: column;
@@ -1676,11 +1677,10 @@
     flex-direction: column;
     gap: .1rem;
     min-width: 0;
-    min-height: min-content;
+    min-height: 0;
     overflow-y: auto;
     overflow-wrap: anywhere;
   }
-  .dock-account:not(:has([hidden])) { min-height: 2rem; }
   .dock-step { display: flex; flex-direction: column; min-width: 0; }
   .dock-kicker {
     color: var(--hot);

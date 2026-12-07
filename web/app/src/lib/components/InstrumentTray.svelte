@@ -71,4 +71,7 @@
   .cupboard-door { color: var(--action); }
   .glyph { display: grid; place-items: center; font-size: 1rem; line-height: 1; }
   .glyph :global(svg) { width: 17px; height: 17px; margin: 0; }
+  @media (max-width: 700px), (pointer: coarse) {
+    button { width: 44px; height: 44px; }
+  }
 </style>
