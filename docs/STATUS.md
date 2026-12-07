@@ -189,6 +189,11 @@ The separatory funnel draws the two liquid layers from their computed
 volumes. The lower layer drains through the stopcock to the receiving
 surface while the upper layer descends and stays in the funnel. Playback
 uses schematic timing and can be replayed from the result card.
+Liquid–liquid extraction animates the final split of each displayed solute
+between water and the extracting solvent. A tick marks the engine's
+equal-solvent-budget one-stage comparison when it is available. Solutes the
+engine retains entirely in water show no solvent share. Replay leaves the
+computed state and journal unchanged.
 
 The lesson guide can dock above, below, to the left or to the right of the
 workspace. The bench and guide occupy separate space, and the guide scrolls

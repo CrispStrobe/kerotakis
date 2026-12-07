@@ -976,6 +976,29 @@ describe("Session", () => {
     expect(s.canReplayAnimation).toBe(false);
   });
 
+  it("replays the engine's extraction shares and equal-budget comparison", async () => {
+    const host = new FakeHost();
+    host.runScript = async () => ({
+      steps: [{ operator: {}, events: [{
+        event: "extracted", from: 0, to: 1, solvent: "hexane", total_solvent: .5, stages: 4,
+        solutes: [{ species: "I2", extracted: .008, remaining: .002, staged_efficiency: .8, single_stage_efficiency: .55 }],
+        retained: [{ species: "Na+", moles: .05 }],
+      }], rendered: [] }],
+      scene: { scene: 2, vessels: [{ id: 0 }, { id: 1 }] } as Scene,
+    });
+    const session = new Session(host);
+    await session.submit("extract v1 v2 hexane 0.5mol stages 4");
+    const before = session.feed.length;
+    expect(session.latestResult?.kind).toBe("phase separation");
+    expect(session.replayLatestAnimation()).toBe(0);
+    expect(session.feed).toHaveLength(before);
+    expect(session.vesselEffects[0]?.[0]?.extraction).toMatchObject({
+      solvent: "hexane", totalSolventMoles: .5, stages: 4,
+      solutes: [{ species: "I2", extracted: .008, remaining: .002, singleStageEfficiency: .55 }],
+      retained: [{ species: "Na+", moles: .05 }],
+    });
+  });
+
   it("animates only engine-classified magnetic solids with scene amounts and colours", async () => {
     const host = new FakeHost();
     host.runScript = async () => ({

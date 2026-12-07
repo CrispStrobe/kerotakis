@@ -351,17 +351,16 @@ export interface ExtractionSolute {
   remaining: number;
   /** Fraction taken across all stages, 0-1. */
   stagedEfficiency: number;
+  singleStageEfficiency?: number;
 }
 
-/**
- * A solvent extraction, which moved solutes between two vessels and drew
- * no transfer at all before GUI-131.
- */
+/** The engine's final aqueous and solvent shares and equal-budget comparison. */
 export interface ExtractionRun {
   solvent: string;
-  /** How many times the solvent was used. The reason staging is taught. */
+  totalSolventMoles: number;
   stages: number;
   solutes: ExtractionSolute[];
+  retained: { species: string; moles: number }[];
 }
 
 /** Engine-computed persistence of a newly formed foam head. */
@@ -2137,20 +2136,25 @@ export function effectFromEvent(e: EngineEvent): Effect | null {
         extracted: Number(row.extracted ?? 0),
         remaining: Number(row.remaining ?? 0),
         stagedEfficiency: Number(row.staged_efficiency ?? 0),
+        singleStageEfficiency: typeof row.single_stage_efficiency === "number" ? row.single_stage_efficiency : undefined,
       }));
+      const retained = Array.isArray(e.retained) ? (e.retained as Record<string, unknown>[]) : [];
       const best = solutes.reduce((most, row) => Math.max(most, row.stagedEfficiency), 0);
+      const stages = Math.max(1, Number(e.stages ?? 1));
       return {
         kind: "extract",
         at: now,
-        durationMs: 4200,
+        durationMs: 2400 + 420 * Math.min(5, stages),
         magnitude: Math.max(0, Math.min(1, best)),
         source: Number(e.from ?? 0),
         target: Number(e.to ?? 0),
         operation: "extract",
         extraction: {
           solvent: String(e.solvent ?? ""),
-          stages: Math.max(1, Number(e.stages ?? 1)),
+          totalSolventMoles: Number(e.total_solvent ?? 0),
+          stages,
           solutes,
+          retained: retained.map((row) => ({ species: String(row.species ?? ""), moles: Number(row.moles ?? 0) })),
         },
       };
     }

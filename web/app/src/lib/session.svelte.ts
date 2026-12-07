@@ -1351,6 +1351,7 @@ export class Session {
             || visual.effect.operation === "pour"
             || visual.effect.operation === "distil"
             || visual.effect.operation === "drain"
+            || visual.effect.operation === "extract"
             || (visual.effect.operation === "filter" && (visual.effect.filtrateVolumeL ?? 0) > 0)
             || visual.effect.phase?.bed !== undefined
             || (["condense", "boil", "evaporate", "sublimate", "dehydrate"].includes(visual.effect.kind)

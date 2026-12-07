@@ -3,6 +3,7 @@
   import type { Effect } from "../magnitudes";
   import { t } from "../i18n.svelte";
   import { POUR_TILT_MS } from "../pour";
+  import ExtractionEffect from "./ExtractionEffect.svelte";
 
   let { effect: benchEffect, layoutKey = "", pourSide = 1 }: {
     effect: Effect;
@@ -19,6 +20,7 @@
   const isPour = $derived(benchEffect.operation === "pour");
   const isDistillation = $derived(benchEffect.operation === "distil");
   const isFiltration = $derived(benchEffect.operation === "filter");
+  const isExtraction = $derived(benchEffect.operation === "extract");
   const isDrain = $derived(benchEffect.operation === "drain");
   const playback = $derived((benchEffect.durationMs ?? 4000) / 1000);
   const packets = $derived(1 + Math.round(8 * benchEffect.magnitude));
@@ -76,10 +78,10 @@
     const bench = marker?.closest<HTMLElement>(".bench");
     const sourceVessel = bench?.querySelector<HTMLElement>(`[data-vessel-id="${benchEffect.source}"]`);
     const targetVessel = bench?.querySelector<HTMLElement>(`[data-vessel-id="${benchEffect.target}"]`);
-    const source = isDistillation ? sourceVessel?.querySelector("[data-pour-mouth]")
+    const source = isDistillation || isExtraction ? sourceVessel?.querySelector("[data-pour-mouth]")
       : isPour ? sourceVessel?.querySelector(`[data-pour-lip="${pourSide}"]`)
       : sourceVessel?.closest(".vessel-position")?.querySelector('[data-port="out"]') ?? sourceVessel;
-    const usesMouth = isPour || isDistillation || isFiltration || isDrain;
+    const usesMouth = isPour || isDistillation || isFiltration || isDrain || isExtraction;
     const target = usesMouth ? targetVessel?.querySelector("[data-pour-mouth]")
       : targetVessel?.closest(".vessel-position")?.querySelector('[data-port="in"]') ?? targetVessel;
     if (!bench || !source || !target) {
@@ -92,11 +94,17 @@
     const left = b.left + bench.clientLeft - bench.scrollLeft;
     const top = b.top + bench.clientTop - bench.scrollTop;
     const x1 = a.left + a.width / 2 - left;
-    const y1 = a.top + a.height * (isPour || isDistillation ? 0.5 : 0.34) - top;
+    const y1 = a.top + a.height * (isPour || isDistillation || isExtraction ? 0.5 : 0.34) - top;
     const x2 = z.left + z.width / 2 - left;
     const y2 = z.top + z.height * (usesMouth ? 0.5 : 0.42) - top;
     const lift = Math.max(36, Math.abs(x2 - x1) * 0.22);
     midpoint = { x: (x1 + x2) / 2, y: Math.min(y1, y2) - lift };
+    if (isExtraction) {
+      midpoint = {
+        x: Math.max(100, Math.min(bench.clientWidth - 100, midpoint.x)),
+        y: midpoint.y,
+      };
+    }
     if (isFiltration || isDrain) {
       const surface = targetVessel?.querySelector("[data-pour-surface]")?.getBoundingClientRect();
       const bottom = surface ? Math.max(y2, surface.top + surface.height / 2 - top) : y2;
@@ -179,7 +187,7 @@
 
 <span class="marker" bind:this={marker}></span>
 {#if path && visible}
-  <svg class="bench-effect" class:distillation={isDistillation} class:filtration={isFiltration} class:draining={isDrain} aria-hidden="true" data-source={benchEffect.source} data-target={benchEffect.target}
+  <svg class="bench-effect" class:distillation={isDistillation} class:filtration={isFiltration} class:draining={isDrain} class:extraction={isExtraction} aria-hidden="true" data-source={benchEffect.source} data-target={benchEffect.target}
     style={`--fluid:${benchEffect.fluidColour ?? "var(--cool)"}`}>
     {#if benchEffect.operation === "cell"}
       <path class="cable positive" d={path} />
@@ -196,7 +204,7 @@
             <path class="pour-arrowhead" d="M 1 1 L 11 6 L 1 11 Z" />
           </marker>
         </defs>
-      {:else if !isDistillation && !isFiltration && !isDrain}
+      {:else if !isDistillation && !isFiltration && !isDrain && !isExtraction}
         <path class="rig-line" d={path} />
       {/if}
       {#if benchEffect.operation === "magnet"}
@@ -224,58 +232,8 @@
             </circle>
           {/each}
         {/each}
-      {:else if benchEffect.operation === "extract"}
-        <!-- GUI-131. A solvent extraction moved solutes between two
-             vessels and drew nothing at all — the second gap GUI-129's
-             guard recorded.
-
-             It borrows the DRAIN's separating funnel rather than drawing
-             one of its own. That was the first draft and it was wrong:
-             the two operations use the same piece of glassware, and two
-             pictures of one apparatus is how a bench stops being a bench.
-             What an extraction adds is what an extraction IS — a solvent
-             layer that did the taking, sized by how much it took; the
-             stages, because "three small shake-outs beat one big one" is
-             the whole lesson and the count is the only part of it a
-             picture can carry; and the solutes crossing.
-
-             Six ticks is the cap: past that they stop being countable and
-             the number beside them is the honest answer. -->
-        {@const extraction = benchEffect.extraction}
-        {@const stages = Math.min(6, extraction?.stages ?? 1)}
-        {@const taken = Math.max(0.08, benchEffect.magnitude)}
-        <g
-          class="separator extracting"
-          transform={`translate(${midpoint.x - 15} ${midpoint.y - 15})`}
-          style={`--lower:${benchEffect.fluidColour ?? "var(--cool)"};--upper:color-mix(in srgb, var(--fluid) 55%, white);--taken:${taken}`}
-        >
-          <path class="separator-stand" d="M 29 -7 V 38 M 24 38 H 34 M 20 4 H 29" />
-          <path class="separator-glass" d="M 7 0 H 19 L 21 5 Q 26 16 13 28 Q 0 16 5 5 Z M 13 28 V 34" />
-          <path class="upper-layer" d="M 4.5 8 Q 13 10 21.5 8 Q 23 16 18 21 H 8 Q 3 16 4.5 8 Z" />
-          <path class="lower-layer" d="M 8 21 H 18 Q 16 25 13 28 Q 10 25 8 21 Z" />
-          <path class="stopcock" d="M 8 32 H 18 M 13 30 V 35" />
-          {#each Array.from({ length: stages }, (_, i) => i) as i (i)}
-            <circle class="stage-tick" cx={30 + i * 4} cy="14" r="1.3" style={`--tick-delay:${(i * 0.14).toFixed(2)}s`} />
-          {/each}
-          <text class="stage-count" x="13" y="-4" text-anchor="middle">{t("{count}×", { count: extraction?.stages ?? 1 })}</text>
-          <text x="13" y="50" text-anchor="middle">{t(extraction?.solvent ?? "")}</text>
-        </g>
-        {#each (extraction?.solutes ?? []).slice(0, 3) as solute, soluteIndex (solute.species)}
-          <!-- One travelling mark per solute, sized by how much of IT the
-               solvent actually took. A solute the rig left behind draws a
-               small one, which is the finding rather than a failure. -->
-          <circle
-            class="extracted-mark"
-            r={1 + Math.max(0, Math.min(1, solute.stagedEfficiency)) * 2.4}
-          >
-            <animateMotion
-              dur={`${(1.4 - benchEffect.magnitude * 0.5).toFixed(2)}s`}
-              begin={`${(soluteIndex * 0.22).toFixed(2)}s`}
-              path={path}
-              fill="freeze"
-            />
-          </circle>
-        {/each}
+      {:else if isExtraction && benchEffect.extraction}
+        <ExtractionEffect run={benchEffect.extraction} x={midpoint.x} y={midpoint.y} seconds={playback} />
       {:else if benchEffect.operation === "filter"}
         <g
           class="filter"
@@ -403,7 +361,7 @@
             </g>
           </g>
         {/if}
-      {:else if benchEffect.operation !== "magnet" && !isDistillation && !isFiltration && !isDrain}
+      {:else if benchEffect.operation !== "magnet" && !isDistillation && !isFiltration && !isDrain && !isExtraction}
         <path class="pour-glow" d={path} pathLength="1" style={`--duration:${duration};--stream:${2 + benchEffect.magnitude * 5}px`} />
         <path class="pour-stream" d={path} pathLength="1" style={`--duration:${duration};--stream:${1 + benchEffect.magnitude * 2.5}px`} />
         <circle class="landing" r={6 + benchEffect.magnitude * 8}>
@@ -417,7 +375,7 @@
 <style>
   .marker { position: absolute; inset: 0; pointer-events: none; }
   .bench-effect { position: absolute; inset: 0; z-index: 5; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-  .bench-effect.distillation, .bench-effect.filtration, .bench-effect.draining { z-index: 8; }
+  .bench-effect.distillation, .bench-effect.filtration, .bench-effect.draining, .bench-effect.extraction { z-index: 8; }
   .pour-glow, .pour-stream { fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: pour var(--duration) cubic-bezier(.2,.7,.25,1) forwards; }
   .pour-glow { stroke: color-mix(in srgb, var(--fluid) 65%, white); stroke-width: var(--stream); opacity: 0.32; filter: blur(3px); }
   .pour-stream { stroke: var(--fluid); stroke-width: var(--stream); opacity: 0.78; }
@@ -460,14 +418,6 @@
   .filter.loaded .residue { animation: settle-grain 1s ease-out both; }
   .filter .residue-grain { fill: var(--grain-colour); opacity: calc(.45 + var(--residue-load) * .45); }
   .filter.loaded .residue-grain { animation: settle-grain .55s ease-out both; animation-delay: var(--grain-delay); }
-  /* GUI-131. An extraction borrows the drain's funnel and adds only what
-     it adds. `--taken` is the best solute's staged efficiency, so the
-     solvent layer's opacity IS how much that solvent got. */
-  .separator.extracting .upper-layer { fill-opacity: calc(.3 + var(--taken) * .6); }
-  .separator .stage-tick { fill: var(--primary); opacity: 0; animation: stage-land .4s ease-out var(--tick-delay) forwards; }
-  .separator .stage-count { fill: var(--primary); }
-  .extracted-mark { fill: var(--fluid); stroke: var(--edge-strong); stroke-width: .4; }
-  @keyframes stage-land { from { opacity: 0; transform: translateY(-3px); } to { opacity: .9; transform: none; } }
   .magnet-body { fill: color-mix(in srgb, var(--surface) 82%, var(--edge)); stroke: var(--edge-strong); stroke-width: 1.6; }
   .magnet-pole { stroke: var(--edge-strong); stroke-width: .6; }
   .magnet-pole.north { fill: var(--danger); }
@@ -489,10 +439,8 @@
   .condenser .azeotrope { fill: var(--hot); }
   .still-vapour { fill: var(--surface); stroke: var(--cool); stroke-width: .7; }
   .still-condensate, .still-drop { fill: color-mix(in srgb, var(--cool) 58%, var(--surface)); stroke: var(--edge-strong); stroke-width: .6; }
-  .separator-stand, .separator-glass, .separator .stopcock { fill: none; stroke: var(--edge-strong); stroke-linecap: round; stroke-linejoin: round; }
+  .separator-stand { fill: none; stroke: var(--edge-strong); stroke-linecap: round; stroke-linejoin: round; }
   .separator-stand { stroke-width: 1.8; }
-  .separator-glass { stroke-width: 1.5; }
-  .separator .stopcock { stroke-width: 1.7; transform-origin: 13px 32px; animation: stopcock-open .55s ease-out both; }
   .separator .upper-layer { fill: var(--upper); fill-opacity: .72; stroke: none; }
   .separator .lower-layer { fill: var(--lower); fill-opacity: .85; stroke: none; }
   .drain-glass { fill: color-mix(in srgb, var(--cool) 13%, var(--surface)); stroke: var(--edge-strong); stroke-width: 1.5; }
@@ -511,7 +459,6 @@
   @keyframes pour { 0% { stroke-dashoffset: 1; opacity: 0; } 12% { opacity: 0.85; } 58% { stroke-dashoffset: 0; } 82% { opacity: 0.75; } 100% { stroke-dashoffset: -1; opacity: 0; } }
   @keyframes land { 0%, 58% { opacity: 0; } 72% { opacity: 0.7; } 100% { opacity: 0; } }
   @keyframes current { to { stroke-dashoffset: -30; } }
-  @keyframes stopcock-open { from { transform: rotate(90deg); } }
   @keyframes drain-valve { 0%, 100% { transform: rotate(0); } 9%, 91% { transform: rotate(90deg); } }
   @keyframes drain-jet { to { stroke-dashoffset: -7; } }
   @keyframes settle-grain { from { opacity: 0; transform: translateY(-6px); } }
@@ -521,9 +468,7 @@
     .pour-stream,
     .filter.loaded .residue-grain,
     .filter.loaded .residue,
-    .separator .stopcock,
     .drain-valve,
-    .separator .stage-tick,
     .cable { animation: none; }
     .pour-glow, .pour-stream { stroke-dashoffset: 0; }
     .pour-glow { opacity: .18; }
@@ -531,7 +476,6 @@
     .still-vapour, .still-condensate, .still-drop, .still-ripple, .filtrate-drop, .filter-ripple { display: none; }
     .drain-motion, .drain-flow, .drain-ripple { display: none; }
     .drain-final { display: inline; }
-    .landing, .liquid-transfer, .magnetic-grain, .extracted-mark { display: none; }
-    .separator .stage-tick { opacity: .9; }
+    .landing, .liquid-transfer, .magnetic-grain { display: none; }
   }
 </style>
