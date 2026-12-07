@@ -177,6 +177,10 @@ A centrifuge cutaway shows particles moving along the radial tube by the
 distance and direction the model reports. The outward and inward ends collect
 different populations as applicable. Rotor playback follows the reported RPM
 on a slowed display, and replay leaves the sample state and journal unchanged.
+Distillation shows vapour entering the condenser, liquefied condensate
+leaving it, and drops landing in the receiving vessel. The displayed cut
+sets the number and size of the markers. The solver supplies the amount,
+temperature range and stage count. The playback is illustrative and replayable.
 
 The lesson guide can dock above, below, to the left or to the right of the
 workspace. The bench and guide occupy separate space, and the guide scrolls

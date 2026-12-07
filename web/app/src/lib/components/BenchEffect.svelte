@@ -14,8 +14,12 @@
   let midpoint = $state({ x: 0, y: 0 });
   let streamPath = $state("");
   let impact = $state({ x: 0, y: 0 });
+  let still = $state({ jacket: "", vapour: "", condensate: "", fall: "", columnX: 0, columnTop: 0, columnHeight: 0 });
   let visible = $state(true);
   const isPour = $derived(benchEffect.operation === "pour");
+  const isDistillation = $derived(benchEffect.operation === "distil");
+  const playback = $derived((benchEffect.durationMs ?? 4000) / 1000);
+  const packets = $derived(1 + Math.round(8 * benchEffect.magnitude));
   const arrowId = $derived(`pour-arrow-${benchEffect.at}-${benchEffect.source}-${benchEffect.target}`);
   let duration = $derived(
     `${Math.max(0.45, (benchEffect.durationMs ?? (1450 - benchEffect.magnitude * 650)) / 1000)}s`,
@@ -40,9 +44,10 @@
     const bench = marker?.closest<HTMLElement>(".bench");
     const sourceVessel = bench?.querySelector<HTMLElement>(`[data-vessel-id="${benchEffect.source}"]`);
     const targetVessel = bench?.querySelector<HTMLElement>(`[data-vessel-id="${benchEffect.target}"]`);
-    const source = isPour ? sourceVessel?.querySelector(`[data-pour-lip="${pourSide}"]`)
+    const source = isDistillation ? sourceVessel?.querySelector("[data-pour-mouth]")
+      : isPour ? sourceVessel?.querySelector(`[data-pour-lip="${pourSide}"]`)
       : sourceVessel?.closest(".vessel-position")?.querySelector('[data-port="out"]') ?? sourceVessel;
-    const target = isPour ? targetVessel?.querySelector("[data-pour-mouth]")
+    const target = isPour || isDistillation ? targetVessel?.querySelector("[data-pour-mouth]")
       : targetVessel?.closest(".vessel-position")?.querySelector('[data-port="in"]') ?? targetVessel;
     if (!bench || !source || !target) {
       path = "";
@@ -54,11 +59,31 @@
     const left = b.left + bench.clientLeft - bench.scrollLeft;
     const top = b.top + bench.clientTop - bench.scrollTop;
     const x1 = a.left + a.width / 2 - left;
-    const y1 = a.top + a.height * (isPour ? 0.5 : 0.34) - top;
+    const y1 = a.top + a.height * (isPour || isDistillation ? 0.5 : 0.34) - top;
     const x2 = z.left + z.width / 2 - left;
-    const y2 = z.top + z.height * (isPour ? 0.5 : 0.42) - top;
+    const y2 = z.top + z.height * (isPour || isDistillation ? 0.5 : 0.42) - top;
     const lift = Math.max(36, Math.abs(x2 - x1) * 0.22);
     midpoint = { x: (x1 + x2) / 2, y: Math.min(y1, y2) - lift };
+    if (isDistillation) {
+      const surface = targetVessel?.querySelector("[data-pour-surface]")?.getBoundingClientRect();
+      const head = Math.min(y1, y2) - Math.min(84, lift);
+      const dx = x2 - x1;
+      const inlet = { x: x1 + dx * .19, y: head + 2 };
+      const outlet = { x: x1 + dx * .81, y: head + 22 };
+      const jacket = `M ${inlet.x} ${inlet.y} L ${outlet.x} ${outlet.y}`;
+      const spout = y2 - 9;
+      const bottom = surface ? Math.max(y2, surface.top + surface.height / 2 - top) : y2;
+      still = {
+        jacket,
+        vapour: `M ${x1} ${y1} V ${head + 7} Q ${x1} ${head} ${inlet.x} ${inlet.y} L ${midpoint.x} ${head + 12}`,
+        condensate: `M ${midpoint.x} ${head + 12} L ${outlet.x} ${outlet.y} Q ${x2} ${outlet.y + 3} ${x2} ${spout}`,
+        fall: `M ${x2} ${spout} V ${bottom}`,
+        columnX: x1, columnTop: head + 7, columnHeight: y1 - head - 7,
+      };
+      impact = { x: x2, y: bottom };
+      path = still.vapour + " " + still.condensate;
+      return;
+    }
     if (!isPour) {
       path = `M ${x1} ${y1} Q ${midpoint.x} ${midpoint.y} ${x2} ${y2}`;
       return;
@@ -112,7 +137,7 @@
 
 <span class="marker" bind:this={marker}></span>
 {#if path && visible}
-  <svg class="bench-effect" aria-hidden="true" data-source={benchEffect.source} data-target={benchEffect.target}
+  <svg class="bench-effect" class:distillation={isDistillation} aria-hidden="true" data-source={benchEffect.source} data-target={benchEffect.target}
     style={`--fluid:${benchEffect.fluidColour ?? "var(--cool)"}`}>
     {#if benchEffect.operation === "cell"}
       <path class="cable positive" d={path} />
@@ -129,7 +154,7 @@
             <path class="pour-arrowhead" d="M 1 1 L 11 6 L 1 11 Z" />
           </marker>
         </defs>
-      {:else}
+      {:else if !isDistillation}
         <path class="rig-line" d={path} />
       {/if}
       {#if benchEffect.operation === "magnet"}
@@ -231,27 +256,46 @@
         <g
           class="condenser"
           class:azeotropic={benchEffect.distillation?.azeotropic}
-          transform={`translate(${midpoint.x - 31} ${midpoint.y - 16})`}
-          style={`--condense-rate:${Math.max(.4, 1.3 - benchEffect.magnitude * .75)}s`}
+          data-cut-moles={benchEffect.distillation?.cutMoles}
+          data-water-moles={benchEffect.distillation?.waterMoles}
+          data-ethanol-moles={benchEffect.distillation?.ethanolMoles}
         >
-          <path class="column" d="M 4 28 V 5 H 13 V 28" />
-          {#each stageMarks as _, i (i)}
-            <path class="stage" d={`M 5 ${8 + i * (17 / Math.max(1, stageMarks.length - 1))} H 12`} />
+          <path class="jacket" d={still.jacket} />
+          <path class="jacket-water" d={still.jacket} />
+          <path class="glass-tube" d={path} />
+          <path class="vapour-route" d={still.vapour} />
+          <path class="condensate-route" d={still.condensate} />
+          <g transform={`translate(${still.columnX} ${still.columnTop})`}>
+            <path class="column" d={`M -5 ${still.columnHeight} V 5 M 5 ${still.columnHeight} V 5 M 0 0 V -9`} />
+            {#each stageMarks as _, i (i)}
+              <path class="stage" d={`M -4 ${8 + (i + .5) * (still.columnHeight - 11) / stageMarks.length} H 4`} />
+            {/each}
+            <circle class="thermometer-bulb" cy="-9" r="2.7" />
+          </g>
+          {#each Array(packets) as _, i (i)}
+            {@const delay = .1 + i * playback * .50 / packets}
+            <circle class="still-vapour" r={1.6 + benchEffect.magnitude} opacity="0">
+              <animateMotion begin={`${delay}s`} dur={`${playback * .22}s`} path={still.vapour} />
+              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.95;1" begin={`${delay}s`} dur={`${playback * .22}s`} />
+            </circle>
+            <circle class="still-condensate" r={1.7 + benchEffect.magnitude} opacity="0">
+              <animateMotion begin={`${delay + playback * .22}s`} dur={`${playback * .17}s`} path={still.condensate} />
+              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.95;1" begin={`${delay + playback * .22}s`} dur={`${playback * .17}s`} />
+            </circle>
+            <circle class="still-drop" r={1.9 + benchEffect.magnitude} opacity="0">
+              <animateMotion begin={`${delay + playback * .39}s`} dur={`${playback * .09}s`} calcMode="spline" keyTimes="0;1" keySplines=".5 0 1 .8" keyPoints="0;1" path={still.fall} />
+              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.95;1" begin={`${delay + playback * .39}s`} dur={`${playback * .09}s`} />
+            </circle>
           {/each}
-          <path class="thermometer" d="M 8 5 V 0 H 17" />
-          <circle class="thermometer-bulb" cx="8" cy="5" r="2" />
-          <rect class="jacket" x="13" y="8" width="48" height="18" rx="8" />
-          <path class="vapour-tube" d="M 13 13 H 57" />
-          <path class="coolant" d="M 18 11 L 25 23 M 30 11 L 37 23 M 42 11 L 49 23" />
-          <path class="coolant-port" d="M 18 8 V 3 M 56 26 V 31" />
-          <circle class="condensate-drop" cx="58" cy="14" r="1.7" />
-          <text class="temperature" x="31" y="4" text-anchor="middle">{startC.toFixed(1)}–{endC.toFixed(1)} °C</text>
-          <text class="stages" x="8" y="35" text-anchor="middle">×{benchEffect.distillation?.stages ?? 1}</text>
+          <ellipse class="transfer-ripple still-ripple" cx={impact.x} cy={impact.y}
+            rx={4 + 8 * benchEffect.magnitude} ry={1.6} style:--ripple-delay={`${.1 + playback * .48}s`} />
+          <text class="temperature" x={midpoint.x} y={still.columnTop - 14} text-anchor="middle">{startC.toFixed(1)}–{endC.toFixed(1)} °C</text>
+          <text class="stages" x={still.columnX} y={still.columnTop - 15} text-anchor="middle">×{benchEffect.distillation?.stages ?? 1}</text>
           {#if (benchEffect.distillation?.energyKj ?? 0) > 0}
-            <text class="energy" x="39" y="35" text-anchor="middle">{benchEffect.distillation!.energyKj.toFixed(1)} kJ</text>
+            <text class="energy" x={midpoint.x} y={still.columnTop + 29} text-anchor="middle">{benchEffect.distillation!.energyKj.toFixed(1)} kJ</text>
           {/if}
           {#if benchEffect.distillation?.azeotropic}
-            <text class="azeotrope" x="39" y="43" text-anchor="middle">{t("azeotrope")}</text>
+            <text class="azeotrope" x={midpoint.x} y={still.columnTop + 40} text-anchor="middle">{t("azeotrope")}</text>
           {/if}
         </g>
       {:else if benchEffect.operation === "drain"}
@@ -296,6 +340,7 @@
 <style>
   .marker { position: absolute; inset: 0; pointer-events: none; }
   .bench-effect { position: absolute; inset: 0; z-index: 5; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .bench-effect.distillation { z-index: 8; }
   .pour-glow, .pour-stream { fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: pour var(--duration) cubic-bezier(.2,.7,.25,1) forwards; }
   .pour-glow { stroke: color-mix(in srgb, var(--fluid) 65%, white); stroke-width: var(--stream); opacity: 0.32; filter: blur(3px); }
   .pour-stream { stroke: var(--fluid); stroke-width: var(--stream); opacity: 0.78; }
@@ -351,15 +396,19 @@
   .magnet-tool .magnetic-reading { fill: var(--ink); font-size: 5px; paint-order: stroke; stroke: var(--surface); stroke-width: 2px; }
   .magnet-tool .magnetic-reading.empty { fill: var(--muted); }
   .magnetic-grain { stroke: color-mix(in srgb, currentColor 70%, black); stroke-width: .5; opacity: 0; animation: magnetic-arrive .7s ease-out forwards; animation-delay: var(--magnet-delay); }
-  .condenser .jacket { fill: color-mix(in srgb, var(--cool) 15%, var(--surface)); stroke: var(--edge-strong); stroke-width: 2; }
   .condenser path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  .condenser .column, .condenser .thermometer, .condenser .vapour-tube { stroke: var(--edge-strong); stroke-width: 1.6; }
+  .condenser .jacket { stroke: var(--edge-strong); stroke-width: 18; }
+  .condenser .jacket-water { stroke: color-mix(in srgb, var(--cool) 22%, var(--surface)); stroke-width: 15; }
+  .condenser .glass-tube { stroke: var(--edge-strong); stroke-width: 5; }
+  .condenser .vapour-route { stroke: var(--surface); stroke-width: 3; }
+  .condenser .condensate-route { stroke: color-mix(in srgb, var(--cool) 42%, var(--surface)); stroke-width: 3; }
+  .condenser .column { stroke: var(--edge-strong); stroke-width: 1.6; }
   .condenser .stage { stroke: color-mix(in srgb, var(--instrument) 75%, var(--edge-strong)); stroke-width: .8; }
-  .condenser .coolant, .condenser .coolant-port { stroke: var(--cool); stroke-width: 1.4; }
   .condenser .thermometer-bulb { fill: var(--hot); stroke: var(--edge-strong); stroke-width: .5; }
-  .condenser text { fill: var(--ink); font: 700 5px system-ui, sans-serif; paint-order: stroke; stroke: var(--surface); stroke-width: 2px; }
+  .condenser text { fill: var(--ink); font: 700 10px system-ui, sans-serif; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
   .condenser .azeotrope { fill: var(--hot); }
-  .condensate-drop { fill: color-mix(in srgb, var(--cool) 35%, white); stroke: var(--cool); stroke-width: .5; animation: condenser-drop var(--condense-rate) ease-in infinite; }
+  .still-vapour { fill: var(--surface); stroke: var(--cool); stroke-width: .7; }
+  .still-condensate, .still-drop { fill: color-mix(in srgb, var(--cool) 58%, var(--surface)); stroke: var(--edge-strong); stroke-width: .6; }
   .separator-stand, .separator-glass, .separator .stopcock { fill: none; stroke: var(--edge-strong); stroke-linecap: round; stroke-linejoin: round; }
   .separator-stand { stroke-width: 1.8; }
   .separator-glass { stroke-width: 1.5; }
@@ -376,7 +425,6 @@
   @keyframes pour { 0% { stroke-dashoffset: 1; opacity: 0; } 12% { opacity: 0.85; } 58% { stroke-dashoffset: 0; } 82% { opacity: 0.75; } 100% { stroke-dashoffset: -1; opacity: 0; } }
   @keyframes land { 0%, 58% { opacity: 0; } 72% { opacity: 0.7; } 100% { opacity: 0; } }
   @keyframes current { to { stroke-dashoffset: -30; } }
-  @keyframes condenser-drop { from { opacity: 0; transform: translate(-4px, -2px); } 35% { opacity: 1; } to { opacity: 0; transform: translate(5px, 13px); } }
   @keyframes stopcock-open { from { transform: rotate(90deg); } }
   @keyframes drain-jet { to { stroke-dashoffset: -12; } }
   @keyframes settle-grain { from { opacity: 0; transform: translateY(-4px); } }
@@ -385,7 +433,6 @@
     .pour-glow,
     .pour-stream,
     .filter.loaded .residue-grain,
-    .condensate-drop,
     .separator .stopcock,
     .separator .drain-jet,
     .separator .stage-tick,
@@ -393,7 +440,7 @@
     .pour-glow, .pour-stream { stroke-dashoffset: 0; }
     .pour-glow { opacity: .18; }
     .pour-stream { opacity: .62; }
-    .condensate-drop { opacity: .75; }
+    .still-vapour, .still-condensate, .still-drop, .still-ripple { display: none; }
     .landing, .liquid-transfer, .magnetic-grain, .extracted-mark { display: none; }
     .separator .stage-tick { opacity: .9; }
   }

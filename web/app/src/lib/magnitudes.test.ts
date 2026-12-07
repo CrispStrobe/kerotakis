@@ -150,6 +150,7 @@ describe("effectFromEvent", () => {
     expect(e).toMatchObject({ source: 0, target: 1, operation: "distil" });
     expect(e!.magnitude).toBeGreaterThan(.3);
     expect(e!.distillation).toEqual({
+      cutMoles: .6,
       waterMoles: .5,
       ethanolMoles: .1,
       startK: 351.4,

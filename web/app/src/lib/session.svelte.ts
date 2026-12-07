@@ -1349,6 +1349,7 @@ export class Session {
               && visual.effect.centrifuge.rpm > 0 && visual.effect.centrifuge.seconds > 0)
             || visual.effect.emulsion?.playback !== undefined
             || visual.effect.operation === "pour"
+            || visual.effect.operation === "distil"
             || visual.effect.phase?.bed !== undefined
             || (["condense", "boil", "evaporate", "sublimate", "dehydrate"].includes(visual.effect.kind)
               && (visual.effect.reading ?? 0) > 0)
@@ -1376,17 +1377,6 @@ export class Session {
                 String((portion as { species?: unknown }).species ?? "")),
               materials: (Array.isArray(event.materials) ? event.materials : []).map(String),
             };
-          }
-          if (event?.event === "distilled") {
-            // GUI-064b: distillation paced — steam leaves the source,
-            // drips land in the receiver, over the operation's own
-            // duration. Totals are the engine's; only pacing is ours.
-            const from = Number(event.from ?? 0);
-            const to = Number(event.to ?? 0);
-            this.playOperation(24, 110, (i) => {
-              this.pushEffect(from, "evaporate");
-              if (i % 2 === 0) this.pushEffect(to, "drip");
-            });
           }
           if (event?.event === "transported") {
             // A transport train: the flow visibly walks the chain, one
@@ -1702,6 +1692,7 @@ export class Session {
     after?: Scene | null,
   ): { vessel: number; effect: Effect } | undefined {
     let effect = effectFromEvent(event);
+    if (effect?.distillation && !(effect.distillation.cutMoles > 0)) return;
     if (event.event === "gas_evolved" || event.event === "gas_contained") {
       // These gases are drawn at their electrode rather than as an
       // additional plume from the middle of the vessel.

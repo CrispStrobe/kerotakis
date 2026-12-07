@@ -39,6 +39,7 @@ export interface FilterResidue {
 
 /** Engine-computed still cut used to configure the physical rig. */
 export interface DistillationRun {
+  cutMoles: number;
   waterMoles: number;
   ethanolMoles: number;
   startK: number;
@@ -2500,17 +2501,25 @@ export function effectFromEvent(e: EngineEvent): Effect | null {
         reading: Number(e.moles ?? 0),
         unit: "mol",
       };
-    case "distilled":
+    case "distilled": {
+      const waterMoles = Number(e.water ?? 0);
+      const ethanolMoles = Number(e.ethanol ?? 0);
+      const cutMoles = Array.isArray(e.components) && e.components.length
+        ? e.components.reduce((sum, component) => Array.isArray(component) ? sum + Number(component[1]) : sum, 0)
+        : waterMoles + ethanolMoles;
+      const magnitude = Math.min(1, Math.log1p(Math.max(0, cutMoles) / .02) / Math.log1p(5 / .02));
       return {
         kind: "evaporate",
         at: now,
-        magnitude: steamMag(e),
+        magnitude,
+        durationMs: 2600 + Math.round(1600 * magnitude),
         source: Number(e.from ?? 0),
         target: Number(e.to ?? 0),
         operation: "distil",
         distillation: {
-          waterMoles: Number(e.water ?? 0),
-          ethanolMoles: Number(e.ethanol ?? 0),
+          cutMoles,
+          waterMoles,
+          ethanolMoles,
           startK: Number(e.at ?? 0),
           endK: Number(e.ended ?? e.at ?? 0),
           stages: Math.max(1, Number(e.stages ?? 1)),
@@ -2518,6 +2527,7 @@ export function effectFromEvent(e: EngineEvent): Effect | null {
           azeotropic: Boolean(e.azeotropic),
         },
       };
+    }
     case "electrolysed":
       return {
         kind: "electrolyse",

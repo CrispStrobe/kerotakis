@@ -1123,6 +1123,37 @@ describe("Session", () => {
     expect(s.vesselEffects[0]?.[0]?.phase?.bed).toEqual(melt);
   });
 
+  it("replays the accepted distillate as one connected transfer", async () => {
+    const host = new FakeHost();
+    const session = new Session(host);
+    const vessels = [{ id: 0 }, { id: 1 }] as Scene["vessels"];
+    let water = 1.2;
+    let components: [string, number][] = [];
+    host.runScript = async () => ({
+      steps: [{ operator: {}, events: [{
+        event: "distilled", from: 0, to: 1, water, ethanol: 0, components, at: 373.15, stages: 3,
+      }], rendered: [] }],
+      scene: { scene: 2, vessels } as Scene,
+    });
+    await session.submit("distil v1 v2 0.3 stages 3");
+    const effect = session.vesselEffects[0]?.[0];
+    expect(effect).toMatchObject({
+      operation: "distil", source: 0, target: 1, distillation: { cutMoles: 1.2, waterMoles: 1.2, ethanolMoles: 0, stages: 3 },
+    });
+    expect(session.vesselEffects[1]).toBeUndefined();
+    expect(session.replayLatestAnimation()).toBe(0);
+    expect(session.vesselEffects[0]?.[0]?.distillation).toEqual(effect?.distillation);
+    components = [["water", 1.2], ["methanol", .3]];
+    await session.submit("distil v1 v2 0.3 stages 3");
+    const mixed = session.vesselEffects[0]?.at(-1);
+    expect(mixed?.distillation?.cutMoles).toBe(1.5);
+    expect(mixed?.magnitude).toBeGreaterThan(effect?.magnitude ?? 0);
+    water = 0;
+    components = [];
+    await session.submit("distil v1 v2 0.3 stages 3");
+    expect(session.canReplayAnimation).toBe(false);
+  });
+
   it("plays anode gas, cathode gas co-evolution and plated metal from the same electrolysis step", async () => {
     const host = new FakeHost();
     const session = new Session(host);
