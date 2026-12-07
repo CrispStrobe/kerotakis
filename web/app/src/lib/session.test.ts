@@ -943,7 +943,7 @@ describe("Session", () => {
     const host = new FakeHost();
     host.runScript = async () => ({
       steps: [{ operator: {}, events: [{ event: "drained", from: 0, to: 1, solvent: "water", moles: .2 }], rendered: [] }],
-      scene: { scene: 2, vessels: [] } as Scene,
+      scene: { scene: 2, vessels: [{ id: 0 }, { id: 1 }] } as Scene,
     });
     const s = new Session(host);
     s.scene = {
@@ -965,10 +965,15 @@ describe("Session", () => {
       drain: {
         solvent: "water",
         moles: .2,
+        lowerVolumeL: .06,
+        upperVolumeL: .04,
         lowerColour: "rgb(50 110 220)",
         upperColour: "rgb(240 210 60)",
       },
     });
+    expect(s.replayLatestAnimation()).toBe(0);
+    await s.submit("drain v1 into v2");
+    expect(s.canReplayAnimation).toBe(false);
   });
 
   it("animates only engine-classified magnetic solids with scene amounts and colours", async () => {

@@ -79,6 +79,7 @@ const CLASSIFICATIONS: Record<string, string> = {
   gas_contained: "gas formation",
   distilled: "distillation",
   filtered: "filtration",
+  drained: "phase separation",
   chromatographed: "chromatography",
   measured: "measurement",
   temperature_changed: "temperature change",
@@ -140,7 +141,7 @@ const REACTION_CLASSES: Record<string, string> = {
 
 const PRIORITY = [
   "burst", "org_reacted", "electrolysed", "precipitated", "plated",
-  "gas_evolved", "gas_absorbed", "gas_contained", "distilled", "filtered",
+  "gas_evolved", "gas_absorbed", "gas_contained", "distilled", "filtered", "drained",
   "chromatographed", "layers_formed", "emulsion_changed", "decayed", "heat_of_mixing",
   "measured", "state_changed", "temperature_changed", "energy_transferred", "centrifuged",
   "stirred", "mixed", "transported", "gravity_settled", "ground", "irradiated", "dissolved", "dissolved_in_solvent",

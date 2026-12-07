@@ -55,6 +55,8 @@ export interface DrainRun {
   moles: number;
   lowerColour?: string;
   upperColour?: string;
+  lowerVolumeL?: number;
+  upperVolumeL?: number;
 }
 
 export interface MagneticSolid {

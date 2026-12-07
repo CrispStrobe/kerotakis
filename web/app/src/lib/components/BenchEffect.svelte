@@ -19,9 +19,11 @@
   const isPour = $derived(benchEffect.operation === "pour");
   const isDistillation = $derived(benchEffect.operation === "distil");
   const isFiltration = $derived(benchEffect.operation === "filter");
+  const isDrain = $derived(benchEffect.operation === "drain");
   const playback = $derived((benchEffect.durationMs ?? 4000) / 1000);
   const packets = $derived(1 + Math.round(8 * benchEffect.magnitude));
   const arrowId = $derived(`pour-arrow-${benchEffect.at}-${benchEffect.source}-${benchEffect.target}`);
+  const funnelId = $derived(`funnel-${benchEffect.at}-${benchEffect.source}-${benchEffect.target}`);
   let duration = $derived(
     `${Math.max(0.45, (benchEffect.durationMs ?? (1450 - benchEffect.magnitude * 650)) / 1000)}s`,
   );
@@ -51,6 +53,25 @@
     benchEffect.magnetic?.attracted.reduce((sum, solid) => sum + solid.moles, 0) ?? 0,
   );
 
+  // The cutaway is symmetric about its widest section. In either conical
+  // half, the volume from the tip varies with the cube of the fill height.
+  function funnelLevel(fraction: number) {
+    return fraction <= .5 ? 36 - 16 * Math.cbrt(2 * fraction) : 4 + 16 * Math.cbrt(2 * (1 - fraction));
+  }
+  const drainFrames = $derived.by(() => {
+    const lower = benchEffect.drain?.lowerVolumeL ?? 0;
+    const upper = benchEffect.drain?.upperVolumeL ?? 0;
+    if (!(lower + upper > 0)) return [];
+    return Array.from({ length: 11 }, (_, i) => {
+      const lowerFraction = .82 * lower / (lower + upper) * (1 - i / 10);
+      const boundary = funnelLevel(lowerFraction);
+      const top = funnelLevel(lowerFraction + .82 * upper / (lower + upper));
+      return { boundary, top, upperHeight: boundary - top, lowerHeight: 36 - boundary };
+    });
+  });
+  const drainStart = $derived(drainFrames[0]);
+  const drainEnd = $derived(drainFrames.at(-1));
+
   function position() {
     const bench = marker?.closest<HTMLElement>(".bench");
     const sourceVessel = bench?.querySelector<HTMLElement>(`[data-vessel-id="${benchEffect.source}"]`);
@@ -58,7 +79,8 @@
     const source = isDistillation ? sourceVessel?.querySelector("[data-pour-mouth]")
       : isPour ? sourceVessel?.querySelector(`[data-pour-lip="${pourSide}"]`)
       : sourceVessel?.closest(".vessel-position")?.querySelector('[data-port="out"]') ?? sourceVessel;
-    const target = isPour || isDistillation || isFiltration ? targetVessel?.querySelector("[data-pour-mouth]")
+    const usesMouth = isPour || isDistillation || isFiltration || isDrain;
+    const target = usesMouth ? targetVessel?.querySelector("[data-pour-mouth]")
       : targetVessel?.closest(".vessel-position")?.querySelector('[data-port="in"]') ?? targetVessel;
     if (!bench || !source || !target) {
       path = "";
@@ -72,15 +94,16 @@
     const x1 = a.left + a.width / 2 - left;
     const y1 = a.top + a.height * (isPour || isDistillation ? 0.5 : 0.34) - top;
     const x2 = z.left + z.width / 2 - left;
-    const y2 = z.top + z.height * (isPour || isDistillation || isFiltration ? 0.5 : 0.42) - top;
+    const y2 = z.top + z.height * (usesMouth ? 0.5 : 0.42) - top;
     const lift = Math.max(36, Math.abs(x2 - x1) * 0.22);
     midpoint = { x: (x1 + x2) / 2, y: Math.min(y1, y2) - lift };
-    if (isFiltration) {
+    if (isFiltration || isDrain) {
       const surface = targetVessel?.querySelector("[data-pour-surface]")?.getBoundingClientRect();
       const bottom = surface ? Math.max(y2, surface.top + surface.height / 2 - top) : y2;
-      midpoint = { x: x2, y: y2 - 41 };
+      const outletY = isDrain ? 53 : 32;
+      midpoint = { x: x2, y: y2 - outletY - 9 };
       impact = { x: x2, y: bottom };
-      path = `M ${x2} ${midpoint.y + 32} V ${bottom}`;
+      path = `M ${x2} ${midpoint.y + outletY} V ${bottom}`;
       return;
     }
     if (isDistillation) {
@@ -156,7 +179,7 @@
 
 <span class="marker" bind:this={marker}></span>
 {#if path && visible}
-  <svg class="bench-effect" class:distillation={isDistillation} class:filtration={isFiltration} aria-hidden="true" data-source={benchEffect.source} data-target={benchEffect.target}
+  <svg class="bench-effect" class:distillation={isDistillation} class:filtration={isFiltration} class:draining={isDrain} aria-hidden="true" data-source={benchEffect.source} data-target={benchEffect.target}
     style={`--fluid:${benchEffect.fluidColour ?? "var(--cool)"}`}>
     {#if benchEffect.operation === "cell"}
       <path class="cable positive" d={path} />
@@ -173,7 +196,7 @@
             <path class="pour-arrowhead" d="M 1 1 L 11 6 L 1 11 Z" />
           </marker>
         </defs>
-      {:else if !isDistillation && !isFiltration}
+      {:else if !isDistillation && !isFiltration && !isDrain}
         <path class="rig-line" d={path} />
       {/if}
       {#if benchEffect.operation === "magnet"}
@@ -331,21 +354,42 @@
             <text class="azeotrope" x={midpoint.x} y={still.columnTop + 40} text-anchor="middle">{t("azeotrope")}</text>
           {/if}
         </g>
-      {:else if benchEffect.operation === "drain"}
-        <g
-          class="separator"
-          transform={`translate(${midpoint.x - 15} ${midpoint.y - 15})`}
-          style={`--lower:${benchEffect.drain?.lowerColour ?? benchEffect.fluidColour ?? "var(--cool)"};--upper:${benchEffect.drain?.upperColour ?? "color-mix(in srgb, var(--cool) 20%, white)"};--drain-rate:${Math.max(.42, 1.25 - benchEffect.magnitude * .7)}s`}
+      {:else if isDrain && drainStart && drainEnd}
+        {@const initial = drainStart}
+        {@const final = drainEnd}
+        {@const drainTime = playback - .76}
+        <g class="separator drain-funnel"
+          transform={`translate(${midpoint.x - 22} ${midpoint.y})`}
+          data-lower-l={benchEffect.drain?.lowerVolumeL}
+          data-upper-l={benchEffect.drain?.upperVolumeL}
+          style={`--lower:${benchEffect.drain?.lowerColour ?? "var(--cool)"};--upper:${benchEffect.drain?.upperColour ?? "var(--surface)"};--drain-duration:${playback - .38}s`}
         >
-          <path class="separator-stand" d="M 29 -7 V 38 M 24 38 H 34 M 20 4 H 29" />
-          <path class="separator-glass" d="M 7 0 H 19 L 21 5 Q 26 16 13 28 Q 0 16 5 5 Z M 13 28 V 34" />
-          <path class="upper-layer" d="M 4.5 8 Q 13 10 21.5 8 Q 23 16 18 21 H 8 Q 3 16 4.5 8 Z" />
-          <path class="lower-layer" d="M 8 21 H 18 Q 16 25 13 28 Q 10 25 8 21 Z" />
-          <path class="stopcock" d="M 8 32 H 18 M 13 30 V 35" />
-          <path class="drain-jet" d="M 13 35 V 44" />
-          <text x="13" y="-4" text-anchor="middle">{t(benchEffect.drain?.solvent ?? "")}</text>
-          <text x="13" y="50" text-anchor="middle">{((benchEffect.drain?.moles ?? 0) * 1000).toPrecision(2)} mmol</text>
+          <defs><clipPath id={funnelId}><path d="M22 4 L42 20 L22 36 L2 20Z" /></clipPath></defs>
+          <path class="separator-stand" d="M 52 0 V 54 M 46 54 H 59 M 32 12 H 52" />
+          <path class="drain-glass" d="M18 -3 H26 V7 L42 20 L22 36 L2 20 L18 7Z M22 36 V53" />
+          <g class="drain-motion" clip-path={`url(#${funnelId})`}>
+            <rect class="lower-layer" x="2" y={initial.boundary} width="40" height={initial.lowerHeight}>
+              <animate attributeName="y" values={drainFrames.map((frame) => frame.boundary).join(";")} begin=".25s" dur={`${drainTime}s`} fill="freeze" />
+              <animate attributeName="height" values={drainFrames.map((frame) => frame.lowerHeight).join(";")} begin=".25s" dur={`${drainTime}s`} fill="freeze" />
+            </rect>
+            <rect class="upper-layer" x="2" y={initial.top} width="40" height={initial.upperHeight}>
+              <animate attributeName="y" values={drainFrames.map((frame) => frame.top).join(";")} begin=".25s" dur={`${drainTime}s`} fill="freeze" />
+              <animate attributeName="height" values={drainFrames.map((frame) => frame.upperHeight).join(";")} begin=".25s" dur={`${drainTime}s`} fill="freeze" />
+            </rect>
+            <rect class="drain-interface" x="2" y={initial.boundary} width="40" height="1">
+              <animate attributeName="y" values={drainFrames.map((frame) => frame.boundary).join(";")} begin=".25s" dur={`${drainTime}s`} fill="freeze" />
+            </rect>
+          </g>
+          <rect class="upper-layer drain-final" x="2" y={final.top} width="40" height={final.upperHeight} clip-path={`url(#${funnelId})`} />
+          <path class="drain-outline" d="M18 -3 H26 V7 L42 20 L22 36 L2 20 L18 7Z" />
+          <g transform="translate(22 43)"><path class="drain-valve" d="M -7 0 H7 M 0 -3 V3" /></g>
+          <text class="drain-caption" x="22" y="-9" text-anchor="middle">{t(benchEffect.drain?.solvent ?? "")} · {((benchEffect.drain?.lowerVolumeL ?? 0) * 1000).toPrecision(3)} mL</text>
         </g>
+        <path class="drain-flow" d={path} opacity="0" style:--drain-width={`${1.4 + benchEffect.magnitude * 2.8}px`}>
+          <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.04;.94;1" begin=".25s" dur={`${drainTime}s`} />
+        </path>
+        <ellipse class="transfer-ripple drain-ripple" cx={impact.x} cy={impact.y}
+          rx={4 + 8 * benchEffect.magnitude} ry={1.6} style="--ripple-delay:.33s" />
       {/if}
       {#if isPour}
         <path class="pour-direction" d={path} marker-end={`url(#${arrowId})`} />
@@ -359,7 +403,7 @@
             </g>
           </g>
         {/if}
-      {:else if benchEffect.operation !== "magnet" && !isDistillation && !isFiltration}
+      {:else if benchEffect.operation !== "magnet" && !isDistillation && !isFiltration && !isDrain}
         <path class="pour-glow" d={path} pathLength="1" style={`--duration:${duration};--stream:${2 + benchEffect.magnitude * 5}px`} />
         <path class="pour-stream" d={path} pathLength="1" style={`--duration:${duration};--stream:${1 + benchEffect.magnitude * 2.5}px`} />
         <circle class="landing" r={6 + benchEffect.magnitude * 8}>
@@ -373,7 +417,7 @@
 <style>
   .marker { position: absolute; inset: 0; pointer-events: none; }
   .bench-effect { position: absolute; inset: 0; z-index: 5; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-  .bench-effect.distillation, .bench-effect.filtration { z-index: 8; }
+  .bench-effect.distillation, .bench-effect.filtration, .bench-effect.draining { z-index: 8; }
   .pour-glow, .pour-stream { fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: pour var(--duration) cubic-bezier(.2,.7,.25,1) forwards; }
   .pour-glow { stroke: color-mix(in srgb, var(--fluid) 65%, white); stroke-width: var(--stream); opacity: 0.32; filter: blur(3px); }
   .pour-stream { stroke: var(--fluid); stroke-width: var(--stream); opacity: 0.78; }
@@ -451,8 +495,14 @@
   .separator .stopcock { stroke-width: 1.7; transform-origin: 13px 32px; animation: stopcock-open .55s ease-out both; }
   .separator .upper-layer { fill: var(--upper); fill-opacity: .72; stroke: none; }
   .separator .lower-layer { fill: var(--lower); fill-opacity: .85; stroke: none; }
-  .separator .drain-jet { fill: none; stroke: var(--lower); stroke-width: calc(1px + var(--stream, 1px)); stroke-linecap: round; stroke-dasharray: 4 2; animation: drain-jet var(--drain-rate) linear infinite; }
+  .drain-glass { fill: color-mix(in srgb, var(--cool) 13%, var(--surface)); stroke: var(--edge-strong); stroke-width: 1.5; }
+  .drain-interface { fill: var(--edge-strong); opacity: .7; }
+  .drain-outline, .drain-valve { fill: none; stroke: var(--edge-strong); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  .drain-valve { animation: drain-valve var(--drain-duration) ease-in-out both; }
+  .drain-flow { fill: none; stroke: color-mix(in srgb, var(--fluid) 74%, var(--cool)); stroke-width: var(--drain-width); stroke-linecap: round; stroke-dasharray: 5 2; animation: drain-jet .27s linear infinite; }
+  .drain-final { display: none; }
   .separator text { fill: var(--ink); font: 700 5px system-ui, sans-serif; paint-order: stroke; stroke: var(--surface); stroke-width: 2px; }
+  .drain-funnel .drain-caption { font-size: 9px; stroke-width: 3px; }
   .cable { fill: none; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 10 5; animation: current 1s linear infinite; }
   .cable.positive { stroke: var(--danger); } .cable.negative { stroke: var(--primary); animation-direction: reverse; }
   .meter rect { fill: var(--surface); stroke: var(--instrument); stroke-width: 2; }
@@ -462,7 +512,8 @@
   @keyframes land { 0%, 58% { opacity: 0; } 72% { opacity: 0.7; } 100% { opacity: 0; } }
   @keyframes current { to { stroke-dashoffset: -30; } }
   @keyframes stopcock-open { from { transform: rotate(90deg); } }
-  @keyframes drain-jet { to { stroke-dashoffset: -12; } }
+  @keyframes drain-valve { 0%, 100% { transform: rotate(0); } 9%, 91% { transform: rotate(90deg); } }
+  @keyframes drain-jet { to { stroke-dashoffset: -7; } }
   @keyframes settle-grain { from { opacity: 0; transform: translateY(-6px); } }
   @keyframes magnetic-arrive { 0% { opacity: 0; } 20%, 85% { opacity: 1; } 100% { opacity: .25; } }
   @media (prefers-reduced-motion: reduce) {
@@ -471,13 +522,15 @@
     .filter.loaded .residue-grain,
     .filter.loaded .residue,
     .separator .stopcock,
-    .separator .drain-jet,
+    .drain-valve,
     .separator .stage-tick,
     .cable { animation: none; }
     .pour-glow, .pour-stream { stroke-dashoffset: 0; }
     .pour-glow { opacity: .18; }
     .pour-stream { opacity: .62; }
     .still-vapour, .still-condensate, .still-drop, .still-ripple, .filtrate-drop, .filter-ripple { display: none; }
+    .drain-motion, .drain-flow, .drain-ripple { display: none; }
+    .drain-final { display: inline; }
     .landing, .liquid-transfer, .magnetic-grain, .extracted-mark { display: none; }
     .separator .stage-tick { opacity: .9; }
   }

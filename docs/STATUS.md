@@ -185,6 +185,10 @@ Filtration shows suspended particles collecting on the paper and filtrate
 falling vertically into the receiver. The source liquid volume scales the
 drops, and the engine's suspended inventory sets the paper residue. The
 result can be replayed. A dry source produces no filtrate animation.
+The separatory funnel draws the two liquid layers from their computed
+volumes. The lower layer drains through the stopcock to the receiving
+surface while the upper layer descends and stays in the funnel. Playback
+uses schematic timing and can be replayed from the result card.
 
 The lesson guide can dock above, below, to the left or to the right of the
 workspace. The bench and guide occupy separate space, and the guide scrolls

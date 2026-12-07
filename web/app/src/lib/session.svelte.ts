@@ -1350,6 +1350,7 @@ export class Session {
             || visual.effect.emulsion?.playback !== undefined
             || visual.effect.operation === "pour"
             || visual.effect.operation === "distil"
+            || visual.effect.operation === "drain"
             || (visual.effect.operation === "filter" && (visual.effect.filtrateVolumeL ?? 0) > 0)
             || visual.effect.phase?.bed !== undefined
             || (["condense", "boil", "evaporate", "sublimate", "dehydrate"].includes(visual.effect.kind)
@@ -1889,10 +1890,7 @@ export class Session {
       ["pour", "filter", "drain", "magnet"].includes(effect.operation)
     ) {
       const source = this.scene?.vessels.find((vessel) => vessel.id === effect!.source);
-      const lowerLayer = effect.operation === "drain" ? source?.layers?.[0] : undefined;
-      const upperLayer = effect.operation === "drain" && (source?.layers?.length ?? 0) > 1
-        ? source?.layers?.at(-1)
-        : undefined;
+      const [lowerLayer, upperLayer] = effect.operation === "drain" ? source?.layers ?? [] : [];
       const srgb = lowerLayer?.srgb ?? source?.liquid?.srgb;
       if (srgb && effect.operation !== "magnet") effect = { ...effect, fluidColour: `rgb(${srgb[0]} ${srgb[1]} ${srgb[2]})` };
       if (effect.operation === "magnet" && effect.magnetic && source) {
@@ -1915,14 +1913,19 @@ export class Session {
         };
       }
       if (effect.operation === "drain" && effect.drain) {
+        if (!(effect.drain.moles > 0) || lowerLayer?.species !== effect.drain.solvent
+          || !(lowerLayer.volume_l > 0) || !upperLayer || !(upperLayer.volume_l > 0)) return;
+        const magnitude = Math.min(1, Math.log1p(lowerLayer.volume_l / .005) / Math.log1p(.5 / .005));
         effect = {
           ...effect,
+          magnitude,
+          durationMs: 2600 + Math.round(1300 * magnitude),
           drain: {
             ...effect.drain,
-            lowerColour: srgb ? `rgb(${srgb[0]} ${srgb[1]} ${srgb[2]})` : undefined,
-            upperColour: upperLayer
-              ? `rgb(${upperLayer.srgb[0]} ${upperLayer.srgb[1]} ${upperLayer.srgb[2]})`
-              : undefined,
+            lowerVolumeL: lowerLayer.volume_l,
+            upperVolumeL: upperLayer.volume_l,
+            lowerColour: `rgb(${lowerLayer.srgb.join(" ")})`,
+            upperColour: `rgb(${upperLayer.srgb.join(" ")})`,
           },
         };
       }
