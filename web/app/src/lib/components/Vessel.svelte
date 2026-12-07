@@ -3,6 +3,7 @@
   import type { SceneVessel } from "../host/EngineHost";
   import { KINDS, depositDisplayHeight, solidLayers, fillHeight, graduationTicks } from "../glassware";
   import { footingY } from "../benchFooting";
+  import { POUR_TILT_MS } from "../pour";
   import FluidOverlay from "./FluidOverlay.svelte";
   import type { FluidSpecies } from "../fluidScene";
   import type { Effect } from "../magnitudes";
@@ -66,6 +67,7 @@
     onmicroscope,
     ondropspecies,
     effects = [],
+    pour,
     pourDirection = 0,
     titrationPlayback = null,
     onbadge,
@@ -86,6 +88,7 @@
     onmicroscope?: (id: number, species: string) => void;
     ondropspecies?: (id: number, payload: { key: string; phase: string }) => void;
     effects?: Effect[];
+    pour?: Effect;
     pourDirection?: number;
     titrationPlayback?: { vessel: number; delivered: number; total: number } | null;
     onbadge?: (badge: { key: string; value: number; confidence: string }) => void;
@@ -308,6 +311,27 @@
   const liquidH = $derived(
     vessel.liquid ? fillHeight(geom, vessel.liquid.volume_l) : 0,
   );
+  let glassButton = $state<HTMLButtonElement>();
+  $effect(() => {
+    const glass = glassButton;
+    if (!glass || !pour || !pourDirection || pour.acceptedTransferFraction === 0) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (motion.matches) return;
+    const angle = pourDirection * (14 + pour.magnitude * 20);
+    const tilt = `rotate(${angle}deg) translateY(-3px)`;
+    const animation = glass.animate([
+      { transform: "none", easing: "ease-out" },
+      { transform: tilt, offset: .24 },
+      { transform: tilt, offset: .71, easing: "ease-in-out" },
+      { transform: "none" },
+    ], { duration: POUR_TILT_MS });
+    const reduceMotion = () => { if (motion.matches) animation.cancel(); };
+    motion.addEventListener("change", reduceMotion);
+    return () => {
+      motion.removeEventListener("change", reduceMotion);
+      animation.cancel();
+    };
+  });
   const foamH = $derived.by(() => {
     if (!vessel.foam || vessel.foam.volume_liters <= 0) return 0;
     const heightToRim = Math.max(0, BOTTOM_Y - liquidH - geom.rimY);
@@ -734,7 +758,7 @@
   data-vessel-id={vessel.id}
   data-temperature-k={vessel.temperature_k.toFixed(2)}
   data-boiling-k={boilingK.toFixed(2)}
-  style={`--swirl-duration:${2.2 - motionMag * 1.25}s;--stir-duration:${1.15 - motionMag * 0.65}s;--heat-duration:${1.8 - Math.max(hot, mag("heat", effectWindowMs("heat"))) * 0.8}s;--heat-opacity:${0.25 + Math.max(hot, mag("heat", effectWindowMs("heat"))) * 0.65};--pour-angle:${pourDirection * (9 + mag("pour", effectWindowMs("pour")) * 23)}deg`}
+  style={`--swirl-duration:${2.2 - motionMag * 1.25}s;--stir-duration:${1.15 - motionMag * 0.65}s;--heat-duration:${1.8 - Math.max(hot, mag("heat", effectWindowMs("heat"))) * 0.8}s;--heat-opacity:${0.25 + Math.max(hot, mag("heat", effectWindowMs("heat"))) * 0.65}`}
 >
   {#if onmicroscope && microscopeSolids.length > 0}
     {#if microscopeSolids.length === 1}
@@ -773,6 +797,7 @@
   <button
     class="glassbtn"
     class:pouring={pourDirection !== 0}
+    bind:this={glassButton}
     aria-label={`${t(vessel.label)} v${vessel.id + 1}: ${t(vessel.words)}${transferTarget ? ` · ${t("transfer target")}` : ""}${apparatusRelationship ? ` · ${apparatusRelationship}` : ""}`}
     aria-pressed={selected}
     onclick={(event) => {
@@ -819,6 +844,11 @@
   >
     <title>{t(vessel.words)}</title>
     <circle data-pour-mouth cx="50" cy={geom.rimY} r="0.5" opacity="0" aria-hidden="true" />
+    <circle data-pour-lip="-1" cx={geom.rimInset} cy={geom.rimY} r="0.5" opacity="0" aria-hidden="true" />
+    <circle data-pour-lip="1" cx={100 - geom.rimInset} cy={geom.rimY} r="0.5" opacity="0" aria-hidden="true" />
+    {#if liquidH > 0}
+      <circle data-pour-surface cx="50" cy={BOTTOM_Y - liquidH} r="0.5" opacity="0" aria-hidden="true" />
+    {/if}
     <defs>
       <clipPath id={`vclip-${vessel.id}`}>
         <path d={geom.inner} />
@@ -3529,11 +3559,6 @@
     transform: translateX(-50%);
     pointer-events: none;
   }
-  .glassbtn.pouring { animation: vessel-pour 1.5s cubic-bezier(.3,.05,.3,1) both; }
-  @keyframes vessel-pour {
-    0%, 100% { transform: rotate(0deg) translateY(0); }
-    25%, 70% { transform: rotate(var(--pour-angle)) translateY(-3px); }
-  }
   .vessel:hover {
     border-color: var(--edge);
     background: color-mix(in srgb, var(--surface) 58%, transparent);
@@ -4667,7 +4692,6 @@
     .sweep.swept-live line, .sweep.swept-live path { animation: none; opacity: 1; }
     .gel-front { animation: none; transform: translateY(var(--gel-to-y)); }
     .hydration-drop { animation: none; opacity: .75; }
-    .glassbtn.pouring { animation: none; }
     .burette-fill,
     .piston-assembly .lid,
     .piston-assembly .piston {

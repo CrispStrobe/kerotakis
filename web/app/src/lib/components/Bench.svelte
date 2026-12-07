@@ -146,6 +146,10 @@
       if (effect.operation === "pour" && effect.source === vessel) return effect;
     }
   }
+  function pourSide(effect: Effect): number {
+    if (effect.source === undefined || effect.target === undefined) return 1;
+    return placement(effect.target).x < placement(effect.source).x ? -1 : 1;
+  }
   const spatialLayoutKey = $derived(
     JSON.stringify({ placements: layout.placements, preview: dragPreview }),
   );
@@ -496,7 +500,7 @@
   {/if}
   {#if scene}
     {#each spatialEffects as effect (effect.at + ":" + effect.source + ":" + effect.target + ":" + effect.operation)}
-      <BenchEffect {effect} layoutKey={spatialLayoutKey} />
+      <BenchEffect {effect} layoutKey={spatialLayoutKey} pourSide={pourSide(effect)} />
     {/each}
 
     <div
@@ -563,7 +567,8 @@
             {onmicroscope}
             {ondropspecies}
             effects={effects[vessel.id] ?? []}
-            pourDirection={pour?.target === undefined ? 0 : Math.sign(placement(pour.target).x - p.x)}
+            {pour}
+            pourDirection={pour ? pourSide(pour) : 0}
             gpuIgnition={gpuSnapshot}
             {gpuMetricsRegistry}
             titrationPlayback={deployedTool !== "burette" && titrationPlayback?.vessel === vessel.id ? titrationPlayback : null}

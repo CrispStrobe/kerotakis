@@ -133,8 +133,11 @@ amount of virtual foam stabilizer. The control barely changes, manganese dioxide
 produces a small head, and catalase produces a cascade sized by the engine's
 overflow result. The Library scrolls the overflowing vessel into view and gives
 the last animated step time before showing how much peroxide each vessel retained.
-Reduced-motion mode keeps the final foam and overflow visible. Pour arrows
-follow the vessel mouths, and the source tips toward the receiver in either direction.
+Reduced-motion mode keeps the final foam and overflow visible. The pour arrow
+points from the source lip to the receiving mouth. A coloured stream follows the
+tilting lip and falls through the receiving mouth to the liquid surface, where
+it makes two ripples. Stream width follows the accepted transfer fraction.
+Reduced-motion mode keeps the directional arrow visible.
 The latest result card can replay bubbling, foam, precipitation, dissolution and transfer
 animations on the current bench. Replaying a visual effect leaves the engine,
 journal and timeline at the same step. Precipitate grains form at different

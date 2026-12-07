@@ -2647,6 +2647,7 @@ export function effectFromEvent(e: EngineEvent): Effect | null {
       return {
         kind: "pour",
         at: now,
+        durationMs: effectWindowMs("pour"),
         magnitude: transferMag(e),
         acceptedTransferFraction:
           Number.isFinite(Number(e.fraction)) && Number(e.fraction) >= 0 && Number(e.fraction) <= 1

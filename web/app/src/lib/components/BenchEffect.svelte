@@ -2,11 +2,18 @@
   import { onMount, tick } from "svelte";
   import type { Effect } from "../magnitudes";
   import { t } from "../i18n.svelte";
+  import { POUR_TILT_MS } from "../pour";
 
-  let { effect: benchEffect, layoutKey = "" }: { effect: Effect; layoutKey?: string } = $props();
+  let { effect: benchEffect, layoutKey = "", pourSide = 1 }: {
+    effect: Effect;
+    layoutKey?: string;
+    pourSide?: number;
+  } = $props();
   let marker: HTMLSpanElement;
   let path = $state("");
   let midpoint = $state({ x: 0, y: 0 });
+  let streamPath = $state("");
+  let impact = $state({ x: 0, y: 0 });
   let visible = $state(true);
   const isPour = $derived(benchEffect.operation === "pour");
   const arrowId = $derived(`pour-arrow-${benchEffect.at}-${benchEffect.source}-${benchEffect.target}`);
@@ -33,7 +40,7 @@
     const bench = marker?.closest<HTMLElement>(".bench");
     const sourceVessel = bench?.querySelector<HTMLElement>(`[data-vessel-id="${benchEffect.source}"]`);
     const targetVessel = bench?.querySelector<HTMLElement>(`[data-vessel-id="${benchEffect.target}"]`);
-    const source = isPour ? sourceVessel?.querySelector("[data-pour-mouth]")
+    const source = isPour ? sourceVessel?.querySelector(`[data-pour-lip="${pourSide}"]`)
       : sourceVessel?.closest(".vessel-position")?.querySelector('[data-port="out"]') ?? sourceVessel;
     const target = isPour ? targetVessel?.querySelector("[data-pour-mouth]")
       : targetVessel?.closest(".vessel-position")?.querySelector('[data-port="in"]') ?? targetVessel;
@@ -49,17 +56,29 @@
     const x1 = a.left + a.width / 2 - left;
     const y1 = a.top + a.height * (isPour ? 0.5 : 0.34) - top;
     const x2 = z.left + z.width / 2 - left;
-    const y2 = z.top + z.height * (isPour ? 0.5 : 0.42) - top + (isPour ? 8 : 0);
+    const y2 = z.top + z.height * (isPour ? 0.5 : 0.42) - top;
     const lift = Math.max(36, Math.abs(x2 - x1) * 0.22);
     midpoint = { x: (x1 + x2) / 2, y: Math.min(y1, y2) - lift };
-    path = isPour
-      ? `M ${x1} ${y1} C ${x1} ${midpoint.y} ${x2} ${midpoint.y} ${x2} ${y2}`
-      : `M ${x1} ${y1} Q ${midpoint.x} ${midpoint.y} ${x2} ${y2}`;
+    if (!isPour) {
+      path = `M ${x1} ${y1} Q ${midpoint.x} ${midpoint.y} ${x2} ${y2}`;
+      return;
+    }
+
+    const crest = Math.min(y1, y2) - Math.min(96, lift);
+    path = `M ${x1} ${y1} C ${x1 + (x2 - x1) * .28} ${crest} ${x2} ${crest} ${x2} ${y2}`;
+    const surface = targetVessel?.querySelector("[data-pour-surface]")?.getBoundingClientRect();
+    if (surface && benchEffect.fluidColour && benchEffect.acceptedTransferFraction !== 0) {
+      impact = { x: surface.left + surface.width / 2 - left, y: surface.top + surface.height / 2 - top };
+      streamPath = `${path} L ${impact.x} ${impact.y}`;
+    } else {
+      streamPath = "";
+    }
   }
 
   $effect(() => {
     // Reading this key makes the SVG reconnect whenever either vessel moves.
     layoutKey;
+    pourSide;
     void tick().then(position);
   });
 
@@ -75,7 +94,7 @@
     const expiry = window.setTimeout(() => (visible = false), remaining);
     let frame = 0;
     if (isPour && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const end = performance.now() + Math.min(1500, remaining);
+      const end = performance.now() + Math.min(POUR_TILT_MS + 50, remaining);
       const followMouth = (now: number) => {
         position();
         if (now < end) frame = requestAnimationFrame(followMouth);
@@ -251,16 +270,24 @@
           <text x="13" y="50" text-anchor="middle">{((benchEffect.drain?.moles ?? 0) * 1000).toPrecision(2)} mmol</text>
         </g>
       {/if}
-      {#if benchEffect.operation !== "magnet"}
+      {#if isPour}
+        <path class="pour-direction" d={path} marker-end={`url(#${arrowId})`} />
+        {#if streamPath}
+          <g class="liquid-transfer" style={`--transfer-duration:${POUR_TILT_MS}ms;--transfer-width:${1.7 + benchEffect.magnitude * 3.4}px`}>
+            <path class="transfer-ribbon" d={streamPath} pathLength="1" />
+            <path class="transfer-highlight" d={streamPath} pathLength="1" />
+            <g transform={`translate(${impact.x} ${impact.y})`}>
+              <ellipse class="transfer-ripple" rx={4 + benchEffect.magnitude * 5} ry={1.2 + benchEffect.magnitude} />
+              <ellipse class="transfer-ripple" rx={3 + benchEffect.magnitude * 4} ry={1 + benchEffect.magnitude} style="--ripple-delay:.76s" />
+            </g>
+          </g>
+        {/if}
+      {:else if benchEffect.operation !== "magnet"}
         <path class="pour-glow" d={path} pathLength="1" style={`--duration:${duration};--stream:${2 + benchEffect.magnitude * 5}px`} />
         <path class="pour-stream" d={path} pathLength="1" style={`--duration:${duration};--stream:${1 + benchEffect.magnitude * 2.5}px`} />
-        {#if isPour}
-          <path class="pour-direction" d={path} marker-end={`url(#${arrowId})`} />
-        {:else}
-          <circle class="landing" r={6 + benchEffect.magnitude * 8}>
-            <animateMotion dur={duration} path={path} fill="freeze" />
-          </circle>
-        {/if}
+        <circle class="landing" r={6 + benchEffect.magnitude * 8}>
+          <animateMotion dur={duration} path={path} fill="freeze" />
+        </circle>
       {/if}
     {/if}
   </svg>
@@ -274,8 +301,34 @@
   .pour-stream { stroke: var(--fluid); stroke-width: var(--stream); opacity: 0.78; }
   .landing { fill: none; stroke: var(--fluid); stroke-width: 2; opacity: 0; animation: land var(--duration) ease-out forwards; }
   .rig-line { fill: none; stroke: var(--edge-strong); stroke-width: 5; stroke-linecap: round; opacity: .75; }
-  .pour-direction { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+  .pour-direction { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 5; stroke-linecap: round; }
   .pour-arrowhead { fill: var(--ink); stroke: var(--surface); stroke-width: 1; }
+  .transfer-ribbon, .transfer-highlight {
+    fill: none;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    animation: transfer-flow var(--transfer-duration) linear both;
+  }
+  .transfer-ribbon { stroke: color-mix(in srgb, var(--fluid) 77%, var(--edge-strong)); stroke-width: var(--transfer-width); }
+  .transfer-highlight { stroke: color-mix(in srgb, var(--fluid) 52%, white); stroke-width: calc(var(--transfer-width) * .43); opacity: .8; }
+  .transfer-ripple {
+    fill: none;
+    stroke: color-mix(in srgb, var(--fluid) 45%, var(--ink));
+    stroke-width: 1.2;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: transfer-impact .62s ease-out var(--ripple-delay, .60s) both;
+  }
+  @keyframes transfer-flow {
+    0%, 15% { stroke-dashoffset: 1; }
+    42%, 65% { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: -1; }
+  }
+  @keyframes transfer-impact {
+    0% { opacity: 0; transform: scale(.2); }
+    25% { opacity: .82; }
+    100% { opacity: 0; transform: scale(1.3); }
+  }
   .filter path { fill: color-mix(in srgb, var(--surface) 86%, var(--cool)); stroke: var(--edge-strong); stroke-width: 1.5; }
   .filter .stand { fill: none; stroke: var(--edge-strong); stroke-width: 1.8; stroke-linecap: round; }
   .filter .filter-paper { fill: var(--cloud); stroke-width: 1; }
@@ -341,7 +394,7 @@
     .pour-glow { opacity: .18; }
     .pour-stream { opacity: .62; }
     .condensate-drop { opacity: .75; }
-    .landing, .magnetic-grain, .extracted-mark { display: none; }
+    .landing, .liquid-transfer, .magnetic-grain, .extracted-mark { display: none; }
     .separator .stage-tick { opacity: .9; }
   }
 </style>
