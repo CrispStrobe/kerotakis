@@ -165,6 +165,10 @@ reported vapour transfer. The result card can replay those transfers.
 Animation intensity uses the engine's reported amount, rate, or scene geometry
 as available. When an event supplies an amount without a rate, playback timing
 is illustrative.
+Electrolysis shows current on the leads and bubbles at the immersed electrode
+where each gas was reported. Relative bubble counts follow the amounts at the
+two poles. Deposited metal grows on the immersed cathode using the reported
+amount, including on runs that also produce gas.
 
 The lesson guide can dock above, below, to the left or to the right of the
 workspace. The bench and guide occupy separate space, and the guide scrolls

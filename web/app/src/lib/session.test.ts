@@ -1112,6 +1112,33 @@ describe("Session", () => {
     expect(s.vesselEffects[0]?.[0]?.phase?.bed).toEqual(melt);
   });
 
+  it("plays anode gas, cathode gas co-evolution and plated metal from the same electrolysis step", async () => {
+    const host = new FakeHost();
+    const session = new Session(host);
+    host.runScript = async () => ({
+      steps: [{ operator: {}, events: [
+        { event: "electrolysed", vessel: 0, species: "Cu", moles: .002, grams: .127,
+          amps: .5, seconds: 1800, coulombs: 900, anode_species: "O2", anode_moles: .0023,
+          cathode_species: "Cu", cathode_moles: .002 },
+        { event: "gas_evolved", vessel: 0, species: "H2", moles: .0026 },
+        { event: "gas_evolved", vessel: 0, species: "O2", moles: .0023 },
+      ], rendered: [] }],
+      scene: { scene: 2, vessels: [{
+        id: 0, solids: [{ species: "Cu", name: "copper", metallic: true, srgb: [184, 110, 81] }],
+      }] } as unknown as Scene,
+    });
+    await session.submit("electrolyse v1 0.5A 1800s");
+    expect(session.vesselEffects[0]).toHaveLength(1);
+    const run = session.vesselEffects[0]?.[0]?.electrolysis;
+    expect(run).toMatchObject({
+      anodeGas: { species: "O2", moles: .0023 },
+      cathodeGas: { species: "H2", moles: .0026 },
+      deposit: { name: "copper", moles: .002, colour: "rgb(184 110 81)" },
+    });
+    expect(session.replayLatestAnimation()).toBe(0);
+    expect(session.vesselEffects[0]?.[0]?.electrolysis).toEqual(run);
+  });
+
   it("surfaces an engine-confirmed gas test as a physical vessel effect", async () => {
     const host = new FakeHost();
     host.runScript = async () => ({

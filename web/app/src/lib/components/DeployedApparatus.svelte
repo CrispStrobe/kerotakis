@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from "../i18n.svelte";
-  import type { Effect } from "../magnitudes";
+  import type { ElectrodeLayout } from "../glassware";
+  import { platingThickness, type Effect } from "../magnitudes";
 
   let {
     tool,
@@ -8,16 +9,14 @@
     values = {},
     surfaceY = 118,
     effect,
-    depositColour,
-    depositName,
+    electrodes,
   }: {
     tool: string;
     working?: boolean;
     values?: Record<string, number | string>;
     surfaceY?: number;
     effect?: Effect;
-    depositColour?: string;
-    depositName?: string;
+    electrodes: ElectrodeLayout;
   } = $props();
 
   const toolNames: Record<string, string> = {
@@ -145,32 +144,44 @@
       {/if}
     </g>
   {:else if tool === "electrolyse"}
-    <g class="electrodes" style={`--pulse:${pulseDuration};--deposit-colour:${depositColour ?? "var(--instrument)"}`}>
-      <path class="wire positive" d="M 30 10 H 18 V 32" />
-      <path class="wire negative" d="M 70 10 H 82 V 32" />
+    {@const leads = [
+      { polarity: "positive", d: `M 34 10 H ${electrodes.anodeX} V ${electrodes.top}` },
+      { polarity: "negative", d: `M 66 10 H ${electrodes.cathodeX} V ${electrodes.top}` },
+    ]}
+    {#key effect?.at}
+    <g class="electrodes" style={`--pulse:${pulseDuration}`}>
+      {#each leads as lead (lead.polarity)}
+        <path class={`wire ${lead.polarity}`} d={lead.d} />
+        {#if working && effect?.electrolysis}<path class={`lead-current ${lead.polarity}`} d={lead.d} />{/if}
+      {/each}
       <rect class="power" x="34" y="2" width="32" height="16" rx="4" />
       <text x="50" y="13" text-anchor="middle">{amps.toFixed(2)} A</text>
-      <rect class="electrode" x="28" y="26" width="4" height={Math.max(20, surfaceY - 34)} rx="1" />
-      <rect class="electrode" x="68" y="26" width="4" height={Math.max(20, surfaceY - 34)} rx="1" />
+      <text x="26" y="13" text-anchor="middle">+</text>
+      <text x="74" y="13" text-anchor="middle">−</text>
+      {#each [electrodes.anodeX, electrodes.cathodeX] as x (x)}
+        <rect class="electrode" x={x - 2} y={electrodes.top} width="4"
+          height={Math.max(0, electrodes.tip - electrodes.top)} rx="1" />
+      {/each}
       {#if effect?.electrolysis}
-        <rect
-          class="plated-layer"
-          x={67.2 - effect.magnitude * 1.4}
-          y={surfaceY - 9 - effect.magnitude * 20}
-          width={5.6 + effect.magnitude * 2.8}
-          height={10 + effect.magnitude * 20}
-          rx="1"
-        />
+        {@const run = effect.electrolysis}
+        {#if run.deposit && electrodes.tip > electrodes.wetTop}
+          {@const width = 4.5 + platingThickness(run.deposit.moles) * 3.5}
+          <rect class="plated-layer" x={electrodes.cathodeX - width / 2}
+            y={electrodes.wetTop} {width} height={electrodes.tip - electrodes.wetTop}
+            data-deposit-moles={run.deposit.moles}
+            style={`--coating-time:${Math.min(1350, (effect.durationMs ?? 2200) * .85)}ms`}
+            fill={run.deposit.colour} rx="1" />
+        {/if}
         <g class="electrolysis-readout">
-          <rect x="19" y="18" width="62" height="14" rx="4" />
-          <text x="50" y="24" text-anchor="middle">{effect.electrolysis.coulombs.toFixed(0)} C · {effect.electrolysis.seconds.toFixed(0)} s</text>
-          <text x="50" y="29" text-anchor="middle">{effect.electrolysis.grams.toPrecision(3)} g {t(depositName ?? effect.electrolysis.species)}</text>
+          <rect x="19" y="18" width="62" height={run.deposit ? 14 : 9} rx="4" />
+          <text x="50" y="24" text-anchor="middle">{run.coulombs.toPrecision(3)} C · {run.seconds.toFixed(0)} s</text>
+          {#if run.deposit}
+            <text x="50" y="29" text-anchor="middle">{run.grams.toPrecision(3)} g {t(run.deposit.name)}</text>
+          {/if}
         </g>
       {/if}
-      {#if working}
-        {#each [30, 70] as x (x)}<circle class="charge" cx={x} cy={surfaceY - 10} r="2" />{/each}
-      {/if}
     </g>
+    {/key}
   {:else if tool === "grind"}
     <g class="mortar">
       <path class="bowl" d="M 61 98 Q 78 100 91 97 Q 88 121 76 124 Q 64 121 61 98 Z" />
@@ -252,13 +263,27 @@
   .frost path { fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; }
   .positive { stroke: var(--danger); } .negative { stroke: var(--primary); }
   .electrode { fill: var(--edge-strong); }
-  .plated-layer { fill: var(--deposit-colour); stroke: var(--ink); stroke-width: .5; }
+  .lead-current {
+    fill: none;
+    stroke: var(--surface);
+    stroke-width: 1;
+    stroke-dasharray: 2 6;
+    stroke-linecap: round;
+    animation: flow var(--pulse) linear infinite;
+  }
+  .lead-current.negative { animation-direction: reverse; }
+  .plated-layer {
+    stroke: var(--ink);
+    stroke-width: .5;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: coat-electrode var(--coating-time) ease-out both;
+  }
   .electrolysis-readout rect { fill: color-mix(in srgb, var(--surface) 92%, var(--instrument)); stroke: var(--instrument); stroke-width: .6; }
   .electrodes .electrolysis-readout text { fill: var(--ink); font-size: 4px; font-weight: 750; }
   .electrodes text, .lamp text, .regulator text, .magnetic-plate text { fill: var(--ink); font-size: 6px; font-weight: 700; }
   .magnetic-plate .time-boundary, .cooling-bath .time-boundary { fill: var(--ink); font-size: 4px; font-weight: 750; }
   .plate { fill: var(--surface); stroke: var(--edge-strong); stroke-width: 1.2; }
-  .charge { fill: none; stroke: var(--instrument); animation: bubble var(--pulse) ease-out infinite; }
   .pestle { fill: none; stroke: var(--edge-strong); stroke-width: 7; stroke-linecap: round; transform-origin: 76px 108px; }
   .working .pestle { animation: grind .5s ease-in-out infinite alternate; }
   .lamp-head { fill: var(--edge-strong); }
@@ -279,7 +304,7 @@
   @keyframes flow { to { stroke-dashoffset: -8; } }
   @keyframes drop { from { opacity: 0; transform: translateY(-8px); } 30% { opacity: 1; } to { opacity: 0; transform: translateY(22px); } }
   @keyframes rise { 0% { opacity: 0; transform: translateY(4px); } 35% { opacity: .75; } 100% { opacity: 0; transform: translateY(-8px); } }
-  @keyframes bubble { to { opacity: 0; transform: translateY(-34px) scale(1.8); } }
+  @keyframes coat-electrode { from { opacity: 0; transform: scaleX(.24); } to { opacity: 1; transform: scaleX(1); } }
   @keyframes grind { to { transform: rotate(-18deg) translateY(-2px); } }
   @keyframes lamp-pulse { to { opacity: min(.55, calc(var(--light-opacity, .16) + .16)); } }
   @keyframes gas-flow { to { transform: translateX(88px); opacity: 0; } }
@@ -292,6 +317,6 @@
     .working .heat { opacity: .72; }
     .working .frost { opacity: 1; }
     .working .light-cone { opacity: var(--light-opacity, .28); }
-    .working .water-stream, .working .drop, .working .charge, .working .gas-pulse { opacity: .78; }
+    .working .water-stream, .working .drop, .working .gas-pulse { opacity: .78; }
   }
 </style>

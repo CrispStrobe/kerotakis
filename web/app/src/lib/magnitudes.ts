@@ -152,6 +152,11 @@ export interface IrradiationRun {
   photolysisCoupled: boolean;
 }
 
+export interface ElectrodeGas {
+  species: string;
+  moles: number;
+}
+
 export interface ElectrolysisRun {
   species: string;
   amps: number;
@@ -173,6 +178,9 @@ export interface ElectrolysisRun {
   anodeMoles?: number;
   cathodeSpecies?: string;
   cathodeMoles?: number;
+  anodeGas?: ElectrodeGas;
+  cathodeGas?: ElectrodeGas;
+  deposit?: { name: string; moles: number; colour: string };
   /**
    * Fraction of the delivered charge that reached `species`.
    *
@@ -1416,39 +1424,18 @@ export function effervescenceStrength(effect: Effect, liquidLitres: number, temp
   return Math.min(1, 0.02 + 0.78 * flow + 0.2 * amount);
 }
 
-/**
- * Bubbles drawn at ONE electrode from the charge that passed, 1–8. Charge is
- * the honest driver: the engine names the moles of only one product, and the
- * counter-electrode's half-reaction is not on the wire, so both electrodes
- * are sized by the coulombs they shared rather than by an invented ratio.
- */
-export function electrodeBubbles(coulombs: number): number {
-  if (!(coulombs > 0)) return 1;
-  return Math.max(1, Math.min(8, Math.round(1 + 7 * scale(Math.log10(coulombs), 0, 3))));
-}
-
-/**
- * Bubbles at each electrode, and what drove the split.
- *
- * With both half-reactions on the wire the COUNT IS THE RATIO: water
- * splitting evolves two moles of hydrogen at the cathode for every mole of
- * oxygen at the anode, so the cathode draws twice the bubbles — which is the
- * one observation the experiment is run to make. Without them, both fall
- * back to the charge the electrodes shared: equal by definition, therefore
- * never a guess, and equally never the ratio.
- */
+/** Split a bounded visible population by the two reported gas amounts. */
 export function electrodePairBubbles(
-  coulombs: number,
-  anodeMoles?: number,
-  cathodeMoles?: number,
-): { anode: number; cathode: number; source: "moles" | "charge" } {
-  const shared = electrodeBubbles(coulombs);
-  const a = Number(anodeMoles);
-  const c = Number(cathodeMoles);
-  if (!(a > 0) || !(c > 0)) return { anode: shared, cathode: shared, source: "charge" };
-  const larger = Math.max(a, c);
-  const scaled = (n: number) => Math.max(1, Math.min(8, Math.round(shared * (n / larger))));
-  return { anode: scaled(a), cathode: scaled(c), source: "moles" };
+  strength: number,
+  anodeMoles = 0,
+  cathodeMoles = 0,
+): { anode: number; cathode: number } {
+  const largest = Math.max(anodeMoles, cathodeMoles);
+  if (!(largest > 0)) return { anode: 0, cathode: 0 };
+  // An even maximum preserves the 2:1 water-splitting comparison in a small view.
+  const count = 2 * (1 + Math.round(5 * scale(strength, 0, 1)));
+  const scaled = (n: number) => n > 0 ? Math.max(1, Math.round(count * n / largest)) : 0;
+  return { anode: scaled(anodeMoles), cathode: scaled(cathodeMoles) };
 }
 
 /**

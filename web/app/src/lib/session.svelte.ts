@@ -1332,11 +1332,13 @@ export class Session {
       let latest: { summary: ResultSummary; step: ProvenanceStep; routing: CarriedRouting } | null = null;
       let routing = this.carriedRouting;
       for (const step of result.steps) {
-        for (const event of step.events as Array<Record<string, unknown>>) {
-          const visual = this.recordEffect(event, singleStep ? result.scene : null);
+        const events = step.events as Array<Record<string, unknown>>;
+        for (const event of events) {
+          const visual = this.recordEffect(event, events, singleStep ? result.scene : null);
           if (singleStep && visual && (
             ["foam", "vent", "contain", "precipitate", "dissolve", "settle"].includes(visual.effect.kind)
             || visual.effect.stir !== undefined
+            || visual.effect.electrolysis !== undefined
             || visual.effect.operation === "pour"
             || visual.effect.phase?.bed !== undefined
             || (["condense", "boil", "evaporate", "sublimate", "dehydrate"].includes(visual.effect.kind)
@@ -1685,8 +1687,20 @@ export class Session {
    * kero1's magnitude pipeline (GUI-059) carries the intensity, with
    * #48's instrument probes grafted in (measured events are readings,
    * not amounts — they get a fixed moderate magnitude). */
-  private recordEffect(event: Record<string, unknown>, after?: Scene | null): { vessel: number; effect: Effect } | undefined {
+  private recordEffect(
+    event: Record<string, unknown>,
+    step: Record<string, unknown>[],
+    after?: Scene | null,
+  ): { vessel: number; effect: Effect } | undefined {
     let effect = effectFromEvent(event);
+    if (event.event === "gas_evolved" || event.event === "gas_contained") {
+      // These gases are drawn at their electrode rather than as an
+      // additional plume from the middle of the vessel.
+      if (step.some((candidate) => candidate.event === "electrolysed" && vesselOf(candidate) === vesselOf(event)
+        && (event.species === candidate.anode_species
+          || event.species === (candidate.cathode_species ?? candidate.species)
+          || event.species === "H2"))) return;
+    }
     if (!effect && event?.event === "measured") {
       const inst = String(event.instrument ?? "");
       const kind =
@@ -1925,6 +1939,34 @@ export class Session {
     }
     if (!effect) return;
     const vessel = vesselOf(event);
+    if (effect.electrolysis) {
+      const run = effect.electrolysis;
+      const gases = new Map<string, number>();
+      for (const report of step) {
+        if ((report.event !== "gas_evolved" && report.event !== "gas_contained") || vesselOf(report) !== vessel) continue;
+        if (typeof report.species !== "string" || typeof report.moles !== "number"
+          || !Number.isFinite(report.moles) || report.moles <= 0) continue;
+        gases.set(report.species, (gases.get(report.species) ?? 0) + report.moles);
+      }
+      const gasAt = (species?: string, limit?: number) => {
+        if (!species) return undefined;
+        const moles = Math.min(gases.get(species) ?? 0, limit ?? Infinity);
+        return moles > 0 ? { species, moles } : undefined;
+      };
+      const cathode = run.cathodeSpecies ?? run.species;
+      const scene = after?.vessels.find((candidate) => candidate.id === vessel);
+      const solid = scene?.solids.find((item) => item.species === cathode && item.metallic);
+      effect = { ...effect, electrolysis: {
+        ...run,
+        anodeGas: gasAt(run.anodeSpecies, run.anodeMoles),
+        cathodeGas: gasAt(cathode, run.cathodeMoles ?? run.productMoles)
+          // A plating cell reports any additional hydrogen separately.
+          ?? (cathode !== "H2" ? gasAt("H2") : undefined),
+        deposit: solid && run.productMoles > 0
+          ? { name: solid.name, moles: run.productMoles, colour: `rgb(${solid.srgb.join(" ")})` }
+          : undefined,
+      } };
+    }
     if (effect.phase && (effect.kind === "freeze" || effect.kind === "melt") && after) {
       const beforeVessel = this.scene?.vessels.find((candidate) => candidate.id === vessel);
       const afterVessel = after.vessels.find((candidate) => candidate.id === vessel);

@@ -207,3 +207,14 @@ export function solidBed(g: Glassware, solids: readonly SceneSolid[]) {
   const layers = solidLayers(volumes, height, g.by);
   return { visible, height, layers };
 }
+
+/** Place both rods through the opening and end them in the liquid. */
+export function electrodeLayout(g: Glassware, liquidHeight: number) {
+  const offset = Math.min(g.iw * .28, (50 - g.rimInset) * .64);
+  const top = Math.max(23, g.rimY + 1);
+  const surface = g.by - liquidHeight;
+  const tip = g.by - liquidHeight * .24;
+  return { anodeX: 50 - offset, cathodeX: 50 + offset, top, tip, surface, wetTop: Math.max(top, surface) };
+}
+
+export type ElectrodeLayout = ReturnType<typeof electrodeLayout>;

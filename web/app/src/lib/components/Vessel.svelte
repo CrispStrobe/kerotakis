@@ -1,7 +1,7 @@
 <script lang="ts">
   import { typesetFormula } from "../formula";
   import type { SceneVessel } from "../host/EngineHost";
-  import { KINDS, solidBed, settledSolidVolume as solidVolume, fillHeight, graduationTicks } from "../glassware";
+  import { KINDS, solidBed, settledSolidVolume as solidVolume, fillHeight, graduationTicks, electrodeLayout } from "../glassware";
   import { footingY } from "../benchFooting";
   import { POUR_TILT_MS } from "../pour";
   import FluidOverlay from "./FluidOverlay.svelte";
@@ -178,6 +178,7 @@
   const sweepEffect = $derived(latestEffect("sweep", effectWindowMs("sweep")));
   const irradiationEffect = $derived(latestEffect("irradiate", effectWindowMs("irradiate")));
   const electrolysisEffect = $derived(latestEffect("electrolyse", effectWindowMs("electrolyse")));
+  const visibleTool = $derived(electrolysisEffect ? "electrolyse" : deployedTool);
   const thermalEnergy = $derived(
     effects.filter((effect) => effect.thermal && effectAlive(effect, 2600, effectClock)).at(-1),
   );
@@ -191,10 +192,6 @@
     const delta = change.temperatureK - change.temperatureFromK;
     if (Math.abs(delta) < .1) return null;
     return { at: change.at, from: change.temperatureFromK, to: change.temperatureK, delta, magnitude: change.magnitude };
-  });
-  const electrolysisDeposit = $derived.by(() => {
-    const species = electrolysisEffect?.electrolysis?.species;
-    return species ? vessel.solids.find((solid) => solid.species === species) : undefined;
   });
   const latestFlameColour = $derived(ignitionEffect?.flameColour);
 
@@ -322,6 +319,7 @@
   const liquidH = $derived(
     vessel.liquid ? fillHeight(geom, vessel.liquid.volume_l) : 0,
   );
+  const electrodes = $derived(electrodeLayout(geom, liquidH));
   let glassButton = $state<HTMLButtonElement>();
   $effect(() => {
     const glass = glassButton;
@@ -1675,24 +1673,23 @@
       {/key}
     {/if}
 
-    {#if deployedTool}
+    {#if visibleTool}
       <DeployedApparatus
-        tool={deployedTool}
-        working={apparatusOperating}
+        tool={visibleTool}
+        working={apparatusOperating || electrolysisEffect !== undefined}
         values={apparatusValues}
-        depositColour={electrolysisDeposit ? rgb(electrolysisDeposit.srgb) : undefined}
-        depositName={electrolysisDeposit?.name}
-        effect={deployedTool === "stir"
+        {electrodes}
+        effect={visibleTool === "stir"
           ? stirEffect
-          : deployedTool === "heat" || deployedTool === "cool"
+          : visibleTool === "heat" || visibleTool === "cool"
             ? thermalEffect
-          : deployedTool === "regulate"
+            : visibleTool === "regulate"
             ? pressureControlEffect
-            : deployedTool === "sweep"
+              : visibleTool === "sweep"
               ? sweepEffect
-              : deployedTool === "irradiate"
+              : visibleTool === "irradiate"
                 ? irradiationEffect
-                : deployedTool === "electrolyse"
+                : visibleTool === "electrolyse"
                   ? electrolysisEffect
                   : undefined}
         surfaceY={BOTTOM_Y - Math.max(liquidH, 4)}
@@ -1700,8 +1697,8 @@
       <!-- The naming of what is drawn above, on top of the drawing. The
            panel used to print it as a row of chips in a column beside the
            stage; the parts are here, so the labels are too. -->
-      {#if drawnOnStage(deployedTool)}
-        <ApparatusAssembly tool={deployedTool} values={apparatusValues} />
+      {#if visibleTool === deployedTool && drawnOnStage(visibleTool)}
+        <ApparatusAssembly tool={visibleTool} values={apparatusValues} />
       {/if}
     {/if}
 
@@ -2532,41 +2529,47 @@
         {/each}
       </g>
     {/if}
-    {#if active("electrolyse", effectWindowMs("electrolyse")) && liquidH > 0}
-      <!-- GUI-099: each electrode is sized by what actually comes off IT.
-           The engine now names both half-reactions, so splitting water draws
-           twice as many bubbles at the cathode as at the anode — the one
-           observation the experiment is run to make. Where a log carries
-           only one product, both fall back to the CHARGE the electrodes
-           shared: equal by definition, so never an invented ratio. -->
-      {@const eMag = mag("electrolyse", effectWindowMs("electrolyse"))}
-      {@const eRun = electrolysisEffect?.electrolysis}
-      {@const eCoulombs = eRun?.coulombs ?? 0}
-      {@const ePair = electrodePairBubbles(eCoulombs, eRun?.anodeMoles, eRun?.cathodeMoles)}
-      {@const eRadius = 1.0 + eMag * 1.0}
+    {#if electrolysisEffect?.electrolysis && liquidH > 0}
+      {@const run = electrolysisEffect.electrolysis}
+      {@const largest = Math.max(run.anodeGas?.moles ?? 0, run.cathodeGas?.moles ?? 0)}
+      {@const playback = (electrolysisEffect.durationMs ?? effectWindowMs("electrolyse")) / 1000}
+      {@const strength = effervescenceStrength({
+        ...electrolysisEffect, reading: largest, gasProduction: { molesPerSecond: largest / Math.max(run.seconds, 1) },
+      }, vessel.liquid?.volume_l ?? 0, vessel.temperature_k, vessel.pressure_pa)}
+      {@const count = electrodePairBubbles(strength, run.anodeGas?.moles, run.cathodeGas?.moles)}
+      {@const period = Math.min(3.1, Math.max(.65, bubblePeriodS(largest / playback)))}
+      {#key electrolysisEffect.at}
       <g
         class="electrolysis-bubbles"
-        data-coulombs={eCoulombs.toExponential(3)}
-        data-electron-moles={(eRun?.electronMoles ?? 0).toExponential(3)}
-        data-electrode-driver={ePair.source}
-        data-anode-bubbles={ePair.anode}
-        data-cathode-bubbles={ePair.cathode}
-        data-anode-moles={(eRun?.anodeMoles ?? 0).toExponential(3)}
-        data-cathode-moles={(eRun?.cathodeMoles ?? 0).toExponential(3)}
-        aria-hidden="true"
+        clip-path={`url(#vclip-${vessel.id})`}
+        data-coulombs={run.coulombs.toExponential(3)}
+        data-electron-moles={run.electronMoles.toExponential(3)}
+        data-anode-bubbles={count.anode}
+        data-cathode-bubbles={count.cathode}
+        data-anode-moles={run.anodeGas?.moles.toExponential(3)}
+        data-cathode-moles={run.cathodeGas?.moles.toExponential(3)}
       >
-        {#each [{ x: 30, n: ePair.anode }, { x: 70, n: ePair.cathode }] as pole (pole.x)}
-          {#each Array.from({length: pole.n}, (_, i) => i) as i (i)}
-            <circle
-              class="bubble"
-              cx={pole.x + (i - Math.floor(pole.n / 2)) * 2}
-              cy={BOTTOM_Y - 6}
-              r={eRadius}
-              style={`--rise:${liquidH - 10}px; animation-delay:${(i * 0.25).toFixed(2)}s`}
-            />
-          {/each}
+        {#each [
+          { name: "anode", x: electrodes.anodeX, n: count.anode, gas: run.anodeGas },
+          { name: "cathode", x: electrodes.cathodeX, n: count.cathode, gas: run.cathodeGas },
+        ] as pole (pole.name)}
+          {#if pole.gas}
+            {@const micro = pole.gas.moles < .001}
+            <g data-pole={pole.name}>
+              <title>{t(pole.name)} · {typesetFormula(pole.gas.species)} · {formatReading(micro ? pole.gas.moles * 1e6 : pole.gas.moles, micro ? 2 : 4)} {micro ? "µmol" : "mol"}</title>
+              {#each Array.from({ length: pole.n }, (_, i) => i) as i (i)}
+                {@const y = electrodes.tip - (electrodes.tip - electrodes.wetTop) * .68 * scatter(i, 1)}
+                {@const radius = Math.min(liquidH * .2, (.62 + strength * 1.5) * (.72 + .6 * scatter(i, 2)))}
+                {@const rise = Math.max(0, y - electrodes.surface)}
+                <circle class="electrode-bubble" cx={pole.x + (pole.name === "anode" ? -1 : 1) * (2 + radius)}
+                  cy={y} r={radius}
+                  style={`--electrode-rise:${rise}px;--electrode-period:${period}s;--electrode-delay:${-period * i / pole.n}s`} />
+              {/each}
+            </g>
+          {/if}
         {/each}
       </g>
+      {/key}
     {/if}
     {#if fermentEffect?.fermentation && liquidH > 0}
       <!-- GUI-099 ANIM-3: fermentation is SLOW, and how slow is a computed
@@ -4108,6 +4111,21 @@
     stroke-width: 0.8;
     animation: rise 2.2s linear infinite;
   }
+  .electrode-bubble {
+    fill: color-mix(in srgb, white 48%, var(--cool));
+    fill-opacity: .38;
+    stroke: color-mix(in srgb, var(--ink) 61%, var(--cool));
+    stroke-width: .54;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: electrode-rise var(--electrode-period) var(--electrode-delay) linear infinite;
+  }
+  @keyframes electrode-rise {
+    0% { opacity: 0; transform: scale(.35); }
+    15% { opacity: .93; transform: scale(.85); }
+    84% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(calc(-1 * var(--electrode-rise))) scale(1.05); }
+  }
   .foam-gradient-top { stop-color: color-mix(in srgb, white 83%, var(--foam-colour)); }
   .foam-gradient-cell { stop-color: color-mix(in srgb, white 49%, var(--foam-colour)); }
   .foam-gradient-base { stop-color: color-mix(in srgb, var(--foam-colour) 76%, var(--cool)); }
@@ -4908,6 +4926,7 @@
       transition: none;
     }
     .bubble,
+    .electrode-bubble,
     .ferment-bubble,
     .emulsion.shaking .emulsion-drop,
     .boil-bubble,

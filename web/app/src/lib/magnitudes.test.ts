@@ -24,7 +24,6 @@ import {
   depositParticles,
   decayTicks,
   dewPointK,
-  electrodeBubbles,
   exothermGlow,
   electrodePairBubbles,
   flameGutter,
@@ -855,15 +854,13 @@ describe("the invisible ones (GUI-099 ANIM-3)", () => {
     expect(blocked!.uv).toMatchObject({ band: "UV-B", wavelengthNm: 308, transmittedFraction: 0.02 });
   });
 
-  it("electrode bubbling follows the charge, monotonically and bounded", () => {
-    const counts = [0.5, 1, 10, 100, 1000, 100_000].map(electrodeBubbles);
+  it("electrode bubbling follows the gas intensity, monotonically and bounded", () => {
+    const counts = [0, .1, .2, .4, .8, 1, 2].map((strength) => electrodePairBubbles(strength, .025).anode);
     for (let i = 1; i < counts.length; i += 1) {
       expect(counts[i]!).toBeGreaterThanOrEqual(counts[i - 1]!);
     }
     expect(counts[0]).toBeGreaterThanOrEqual(1);
-    expect(counts.at(-1)).toBeLessThanOrEqual(8);
-    expect(electrodeBubbles(0)).toBe(1);
-    expect(electrodeBubbles(-5)).toBe(1);
+    expect(counts.at(-1)).toBeLessThanOrEqual(12);
   });
 
   // ------------------------------------------------ GUI-099 engine numbers
@@ -871,19 +868,15 @@ describe("the invisible ones (GUI-099 ANIM-3)", () => {
   it("hydrogen bubbles twice as heavily as oxygen once both halves are on the wire", () => {
     // The observation the water-splitting cell exists for: 2 H2 per O2. The
     // ratio is drawn only because the engine now names both electrodes.
-    const split = electrodePairBubbles(900, 0.0023, 0.0047);
-    expect(split.source).toBe("moles");
+    const split = electrodePairBubbles(.6, 0.0023, 0.0047);
     expect(split.cathode).toBeGreaterThan(split.anode);
     expect(split.cathode / split.anode).toBeCloseTo(2, 0);
   });
 
-  it("without both halves the two electrodes fall back to the charge they shared", () => {
-    const shared = electrodePairBubbles(900);
-    expect(shared.source).toBe("charge");
-    expect(shared.anode).toBe(shared.cathode);
-    expect(shared.anode).toBe(electrodeBubbles(900));
-    // A half-reaction the engine could not resolve is not half a ratio.
-    expect(electrodePairBubbles(900, 0, 0.0047).source).toBe("charge");
+  it("draws bubbles only on an electrode with a positive gas report", () => {
+    expect(electrodePairBubbles(.6)).toEqual({ anode: 0, cathode: 0 });
+    expect(electrodePairBubbles(.6, .0047)).toEqual({ anode: 8, cathode: 0 });
+    expect(electrodePairBubbles(.6, 0, .0047)).toEqual({ anode: 0, cathode: 8 });
   });
 
   it("an electrolysis effect carries both electrodes when the engine names them", () => {
