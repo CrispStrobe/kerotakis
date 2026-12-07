@@ -134,6 +134,10 @@ existing provenance drawer for that step and vessel. Model-limit warnings
 expand beside the affected result, with repeated explanations shown once per
 step and vessel. Notebook exports retain those explanations. Wrapped journal
 rows keep their full height, and equations wrap inside the latest-result card.
+Journal dividers can resize the vessel details, latest result, report and
+observations with pointer or keyboard controls. The sections can fold
+individually, and the device remembers the chosen sizes. Printing keeps
+the full journal even when observations are folded on screen.
 The card is available at every detail level. All equipment entries have portraits,
 including the pH meter and Geiger counter. The live gas-volume meter shows
 a graduated syringe, moving plunger and a numeric reading.

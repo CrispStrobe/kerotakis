@@ -5,6 +5,7 @@
   import { TauriHost, isTauri } from "./lib/host/TauriHost";
   import Bench from "./lib/components/Bench.svelte";
   import Feed from "./lib/components/Feed.svelte";
+  import JournalSections from "./lib/components/JournalSections.svelte";
   import JournalHeader from "./lib/components/JournalHeader.svelte";
   import CommandBar from "./lib/components/CommandBar.svelte";
   import RegisterDial from "./lib/components/RegisterDial.svelte";
@@ -202,6 +203,12 @@
    */
   let journalTrace = $state(false);
   let journalComposing = $state(false);
+  let journalSectionsCollapsed = $state<Partial<Record<"details" | "result" | "report" | "entries", boolean>>>({});
+  let resultBodyOpen = $state(true);
+  $effect(() => {
+    if (journalComposing) journalSectionsCollapsed.entries = false;
+  });
+
   const session = new Session(
     isTauri() ? new TauriHost() : WorkerHost.create(),
     modeStorage,
@@ -1268,6 +1275,7 @@
     fileOpen = false;
     if (journalCollapsed) setPanelCollapsed("journal", false);
     pane = "notes";
+    journalSectionsCollapsed.report = false;
     labReportOpen = true;
   }
 
@@ -1856,6 +1864,7 @@
         if (session.busy) return;
         if (journalCollapsed) setPanelCollapsed("journal", false);
         pane = "notes";
+        journalSectionsCollapsed.details = false;
         void session.inspect(id, species);
       }}
 
@@ -1954,6 +1963,7 @@
         }}
         onpour={() => (transfer = { verb: "decant", fraction: 0.5, from: selectedVessel!.id })}
         ondetails={() => {
+          journalSectionsCollapsed.details = false;
           void session.inspect(selectedVessel!.id);
           setPanelCollapsed("journal", false);
           pane = "notes";
@@ -1993,51 +2003,65 @@
         oncollapse={() => setPanelCollapsed("journal", !journalCollapsed)}
       />
       {/key}
-      {#if session.inspector}
-        {@const detail = session.inspector}
-        <Inspector
-          vessel={session.inspector.vessel}
-          lines={session.inspector.lines}
-          particles={session.inspector.particles}
-          microscope={detail.microscope}
-          microscopeName={session.scene?.vessels.find((vessel) => vessel.id === detail.vessel)
-            ?.solids.find((solid) => solid.species === detail.microscope)?.name}
-          reaction={session.microscopeReaction}
-          position={session.position}
-          total={session.commandLog.length}
-          onjump={(position) => void session.jumpTo(position)}
-          boundary={session.scene?.vessels.find((v) => v.id === session.inspector?.vessel)
-            ?.boundary ?? "open"}
-          busy={session.busy}
-          onparticles={() => void session.particles()}
-          onclose={() => session.closeInspector()}
-          onaction={(line) => void session.submit(line)}
+      {#snippet detailsSection()}
+        {#if session.inspector}
+          {@const detail = session.inspector}
+          <Inspector
+            vessel={session.inspector.vessel}
+            lines={session.inspector.lines}
+            particles={session.inspector.particles}
+            microscope={detail.microscope}
+            microscopeName={session.scene?.vessels.find((vessel) => vessel.id === detail.vessel)
+              ?.solids.find((solid) => solid.species === detail.microscope)?.name}
+            reaction={session.microscopeReaction}
+            position={session.position}
+            total={session.commandLog.length}
+            onjump={(position) => void session.jumpTo(position)}
+            boundary={session.scene?.vessels.find((v) => v.id === session.inspector?.vessel)
+              ?.boundary ?? "open"}
+            busy={session.busy}
+            onparticles={() => void session.particles()}
+            onclose={() => session.closeInspector()}
+            onaction={(line) => void session.submit(line)}
+          />
+        {/if}
+      {/snippet}
+      {#snippet resultSection()}
+        {#if session.latestResult}
+          <LatestResultCard
+            result={session.latestResult}
+            onexpanded={(open) => (resultBodyOpen = open)}
+            onclose={() => (session.latestResult = null)}
+            onprovenance={provenance.empty ? undefined : () => (provenanceOpen = true)}
+          />
+        {/if}
+      {/snippet}
+      {#snippet reportSection()}
+        {#if labReportOpen}
+          <LabReport work={labWork} observation={pinnedStep} onchange={(report) => saveLabWork({ ...labWork, report })}
+            onclose={() => (labReportOpen = false)} />
+        {/if}
+      {/snippet}
+      {#snippet entriesSection()}
+        {#key journalGeneration}
+        <Feed
+          entries={session.feed}
+          selectedVessel={session.selected}
+          bind:showTrace={journalTrace}
+          bind:composing={journalComposing}
+          onaddnote={(text) => session.addUserNote(text)}
+          oneditnote={(createdAt, text) => session.editUserNote(createdAt, text)}
+          onremovenote={(createdAt) => session.removeUserNote(createdAt)}
+          onprovenance={(report) => (journalProvenance = report)}
         />
-      {/if}
-      {#if session.latestResult}
-        <LatestResultCard
-          result={session.latestResult}
-          onclose={() => (session.latestResult = null)}
-          onprovenance={provenance.empty ? undefined : () => (provenanceOpen = true)}
-        />
-      {/if}
-      {#if labReportOpen}
-        <LabReport work={labWork} observation={pinnedStep} onchange={(report) => saveLabWork({ ...labWork, report })}
-          onclose={() => (labReportOpen = false)} />
-      {/if}
+        {/key}
+      {/snippet}
       <LabReportPrint work={labWork} />
-      {#key journalGeneration}
-      <Feed
-        entries={session.feed}
-        selectedVessel={session.selected}
-        bind:showTrace={journalTrace}
-        bind:composing={journalComposing}
-        onaddnote={(text) => session.addUserNote(text)}
-        oneditnote={(createdAt, text) => session.editUserNote(createdAt, text)}
-        onremovenote={(createdAt) => session.removeUserNote(createdAt)}
-        onprovenance={(report) => (journalProvenance = report)}
-      />
-      {/key}
+      <JournalSections storage={appStorage} bind:collapsed={journalSectionsCollapsed} resultOpen={resultBodyOpen}
+        details={session.inspector ? detailsSection : undefined}
+        result={session.latestResult ? resultSection : undefined}
+        report={labReportOpen ? reportSection : undefined}
+        entries={entriesSection} />
     </div>
   </aside>
 </main>
@@ -2435,10 +2459,6 @@
     background: var(--panel);
     display: flex;
     flex-direction: column;
-    min-height: 0;
-  }
-  .pane-body > :global(.feed) {
-    flex: 1;
     min-height: 0;
   }
   .bench-pane {

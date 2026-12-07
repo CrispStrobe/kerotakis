@@ -28,11 +28,13 @@
   let {
     result,
     onclose,
+    onexpanded,
     onexport,
     onprovenance,
   }: {
     result: ResultSummary;
     onclose: () => void;
+    onexpanded?: (open: boolean) => void;
     /**
      * GUI-052: open the provenance drawer on this result.
      *
@@ -79,6 +81,7 @@
   let expanded = $state(loadResultCardOpen(viewStorage(), RESULT_CARD_OPEN_KEY));
   $effect(() => {
     saveResultCardOpen(viewStorage(), RESULT_CARD_OPEN_KEY, expanded);
+    onexpanded?.(expanded);
   });
 
   /** The export menu is closed until asked for, and closes behind itself. */
