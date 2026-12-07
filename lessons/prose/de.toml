@@ -187,7 +187,7 @@ title = "Elefantenzahnpasta: Die Katalysatormenge bestimmt, wie schnell der Scha
 intro = "Simulierter Versuch. Ein echter Versuch mit Kindern nutzt nur 3-prozentiges Wasserstoffperoxid aus dem Haushalt, Aufsicht durch Erwachsene, eine passende Schutzbrille und Handschuhe. Vorführungen mit Kaliumiodid gehören auf eine beaufsichtigte Schulbank; stärkeres Peroxid ist hier virtuelle Erkundung und keine Anleitung für zu Hause."
 part.1 = "Ein fairer Vergleich: gleich viel Peroxid, gleich viel Spülmittel, gleiche Gefäße, gleiche Zeit. Nur die Menge Kaliumiodid ändert sich. Der Katalysator bleibt in beiden Gefäßen erhalten."
 part.2 = "Eine gemeinsame Uhr lässt die Abhängigkeit erster Ordnung vom Iodid bis ins sichtbare Gas- und Schaummodell durchschlagen, ohne einem der Gefäße zusätzliche Reaktionszeit zu schenken."
-boundary = "Vorhersage: v2 sollte in denselben zehn Sekunden mehr Sauerstoff bilden, eine höhere Schaumsäule aufbauen und weiter überlaufen. Keines der beiden Gefäße verbraucht dabei sein Kaliumiodid."
+boundary = "Mit der höheren Dosis entsteht in zehn Sekunden mehr Sauerstoff und der Schaum steigt höher. In beiden Gefäßen bleibt der Schaum in dieser Zeit unter dem Rand. Das Kaliumiodid bleibt in beiden Gefäßen erhalten."
 
 ["elephant-toothpaste"]
 title = "Elefantenzahnpasta: Die Seife fängt den Sauerstoff ein, sie macht ihn nicht"
