@@ -113,6 +113,10 @@ shows the next investigation, district unlocks and completion counts. An
 active lesson can be resumed from the top of the library, with its current
 step, bench and recent evidence intact after restarting the app. Catalog
 cards continue to use their existing lesson, quest and sandbox actions.
+Starting a scripted experiment or reviewed question from Story opens it in
+Sandbox. The run carries the selected prediction and checks the restored
+Sandbox bench before making changes. Native bundles include the quest index
+used by quest-backed Library cards.
 
 The lesson guide can dock above, below, to the left or to the right of the
 workspace. The bench and guide occupy separate space, and the guide scrolls

@@ -46,7 +46,7 @@
   makes none of those claims.
 -->
 <script lang="ts">
-  import { tick, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import {
     conceptIndex,
     relatedConcepts,
@@ -60,7 +60,7 @@
   import GuidePositionSelect from "./GuidePositionSelect.svelte";
   import Feed from "./Feed.svelte";
   import type { ProvenanceReport } from "../provenance";
-  import type { LessonGuidePosition } from "../worldState";
+  import type { LessonGuidePosition, ResearchRun } from "../worldState";
   import GuidedLessons from "./GuidedLessons.svelte";
   import { missionTitle, type MissionSummary } from "../storyProgress";
   import ComparisonResults from "./ComparisonResults.svelte";
@@ -105,6 +105,7 @@
   } from "../catalogWindow";
   import { localiseCapability, type CapabilityPrompt } from "../capabilities";
   import {
+    benchOccupied,
     canUseFreshVessels,
     loadRunMode,
     runCatalogEntry,
@@ -145,6 +146,8 @@
     runPosition,
     onrunposition,
     onrunstart,
+    initialRun = null,
+    onruninsandbox,
     onprovenance,
     missions,
     caseBriefed,
@@ -184,6 +187,8 @@
     runPosition: LessonGuidePosition;
     onrunposition: (position: LessonGuidePosition) => void;
     onrunstart: () => void;
+    initialRun?: ResearchRun | null;
+    onruninsandbox?: (run: ResearchRun) => boolean;
     onprovenance?: (report: ProvenanceReport) => void;
     missions: MissionSummary[];
     caseBriefed: boolean;
@@ -629,6 +634,10 @@
   function requestQuestionRun(entry: CatalogEntry) {
     if (!entry.prompt || questionRunning !== null || session.busy) return;
     if (entry.run.kind !== "question") return;
+    if (onruninsandbox) {
+      runError = !onruninsandbox({ id: entry.id, prediction: null });
+      return;
+    }
     if (runGate(session.scene, decision) === "ask") {
       asking = true;
       return;
@@ -642,6 +651,7 @@
     asking = false;
     decision = chosen;
     questionRunning = entry.id;
+    onrunstart();
     try {
       if (chosen === "clear") await session.clear();
       await session.runExperiment(
@@ -807,13 +817,28 @@
 
   /** Ask before touching a bench that already has the learner's work on it. */
   function requestRun() {
-    if (!open?.script || running || session.busy) return;
+    if (!open?.script || running || session.busy || mustPredict) return;
+    if (onruninsandbox) {
+      runError = !onruninsandbox({ id: open.id, prediction: predicted });
+      return;
+    }
     if (runGate(session.scene, decision) === "ask") {
       asking = true;
       return;
     }
     void go(decision);
   }
+
+  onMount(() => {
+    if (!initialRun) return;
+    const entry = byId.get(initialRun.id);
+    if (!entry || (entry.run.kind !== "script" && entry.run.kind !== "question")) return;
+    openEntry(entry, "run");
+    const pick = initialRun.prediction;
+    if (pick !== null && pick < (entry.script?.expect?.predict?.options.length ?? 0)) predicted = pick;
+    if (entry.run.kind === "question") requestQuestionRun(entry);
+    else requestRun();
+  });
 
   async function go(chosen: BenchDecision | null) {
     const script = open?.script;
@@ -898,8 +923,9 @@
      run tab must not be able to drift into asking two different things
      about the same bench. -->
 {#snippet benchNotEmpty()}
-  <div class="ask" role="group" aria-label={t("the bench is not empty")}>
-    <strong>{t("your bench is not empty")}</strong>
+  {@const occupied = benchOccupied(session.scene)}
+  <div class="ask" role="group" aria-label={t(occupied ? "the bench is not empty" : "how to run it")}>
+    <strong>{t(occupied ? "your bench is not empty" : "how to run it")}</strong>
     <p>{t("This script writes into the bench you can see. Clear it first, or keep your work and run the experiment in fresh glassware beside it.")}</p>
     <div class="ask-actions">
       <button class="go" onclick={() => proceed("clear")}>{t("clear the bench, then run")}</button>
@@ -1397,8 +1423,9 @@
             {@render benchNotEmpty()}
           {:else}
             <button class="go" disabled={questionRunning !== null || session.busy} onclick={() => requestQuestionRun(open)}>
-              {questionRunning === open.id ? t("running…") : t(runTargetLabel(open.run, open.done))}
+              {questionRunning === open.id ? t("running…") : onruninsandbox ? t("run in Sandbox") : t(runTargetLabel(open.run, open.done))}
             </button>
+            {#if runError}<p class="meta refused" role="status">{t("The run could not start in Sandbox.")}</p>{/if}
           {/if}
         {:else}
           <p class="boundary" data-reason={open.prompt.reason_code}>
@@ -1488,7 +1515,7 @@
             {/each}
           </div>
           <button class="go" disabled={running || session.busy || mustPredict} onclick={() => requestRun()}>
-            {t("run it on the bench")}
+            {onruninsandbox ? t("run in Sandbox") : t("run it on the bench")}
           </button>
           <p class="meta">
             {runMode === "step"
@@ -1499,7 +1526,7 @@
 
         {#if runError}
           <div class="verdict" role="status" tabindex="-1" bind:this={verdictEl}>
-            {t("The run could not produce a verdict.")}
+            {onruninsandbox ? t("The run could not start in Sandbox.") : t("The run could not produce a verdict.")}
           </div>
         {:else if refusedLine}
           <p class="meta refused">{t("the bench stopped at {line} — the rest of the script did not run", { line: refusedLine })}</p>

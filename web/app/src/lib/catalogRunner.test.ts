@@ -555,6 +555,11 @@ describe("a bench with work on it is asked about, never wiped", () => {
     expect(runGate(bare, null)).toBe("ready");
   });
 
+  it("asks when the only empty vessel is not the starting beaker", () => {
+    expect(runGate({ vessels: [{ id: 1, label: "beaker" }] }, null)).toBe("ask");
+    expect(runGate({ vessels: [{ id: 0, label: "tube" }] }, null)).toBe("ask");
+  });
+
   it("clears only when the learner chose to", async () => {
     const bench = new FakeBench();
     bench.scene = withWork;

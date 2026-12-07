@@ -1898,6 +1898,8 @@
   "review investigation": "revoir l'investigation",
   "review the evidence": "revoir les preuves",
   "run": "exécuter",
+  "run in Sandbox": "Exécuter dans le bac à sable",
+  "The run could not start in Sandbox.": "L’expérience n’a pas pu démarrer dans le bac à sable.",
   "run it on the bench": "exécuter sur la paillasse",
   "run the column": "exécuter la colonne",
   "run {action} on {vessel}": "exécuter {action} sur {vessel}",

@@ -87,6 +87,8 @@
     readConsoleVisible,
     readLabMode,
     readLessonGuidePosition,
+    storeResearchRun,
+    takeResearchRun,
     writeConsoleVisible,
     writeLabMode,
     writeLessonGuidePosition,
@@ -94,6 +96,7 @@
     type LabMode,
     type LabProfile,
     type LessonGuidePosition,
+    type ResearchRun,
   } from "./lib/worldState";
   import {
     AppSaveModeStorage,
@@ -631,7 +634,7 @@
     // the sandbox is complete without them.
     // The codex export ships beside the payload once `kero codex export`
     // lands; until then the catalog button simply stays hidden.
-    void fetch(new URL("codex/index.json", resolvePayloadBase()).href)
+    const codexReady = fetch(new URL("codex/index.json", resolvePayloadBase()).href)
       .then((r) => (r.ok ? r.json() : null))
       .then((raw) => {
         const codex = parseCodexDocument(raw);
@@ -639,7 +642,7 @@
         codexModels = codex.models;
       })
       .catch(() => {});
-    void fetch(new URL("capabilities/index.json", resolvePayloadBase()).href)
+    const questionsReady = fetch(new URL("capabilities/index.json", resolvePayloadBase()).href)
       .then((r) => (r.ok ? r.json() : null))
       .then((raw) => (capabilityPrompts = parseCapabilityIndex(raw)))
       .catch(() => {});
@@ -649,10 +652,23 @@
       .catch(() => {});
     // Per-step prose paces a run; a payload without it runs exactly as it
     // did before the file existed, so its absence is as quiet as the rest.
-    void fetch(new URL("steps/index.json", resolvePayloadBase()).href)
+    const proseReady = fetch(new URL("steps/index.json", resolvePayloadBase()).href)
       .then((r) => (r.ok ? r.json() : null))
       .then((raw) => (stepProse = parseStepProse(raw)))
       .catch(() => {});
+    if (labMode === "sandbox") {
+      try {
+        const run = takeResearchRun(window.sessionStorage);
+        if (run) {
+          void Promise.all([connected, codexReady, questionsReady, proseReady]).then(() => {
+            openResearchLibrary();
+            catalogRunOnArrival = run;
+          }).catch(() => {});
+        }
+      } catch {
+        // A tab without storage cannot carry a run across a reload.
+      }
+    }
     void fetch(new URL("quests/index.json", resolvePayloadBase()).href)
       .then((r) => (r.ok ? r.json() : null))
       .then((raw) => (quests = ((raw as { quests?: Record<string, unknown>[] })?.quests) ?? []))
@@ -738,6 +754,22 @@
     location.reload();
   }
 
+  function runResearchInSandbox(run: ResearchRun): boolean {
+    try {
+      if (!appStorage) return false;
+      storeResearchRun(window.sessionStorage, run);
+      writeLabMode(appStorage, "sandbox");
+      if (readLabMode(appStorage) !== "sandbox") {
+        takeResearchRun(window.sessionStorage);
+        return false;
+      }
+      enterLab("sandbox");
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function renameLab(name: string) {
     labProfile = { ...labProfile, name };
     if (appSaveRepository && saveSharedProfile(appSaveRepository, { ...labProfile }).status !== "saved") {
@@ -793,6 +825,7 @@
   let catalogInitial = $state<CodexEntry | null>(null);
   let catalogOpen = $state(enteredStory);
   let catalogRunning = $state(false);
+  let catalogRunOnArrival = $state<ResearchRun | null>(null);
   let catalogGuided = $state(enteredStory);
   let capabilityInitial = $state<string | null>(null);
   let kidsOpen = $state(false);
@@ -817,6 +850,7 @@
     catalogInitial = null;
     kidsInitial = null;
     capabilityInitial = null;
+    catalogRunOnArrival = null;
   }
   /** A tapped badge, magnified (the visual bar's reading inset). */
   let inset = $state<{ vessel: number; reading: { key: string; value: number; confidence: string } } | null>(null);
@@ -1689,6 +1723,8 @@
     runPosition={runGuidePosition}
     onrunposition={setRunGuidePosition}
     onrunstart={() => (pane = "bench")}
+    initialRun={catalogRunOnArrival}
+    onruninsandbox={labMode === "story" ? runResearchInSandbox : undefined}
     onprovenance={(report) => (journalProvenance = report)}
     missions={lessons}
     caseBriefed={contaminatedSampleBriefed}

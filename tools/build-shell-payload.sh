@@ -21,7 +21,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/web/app/public/engine"
 
-# `--without-codex` skips the one step that needs a compiler, so the Python
+# `--without-codex` skips the exports that need a compiler, so the Python
 # half can be exercised on a runner that has no Rust toolchain, no submodules
 # and no SUNDIALS. CI's cross-platform `payload` job uses it to cover the two
 # platforms the release builds on; nothing that ships may pass it, and
@@ -55,8 +55,11 @@ if [ "$CODEX" = yes ]; then
   # relative to the working directory, and npm runs this from web/app.
   cd "$ROOT"
   cargo run --quiet -p kerotakis-cli -- codex export "$OUT/codex/index.json"
+  echo "== shell payload: quests"
+  mkdir -p "$OUT/quests"
+  cargo run --quiet -p kerotakis-cli -- quest export "$OUT/quests/index.json"
 else
-  echo "== shell payload: codex SKIPPED (--without-codex)"
+  echo "== shell payload: codex and quests SKIPPED (--without-codex)"
   echo "   This payload is incomplete and must not be packaged."
 fi
 

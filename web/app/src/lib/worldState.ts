@@ -16,6 +16,26 @@ export const MODE_KEY = "kerotakis.mode.v1";
 export const PROFILE_KEY = "kerotakis.lab-profile.v1";
 export const HOME_SEEN_KEY = "kerotakis.home-seen.v1";
 export const PENDING_MISSION_KEY = "kerotakis.pending-mission.v1";
+const PENDING_RESEARCH_RUN_KEY = "kerotakis.pending-research-run.v1";
+export type ResearchRun = { id: string; prediction: number | null };
+
+export function storeResearchRun(storage: KeyValueStorage, run: ResearchRun): void {
+  storage.setItem(PENDING_RESEARCH_RUN_KEY, JSON.stringify(run));
+}
+
+export function takeResearchRun(storage: KeyValueStorage): ResearchRun | null {
+  try {
+    const raw = storage.getItem(PENDING_RESEARCH_RUN_KEY);
+    if (raw === null) return null;
+    storage.removeItem(PENDING_RESEARCH_RUN_KEY);
+    const run = JSON.parse(raw) as ResearchRun | null;
+    if (!run || typeof run.id !== "string" || !run.id) return null;
+    if (run.prediction !== null && (!Number.isInteger(run.prediction) || run.prediction < 0)) return null;
+    return run;
+  } catch {
+    return null;
+  }
+}
 export const CONTAMINATED_SAMPLE_BRIEFED_KEY = "kero.case.contaminated-sample.briefed.v1";
 /**
  * Whether the text console is on screen.

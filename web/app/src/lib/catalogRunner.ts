@@ -83,6 +83,7 @@ export type RunnerFeedLine = FeedEntry;
 /** Only the fields that answer "is there work on this bench?". */
 export interface BenchVesselLike {
   id?: number;
+  label?: string;
   liquid?: unknown;
   solids?: readonly unknown[];
   bulk_objects?: readonly unknown[];
@@ -230,7 +231,10 @@ export function benchOccupied(scene: { vessels?: readonly BenchVesselLike[] } | 
 export function benchDiffersFromFresh(
   scene: { vessels?: readonly BenchVesselLike[] } | null | undefined,
 ): boolean {
-  return benchOccupied(scene) || (scene?.vessels?.length ?? 0) > 1;
+  const vessels = scene?.vessels ?? [];
+  const first = vessels[0];
+  return benchOccupied(scene) || vessels.length > 1
+    || (first?.id ?? 0) !== 0 || (first?.label ?? "beaker") !== "beaker";
 }
 
 /**

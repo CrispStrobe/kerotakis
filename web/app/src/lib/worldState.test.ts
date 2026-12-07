@@ -7,6 +7,8 @@ import {
   readConsoleVisible,
   readLabMode,
   readLessonGuidePosition,
+  storeResearchRun,
+  takeResearchRun,
   saveLabProfile,
   writeConsoleVisible,
   writeLabMode,
@@ -21,6 +23,14 @@ class MemoryStorage {
 }
 
 describe("world and mode persistence", () => {
+  it("carries a selected experiment and prediction once to the other bench", () => {
+    const tab = new MemoryStorage();
+    const run = { id: "buffer", prediction: 0 };
+    storeResearchRun(tab, run);
+    expect(takeResearchRun(tab)).toEqual(run);
+    expect(takeResearchRun(tab)).toBeNull();
+  });
+
   it("keeps Story and Sandbox session keys independent", () => {
     const root = new MemoryStorage();
     const story = new ModeStorage(root, "story");

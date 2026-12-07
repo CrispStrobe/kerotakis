@@ -1358,6 +1358,8 @@
   "you will need: {apparatus}": "Du brauchst: {apparatus}",
   "commit a prediction first — the reveal only teaches if you have.": "Lege dich zuerst auf eine Vorhersage fest — erst dann ist die Auflösung lehrreich.",
   "running…": "läuft…",
+  "run in Sandbox": "In der Sandbox ausführen",
+  "The run could not start in Sandbox.": "Der Versuch konnte in der Sandbox nicht gestartet werden.",
   "run it on the bench": "im Labor ausführen",
   "the chemistry agrees": "die Chemie stimmt überein",
   "not everything checked out": "nicht alles wurde bestätigt",
