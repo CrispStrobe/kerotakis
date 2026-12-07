@@ -255,6 +255,12 @@ export interface PhaseChangeRun {
   atK: number;
   /** K away from the pure solvent's transition; negative when solutes lowered it. */
   shiftedByK: number;
+  /** Previous and final positions of this material in the drawn solid bed. */
+  bed?: {
+    before: { y: number; h: number };
+    after: { y: number; h: number };
+    colour: string;
+  };
   /** Vessel pressure that set the boiling point, kPa — routed boils only. */
   pressureKpa?: number;
   /** Which correlation answered, or why none did — routed boils only. */

@@ -1075,6 +1075,43 @@ describe("Session", () => {
     expect(stirring?.[0]?.stir?.solids).toEqual([]);
   });
 
+  it("replays the observed solid bed through freezing and complete melting", async () => {
+    const host = new FakeHost();
+    const s = new Session(host);
+    const water = { id: 0, label: "beaker", solids: [] } as unknown as Scene["vessels"][number];
+    const frozen = { ...water, solids: [{
+      species: "water", name: "ice", moles: 1, settled_fraction: 1,
+      volume_l: .0196, srgb: [202, 228, 244] as [number, number, number], colour_word: "white", metallic: false,
+    }] };
+    s.scene = { scene: 1, vessels: [water] };
+    host.runScript = async (command) => {
+      const freezing = command.startsWith("cool");
+      return {
+        steps: [{ operator: {}, events: [{
+          event: "state_changed", vessel: 0, species: "water", moles: 1, at: 273.15,
+          from: freezing ? "liquid" : "solid", to: freezing ? "solid" : "liquid",
+        }], rendered: [] }],
+        scene: { scene: 2, vessels: [freezing ? frozen : water] },
+      };
+    };
+    await s.submit("cool v1 10kJ");
+    const bed = s.vesselEffects[0]?.[0]?.phase?.bed;
+    expect(bed?.before.h).toBe(0);
+    expect(bed?.after.h).toBeGreaterThan(0);
+    expect(bed?.colour).toBe("rgb(202 228 244)");
+    expect(s.latestResult?.kind).toBe("freezing");
+    expect(s.canReplayAnimation).toBe(true);
+
+    await s.submit("heat v1 10kJ");
+    expect(s.vesselEffects[0]).toHaveLength(1);
+    const melt = s.vesselEffects[0]?.[0]?.phase?.bed;
+    expect(melt?.before).toEqual(bed?.after);
+    expect(melt?.after.h).toBe(0);
+    expect(s.latestResult?.kind).toBe("melting");
+    expect(s.replayLatestAnimation()).toBe(0);
+    expect(s.vesselEffects[0]?.[0]?.phase?.bed).toEqual(melt);
+  });
+
   it("surfaces an engine-confirmed gas test as a physical vessel effect", async () => {
     const host = new FakeHost();
     host.runScript = async () => ({

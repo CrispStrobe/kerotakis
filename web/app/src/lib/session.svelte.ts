@@ -13,8 +13,9 @@
  * command log exactly, so the session never snapshots chemistry itself.
  */
 
-import type { EngineHost, ParticleCensus, Scene, ScriptResult } from "./host/EngineHost";
+import type { EngineHost, ParticleCensus, Scene, SceneVessel, ScriptResult } from "./host/EngineHost";
 import { EngineError } from "./host/EngineHost";
+import { KINDS, solidBed } from "./glassware";
 import { studyRange, type StudyVariable, type StudyRow } from "./labWork";
 import { buildTitrateLine, type TitrationSetup } from "./titration";
 import { isChartSpec, type ChartSpec } from "./chart";
@@ -475,7 +476,8 @@ export class Session {
     const list = (this.vesselEffects[vessel] ?? []).filter((e) =>
       now - e.at < (e.durationMs ?? 4000)
       && !(movesParticles && (e.kind === "settle" || e.stir !== undefined))
-      && !(effect.temperatureFromK !== undefined && e.temperatureFromK !== undefined),
+      && !(effect.temperatureFromK !== undefined && e.temperatureFromK !== undefined)
+      && !(effect.phase?.bed && e.phase?.bed && e.phase.species === effect.phase.species),
     );
     list.push(effect);
     this.vesselEffects = { ...this.vesselEffects, [vessel]: list };
@@ -1336,6 +1338,7 @@ export class Session {
             ["foam", "vent", "contain", "precipitate", "dissolve", "settle"].includes(visual.effect.kind)
             || visual.effect.stir !== undefined
             || visual.effect.operation === "pour"
+            || visual.effect.phase?.bed !== undefined
             || (visual.effect.temperatureFromK !== undefined
               && visual.effect.temperatureK !== undefined
               && Math.abs(visual.effect.temperatureK - visual.effect.temperatureFromK) >= .1
@@ -1920,6 +1923,37 @@ export class Session {
     }
     if (!effect) return;
     const vessel = vesselOf(event);
+    if (effect.phase && (effect.kind === "freeze" || effect.kind === "melt") && after) {
+      const beforeVessel = this.scene?.vessels.find((candidate) => candidate.id === vessel);
+      const afterVessel = after.vessels.find((candidate) => candidate.id === vessel);
+      const phase = effect.phase;
+      if (beforeVessel && afterVessel) {
+        const findBand = (scene: SceneVessel) => {
+          const geom = KINDS[scene.label] ?? KINDS.beaker!;
+          const { visible, layers } = solidBed(geom, scene.solids ?? []);
+          const index = visible.findIndex((solid) => solid.species === phase.species);
+          const layer = layers[index];
+          const solid = visible[index];
+          return layer && layer.h > 0 && solid ? { layer, solid } : undefined;
+        };
+        const start = findBand(beforeVessel);
+        const finish = findBand(afterVessel);
+        const change = (finish?.solid.moles ?? 0) - (start?.solid.moles ?? 0);
+        const band = finish ?? start;
+        if (band && (effect.kind === "freeze" ? change > 0 : change < 0)) {
+          const anchor = band.layer;
+          const collapsed = { y: anchor.y + anchor.h, h: 0 };
+          effect = {
+            ...effect,
+            phase: { ...phase, bed: {
+              before: start?.layer ?? collapsed,
+              after: finish?.layer ?? collapsed,
+              colour: `rgb(${band.solid.srgb.join(" ")})`,
+            } },
+          };
+        }
+      }
+    }
     this.showEffect(vessel, effect);
     return { vessel, effect };
   }

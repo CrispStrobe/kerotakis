@@ -1,3 +1,5 @@
+import type { SceneSolid } from "./host/EngineHost";
+
 /**
  * Per-kind glassware geometry inside the 100×140 viewBox Vessel.svelte draws.
  *
@@ -191,4 +193,17 @@ export function solidLayers(
     y += h;
     return layer;
   });
+}
+
+export function settledSolidVolume(solid: SceneSolid): number {
+  return (solid.volume_l ?? solid.moles * 0.01) * (solid.settled_fraction ?? 1);
+}
+
+/** Match the visible bed so a phase animation can start at its previous height. */
+export function solidBed(g: Glassware, solids: readonly SceneSolid[]) {
+  const visible = solids.filter((solid) => !solid.represented_by_bulk_object).slice(0, 3);
+  const volumes = visible.map(settledSolidVolume);
+  const height = depositDisplayHeight(g, volumes.reduce((sum, volume) => sum + volume, 0));
+  const layers = solidLayers(volumes, height, g.by);
+  return { visible, height, layers };
 }

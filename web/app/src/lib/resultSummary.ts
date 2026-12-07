@@ -1,4 +1,5 @@
 import type { Scene } from "./host/EngineHost";
+import { phaseKind } from "./magnitudes";
 
 export type ResultQuantity = {
   label: string;
@@ -140,7 +141,7 @@ const PRIORITY = [
   "burst", "org_reacted", "electrolysed", "precipitated", "plated",
   "gas_evolved", "gas_absorbed", "gas_contained", "distilled", "filtered",
   "chromatographed", "layers_formed", "decayed", "heat_of_mixing",
-  "measured", "temperature_changed", "energy_transferred", "centrifuged",
+  "measured", "state_changed", "temperature_changed", "energy_transferred", "centrifuged",
   "stirred", "mixed", "transported", "gravity_settled", "ground", "irradiated", "dissolved", "dissolved_in_solvent",
   // Below every reaction and every reading, above "added": a disposal is
   // the last thing that happened to the vessel, but it is never the
@@ -408,10 +409,19 @@ function saysMoreThanTheReading(summary: ResultSummary): boolean {
   ) || summary.quantities.some((quantity) => quantity.label !== "reading");
 }
 
+function solidPhaseName(event: EngineEvent): "freezing" | "melting" | undefined {
+  if (event.event !== "state_changed") return undefined;
+  const phase = phaseKind(String(event.from ?? ""), String(event.to ?? ""),
+    typeof event.kind === "string" ? event.kind : undefined);
+  if (phase === "freeze") return "freezing";
+  if (phase === "melt") return "melting";
+}
+
 function significantEvent(events: EngineEvent[]): EngineEvent | undefined {
   for (const kind of PRIORITY) {
     for (let index = events.length - 1; index >= 0; index -= 1) {
-      if (events[index]?.event === kind) return events[index];
+      const event = events[index];
+      if (event?.event === kind && (kind !== "state_changed" || solidPhaseName(event))) return event;
     }
   }
   return undefined;
@@ -476,7 +486,7 @@ export function summarizeResult(
   const moved = temperatureDeltaK !== undefined && Math.abs(temperatureDeltaK) >= 0.05;
 
   const summary: ResultSummary = {
-    kind: CLASSIFICATIONS[event.event] ?? event.event.replaceAll("_", " "),
+    kind: solidPhaseName(event) ?? CLASSIFICATIONS[event.event] ?? event.event.replaceAll("_", " "),
     reactionClass: REACTION_CLASSES[event.event],
     vessel,
     equation,

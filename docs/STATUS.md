@@ -152,6 +152,9 @@ Warming and cooling play directional sweeps inside the liquid from the
 engine's before-and-after temperatures. The sweeps can be replayed. Reduced
 motion keeps the direction marker. Frost appears during freezing or below the
 liquid's modelled freezing point.
+Freezing and melting animate the affected layer from its previous height to
+the final solid bed shown by the engine. The result card names the phase change
+and lets you replay it. Reduced motion shows the final bed immediately.
 
 The lesson guide can dock above, below, to the left or to the right of the
 workspace. The bench and guide occupy separate space, and the guide scrolls

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { typesetFormula } from "../formula";
   import type { SceneVessel } from "../host/EngineHost";
-  import { KINDS, depositDisplayHeight, solidLayers, fillHeight, graduationTicks } from "../glassware";
+  import { KINDS, solidBed, settledSolidVolume as solidVolume, fillHeight, graduationTicks } from "../glassware";
   import { footingY } from "../benchFooting";
   import { POUR_TILT_MS } from "../pour";
   import FluidOverlay from "./FluidOverlay.svelte";
@@ -467,18 +467,23 @@
   // Only the top few deposits are drawn; the layer arithmetic counts the
   // same ones, or the stack stops short of the floor.
   const microscopeSolids = $derived(vessel.solids.filter((solid) => !solid.represented_by_bulk_object));
-  const shownSolids = $derived(microscopeSolids.slice(0, 3));
   let microscopeMenuOpen = $state(false);
-  const solidVolume = (solid: (typeof vessel.solids)[number]) =>
-    (solid.volume_l ?? solid.moles * 0.01) * (solid.settled_fraction ?? 1);
   // Solids draw as a settled layer. The scene owns pure-solid volume from
   // molar mass and density; the renderer applies one documented perceptual
   // magnifier so bench-scale traces remain visible.
-  const solidH = $derived(
-    depositDisplayHeight(
-      geom,
-      shownSolids.reduce((sum, solid) => sum + solidVolume(solid), 0),
-    ),
+  const bed = $derived(solidBed(geom, vessel.solids));
+  const solidH = $derived(bed.height);
+  const shownSolids = $derived(bed.visible);
+  const shownSolidLayers = $derived(bed.layers);
+  const phaseBeds = $derived(
+    effects.filter((effect) => {
+      // i18n-ok: species IDs identify matching inventory rows.
+      const phase = effect.phase;
+      if (!phase?.bed || !effectAlive(effect, effectWindowMs(effect.kind), effectClock)) return false;
+      const layer = shownSolidLayers[shownSolids.findIndex((solid) => solid.species === phase.species)];
+      const final = phase.bed.after;
+      return final.h === 0 ? !layer?.h : layer?.h === final.h && layer.y === final.y;
+    }),
   );
   const suspensionTop = $derived(BOTTOM_Y - liquidH);
   const suspensionFloor = $derived(Math.max(suspensionTop, BOTTOM_Y - solidH));
@@ -487,7 +492,6 @@
     (settlingEffect?.settling?.populations ?? []).slice()
       .sort((a, b) => b.separatedFraction - a.separatedFraction).slice(0, 6),
   );
-  const shownSolidLayers = $derived(solidLayers(shownSolids.map(solidVolume), solidH, BOTTOM_Y));
   const persistentCorrosionReadouts = $derived(corrosionReadouts(vessel.corrosion));
   const persistentAdsorptionReadouts = $derived(adsorptionReadouts(vessel.adsorption));
   const persistentPartitionReadouts = $derived(partitionReadouts(vessel.partition));
@@ -1438,6 +1442,27 @@
       </g>
     {/if}
 
+    {#each phaseBeds as effect (effect.at + ":" + effect.phase!.species)}
+      {@const phase = effect.phase!}
+      {@const layers = phase.bed!}
+      {@const height = Math.max(layers.before.h, layers.after.h)}
+      <g class="solid-phase-motion"
+        data-transition={effect.kind}
+        data-phase-species={phase.species}
+        data-phase-moles={phase.moles}
+        data-before-height={layers.before.h}
+        data-after-height={layers.after.h}
+        style={`--phase-start-y:${layers.before.y}px;--phase-end-y:${layers.after.y}px;--phase-start-scale:${layers.before.h / height};--phase-end-scale:${layers.after.h / height};--phase-colour:${layers.colour}`}>
+        <title>{t(phase.species)} · {t(effect.kind === "freeze" ? "freezing" : "melting")}</title>
+        <rect x={INNER_X} y="0" width={INNER_W} {height} fill={layers.colour} />
+        {#each [0, 1, 2, 3, 4] as facet (facet)}
+          {@const x = INNER_X + INNER_W * (.06 + facet * .19)}
+          {@const width = Math.min(INNER_X + INNER_W - x, INNER_W * (.17 + .11 * scatter(facet, 1)))}
+          <path class="phase-facet" d={`M ${x} ${height} L ${x + width * .36} ${height * (.07 + .3 * scatter(facet, 2))} L ${x + width} ${height * (.67 + .3 * scatter(facet, 3))} Z`} />
+        {/each}
+      </g>
+    {/each}
+
     {#if solidH > 0}
       {#each shownSolids as solid, i (solid.species)}
         {@const layer = shownSolidLayers[i]!}
@@ -1445,6 +1470,7 @@
         {@const adsorption = persistentAdsorptionReadouts.find((progress) => progress.sorbent === solid.species)}
         <rect
           class="scene-solid"
+          class:phase-covered={phaseBeds.some((effect) => effect.phase?.species === solid.species)}
           x={INNER_X}
           y={layer.y}
           width={INNER_W}
@@ -1526,6 +1552,7 @@
            with a surface rather than a painted band. -->
       <line
         class="solid-rim"
+        class:phase-covered={phaseBeds.length > 0}
         x1={INNER_X + 2}
         x2={INNER_X + INNER_W - 2}
         y1={BOTTOM_Y - solidH}
@@ -4465,6 +4492,27 @@
     transition: fill .55s ease-out, opacity .55s ease-out;
   }
   .temperature-motion { --thermal-ink: var(--cool); pointer-events: none; }
+  .phase-covered { opacity: 0; }
+  .solid-phase-motion {
+    pointer-events: none;
+    transform-origin: 0 0;
+    animation: solid-phase-height 1.65s cubic-bezier(.36,.1,.3,1) both;
+  }
+  .phase-facet {
+    fill: color-mix(in srgb, var(--phase-colour) 45%, var(--surface));
+    stroke: color-mix(in srgb, var(--phase-colour) 52%, var(--edge-strong));
+    stroke-width: .6;
+    animation: phase-facets 2.45s ease-out both;
+  }
+  @keyframes solid-phase-height {
+    from { transform: translateY(var(--phase-start-y)) scaleY(var(--phase-start-scale)); }
+    to { transform: translateY(var(--phase-end-y)) scaleY(var(--phase-end-scale)); }
+  }
+  @keyframes phase-facets {
+    0% { opacity: 0; }
+    32%, 54% { opacity: .8; }
+    100% { opacity: 0; }
+  }
   .temperature-motion.warming { --thermal-ink: var(--hot); }
   .temperature-band, .temperature-direction {
     fill: none;
@@ -4487,7 +4535,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .scene-liquid-layer { transition: none; }
-    .temperature-band { display: none; }
+    .temperature-band, .solid-phase-motion { display: none; }
+    .phase-covered { opacity: 1; }
   }
   .headspace {
     fill: var(--cool);
