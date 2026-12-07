@@ -95,6 +95,7 @@ const CLASSIFICATIONS: Record<string, string> = {
   decayed: "radioactive decay",
   burst: "vessel failure",
   layers_formed: "phase separation",
+  emulsion_changed: "emulsification",
   dissolved: "dissolution",
   dissolved_in_solvent: "dissolution",
   transferred: "transfer",
@@ -140,7 +141,7 @@ const REACTION_CLASSES: Record<string, string> = {
 const PRIORITY = [
   "burst", "org_reacted", "electrolysed", "precipitated", "plated",
   "gas_evolved", "gas_absorbed", "gas_contained", "distilled", "filtered",
-  "chromatographed", "layers_formed", "decayed", "heat_of_mixing",
+  "chromatographed", "layers_formed", "emulsion_changed", "decayed", "heat_of_mixing",
   "measured", "state_changed", "temperature_changed", "energy_transferred", "centrifuged",
   "stirred", "mixed", "transported", "gravity_settled", "ground", "irradiated", "dissolved", "dissolved_in_solvent",
   // Below every reaction and every reading, above "added": a disposal is
@@ -486,9 +487,11 @@ export function summarizeResult(
     ? afterTemperature - beforeTemperature
     : undefined;
   const moved = temperatureDeltaK !== undefined && Math.abs(temperatureDeltaK) >= 0.05;
+  const separating = event.event === "emulsion_changed"
+    && (number(event, "from_dispersed_fraction") ?? 0) > (number(event, "to_dispersed_fraction") ?? 0);
 
   const summary: ResultSummary = {
-    kind: phaseName(event) ?? CLASSIFICATIONS[event.event] ?? event.event.replaceAll("_", " "),
+    kind: separating ? "phase separation" : phaseName(event) ?? CLASSIFICATIONS[event.event] ?? event.event.replaceAll("_", " "),
     reactionClass: REACTION_CLASSES[event.event],
     vessel,
     equation,

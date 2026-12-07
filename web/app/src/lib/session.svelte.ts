@@ -16,6 +16,7 @@
 import type { EngineHost, ParticleCensus, Scene, SceneVessel, ScriptResult } from "./host/EngineHost";
 import { EngineError } from "./host/EngineHost";
 import { KINDS, solidBed } from "./glassware";
+import { emulsionPlayback } from "./emulsionMotion";
 import { studyRange, type StudyVariable, type StudyRow } from "./labWork";
 import { buildTitrateLine, type TitrationSetup } from "./titration";
 import { isChartSpec, type ChartSpec } from "./chart";
@@ -41,6 +42,7 @@ import {
   vesselOf,
   type Effect,
   effectWindowMs,
+  modelledLifetimeMs,
 } from "./magnitudes";
 import { i18n, t } from "./i18n.svelte";
 import { registerText } from "./registerText";
@@ -477,7 +479,8 @@ export class Session {
       now - e.at < (e.durationMs ?? 4000)
       && !(movesParticles && (e.kind === "settle" || e.stir !== undefined))
       && !(effect.temperatureFromK !== undefined && e.temperatureFromK !== undefined)
-      && !(effect.phase?.bed && e.phase?.bed && e.phase.species === effect.phase.species),
+      && !(effect.phase?.bed && e.phase?.bed && e.phase.species === effect.phase.species)
+      && !(effect.emulsion && e.emulsion?.material === effect.emulsion.material),
     );
     list.push(effect);
     this.vesselEffects = { ...this.vesselEffects, [vessel]: list };
@@ -1339,6 +1342,7 @@ export class Session {
             ["foam", "vent", "contain", "precipitate", "dissolve", "settle"].includes(visual.effect.kind)
             || visual.effect.stir !== undefined
             || visual.effect.electrolysis !== undefined
+            || visual.effect.emulsion?.playback !== undefined
             || visual.effect.operation === "pour"
             || visual.effect.phase?.bed !== undefined
             || (["condense", "boil", "evaporate", "sublimate", "dehydrate"].includes(visual.effect.kind)
@@ -1939,6 +1943,24 @@ export class Session {
     }
     if (!effect) return;
     const vessel = vesselOf(event);
+    if (effect.emulsion) {
+      const run = effect.emulsion;
+      // One clock command can report many substeps. Play the complete
+      // before/after transfer once for its material and vessel.
+      const eventIndex = step.indexOf(event);
+      if (step.some((candidate, index) => index > eventIndex && candidate.event === "emulsion_changed"
+        && candidate.material === run.material && vesselOf(candidate) === vessel)) return;
+      const before = this.scene?.vessels.find((candidate) => candidate.id === vessel);
+      const final = after?.vessels.find((candidate) => candidate.id === vessel);
+      const playback = before && final ? emulsionPlayback(before, final, run.material) : undefined;
+      if (playback) {
+        effect = {
+          ...effect,
+          durationMs: Math.min(3800, modelledLifetimeMs(playback.elapsedSeconds, 2200)),
+          emulsion: { ...run, fromDispersedFraction: before?.emulsion?.dispersed_fraction ?? 0, playback },
+        };
+      }
+    }
     if (effect.electrolysis) {
       const run = effect.electrolysis;
       const gases = new Map<string, number>();

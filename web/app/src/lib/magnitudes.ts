@@ -1,3 +1,5 @@
+import type { EmulsionPlayback } from "./emulsionMotion";
+
 /**
  * GUI-059: effect magnitudes — maps engine event amounts onto visual
  * scale factors for the vessel's transient effects. Every factor names
@@ -295,6 +297,7 @@ export interface EmulsionRun {
   dispersedVolumeL: number;
   /** Seconds for half the dispersed phase to coalesce back out. */
   halfLifeSeconds: number;
+  playback?: EmulsionPlayback;
 }
 
 /** Engine-computed anaerobic run: what the yeast ate, made, and how long for. */

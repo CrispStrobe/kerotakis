@@ -3,6 +3,7 @@
   import type { SceneVessel } from "../host/EngineHost";
   import { KINDS, solidBed, settledSolidVolume as solidVolume, fillHeight, graduationTicks, electrodeLayout } from "../glassware";
   import { footingY } from "../benchFooting";
+  import { emulsionProgress } from "../emulsionMotion";
   import { POUR_TILT_MS } from "../pour";
   import FluidOverlay from "./FluidOverlay.svelte";
   import type { FluidSpecies } from "../fluidScene";
@@ -163,6 +164,7 @@
   });
   const gasTestEffect = $derived(latestEffect("gas_test", effectWindowMs("gas_test")));
   const gasRelease = $derived(liquidGasEffect(effects, effectClock));
+  const emulsifyEffect = $derived(latestEffect("emulsify", effectWindowMs("emulsify")));
   // GUI-116: every `withinMs` here is a FALLBACK — `effectAlive` uses
   // `effect.durationMs ?? withinMs`, and `magnitudes.ts` puts a bounded,
   // model-derived duration on the effects whose engine event carries one
@@ -468,6 +470,69 @@
       return { ...l, y: bottom, h };
     });
   });
+  const emulsionProfile = $derived.by(() => {
+    const effect = emulsifyEffect;
+    const playback = effect?.emulsion?.playback;
+    const host = stackedLayers[0];
+    if (!effect || !playback || !host || host.species !== playback.hostSpecies
+      || Math.abs(host.volume_l - playback.hostAfterL) > 1e-8) return null;
+    const oil = stackedLayers.find((layer) => layer.species === playback.oil.species);
+    if (Math.abs((oil?.volume_l ?? 0) - playback.oilAfterL) > 1e-8) return null;
+    return { effect, playback };
+  });
+  let emulsionFrame = $state.raw<{ at: number; progress: number } | null>(null);
+  $effect.pre(() => {
+    const profile = emulsionProfile;
+    if (!profile) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (motion.matches) return;
+    const duration = profile.effect.durationMs ?? 2200;
+    const started = performance.now();
+    const halfLife = profile.effect.emulsion?.halfLifeSeconds ?? 0;
+    const advance = (time: number) => {
+      const progress = Math.min(1, (time - started) / duration);
+      emulsionFrame = progress >= 1 ? null : {
+        at: profile.effect.at, progress: emulsionProgress(Math.max(0, progress), profile.playback, halfLife),
+      };
+      if (progress < 1) frame = requestAnimationFrame(advance);
+    };
+    emulsionFrame = { at: profile.effect.at, progress: 0 };
+    let frame = requestAnimationFrame(advance);
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      emulsionFrame = null;
+    };
+    const reduce = () => { if (motion.matches) stop(); };
+    motion.addEventListener("change", reduce);
+    return () => {
+      stop();
+      motion.removeEventListener("change", reduce);
+    };
+  });
+  const emulsionAnimation = $derived(
+    emulsionProfile && emulsionFrame?.at === emulsionProfile.effect.at
+      ? { ...emulsionProfile.playback, progress: emulsionFrame.progress } : null,
+  );
+  const paintedLayers = $derived.by(() => {
+    const host = stackedLayers[0];
+    if (!emulsionAnimation || !host) return stackedLayers;
+    const { oil, oilAfterL, beforeL, afterL, progress } = emulsionAnimation;
+    const pixelsPerL = host.h / host.volume_l;
+    const offset = (afterL - beforeL) * pixelsPerL * (1 - progress);
+    const oilLayer = stackedLayers.find((layer) => layer.species === oil.species);
+    const others = stackedLayers.slice(oilLayer ? 2 : 1);
+    return [
+      { ...host, y: host.y + offset, h: Math.max(0, host.h - offset) },
+      { ...oil, volume_l: oilAfterL, y: oilLayer?.y ?? host.y, h: Math.max(0, (oilLayer?.h ?? 0) + offset) },
+      ...others,
+    ];
+  });
+  const paintedCloudiness = $derived.by(() => {
+    const final = vessel.liquid?.cloudiness ?? 0;
+    return emulsionAnimation
+      ? emulsionAnimation.beforeCloudiness + (final - emulsionAnimation.beforeCloudiness) * emulsionAnimation.progress
+      : final;
+  });
   // Only the top few deposits are drawn; the layer arithmetic counts the
   // same ones, or the stack stops short of the floor.
   const microscopeSolids = $derived(vessel.solids.filter((solid) => !solid.represented_by_bulk_object));
@@ -642,7 +707,6 @@
   );
   // GUI-099 ANIM-3: three things the engine has always computed and the
   // bench has never drawn.
-  const emulsifyEffect = $derived(latestEffect("emulsify", effectWindowMs("emulsify")));
   const fermentEffect = $derived(latestEffect("ferment", effectWindowMs("ferment")));
   const uvEffect = $derived(latestEffect("uv", effectWindowMs("uv")));
   // GUI-099 ANIM-5: four more events that moved a real quantity and drew
@@ -964,7 +1028,8 @@
       <!-- Layers (GUI-058): the engine's computed phase split, drawn
            bottom-up — hexane floats on water because the LLE said so.
            A mixed solution is one layer and renders exactly as before. -->
-      {#each stackedLayers as layer, index (layer.species + ":" + index)}
+      {#each paintedLayers as layer, index (layer.species + ":" + index)}
+        {#if layer.h > 0}
         <rect
           class="scene-liquid-layer"
           x={INNER_X}
@@ -987,6 +1052,7 @@
           class="meniscus-shade"
           d={`M ${INNER_X + 1} ${layer.y + 2.6} Q 50 ${layer.y - 0.4} ${INNER_X + INNER_W - 1} ${layer.y + 2.6}`}
         />
+        {/if}
       {/each}
       {#each persistentPartitionReadouts as split (split.species)}
         {@const lower = stackedLayers.find((layer) => layer.species === split.lower_solvent)}
@@ -1005,7 +1071,7 @@
           </g>
         {/if}
       {/each}
-      {#if vessel.liquid.cloudiness > 0.01}
+      {#if paintedCloudiness > 0.01}
         <!-- Suspended solid, scattering across the whole liquid column.
              The number is the engine's `cloudiness`; only the 0.85 is a
              drawing choice, so a fully opaque suspension still reads as
@@ -1016,7 +1082,7 @@
           y={BOTTOM_Y - liquidH}
           width={INNER_W}
           height={liquidH}
-          opacity={0.85 * vessel.liquid.cloudiness}
+          opacity={0.85 * paintedCloudiness}
           data-cloudiness={vessel.liquid.cloudiness.toFixed(4)}
         />
       {/if}
@@ -1083,24 +1149,17 @@
     {/if}
 
     {#if vessel.emulsion && vessel.emulsion.dispersed_fraction > 0.001 && vessel.liquid && liquidH > 0}
-      <!-- GUI-099 ANIM-3: `SceneVessel.emulsion` was read by no component in
-           the app, so shaking oil into water changed nothing on screen. The
-           droplet count is the dispersed FRACTION, the droplet size is the
-           dispersed VOLUME divided between them, and how fast they drift
-           back together is the engine's own coalescence half-life. -->
       {@const dispersed = Math.min(1, vessel.emulsion.dispersed_fraction)}
-      {@const dropCount = Math.max(4, Math.round(4 + dispersed * 22))}
-      {@const perDropL = vessel.emulsion.dispersed_volume_l / dropCount}
-      {@const dropR = Math.max(0.6, Math.min(3, Math.cbrt(Math.max(1e-12, perDropL) / 2e-6)))}
-      {@const coalesceS = Math.max(1.2, Math.min(12, vessel.emulsion.half_life_seconds))}
+      {@const retained = emulsionAnimation ? Math.min(emulsionAnimation.beforeL, emulsionAnimation.afterL) : vessel.emulsion.dispersed_volume_l}
+      {@const dropCount = retained > 0 ? Math.ceil(26 * dispersed * retained / vessel.emulsion.dispersed_volume_l) : 0}
+      {@const dropR = Math.max(.6, Math.min(3, Math.cbrt(retained / Math.max(1, dropCount) / 2e-6)))}
+      {@const carrierTop = paintedLayers[0]?.y ?? BOTTOM_Y - liquidH}
       <g
         class="emulsion"
-        class:shaking={emulsifyEffect !== undefined}
         data-dispersed-fraction={dispersed.toFixed(4)}
         data-dispersed-volume-l={vessel.emulsion.dispersed_volume_l.toExponential(3)}
         data-emulsion-half-life-s={vessel.emulsion.half_life_seconds.toFixed(2)}
         data-drop-count={dropCount}
-        style={`--coalesce:${coalesceS.toFixed(2)}s`}
         aria-label={t("{percent}% of {material} dispersed as droplets, half of it back in {seconds} s", {
           percent: Math.round(dispersed * 100),
           material: t(vessel.emulsion.material),
@@ -1110,13 +1169,37 @@
         {#each Array.from({ length: dropCount }, (_, i) => i) as i (i)}
           <circle
             class="emulsion-drop"
-            cx={INNER_X + 3 + ((i * 19) % Math.max(1, INNER_W - 6))}
-            cy={BOTTOM_Y - 3 - ((i * 13) % Math.max(4, Math.round(liquidH - 4)))}
+            cx={INNER_X + dropR + (INNER_W - 2 * dropR) * scatter(i)}
+            cy={carrierTop + dropR + Math.max(0, BOTTOM_Y - carrierTop - 2 * dropR) * scatter(i, 1)}
             r={dropR}
-            style={`animation-delay:${((i * 0.17) % coalesceS).toFixed(2)}s`}
           />
         {/each}
       </g>
+    {/if}
+    {#if emulsionAnimation && paintedLayers[0]}
+      {@const { beforeL, afterL, progress, oil } = emulsionAnimation}
+      {@const separating = beforeL > afterL}
+      {@const moved = Math.abs(beforeL - afterL)}
+      {@const count = Math.min(20, Math.max(1, Math.ceil(moved / .0018)))}
+      {@const carrier = paintedLayers[0]}
+      {#key emulsionFrame?.at}
+      <g class="emulsion-transfer"
+        data-emulsion-direction={separating ? "separating" : "dispersing"}
+        data-transferred-l={moved.toExponential(3)}
+        data-emulsion-progress={progress.toFixed(3)}
+        style={`--emulsion-colour:${rgb(oil.srgb)}`} aria-hidden="true">
+        {#each Array.from({ length: count }, (_, i) => i) as i (i)}
+          {@const r = Math.min(carrier.h * .13, Math.min(3.2, Math.cbrt(moved / count / 2e-6)) * (.68 + .64 * scatter(i, 2)))}
+          {@const travel = separating ? 1 - progress : progress}
+          {@const depth = (carrier.h - 2 * r) * (.2 + .75 * scatter(i, 1))}
+          {@const x = INNER_X + r + (INNER_W - 2 * r) * (.14 + .72 * scatter(i))}
+          <circle class="transferred-oil-drop"
+            cx={x + (scatter(i, 3) - .5) * 7 * Math.sin(Math.PI * travel)}
+            cy={carrier.y + (r + depth) * travel} {r}
+            opacity={Math.min(1, travel * 3.8)} />
+        {/each}
+      </g>
+      {/key}
     {/if}
 
     {#if vessel.curds && vessel.liquid && liquidH > 0}
@@ -4632,14 +4715,10 @@
     stroke: color-mix(in srgb, var(--edge-strong) 40%, transparent);
     stroke-width: 0.3;
   }
-  /* Coalescence: the droplets drift together on the engine's own half-life,
-     so a stable emulsion sits still and an unstable one visibly gives up. */
-  .emulsion.shaking .emulsion-drop {
-    animation: coalesce var(--coalesce, 4s) ease-in-out infinite alternate;
-  }
-  @keyframes coalesce {
-    from { transform: translate(0, 0); opacity: 0.9; }
-    to { transform: translate(1.5px, -2px); opacity: 0.55; }
+  .transferred-oil-drop {
+    fill: color-mix(in srgb, var(--emulsion-colour) 68%, var(--cloud));
+    stroke: color-mix(in srgb, var(--emulsion-colour) 48%, var(--edge-strong));
+    stroke-width: .5;
   }
   .ferment-bubble {
     fill: none;
@@ -4928,7 +5007,6 @@
     .bubble,
     .electrode-bubble,
     .ferment-bubble,
-    .emulsion.shaking .emulsion-drop,
     .boil-bubble,
     .boil-surface,
     .foam-state.changing,

@@ -169,6 +169,10 @@ Electrolysis shows current on the leads and bubbles at the immersed electrode
 where each gas was reported. Relative bubble counts follow the amounts at the
 two poles. Deposited metal grows on the immersed cathode using the reported
 amount, including on runs that also produce gas.
+Emulsification shows oil dispersing from the upper layer. During a computed
+separation, droplets return to that layer as its boundary moves and the
+mixture clears. The display compresses the elapsed time using the model's
+half-life and the recorded endpoints. Both transitions can be replayed.
 
 The lesson guide can dock above, below, to the left or to the right of the
 workspace. The bench and guide occupy separate space, and the guide scrolls
