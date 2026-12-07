@@ -76,6 +76,50 @@ fn concentrated_hydrochloric_acid_refuses_a_ph_and_keeps_its_inventory() {
 }
 
 #[test]
+fn outside_range_hcl_keeps_added_potassium_without_projecting_sylvite() {
+    let mut bench = Bench::new();
+    let mut solver = stack();
+    for line in [
+        "add v1 HCl 100mL 37%",
+        "add v1 KOH 1g",
+        "stir v1",
+        "measure v1 ph",
+    ] {
+        let op = script::parse_op(line).unwrap().expect(line);
+        let events = bench.step_with(op, &mut solver, &PermissiveScreen).unwrap();
+        assert!(refusal(&events).is_some(), "{line}: {events:?}");
+        assert!(
+            !events.iter().any(|event| matches!(
+                event,
+                Event::Precipitated { .. }
+                    | Event::Neutralised { .. }
+                    | Event::TemperatureChanged { .. }
+            )),
+            "{line}: no physical change may come from an extrapolated solve: {events:?}"
+        );
+        assert!(bench.vessels[0].solution.is_none());
+    }
+
+    let contents = &bench.vessels[0].contents;
+    assert!(!contents.iter().any(|portion| portion.species.0 == "KCl"));
+    let moles_koh: f64 = contents
+        .iter()
+        .filter(|portion| portion.species.0 == "KOH")
+        .map(|portion| portion.moles.0)
+        .sum();
+    assert!((moles_koh - 0.017_824).abs() < 1e-6, "{contents:?}");
+
+    for line in ["add v1 water 250mL", "measure v1 ph"] {
+        let op = script::parse_op(line).unwrap().expect(line);
+        let events = bench.step_with(op, &mut solver, &PermissiveScreen).unwrap();
+        assert!(refusal(&events).is_none(), "{line}: {events:?}");
+        if line.starts_with("measure") {
+            assert!(measured_ph(&events).is_some(), "{line}: {events:?}");
+        }
+    }
+}
+
+#[test]
 fn one_molal_hcl_still_reports_its_ph() {
     let (bench, events) = run(&["add v1 water 100mL", "add v1 HCl 0.1mol", "measure v1 ph"]);
     let ph = measured_ph(&events).expect("1 m HCl is inside the 6 m range");
