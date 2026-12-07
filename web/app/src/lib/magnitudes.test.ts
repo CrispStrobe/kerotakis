@@ -17,6 +17,7 @@ import {
   NORMAL_BOILING_K,
   VISIBLE_BUBBLE_MOLES,
   bubblePeriodS,
+  effervescenceStrength,
   compressedVolumeL,
   condensationFilm,
   corrosionBloom,
@@ -828,6 +829,15 @@ describe("the invisible ones (GUI-099 ANIM-3)", () => {
     expect(bubblePeriodS(0)).toBe(6);
     // One bubble a second is one visible bubble's worth of gas a second.
     expect(bubblePeriodS(VISIBLE_BUBBLE_MOLES)).toBeCloseTo(1, 6);
+  });
+
+  it("draws the same molar gas report less vigorously at higher pressure", () => {
+    const gas = effectFromEvent({ event: "gas_produced", species: "O2", moles: .018, rate_moles_per_second: .013 })!;
+    const ambient = effervescenceStrength(gas, .2, 298.15, 101325);
+    const compressed = effervescenceStrength(gas, .2, 298.15, 202650);
+    expect(ambient).toBeGreaterThan(compressed);
+    expect(compressed).toBeGreaterThan(0);
+    expect(effervescenceStrength(gas, .2, 298.15)).toBe(ambient);
   });
 
   it("UV attenuation is strongest when the least gets through", () => {

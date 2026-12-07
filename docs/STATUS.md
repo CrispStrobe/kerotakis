@@ -128,10 +128,13 @@ The browser reads typed event details and step measurements for those checks,
 including phase transitions, cell voltages, and conductivity.
 
 Vessels show computed gas release as bubbles, surface ripples and, for vigorous
-releases, droplets. The three-beaker peroxide run gives each vessel the same
+releases, droplets. Gas intensity uses the reported pressure and temperature.
+Ripples and droplets begin when their bubble reaches the surface.
+The three-beaker peroxide run gives each vessel the same
 amount of virtual foam stabilizer. The control barely changes, manganese dioxide
 produces a small head, and catalase produces a cascade sized by the engine's
-overflow result. The Library scrolls the overflowing vessel into view and gives
+overflow result. Foam follows the sides and spreads where the cascade reaches
+the bench. The Library scrolls the overflowing vessel into view and gives
 the last animated step time before showing how much peroxide each vessel retained.
 Reduced-motion mode keeps the final foam and overflow visible. The pour arrow
 points from the source lip to the receiving mouth. A coloured stream follows the

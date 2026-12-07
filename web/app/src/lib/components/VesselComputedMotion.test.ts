@@ -124,6 +124,11 @@ describe("computed gas and foam motion", () => {
     expect(vigorous).toContain('id="v-gas-liquid-0"');
     expect(vigorous).not.toContain('class="foam-state');
     expect(vigorous).not.toContain('class="vent');
+    const track = (marker: string) => vigorous.match(new RegExp(
+      `transform="translate\\(([^ ]+) [^"]+\\)" data-${marker}-track="0" style="([^"]+)"`,
+    ))?.slice(1);
+    expect(track("bubble")).toHaveLength(2);
+    expect(track("surface")).toEqual(track("bubble"));
   });
 
   it("does not give a new unrated release another species' earlier rate", () => {
@@ -258,7 +263,12 @@ describe("computed gas and foam motion", () => {
       const large = spill(1.015);
       expect(large).toContain('data-foam-overflow-l="1.015"');
       expect(large).toMatch(/class="foam-overflow[^"]*flowing/);
-      expect(endY(large)).toBeGreaterThan(endY(spill(0.02)));
+      const small = spill(0.02);
+      expect(endY(large)).toBeGreaterThan(endY(small));
+      expect(large).toContain('data-foam-spill-reaches-bench="true"');
+      expect(large).toContain('class="foam-pool');
+      expect(large).toContain('<animateMotion');
+      expect(small).not.toContain('class="foam-pool');
     });
   });
 

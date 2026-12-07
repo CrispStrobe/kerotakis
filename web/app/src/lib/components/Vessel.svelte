@@ -377,7 +377,7 @@
   const picturedGas = $derived(gasRelease ?? (latestGasAppearance?.vessel === vessel
     ? latestGasAppearance.release : undefined));
   const effervescence = $derived(picturedGas
-    ? effervescenceStrength(picturedGas, vessel.liquid?.volume_l ?? 0, vessel.temperature_k)
+    ? effervescenceStrength(picturedGas, vessel.liquid?.volume_l ?? 0, vessel.temperature_k, vessel.pressure_pa)
     : vessel.bubbling ? 0.1 : 0);
   /**
    * A stable per-cell fraction in [0,1), from the cell's index alone.
@@ -413,6 +413,11 @@
   };
   const foamOverflow = $derived(vessel.foam?.overflow_liters ?? 0);
   const foamColour = $derived(vessel.foam?.srgb ?? [245, 245, 245] as [number, number, number]);
+  function startFoamParticle(node: SVGAnimationElement, delay: number) {
+    // SMIL's clock belongs to the whole vessel SVG, which may have been
+    // standing on the bench before the spill appeared or was replayed.
+    node.beginElementAt(delay);
+  }
   const snowFraction = $derived(vessel.swelling
     ? Math.min(1, vessel.swelling.swelling_ratio_g_per_g / Math.max(1, vessel.swelling.capacity_g_per_g))
     : 0);
@@ -833,6 +838,7 @@
   <svg
     viewBox="0 0 100 140"
     class:releasing-vapour={steaming}
+    class:overflowing-foam={foamOverflow > 0 && !sealed}
     role="img"
     style={roomy
       ? `width:clamp(96px,min(26vw,30vh),${Math.round(geom.svgW * 2.6)}px)`
@@ -1622,12 +1628,16 @@
       {@const spillScale = foamSpillScale(foamOverflow, FULL_AT_L)}
       {@const spillWidth = 2.8 + spillScale * 5.2}
       {@const rimY = geom.rimY}
+      {@const distanceToBench = FOOTING_Y - rimY}
+      {@const fall = Math.min(distanceToBench, 8 + spillScale * 165)}
+      {@const travelSeconds = .42 + Math.sqrt(Math.max(0, fall)) * .089}
       {#key foamEffect?.at}
       <g
         class="foam-overflow"
         class:flowing={foamEffect !== undefined}
         aria-hidden="true"
         data-foam-overflow-l={foamOverflow}
+        data-foam-spill-reaches-bench={fall >= distanceToBench}
         style={`--spill-width:${spillWidth}px;--foam-colour:${rgb(foamColour)}`}
       >
         <ellipse class="foam-spill-cap" cx="50" cy={rimY - 0.5} rx={50 - geom.rimInset + spillWidth * 0.26} ry={0.75 + spillWidth * 0.31} />
@@ -1635,24 +1645,31 @@
           {@const mouthEdge = 50 + side * (50 - geom.rimInset)}
           {@const shoulder = Math.max(0, geom.rimInset - INNER_X)}
           {@const outward = Math.min(side < 0 ? mouthEdge - 3 : 97 - mouthEdge, shoulder + 6 + 13 * spillScale)}
-          {@const fall = Math.min(BOTTOM_Y - rimY, 8 + spillScale * 96)}
+          {@const endX = mouthEdge + side * outward * .8}
           {@const curve = `M${mouthEdge - side * spillWidth * 0.65} ${rimY - 0.7}
             C${mouthEdge + side * outward * 0.46} ${rimY - 3.2}
             ${mouthEdge + side * outward * 0.9} ${rimY + fall * 0.22}
-            ${mouthEdge + side * outward * 0.8} ${rimY + fall}
+            ${endX} ${rimY + fall}
             `}
+          {#if fall >= distanceToBench}
+            {@const poolWidth = 5 + spillScale * 11}
+            <g transform={`translate(${endX} ${FOOTING_Y})`}>
+              <ellipse class="foam-pool" rx={poolWidth} ry={poolWidth * .25} />
+              <ellipse class="foam-pool" cx={side * poolWidth * .5} cy={poolWidth * .12} rx={poolWidth * .65} ry={poolWidth * .18} />
+            </g>
+          {/if}
           <path class="foam-spill-edge" d={curve} pathLength="1" />
           <path class="foam-spill-flow" d={curve} pathLength="1" />
-          {#each Array.from({ length: Math.round(3 + 7 * spillScale) }, (_, i) => i) as i (i)}
-            {@const down = scatter(i, 1)}
-            <circle
-              class="foam-runoff"
-              cx={mouthEdge + side * outward * (0.34 + 0.28 * scatter(i) + 0.26 * down)}
-              cy={rimY + fall * down}
-              r={(0.65 + spillScale * 1.7) * (0.52 + scatter(i, 2))}
-              style={`--runoff:${Math.min(7.5, (1 - down) * fall)}px;--pop-delay:${(-1.5 * scatter(i, 3)).toFixed(2)}s`}
-            />
-          {/each}
+          {#if foamEffect}
+            {#each Array.from({ length: Math.round(2 + 5 * spillScale) }, (_, i) => i) as i (i)}
+              {@const begins = 1.03 + i * travelSeconds / 7}
+              <circle class="foam-runoff" r={(.65 + spillScale * 1.7) * (.52 + scatter(i, 2))}
+                style={`--run-delay:${begins}s;--run-duration:${travelSeconds}s`}>
+                <animateMotion use:startFoamParticle={begins} path={curve} dur={`${travelSeconds}s`} begin="indefinite" repeatCount="indefinite"
+                  calcMode="spline" keyTimes="0;1" keyPoints="0;1" keySplines=".54 0 1 .68" />
+              </circle>
+            {/each}
+          {/if}
         {/each}
       </g>
       {/key}
@@ -3707,7 +3724,8 @@
   .glassbtn > svg {
     display: block;
   }
-  .glassbtn > svg.releasing-vapour {
+  .glassbtn > svg.releasing-vapour,
+  .glassbtn > svg.overflowing-foam {
     overflow: visible;
   }
   .glass {
@@ -4162,6 +4180,11 @@
     stroke: var(--foam-spill-edge);
     stroke-width: 0.6;
   }
+  .foam-pool {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .flowing .foam-pool { animation: pool-spread 1.1s 1.76s ease-out both; }
   .foam-overflow .foam-spill-edge,
   .foam-overflow .foam-spill-flow {
     fill: none;
@@ -4180,7 +4203,7 @@
     stroke-dasharray: 1;
     animation: foam-spill-grow 850ms ease-out 920ms both;
   }
-  .flowing .foam-runoff { animation: foam-runoff 1.5s linear calc(1.5s + var(--pop-delay) * .2) infinite backwards; }
+  .flowing .foam-runoff { animation: foam-runoff var(--run-duration) var(--run-delay) linear infinite backwards; }
   @keyframes foam-spill-cap { from { opacity: 0; } to { opacity: 1; } }
   @keyframes foam-spill-grow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   @keyframes foam-resize {
@@ -4196,7 +4219,10 @@
   @keyframes foam-runoff {
     0%, 100% { opacity: 0; }
     15%, 79% { opacity: 1; }
-    to { transform: translateY(var(--runoff)); }
+  }
+  @keyframes pool-spread {
+    from { opacity: 0; transform: scale(.2); }
+    to { opacity: 1; transform: scale(1); }
   }
   @keyframes curds-form {
     from { transform: translateY(-10px) scale(0.25); opacity: 0; }
@@ -4888,6 +4914,7 @@
     .boil-surface,
     .foam-state.changing,
     .flowing .foam-spill-cap,
+    .flowing .foam-pool,
     .flowing .foam-spill-edge,
     .flowing .foam-spill-flow,
     .flowing .foam-runoff,
@@ -4915,6 +4942,7 @@
     }
     .dew-growing, .condensing-drop { animation: none; }
     .dew-run { display: none; }
+    .foam-runoff { display: none; }
     .settling-grain, .resuspended-particle { display: none; }
   }
   .caption {

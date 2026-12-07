@@ -22,9 +22,20 @@
   const ripples = $derived(surfaceDisturbed ? Math.round(1 + 6 * strength) : 0);
   const splashHeight = $derived(Math.min(surface - glass.rimY - 0.6, 2 + 11 * strength));
   const drops = $derived(surfaceDisturbed && running && strength > 0.45 && splashHeight > 1
-    ? Math.round(2 + 13 * strength)
+    ? Math.round(ripples * strength)
     : 0);
   const fraction = (i: number, step: number) => ((i + 1) * step) % 1;
+  const tracks = $derived(Array.from({ length: count }, (_, i) => {
+    const radius = Math.min(liquidHeight * 0.28, (1.05 + 2.5 * strength) * (0.46 + 0.65 * fraction(i, 0.56984029)));
+    const sway = .55 + strength * 2.5;
+    const margin = radius + sway;
+    const x = glass.ix + margin + fraction(i, 0.75487766) * Math.max(0, glass.iw - 2 * margin);
+    const y = glass.by - radius - .5;
+    const rise = Math.max(.5, y - surface - radius * .36);
+    const speed = period * (.75 + .5 * fraction(i, 0.81917251));
+    const phase = fraction(i, 0.61803399);
+    return { x, y, radius, rise, sway, phase, speed, clock: `--speed:${speed}s;--phase:${-phase * speed}s` };
+  }));
 </script>
 
 <g
@@ -43,18 +54,11 @@
     <rect x={glass.ix} y={surface} width={glass.iw} height={liquidHeight} />
   </clipPath>
   <g clip-path={`url(#v-gas-liquid-${id})`}>
-    {#each Array.from({ length: count }, (_, i) => i) as i (i)}
-      {@const radius = Math.min(liquidHeight * 0.28, (1.05 + 2.5 * strength) * (0.46 + 0.65 * fraction(i, 0.56984029)))}
-      {@const sway = 0.55 + strength * 2.5}
-      {@const x = glass.ix + radius + sway + fraction(i, 0.75487766) * Math.max(0, glass.iw - 2 * (radius + sway))}
-      {@const y = glass.by - radius - 0.5}
-      {@const rise = Math.max(0.5, y - surface - radius * 0.65)}
-      {@const speed = period * (0.75 + 0.5 * fraction(i, 0.81917251))}
-      {@const phase = fraction(i, 0.61803399)}
-      <g transform={`translate(${x} ${y})`}>
+    {#each tracks as { x, y, radius, rise, sway, phase, clock }, i (i)}
+      <g transform={`translate(${x} ${y})`} data-bubble-track={i} style={clock}>
         <g
           class="bubble"
-          style={`--rise:${rise}px;--rest:${-rise * (0.18 + 0.65 * phase)}px;--sway:${(i % 2 === 0 ? sway : -sway)}px;--speed:${speed}s;--phase:${-phase * speed}s`}
+          style={`--rise:${rise}px;--rest:${-rise * (.18 + .65 * phase)}px;--sway:${i % 2 === 0 ? sway : -sway}px`}
         >
           <circle r={radius} />
           <path d={`M${-radius * 0.62} ${-radius * 0.05} Q${-radius * 0.55} ${-radius * 0.7} ${radius * 0.12} ${-radius * 0.67}`} />
@@ -63,31 +67,17 @@
     {/each}
   </g>
 
-  {#each Array.from({ length: ripples }, (_, i) => i) as i (i)}
-    {@const fractionAcross = 0.14 + 0.72 * fraction(i, 0.75487766)}
-    {@const x = glass.ix + glass.iw * fractionAcross}
-    {@const radius = Math.min(glass.iw * 0.24, 2.8 + (3.4 + fraction(i, 0.61803399) * 10) * strength)}
-    {@const ripplePeriod = 0.57 + (1 - strength) * 0.65 + fraction(i, 0.81917251) * 0.26}
-    <g transform={`translate(${x} ${surface + (i % 3 - 1) * 0.4})`}>
-      <ellipse
-        class="ripple"
-        rx={radius}
-        ry={radius * 0.21}
-        style={`--speed:${ripplePeriod}s;--phase:${-ripplePeriod * fraction(i, 0.61803399)}s`}
-      />
-    </g>
-  {/each}
-
-  {#each Array.from({ length: drops }, (_, i) => i) as i (i)}
-    {@const x = glass.ix + glass.iw * (0.1 + 0.8 * fraction(i, 0.75487766))}
-    {@const radius = 0.55 + 0.8 * fraction(i, 0.56984029)}
-    {@const speed = 0.66 + 0.42 * fraction(i, 0.61803399)}
-    <g transform={`translate(${x} ${surface})`}>
-      <circle
-        class="droplet"
-        r={radius}
-        style={`--throw-x:${(i % 2 === 0 ? 1 : -1) * (2 + 5.2 * fraction(i, 0.81917251))}px;--throw-y:${-splashHeight * (0.32 + 0.68 * fraction(i, 0.32471796))}px;--speed:${speed}s;--phase:${-speed * fraction(i, 0.24512233)}s`}
-      />
+  <!-- Every surface effect uses the x position and clock of its own bubble. -->
+  {#each tracks.slice(0, ripples) as track, i (i)}
+    {@const radius = Math.min(glass.iw * .24, track.radius * (2.1 + strength * 2.2))}
+    <g transform={`translate(${track.x} ${surface})`} data-surface-track={i} style={track.clock}>
+      <ellipse class="ripple" rx={radius} ry={radius * .21} />
+      {#if i < drops}
+        {@const direction = Math.sign(50 - track.x)}
+        {@const reach = strength * (3 + 8 * fraction(i, 0.81917251))}
+        <circle class="droplet" r={track.radius * .34}
+          style={`--throw-x:${direction * reach}px;--throw-y:${-splashHeight * (.32 + .68 * fraction(i, 0.32471796))}px`} />
+      {/if}
     </g>
   {/each}
 </g>
@@ -128,20 +118,21 @@
   @keyframes rise {
     0% { opacity: 0; transform: translate(0, 0) scale(.5); }
     13% { opacity: 1; }
-    52% { transform: translate(var(--sway), calc(-.5 * var(--rise))) scale(.82); }
-    89% { opacity: 1; }
-    100% { opacity: 0; transform: translate(0, calc(-1 * var(--rise))); }
+    36% { transform: translate(var(--sway), calc(-.53 * var(--rise))) scale(.82); }
+    76% { opacity: 1; transform: translate(0, calc(-1 * var(--rise))); }
+    81%, 100% { opacity: 0; transform: translate(0, calc(-1 * var(--rise))); }
   }
   @keyframes ripple {
-    0% { opacity: 0; transform: scale(.2); }
-    16% { opacity: .8; }
-    100% { opacity: 0; transform: scale(1.15); }
+    0%, 74% { opacity: 0; transform: scale(.26); }
+    80% { opacity: .86; transform: scale(.46); }
+    100% { opacity: 0; transform: scale(1.28); }
   }
   @keyframes pop {
-    0%, 96%, 100% { opacity: 0; transform: translate(0, 0); }
-    15%, 50% { opacity: .93; }
-    46% { transform: translate(var(--throw-x), var(--throw-y)); }
-    87% { opacity: .66; transform: translate(calc(1.7 * var(--throw-x)), -1px) scale(.72); }
+    0%, 76% { opacity: 0; transform: translate(0, 0); }
+    82% { opacity: .94; transform: translate(calc(.23 * var(--throw-x)), calc(.7 * var(--throw-y))); }
+    88% { opacity: .88; transform: translate(calc(.5 * var(--throw-x)), var(--throw-y)); }
+    96% { opacity: .63; transform: translate(calc(.84 * var(--throw-x)), calc(.53 * var(--throw-y))); }
+    100% { opacity: 0; transform: translateX(var(--throw-x)) scale(.7); }
   }
   @media (prefers-reduced-motion: reduce) {
     .running .bubble,

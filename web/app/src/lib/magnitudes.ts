@@ -1400,16 +1400,18 @@ export function liquidGasEffect(effects: readonly Effect[], now: number): Effect
  * uses the same 0.1 mL visibility threshold at 1 atm. The rest is an
  * illustrative logarithmic scale, not a count of physical bubbles.
  */
-export function effervescenceStrength(effect: Effect, liquidLitres: number, temperatureK: number): number {
+export function effervescenceStrength(effect: Effect, liquidLitres: number, temperatureK: number, pressurePa = 101325): number {
   const moles = effect.reading ?? 0;
-  const gasMillilitres = moles * 8.314462618 * temperatureK * 1e6 / 101325;
+  const pressure = Number.isFinite(pressurePa) && pressurePa > 0 ? pressurePa : 101325;
+  const gasMillilitres = moles * GAS_CONSTANT_J_PER_MOL_K * temperatureK * 1e6 / pressure;
   if (!Number.isFinite(gasMillilitres) || gasMillilitres < 0.1) return 0;
   const effectiveLiquidLitres = Math.max(0.005, liquidLitres);
   const volumeRatio = gasMillilitres / (1000 * effectiveLiquidLitres);
   const amount = Math.log1p(volumeRatio / 0.12) / Math.log1p(6 / 0.12);
   const rate = effect.gasProduction?.molesPerSecond;
   if (rate === undefined || rate <= 0) return Math.min(1, 0.02 + amount);
-  const ratePerLitre = rate / effectiveLiquidLitres;
+  // Compare volumetric flow to the same molar calibration at room conditions.
+  const ratePerLitre = rate / effectiveLiquidLitres * (temperatureK / 298.15) * (101325 / pressure);
   const flow = Math.log1p(ratePerLitre / 0.025) / Math.log1p(0.5 / 0.025);
   return Math.min(1, 0.02 + 0.78 * flow + 0.2 * amount);
 }
