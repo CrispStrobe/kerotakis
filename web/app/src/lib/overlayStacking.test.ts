@@ -51,7 +51,7 @@ function scrimDepth(): Map<string, number> {
 const DISMISS_ORDER: ReadonlyArray<readonly [flag: string, component: string]> = [
   ["removeRequest", "RemoveVesselDialog.svelte"],
   ["homeOpen", "WorldHome.svelte"],
-  ["kidsOpen", "Catalog.svelte"],
+  ["catalogOpen", "Catalog.svelte"],
   ["mapOpen", "ConceptMap.svelte"],
   ["roomOpen", "RoomPicker.svelte"],
   ["utilityStationOpen", "UtilityStation.svelte"],
@@ -70,11 +70,11 @@ const RECORDED: ReadonlyMap<string, string> = new Map([
       "bench, so a reader in it should not have a vessel dialog underneath.",
   ],
   [
-    "kidsOpen>roomOpen",
+    "catalogOpen>roomOpen",
     "the catalogue surface is dismissed before the room picker and paints below it (50 < 82).",
   ],
   [
-    "kidsOpen>utilityStationOpen",
+    "catalogOpen>utilityStationOpen",
     "the catalogue surface is dismissed before the station and paints below it (50 < 82).",
   ],
   [

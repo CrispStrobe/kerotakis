@@ -5,6 +5,7 @@ export interface ComparisonSnapshot {
   step: "initial" | "final" | `after:${number}`;
   scene: Scene | null;
   inventory?: ReadonlyMap<number, ReadonlyMap<string, number>>;
+  events?: readonly unknown[];
 }
 export interface ComparisonCell { sample: CodexAssertionSample; vessel: string | null; value: number | null; unit: string }
 export interface ComparisonRow { kind: CodexAssertion["kind"]; cells: ComparisonCell[]; holds: boolean | null }
@@ -34,8 +35,31 @@ export function comparisonInventory(snapshot: string | null): ComparisonSnapshot
   }
 }
 
+// Match the numeric fields admitted by the native Codex checker.
+const EVENT_FIELDS: Record<string, ReadonlySet<string>> = {
+  cell_voltage: new Set(["volts", "standard_volts"]),
+  acid_metal_cell_voltage: new Set(["volts", "ph"]),
+  measured: new Set(["value"]),
+};
+
+function eventValue(sample: CodexAssertionSample, events: readonly unknown[]): { value: number | null; unit: string } {
+  const missing = { value: null, unit: "" };
+  if (sample.vessel || !sample.step.startsWith("after:")) return missing;
+  const [kind, field, extra] = sample.metric.slice(6).split(".");
+  if (!kind || !field || extra !== undefined || !EVENT_FIELDS[kind]?.has(field)) return missing;
+  const matches = events.filter((event): event is Record<string, unknown> =>
+    event !== null && typeof event === "object" && (event as Record<string, unknown>).event === kind);
+  if (matches.length !== 1) return missing;
+  const value = matches[0]?.[field];
+  if (typeof value !== "number" || !Number.isFinite(value)) return missing;
+  const measuredUnit = matches[0]?.unit;
+  const unit = kind === "measured" ? (typeof measuredUnit === "string" ? measuredUnit : "") : field === "ph" ? "pH" : "V";
+  return { value, unit };
+}
+
 export function metricValue(scene: Scene | null, sample: CodexAssertionSample, vesselNumbers: readonly number[] = [], vesselOffset = 0,
-  inventory?: ComparisonSnapshot["inventory"]): { value: number | null; unit: string } {
+  inventory?: ComparisonSnapshot["inventory"], events: readonly unknown[] = []): { value: number | null; unit: string } {
+  if (sample.metric.startsWith("event:")) return eventValue(sample, events);
   const all = scene?.vessels ?? [];
   const number = vesselNumber(sample.vessel);
   const vessels = number === undefined
@@ -48,9 +72,12 @@ export function metricValue(scene: Scene | null, sample: CodexAssertionSample, v
   if (sample.metric === "temperature_c") return { value: first ? first.temperature_k - 273.15 : null, unit: "°C" };
   if (sample.metric === "pressure_kpa") return { value: first ? first.pressure_pa / 1_000 : null, unit: "kPa" };
   if (sample.metric === "ph") return { value: first?.badges.find((b) => b.key === "ph")?.value ?? null, unit: "pH" };
-  if (sample.metric.startsWith("event:")) return { value: null, unit: "" };
   if (sample.metric.startsWith("moles:")) {
-    const amounts = vessels.map((vessel) => inventory?.get(vessel.id)?.get(sample.metric.slice(6)));
+    const species = sample.metric.slice(6);
+    const amounts = vessels.map((vessel) => {
+      const contents = inventory?.get(vessel.id);
+      return contents ? contents.get(species) ?? 0 : undefined;
+    });
     const value = amounts.length && amounts.every((amount) => amount !== undefined)
       ? amounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0) : null;
     return { value, unit: "mol" };
@@ -82,7 +109,7 @@ export function comparisonRows(assertions: readonly CodexAssertion[], snapshots:
       return {
         sample,
         vessel: sample.vessel ? `v${Number(vesselNumber(sample.vessel)) + vesselOffset}` : null,
-        ...metricValue(snapshot?.scene ?? null, sample, vesselNumbers, vesselOffset, snapshot?.inventory),
+        ...metricValue(snapshot?.scene ?? null, sample, vesselNumbers, vesselOffset, snapshot?.inventory, snapshot?.events),
       };
     });
     const values = cells.map((cell) => cell.value);

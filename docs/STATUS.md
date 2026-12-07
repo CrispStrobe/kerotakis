@@ -117,6 +117,11 @@ Starting a scripted experiment or reviewed question from Story opens it in
 Sandbox. The run carries the selected prediction and checks the restored
 Sandbox bench before making changes. Native bundles include the quest index
 used by quest-backed Library cards.
+The campus opens one Research Library. Its Starter filter finds the same
+beginner experiments from inside the Library. Every scripted Codex experiment
+asks for a prediction and compares it with the run's expected outcomes.
+The browser reads typed event details and step measurements for those checks,
+including phase transitions, cell voltages, and conductivity.
 
 The lesson guide can dock above, below, to the left or to the right of the
 workspace. The bench and guide occupy separate space, and the guide scrolls

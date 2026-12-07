@@ -39,7 +39,9 @@ import type { FeedEntry } from "./session.svelte";
 export interface RunnerBench {
   readonly scene: { vessels?: readonly BenchVesselLike[] } | null;
   readonly completedExperiments: ReadonlySet<string>;
+  readonly latestStep?: { events?: unknown } | null;
   submit(line: string): Promise<boolean>;
+  inspect?(vessel: number): Promise<void>;
   clear(): Promise<void>;
   beginEventCapture(): void;
   endEventCapture(): string[];
@@ -437,13 +439,16 @@ export async function runCatalogEntry(
     // The host scene is JSON data wrapped in reactive proxies. Capture the
     // payload without asking structuredClone to clone the proxies themselves.
     const scene = bench.scene ? JSON.parse(JSON.stringify(bench.scene)) as Scene : null;
+    const rawEvents = step.startsWith("after:") ? bench.latestStep?.events : null;
+    const events: readonly unknown[] | undefined = Array.isArray(rawEvents) ? rawEvents : undefined;
     const inventory = requestedInventories.has(step)
       ? comparisonInventory(await bench.readComparisonSnapshot?.() ?? null)
       : undefined;
-    snapshots.push({ step, scene, inventory });
+    snapshots.push({ step, scene, inventory, events });
   }
   if (preludeLength === 0) await capture("initial");
   let refusedAt: number | null = null;
+  let authoredStep = 0;
   let halted = false;
   // Manual until the learner says otherwise: "finish the rest" is a
   // one-way door within a run, and the next run reads the mode afresh.
@@ -458,15 +463,19 @@ export async function runCatalogEntry(
       }
       onstep?.({ line, index, total: lines.length, say: say[index] ?? null });
       const feedBefore = bench.feed?.length ?? 0;
-      const accepted = await bench.submit(line);
+      const inspection = /^inspect\s+v(\d+)\s*$/i.exec(line);
+      let accepted = true;
+      if (inspection && bench.inspect) await bench.inspect(Number(inspection[1]) - 1);
+      else accepted = await bench.submit(line);
       ran.push(line);
       if (!accepted) {
         refusedAt = index;
         break;
       }
-      const authoredStep = index + 1 - preludeLength;
-      if (authoredStep === 0) await capture("initial");
-      else if (authoredStep > 0) await capture(`after:${authoredStep}`);
+      // The native checker counts operators, so a scripted inspection
+      // can open the vessel details without shifting later checkpoints.
+      if (index + 1 === preludeLength) await capture("initial");
+      else if (index >= preludeLength && !inspection) await capture(`after:${++authoredStep}`);
       const more = index < lines.length - 1;
       if (onstepdone && manual && more) {
         const verdict = await onstepdone({

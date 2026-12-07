@@ -33,6 +33,15 @@ look v1
 events = ["hazard_warning", "froze:ethanol", "boiled:liquid_nitrogen", "gas_evolved:N2", "measured", "observed"]
 temperature_c = { min = -196.0, max = -195.0 }
 
+[reaction.expect.predict]
+question = "Which changes of state will the virtual experiment report?"
+options = ["Ethanol freezes and liquid nitrogen boils.", "Both liquids freeze."]
+answer = 0
+
+[[reaction.expect.predict.diagnosis]]
+option = 1
+reveals = "Heat leaves the ethanol as it cools. That heat vaporizes some of the liquid nitrogen. Check both phase changes in the journal."
+
 [reaction.registers]
 lv1 = "The liquid nitrogen boils as it takes heat away. The ethanol freezes, and the cold bath stays near −196 °C while liquid nitrogen remains. This is a virtual investigation: real liquid nitrogen needs trained supervision, face and eye protection, cryogenic gloves, strong ventilation, and an open container."
 lv2 = "The open vessel couples two phase changes: cooling and freezing 10 mL ethanol supplies energy that vaporises part of 100 mL liquid nitrogen. Nitrogen gas crosses the open boundary. Never seal a cryogen; boil-off can build dangerous pressure, and in a poorly ventilated room it displaces oxygen."

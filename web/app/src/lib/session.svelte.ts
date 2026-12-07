@@ -67,6 +67,7 @@ import {
   type ProvenanceStep,
 } from "./provenance";
 import { resultFeedEntries } from "./journalFeed";
+import { codexEventClaims } from "./codex";
 import { incidentNotebookEvidence } from "./incidents";
 import { collapseTick, type TickRun } from "./tickCollapse";
 
@@ -1296,13 +1297,7 @@ export class Session {
           const incidentEvidence = incidentNotebookEvidence(event);
           if (incidentEvidence) this.feed.push({ kind: "note", text: incidentEvidence });
           if (this.eventCollector) {
-            const tag = String(event?.event ?? "");
-            if (tag) {
-              this.eventCollector.push(tag);
-              if (typeof event.species === "string") {
-                this.eventCollector.push(`${tag}:${event.species}`);
-              }
-            }
+            this.eventCollector.push(...codexEventClaims(event));
           }
           if (event?.event === "discarded") {
             // `discard vN` (kerotakis-core::ops::Operator::Discard): the

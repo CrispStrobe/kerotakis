@@ -828,7 +828,6 @@
   let catalogRunOnArrival = $state<ResearchRun | null>(null);
   let catalogGuided = $state(enteredStory);
   let capabilityInitial = $state<string | null>(null);
-  let kidsOpen = $state(false);
   /** A kids task handed over from the concept map, opened on its own card. */
   let kidsInitial = $state<string | null>(null);
 
@@ -844,7 +843,6 @@
 
   function closeCatalog() {
     if (catalogRunning) return;
-    kidsOpen = false;
     catalogOpen = false;
     catalogGuided = false;
     catalogInitial = null;
@@ -1426,7 +1424,7 @@
       else if (removeRequest !== null) removeRequest = null;
       else if (homeOpen) homeOpen = false;
       else if (journalProvenance) journalProvenance = null;
-      else if (kidsOpen || catalogOpen) closeCatalog();
+      else if (catalogOpen) closeCatalog();
       else if (mapOpen) mapOpen = false;
       else if (roomOpen) roomOpen = false;
       else if (utilityStationOpen) utilityStationOpen = false;
@@ -1703,9 +1701,8 @@
   />
 {/if}
 
-{#if kidsOpen || catalogOpen}
+{#if catalogOpen}
   <Catalog
-    initialLevel={kidsOpen && kidsInitial === null ? "starter" : null}
     initialSource={null}
     initialQuestion={capabilityInitial}
     entries={codexEntries}
@@ -2144,17 +2141,12 @@
     missions={lessons.length}
     experiments={codexEntries.length + kidsExperiments.length}
     questions={capabilityPrompts.length}
-    kidsExperiments={kidsExperiments.length}
     {persistenceNotice}
     canclone={labMode === "story" && appSaveRepository !== null}
     {sandboxHasBench}
     onclone={copyStoryBenchToSandbox}
     onenter={enterLab}
     onresearch={() => openResearchLibrary()}
-    onkids={() => {
-      homeOpen = false;
-      kidsOpen = true;
-    }}
     onrename={renameLab}
     onclose={() => (homeOpen = false)}
   />
@@ -2252,7 +2244,7 @@
     onopenkids={(id) => {
       mapOpen = false;
       kidsInitial = id;
-      kidsOpen = true;
+      catalogOpen = true;
     }}
     onopenmission={(file) => {
       mapOpen = false;

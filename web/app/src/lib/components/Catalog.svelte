@@ -92,7 +92,6 @@
     topicLabel,
     type CatalogEntry,
     type CatalogFilters,
-    type CatalogLevel,
     type CatalogSourceKind,
   } from "../catalogEntry";
   import {
@@ -138,7 +137,6 @@
     codexIds = new Set<string>(),
     initial = null,
     kidsInitial = null,
-    initialLevel = null,
     initialSource = null,
     initialQuestion = null,
     guidedOpen = $bindable(false),
@@ -174,8 +172,6 @@
      * hand-over. It seeds the shared search rather than pinning it, so the
      * learner can widen it immediately. */
     kidsInitial?: string | null;
-    /** A door that used to open a tier now opens the list pre-filtered. */
-    initialLevel?: CatalogLevel | null;
     /** The old capability dialog is now this list, pre-filtered to questions. */
     initialSource?: CatalogSourceKind | null;
     /** Open on one corpus question by id — the same hand-over `initial`
@@ -235,7 +231,6 @@
 
   let filters = $state<CatalogFilters>({
     ...NO_CATALOG_FILTERS,
-    level: untrack(() => initialLevel),
     source: untrack(() => initialSource),
     query: untrack(() => kidsInitial ?? ""),
   });
@@ -1393,9 +1388,9 @@
         </section>
       {/if}
 
-      {#if open.script}
+        {#if open.script}
         <nav class="tabs">
-          {#each [["theory", "theory"], ["procedure", "procedure"], ["run", "predict & run"]] as const as [key, label] (key)}
+          {#each [["theory", "theory"], ["procedure", "procedure"], ["run", prediction ? "predict & run" : "run"]] as const as [key, label] (key)}
             <button class:on={tab === key} aria-pressed={tab === key} onclick={() => (tab = key as typeof tab)}>{t(label)}</button>
           {/each}
         </nav>
