@@ -3,6 +3,16 @@
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## Concentrated HCl benchmark (2026-12-07)
+
+The [KCl solubility benchmark](concentrated-hcl-coverage.md) interpolates public-domain
+saturation data for HCl, KCl and water. Two sources place the reported
+bench case below KCl saturation. Independent checks show about 2.5% mean
+absolute relative error at lower acid concentration and systematic
+underprediction against the high-acid 25 °C series. An apparent-product fit
+performs worse than interpolation on the held-out and external data.
+The engine's existing activity-range refusal remains in force.
+
 ## Release v0.1.7 (2026-11-23)
 
 - GitHub release [v0.1.7](https://github.com/CrispStrobe/kerotakis/releases/tag/v0.1.7) published (latest): AppImage, deb, universal dmg, x64 setup.exe, msi (tag `0f4ebc1b`), plus signed Android `Kerotakis_0.1.7_universal.apk` / `.aab` built from main `52de0b69` (version 0.1.7). APK (v2) and AAB certificate SHA-256 `55940a57…d345` = `ANDROID_RELEASE_CERT_SHA256`, checked in the workflow and independently.
