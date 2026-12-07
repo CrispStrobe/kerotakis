@@ -140,6 +140,12 @@
         && Date.now() - effect.at < (effect.durationMs ?? 4000)
       ),
   );
+  function latestPourFrom(vessel: number): Effect | undefined {
+    for (let i = spatialEffects.length - 1; i >= 0; i--) {
+      const effect = spatialEffects[i]!;
+      if (effect.operation === "pour" && effect.source === vessel) return effect;
+    }
+  }
   const spatialLayoutKey = $derived(
     JSON.stringify({ placements: layout.placements, preview: dragPreview }),
   );
@@ -534,7 +540,7 @@
       {/if}
       {#each scene.vessels as vessel (vessel.id)}
         {@const p = placement(vessel.id)}
-        {@const pour = spatialEffects.filter((effect) => effect.operation === "pour" && effect.source === vessel.id).at(-1)}
+        {@const pour = latestPourFrom(vessel.id)}
         <section
           class="vessel-position"
           class:moving={dragged === vessel.id}

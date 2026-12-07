@@ -135,6 +135,11 @@ overflow result. The Library scrolls the overflowing vessel into view and gives
 the last animated step time before showing how much peroxide each vessel retained.
 Reduced-motion mode keeps the final foam and overflow visible. Pour arrows
 follow the vessel mouths, and the source tips toward the receiver in either direction.
+The latest result card can replay bubbling, foam, precipitation and transfer
+animations on the current bench. Replaying a visual effect leaves the engine,
+journal and timeline at the same step. Precipitate grains form at different
+depths, then settle to the base of the vessel. Their size and colour use the
+computed amount and the product's appearance when available.
 
 The lesson guide can dock above, below, to the left or to the right of the
 workspace. The bench and guide occupy separate space, and the guide scrolls

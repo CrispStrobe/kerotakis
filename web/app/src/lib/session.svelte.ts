@@ -466,9 +466,12 @@ export class Session {
    * intensity is pacing, not an event amount (GUI-059's scaling reads
    * amounts where they exist). */
   private pushEffect(vessel: number, kind: string, magnitude = 0.6): void {
+    this.showEffect(vessel, { kind, at: Date.now(), magnitude });
+  }
+
+  private showEffect(vessel: number, effect: Effect): void {
     const now = Date.now();
     const list = (this.vesselEffects[vessel] ?? []).filter((e) => now - e.at < (e.durationMs ?? 4000));
-    const effect = { kind, at: now, magnitude };
     list.push(effect);
     this.vesselEffects = { ...this.vesselEffects, [vessel]: list };
     this.expireEffect(vessel, effect);
@@ -741,6 +744,34 @@ export class Session {
   }
   /** Compact evidence digest for the latest accepted operation. */
   latestResult = $state<ResultSummary | null>(null);
+  private latestAnimation = $state.raw<{ position: number; effects: { vessel: number; effect: Effect }[] } | null>(null);
+
+  get canReplayAnimation(): boolean {
+    return !this.busy && this.latestResult !== null && this.latestAnimation?.position === this.position;
+  }
+
+  replayLatestAnimation(): number | null {
+    const recorded = this.latestAnimation;
+    if (!recorded || !this.canReplayAnimation) return null;
+
+    let focus = recorded.effects[0];
+    if (!focus) return null;
+    let greatestSpill = 0;
+    const at = Date.now();
+    for (const { vessel, effect } of recorded.effects) {
+      const spill = this.scene?.vessels.find((item) => item.id === vessel)?.foam?.overflow_liters ?? 0;
+      if (spill > greatestSpill || (spill === 0 && greatestSpill === 0 && effect.magnitude > focus.effect.magnitude)) {
+        focus = { vessel, effect };
+        greatestSpill = spill;
+      }
+    }
+    for (const vessel of new Set(recorded.effects.map((entry) => entry.vessel))) {
+      const kinds = new Set(recorded.effects.filter((entry) => entry.vessel === vessel).map((entry) => entry.effect.kind));
+      this.vesselEffects[vessel] = (this.vesselEffects[vessel] ?? []).filter((effect) => !kinds.has(effect.kind));
+    }
+    for (const { vessel, effect } of recorded.effects) this.showEffect(vessel, { ...effect, at });
+    return focus.vessel;
+  }
   /** Routing evidence captured at the card's own step, for its vessel. */
   latestResultProvenance = $state<ProvenanceReport | null>(null);
   /** The last step for the bench-wide provenance command. */
@@ -1205,6 +1236,7 @@ export class Session {
       this.vesselEffects = {};
       this.closeInspector();
       this.latestResult = null;
+      this.latestAnimation = null;
       this.latestResultProvenance = null;
       this.latestStep = null;
       this.carriedRouting = {};
@@ -1289,11 +1321,16 @@ export class Session {
       const beforeScene = this.scene;
       const result = await this.host.runScript(trimmed);
       const singleStep = result.steps.length === 1;
+      const animation: { vessel: number; effect: Effect }[] = [];
       let latest: { summary: ResultSummary; step: ProvenanceStep; routing: CarriedRouting } | null = null;
       let routing = this.carriedRouting;
       for (const step of result.steps) {
         for (const event of step.events as Array<Record<string, unknown>>) {
-          this.recordEffect(event);
+          const visual = this.recordEffect(event);
+          if (singleStep && visual && (
+            ["foam", "vent", "contain", "precipitate"].includes(visual.effect.kind)
+            || visual.effect.operation === "pour"
+          )) animation.push(visual);
           const incidentEvidence = incidentNotebookEvidence(event);
           if (incidentEvidence) this.feed.push({ kind: "note", text: incidentEvidence });
           if (this.eventCollector) {
@@ -1451,6 +1488,13 @@ export class Session {
       if (canonical !== trimmed) this.feed[echo] = { kind: "command", text: canonical };
       this.commandLog.push(canonical);
       this.position = this.commandLog.length;
+      const visibleAnimation = animation.filter(({ vessel, effect }) => {
+        const sceneVessel = this.scene?.vessels.find((item) => item.id === vessel);
+        return sceneVessel && (effect.kind !== "foam" || (sceneVessel.foam?.volume_liters ?? 0) > 0);
+      });
+      this.latestAnimation = latest && visibleAnimation.length
+        ? { position: this.position, effects: visibleAnimation }
+        : null;
       const findings = precipitations(result.steps);
       if (findings.length) this.precipitationHistory[this.position] = findings;
       this.lastTick = collapseTick(this.feed, echo, canonical, this.lastTick, (count) => ({
@@ -1559,6 +1603,7 @@ export class Session {
       this.snapshots.clear();
       this.snapshots.set(position, active.snapshot);
       this.latestResult = null;
+      this.latestAnimation = null;
       this.latestResultProvenance = null;
       this.latestStep = null;
       this.carriedRouting = {};
@@ -1625,7 +1670,7 @@ export class Session {
    * kero1's magnitude pipeline (GUI-059) carries the intensity, with
    * #48's instrument probes grafted in (measured events are readings,
    * not amounts — they get a fixed moderate magnitude). */
-  private recordEffect(event: Record<string, unknown>): void {
+  private recordEffect(event: Record<string, unknown>): { vessel: number; effect: Effect } | undefined {
     let effect = effectFromEvent(event);
     if (!effect && event?.event === "measured") {
       const inst = String(event.instrument ?? "");
@@ -1856,11 +1901,8 @@ export class Session {
     }
     if (!effect) return;
     const vessel = vesselOf(event);
-    const now = Date.now();
-    const list = (this.vesselEffects[vessel] ?? []).filter((e) => now - e.at < (e.durationMs ?? 4000));
-    list.push(effect);
-    this.vesselEffects = { ...this.vesselEffects, [vessel]: list };
-    this.expireEffect(vessel, effect);
+    this.showEffect(vessel, effect);
+    return { vessel, effect };
   }
 
   async setRegister(level: string): Promise<void> {
@@ -1976,6 +2018,8 @@ export class Session {
       const was = this.position;
       this.position = target;
       this.latestResult = null;
+      this.latestAnimation = null;
+      this.vesselEffects = {};
       this.latestResultProvenance = null;
       // Stepping through history moves to a bench state no single step
       // routed to; a stale routing record read against it would be the

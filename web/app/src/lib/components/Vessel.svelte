@@ -1095,7 +1095,7 @@
       {@const crest = Math.min(foamH * 0.26, 2.5 + 6 * foamFill)}
       {@const cells = Math.round(8 + foamFill * 52)}
       {@const churn = Math.min(4, Math.max(0.55, (foamHalfLife ?? 6) / 3))}
-      {#key foamH}
+      {#key `${foamH}:${foamEffect?.at ?? ""}`}
         <g
           class="foam-state"
           class:changing={foamEffect !== undefined}
@@ -1550,6 +1550,7 @@
       {@const spillScale = foamSpillScale(foamOverflow, FULL_AT_L)}
       {@const spillWidth = 2.8 + spillScale * 5.2}
       {@const rimY = geom.rimY}
+      {#key foamEffect?.at}
       <g
         class="foam-overflow"
         class:flowing={foamEffect !== undefined}
@@ -1582,6 +1583,7 @@
           {/each}
         {/each}
       </g>
+      {/key}
     {/if}
 
     {#if deployedTool}
@@ -1822,8 +1824,12 @@
            species' own `srgb` off the scene row, not a generic grey. -->
       {@const pCount = precipitateGrains.count}
       {@const pRadius = Math.max(0.7, Math.min(3.4, 1.1 * precipitateGrains.radiusScale))}
+      {@const product = vessel.solids.find((solid) => solid.species === precipitateEffect.species)}
+      {@const colour = precipitateEffect.solid?.colour ?? (product ? rgb(product.srgb) : "var(--cloud)")}
+      {#key precipitateEffect.at}
       <g
         class="precipitating"
+        clip-path={`url(#vclip-${vessel.id})`}
         data-precipitate-moles={(precipitateEffect.solid?.moles ?? precipitateEffect.reading ?? 0).toExponential(3)}
         data-molar-volume-l={(precipitateEffect.solid?.molarVolumeLPerMol ?? FALLBACK_MOLAR_VOLUME_L).toExponential(3)}
         data-deposit-volume-l={precipitateGrains.particleVolumeL.toExponential(3)}
@@ -1833,16 +1839,20 @@
           species: t(precipitateEffect.solid?.name ?? precipitateEffect.species ?? "solid"),
         })}
       >
-        {#each Array.from({ length: pCount }, (_, i) => INNER_X + 4 + (i / Math.max(1, pCount - 1)) * (INNER_W - 8)) as x, i (i)}
+        {#each Array.from({ length: pCount }, (_, i) => i) as i (i)}
+          {@const r = Math.min(liquidH * .18, pRadius * (.7 + .6 * scatter(i, 2)))}
+          {@const x = INNER_X + r + scatter(i) * Math.max(0, INNER_W - 2 * r)}
+          {@const y = BOTTOM_Y - liquidH + r + liquidH * (.06 + .57 * scatter(i, 1))}
           <circle
             class="falling"
             cx={x}
-            cy={BOTTOM_Y - liquidH + 6}
-            r={pRadius}
-            style={`--fall:${Math.max(8, liquidH - 10)}px; animation-delay:${(i * 0.12).toFixed(2)}s${precipitateEffect.solid?.colour ? `;fill:${precipitateEffect.solid.colour}` : ""}`}
+            cy={y}
+            {r}
+            style={`--fall:${Math.max(0, BOTTOM_Y - r - y)}px;--drift:${(scatter(i, 3) - .5) * 5}px;--drop-time:${1 + .35 * scatter(i, 4)}s;--drop-delay:${.35 * scatter(i, 5)}s;fill:${colour}`}
           />
         {/each}
       </g>
+      {/key}
     {/if}
     {#if settlingEffect && liquidH > 0}
       {@const strongest = settlingEffect.settling?.populations.reduce((value, population) => Math.max(value, population.separatedFraction), 0) ?? 0}
@@ -4169,8 +4179,11 @@
     to { transform: translateY(0.8px) scaleX(0.97); }
   }
   .falling {
-    fill: var(--cloud);
-    animation: fall 1.5s ease-in forwards;
+    stroke: color-mix(in srgb, var(--ink) 45%, transparent);
+    stroke-width: .44;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: fall var(--drop-time) var(--drop-delay) ease-in both;
   }
   .gravity-settling text { fill: var(--ink); font: 700 5px system-ui, sans-serif; }
   .settling-readout { fill: color-mix(in srgb, var(--surface) 82%, transparent); stroke: var(--edge); stroke-width: .5; }
@@ -4322,14 +4335,10 @@
     to { transform: translateY(0); opacity: .9; }
   }
   @keyframes fall {
-    from {
-      transform: translateY(0);
-      opacity: 1;
-    }
-    to {
-      transform: translateY(var(--fall, 40px));
-      opacity: 0.2;
-    }
+    0% { opacity: 0; transform: scale(.3); }
+    24% { opacity: .95; transform: scale(1); }
+    80% { opacity: .9; }
+    100% { opacity: .24; transform: translate(var(--drift), var(--fall)) scale(.9); }
   }
   /* A dissolving grain SHRINKS. The old rule scaled it to 3.5x, which read
      as a puff rather than a crystal going into solution; each grain now has

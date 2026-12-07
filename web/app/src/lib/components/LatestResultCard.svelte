@@ -31,6 +31,7 @@
     onexpanded,
     onexport,
     onprovenance,
+    onreplay,
   }: {
     result: ResultSummary;
     onclose: () => void;
@@ -44,6 +45,7 @@
      * about what is behind it; the drawer is the shell's to mount.
      */
     onprovenance?: () => void;
+    onreplay?: () => void;
     /**
      * The card's exporter, handed UP to the shell.
      *
@@ -222,6 +224,11 @@
     </span>
   </summary>
   <div class="result-body">
+    {#if onreplay}
+      <button type="button" class="replay-animation" onclick={onreplay}>
+        <span aria-hidden="true">↻</span> {t("Replay animation")}
+      </button>
+    {/if}
     {#if result.equation}<p class="equation">{result.equation}</p>{/if}
     {#if result.reactants.length > 0}
       <ul class="reactants" aria-label={t("reactants")}>
@@ -479,6 +486,10 @@
      the body IS the flex child, and both rules say the same thing. */
   .result-card::details-content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .result-body { flex: 1 1 auto; min-height: 0; max-height: 8rem; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: .45rem; padding: 0 .7rem .65rem .6rem; overflow-y: auto; overflow-wrap: anywhere; overscroll-behavior: contain; border-top: 1px solid color-mix(in srgb, var(--success) 22%, transparent); }
+  .replay-animation { justify-self: start; min-height: 36px; margin-block-start: 4px; padding: 4px 8px; border: 1px solid var(--edge); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-size: .73rem; cursor: pointer; }
+  .replay-animation:hover { border-color: var(--primary); color: var(--primary); }
+  @media (pointer: coarse) { .replay-animation { min-height: 44px; } }
+  @media (prefers-reduced-motion: reduce) { .replay-animation { display: none; } }
   p { margin: .55rem 0 0; }
   .equation { font-family: ui-monospace, SFMono-Regular, monospace; font-size: .78rem; font-weight: 700; }
   .reactants { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0; padding: 0; list-style: none; }

@@ -1534,6 +1534,33 @@ describe("Session", () => {
       observation: "v2: later mixing",
       quantities: [],
     });
+    expect(s.canReplayAnimation).toBe(false);
+  });
+
+  it("replays a result's recorded visuals without running another command", async () => {
+    const host = new FakeHost();
+    const run = vi.spyOn(host, "runScript").mockResolvedValueOnce({
+      steps: [{ operator: {}, events: [{ event: "precipitated", vessel: 0, species: "AgCl", moles: 0.01 }],
+        rendered: ["v1: a precipitate formed"] }],
+      scene: { scene: 1, vessels: [{ id: 0, label: "beaker", solids: [] }] } as unknown as Scene,
+    });
+    const session = new Session(host);
+    await session.submit("wait 1s");
+    const original = session.vesselEffects[0]?.[0];
+    const entries = session.feed.length;
+    session.vesselEffects = {};
+
+    expect(session.canReplayAnimation).toBe(true);
+    expect(session.replayLatestAnimation()).toBe(0);
+    expect(session.vesselEffects[0]).toEqual([{ ...original, at: expect.any(Number) }]);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(session.commandLog).toEqual(["wait 1s"]);
+    expect(session.feed).toHaveLength(entries);
+
+    await session.jumpTo(0);
+    expect(session.canReplayAnimation).toBe(false);
+    expect(session.replayLatestAnimation()).toBeNull();
+    expect(session.vesselEffects).toEqual({});
   });
 
   it("a step with no derivable ionic form leaves the strip molecular", async () => {
