@@ -120,6 +120,8 @@ used by quest-backed Library cards.
 The campus opens one Research Library. Its Starter filter finds the same
 beginner experiments from inside the Library. Every scripted Codex experiment
 asks for a prediction and compares it with the run's expected outcomes.
+The public question index contains the 436 runnable reviewed questions.
+Refusals and unanswered prompts remain in the internal coverage corpus.
 The browser reads typed event details and step measurements for those checks,
 including phase transitions, cell voltages, and conductivity.
 

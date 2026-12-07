@@ -256,10 +256,9 @@
   const related = $derived(filters.concept ? relatedConcepts(entries, filters.concept).slice(0, 6) : []);
 
   /* ── Only what is on screen is in the DOM ───────────────────────────
-     Seven hundred and thirty cards (230 experiments, 500 answered
-     questions) is twelve thousand elements in one dialog, and every one
-     of them is built, styled and laid out before the reader sees the
-     dozen that fit. The arithmetic lives in `catalogWindow.ts`, pure, so
+     Hundreds of experiment and question cards would produce thousands
+     of elements before the reader sees the dozen that fit.
+     The arithmetic lives in `catalogWindow.ts`, pure, so
      the suite — which has no DOM — can hold it to account; everything
      here is measurement and plumbing.
 
@@ -1005,17 +1004,9 @@
     {:else if !open}
       <header>
         <h2 id="catalog-title">{t("Research Library")}</h2>
-        <!-- Two claims, because there are two kinds of thing here and one
-             sentence over both of them would be false. The experiments
-             keep the claim they earned; the questions get their own,
-             which says out loud that some of them are refusals. -->
         <span class="hint">{t("{count} experiments — each one computed, checked, and yours to break", { count: experimentTotal })}</span>
-        <!-- Only once the payload has actually arrived. The corpus index
-             is fetched, so a line printed eagerly would read "and 0
-             answered questions" for as long as the request took — a
-             claim about the library, made before it was known. -->
         {#if kinds.capability > 0}
-          <span class="hint">{t("and {count} answered questions, including the ones this bench refuses", { count: kinds.capability })}</span>
+          <span class="hint">{t("and {count} answered questions", { count: kinds.capability })}</span>
         {/if}
         <span class="hint">{t("{count} shown", { count: shown.length })}</span>
         <button class="icon-close" aria-label={t("close")} title={t("close")} onclick={onclose}>×</button>
@@ -1231,14 +1222,6 @@
             {:else}
               <p class="hook">{item.hook}</p>
             {/if}
-            {#if item.prompt && item.run.kind === "unanswered"}
-              <p class="boundary" data-reason={item.prompt.reason_code}>
-                {item.support === "missing"
-                  ? t("Not runnable yet: {reason}", { reason: t(item.reason ?? "") })
-                  : t("Answered by refusing: {reason}", { reason: t(item.reason ?? "") })}
-                · {t("owner: {task}", { task: item.prompt.owning_task })}
-              </p>
-            {/if}
             {#if item.guided}
               <p class="safety-summary">{t(item.safety === "home" ? "home-friendly" : "school supervision")}{item.safetyRationale ? ` — ${item.safetyRationale}` : ""}</p>
             {/if}
@@ -1422,13 +1405,6 @@
             </button>
             {#if runError}<p class="meta refused" role="status">{t("The run could not start in Sandbox.")}</p>{/if}
           {/if}
-        {:else}
-          <p class="boundary" data-reason={open.prompt.reason_code}>
-            {open.support === "missing"
-              ? t("Not runnable yet: {reason}", { reason: t(open.reason ?? "") })
-              : t("Answered by refusing: {reason}", { reason: t(open.reason ?? "") })}
-          </p>
-          <p class="meta">{t("owner: {task}", { task: open.prompt.owning_task })}</p>
         {/if}
       {:else if !open.script}
         <!-- No script of its own: the honest page is what it is about, what
