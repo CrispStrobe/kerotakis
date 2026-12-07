@@ -302,16 +302,23 @@
   }
 
   function startPointer(event: PointerEvent, vessel: number) {
-    if (event.button !== 0 || (event.target as HTMLElement).closest(".placement-controls")) return;
+    const target = event.target;
+    if (event.button !== 0 || !(target instanceof Element)
+      || target.closest(".placement-controls, button:not(.glassbtn), summary, input, select, a")) return;
     pointerDrag = { vessel, pointer: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    onselect(vessel);
+    if (!target.closest(".glassbtn")) onselect(vessel);
   }
 
   function trackPointer(event: PointerEvent) {
     if (!pointerDrag || pointerDrag.pointer !== event.pointerId) return;
-    if (!pointerDrag.moved && Math.hypot(event.clientX - pointerDrag.startX, event.clientY - pointerDrag.startY) < 6) return;
-    pointerDrag.moved = true;
+    if (!pointerDrag.moved) {
+      if (Math.hypot(event.clientX - pointerDrag.startX, event.clientY - pointerDrag.startY) < 6) return;
+      pointerDrag.moved = true;
+      // Capture a drag once it starts. Capturing pointerdown retargets the
+      // click away from the glass or the solid inside it.
+      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+      onselect(pointerDrag.vessel);
+    }
     const p = surfacePosition(event.clientX, event.clientY);
     if (!p) return;
     event.preventDefault();
@@ -1041,6 +1048,7 @@
     transition: opacity 140ms ease, transform 180ms ease;
   }
   .vessel-position:has(:global(.vessel.selected)) { z-index: 6; }
+  .vessel-position:has(:global(.microscope-control[open])) { z-index: 7; }
   .vessel-position:active { cursor: grabbing; }
   .vessel-position.moving { opacity: 0.42; transform: scale(0.96); }
   .vessel-position.invalid-drop { opacity: .68; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--bad) 72%, transparent)); }

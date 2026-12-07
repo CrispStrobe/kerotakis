@@ -1994,11 +1994,14 @@
       />
       {/key}
       {#if session.inspector}
+        {@const detail = session.inspector}
         <Inspector
           vessel={session.inspector.vessel}
           lines={session.inspector.lines}
           particles={session.inspector.particles}
-          microscope={session.inspector.microscope}
+          microscope={detail.microscope}
+          microscopeName={session.scene?.vessels.find((vessel) => vessel.id === detail.vessel)
+            ?.solids.find((solid) => solid.species === detail.microscope)?.name}
           reaction={session.microscopeReaction}
           position={session.position}
           total={session.commandLog.length}

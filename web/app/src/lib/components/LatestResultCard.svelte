@@ -432,8 +432,8 @@
   /* GUI-023 supplies the border STYLE from data-confidence; the width and
      colour are the card's, so an unclassified tag is visibly a different
      kind of claim without a second colour vocabulary. */
-  .badge { min-width: 0; max-width: 100%; overflow: hidden; padding: .05rem .3rem; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 7px; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
-  .operation { min-width: 0; max-width: 100%; overflow: hidden; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { padding: .05rem .3rem; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 7px; }
+  .badge, .operation { min-width: 0; font-size: .9rem; overflow-wrap: anywhere; hyphens: auto; }
   summary b { grid-area: delta; justify-self: start; margin-top: 3px; padding: .2rem .38rem; border: 1px solid transparent; border-radius: 999px; color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, var(--surface)); font-size: .72rem; white-space: nowrap; }
   /* Open, the thermal row in the body says this and more; a header that
      repeated it was spending a third of its width on a duplicate. */
@@ -456,13 +456,9 @@
      be in. Browsers without `::details-content` never had the bug: there
      the body IS the flex child, and both rules say the same thing. */
   .result-card::details-content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-  /* The left indent aligned the body under the headline, and in `rem` it
-     was 91 px of a 285 px card at 200% text zoom — a third of the body's
-     width, spent on an indent. In px it still aligns (8 padding + 20 mark
-     + 6 gap) and it stops growing. */
-  .result-body { flex: 1 1 auto; min-height: 0; max-height: 8rem; display: grid; gap: .45rem; padding: 0 .7rem .65rem 34px; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid color-mix(in srgb, var(--success) 22%, transparent); }
+  .result-body { flex: 1 1 auto; min-height: 0; max-height: 8rem; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: .45rem; padding: 0 .7rem .65rem .6rem; overflow-y: auto; overflow-wrap: anywhere; overscroll-behavior: contain; border-top: 1px solid color-mix(in srgb, var(--success) 22%, transparent); }
   p { margin: .55rem 0 0; }
-  .equation { overflow-x: auto; font-family: ui-monospace, SFMono-Regular, monospace; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+  .equation { font-family: ui-monospace, SFMono-Regular, monospace; font-size: .78rem; font-weight: 700; }
   .reactants { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0; padding: 0; list-style: none; }
   .reactants li { padding: .15rem .4rem; border: 1px solid var(--edge); border-radius: 999px; background: var(--surface); font-family: ui-monospace, SFMono-Regular, monospace; font-size: .7rem; }
   .observation { color: var(--dim); font-size: .78rem; line-height: 1.35; }

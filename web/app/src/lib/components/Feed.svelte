@@ -196,6 +196,9 @@
     flex-direction: column;
     gap: 0.25rem;
   }
+  /* The journal scrolls as a whole. A minimum hit size must not let the
+     flexbox shrink a wrapped row below the height of its text. */
+  .feed > :global(*) { flex: 0 0 auto; }
   /* Session bookkeeping, in the log where it belongs but dressed so it
      does not read as chemistry: the icon carries the kind, the sentence
      carries the rest. */

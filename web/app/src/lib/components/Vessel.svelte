@@ -53,6 +53,7 @@
   import { corrosionReadouts } from "../corrosionReadouts";
   import { adsorptionReadouts } from "../adsorptionReadouts";
   import { partitionReadouts } from "../partitionReadouts";
+  import ToolIcon from "./ToolIcon.svelte";
 
   let {
     vessel,
@@ -400,7 +401,9 @@
   });
   // Only the top few deposits are drawn; the layer arithmetic counts the
   // same ones, or the stack stops short of the floor.
-  const shownSolids = $derived(vessel.solids.filter((solid) => !solid.represented_by_bulk_object).slice(0, 3));
+  const microscopeSolids = $derived(vessel.solids.filter((solid) => !solid.represented_by_bulk_object));
+  const shownSolids = $derived(microscopeSolids.slice(0, 3));
+  let microscopeMenuOpen = $state(false);
   const solidVolume = (solid: (typeof vessel.solids)[number]) =>
     (solid.volume_l ?? solid.moles * 0.01) * (solid.settled_fraction ?? 1);
   // Solids draw as a settled layer. The scene owns pure-solid volume from
@@ -702,6 +705,40 @@
   data-boiling-k={boilingK.toFixed(2)}
   style={`--swirl-duration:${2.2 - motionMag * 1.25}s;--stir-duration:${1.15 - motionMag * 0.65}s;--heat-duration:${1.8 - Math.max(hot, mag("heat", effectWindowMs("heat"))) * 0.8}s;--heat-opacity:${0.25 + Math.max(hot, mag("heat", effectWindowMs("heat"))) * 0.65};--pour-angle:${9 + mag("pour", effectWindowMs("pour")) * 23}deg`}
 >
+  {#if onmicroscope && microscopeSolids.length > 0}
+    {#if microscopeSolids.length === 1}
+      {@const solid = microscopeSolids[0]!}
+      <button type="button" class="microscope-control microscope-icon"
+        aria-label={t("Examine {solid}", { solid: t(solid.name) })}
+        title={t("Examine {solid}", { solid: t(solid.name) })}
+        onclick={() => onmicroscope?.(vessel.id, solid.species)}><ToolIcon name="magnifier" /></button>
+    {:else}
+      <!-- Escape works from both the trigger and the substance options. -->
+      <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+      <details class="microscope-control" bind:open={microscopeMenuOpen}
+        onfocusout={(event) => {
+          if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) microscopeMenuOpen = false;
+        }}
+        onkeydown={(event) => {
+          if (event.key !== "Escape" || !microscopeMenuOpen) return;
+          event.stopPropagation();
+          microscopeMenuOpen = false;
+          event.currentTarget.querySelector("summary")?.focus();
+        }}>
+        <summary class="microscope-icon" aria-label={t("Reaction microscope")} title={t("Reaction microscope")}>
+          <ToolIcon name="magnifier" />
+        </summary>
+        <div class="microscope-options">
+          {#each microscopeSolids as solid (solid.species)}
+            <button type="button" onclick={() => {
+              microscopeMenuOpen = false;
+              onmicroscope?.(vessel.id, solid.species);
+            }}>{t(solid.name)}</button>
+          {/each}
+        </div>
+      </details>
+    {/if}
+  {/if}
   <button
     class="glassbtn"
     class:pouring={active("pour", effectWindowMs("pour"))}
@@ -3395,13 +3432,6 @@
         <small>{t(apparatusOperating ? "running…" : "ready")}</small>
       </span>
     {/if}
-    {#if onmicroscope}
-      {#each shownSolids as solid (solid.species)}
-        <button class="badge microscope" onclick={() => onmicroscope?.(vessel.id, solid.species)}>
-          {t("Examine {solid}", { solid: t(solid.name) })}
-        </button>
-      {/each}
-    {/if}
     {#if register !== "lv1"}
       <button
         class="badge"
@@ -4123,7 +4153,52 @@
     from { transform: translateY(0) scale(1); opacity: .85; }
     to { transform: translateY(var(--sink, 20px)) scale(.15); opacity: 0; }
   }
-  .microscope { min-height: 28px; }
+  .microscope-control { position: absolute; z-index: 6; inset-block-start: .35rem; inset-inline-start: .35rem; }
+  details.microscope-control { inset-inline-end: .35rem; pointer-events: none; }
+  .microscope-icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid var(--edge);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--instrument);
+    list-style: none;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .microscope-icon:hover, .microscope-control[open] .microscope-icon { border-color: var(--instrument); }
+  .microscope-icon::-webkit-details-marker { display: none; }
+  .microscope-icon :global(svg) { margin: 0; width: 19px; height: 19px; }
+  .microscope-options {
+    margin-top: .2rem;
+    max-height: 12rem;
+    overflow-y: auto;
+    padding: .2rem;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: 0 5px 14px var(--shadow);
+    pointer-events: auto;
+    touch-action: pan-y;
+  }
+  .microscope-options button {
+    width: 100%;
+    min-height: 32px;
+    padding: .25rem .4rem;
+    border: 0;
+    border-radius: 5px;
+    color: var(--ink);
+    background: transparent;
+    font: inherit;
+    font-size: .73rem;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .microscope-options button:hover, .microscope-options button:focus-visible { background: var(--surface-raised); }
   .saturation-haze { fill: var(--cloud); pointer-events: none; }
   .supersaturation .saturation-readout { fill: color-mix(in srgb, var(--surface) 82%, transparent); stroke: var(--edge); stroke-width: .5; }
   .supersaturation text { fill: var(--ink); font: 700 5px system-ui, sans-serif; }

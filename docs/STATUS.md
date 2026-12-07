@@ -29,7 +29,9 @@ the energy when this view is enabled.
 
 ## Bench timeline tools (2026-12-06)
 
-Tapping a visible solid opens its vessel in the reaction microscope. The particle
+A magnifying glass opens the reaction microscope from the vessel. On a
+vessel with several solids it opens a chooser. The individual drawn solid
+also opens its microscope view. The particle
 census follows the timeline. A precipitation event is linked by species and
 vessel to its own net ionic equation when the solver provided one, as in the
 silver-and-salt lesson. From a later step the microscope can jump back to the
@@ -130,8 +132,9 @@ The journal puts a collapsed source disclosure next to the result that
 introduced a solver route at every detail level. The disclosure opens the
 existing provenance drawer for that step and vessel. Model-limit warnings
 expand beside the affected result, with repeated explanations shown once per
-step and vessel. Notebook exports retain those explanations. The latest-result card
-is available at every detail level. All equipment entries have portraits,
+step and vessel. Notebook exports retain those explanations. Wrapped journal
+rows keep their full height, and equations wrap inside the latest-result card.
+The card is available at every detail level. All equipment entries have portraits,
 including the pH meter and Geiger counter. The live gas-volume meter shows
 a graduated syringe, moving plunger and a numeric reading.
 Curated reaction commands are available to scripts and the command line.

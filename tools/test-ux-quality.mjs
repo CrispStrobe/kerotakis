@@ -3088,6 +3088,7 @@ try {
     const feedBox = feed.getBoundingClientRect();
     const cardBox = card ? card.getBoundingClientRect() : null;
     const body = card ? card.querySelector('.result-body') : null;
+    const rows = [...feed.children];
     return JSON.stringify({
       pane: true,
       card: Boolean(card),
@@ -3101,6 +3102,12 @@ try {
       // rather than growing the card.
       bodyScrolls: body ? getComputedStyle(body).overflowY : "",
       bodyOverflow: body ? Math.max(0, body.scrollHeight - body.clientHeight) : 0,
+      bodyOverflowX: body ? Math.max(0, body.scrollWidth - body.clientWidth) : 0,
+      overlappingRows: rows.filter((row, index) => {
+        const paragraph = row.querySelector('p.line');
+        const next = rows[index + 1];
+        return paragraph && next && paragraph.getBoundingClientRect().bottom > next.getBoundingClientRect().top + 1;
+      }).length,
       // Whatever is stacked above the log must be able to shrink. A zero
       // here is the defect itself, in one number. (No backticks in this
       // comment: the whole function is a template literal.)
@@ -3141,6 +3148,10 @@ try {
   if (journalShare.card) {
     check("the result card stands above the log, not over it",
       journalShare.intersection <= 1, `${journalShare.intersection}px of overlap`);
+    check("wrapped journal observations do not overlap the next row",
+      journalShare.overlappingRows === 0, `${journalShare.overlappingRows} overlapping rows`);
+    check("the result body fits across the journal",
+      journalShare.bodyOverflowX <= 1, `${journalShare.bodyOverflowX}px of horizontal overflow`);
     check("the result card can give way in the column",
       journalShare.cardShrink !== "0", `flex-shrink: ${journalShare.cardShrink}`);
     /* -- GUI-120: the summary was the pane, and the zoom was the reason --

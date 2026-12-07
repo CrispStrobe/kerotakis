@@ -223,7 +223,7 @@
   })[basis];
   const hazardLabels = (item: ShelfItem) => [...new Set(item.hazards ?? [])];
   const hazardLine = (item: ShelfItem) => [
-    ...hazardLabels(item).map((label) => t(label)),
+    ...hazardLabels(item).map((label) => t(label).replaceAll("_", " ")),
     item.hazard_assessed === false ? t("hazards unassessed") : "",
   ].filter(Boolean).join(" · ");
 
@@ -284,7 +284,7 @@
       term: t("safety labels"),
       detail: unassessed ? t("hazards unassessed") : labels.length ? "" : t("no safety labels recorded"),
       tone: unassessed && !labels.length ? "warn" : labels.length ? "danger" : undefined,
-      explanations: labels.map((label) => ({ label: t(label), text: hazardMeaning(label) })),
+      explanations: labels.map((label) => ({ label: t(label).replaceAll("_", " "), text: hazardMeaning(label) })),
     });
     const badge = stockBadge(bottles[item.key], t);
     if (badge) rows.push({ term: t("in the bottle"), detail: badge });

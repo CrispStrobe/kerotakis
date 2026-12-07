@@ -15,6 +15,7 @@
     boundary = "open",
     busy = false,
     microscope,
+    microscopeName,
     reaction,
     position = 0,
     total = 0,
@@ -29,6 +30,7 @@
     boundary?: string;
     busy?: boolean;
     microscope?: string;
+    microscopeName?: string;
     reaction?: (Precipitation & { position: number }) | null;
     position?: number;
     total?: number;
@@ -69,7 +71,7 @@
   </header>
   {#if microscope && !busy}
     <section class="detail-section" aria-label={t("Reaction microscope")}>
-      <h3>{t("Reaction microscope")} · {microscope}</h3>
+      <h3>{t("Reaction microscope")} · {t(microscopeName ?? microscope.replaceAll("_", " "))}</h3>
       <div class="microscope-timeline">
         <button aria-label={t("Previous timeline step")} disabled={position === 0} onclick={() => onjump?.(position - 1)}>←</button>
         <span aria-live="polite">{t("Timeline step {step}", { step: position })}</span>
