@@ -37,7 +37,7 @@
   "beta": {
     "description": "Kerotakis is a virtual chemistry bench that computes real chemistry — a real aqueous-equilibrium solver, offline, with a dial that re-tells any result from \"it went cloudy\" down to every species and activity coefficient behind it.\n\nThe engine is well tested; the app around it is what the beta is for.",
     "feedbackEmail": "cstr+apple@mailbox.org",
-    "whatToTest": "This build brings a round of bench fixes, for learners at any level.\n\nWorth a look in particular:\n• Amounts now default to mol at levels two and three; grams are still one tap away.\n• Adding an acid or base: pick a concentration (for example 37 % HCl or 1 M NaOH), or take a ready-made stock bottle from the shelf.\n• Chemical formulas show proper subscripts and charges.\n• Very concentrated solutions now say plainly when they are outside the model's range, instead of showing an impossible pH.\n• The appearance setting (light / dark / high contrast) in the utilities.\n\nThe app makes no network requests. If a solve ever hangs or a number looks wrong, the exact command sequence is the useful thing to send."
+    "whatToTest": "Open the campus and choose Discovery Wing, Research Library, or Open Bench. In the Library, try a prediction and run the experiment to see the verdict. The peroxide comparison has distinct bubble effects in the three vessels.\n\nOn iPad, check a cold launch and open a .lab or .kerolab file from Files. Check that the bench is visible and the opened document loads. In the journal, open a solver information button to see its explanation."
   },
   "groups": {
     "internal": "Internal Testers",
@@ -55,7 +55,7 @@
       },
       "beta": {
         "description": "Kerotakis ist ein virtueller Chemielabortisch, der echte Chemie berechnet: ein reales wässriges Gleichgewichtsmodell, vollständig offline, mit einem Regler, der jedes Ergebnis von „es wurde trüb“ bis zu allen Spezies und Aktivitätskoeffizienten erklärt.\n\nDie Rechenengine ist gründlich getestet; die App darum herum ist der Schwerpunkt dieses Betatests.",
-        "whatToTest": "Diese Version bringt eine Reihe von Verbesserungen am Labortisch – für Lernende auf jedem Niveau.\n\nBesonders interessant:\n• Mengen werden auf Ebene zwei und drei standardmäßig in mol angegeben; Gramm bleibt einen Tipp entfernt.\n• Säuren und Basen zugeben: eine Konzentration wählen (etwa 37 % HCl oder 1 M NaOH) oder eine fertige Vorratsflasche aus dem Schrank nehmen.\n• Chemische Formeln zeigen korrekte tiefgestellte Zahlen und Ladungen.\n• Sehr konzentrierte Lösungen sagen jetzt klar, wenn sie außerhalb des Modellbereichs liegen, statt einen unmöglichen pH-Wert anzuzeigen.\n• Die Darstellungseinstellung (hell / dunkel / hoher Kontrast) in den Werkzeugen.\n\nDie App stellt keine Netzwerkanfragen. Falls eine Berechnung hängen bleibt oder eine Zahl falsch aussieht, sende bitte die genaue Befehlsfolge."
+        "whatToTest": "Öffne den Campus und wähle den Entdeckungsflügel, die Forschungsbibliothek oder den offenen Labortisch. Gib in der Bibliothek eine Vorhersage ab und starte den Versuch, um das Ergebnis zu sehen. Beim Peroxidvergleich bilden sich in den drei Gefäßen unterschiedlich viele Blasen.\n\nPrüfe auf dem iPad einen Kaltstart sowie das Öffnen einer .lab- oder .kerolab-Datei aus der Dateien-App. Der Labortisch soll sichtbar sein und das Dokument geladen werden. Öffne im Laborbuch die Info zu einem Berechnungsmodell."
       }
     }
   }
