@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { render } from "svelte/server";
 import type { SceneVessel } from "../host/EngineHost";
-import type { Effect } from "../magnitudes";
+import { effectFromEvent, type Effect } from "../magnitudes";
 import Vessel from "./Vessel.svelte";
 
 const vessel: SceneVessel = {
@@ -26,9 +26,9 @@ function draw(effects: Effect[]): string {
 }
 
 describe("computed gas and foam motion", () => {
-  it("exposes the engine gas rate and its derived visible-bubble cadence", () => {
+  it("exposes the engine gas rate alongside the illustrated bubbles", () => {
     const html = draw([{
-      kind: "vent", at: Date.now(), magnitude: 0.5,
+      kind: "vent", at: Date.now(), magnitude: 0.5, reading: 4.1e-5,
       gasProduction: { molesPerSecond: 4.1e-5 },
     }]);
     expect(html).toContain('data-gas-rate-mol-s="4.100e-5"');
@@ -36,14 +36,63 @@ describe("computed gas and foam motion", () => {
     expect(html).toContain("mol per second");
   });
 
-  it("exposes the engine foam half-life and uses it as the collapse duration", () => {
+  it("exposes the engine foam half-life while the scene supplies the drawn height", () => {
     const html = draw([{
       kind: "foam", at: Date.now(), durationMs: 12_000, magnitude: 0.5,
       foam: { halfLifeSeconds: 12 },
     }]);
     expect(html).toContain('data-foam-half-life-s="12.00"');
-    expect(html).toContain("--foam-half-life:12s");
+    expect(html).toContain('data-foam-height-cm="4"');
     expect(html).toContain("half-life 12.0 s");
+  });
+
+  it("makes the three peroxide vessels distinguishable and keeps the final gas event's rate", () => {
+    const peroxide = (moles: number, rate?: number) => {
+      const reports = rate === undefined ? [] : [effectFromEvent({
+        event: "gas_produced", species: "O2", moles, rate_moles_per_second: rate,
+      })!];
+      reports.push(effectFromEvent({ event: "gas_evolved", species: "O2", moles })!);
+      return render(Vessel, { props: {
+        vessel: { ...vessel, liquid: { ...vessel.liquid!, volume_l: 0.103 },
+          foam: null, bubbling: rate !== undefined },
+        register: "lv1", effects: reports,
+      } }).body;
+    };
+    const calm = peroxide(4.062e-7);
+    const fizz = peroxide(8.76e-4, 8.76e-4);
+    const vigorous = peroxide(0.05, 0.05);
+    const count = (html: string) => Number(/data-bubble-count="(\d+)"/.exec(html)?.[1]);
+    expect(calm).not.toContain('class="gas-production');
+    expect(count(fizz)).toBeGreaterThanOrEqual(5);
+    expect(count(vigorous)).toBeGreaterThan(count(fizz) * 2);
+    expect(fizz).toContain('data-gas-rate-mol-s="8.760e-4"');
+    expect(vigorous).toContain('data-gas-rate-mol-s="5.000e-2"');
+    expect(fizz).not.toContain('class="droplet');
+    expect(vigorous).toContain('class="droplet');
+    expect(vigorous).toContain('id="v-gas-liquid-0"');
+    expect(vigorous).not.toContain('class="foam-state');
+    expect(vigorous).not.toContain('class="vent');
+  });
+
+  it("does not give a new unrated release another species' earlier rate", () => {
+    const timed = effectFromEvent({ event: "gas_produced", species: "O2", moles: 0.01, rate_moles_per_second: 0.001 })!;
+    const unrated = effectFromEvent({ event: "gas_evolved", species: "CO2", moles: 0.01 })!;
+    expect(draw([timed, unrated])).not.toContain("data-gas-rate-mol-s");
+  });
+
+  it("keeps a shallow sealed reaction in the liquid even during a vigorous release", () => {
+    const gas = effectFromEvent({ event: "gas_contained", species: "O2", moles: 0.05 })!;
+    const html = render(Vessel, { props: {
+      vessel: { ...vessel, liquid: { ...vessel.liquid!, volume_l: 0.002 }, boundary: "sealed", foam: null },
+      register: "lv1", effects: [gas],
+    } }).body;
+    expect(html).toContain('id="v-gas-liquid-0"');
+    expect(html).toContain("data-effervescence");
+    const rises = [...html.matchAll(/--rise:([\d.]+)px/g)].map((match) => Number(match[1]));
+    expect(rises.length).toBeGreaterThan(10);
+    expect(Math.max(...rises)).toBeLessThan(6);
+    expect(html).not.toContain('class="droplet');
+    expect(html).not.toContain('class="vent');
   });
 
   /**
@@ -81,8 +130,7 @@ describe("computed gas and foam motion", () => {
 
     it("churns at the engine's own half-life, not at a rate of its own", () => {
       // A head that halves in 1.2 s boils; one that halves in 30 s is
-      // nearly still. Same number that drives `foam-collapse`, said as
-      // motion instead of as height.
+      // nearly still.
       const fast = /--pop-period:([\d.]+)s/.exec(withFoam(0.08, 1.2))?.[1];
       const slow = /--pop-period:([\d.]+)s/.exec(withFoam(0.08, 30))?.[1];
       expect(Number(fast)).toBeGreaterThan(0);
@@ -133,6 +181,15 @@ describe("computed gas and foam motion", () => {
       // reactive redraw and the foam twitches, and no server-rendered
       // test could assert anything about it.
       expect(withFoam(0.3)).toBe(withFoam(0.3));
+    });
+
+    it("starts modeled flask overflow at the mouth and keeps sealed foam inside", () => {
+      const overflow = (boundary: string) => render(Vessel, { props: {
+        vessel: { ...vessel, label: "flask", boundary, foam: { ...vessel.foam!, overflow_liters: 0.2 } },
+        register: "lv2", effects: [],
+      } }).body;
+      expect(overflow("open")).toMatch(/class="foam-overflow[^]*?cx="50" cy="7.5"/);
+      expect(overflow("sealed")).not.toContain('class="foam-overflow');
     });
   });
 
@@ -260,6 +317,8 @@ describe("computed gas and foam motion", () => {
   it("stops both computed motions when reduced motion is requested", () => {
     const source = readFileSync(new URL("./Vessel.svelte", import.meta.url), "utf8");
     const reduced = source.slice(source.indexOf("@media (prefers-reduced-motion: reduce)"));
-    expect(reduced).toMatch(/\.bubble,[\s\S]*\.foam-state,[\s\S]*animation: none/);
+    expect(reduced).toMatch(/\.foam-state\.changing,[\s\S]*animation: none/);
+    const effervescence = readFileSync(new URL("./Effervescence.svelte", import.meta.url), "utf8");
+    expect(effervescence).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*\.running \.bubble,[\s\S]*animation: none/);
   });
 });

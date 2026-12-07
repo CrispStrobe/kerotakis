@@ -809,6 +809,7 @@ export const EFFECT_WINDOW_MS: Readonly<Record<string, number>> = {
  */
 export const STIR_READOUT_MS = 8000;
 export const VENT_WISP_MS = 2600;
+const GAS_REPORT_PAIR_MS = 100;
 
 /** The drawing window for one kind, or a middling default for a kind
  *  nobody has given one. */
@@ -1365,6 +1366,45 @@ export function bubblePeriodS(molesPerSecond: number): number {
   return Math.max(0.25, Math.min(6, VISIBLE_BUBBLE_MOLES / molesPerSecond));
 }
 
+/** One release can emit a production rate followed by a boundary-crossing amount.
+ * The pair shares one visual. A later unrelated release still gets its own. */
+export function liquidGasEffect(effects: readonly Effect[], now: number): Effect | undefined {
+  let latest: Effect | undefined;
+  for (let index = effects.length - 1; index >= 0; index--) {
+    const effect = effects[index]!;
+    if (effect.kind !== "vent" && effect.kind !== "contain") continue;
+    if (now - effect.at >= (effect.durationMs ?? effectWindowMs(effect.kind))) continue;
+    if (!latest) {
+      if (effect.gasProduction) return effect;
+      latest = effect;
+      continue;
+    }
+    if (latest.at - effect.at <= GAS_REPORT_PAIR_MS && effect.gasProduction
+      && effect.species === latest.species && effect.reading === latest.reading) return effect;
+    break;
+  }
+  return latest;
+}
+
+/**
+ * Presentation range for gas moving through liquid. The engine's appearance
+ * uses the same 0.1 mL visibility threshold at 1 atm. The rest is an
+ * illustrative logarithmic scale, not a count of physical bubbles.
+ */
+export function effervescenceStrength(effect: Effect, liquidLitres: number, temperatureK: number): number {
+  const moles = effect.reading ?? 0;
+  const gasMillilitres = moles * 8.314462618 * temperatureK * 1e6 / 101325;
+  if (!Number.isFinite(gasMillilitres) || gasMillilitres < 0.1) return 0;
+  const effectiveLiquidLitres = Math.max(0.005, liquidLitres);
+  const volumeRatio = gasMillilitres / (1000 * effectiveLiquidLitres);
+  const amount = Math.log1p(volumeRatio / 0.12) / Math.log1p(6 / 0.12);
+  const rate = effect.gasProduction?.molesPerSecond;
+  if (rate === undefined || rate <= 0) return Math.min(1, 0.02 + amount);
+  const ratePerLitre = rate / effectiveLiquidLitres;
+  const flow = Math.log1p(ratePerLitre / 0.025) / Math.log1p(0.5 / 0.025);
+  return Math.min(1, 0.02 + 0.78 * flow + 0.2 * amount);
+}
+
 /**
  * Bubbles drawn at ONE electrode from the charge that passed, 1–8. Charge is
  * the honest driver: the engine names the moles of only one product, and the
@@ -1846,12 +1886,11 @@ export function effectFromEvent(e: EngineEvent): Effect | null {
       return {
         kind: "vent",
         at: now,
-        // moles / (moles per second) is how long the gas takes to come
-        // off, and it is the only duration on this event. A slow fizz
-        // vents for longer than a fast one of the same size, which is
-        // the whole difference between the two on a bench. `gas_evolved`
-        // carries no rate, so it keeps the 4000 ms fallback and says so.
-        durationMs: molesPerSecond > 0 ? modelledLifetimeMs(moles / molesPerSecond, 4000) : undefined,
+        // Brief bursts still need a viewing window. Retain the computed
+        // rate at least as long as its companion boundary-crossing report.
+        durationMs: molesPerSecond > 0
+          ? Math.max(effectWindowMs("vent") + GAS_REPORT_PAIR_MS, modelledLifetimeMs(moles / molesPerSecond, 4000))
+          : undefined,
         magnitude: gasMag(e),
         species: String(e.species ?? ""),
         reading: Number(e.moles ?? 0),

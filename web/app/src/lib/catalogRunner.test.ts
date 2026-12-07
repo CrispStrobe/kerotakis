@@ -206,7 +206,7 @@ describe("running an entry on the visible bench", () => {
     expect(outcome.refusedAt).toBeNull();
   });
 
-  it("pauses between steps but not after the last one", async () => {
+  it("pauses between steps and shows the verdict immediately when there is no effect", async () => {
     const bench = new FakeBench();
     const pause = vi.fn(async () => {});
     await runCatalogEntry(bench, ENTRY, { pause, paceMs: 42 });
@@ -246,6 +246,14 @@ describe("running an entry on the visible bench", () => {
       const pause = vi.fn(async () => {});
       await runCatalogEntry(bench, ENTRY, { pause, paceMs: 42 });
       expect(pause).toHaveBeenCalledWith(42);
+    });
+
+    it("keeps the final step visible before opening the verdict", async () => {
+      const bench = new SettlingBench();
+      bench.settleMs = () => bench.submitted.length === 3 ? 1500 : 0;
+      const pause = vi.fn(async () => {});
+      await runCatalogEntry(bench, ENTRY, { pause, paceMs: 42 });
+      expect(pause.mock.calls).toEqual([[42], [42], [1500]]);
     });
 
     it("caps what it will wait, because a run is not a film", async () => {

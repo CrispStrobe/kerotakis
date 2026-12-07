@@ -324,7 +324,7 @@ export function scriptForDecision(
 export interface RunOptions {
   /** Announced BEFORE the line is submitted, so a panel can name it. */
   onstep?: (step: RunStep) => void;
-  /** Between steps, so the stage has time to show what just happened. */
+  /** Gives the bench time to show its effects before the next step or verdict. */
   pause?: (ms: number) => Promise<void>;
   paceMs?: number;
   /**
@@ -495,10 +495,11 @@ export async function runCatalogEntry(
         if (verdict === "rest") manual = false;
         continue;
       }
-      // The pace is the longer of "brisk" and "long enough to have seen
-      // it". `settleMs` is asked AFTER the line, so it answers about what
-      // that line actually put on the stage.
-      if (more) await pause(Math.max(paceMs, Math.min(settleCapMs, bench.settleMs?.() ?? 0)));
+      const effectTime = Math.min(settleCapMs, bench.settleMs?.() ?? 0);
+      if (more) await pause(Math.max(paceMs, effectTime));
+      // The verdict opens over the bench. Give the final reaction its own
+      // viewing time, since many scripts produce the effect on their last line.
+      else if (effectTime > 0) await pause(effectTime);
     }
   } finally {
     observed = bench.endEventCapture();

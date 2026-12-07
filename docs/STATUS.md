@@ -123,6 +123,14 @@ asks for a prediction and compares it with the run's expected outcomes.
 The browser reads typed event details and step measurements for those checks,
 including phase transitions, cell voltages, and conductivity.
 
+Vessels show computed gas release as bubbles, surface ripples and, for vigorous
+releases, droplets. The three-beaker peroxide run compares a calm control,
+gentle fizz and a strong burst. Its verdict checks peroxide remaining in each
+vessel. Foam uses the simulated height and overflow to draw a rising head and
+spill over the actual vessel rim. The Library gives the last animated step time
+on the bench before opening its verdict. Reduced-motion mode retains static
+reaction details.
+
 The lesson guide can dock above, below, to the left or to the right of the
 workspace. The bench and guide occupy separate space, and the guide scrolls
 when its contents exceed that space. The selected edge is remembered on the
@@ -133,6 +141,9 @@ its own saved position. It opens compact, retaining the current command and
 run controls. Expanding it shows the step's guidance and engine output.
 Step results use the journal's warning and solver-source controls. The source
 button opens the same provenance dialog for the recorded step and vessel.
+The detailed solver chain uses readable model names and an information button
+on each row. Opening a row shows what the model handles and the engine's
+reason for declining, when available. Model failures remain visible in the list.
 The supply cabinet uses two-line reagent rows with a single information or
 warning control. The Filters dropdown beside Reagents and Equipment holds
 the phase and chemical-family filters. Substance panels explain their
