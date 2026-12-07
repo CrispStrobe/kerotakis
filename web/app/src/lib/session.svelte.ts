@@ -1350,6 +1350,7 @@ export class Session {
             || visual.effect.emulsion?.playback !== undefined
             || visual.effect.operation === "pour"
             || visual.effect.operation === "distil"
+            || (visual.effect.operation === "filter" && (visual.effect.filtrateVolumeL ?? 0) > 0)
             || visual.effect.phase?.bed !== undefined
             || (["condense", "boil", "evaporate", "sublimate", "dehydrate"].includes(visual.effect.kind)
               && (visual.effect.reading ?? 0) > 0)
@@ -1925,20 +1926,29 @@ export class Session {
           },
         };
       }
-      if (effect.operation === "filter" && source) {
-        const filterResidue = source.solids.map((solid) => ({
-          species: solid.species,
-          name: solid.name,
-          moles: solid.moles,
-          colour: `rgb(${solid.srgb[0]} ${solid.srgb[1]} ${solid.srgb[2]})`,
-        }));
-        const retainedMoles = filterResidue.reduce((sum, solid) => sum + solid.moles, 0);
+      if (effect.operation === "filter") {
+        const volume = source?.liquid?.volume_l ?? 0;
+        if (!source || !(volume > 0)) return;
+        const filterResidue = source.solids
+          .filter((solid) => !solid.represented_by_bulk_object)
+          .map((solid) => ({
+            species: solid.species,
+            name: solid.name,
+            moles: solid.moles * (1 - Math.max(0, Math.min(1, solid.settled_fraction ?? 0))),
+            colour: `rgb(${solid.srgb[0]} ${solid.srgb[1]} ${solid.srgb[2]})`,
+          }))
+          .filter((solid) => solid.moles > 0);
+        const amount = Math.min(1, Math.log1p(volume / .005) / Math.log1p(.5 / .005));
+        const previousReceiver = this.scene?.vessels.find((vessel) => vessel.id === effect!.target);
+        const nextReceiver = after?.vessels.find((vessel) => vessel.id === effect!.target);
+        const filtrateRgb = !previousReceiver?.liquid?.volume_l ? nextReceiver?.liquid?.srgb : undefined;
         effect = {
           ...effect,
           filterResidue,
-          magnitude: retainedMoles > 0
-            ? Math.max(0.15, Math.min(1, retainedMoles / 0.1))
-            : effect.magnitude,
+          filtrateVolumeL: volume,
+          fluidColour: filtrateRgb ? `rgb(${filtrateRgb.join(" ")})` : effect.fluidColour,
+          magnitude: amount,
+          durationMs: 2600 + Math.round(1300 * amount),
         };
       }
     }

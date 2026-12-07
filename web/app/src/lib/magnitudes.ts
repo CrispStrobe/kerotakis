@@ -870,7 +870,9 @@ export interface Effect {
   operation?: "pour" | "filter" | "drain" | "magnet" | "distil" | "cell" | "extract";
   /** Computed pre-transfer source-liquid colour, captured before scene replacement. */
   fluidColour?: string;
-  /** Engine-scene solids left on the paper during a filtration. */
+  /** Source liquid shown passing through the filter after an accepted transfer. */
+  filtrateVolumeL?: number;
+  /** Suspended solids separated from that source liquid. */
   filterResidue?: FilterResidue[];
   /** Boiling range, column and energy bill emitted by the VLE solver. */
   distillation?: DistillationRun;

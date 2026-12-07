@@ -18,6 +18,7 @@
   let visible = $state(true);
   const isPour = $derived(benchEffect.operation === "pour");
   const isDistillation = $derived(benchEffect.operation === "distil");
+  const isFiltration = $derived(benchEffect.operation === "filter");
   const playback = $derived((benchEffect.durationMs ?? 4000) / 1000);
   const packets = $derived(1 + Math.round(8 * benchEffect.magnitude));
   const arrowId = $derived(`pour-arrow-${benchEffect.at}-${benchEffect.source}-${benchEffect.target}`);
@@ -31,6 +32,16 @@
     benchEffect.filterResidue?.reduce((dominant, solid) =>
       !dominant || solid.moles > dominant.moles ? solid : dominant, benchEffect.filterResidue[0]),
   );
+  const residueLoad = $derived(Math.min(1, Math.log1p(residueMoles / .0001) / Math.log1p(.05 / .0001)));
+  const filterGrains = $derived.by(() => {
+    const solids = [...(benchEffect.filterResidue ?? [])].sort((a, b) => b.moles - a.moles);
+    const count = residueMoles > 0 ? 1 + Math.round(11 * residueLoad) : 0;
+    return Array.from({ length: count }, (_, i) => {
+      let mark = residueMoles * (i + .5) / count;
+      const solid = solids.find((item) => (mark -= item.moles) <= 0) ?? solids.at(-1);
+      return { x: 8 + (i % 6) * 5.2, y: 7 + Math.floor(i / 6) * 2, colour: solid?.colour };
+    });
+  });
   const startC = $derived((benchEffect.distillation?.startK ?? 273.15) - 273.15);
   const endC = $derived((benchEffect.distillation?.endK ?? benchEffect.distillation?.startK ?? 273.15) - 273.15);
   const stageMarks = $derived(
@@ -47,7 +58,7 @@
     const source = isDistillation ? sourceVessel?.querySelector("[data-pour-mouth]")
       : isPour ? sourceVessel?.querySelector(`[data-pour-lip="${pourSide}"]`)
       : sourceVessel?.closest(".vessel-position")?.querySelector('[data-port="out"]') ?? sourceVessel;
-    const target = isPour || isDistillation ? targetVessel?.querySelector("[data-pour-mouth]")
+    const target = isPour || isDistillation || isFiltration ? targetVessel?.querySelector("[data-pour-mouth]")
       : targetVessel?.closest(".vessel-position")?.querySelector('[data-port="in"]') ?? targetVessel;
     if (!bench || !source || !target) {
       path = "";
@@ -61,9 +72,17 @@
     const x1 = a.left + a.width / 2 - left;
     const y1 = a.top + a.height * (isPour || isDistillation ? 0.5 : 0.34) - top;
     const x2 = z.left + z.width / 2 - left;
-    const y2 = z.top + z.height * (isPour || isDistillation ? 0.5 : 0.42) - top;
+    const y2 = z.top + z.height * (isPour || isDistillation || isFiltration ? 0.5 : 0.42) - top;
     const lift = Math.max(36, Math.abs(x2 - x1) * 0.22);
     midpoint = { x: (x1 + x2) / 2, y: Math.min(y1, y2) - lift };
+    if (isFiltration) {
+      const surface = targetVessel?.querySelector("[data-pour-surface]")?.getBoundingClientRect();
+      const bottom = surface ? Math.max(y2, surface.top + surface.height / 2 - top) : y2;
+      midpoint = { x: x2, y: y2 - 41 };
+      impact = { x: x2, y: bottom };
+      path = `M ${x2} ${midpoint.y + 32} V ${bottom}`;
+      return;
+    }
     if (isDistillation) {
       const surface = targetVessel?.querySelector("[data-pour-surface]")?.getBoundingClientRect();
       const head = Math.min(y1, y2) - Math.min(84, lift);
@@ -137,7 +156,7 @@
 
 <span class="marker" bind:this={marker}></span>
 {#if path && visible}
-  <svg class="bench-effect" class:distillation={isDistillation} aria-hidden="true" data-source={benchEffect.source} data-target={benchEffect.target}
+  <svg class="bench-effect" class:distillation={isDistillation} class:filtration={isFiltration} aria-hidden="true" data-source={benchEffect.source} data-target={benchEffect.target}
     style={`--fluid:${benchEffect.fluidColour ?? "var(--cool)"}`}>
     {#if benchEffect.operation === "cell"}
       <path class="cable positive" d={path} />
@@ -154,7 +173,7 @@
             <path class="pour-arrowhead" d="M 1 1 L 11 6 L 1 11 Z" />
           </marker>
         </defs>
-      {:else if !isDistillation}
+      {:else if !isDistillation && !isFiltration}
         <path class="rig-line" d={path} />
       {/if}
       {#if benchEffect.operation === "magnet"}
@@ -238,20 +257,34 @@
         <g
           class="filter"
           class:loaded={residueMoles > 0}
-          transform={`translate(${midpoint.x - 13} ${midpoint.y - 12})`}
-          style={`--residue:${dominantResidue?.colour ?? "var(--cloud)"};--residue-load:${Math.max(.12, benchEffect.magnitude)}`}
+          transform={`translate(${midpoint.x - 21} ${midpoint.y})`}
+          data-filtrate-l={benchEffect.filtrateVolumeL}
+          data-suspended-moles={residueMoles}
+          style={`--residue:${dominantResidue?.colour ?? "var(--cloud)"};--residue-load:${residueLoad}`}
         >
-          <path class="stand" d="M 27 -8 V 30 M 23 30 H 31 M 18 2 H 27" />
-          <path d="M 0 0 H 26 L 16 14 V 25 H 10 V 14 Z" />
-          <path class="filter-paper" d="M 3 3 H 23 L 15 13 H 11 Z" />
+          <path class="stand" d="M 51 -7 V 38 M 44 38 H 57 M 39 5 H 51" />
+          <path d="M 0 0 H 42 L 24 20 V 32 H 18 V 20 Z" />
+          <path class="filter-paper" d="M 4 4 H 38 L 22.5 18 H 19.5 Z" />
+          <path class="filtrate-in-stem" d="M 21 18 V 32" />
           {#if residueMoles > 0}
-            <path class="residue" d="M 4 4 H 22 L 19 7 Q 13 10 7 7 Z" />
-            {#each [[8, 5], [12, 6.5], [16, 5], [19, 6.5], [10, 8], [15, 8]] as dot, i (i)}
-              <circle class="residue-grain" cx={dot[0]} cy={dot[1]} r={0.45 + benchEffect.magnitude * .35} style={`--grain-delay:${i * .08}s`} />
+            <path class="residue" d={`M 6 5 H 36 L 32 ${7 + 4 * residueLoad} Q 21 ${10 + 5 * residueLoad} 10 ${7 + 4 * residueLoad} Z`} />
+            {#each filterGrains as grain, i (i)}
+              <circle class="residue-grain" cx={grain.x} cy={grain.y}
+                r={.7 + residueLoad * .65} style={`--grain-delay:${i * .066}s;--grain-colour:${grain.colour ?? "var(--residue)"}`} />
             {/each}
-            <text class="filter-reading" x="13" y="-3" text-anchor="middle">{(residueMoles * 1000).toPrecision(2)} mmol</text>
           {/if}
         </g>
+        {#if (benchEffect.filtrateVolumeL ?? 0) > 0}
+          {#each Array(packets) as _, i (i)}
+            {@const start = .25 + i * (playback - .85) / packets}
+            <circle class="filtrate-drop" r={1.6 + benchEffect.magnitude * 1.4} opacity="0">
+              <animateMotion begin={`${start}s`} dur=".38s" calcMode="spline" keyTimes="0;1" keySplines=".5 0 1 .8" keyPoints="0;1" {path} />
+              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.95;1" begin={`${start}s`} dur=".38s" />
+            </circle>
+          {/each}
+          <ellipse class="transfer-ripple filter-ripple" cx={impact.x} cy={impact.y}
+            rx={4 + 8 * benchEffect.magnitude} ry={1.6} style="--ripple-delay:.63s" />
+        {/if}
       {:else if benchEffect.operation === "distil"}
         <g
           class="condenser"
@@ -326,7 +359,7 @@
             </g>
           </g>
         {/if}
-      {:else if benchEffect.operation !== "magnet"}
+      {:else if benchEffect.operation !== "magnet" && !isDistillation && !isFiltration}
         <path class="pour-glow" d={path} pathLength="1" style={`--duration:${duration};--stream:${2 + benchEffect.magnitude * 5}px`} />
         <path class="pour-stream" d={path} pathLength="1" style={`--duration:${duration};--stream:${1 + benchEffect.magnitude * 2.5}px`} />
         <circle class="landing" r={6 + benchEffect.magnitude * 8}>
@@ -340,7 +373,7 @@
 <style>
   .marker { position: absolute; inset: 0; pointer-events: none; }
   .bench-effect { position: absolute; inset: 0; z-index: 5; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-  .bench-effect.distillation { z-index: 8; }
+  .bench-effect.distillation, .bench-effect.filtration { z-index: 8; }
   .pour-glow, .pour-stream { fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: pour var(--duration) cubic-bezier(.2,.7,.25,1) forwards; }
   .pour-glow { stroke: color-mix(in srgb, var(--fluid) 65%, white); stroke-width: var(--stream); opacity: 0.32; filter: blur(3px); }
   .pour-stream { stroke: var(--fluid); stroke-width: var(--stream); opacity: 0.78; }
@@ -377,8 +410,11 @@
   .filter path { fill: color-mix(in srgb, var(--surface) 86%, var(--cool)); stroke: var(--edge-strong); stroke-width: 1.5; }
   .filter .stand { fill: none; stroke: var(--edge-strong); stroke-width: 1.8; stroke-linecap: round; }
   .filter .filter-paper { fill: var(--cloud); stroke-width: 1; }
-  .filter .residue { fill: var(--residue); fill-opacity: calc(.38 + var(--residue-load) * .55); stroke: color-mix(in srgb, var(--residue) 80%, var(--edge-strong)); stroke-width: .5; }
-  .filter .residue-grain { fill: var(--residue); opacity: calc(.45 + var(--residue-load) * .45); }
+  .filter .filtrate-in-stem { fill: none; stroke: color-mix(in srgb, var(--fluid) 60%, var(--cool)); stroke-width: 2; }
+  .filtrate-drop { fill: color-mix(in srgb, var(--fluid) 76%, var(--cool)); stroke: var(--edge-strong); stroke-width: .65; }
+  .filter .residue { fill: var(--residue); opacity: calc(.38 + var(--residue-load) * .55); stroke: color-mix(in srgb, var(--residue) 80%, var(--edge-strong)); stroke-width: .5; }
+  .filter.loaded .residue { animation: settle-grain 1s ease-out both; }
+  .filter .residue-grain { fill: var(--grain-colour); opacity: calc(.45 + var(--residue-load) * .45); }
   .filter.loaded .residue-grain { animation: settle-grain .55s ease-out both; animation-delay: var(--grain-delay); }
   /* GUI-131. An extraction borrows the drain's funnel and adds only what
      it adds. `--taken` is the best solute's staged efficiency, so the
@@ -427,12 +463,13 @@
   @keyframes current { to { stroke-dashoffset: -30; } }
   @keyframes stopcock-open { from { transform: rotate(90deg); } }
   @keyframes drain-jet { to { stroke-dashoffset: -12; } }
-  @keyframes settle-grain { from { opacity: 0; transform: translateY(-4px); } }
+  @keyframes settle-grain { from { opacity: 0; transform: translateY(-6px); } }
   @keyframes magnetic-arrive { 0% { opacity: 0; } 20%, 85% { opacity: 1; } 100% { opacity: .25; } }
   @media (prefers-reduced-motion: reduce) {
     .pour-glow,
     .pour-stream,
     .filter.loaded .residue-grain,
+    .filter.loaded .residue,
     .separator .stopcock,
     .separator .drain-jet,
     .separator .stage-tick,
@@ -440,7 +477,7 @@
     .pour-glow, .pour-stream { stroke-dashoffset: 0; }
     .pour-glow { opacity: .18; }
     .pour-stream { opacity: .62; }
-    .still-vapour, .still-condensate, .still-drop, .still-ripple { display: none; }
+    .still-vapour, .still-condensate, .still-drop, .still-ripple, .filtrate-drop, .filter-ripple { display: none; }
     .landing, .liquid-transfer, .magnetic-grain, .extracted-mark { display: none; }
     .separator .stage-tick { opacity: .9; }
   }

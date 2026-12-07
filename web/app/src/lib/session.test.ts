@@ -909,11 +909,12 @@ describe("Session", () => {
     });
   });
 
-  it("retains the engine-scene solids and their colours on filter paper", async () => {
+  it("replays the accepted filtrate volume and shows only suspended solids on the paper", async () => {
     const host = new FakeHost();
+    const filtrate = { volume_l: .08, srgb: [225, 238, 248], colour_word: "pale blue", cloudiness: 0, path_length_cm: 2 };
     host.runScript = async () => ({
       steps: [{ operator: {}, events: [{ event: "filtered", from: 0, to: 1 }], rendered: [] }],
-      scene: { scene: 2, vessels: [] } as Scene,
+      scene: { scene: 2, vessels: [{ id: 0, liquid: null, solids: [] }, { id: 1, liquid: filtrate }] } as unknown as Scene,
     });
     const s = new Session(host);
     s.scene = {
@@ -925,12 +926,17 @@ describe("Session", () => {
       } as unknown as Scene["vessels"][number]],
     };
     await s.submit("filter v1 into v2");
-    expect(s.vesselEffects[0]?.[0]).toMatchObject({
+    const visual = s.vesselEffects[0]?.[0];
+    expect(visual).toMatchObject({
       operation: "filter",
-      fluidColour: "rgb(210 232 248)",
-      magnitude: .25,
-      filterResidue: [{ species: "CuO", name: "copper(II) oxide", moles: .025, colour: "rgb(35 31 28)" }],
+      fluidColour: "rgb(225 238 248)",
+      filtrateVolumeL: .08,
+      filterResidue: [{ species: "CuO", name: "copper(II) oxide", colour: "rgb(35 31 28)" }],
     });
+    expect(visual?.filterResidue?.[0]?.moles).toBeCloseTo(.005);
+    expect(s.replayLatestAnimation()).toBe(0);
+    await s.submit("filter v1 into v2");
+    expect(s.canReplayAnimation).toBe(false);
   });
 
   it("drains the engine-selected lower layer with its own computed colour", async () => {

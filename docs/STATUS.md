@@ -181,6 +181,10 @@ Distillation shows vapour entering the condenser, liquefied condensate
 leaving it, and drops landing in the receiving vessel. The displayed cut
 sets the number and size of the markers. The solver supplies the amount,
 temperature range and stage count. The playback is illustrative and replayable.
+Filtration shows suspended particles collecting on the paper and filtrate
+falling vertically into the receiver. The source liquid volume scales the
+drops, and the engine's suspended inventory sets the paper residue. The
+result can be replayed. A dry source produces no filtrate animation.
 
 The lesson guide can dock above, below, to the left or to the right of the
 workspace. The bench and guide occupy separate space, and the guide scrolls
