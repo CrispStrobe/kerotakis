@@ -66,6 +66,7 @@
     onmicroscope,
     ondropspecies,
     effects = [],
+    pourDirection = 0,
     titrationPlayback = null,
     onbadge,
     fluidLookup = null,
@@ -85,6 +86,7 @@
     onmicroscope?: (id: number, species: string) => void;
     ondropspecies?: (id: number, payload: { key: string; phase: string }) => void;
     effects?: Effect[];
+    pourDirection?: number;
     titrationPlayback?: { vessel: number; delivered: number; total: number } | null;
     onbadge?: (badge: { key: string; value: number; confidence: string }) => void;
     /** Species srgb+density lookup for the fluid overlay (GUI-065a);
@@ -308,6 +310,8 @@
   );
   const foamH = $derived.by(() => {
     if (!vessel.foam || vessel.foam.volume_liters <= 0) return 0;
+    const heightToRim = Math.max(0, BOTTOM_Y - liquidH - geom.rimY);
+    if (vessel.foam.overflow_liters > 0) return heightToRim;
     const liquidVolume = vessel.liquid?.volume_l ?? 0;
     const combined = fillHeight(
       geom,
@@ -319,7 +323,7 @@
     const freeboard = BOTTOM_Y - FULL_H - geom.rimY;
     const foamShare = Math.min(1, vessel.foam.volume_liters / Math.max(1e-9, FULL_AT_L - liquidVolume));
     const levelIncrease = combined - fillHeight(geom, liquidVolume, 0) + freeboard * foamShare;
-    return Math.max(0, Math.min(BOTTOM_Y - liquidH - geom.rimY, levelIncrease));
+    return Math.max(0, Math.min(heightToRim, levelIncrease));
   });
   let previousFoamHeight = 0;
   let foamStartScale = $state(0.04);
@@ -730,7 +734,7 @@
   data-vessel-id={vessel.id}
   data-temperature-k={vessel.temperature_k.toFixed(2)}
   data-boiling-k={boilingK.toFixed(2)}
-  style={`--swirl-duration:${2.2 - motionMag * 1.25}s;--stir-duration:${1.15 - motionMag * 0.65}s;--heat-duration:${1.8 - Math.max(hot, mag("heat", effectWindowMs("heat"))) * 0.8}s;--heat-opacity:${0.25 + Math.max(hot, mag("heat", effectWindowMs("heat"))) * 0.65};--pour-angle:${9 + mag("pour", effectWindowMs("pour")) * 23}deg`}
+  style={`--swirl-duration:${2.2 - motionMag * 1.25}s;--stir-duration:${1.15 - motionMag * 0.65}s;--heat-duration:${1.8 - Math.max(hot, mag("heat", effectWindowMs("heat"))) * 0.8}s;--heat-opacity:${0.25 + Math.max(hot, mag("heat", effectWindowMs("heat"))) * 0.65};--pour-angle:${pourDirection * (9 + mag("pour", effectWindowMs("pour")) * 23)}deg`}
 >
   {#if onmicroscope && microscopeSolids.length > 0}
     {#if microscopeSolids.length === 1}
@@ -768,7 +772,7 @@
   {/if}
   <button
     class="glassbtn"
-    class:pouring={active("pour", effectWindowMs("pour"))}
+    class:pouring={pourDirection !== 0}
     aria-label={`${t(vessel.label)} v${vessel.id + 1}: ${t(vessel.words)}${transferTarget ? ` · ${t("transfer target")}` : ""}${apparatusRelationship ? ` · ${apparatusRelationship}` : ""}`}
     aria-pressed={selected}
     onclick={(event) => {
@@ -814,6 +818,7 @@
       : `width:clamp(64px,14vw,${geom.svgW}px)`}
   >
     <title>{t(vessel.words)}</title>
+    <circle data-pour-mouth cx="50" cy={geom.rimY} r="0.5" opacity="0" aria-hidden="true" />
     <defs>
       <clipPath id={`vclip-${vessel.id}`}>
         <path d={geom.inner} />
@@ -1552,18 +1557,19 @@
         data-foam-overflow-l={foamOverflow}
         style={`--spill-width:${spillWidth}px;--foam-colour:${rgb(foamColour)}`}
       >
-        <ellipse cx="50" cy={rimY - 0.5} rx={50 - geom.rimInset + spillWidth * 0.26} ry={0.75 + spillWidth * 0.31} />
+        <ellipse class="foam-spill-cap" cx="50" cy={rimY - 0.5} rx={50 - geom.rimInset + spillWidth * 0.26} ry={0.75 + spillWidth * 0.31} />
         {#each [-1, 1] as side (side)}
           {@const mouthEdge = 50 + side * (50 - geom.rimInset)}
-          {@const outward = Math.min(side < 0 ? mouthEdge - 3 : 97 - mouthEdge, 6 + 13 * spillScale)}
-          {@const fall = Math.min(BOTTOM_Y - rimY, 8 + spillScale * 49)}
+          {@const shoulder = Math.max(0, geom.rimInset - INNER_X)}
+          {@const outward = Math.min(side < 0 ? mouthEdge - 3 : 97 - mouthEdge, shoulder + 6 + 13 * spillScale)}
+          {@const fall = Math.min(BOTTOM_Y - rimY, 8 + spillScale * 96)}
           {@const curve = `M${mouthEdge - side * spillWidth * 0.65} ${rimY - 0.7}
             C${mouthEdge + side * outward * 0.46} ${rimY - 3.2}
             ${mouthEdge + side * outward * 0.9} ${rimY + fall * 0.22}
             ${mouthEdge + side * outward * 0.8} ${rimY + fall}
             `}
-          <path class="foam-spill-edge" d={curve} />
-          <path class="foam-spill-flow" d={curve} />
+          <path class="foam-spill-edge" d={curve} pathLength="1" />
+          <path class="foam-spill-flow" d={curve} pathLength="1" />
           {#each Array.from({ length: Math.round(3 + 7 * spillScale) }, (_, i) => i) as i (i)}
             {@const down = scatter(i, 1)}
             <circle
@@ -4025,7 +4031,14 @@
     stroke: var(--foam-spill-light);
     stroke-width: calc(var(--spill-width) - 0.9px);
   }
-  .flowing .foam-runoff { animation: foam-runoff 1.5s linear var(--pop-delay) infinite; }
+  .flowing .foam-spill-cap { animation: foam-spill-cap 340ms ease-out 850ms both; }
+  .flowing .foam-spill-edge, .flowing .foam-spill-flow {
+    stroke-dasharray: 1;
+    animation: foam-spill-grow 850ms ease-out 920ms both;
+  }
+  .flowing .foam-runoff { animation: foam-runoff 1.5s linear calc(1.5s + var(--pop-delay) * .2) infinite backwards; }
+  @keyframes foam-spill-cap { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes foam-spill-grow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   @keyframes foam-resize {
     from { transform: scaleY(var(--foam-start-scale)); }
     to { transform: scaleY(1); }
@@ -4648,6 +4661,9 @@
     .boil-bubble,
     .boil-surface,
     .foam-state.changing,
+    .flowing .foam-spill-cap,
+    .flowing .foam-spill-edge,
+    .flowing .foam-spill-flow,
     .flowing .foam-runoff,
     .milk-curds.forming ellipse,
     .surface-colours.spreading .surface-colour-streak,

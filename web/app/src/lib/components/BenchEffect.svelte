@@ -8,6 +8,8 @@
   let path = $state("");
   let midpoint = $state({ x: 0, y: 0 });
   let visible = $state(true);
+  const isPour = $derived(benchEffect.operation === "pour");
+  const arrowId = $derived(`pour-arrow-${benchEffect.at}-${benchEffect.source}-${benchEffect.target}`);
   let duration = $derived(
     `${Math.max(0.45, (benchEffect.durationMs ?? (1450 - benchEffect.magnitude * 650)) / 1000)}s`,
   );
@@ -31,19 +33,28 @@
     const bench = marker?.closest<HTMLElement>(".bench");
     const sourceVessel = bench?.querySelector<HTMLElement>(`[data-vessel-id="${benchEffect.source}"]`);
     const targetVessel = bench?.querySelector<HTMLElement>(`[data-vessel-id="${benchEffect.target}"]`);
-    const source = sourceVessel?.closest<HTMLElement>(".vessel-position")?.querySelector<HTMLElement>('[data-port="out"]') ?? sourceVessel;
-    const target = targetVessel?.closest<HTMLElement>(".vessel-position")?.querySelector<HTMLElement>('[data-port="in"]') ?? targetVessel;
-    if (!bench || !source || !target) return;
+    const source = isPour ? sourceVessel?.querySelector("[data-pour-mouth]")
+      : sourceVessel?.closest(".vessel-position")?.querySelector('[data-port="out"]') ?? sourceVessel;
+    const target = isPour ? targetVessel?.querySelector("[data-pour-mouth]")
+      : targetVessel?.closest(".vessel-position")?.querySelector('[data-port="in"]') ?? targetVessel;
+    if (!bench || !source || !target) {
+      path = "";
+      return;
+    }
     const b = bench.getBoundingClientRect();
     const a = source.getBoundingClientRect();
     const z = target.getBoundingClientRect();
-    const x1 = a.left + a.width / 2 - b.left + bench.scrollLeft;
-    const y1 = a.top + a.height * 0.34 - b.top + bench.scrollTop;
-    const x2 = z.left + z.width / 2 - b.left + bench.scrollLeft;
-    const y2 = z.top + z.height * 0.42 - b.top + bench.scrollTop;
+    const left = b.left + bench.clientLeft - bench.scrollLeft;
+    const top = b.top + bench.clientTop - bench.scrollTop;
+    const x1 = a.left + a.width / 2 - left;
+    const y1 = a.top + a.height * (isPour ? 0.5 : 0.34) - top;
+    const x2 = z.left + z.width / 2 - left;
+    const y2 = z.top + z.height * (isPour ? 0.5 : 0.42) - top + (isPour ? 8 : 0);
     const lift = Math.max(36, Math.abs(x2 - x1) * 0.22);
     midpoint = { x: (x1 + x2) / 2, y: Math.min(y1, y2) - lift };
-    path = `M ${x1} ${y1} Q ${midpoint.x} ${midpoint.y} ${x2} ${y2}`;
+    path = isPour
+      ? `M ${x1} ${y1} C ${x1} ${midpoint.y} ${x2} ${midpoint.y} ${x2} ${y2}`
+      : `M ${x1} ${y1} Q ${midpoint.x} ${midpoint.y} ${x2} ${y2}`;
   }
 
   $effect(() => {
@@ -62,17 +73,28 @@
     if (bench) observer?.observe(bench);
     const remaining = Math.max(0, (benchEffect.durationMs ?? 4000) - (Date.now() - benchEffect.at));
     const expiry = window.setTimeout(() => (visible = false), remaining);
+    let frame = 0;
+    if (isPour && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const end = performance.now() + Math.min(1500, remaining);
+      const followMouth = (now: number) => {
+        position();
+        if (now < end) frame = requestAnimationFrame(followMouth);
+      };
+      frame = requestAnimationFrame(followMouth);
+    }
     return () => {
       window.removeEventListener("resize", position);
       observer?.disconnect();
       window.clearTimeout(expiry);
+      cancelAnimationFrame(frame);
     };
   });
 </script>
 
 <span class="marker" bind:this={marker}></span>
 {#if path && visible}
-  <svg class="bench-effect" aria-hidden="true" style={`--fluid:${benchEffect.fluidColour ?? "var(--cool)"}`}>
+  <svg class="bench-effect" aria-hidden="true" data-source={benchEffect.source} data-target={benchEffect.target}
+    style={`--fluid:${benchEffect.fluidColour ?? "var(--cool)"}`}>
     {#if benchEffect.operation === "cell"}
       <path class="cable positive" d={path} />
       <path class="cable negative" d={path} transform="translate(0 8)" />
@@ -81,7 +103,16 @@
         <path d="M 12 18 Q 22 5 32 18" /><circle cx="22" cy="17" r="2" />
       </g>
     {:else}
-      <path class="rig-line" d={path} />
+      {#if isPour}
+        <defs>
+          <marker id={arrowId} markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12"
+            viewBox="0 0 12 12" refX="11" refY="6" orient="auto">
+            <path class="pour-arrowhead" d="M 1 1 L 11 6 L 1 11 Z" />
+          </marker>
+        </defs>
+      {:else}
+        <path class="rig-line" d={path} />
+      {/if}
       {#if benchEffect.operation === "magnet"}
         <g class="magnet-tool" transform={`translate(${midpoint.x - 16} ${midpoint.y - 18})`}>
           <path class="magnet-body" d="M 3 0 V 13 A 13 13 0 0 0 29 13 V 0 H 20 V 13 A 4 4 0 0 1 12 13 V 0 Z" />
@@ -223,9 +254,13 @@
       {#if benchEffect.operation !== "magnet"}
         <path class="pour-glow" d={path} pathLength="1" style={`--duration:${duration};--stream:${2 + benchEffect.magnitude * 5}px`} />
         <path class="pour-stream" d={path} pathLength="1" style={`--duration:${duration};--stream:${1 + benchEffect.magnitude * 2.5}px`} />
-        <circle class="landing" r={6 + benchEffect.magnitude * 8}>
-          <animateMotion dur={duration} path={path} fill="freeze" />
-        </circle>
+        {#if isPour}
+          <path class="pour-direction" d={path} marker-end={`url(#${arrowId})`} />
+        {:else}
+          <circle class="landing" r={6 + benchEffect.magnitude * 8}>
+            <animateMotion dur={duration} path={path} fill="freeze" />
+          </circle>
+        {/if}
       {/if}
     {/if}
   </svg>
@@ -239,6 +274,8 @@
   .pour-stream { stroke: var(--fluid); stroke-width: var(--stream); opacity: 0.78; }
   .landing { fill: none; stroke: var(--fluid); stroke-width: 2; opacity: 0; animation: land var(--duration) ease-out forwards; }
   .rig-line { fill: none; stroke: var(--edge-strong); stroke-width: 5; stroke-linecap: round; opacity: .75; }
+  .pour-direction { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+  .pour-arrowhead { fill: var(--ink); stroke: var(--surface); stroke-width: 1; }
   .filter path { fill: color-mix(in srgb, var(--surface) 86%, var(--cool)); stroke: var(--edge-strong); stroke-width: 1.5; }
   .filter .stand { fill: none; stroke: var(--edge-strong); stroke-width: 1.8; stroke-linecap: round; }
   .filter .filter-paper { fill: var(--cloud); stroke-width: 1; }

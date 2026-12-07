@@ -534,6 +534,7 @@
       {/if}
       {#each scene.vessels as vessel (vessel.id)}
         {@const p = placement(vessel.id)}
+        {@const pour = spatialEffects.filter((effect) => effect.operation === "pour" && effect.source === vessel.id).at(-1)}
         <section
           class="vessel-position"
           class:moving={dragged === vessel.id}
@@ -556,6 +557,7 @@
             {onmicroscope}
             {ondropspecies}
             effects={effects[vessel.id] ?? []}
+            pourDirection={pour?.target === undefined ? 0 : Math.sign(placement(pour.target).x - p.x)}
             gpuIgnition={gpuSnapshot}
             {gpuMetricsRegistry}
             titrationPlayback={deployedTool !== "burette" && titrationPlayback?.vessel === vessel.id ? titrationPlayback : null}

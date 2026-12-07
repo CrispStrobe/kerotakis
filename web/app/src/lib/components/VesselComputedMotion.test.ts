@@ -191,6 +191,23 @@ describe("computed gas and foam motion", () => {
       expect(overflow("open")).toMatch(/class="foam-overflow[^]*?cx="50" cy="7.5"/);
       expect(overflow("sealed")).not.toContain('class="foam-overflow');
     });
+
+    it("draws a longer animated cascade for a larger modelled overflow", () => {
+      const spill = (overflowLiters: number) => render(Vessel, { props: {
+        vessel: { ...vessel, foam: { ...vessel.foam!, overflow_liters: overflowLiters } },
+        register: "lv1",
+        effects: [{ kind: "foam", at: Date.now(), magnitude: 1 }],
+      } }).body;
+      const endY = (html: string) => {
+        const path = html.match(/class="foam-spill-flow[^"]*" d="([^"]+)" pathLength="1"/);
+        expect(path).toBeTruthy();
+        return Number(path?.[1].trim().split(/\s+/).at(-1));
+      };
+      const large = spill(1.015);
+      expect(large).toContain('data-foam-overflow-l="1.015"');
+      expect(large).toMatch(/class="foam-overflow[^"]*flowing/);
+      expect(endY(large)).toBeGreaterThan(endY(spill(0.02)));
+    });
   });
 
   /**
