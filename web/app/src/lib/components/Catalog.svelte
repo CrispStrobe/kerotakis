@@ -58,6 +58,8 @@
   import type { Session } from "../session.svelte";
   import KitStrip from "./KitStrip.svelte";
   import GuidePositionSelect from "./GuidePositionSelect.svelte";
+  import Feed from "./Feed.svelte";
+  import type { ProvenanceReport } from "../provenance";
   import type { LessonGuidePosition } from "../worldState";
   import GuidedLessons from "./GuidedLessons.svelte";
   import { missionTitle, type MissionSummary } from "../storyProgress";
@@ -143,6 +145,7 @@
     runPosition,
     onrunposition,
     onrunstart,
+    onprovenance,
     missions,
     caseBriefed,
     oncasebriefed,
@@ -181,6 +184,7 @@
     runPosition: LessonGuidePosition;
     onrunposition: (position: LessonGuidePosition) => void;
     onrunstart: () => void;
+    onprovenance?: (report: ProvenanceReport) => void;
     missions: MissionSummary[];
     caseBriefed: boolean;
     oncasebriefed: () => void;
@@ -935,10 +939,12 @@
           <button type="button" class="stop" aria-expanded={!compact} aria-controls="run-guide-details"
             onclick={() => (compact = !compact)}>{compact ? t("Expand guide") : t("Compact guide")}</button>
         </div>
-        <div class="dock-account" role="status" aria-live="polite">
-          <span class="dock-kicker">{awaiting ? t("your turn") : t("running on the bench")}</span>
-          <strong>{open?.title ?? ""}</strong>
-          <code>{step?.line ?? ""}</code>
+        <div class="dock-account">
+          <div class="dock-step" role="status">
+            <span class="dock-kicker">{awaiting ? t("your turn") : t("running on the bench")}</span>
+            <strong>{open?.title ?? ""}</strong>
+            <code>{step?.line ?? ""}</code>
+          </div>
           <div id="run-guide-details" hidden={compact}>
             <!-- What this step is FOR, above the account of what it did.
                  Stepped runs only: the sentence is there to be read, and a
@@ -952,11 +958,11 @@
                  a second one written for the catalogue. -->
             {#if awaiting && stepReport}
               {#if stepReport.produced.length > 0}
-                <ul class="dock-produced">
-                  {#each stepReport.produced as line, i (i)}
-                    <li data-kind={line.kind}>{line.text}</li>
-                  {/each}
-                </ul>
+                <section class="dock-produced" aria-label={t("observations")}>
+                  {#key stepReport.index}
+                    <Feed entries={stepReport.produced} embedded selectedVessel={session.selected} {onprovenance} />
+                  {/key}
+                </section>
               {:else}
                 <span class="dock-quiet">{t("the bench reported nothing for that step")}</span>
               {/if}
@@ -1677,6 +1683,7 @@
     overflow-wrap: anywhere;
   }
   .dock-account:not(:has([hidden])) { min-height: 2rem; }
+  .dock-step { display: flex; flex-direction: column; min-width: 0; }
   .dock-kicker {
     color: var(--hot);
     font-size: 0.6rem;
@@ -1713,22 +1720,8 @@
      account above it is capped in viewport units and scrolls; a second
      scroller over the same text only hides half of it twice. */
   .dock-produced {
-    list-style: none;
     margin: 0.2rem 0 0;
-    padding: 0;
     font-size: 0.76rem;
-  }
-  .dock-produced li {
-    color: var(--ink);
-  }
-  .dock-produced li[data-kind="error"],
-  .dock-produced li[data-kind="refusal"],
-  .dock-produced li[data-kind="hazard"] {
-    color: var(--bad);
-  }
-  .dock-produced li[data-kind="note"],
-  .dock-produced li[data-kind="nudge"] {
-    color: var(--dim);
   }
   .dock-quiet {
     color: var(--dim);

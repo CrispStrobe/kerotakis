@@ -103,7 +103,11 @@
   class="scrim"
   role="presentation"
   onclick={onclose}
-  onkeydown={(event) => event.key === "Escape" && onclose()}
+  onkeydown={(event) => {
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    onclose();
+  }}
 >
   <dialog
     open

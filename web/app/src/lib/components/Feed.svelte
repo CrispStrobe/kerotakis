@@ -19,6 +19,7 @@
     oneditnote,
     onremovenote,
     onprovenance,
+    embedded = false,
     selectedVessel = 0,
     showTrace = $bindable(false),
     composing = $bindable(false),
@@ -28,6 +29,8 @@
     oneditnote?: (createdAt: string, text: string) => void;
     onremovenote?: (createdAt: string) => void;
     onprovenance?: (report: ProvenanceReport) => void;
+    /** A run guide uses its own scroller and announces the current step. */
+    embedded?: boolean;
     selectedVessel?: number;
     /**
      * Which view the log is drawn in. GUI-107 moved the two buttons that
@@ -62,7 +65,7 @@
   $effect(() => {
     // Track length so new entries keep the latest line in view.
     void entries.length;
-    list?.scrollTo({ top: list.scrollHeight });
+    if (!embedded) list?.scrollTo({ top: list.scrollHeight });
   });
 </script>
 
@@ -84,7 +87,8 @@
 
 <!-- The feed is the notebook and the screen-reader surface: everything the
      bench does is a legible line here, announced as it happens. -->
-<section class="feed" aria-label={t("lab notebook")} aria-live="polite" bind:this={list}>
+<section class="feed" class:embedded aria-label={embedded ? undefined : t("lab notebook")}
+  aria-live={embedded ? undefined : "polite"} bind:this={list}>
   <!-- No row of chrome at all, since GUI-107: the view toggle and the note
        chevron went up into the pane heading (`JournalHeader.svelte`), which
        was already drawing `≡ Laborbuch 2 ›` one row above them. Two rows of
@@ -131,7 +135,7 @@
           entry.hazardText && entry.realWorld ? `${entry.hazardText} — ${entry.realWorld}` : entry.text,
         ], t(entry.severity || "hazard"))}
       </div>
-    {:else if entry.kind === "chart" && entry.chart}
+    {:else if entry.kind === "chart" && entry.chart && !embedded}
       <svelte:boundary>
         <Chart spec={entry.chart} />
         {#snippet failed(error)}
@@ -206,6 +210,7 @@
   /* The journal scrolls as a whole. A minimum hit size must not let the
      flexbox shrink a wrapped row below the height of its text. */
   .feed > :global(*) { flex: 0 0 auto; }
+  .feed.embedded { overflow: visible; padding: 0; font-size: inherit; }
   /* Session bookkeeping, in the log where it belongs but dressed so it
      does not read as chemistry: the icon carries the kind, the sentence
      carries the rest. */

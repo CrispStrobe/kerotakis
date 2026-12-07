@@ -33,6 +33,7 @@
 import { checkExpect, type CheckResult, type CodexExpect } from "./codex";
 import { comparisonInventory, comparisonRows, type ComparisonRow, type ComparisonSnapshot } from "./comparisonResults";
 import type { Scene } from "./host/EngineHost";
+import type { FeedEntry } from "./session.svelte";
 
 /** What the runner needs of a bench. `Session` satisfies this by shape. */
 export interface RunnerBench {
@@ -77,10 +78,7 @@ export interface RunnerBench {
 }
 
 /** One line of the feed, as a step report carries it. */
-export interface RunnerFeedLine {
-  kind: string;
-  text: string;
-}
+export type RunnerFeedLine = FeedEntry;
 
 /** Only the fields that answer "is there work on this bench?". */
 export interface BenchVesselLike {
@@ -366,8 +364,7 @@ function producedSince(bench: RunnerBench, from: number): RunnerFeedLine[] {
     .slice(from)
     // `command` is the line the learner can already read on the button they
     // pressed, and `user-note` is their own writing, not the bench's answer.
-    .filter((entry) => entry.kind !== "command" && entry.kind !== "user-note")
-    .map((entry) => ({ kind: entry.kind, text: entry.text }));
+    .filter((entry) => entry.kind !== "command" && entry.kind !== "user-note");
 }
 
 const wait = (ms: number): Promise<void> =>

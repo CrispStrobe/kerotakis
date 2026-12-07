@@ -1393,11 +1393,11 @@
       else if (session.lessonGate) void session.resolveLessonGate(null);
       else if (removeRequest !== null) removeRequest = null;
       else if (homeOpen) homeOpen = false;
+      else if (journalProvenance) journalProvenance = null;
       else if (kidsOpen || catalogOpen) closeCatalog();
       else if (mapOpen) mapOpen = false;
       else if (roomOpen) roomOpen = false;
       else if (utilityStationOpen) utilityStationOpen = false;
-      else if (journalProvenance) journalProvenance = null;
       else if (provenanceOpen) provenanceOpen = false;
       else if (safetyOpen) safetyOpen = false;
       else if (drillOpen) drillOpen = false;
@@ -1691,6 +1691,7 @@
     runPosition={runGuidePosition}
     onrunposition={setRunGuidePosition}
     onrunstart={() => (pane = "bench")}
+    onprovenance={(report) => (journalProvenance = report)}
     missions={lessons}
     caseBriefed={contaminatedSampleBriefed}
     oncasebriefed={() => {

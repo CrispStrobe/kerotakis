@@ -312,6 +312,23 @@ describe("walking a script one step at a time", () => {
     expect(seen.map((s) => s.more)).toEqual([true, true]);
   });
 
+  it("carries warnings and solver provenance from the journal into the paused step", async () => {
+    const { seen, bench, onstepdone } = gate(["rest"]);
+    const result: RunnerFeedLine = {
+      kind: "line",
+      text: "v1: pH 7.00",
+      modelLimits: ["A separate observable is outside the model range"],
+      warnings: ["Example safety warning"],
+      solverProvenance: { vessel: 0, routes: [], sources: [], validity: [], gaps: [], headline: null, empty: false },
+    };
+    vi.spyOn(bench, "submit").mockImplementation(async (line) => {
+      bench.feed.push({ kind: "command", text: line }, result);
+      return true;
+    });
+    await runCatalogEntry(bench, ENTRY, { pause: instantly, onstepdone });
+    expect(seen[0]?.produced).toEqual([result]);
+  });
+
   it("finishes the rest automatically when the learner stops asking", async () => {
     const { bench, seen, onstepdone } = gate(["rest"]);
     const pause = vi.fn(async () => {});

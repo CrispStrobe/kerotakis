@@ -122,6 +122,8 @@ device.
 The Research Library's run guide also docks on any of the four edges, with
 its own saved position. It opens compact, retaining the current command and
 run controls. Expanding it shows the step's guidance and engine output.
+Step results use the journal's warning and solver-source controls. The source
+button opens the same provenance dialog for the recorded step and vessel.
 The supply cabinet uses two-line reagent rows with a single information or
 warning control. The Filters dropdown beside Reagents and Equipment holds
 the phase and chemical-family filters. Substance panels explain their
