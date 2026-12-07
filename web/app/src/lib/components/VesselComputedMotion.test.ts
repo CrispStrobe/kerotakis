@@ -26,6 +26,42 @@ function draw(effects: Effect[]): string {
 }
 
 describe("computed gas and foam motion", () => {
+  it("scales exterior dew from the film estimate and keeps it distinct from condensed vapour", () => {
+    const cold = (temperature_k: number) => render(Vessel, { props: {
+      vessel: { ...vessel, temperature_k }, register: "lv1", effects: [],
+    } }).body;
+    const count = (html: string) => (html.match(/class="condensation-drop/g) ?? []).length;
+    expect(count(cold(295))).toBe(0);
+    expect(count(cold(280))).toBeGreaterThan(0);
+    expect(count(cold(274))).toBeGreaterThan(count(cold(280)));
+    expect(cold(274)).not.toContain('data-condensed-moles');
+    const condensation = (moles: number) => draw([effectFromEvent({
+      event: "state_changed", from: "gas", to: "liquid", at: 373.15, moles, species: "water_vapor",
+    })!]);
+    expect(condensation(0)).not.toContain('data-condensed-moles');
+    expect(condensation(.2)).toContain('data-condensed-moles="0.2"');
+    expect(count(condensation(.2))).toBeGreaterThan(count(condensation(.02)));
+  });
+
+  it("scales the boil with the reported vapour and keeps it inside sealed glass", () => {
+    const boil = effectFromEvent({
+      event: "state_changed", from: "liquid", to: "gas", at: 373.15, moles: .2, species: "water",
+    })!;
+    const boiling = (boundary: string, effects: Effect[]) => render(Vessel, { props: {
+      vessel: { ...vessel, temperature_k: 373.15, boiling_point_k: 373.15, boundary },
+      register: "lv1", effects,
+    } }).body;
+    const dryReading = boiling("open", [effectFromEvent({ event: "gas_evolved", moles: .3, species: "O2" })!]);
+    expect(dryReading).not.toContain('class="rolling-boil');
+    expect(dryReading).not.toContain('class="steam-plume');
+    const open = boiling("open", [boil]);
+    const sealed = boiling("sealed", [boil]);
+    expect(open).toContain('class="steam-plume');
+    expect(sealed).toContain('class="rolling-boil');
+    expect(sealed).toContain('data-vapour-moles="2.000e-1"');
+    expect(sealed).not.toContain('class="steam-plume');
+  });
+
   it("draws the reported temperatures and sweeps in opposite directions without inventing phase changes", () => {
     const heat = draw([effectFromEvent({ event: "temperature_changed", from: 294, to: 312 })!]);
     const cool = draw([

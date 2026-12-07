@@ -409,19 +409,21 @@ function saysMoreThanTheReading(summary: ResultSummary): boolean {
   ) || summary.quantities.some((quantity) => quantity.label !== "reading");
 }
 
-function solidPhaseName(event: EngineEvent): "freezing" | "melting" | undefined {
+function phaseName(event: EngineEvent): string | undefined {
   if (event.event !== "state_changed") return undefined;
   const phase = phaseKind(String(event.from ?? ""), String(event.to ?? ""),
     typeof event.kind === "string" ? event.kind : undefined);
   if (phase === "freeze") return "freezing";
   if (phase === "melt") return "melting";
+  if (phase === "boil") return "boiling";
+  if (phase === "condense") return "condensation";
 }
 
 function significantEvent(events: EngineEvent[]): EngineEvent | undefined {
   for (const kind of PRIORITY) {
     for (let index = events.length - 1; index >= 0; index -= 1) {
       const event = events[index];
-      if (event?.event === kind && (kind !== "state_changed" || solidPhaseName(event))) return event;
+      if (event?.event === kind && (kind !== "state_changed" || phaseName(event))) return event;
     }
   }
   return undefined;
@@ -486,7 +488,7 @@ export function summarizeResult(
   const moved = temperatureDeltaK !== undefined && Math.abs(temperatureDeltaK) >= 0.05;
 
   const summary: ResultSummary = {
-    kind: solidPhaseName(event) ?? CLASSIFICATIONS[event.event] ?? event.event.replaceAll("_", " "),
+    kind: phaseName(event) ?? CLASSIFICATIONS[event.event] ?? event.event.replaceAll("_", " "),
     reactionClass: REACTION_CLASSES[event.event],
     vessel,
     equation,

@@ -16,6 +16,7 @@
     liquidGasEffect,
     compressedVolumeL,
     condensationFilm,
+    vapourIntensity,
     activityIntensity,
     adsorptionDarkening,
     autoignitionApproach,
@@ -549,47 +550,20 @@
   const boilingK = $derived(
     boilEffect?.phase?.atK ?? boilEffect?.temperatureK ?? vessel.boiling_point_k ?? NORMAL_BOILING_K,
   );
-  const boilSpecies = $derived(boilEffect?.phase?.species ?? "");
-  // Moles of vapour this step actually made. A boil emits them as
-  // `gas_evolved` (open) or `gas_contained` (sealed); the `evaporate` verb
-  // emits them as `evaporated`. Whichever spoke, the plume and the bubbles
-  // are sized by that one number, so a simmer and a flask boiling dry differ.
-  const vapourMag = $derived.by(() => {
-    const clock = effectClock;
-    const gas = effects.filter(
-      (effect) =>
-        (effect.kind === "vent" || effect.kind === "contain") &&
-        effectAlive(effect, 2600, clock) &&
-        (boilSpecies === "" || effect.species === boilSpecies),
-    );
-    const last = gas.length > 0 ? gas[gas.length - 1]!.magnitude : 0;
-    // GUI-099 ANIM-5: dry ice fogs with no liquid and, in an open beaker,
-    // often with no gas event either — the transition IS the whole report.
-    // `state_changed` now carries the moles that left, so the fog is sized
-    // by them instead of falling back to the two-column minimum, which was
-    // a constant wearing the shape of a plume.
-    // GUI-099 ANIM-9: the water a hydrate gives up is vapour like any
-    // other, and it leaves at the temperature the engine drove it off at.
-    return Math.max(mag("evaporate", effectWindowMs("evaporate")), mag("sublimate", effectWindowMs("sublimate")), mag("dehydrate", effectWindowMs("dehydrate")), last);
-  });
-  const vapourMoles = $derived.by(() => {
-    const clock = effectClock;
-    const carriers = effects.filter(
-      (effect) =>
-        ["vent", "contain", "evaporate", "sublimate", "dehydrate"].includes(effect.kind) &&
-        effectAlive(effect, 2600, clock) &&
-        effect.unit === "mol",
-    );
-    return carriers.length > 0 ? (carriers[carriers.length - 1]!.reading ?? 0) : 0;
-  });
-  const boiling = $derived(
-    vessel.liquid !== null && (vessel.temperature_k >= boilingK - 0.25 || active("boil", effectWindowMs("boil"))),
+  // The actual phase transfer owns the plume. A routed boiling point or
+  // unrelated gas event gives a reading of its own, without moving vapour.
+  const vapourEffect = $derived(
+    effects.filter((effect) => ["boil", "evaporate", "sublimate", "dehydrate"].includes(effect.kind)
+      && effect.unit === "mol" && Number.isFinite(effect.reading) && (effect.reading ?? 0) > 0
+      && effectAlive(effect, effectWindowMs(effect.kind), effectClock)).at(-1),
   );
-  // A sublimation is vapour leaving without a boil: dry ice fogs with no
-  // liquid in the vessel at all, so the rolling-boil gate above (which needs
-  // a liquid) can never fire for it and it used to draw nothing.
-  const steaming = $derived(
-    boiling || active("evaporate", effectWindowMs("evaporate")) || active("sublimate", effectWindowMs("sublimate")) || active("dehydrate", effectWindowMs("dehydrate")),
+  const vapourMoles = $derived(vapourEffect?.reading ?? 0);
+  const vapourMag = $derived(vapourIntensity(vapourMoles));
+  const boiling = $derived(vessel.liquid !== null && vapourEffect?.kind === "boil");
+  const steaming = $derived(!sealed && vapourEffect !== undefined);
+  const condensed = $derived(
+    effects.filter((effect) => effect.kind === "condense" && Number.isFinite(effect.reading)
+      && (effect.reading ?? 0) > 0 && effectAlive(effect, effectWindowMs("condense"), effectClock)).at(-1),
   );
   // Above ~800 K a body glows in the visible, and its colour is a function of
   // temperature alone: the blackbody locus, deep red through amber to white.
@@ -597,6 +571,8 @@
   // Condensation beads only once the wall is under the room's dew point —
   // which is why a beaker of ice water runs and a beaker of tap water does not.
   const condensation = $derived(condensationFilm(vessel.temperature_k));
+  const dewBefore = $derived(temperatureMotion ? condensationFilm(temperatureMotion.from) : condensation);
+  const dewGain = $derived(Math.max(0, condensation - dewBefore));
   // GUI-099 ANIM-2: how many grains, and how big. The count is the amount,
   // the size is the room a mole of THIS substance takes up — so a fluffy
   // hydroxide and a dense sulfate stop drawing the same 1.2 px circle.
@@ -856,6 +832,7 @@
   -->
   <svg
     viewBox="0 0 100 140"
+    class:releasing-vapour={steaming}
     role="img"
     style={roomy
       ? `width:clamp(96px,min(26vw,30vh),${Math.round(geom.svgW * 2.6)}px)`
@@ -1867,10 +1844,10 @@
         data-vapour-moles={vapourMoles.toExponential(3)}
         aria-hidden="true"
       >
-        {#each Array.from({ length: plumeCount }, (_, i) => INNER_X + 6 + (i / Math.max(1, plumeCount - 1)) * (INNER_W - 12)) as x, i (i)}
+        {#each Array.from({ length: plumeCount }, (_, i) => geom.rimInset + (i + 1) / (plumeCount + 1) * (100 - 2 * geom.rimInset)) as x, i (i)}
           <path
             class="steam"
-            d={`M ${x} ${BOTTOM_Y - liquidH - 4} q 3 ${-plumeReach / 2} 0 ${-plumeReach} q -3 ${-plumeReach / 2} 0 ${-plumeReach}`}
+            d={`M ${x} ${geom.rimY} q 3 ${-plumeReach / 2} 0 ${-plumeReach} q -3 ${-plumeReach / 2} 0 ${-plumeReach}`}
             style={`animation-delay:${(i * 0.42).toFixed(2)}s;--steam-opacity:${(0.3 + vapourMag * 0.7).toFixed(2)}`}
           />
         {/each}
@@ -1885,27 +1862,61 @@
         {/each}
       </g>
     {/if}
-    {#if condensation > 0.02}
-      <!-- GUI-099: the wall is below the ROOM's dew point (Magnus, 20 °C and
-           50 % RH), so room water is coming out of the air onto the glass.
-           Below freezing the frost layer above draws the same water instead. -->
-      {@const dropCount = Math.round(4 + condensation * 12)}
+    {#if condensation > 0}
+      <!-- Exterior dew uses the room-air film estimate. The gas-to-liquid
+           event below is a separate transfer inside the vessel. -->
+      {@const dropCount = Math.ceil(27 * condensation)}
+      {@const growingFrom = Math.min(dropCount - 1, Math.ceil(27 * dewBefore))}
+      {@const startY = geom.rimY + (BOTTOM_Y - geom.rimY) * .32}
       <g
         class="condensation"
+        clip-path={`url(#vclip-${vessel.id})`}
         aria-hidden="true"
         data-condensation={condensation.toFixed(3)}
         data-surface-k={vessel.temperature_k.toFixed(1)}
-        style={`opacity:${(0.3 + condensation * 0.6).toFixed(2)}`}
+        style={`opacity:${.45 + condensation * .55}`}
       >
+        {#key dewGain > 0 ? temperatureMotion?.at : 0}
         {#each Array.from({ length: dropCount }, (_, i) => i) as i (i)}
-          <ellipse
-            cx={INNER_X + 2 + ((i * 23) % Math.max(1, INNER_W - 4))}
-            cy={26 + ((i * 41) % Math.max(1, BOTTOM_Y - 36))}
-            rx={0.9 + (i % 3) * 0.35 + condensation * 0.6}
-            ry={1.2 + (i % 3) * 0.45 + condensation * 0.8}
-          />
+          {@const r = (.55 + condensation * 1.65) * (.73 + .53 * scatter(i, 2))}
+          {@const x = INNER_X + r + (INNER_W - 2 * r) * scatter(i)}
+          {@const y = startY + (BOTTOM_Y - startY - 5) * scatter(i, 1)}
+          {@const growth = dewGain > 0 && i >= growingFrom}
+          <g class:dew-growing={growth} style={`--dew-delay:${.6 * scatter(i, 4)}s`}>
+            <ellipse class="condensation-drop" cx={x} cy={y} rx={r * .82} ry={r} />
+            <ellipse class="condensation-glint" cx={x - r * .19} cy={y - r * .29} rx={r * .24} ry={r * .18} />
+          </g>
+          {#if growth && i % 4 === 0 && y + r < BOTTOM_Y}
+            {@const travel = Math.min(BOTTOM_Y - y - r, condensation * 22)}
+            <path class="dew-run" d={`M ${x} ${y} v ${r * 1.7}`}
+              style={`--dew-delay:${.68 + .4 * scatter(i, 5)}s;--dew-travel:${travel}px;stroke-width:${r * .9}`} />
+          {/if}
+        {/each}
+        {/key}
+      </g>
+    {/if}
+    {#if condensed?.phase && liquidH > 0}
+      {@const amount = condensed.reading ?? 0}
+      {@const strength = vapourIntensity(amount)}
+      {@const surface = BOTTOM_Y - liquidH}
+      {@const headHeight = Math.max(0, surface - geom.rimY)}
+      {@const count = Math.ceil(2 + strength * 12)}
+      {#key condensed.at}
+      <g class="condensing-vapour" clip-path={`url(#vclip-${vessel.id})`}
+        data-condensed-moles={amount}
+        data-condensation-k={condensed.phase.atK}
+        data-condensed-species={condensed.phase.species}
+      >
+        <title>{t("condensation")} · {formatReading(amount, 4)} mol</title>
+        {#each Array.from({ length: count }, (_, i) => i) as i (i)}
+          {@const r = Math.min(headHeight * .11, (.75 + 2 * strength) * (.75 + .5 * scatter(i, 2)))}
+          {@const x = 50 + (scatter(i) - .5) * (100 - 2 * geom.rimInset) * .68}
+          {@const y = geom.rimY + r + headHeight * (.1 + .31 * scatter(i, 1))}
+          <ellipse class="condensation-drop condensing-drop" cx={x} cy={y} rx={r * .83} ry={r}
+            style={`--condense-fall:${Math.max(0, surface - y - r)}px;--condense-delay:${.9 * scatter(i, 4)}s`} />
         {/each}
       </g>
+      {/key}
     {/if}
 
     <!-- Event-driven transients (GUI-026): each fires only because the
@@ -2969,7 +2980,7 @@
       </g>
     {/if}
 
-    {#if effervescence > 0 && liquidH > 0 && !steaming && !electrolysisEffect}
+    {#if effervescence > 0 && liquidH > 0 && !boiling && !steaming && !electrolysisEffect}
       {#key gasRelease}
         <Effervescence
           id={vessel.id}
@@ -3696,6 +3707,9 @@
   .glassbtn > svg {
     display: block;
   }
+  .glassbtn > svg.releasing-vapour {
+    overflow: visible;
+  }
   .glass {
     fill: none;
     stroke: var(--edge-strong);
@@ -4264,10 +4278,37 @@
     stroke-width: 1;
     opacity: 0.8;
   }
-  .condensation ellipse {
-    fill: color-mix(in srgb, var(--cool) 30%, transparent);
-    stroke: color-mix(in srgb, var(--cool) 55%, transparent);
-    stroke-width: 0.3;
+  .condensation-drop {
+    fill: color-mix(in srgb, var(--cool) 22%, var(--cloud));
+    stroke: color-mix(in srgb, var(--cool) 64%, var(--ink));
+    stroke-width: .4;
+  }
+  .condensation-glint { fill: var(--surface); }
+  .dew-growing {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: dew-form 1.12s var(--dew-delay) ease-out both;
+  }
+  .dew-run {
+    fill: none;
+    stroke: color-mix(in srgb, var(--cool) 42%, var(--cloud));
+    stroke-linecap: round;
+    animation: dew-runoff .9s var(--dew-delay) ease-in both;
+  }
+  .condensing-drop { animation: condensing-fall 1.65s var(--condense-delay) ease-in both; }
+  @keyframes dew-form {
+    from { opacity: 0; transform: scale(.2); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes dew-runoff {
+    from { opacity: 0; transform: none; }
+    28% { opacity: .7; }
+    to { opacity: 0; transform: translateY(var(--dew-travel)); }
+  }
+  @keyframes condensing-fall {
+    0% { opacity: 0; transform: none; }
+    30%, 78% { opacity: .9; }
+    to { opacity: 0; transform: translateY(var(--condense-fall)); }
   }
   /* Steady, not flickering: a body at one temperature glows at one colour.
      No animation here keeps a red-hot crucible free of per-frame work. */
@@ -4872,6 +4913,8 @@
     .steam {
       opacity: 0.4;
     }
+    .dew-growing, .condensing-drop { animation: none; }
+    .dew-run { display: none; }
     .settling-grain, .resuspended-particle { display: none; }
   }
   .caption {

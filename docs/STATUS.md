@@ -155,6 +155,13 @@ liquid's modelled freezing point.
 Freezing and melting animate the affected layer from its previous height to
 the final solid bed shown by the engine. The result card names the phase change
 and lets you replay it. Reduced motion shows the final bed immediately.
+Dew beads and runoff scale with the estimated film on the outside of the glass.
+Inside the vessel, condensation droplets scale with reported moles and fall
+to the liquid surface. Boiling bubbles and open-vessel plumes scale with the
+reported vapour transfer. The result card can replay those transfers.
+Animation intensity uses the engine's reported amount, rate, or scene geometry
+as available. When an event supplies an amount without a rate, playback timing
+is illustrative.
 
 The lesson guide can dock above, below, to the left or to the right of the
 workspace. The bench and guide occupy separate space, and the guide scrolls

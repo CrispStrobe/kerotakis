@@ -1339,6 +1339,8 @@ export class Session {
             || visual.effect.stir !== undefined
             || visual.effect.operation === "pour"
             || visual.effect.phase?.bed !== undefined
+            || (["condense", "boil", "evaporate", "sublimate", "dehydrate"].includes(visual.effect.kind)
+              && (visual.effect.reading ?? 0) > 0)
             || (visual.effect.temperatureFromK !== undefined
               && visual.effect.temperatureK !== undefined
               && Math.abs(visual.effect.temperatureK - visual.effect.temperatureFromK) >= .1
