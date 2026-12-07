@@ -90,6 +90,7 @@ export type FeedEntry = {
   /** Chart entries: the Chart JSON v1 spec to render. */
   chart?: ChartSpec;
   solverProvenance?: ProvenanceReport;
+  modelLimits?: string[];
   /** Collapsed-tick marker: how many identical ticks the block above stands for. */
   repeat?: number;
 };

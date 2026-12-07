@@ -735,8 +735,19 @@ pub fn render_events_narrated(
     locale: Locale,
     narration: Narration,
 ) -> Vec<String> {
+    render_events_with_model_limits(events, register, locale, narration).0
+}
+
+/// Render the transcript and mark the indices of its model-limit lines.
+pub fn render_events_with_model_limits(
+    events: &[Event],
+    register: Register,
+    locale: Locale,
+    narration: Narration,
+) -> (Vec<String>, Vec<usize>) {
     let mut out: Vec<String> = Vec::new();
     let mut narrated_limits: Vec<&Event> = Vec::new();
+    let mut model_limit_lines = Vec::new();
     for event in events
         .iter()
         .filter(|e| e.is_observable())
@@ -747,7 +758,8 @@ pub fn render_events_narrated(
         // equal prose: different vessels, causes and localized reasons matter.
         // This is deliberately local to narration; events and later steps keep
         // their complete evidence, and repeated chemistry remains visible.
-        if matches!(event, Event::NotYetModeled { .. }) {
+        let is_model_limit = matches!(event, Event::NotYetModeled { .. });
+        if is_model_limit {
             if narrated_limits.contains(&event) {
                 continue;
             }
@@ -757,9 +769,12 @@ pub fn render_events_narrated(
         if register.level() == 1 && out.contains(&line) {
             continue;
         }
+        if is_model_limit {
+            model_limit_lines.push(out.len());
+        }
         out.push(line);
     }
-    out
+    (out, model_limit_lines)
 }
 
 /// The net ionic equation as a line for the feed (GUI-092).
@@ -5655,8 +5670,11 @@ mod dedupe_tests {
         for locale in [Locale::EN, Locale::parse("de")] {
             for register in [Register::LV1, Register::LV2, Register::LV3] {
                 for narration in [Narration::FULL, Narration::WITHOUT_ROUTING] {
+                    let (rendered, model_limit_lines) =
+                        render_events_with_model_limits(&events, register, locale, narration);
+                    assert_eq!(model_limit_lines, vec![0]);
                     assert_eq!(
-                        render_events_narrated(&events, register, locale, narration),
+                        rendered,
                         vec![
                             render_event_in(&note, register, locale),
                             render_event_in(&dissolved(), register, locale),

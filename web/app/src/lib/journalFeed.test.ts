@@ -126,3 +126,40 @@ describe("solver sources next to results", () => {
     ]);
   });
 });
+
+describe("collapsed model limits", () => {
+  const limit = (vessel: number, what: string) => ({ event: "not_yet_modeled", vessel, what });
+
+  it("keeps each distinct limit beside its result without adding journal rows", () => {
+    const rendered = ["v1: added solute", "warning", "v2: added solvent", "warning", "another warning", "warning"];
+    const entries = resultFeedEntries({
+      rendered,
+      model_limit_lines: [1, 3, 4, 5],
+      events: [limit(0, "pH unavailable"), limit(1, "heat unavailable"),
+        limit(0, "speciation withheld"), limit(0, "pH unavailable")],
+    }, "solver sources");
+    expect(entries).toEqual([
+      { kind: "line", text: "v1: added solute", modelLimits: ["pH unavailable", "speciation withheld"] },
+      { kind: "line", text: "v2: added solvent", modelLimits: ["heat unavailable"] },
+    ]);
+  });
+
+  it("keeps a vessel warning when there is no other observation to attach to", () => {
+    const entries = resultFeedEntries({
+      rendered: ["warning"], model_limit_lines: [0], events: [limit(1, "pH unavailable")],
+    }, "solver sources");
+    expect(entries).toEqual([{ kind: "line", text: "v2:", modelLimits: ["pH unavailable"] }]);
+  });
+
+  it("finds the affected vessel in a beginner-level observation", () => {
+    const text = "You add water to v1.";
+    expect(resultFeedEntries({
+      rendered: [text, "warning"], model_limit_lines: [1], events: [limit(0, "pH unavailable")],
+    }, "solver sources")).toEqual([{ kind: "line", text, modelLimits: ["pH unavailable"] }]);
+  });
+
+  it("keeps the transcript when an older host supplies no line indices", () => {
+    expect(resultFeedEntries({ rendered: ["warning"], events: [limit(0, "pH unavailable")] }, "solver sources"))
+      .toEqual([{ kind: "line", text: "warning" }]);
+  });
+});

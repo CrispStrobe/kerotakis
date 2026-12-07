@@ -17,9 +17,9 @@ mod ios_documents;
 use std::sync::{mpsc, Mutex};
 
 use kerotakis_core::{
-    localize_events, render_events_narrated, render_vessel_in, Bench, Equilibrator, Locale,
-    Narration, Operator, PhaseEquilibrator, Refuses, Register, SolverStack, StateEquilibrator,
-    VesselId,
+    localize_events, render_events_with_model_limits, render_vessel_in, Bench, Equilibrator,
+    Locale, Narration, Operator, PhaseEquilibrator, Refuses, Register, SolverStack,
+    StateEquilibrator, VesselId,
 };
 use serde_json::{json, Value};
 
@@ -195,10 +195,12 @@ pub(crate) fn dispatch(lab: &mut NativeLab, req: &Value) -> Result<String, Strin
                 serde_json::from_str(field("operator_json")?).map_err(|e| e.to_string())?;
             let events = localize_events(&lab.run(op)?, lab.locale);
             let quest = lab.quest_observe(&events);
+            let (rendered, model_limit_lines) =
+                render_events_with_model_limits(&events, lab.register, lab.locale, lab.narration);
             Ok(json!({
                 "events": events,
-                "rendered":
-                    render_events_narrated(&events, lab.register, lab.locale, lab.narration),
+                "rendered": rendered,
+                "model_limit_lines": model_limit_lines,
                 "charts": kerotakis_core::chart::charts_for_events(&events, lab.locale),
                 "ionic": kerotakis_core::ionic::net_ionic_for(&events, &lab.bench.vessels, lab.locale),
                 "quest": quest,
@@ -270,13 +272,19 @@ pub(crate) fn dispatch(lab: &mut NativeLab, req: &Value) -> Result<String, Strin
                             lab.locale,
                         );
                         let quest = lab.quest_observe(&events);
+                        let (rendered, model_limit_lines) = render_events_with_model_limits(
+                            &events,
+                            lab.register,
+                            lab.locale,
+                            lab.narration,
+                        );
                         steps.push(json!({
                             "source_line": lineno + 1,
                             "canonical": canonical,
                             "operator": op,
                             "events": events,
-                            "rendered":
-                    render_events_narrated(&events, lab.register, lab.locale, lab.narration),
+                            "rendered": rendered,
+                            "model_limit_lines": model_limit_lines,
                             "charts": kerotakis_core::chart::charts_for_events(&events, lab.locale),
                             "ionic": kerotakis_core::ionic::net_ionic_for(&events, &lab.bench.vessels, lab.locale),
                             "quest": quest,

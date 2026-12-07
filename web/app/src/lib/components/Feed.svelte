@@ -154,7 +154,8 @@
     {:else}
       {@const vesselId = entryVessel(entry)}
       {@const status = statusIcon(entry)}
-      <div class:has-solver-source={Boolean(entry.solverProvenance && onprovenance)}>
+      <div class:has-solver-source={Boolean(entry.solverProvenance && onprovenance)}
+        class:has-model-limits={Boolean(entry.modelLimits?.length)}>
         <p class={entry.kind} class:status-note={status !== undefined} data-status={entry.status}>
           {#if entry.kind === "command"}<span class="prompt">kero&gt;</span>{/if}
           {#if status}<span class="status-mark" aria-hidden="true">{status}</span>{/if}
@@ -164,6 +165,16 @@
           {#if vesselId !== null}<span class="vessel-chip" class:current={vesselId === selectedVessel}>v{vesselId + 1}</span>{/if}
           {entry.kind === "command" ? engineText(displayText(entry)) : typesetFormulaTokens(engineText(displayText(entry)))}
         </p>
+        {#if entry.modelLimits?.length}
+          <details class="model-limits">
+            <summary aria-label={t("model limits")} title={t("model limits")}><span aria-hidden="true">⚠</span></summary>
+            <ul>
+              {#each entry.modelLimits as limit (limit)}
+                <li>{typesetFormulaTokens(engineText(limit))}</li>
+              {/each}
+            </ul>
+          </details>
+        {/if}
         {#if entry.solverProvenance && onprovenance}
           {@const report = entry.solverProvenance}
           <button class="solver-source" aria-haspopup="dialog" aria-label={t("solver sources")}
@@ -213,6 +224,37 @@
     cursor: pointer;
   }
   .solver-source:hover { border-color: var(--instrument); }
+  .has-model-limits { position: relative; min-height: 24px; }
+  .has-model-limits > p { padding-inline-end: 30px; }
+  .has-model-limits.has-solver-source { min-height: 32px; }
+  .has-model-limits.has-solver-source > p { padding-inline-end: 66px; }
+  .model-limits summary {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 24px;
+    border: 1px solid var(--edge);
+    border-radius: 6px;
+    color: var(--warning);
+    background: var(--surface-raised);
+    list-style: none;
+    cursor: pointer;
+  }
+  .has-solver-source .model-limits summary { inset-inline-end: 36px; }
+  .model-limits summary::-webkit-details-marker { display: none; }
+  .model-limits summary:hover, .model-limits[open] summary { border-color: var(--warning); }
+  .model-limits ul {
+    margin: .25rem 0;
+    padding: .35rem .5rem .35rem 1.4rem;
+    border-inline-start: 2px solid var(--warning);
+    background: var(--surface-raised);
+    overflow-wrap: anywhere;
+  }
+  .model-limits li:only-child { list-style: none; }
+  .model-limits ul:has(li:only-child) { padding-inline-start: .5rem; }
   /* The composer form, where the chevron in the pane heading puts it:
      at the top of the log, immediately above the entries the note is
      about to join. */

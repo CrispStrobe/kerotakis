@@ -472,6 +472,8 @@ export interface QuestOutput {
 export interface StepResult {
   events: unknown[];
   rendered: string[];
+  /** Indices in rendered that describe model coverage limits. */
+  model_limit_lines?: number[];
   /** GUI-092: the net ionic equations the step earned, validated on
    * arrival by `ionic.ts` rather than trusted here. */
   ionic?: unknown[];
@@ -495,6 +497,7 @@ export interface ScriptResult {
     canonical?: string;
     events: unknown[];
     rendered: string[];
+    model_limit_lines?: number[];
     charts?: unknown[];
     ionic?: unknown[];
     /** GUI-052; see `StepResult.routes`. */

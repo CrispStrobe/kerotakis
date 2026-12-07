@@ -128,7 +128,9 @@ shelf adds beakers, Erlenmeyer flasks, test tubes, measuring cylinders and
 crucibles. The bench menu opens the same About dialog as the macOS app menu.
 The journal puts a collapsed source disclosure next to the result that
 introduced a solver route at every detail level. The disclosure opens the
-existing provenance drawer for that step and vessel. The latest-result card
+existing provenance drawer for that step and vessel. Model-limit warnings
+expand beside the affected result, with repeated explanations shown once per
+step and vessel. Notebook exports retain those explanations. The latest-result card
 is available at every detail level. All equipment entries have portraits,
 including the pH meter and Geiger counter. The live gas-volume meter shows
 a graduated syringe, moving plunger and a numeric reading.

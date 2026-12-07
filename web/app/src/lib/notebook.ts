@@ -31,7 +31,10 @@ export function notebookMarkdown(
         out.push("```", `kero> ${entry.text}`, "```");
         break;
       case "line":
-        out.push(engineText(entry.text), "");
+        if (entry.text) out.push(engineText(entry.text), "");
+        for (const limit of entry.modelLimits ?? []) {
+          out.push(`> **${t("model limits")}** · ${engineText(limit)}`, "");
+        }
         for (const source of entry.solverProvenance?.sources ?? []) {
           const details = [source.engine, source.dataset, source.model, source.routing]
             .filter(Boolean).map(engineText).join(" · ");

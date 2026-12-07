@@ -62,16 +62,31 @@ export function displayText(entry: FeedEntry): string {
   return entry.kind === "line" ? entry.text.replace(/^\s*v\d+\s*:\s*/i, "") : entry.text;
 }
 
-/** Place each routing change beside an observation from the same step and vessel. */
-export function resultFeedEntries(step: ProvenanceStep & { rendered: string[]; events: unknown[] }, sourceLabel: string): FeedEntry[] {
-  const entries = step.rendered.map((text): FeedEntry => ({ kind: "line", text }));
+/** Keep sources and coverage limits next to their step's result for that vessel. */
+export function resultFeedEntries(step: ProvenanceStep & {
+  rendered: string[];
+  events: unknown[];
+  model_limit_lines?: number[];
+}, sourceLabel: string): FeedEntry[] {
+  const limitLines = new Set(step.model_limit_lines);
+  const entries = step.rendered.flatMap((text, index): FeedEntry[] =>
+    limitLines.has(index) ? [] : [{ kind: "line", text }],
+  );
   const changes = carryRouting({}, {
     events: step.events.filter((event) => (event as { event?: string } | null)?.event === "solution_routed"),
   });
   const matched = new Map<number, FeedEntry>();
   for (const entry of entries) {
     const vessel = entryVessel(entry);
-    if (vessel !== null) matched.set(vessel, entry);
+    if (vessel !== null) {
+      matched.set(vessel, entry);
+    } else if (limitLines.size > 0) {
+      // At lv1 the vessel can be inside prose such as "You add water to v1."
+      const mentioned = new Set([...entry.text.matchAll(/\bv(\d+)\b/gi)].map((match) => Number(match[1]) - 1));
+      for (const id of mentioned) {
+        if (mentioned.size === 1) matched.set(id, entry);
+      }
+    }
   }
   for (const id of Object.keys(changes)) {
     const vessel = Number(id);
@@ -79,8 +94,29 @@ export function resultFeedEntries(step: ProvenanceStep & { rendered: string[]; e
     if (!entry) {
       entry = { kind: "line", text: `v${vessel + 1}: ${sourceLabel}` };
       entries.push(entry);
+      matched.set(vessel, entry);
     }
     entry.solverProvenance = buildProvenance(step, { vessel });
+  }
+  if (limitLines.size > 0) {
+    const limits = new Map<number, Set<string>>();
+    for (const raw of step.events) {
+      const event = raw as { event?: string; vessel?: unknown; what?: unknown } | null;
+      if (event?.event !== "not_yet_modeled" || typeof event.vessel !== "number"
+        || !Number.isInteger(event.vessel) || event.vessel < 0 || typeof event.what !== "string"
+        || !event.what.trim()) continue;
+      const explanations = limits.get(event.vessel) ?? new Set<string>();
+      explanations.add(event.what.trim());
+      limits.set(event.vessel, explanations);
+    }
+    // A malformed or mismatched host reply may lack the structured reasons.
+    // Keep its transcript intact in that case.
+    if (limits.size === 0) return step.rendered.map((text) => ({ kind: "line", text }));
+    for (const [vessel, explanations] of limits) {
+      const row: FeedEntry = matched.get(vessel) ?? { kind: "line", text: `v${vessel + 1}:` };
+      row.modelLimits = [...explanations];
+      if (!matched.has(vessel)) entries.push(row);
+    }
   }
   return entries;
 }

@@ -105,6 +105,12 @@ comparing its rendered title is prose matching, and two claims sharing a
 title satisfy the wrong one. `constraint_violated` (WORLD-004) is spoken,
 never blocking.
 
+Desktop and browser engine replies for `step`, `run_script` and
+`prepare_script` add `model_limit_lines` beside each `rendered` array.
+It lists the zero-based indices of rendered model-limit messages. The
+corresponding `not_yet_modeled` events carry the vessel and full reason.
+Clients can disclose those reasons beside the result at any register.
+
 ## Events
 
 `Event` serializes as `{ "event": "<snake_case_tag>", …fields }` with typed
