@@ -42,10 +42,10 @@
   }
 
   function lineColour(wavelength: number) {
-    if (wavelength < 450) return "#9663fa";
-    if (wavelength < 600) return "#ffd748";
-    if (wavelength < 630) return "#ff9153";
-    return "#ff575e";
+    if (wavelength < 450) return "var(--spectrum-violet)";
+    if (wavelength < 600) return "var(--spectrum-yellow)";
+    if (wavelength < 630) return "var(--spectrum-orange)";
+    return "var(--spectrum-red)";
   }
 
   function formatWavelengths(wavelengths: number[]) {
@@ -118,7 +118,7 @@
   button:disabled { opacity: 0.55; }
   .actions { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.6rem; }
   .result { color: var(--ink); }
-  .spectrum { position: relative; background: #101725; height: 1rem; border-radius: 0.2rem; }
+  .spectrum { position: relative; background: var(--spectrum-field); height: 1rem; border-radius: 0.2rem; }
   .spectrum i { position: absolute; width: 2px; height: 100%; }
   .scale { display: flex; justify-content: space-between; color: var(--dim); font-size: 0.65rem; }
   .lines { font-size: 0.74rem; }

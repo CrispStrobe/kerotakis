@@ -11,13 +11,14 @@
   const size = 440;
   const middle = size / 2;
   const scale = 150;
-  const positive = "#398bc7";
-  const negative = "#c46a35";
-
   $effect(() => {
     const ctx = canvas?.getContext("2d");
     if (!ctx || !canvas) return;
-    const ink = getComputedStyle(canvas).color;
+    const palette = getComputedStyle(canvas);
+    const ink = palette.color;
+    const positive = palette.getPropertyValue("--orbital-positive").trim();
+    const negative = palette.getPropertyValue("--orbital-negative").trim();
+    const wire = palette.getPropertyValue("--shadow-strong").trim();
     const rotate = (point: Parameters<typeof rotateOrbitalPoint>[0]) =>
       rotateOrbitalPoint(point, yaw * Math.PI / 180, pitch * Math.PI / 180);
     const faces = mesh.map((face) => {
@@ -39,7 +40,7 @@
       ctx.fillStyle = face.positive ? positive : negative;
       ctx.fill();
       ctx.lineWidth = 0.65;
-      ctx.strokeStyle = "#13253566";
+      ctx.strokeStyle = wire;
       ctx.stroke();
     }
 
@@ -105,8 +106,8 @@
     <label>{t("Vertical rotation")} <input type="range" min="-90" max="90" bind:value={pitch} /></label>
     <p>{t("Drag the shape or use the rotation sliders.")}</p>
     <div class="phases">
-      <span><i style:background={positive}></i>{t("Positive phase")}</span>
-      <span><i style:background={negative}></i>{t("Negative phase")}</span>
+      <span><i class="positive"></i>{t("Positive phase")}</span>
+      <span><i class="negative"></i>{t("Negative phase")}</span>
     </div>
     <p>{t("The surface shows angular shape and wavefunction phase. Radial nodes and orbital sizes are omitted.")}</p>
   </div>
@@ -123,5 +124,7 @@
   p { margin: 0; color: var(--dim); }
   .phases, .phases span { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
   .phases i { border-radius: 50%; width: 0.65rem; height: 0.65rem; }
+  .phases .positive { background: var(--orbital-positive); }
+  .phases .negative { background: var(--orbital-negative); }
   @media (max-width: 560px) { .orbital { grid-template-columns: 1fr; } }
 </style>

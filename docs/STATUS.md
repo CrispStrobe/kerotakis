@@ -53,6 +53,9 @@ opens the existing bench panels. Lab opens the Research Library, its Guided
 Lessons section, the periodic table, journal report, Studies and command line.
 The application menu and the bench Menu both open About, which includes the
 publisher notice, build information, credits and bundled offline licences.
+Document and figure dialogs use the theme's backdrop. Ionization-energy
+bands adapt to light, dark and high-contrast modes, while flame wavelength
+markers retain their reference colours.
 Charts and result cards each provide one export surface for SVG, PNG and
 sharing. The iOS shell opens the system share and print sheets, verified on an
 iPadOS 26.3.1 simulator.
