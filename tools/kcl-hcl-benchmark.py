@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 from bisect import bisect_left
+from collections.abc import Mapping, Sequence
 import json
 import math
 from statistics import mean
@@ -67,8 +68,12 @@ def interpolate(points: list[tuple[float, float]], value: float) -> float | None
     return y0 + (y1 - y0) * (value - x0) / (x1 - x0)
 
 
-def saturation_molality(hcl_molal: float, temperature_c: float) -> float | None:
-    temperatures = list(SATURATION_MASS_PERCENT)
+def saturation_molality(
+    hcl_molal: float,
+    temperature_c: float,
+    table: Mapping[float, Sequence[tuple[float, float]]] = SATURATION_MASS_PERCENT,
+) -> float | None:
+    temperatures = sorted(table)
     if not math.isfinite(temperature_c) or not temperatures[0] <= temperature_c <= temperatures[-1]:
         return None
     upper = bisect_left(temperatures, temperature_c)
@@ -77,7 +82,7 @@ def saturation_molality(hcl_molal: float, temperature_c: float) -> float | None:
         relevant.insert(0, temperatures[upper - 1])
     points = []
     for temperature in relevant:
-        curve = [solution_molalities(*row) for row in SATURATION_MASS_PERCENT[temperature]]
+        curve = [solution_molalities(*row) for row in table[temperature]]
         value = interpolate(curve, hcl_molal)
         if value is None:
             return None

@@ -63,6 +63,41 @@ the earlier simulated precipitate even less plausible, but the low-acid
 agreement does not establish a quantitative high-acid phase route.
 [Nichols and Taylor, Table 6](https://inldigitallibrary.inl.gov/content/uploads/50/2026/04/3318196.pdf#page=96)
 
+## Reduced concentration-product fit
+
+The [fit evaluator](../tools/kcl-hcl-fit.py) fits a smooth correction to
+the apparent KCl saturation product `Q = s(a + s)`, where `a` is analytical
+HCl molality and `s` is KCl saturation molality. It anchors the zero-acid
+product `Q₀` to the measured pure-water solubility. The four fit terms are
+`x`, `x²`, `x³` and `xt` in `log(Q/Q₀)`, with `x = a/10` and
+`t = (T − 40 °C)/20 °C`. The fitted product defines a saturation boundary,
+without separately identifying ion activities or Pitzer interaction parameters.
+
+The split reserves every third interior RI 8991 row before fitting, giving
+31 training and 12 held-out rows. The comparison interpolator uses the
+same training rows and both methods use the same domain. Potter–Clynne and
+Linke–Seidell measurements are excluded from the fit. They were already
+available from the preceding source review.
+
+| Check | Points compared | Interpolation mean absolute relative error | Fitted product mean absolute relative error |
+| --- | ---: | ---: | ---: |
+| RI 8991 held out, all in-domain | 12 | 3.39% | 3.90% |
+| RI 8991 held out, above 8 mol/kg HCl | 6 | 2.32% | 4.07% |
+| Potter–Clynne overlap | 8 | 1.91% | 3.31% |
+| Linke–Seidell at 25 °C, all in-domain | 18 | 6.32% | 7.48% |
+| Linke–Seidell at 25 °C, above 8 mol/kg HCl | 8 | 10.48% | 14.65% |
+
+At the reference bench composition the fit gives **0.2394 mol/kg** KCl
+saturation against **0.2380 mol/kg** total KCl. That margin is small compared
+with the errors on held-out high-acid measurements. Since the fit is worse
+than interpolation on all five comparisons, it remains a research result.
+The bench keeps the current model-domain limits.
+
+Run `python3 tools/kcl-hcl-fit.py` with NumPy to reproduce the RI 8991
+and Potter–Clynne comparisons. To evaluate additional measurements, pass a
+CSV with columns `temperature_c,hcl_molal,kcl_molal` via `--reference-csv`.
+The compiled Linke–Seidell table stays in its source.
+
 ## Association-based Pitzer model
 
 Nichols and Taylor's 2003 report parameterizes the chloride system through
