@@ -117,6 +117,12 @@ device.
 The Research Library's run guide also docks on any of the four edges, with
 its own saved position. It opens compact, retaining the current command and
 run controls. Expanding it shows the step's guidance and engine output.
+The supply cabinet uses two-line reagent rows with a single information or
+warning control. The Filters dropdown beside Reagents and Equipment holds
+the phase and chemical-family filters. Substance panels explain their
+individual safety tags and show further registry details on demand.
+[OSHA hazard classification guidance](https://www.osha.gov/hazcom/appendix-b)
+covers the physical hazards described by the cabinet.
 The Equipment panel opens from the bench or the supply cabinet. Its first
 shelf adds beakers, Erlenmeyer flasks, test tubes, measuring cylinders and
 crucibles. The bench menu opens the same About dialog as the macOS app menu.

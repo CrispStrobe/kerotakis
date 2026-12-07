@@ -1753,27 +1753,6 @@
           onclick={() => setPanelCollapsed("cabinet", !cabinetCollapsed)}
         >{cabinetCollapsed ? "›" : "‹"}</button>
       </div>
-      <!-- One rail, not two rows. GUI-102's pair (this pane, and the door
-           to the one cupboard) and Story's scope chips answer the same
-           question — what the cabinet is showing — and stacked they cost
-           the shelf two rows of chrome before a single bottle. They scroll
-           sideways rather than wrap, so the longest German word costs room
-           inside the rail and never a second line of it. The group and the
-           radiogroup stay separate elements: they are different questions
-           to a screen reader even when they share a row. -->
-      <div class="cabinet-rail">
-        <div class="cabinet-tabs" role="group" aria-label={t("supply cabinet")}>
-          <button class="active" onclick={() => setPanelCollapsed("cabinet", false)}>{t("reagents")}</button>
-          <button title={t("equipment")} onclick={() => (instrumentSurface.open = true)}>{t("equipment")}</button>
-        </div>
-        {#if labMode === "story"}
-          <div class="catalog-scope" role="radiogroup" aria-label={t("cabinet contents")}>
-            <button role="radio" aria-checked={catalogScope === "mission"} class:active={catalogScope === "mission"} disabled={!session.lesson} onclick={() => (catalogScope = "mission")}>{t("mission set")}</button>
-            <button role="radio" aria-checked={catalogScope === "unlocked"} class:active={catalogScope === "unlocked"} onclick={() => (catalogScope = "unlocked")}>{t("unlocked")}</button>
-            <button role="radio" aria-checked={catalogScope === "all"} class:active={catalogScope === "all"} onclick={() => (catalogScope = "all")}>{t("catalog all")}</button>
-          </div>
-        {/if}
-      </div>
       {#if kidsSandboxBrief}
         <section class="kids-bench-brief" aria-label={t("experiment bench guide")}>
           <span>{kidsSandboxBrief.id}</span><strong>{t(kidsSandboxBrief.title)}</strong>
@@ -1801,7 +1780,24 @@
         bottles={shelfBottles}
         focusRequest={shelfFocusRequest}
         onadd={addReagent}
-      />
+      >
+        {#snippet cabinetActions()}
+          <div class="cabinet-tabs" role="group" aria-label={t("supply cabinet")}>
+            <button type="button" class="active" aria-current="true" onclick={() => setPanelCollapsed("cabinet", false)}>{t("reagents")}</button>
+            <button type="button" onclick={() => (instrumentSurface.open = true)}>{t("equipment")}</button>
+          </div>
+        {/snippet}
+        {#snippet cabinetFilter()}
+          <label>
+            {t("cabinet contents")}
+            <select bind:value={catalogScope}>
+              <option value="mission" disabled={!session.lesson}>{t("mission set")}</option>
+              <option value="unlocked">{t("unlocked")}</option>
+              <option value="all">{t("catalog all")}</option>
+            </select>
+          </label>
+        {/snippet}
+      </Shelf>
     </div>
   </nav>
   <div class="bench-pane">
@@ -3039,37 +3035,18 @@
     cursor: pointer;
   }
   .panel-collapse:hover { color: var(--primary); border-color: var(--primary); }
-  /* Scroll, do not wrap. Wrapping is how one long word turns a control
-     row into two, which is the thing being removed. */
-  .cabinet-rail {
+  .cabinet-tabs {
     display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 0.4rem;
+    flex: 0 1 auto;
     min-width: 0;
-    margin: 0.45rem 0.55rem 0;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: thin;
-  }
-  .cabinet-tabs,
-  .catalog-scope {
-    display: flex;
-    flex: none;
     overflow: hidden;
     border: 1px solid var(--edge);
-    border-radius: 999px;
+    border-radius: 8px;
     background: var(--surface);
   }
-  .cabinet-tabs button,
-  .catalog-scope button {
-    flex: none;
-    white-space: nowrap;
-    /* 34px and 0.62rem (~10px) put three German words across a 370px
-       panel and the report could not read them. 44px is the touch
-       minimum; the larger type is what makes the words legible. */
-    min-height: 2.75rem;
-    padding: 0.3rem 0.7rem;
+  .cabinet-tabs button {
+    min-height: 34px;
+    padding: 0.18rem 0.42rem;
     border: 0;
     color: var(--dim);
     background: transparent;
@@ -3079,12 +3056,11 @@
     line-height: 1.15;
     cursor: pointer;
   }
+  .cabinet-tabs button { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
   .cabinet-tabs button.active {
     color: var(--primary);
     background: color-mix(in srgb, var(--primary) 10%, var(--surface-raised));
   }
-  .catalog-scope button.active { color: var(--primary); background: color-mix(in srgb, var(--primary) 11%, var(--surface-raised)); }
-  .catalog-scope button:disabled { opacity: .38; cursor: not-allowed; }
   .kids-bench-brief {
     display: grid;
     gap: .35rem;

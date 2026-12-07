@@ -578,48 +578,28 @@ const apparatusAudit = () => page.evaluate(`(() => {
   });
 })()`);
 
-/** GUI, owner: "Feststoff", "Flüssigkeit" and "Gas" drawn over the reagent
- * rows, unreadable or cut off. The shelf's two chip groups share one
- * horizontal scroller, and a horizontal scroller is a scroll container in
- * BOTH axes — so its automatic minimum height is zero, and as a flex item
- * of the shelf column it was shrunk in proportion with a list thousands of
- * pixels tall. Measured at 390 px it stood 5 px tall around 23 px chips.
- *
- * Boxes rather than styles, and the same shape as `trayAudit` above: a
- * chip that is clipped by its own rail, or that shares pixels with a
- * bottle, is the bug whatever the CSS says. */
+/** The collapsed dropdown shares the reagent toolbar and leaves the rows below it. */
 const shelfFilterAudit = () => page.evaluate(`(() => {
-  const rail = document.querySelector('nav.shelf-pane .filter-rail');
-  if (!rail) return JSON.stringify({ present: false });
-  const chips = [...rail.querySelectorAll('button')].filter((chip) => chip.offsetParent);
-  const railBox = rail.getBoundingClientRect();
-  const rows = [...document.querySelectorAll('nav.shelf-pane ul li')]
-    .filter((row) => row.offsetParent).slice(0, 12);
-  const overlaps = [];
-  for (const chip of chips) {
-    const box = chip.getBoundingClientRect();
-    for (const row of rows) {
-      const other = row.getBoundingClientRect();
-      const shared = Math.min(box.right, other.right) - Math.max(box.left, other.left);
-      const stacked = Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top);
-      if (shared > 1 && stacked > 1) {
-        overlaps.push(chip.textContent.trim() + ' over ' + (row.textContent || '').trim().slice(0, 24));
-      }
-    }
-  }
+  const toolbar = document.querySelector('nav.shelf-pane .shelf-toolbar');
+  const filters = toolbar?.querySelector('details.shelf-filters');
+  const summary = filters?.querySelector('summary');
+  const row = document.querySelector('nav.shelf-pane .row');
+  if (!toolbar || !filters || !summary || !row) return JSON.stringify({ present: false });
+  const button = summary.getBoundingClientRect();
+  const bounds = toolbar.getBoundingClientRect();
+  const tabs = toolbar.querySelector('.cabinet-tabs')?.getBoundingClientRect();
+  const collapsed = !filters.open && summary.parentElement.querySelector('.filter-fields').getBoundingClientRect().height === 0;
+  filters.open = true;
+  const popover = filters.querySelector('.filter-fields').getBoundingClientRect();
+  const options = [...filters.querySelectorAll('select')].map((select) => select.options.length);
+  filters.open = false;
   return JSON.stringify({
     present: true,
-    chips: chips.length,
-    // One row: the rail scrolls sideways rather than growing downwards.
-    rows: new Set(chips.map((chip) => Math.round(chip.getBoundingClientRect().top))).size,
-    small: chips.filter((chip) => chip.getBoundingClientRect().height < 43.5).map((chip) => chip.textContent.trim()),
-    // Cut off: the rail is shorter than what it holds, in either axis.
-    clipped: chips.filter((chip) => {
-      const box = chip.getBoundingClientRect();
-      return box.top < railBox.top - 1 || box.bottom > railBox.bottom + 1;
-    }).map((chip) => chip.textContent.trim()),
-    railHeight: Math.round(railBox.height),
-    overlaps: overlaps.slice(0, 6),
+    oneRow: Boolean(tabs && Math.abs(tabs.top - button.top) < 1 && tabs.right <= button.left),
+    fits: popover.left >= bounds.left - 1 && popover.right <= bounds.right + 1,
+    collapsed,
+    clearsRows: button.bottom <= row.getBoundingClientRect().top + 1,
+    usable: button.height >= 34 && options.length === 2 && options.every((count) => count >= 2),
   });
 })()`);
 
@@ -2223,13 +2203,9 @@ try {
   await waitFor(page, `[...document.querySelectorAll('nav.shelf-pane .name')].some((item) => item.offsetParent)`, { timeout: 60000 });
   await settle();
   const germanFilters = JSON.parse(await shelfFilterAudit());
-  check("the German phase chips stand clear of the bottles",
-    germanFilters.present && germanFilters.overlaps.length === 0,
-    germanFilters.overlaps.join(", ") || `${germanFilters.chips} chips`);
-  check("the German phase chips are drawn whole, not clipped by their rail",
-    germanFilters.clipped?.length === 0, `${(germanFilters.clipped ?? []).join(", ")} in a ${germanFilters.railHeight}px rail`);
-  check("the German phase chips keep 44 px touch targets",
-    germanFilters.small?.length === 0, (germanFilters.small ?? []).join(", "));
+  check("German desktop filters share the reagent toolbar",
+    germanFilters.present && germanFilters.oneRow && germanFilters.collapsed && germanFilters.clearsRows, JSON.stringify(germanFilters));
+  check("German desktop filter choices fit and remain usable", germanFilters.fits && germanFilters.usable);
   // Sandbox is the laboratory this audit stands in, and it gates nothing —
   // not the codex badge, not the concept map, and not the shelf.
   check("a shelf row opens its amount form", await openFirstShelfRow());
@@ -2258,15 +2234,9 @@ try {
   await waitFor(page, `[...document.querySelectorAll('nav.shelf-pane .name')].some((item) => item.offsetParent)`, { timeout: 60000 });
   await settle();
   const phoneFilters = JSON.parse(await shelfFilterAudit());
-  // 390 px is where the owner read it: the narrower the pane, the more of
-  // the column the list claims and the less of it the rail was left.
-  check("the 390 px phase chips stand clear of the bottles",
-    phoneFilters.present && phoneFilters.overlaps.length === 0,
-    phoneFilters.overlaps.join(", ") || `${phoneFilters.chips} chips`);
-  check("the 390 px phase chips are drawn whole, not clipped by their rail",
-    phoneFilters.clipped?.length === 0, `${(phoneFilters.clipped ?? []).join(", ")} in a ${phoneFilters.railHeight}px rail`);
-  check("the 390 px phase chips keep 44 px touch targets",
-    phoneFilters.small?.length === 0, (phoneFilters.small ?? []).join(", "));
+  check("390 px phone filters share the reagent toolbar",
+    phoneFilters.present && phoneFilters.oneRow && phoneFilters.collapsed && phoneFilters.clearsRows, JSON.stringify(phoneFilters));
+  check("390 px phone filter choices fit and remain usable", phoneFilters.fits && phoneFilters.usable);
   check("the 390 px cabinet stays inside the page", phoneShelf.bodyOverflow <= 1, `${phoneShelf.bodyOverflow}px`);
   await chooseMobilePane(0);
   check("the periodic table opens on a phone", await openPeriodicTable());
@@ -2427,34 +2397,10 @@ try {
   )`));
   check("320 px substance names wrap instead of overflowing their row",
         overflowingNames.length === 0, overflowingNames.join(", "));
-  // The cabinet's two filter groups share one rail. Two stacked rows of
-  // chrome above the bottles is what this replaced, so the assertion is
-  // about rows: the rail scrolls sideways rather than growing downwards,
-  // and the chips stay big enough to hit at the width that forces it.
-  const rail = JSON.parse(await page.evaluate(`(() => {
-    const rail = document.querySelector('nav.shelf-pane .cabinet-rail');
-    const chips = [...(rail?.querySelectorAll('button') ?? [])].filter((chip) => chip.offsetParent);
-    const rows = new Set(chips.map((chip) => Math.round(chip.getBoundingClientRect().top)));
-    return JSON.stringify({
-      present: Boolean(rail),
-      chips: chips.length,
-      rows: rows.size,
-      touchable: chips.every((chip) => chip.getBoundingClientRect().height >= 44),
-      scrolls: rail ? getComputedStyle(rail).overflowX !== "visible" : false,
-    });
-  })()`));
-  check("320 px cabinet filters share one row", rail.present && rail.chips >= 2 && rail.rows === 1,
-        `${rail.chips} chips on ${rail.rows} row(s)`);
-  check("320 px cabinet filters scroll rather than wrap", rail.scrolls);
-  check("320 px cabinet filter chips keep 44 px touch targets", rail.touchable);
   const narrowFilters = JSON.parse(await shelfFilterAudit());
-  check("320 px phase chips share one row and stand clear of the bottles",
-    narrowFilters.present && narrowFilters.rows === 1 && narrowFilters.overlaps.length === 0,
-    narrowFilters.overlaps.join(", ") || `${narrowFilters.chips} chips on ${narrowFilters.rows} row(s)`);
-  check("320 px phase chips are drawn whole, not clipped by their rail",
-    narrowFilters.clipped?.length === 0, `${(narrowFilters.clipped ?? []).join(", ")} in a ${narrowFilters.railHeight}px rail`);
-  check("320 px phase chips keep 44 px touch targets",
-    narrowFilters.small?.length === 0, (narrowFilters.small ?? []).join(", "));
+  check("320 px phone filters share the reagent toolbar",
+    narrowFilters.present && narrowFilters.oneRow && narrowFilters.collapsed && narrowFilters.clearsRows, JSON.stringify(narrowFilters));
+  check("320 px phone filter choices fit and remain usable", narrowFilters.fits && narrowFilters.usable);
   check("the amount form is open where the sweep can read its field (320 px)",
     await openAmountForm());
   await sweepLegibility("cabinet", "320 px");
@@ -3033,8 +2979,10 @@ try {
   // — which is how this arrived on #671 as `waste:false`, a symptom three
   // steps downstream of a shelf that simply had no water on it.
   const poured = JSON.parse(await page.evaluate(`(() => {
-    document.querySelectorAll('nav.shelf-pane [role="radio"][aria-checked="true"]')
-      .forEach((chip) => chip.click());
+    for (const select of document.querySelectorAll('nav.shelf-pane select[data-filter]')) {
+      select.value = "";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    }
     const search = document.querySelector('nav.shelf-pane input[type="search"]');
     if (search && search.value) {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(search, "");

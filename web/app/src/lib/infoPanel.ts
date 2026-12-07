@@ -33,4 +33,5 @@ export interface InfoRow {
    * for the full width.
    */
   block?: boolean;
+  explanations?: { label: string; text: string }[];
 }

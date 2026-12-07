@@ -109,6 +109,7 @@ export type ShelfItem = {
   appearance?: string | null;
   /** Reactive-group hazard labels (CAP-11); empty when none apply. */
   hazards?: string[];
+  provenance?: string | null;
   /** False = nobody has assessed this species — say so, don't imply safe. */
   hazard_assessed?: boolean;
   /** Density in g/mL (engine registry) — the fluid overlay's buoyancy. */
@@ -878,9 +879,7 @@ export class Session {
       }
       const species = (await this.host.species()) as ShelfItem[];
       this.shelf = species.map((s) => ({
-        key: s.key,
-        name: s.name,
-        formula: s.formula,
+        ...s,
         phase: String(s.phase ?? ""),
         srgb: s.srgb ?? null,
         solution_srgb: s.solution_srgb ?? null,
@@ -889,9 +888,6 @@ export class Session {
         // These three were silently stripped by this re-map once —
         // hazard chips and fluid buoyancy read them from the shelf.
         hazards: s.hazards ?? [],
-        hazard_assessed: s.hazard_assessed,
-        density: s.density,
-        molar_volume_l_per_mol: s.molar_volume_l_per_mol,
         material: s.material === true,
       }));
       try {

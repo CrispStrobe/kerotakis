@@ -2,7 +2,7 @@
   import type { ShelfItem } from "../session.svelte";
   import { t } from "../i18n.svelte";
 
-  let { item }: { item: ShelfItem } = $props();
+  let { item, showHazard = true }: { item: ShelfItem; showHazard?: boolean } = $props();
 
   // Shape encodes phase (survives colourless viewing); fill is the
   // engine's own colour — reflective for the substance, computed
@@ -56,7 +56,7 @@
     {#if flameFill}
       <path d="M 16.5 2 Q 15 5 16 6.5 Q 16.5 7.4 17 6.5 Q 18 5 16.5 2 Z" fill={flameFill} />
     {/if}
-    {#if hazards.length > 0}
+    {#if showHazard && hazards.length > 0}
       <g class="hazard" aria-hidden="true">
         <path d="M 3.5 7.5 L 6.5 2.5 L 9.5 7.5 Z" />
         <line x1="6.5" y1="4.2" x2="6.5" y2="5.9" />

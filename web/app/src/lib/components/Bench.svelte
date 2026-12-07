@@ -422,15 +422,13 @@
       <button
         class="wall-poster"
         aria-label={t("open periodic table")}
+        title={t("periodic table")}
         onclick={onopenperiodic}
       >
         <span class="poster-grid" aria-hidden="true">
           {#each ["H", "He", "Li", "C", "N", "O", "Na", "Mg", "Cl", "Fe", "Cu", "Ag"] as symbol, index}
             <span class:hot-cell={index === 0 || index === 5} class:metal-cell={index > 5}>{symbol}</span>
           {/each}
-        </span>
-        <span class="poster-copy">
-          <strong>{t("periodic table")}</strong>
         </span>
       </button>
     {/if}
@@ -450,9 +448,8 @@
       </button>
     {/if}
     {#if onopensafety}
-      <button class="wall-safety" aria-label={t("open safety station")} onclick={onopensafety}>
-        <span class="safety-mark" aria-hidden="true">✦</span>
-        <span class="poster-copy"><strong>{t("safety station")}</strong></span>
+      <button class="wall-safety" aria-label={t("open safety station")} title={t("safety station")} onclick={onopensafety}>
+        <span aria-hidden="true">✦</span>
       </button>
     {/if}
     {#if tidyable}
@@ -769,13 +766,14 @@
     background-size: 18px 18px, 100% 100%;
     mask-image: linear-gradient(to bottom, black, transparent 82%);
   }
-  .wall-controls { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .35rem; }
+  .wall-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; margin-bottom: .35rem; }
   .wall-poster {
     display: flex;
     align-items: center;
     gap: 0.55rem;
-    max-width: 14rem;
-    min-height: 34px;
+    min-height: max(48px, 3.125rem);
+    min-width: 72px;
+    justify-content: center;
     padding: 0.3rem 0.55rem;
     border: 1px solid color-mix(in srgb, var(--primary) 42%, var(--edge));
     border-radius: 11px;
@@ -794,7 +792,7 @@
     transform: translateY(-1px);
   }
   .poster-grid {
-    width: 3.7rem;
+    width: 3.2rem;
     flex: none;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -824,7 +822,9 @@
     display: flex;
     align-items: center;
     gap: .5rem;
-    min-height: 34px;
+    min-height: max(48px, 3.125rem);
+    min-width: 72px;
+    justify-content: center;
     padding: .3rem .55rem;
     border: 1px solid color-mix(in srgb, var(--action) 40%, var(--edge));
     border-radius: 10px;
@@ -866,25 +866,22 @@
     cursor: pointer;
   }
   .tidy-toggle:hover { color: var(--primary); border-color: var(--primary); }
-  .wall-safety {
-    display: flex;
-    align-items: center;
-    gap: .48rem;
-    min-height: 34px;
-    padding: .3rem .55rem;
-    border: 1px solid color-mix(in srgb, var(--success) 48%, var(--edge));
-    border-radius: 10px;
-    color: var(--ink);
-    background: color-mix(in srgb, var(--success) 8%, var(--surface));
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--shadow) 72%, transparent);
-    font: inherit;
-    text-align: left;
+  .wall-safety, .wall-utilities {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, currentColor 50%, var(--edge));
+    border-radius: 9px;
+    background: color-mix(in srgb, currentColor 8%, var(--surface));
     cursor: pointer;
-    transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+    font: inherit;
+    font-size: 1.05rem;
   }
-  .wall-safety:hover, .wall-safety:focus-visible { border-color: var(--success); box-shadow: 0 7px 18px var(--shadow); transform: translateY(-1px); }
-  .safety-mark { width: 29px; height: 25px; display: grid; place-items: center; flex: none; border-radius: 7px; color: var(--on-accent); background: var(--success); font-weight: 900; }
-  .wall-utilities { position: relative; width: 36px; height: 34px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--cool) 52%, var(--edge)); border-radius: 10px; color: var(--instrument); background: color-mix(in srgb, var(--cool) 11%, var(--surface)); box-shadow: 0 4px 12px color-mix(in srgb, var(--shadow) 72%, transparent); cursor: pointer; font: inherit; font-size: 1.05rem; }
+  .wall-safety { color: var(--success); }
+  .wall-utilities { color: var(--instrument); }
+  .wall-safety:hover, .wall-utilities:hover { border-color: currentColor; }
   .wall-utilities i { position: absolute; right: 5px; bottom: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--action); box-shadow: 0 0 0 2px var(--surface); }
   .wall-utilities:hover, .wall-utilities:focus-visible { border-color: var(--cool); transform: translateY(-1px); }
   .mission-briefing {

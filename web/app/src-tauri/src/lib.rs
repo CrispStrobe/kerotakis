@@ -446,6 +446,26 @@ pub(crate) fn dispatch(lab: &mut NativeLab, req: &Value) -> Result<String, Strin
                     "hazards": hazards,
                     "hazard_assessed": assessed,
                     "material": true,
+                    "material_details": {
+                        "basis": recipe.basis,
+                        "confidence": recipe.confidence,
+                        "components": recipe.components.iter().map(|component| {
+                            serde_json::json!({
+                                "key": component.species_id,
+                                "lower": component.fraction.lower,
+                                "upper": component.fraction.upper,
+                            })
+                        }).collect::<Vec<_>>(),
+                        "unresolved": recipe.unresolved_fraction.map(|fraction| {
+                            serde_json::json!({
+                                "lower": fraction.lower,
+                                "upper": fraction.upper,
+                            })
+                        }),
+                        "preparation": recipe.preparation,
+                        "lot_assumptions": recipe.lot_assumptions,
+                        "source_id": recipe.evidence.source_id,
+                    },
                     "components": component_species
                         .iter()
                         .map(|species| species.key)
