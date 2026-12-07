@@ -123,6 +123,9 @@ The supply cabinet uses two-line reagent rows with a single information or
 warning control. The Filters dropdown beside Reagents and Equipment holds
 the phase and chemical-family filters. Substance panels explain their
 individual safety tags and show further registry details on demand.
+The cabinet suggests working concentrations for common acids, bases and
+peroxide, and smaller doses for concentrated bottles. Water doses scale
+with vessel capacity. Tap and drag share the same starting dose.
 [OSHA hazard classification guidance](https://www.osha.gov/hazcom/appendix-b)
 covers the physical hazards described by the cabinet.
 The Equipment panel opens from the bench or the supply cabinet. Its first
@@ -130,9 +133,11 @@ shelf adds beakers, Erlenmeyer flasks, test tubes, measuring cylinders and
 crucibles. The bench menu opens the same About dialog as the macOS app menu.
 The journal puts a collapsed source disclosure next to the result that
 introduced a solver route at every detail level. The disclosure opens the
-existing provenance drawer for that step and vessel. Model-limit warnings
-expand beside the affected result, with repeated explanations shown once per
-step and vessel. Notebook exports retain those explanations. Wrapped journal
+existing provenance drawer for that step and vessel. Safety and model-limit
+warnings open with a triangle the same size as the source button. The journal
+menu copies or saves the full Markdown record, including collapsed warnings.
+The latest-result card identifies partial results and withholds a phase amount
+when the reported model boundary makes it unsupported. Wrapped journal
 rows keep their full height, and equations wrap inside the latest-result card.
 Journal dividers can resize the vessel details, latest result, report and
 observations with pointer or keyboard controls. The sections can fold

@@ -5,7 +5,7 @@
   let {
     entryCount, hiddenCommands, collapsed, canCompose, canExport = false,
     showTrace = $bindable(false), composing = $bindable(false),
-    oncollapse, onreport, onsave, onshare, onprint,
+    oncollapse, onreport, oncopy, onsave, onshare, onprint,
   }: {
     entryCount: number;
     hiddenCommands: number;
@@ -16,12 +16,19 @@
     composing?: boolean;
     oncollapse: () => void;
     onreport?: () => void;
+    oncopy?: () => Promise<void>;
     onsave?: () => void;
     onshare?: () => void;
     onprint?: () => void;
   } = $props();
 
   let menu: HTMLDetailsElement;
+  let copyMessage = $state("");
+  $effect(() => {
+    if (!copyMessage) return;
+    const timer = setTimeout(() => (copyMessage = ""), 3000);
+    return () => clearTimeout(timer);
+  });
 
   function close(focus = false) {
     if (!menu?.open) return;
@@ -41,6 +48,17 @@
       document.querySelector<HTMLElement>("#journal-note-composer textarea")?.focus(),
     );
   }
+
+  async function copyJournal() {
+    close(true);
+    copyMessage = "";
+    try {
+      await oncopy?.();
+      copyMessage = t("Journal copied.");
+    } catch {
+      copyMessage = t("Could not copy the journal.");
+    }
+  }
 </script>
 
 <svelte:window
@@ -59,7 +77,7 @@
   <strong class="pane-title">{t("lab journal")}</strong>
   <span class="entry-count" title={t("notebook entries")}>{entryCount}</span>
   <details class="journal-menu" bind:this={menu}>
-    <summary aria-label={t("Journal options")} title={t("Journal options")}>…</summary>
+    <summary aria-label={t("Journal options")} title={copyMessage || t("Journal options")} onclick={() => (copyMessage = "")}>…</summary>
     <div class="journal-options">
       <div class="journal-view" role="group" aria-label={t("journal view")}>
         <button type="button" aria-pressed={!showTrace} aria-label={t("observations")}
@@ -75,11 +93,13 @@
           aria-controls="journal-note-composer" aria-label={t("add note")} onclick={toggleComposer}>{t("add note")}</button>
       {/if}
       {#if onreport}<button type="button" onclick={() => { close(true); onreport?.(); }}>{t("Lab report")}</button>{/if}
-      {#if onsave}<button type="button" disabled={!canExport} onclick={() => { close(true); onsave?.(); }}>{t("Save Notebook…")}</button>{/if}
+      {#if oncopy}<button type="button" disabled={!canExport} onclick={() => void copyJournal()}>{t("Copy Journal")}</button>{/if}
+      {#if onsave}<button type="button" disabled={!canExport} onclick={() => { close(true); onsave?.(); }}>{t("Save Journal…")}</button>{/if}
       {#if onshare}<button type="button" disabled={!canExport} onclick={() => { close(true); onshare?.(); }}>{t("Share Notebook…")}</button>{/if}
       {#if onprint}<button type="button" disabled={!canExport} onclick={() => { close(true); onprint?.(); }}>{t("Print Notebook…")}</button>{/if}
     </div>
   </details>
+  <span class="copy-status" class:visible={Boolean(copyMessage)} role="status">{copyMessage}</span>
   <button
     class="panel-collapse"
     aria-expanded={!collapsed}
@@ -164,6 +184,30 @@
   .journal-options button:enabled:hover,
   .journal-options button[aria-pressed="true"] { color: var(--primary); background: var(--surface-raised); }
   .journal-options button:disabled { opacity: .45; }
+  .copy-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .copy-status.visible {
+    inset: calc(100% + 3px) 6px auto auto;
+    z-index: 15;
+    width: auto;
+    height: auto;
+    max-width: calc(100% - 12px);
+    padding: .35rem .6rem;
+    border: 1px solid var(--edge);
+    border-radius: 6px;
+    color: var(--ink);
+    background: var(--surface);
+    clip-path: none;
+    white-space: normal;
+    font-size: .75rem;
+    pointer-events: none;
+  }
   @media (max-width: 980px) {
     .panel-collapse { display: none; }
     summary { min-width: 44px; min-height: 44px; }

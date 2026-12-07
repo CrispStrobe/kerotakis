@@ -31,7 +31,10 @@ export function notebookMarkdown(
         out.push("```", `kero> ${entry.text}`, "```");
         break;
       case "line":
-        if (entry.text) out.push(engineText(entry.text), "");
+        if (entry.text && !/^v\d+:$/i.test(entry.text)) out.push(engineText(entry.text), "");
+        for (const warning of entry.warnings ?? []) {
+          out.push(`> ${engineText(warning)}`, "");
+        }
         for (const limit of entry.modelLimits ?? []) {
           out.push(`> **${t("model limits")}** · ${engineText(limit)}`, "");
         }

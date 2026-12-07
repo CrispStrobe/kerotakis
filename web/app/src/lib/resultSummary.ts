@@ -63,6 +63,8 @@ export type ResultSummary = {
   /** The concept note: why nothing happened, or what the model did not couple. */
   note?: string;
   safety?: ResultSafety;
+  modelLimits?: string[];
+  phaseAmountWithheld?: boolean;
 };
 
 type EngineEvent = Record<string, unknown>;
@@ -400,6 +402,7 @@ function saysMoreThanTheReading(summary: ResultSummary): boolean {
     || summary.equation
     || summary.temperature
     || summary.safety
+    || summary.modelLimits?.length
     || summary.boundary
     || summary.note,
   ) || summary.quantities.some((quantity) => quantity.label !== "reading");
@@ -440,6 +443,13 @@ export function summarizeResult(
   if (!event || typeof event.event !== "string") return null;
 
   const vessel = eventVessel(event);
+  const limits = typed.filter((item) => item.event === "not_yet_modeled"
+    && (vessel === undefined || eventVessel(item) === vessel));
+  const modelLimits = [...new Set(limits.flatMap((item) =>
+    typeof item.what === "string" && item.what.trim() ? [item.what.trim()] : [],
+  ))];
+  const phaseAmountWithheld = ["precipitated", "dissolved"].includes(event.event)
+    && limits.some((item) => item.cause === "model-boundary");
   // Only `org_reacted`, `reaction_occurred`, `decayed` and `cell_voltage`
   // carry an equation, and the significant event is usually one of the
   // observations *beside* them (a precipitate, a gas). So the equation is
@@ -471,7 +481,7 @@ export function summarizeResult(
     vessel,
     equation,
     reactants: reactantsOf(equation),
-    observation: observation(rendered, equation),
+    observation: phaseAmountWithheld ? undefined : observation(rendered, equation),
     temperature: moved
       ? {
         beforeK: beforeTemperature!,
@@ -481,11 +491,13 @@ export function summarizeResult(
       }
       : undefined,
     temperatureDeltaK: moved ? temperatureDeltaK : undefined,
-    quantities: quantities(event, typed, vessel),
+    quantities: phaseAmountWithheld ? [] : quantities(event, typed, vessel),
     boundary: boundary(event),
     provenance: provenance(event),
     note: conceptNote(typed, event),
     safety: safetyNote(typed),
+    ...(modelLimits.length > 0 ? { modelLimits } : {}),
+    ...(phaseAmountWithheld ? { phaseAmountWithheld } : {}),
   };
 
   // A plain reading gets no card. The feed line IS the record of it, and a

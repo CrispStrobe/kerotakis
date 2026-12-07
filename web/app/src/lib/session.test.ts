@@ -879,10 +879,9 @@ describe("Session", () => {
     expect(s.feed).toContainEqual(expect.objectContaining({
       kind: "note", text: "Evidence: 25.0% of vessel v1 entered bench react.",
     }));
-    expect(s.feed).toContainEqual(expect.objectContaining({
-      kind: "hazard", severity: "danger", hazardText: "corrosive spill",
-      realWorld: "isolate and neutralise",
-    }));
+    expect(s.feed).toContainEqual({
+      kind: "line", text: "", warnings: ["danger — corrosive spill — isolate and neutralise"],
+    });
   });
 
   it("colours a transfer from the computed pre-transfer source liquid", async () => {
@@ -1624,7 +1623,7 @@ describe("Session", () => {
     });
   });
 
-  it("hazard events become cards; a veto reads as a refusal", async () => {
+  it("hazard events attach to the observation; a veto reads as a refusal", async () => {
     const host = new FakeHost();
     host.runScript = async (script: string) => ({
       steps: [
@@ -1646,9 +1645,8 @@ describe("Session", () => {
     });
     const s = new Session(host);
     await s.submit("add v1 NaOCl 10mL");
-    const hazard = s.feed.find((f) => f.kind === "hazard");
-    expect(hazard?.severity).toBe("danger");
-    expect(hazard?.text).toContain("chloramine");
+    const observation = s.feed.find((f) => f.text.startsWith("did:"));
+    expect(observation?.warnings).toEqual(["danger — chloramine gas — bleach and ammonia make a gas that hurts to breathe"]);
     expect(s.feed.some((f) => f.kind === "refusal" && f.text.includes("will not do"))).toBe(
       true,
     );

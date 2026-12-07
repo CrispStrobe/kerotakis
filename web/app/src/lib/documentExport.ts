@@ -110,6 +110,30 @@ export async function printDocument(): Promise<void> {
   else window.print();
 }
 
+export async function copyDocumentText(text: string): Promise<void> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+  } catch {
+    // Embedded web views may allow a user-initiated copy through the editor.
+  }
+  const focused = document.activeElement;
+  const field = document.createElement("textarea");
+  field.value = text;
+  field.readOnly = true;
+  field.style.cssText = "position:fixed;inset:0 auto auto 0;opacity:0;pointer-events:none";
+  document.body.append(field);
+  try {
+    field.select();
+    if (!document.execCommand("copy")) throw new Error(t("Could not copy the journal."));
+  } finally {
+    field.remove();
+    if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+  }
+}
+
 export async function svgToPng(svg: File, width: number, height: number): Promise<File> {
   const url = URL.createObjectURL(svg);
   try {

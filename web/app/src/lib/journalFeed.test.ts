@@ -163,3 +163,15 @@ describe("collapsed model limits", () => {
       .toEqual([{ kind: "line", text: "warning" }]);
   });
 });
+
+it("keeps a translated caution once beside the result for its vessel", () => {
+  const caution = "GEFAHR [Vorsicht]: Die Mischung schäumt; sie kann spritzen.";
+  const warning = { event: "hazard_warning", vessel: 0, hazard: "Die Mischung schäumt", real_world: "sie kann spritzen." };
+  expect(resultFeedEntries({
+    rendered: [caution, caution, "v1: pH 1,40", "v2: pH 7,00"],
+    events: [warning, warning],
+  }, "solver sources")).toEqual([
+    { kind: "line", text: "v1: pH 1,40", warnings: [caution] },
+    { kind: "line", text: "v2: pH 7,00" },
+  ]);
+});

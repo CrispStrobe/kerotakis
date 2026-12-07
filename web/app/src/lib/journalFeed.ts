@@ -1,5 +1,6 @@
 import type { FeedEntry } from "./session.svelte";
 import { buildProvenance, carryRouting, type ProvenanceStep } from "./provenance";
+import { t } from "./i18n.svelte";
 
 /**
  * What the journal shows, as a function rather than as markup.
@@ -69,8 +70,51 @@ export function resultFeedEntries(step: ProvenanceStep & {
   model_limit_lines?: number[];
 }, sourceLabel: string): FeedEntry[] {
   const limitLines = new Set(step.model_limit_lines);
+  const limits = new Map<number, Set<string>>();
+  if (limitLines.size > 0) {
+    for (const raw of step.events) {
+      const event = raw as { event?: string; vessel?: unknown; what?: unknown } | null;
+      if (event?.event !== "not_yet_modeled" || typeof event.vessel !== "number"
+        || !Number.isInteger(event.vessel) || event.vessel < 0 || typeof event.what !== "string"
+        || !event.what.trim()) continue;
+      const explanations = limits.get(event.vessel) ?? new Set<string>();
+      explanations.add(event.what.trim());
+      limits.set(event.vessel, explanations);
+    }
+    // Keep the transcript if an older host supplied indices without reasons.
+    if (limits.size === 0) limitLines.clear();
+  }
+  const warnings = new Map<number | null, Set<string>>();
+  const warningLines = new Set<number>();
+  for (const raw of step.events) {
+    const event = raw as {
+      event?: string; hazard?: unknown; real_world?: unknown; vessel?: unknown; severity?: unknown;
+    } | null;
+    if (event?.event !== "hazard_warning" && event?.event !== "spill_hazard") continue;
+    const hazard = typeof event.hazard === "string" ? event.hazard.trim() : "";
+    const advice = typeof event.real_world === "string" ? event.real_world.trim() : "";
+    if (!hazard && !advice) continue;
+    const vessel = typeof event.vessel === "number" && Number.isInteger(event.vessel) && event.vessel >= 0
+      ? event.vessel : null;
+    const reasons = warnings.get(vessel) ?? new Set<string>();
+    let found = false;
+    // Both strings come from the localized event. Retain the renderer's
+    // severity and context (for example the spill destination) verbatim.
+    for (const [index, line] of step.rendered.entries()) {
+      if ((!hazard || line.includes(hazard)) && (!advice || line.includes(advice))) {
+        reasons.add(line);
+        warningLines.add(index);
+        found = true;
+      }
+    }
+    if (!found) {
+      const severity = typeof event.severity === "string" && event.severity ? t(event.severity) : t("hazard");
+      reasons.add([severity, hazard, advice].filter(Boolean).join(" — "));
+    }
+    warnings.set(vessel, reasons);
+  }
   const entries = step.rendered.flatMap((text, index): FeedEntry[] =>
-    limitLines.has(index) ? [] : [{ kind: "line", text }],
+    limitLines.has(index) || warningLines.has(index) ? [] : [{ kind: "line", text }],
   );
   const changes = carryRouting({}, {
     events: step.events.filter((event) => (event as { event?: string } | null)?.event === "solution_routed"),
@@ -80,7 +124,7 @@ export function resultFeedEntries(step: ProvenanceStep & {
     const vessel = entryVessel(entry);
     if (vessel !== null) {
       matched.set(vessel, entry);
-    } else if (limitLines.size > 0) {
+    } else if (limitLines.size > 0 || warnings.size > 0) {
       // At lv1 the vessel can be inside prose such as "You add water to v1."
       const mentioned = new Set([...entry.text.matchAll(/\bv(\d+)\b/gi)].map((match) => Number(match[1]) - 1));
       for (const id of mentioned) {
@@ -98,25 +142,19 @@ export function resultFeedEntries(step: ProvenanceStep & {
     }
     entry.solverProvenance = buildProvenance(step, { vessel });
   }
-  if (limitLines.size > 0) {
-    const limits = new Map<number, Set<string>>();
-    for (const raw of step.events) {
-      const event = raw as { event?: string; vessel?: unknown; what?: unknown } | null;
-      if (event?.event !== "not_yet_modeled" || typeof event.vessel !== "number"
-        || !Number.isInteger(event.vessel) || event.vessel < 0 || typeof event.what !== "string"
-        || !event.what.trim()) continue;
-      const explanations = limits.get(event.vessel) ?? new Set<string>();
-      explanations.add(event.what.trim());
-      limits.set(event.vessel, explanations);
+  for (const [vessel, explanations] of limits) {
+    const row: FeedEntry = matched.get(vessel) ?? { kind: "line", text: `v${vessel + 1}:` };
+    row.modelLimits = [...explanations];
+    if (!matched.has(vessel)) {
+      entries.push(row);
+      matched.set(vessel, row);
     }
-    // A malformed or mismatched host reply may lack the structured reasons.
-    // Keep its transcript intact in that case.
-    if (limits.size === 0) return step.rendered.map((text) => ({ kind: "line", text }));
-    for (const [vessel, explanations] of limits) {
-      const row: FeedEntry = matched.get(vessel) ?? { kind: "line", text: `v${vessel + 1}:` };
-      row.modelLimits = [...explanations];
-      if (!matched.has(vessel)) entries.push(row);
-    }
+  }
+  for (const [vessel, reasons] of warnings) {
+    const row = (vessel === null ? entries.at(-1) : matched.get(vessel))
+      ?? { kind: "line", text: vessel === null ? "" : `v${vessel + 1}:` };
+    row.warnings = [...new Set([...(row.warnings ?? []), ...reasons])];
+    if (!entries.includes(row)) entries.push(row);
   }
   return entries;
 }

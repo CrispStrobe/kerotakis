@@ -20,7 +20,7 @@
   import TitrationComparison from "./lib/components/TitrationComparison.svelte";
   import SaveAsDialog from "./lib/components/SaveAsDialog.svelte";
   import { exportPortableLab, readPortableLab } from "./lib/portableLab";
-  import { exportName, pickNativeBenchDocument, printDocument, saveDocument, saveNativeLabAs, savePicker, shareDocument, writeDocument } from "./lib/documentExport";
+  import { copyDocumentText, exportName, pickNativeBenchDocument, printDocument, saveDocument, saveNativeLabAs, savePicker, shareDocument, writeDocument } from "./lib/documentExport";
   import Timeline from "./lib/components/Timeline.svelte";
   import LessonBar from "./lib/components/LessonBar.svelte";
   import Burette from "./lib/components/Burette.svelte";
@@ -28,7 +28,7 @@
   import ApparatusForm from "./lib/components/ApparatusForm.svelte";
   import { APPARATUS } from "./lib/apparatus";
   import { caseAwardedTools } from "./lib/storyChapter";
-  import { defaultAmount } from "./lib/amounts";
+  import { reagentDoseCommand } from "./lib/amounts";
   import { KINDS } from "./lib/glassware";
   import { notebookMarkdown } from "./lib/notebook";
   import HelpDialog from "./lib/components/HelpDialog.svelte";
@@ -327,7 +327,7 @@
     );
     for (let second = 0; second < 10; second += 1) {
       if (journalGeneration !== benchGeneration) break;
-      if (!(await session.submit("wait 1s"))) break;
+      if (!(await session.submit("wait 1s", { keepLatestResult: true }))) break;
       await tick();
       const vessels = session.scene?.vessels ?? [];
       const nextFoam = vessels.reduce(
@@ -1141,12 +1141,16 @@
     return new File([labWithBenchLayout(session.exportLab(), benchLayout)], name, { type: "text/plain" });
   }
 
-  function notebookDocument() {
-    return new File([notebookMarkdown(session.feed, {
+  function journalText() {
+    return notebookMarkdown(session.feed, {
       date: new Date().toISOString().slice(0, 10),
       register: session.register,
       labWork,
-    })], "notebook.md", { type: "text/markdown" });
+    });
+  }
+
+  function notebookDocument() {
+    return new File([journalText()], "notebook.md", { type: "text/markdown" });
   }
 
   async function documentAction(action: () => Promise<void>) {
@@ -1907,10 +1911,12 @@
       onopencabinet={() => (instrumentSurface.open = true)}
       onremove={(vessel) => (removeRequest = vessel)}
       onmove={saveBenchLayout}
-      ondropspecies={(id, p) =>
-        void dispense(
-          `add v${id + 1} ${p.key} ${defaultAmount(session.register, p.phase)}`,
-        )}
+      ondropspecies={(id, payload) => {
+        const item = session.shelf.find((entry) => entry.key === payload.key) ?? payload;
+        const vessel = session.scene?.vessels.find((entry) => entry.id === id);
+        const capacityMl = KINDS[vessel?.label ?? "beaker"]?.capacity_ml ?? 400;
+        void dispense(reagentDoseCommand(id, item, capacityMl, session.register));
+      }}
     />
     {#if apparatusSpec}
       {#key `${apparatusSpec.verb}:${apparatusTarget}`}
@@ -1995,6 +2001,7 @@
         canCompose={true}
         canExport={notebookHasContents}
         onreport={openLabReport}
+        oncopy={() => copyDocumentText(journalText())}
         onsave={() => runBenchMenu("save-notebook")}
         onshare={() => runBenchMenu("share-notebook")}
         onprint={() => runBenchMenu("print")}

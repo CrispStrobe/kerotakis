@@ -91,6 +91,7 @@ export type FeedEntry = {
   chart?: ChartSpec;
   solverProvenance?: ProvenanceReport;
   modelLimits?: string[];
+  warnings?: string[];
   /** Collapsed-tick marker: how many identical ticks the block above stands for. */
   repeat?: number;
 };
@@ -1227,11 +1228,11 @@ export class Session {
 
   /** Run one command line — from the command bar or compiled from a
    * gesture. Returns whether the engine accepted it. */
-  async submit(line: string): Promise<boolean> {
-    return this.submitCommand(line);
+  async submit(line: string, { keepLatestResult = false } = {}): Promise<boolean> {
+    return this.submitCommand(line, undefined, keepLatestResult);
   }
 
-  private async submitCommand(line: string, onAccepted?: () => void): Promise<boolean> {
+  private async submitCommand(line: string, onAccepted?: () => void, keepLatestResult = false): Promise<boolean> {
     const trimmed = line.trim();
     if (!trimmed || this.busy) return false;
     this.busy = true;
@@ -1286,10 +1287,8 @@ export class Session {
       }
       const beforeScene = this.scene;
       const result = await this.host.runScript(trimmed);
+      const resultLines: string[] = [];
       for (const step of result.steps) {
-        // Hazard events become cards, from the typed event itself — the
-        // warning always precedes the chemistry, and the chemistry then
-        // runs and shows why (the engine's "hazards teach" rule).
         for (const event of step.events as Array<Record<string, unknown>>) {
           this.recordEffect(event);
           const incidentEvidence = incidentNotebookEvidence(event);
@@ -1351,17 +1350,7 @@ export class Session {
               (event as { curve: [number, number][] }).curve,
             );
           }
-          if (event?.event === "hazard_warning" || event?.event === "spill_hazard") {
-            const hazardText = String(event.hazard ?? "");
-            const realWorld = String(event.real_world ?? "");
-            this.feed.push({
-              kind: "hazard",
-              severity: String(event.severity ?? ""),
-              text: `${hazardText} — ${realWorld}`,
-              hazardText,
-              realWorld,
-            });
-          } else if (event?.event === "safety_veto") {
+          if (event?.event === "safety_veto") {
             this.feed.push({
               kind: "refusal",
               text: String(event.reason ?? t("the bench refused this operation")),
@@ -1381,7 +1370,10 @@ export class Session {
           this.missionOutcome = { ...this.missionOutcome, secured };
         }
         let pinnedEquation = false;
-        this.feed.push(...resultFeedEntries(step, t("solver sources")));
+        const journalResult = resultFeedEntries(step, t("solver sources"));
+        this.feed.push(...journalResult);
+        resultLines.push(...journalResult.map((entry) => entry.text)
+          .filter((text) => text && !/^v\d+:$/i.test(text)));
         // GUI-125: the equation comes off the EVENT, never out of the prose.
         // Scraping any line with a `→` pinned the routing announcement and
         // the temperature change onto the REAKTION rail and into the
@@ -1426,10 +1418,12 @@ export class Session {
         }
       }
       const resultEvents = result.steps.flatMap((step) => step.events);
-      const resultLines = result.steps.flatMap((step) => step.rendered);
-      this.latestResult = summarizeResult(resultEvents, resultLines, beforeScene, result.scene ?? this.scene);
-      // GUI-052: the last step, not the concatenation. See `latestStep`.
-      this.latestStep = (result.steps[result.steps.length - 1] as ProvenanceStep | undefined) ?? null;
+      const latest = summarizeResult(resultEvents, resultLines, beforeScene, result.scene ?? this.scene);
+      if (latest || !keepLatestResult) {
+        this.latestResult = latest;
+        // Keep the result and its provenance together through automatic waits.
+        this.latestStep = (result.steps.at(-1) as ProvenanceStep | undefined) ?? null;
+      }
       // The routing, though, is carried over EVERY step of the result and
       // not only the last: a `run_script` of ten lines may state the
       // routing on its second and be quiet thereafter, and that statement

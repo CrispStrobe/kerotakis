@@ -2,11 +2,10 @@
   import { tick, type Snippet } from "svelte";
   import { typesetFormulaTokens } from "../formula";
   import type { ShelfItem } from "../session.svelte";
-  import { amountUnits, suggestedAmount, type AmountUnit } from "../amounts";
+  import { amountUnits, suggestedReagentDose, type AmountUnit } from "../amounts";
   import {
     SOLUTION_UNITS,
     concentrationOptions,
-    defaultConcentration,
     normaliseConcentration,
     shelfVisibleAt,
     solutionCommand,
@@ -99,8 +98,7 @@
    */
   let info = $state<string | null>(null);
   const infoPanelId = (key: string) => `shelf-info-${key}`;
-  // Placeholders only: `toggle` and the focus request both reset these from
-  // `suggestedAmount(…, register)` before the form is shown.
+  // Placeholders only: the reagent's suggested dose is applied when opened.
   let amountValue = $state(0.1);
   let amountUnit = $state<AmountUnit>("mol");
   // E1: "" is the pure compound; "custom" reveals a typed field.
@@ -109,12 +107,28 @@
   function chosenConcentration(): string {
     return concentration === "custom" ? customConcentration : concentration;
   }
-  function resetConcentration(item: ShelfItem) {
-    concentration = defaultConcentration(register, item.key);
+  function doseUnits(item: ShelfItem, token: string): readonly AmountUnit[] {
+    return token || item.stock ? SOLUTION_UNITS : amountUnits(register, item.phase);
+  }
+
+  function openDose(item: ShelfItem) {
+    open = item.key;
+    const suggested = suggestedReagentDose(item, targetCapacityMl, register);
+    amountValue = suggested.value;
+    amountUnit = suggested.unit;
+    concentration = suggested.concentration;
     customConcentration = "";
-    if (concentration && item.phase !== "liquid") amountUnit = "mL";
-    // A stock bottle is measured as a solution: never a drop or a pinch.
-    if (item.stock && !(SOLUTION_UNITS as readonly string[]).includes(amountUnit)) amountUnit = "mL";
+  }
+
+  function chooseConcentration(item: ShelfItem, token: string) {
+    const previous = suggestedReagentDose(item, targetCapacityMl, register, concentration);
+    const isSuggested = amountValue === previous.value && amountUnit === previous.unit;
+    concentration = token;
+    if (isSuggested || !doseUnits(item, token).includes(amountUnit)) {
+      const suggested = suggestedReagentDose(item, targetCapacityMl, register, token);
+      amountValue = suggested.value;
+      amountUnit = suggested.unit;
+    }
   }
 
   /** The filter values keep the engine IDs, independent of display language. */
@@ -345,11 +359,7 @@
       open = null;
       return;
     }
-    open = item.key;
-    const suggested = suggestedAmount(item.phase, targetCapacityMl, register);
-    amountValue = suggested.value;
-    amountUnit = suggested.unit;
-    resetConcentration(item);
+    openDose(item);
   }
 
   let handledFocus = -1;
@@ -363,11 +373,7 @@
     phase = "";
     role = "";
     filtersOpen = false;
-    open = item.key;
-    const suggested = suggestedAmount(item.phase, targetCapacityMl, register);
-    amountValue = suggested.value;
-    amountUnit = suggested.unit;
-    resetConcentration(item);
+    openDose(item);
     void tick().then(() => amountForm?.querySelector("input")?.focus());
   });
 
@@ -533,14 +539,15 @@
             >+</button>
           </div>
           <select aria-label={t("unit")} bind:value={amountUnit}>
-            {#each concentration || item.stock ? SOLUTION_UNITS : amountUnits(register, item.phase) as unit (unit)}
+            {#each doseUnits(item, concentration) as unit (unit)}
               <option value={unit}>{unit}</option>
             {/each}
           </select>
           {#if concentrationOptions(register, item.key).length}
-            <select aria-label={t("concentration")} bind:value={concentration}>
+            <select aria-label={t("concentration")} value={concentration}
+              onchange={(event) => chooseConcentration(item, event.currentTarget.value)}>
               {#each concentrationOptions(register, item.key) as option (option.token)}
-                <option value={option.token}>{option.token || t("pure substance")}</option>
+                <option value={option.token}>{option.token.replace(/([M%])$/, " $1") || t("pure substance")}</option>
               {/each}
               <option value="custom">{t("custom concentration")}</option>
             </select>
@@ -557,7 +564,7 @@
           {/if}
           <button class="add-amount" type="submit">{t("add")}</button>
           <small title={t("selected vessel capacity: {capacity} mL", { capacity: targetCapacityMl })}>
-            {t("vessel: {capacity} mL", { capacity: targetCapacityMl })}
+            {item.stock ? `${item.stock.label} · ` : ""}{t("vessel: {capacity} mL", { capacity: targetCapacityMl })}
           </small>
         </form>
       {:else if !access.available}
