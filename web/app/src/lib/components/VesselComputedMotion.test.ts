@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { render } from "svelte/server";
 import type { SceneVessel } from "../host/EngineHost";
-import { effectFromEvent, type Effect } from "../magnitudes";
+import { effectFromEvent, effectWindowMs, type Effect } from "../magnitudes";
 import Vessel from "./Vessel.svelte";
 
 const vessel: SceneVessel = {
@@ -199,15 +199,30 @@ describe("computed gas and foam motion", () => {
         effects: [{ kind: "foam", at: Date.now(), magnitude: 1 }],
       } }).body;
       const endY = (html: string) => {
-        const path = html.match(/class="foam-spill-flow[^"]*" d="([^"]+)" pathLength="1"/);
-        expect(path).toBeTruthy();
-        return Number(path?.[1].trim().split(/\s+/).at(-1));
+        const path = html.match(/class="foam-spill-flow[^"]*" d="([^"]+)" pathLength="1"/)?.[1];
+        if (!path) throw new Error("Missing foam spill path");
+        return Number(path.trim().split(/\s+/).at(-1));
       };
       const large = spill(1.015);
       expect(large).toContain('data-foam-overflow-l="1.015"');
       expect(large).toMatch(/class="foam-overflow[^"]*flowing/);
       expect(endY(large)).toBeGreaterThan(endY(spill(0.02)));
     });
+  });
+
+  it("draws dissolving grains at different depths and lets every grain finish", () => {
+    const dissolving = draw([{
+      kind: "dissolve", at: Date.now(), magnitude: 1, reading: 0.01,
+    }]);
+    expect(dissolving).toContain('class="dissolving-grains');
+    expect(dissolving).toContain('data-dissolve-moles="1.000e-2"');
+    const depths = [...dissolving.matchAll(/class="dissolving[^"]*" cx="[^"]+" cy="([^"]+)"/g)];
+    expect(new Set(depths.map((depth) => depth[1])).size).toBeGreaterThan(3);
+    const timings = [...dissolving.matchAll(/--dissolve-time:([\d.]+)s;--dissolve-delay:([\d.]+)s/g)];
+    expect(timings).toHaveLength(depths.length);
+    for (const [, duration, delay] of timings) {
+      expect((Number(duration) + Number(delay)) * 1000).toBeLessThan(effectWindowMs("dissolve"));
+    }
   });
 
   /**

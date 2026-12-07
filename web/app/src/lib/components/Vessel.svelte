@@ -934,7 +934,7 @@
       <!-- Layers (GUI-058): the engine's computed phase split, drawn
            bottom-up — hexane floats on water because the LLE said so.
            A mixed solution is one layer and renders exactly as before. -->
-      {#each stackedLayers as layer (layer.species + layer.y)}
+      {#each stackedLayers as layer, index (layer.species + ":" + index)}
         <rect
           class="scene-liquid-layer"
           x={INNER_X}
@@ -1887,13 +1887,14 @@
         <ellipse cx="50" cy={BOTTOM_Y - Math.max(liquidH, 4)} rx="11" ry="2.6" style="animation-delay:0.12s" />
       </g>
     {/if}
-    {#if dissolveEffect && liquidH > 0}
-      <!-- The mirror of the precipitate: the same grains, shrinking away.
-           A speck and a spoonful of salt used to dissolve as one r=4 circle. -->
-      {@const dCount = Math.max(1, dissolveGrains.count)}
+    {#if dissolveEffect && liquidH > 0 && dissolveGrains.count > 0}
+      {@const dCount = dissolveGrains.count}
       {@const dRadius = Math.max(0.9, Math.min(4, 1.3 * dissolveGrains.radiusScale))}
+      {@const colour = dissolveEffect.solid?.colour ?? "var(--surface)"}
+      {#key dissolveEffect.at}
       <g
         class="dissolving-grains"
+        clip-path={`url(#vclip-${vessel.id})`}
         data-dissolve-moles={(dissolveEffect.solid?.moles ?? dissolveEffect.reading ?? 0).toExponential(3)}
         data-molar-volume-l={(dissolveEffect.solid?.molarVolumeLPerMol ?? FALLBACK_MOLAR_VOLUME_L).toExponential(3)}
         data-grain-count={dCount}
@@ -1903,15 +1904,20 @@
         })}
       >
         {#each Array.from({ length: dCount }, (_, i) => i) as i (i)}
+          {@const r = Math.min(liquidH * .18, dRadius * (.7 + .6 * scatter(i, 2)))}
+          {@const x = INNER_X + r + scatter(i) * Math.max(0, INNER_W - 2 * r)}
+          {@const y = BOTTOM_Y - r - liquidH * (.06 + .34 * scatter(i, 1))}
           <circle
             class="dissolving"
-            cx={INNER_X + 5 + ((i * 29) % Math.max(1, INNER_W - 10))}
-            cy={BOTTOM_Y - 6 - ((i * 11) % Math.max(3, Math.round(liquidH * 0.3)))}
-            r={dRadius}
-            style={`animation-delay:${(i * 0.09).toFixed(2)}s${dissolveEffect.solid?.colour ? `;fill:${dissolveEffect.solid.colour}` : ""}`}
+            cx={x}
+            cy={y}
+            {r}
+            fill={colour}
+            style={`--dissolve-drift:${(scatter(i, 3) - .5) * 5}px;--dissolve-time:${.86 + .18 * scatter(i, 4)}s;--dissolve-delay:${.3 * scatter(i, 5)}s`}
           />
         {/each}
       </g>
+      {/key}
     {/if}
     {#if absorbEffect && liquidH > 0}
       <!-- GUI-099 ANIM-5: gas crossing INWARD. `gas_evolved` grows bubbles
@@ -4340,16 +4346,13 @@
     80% { opacity: .9; }
     100% { opacity: .24; transform: translate(var(--drift), var(--fall)) scale(.9); }
   }
-  /* A dissolving grain SHRINKS. The old rule scaled it to 3.5x, which read
-     as a puff rather than a crystal going into solution; each grain now has
-     its own origin so a whole population can shrink where it stands. */
   .dissolving {
-    fill: none;
     stroke: var(--ink);
-    stroke-width: 1.2;
+    stroke-opacity: .55;
+    stroke-width: .4;
     transform-box: fill-box;
     transform-origin: center;
-    animation: dissolve 1.3s ease-out forwards;
+    animation: dissolve var(--dissolve-time) ease-out var(--dissolve-delay) both;
   }
   @keyframes dissolve {
     from {
@@ -4358,8 +4361,14 @@
     }
     to {
       opacity: 0;
-      transform: scale(0.06);
+      transform: translateX(var(--dissolve-drift)) scale(0.06);
     }
+  }
+  .scene-liquid-layer {
+    transition: fill .55s ease-out, opacity .55s ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scene-liquid-layer { transition: none; }
   }
   .headspace {
     fill: var(--cool);

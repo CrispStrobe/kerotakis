@@ -1328,7 +1328,7 @@ export class Session {
         for (const event of step.events as Array<Record<string, unknown>>) {
           const visual = this.recordEffect(event);
           if (singleStep && visual && (
-            ["foam", "vent", "contain", "precipitate"].includes(visual.effect.kind)
+            ["foam", "vent", "contain", "precipitate", "dissolve"].includes(visual.effect.kind)
             || visual.effect.operation === "pour"
           )) animation.push(visual);
           const incidentEvidence = incidentNotebookEvidence(event);
