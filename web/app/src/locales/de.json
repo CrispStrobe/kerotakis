@@ -78,6 +78,7 @@
   "balloon pressure": "Ballondruck",
   "cola shell surrogate": "Cola und Schalenmodell",
   "flame colour series": "Flammenfarbenreihe",
+  "alkali flame predictions": "Flammenfarben der Alkalimetalle",
   "grinding rate boundary": "Grenze bei Mahlen und Geschwindigkeit",
   "hard water soap boundary": "Grenze bei hartem Wasser und Seife",
   "invisible ink boundary": "Grenze der unsichtbaren Tinte",
@@ -3342,7 +3343,6 @@
   "Flame colour challenge": "Flammenfarben-Challenge",
   "Unpin {element}": "{element} lösen",
   "Pin to compare": "Für Vergleich anheften",
-  "Select another element to compare with {element}.": "Wähle ein weiteres Element für den Vergleich mit {element}.",
-  "alkali flame predictions": "Flammenfarben der Alkalimetalle"
+  "Select another element to compare with {element}.": "Wähle ein weiteres Element für den Vergleich mit {element}."
  }
 }

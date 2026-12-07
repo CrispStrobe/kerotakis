@@ -508,6 +508,7 @@
   "balloon pressure": "",
   "cola shell surrogate": "",
   "flame colour series": "",
+  "alkali flame predictions": "",
   "grinding rate boundary": "",
   "hard water soap boundary": "",
   "invisible ink boundary": "",
@@ -3354,7 +3355,6 @@
   "Unpin {element}": "",
   "Pin to compare": "",
   "Select another element to compare with {element}.": "",
-  "alkali flame predictions": "",
   "Zirconium": ""
  }
 }

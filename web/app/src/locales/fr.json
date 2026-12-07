@@ -738,6 +738,7 @@
   "balloon pressure": "pression du ballon",
   "cola shell surrogate": "substitut de coquille au cola",
   "flame colour series": "série des couleurs de flamme",
+  "alkali flame predictions": "Couleurs de flamme des métaux alcalins",
   "grinding rate boundary": "limite de la vitesse de broyage",
   "hard water soap boundary": "limite du savon en eau dure",
   "invisible ink boundary": "limite de l'encre invisible",
@@ -3353,7 +3354,6 @@
   "Flame colour challenge": "Défi des couleurs de flamme",
   "Unpin {element}": "Désépingler {element}",
   "Pin to compare": "Épingler pour comparer",
-  "Select another element to compare with {element}.": "Sélectionnez un autre élément pour le comparer à {element}.",
-  "alkali flame predictions": "Couleurs de flamme des métaux alcalins"
+  "Select another element to compare with {element}.": "Sélectionnez un autre élément pour le comparer à {element}."
  }
 }
