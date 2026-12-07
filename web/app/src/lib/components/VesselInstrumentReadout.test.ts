@@ -53,6 +53,14 @@ describe("how long an instrument reading stays up", () => {
 });
 
 describe("the reading a phone can actually read", () => {
+  it("lays out the animated liquid canvas beside the glass SVG", () => {
+    const drawn = draw([], {
+      fluidLookup: (key) => ({ key, srgb: [245, 250, 252], density: 1 }),
+    }).replace(/<!--[\s\S]*?-->/g, "");
+    expect(drawn).toMatch(/<button class="glassbtn[^>]*>\s*<svg[\s\S]*?<\/svg>\s*<canvas[^>]*aria-hidden="true"/);
+    expect(drawn).not.toContain("<foreignObject");
+  });
+
   it("renders a bounded liquid shape for an inspection instead of a clipped rectangle", () => {
     const drawn = draw([{
       kind: "inspect", at: Date.now(), magnitude: 0.5,

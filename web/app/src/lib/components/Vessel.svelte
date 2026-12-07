@@ -1494,10 +1494,6 @@
       </g>
     {/if}
 
-    {#if fluidLookup}
-      <FluidOverlay {vessel} {effects} lookup={fluidLookup} />
-    {/if}
-
     {#if incandescent}
       <!-- GUI-099 red heat: above ~800 K the contents glow in the visible,
            and the colour is a function of temperature alone (the blackbody
@@ -3229,6 +3225,9 @@
       </g>
     {/if}
   </svg>
+  {#if fluidLookup}
+    <FluidOverlay {vessel} {effects} lookup={fluidLookup} />
+  {/if}
   {#if ignitionEffect && gpuIgnition}
     {#if gpuMetricsRegistry}
       <span class="ignition-flame-gpu" aria-hidden="true">
@@ -3539,6 +3538,9 @@
   }
   svg {
     height: auto;
+  }
+  .glassbtn > svg {
+    display: block;
   }
   .glass {
     fill: none;

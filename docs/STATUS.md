@@ -155,6 +155,9 @@ the four final calcite amounts in the carbonate feed-order experiment.
 The card is available at every detail level. All equipment entries have portraits,
 including the pH meter and Geiger counter. The live gas-volume meter shows
 a graduated syringe, moving plunger and a numeric reading.
+The animated liquid canvas follows the vessel's HTML layout. This keeps
+WebKit from rendering a pale rectangle offset from the liquid during mixing
+and precipitation.
 Curated reaction commands are available to scripts and the command line.
 
 Studies can sweep titrant concentration or the volume added per dose. A saved
