@@ -182,8 +182,8 @@
   .sandbox-building { background: linear-gradient(145deg, color-mix(in srgb, var(--instrument) 88%, white), color-mix(in srgb, var(--primary) 65%, black)); }
   .kicker { color: var(--discovery); }
   .sandbox-destination .kicker { color: var(--instrument); }
-  .destination-heading { min-height: 2.8rem; display: flex; flex-direction: column; justify-content: flex-end; }
-  .destination h3 { margin: .18rem 0 .4rem; font-size: 1.3rem; }
+  .destination-heading { display: grid; grid-template-rows: 1rem auto; }
+  .destination h3 { grid-row: 2; margin: .18rem 0 .4rem; font-size: 1.3rem; }
   .destination p { margin: 0; color: var(--dim); font-size: .82rem; line-height: 1.45; }
   .destination-meta { display: flex; flex-wrap: wrap; gap: .35rem; margin: .8rem 0; }
   .destination-meta span { padding: .25rem .45rem; border-radius: 999px; color: var(--dim); background: var(--surface-raised); font-size: .62rem; font-weight: 700; }
