@@ -1479,6 +1479,63 @@ describe("Session", () => {
     expect(s.latestProvenance.headline).toBeNull();
   });
 
+  it("binds the result card to the step and vessel that produced it", async () => {
+    const host = new FakeHost();
+    host.runScript = async () => ({
+      steps: [
+        {
+          operator: {},
+          events: [
+            { event: "precipitated", vessel: 0, moles: 0.01 },
+            { event: "solution_routed", vessel: 0, provenance: { engine: "PHREEQC", dataset: "first.dat" } },
+          ],
+          rendered: ["v1: a precipitate formed"],
+        },
+        {
+          operator: {},
+          events: [
+            { event: "not_yet_modeled", vessel: 0, cause: "model-boundary", what: "Later state exceeds range" },
+            { event: "solution_routed", vessel: 0, provenance: { engine: "PHREEQC", dataset: "later.dat" } },
+          ],
+          rendered: ["v1: later warning"],
+          model_limit_lines: [0],
+        },
+      ],
+    });
+    const s = new Session(host);
+    await s.submit("add v1 NaCl 1g\nwait 1s");
+    expect(s.latestResult).toMatchObject({
+      vessel: 0,
+      observation: "v1: a precipitate formed",
+      quantities: [expect.objectContaining({ value: 0.01 })],
+    });
+    expect(s.latestResult?.modelLimits).toBeUndefined();
+    expect(s.latestProvenance.sources.map((source) => source.dataset)).toEqual(["later.dat"]);
+    s.selected = 1;
+    expect(s.latestResultProvenance).toMatchObject({
+      vessel: 0,
+      sources: [expect.objectContaining({ dataset: "first.dat" })],
+    });
+  });
+
+  it("shows the most recent substantive step of a batch submitted together", async () => {
+    const host = new FakeHost();
+    host.runScript = async () => ({
+      steps: [
+        { operator: {}, events: [{ event: "precipitated", vessel: 0, moles: 0.01 }], rendered: ["v1: earlier precipitation"] },
+        { operator: {}, events: [{ event: "mixed", vessel: 1 }], rendered: ["v2: later mixing"] },
+      ],
+    });
+    const s = new Session(host);
+    await s.submit("add v1 NaCl 1g\nstir v2 1s");
+    expect(s.latestResult).toMatchObject({
+      kind: "mixing",
+      vessel: 1,
+      observation: "v2: later mixing",
+      quantities: [],
+    });
+  });
+
   it("a step with no derivable ionic form leaves the strip molecular", async () => {
     const host = new FakeHost();
     host.runScript = async () => ({

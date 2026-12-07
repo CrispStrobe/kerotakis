@@ -1065,9 +1065,7 @@
   );
   /**
    * GUI-052: what the engine recorded about how the latest step was
-   * computed, for the vessel the bench is looking at. `empty` decides
-   * whether the result card offers the door at all — a card that opens onto
-   * "nothing recorded" teaches the reader to stop pressing it.
+   * computed, for the vessel the bench is looking at.
    */
   const provenance = $derived(session.latestProvenance);
 
@@ -2037,11 +2035,12 @@
       {/snippet}
       {#snippet resultSection()}
         {#if session.latestResult}
+          {@const report = session.latestResultProvenance}
           <LatestResultCard
             result={session.latestResult}
             onexpanded={(open) => (resultBodyOpen = open)}
-            onclose={() => (session.latestResult = null)}
-            onprovenance={provenance.empty ? undefined : () => (provenanceOpen = true)}
+            onclose={() => { session.latestResult = null; session.latestResultProvenance = null; }}
+            onprovenance={report && !report.empty ? () => (journalProvenance = report) : undefined}
           />
         {/if}
       {/snippet}

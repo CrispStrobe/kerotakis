@@ -740,16 +740,9 @@ export class Session {
   }
   /** Compact evidence digest for the latest accepted operation. */
   latestResult = $state<ResultSummary | null>(null);
-  /**
-   * GUI-052: the LAST step of the latest accepted command, kept raw.
-   *
-   * `latestResult` flattens every step of a command into one digest, which
-   * is right for a summary card and wrong for provenance: routing belongs
-   * to a single equilibrium pass, and the routes of three lines of a script
-   * concatenated together would describe a solve that never happened. So
-   * the provenance drawer reads one step, and this is it. Null between
-   * commands, and on any command the engine refused.
-   */
+  /** Routing evidence captured at the card's own step, for its vessel. */
+  latestResultProvenance = $state<ProvenanceReport | null>(null);
+  /** The last step for the bench-wide provenance command. */
   latestStep = $state<ProvenanceStep | null>(null);
   /**
    * The last routing each vessel was told about.
@@ -760,11 +753,8 @@ export class Session {
    * that changed it and nothing on the nine after, and a reader would
    * read the engine's quietness as an absence of provenance.
    *
-   * Cleared at EXACTLY the two places `latestStep` is cleared, and for
-   * exactly the same reason: a routing read against a bench state that a
-   * different script produced is the corpus route-leak bug on a screen.
-   * The engine rebuilds the vessel from the replayed script and announces
-   * again, so nothing is lost by dropping it.
+   * Cleared with `latestStep` when the bench is replaced or the timeline
+   * moves. The engine can announce routing again for the replayed state.
    */
   carriedRouting = $state<CarriedRouting>({});
   /**
@@ -1214,6 +1204,7 @@ export class Session {
       this.vesselEffects = {};
       this.closeInspector();
       this.latestResult = null;
+      this.latestResultProvenance = null;
       this.latestStep = null;
       this.carriedRouting = {};
       this.lastEquation = null;
@@ -1296,7 +1287,9 @@ export class Session {
       }
       const beforeScene = this.scene;
       const result = await this.host.runScript(trimmed);
-      const resultLines: string[] = [];
+      const singleStep = result.steps.length === 1;
+      let latest: { summary: ResultSummary; step: ProvenanceStep; routing: CarriedRouting } | null = null;
+      let routing = this.carriedRouting;
       for (const step of result.steps) {
         for (const event of step.events as Array<Record<string, unknown>>) {
           this.recordEffect(event);
@@ -1381,8 +1374,14 @@ export class Session {
         let pinnedEquation = false;
         const journalResult = resultFeedEntries(step, t("solver sources"));
         this.feed.push(...journalResult);
-        resultLines.push(...journalResult.map((entry) => entry.text)
-          .filter((text) => text && !/^v\d+:$/i.test(text)));
+        const resultLines = journalResult.map((entry) => entry.text)
+          .filter((text) => text && !/^v\d+:$/i.test(text));
+        routing = carryRouting(routing, step);
+        // A whole-script scene does not establish a temperature change for
+        // any of its individual steps. Those steps use their own events.
+        const summary = summarizeResult(step.events, resultLines, singleStep ? beforeScene : null,
+          singleStep ? result.scene ?? this.scene : null);
+        if (summary) latest = { summary, step, routing };
         // GUI-125: the equation comes off the EVENT, never out of the prose.
         // Scraping any line with a `→` pinned the routing announcement and
         // the temperature change onto the REAKTION rail and into the
@@ -1426,20 +1425,14 @@ export class Session {
           this.closeInspector();
         }
       }
-      const resultEvents = result.steps.flatMap((step) => step.events);
-      const latest = summarizeResult(resultEvents, resultLines, beforeScene, result.scene ?? this.scene);
       if (latest || !keepLatestResult) {
-        this.latestResult = latest;
-        // Keep the result and its provenance together through automatic waits.
-        this.latestStep = (result.steps.at(-1) as ProvenanceStep | undefined) ?? null;
+        this.latestResult = latest?.summary ?? null;
+        this.latestResultProvenance = latest
+          ? buildProvenance(latest.step, { vessel: latest.summary.vessel, carried: latest.routing })
+          : null;
+        this.latestStep = result.steps.at(-1) ?? null;
       }
-      // The routing, though, is carried over EVERY step of the result and
-      // not only the last: a `run_script` of ten lines may state the
-      // routing on its second and be quiet thereafter, and that statement
-      // is still the answer to where the tenth line's numbers came from.
-      for (const step of result.steps) {
-        this.carriedRouting = carryRouting(this.carriedRouting, step as ProvenanceStep);
-      }
+      this.carriedRouting = routing;
       // Register lines are session state, not chemistry; everything else
       // that the engine accepted becomes part of the replayable script.
       // A command issued mid-history truncates the undone future first.
@@ -1571,6 +1564,7 @@ export class Session {
       this.snapshots.clear();
       this.snapshots.set(position, active.snapshot);
       this.latestResult = null;
+      this.latestResultProvenance = null;
       this.latestStep = null;
       this.carriedRouting = {};
       this.lastDiscard = null;
@@ -1987,6 +1981,7 @@ export class Session {
       const was = this.position;
       this.position = target;
       this.latestResult = null;
+      this.latestResultProvenance = null;
       // Stepping through history moves to a bench state no single step
       // routed to; a stale routing record read against it would be the
       // corpus classifier's neighbour bug on a screen. The carried routing

@@ -142,7 +142,9 @@ existing provenance drawer for that step and vessel. Safety and model-limit
 warnings open with a triangle the same size as the source button. The journal
 menu copies or saves the full Markdown record, including collapsed warnings.
 The latest-result card identifies partial results and withholds a phase amount
-when the reported model boundary makes it unsupported. Wrapped journal
+when the reported model boundary makes it unsupported. After a multi-step
+script, the card shows the latest substantive step. Its source button opens
+the evidence recorded at that step for the vessel shown on the card. Wrapped journal
 rows keep their full height, and equations wrap inside the latest-result card.
 Journal dividers can resize the vessel details, latest result, report and
 observations with pointer or keyboard controls. The sections can fold
