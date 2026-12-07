@@ -7,8 +7,10 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
 
 The [KCl solubility benchmark](concentrated-hcl-coverage.md) interpolates public-domain
 saturation data for HCl, KCl and water. Two sources place the reported
-bench case below KCl saturation. Their 25 °C limits differ by about 12%.
-The engine's existing activity-range refusal remains in force.
+bench case below KCl saturation. Independent checks show about 2.5% mean
+absolute relative error at lower acid concentration and systematic
+underprediction against the high-acid 25 °C series. The engine's existing
+activity-range refusal remains in force.
 
 ## Release v0.1.7 (2026-11-23)
 

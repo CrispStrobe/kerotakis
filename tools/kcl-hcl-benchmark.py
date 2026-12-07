@@ -13,6 +13,7 @@ import argparse
 from bisect import bisect_left
 import json
 import math
+from statistics import mean
 
 
 HCL_G_PER_MOL = 36.461
@@ -37,6 +38,17 @@ SATURATION_MASS_PERCENT = {
         (26.5, 3.5), (30.4, 2.6),
     ),
 }
+
+
+# Potter & Clynne (1980), Table II, https://doi.org/10.1021/je60084a015.
+# Unambiguous overlapping observations, in °C and mass percent in the
+# saturated solution. These points are held out of the interpolator.
+POTTER_CLYNNE_CHECKS = (
+    (24.86, 4.02, 19.61), (58.75, 3.75, 24.97),
+    (23.89, 8.70, 12.97), (39.51, 8.46, 15.43),
+    (24.88, 13.88, 7.49), (53.92, 13.24, 11.71),
+    (25.93, 19.21, 3.93), (40.96, 18.94, 5.29),
+)
 
 
 def solution_molalities(hcl_percent: float, kcl_percent: float) -> tuple[float, float]:
@@ -73,12 +85,49 @@ def saturation_molality(hcl_molal: float, temperature_c: float) -> float | None:
     return interpolate(points, temperature_c)
 
 
+def cross_check() -> dict:
+    rows = []
+    for temperature, hcl_percent, kcl_percent in POTTER_CLYNNE_CHECKS:
+        acid, observed = solution_molalities(hcl_percent, kcl_percent)
+        prediction = saturation_molality(acid, temperature)
+        if prediction is None:
+            raise ValueError(
+                f"Potter–Clynne check outside interpolation domain: {acid:g} mol/kg at {temperature:g} °C"
+            )
+        rows.append({
+            "temperature_c": temperature,
+            "hcl_mol_per_kg_water": acid,
+            "observed_kcl_mol_per_kg_water": observed,
+            "interpolated_kcl_mol_per_kg_water": prediction,
+            "relative_error_percent": 100 * (prediction - observed) / observed,
+        })
+    absolute_errors = [abs(row["relative_error_percent"]) for row in rows]
+    return {
+        "source": "Potter and Clynne (1980), Table II, DOI 10.1021/je60084a015",
+        "mean_absolute_relative_error_percent": mean(absolute_errors),
+        "maximum_absolute_relative_error_percent": max(absolute_errors),
+        "observations": rows,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--hcl-molal", required=True, type=float, help="HCl moles per kg water")
-    parser.add_argument("--temperature-c", required=True, type=float)
+    parser.add_argument("--hcl-molal", type=float, help="HCl moles per kg water")
+    parser.add_argument("--temperature-c", type=float)
     parser.add_argument("--kcl-molal", type=float, help="Total KCl moles per kg water")
+    parser.add_argument(
+        "--cross-check",
+        action="store_true",
+        help="Compare with independent Potter–Clynne measurements",
+    )
     args = parser.parse_args()
+    if args.cross_check:
+        if any(value is not None for value in (args.hcl_molal, args.temperature_c, args.kcl_molal)):
+            parser.error("--cross-check runs without point evaluation arguments")
+        print(json.dumps(cross_check(), indent=2, allow_nan=False))
+        return
+    if args.hcl_molal is None or args.temperature_c is None:
+        parser.error("point evaluation requires --hcl-molal and --temperature-c")
     if args.kcl_molal is not None and (not math.isfinite(args.kcl_molal) or args.kcl_molal < 0):
         parser.error("--kcl-molal must be finite and nonnegative")
     limit = saturation_molality(args.hcl_molal, args.temperature_c)

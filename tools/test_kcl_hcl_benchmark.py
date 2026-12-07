@@ -31,6 +31,16 @@ class KclHclBenchmarkTest(unittest.TestCase):
         self.assertAlmostEqual(at_25, cold * 0.75 + warm * 0.25)
         self.assertAlmostEqual(at_25, 0.265, places=3)
 
+    def test_compares_independent_measurements_without_refitting(self):
+        report = benchmark.cross_check()
+        observations = report["observations"]
+        self.assertEqual(len(observations), 8)
+        self.assertAlmostEqual(report["mean_absolute_relative_error_percent"], 2.495, places=2)
+        self.assertAlmostEqual(report["maximum_absolute_relative_error_percent"], 5.532, places=2)
+        self.assertLess(observations[0]["hcl_mol_per_kg_water"], 1.45)
+        self.assertAlmostEqual(observations[-1]["temperature_c"], 40.96)
+        self.assertLess(observations[-1]["relative_error_percent"], 0)
+
     def test_does_not_extrapolate_or_switch_to_another_isotherm(self):
         for acid, temperature in [(15.8, 41), (0, 19.9), (0, 60.1), (18.2, 20),
                                   (-1, 25), (math.nan, 25), (2, math.inf)]:

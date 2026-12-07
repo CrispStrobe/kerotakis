@@ -44,6 +44,25 @@ python3 tools/kcl-hcl-benchmark.py --hcl-molal 15.8006 --temperature-c 25 --kcl-
 python3 -m unittest tools/test_kcl_hcl_benchmark.py
 ```
 
+## Independent checks across concentration
+
+Eight clearly readable overlapping measurements from Potter and Clynne
+(Table II) cover **1.44–6.86 mol/kg HCl and 23.89–58.75 °C**. The unchanged
+RI 8991 interpolation has a **2.5% mean absolute relative error** and a
+**5.5% maximum** across those points. Measurements outside the isotherms
+and one ambiguous digit in the available scan were excluded. The comparison
+is reproducible with `python3 tools/kcl-hcl-benchmark.py --cross-check`.
+[Potter and Clynne, 1980](https://doi.org/10.1021/je60084a015)
+
+At 25 °C, **18 of the 19** Linke and Seidell points reproduced in
+Nichols–Taylor Table 6 are inside both neighbouring isotherms. The remaining
+point at 17.227 mol/kg HCl exceeds the 40 °C isotherm's maximum. The **8
+in-domain points above 8 mol/kg** all give higher KCl solubility than the
+benchmark, with the interpolation **6.1–14.5% low**. This direction makes
+the earlier simulated precipitate even less plausible, but the low-acid
+agreement does not establish a quantitative high-acid phase route.
+[Nichols and Taylor, Table 6](https://inldigitallibrary.inl.gov/content/uploads/50/2026/04/3318196.pdf#page=96)
+
 ## Association-based Pitzer model
 
 Nichols and Taylor's 2003 report parameterizes the chloride system through
@@ -60,3 +79,8 @@ for mixed electrolytes, composition limits and mass conservation. Hydrogen-ion
 activity and reaction heat require their own measurements. Potter and
 Clynne provide KCl and NaCl solubilities from 20–85 °C up to 20% HCl by
 mass for lower-acid checks. [Potter and Clynne, 1980](https://www.usgs.gov/publications/solubility-nacl-and-kcl-aqueous-hcl-20-85degc)
+
+Partanen and colleagues give a separate check on the **mean activity** of
+binary HCl through 16 mol/kg water at 0–50 °C. Mixed HCl–KCl requires
+its own interaction terms and validation data.
+[Partanen et al., 2007](https://doi.org/10.1007/s10953-006-9099-9)
