@@ -143,8 +143,11 @@ animations on the current bench. Replaying a visual effect leaves the engine,
 journal and timeline at the same step. Precipitate grains form at different
 depths, then settle to the base of the vessel. Their size and colour use the
 computed amount and the product's appearance when available.
-Dissolving grains shrink at different depths. The bench blends between computed
-liquid colours, with immediate updates in reduced-motion mode.
+Dissolving grains shrink at different depths. Settling moves grains downward
+according to the reported travel and separated fraction. Stirring lifts grains
+from the bed into the liquid when the solid's settled fraction decreases. Both
+effects can be replayed. The bench blends between computed liquid colours, with
+immediate updates in reduced-motion mode.
 
 The lesson guide can dock above, below, to the left or to the right of the
 workspace. The bench and guide occupy separate space, and the guide scrolls

@@ -225,6 +225,25 @@ describe("computed gas and foam motion", () => {
     }
   });
 
+  it("draws two settling lots of the same solid and finishes their motion inside the playback window", () => {
+    const html = draw([effectFromEvent({
+      event: "gravity_settled", seconds: 1,
+      separations: [
+        { species: "CuO", distance_m: .01, separated_fraction: .25, particle_diameter_um: 40 },
+        { species: "CuO", distance_m: .032, separated_fraction: .8, particle_diameter_um: 90 },
+      ],
+    })!]);
+    expect(html).toContain('data-settling-seconds="1"');
+    const depths = [...html.matchAll(/class="settling-grain[^"]*" cx="[^"]+" cy="([^"]+)"/g)];
+    expect(depths).toHaveLength(13);
+    expect(new Set(depths.map((depth) => depth[1])).size).toBeGreaterThan(8);
+    const timings = [...html.matchAll(/--settle-duration:([\d.]+)s;--settle-delay:([\d.]+)s/g)];
+    expect(timings).toHaveLength(depths.length);
+    for (const [, duration, delay] of timings) {
+      expect(Number(duration) + Number(delay)).toBeLessThan(1.2);
+    }
+  });
+
   /**
    * GUI-128. The seal failing drew eight identical shards at eight fixed
    * angles however hard it failed; only the distance and the ring radius

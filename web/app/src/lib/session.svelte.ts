@@ -471,7 +471,11 @@ export class Session {
 
   private showEffect(vessel: number, effect: Effect): void {
     const now = Date.now();
-    const list = (this.vesselEffects[vessel] ?? []).filter((e) => now - e.at < (e.durationMs ?? 4000));
+    const movesParticles = effect.kind === "settle" || effect.stir !== undefined;
+    const list = (this.vesselEffects[vessel] ?? []).filter((e) =>
+      now - e.at < (e.durationMs ?? 4000)
+      && !(movesParticles && (e.kind === "settle" || e.stir !== undefined)),
+    );
     list.push(effect);
     this.vesselEffects = { ...this.vesselEffects, [vessel]: list };
     this.expireEffect(vessel, effect);
@@ -1326,9 +1330,10 @@ export class Session {
       let routing = this.carriedRouting;
       for (const step of result.steps) {
         for (const event of step.events as Array<Record<string, unknown>>) {
-          const visual = this.recordEffect(event);
+          const visual = this.recordEffect(event, singleStep ? result.scene : null);
           if (singleStep && visual && (
-            ["foam", "vent", "contain", "precipitate", "dissolve"].includes(visual.effect.kind)
+            ["foam", "vent", "contain", "precipitate", "dissolve", "settle"].includes(visual.effect.kind)
+            || visual.effect.stir !== undefined
             || visual.effect.operation === "pour"
           )) animation.push(visual);
           const incidentEvidence = incidentNotebookEvidence(event);
@@ -1670,7 +1675,7 @@ export class Session {
    * kero1's magnitude pipeline (GUI-059) carries the intensity, with
    * #48's instrument probes grafted in (measured events are readings,
    * not amounts — they get a fixed moderate magnitude). */
-  private recordEffect(event: Record<string, unknown>): { vessel: number; effect: Effect } | undefined {
+  private recordEffect(event: Record<string, unknown>, after?: Scene | null): { vessel: number; effect: Effect } | undefined {
     let effect = effectFromEvent(event);
     if (!effect && event?.event === "measured") {
       const inst = String(event.instrument ?? "");
@@ -1824,15 +1829,24 @@ export class Session {
       };
     }
     if (effect?.kind === "swirl" && effect.stir) {
-      const vessel = this.scene?.vessels.find((candidate) => candidate.id === Number(event.vessel ?? 0));
+      const id = Number(event.vessel ?? 0);
+      const vessel = this.scene?.vessels.find((candidate) => candidate.id === id);
+      const afterVessel = after?.vessels.find((candidate) => candidate.id === id);
+      const resuspended = effect.stir.resuspendedFraction;
       const solids = (vessel?.solids ?? [])
-        .filter((solid) => !solid.metallic)
-        .map((solid) => ({
-          species: solid.species,
-          name: solid.name,
-          moles: solid.moles,
-          colour: `rgb(${solid.srgb[0]} ${solid.srgb[1]} ${solid.srgb[2]})`,
-        }));
+        .filter((solid) => !solid.metallic && !solid.represented_by_bulk_object)
+        .map((solid) => {
+          const prior = solid.settled_fraction ?? 1;
+          const later = afterVessel?.solids.find((candidate) => candidate.species === solid.species)?.settled_fraction;
+          return {
+            species: solid.species,
+            name: solid.name,
+            moles: solid.moles,
+            colour: `rgb(${solid.srgb[0]} ${solid.srgb[1]} ${solid.srgb[2]})`,
+            liftedFraction: later === undefined ? Math.min(prior, resuspended) : Math.max(0, prior - later),
+          };
+        })
+        .filter((solid) => solid.liftedFraction > 0);
       effect = { ...effect, stir: { ...effect.stir, solids } };
     }
     if (effect?.kind === "evaporate" && event?.event === "evaporated") {

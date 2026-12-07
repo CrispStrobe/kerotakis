@@ -108,6 +108,7 @@ export interface StirredSolid {
   name: string;
   moles: number;
   colour: string;
+  liftedFraction: number;
 }
 
 export interface StirRun {

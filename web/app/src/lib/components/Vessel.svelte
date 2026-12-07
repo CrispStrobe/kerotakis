@@ -470,6 +470,13 @@
       shownSolids.reduce((sum, solid) => sum + solidVolume(solid), 0),
     ),
   );
+  const suspensionTop = $derived(BOTTOM_Y - liquidH);
+  const suspensionFloor = $derived(Math.max(suspensionTop, BOTTOM_Y - solidH));
+  const suspensionDepth = $derived(suspensionFloor - suspensionTop);
+  const settlingPopulations = $derived(
+    (settlingEffect?.settling?.populations ?? []).slice()
+      .sort((a, b) => b.separatedFraction - a.separatedFraction).slice(0, 6),
+  );
   const shownSolidLayers = $derived(solidLayers(shownSolids.map(solidVolume), solidH, BOTTOM_Y));
   const persistentCorrosionReadouts = $derived(corrosionReadouts(vessel.corrosion));
   const persistentAdsorptionReadouts = $derived(adsorptionReadouts(vessel.adsorption));
@@ -1884,32 +1891,45 @@
       </g>
       {/key}
     {/if}
-    {#if settlingEffect && liquidH > 0}
-      {@const strongest = settlingEffect.settling?.populations.reduce((value, population) => Math.max(value, population.separatedFraction), 0) ?? 0}
+    {#if settlingEffect?.settling && liquidH > 0}
+      {@const strongest = settlingPopulations[0]?.separatedFraction ?? 0}
+      {@const seconds = settlingEffect.settling.seconds}
+      {@const playback = (settlingEffect.durationMs ?? effectWindowMs("settle")) / 1000}
+      {#key settlingEffect.at}
       <g
         class="gravity-settling"
+        data-settling-seconds={seconds}
         aria-label={t("gravity settling: {percent}% in {seconds} seconds", {
           percent: Math.round(strongest * 100),
-          seconds: settlingEffect.settling?.seconds.toFixed(1) ?? "0",
+          seconds: seconds.toFixed(1),
         })}
       >
+        {#if suspensionDepth > 0}
+          <g clip-path={`url(#vclip-${vessel.id})`} aria-hidden="true">
+            {#each settlingPopulations as population, populationIndex (populationIndex)}
+              {@const count = Math.ceil(population.separatedFraction * 12)}
+              {@const travel = Math.min(1, population.distanceM / .04) * suspensionDepth}
+              {#each Array.from({ length: count }, (_, i) => i + populationIndex * 12) as index (index)}
+                {@const r = Math.min(suspensionDepth * .12, (.75 + Math.min(1.7, population.particleDiameterUm / 85)) * (.68 + .55 * scatter(index, 2)))}
+                {@const y = suspensionTop + r + (suspensionDepth - 2 * r) * (.08 + .75 * scatter(index, 1))}
+                {@const fall = Math.max(0, Math.min(travel, suspensionFloor - r - y))}
+                {@const delay = playback * .10 * scatter(index, 4)}
+                <circle
+                  class="settling-grain"
+                  cx={INNER_X + r + (INNER_W - 2 * r) * scatter(index)}
+                  cy={y}
+                  {r}
+                  fill={population.colour ?? "var(--cloud)"}
+                  style={`--settle-distance:${fall}px;--settle-drift:${(scatter(index, 3) - .5) * 2}px;--settle-duration:${playback * .95 - delay}s;--settle-delay:${delay}s`}
+                />
+              {/each}
+            {/each}
+          </g>
+        {/if}
         <rect class="settling-readout" x={INNER_X + 2} y={BOTTOM_Y - liquidH + 2} width="35" height="9" rx="3" />
-        <text x={INNER_X + 19.5} y={BOTTOM_Y - liquidH + 8} text-anchor="middle">↓{Math.round(strongest * 100)}% · {settlingEffect.settling?.seconds.toFixed(1)} s</text>
-        {#each settlingEffect.settling?.populations ?? [] as population, populationIndex (population.species)}
-          {@const travel = Math.max(3, Math.min(liquidH - 8, (population.distanceM / .04) * Math.max(4, liquidH - 8)))}
-          {@const count = Math.max(1, Math.round(1 + population.separatedFraction * 4))}
-          {#each Array.from({ length: count }, (_, i) => i) as grain (grain)}
-            <circle
-              class="settling-grain"
-              cx={INNER_X + 5 + ((populationIndex * 19 + grain * 13) % Math.max(7, INNER_W - 10))}
-              cy={BOTTOM_Y - liquidH + 13 + ((grain * 7) % Math.max(4, liquidH * .28))}
-              r={.8 + Math.min(1.8, population.particleDiameterUm / 100)}
-              fill={population.colour ?? "var(--cloud)"}
-              style={`--settle-distance:${travel}px;--settle-duration:${Math.min(8, Math.max(1.2, (settlingEffect.durationMs ?? 1200) / 1000))}s;--settle-delay:${populationIndex * .16 + grain * .1}s`}
-            />
-          {/each}
-        {/each}
+        <text x={INNER_X + 19.5} y={BOTTOM_Y - liquidH + 8} text-anchor="middle">↓{Math.round(strongest * 100)}% · {seconds.toFixed(1)} s</text>
       </g>
+      {/key}
     {/if}
     {#if now() - splashedAt < 900}
       <g class="splash" aria-hidden="true">
@@ -2559,6 +2579,7 @@
           <rect x="22" y="124" width="56" height="10" rx="3" />
         </g>
       {/if}
+      {#key stirEffect?.at}
       <ellipse
         class="swirl"
         cx="50"
@@ -2569,7 +2590,10 @@
       <g class="stirrer" aria-hidden="true" style={`transform-origin:50px ${BOTTOM_Y - 6}px`}>
         <rect x="42" y={BOTTOM_Y - 8} width="16" height="4" rx="2" />
       </g>
+      {/key}
       {#if stirEffect?.stir}
+        {@const playback = Math.min(3.2, (stirEffect.durationMs ?? STIR_READOUT_MS) / 1000)}
+        {#key stirEffect.at}
         <g
           class="stir-result"
           aria-label={t("stirring resuspended {percent}% at {speed} meters per second", {
@@ -2577,25 +2601,34 @@
             speed: stirEffect.stir.tipSpeedMS.toFixed(3),
           })}
         >
+          {#if suspensionDepth > 0}
+            <g clip-path={`url(#vclip-${vessel.id})`} aria-hidden="true">
+              {#each stirEffect.stir.solids.slice(0, 3) as solid, solidIndex (solid.species)}
+                {@const count = Math.ceil(solid.liftedFraction * 16)}
+                {#each Array.from({ length: count }, (_, i) => i + solidIndex * 16) as index (index)}
+                  {@const r = Math.min(suspensionDepth * .12, (.7 + Math.min(1.3, solid.moles * 12)) * (.68 + .65 * scatter(index, 2)))}
+                  {@const y = suspensionFloor - r - suspensionDepth * .07 * scatter(index, 1)}
+                  {@const rise = (y - suspensionTop - r) * (.25 + .68 * scatter(index, 3)) * (.45 + .55 * solid.liftedFraction)}
+                  {@const turn = (scatter(index, 4) - .5) * INNER_W * .35}
+                  <circle
+                    class="resuspended-particle"
+                    cx={50 + (scatter(index) - .5) * INNER_W * .56}
+                    cy={y}
+                    {r}
+                    fill={solid.colour}
+                    style={`--resuspend-rise:${rise}px;--resuspend-turn:${turn}px;--resuspend-delay:${playback * .22 * scatter(index, 5)}s;--resuspend-duration:${playback * .76}s`}
+                  />
+                {/each}
+              {/each}
+            </g>
+          {/if}
           <rect x={INNER_X + 2} y={BOTTOM_Y - liquidH + 2} width="43" height="13" rx="3" />
           <text x={INNER_X + 23.5} y={BOTTOM_Y - liquidH + 8} text-anchor="middle">↻ {Math.round(stirEffect.stir.resuspendedFraction * 100)}% · {stirEffect.stir.tipSpeedMS.toFixed(3)} m/s</text>
           <text class="rate-boundary" x={INNER_X + 23.5} y={BOTTOM_Y - liquidH + 13} text-anchor="middle">
             {t(stirEffect.stir.rateCoupled ? "reaction rates coupled" : "mixing only — rates unchanged")}
           </text>
-          {#each stirEffect.stir.solids.slice(0, 3) as solid, solidIndex (solid.species)}
-            {@const particleCount = Math.max(1, Math.round(1 + stirEffect.stir.resuspendedFraction * 4))}
-            {#each Array.from({ length: particleCount }, (_, i) => i) as particle (particle)}
-              <circle
-                class="resuspended-particle"
-                cx={INNER_X + 6 + ((solidIndex * 17 + particle * 11) % Math.max(7, INNER_W - 12))}
-                cy={BOTTOM_Y - 5}
-                r={.8 + Math.min(1.4, solid.moles * 12)}
-                fill={solid.colour}
-                style={`--resuspend-rise:${Math.max(5, (liquidH - 12) * stirEffect.stir.resuspendedFraction)}px;--resuspend-delay:${solidIndex * .13 + particle * .1}s;--resuspend-duration:${Math.max(.45, 1.35 - stirEffect.magnitude * .7)}s`}
-              />
-            {/each}
-          {/each}
         </g>
+        {/key}
       {/if}
     {/if}
     {#if active("burst", effectWindowMs("burst"))}
@@ -3814,8 +3847,8 @@
   }
   .stirrer {
     transform-origin: center;
+    animation: stir-tool var(--stir-duration, 1s) linear infinite;
   }
-  .apparatus-working .stirrer { animation: stir-tool var(--stir-duration, 1s) linear infinite; }
   .stirrer rect { fill: var(--surface); stroke: var(--edge-strong); stroke-width: 1.2; }
   .stir-plate ellipse { fill: var(--surface); stroke: var(--edge-strong); stroke-width: 1.2; }
   .stir-plate rect { fill: color-mix(in srgb, var(--instrument) 28%, var(--edge-strong)); stroke: var(--edge-strong); stroke-width: 1; }
@@ -4218,13 +4251,27 @@
   }
   .gravity-settling text { fill: var(--ink); font: 700 5px system-ui, sans-serif; }
   .settling-readout { fill: color-mix(in srgb, var(--surface) 82%, transparent); stroke: var(--edge); stroke-width: .5; }
-  .settling-grain { stroke: color-mix(in srgb, var(--edge-strong) 65%, transparent); stroke-width: .4; animation: gravity-settle var(--settle-duration) cubic-bezier(.25,.65,.45,1) both; animation-delay: var(--settle-delay); }
-  @keyframes gravity-settle { from { opacity: .9; transform: translateY(0); } to { opacity: .35; transform: translateY(var(--settle-distance)); } }
+  .settling-grain, .resuspended-particle {
+    stroke: color-mix(in srgb, var(--ink) 52%, transparent);
+    stroke-width: .44;
+  }
+  .settling-grain { animation: gravity-settle var(--settle-duration) var(--settle-delay) linear both; }
+  @keyframes gravity-settle {
+    from { opacity: .9; transform: translate(0, 0); }
+    78% { opacity: .85; }
+    to { opacity: 0; transform: translate(var(--settle-drift), var(--settle-distance)); }
+  }
   .stir-result rect { fill: color-mix(in srgb, var(--surface) 84%, transparent); stroke: var(--instrument); stroke-width: .5; }
   .stir-result text { fill: var(--ink); font: 700 4.5px system-ui, sans-serif; }
   .stir-result .rate-boundary { fill: var(--dim); font-size: 3.7px; }
-  .resuspended-particle { stroke: var(--edge-strong); stroke-width: .35; animation: resuspend var(--resuspend-duration) ease-in-out infinite alternate; animation-delay: var(--resuspend-delay); }
-  @keyframes resuspend { to { transform: translateY(calc(-1 * var(--resuspend-rise))) translateX(3px); opacity: .45; } }
+  .resuspended-particle { animation: resuspend var(--resuspend-duration) var(--resuspend-delay) ease-out both; }
+  @keyframes resuspend {
+    0% { opacity: 0; transform: translate(0, 0); }
+    16% { opacity: .9; }
+    48% { transform: translate(var(--resuspend-turn), calc(-.5 * var(--resuspend-rise))); }
+    76% { opacity: .88; }
+    100% { opacity: 0; transform: translate(calc(-.52 * var(--resuspend-turn)), calc(-1 * var(--resuspend-rise))); }
+  }
   /* GUI-099 ANIM-5. Every opacity, radius, count and offset below is set
      inline from an engine number; the rules here only say what the shape
      is made of and how it moves. */
@@ -4714,8 +4761,7 @@
     .flame .inner,
     .steam,
     .falling,
-    .settling-grain,
-    .resuspended-particle,
+    .swirl,
     .dissolving,
     .shimmer,
     .stirrer,
@@ -4730,6 +4776,7 @@
     .steam {
       opacity: 0.4;
     }
+    .settling-grain, .resuspended-particle { display: none; }
   }
   .caption {
     display: flex;
