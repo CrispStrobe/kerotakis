@@ -76,3 +76,14 @@ prove evaporation rather than crystal formation. Existing thermal, pressure,
 cell-voltage, transfer, filtration and evaporation-path lessons already cover
 the corresponding v2 relations. The complete 288-case corpus remains the
 stronger regression record.
+
+## Open-vessel peroxide waits
+
+The v2 analyzer applies the `peroxide-open-oxygen-v1` boundary review to
+`v2b-kinetics-boundaries-peroxide-time`. The four original scripts and their
+manifest remain frozen. The reviewed check compares the decrease in vessel
+oxygen to the typed oxygen outflow during the wait and independently checks
+that vessel hydrogen is conserved. It compares atom changes directly, so the
+bulk water inventory does not mask a leak. Missing, duplicate, or unrelated
+gas evidence fails the check. The original failed runs retain the vessel-only
+comparison.
