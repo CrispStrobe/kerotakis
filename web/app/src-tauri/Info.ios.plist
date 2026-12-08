@@ -36,6 +36,12 @@
     <string>UIStatusBarStyleLightContent</string>
     <key>UIViewControllerBasedStatusBarAppearance</key>
     <false/>
+    <!-- Files routes documents to apps that accept open-in-place URLs.
+         Kerotakis reads the supplied file into the bench. Saving a session
+         is an explicit export. -->
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <true/>
+
     <!-- UIScene lifecycle. iPadOS 27 traps on launch any app still on the
          app-delegate-only lifecycle (App Review: build 0.1.7 (7) crashed in
          _UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption).

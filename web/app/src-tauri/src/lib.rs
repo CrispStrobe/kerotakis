@@ -683,12 +683,17 @@ struct OpenedDocument {
 }
 
 #[cfg(any(target_os = "macos", target_os = "ios"))]
+fn is_lab_document_extension(extension: &str) -> bool {
+    extension.eq_ignore_ascii_case("lab") || extension.eq_ignore_ascii_case("kerolab")
+}
+
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 fn read_opened_document(path: &std::path::Path) -> Option<Result<OpenedDocument, String>> {
     use std::io::Read;
 
     let name = path.file_name()?.to_str()?.to_owned();
     let extension = path.extension()?.to_str()?;
-    if !extension.eq_ignore_ascii_case("lab") && !extension.eq_ignore_ascii_case("kerolab") {
+    if !is_lab_document_extension(extension) {
         return None;
     }
     const MAX_DOCUMENT: u64 = 20 * 1024 * 1024;
@@ -751,6 +756,10 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building the Kerotakis shell")
         .run(|app, event| {
+            #[cfg(target_os = "ios")]
+            if let tauri::RunEvent::SceneRequested { scene, options } = &event {
+                ios_documents::show_bench_in_document_scene(app, scene, options);
+            }
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             if let tauri::RunEvent::Opened { urls } = event {
                 use tauri::{Emitter, Manager};

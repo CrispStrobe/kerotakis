@@ -31,7 +31,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+# Tao 0.38, used by this runtime, forwards the iOS launch scene's URLs.
+tauri = { version = "2.13", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 kerotakis-core = { path = "../../../crates/kerotakis-core" }
@@ -45,8 +46,8 @@ kerotakis-safety = { path = "../../../crates/kerotakis-safety" }
 [target.'cfg(target_os = "ios")'.dependencies]
 block2 = "0.6"
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSError", "NSString", "NSURL"] }
-objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-foundation", "UIActivity", "UIActivityViewController", "UIPopoverPresentationController", "UIPresentationController", "UIPrintFormatter", "UIPrintInteractionController", "UIResponder", "UIView", "UIViewController"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSError", "NSSet", "NSString", "NSURL"] }
+objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-foundation", "UIActivity", "UIActivityViewController", "UIApplication", "UIOpenURLContext", "UIPopoverPresentationController", "UIPresentationController", "UIPrintFormatter", "UIPrintInteractionController", "UIResponder", "UIScene", "UISceneOptions", "UISceneSession", "UIView", "UIViewController", "UIWindow", "UIWindowScene"] }
 
 # This standalone workspace uses the same vendored organic parser as the core.
 [patch.crates-io]

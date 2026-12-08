@@ -66,9 +66,17 @@ settings.
 
 The web suite and a Chromium exercise with a simulated native transport cover
 the File menu, refused replacement, append, session download, and study CSV.
-Finder and Files delivery still need verification on a packaged Apple build.
-The current Tao iOS source forwards URLs to running scenes and does not
-forward the initial scene's URL contexts to Tauri's Opened event.
+Tauri 2.13 and Tao 0.38 supply the initial scene's URLs through the same
+event used for files opened while the app is running. The iOS bundle accepts
+open-in-place URLs from Files and reads the document into the bench. Saving
+uses the app's explicit export commands. A local `.lab` launched the app and
+loaded its bench on the iPadOS 26.3.1 simulator. When Files requests a new
+scene during a session, the current bench window moves into that scene and
+the previous scene closes after the move. The simulator also opened a
+`.kerolab` while the bench was running and confirmed the selected filename
+after replacement. Finder delivery and access through other file providers
+still need packaged verification.
+[Upstream iOS scene fix](https://github.com/tauri-apps/tao/pull/1376).
 
 ## Release v0.1.7 (2026-11-23)
 
