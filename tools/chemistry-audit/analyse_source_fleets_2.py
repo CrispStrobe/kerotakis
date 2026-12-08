@@ -9,6 +9,7 @@ import re
 
 import analyse_source_fleets as v1
 import source_fleets_2
+import peroxide_open_boundary
 
 
 def analyse(evidence_dir: Path, manifest_dir: Path = source_fleets_2.MANIFEST_DIR, family=None):
@@ -21,7 +22,10 @@ def analyse(evidence_dir: Path, manifest_dir: Path = source_fleets_2.MANIFEST_DI
     original = v1.source_fleets
     try:
         v1.source_fleets = source_fleets_2
-        result = v1.analyse(evidence_dir, manifest_dir, family)
+        result = v1.analyse(
+            evidence_dir, manifest_dir, family,
+            reviewed_relations={peroxide_open_boundary.KEY: peroxide_open_boundary.check},
+        )
     finally:
         v1.source_fleets = original
     result["schema"] = "kerotakis-source-analysis-v2"
@@ -40,7 +44,9 @@ def main():
     if args.self_test:
         # The evaluator and all hostile evidence mutations remain shared and
         # are tested by the v1 harness; v2 separately validates its manifests.
-        v1.self_test(); return
+        v1.self_test()
+        peroxide_open_boundary.self_test()
+        return
     if args.directory is None: parser.error("evidence directory required")
     result = analyse(args.directory, args.manifests, args.family)
     output = json.dumps(result, indent=2, allow_nan=False) + "\n"
