@@ -246,7 +246,8 @@ def _normalized_relation(relation):
     return {**parameters, **relation}
 
 
-def analyse(evidence_dir: Path, manifest_dir: Path = source_fleets.MANIFEST_DIR, family=None):
+def analyse(evidence_dir: Path, manifest_dir: Path = source_fleets.MANIFEST_DIR, family=None,
+            *, reviewed_relations=None):
     manifests, cases = source_fleets.load_manifests(manifest_dir)
     if family:
         manifests = [manifest for manifest in manifests if manifest["family"] == family]
@@ -373,7 +374,8 @@ def analyse(evidence_dir: Path, manifest_dir: Path = source_fleets.MANIFEST_DIR,
             elif any(case_id not in family_ids for case_id in relation_cases):
                 errors.append("relation references a case outside its family")
             try:
-                passed, evidence = _relation(relation, records, composition) if not errors else (False, errors)
+                evaluate = (reviewed_relations or {}).get((manifest["family"], relation_id), _relation)
+                passed, evidence = evaluate(relation, records, composition) if not errors else (False, errors)
             except (KeyError, IndexError, StopIteration, TypeError, ValueError,
                     ZeroDivisionError, OverflowError) as exc:
                 passed, evidence = False, {"missing_or_invalid_evidence": str(exc)}

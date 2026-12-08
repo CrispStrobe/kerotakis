@@ -12,7 +12,7 @@ ALLOWED_STATUS = {"computed", "partial", "boundary", "declined", "unreachable"}
 ALLOWED_SAFETY = {"home", "school"}
 ALLOWED_PROGRESS = {"starter", "intermediate", "advanced"}
 SAFETY_DETAIL_REQUIRED = {"K03", "K19", "K35", "K41", "K54", "K61", "K63", "K64", "K65", "K66", "K67", "K68", "K69", "K70", "K71", "K72", "K73", "K74", "K75", "K76", "K77",
-                          "K78", "K79", "K80", "K82", "K83", "K84", "K86", "K87", "K88", "K89", "K90", "K91", "K92", "K93", "K96", "K97", "K98", "K99", "K100", "K101", "K102", "K103", "K104", "K105", "K106", "K107", "K108", "K109", "K110", "K112", "K113", "K114", "K115", "K116", "K118", "K119", "K120"}
+                          "K78", "K79", "K80", "K82", "K83", "K84", "K86", "K87", "K88", "K89", "K90", "K91", "K92", "K93", "K96", "K97", "K98", "K99", "K100", "K101", "K102", "K103", "K104", "K105", "K106", "K107", "K108", "K109", "K110", "K112", "K113", "K114", "K115", "K116", "K118", "K119", "K120", "K122"}
 STRUCTURED_PREVIEW_REQUIRED = {"K02", "K04", "K26", "K31", "K33"}
 # Rows whose card must stand on authored detail rather than a bare field list.
 # The five above additionally name an exact familiar kit; these four are
@@ -29,13 +29,13 @@ EXPECTED_STATUS_COUNTS = {
     # printed an inventory, so the colour never reached the reader. Three
     # `look` lines later it does, and the row is no longer partial. This
     # matrix is a gate on exactly that kind of change being deliberate.
-    "computed": 110, "partial": 8, "boundary": 1, "declined": 2, "unreachable": 0,
+    "computed": 111, "partial": 8, "boundary": 1, "declined": 2, "unreachable": 0,
 }
 # K78-K121 gave the 44 lessons that shipped unlisted a catalogue row (GUI-104).
 # Every one of them is school-band unless the lesson is a kitchen-table
 # activity, and every school-band row among them states its hazard and what to
 # do about it, rather than leaving "school" to carry the whole message.
-CATALOG_LAST_ID = 121
+CATALOG_LAST_ID = 122
 
 
 def validate(document: dict, root: pathlib.Path = ROOT) -> list[dict]:

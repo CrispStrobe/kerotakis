@@ -451,12 +451,15 @@
   .trend-legend p { margin: 0 0 0.35rem; }
   .trend-legend a { color: var(--hot); display: inline-block; margin-block: 0.35rem; }
   .swatch { display: inline-block; padding: 0.2rem 0.35rem; margin: 0.1rem; border-radius: 4px; }
-  [data-band="0"] { --energy-color: #e6f4f8; }
-  [data-band="1"] { --energy-color: #c4e7ef; }
-  [data-band="2"] { --energy-color: #9bd5e4; }
-  [data-band="3"] { --energy-color: #74bed5; }
-  [data-band="4"] { --energy-color: #57a3c4; }
-  [data-band="missing"] { --energy-color: repeating-linear-gradient(135deg, #f3f4f6 0 4px, #cbd5e1 4px 6px); }
+  [data-band="0"] { --energy-color: color-mix(in srgb, var(--instrument) 8%, var(--surface)); }
+  [data-band="1"] { --energy-color: color-mix(in srgb, var(--instrument) 16%, var(--surface)); }
+  [data-band="2"] { --energy-color: color-mix(in srgb, var(--instrument) 24%, var(--surface)); }
+  [data-band="3"] { --energy-color: color-mix(in srgb, var(--instrument) 32%, var(--surface)); }
+  [data-band="4"] { --energy-color: color-mix(in srgb, var(--instrument) 40%, var(--surface)); }
+  [data-band="missing"] {
+    --energy-color: repeating-linear-gradient(135deg, var(--surface-raised) 0 4px,
+      color-mix(in srgb, var(--ink) 16%, var(--surface-raised)) 4px 6px);
+  }
   .el {
     aspect-ratio: 1;
     border: 1px solid var(--edge);
@@ -473,7 +476,7 @@
     min-width: 0;
     position: relative;
   }
-  .el[data-band], .swatch { background: var(--energy-color); color: #0c2432; }
+  .el[data-band], .swatch { background: var(--energy-color); color: var(--ink); }
   .el[data-band] { border-left: 1px solid var(--edge); }
   .el[data-band] .z { color: inherit; }
   .trend-value { font-size: 0.85rem; font-weight: 650; }
