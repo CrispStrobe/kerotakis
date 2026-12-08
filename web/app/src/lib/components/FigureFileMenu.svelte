@@ -52,7 +52,7 @@
 
 <style>
   dialog { width: min(22rem, 90vw); padding: 1rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 0.6rem; }
-  dialog::backdrop { background: rgb(10 18 26 / 60%); }
+  dialog::backdrop { background: var(--scrim); }
   header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
   h2 { margin: 0; font-size: 1.1rem; }
   button { min-height: 44px; font: inherit; }
