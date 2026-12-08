@@ -58,8 +58,6 @@
   import type { Session } from "../session.svelte";
   import KitStrip from "./KitStrip.svelte";
   import GuidePositionSelect from "./GuidePositionSelect.svelte";
-  import Feed from "./Feed.svelte";
-  import type { ProvenanceReport } from "../provenance";
   import type { LessonGuidePosition, ResearchRun } from "../worldState";
   import GuidedLessons from "./GuidedLessons.svelte";
   import { missionTitle, type MissionSummary } from "../storyProgress";
@@ -146,7 +144,8 @@
     onrunstart,
     initialRun = null,
     onruninsandbox,
-    onprovenance,
+    compact = $bindable(false),
+    onshowjournal,
     missions,
     caseBriefed,
     oncasebriefed,
@@ -185,7 +184,8 @@
     onrunstart: () => void;
     initialRun?: ResearchRun | null;
     onruninsandbox?: (run: ResearchRun) => boolean;
-    onprovenance?: (report: ProvenanceReport) => void;
+    compact?: boolean;
+    onshowjournal: () => void;
     missions: MissionSummary[];
     caseBriefed: boolean;
     oncasebriefed: () => void;
@@ -559,7 +559,6 @@
     )])));
 
   /** Run state: the panel docks while these are live, so the stage shows. */
-  let compact = $state(true);
   let step = $state<RunStep | null>(null);
   let asking = $state(false);
   let decision = $state<BenchDecision | null>(null);
@@ -968,11 +967,8 @@
   >
     {#if running}
       <div class="dock" class:waiting={awaiting}>
-        <div class="dock-toolbar">
-          <GuidePositionSelect label={t("Run guide position")} position={runPosition} onchange={onrunposition} />
-          <button type="button" class="stop" aria-expanded={!compact} aria-controls="run-guide-details"
-            onclick={() => (compact = !compact)}>{compact ? t("Expand guide") : t("Compact guide")}</button>
-        </div>
+        <GuidePositionSelect position={runPosition} onchange={onrunposition} {compact}
+          controls="run-guide-details" ontoggle={() => (compact = !compact)} />
         <div class="dock-account">
           <div class="dock-step" role="status">
             <span class="dock-kicker">{awaiting ? t("your turn") : t("running on the bench")}</span>
@@ -986,20 +982,8 @@
             {#if stepping && step?.say}
               <p class="dock-say">{step.say}</p>
             {/if}
-            <!-- What that line DID, in the bench's own words. The feed is
-                 already the record a learner reads when they type a command
-                 themselves, so quoting its tail here is the same account, not
-                 a second one written for the catalogue. -->
-            {#if awaiting && stepReport}
-              {#if stepReport.produced.length > 0}
-                <section class="dock-produced" aria-label={t("observations")}>
-                  {#key stepReport.index}
-                    <Feed entries={stepReport.produced} embedded selectedVessel={session.selected} {onprovenance} />
-                  {/key}
-                </section>
-              {:else}
-                <span class="dock-quiet">{t("the bench reported nothing for that step")}</span>
-              {/if}
+            {#if awaiting && (stepReport?.produced.length ?? 0) > 0}
+              <button type="button" class="stop" onclick={onshowjournal}>{t("open lab journal")}</button>
             {/if}
           </div>
         </div>
@@ -1053,6 +1037,7 @@
         {/if}
       </details>
 
+      {#if !guidedOpen}
       <!-- ONE row. The search box keeps its place beside the chips and the
            chips scroll sideways past it, so no filter ever wraps the list
            off the screen. -->
@@ -1321,6 +1306,7 @@
           </div>
         {/each}
         </div>
+      {/if}
       {/if}
     {:else}
       <header>
@@ -1675,14 +1661,13 @@
     min-height: 0;
     flex: 1 1 auto;
   }
-  .dock-toolbar, .dock-controls {
+  .dock-controls {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: .35rem;
     flex: none;
   }
-  .dock-toolbar { justify-content: space-between; }
   .dock-controls { justify-content: flex-end; }
   .side .dock-controls { flex-direction: column; align-items: stretch; }
   .side .dock-controls button { white-space: normal; }
@@ -1731,14 +1716,6 @@
      grew in the one regime where the outer box needed it to shrink. The
      account above it is capped in viewport units and scrolls; a second
      scroller over the same text only hides half of it twice. */
-  .dock-produced {
-    margin: 0.2rem 0 0;
-    font-size: 0.76rem;
-  }
-  .dock-quiet {
-    color: var(--dim);
-    font-size: 0.76rem;
-  }
   .dock-next {
     min-height: 36px;
     padding: 0.3rem 0.9rem;

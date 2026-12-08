@@ -833,6 +833,12 @@
   "fatty_soap": "Fettsäureseifen-Reagenz"
  },
  "messages": {
+  "Guide position": "Position der Anleitung",
+  "model assumptions": "Modellannahmen",
+  "Measurements for v{vessel}": "Messwerte für v{vessel}",
+  "foam height": "Schaumhöhe",
+  "foam volume": "Schaumvolumen",
+  "foam overflow": "übergelaufener Schaum",
     "Edit": "Bearbeiten",
     "View": "Darstellung",
     "Lab": "Labor",

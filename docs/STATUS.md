@@ -3,6 +3,19 @@
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## Vessel comparisons and guided runs (2026-12-08)
+
+Vessel captions stay within the glass card. The measurement button opens the
+selected vessel's readings in the journal, including modelled foam volume and
+overflow where applicable. Foam shade follows the liquid colour and bubble
+coverage follows the modelled fill.
+
+The Research Library shows guided lessons and prepared experiments in the same
+dialog. Story missions and prepared runs use the same placement and compact
+controls on the bench. Prepared runs link to their observations in the journal.
+Journal disclosures keep source and model notes with their results. Markdown
+notebooks retain those details in disclosure blocks.
+
 ## Periodic table and atomic models (2026-12-06)
 
 The periodic table opens with all 118 elements by default. An element's detail panel opens

@@ -832,6 +832,12 @@
   "fatty_soap": "réactif au savon d'acide gras"
  },
  "messages": {
+  "Guide position": "position du guide",
+  "model assumptions": "hypothèses du modèle",
+  "Measurements for v{vessel}": "Mesures de v{vessel}",
+  "foam height": "hauteur de mousse",
+  "foam volume": "volume de mousse",
+  "foam overflow": "mousse débordée",
     "Edit": "Édition",
     "View": "Présentation",
     "Lab": "Laboratoire",

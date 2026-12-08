@@ -95,6 +95,7 @@ export type FeedEntry = {
   chart?: ChartSpec;
   solverProvenance?: ProvenanceReport;
   modelLimits?: string[];
+  assumption?: string;
   warnings?: string[];
   /** Collapsed-tick marker: how many identical ticks the block above stands for. */
   repeat?: number;

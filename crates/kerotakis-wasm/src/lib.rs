@@ -24,7 +24,7 @@ pub mod worker;
 #[cfg(test)]
 use kerotakis_core::SolverRouteOutcome;
 use kerotakis_core::{
-    localize_events, render_events_with_model_limits, render_vessel_in, Bench, Equilibrator, Event,
+    localize_events, render_events_for_journal, render_vessel_in, Bench, Equilibrator, Event,
     Locale, Narration, Operator, Refuses, Register, SolverRoute, SolverStack,
 };
 use wasm_bindgen::prelude::*;
@@ -350,8 +350,8 @@ impl Lab {
         // English safety prose. This is the first point that knows the
         // language — `bench.rs` and the safety screen do not.
         let events = localize_events(&self.run(op)?, self.locale);
-        let (rendered, model_limit_lines) =
-            render_events_with_model_limits(&events, self.register, self.locale, self.narration);
+        let (rendered, model_limit_lines, assumptions) =
+            render_events_for_journal(&events, self.register, self.locale, self.narration);
         let charts = kerotakis_core::chart::charts_for_events(&events, self.locale);
         // GUI-092: the net ionic equation, where the solved speciation
         // supports one. Empty is the common and honest case.
@@ -361,6 +361,7 @@ impl Lab {
             "events": events,
             "rendered": rendered,
             "model_limit_lines": model_limit_lines,
+                            "assumptions": assumptions,
             "charts": charts,
             "ionic": ionic,
             "quest": quest,
@@ -449,7 +450,7 @@ impl Lab {
                     // sites, and a hazard note that reached the reader
                     // through only one of them would be worse than neither.
                     let events = localize_events(&self.run(op.clone())?, self.locale);
-                    let (rendered, model_limit_lines) = render_events_with_model_limits(
+                    let (rendered, model_limit_lines, assumptions) = render_events_for_journal(
                         &events,
                         self.register,
                         self.locale,
@@ -469,6 +470,7 @@ impl Lab {
                         "events": events,
                         "rendered": rendered,
                         "model_limit_lines": model_limit_lines,
+                            "assumptions": assumptions,
                         "charts": charts,
                         "ionic": ionic,
                         "quest": quest,

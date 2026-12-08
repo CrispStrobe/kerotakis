@@ -77,9 +77,9 @@
   </ul>
 {/snippet}
 
-{#snippet warningDisclosure(reasons: string[], label: string)}
-  <details class="journal-warning">
-    <summary class="journal-icon" aria-label={label} title={label}><span aria-hidden="true">⚠</span></summary>
+{#snippet warningDisclosure(reasons: string[], label: string, informational = false)}
+  <details class="journal-warning" class:informational>
+    <summary class="journal-icon" aria-label={label} title={label}><span aria-hidden="true">{informational ? "ⓘ" : "⚠"}</span></summary>
     {@render warningList(reasons)}
   </details>
   <div class="printed-warnings">{@render warningList(reasons)}</div>
@@ -171,7 +171,7 @@
     {:else}
       {@const vesselId = entryVessel(entry)}
       {@const status = statusIcon(entry)}
-      {@const reasons = [...(entry.warnings ?? []), ...(entry.modelLimits ?? [])]}
+      {@const reasons = [...(entry.warnings ?? []), ...(entry.modelLimits ?? []), ...(entry.assumption ? [entry.assumption] : [])]}
       <div class:has-solver-source={Boolean(entry.solverProvenance && onprovenance)}
         class:has-warning={reasons.length > 0}>
         <p class={entry.kind} class:status-note={status !== undefined} data-status={entry.status}>
@@ -184,7 +184,8 @@
           {entry.kind === "command" ? engineText(displayText(entry)) : typesetFormulaTokens(engineText(displayText(entry)))}
         </p>
         {#if reasons.length > 0}
-          {@render warningDisclosure([...new Set(reasons)], entry.warnings?.length ? t("journal warnings") : t("model limits"))}
+          {@const onlyAssumption = Boolean(entry.assumption && !entry.warnings?.length && !entry.modelLimits?.length)}
+          {@render warningDisclosure([...new Set(reasons)], entry.warnings?.length ? t("journal warnings") : t(onlyAssumption ? "model assumptions" : "model limits"), onlyAssumption)}
         {/if}
         {#if entry.solverProvenance && onprovenance}
           {@const report = entry.solverProvenance}
@@ -250,6 +251,8 @@
     list-style: none;
   }
   .has-solver-source .journal-warning summary { inset-inline-end: 30px; }
+  .informational summary { color: var(--instrument); }
+  .informational summary:hover, .informational[open] summary { border-color: var(--instrument); }
   .journal-warning summary::-webkit-details-marker { display: none; }
   .journal-warning summary:hover, .journal-warning[open] summary { border-color: var(--bad); }
   .journal-warning[open] { padding-block-start: 24px; }

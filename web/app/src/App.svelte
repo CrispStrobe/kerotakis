@@ -182,15 +182,11 @@
     consoleOpen = next;
     writeConsoleVisible(appStorage, next);
   }
-  let lessonGuidePosition = $state(readLessonGuidePosition(appStorage));
-  function setLessonGuidePosition(position: LessonGuidePosition) {
-    lessonGuidePosition = position;
+  let guidePosition = $state(readLessonGuidePosition(appStorage));
+  let guideCompact = $state(false);
+  function setGuidePosition(position: LessonGuidePosition) {
+    guidePosition = position;
     writeLessonGuidePosition(appStorage, position);
-  }
-  let runGuidePosition = $state(readLessonGuidePosition(appStorage, "run"));
-  function setRunGuidePosition(position: LessonGuidePosition) {
-    runGuidePosition = position;
-    writeLessonGuidePosition(appStorage, position, "run");
   }
   let cabinetCollapsed = $state(modeStorage?.getItem(MODE_CABINET_PANEL_KEY) === "yes");
   let journalCollapsed = $state(modeStorage?.getItem(MODE_JOURNAL_PANEL_KEY) === "yes");
@@ -850,8 +846,9 @@
     capabilityInitial = null;
     catalogRunOnArrival = null;
   }
-  /** A tapped badge, magnified (the visual bar's reading inset). */
-  let inset = $state<{ vessel: number; reading: { key: string; value: number; confidence: string } } | null>(null);
+  let readingsVessel = $state<number | null>(null);
+  const readingsScene = $derived(readingsVessel === null || session.register === "lv1"
+    ? undefined : session.scene?.vessels.find(({ id }) => id === readingsVessel));
   let codexEntries = $state<CodexEntry[]>([]);
   let codexModels = $state<CodexModel[]>([]);
   let capabilityPrompts = $state<CapabilityPrompt[]>([]);
@@ -1034,6 +1031,7 @@
       return;
     }
     if (!transfer) {
+      readingsVessel = null;
       void session.inspect(id);
       return;
     }
@@ -1424,7 +1422,7 @@
       helpOpen = true;
     } else if (e.key === "Escape") {
       if (clearArmed) disarmClear();
-      else if (inset) inset = null;
+      else if (readingsScene) readingsVessel = null;
       // Escape answers the bench question the safe way: cancel touches
       // nothing and starts nothing. Adjacent to the remove-vessel dialog
       // because they paint at the same depth (86), so the keyboard's
@@ -1681,7 +1679,7 @@
 
 <QuestBar {session} />
 
-<div class="work-area" data-guide={catalogRunning ? runGuidePosition : session.lesson ? lessonGuidePosition : undefined}>
+<div class="work-area" data-guide={catalogRunning || session.lesson ? guidePosition : undefined}>
 {#if session.lesson && !catalogRunning}
   <LessonBar
     name={session.lesson.lesson.name}
@@ -1695,8 +1693,9 @@
     cursor={session.missionProgress?.done ?? completedCommandCount(session.lesson.lesson, session.lesson.cursor)}
     total={session.missionProgress?.total ?? commandCount(session.lesson.lesson)}
     evidence={session.lessonEvidence}
-    position={lessonGuidePosition}
-    onposition={setLessonGuidePosition}
+    position={guidePosition}
+    onposition={setGuidePosition}
+    bind:compact={guideCompact}
     bind:journalOpen={missionJournalOpen}
     onreport={session.lesson.lesson.name === "titration" || session.lesson.lesson.name === "titration-manual"
       ? openLabReport : undefined}
@@ -1726,12 +1725,17 @@
     initial={catalogInitial}
     bind:guidedOpen={catalogGuided}
     bind:running={catalogRunning}
-    runPosition={runGuidePosition}
-    onrunposition={setRunGuidePosition}
+    runPosition={guidePosition}
+    onrunposition={setGuidePosition}
+    bind:compact={guideCompact}
     onrunstart={() => (pane = "bench")}
     initialRun={catalogRunOnArrival}
     onruninsandbox={labMode === "story" ? runResearchInSandbox : undefined}
-    onprovenance={(report) => (journalProvenance = report)}
+    onshowjournal={() => {
+      setPanelCollapsed("journal", false);
+      pane = "notes";
+      journalSectionsCollapsed.entries = false;
+    }}
     missions={lessons}
     caseBriefed={contaminatedSampleBriefed}
     oncasebriefed={() => {
@@ -1907,6 +1911,7 @@
       onselect={(id) => vesselTapped(id)}
       onmicroscope={transfer || mix ? undefined : (id, species) => {
         if (session.busy) return;
+        readingsVessel = null;
         if (journalCollapsed) setPanelCollapsed("journal", false);
         pane = "notes";
         journalSectionsCollapsed.details = false;
@@ -1915,7 +1920,15 @@
 
       effects={session.vesselEffects}
       titrationPlayback={session.titrationPlayback}
-      onbadge={(vessel, reading) => (inset = { vessel, reading })}
+      {readingsVessel}
+      onreadings={(vessel) => {
+        readingsVessel = readingsVessel === vessel ? null : vessel;
+        if (readingsVessel === null) return;
+        session.closeInspector();
+        journalSectionsCollapsed.details = false;
+        setPanelCollapsed("journal", false);
+        pane = "notes";
+      }}
       fluidLookup={(key) => {
         const item = session.shelf.find((s) => s.key === key);
         return {
@@ -1948,7 +1961,7 @@
         ? (session.missionProgress?.total ?? commandCount(session.lesson.lesson))
         : 0}
       missionEvidence={Boolean(session.missionOutcome)}
-      onopenmission={session.lesson ? () => (missionJournalOpen = true) : undefined}
+      onopenmission={session.lesson ? () => { missionJournalOpen = true; guideCompact = false; } : undefined}
       onopencabinet={() => (instrumentSurface.open = true)}
       onremove={(vessel) => (removeRequest = vessel)}
       onmove={saveBenchLayout}
@@ -2010,6 +2023,7 @@
         }}
         onpour={() => (transfer = { verb: "decant", fraction: 0.5, from: selectedVessel!.id })}
         ondetails={() => {
+          readingsVessel = null;
           journalSectionsCollapsed.details = false;
           void session.inspect(selectedVessel!.id);
           setPanelCollapsed("journal", false);
@@ -2052,7 +2066,9 @@
       />
       {/key}
       {#snippet detailsSection()}
-        {#if session.inspector}
+        {#if readingsScene && !session.inspector}
+          <ReadingInset vessel={readingsScene} onclose={() => (readingsVessel = null)} />
+        {:else if session.inspector}
           {@const detail = session.inspector}
           <Inspector
             vessel={session.inspector.vessel}
@@ -2109,7 +2125,7 @@
       {/snippet}
       <LabReportPrint work={labWork} />
       <JournalSections storage={appStorage} bind:collapsed={journalSectionsCollapsed} resultOpen={resultBodyOpen}
-        details={session.inspector ? detailsSection : undefined}
+        details={session.inspector || readingsScene ? detailsSection : undefined}
         result={session.latestResult ? resultSection : undefined}
         report={labReportOpen ? reportSection : undefined}
         entries={entriesSection} />
@@ -2139,10 +2155,6 @@
     </button>
   {/each}
 </nav>
-
-{#if inset}
-  <ReadingInset vessel={inset.vessel} reading={inset.reading} onclose={() => (inset = null)} />
-{/if}
 
 {#if homeOpen}
   <WorldHome

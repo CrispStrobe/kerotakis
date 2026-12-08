@@ -50,7 +50,8 @@
     ondropspecies,
     effects = {},
     titrationPlayback = null,
-    onbadge,
+    onreadings,
+    readingsVessel = null,
     fluidLookup = null,
     transferFrom = null,
     transferDraft = null,
@@ -84,7 +85,8 @@
     ondropspecies?: (id: number, payload: { key: string; phase: string }) => void;
     effects?: Record<number, Effect[]>;
     titrationPlayback?: { vessel: number; delivered: number; total: number } | null;
-    onbadge?: (vessel: number, badge: { key: string; value: number; confidence: string }) => void;
+    onreadings?: (vessel: number) => void;
+    readingsVessel?: number | null;
     fluidLookup?: ((key: string) => import("../fluidScene").FluidSpecies) | null;
     transferFrom?: number | null;
     /** The pour being composed, so its chooser can stand on the stage. */
@@ -581,7 +583,8 @@
             gpuIgnition={gpuSnapshot}
             {gpuMetricsRegistry}
             titrationPlayback={deployedTool !== "burette" && titrationPlayback?.vessel === vessel.id ? titrationPlayback : null}
-            onbadge={(b) => onbadge?.(vessel.id, b)}
+            {onreadings}
+            readingsOpen={readingsVessel === vessel.id}
             {fluidLookup}
             deployedTool={vessel.id === deployedTarget && !FREESTANDING_TOOLS.includes(deployedTool ?? "") ? deployedTool : null}
             linkedTool={vessel.id === deployedTarget && FREESTANDING_TOOLS.includes(deployedTool ?? "") ? deployedTool : null}
@@ -974,6 +977,13 @@
     min-height: max(29rem, calc(100% - 1rem));
     overflow: hidden;
     border-radius: 16px 16px 0 0;
+  }
+  @supports (width: 1cqw) {
+    .work-surface {
+      container-type: inline-size;
+      /* Default vessel centres are 20% apart. Leave clearance for their borders. */
+      --comparison-glass-max: calc(18cqw - 0.8rem - 2px);
+    }
   }
   .bench-deck {
     position: absolute;

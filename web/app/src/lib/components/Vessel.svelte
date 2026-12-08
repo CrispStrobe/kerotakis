@@ -72,7 +72,8 @@
     pour,
     pourDirection = 0,
     titrationPlayback = null,
-    onbadge,
+    onreadings,
+    readingsOpen = false,
     fluidLookup = null,
     transferTarget = false,
     deployedTool = null,
@@ -93,7 +94,8 @@
     pour?: Effect;
     pourDirection?: number;
     titrationPlayback?: { vessel: number; delivered: number; total: number } | null;
-    onbadge?: (badge: { key: string; value: number; confidence: string }) => void;
+    onreadings?: (id: number) => void;
+    readingsOpen?: boolean;
     /** Species srgb+density lookup for the fluid overlay (GUI-065a);
      * absent = no fluid animation, static render only. */
     fluidLookup?: ((key: string) => FluidSpecies) | null;
@@ -596,7 +598,6 @@
   };
   const sealed = $derived(vessel.boundary !== "open");
   // Engine wire tags, not words: the badge showed "pressure_controlled" raw. Values reuse the keys the lids above already translate.
-  const BOUNDARY_LABELS: Record<string, string> = { sealed: "sealed", pressure_controlled: "pressure-controlled", swept: "swept with carrier gas" };
   // Combustion is event-authoritative; temperature still owns glow/steam.
   const burning = $derived(ignitionEffect !== undefined);
   let ignitionFallbackVisible = $state(true);
@@ -806,6 +807,9 @@
   const buretteFraction = $derived(
     titrationPlayback ? Math.min(1, titrationPlayback.delivered / (titrationPlayback.total || 1)) : 0,
   );
+  const glassWidth = $derived(roomy
+    ? `clamp(96px,min(26vw,30vh),${Math.round(geom.svgW * 2.6)}px)`
+    : `min(clamp(64px,14vw,${geom.svgW}px),var(--comparison-glass-max,104px))`);
 </script>
 
 <figure
@@ -820,7 +824,7 @@
   data-vessel-id={vessel.id}
   data-temperature-k={vessel.temperature_k.toFixed(2)}
   data-boiling-k={boilingK.toFixed(2)}
-  style={`--swirl-duration:${2.2 - motionMag * 1.25}s;--stir-duration:${1.15 - motionMag * 0.65}s`}
+  style={`--glass-width:${glassWidth};--swirl-duration:${2.2 - motionMag * 1.25}s;--stir-duration:${1.15 - motionMag * 0.65}s`}
 >
   {#if onmicroscope && microscopeSolids.length > 0}
     {#if microscopeSolids.length === 1}
@@ -902,9 +906,7 @@
     class:releasing-vapour={steaming}
     class:overflowing-foam={foamOverflow > 0 && !sealed}
     role="img"
-    style={roomy
-      ? `width:clamp(96px,min(26vw,30vh),${Math.round(geom.svgW * 2.6)}px)`
-      : `width:clamp(64px,14vw,${geom.svgW}px)`}
+    style="width:var(--glass-width)"
   >
     <title>{t(vessel.words)}</title>
     <circle data-pour-mouth cx="50" cy={geom.rimY} r="0.5" opacity="0" aria-hidden="true" />
@@ -1229,7 +1231,7 @@
       {@const crownSections = Math.round(5 + INNER_W / 12)}
       {@const crownWidth = INNER_W / crownSections}
       {@const crest = Math.min(foamH * 0.26, 2.5 + 6 * foamFill)}
-      {@const cells = Math.round(8 + foamFill * 52)}
+      {@const cells = Math.round(4 + Math.sqrt(foamFill) * 64)}
       {@const churn = Math.min(4, Math.max(0.55, (foamHalfLife ?? 6) / 3))}
       {#key `${foamH}:${foamEffect?.at ?? ""}`}
         <g
@@ -1237,6 +1239,7 @@
           class:changing={foamEffect !== undefined}
           data-foam-half-life-s={foamHalfLife?.toFixed(2)}
           data-foam-height-cm={vessel.foam.height_cm}
+          data-foam-volume-l={vessel.foam.volume_liters}
           style={`transform-origin:50px ${foamBottom}px;--foam-start-scale:${foamStartScale};--foam-colour:${rgb(foamColour)}`}
           aria-label={foamHalfLife === undefined ? undefined : t("modeled foam half-life: {seconds} s", {
             seconds: formatReading(foamHalfLife, 1),
@@ -3521,7 +3524,15 @@
   <span class="observation-status" role="status" aria-live="polite" aria-atomic="true">{t(vessel.words)}</span>
 
   <figcaption class="caption">
-    <span class="label">{t(vessel.label)} v{vessel.id + 1}</span>
+    <span class="caption-heading">
+      <span class="label">{t(vessel.label)} v{vessel.id + 1}</span>
+      {#if register !== "lv1" && onreadings}
+        <button type="button" class="readings-toggle" aria-expanded={readingsOpen}
+          aria-label={t("Measurements for v{vessel}", { vessel: vessel.id + 1 })}
+          title={t("Measurements for v{vessel}", { vessel: vessel.id + 1 })}
+          onclick={() => onreadings?.(vessel.id)}><ToolIcon name="thermometer" /></button>
+      {/if}
+    </span>
     {#if instrumentReadout}
       <!-- Decorative to a screen reader on purpose: the same reading is
            already a line in the journal, which is a live region, and the
@@ -3701,30 +3712,13 @@
         <small>{t(apparatusOperating ? "running…" : "ready")}</small>
       </span>
     {/if}
-    {#if register !== "lv1"}
-      <button
-        class="badge"
-        onclick={() => onbadge?.({ key: "temperature", value: tempC, confidence: "computed" })}
-      >
-        {tempC.toFixed(1)} °C
-      </button>
-      {#each vessel.badges as badge (badge.key)}
-        <button
-          class="badge"
-          data-confidence={badge.confidence}
-          onclick={() => onbadge?.(badge)}
-        >
-          {badge.key === "ph" ? "pH" : t(badge.key.replaceAll("_", " "))}
-          {badge.value.toFixed(2)}
-        </button>
-      {/each}
-      {#if sealed}<span class="badge">{t(BOUNDARY_LABELS[vessel.boundary] ?? vessel.boundary)}</span>{/if}
-    {/if}
   </figcaption>
 </figure>
 
 <style>
   .vessel {
+    box-sizing: border-box;
+    inline-size: calc(var(--glass-width) + 0.8rem + 2px);
     margin: 0;
     position: relative;
     padding: 0.4rem;
@@ -3768,8 +3762,7 @@
   }
   .vessel.selected {
     border-color: var(--action);
-    background: color-mix(in srgb, var(--action) 7%, var(--surface));
-    box-shadow: 0 8px 20px var(--shadow);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--action) 28%, transparent);
     transform: translateY(-3px);
   }
   .vessel.drop-ready {
@@ -4209,12 +4202,12 @@
     84% { opacity: 1; }
     100% { opacity: 0; transform: translateY(calc(-1 * var(--electrode-rise))) scale(1.05); }
   }
-  .foam-gradient-top { stop-color: color-mix(in srgb, white 83%, var(--foam-colour)); }
-  .foam-gradient-cell { stop-color: color-mix(in srgb, white 49%, var(--foam-colour)); }
-  .foam-gradient-base { stop-color: color-mix(in srgb, var(--foam-colour) 76%, var(--cool)); }
+  .foam-gradient-top { stop-color: color-mix(in srgb, white 63%, var(--foam-colour)); }
+  .foam-gradient-cell { stop-color: color-mix(in srgb, white 32%, var(--foam-colour)); }
+  .foam-gradient-base { stop-color: color-mix(in srgb, var(--foam-colour) 72%, var(--cool)); }
   .foam-fill {
-    stroke: color-mix(in srgb, var(--foam-colour) 58%, var(--ink));
-    stroke-width: 0.6;
+    stroke: color-mix(in srgb, var(--foam-colour) 44%, var(--ink));
+    stroke-width: 0.68;
   }
   .foam-state.changing {
     animation: foam-resize 920ms cubic-bezier(.18, .72, .24, 1) both;
@@ -4274,7 +4267,7 @@
   .milk-curds.forming ellipse:nth-child(3n + 1) { animation-delay: 180ms; }
   .foam-overflow {
     --foam-spill-edge: color-mix(in srgb, var(--foam-colour) 68%, var(--ink));
-    --foam-spill-light: color-mix(in srgb, white 74%, var(--foam-colour));
+    --foam-spill-light: color-mix(in srgb, white 54%, var(--foam-colour));
   }
   .foam-overflow ellipse, .foam-runoff {
     fill: var(--foam-spill-light);
@@ -5043,6 +5036,9 @@
     .settling-grain, .resuspended-particle { display: none; }
   }
   .caption {
+    min-inline-size: 0;
+    inline-size: 100%;
+    overflow-wrap: anywhere;
     display: flex;
     flex-wrap: wrap;
     gap: 0.3rem;
@@ -5168,18 +5164,25 @@
   }
   .persistent-readout small { color: var(--dim); font-size: .55rem; }
   .persistent-readout strong { font-variant-numeric: tabular-nums; }
-  .badge {
+  .caption-heading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 0;
+    gap: 0.25rem;
+  }
+  .readings-toggle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    padding: 0;
     border: 1px solid var(--edge);
-    border-radius: 999px;
-    padding: 0 0.5rem;
+    border-radius: 8px;
     background: var(--panel);
-    color: inherit;
-    font: inherit;
-    font-size: inherit;
+    color: var(--instrument);
     cursor: pointer;
-    min-height: 26px;
   }
-  button.badge:hover {
-    border-color: var(--cool);
-  }
+  .readings-toggle:hover, .readings-toggle[aria-expanded="true"] { border-color: var(--instrument); }
 </style>

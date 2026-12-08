@@ -10,7 +10,7 @@
 
   let {
     name, next, outcome = null, busy, deviation = 0, kit = [], register = "lv2", target = 0,
-    cursor = 0, total = 0, evidence = [], journalOpen = $bindable(false), position, onposition, onnext, onreturn, onexit, onadd, onreport,
+    cursor = 0, total = 0, evidence = [], journalOpen = $bindable(false), compact = $bindable(false), position, onposition, onnext, onreturn, onexit, onadd, onreport,
   }: {
     name: string; next: string | null;
     outcome?: { contract: OutcomeMissionContract; secured: string[] } | null;
@@ -18,6 +18,7 @@
     kit?: ShelfItem[]; register?: string; target?: number; cursor?: number; total?: number;
     evidence?: string[];
     journalOpen?: boolean;
+    compact?: boolean;
     position: LessonGuidePosition;
     onposition: (position: LessonGuidePosition) => void;
     onnext: () => void; onreturn?: () => void; onexit: () => void;
@@ -58,8 +59,8 @@
       <span class="deviation">{t(deviation === 1 ? "off the script by {count} step" : "off the script by {count} steps", { count: deviation })} — {t("exploring is allowed")}</span>
       <button onclick={onreturn} disabled={busy}>{t("return to the script")}</button>
     {/if}
-    <button class="journal-button" aria-expanded={journalOpen} onclick={() => (journalOpen = !journalOpen)}>▤ {t("mission journal")}</button>
-    <GuidePositionSelect label={t("Lesson guide position")} {position} onchange={onposition} />
+    <button class="journal-button" aria-expanded={journalOpen} onclick={() => { journalOpen = !journalOpen; if (journalOpen) compact = false; }}>▤ {t("mission journal")}</button>
+    <GuidePositionSelect {position} onchange={onposition} {compact} controls="mission-guide-details" ontoggle={() => (compact = !compact)} />
     {#if onreport}<button onclick={onreport}>{t("Lab report")}</button>{/if}
     {#if confirmingExit}
       <span class="leave-confirm">{t("End this mission? It will not be recorded as complete, and your bench keeps everything on it.")}</span>
@@ -69,6 +70,7 @@
       <button class="leave" onclick={() => (confirmingExit = true)}>{t("leave mission")}</button>
     {/if}
   </div>
+  <div id="mission-guide-details" hidden={compact}>
   {#if journalOpen}
     <section class="journal" aria-label={t("mission journal")}>
       <div class="instruction">
@@ -107,6 +109,7 @@
     </section>
   {/if}
   {#if kit.length > 0 && onadd}<KitStrip items={kit} {register} {target} {onadd} />{/if}
+  </div>
 </div>
 
 <style>
@@ -129,6 +132,7 @@
     font-size: 0.85rem;
     z-index: 10;
   }
+  #mission-guide-details { grid-column: 1 / -1; min-width: 0; }
   .lesson.side {
     flex-basis: min(38%, clamp(8rem, 24%, 18rem));
     max-height: none;

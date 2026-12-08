@@ -833,6 +833,12 @@
   "brown": ""
  },
  "messages": {
+  "Guide position": "",
+  "model assumptions": "",
+  "Measurements for v{vessel}": "",
+  "foam height": "",
+  "foam volume": "",
+  "foam overflow": "",
     "Edit": "",
     "View": "",
     "Lab": "",

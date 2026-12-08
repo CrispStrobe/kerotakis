@@ -68,6 +68,7 @@ export function resultFeedEntries(step: ProvenanceStep & {
   rendered: string[];
   events: unknown[];
   model_limit_lines?: number[];
+  assumptions?: Record<number, string>;
 }, sourceLabel: string): FeedEntry[] {
   const limitLines = new Set(step.model_limit_lines);
   const limits = new Map<number, Set<string>>();
@@ -114,7 +115,10 @@ export function resultFeedEntries(step: ProvenanceStep & {
     warnings.set(vessel, reasons);
   }
   const entries = step.rendered.flatMap((text, index): FeedEntry[] =>
-    limitLines.has(index) || warningLines.has(index) ? [] : [{ kind: "line", text }],
+    limitLines.has(index) || warningLines.has(index) ? [] : [{
+      kind: "line", text,
+      ...(step.assumptions?.[index] ? { assumption: step.assumptions[index] } : {}),
+    }],
   );
   const changes = carryRouting({}, {
     events: step.events.filter((event) => (event as { event?: string } | null)?.event === "solution_routed"),

@@ -35,14 +35,21 @@ export function notebookMarkdown(
         for (const warning of entry.warnings ?? []) {
           out.push(`> ${engineText(warning)}`, "");
         }
-        for (const limit of entry.modelLimits ?? []) {
-          out.push(`> **${t("model limits")}** · ${engineText(limit)}`, "");
+        if (entry.assumption || entry.modelLimits?.length) {
+          out.push(`<details><summary>ⓘ ${t(entry.assumption ? "model assumptions" : "model limits")}</summary>`, "");
+          if (entry.assumption) out.push(engineText(entry.assumption), "");
+          for (const limit of entry.modelLimits ?? []) out.push(engineText(limit), "");
+          out.push("</details>", "");
         }
-        for (const source of entry.solverProvenance?.sources ?? []) {
-          const details = [source.engine, source.dataset, source.model, source.routing]
-            .filter(Boolean).map(engineText).join(" · ");
-          if (details) out.push(`> **${t("solver sources")}** · ${details}`);
-          out.push(...source.datasetSources.map((citation) => `> - ${citation}`), "");
+        if (entry.solverProvenance?.sources.length) {
+          out.push(`<details><summary>ⓘ ${t("solver sources")}</summary>`, "");
+          for (const source of entry.solverProvenance.sources) {
+            const details = [source.engine, source.dataset, source.model, source.routing]
+              .filter(Boolean).map(engineText).join(" · ");
+            if (details) out.push(details, "");
+            out.push(...source.datasetSources.map((citation) => `- ${citation}`), "");
+          }
+          out.push("</details>", "");
         }
         break;
       case "note":

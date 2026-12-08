@@ -773,12 +773,9 @@ const learningProgressJourney = async () => {
     return JSON.stringify({ next, selected: selected?.textContent?.trim() || "" });
   })()`));
   check("Guided Lessons shows the next investigation and selected district", Boolean(story.next && story.selected), `${story.selected}: ${story.next}`);
-  check("Guided Lessons and experiment filters share the Research Library dialog", await page.evaluate(`(() => {
-    const dialog = document.querySelector('dialog.panel');
-    const summary = dialog?.querySelector('.guided-lessons summary');
-    summary?.click();
-    return Boolean(dialog?.querySelector('.progress-filters') && !dialog?.querySelector('.guided-lessons[open]'));
-  })()`));
+  await page.evaluate(`document.querySelector('dialog.panel .guided-lessons summary')?.click()`);
+  check("Guided Lessons and experiment filters share the Research Library dialog",
+    await waitFor(page, `document.querySelector('dialog.panel .progress-filters') && !document.querySelector('dialog.panel .guided-lessons[open]')`, { timeout: 5000 }));
   await waitFor(page, `document.querySelectorAll('dialog.panel article .completion').length > 0`, { timeout: 5000 });
   const experimentInitial = JSON.parse(await page.evaluate(`(() => {
     const group = document.querySelector('dialog.panel .progress-filters');
