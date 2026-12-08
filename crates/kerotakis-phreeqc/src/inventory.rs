@@ -1476,6 +1476,8 @@ mod gas_aware_certificate_tests {
             let clock = ClockCo2Boundary {
                 vessel: before.id,
                 applied_mol: applied,
+                h2s_applied_mol: 0.0,
+                nh3_applied_mol: 0.0,
             };
             let mut after = before.clone();
             after
