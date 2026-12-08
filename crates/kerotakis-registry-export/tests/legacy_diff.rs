@@ -42,7 +42,29 @@ const MOLAR_MASS_OUTSIDE_ITS_OWN_DERIVATION: &[&str] =
 /// How many molar masses the five-element table actually reaches. Written
 /// down so that widening the table, or changing a formula, moves a number a
 /// reader can see rather than moving silently.
-const MOLAR_MASSES_WITH_A_BAND: usize = 66;
+const MOLAR_MASSES_WITH_A_BAND: usize = 68;
+
+/// Dissolution enthalpies computed from the NBS/Wagman 1982 tables.
+const NBS_WAGMAN_DISSOLUTION: &[&str] = &[
+    "KBr",
+    "CuCl2",
+    "Na3PO4",
+    "Al2(SO4)3",
+    // Missing-species lane (2026-11-24).
+    "MgCl2",
+    // Redox species (2026-11-25), ported from the species batch.
+    "HNO3",
+    "Br2",
+    "CoCl2",
+    "urea",
+    // Generic-Cp lane (2026-11-25).
+    "Co(NO3)2",
+    "Ca(CH3COO)2",
+    // Sweep fixes C (2026-12-02): neat-liquid dilution heat.
+    "H2SO4",
+    // Sweep D (2026-12-02): ammonium sulfate.
+    "(NH4)2SO4",
+];
 
 fn reaches_the_atomic_weight_table(species: &SpeciesData) -> bool {
     let formula = parse_formula(species.formula).expect("formula parses");
@@ -118,6 +140,10 @@ fn every_legacy_field_is_present_and_unchanged() {
                         | "chalcanthite"
                         | "SiO2"
                         | "Cu2O"
+                        | "Na2S"
+                        | "HS-"
+                        | "S-2"
+                        | "H2S(aq)"
                         | "H+"
                         | "CO2(aq)"
                         | "CO3-2"
@@ -275,7 +301,23 @@ fn every_legacy_field_is_present_and_unchanged() {
             .count(),
         REGISTRY
             .iter()
-            .filter(|species| species.dissolution_enthalpy_kj.is_some() && species.key != "Na2CO3")
+            .filter(|species| species.dissolution_enthalpy_kj.is_some()
+                && !matches!(
+                    species.key,
+                    // Their own reviewed sources: Berg & Vanderzee, and the
+                    // NBS/Wagman 1982 soluble-salt rows (A2, 2026-11-21).
+                    "Na2CO3" | "KBr" | "CuCl2" | "Na3PO4" | "Al2(SO4)3"
+                        // Missing-species lane (2026-11-24), NBS/Wagman 1982.
+                        | "MgCl2" | "CoCl2" | "urea"
+                        // Generic-Cp lane (2026-11-25), NBS/Wagman 1982.
+                        | "Co(NO3)2" | "Ca(CH3COO)2"
+                        // Redox species (2026-11-25), ported NBS/Wagman 1982 rows.
+                        | "HNO3" | "Br2"
+                        // Sweep fixes C (2026-12-02), NBS/Wagman 1982.
+                        | "H2SO4"
+                        // Sweep D (2026-12-02), NBS/Wagman 1982.
+                        | "(NH4)2SO4"
+                ))
             .count()
     );
     assert_eq!(
@@ -288,10 +330,11 @@ fn every_legacy_field_is_present_and_unchanged() {
     assert_eq!(
         document.model_parameters.len(),
         REGISTRY.len()
-            // Eight source-authored analytical identities have no dissolution
+            // Eleven source-authored analytical identities (the aqueous basis,
+            // now including the HS-, S-2 and H2S(aq) sulfide split) have no dissolution
             // observation. Export must not turn an absent parameter into a
             // fictitious legacy measurement of zero.
-            - 8
+            - 11
             + REGISTRY
                 .iter()
                 .filter(|species| species.colour.is_some())
@@ -324,7 +367,16 @@ fn every_legacy_field_is_present_and_unchanged() {
 fn compare_species(document: &RegistryDocument, species: &SpeciesData) {
     if matches!(
         species.key,
-        "H+" | "CO2(aq)" | "CO3-2" | "HPO4-2" | "PO4-3" | "NO2-" | "KSCN" | "SCN-"
+        "H+" | "CO2(aq)"
+            | "CO3-2"
+            | "HPO4-2"
+            | "PO4-3"
+            | "NO2-"
+            | "KSCN"
+            | "SCN-"
+            | "HS-"
+            | "S-2"
+            | "H2S(aq)"
     ) {
         let identity = document
             .identities
@@ -363,6 +415,7 @@ fn compare_species(document: &RegistryDocument, species: &SpeciesData) {
         "chalcanthite" => "us-federal/usgs-chalcanthite".to_string(),
         "SiO2" => "us-federal/pubchem-silica".to_string(),
         "Cu2O" => "kerotakis/cu2o-reviewed-properties-v1".to_string(),
+        "Na2S" => "kerotakis/na2s-reviewed-properties-v1".to_string(),
         _ => format!("legacy/{}", species.key),
     };
     let source = document
@@ -410,6 +463,18 @@ fn compare_species(document: &RegistryDocument, species: &SpeciesData) {
             Some("data/registry/registry-source-v1.json")
         );
         assert_eq!(source.retrieved.as_deref(), Some("2026-11-14"));
+    } else if species.key == "Na2S" {
+        assert_eq!(source.lane, SourceLane::Runtime);
+        assert_eq!(source.licence, "AGPL-3.0-or-later");
+        assert_eq!(
+            source.origin.as_deref(),
+            Some("data/registry/registry-source-v1.json")
+        );
+        assert_eq!(
+            source.revision.as_deref(),
+            Some("Na2S reviewed properties v1")
+        );
+        assert_eq!(source.retrieved.as_deref(), Some("2026-11-19"));
     } else if species.key == "SiO2" {
         assert_eq!(source.lane, SourceLane::Runtime);
         assert_eq!(source.licence, "LicenseRef-US-Public-Domain");
@@ -613,6 +678,38 @@ fn compare_species(document: &RegistryDocument, species: &SpeciesData) {
                 assert!(sources[0]
                     .citation
                     .contains("primary paper was not directly accessible"));
+            } else if NBS_WAGMAN_DISSOLUTION.contains(&species.key) {
+                // NBS/Wagman 1982 formation-enthalpy differences: the soluble
+                // salt class (#900). Each row states
+                // its 298.15 K standard state and its arithmetic, and cites
+                // the one reviewed public-domain source.
+                assert_eq!(
+                    record.quantity.source_id, "literature/nbs-wagman-1982-dissolution",
+                    "{} dissolution enthalpy must cite NBS/Wagman 1982",
+                    species.key
+                );
+                assert_eq!(record.quantity.uncertainty, Uncertainty::Unestablished);
+                let temperature = record
+                    .quantity
+                    .conditions
+                    .temperature
+                    .as_ref()
+                    .expect("reviewed dissolution reference temperature");
+                assert_eq!(temperature.lower, 298.15);
+                assert_eq!(temperature.upper, 298.15);
+                assert!(record
+                    .quantity
+                    .conditions
+                    .notes
+                    .as_deref()
+                    .is_some_and(|notes| notes.contains("Table") && notes.contains("dfH")));
+                let sources: Vec<_> = document
+                    .sources
+                    .iter()
+                    .filter(|source| source.id == record.quantity.source_id)
+                    .collect();
+                assert_eq!(sources.len(), 1, "one reviewed source");
+                assert_eq!(sources[0].licence, "LicenseRef-US-Public-Domain");
             } else {
                 assert_eq!(record.quantity.uncertainty, Uncertainty::Unestablished);
                 assert_eq!(
@@ -995,6 +1092,8 @@ fn reviewed_solubility(key: &str) -> Option<ReviewedSolubility> {
         "NaCl" => (BERKELEY_1904, 288.35, true),
         "KCl" => (BERKELEY_1904, 292.70, true),
         "Mg(OH)2" => (MCGEE_1977, 298.15, false),
+        // 2026-11-25: bromine, one HSDB 25 C point converted to g/100 mL.
+        "Br2" => ("literature/hsdb-bromine-water", 298.15, false),
         _ => return None,
     };
     Some(ReviewedSolubility {
@@ -1086,8 +1185,9 @@ fn assert_imported_evidence(source_id: &str, method: &Method, expected_source: &
 /// under test agrees with that code however wrong it is.
 const CURVE_KEYS: &[&str] = &[
     "Ag", "Al", "C", "CO", "CO2", "Ca(OH)2", "CaCO3", "CaO", "Cl2", "Cu", "Cu2O", "CuO", "Fe",
-    "Fe(OH)2", "Fe(OH)3", "Fe2O3", "H2", "KCl", "Mg", "Mg(OH)2", "MgO", "N2", "Na2CO3", "Na2SO4",
-    "NaCl", "NaOH", "O2", "Pb", "S", "SO2", "SiO2", "Zn", "butane", "methane", "propane", "water",
+    "Fe(OH)2", "Fe(OH)3", "Fe2O3", "H2", "KCl", "Mg", "Mg(OH)2", "MgCO3", "MgO", "N2", "Na2CO3",
+    "Na2SO4", "NaCl", "NaOH", "O2", "Pb", "S", "SO2", "SiO2", "Zn", "butane", "methane", "propane",
+    "water",
 ];
 
 #[test]
@@ -1187,7 +1287,7 @@ fn rgb_hex(colour: Colour) -> String {
 ///
 /// The count is written down in `MOLAR_MASSES_WITH_A_BAND` and in
 /// `docs/registry-uncertainty-and-measurement.md`, and it is the honest
-/// answer to "how far does this pattern go": five element rows reach 66 of
+/// answer to "how far does this pattern go": five element rows reach 67 of
 /// the registry's 186 molar masses, and the remaining 120 are waiting on
 /// twenty-one more rows and five decisions. A reader who widens the table
 /// moves this number deliberately.
@@ -1199,7 +1299,7 @@ fn the_atomic_weight_table_reaches_the_molar_masses_it_is_said_to_reach() {
         .iter()
         .filter(|record| record.property == PhaseProperty::MolarMass)
         .collect();
-    assert_eq!(masses.len(), 197, "one molar mass per species");
+    assert_eq!(masses.len(), 264, "one molar mass per species");
     let with_band = masses
         .iter()
         .filter(|record| matches!(record.quantity.uncertainty, Uncertainty::Interval { .. }))

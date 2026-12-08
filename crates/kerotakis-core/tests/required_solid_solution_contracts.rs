@@ -186,8 +186,13 @@ fn typed_calcium_to_registered_bulk_phase_is_same_owned_matter() {
 }
 #[test]
 fn generic_unregistered_strontium_carbonate_bulk_still_refuses() {
+    // SrCO3 itself became a registry row with the WS-A bulk reagent set
+    // (CRC density, NBS/Wagman Cp), so it is no longer "unregistered"; the
+    // contract this test guards is that an UNREGISTERED strontium bulk solid
+    // outside the typed component enum still refuses, which a strontium salt
+    // the registry does not carry (strontium silicate) still exercises.
     let mut v = crystal(0.0, 0.0);
-    v.deposit(SpeciesId::new("SrCO3"), Moles(0.25), Phase::Solid);
+    v.deposit(SpeciesId::new("SrSiO3"), Moles(0.25), Phase::Solid);
     strict(v, Action::Warm, false);
 }
 #[test]

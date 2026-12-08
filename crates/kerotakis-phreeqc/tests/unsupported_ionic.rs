@@ -226,3 +226,97 @@ fn solvent_characterization_preserves_honesty_for_unmodelled_spectators() {
         "the solvent answer must not silence the spectator's typed verdict: {events:?}"
     );
 }
+
+/// An indicator dye's ions are a scoped limitation, not a coverage warning
+/// (2026-11-30). Methyl orange's sulfonate has no species in any vendored
+/// database, so the dye is still unrepresented; but its colour is carried by
+/// the indicator table from the solved pH, so the bench says which readings
+/// leave it out instead of calling the whole solution incomplete. The rule
+/// is the indicator table's membership, not the dye's name: any indicator
+/// row follows it, and a non-indicator unmapped salt (KIO3, above) keeps the
+/// warning.
+#[test]
+fn an_indicator_dye_is_a_scoped_limitation_not_an_unmapped_ion() {
+    let mut eq = PhreeqcEquilibrator::new().unwrap();
+    for base in ["HCl", "NaOH"] {
+        let mut v = Vessel::new(VesselId(0), "beaker");
+        v.deposit(SpeciesId::new("water"), Moles(5.55), Phase::Liquid);
+        v.deposit(SpeciesId::new(base), Moles(1e-3), Phase::Aqueous);
+        v.deposit(SpeciesId::new("methyl_orange"), Moles(1e-6), Phase::Aqueous);
+        let events = eq.equilibrate(&mut v).unwrap();
+        assert!(
+            !events.iter().any(|e| matches!(e,
+                Event::NotYetModeled { reason: Some(r), .. }
+                if r.key == "not-modeled.no-component-mapping")),
+            "{base}: an indicator dye is not an unmapped-ion warning: {events:?}"
+        );
+        let reason = events
+            .iter()
+            .find_map(|e| match e {
+                Event::NotYetModeled {
+                    cause: ops::NotModelledCause::ModelBoundary,
+                    reason: Some(r),
+                    ..
+                } if r.key == "not-modeled.indicator-dye-ions" => Some(r),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("{base}: the scoped limitation is stated: {events:?}"));
+        assert_eq!(
+            reason.slots,
+            vec![("name".to_string(), Slot::term("species", "methyl_orange"))]
+        );
+        for code in ["de", "fr"] {
+            let shown = reason.render(i18n::Locale::parse(code));
+            assert_ne!(shown, reason.render(i18n::Locale::EN), "{code}: {shown}");
+        }
+        assert!(v.solution.is_some(), "{base}: the represented pH is solved");
+    }
+}
+
+/// D9 (2026-12-01 sweep): a titration states each limitation once. The
+/// methyl-orange notice above used to repeat at every increment, about
+/// forty times for one Na2CO3/HCl run; it is still stated, exactly once.
+#[test]
+fn a_titration_states_the_indicator_limitation_once() {
+    let mut eq = PhreeqcEquilibrator::new().unwrap();
+    let mut bench = Bench::new();
+    {
+        let v = &mut bench.vessels[0];
+        v.deposit(SpeciesId::new("water"), Moles(2.775), Phase::Liquid);
+        v.deposit(SpeciesId::new("Na2CO3"), Moles(1e-3), Phase::Aqueous);
+        v.deposit(SpeciesId::new("methyl_orange"), Moles(1e-6), Phase::Aqueous);
+        eq.equilibrate(v).unwrap();
+    }
+    let events = bench
+        .step_with(
+            Operator::Titrate {
+                vessel: VesselId(0),
+                titrant: SpeciesId::new("HCl"),
+                concentration: 0.1,
+                step: Liters(0.0005),
+                target_ph: 4.0,
+                max_steps: 100,
+                endpoint: ops::Endpoint::Ph,
+            },
+            &mut eq,
+            &PermissiveScreen,
+        )
+        .unwrap();
+    let steps = events
+        .iter()
+        .find_map(|e| match e {
+            Event::Titrated { steps, .. } => Some(*steps),
+            _ => None,
+        })
+        .expect("titration event");
+    assert!(steps > 5, "a real curve: {steps} increments");
+    let notices = events
+        .iter()
+        .filter(|e| {
+            matches!(e,
+            Event::NotYetModeled { reason: Some(r), .. }
+            if r.key == "not-modeled.indicator-dye-ions")
+        })
+        .count();
+    assert_eq!(notices, 1, "{events:?}");
+}

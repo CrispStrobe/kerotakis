@@ -62,8 +62,29 @@ fn allocation_budget() {
     // Budget gate: this number should decrease as OPT-5 progresses.
     // Baseline 2026-08-23: ~500 blocks for the combined workload.
     // 2026-11-10: 5008 blocks after the flame, iodine and partition tables.
+    // 2026-11-25: 5510 once the registry reached 221 species (chlorine #917
+    // plus the C1 metal sulfides); the growth is registry tables built once,
+    // not per-step work.
+    // 2026-11-25, profiled with dhat on a Kaggle CPU kernel: of 5520 blocks,
+    // 4934 were the FIRST kinetics::advance and 10 the second. The first
+    // call builds `registered_proton_donor_amount`'s one-time cache by
+    // parsing every registry formula, which is why the count scales with
+    // the registry size. stoich::strip_states allocated on every one of its
+    // seven str::replace calls even with nothing to replace (2136 blocks);
+    // guarding them brought the workload to 3643 (3742 after #922 added five
+    // species). Budget tightened to match. 4050 after the complex-salts lane
+    // added seven species and #926 eight more (the same once-built registry
+    // tables). The chromium(VI) ions (2026-11-26) measured 4012 on their own
+    // branch (+270 over the shared base); summed with the 4050 that is about
+    // 4320, so the budget moved past it. Sweep D (2026-12-02) added two
+    // registry species and measured 4404 on the Kaggle gate: the same
+    // once-built registry tables, so the budget moves to 4500. WS-A
+    // (2026-12-03) added the 177-row bulk reagent set, which is on the shelf
+    // (`all_species`) and therefore in the same one-time proton-donor
+    // formula cache: 8094 blocks on CI, about 21 per new species, all built
+    // once on the first kinetics call. Budget moves to 8500.
     assert!(
-        stats.total_blocks < 5_500,
+        stats.total_blocks < 8_500,
         "combined workload allocated {} blocks — investigate hot spots",
         stats.total_blocks
     );

@@ -23,16 +23,31 @@
     "brown"
   ],
   "counts": {
-    "missing_absorptivity": 39,
-    "outside_method": 110,
+    "missing_absorptivity": 76,
+    "outside_method": 136,
     "parameterised": 7,
-    "parameterised_ph": 4,
-    "unclassified": 37
+    "parameterised_ph": 5,
+    "unclassified": 40
   },
   "species": [
     {
+      "species": "Ag",
+      "appearance": "silvery",
+      "class": "missing_absorptivity"
+    },
+    {
       "species": "Ag2CO3",
       "appearance": "pale yellow",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Ag2CrO4",
+      "appearance": "brick red",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Ag2O",
+      "appearance": "brown",
       "class": "missing_absorptivity"
     },
     {
@@ -56,8 +71,28 @@
       "class": "missing_absorptivity"
     },
     {
+      "species": "BaCrO4",
+      "appearance": "pale yellow",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Br2",
+      "appearance": "red-brown",
+      "class": "missing_absorptivity"
+    },
+    {
       "species": "C",
       "appearance": "black",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "CHI3",
+      "appearance": "yellow",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Ca",
+      "appearance": "silvery",
       "class": "missing_absorptivity"
     },
     {
@@ -66,8 +101,43 @@
       "class": "missing_absorptivity"
     },
     {
+      "species": "Co(NO3)2",
+      "appearance": "red",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Co+2",
+      "appearance": "pink",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "CoCl2",
+      "appearance": "blue",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Cr+3",
+      "appearance": "green",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Cr2O7-2",
+      "appearance": "orange",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "CrO4-2",
+      "appearance": "yellow",
+      "class": "missing_absorptivity"
+    },
+    {
       "species": "Cu",
       "appearance": "reddish-brown",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Cu(NO3)2",
+      "appearance": "blue-green",
       "class": "missing_absorptivity"
     },
     {
@@ -76,8 +146,28 @@
       "class": "missing_absorptivity"
     },
     {
+      "species": "Cu2(OH)2CO3",
+      "appearance": "green",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Cu2Fe(CN)6",
+      "appearance": "red-brown",
+      "class": "missing_absorptivity"
+    },
+    {
       "species": "Cu2O",
       "appearance": "red",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Cu2S",
+      "appearance": "black",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "CuCl2",
+      "appearance": "yellow-brown powder",
       "class": "missing_absorptivity"
     },
     {
@@ -86,8 +176,23 @@
       "class": "missing_absorptivity"
     },
     {
+      "species": "CuS",
+      "appearance": "black",
+      "class": "missing_absorptivity"
+    },
+    {
       "species": "Fe",
       "appearance": "grey",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Fe(CN)6-3",
+      "appearance": "yellow",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Fe(CN)6-4",
+      "appearance": "pale yellow",
       "class": "missing_absorptivity"
     },
     {
@@ -111,13 +216,53 @@
       "class": "missing_absorptivity"
     },
     {
+      "species": "Fe3O4",
+      "appearance": "black",
+      "class": "missing_absorptivity"
+    },
+    {
       "species": "FeCl3",
       "appearance": "dark green-black crystals",
       "class": "missing_absorptivity"
     },
     {
+      "species": "FeS",
+      "appearance": "black",
+      "class": "missing_absorptivity"
+    },
+    {
       "species": "FeSO4",
       "appearance": "pale green",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "HCrO4-",
+      "appearance": "orange",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "K",
+      "appearance": "silvery",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "K2Cr2O7",
+      "appearance": "orange-red crystals",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "K2CrO4",
+      "appearance": "yellow crystals",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "K3Fe(CN)6",
+      "appearance": "red crystals",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "K4Fe(CN)6",
+      "appearance": "lemon-yellow crystals",
       "class": "missing_absorptivity"
     },
     {
@@ -151,8 +296,23 @@
       "class": "missing_absorptivity"
     },
     {
+      "species": "NO2",
+      "appearance": "brown",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Na",
+      "appearance": "silvery",
+      "class": "missing_absorptivity"
+    },
+    {
       "species": "NaOCl",
       "appearance": "pale yellow-green",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Ni(OH)2",
+      "appearance": "green",
       "class": "missing_absorptivity"
     },
     {
@@ -161,8 +321,28 @@
       "class": "missing_absorptivity"
     },
     {
+      "species": "PbCrO4",
+      "appearance": "yellow",
+      "class": "missing_absorptivity"
+    },
+    {
       "species": "PbI2",
       "appearance": "yellow",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "PbO",
+      "appearance": "yellow",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "PbS",
+      "appearance": "black",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Prussian_blue",
+      "appearance": "deep blue",
       "class": "missing_absorptivity"
     },
     {
@@ -206,6 +386,11 @@
       "class": "missing_absorptivity"
     },
     {
+      "species": "cobalt_nitrate_hexahydrate",
+      "appearance": "red",
+      "class": "missing_absorptivity"
+    },
+    {
       "species": "graphite",
       "appearance": "grey-black",
       "class": "missing_absorptivity"
@@ -226,8 +411,8 @@
       "class": "missing_absorptivity"
     },
     {
-      "species": "Ag",
-      "appearance": "silvery-white",
+      "species": "(NH4)2SO4",
+      "appearance": "white",
       "class": "outside_method"
     },
     {
@@ -237,6 +422,26 @@
     },
     {
       "species": "AgNO3",
+      "appearance": "white",
+      "class": "outside_method"
+    },
+    {
+      "species": "Al(OH)3",
+      "appearance": "white",
+      "class": "outside_method"
+    },
+    {
+      "species": "Al+3",
+      "appearance": "colourless",
+      "class": "outside_method"
+    },
+    {
+      "species": "Al2(SO4)3",
+      "appearance": "white powder",
+      "class": "outside_method"
+    },
+    {
+      "species": "Al2O3",
       "appearance": "white",
       "class": "outside_method"
     },
@@ -278,6 +483,11 @@
     {
       "species": "CO2",
       "appearance": "colourless",
+      "class": "outside_method"
+    },
+    {
+      "species": "Ca(CH3COO)2",
+      "appearance": "white crystals",
       "class": "outside_method"
     },
     {
@@ -356,7 +566,32 @@
       "class": "outside_method"
     },
     {
+      "species": "HNO3",
+      "appearance": "colourless",
+      "class": "outside_method"
+    },
+    {
+      "species": "K2SO4",
+      "appearance": "white",
+      "class": "outside_method"
+    },
+    {
+      "species": "KBr",
+      "appearance": "white crystals",
+      "class": "outside_method"
+    },
+    {
       "species": "KCl",
+      "appearance": "white",
+      "class": "outside_method"
+    },
+    {
+      "species": "KClO3",
+      "appearance": "white",
+      "class": "outside_method"
+    },
+    {
+      "species": "KHSO4",
       "appearance": "white",
       "class": "outside_method"
     },
@@ -368,6 +603,11 @@
     {
       "species": "KIO3",
       "appearance": "white crystalline powder",
+      "class": "outside_method"
+    },
+    {
+      "species": "KNO2",
+      "appearance": "white",
       "class": "outside_method"
     },
     {
@@ -383,6 +623,16 @@
     {
       "species": "Mg(OH)2",
       "appearance": "white",
+      "class": "outside_method"
+    },
+    {
+      "species": "MgCO3",
+      "appearance": "white",
+      "class": "outside_method"
+    },
+    {
+      "species": "MgCl2",
+      "appearance": "white crystals",
       "class": "outside_method"
     },
     {
@@ -421,6 +671,11 @@
       "class": "outside_method"
     },
     {
+      "species": "NO",
+      "appearance": "colourless",
+      "class": "outside_method"
+    },
+    {
       "species": "Na2B4O7",
       "appearance": "white",
       "class": "outside_method"
@@ -428,6 +683,11 @@
     {
       "species": "Na2CO3",
       "appearance": "white",
+      "class": "outside_method"
+    },
+    {
+      "species": "Na2S",
+      "appearance": "colourless",
       "class": "outside_method"
     },
     {
@@ -443,6 +703,11 @@
     {
       "species": "Na2SO4",
       "appearance": "white",
+      "class": "outside_method"
+    },
+    {
+      "species": "Na3PO4",
+      "appearance": "white crystals",
       "class": "outside_method"
     },
     {
@@ -471,6 +736,11 @@
       "class": "outside_method"
     },
     {
+      "species": "NaNO2",
+      "appearance": "white",
+      "class": "outside_method"
+    },
+    {
       "species": "NaNO3",
       "appearance": "white",
       "class": "outside_method"
@@ -483,6 +753,11 @@
     {
       "species": "NaOH",
       "appearance": "white",
+      "class": "outside_method"
+    },
+    {
+      "species": "Ni+2",
+      "appearance": "colourless",
       "class": "outside_method"
     },
     {
@@ -561,6 +836,26 @@
       "class": "outside_method"
     },
     {
+      "species": "Zn2Fe(CN)6",
+      "appearance": "white",
+      "class": "outside_method"
+    },
+    {
+      "species": "ZnCO3",
+      "appearance": "white",
+      "class": "outside_method"
+    },
+    {
+      "species": "ZnO",
+      "appearance": "white",
+      "class": "outside_method"
+    },
+    {
+      "species": "ZnS",
+      "appearance": "white",
+      "class": "outside_method"
+    },
+    {
       "species": "ZnSO4",
       "appearance": "white",
       "class": "outside_method"
@@ -571,6 +866,11 @@
       "class": "outside_method"
     },
     {
+      "species": "anthocyanin_ox",
+      "appearance": "colourless",
+      "class": "outside_method"
+    },
+    {
       "species": "ascorbic_acid",
       "appearance": "white crystalline powder",
       "class": "outside_method"
@@ -578,6 +878,11 @@
     {
       "species": "betanin_ox",
       "appearance": "colourless",
+      "class": "outside_method"
+    },
+    {
+      "species": "bischofite",
+      "appearance": "colourless to white crystals",
       "class": "outside_method"
     },
     {
@@ -711,6 +1016,11 @@
       "class": "outside_method"
     },
     {
+      "species": "litmus_ox",
+      "appearance": "colourless",
+      "class": "outside_method"
+    },
+    {
       "species": "malic_acid",
       "appearance": "white crystalline powder",
       "class": "outside_method"
@@ -771,6 +1081,11 @@
       "class": "outside_method"
     },
     {
+      "species": "urea",
+      "appearance": "white crystals",
+      "class": "outside_method"
+    },
+    {
       "species": "water",
       "appearance": "colourless",
       "class": "outside_method"
@@ -818,6 +1133,11 @@
     {
       "species": "bromothymol_blue",
       "appearance": null,
+      "class": "parameterised_ph"
+    },
+    {
+      "species": "litmus",
+      "appearance": "purple",
       "class": "parameterised_ph"
     },
     {
@@ -891,6 +1211,11 @@
       "class": "unclassified"
     },
     {
+      "species": "H2S(aq)",
+      "appearance": null,
+      "class": "unclassified"
+    },
+    {
       "species": "H3BO3",
       "appearance": null,
       "class": "unclassified"
@@ -907,6 +1232,11 @@
     },
     {
       "species": "HPO4-2",
+      "appearance": null,
+      "class": "unclassified"
+    },
+    {
+      "species": "HS-",
       "appearance": null,
       "class": "unclassified"
     },
@@ -962,6 +1292,11 @@
     },
     {
       "species": "PO4-3",
+      "appearance": null,
+      "class": "unclassified"
+    },
+    {
+      "species": "S-2",
       "appearance": null,
       "class": "unclassified"
     },

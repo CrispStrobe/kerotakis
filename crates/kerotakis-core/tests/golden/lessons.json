@@ -646,22 +646,28 @@
     ]
   },
   "candle-jar": {
-    "event_count": 14,
+    "event_count": 23,
     "events_sample": [
       "v1: +5.000 g candle wax (1 known ingredient(s))",
       "v1: not yet modelled — whether these contents burn: no wired solver models combustion for them, so the lab cannot say either way",
       "v2: new vessel",
       "v2: +5.000 g candle wax (1 known ingredient(s))",
       "v2: pressure controlled at 1.013 bar; initial headspace 1.000 L",
-      "v2: not yet modelled — whether these contents burn: no wired solver models combustion for them, so the lab cannot say either way",
+      "v2: ignited · 0.82 kJ released",
+      "v2: C25H52 + 38 O2 -> 25 CO2 + 26 H2O",
+      "v2: 50.5 µmol paraffin consumed",
+      "v2: 1.92 mmol oxygen consumed",
+      "v2: 1.26 mmol carbon dioxide formed and remains in the closed headspace",
+      "v2: 1.31 mmol water formed and remains in the closed headspace",
+      "v2: the paraffin stopped burning with 16% oxygen still in the gas — a flame goes out long before the last of it is used up",
+      "v2: 25.0 °C → 108.0 °C",
+      "v2: thermal equilibrium at 108 °C",
+      "v2: not yet modelled — heat loss from this closed flame to the vessel wall and the room is not modelled: every joule stays in the contents, so the temperature and pressure shown are an adiabatic upper bound; a real jar cools within seconds",
       "v3: new vessel",
       "v3: +5.000 g candle wax (1 known ingredient(s))",
       "v3: pressure controlled at 1.013 bar; initial headspace 1.000 L",
       "v3: +0.0200 mol carbon dioxide — 0.0200 mol now in vessel",
-      "v3: not yet modelled — whether these contents burn: no wired solver models combustion for them, so the lab cannot say either way",
-      "v4: new vessel",
-      "v4: +5.000 g paper (1 known ingredient(s))",
-      "v4: not yet modelled — whether these contents burn: no wired solver models combustion for them, so the lab cannot say either way"
+      "v3: the paraffin never caught — only 14% of the gas is oxygen, and a flame needs about 16%"
     ],
     "lesson": "candle-jar.lab",
     "vessels": [
@@ -680,7 +686,7 @@
       {
         "contents": [
           {
-            "moles": 0.00001635,
+            "moles": 0.00127837,
             "phase": "Gas",
             "species": "CO2"
           },
@@ -690,19 +696,24 @@
             "species": "N2"
           },
           {
-            "moles": 0.00856311,
+            "moles": 0.00664485,
             "phase": "Gas",
             "species": "O2"
           },
           {
-            "moles": 0.01304258,
+            "moles": 0.0129921,
             "phase": "Solid",
             "species": "paraffin"
+          },
+          {
+            "moles": 0.0013125,
+            "phase": "Gas",
+            "species": "water"
           }
         ],
-        "headspace": "PressureControlled { pressure: Pascal(101325.0), volume: Liters(4.024819721616637) }",
+        "headspace": "PressureControlled { pressure: Pascal(101325.0), volume: Liters(1.2987638854854615) }",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 381.1076
       },
       {
         "contents": [
@@ -727,7 +738,7 @@
             "species": "paraffin"
           }
         ],
-        "headspace": "PressureControlled { pressure: Pascal(101325.0), volume: Liters(5.994196507523371) }",
+        "headspace": "PressureControlled { pressure: Pascal(101325.0), volume: Liters(1.4893080739317444) }",
         "label": "beaker",
         "temperature_k": 298.15
       },
@@ -2242,7 +2253,7 @@
     ]
   },
   "elephant-toothpaste": {
-    "event_count": 31,
+    "event_count": 33,
     "events_sample": [
       "v1: +101.000 g 3% hydrogen peroxide (2 known ingredient(s))",
       "v1: +10.300 g dish soap (1 known ingredient(s))",
@@ -2255,15 +2266,15 @@
       "v1: +1.000 g dry yeast (1 known ingredient(s))",
       "v1: magnetic stirrer 500 rpm for 10 s — bar tip 0.654 m/s; 100% resuspension",
       "v1: 0.044546 mol O2 produced (4.455e-3 mol/s)",
-      "v1: foam 1.029 L, 36.8 cm high, overflow 0.907 L",
       "v1: peroxide-decomposition released 8748.78 J",
       "v1: 26.6 °C → 42.9 °C",
       "v1: 0.0445 mol reacted in 10 s, sped up by catalase  —  2 H₂O₂ → 2 H₂O + O₂↑",
+      "v1: 0.0445 mol oxygen ↑ (gas escapes the open vessel)",
+      "v1: foam 1.029 L, 36.8 cm high, overflow 0.907 L",
       "v1: 42.9 °C → 42.8 °C",
       "v2: 25.0 °C → 26.7 °C",
       "v2: +1.1069 mol water — 6.5451 mol now in vessel",
-      "v2: +1.000 g dry yeast (1 known ingredient(s))",
-      "v2: magnetic stirrer 500 rpm for 10 s — bar tip 0.654 m/s; 100% resuspension"
+      "v2: +1.000 g dry yeast (1 known ingredient(s))"
     ],
     "lesson": "elephant-toothpaste.lab",
     "vessels": [
@@ -2273,11 +2284,6 @@
             "moles": 0.0,
             "phase": "Liquid",
             "species": "H2O2"
-          },
-          {
-            "moles": 0.04454572,
-            "phase": "Gas",
-            "species": "O2"
           },
           {
             "moles": 0.0,
@@ -2292,7 +2298,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 314.969
+        "temperature_k": 314.9664
       },
       {
         "contents": [
@@ -2300,11 +2306,6 @@
             "moles": 0.0,
             "phase": "Liquid",
             "species": "H2O2"
-          },
-          {
-            "moles": 0.04454572,
-            "phase": "Gas",
-            "species": "O2"
           },
           {
             "moles": 0.0,
@@ -2319,12 +2320,12 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 316.0497
+        "temperature_k": 316.0466
       }
     ]
   },
   "elephant-toothpaste-catalyst-dose": {
-    "event_count": 19,
+    "event_count": 21,
     "events_sample": [
       "v1: +101.000 g 3% hydrogen peroxide (2 known ingredient(s))",
       "v1: +10.300 g dish soap (1 known ingredient(s))",
@@ -2336,15 +2337,16 @@
       "v2: +6.02 mmol potassium iodide",
       "v2: 6.02 mmol potassium iodide dissolved",
       "v1: 0.000141 mol O2 produced (1.410e-5 mol/s)",
-      "v1: foam 0.003 L, 0.1 cm high, overflow 0.000 L",
       "v1: peroxide-decomposition released 27.69 J",
       "v1: 25.0 °C → 25.1 °C",
       "v1: 141 µmol reacted in 10 s, sped up by potassium iodide  —  2 H₂O₂ → 2 H₂O + O₂↑",
+      "v1: 141 µmol oxygen ↑ (gas escapes the open vessel)",
+      "v1: foam 0.003 L, 0.1 cm high, overflow 0.000 L",
       "v2: 0.000561 mol O2 produced (5.613e-5 mol/s)",
-      "v2: foam 0.013 L, 0.5 cm high, overflow 0.000 L",
       "v2: peroxide-decomposition released 110.24 J",
       "v2: 25.0 °C → 25.2 °C",
-      "v2: 561 µmol reacted in 10 s, sped up by potassium iodide  —  2 H₂O₂ → 2 H₂O + O₂↑"
+      "v2: 561 µmol reacted in 10 s, sped up by potassium iodide  —  2 H₂O₂ → 2 H₂O + O₂↑",
+      "v2: 561 µmol oxygen ↑ (gas escapes the open vessel)"
     ],
     "lesson": "elephant-toothpaste-catalyst-dose.lab",
     "vessels": [
@@ -2359,11 +2361,6 @@
             "moles": 0.001506,
             "phase": "Aqueous",
             "species": "KI"
-          },
-          {
-            "moles": 0.000141,
-            "phase": "Gas",
-            "species": "O2"
           },
           {
             "moles": 5.89592451,
@@ -2386,11 +2383,6 @@
             "moles": 0.00602399,
             "phase": "Aqueous",
             "species": "KI"
-          },
-          {
-            "moles": 0.00056132,
-            "phase": "Gas",
-            "species": "O2"
           },
           {
             "moles": 5.89676516,
@@ -4062,7 +4054,7 @@
     ]
   },
   "invisible-ink-boundary": {
-    "event_count": 24,
+    "event_count": 29,
     "events_sample": [
       "v1: +2.000 g paper (1 known ingredient(s))",
       "v1: +2.060 g lemon juice surrogate (5 known ingredient(s))",
@@ -4078,12 +4070,12 @@
       "v1: The liquid is white and so cloudy you cannot see through it, there is white cellulose (anhydroglucose unit) at the bottom, a piece of paper floats on top.",
       "v1: 0.104 mol water evaporated",
       "v1: the lemon mark is dry and still faint",
-      "v1: not yet modelled — the last of the water is gone and D-fructose (fruit sugar), D-glucose (dextrose) and sucrose are still shown as dissolved, which is not a state a beaker can be in. What they crystallise into is not decidable from the ions alone, so the bench will not guess at the solids",
-      "v1: 217.7 °C → 1065.1 °C",
-      "v1: 2.00 kJ requested; 2.00 kJ delivered — time model not yet coupled",
-      "v1: the dry lemon mark is 100% brown at 1338.2 K",
-      "v1: The liquid is white and so cloudy you cannot see through it, there is white cellulose (anhydroglucose unit) at the bottom, a piece of paper is in the beaker.",
-      "v2: new vessel"
+      "v1: 114 µmol D-fructose (fruit sugar) precipitated ↓",
+      "v1: 114 µmol D-glucose (dextrose) precipitated ↓",
+      "v1: 30.1 µmol sucrose precipitated ↓",
+      "v1: not yet modelled — the dry residue is booked as D-fructose (fruit sugar), D-glucose (dextrose) and sucrose: a dissolved molecule dries to its own solid, and ions that share one common partner can form only these salts; the residue is booked anhydrous, so any water of crystallisation a real dish keeps and the heat of crystallisation at dryness are not modelled",
+      "v1: not yet modelled — sucrose heated above its decomposition temperature (188 °C): this bench has no reviewed products and reaction enthalpy for its decomposition, so the solid shown is not a prediction that it survives the heat",
+      "v1: 217.7 °C → 1065.1 °C"
     ],
     "lesson": "invisible-ink-boundary.lab",
     "vessels": [
@@ -4101,17 +4093,17 @@
           },
           {
             "moles": 0.00011435,
-            "phase": "Aqueous",
+            "phase": "Solid",
             "species": "fructose"
           },
           {
             "moles": 0.00011435,
-            "phase": "Aqueous",
+            "phase": "Solid",
             "species": "glucose"
           },
           {
             "moles": 0.00003009,
-            "phase": "Aqueous",
+            "phase": "Solid",
             "species": "sucrose"
           }
         ],
@@ -4963,28 +4955,28 @@
     ]
   },
   "longer-waits-advance-peroxide-kinetics": {
-    "event_count": 41,
+    "event_count": 51,
     "events_sample": [
       "v1: +11.0686 mol water",
       "v1: +0.0100 mol hydrogen peroxide",
       "v1: 0.000001 mol O2 produced (4.062e-8 mol/s)",
       "v1: peroxide-decomposition released 0.24 J",
       "v1: 1.22 µmol reacted in 30 s  —  2 H₂O₂ → 2 H₂O + O₂↑",
+      "v1: 1.22 µmol oxygen ↑ (gas escapes the open vessel)",
       "v2: new vessel",
       "v2: +11.0686 mol water",
       "v2: +0.0100 mol hydrogen peroxide",
       "v1: 0.000002 mol O2 produced (4.060e-8 mol/s)",
       "v1: peroxide-decomposition released 0.48 J",
       "v1: 2.44 µmol reacted in 60 s  —  2 H₂O₂ → 2 H₂O + O₂↑",
+      "v1: 2.44 µmol oxygen ↑ (gas escapes the open vessel)",
       "v2: 0.000002 mol O2 produced (4.061e-8 mol/s)",
       "v2: peroxide-decomposition released 0.48 J",
       "v2: 2.44 µmol reacted in 60 s  —  2 H₂O₂ → 2 H₂O + O₂↑",
+      "v2: 2.44 µmol oxygen ↑ (gas escapes the open vessel)",
       "v3: new vessel",
       "v3: +11.0686 mol water",
-      "v3: +0.0100 mol hydrogen peroxide",
-      "v1: 0.000005 mol O2 produced (4.058e-8 mol/s)",
-      "v1: peroxide-decomposition released 0.96 J",
-      "v1: 4.87 µmol reacted in 120 s  —  2 H₂O₂ → 2 H₂O + O₂↑"
+      "v3: +0.0100 mol hydrogen peroxide"
     ],
     "lesson": "longer-waits-advance-peroxide-kinetics.lab",
     "vessels": [
@@ -4994,11 +4986,6 @@
             "moles": 0.0099635,
             "phase": "Liquid",
             "species": "H2O2"
-          },
-          {
-            "moles": 0.00001825,
-            "phase": "Gas",
-            "species": "O2"
           },
           {
             "moles": 11.06859048,
@@ -5018,11 +5005,6 @@
             "species": "H2O2"
           },
           {
-            "moles": 0.00001703,
-            "phase": "Gas",
-            "species": "O2"
-          },
-          {
             "moles": 11.06858805,
             "phase": "Liquid",
             "species": "water"
@@ -5038,11 +5020,6 @@
             "moles": 0.00997079,
             "phase": "Liquid",
             "species": "H2O2"
-          },
-          {
-            "moles": 0.0000146,
-            "phase": "Gas",
-            "species": "O2"
           },
           {
             "moles": 11.06858319,
@@ -5062,11 +5039,6 @@
             "species": "H2O2"
           },
           {
-            "moles": 9.74e-6,
-            "phase": "Gas",
-            "species": "O2"
-          },
-          {
             "moles": 11.06857346,
             "phase": "Liquid",
             "species": "water"
@@ -5079,7 +5051,7 @@
     ]
   },
   "luminol-temperature": {
-    "event_count": 29,
+    "event_count": 31,
     "events_sample": [
       "v1: +20.000 g prepared luminol glow solution (0 known ingredient(s))",
       "v1: +5.000 g 3% hydrogen peroxide (2 known ingredient(s))",
@@ -5097,10 +5069,10 @@
       "v1: The liquid is colourless and clear.",
       "v2: The liquid is colourless and clear.",
       "v1: 0.32 pmol reacted in 30 s  —  2 H₂O₂ → 2 H₂O + O₂↑",
+      "v1: 0.32 pmol oxygen ↑ (gas escapes the open vessel)",
       "v1: water froze at 0.0 °C",
       "v1: -70.9 °C → 0.0 °C",
-      "v2: 0.000719 mol O2 produced (2.398e-5 mol/s)",
-      "v2: peroxide-decomposition released 141.30 J"
+      "v2: 0.000719 mol O2 produced (2.398e-5 mol/s)"
     ],
     "lesson": "luminol-temperature.lab",
     "vessels": [
@@ -5134,12 +5106,7 @@
             "species": "H2O2"
           },
           {
-            "moles": 0.00071945,
-            "phase": "Gas",
-            "species": "O2"
-          },
-          {
-            "moles": 0.26928144,
+            "moles": 0.26929625,
             "phase": "Liquid",
             "species": "water"
           }

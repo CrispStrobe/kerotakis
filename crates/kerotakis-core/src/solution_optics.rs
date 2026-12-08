@@ -237,6 +237,71 @@ pub fn coverage(vessel: &Vessel) -> OpticalCoverage {
 
 /// Legacy missing-spectrum list for scene consumers. Missing pH has a distinct
 /// typed cause in coverage(), not an absent spectrum.
+/// Present native complexes coloured by any [`crate::complex_optics`] row.
+pub fn complex_rows_present(vessel: &Vessel) -> Vec<String> {
+    complexes_where(vessel, |_| true)
+}
+
+/// Complexes coloured by an editorial row of [`crate::complex_optics`].
+pub fn editorial_complexes(vessel: &Vessel) -> Vec<String> {
+    complexes_where(vessel, crate::complex_optics::is_editorial)
+}
+
+fn complexes_where(
+    vessel: &Vessel,
+    keep: impl Fn(&crate::complex_optics::ComplexColour) -> bool,
+) -> Vec<String> {
+    vessel
+        .solution
+        .iter()
+        .flat_map(|solution| &solution.species)
+        .filter(|s| s.molality > 1e-9)
+        .filter(|s| {
+            !species::REGISTRY
+                .iter()
+                .any(|data| data.spectrum.is_some() && same_species(&s.name, data.key))
+        })
+        .filter(|s| crate::complex_optics::row_for(&s.name).is_some_and(&keep))
+        .map(|s| s.name.clone())
+        .chain(
+            row_coloured_portions(vessel)
+                .filter(|(_, _, row)| keep(row))
+                .map(|(key, _, _)| key.to_string()),
+        )
+        .fold(Vec::new(), |mut names, name| {
+            if !names.contains(&name) {
+                names.push(name);
+            }
+            names
+        })
+}
+
+/// Dissolved inventory with no registry spectrum that no native species
+/// stands for, coloured by a [`crate::complex_optics`] row instead. This is
+/// how a solute the routed database does not speciate (dissolved bromine)
+/// takes its row; a native species of the same name takes it through the
+/// solution instead, so the two paths never add the same row twice.
+fn row_coloured_portions(
+    vessel: &Vessel,
+) -> impl Iterator<Item = (&str, f64, &'static crate::complex_optics::ComplexColour)> {
+    let speciated = |key: &str| {
+        vessel
+            .solution
+            .as_ref()
+            .is_some_and(|s| s.species.iter().any(|n| same_species(&n.name, key)))
+    };
+    vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.moles.0 > 0.0)
+        .filter(|p| species::lookup(&p.species).is_none_or(|d| d.spectrum.is_none()))
+        .filter(move |p| !speciated(&p.species.0))
+        .filter_map(|p| {
+            let row = crate::complex_optics::row_for(&p.species.0)?;
+            Some((p.species.0.as_str(), p.moles.0, row))
+        })
+}
+
 pub fn spectral_gaps(vessel: &Vessel) -> Vec<String> {
     coverage(vessel).missing_spectra
 }
@@ -269,8 +334,38 @@ fn missing_native_spectra(vessel: &Vessel) -> Vec<String> {
                 .iter()
                 .any(|data| data.spectrum.is_some() && same_species(&s.name, data.key))
         })
+        .filter(|s| crate::complex_optics::row_for(&s.name).is_none())
         .map(|s| s.name.clone())
         .collect()
+}
+
+/// The sourced form word of a two-colour indicator that carries most of
+/// this liquid's visible absorbance, if one does (see
+/// [`crate::indicator::Indicator::form_word`]). A solution whose colour is
+/// mostly something else keeps its computed word.
+pub fn indicator_colour_word(vessel: &Vessel) -> Option<&'static str> {
+    let ph = vessel
+        .solution
+        .as_ref()
+        .map(|s| s.ph)
+        .filter(|ph| ph.is_finite())?;
+    let path_cm = crate::vessel::path_cm_for(&vessel.label);
+    let total: f64 = absorbance(vessel, path_cm).iter().sum();
+    if total.is_nan() || total <= 0.0 {
+        return None;
+    }
+    let litres = vessel.liquid_volume().0.max(1e-9);
+    vessel
+        .contents
+        .iter()
+        .filter(|p| matches!(p.phase, Phase::Aqueous | Phase::Liquid) && p.moles.0 > 0.0)
+        .filter_map(|p| crate::indicator::lookup(&p.species.0).map(|i| (p, i)))
+        .find(|(p, indicator)| {
+            let concentration = visible_moles(vessel, &p.species.0, p.moles.0) / litres;
+            let own: f64 = indicator.spectrum_at(ph).iter().sum::<f64>() * concentration * path_cm;
+            own > 0.5 * total
+        })
+        .and_then(|(_, indicator)| indicator.form_word(ph))
 }
 
 pub fn absorbance(vessel: &Vessel, path_cm: f64) -> [f64; crate::spectrum::BANDS] {
@@ -300,6 +395,17 @@ pub fn absorbance(vessel: &Vessel, path_cm: f64) -> [f64; crate::spectrum::BANDS
             *out += epsilon * concentration * path_cm;
         }
     }
+    // A dissolved solute no native species stands for, coloured by its
+    // complex-table row (see `row_coloured_portions`).
+    for (key, moles, row) in row_coloured_portions(vessel) {
+        let Some(spectrum) = crate::complex_optics::spectrum(row) else {
+            continue;
+        };
+        let concentration = visible_moles(vessel, key, moles) / litres;
+        for (out, epsilon) in result.iter_mut().zip(spectrum) {
+            *out += epsilon * concentration * path_cm;
+        }
+    }
     // Native complexes need not be analytical inventory components. If a
     // spectrum is registered for one, include it even without a bottle portion.
     if let Some(solution) = &vessel.solution {
@@ -315,6 +421,14 @@ pub fn absorbance(vessel: &Vessel, path_cm: f64) -> [f64; crate::spectrum::BANDS
                         continue;
                     }
                     for (out, epsilon) in result.iter_mut().zip(data.spectrum.unwrap()) {
+                        *out += epsilon * native.molality.max(0.0) * kg / litres * path_cm;
+                    }
+                } else if let Some(spectrum) = crate::complex_optics::row_for(&native.name)
+                    .and_then(crate::complex_optics::spectrum)
+                {
+                    // A complex the registry does not carry: its colour is
+                    // a row of the complex table (never the free ion's).
+                    for (out, epsilon) in result.iter_mut().zip(spectrum) {
                         *out += epsilon * native.molality.max(0.0) * kg / litres * path_cm;
                     }
                 }
@@ -365,7 +479,7 @@ mod tests {
                     activity: 0.0005,
                 },
                 SpeciesDetail {
-                    name: "Cu(NH3)4+2".into(),
+                    name: "CuCO3".into(),
                     molality: 0.099,
                     activity: 0.05,
                 },
@@ -375,7 +489,7 @@ mod tests {
         for (free, total) in free_spectrum.iter().zip(total_spectrum) {
             assert!((free - total * 0.01).abs() < 1e-12);
         }
-        assert_eq!(spectral_gaps(&v), vec!["Cu(NH3)4+2"]);
+        assert_eq!(spectral_gaps(&v), vec!["CuCO3"]);
         assert!(crate::appearance::observe(&v)
             .words
             .contains("Colour is incomplete"));

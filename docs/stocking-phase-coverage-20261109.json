@@ -6,10 +6,10 @@
     40.0
   ],
   "counts": {
-    "derived": 21,
-    "melting_point_without_latent_heat": 42,
-    "no_melting_point": 58,
-    "not_condensed": 76
+    "derived": 25,
+    "melting_point_without_latent_heat": 38,
+    "no_melting_point": 108,
+    "not_condensed": 93
   },
   "species": [
     {
@@ -91,10 +91,23 @@
       }
     },
     {
+      "species": "I2",
+      "standard_phase": "solid",
+      "melting_k": 386.8,
+      "boiling_k": 457.2,
+      "fusion_owner": true,
+      "basis": "derived",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "KCl",
       "standard_phase": "solid",
       "melting_k": 1044.0,
-      "boiling_k": null,
+      "boiling_k": 1680.0,
       "fusion_owner": true,
       "basis": "derived",
       "stocked": {
@@ -117,6 +130,19 @@
       }
     },
     {
+      "species": "Na2B4O7",
+      "standard_phase": "solid",
+      "melting_k": 1015.0,
+      "boiling_k": null,
+      "fusion_owner": true,
+      "basis": "derived",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "NaCl",
       "standard_phase": "solid",
       "melting_k": 1073.8,
@@ -130,10 +156,36 @@
       }
     },
     {
+      "species": "NaOH",
+      "standard_phase": "solid",
+      "melting_k": 593.0,
+      "boiling_k": 1651.0,
+      "fusion_owner": true,
+      "basis": "derived",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "Pb",
       "standard_phase": "solid",
       "melting_k": 600.65,
       "boiling_k": 2017.0,
+      "fusion_owner": true,
+      "basis": "derived",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "S",
+      "standard_phase": "solid",
+      "melting_k": 392.0,
+      "boiling_k": 718.2,
       "fusion_owner": true,
       "basis": "derived",
       "stocked": {
@@ -367,7 +419,7 @@
       "species": "BaCl2",
       "standard_phase": "solid",
       "melting_k": 1235.0,
-      "boiling_k": null,
+      "boiling_k": 1835.15,
       "fusion_owner": false,
       "basis": "melting_point_without_latent_heat",
       "stocked": {
@@ -406,7 +458,7 @@
       "species": "CaCl2",
       "standard_phase": "solid",
       "melting_k": 1055.0,
-      "boiling_k": null,
+      "boiling_k": 1873.15,
       "fusion_owner": false,
       "basis": "melting_point_without_latent_heat",
       "stocked": {
@@ -471,26 +523,13 @@
       "species": "H2SO4",
       "standard_phase": "liquid",
       "melting_k": 283.51,
-      "boiling_k": null,
+      "boiling_k": 608.6,
       "fusion_owner": false,
       "basis": "melting_point_without_latent_heat",
       "stocked": {
         "10C": "liquid",
         "25C": "liquid",
         "40C": "liquid"
-      }
-    },
-    {
-      "species": "I2",
-      "standard_phase": "solid",
-      "melting_k": 386.8,
-      "boiling_k": 457.2,
-      "fusion_owner": false,
-      "basis": "melting_point_without_latent_heat",
-      "stocked": {
-        "10C": "solid",
-        "25C": "solid",
-        "40C": "solid"
       }
     },
     {
@@ -585,19 +624,6 @@
       }
     },
     {
-      "species": "Na2B4O7",
-      "standard_phase": "solid",
-      "melting_k": 1015.0,
-      "boiling_k": null,
-      "fusion_owner": false,
-      "basis": "melting_point_without_latent_heat",
-      "stocked": {
-        "10C": "solid",
-        "25C": "solid",
-        "40C": "solid"
-      }
-    },
-    {
       "species": "Na2CO3",
       "standard_phase": "solid",
       "melting_k": 1127.0,
@@ -663,19 +689,6 @@
       }
     },
     {
-      "species": "NaOH",
-      "standard_phase": "solid",
-      "melting_k": 593.0,
-      "boiling_k": null,
-      "fusion_owner": false,
-      "basis": "melting_point_without_latent_heat",
-      "stocked": {
-        "10C": "solid",
-        "25C": "solid",
-        "40C": "solid"
-      }
-    },
-    {
       "species": "PbI2",
       "standard_phase": "solid",
       "melting_k": 685.0,
@@ -693,19 +706,6 @@
       "standard_phase": "solid",
       "melting_k": 1360.0,
       "boiling_k": null,
-      "fusion_owner": false,
-      "basis": "melting_point_without_latent_heat",
-      "stocked": {
-        "10C": "solid",
-        "25C": "solid",
-        "40C": "solid"
-      }
-    },
-    {
-      "species": "S",
-      "standard_phase": "solid",
-      "melting_k": 392.0,
-      "boiling_k": 718.2,
       "fusion_owner": false,
       "basis": "melting_point_without_latent_heat",
       "stocked": {
@@ -832,7 +832,85 @@
       }
     },
     {
+      "species": "(NH4)2SO4",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "Ag2CO3",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "Ag2CrO4",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "Ag2O",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "Al(OH)3",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "Al2(SO4)3",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "Al2O3",
       "standard_phase": "solid",
       "melting_k": null,
       "boiling_k": null,
@@ -858,7 +936,72 @@
       }
     },
     {
+      "species": "BaCrO4",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "Br2",
+      "standard_phase": "liquid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "liquid",
+        "25C": "liquid",
+        "40C": "liquid"
+      }
+    },
+    {
       "species": "C",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "CHI3",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "Ca",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "Ca(CH3COO)2",
       "standard_phase": "solid",
       "melting_k": null,
       "boiling_k": null,
@@ -897,6 +1040,45 @@
       }
     },
     {
+      "species": "Co(NO3)2",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "CoCl2",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "Cu(NO3)2",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "Cu(OH)2",
       "standard_phase": "solid",
       "melting_k": null,
@@ -910,7 +1092,72 @@
       }
     },
     {
+      "species": "Cu2(OH)2CO3",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "Cu2Fe(CN)6",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "Cu2S",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "CuCl2",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "CuO",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "CuS",
       "standard_phase": "solid",
       "melting_k": null,
       "boiling_k": null,
@@ -975,6 +1222,32 @@
       }
     },
     {
+      "species": "Fe3O4",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "FeS",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "FeSO4",
       "standard_phase": "solid",
       "melting_k": null,
@@ -1027,6 +1300,136 @@
       }
     },
     {
+      "species": "HNO3",
+      "standard_phase": "liquid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "liquid",
+        "25C": "liquid",
+        "40C": "liquid"
+      }
+    },
+    {
+      "species": "K",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "K2Cr2O7",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "K2CrO4",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "K2SO4",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "K3Fe(CN)6",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "K4Fe(CN)6",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "KBr",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "KClO3",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "KHSO4",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "KMnO4",
       "standard_phase": "solid",
       "melting_k": null,
@@ -1040,7 +1443,46 @@
       }
     },
     {
+      "species": "KNO2",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "Mg(OH)2",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "MgCO3",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "MgCl2",
       "standard_phase": "solid",
       "melting_k": null,
       "boiling_k": null,
@@ -1092,6 +1534,32 @@
       }
     },
     {
+      "species": "Na",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "Na2S",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "Na2S2O3",
       "standard_phase": "solid",
       "melting_k": null,
@@ -1106,6 +1574,19 @@
     },
     {
       "species": "Na2SO3",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "Na3PO4",
       "standard_phase": "solid",
       "melting_k": null,
       "boiling_k": null,
@@ -1144,6 +1625,19 @@
       }
     },
     {
+      "species": "NaNO2",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "NaOAc",
       "standard_phase": "solid",
       "melting_k": null,
@@ -1167,6 +1661,19 @@
         "10C": "liquid",
         "25C": "liquid",
         "40C": "liquid"
+      }
+    },
+    {
+      "species": "Ni(OH)2",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
       }
     },
     {
@@ -1248,7 +1755,111 @@
       }
     },
     {
+      "species": "PbCrO4",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "PbO",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "PbS",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "Prussian_blue",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "Zn(OH)2",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "Zn2Fe(CN)6",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "ZnCO3",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "ZnO",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "ZnS",
       "standard_phase": "solid",
       "melting_k": null,
       "boiling_k": null,
@@ -1326,6 +1937,19 @@
       }
     },
     {
+      "species": "bischofite",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "brochantite",
       "standard_phase": "solid",
       "melting_k": null,
@@ -1366,6 +1990,19 @@
     },
     {
       "species": "chlorophyll",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "cobalt_nitrate_hexahydrate",
       "standard_phase": "solid",
       "melting_k": null,
       "boiling_k": null,
@@ -1586,7 +2223,33 @@
       }
     },
     {
+      "species": "urea",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "Ag+",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
+      "species": "Al+3",
       "standard_phase": "aqueous",
       "melting_k": null,
       "boiling_k": null,
@@ -1755,6 +2418,58 @@
       }
     },
     {
+      "species": "Co+2",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
+      "species": "Cr+3",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
+      "species": "Cr2O7-2",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
+      "species": "CrO4-2",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
       "species": "Cu+1",
       "standard_phase": "aqueous",
       "melting_k": null,
@@ -1769,6 +2484,32 @@
     },
     {
       "species": "Cu+2",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
+      "species": "Fe(CN)6-3",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
+      "species": "Fe(CN)6-4",
       "standard_phase": "aqueous",
       "melting_k": null,
       "boiling_k": null,
@@ -1859,6 +2600,19 @@
       }
     },
     {
+      "species": "H2S(aq)",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
       "species": "H3BO3",
       "standard_phase": "aqueous",
       "melting_k": null,
@@ -1911,7 +2665,33 @@
       }
     },
     {
+      "species": "HCrO4-",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
       "species": "HPO4-2",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
+      "species": "HS-",
       "standard_phase": "aqueous",
       "melting_k": null,
       "boiling_k": null,
@@ -2080,6 +2860,32 @@
       }
     },
     {
+      "species": "NO",
+      "standard_phase": "gas",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "gas",
+        "25C": "gas",
+        "40C": "gas"
+      }
+    },
+    {
+      "species": "NO2",
+      "standard_phase": "gas",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "gas",
+        "25C": "gas",
+        "40C": "gas"
+      }
+    },
+    {
       "species": "NO2-",
       "standard_phase": "aqueous",
       "melting_k": null,
@@ -2107,6 +2913,19 @@
     },
     {
       "species": "Na+",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
+      "species": "Ni+2",
       "standard_phase": "aqueous",
       "melting_k": null,
       "boiling_k": null,
@@ -2172,6 +2991,19 @@
     },
     {
       "species": "Pb+2",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
+      "species": "S-2",
       "standard_phase": "aqueous",
       "melting_k": null,
       "boiling_k": null,
@@ -2302,6 +3134,19 @@
     },
     {
       "species": "anthocyanin",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
+      "species": "anthocyanin_ox",
       "standard_phase": "aqueous",
       "melting_k": null,
       "boiling_k": null,
@@ -2519,6 +3364,32 @@
         "10C": "liquid",
         "25C": "liquid",
         "40C": "liquid"
+      }
+    },
+    {
+      "species": "litmus",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
+      "species": "litmus_ox",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
       }
     },
     {

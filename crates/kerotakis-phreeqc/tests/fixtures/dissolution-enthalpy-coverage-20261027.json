@@ -1,4 +1,9 @@
 {
+  "(NH4)2SO4": {
+    "minteq.v4": "curated",
+    "pitzer": "refused: a dissociation product the routed database does not define",
+    "wateq4f": "curated"
+  },
   "Ag": {
     "minteq.v4": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
     "pitzer": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
@@ -8,6 +13,16 @@
     "minteq.v4": "routed",
     "pitzer": "refused: a reaction species is not defined on the routed database",
     "wateq4f": "routed"
+  },
+  "Ag2CrO4": {
+    "minteq.v4": "routed",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "refused: a reaction species is not defined on the routed database"
+  },
+  "Ag2O": {
+    "minteq.v4": "reference:minteq.v4:Ag2O",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "reference:wateq4f:Ag2O"
   },
   "Ag3PO4": {
     "minteq.v4": "routed",
@@ -39,6 +54,21 @@
     "pitzer": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
     "wateq4f": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving"
   },
+  "Al(OH)3": {
+    "minteq.v4": "reference:minteq.v4:Gibbsite",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "reference:wateq4f:Gibbsite"
+  },
+  "Al2(SO4)3": {
+    "minteq.v4": "curated",
+    "pitzer": "refused: a dissociation product the routed database does not define",
+    "wateq4f": "curated"
+  },
+  "Al2O3": {
+    "minteq.v4": "hydration:minteq.v4:Al(OH)3",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "hydration:minteq.v4:Al(OH)3"
+  },
   "Ba(OH)2": {
     "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
@@ -54,6 +84,11 @@
     "pitzer": "reference:llnl.dat:BaCl2",
     "wateq4f": "reference:llnl.dat:BaCl2"
   },
+  "BaCrO4": {
+    "minteq.v4": "routed",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "refused: a reaction species is not defined on the routed database"
+  },
   "BaSO4": {
     "minteq.v4": "routed",
     "pitzer": "routed",
@@ -63,6 +98,21 @@
     "minteq.v4": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
     "pitzer": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
     "wateq4f": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving"
+  },
+  "CHI3": {
+    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+  },
+  "Ca": {
+    "minteq.v4": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
+    "pitzer": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
+    "wateq4f": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving"
+  },
+  "Ca(CH3COO)2": {
+    "minteq.v4": "curated",
+    "pitzer": "molecular:registry",
+    "wateq4f": "molecular:registry"
   },
   "Ca(OH)2": {
     "minteq.v4": "curated",
@@ -89,25 +139,65 @@
     "pitzer": "hydration:minteq.v4:Ca(OH)2",
     "wateq4f": "hydration:minteq.v4:Ca(OH)2"
   },
+  "Co(NO3)2": {
+    "minteq.v4": "curated",
+    "pitzer": "refused: a dissociation product the routed database does not define",
+    "wateq4f": "refused: a dissociation product the routed database does not define"
+  },
+  "CoCl2": {
+    "minteq.v4": "curated",
+    "pitzer": "refused: a dissociation product the routed database does not define",
+    "wateq4f": "refused: a dissociation product the routed database does not define"
+  },
   "Cu": {
     "minteq.v4": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
     "pitzer": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
     "wateq4f": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving"
+  },
+  "Cu(NO3)2": {
+    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "Cu(OH)2": {
     "minteq.v4": "reference:minteq.v4:Cu(OH)2",
     "pitzer": "refused: a reaction species is not defined on the routed database",
     "wateq4f": "reference:wateq4f:Cu(OH)2"
   },
+  "Cu2(OH)2CO3": {
+    "minteq.v4": "reference:minteq.v4:Malachite",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "reference:wateq4f:Malachite"
+  },
+  "Cu2Fe(CN)6": {
+    "minteq.v4": "refused: the reviewed phase states no 25 C dissolution enthalpy",
+    "pitzer": "refused: the reviewed phase states no 25 C dissolution enthalpy",
+    "wateq4f": "refused: the reviewed phase states no 25 C dissolution enthalpy"
+  },
   "Cu2O": {
     "minteq.v4": "reference:minteq.v4:Cuprite",
     "pitzer": "refused: a reaction species is not defined on the routed database",
     "wateq4f": "reference:wateq4f:Cuprite"
   },
+  "Cu2S": {
+    "minteq.v4": "reference:minteq.v4:Chalcocite",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "reference:wateq4f:Chalcocite"
+  },
+  "CuCl2": {
+    "minteq.v4": "curated",
+    "pitzer": "refused: a dissociation product the routed database does not define",
+    "wateq4f": "curated"
+  },
   "CuO": {
     "minteq.v4": "hydration:wateq4f:Cu(OH)2",
     "pitzer": "refused: a reaction species is not defined on the routed database",
     "wateq4f": "hydration:wateq4f:Cu(OH)2"
+  },
+  "CuS": {
+    "minteq.v4": "reference:minteq.v4:Covellite",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "reference:wateq4f:Covellite"
   },
   "CuSO4": {
     "minteq.v4": "curated",
@@ -134,10 +224,20 @@
     "pitzer": "refused: a reaction species is not defined on the routed database",
     "wateq4f": "reference:wateq4f:Hematite"
   },
+  "Fe3O4": {
+    "minteq.v4": "reference:minteq.v4:Magnetite",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "reference:wateq4f:Magnetite"
+  },
   "FeCl3": {
     "minteq.v4": "reference:llnl.dat:Molysite",
     "pitzer": "refused: a reaction species is not defined on the routed database",
     "wateq4f": "refused: a product's convention differs between the reviewed source and the routed database"
+  },
+  "FeS": {
+    "minteq.v4": "refused: the reviewed phase states an exact-zero enthalpy placeholder",
+    "pitzer": "refused: the reviewed phase states no 25 C dissolution enthalpy",
+    "wateq4f": "reference:llnl.dat:Troilite"
   },
   "FeSO4": {
     "minteq.v4": "refused: a product's convention differs between the reviewed source and the routed database",
@@ -145,19 +245,64 @@
     "wateq4f": "reference:llnl.dat:FeSO4"
   },
   "H2C2O4": {
+    "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
+  },
+  "I2": {
+    "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
+  },
+  "K": {
+    "minteq.v4": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
+    "pitzer": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
+    "wateq4f": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving"
+  },
+  "K2Cr2O7": {
+    "minteq.v4": "reference:minteq.v4:K2Cr2O7",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "refused: a reaction species is not defined on the routed database"
+  },
+  "K2CrO4": {
+    "minteq.v4": "routed",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "refused: a reaction species is not defined on the routed database"
+  },
+  "K2SO4": {
+    "minteq.v4": "reference:llnl.dat:Arcanite",
+    "pitzer": "routed",
+    "wateq4f": "reference:llnl.dat:Arcanite"
+  },
+  "K3Fe(CN)6": {
     "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
-  "I2": {
-    "minteq.v4": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
-    "pitzer": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
-    "wateq4f": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving"
+  "K4Fe(CN)6": {
+    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+  },
+  "KBr": {
+    "minteq.v4": "curated",
+    "pitzer": "curated",
+    "wateq4f": "curated"
   },
   "KCl": {
     "minteq.v4": "curated",
     "pitzer": "curated",
     "wateq4f": "curated"
+  },
+  "KClO3": {
+    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+  },
+  "KHSO4": {
+    "minteq.v4": "refused: the reviewed phase states an exact-zero enthalpy placeholder",
+    "pitzer": "refused: the reviewed phase states an exact-zero enthalpy placeholder",
+    "wateq4f": "refused: the reviewed phase states an exact-zero enthalpy placeholder"
   },
   "KI": {
     "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
@@ -173,6 +318,11 @@
     "minteq.v4": "curated",
     "pitzer": "refused: a dissociation product the routed database does not define",
     "wateq4f": "curated"
+  },
+  "KNO2": {
+    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "KNO3": {
     "minteq.v4": "reference:llnl.dat:Niter",
@@ -193,6 +343,16 @@
     "minteq.v4": "reference:minteq.v4:Brucite",
     "pitzer": "routed",
     "wateq4f": "reference:wateq4f:Brucite"
+  },
+  "MgCO3": {
+    "minteq.v4": "routed",
+    "pitzer": "routed",
+    "wateq4f": "routed"
+  },
+  "MgCl2": {
+    "minteq.v4": "curated",
+    "pitzer": "curated",
+    "wateq4f": "curated"
   },
   "MgO": {
     "minteq.v4": "hydration:minteq.v4:Mg(OH)2",
@@ -219,15 +379,25 @@
     "pitzer": "refused: a dissociation product the routed database does not define",
     "wateq4f": "curated"
   },
+  "Na": {
+    "minteq.v4": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
+    "pitzer": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
+    "wateq4f": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving"
+  },
   "Na2B4O7": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+    "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
   },
   "Na2CO3": {
     "minteq.v4": "curated",
     "pitzer": "curated",
     "wateq4f": "curated"
+  },
+  "Na2S": {
+    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "Na2S2O3": {
     "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
@@ -242,6 +412,11 @@
   "Na2SO4": {
     "minteq.v4": "curated",
     "pitzer": "curated",
+    "wateq4f": "curated"
+  },
+  "Na3PO4": {
+    "minteq.v4": "curated",
+    "pitzer": "refused: a dissociation product the routed database does not define",
     "wateq4f": "curated"
   },
   "NaBr": {
@@ -269,6 +444,11 @@
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
+  "NaNO2": {
+    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+  },
   "NaNO3": {
     "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
@@ -283,6 +463,11 @@
     "minteq.v4": "curated",
     "pitzer": "curated",
     "wateq4f": "curated"
+  },
+  "Ni(OH)2": {
+    "minteq.v4": "reference:minteq.v4:Ni(OH)2",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "reference:wateq4f:Ni(OH)2"
   },
   "PE": {
     "minteq.v4": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
@@ -305,9 +490,9 @@
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "PVA": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+    "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
   },
   "Pb": {
     "minteq.v4": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
@@ -324,20 +509,40 @@
     "pitzer": "refused: a reaction species is not defined on the routed database",
     "wateq4f": "routed"
   },
+  "PbCrO4": {
+    "minteq.v4": "routed",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "refused: a reaction species is not defined on the routed database"
+  },
   "PbI2": {
     "minteq.v4": "routed",
     "pitzer": "refused: a reaction species is not defined on the routed database",
     "wateq4f": "routed"
+  },
+  "PbO": {
+    "minteq.v4": "reference:minteq.v4:Litharge",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "reference:wateq4f:Litharge"
+  },
+  "PbS": {
+    "minteq.v4": "reference:minteq.v4:Galena",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "reference:wateq4f:Galena"
   },
   "PbSO4": {
     "minteq.v4": "routed",
     "pitzer": "refused: a reaction species is not defined on the routed database",
     "wateq4f": "routed"
   },
+  "Prussian_blue": {
+    "minteq.v4": "refused: the reviewed phase states no 25 C dissolution enthalpy",
+    "pitzer": "refused: the reviewed phase states no 25 C dissolution enthalpy",
+    "wateq4f": "refused: the reviewed phase states no 25 C dissolution enthalpy"
+  },
   "S": {
-    "minteq.v4": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
-    "pitzer": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
-    "wateq4f": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving"
+    "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
   },
   "SiO2": {
     "minteq.v4": "reference:minteq.v4:Quartz",
@@ -353,6 +558,26 @@
     "minteq.v4": "reference:minteq.v4:Zn(OH)2(epsilon)",
     "pitzer": "refused: the reviewed phase states no 25 C dissolution enthalpy",
     "wateq4f": "reference:minteq.v4:Zn(OH)2(epsilon)"
+  },
+  "Zn2Fe(CN)6": {
+    "minteq.v4": "refused: the reviewed phase states no 25 C dissolution enthalpy",
+    "pitzer": "refused: the reviewed phase states no 25 C dissolution enthalpy",
+    "wateq4f": "refused: the reviewed phase states no 25 C dissolution enthalpy"
+  },
+  "ZnCO3": {
+    "minteq.v4": "routed",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "routed"
+  },
+  "ZnO": {
+    "minteq.v4": "hydration:minteq.v4:Zn(OH)2",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "hydration:minteq.v4:Zn(OH)2"
+  },
+  "ZnS": {
+    "minteq.v4": "reference:minteq.v4:Sphalerite",
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "reference:wateq4f:Sphalerite"
   },
   "ZnSO4": {
     "minteq.v4": "curated",
@@ -370,14 +595,19 @@
     "wateq4f": "refused: the reviewed phase states no 25 C dissolution enthalpy"
   },
   "ascorbic_acid": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+    "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
   },
   "atacamite": {
     "minteq.v4": "reference:minteq.v4:Atacamite",
     "pitzer": "refused: a reaction species is not defined on the routed database",
     "wateq4f": "reference:wateq4f:Atacamite"
+  },
+  "bischofite": {
+    "minteq.v4": "refused: the reviewed phase states no 25 C dissolution enthalpy",
+    "pitzer": "refused: the reviewed phase states no 25 C dissolution enthalpy",
+    "wateq4f": "refused: the reviewed phase states no 25 C dissolution enthalpy"
   },
   "brochantite": {
     "minteq.v4": "reference:minteq.v4:Brochantite",
@@ -404,6 +634,11 @@
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
+  "cobalt_nitrate_hexahydrate": {
+    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+  },
   "dehydroascorbic_acid": {
     "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
@@ -425,14 +660,14 @@
     "wateq4f": "reference:wateq4f:Epsomite"
   },
   "fructose": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+    "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
   },
   "glucose": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+    "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
   },
   "graphite": {
     "minteq.v4": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
@@ -465,19 +700,19 @@
     "wateq4f": "reference:wateq4f:Langite"
   },
   "malic_acid": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+    "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
   },
   "maltose": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+    "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
   },
   "naphthalene": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+    "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
   },
   "nylon": {
     "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
@@ -500,13 +735,18 @@
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "sucrose": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+    "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
   },
   "uranium": {
     "minteq.v4": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
     "pitzer": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
     "wateq4f": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving"
+  },
+  "urea": {
+    "minteq.v4": "molecular:registry",
+    "pitzer": "molecular:registry",
+    "wateq4f": "molecular:registry"
   }
 }

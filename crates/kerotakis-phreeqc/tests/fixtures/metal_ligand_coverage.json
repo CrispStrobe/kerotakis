@@ -516,9 +516,14 @@
     "family": "thiosulfate",
     "registry_supplies_metal": true,
     "route_deciding": true,
-    "complexes": {},
-    "decision": "missing on every routed database; refused with a typed reason",
-    "source": "Greenwood and Earnshaw, Chemistry of the Elements, 2nd ed. (1997), ch. 28 (Ag(S2O3)2 3-, photographic fixing)"
+    "complexes": {
+      "minteq.v4": [
+        "Ag(Thiosulfate)-",
+        "Ag(Thiosulfate)2-3"
+      ]
+    },
+    "decision": "routes to minteq.v4",
+    "source": null
   },
   {
     "metal": "Ag",
@@ -1982,9 +1987,20 @@
     "family": "ammine",
     "registry_supplies_metal": false,
     "route_deciding": true,
-    "complexes": {},
-    "decision": "missing on every routed database; refused with a typed reason",
-    "source": "Greenwood and Earnshaw, Chemistry of the Elements, 2nd ed. (1997), ch. 29 (Cd(NH3)4 2+)"
+    "complexes": {
+      "minteq.v4": [
+        "Cd(NH3)+2",
+        "Cd(NH3)2+2",
+        "Cd(NH3)4+2"
+      ],
+      "wateq4f": [
+        "Cd(NH3)+2",
+        "Cd(NH3)2+2",
+        "Cd(NH3)4+2"
+      ]
+    },
+    "decision": "routes to wateq4f",
+    "source": null
   },
   {
     "metal": "Cd",
@@ -2213,7 +2229,7 @@
     "metal": "Co",
     "ligand": "Acetate",
     "family": "acetate",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
@@ -2228,7 +2244,7 @@
     "metal": "Co",
     "ligand": "Benzoate",
     "family": "background (Benzoate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2242,7 +2258,7 @@
     "metal": "Co",
     "ligand": "Butyrate",
     "family": "background (Butyrate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2257,7 +2273,7 @@
     "metal": "Co",
     "ligand": "C",
     "family": "background (C)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2272,7 +2288,7 @@
     "metal": "Co",
     "ligand": "Citrate",
     "family": "citrate",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
@@ -2288,12 +2304,15 @@
     "metal": "Co",
     "ligand": "Cl",
     "family": "background (Cl)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
         "CoCl+",
-        "CoCl+2"
+        "CoCl+2",
+        "CoCl2",
+        "CoCl3-",
+        "CoCl4-2"
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
@@ -2303,7 +2322,7 @@
     "metal": "Co",
     "ligand": "Cyanide",
     "family": "cyanide",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
@@ -2318,7 +2337,7 @@
     "metal": "Co",
     "ligand": "Edta",
     "family": "EDTA",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
@@ -2336,7 +2355,7 @@
     "metal": "Co",
     "ligand": "Ethylenediamine",
     "family": "background (Ethylenediamine)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2354,7 +2373,7 @@
     "metal": "Co",
     "ligand": "F",
     "family": "background (F)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2368,7 +2387,7 @@
     "metal": "Co",
     "ligand": "Formate",
     "family": "background (Formate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2383,7 +2402,7 @@
     "metal": "Co",
     "ligand": "Four_picoline",
     "family": "background (Four_picoline)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2400,7 +2419,7 @@
     "metal": "Co",
     "ligand": "Glutamate",
     "family": "background (Glutamate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2415,7 +2434,7 @@
     "metal": "Co",
     "ligand": "Glycine",
     "family": "background (Glycine)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2432,7 +2451,7 @@
     "metal": "Co",
     "ligand": "N(-3)",
     "family": "ammine",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
@@ -2451,7 +2470,7 @@
     "metal": "Co",
     "ligand": "N(3)",
     "family": "background (N(3))",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2465,7 +2484,7 @@
     "metal": "Co",
     "ligand": "N(5)",
     "family": "background (N(5))",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2480,7 +2499,7 @@
     "metal": "Co",
     "ligand": "Nta",
     "family": "background (Nta)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2496,7 +2515,7 @@
     "metal": "Co",
     "ligand": "OH",
     "family": "hydroxide",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2517,7 +2536,7 @@
     "metal": "Co",
     "ligand": "P",
     "family": "background (P)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2531,7 +2550,7 @@
     "metal": "Co",
     "ligand": "Phenylacetate",
     "family": "background (Phenylacetate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2546,7 +2565,7 @@
     "metal": "Co",
     "ligand": "Phthalate",
     "family": "background (Phthalate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2561,7 +2580,7 @@
     "metal": "Co",
     "ligand": "Propionate",
     "family": "background (Propionate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2576,7 +2595,7 @@
     "metal": "Co",
     "ligand": "S(6)",
     "family": "background (S(6))",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2590,7 +2609,7 @@
     "metal": "Co",
     "ligand": "Salicylate",
     "family": "background (Salicylate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2605,7 +2624,7 @@
     "metal": "Co",
     "ligand": "Se(6)",
     "family": "background (Se(6))",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2619,7 +2638,7 @@
     "metal": "Co",
     "ligand": "Tartarate",
     "family": "background (Tartarate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2635,7 +2654,7 @@
     "metal": "Co",
     "ligand": "Three_picoline",
     "family": "background (Three_picoline)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2651,7 +2670,7 @@
     "metal": "Cr",
     "ligand": "Acetate",
     "family": "acetate",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
@@ -2669,7 +2688,7 @@
     "metal": "Cr",
     "ligand": "Br",
     "family": "background (Br)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2683,7 +2702,7 @@
     "metal": "Cr",
     "ligand": "Cl",
     "family": "background (Cl)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2700,7 +2719,7 @@
     "metal": "Cr",
     "ligand": "Edta",
     "family": "EDTA",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
@@ -2718,7 +2737,7 @@
     "metal": "Cr",
     "ligand": "Ethylenediamine",
     "family": "background (Ethylenediamine)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2733,7 +2752,7 @@
     "metal": "Cr",
     "ligand": "F",
     "family": "background (F)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2747,7 +2766,7 @@
     "metal": "Cr",
     "ligand": "Formate",
     "family": "background (Formate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2761,7 +2780,7 @@
     "metal": "Cr",
     "ligand": "Glutamate",
     "family": "background (Glutamate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2777,7 +2796,7 @@
     "metal": "Cr",
     "ligand": "Glycine",
     "family": "background (Glycine)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2793,7 +2812,7 @@
     "metal": "Cr",
     "ligand": "I",
     "family": "background (I)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2807,7 +2826,7 @@
     "metal": "Cr",
     "ligand": "N(-3)",
     "family": "ammine",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
@@ -2822,7 +2841,7 @@
     "metal": "Cr",
     "ligand": "N(5)",
     "family": "background (N(5))",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2836,7 +2855,7 @@
     "metal": "Cr",
     "ligand": "Nta",
     "family": "background (Nta)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2851,7 +2870,7 @@
     "metal": "Cr",
     "ligand": "OH",
     "family": "hydroxide",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2866,7 +2885,7 @@
     "metal": "Cr",
     "ligand": "P",
     "family": "background (P)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2882,7 +2901,7 @@
     "metal": "Cr",
     "ligand": "Phthalate",
     "family": "background (Phthalate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2898,7 +2917,7 @@
     "metal": "Cr",
     "ligand": "Propionate",
     "family": "background (Propionate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -2914,7 +2933,7 @@
     "metal": "Cr",
     "ligand": "S(6)",
     "family": "background (S(6))",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5239,7 +5258,7 @@
     "metal": "Ni",
     "ligand": "Acetate",
     "family": "acetate",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
@@ -5254,7 +5273,7 @@
     "metal": "Ni",
     "ligand": "Benzoate",
     "family": "background (Benzoate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5268,7 +5287,7 @@
     "metal": "Ni",
     "ligand": "Br",
     "family": "background (Br)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5285,7 +5304,7 @@
     "metal": "Ni",
     "ligand": "Butyrate",
     "family": "background (Butyrate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5299,7 +5318,7 @@
     "metal": "Ni",
     "ligand": "C",
     "family": "background (C)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5319,7 +5338,7 @@
     "metal": "Ni",
     "ligand": "Citrate",
     "family": "citrate",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
@@ -5337,7 +5356,7 @@
     "metal": "Ni",
     "ligand": "Cl",
     "family": "background (Cl)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5356,7 +5375,7 @@
     "metal": "Ni",
     "ligand": "Cyanide",
     "family": "cyanide",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
@@ -5373,7 +5392,7 @@
     "metal": "Ni",
     "ligand": "Diethylamine",
     "family": "background (Diethylamine)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5391,7 +5410,7 @@
     "metal": "Ni",
     "ligand": "Dimethylamine",
     "family": "background (Dimethylamine)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5405,7 +5424,7 @@
     "metal": "Ni",
     "ligand": "Edta",
     "family": "EDTA",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
@@ -5421,7 +5440,7 @@
     "metal": "Ni",
     "ligand": "Ethylenediamine",
     "family": "background (Ethylenediamine)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5437,7 +5456,7 @@
     "metal": "Ni",
     "ligand": "F",
     "family": "background (F)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5454,7 +5473,7 @@
     "metal": "Ni",
     "ligand": "Formate",
     "family": "background (Formate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5468,7 +5487,7 @@
     "metal": "Ni",
     "ligand": "Four_picoline",
     "family": "background (Four_picoline)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5485,7 +5504,7 @@
     "metal": "Ni",
     "ligand": "Glutamate",
     "family": "background (Glutamate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5500,7 +5519,7 @@
     "metal": "Ni",
     "ligand": "Glycine",
     "family": "background (Glycine)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5516,7 +5535,7 @@
     "metal": "Ni",
     "ligand": "Isopropylamine",
     "family": "background (Isopropylamine)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5534,7 +5553,7 @@
     "metal": "Ni",
     "ligand": "Methylamine",
     "family": "background (Methylamine)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5548,7 +5567,7 @@
     "metal": "Ni",
     "ligand": "N(-3)",
     "family": "ammine",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
@@ -5563,7 +5582,7 @@
     "metal": "Ni",
     "ligand": "N(5)",
     "family": "background (N(5))",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5577,7 +5596,7 @@
     "metal": "Ni",
     "ligand": "Nta",
     "family": "background (Nta)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5593,7 +5612,7 @@
     "metal": "Ni",
     "ligand": "OH",
     "family": "hydroxide",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5614,7 +5633,7 @@
     "metal": "Ni",
     "ligand": "Phthalate",
     "family": "background (Phthalate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5629,7 +5648,7 @@
     "metal": "Ni",
     "ligand": "Propionate",
     "family": "background (Propionate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5643,7 +5662,7 @@
     "metal": "Ni",
     "ligand": "Propylamine",
     "family": "background (Propylamine)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5660,7 +5679,7 @@
     "metal": "Ni",
     "ligand": "S(6)",
     "family": "background (S(6))",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5679,7 +5698,7 @@
     "metal": "Ni",
     "ligand": "Salicylate",
     "family": "background (Salicylate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5694,7 +5713,7 @@
     "metal": "Ni",
     "ligand": "Se(6)",
     "family": "background (Se(6))",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5708,7 +5727,7 @@
     "metal": "Ni",
     "ligand": "Tartarate",
     "family": "background (Tartarate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5723,7 +5742,7 @@
     "metal": "Ni",
     "ligand": "Three_picoline",
     "family": "background (Three_picoline)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -5740,7 +5759,7 @@
     "metal": "Ni",
     "ligand": "Two_picoline",
     "family": "background (Two_picoline)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -7276,9 +7295,13 @@
     "family": "cyanide",
     "registry_supplies_metal": true,
     "route_deciding": true,
-    "complexes": {},
-    "decision": "missing on every routed database; refused with a typed reason",
-    "source": "Greenwood and Earnshaw, Chemistry of the Elements, 2nd ed. (1997), ch. 29 (Zn(CN)4 2-)"
+    "complexes": {
+      "minteq.v4": [
+        "Zn(Cyanide)4-2"
+      ]
+    },
+    "decision": "routes to minteq.v4",
+    "source": null
   },
   {
     "metal": "Zn",
@@ -7478,9 +7501,22 @@
     "family": "ammine",
     "registry_supplies_metal": true,
     "route_deciding": true,
-    "complexes": {},
-    "decision": "missing on every routed database; refused with a typed reason",
-    "source": "Greenwood and Earnshaw, Chemistry of the Elements, 2nd ed. (1997), ch. 29 (Zn(NH3)4 2+)"
+    "complexes": {
+      "minteq.v4": [
+        "Zn(NH3)+2",
+        "Zn(NH3)2+2",
+        "Zn(NH3)3+2",
+        "Zn(NH3)4+2"
+      ],
+      "wateq4f": [
+        "Zn(NH3)+2",
+        "Zn(NH3)2+2",
+        "Zn(NH3)3+2",
+        "Zn(NH3)4+2"
+      ]
+    },
+    "decision": "routes to wateq4f",
+    "source": null
   },
   {
     "metal": "Zn",

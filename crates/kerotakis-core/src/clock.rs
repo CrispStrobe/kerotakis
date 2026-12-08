@@ -386,12 +386,22 @@ impl Clock for CuratedKineticsClock {
                 }
             }
         }
+        // H6: every gas a rate law writes is collected here, before any
+        // narration branch can `continue`, and resolved at the open
+        // boundary after the reactions are told.
+        let mut gas_made: Vec<(SpeciesId, f64)> = Vec::new();
         for (reaction, moles) in crate::kinetics::advance_with_context_excluding(
             vessel,
             seconds,
             ctx.kinetic,
             &ctx.excluded_kinetic_reactions,
         )? {
+            for gas in reaction
+                .products()
+                .filter(|term| term.phase == crate::species::Phase::Gas)
+            {
+                gas_made.push((SpeciesId::new(gas.species), gas.coefficient * moles.0));
+            }
             // Reference heats are owned per declared basis by
             // `reaction_heat`, which derives the per-extent heat from the
             // coefficient this integrator advanced (PR #850, generalised).
@@ -404,22 +414,7 @@ impl Clock for CuratedKineticsClock {
                     vessel.temperature = Kelvin(vessel.temperature_after(energy_j));
                 }
                 if moles.0 >= crate::OBSERVABLE_MOLES {
-                    for gas in reaction
-                        .products()
-                        .filter(|term| term.phase == crate::species::Phase::Gas)
-                    {
-                        events.push(Event::GasProduced {
-                            vessel: vessel.id,
-                            reaction: reaction.id.to_string(),
-                            species: SpeciesId::new(gas.species),
-                            moles,
-                            rate_moles_per_second: if seconds > 0.0 {
-                                moles.0 / seconds
-                            } else {
-                                0.0
-                            },
-                        });
-                    }
+                    push_gas_produced(events, vessel.id, reaction, moles, seconds);
                     events.push(Event::ReactionHeatReleased {
                         vessel: vessel.id,
                         reaction: reaction.id.to_string(),
@@ -433,6 +428,14 @@ impl Clock for CuratedKineticsClock {
                         });
                     }
                 }
+            }
+            // A rate law whose heat is not priced still makes its gas: the
+            // narration of the gas must not hang on the heat (the iron and
+            // zinc acid-dissolution rows price no heat).
+            if moles.0 >= crate::OBSERVABLE_MOLES
+                && crate::reaction_heat::kinetic_heat_released_j(reaction, moles.0).is_none()
+            {
+                push_gas_produced(events, vessel.id, reaction, moles, seconds);
             }
             // KI-011: an extent below `OBSERVABLE_MOLES` still changes the
             // ledger (9.1e-7 mol of H2O2 left a 2 mmol pool and 8e-8 mol of
@@ -516,6 +519,7 @@ impl Clock for CuratedKineticsClock {
                 activation_energy: ea,
             });
         }
+        events.extend(crate::volatility::settle_open_vessel_gas(vessel, &gas_made));
         Ok(())
     }
 }
@@ -643,7 +647,7 @@ impl Clock for GasMechanismClock {
     }
 }
 
-/// Yeast on sucrose.
+/// Yeast on the fermentable-sugar table.
 pub struct FermentationClock;
 
 impl Clock for FermentationClock {
@@ -675,6 +679,53 @@ impl Clock for FermentationClock {
                     active_yeast_grams: step.active_yeast_grams,
                     seconds,
                 });
+            }
+            for done in &step.other_sugars {
+                if done.moles < crate::OBSERVABLE_MOLES {
+                    continue;
+                }
+                let reaction = format!("yeast-{}-fermentation", done.sugar.key);
+                events.push(Event::GasProduced {
+                    vessel: vessel.id,
+                    reaction: reaction.clone(),
+                    species: SpeciesId::new("CO2"),
+                    moles: Moles(done.carbon_dioxide_moles),
+                    rate_moles_per_second: done.carbon_dioxide_moles / seconds.max(f64::EPSILON),
+                });
+                let units = 2.0 * done.sugar.hexose_units;
+                let equation = if done.sugar.hydrolysis_water > 0.0 {
+                    format!(
+                        "{} + H2O -> {units} C2H5OH + {units} CO2",
+                        done.sugar.formula
+                    )
+                } else {
+                    format!("{} -> {units} C2H5OH + {units} CO2", done.sugar.formula)
+                };
+                events.push(Event::OrgReacted {
+                    vessel: vessel.id,
+                    name: reaction,
+                    equation,
+                    extent: Moles(done.moles),
+                    boundary: "yeast fermentable-sugar table (crate::fermentation::FERMENTABLE_SUGARS): the rate fitted on sucrose is applied per sugar; no per-sugar rate or glucose repression is modelled".to_string(),
+                });
+            }
+            for carbohydrate in &step.unfermented {
+                let reason = Phrase::new(
+                    "not-modeled.yeast-unfermented-sugar",
+                    "baker's yeast does not ferment {sugar}: it is not in the fermentable-sugar table (glucose, fructose, sucrose, maltose), so nothing is made from it",
+                    vec![("sugar".to_string(), Slot::text(*carbohydrate))],
+                );
+                let already = events.iter().any(|event| {
+                    matches!(event, Event::NotYetModeled { vessel: v, reason: Some(r), .. }
+                        if *v == vessel.id && *r == reason)
+                });
+                if !already {
+                    events.push(Event::not_modeled(
+                        vessel.id,
+                        crate::ops::NotModelledCause::ModelBoundary,
+                        reason,
+                    ));
+                }
             }
         }
         Ok(())
@@ -1332,7 +1383,7 @@ impl Clock for GasExchangeClock {
         vessel: &mut Vessel,
         seconds: f64,
         _ctx: &ClockContext,
-        _events: &mut Vec<Event>,
+        events: &mut Vec<Event>,
     ) -> Result<(), IntegrationError> {
         if seconds <= 0.0 {
             return Ok(());
@@ -1343,6 +1394,8 @@ impl Clock for GasExchangeClock {
         if !matches!(vessel.headspace, crate::vessel::Headspace::Open) {
             return Ok(());
         }
+        ammonia_film_outflux(vessel, seconds);
+        crate::gas_boundary::chlorine_film_outflux(vessel, seconds, events);
         // Nothing has characterised this solution, so there is no measured
         // pressure to drive anything. A vessel nobody has solved is not
         // yet carbonating: the first solve measures it, and the next wait
@@ -1467,6 +1520,67 @@ impl Clock for GasExchangeClock {
         vessel.pending_co2_transfer_mol += transfer;
         Ok(())
     }
+}
+
+/// Dissolved neutral ammonia leaving an open beaker for room air.
+///
+/// Room air holds no ammonia to speak of, so the equilibrium dissolved
+/// concentration at the surface is zero and every mole of NH3(aq) the
+/// aqueous solver measured is driving force. Spent in the same closed form
+/// as the CO2 outgassing branch above — `n(t) = n0 (1 - exp(-t/tau))`,
+/// `tau = V / (k_L A)` — using the same Cole & Caraco still-surface
+/// [`STILL_SURFACE_K_L_M_PER_S`] and mouth area. Only the measured
+/// NH3(aq) pool is offered; the ammonium buffer re-equilibrates through the
+/// aqueous owner between intervals and is not invented as extra gas. Warmth
+/// acts through that speciation: a warmer solution holds more of its
+/// ammonia as neutral NH3, and Sander's Henry constant (`henry_lookup`)
+/// gates the whole clock on the gas being a reviewed volatile.
+///
+/// **This is a liquid-film upper bound, not a calibrated rate.** Ammonia is
+/// so soluble that real transfer is gas-film limited, and the gas-side
+/// coefficient is not a reviewed number on this bench; nor is the extra
+/// speed of a heated surface. The aqueous adapter that spends the parcel
+/// says so with [`ammonia_film_notice`]. Parked in
+/// [`Vessel::pending_nh3_transfer_mol`]; no event is emitted here.
+fn ammonia_film_outflux(vessel: &mut Vessel, seconds: f64) {
+    if crate::properties::henry_lookup("NH3").is_none() {
+        return;
+    }
+    let volume_l = vessel.liquid_volume().0;
+    let available = vessel
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == "NH3" && p.phase == Phase::Aqueous)
+        .map(|p| p.moles.0)
+        .sum::<f64>()
+        + vessel.pending_nh3_transfer_mol.min(0.0);
+    let area = free_surface_area_m2(&vessel.label);
+    let tau_s = volume_l / (STILL_SURFACE_K_L_M_PER_S * area * 1000.0);
+    if !(available > 0.0 && available.is_finite() && tau_s > 0.0 && tau_s.is_finite()) {
+        return;
+    }
+    let transfer = available * (-(-seconds / tau_s).exp_m1());
+    // Unlike CO2, a sub-floor ammonia parcel is not parked: a parked parcel
+    // holds every other boundary owner (MIX, the acid/gas endpoints) shut,
+    // and the trace of free base over a neutral ammonium salt would keep
+    // one parked for ever. Below the floor nothing observable left.
+    if transfer.is_finite() && (transfer - vessel.pending_nh3_transfer_mol) > CO2_TRANSFER_FLOOR_MOL
+    {
+        vessel.pending_nh3_transfer_mol -= transfer;
+    }
+}
+
+/// The typed boundary on an ammonia film parcel, emitted by the aqueous
+/// owner that spends it.
+pub fn ammonia_film_notice(vessel: crate::VesselId) -> Event {
+    Event::not_modeled(
+        vessel,
+        crate::ops::NotModelledCause::ModelBoundary,
+        crate::phrase::Phrase::bare(
+            "not-modeled.ammonia-open-film",
+            "this ammonia leaving the open beaker is a liquid-film upper bound from dissolved neutral NH3; the gas-side resistance and the faster escape from a hot surface are not modelled, so this is not a calibrated escape rate",
+        ),
+    )
 }
 
 /// The room, at last.
@@ -1698,6 +1812,32 @@ pub(crate) fn settle_vessel_under_gravity(
         vessel.resolved.invalidate();
     }
     separations
+}
+
+/// One `GasProduced` per gaseous product of a rate law that advanced.
+fn push_gas_produced(
+    events: &mut Vec<Event>,
+    vessel: crate::VesselId,
+    reaction: &crate::kinetics::KineticReaction<'_>,
+    moles: crate::Moles,
+    seconds: f64,
+) {
+    for gas in reaction
+        .products()
+        .filter(|term| term.phase == crate::species::Phase::Gas)
+    {
+        events.push(Event::GasProduced {
+            vessel,
+            reaction: reaction.id.to_string(),
+            species: SpeciesId::new(gas.species),
+            moles,
+            rate_moles_per_second: if seconds > 0.0 {
+                moles.0 / seconds
+            } else {
+                0.0
+            },
+        });
+    }
 }
 
 #[cfg(test)]

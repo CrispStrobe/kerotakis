@@ -6,15 +6,21 @@
     "hexane"
   ],
   "classes": {
-    "monatomic cation": 16,
-    "monatomic anion": 3,
+    "monatomic cation": 20,
+    "monatomic anion": 4,
     "small organic ion": 3,
-    "polyatomic inorganic ion": 19
+    "polyatomic inorganic ion": 25
   },
   "rows": [
     {
       "species": "Ag+",
       "formula": "Ag+",
+      "ion_class": "monatomic cation",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
+      "species": "Al+3",
+      "formula": "Al+3",
       "ion_class": "monatomic cation",
       "hydrocarbon_rule": "retained in water"
     },
@@ -67,6 +73,30 @@
       "hydrocarbon_rule": "retained in water"
     },
     {
+      "species": "Co+2",
+      "formula": "Co+2",
+      "ion_class": "monatomic cation",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
+      "species": "Cr+3",
+      "formula": "Cr+3",
+      "ion_class": "monatomic cation",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
+      "species": "Cr2O7-2",
+      "formula": "Cr2O7-2",
+      "ion_class": "polyatomic inorganic ion",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
+      "species": "CrO4-2",
+      "formula": "CrO4-2",
+      "ion_class": "polyatomic inorganic ion",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
       "species": "Cu+1",
       "formula": "Cu+1",
       "ion_class": "monatomic cation",
@@ -76,6 +106,18 @@
       "species": "Cu+2",
       "formula": "Cu+2",
       "ion_class": "monatomic cation",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
+      "species": "Fe(CN)6-3",
+      "formula": "Fe(CN)6-3",
+      "ion_class": "polyatomic inorganic ion",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
+      "species": "Fe(CN)6-4",
+      "formula": "Fe(CN)6-4",
+      "ion_class": "polyatomic inorganic ion",
       "hydrocarbon_rule": "retained in water"
     },
     {
@@ -115,8 +157,20 @@
       "hydrocarbon_rule": "retained in water"
     },
     {
+      "species": "HCrO4-",
+      "formula": "HCrO4-",
+      "ion_class": "polyatomic inorganic ion",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
       "species": "HPO4-2",
       "formula": "HPO4-2",
+      "ion_class": "polyatomic inorganic ion",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
+      "species": "HS-",
+      "formula": "HS-",
       "ion_class": "polyatomic inorganic ion",
       "hydrocarbon_rule": "retained in water"
     },
@@ -193,6 +247,12 @@
       "hydrocarbon_rule": "retained in water"
     },
     {
+      "species": "Ni+2",
+      "formula": "Ni+2",
+      "ion_class": "monatomic cation",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
       "species": "OH-",
       "formula": "OH-",
       "ion_class": "polyatomic inorganic ion",
@@ -208,6 +268,12 @@
       "species": "Pb+2",
       "formula": "Pb+2",
       "ion_class": "monatomic cation",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
+      "species": "S-2",
+      "formula": "S-2",
+      "ion_class": "monatomic anion",
       "hydrocarbon_rule": "retained in water"
     },
     {

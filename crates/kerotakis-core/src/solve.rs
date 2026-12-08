@@ -1095,6 +1095,40 @@ impl Equilibrator for MixingEquilibrator {
                 upper: SpeciesId::new(upper),
                 lower: SpeciesId::new(lower),
             });
+            // Sweep 2026-12-02: the layers share a solute only when the
+            // lower one is drained or the vessel is extracted. Say so for
+            // every solute that has a distribution coefficient, rather than
+            // drawing iodine in the water under a colourless hexane layer.
+            let upper_id = SpeciesId::new(upper);
+            let mut solutes: Vec<String> = Vec::new();
+            for portion in &vessel.contents {
+                let key = portion.species.0.as_str();
+                if !matches!(portion.phase, Phase::Aqueous | Phase::Solid)
+                    || portion.moles.0 <= crate::OBSERVABLE_MOLES
+                    || key == upper
+                    || key == lower
+                    || solutes.iter().any(|s| s == key)
+                    || crate::bench::extraction_partition_basis(&portion.species, &upper_id)
+                        .is_none()
+                {
+                    continue;
+                }
+                solutes.push(key.to_string());
+            }
+            if !solutes.is_empty() {
+                events.push(Event::not_modeled(
+                    vessel.id,
+                    crate::ops::NotModelledCause::ModelBoundary,
+                    crate::phrase::Phrase::new(
+                        "not-modeled.layer-partition-on-drain",
+                        "{species} is shared between the two liquid layers only when the lower layer is drained or the vessel is extracted: until then it is shown where it was added, not distributed by its partition coefficient",
+                        vec![(
+                            "species".to_string(),
+                            crate::phrase::Slot::terms("species", solutes),
+                        )],
+                    ),
+                ));
+            }
         }
         if vessel
             .contents
@@ -1168,7 +1202,7 @@ impl Equilibrator for MixingEquilibrator {
         for move_ in saturation_moves(vessel) {
             match move_ {
                 SaturationMove::Dissolve(solute, moles) => {
-                    vessel.withdraw_phase(&solute, moles, Phase::Solid);
+                    vessel.withdraw_phase(&solute, moles, undissolved_phase_of(&solute));
                     vessel.deposit(solute.clone(), moles, Phase::Aqueous);
                     rephase_lots(vessel, &solute, moles);
                     events.push(Event::Dissolved {
@@ -1176,6 +1210,11 @@ impl Equilibrator for MixingEquilibrator {
                         species: solute,
                         moles,
                     });
+                    vessel.resolved.invalidate();
+                }
+                SaturationMove::Separate(solute, moles) => {
+                    vessel.withdraw_phase(&solute, moles, Phase::Aqueous);
+                    vessel.deposit(solute, moles, Phase::Liquid);
                     vessel.resolved.invalidate();
                 }
                 SaturationMove::Crystallise(solute, moles) => {
@@ -1270,13 +1309,18 @@ impl Equilibrator for MixingEquilibrator {
             match move_ {
                 SaturationMove::Dissolve(solute, moles) => {
                     delta = delta
-                        .with_moles(solute.clone(), Phase::Solid, -moles.0)
+                        .with_moles(solute.clone(), undissolved_phase_of(&solute), -moles.0)
                         .with_moles(solute.clone(), Phase::Aqueous, moles.0);
                     events.push(Event::Dissolved {
                         vessel: vessel.id,
                         species: solute,
                         moles,
                     });
+                }
+                SaturationMove::Separate(solute, moles) => {
+                    delta = delta
+                        .with_moles(solute.clone(), Phase::Aqueous, -moles.0)
+                        .with_moles(solute, Phase::Liquid, moles.0);
                 }
                 SaturationMove::Crystallise(solute, moles) => {
                     delta = delta
@@ -1340,6 +1384,10 @@ pub enum SaturationMove {
         dissolved: Moles,
         capacity: Moles,
     },
+    /// A bounded LIQUID past its solubility: the excess is its own liquid
+    /// layer again (bromine under bromine water). Liquids do not
+    /// supersaturate, so this is bookkeeping, not an event.
+    Separate(SpeciesId, Moles),
 }
 
 /// What the saturation limit says about every solute with a reviewed one.
@@ -1592,6 +1640,22 @@ fn common_ion_capacity(
     Some(0.5 * (lo + hi) * litres)
 }
 
+/// The phase a bounded solute's undissolved part sits in: its own liquid
+/// for a species whose standard phase is liquid (bromine), else solid.
+pub fn undissolved_phase(data: &species::SpeciesData) -> Phase {
+    if data.standard_phase == Phase::Liquid {
+        Phase::Liquid
+    } else {
+        Phase::Solid
+    }
+}
+
+fn undissolved_phase_of(solute: &SpeciesId) -> Phase {
+    species::lookup(solute)
+        .map(undissolved_phase)
+        .unwrap_or(Phase::Solid)
+}
+
 pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
     let water_moles = vessel
         .contents
@@ -1608,15 +1672,22 @@ pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
     for portion in &vessel.contents {
-        if !matches!(portion.phase, Phase::Solid | Phase::Aqueous) {
-            continue;
-        }
-        if !seen.insert(portion.species.clone()) {
+        if !matches!(portion.phase, Phase::Solid | Phase::Liquid | Phase::Aqueous) {
             continue;
         }
         let Some(data) = species::lookup(&portion.species) else {
             continue;
         };
+        // The undissolved phase is the species' own condensed phase: a
+        // bounded LIQUID (bromine) dissolves from its liquid layer up to
+        // its reviewed solubility exactly as a bounded solid does.
+        let undissolved = undissolved_phase(data);
+        if portion.phase == Phase::Liquid && undissolved != Phase::Liquid {
+            continue;
+        }
+        if !seen.insert(portion.species.clone()) {
+            continue;
+        }
         let Some(limit) = data.aqueous_solubility_at(vessel.temperature.0) else {
             continue;
         };
@@ -1628,7 +1699,7 @@ pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
                 .map(|p| p.moles.0)
                 .sum::<f64>()
         };
-        let solid = amount(Phase::Solid);
+        let solid = amount(undissolved);
         let aqueous = amount(Phase::Aqueous);
         let pure_water_capacity = limit * water_ml / 100.0 / data.molar_mass;
         // The same reviewed figure, answered in THIS solution rather than
@@ -1656,6 +1727,14 @@ pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
         } else {
             capacity
         };
+        if aqueous > capacity + 1e-12 && undissolved == Phase::Liquid {
+            // A liquid does not supersaturate: the excess is its own layer.
+            out.push(SaturationMove::Separate(
+                portion.species.clone(),
+                Moles(aqueous - capacity),
+            ));
+            continue;
+        }
         if aqueous > capacity + 1e-12 {
             // A seed is a crystal of the same solute already in the vessel.
             // Without one the solution stays where it is and says so; with
@@ -1683,6 +1762,50 @@ pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
         }
     }
     out
+}
+
+/// Moles of `species` the vessel's liquid water could still dissolve, up to
+/// the species' reviewed aqueous solubility (pure-water capacity; iodine
+/// takes its triiodide-enhanced capacity, as in [`saturation_moves`]).
+/// Zero without liquid water or without a reviewed solubility row, so a
+/// product with no row keeps its own phase exactly as before.
+///
+/// A reaction that MAKES a bounded condensed product in water uses this to
+/// book what dissolves as dissolved at birth: 1 mmol of bromine displaced
+/// into 50 mL of water (capacity 33.6 g/L, HSDB) is bromine water, not a
+/// separate liquid layer (2026-12-01 sweep, D7).
+pub(crate) fn aqueous_room(vessel: &Vessel, species: &SpeciesId) -> f64 {
+    let water_moles = vessel
+        .contents
+        .iter()
+        .filter(|portion| portion.species.0 == SOLVENT && portion.phase == Phase::Liquid)
+        .map(|portion| portion.moles.0)
+        .sum::<f64>();
+    if water_moles <= 0.0 {
+        return 0.0;
+    }
+    let Some(data) = species::lookup(species) else {
+        return 0.0;
+    };
+    let Some(limit) = data.aqueous_solubility_at(vessel.temperature.0) else {
+        return 0.0;
+    };
+    let water_ml = species::lookup_key(SOLVENT)
+        .map(|water| water.liters_from_moles(Moles(water_moles)).0 * 1000.0)
+        .unwrap_or(0.0);
+    let pure = limit * water_ml / 100.0 / data.molar_mass;
+    let capacity = if species.0 == "I2" {
+        crate::iodine_chemistry::enhanced_capacity(vessel, pure, water_ml / 1000.0)
+    } else {
+        pure
+    };
+    let dissolved = vessel
+        .contents
+        .iter()
+        .filter(|portion| &portion.species == species && portion.phase == Phase::Aqueous)
+        .map(|portion| portion.moles.0)
+        .sum::<f64>();
+    (capacity - dissolved).max(0.0)
 }
 
 fn rephase_lots(vessel: &mut Vessel, species: &SpeciesId, moles: Moles) {
@@ -2293,20 +2416,65 @@ impl Equilibrator for StateEquilibrator {
                     activity,
                     cap_temperature,
                 );
-                // A positive endpoint residual asks for more freezing than
-                // this model permits. Refuse BEFORE mutation: cooling has
-                // already been delivered and belongs to this entering state.
-                // Never turn an unresolved comparison into an energy sink or
-                // widen the independent millijoule conservation contract.
-                if !residual.is_finite()
-                    || !uncertainty.is_finite()
-                    || (residual >= -uncertainty && uncertainty >= 1e-3)
-                    || residual > uncertainty
-                {
+                // An unresolvable comparison is still refused before any
+                // mutation: never turn arithmetic noise into an energy sink.
+                if !residual.is_finite() || !uncertainty.is_finite() {
                     events.push(Event::not_modeled(
                         vessel.id,
                         crate::ops::NotModelledCause::ModelBoundary,
                         boundary_reason.clone(),
+                    ));
+                    return Ok(events);
+                }
+                // A positive endpoint residual: the delivered cooling is more
+                // than freezing down to the boundary can absorb. Refusing it
+                // used to leave the WHOLE liquid supercooled — 1 mol/kg
+                // sucrose reached −81.6 °C with no ice at all, which no real
+                // solution does. Ice forms as far as the boundary allows
+                // (that is the computed part: liquidus, latent heat, energy
+                // all close there), and only the remainder is spent as
+                // sensible cooling of the ice and the retained brine below
+                // the boundary, with the boundary named. Energy is
+                // conserved exactly; the uncertain part is said to be
+                // uncertain rather than replaced by an impossible state.
+                if residual > 0.0 {
+                    if maximum_freezing <= PHASE_TRANSFER_RESOLUTION_MOLES {
+                        events.push(Event::not_modeled(
+                            vessel.id,
+                            crate::ops::NotModelledCause::ModelBoundary,
+                            boundary_reason.clone(),
+                        ));
+                        return Ok(events);
+                    }
+                    for p in vessel.contents.iter_mut() {
+                        if p.species == solvent && p.phase == Phase::Liquid {
+                            p.moles = Moles((p.moles.0 - maximum_freezing).max(0.0));
+                        }
+                    }
+                    vessel.contents.retain(|p| {
+                        p.species != solvent || p.phase != Phase::Liquid || p.moles.0 > 1e-12
+                    });
+                    vessel.deposit(solvent.clone(), Moles(maximum_freezing), Phase::Solid);
+                    let below = settle_from(vessel, cap_temperature, -residual, cp).max(0.0);
+                    vessel.temperature = Kelvin(below);
+                    events.push(Event::state_changed(
+                        vessel.id,
+                        solvent.clone(),
+                        Phase::Liquid,
+                        Phase::Solid,
+                        Kelvin(t.freezing_k),
+                        -t.freezing_depression(),
+                        Moles(maximum_freezing),
+                    ));
+                    vessel.solution = None;
+                    events.push(Event::not_modeled(
+                        vessel.id,
+                        crate::ops::NotModelledCause::ModelBoundary,
+                        Phrase::new(
+                            "not-modeled.brine-retained-at-boundary",
+                            "pure ice was removed and the residual brine retained, but further cooling meets {boundary}",
+                            vec![("boundary".to_string(), Slot::phrase(boundary_reason.clone()))],
+                        ),
                     ));
                     return Ok(events);
                 }
@@ -2603,12 +2771,12 @@ impl Equilibrator for StateEquilibrator {
                 .iter()
                 .any(|p| p.species == solvent && p.phase == Phase::Liquid);
             if dry {
-                let stranded: Vec<&str> = vessel
-                    .contents
-                    .iter()
-                    .filter(|p| p.phase == Phase::Aqueous)
-                    .filter_map(|p| species::lookup(&p.species).map(|d| d.name))
-                    .collect();
+                // The decidable residue is booked first (`dryness`); only
+                // what remains is named stranded.
+                let residue = crate::dryness::crystallise_to_dryness(vessel);
+                events.extend(residue.events);
+                events.extend(crate::dryness::residue_heat_capacity_event(vessel));
+                let stranded = residue.stranded;
                 if !stranded.is_empty() {
                     events.push(Event::not_modeled(
                         vessel.id,
@@ -2969,11 +3137,35 @@ pub fn equilibrate_phase_coupled(
         }
     }
 
+    // A liquid that a heat step has carried past its own boiling point is
+    // not a state any speciation describes: the energy above the boiling
+    // point belongs to vaporisation, at the plateau, before chemistry is
+    // asked about what remains. Solving it the other way round (speciating a
+    // superheated liquid first) is how a baking-soda mixture was left as
+    // liquid water at 394 K when the native solve refused that state.
+    // Only when the boiling point can be read: from a current speciation,
+    // or because nothing but water is dissolved. An uncharacterised brine
+    // would boil at pure water's 100 C here, which is the wrong plateau;
+    // chemistry answers first for it, and the failure path below still
+    // pays the plateau if that answer is refused.
+    if superheated_liquid_water(vessel)
+        && (vessel.solution.is_some()
+            || vessel
+                .contents
+                .iter()
+                .all(|p| p.species.0 == SOLVENT || p.phase != Phase::Aqueous))
+    {
+        events.extend(states.equilibrate(vessel)?);
+    }
+
     for pass in 0..MAX_PASSES {
         if chemistry.applies(vessel) {
             let checkpoint = vessel.clone();
             match chemistry.equilibrate(vessel) {
-                Ok(mut more) => events.append(&mut more),
+                Ok(mut more) => {
+                    events.append(&mut more);
+                    activity_at_liquidus(chemistry, vessel);
+                }
                 Err(error) => {
                     // As in SolverStack, an error must not commit a partial
                     // proposal or resurrect this owner's stale diagnostics.
@@ -2999,6 +3191,16 @@ pub fn equilibrate_phase_coupled(
                         vessel.resolved.invalidate();
                         vessel.free_proton = 0.0;
                         vessel.free_hydroxide = 0.0;
+                        events.extend(states.equilibrate(vessel)?);
+                    } else if superheated_liquid_water(vessel) {
+                        // Boiling is the one boundary a failed speciation
+                        // cannot leave unpaid: liquid water above its
+                        // boiling point is not a supercooled-style
+                        // metastable state but energy the step delivered
+                        // and nothing spent. The boiling point is read from
+                        // the last characterised activity (or Raoult for
+                        // unspeciated solutes), which moves it by tenths of
+                        // a kelvin, not by the tens a missing plateau does.
                         events.extend(states.equilibrate(vessel)?);
                     }
                     return Ok(events);
@@ -3104,6 +3306,116 @@ pub fn equilibrate_phase_coupled(
         }
     }
     Ok(events)
+}
+
+/// Liquid water standing at or above the boiling point this vessel's own
+/// activity and pressure give it.
+fn superheated_liquid_water(vessel: &Vessel) -> bool {
+    let liquid = vessel
+        .contents
+        .iter()
+        .any(|p| p.species.0 == SOLVENT && p.phase == Phase::Liquid && p.moles.0 > 0.0);
+    if !liquid {
+        return false;
+    }
+    let boiling = vessel_transitions(vessel).0.boiling_k;
+    boiling.is_finite() && vessel.temperature.0 >= boiling
+}
+
+/// The solvent activity a speciation reported, packaged with the molality
+/// and ionic strength it belongs to, or `None` where the activity is ideal
+/// (Raoult carries no temperature dependence worth re-reading).
+fn solvent_activity_reading(vessel: &Vessel) -> Option<crate::vessel::SolventActivityProvenance> {
+    let info = vessel.solution.as_ref()?;
+    if let Some(second) = info.solvent_activity.as_ref() {
+        return Some(second.clone());
+    }
+    let provenance = info.provenance.as_ref()?;
+    if !provenance
+        .model
+        .starts_with(crate::states::ION_INTERACTION_MODEL_PREFIX)
+    {
+        return None;
+    }
+    let water = info.species.iter().find(|species| species.name == "H2O")?;
+    let (speciated, _) = dissolved_particles(vessel);
+    (water.activity.is_finite() && water.activity > 0.0 && speciated > 0.0).then(|| {
+        crate::vessel::SolventActivityProvenance {
+            dataset: provenance.dataset.clone(),
+            model: provenance.model.clone(),
+            dataset_phrase: provenance.dataset_phrase.clone(),
+            model_phrase: provenance.model_phrase.clone(),
+            water_activity: water.activity,
+            particle_molality: speciated,
+            ionic_strength: info.ionic_strength,
+        }
+    })
+}
+
+/// Reads the solvent activity AT the liquidus, not at the trial temperature.
+///
+/// A cooling step delivers its energy first, so the speciation that answers
+/// next solves a liquid at the trial temperature — tens of kelvin below
+/// any place a solution actually exists as a liquid, where an ion-interaction
+/// fit is extrapolated far outside its data. Freezing then started at the
+/// liquidus that extrapolation implied: 1 mol/kg NaCl "began to freeze" at
+/// −2.24 °C after 40 kJ and at −3.4 °C after 12 kJ, the same solution.
+///
+/// The liquidus is a fixed point of T = T_f(a_w(T)): re-solve the chemistry
+/// on a clone at the current liquidus estimate until the estimate stops
+/// moving, then hand the activity found there to the phase pass. Only the
+/// activity is carried back. The vessel's contents, temperature and energy
+/// are untouched, and the record it is written into is withdrawn by the
+/// freezing it triggers. Nothing is written when the corrected liquidus
+/// says no freezing happens, so a probe can never invent a phase change.
+fn activity_at_liquidus(chemistry: &mut dyn Equilibrator, vessel: &mut Vessel) {
+    const PROBES: usize = 8;
+    const SETTLED_K: f64 = 1e-4;
+    let has = |v: &Vessel, phase: Phase| {
+        v.contents
+            .iter()
+            .any(|p| p.species.0 == SOLVENT && p.phase == phase && p.moles.0 > 0.0)
+    };
+    if !has(vessel, Phase::Liquid) || has(vessel, Phase::Solid) || vessel.solution.is_none() {
+        return;
+    }
+    let mut liquidus = vessel_transitions(vessel).0.freezing_k;
+    if !liquidus.is_finite()
+        || vessel.temperature.0 >= liquidus - PHASE_COUPLED_TEMPERATURE_TOLERANCE_K
+    {
+        return;
+    }
+    let mut reading = None;
+    for _ in 0..PROBES {
+        let mut probe = vessel.clone();
+        probe.temperature = Kelvin(liquidus);
+        if chemistry.equilibrate(&mut probe).is_err() {
+            return;
+        }
+        let Some(found) = solvent_activity_reading(&probe) else {
+            return;
+        };
+        let mut candidate = vessel.clone();
+        if let Some(info) = candidate.solution.as_mut() {
+            info.solvent_activity = Some(found.clone());
+        }
+        let next = vessel_transitions(&candidate).0.freezing_k;
+        if !next.is_finite() {
+            return;
+        }
+        reading = Some(found);
+        let settled = (next - liquidus).abs() < SETTLED_K;
+        liquidus = next;
+        if settled {
+            break;
+        }
+    }
+    if vessel.temperature.0 >= liquidus - PHASE_COUPLED_TEMPERATURE_TOLERANCE_K {
+        return;
+    }
+    if let (Some(found), Some(info)) = (reading, vessel.solution.as_mut()) {
+        info.solvent_activity = Some(found);
+    }
 }
 
 fn independent_water_phase_inventory(vessel: &Vessel) -> bool {
@@ -3385,6 +3697,29 @@ fn frozen_liquid(vessel: &Vessel, species: &SpeciesId) -> bool {
     })
 }
 
+/// Is the only liquid in this vessel the solid's own melt?
+///
+/// Copper(I) oxide half-melted at 1517 K is one substance in two states,
+/// and "copper(I) oxide in contact with liquid: no wired solver models
+/// this dissolution" read it as a solid sitting in a solvent (sweep D,
+/// G-D2, 2026-12-02). A melt of the same species is not a medium the
+/// solid could dissolve in; the melting route already placed both.
+fn only_own_melt(vessel: &Vessel, species: &SpeciesId) -> bool {
+    let mut any = false;
+    for p in &vessel.contents {
+        let liquid =
+            p.phase == Phase::Liquid || (p.phase == Phase::Aqueous && p.species.0 == SOLVENT);
+        if !liquid || p.moles.0 <= crate::OBSERVABLE_MOLES {
+            continue;
+        }
+        if &p.species != species {
+            return false;
+        }
+        any = true;
+    }
+    any
+}
+
 /// Is there a liquid here for a solid to be in contact with?
 ///
 /// Not `any(Phase::Liquid | Phase::Aqueous)`, which is what the honesty
@@ -3547,6 +3882,9 @@ impl Equilibrator for HonestyEquilibrator {
         // any early return below: a silent unreacted pair reads as
         // "nothing happens" (halogen_redox::unpriced_notes owns the table).
         let mut events = crate::halogen_redox::unpriced_notes(vessel);
+        // A dry solid past its decomposition point that no route took
+        // apart (sweep D, G-D1): said here, after every route has run.
+        events.extend(crate::salt_decomposition::unsourced_decompositions(vessel));
         // What the reader was last told about each solid here, and what
         // will be standing when this pass ends. See `Vessel::honesty_said`:
         // these sentences answer the same question every step and used to
@@ -3557,7 +3895,16 @@ impl Equilibrator for HonestyEquilibrator {
         // boundary is not standing over any solid, so the next pass that
         // does reach the loop says its sentences again.
         let previously_said = std::mem::take(&mut vessel.honesty_said);
-        let mut standing: Vec<String> = Vec::new();
+        // A sentence another pass owns (the displacement wrapper's
+        // `metal-outside-series`) is not this pass's to forget: carry it
+        // through every return below, or it is news again every step.
+        let carried: Vec<String> = previously_said
+            .iter()
+            .filter(|shape| shape.starts_with(crate::displacement::METAL_OUTSIDE_SERIES_KEY))
+            .cloned()
+            .collect();
+        vessel.honesty_said.clone_from(&carried);
+        let mut standing: Vec<String> = carried;
         // The solvent's own state is asked FIRST, before the "a solution
         // was characterised, so there is no gap" early return below.
         //
@@ -3694,7 +4041,7 @@ impl Equilibrator for HonestyEquilibrator {
             if p.species == SpeciesId::new(SOLVENT) {
                 continue;
             }
-            if p.phase == Phase::Solid && has_liquid {
+            if p.phase == Phase::Solid && has_liquid && !only_own_melt(vessel, &p.species) {
                 // A pair the non-aqueous rung has a computed verdict for
                 // was already answered; an apology after an answer is
                 // noise dressed as honesty.
@@ -3719,6 +4066,15 @@ impl Equilibrator for HonestyEquilibrator {
                     continue;
                 }
                 if crate::starch_iodine::covers_solid(vessel, &p.species) {
+                    continue;
+                }
+                if crate::biuret::covers_solid(vessel, &p.species) {
+                    continue;
+                }
+                if crate::reducing_sugar::produced_solid(vessel, &p.species) {
+                    continue;
+                }
+                if crate::haloform::produced_solid(vessel, &p.species) {
                     continue;
                 }
                 // Starch that amylase is digesting over bench time
@@ -3838,6 +4194,9 @@ impl Equilibrator for HonestyEquilibrator {
     ) -> Result<(crate::delta::StateDelta, Vec<Event>), SolveError> {
         let delta = crate::delta::StateDelta::new("honesty");
         let mut events = crate::halogen_redox::unpriced_notes(vessel);
+        // A dry solid past its decomposition point that no route took
+        // apart (sweep D, G-D1): said here, after every route has run.
+        events.extend(crate::salt_decomposition::unsourced_decompositions(vessel));
 
         // Same order and same reason as `equilibrate` above: the solvent's
         // state is asked before a standing answer can short-circuit it.
@@ -3862,7 +4221,7 @@ impl Equilibrator for HonestyEquilibrator {
             if p.species == SpeciesId::new(SOLVENT) {
                 continue;
             }
-            if p.phase == Phase::Solid && has_liquid {
+            if p.phase == Phase::Solid && has_liquid && !only_own_melt(vessel, &p.species) {
                 if let Some(solvent) = crate::nonaqueous::single_organic_solvent(vessel) {
                     if crate::nonaqueous::verdict_exists(&p.species, solvent) {
                         continue;
@@ -3880,6 +4239,15 @@ impl Equilibrator for HonestyEquilibrator {
                     continue;
                 }
                 if crate::starch_iodine::covers_solid(vessel, &p.species) {
+                    continue;
+                }
+                if crate::biuret::covers_solid(vessel, &p.species) {
+                    continue;
+                }
+                if crate::reducing_sugar::produced_solid(vessel, &p.species) {
+                    continue;
+                }
+                if crate::haloform::produced_solid(vessel, &p.species) {
                     continue;
                 }
                 // Starch that amylase is digesting over bench time

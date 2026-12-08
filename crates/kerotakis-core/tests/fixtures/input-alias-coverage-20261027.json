@@ -66,8 +66,43 @@
       "source": "name:de"
     },
     {
+      "alias": "Al3+",
+      "canonical": "Al+3",
+      "source": "charge-notation"
+    },
+    {
+      "alias": "AlH3O3",
+      "canonical": "Al(OH)3",
+      "source": "formula"
+    },
+    {
       "alias": "Aluminium",
       "canonical": "Al",
+      "source": "name:de"
+    },
+    {
+      "alias": "Aluminium-Ion",
+      "canonical": "Al+3",
+      "source": "name:de"
+    },
+    {
+      "alias": "Aluminiumhydroxid",
+      "canonical": "Al(OH)3",
+      "source": "name:de"
+    },
+    {
+      "alias": "Aluminiumoxid",
+      "canonical": "Al2O3",
+      "source": "name-prefix:de"
+    },
+    {
+      "alias": "Aluminiumoxid (Korund)",
+      "canonical": "Al2O3",
+      "source": "name:de"
+    },
+    {
+      "alias": "Aluminiumsulfat",
+      "canonical": "Al2(SO4)3",
       "source": "name:de"
     },
     {
@@ -88,6 +123,11 @@
     {
       "alias": "Ammoniumchlorid",
       "canonical": "NH4Cl",
+      "source": "name:de"
+    },
+    {
+      "alias": "Ammoniumsulfat",
+      "canonical": "(NH4)2SO4",
       "source": "name:de"
     },
     {
@@ -156,6 +196,11 @@
       "source": "name:de"
     },
     {
+      "alias": "Bariumchromat",
+      "canonical": "BaCrO4",
+      "source": "name:de"
+    },
+    {
       "alias": "Bariumhydroxid",
       "canonical": "Ba(OH)2",
       "source": "name:de"
@@ -163,6 +208,16 @@
     {
       "alias": "Bariumsulfat",
       "canonical": "BaSO4",
+      "source": "name:de"
+    },
+    {
+      "alias": "Berliner Blau",
+      "canonical": "Prussian_blue",
+      "source": "name-prefix:de"
+    },
+    {
+      "alias": "Berliner Blau (Eisen(III)-hexacyanoferrat(II))",
+      "canonical": "Prussian_blue",
       "source": "name:de"
     },
     {
@@ -186,6 +241,11 @@
       "source": "name:de"
     },
     {
+      "alias": "Blei(II)-chromat",
+      "canonical": "PbCrO4",
+      "source": "name:de"
+    },
+    {
       "alias": "Blei(II)-iodid",
       "canonical": "PbI2",
       "source": "name:de"
@@ -196,8 +256,18 @@
       "source": "name:de"
     },
     {
+      "alias": "Blei(II)-oxid",
+      "canonical": "PbO",
+      "source": "name:de"
+    },
+    {
       "alias": "Blei(II)-sulfat",
       "canonical": "PbSO4",
+      "source": "name:de"
+    },
+    {
+      "alias": "Blei(II)-sulfid",
+      "canonical": "PbS",
       "source": "name:de"
     },
     {
@@ -241,6 +311,11 @@
       "source": "name:de"
     },
     {
+      "alias": "Brom",
+      "canonical": "Br2",
+      "source": "name:de"
+    },
+    {
       "alias": "Bromethan",
       "canonical": "bromoethane",
       "source": "name:de"
@@ -276,6 +351,16 @@
       "source": "formula"
     },
     {
+      "alias": "C3H8",
+      "canonical": "propane",
+      "source": "curated"
+    },
+    {
+      "alias": "C4H10",
+      "canonical": "butane",
+      "source": "curated"
+    },
+    {
       "alias": "CH3COCH3",
       "canonical": "propanone",
       "source": "formula"
@@ -294,6 +379,26 @@
       "alias": "CH3OH",
       "canonical": "methanol",
       "source": "formula"
+    },
+    {
+      "alias": "CH4",
+      "canonical": "methane",
+      "source": "curated"
+    },
+    {
+      "alias": "CH4N2O",
+      "canonical": "urea",
+      "source": "formula"
+    },
+    {
+      "alias": "CO(NH2)2",
+      "canonical": "urea",
+      "source": "curated"
+    },
+    {
+      "alias": "Ca(OAc)2",
+      "canonical": "Ca(CH3COO)2",
+      "source": "curated"
     },
     {
       "alias": "Ca2+",
@@ -326,6 +431,11 @@
       "source": "formula"
     },
     {
+      "alias": "CaOH2",
+      "canonical": "Ca(OH)2",
+      "source": "curated"
+    },
+    {
       "alias": "CaSO4*2H2O",
       "canonical": "gypsum",
       "source": "hydrate-notation"
@@ -341,8 +451,18 @@
       "source": "formula"
     },
     {
+      "alias": "Calcium",
+      "canonical": "Ca",
+      "source": "name:de"
+    },
+    {
       "alias": "Calcium-Ion",
       "canonical": "Ca+2",
+      "source": "name:de"
+    },
+    {
+      "alias": "Calciumacetat",
+      "canonical": "Ca(CH3COO)2",
       "source": "name:de"
     },
     {
@@ -391,6 +511,21 @@
       "source": "name:de"
     },
     {
+      "alias": "Chrom(III)-Ion",
+      "canonical": "Cr+3",
+      "source": "name:de"
+    },
+    {
+      "alias": "Chromat",
+      "canonical": "CrO4-2",
+      "source": "ion-name:de"
+    },
+    {
+      "alias": "Chromat-Ion",
+      "canonical": "CrO4-2",
+      "source": "name:de"
+    },
+    {
       "alias": "Citrat",
       "canonical": "C6H5O7-3",
       "source": "ion-name:de"
@@ -406,6 +541,56 @@
       "source": "name:de"
     },
     {
+      "alias": "Co(NO3)2*6H2O",
+      "canonical": "cobalt_nitrate_hexahydrate",
+      "source": "hydrate-notation"
+    },
+    {
+      "alias": "Co(NO3)2.6H2O",
+      "canonical": "cobalt_nitrate_hexahydrate",
+      "source": "hydrate-notation"
+    },
+    {
+      "alias": "Co(NO3)2_anhydrous",
+      "canonical": "Co(NO3)2",
+      "source": "anhydrous"
+    },
+    {
+      "alias": "Co(NO3)2·6H2O",
+      "canonical": "cobalt_nitrate_hexahydrate",
+      "source": "formula"
+    },
+    {
+      "alias": "Co2+",
+      "canonical": "Co+2",
+      "source": "charge-notation"
+    },
+    {
+      "alias": "Cobalt(II)-Ion",
+      "canonical": "Co+2",
+      "source": "name:de"
+    },
+    {
+      "alias": "Cobalt(II)-chlorid",
+      "canonical": "CoCl2",
+      "source": "name:de"
+    },
+    {
+      "alias": "Cobalt(II)-nitrat",
+      "canonical": "Co(NO3)2",
+      "source": "name:de"
+    },
+    {
+      "alias": "Cobalt(II)-nitrat-Hexahydrat",
+      "canonical": "cobalt_nitrate_hexahydrate",
+      "source": "name:de"
+    },
+    {
+      "alias": "Cr3+",
+      "canonical": "Cr+3",
+      "source": "charge-notation"
+    },
+    {
       "alias": "Cu+",
       "canonical": "Cu+1",
       "source": "charge-notation"
@@ -416,8 +601,18 @@
       "source": "charge-notation"
     },
     {
+      "alias": "Cu2CH2O5",
+      "canonical": "Cu2(OH)2CO3",
+      "source": "formula"
+    },
+    {
       "alias": "Cu2ClH3O3",
       "canonical": "atacamite",
+      "source": "formula"
+    },
+    {
+      "alias": "Cu2[Fe(CN)6]",
+      "canonical": "Cu2Fe(CN)6",
       "source": "formula"
     },
     {
@@ -511,6 +706,16 @@
       "source": "name:de"
     },
     {
+      "alias": "Dichromat",
+      "canonical": "Cr2O7-2",
+      "source": "ion-name:de"
+    },
+    {
+      "alias": "Dichromat-Ion",
+      "canonical": "Cr2O7-2",
+      "source": "name:de"
+    },
+    {
       "alias": "Dihydrogenborat",
       "canonical": "H2BO3-",
       "source": "name:de"
@@ -543,6 +748,21 @@
     {
       "alias": "Eisen(II)-sulfat",
       "canonical": "FeSO4",
+      "source": "name:de"
+    },
+    {
+      "alias": "Eisen(II)-sulfid",
+      "canonical": "FeS",
+      "source": "name:de"
+    },
+    {
+      "alias": "Eisen(II,III)-oxid",
+      "canonical": "Fe3O4",
+      "source": "name-prefix:de"
+    },
+    {
+      "alias": "Eisen(II,III)-oxid (Magnetit)",
+      "canonical": "Fe3O4",
       "source": "name:de"
     },
     {
@@ -596,6 +816,11 @@
       "source": "charge-notation"
     },
     {
+      "alias": "Fe4[Fe(CN)6]3",
+      "canonical": "Prussian_blue",
+      "source": "formula"
+    },
+    {
       "alias": "FeH2O2",
       "canonical": "Fe(OH)2",
       "source": "formula"
@@ -641,9 +866,34 @@
       "source": "name:de"
     },
     {
+      "alias": "Harnstoff",
+      "canonical": "urea",
+      "source": "name:de"
+    },
+    {
       "alias": "He",
       "canonical": "helium",
       "source": "formula"
+    },
+    {
+      "alias": "Hexacyanoferrat(II)",
+      "canonical": "Fe(CN)6-4",
+      "source": "ion-name:de"
+    },
+    {
+      "alias": "Hexacyanoferrat(II)-Ion",
+      "canonical": "Fe(CN)6-4",
+      "source": "name:de"
+    },
+    {
+      "alias": "Hexacyanoferrat(III)",
+      "canonical": "Fe(CN)6-3",
+      "source": "ion-name:de"
+    },
+    {
+      "alias": "Hexacyanoferrat(III)-Ion",
+      "canonical": "Fe(CN)6-3",
+      "source": "name:de"
     },
     {
       "alias": "Hexan",
@@ -661,6 +911,16 @@
       "source": "name:de"
     },
     {
+      "alias": "Hydrogenchromat",
+      "canonical": "HCrO4-",
+      "source": "ion-name:de"
+    },
+    {
+      "alias": "Hydrogenchromat-Ion",
+      "canonical": "HCrO4-",
+      "source": "name:de"
+    },
+    {
       "alias": "Hydrogenphosphat",
       "canonical": "HPO4-2",
       "source": "ion-name:de"
@@ -668,6 +928,16 @@
     {
       "alias": "Hydrogenphosphat-Ion",
       "canonical": "HPO4-2",
+      "source": "name:de"
+    },
+    {
+      "alias": "Hydrogensulfid",
+      "canonical": "HS-",
+      "source": "ion-name:de"
+    },
+    {
+      "alias": "Hydrogensulfid-Ion",
+      "canonical": "HS-",
       "source": "name:de"
     },
     {
@@ -731,8 +1001,38 @@
       "source": "name:de"
     },
     {
+      "alias": "Iodoform",
+      "canonical": "CHI3",
+      "source": "name:de"
+    },
+    {
       "alias": "Iodwasserstoff",
       "canonical": "HI",
+      "source": "name:de"
+    },
+    {
+      "alias": "K3[Fe(CN)6]",
+      "canonical": "K3Fe(CN)6",
+      "source": "formula"
+    },
+    {
+      "alias": "K4[Fe(CN)6]*3H2O",
+      "canonical": "K4Fe(CN)6",
+      "source": "hydrate-notation"
+    },
+    {
+      "alias": "K4[Fe(CN)6].3H2O",
+      "canonical": "K4Fe(CN)6",
+      "source": "hydrate-notation"
+    },
+    {
+      "alias": "K4[Fe(CN)6]·3H2O",
+      "canonical": "K4Fe(CN)6",
+      "source": "formula"
+    },
+    {
+      "alias": "Kalium",
+      "canonical": "K",
       "source": "name:de"
     },
     {
@@ -741,8 +1041,43 @@
       "source": "name:de"
     },
     {
+      "alias": "Kaliumbromid",
+      "canonical": "KBr",
+      "source": "name:de"
+    },
+    {
+      "alias": "Kaliumchlorat",
+      "canonical": "KClO3",
+      "source": "name:de"
+    },
+    {
       "alias": "Kaliumchlorid",
       "canonical": "KCl",
+      "source": "name:de"
+    },
+    {
+      "alias": "Kaliumchromat",
+      "canonical": "K2CrO4",
+      "source": "name:de"
+    },
+    {
+      "alias": "Kaliumdichromat",
+      "canonical": "K2Cr2O7",
+      "source": "name:de"
+    },
+    {
+      "alias": "Kaliumhexacyanoferrat(II)",
+      "canonical": "K4Fe(CN)6",
+      "source": "name:de"
+    },
+    {
+      "alias": "Kaliumhexacyanoferrat(III)",
+      "canonical": "K3Fe(CN)6",
+      "source": "name:de"
+    },
+    {
+      "alias": "Kaliumhydrogensulfat",
+      "canonical": "KHSO4",
       "source": "name:de"
     },
     {
@@ -766,8 +1101,18 @@
       "source": "name:de"
     },
     {
+      "alias": "Kaliumnitrit",
+      "canonical": "KNO2",
+      "source": "name:de"
+    },
+    {
       "alias": "Kaliumpermanganat",
       "canonical": "KMnO4",
+      "source": "name:de"
+    },
+    {
+      "alias": "Kaliumsulfat",
+      "canonical": "K2SO4",
       "source": "name:de"
     },
     {
@@ -826,13 +1171,33 @@
       "source": "name:de"
     },
     {
+      "alias": "Kupfer(I)-sulfid",
+      "canonical": "Cu2S",
+      "source": "name:de"
+    },
+    {
       "alias": "Kupfer(II)-Ion",
       "canonical": "Cu+2",
       "source": "name:de"
     },
     {
+      "alias": "Kupfer(II)-chlorid",
+      "canonical": "CuCl2",
+      "source": "name:de"
+    },
+    {
+      "alias": "Kupfer(II)-hexacyanoferrat(II)",
+      "canonical": "Cu2Fe(CN)6",
+      "source": "name:de"
+    },
+    {
       "alias": "Kupfer(II)-hydroxid",
       "canonical": "Cu(OH)2",
+      "source": "name:de"
+    },
+    {
+      "alias": "Kupfer(II)-nitrat",
+      "canonical": "Cu(NO3)2",
       "source": "name:de"
     },
     {
@@ -851,8 +1216,18 @@
       "source": "name:de"
     },
     {
+      "alias": "Kupfer(II)-sulfid",
+      "canonical": "CuS",
+      "source": "name:de"
+    },
+    {
       "alias": "Kupfersulfat",
       "canonical": "CuSO4",
+      "source": "name:de"
+    },
+    {
+      "alias": "Lackmus",
+      "canonical": "litmus",
       "source": "name:de"
     },
     {
@@ -896,6 +1271,31 @@
       "source": "name:de"
     },
     {
+      "alias": "Magnesiumcarbonat",
+      "canonical": "MgCO3",
+      "source": "name-prefix:de"
+    },
+    {
+      "alias": "Magnesiumcarbonat (Magnesit)",
+      "canonical": "MgCO3",
+      "source": "name:de"
+    },
+    {
+      "alias": "Magnesiumchlorid",
+      "canonical": "MgCl2",
+      "source": "name:de"
+    },
+    {
+      "alias": "Magnesiumchlorid-Hexahydrat",
+      "canonical": "bischofite",
+      "source": "name-prefix:de"
+    },
+    {
+      "alias": "Magnesiumchlorid-Hexahydrat (Bischofit)",
+      "canonical": "bischofite",
+      "source": "name:de"
+    },
+    {
       "alias": "Magnesiumhydroxid",
       "canonical": "Mg(OH)2",
       "source": "name:de"
@@ -913,6 +1313,16 @@
     {
       "alias": "Magnesiumsulfat-Heptahydrat (Epsomit)",
       "canonical": "epsomite",
+      "source": "name:de"
+    },
+    {
+      "alias": "Malachit",
+      "canonical": "Cu2(OH)2CO3",
+      "source": "name-prefix:de"
+    },
+    {
+      "alias": "Malachit (basisches Kupfercarbonat)",
+      "canonical": "Cu2(OH)2CO3",
       "source": "name:de"
     },
     {
@@ -954,6 +1364,26 @@
       "alias": "Mg2+",
       "canonical": "Mg+2",
       "source": "charge-notation"
+    },
+    {
+      "alias": "MgCl2*6H2O",
+      "canonical": "bischofite",
+      "source": "hydrate-notation"
+    },
+    {
+      "alias": "MgCl2.6H2O",
+      "canonical": "bischofite",
+      "source": "hydrate-notation"
+    },
+    {
+      "alias": "MgCl2_anhydrous",
+      "canonical": "MgCl2",
+      "source": "anhydrous"
+    },
+    {
+      "alias": "MgCl2·6H2O",
+      "canonical": "bischofite",
+      "source": "formula"
     },
     {
       "alias": "MgH2O2",
@@ -1011,6 +1441,11 @@
       "source": "name:de"
     },
     {
+      "alias": "Natrium",
+      "canonical": "Na",
+      "source": "name:de"
+    },
+    {
       "alias": "Natrium-Ion",
       "canonical": "Na+",
       "source": "name:de"
@@ -1051,8 +1486,18 @@
       "source": "name:de"
     },
     {
+      "alias": "Natriumnitrit",
+      "canonical": "NaNO2",
+      "source": "name:de"
+    },
+    {
       "alias": "Natriumsulfat",
       "canonical": "Na2SO4",
+      "source": "name:de"
+    },
+    {
+      "alias": "Natriumsulfid",
+      "canonical": "Na2S",
       "source": "name:de"
     },
     {
@@ -1078,6 +1523,26 @@
     {
       "alias": "Natron (Natriumhydrogencarbonat)",
       "canonical": "NaHCO3",
+      "source": "name:de"
+    },
+    {
+      "alias": "Ni2+",
+      "canonical": "Ni+2",
+      "source": "charge-notation"
+    },
+    {
+      "alias": "NiH2O2",
+      "canonical": "Ni(OH)2",
+      "source": "formula"
+    },
+    {
+      "alias": "Nickel(II)-Ion",
+      "canonical": "Ni+2",
+      "source": "name:de"
+    },
+    {
+      "alias": "Nickel(II)-hydroxid",
+      "canonical": "Ni(OH)2",
       "source": "name:de"
     },
     {
@@ -1181,8 +1646,28 @@
       "source": "name:de"
     },
     {
+      "alias": "Prussian blue",
+      "canonical": "Prussian_blue",
+      "source": "name-prefix:en"
+    },
+    {
+      "alias": "Prussian blue (iron(III) hexacyanoferrate(II))",
+      "canonical": "Prussian_blue",
+      "source": "name:en"
+    },
+    {
+      "alias": "S2-",
+      "canonical": "S-2",
+      "source": "charge-notation"
+    },
+    {
       "alias": "Saccharose",
       "canonical": "sucrose",
+      "source": "name:de"
+    },
+    {
+      "alias": "Salpetersäure",
+      "canonical": "HNO3",
       "source": "name:de"
     },
     {
@@ -1221,6 +1706,11 @@
       "source": "name:de"
     },
     {
+      "alias": "Silber(I)-oxid",
+      "canonical": "Ag2O",
+      "source": "name:de"
+    },
+    {
       "alias": "Silber-Ion",
       "canonical": "Ag+",
       "source": "name:de"
@@ -1238,6 +1728,11 @@
     {
       "alias": "Silberchlorid",
       "canonical": "AgCl",
+      "source": "name:de"
+    },
+    {
+      "alias": "Silberchromat",
+      "canonical": "Ag2CrO4",
       "source": "name:de"
     },
     {
@@ -1276,6 +1771,16 @@
       "source": "name:de"
     },
     {
+      "alias": "Stickstoffdioxid",
+      "canonical": "NO2",
+      "source": "name:de"
+    },
+    {
+      "alias": "Stickstoffmonoxid",
+      "canonical": "NO",
+      "source": "name:de"
+    },
+    {
       "alias": "Strontium-Ion",
       "canonical": "Sr+2",
       "source": "name:de"
@@ -1293,6 +1798,16 @@
     {
       "alias": "Sulfat-Ion",
       "canonical": "SO4-2",
+      "source": "name:de"
+    },
+    {
+      "alias": "Sulfid",
+      "canonical": "S-2",
+      "source": "ion-name:de"
+    },
+    {
+      "alias": "Sulfid-Ion",
+      "canonical": "S-2",
       "source": "name:de"
     },
     {
@@ -1333,6 +1848,11 @@
     {
       "alias": "Thiosulfat-Ion",
       "canonical": "S2O3-2",
+      "source": "name:de"
+    },
+    {
+      "alias": "Trinatriumphosphat",
+      "canonical": "Na3PO4",
       "source": "name:de"
     },
     {
@@ -1386,8 +1906,28 @@
       "source": "name:de"
     },
     {
+      "alias": "Zinkcarbonat",
+      "canonical": "ZnCO3",
+      "source": "name-prefix:de"
+    },
+    {
+      "alias": "Zinkcarbonat (Smithsonit)",
+      "canonical": "ZnCO3",
+      "source": "name:de"
+    },
+    {
+      "alias": "Zinkhexacyanoferrat(II)",
+      "canonical": "Zn2Fe(CN)6",
+      "source": "name:de"
+    },
+    {
       "alias": "Zinkhydroxid",
       "canonical": "Zn(OH)2",
+      "source": "name:de"
+    },
+    {
+      "alias": "Zinkoxid",
+      "canonical": "ZnO",
       "source": "name:de"
     },
     {
@@ -1396,9 +1936,19 @@
       "source": "name:de"
     },
     {
+      "alias": "Zinksulfid",
+      "canonical": "ZnS",
+      "source": "name:de"
+    },
+    {
       "alias": "Zn2+",
       "canonical": "Zn+2",
       "source": "charge-notation"
+    },
+    {
+      "alias": "Zn2[Fe(CN)6]",
+      "canonical": "Zn2Fe(CN)6",
+      "source": "formula"
     },
     {
       "alias": "ZnH2O2",
@@ -1471,6 +2021,11 @@
       "source": "name:fr"
     },
     {
+      "alias": "acide nitrique",
+      "canonical": "HNO3",
+      "source": "name:fr"
+    },
+    {
       "alias": "acide oxalique",
       "canonical": "H2C2O4",
       "source": "name:fr"
@@ -1501,6 +2056,11 @@
       "source": "name:fr"
     },
     {
+      "alias": "acétate de calcium",
+      "canonical": "Ca(CH3COO)2",
+      "source": "name:fr"
+    },
+    {
       "alias": "acétate de sodium",
       "canonical": "NaOAc",
       "source": "name:fr"
@@ -1513,6 +2073,31 @@
     {
       "alias": "aluminium",
       "canonical": "Al",
+      "source": "name:en"
+    },
+    {
+      "alias": "aluminium hydroxide",
+      "canonical": "Al(OH)3",
+      "source": "name:en"
+    },
+    {
+      "alias": "aluminium ion",
+      "canonical": "Al+3",
+      "source": "name:en"
+    },
+    {
+      "alias": "aluminium oxide",
+      "canonical": "Al2O3",
+      "source": "name-prefix:en"
+    },
+    {
+      "alias": "aluminium oxide (corundum)",
+      "canonical": "Al2O3",
+      "source": "name:en"
+    },
+    {
+      "alias": "aluminium sulfate",
+      "canonical": "Al2(SO4)3",
       "source": "name:en"
     },
     {
@@ -1541,6 +2126,11 @@
       "source": "name:en"
     },
     {
+      "alias": "ammonium sulfate",
+      "canonical": "(NH4)2SO4",
+      "source": "name:en"
+    },
+    {
       "alias": "anthocyane",
       "canonical": "anthocyanin",
       "source": "name-prefix:fr"
@@ -1548,6 +2138,16 @@
     {
       "alias": "anthocyane (pigment du chou rouge)",
       "canonical": "anthocyanin",
+      "source": "name:fr"
+    },
+    {
+      "alias": "anthocyane oxydée",
+      "canonical": "anthocyanin_ox",
+      "source": "name-prefix:fr"
+    },
+    {
+      "alias": "anthocyane oxydée (incolore)",
+      "canonical": "anthocyanin_ox",
       "source": "name:fr"
     },
     {
@@ -1596,6 +2196,11 @@
       "source": "name:en"
     },
     {
+      "alias": "azolitmin",
+      "canonical": "litmus",
+      "source": "curated"
+    },
+    {
       "alias": "azote liquide",
       "canonical": "liquid_nitrogen",
       "source": "name:fr"
@@ -1613,6 +2218,11 @@
     {
       "alias": "barium chloride",
       "canonical": "BaCl2",
+      "source": "name:en"
+    },
+    {
+      "alias": "barium chromate",
+      "canonical": "BaCrO4",
       "source": "name:en"
     },
     {
@@ -1686,6 +2296,16 @@
       "source": "name:en"
     },
     {
+      "alias": "bleu de Prusse",
+      "canonical": "Prussian_blue",
+      "source": "name-prefix:fr"
+    },
+    {
+      "alias": "bleu de Prusse (hexacyanoferrate(II) de fer(III))",
+      "canonical": "Prussian_blue",
+      "source": "name:fr"
+    },
+    {
       "alias": "bleu de bromothymol",
       "canonical": "bromothymol_blue",
       "source": "name:fr"
@@ -1706,6 +2326,11 @@
       "source": "name:fr"
     },
     {
+      "alias": "brome",
+      "canonical": "Br2",
+      "source": "name:fr"
+    },
+    {
       "alias": "bromide",
       "canonical": "Br-",
       "source": "ion-name:en"
@@ -1713,6 +2338,11 @@
     {
       "alias": "bromide ion",
       "canonical": "Br-",
+      "source": "name:en"
+    },
+    {
+      "alias": "bromine",
+      "canonical": "Br2",
       "source": "name:en"
     },
     {
@@ -1738,6 +2368,11 @@
     {
       "alias": "bromure d'hydrogène",
       "canonical": "HBr",
+      "source": "name:fr"
+    },
+    {
+      "alias": "bromure de potassium",
+      "canonical": "KBr",
       "source": "name:fr"
     },
     {
@@ -1771,9 +2406,24 @@
       "source": "name:fr"
     },
     {
+      "alias": "calcium",
+      "canonical": "Ca",
+      "source": "name:en"
+    },
+    {
+      "alias": "calcium acetate",
+      "canonical": "Ca(CH3COO)2",
+      "source": "name:en"
+    },
+    {
       "alias": "calcium chloride",
       "canonical": "CaCl2",
       "source": "name:en"
+    },
+    {
+      "alias": "calcium hydroxide",
+      "canonical": "Ca(OH)2",
+      "source": "curated"
     },
     {
       "alias": "calcium ion",
@@ -1811,8 +2461,28 @@
       "source": "name:fr"
     },
     {
+      "alias": "carbonate de magnésium",
+      "canonical": "MgCO3",
+      "source": "name-prefix:fr"
+    },
+    {
+      "alias": "carbonate de magnésium (magnésite)",
+      "canonical": "MgCO3",
+      "source": "name:fr"
+    },
+    {
       "alias": "carbonate de plomb(II)",
       "canonical": "PbCO3",
+      "source": "name:fr"
+    },
+    {
+      "alias": "carbonate de zinc",
+      "canonical": "ZnCO3",
+      "source": "name-prefix:fr"
+    },
+    {
+      "alias": "carbonate de zinc (smithsonite)",
+      "canonical": "ZnCO3",
       "source": "name:fr"
     },
     {
@@ -1896,6 +2566,11 @@
       "source": "name:en"
     },
     {
+      "alias": "chlorate de potassium",
+      "canonical": "KClO3",
+      "source": "name:fr"
+    },
+    {
       "alias": "chloride",
       "canonical": "Cl-",
       "source": "ion-name:en"
@@ -1946,8 +2621,33 @@
       "source": "name:fr"
     },
     {
+      "alias": "chlorure de cobalt(II)",
+      "canonical": "CoCl2",
+      "source": "name:fr"
+    },
+    {
+      "alias": "chlorure de cuivre(II)",
+      "canonical": "CuCl2",
+      "source": "name:fr"
+    },
+    {
       "alias": "chlorure de fer(III)",
       "canonical": "FeCl3",
+      "source": "name:fr"
+    },
+    {
+      "alias": "chlorure de magnésium",
+      "canonical": "MgCl2",
+      "source": "name:fr"
+    },
+    {
+      "alias": "chlorure de magnésium hexahydraté",
+      "canonical": "bischofite",
+      "source": "name-prefix:fr"
+    },
+    {
+      "alias": "chlorure de magnésium hexahydraté (bischofite)",
+      "canonical": "bischofite",
       "source": "name:fr"
     },
     {
@@ -1959,6 +2659,41 @@
       "alias": "chlorure de sodium",
       "canonical": "NaCl",
       "source": "name:fr"
+    },
+    {
+      "alias": "chromate",
+      "canonical": "CrO4-2",
+      "source": "ion-name:en"
+    },
+    {
+      "alias": "chromate d'argent",
+      "canonical": "Ag2CrO4",
+      "source": "name:fr"
+    },
+    {
+      "alias": "chromate de baryum",
+      "canonical": "BaCrO4",
+      "source": "name:fr"
+    },
+    {
+      "alias": "chromate de plomb(II)",
+      "canonical": "PbCrO4",
+      "source": "name:fr"
+    },
+    {
+      "alias": "chromate de potassium",
+      "canonical": "K2CrO4",
+      "source": "name:fr"
+    },
+    {
+      "alias": "chromate ion",
+      "canonical": "CrO4-2",
+      "source": "name:en"
+    },
+    {
+      "alias": "chromium(III) ion",
+      "canonical": "Cr+3",
+      "source": "name:en"
     },
     {
       "alias": "citrate",
@@ -1973,6 +2708,26 @@
     {
       "alias": "citric acid",
       "canonical": "citric_acid",
+      "source": "name:en"
+    },
+    {
+      "alias": "cobalt(II) chloride",
+      "canonical": "CoCl2",
+      "source": "name:en"
+    },
+    {
+      "alias": "cobalt(II) ion",
+      "canonical": "Co+2",
+      "source": "name:en"
+    },
+    {
+      "alias": "cobalt(II) nitrate",
+      "canonical": "Co(NO3)2",
+      "source": "name:en"
+    },
+    {
+      "alias": "cobalt(II) nitrate hexahydrate",
+      "canonical": "cobalt_nitrate_hexahydrate",
       "source": "name:en"
     },
     {
@@ -1996,6 +2751,21 @@
       "source": "name:en"
     },
     {
+      "alias": "copper(I) sulfide",
+      "canonical": "Cu2S",
+      "source": "name:en"
+    },
+    {
+      "alias": "copper(II) chloride",
+      "canonical": "CuCl2",
+      "source": "name:en"
+    },
+    {
+      "alias": "copper(II) hexacyanoferrate(II)",
+      "canonical": "Cu2Fe(CN)6",
+      "source": "name:en"
+    },
+    {
       "alias": "copper(II) hydroxide",
       "canonical": "Cu(OH)2",
       "source": "name:en"
@@ -2003,6 +2773,11 @@
     {
       "alias": "copper(II) ion",
       "canonical": "Cu+2",
+      "source": "name:en"
+    },
+    {
+      "alias": "copper(II) nitrate",
+      "canonical": "Cu(NO3)2",
       "source": "name:en"
     },
     {
@@ -2018,6 +2793,11 @@
     {
       "alias": "copper(II) sulfate pentahydrate (chalcanthite)",
       "canonical": "chalcanthite",
+      "source": "name:en"
+    },
+    {
+      "alias": "copper(II) sulfide",
+      "canonical": "CuS",
       "source": "name:en"
     },
     {
@@ -2086,6 +2866,21 @@
       "source": "name:fr"
     },
     {
+      "alias": "dichromate",
+      "canonical": "Cr2O7-2",
+      "source": "ion-name:en"
+    },
+    {
+      "alias": "dichromate de potassium",
+      "canonical": "K2Cr2O7",
+      "source": "name:fr"
+    },
+    {
+      "alias": "dichromate ion",
+      "canonical": "Cr2O7-2",
+      "source": "name:en"
+    },
+    {
       "alias": "dihydrogen phosphate",
       "canonical": "H2PO4-",
       "source": "ion-name:en"
@@ -2118,6 +2913,11 @@
     {
       "alias": "diiode",
       "canonical": "I2",
+      "source": "name:fr"
+    },
+    {
+      "alias": "dioxyde d'azote",
+      "canonical": "NO2",
       "source": "name:fr"
     },
     {
@@ -2161,6 +2961,11 @@
       "source": "name:en"
     },
     {
+      "alias": "dissolved hydrogen sulfide",
+      "canonical": "H2S(aq)",
+      "source": "name:en"
+    },
+    {
       "alias": "dry ice",
       "canonical": "dry_ice",
       "source": "name:en"
@@ -2196,6 +3001,11 @@
       "source": "name:de"
     },
     {
+      "alias": "gelöster Schwefelwasserstoff",
+      "canonical": "H2S(aq)",
+      "source": "name:de"
+    },
+    {
       "alias": "gelöstes Kohlenstoffdioxid",
       "canonical": "CO2(aq)",
       "source": "name:de"
@@ -2226,6 +3036,46 @@
       "source": "name:en"
     },
     {
+      "alias": "hexacyanoferrate(II)",
+      "canonical": "Fe(CN)6-4",
+      "source": "ion-name:en"
+    },
+    {
+      "alias": "hexacyanoferrate(II) de cuivre(II)",
+      "canonical": "Cu2Fe(CN)6",
+      "source": "name:fr"
+    },
+    {
+      "alias": "hexacyanoferrate(II) de potassium",
+      "canonical": "K4Fe(CN)6",
+      "source": "name:fr"
+    },
+    {
+      "alias": "hexacyanoferrate(II) de zinc",
+      "canonical": "Zn2Fe(CN)6",
+      "source": "name:fr"
+    },
+    {
+      "alias": "hexacyanoferrate(II) ion",
+      "canonical": "Fe(CN)6-4",
+      "source": "name:en"
+    },
+    {
+      "alias": "hexacyanoferrate(III)",
+      "canonical": "Fe(CN)6-3",
+      "source": "ion-name:en"
+    },
+    {
+      "alias": "hexacyanoferrate(III) de potassium",
+      "canonical": "K3Fe(CN)6",
+      "source": "name:fr"
+    },
+    {
+      "alias": "hexacyanoferrate(III) ion",
+      "canonical": "Fe(CN)6-3",
+      "source": "name:en"
+    },
+    {
       "alias": "hydrochloric acid",
       "canonical": "HCl",
       "source": "name:en"
@@ -2238,6 +3088,16 @@
     {
       "alias": "hydrogen bromide",
       "canonical": "HBr",
+      "source": "name:en"
+    },
+    {
+      "alias": "hydrogen chromate",
+      "canonical": "HCrO4-",
+      "source": "ion-name:en"
+    },
+    {
+      "alias": "hydrogen chromate ion",
+      "canonical": "HCrO4-",
       "source": "name:en"
     },
     {
@@ -2276,9 +3136,19 @@
       "source": "ion-name:fr"
     },
     {
+      "alias": "hydrogénochromate",
+      "canonical": "HCrO4-",
+      "source": "ion-name:fr"
+    },
+    {
       "alias": "hydrogénophosphate",
       "canonical": "HPO4-2",
       "source": "ion-name:fr"
+    },
+    {
+      "alias": "hydrogénosulfate de potassium",
+      "canonical": "KHSO4",
+      "source": "name:fr"
     },
     {
       "alias": "hydrogénosulfate de sodium",
@@ -2296,6 +3166,21 @@
       "source": "name:fr"
     },
     {
+      "alias": "hydrogénosulfure",
+      "canonical": "HS-",
+      "source": "ion-name:fr"
+    },
+    {
+      "alias": "hydrosulfide",
+      "canonical": "HS-",
+      "source": "ion-name:en"
+    },
+    {
+      "alias": "hydrosulfide ion",
+      "canonical": "HS-",
+      "source": "name:en"
+    },
+    {
       "alias": "hydroxide",
       "canonical": "OH-",
       "source": "ion-name:en"
@@ -2309,6 +3194,11 @@
       "alias": "hydroxyde",
       "canonical": "OH-",
       "source": "ion-name:fr"
+    },
+    {
+      "alias": "hydroxyde d'aluminium",
+      "canonical": "Al(OH)3",
+      "source": "name:fr"
     },
     {
       "alias": "hydroxyde de baryum",
@@ -2333,6 +3223,11 @@
     {
       "alias": "hydroxyde de magnésium",
       "canonical": "Mg(OH)2",
+      "source": "name:fr"
+    },
+    {
+      "alias": "hydroxyde de nickel(II)",
+      "canonical": "Ni(OH)2",
       "source": "name:fr"
     },
     {
@@ -2406,6 +3301,16 @@
       "source": "name:en"
     },
     {
+      "alias": "iodoform",
+      "canonical": "CHI3",
+      "source": "name:en"
+    },
+    {
+      "alias": "iodoforme",
+      "canonical": "CHI3",
+      "source": "name:fr"
+    },
+    {
       "alias": "iodure",
       "canonical": "I-",
       "source": "ion-name:fr"
@@ -2433,6 +3338,11 @@
     {
       "alias": "ion acétate",
       "canonical": "CH3COO-",
+      "source": "name:fr"
+    },
+    {
+      "alias": "ion aluminium",
+      "canonical": "Al+3",
       "source": "name:fr"
     },
     {
@@ -2471,8 +3381,23 @@
       "source": "name:fr"
     },
     {
+      "alias": "ion chromate",
+      "canonical": "CrO4-2",
+      "source": "name:fr"
+    },
+    {
+      "alias": "ion chrome(III)",
+      "canonical": "Cr+3",
+      "source": "name:fr"
+    },
+    {
       "alias": "ion citrate",
       "canonical": "C6H5O7-3",
+      "source": "name:fr"
+    },
+    {
+      "alias": "ion cobalt(II)",
+      "canonical": "Co+2",
       "source": "name:fr"
     },
     {
@@ -2483,6 +3408,11 @@
     {
       "alias": "ion cuivre(II)",
       "canonical": "Cu+2",
+      "source": "name:fr"
+    },
+    {
+      "alias": "ion dichromate",
+      "canonical": "Cr2O7-2",
       "source": "name:fr"
     },
     {
@@ -2501,6 +3431,16 @@
       "source": "name:fr"
     },
     {
+      "alias": "ion hexacyanoferrate(II)",
+      "canonical": "Fe(CN)6-4",
+      "source": "name:fr"
+    },
+    {
+      "alias": "ion hexacyanoferrate(III)",
+      "canonical": "Fe(CN)6-3",
+      "source": "name:fr"
+    },
+    {
       "alias": "ion hydrogène",
       "canonical": "H+",
       "source": "name:fr"
@@ -2511,6 +3451,11 @@
       "source": "name:fr"
     },
     {
+      "alias": "ion hydrogénochromate",
+      "canonical": "HCrO4-",
+      "source": "name:fr"
+    },
+    {
       "alias": "ion hydrogénophosphate",
       "canonical": "HPO4-2",
       "source": "name:fr"
@@ -2518,6 +3463,11 @@
     {
       "alias": "ion hydrogénosulfite",
       "canonical": "HSO3-",
+      "source": "name:fr"
+    },
+    {
+      "alias": "ion hydrogénosulfure",
+      "canonical": "HS-",
       "source": "name:fr"
     },
     {
@@ -2558,6 +3508,11 @@
     {
       "alias": "ion manganèse(III)",
       "canonical": "Mn+3",
+      "source": "name:fr"
+    },
+    {
+      "alias": "ion nickel(II)",
+      "canonical": "Ni+2",
       "source": "name:fr"
     },
     {
@@ -2611,6 +3566,11 @@
       "source": "name:fr"
     },
     {
+      "alias": "ion sulfure",
+      "canonical": "S-2",
+      "source": "name:fr"
+    },
+    {
       "alias": "ion thiocyanate",
       "canonical": "SCN-",
       "source": "name:fr"
@@ -2648,6 +3608,21 @@
     {
       "alias": "iron(II) sulfate",
       "canonical": "FeSO4",
+      "source": "name:en"
+    },
+    {
+      "alias": "iron(II) sulfide",
+      "canonical": "FeS",
+      "source": "name:en"
+    },
+    {
+      "alias": "iron(II,III) oxide",
+      "canonical": "Fe3O4",
+      "source": "name-prefix:en"
+    },
+    {
+      "alias": "iron(II,III) oxide (magnetite)",
+      "canonical": "Fe3O4",
       "source": "name:en"
     },
     {
@@ -2706,6 +3681,11 @@
       "source": "name:en"
     },
     {
+      "alias": "lead(II) chromate",
+      "canonical": "PbCrO4",
+      "source": "name:en"
+    },
+    {
       "alias": "lead(II) iodide",
       "canonical": "PbI2",
       "source": "name:en"
@@ -2721,8 +3701,18 @@
       "source": "name:en"
     },
     {
+      "alias": "lead(II) oxide",
+      "canonical": "PbO",
+      "source": "name:en"
+    },
+    {
       "alias": "lead(II) sulfate",
       "canonical": "PbSO4",
+      "source": "name:en"
+    },
+    {
+      "alias": "lead(II) sulfide",
+      "canonical": "PbS",
       "source": "name:en"
     },
     {
@@ -2733,6 +3723,31 @@
     {
       "alias": "magnesium",
       "canonical": "Mg",
+      "source": "name:en"
+    },
+    {
+      "alias": "magnesium carbonate",
+      "canonical": "MgCO3",
+      "source": "name-prefix:en"
+    },
+    {
+      "alias": "magnesium carbonate (magnesite)",
+      "canonical": "MgCO3",
+      "source": "name:en"
+    },
+    {
+      "alias": "magnesium chloride",
+      "canonical": "MgCl2",
+      "source": "name:en"
+    },
+    {
+      "alias": "magnesium chloride hexahydrate",
+      "canonical": "bischofite",
+      "source": "name-prefix:en"
+    },
+    {
+      "alias": "magnesium chloride hexahydrate (bischofite)",
+      "canonical": "bischofite",
       "source": "name:en"
     },
     {
@@ -2763,6 +3778,21 @@
     {
       "alias": "magnésium",
       "canonical": "Mg",
+      "source": "name:fr"
+    },
+    {
+      "alias": "malachite",
+      "canonical": "Cu2(OH)2CO3",
+      "source": "name-prefix:en"
+    },
+    {
+      "alias": "malachite (basic copper carbonate)",
+      "canonical": "Cu2(OH)2CO3",
+      "source": "name:en"
+    },
+    {
+      "alias": "malachite (carbonate basique de cuivre)",
+      "canonical": "Cu2(OH)2CO3",
       "source": "name:fr"
     },
     {
@@ -2799,6 +3829,11 @@
       "alias": "methyl orange",
       "canonical": "methyl_orange",
       "source": "name:en"
+    },
+    {
+      "alias": "monoxyde d'azote",
+      "canonical": "NO",
+      "source": "name:fr"
     },
     {
       "alias": "monoxyde de carbone",
@@ -2856,6 +3891,16 @@
       "source": "name:fr"
     },
     {
+      "alias": "nickel(II) hydroxide",
+      "canonical": "Ni(OH)2",
+      "source": "name:en"
+    },
+    {
+      "alias": "nickel(II) ion",
+      "canonical": "Ni+2",
+      "source": "name:en"
+    },
+    {
       "alias": "nitrate",
       "canonical": "NO3-",
       "source": "ion-name:en"
@@ -2863,6 +3908,21 @@
     {
       "alias": "nitrate d'argent",
       "canonical": "AgNO3",
+      "source": "name:fr"
+    },
+    {
+      "alias": "nitrate de cobalt(II)",
+      "canonical": "Co(NO3)2",
+      "source": "name:fr"
+    },
+    {
+      "alias": "nitrate de cobalt(II) hexahydraté",
+      "canonical": "cobalt_nitrate_hexahydrate",
+      "source": "name:fr"
+    },
+    {
+      "alias": "nitrate de cuivre(II)",
+      "canonical": "Cu(NO3)2",
       "source": "name:fr"
     },
     {
@@ -2886,9 +3946,24 @@
       "source": "name:en"
     },
     {
+      "alias": "nitric acid",
+      "canonical": "HNO3",
+      "source": "name:en"
+    },
+    {
       "alias": "nitrite",
       "canonical": "NO2-",
       "source": "ion-name:en"
+    },
+    {
+      "alias": "nitrite de potassium",
+      "canonical": "KNO2",
+      "source": "name:fr"
+    },
+    {
+      "alias": "nitrite de sodium",
+      "canonical": "NaNO2",
+      "source": "name:fr"
     },
     {
       "alias": "nitrite ion",
@@ -2899,6 +3974,16 @@
       "alias": "nitrogen",
       "canonical": "N2",
       "source": "curated"
+    },
+    {
+      "alias": "nitrogen dioxide",
+      "canonical": "NO2",
+      "source": "name:en"
+    },
+    {
+      "alias": "nitrogen monoxide",
+      "canonical": "NO",
+      "source": "name:en"
     },
     {
       "alias": "nylon 6,6",
@@ -2931,6 +4016,16 @@
       "source": "name:en"
     },
     {
+      "alias": "oxidiertes Anthocyan",
+      "canonical": "anthocyanin_ox",
+      "source": "name-prefix:de"
+    },
+    {
+      "alias": "oxidiertes Anthocyan (farblos)",
+      "canonical": "anthocyanin_ox",
+      "source": "name:de"
+    },
+    {
       "alias": "oxidiertes Betanin",
       "canonical": "betanin_ox",
       "source": "name-prefix:de"
@@ -2959,6 +4054,26 @@
       "alias": "oxidiertes Indigocarmin (farblos)",
       "canonical": "indigo_carmine_ox",
       "source": "name:de"
+    },
+    {
+      "alias": "oxidiertes Lackmus",
+      "canonical": "litmus_ox",
+      "source": "name-prefix:de"
+    },
+    {
+      "alias": "oxidiertes Lackmus (farblos)",
+      "canonical": "litmus_ox",
+      "source": "name:de"
+    },
+    {
+      "alias": "oxidised anthocyanin",
+      "canonical": "anthocyanin_ox",
+      "source": "name-prefix:en"
+    },
+    {
+      "alias": "oxidised anthocyanin (colourless)",
+      "canonical": "anthocyanin_ox",
+      "source": "name:en"
     },
     {
       "alias": "oxidised betanin",
@@ -2991,6 +4106,31 @@
       "source": "name:en"
     },
     {
+      "alias": "oxidised litmus",
+      "canonical": "litmus_ox",
+      "source": "name-prefix:en"
+    },
+    {
+      "alias": "oxidised litmus (colourless)",
+      "canonical": "litmus_ox",
+      "source": "name:en"
+    },
+    {
+      "alias": "oxyde d'aluminium",
+      "canonical": "Al2O3",
+      "source": "name-prefix:fr"
+    },
+    {
+      "alias": "oxyde d'aluminium (corindon)",
+      "canonical": "Al2O3",
+      "source": "name:fr"
+    },
+    {
+      "alias": "oxyde d'argent(I)",
+      "canonical": "Ag2O",
+      "source": "name:fr"
+    },
+    {
       "alias": "oxyde de cuivre(I)",
       "canonical": "Cu2O",
       "source": "name:fr"
@@ -2998,6 +4138,16 @@
     {
       "alias": "oxyde de cuivre(II)",
       "canonical": "CuO",
+      "source": "name:fr"
+    },
+    {
+      "alias": "oxyde de fer(II,III)",
+      "canonical": "Fe3O4",
+      "source": "name-prefix:fr"
+    },
+    {
+      "alias": "oxyde de fer(II,III) (magnétite)",
+      "canonical": "Fe3O4",
       "source": "name:fr"
     },
     {
@@ -3013,6 +4163,16 @@
     {
       "alias": "oxyde de magnésium",
       "canonical": "MgO",
+      "source": "name:fr"
+    },
+    {
+      "alias": "oxyde de plomb(II)",
+      "canonical": "PbO",
+      "source": "name:fr"
+    },
+    {
+      "alias": "oxyde de zinc",
+      "canonical": "ZnO",
       "source": "name:fr"
     },
     {
@@ -3058,6 +4218,11 @@
     {
       "alias": "phosphate octacalcique",
       "canonical": "octacalcium_phosphate",
+      "source": "name:fr"
+    },
+    {
+      "alias": "phosphate trisodique",
+      "canonical": "Na3PO4",
       "source": "name:fr"
     },
     {
@@ -3146,8 +4311,48 @@
       "source": "name:fr"
     },
     {
+      "alias": "potassium",
+      "canonical": "K",
+      "source": "name:en"
+    },
+    {
+      "alias": "potassium bromide",
+      "canonical": "KBr",
+      "source": "name:en"
+    },
+    {
+      "alias": "potassium chlorate",
+      "canonical": "KClO3",
+      "source": "name:en"
+    },
+    {
       "alias": "potassium chloride",
       "canonical": "KCl",
+      "source": "name:en"
+    },
+    {
+      "alias": "potassium chromate",
+      "canonical": "K2CrO4",
+      "source": "name:en"
+    },
+    {
+      "alias": "potassium dichromate",
+      "canonical": "K2Cr2O7",
+      "source": "name:en"
+    },
+    {
+      "alias": "potassium hexacyanoferrate(II)",
+      "canonical": "K4Fe(CN)6",
+      "source": "name:en"
+    },
+    {
+      "alias": "potassium hexacyanoferrate(III)",
+      "canonical": "K3Fe(CN)6",
+      "source": "name:en"
+    },
+    {
+      "alias": "potassium hydrogen sulfate",
+      "canonical": "KHSO4",
       "source": "name:en"
     },
     {
@@ -3176,8 +4381,18 @@
       "source": "name:en"
     },
     {
+      "alias": "potassium nitrite",
+      "canonical": "KNO2",
+      "source": "name:en"
+    },
+    {
       "alias": "potassium permanganate",
       "canonical": "KMnO4",
+      "source": "name:en"
+    },
+    {
+      "alias": "potassium sulfate",
+      "canonical": "K2SO4",
       "source": "name:en"
     },
     {
@@ -3236,6 +4451,11 @@
       "source": "name:en"
     },
     {
+      "alias": "silver chromate",
+      "canonical": "Ag2CrO4",
+      "source": "name:en"
+    },
+    {
       "alias": "silver iodide",
       "canonical": "AgI",
       "source": "name:en"
@@ -3256,6 +4476,11 @@
       "source": "name:en"
     },
     {
+      "alias": "silver(I) oxide",
+      "canonical": "Ag2O",
+      "source": "name:en"
+    },
+    {
       "alias": "slaked lime",
       "canonical": "Ca(OH)2",
       "source": "name-prefix:en"
@@ -3263,6 +4488,11 @@
     {
       "alias": "slaked lime (calcium hydroxide)",
       "canonical": "Ca(OH)2",
+      "source": "name:en"
+    },
+    {
+      "alias": "sodium",
+      "canonical": "Na",
       "source": "name:en"
     },
     {
@@ -3306,8 +4536,18 @@
       "source": "name:en"
     },
     {
+      "alias": "sodium nitrite",
+      "canonical": "NaNO2",
+      "source": "name:en"
+    },
+    {
       "alias": "sodium sulfate",
       "canonical": "Na2SO4",
+      "source": "name:en"
+    },
+    {
+      "alias": "sodium sulfide",
+      "canonical": "Na2S",
       "source": "name:en"
     },
     {
@@ -3344,6 +4584,16 @@
       "alias": "sulfate",
       "canonical": "SO4-2",
       "source": "ion-name:en"
+    },
+    {
+      "alias": "sulfate d'aluminium",
+      "canonical": "Al2(SO4)3",
+      "source": "name:fr"
+    },
+    {
+      "alias": "sulfate d'ammonium",
+      "canonical": "(NH4)2SO4",
+      "source": "name:fr"
     },
     {
       "alias": "sulfate de baryum",
@@ -3391,6 +4641,11 @@
       "source": "name:fr"
     },
     {
+      "alias": "sulfate de potassium",
+      "canonical": "K2SO4",
+      "source": "name:fr"
+    },
+    {
       "alias": "sulfate de sodium",
       "canonical": "Na2SO4",
       "source": "name:fr"
@@ -3403,6 +4658,16 @@
     {
       "alias": "sulfate ion",
       "canonical": "SO4-2",
+      "source": "name:en"
+    },
+    {
+      "alias": "sulfide",
+      "canonical": "S-2",
+      "source": "ion-name:en"
+    },
+    {
+      "alias": "sulfide ion",
+      "canonical": "S-2",
       "source": "name:en"
     },
     {
@@ -3431,8 +4696,48 @@
       "source": "name:en"
     },
     {
+      "alias": "sulfure",
+      "canonical": "S-2",
+      "source": "ion-name:fr"
+    },
+    {
       "alias": "sulfure d'hydrogène",
       "canonical": "hydrogen_sulfide",
+      "source": "name:fr"
+    },
+    {
+      "alias": "sulfure d'hydrogène dissous",
+      "canonical": "H2S(aq)",
+      "source": "name:fr"
+    },
+    {
+      "alias": "sulfure de cuivre(I)",
+      "canonical": "Cu2S",
+      "source": "name:fr"
+    },
+    {
+      "alias": "sulfure de cuivre(II)",
+      "canonical": "CuS",
+      "source": "name:fr"
+    },
+    {
+      "alias": "sulfure de fer(II)",
+      "canonical": "FeS",
+      "source": "name:fr"
+    },
+    {
+      "alias": "sulfure de plomb(II)",
+      "canonical": "PbS",
+      "source": "name:fr"
+    },
+    {
+      "alias": "sulfure de sodium",
+      "canonical": "Na2S",
+      "source": "name:fr"
+    },
+    {
+      "alias": "sulfure de zinc",
+      "canonical": "ZnS",
       "source": "name:fr"
     },
     {
@@ -3486,6 +4791,26 @@
       "source": "name:en"
     },
     {
+      "alias": "tournesol",
+      "canonical": "litmus",
+      "source": "name:fr"
+    },
+    {
+      "alias": "tournesol oxydé",
+      "canonical": "litmus_ox",
+      "source": "name-prefix:fr"
+    },
+    {
+      "alias": "tournesol oxydé (incolore)",
+      "canonical": "litmus_ox",
+      "source": "name:fr"
+    },
+    {
+      "alias": "trisodium phosphate",
+      "canonical": "Na3PO4",
+      "source": "name:en"
+    },
+    {
       "alias": "tétraborate de sodium (borax)",
       "canonical": "Na2B4O7",
       "source": "name:fr"
@@ -3496,6 +4821,11 @@
       "source": "ion-name:fr"
     },
     {
+      "alias": "urée",
+      "canonical": "urea",
+      "source": "name:fr"
+    },
+    {
       "alias": "washing soda (sodium carbonate)",
       "canonical": "Na2CO3",
       "source": "name:en"
@@ -3503,6 +4833,21 @@
     {
       "alias": "zinc",
       "canonical": "Zn",
+      "source": "name:en"
+    },
+    {
+      "alias": "zinc carbonate",
+      "canonical": "ZnCO3",
+      "source": "name-prefix:en"
+    },
+    {
+      "alias": "zinc carbonate (smithsonite)",
+      "canonical": "ZnCO3",
+      "source": "name:en"
+    },
+    {
+      "alias": "zinc hexacyanoferrate(II)",
+      "canonical": "Zn2Fe(CN)6",
       "source": "name:en"
     },
     {
@@ -3516,8 +4861,18 @@
       "source": "name:en"
     },
     {
+      "alias": "zinc oxide",
+      "canonical": "ZnO",
+      "source": "name:en"
+    },
+    {
       "alias": "zinc sulfate",
       "canonical": "ZnSO4",
+      "source": "name:en"
+    },
+    {
+      "alias": "zinc sulfide",
+      "canonical": "ZnS",
       "source": "name:en"
     },
     {
@@ -3627,6 +4982,26 @@
       "reason": "registry-key"
     },
     {
+      "alias": "c10h11n3o",
+      "spellings": [
+        "C10H11N3O"
+      ],
+      "candidates": [
+        "litmus"
+      ],
+      "reason": "isomer-ambiguous-formula"
+    },
+    {
+      "alias": "c10h11n3o2",
+      "spellings": [
+        "C10H11N3O2"
+      ],
+      "candidates": [
+        "litmus_ox"
+      ],
+      "reason": "isomer-ambiguous-formula"
+    },
+    {
       "alias": "c10h8",
       "spellings": [
         "C10H8"
@@ -3734,6 +5109,16 @@
       ],
       "candidates": [
         "anthocyanin"
+      ],
+      "reason": "isomer-ambiguous-formula"
+    },
+    {
+      "alias": "c21h20o12",
+      "spellings": [
+        "C21H20O12"
+      ],
+      "candidates": [
+        "anthocyanin_ox"
       ],
       "reason": "isomer-ambiguous-formula"
     },
@@ -3859,16 +5244,6 @@
       "reason": "isomer-ambiguous-formula"
     },
     {
-      "alias": "c3h8",
-      "spellings": [
-        "C3H8"
-      ],
-      "candidates": [
-        "propane"
-      ],
-      "reason": "mechanism-species"
-    },
-    {
       "alias": "c3h8o",
       "spellings": [
         "C3H8O"
@@ -3877,16 +5252,6 @@
         "isopropanol"
       ],
       "reason": "isomer-ambiguous-formula"
-    },
-    {
-      "alias": "c4h10",
-      "spellings": [
-        "C4H10"
-      ],
-      "candidates": [
-        "butane"
-      ],
-      "reason": "mechanism-species"
     },
     {
       "alias": "c4h10o",
@@ -4059,16 +5424,6 @@
         "cellulose"
       ],
       "reason": "registry-key"
-    },
-    {
-      "alias": "ch4",
-      "spellings": [
-        "CH4"
-      ],
-      "candidates": [
-        "methane"
-      ],
-      "reason": "mechanism-species"
     },
     {
       "alias": "co2",

@@ -1,5 +1,26 @@
 [
   {
+    "solid": "(NH4)2SO4",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "(NH4)2SO4",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "(NH4)2SO4",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
     "solid": "Ag",
     "route": "wateq4f",
     "class": "refused",
@@ -36,6 +57,48 @@
   },
   {
     "solid": "Ag2CO3",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Ag2CrO4",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Ag2CrO4",
+    "route": "minteq.v4",
+    "class": "crystallises-with-priced-heat",
+    "phase": "Ag2CrO4",
+    "reason": "PHREEQC phase saturation, delta_h 62.000 kJ/mol; solid priced"
+  },
+  {
+    "solid": "Ag2CrO4",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Ag2O",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": "Ag2O",
+    "reason": "the phase saturates at ionic strength >= 974922.30 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "Ag2O",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": "Ag2O",
+    "reason": "the phase saturates at ionic strength >= 968210.98 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "Ag2O",
     "route": "pitzer",
     "class": "refused",
     "phase": null,
@@ -168,6 +231,69 @@
     "reason": "the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation"
   },
   {
+    "solid": "Al(OH)3",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": "Al(OH)3(a)",
+    "reason": "the phase saturates at ionic strength >= 283930805016.09 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "Al(OH)3",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": "Al(OH)3(am)",
+    "reason": "the phase saturates at ionic strength >= 283930805016.09 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "Al(OH)3",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Al2(SO4)3",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Al2(SO4)3",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Al2(SO4)3",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Al2O3",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Al2O3",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": "Al2O3",
+    "reason": "the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model"
+  },
+  {
+    "solid": "Al2O3",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
     "solid": "Ba(OH)2",
     "route": "wateq4f",
     "class": "refused",
@@ -231,6 +357,27 @@
     "reason": "the routed database defines no phase for this solid"
   },
   {
+    "solid": "BaCrO4",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "BaCrO4",
+    "route": "minteq.v4",
+    "class": "crystallises-with-priced-heat",
+    "phase": "BaCrO4",
+    "reason": "PHREEQC phase saturation, delta_h 33.000 kJ/mol; solid priced"
+  },
+  {
+    "solid": "BaCrO4",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
     "solid": "BaSO4",
     "route": "wateq4f",
     "class": "crystallises-with-priced-heat",
@@ -267,6 +414,69 @@
   },
   {
     "solid": "C",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "CHI3",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "CHI3",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "CHI3",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Ca",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation"
+  },
+  {
+    "solid": "Ca",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation"
+  },
+  {
+    "solid": "Ca",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation"
+  },
+  {
+    "solid": "Ca(CH3COO)2",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Ca(CH3COO)2",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Ca(CH3COO)2",
     "route": "pitzer",
     "class": "refused",
     "phase": null,
@@ -378,6 +588,48 @@
     "reason": "the routed database defines no phase for this solid"
   },
   {
+    "solid": "Co(NO3)2",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Co(NO3)2",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Co(NO3)2",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "CoCl2",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "CoCl2",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": "CoCl2",
+    "reason": "the phase saturates at ionic strength >= 1076.88 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "CoCl2",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
     "solid": "Cu",
     "route": "wateq4f",
     "class": "refused",
@@ -397,6 +649,27 @@
     "class": "refused",
     "phase": null,
     "reason": "the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation"
+  },
+  {
+    "solid": "Cu(NO3)2",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Cu(NO3)2",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Cu(NO3)2",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
   },
   {
     "solid": "Cu(OH)2",
@@ -420,6 +693,48 @@
     "reason": "the routed database defines no phase for this solid"
   },
   {
+    "solid": "Cu2(OH)2CO3",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": "Malachite",
+    "reason": "the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model"
+  },
+  {
+    "solid": "Cu2(OH)2CO3",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": "Malachite",
+    "reason": "the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model"
+  },
+  {
+    "solid": "Cu2(OH)2CO3",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Cu2Fe(CN)6",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Cu2Fe(CN)6",
+    "route": "minteq.v4",
+    "class": "solubility-only",
+    "phase": "Cu_hexacyanoferrate_II",
+    "reason": "the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved"
+  },
+  {
+    "solid": "Cu2Fe(CN)6",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
     "solid": "Cu2O",
     "route": "wateq4f",
     "class": "refused",
@@ -441,6 +756,48 @@
     "reason": "the routed database defines no phase for this solid"
   },
   {
+    "solid": "Cu2S",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": "Chalcocite",
+    "reason": "the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model"
+  },
+  {
+    "solid": "Cu2S",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": "Chalcocite",
+    "reason": "the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model"
+  },
+  {
+    "solid": "Cu2S",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "CuCl2",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": "Melanothallite",
+    "reason": "the phase saturates at ionic strength >= 33.10 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "CuCl2",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": "Melanothallite",
+    "reason": "the phase saturates at ionic strength >= 230.23 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "CuCl2",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
     "solid": "CuO",
     "route": "wateq4f",
     "class": "refused",
@@ -456,6 +813,27 @@
   },
   {
     "solid": "CuO",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "CuS",
+    "route": "wateq4f",
+    "class": "crystallises-with-priced-heat",
+    "phase": "Covellite",
+    "reason": "PHREEQC phase saturation, delta_h 100.458 kJ/mol; solid priced"
+  },
+  {
+    "solid": "CuS",
+    "route": "minteq.v4",
+    "class": "crystallises-with-priced-heat",
+    "phase": "Covellite",
+    "reason": "PHREEQC phase saturation, delta_h 97.000 kJ/mol; solid priced"
+  },
+  {
+    "solid": "CuS",
     "route": "pitzer",
     "class": "refused",
     "phase": null,
@@ -567,6 +945,27 @@
     "reason": "the routed database defines no phase for this solid"
   },
   {
+    "solid": "Fe3O4",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": "Magnetite",
+    "reason": "the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model"
+  },
+  {
+    "solid": "Fe3O4",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": "Magnetite",
+    "reason": "the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model"
+  },
+  {
+    "solid": "Fe3O4",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
     "solid": "FeCl3",
     "route": "wateq4f",
     "class": "refused",
@@ -582,6 +981,27 @@
   },
   {
     "solid": "FeCl3",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "FeS",
+    "route": "wateq4f",
+    "class": "solubility-only",
+    "phase": "Mackinawite",
+    "reason": "the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved"
+  },
+  {
+    "solid": "FeS",
+    "route": "minteq.v4",
+    "class": "solubility-only",
+    "phase": "Mackinawite",
+    "reason": "PHREEQC phase saturation, but the solid is unpriced (FeS: the reviewed phase states an exact-zero enthalpy placeholder)"
+  },
+  {
+    "solid": "FeS",
     "route": "pitzer",
     "class": "refused",
     "phase": null,
@@ -645,6 +1065,153 @@
   },
   {
     "solid": "I2",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "K",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation"
+  },
+  {
+    "solid": "K",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation"
+  },
+  {
+    "solid": "K",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation"
+  },
+  {
+    "solid": "K2Cr2O7",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "K2Cr2O7",
+    "route": "minteq.v4",
+    "class": "crystallises-with-priced-heat",
+    "phase": "K2Cr2O7",
+    "reason": "PHREEQC phase saturation, delta_h 80.750 kJ/mol; solid priced"
+  },
+  {
+    "solid": "K2Cr2O7",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "K2CrO4",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "K2CrO4",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": "K2CrO4",
+    "reason": "the phase saturates at ionic strength >= 1.27 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "K2CrO4",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "K2SO4",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "K2SO4",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "K2SO4",
+    "route": "pitzer",
+    "class": "crystallises-with-priced-heat",
+    "phase": "Arcanite",
+    "reason": "PHREEQC phase saturation, delta_h 22.184 kJ/mol; solid priced"
+  },
+  {
+    "solid": "K3Fe(CN)6",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "K3Fe(CN)6",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "K3Fe(CN)6",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "K4Fe(CN)6",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "K4Fe(CN)6",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "K4Fe(CN)6",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "KBr",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "KBr",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "KBr",
     "route": "pitzer",
     "class": "refused",
     "phase": null,
@@ -672,6 +1239,48 @@
     "reason": "PHREEQC phase saturation, delta_h 18.310 kJ/mol; solid priced"
   },
   {
+    "solid": "KClO3",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "KClO3",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "KClO3",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "KHSO4",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "KHSO4",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "KHSO4",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
     "solid": "KI",
     "route": "wateq4f",
     "class": "refused",
@@ -729,6 +1338,27 @@
   },
   {
     "solid": "KMnO4",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "KNO2",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "KNO2",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "KNO2",
     "route": "pitzer",
     "class": "refused",
     "phase": null,
@@ -817,6 +1447,48 @@
     "class": "crystallises-with-priced-heat",
     "phase": "Brucite",
     "reason": "PHREEQC phase saturation, delta_h 20.292 kJ/mol; solid priced"
+  },
+  {
+    "solid": "MgCO3",
+    "route": "wateq4f",
+    "class": "crystallises-with-priced-heat",
+    "phase": "Magnesite",
+    "reason": "PHREEQC phase saturation, delta_h -25.811 kJ/mol; solid priced"
+  },
+  {
+    "solid": "MgCO3",
+    "route": "minteq.v4",
+    "class": "crystallises-with-priced-heat",
+    "phase": "Magnesite",
+    "reason": "PHREEQC phase saturation, delta_h 20.000 kJ/mol; solid priced"
+  },
+  {
+    "solid": "MgCO3",
+    "route": "pitzer",
+    "class": "crystallises-with-priced-heat",
+    "phase": "Magnesite",
+    "reason": "PHREEQC phase saturation, delta_h -6.169 kJ/mol; solid priced"
+  },
+  {
+    "solid": "MgCl2",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "MgCl2",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "MgCl2",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
   },
   {
     "solid": "MgO",
@@ -924,6 +1596,27 @@
     "reason": "the routed database defines no phase for this solid"
   },
   {
+    "solid": "Na",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation"
+  },
+  {
+    "solid": "Na",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation"
+  },
+  {
+    "solid": "Na",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation"
+  },
+  {
     "solid": "Na2B4O7",
     "route": "wateq4f",
     "class": "refused",
@@ -960,6 +1653,27 @@
   },
   {
     "solid": "Na2CO3",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Na2S",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Na2S",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Na2S",
     "route": "pitzer",
     "class": "refused",
     "phase": null,
@@ -1027,6 +1741,27 @@
     "class": "crystallises-with-priced-heat",
     "phase": "Thenardite",
     "reason": "PHREEQC phase saturation, delta_h -8.081 kJ/mol; solid priced"
+  },
+  {
+    "solid": "Na3PO4",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Na3PO4",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Na3PO4",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
   },
   {
     "solid": "NaBr",
@@ -1134,6 +1869,27 @@
     "reason": "the routed database defines no phase for this solid"
   },
   {
+    "solid": "NaNO2",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "NaNO2",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "NaNO2",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
     "solid": "NaNO3",
     "route": "wateq4f",
     "class": "refused",
@@ -1191,6 +1947,27 @@
   },
   {
     "solid": "NaOH",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Ni(OH)2",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": "Ni(OH)2",
+    "reason": "the phase saturates at ionic strength >= 126191468896.04 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "Ni(OH)2",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": "Ni(OH)2",
+    "reason": "the phase saturates at ionic strength >= 12446005703383.25 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "Ni(OH)2",
     "route": "pitzer",
     "class": "refused",
     "phase": null,
@@ -1365,6 +2142,27 @@
     "reason": "the routed database defines no phase for this solid"
   },
   {
+    "solid": "PbCrO4",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "PbCrO4",
+    "route": "minteq.v4",
+    "class": "crystallises-with-priced-heat",
+    "phase": "PbCrO4",
+    "reason": "PHREEQC phase saturation, delta_h 44.180 kJ/mol; solid priced"
+  },
+  {
+    "solid": "PbCrO4",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
     "solid": "PbI2",
     "route": "wateq4f",
     "class": "crystallises-with-priced-heat",
@@ -1386,6 +2184,48 @@
     "reason": "the routed database defines no phase for this solid"
   },
   {
+    "solid": "PbO",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": "Litharge",
+    "reason": "the phase saturates at ionic strength >= 10496149204995.48 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "PbO",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": "Litharge",
+    "reason": "the phase saturates at ionic strength >= 9886213739736.77 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "PbO",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "PbS",
+    "route": "wateq4f",
+    "class": "crystallises-with-priced-heat",
+    "phase": "Galena",
+    "reason": "PHREEQC phase saturation, delta_h 81.170 kJ/mol; solid priced"
+  },
+  {
+    "solid": "PbS",
+    "route": "minteq.v4",
+    "class": "crystallises-with-priced-heat",
+    "phase": "Galena",
+    "reason": "PHREEQC phase saturation, delta_h 80.000 kJ/mol; solid priced"
+  },
+  {
+    "solid": "PbS",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
     "solid": "PbSO4",
     "route": "wateq4f",
     "class": "crystallises-with-priced-heat",
@@ -1401,6 +2241,27 @@
   },
   {
     "solid": "PbSO4",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Prussian_blue",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Prussian_blue",
+    "route": "minteq.v4",
+    "class": "solubility-only",
+    "phase": "Prussian_blue",
+    "reason": "the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved"
+  },
+  {
+    "solid": "Prussian_blue",
     "route": "pitzer",
     "class": "refused",
     "phase": null,
@@ -1473,18 +2334,102 @@
     "solid": "Zn(OH)2",
     "route": "wateq4f",
     "class": "refused",
-    "phase": "Zn(OH)2-e",
-    "reason": "the phase saturates at ionic strength >= 632455532033.68 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+    "phase": "Zn(OH)2-a",
+    "reason": "the phase saturates at ionic strength >= 5636765862528.92 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
   },
   {
     "solid": "Zn(OH)2",
     "route": "minteq.v4",
     "class": "refused",
-    "phase": "Zn(OH)2(epsilon)",
-    "reason": "the phase saturates at ionic strength >= 683958885027.42 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+    "phase": "Zn(OH)2(am)",
+    "reason": "the phase saturates at ionic strength >= 5957032858858.41 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
   },
   {
     "solid": "Zn(OH)2",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Zn2Fe(CN)6",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "Zn2Fe(CN)6",
+    "route": "minteq.v4",
+    "class": "solubility-only",
+    "phase": "Zn_hexacyanoferrate_II",
+    "reason": "the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved"
+  },
+  {
+    "solid": "Zn2Fe(CN)6",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "ZnCO3",
+    "route": "wateq4f",
+    "class": "crystallises-with-priced-heat",
+    "phase": "Smithsonite",
+    "reason": "PHREEQC phase saturation, delta_h -18.242 kJ/mol; solid priced"
+  },
+  {
+    "solid": "ZnCO3",
+    "route": "minteq.v4",
+    "class": "crystallises-with-priced-heat",
+    "phase": "Smithsonite",
+    "reason": "PHREEQC phase saturation, delta_h -15.840 kJ/mol; solid priced"
+  },
+  {
+    "solid": "ZnCO3",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "ZnO",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": "Zincite(c)",
+    "reason": "the phase saturates at ionic strength >= 276076852920.58 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "ZnO",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": "ZnO(active)",
+    "reason": "the phase saturates at ionic strength >= 308624213131.56 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+  },
+  {
+    "solid": "ZnO",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "ZnS",
+    "route": "wateq4f",
+    "class": "crystallises-with-priced-heat",
+    "phase": "ZnS(a)",
+    "reason": "PHREEQC phase saturation, delta_h 15.355 kJ/mol; solid priced"
+  },
+  {
+    "solid": "ZnS",
+    "route": "minteq.v4",
+    "class": "crystallises-with-priced-heat",
+    "phase": "ZnS(am)",
+    "reason": "PHREEQC phase saturation, delta_h 15.355 kJ/mol; solid priced"
+  },
+  {
+    "solid": "ZnS",
     "route": "pitzer",
     "class": "refused",
     "phase": null,
@@ -1596,6 +2541,27 @@
     "reason": "the routed database defines no phase for this solid"
   },
   {
+    "solid": "bischofite",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "bischofite",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "bischofite",
+    "route": "pitzer",
+    "class": "solubility-only",
+    "phase": "Bischofite",
+    "reason": "PHREEQC phase saturation, but the solid is unpriced (bischofite: the reviewed phase states no 25 C dissolution enthalpy)"
+  },
+  {
     "solid": "brochantite",
     "route": "wateq4f",
     "class": "refused",
@@ -1695,6 +2661,27 @@
   },
   {
     "solid": "citric_acid",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "cobalt_nitrate_hexahydrate",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "cobalt_nitrate_hexahydrate",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "cobalt_nitrate_hexahydrate",
     "route": "pitzer",
     "class": "refused",
     "phase": null,
@@ -2140,5 +3127,26 @@
     "class": "refused",
     "phase": null,
     "reason": "the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation"
+  },
+  {
+    "solid": "urea",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "urea",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "urea",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
   }
 ]

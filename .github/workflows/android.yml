@@ -26,6 +26,7 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  ANDROID_NDK_VERSION: "27.1.12297006"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -47,7 +48,7 @@ jobs:
 
       - uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;27.1.12297006"
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;${{ env.ANDROID_NDK_VERSION }}"
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -58,11 +59,20 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: web/app/src-tauri
+          key: ndk-${{ env.ANDROID_NDK_VERSION }}
       - uses: actions/setup-node@v6
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: web/app/package-lock.json
+
+      # `tauri android build` runs beforeBuildCommand (`npm run build:shell`),
+      # whose payload tools import `tomllib` — Python 3.11+. ubuntu-22.04's
+      # system python3 is 3.10; v0.1.7's first Android release died on exactly
+      # that. tools/payload-toolchain-lint.py now follows the mobile builds too.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
       - name: Install the app's dependencies
         working-directory: web/app
@@ -73,9 +83,17 @@ jobs:
           # pipefail: a failing `ls` leaves NDK empty while the pipe still
           # exits 0, pointing the build at nothing.
           set -o pipefail
-          NDK="$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)"
+          # Pin the NDK this job installs instead of "newest on the image":
+          # the runner also preinstalls 27.3 and 30.x and points
+          # ANDROID_NDK_ROOT at one of them, and a toolchain file and compiler
+          # from different NDKs broke the cached iphreeqc CMake build
+          # (run 44940860924). One NDK, named in every variable and the cache key.
+          NDK="$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
+          test -d "$NDK"
           echo "NDK_HOME=$NDK" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$NDK" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK=$NDK" >> "$GITHUB_ENV"
           echo "   $NDK"
 
       - name: Generate the Android project
@@ -133,6 +151,40 @@ jobs:
           keyAlias=$KEY_ALIAS
           password=$KEY_PASSWORD
           EOF
+          # `tauri android init` generates a build.gradle.kts that never reads
+          # keystore.properties, so without this the "signed" build ships
+          # app-universal-release-unsigned.apk and an unsigned AAB — which is
+          # exactly what v0.1.7's first signed dispatch produced. Gradle's
+          # Kotlin DSL accepts a second `android {}` block, so appending one
+          # does not depend on the generated template's layout.
+          GRADLE=web/app/src-tauri/gen/android/app/build.gradle.kts
+          test -f "$GRADLE"
+          cat >> "$GRADLE" <<'KTS'
+
+          // Added by .github/workflows/android.yml: release signing.
+          // Inside `android {}` the name `java` is the Java extension, not the
+          // package (run 44941875543: "Unresolved reference: util"), so read
+          // the key=value file with Kotlin's stdlib at the top level instead.
+          val releaseKeystore: Map<String, String> = rootProject.file("keystore.properties")
+              .readLines()
+              .filter { "=" in it }
+              .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim() }
+          android {
+              signingConfigs {
+                  create("release") {
+                      storeFile = file(releaseKeystore.getValue("storeFile"))
+                      storePassword = releaseKeystore.getValue("storePassword")
+                      keyAlias = releaseKeystore.getValue("keyAlias")
+                      keyPassword = releaseKeystore.getValue("password")
+                  }
+              }
+              buildTypes {
+                  getByName("release") {
+                      signingConfig = signingConfigs.getByName("release")
+                  }
+              }
+          }
+          KTS
           echo "signed=true" >> "$GITHUB_OUTPUT"
 
       - name: Build
@@ -153,6 +205,44 @@ jobs:
           find web/app/src-tauri/gen/android -name '*.apk' -o -name '*.aab' \
             | grep -v intermediates | while read -r f; do cp "$f" out/; done
           ls -lh out
+
+      # A signed build must be signed by the Kerotakis release key and by
+      # nothing else; an `-unsigned` file name or a different certificate is
+      # a failure, not a warning. The expected SHA-256 lives in the
+      # repository variable ANDROID_RELEASE_CERT_SHA256 (not secret).
+      - name: Verify the release signature
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          EXPECTED: ${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$EXPECTED" ]; then
+            echo "::error::ANDROID_RELEASE_CERT_SHA256 is not set"; exit 1
+          fi
+          want=$(printf %s "$EXPECTED" | tr -d ': ' | tr 'A-F' 'a-f')
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          shopt -s nullglob
+          apks=(out/*.apk); aabs=(out/*.aab)
+          if [ ${#apks[@]} -eq 0 ] || [ ${#aabs[@]} -eq 0 ]; then
+            echo "::error::expected both an APK and an AAB"; exit 1
+          fi
+          for f in "${apks[@]}" "${aabs[@]}"; do
+            case "$f" in *unsigned*) echo "::error::$f is unsigned"; exit 1;; esac
+          done
+          for f in "${apks[@]}"; do
+            "$APKSIGNER" verify --verbose "$f" > /dev/null
+            got=$("$APKSIGNER" verify --print-certs "$f" \
+                  | sed -n 's/.*certificate SHA-256 digest: //p' | sort -u)
+            [ "$got" = "$want" ] || { echo "::error::$f signed by $got"; exit 1; }
+            echo "   $f: $got"
+          done
+          for f in "${aabs[@]}"; do
+            jarsigner -verify "$f" > /dev/null
+            got=$(keytool -printcert -jarfile "$f" \
+                  | sed -n 's/.*SHA256: //p' | tr -d ': ' | tr 'A-F' 'a-f' | sort -u)
+            [ "$got" = "$want" ] || { echo "::error::$f signed by $got"; exit 1; }
+            echo "   $f: $got"
+          done
 
       - uses: actions/upload-artifact@v6
         with:

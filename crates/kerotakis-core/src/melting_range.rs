@@ -58,8 +58,9 @@
 //! Refused by policy (no row, so never paid): poly(vinyl chloride) (it is
 //! nearly amorphous and dehydrochlorinates instead of melting cleanly; no
 //! crystallinity of a rigid grade was found in a source), unsintered
-//! (virgin) PTFE (first-melt crystallinity differs about twofold from the
-//! sintered polymer and no open measurement was found), and any grade
+//! (virgin) PTFE (first melt 81 wt.% crystalline against 32 wt.% once
+//! melt-crystallised, doi:10.3390/polym12040791, so one grade heat is
+//! wrong after the first melt), and any grade
 //! whose crystallinity is set by an unstated thermal history. See
 //! [`REFUSED_FUSION`]; none of those is in the registry today.
 
@@ -113,7 +114,7 @@ pub const REFUSED_FUSION: &[RefusedFusion] = &[
     },
     RefusedFusion {
         material: "PTFE (unsintered)",
-        reason: "virgin PTFE powder melts first far more crystalline than the sintered polymer (about twofold); only sintered PTFE has an open crystallinity measurement (39.5-43.1 % against 82 J/g, doi:10.3390/polym17101380)",
+        reason: "virgin (nascent) PTFE powder pays a first-melt latent heat that its own melt never pays again: F. Christakopoulos et al., 'Melting Kinetics of Nascent Poly(tetrafluoroethylene) Powder', Polymers 12 (2020) 791, doi:10.3390/polym12040791, measure 81 wt.% crystallinity on first melting (first apparent melting 345 degrees Celsius) against 32 wt.% after melt-crystallisation (melting 327 degrees Celsius), both against 82 J/g, i.e. about 66.4 J/g first and 26.2 J/g thereafter; sintered PTFE is 39.5-43.1 % (doi:10.3390/polym17101380). A single grade latent heat would be wrong on every melt after the first, and PTFE is not in the registry",
     },
     RefusedFusion {
         material: "PLA (unstated thermal history)",
@@ -588,6 +589,129 @@ pub fn unmodelled_melts(vessel: &Vessel) -> Vec<Event> {
             vessel.id,
             NotModelledCause::NoReviewedDatum,
             phrase,
+        ));
+    }
+    events
+}
+
+/// Where a hydrate with no reviewed dehydration temperature is said to be
+/// past it: the normal boiling point of water, K. Editorial, and the
+/// notice says so — it is the temperature above which no crystal water is
+/// expected to survive an open crucible, not a measured onset.
+pub const HYDRATE_UNSOURCED_DEHYDRATION_K: f64 = 373.15;
+
+/// One typed refusal per solid HYDRATE heated past the point where it
+/// would lose its water when this bench cannot take it apart (sweep
+/// 2026-12-02). [`crate::phase_route::hydrate_pairs`] dehydrates a hydrate
+/// only when it has a reviewed dehydration temperature AND its anhydrous
+/// salt is a registry species; any other hydrate was carried unchanged to
+/// 1500 °C (gypsum, cobalt nitrate hexahydrate) with no word said. This is
+/// the hydrate twin of [`unmodelled_melts`].
+pub fn unmodelled_dehydrations(vessel: &Vessel) -> Vec<Event> {
+    let now = vessel.temperature.0;
+    let pairs = crate::phase_route::hydrate_pairs();
+    let mut seen: Vec<&str> = Vec::new();
+    let mut events = Vec::new();
+    for portion in &vessel.contents {
+        if portion.phase != Phase::Solid || portion.moles.0 <= 1e-12 {
+            continue;
+        }
+        let key = portion.species.0.as_str();
+        if seen.contains(&key) || pairs.iter().any(|pair| pair.hydrate == key) {
+            continue;
+        }
+        let Some(data) = species::lookup(&SpeciesId::new(key)) else {
+            continue;
+        };
+        if crate::phase_route::split_hydrate(data.formula).is_none() {
+            continue;
+        }
+        let dehydration_k = data.transitions.and_then(|t| t.dehydration_k);
+        let name = (
+            "name".to_string(),
+            Slot::term("species", species::english_name(key)),
+        );
+        let phrase = match dehydration_k {
+            Some(k) if now >= k => Phrase::new(
+                "not-modeled.dehydration-anhydrous-missing",
+                "{name} heated above its dehydration temperature ({dehydration} °C): its water of crystallisation would leave, but the anhydrous salt is not a registry species, so the hydrate shown is not a prediction that it keeps its water",
+                vec![
+                    name,
+                    (
+                        "dehydration".to_string(),
+                        Slot::number(format!("{:.0}", k - 273.15)),
+                    ),
+                ],
+            ),
+            None if now >= HYDRATE_UNSOURCED_DEHYDRATION_K => Phrase::new(
+                "not-modeled.dehydration-temperature-unsourced",
+                "{name} heated above the boiling point of water: no reviewed dehydration temperature is stored for this hydrate, so the hydrate shown is not a prediction that it keeps its water of crystallisation",
+                vec![name],
+            ),
+            _ => continue,
+        };
+        seen.push(key);
+        events.push(Event::not_modeled(
+            vessel.id,
+            NotModelledCause::NoReviewedDatum,
+            phrase,
+        ));
+    }
+    events
+}
+
+/// One typed refusal per LIQUID species (not the solvent) standing above
+/// its registry boiling point with no enthalpy of vaporisation for the
+/// boiling route to pay (C1 audit, 2026-11-24).
+///
+/// [`crate::phase_route`] reaches its vaporisation table through a
+/// `filter_map`, so a liquid with a boiling point and no latent heat is
+/// skipped, and the vessel went on holding it as a liquid at any
+/// temperature — molten naphthalene at 1500 degrees Celsius, before that
+/// row was sourced. This is the boiling twin of [`unmodelled_melts`]:
+/// the absence of a model said, never returned as an observation.
+pub fn unmodelled_boils(vessel: &Vessel) -> Vec<Event> {
+    let now = vessel.temperature.0;
+    let mut seen: Vec<&str> = Vec::new();
+    let mut events = Vec::new();
+    for portion in &vessel.contents {
+        if portion.phase != Phase::Liquid || portion.moles.0 <= 1e-12 {
+            continue;
+        }
+        let key = portion.species.0.as_str();
+        if key == "water"
+            || seen.contains(&key)
+            || crate::phase_route::vaporisation_enthalpy(key).is_some()
+        {
+            continue;
+        }
+        let Some(boiling) = species::lookup(&SpeciesId::new(key))
+            .and_then(|data| data.transitions)
+            .and_then(|t| t.boiling_k)
+        else {
+            continue;
+        };
+        if now <= boiling {
+            continue;
+        }
+        seen.push(key);
+        events.push(Event::not_modeled(
+            vessel.id,
+            NotModelledCause::NoReviewedDatum,
+            Phrase::new(
+                "not-modeled.boiling-not-modelled",
+                "{name} heated above its boiling point ({boiling} °C): its enthalpy of vaporisation is not sourced here, so it is not boiled off — the liquid shown is not a prediction that it stays liquid, and the temperature shown overstates the warming",
+                vec![
+                    (
+                        "name".to_string(),
+                        Slot::term("species", species::english_name(key)),
+                    ),
+                    (
+                        "boiling".to_string(),
+                        Slot::number(format!("{:.0}", boiling - 273.15)),
+                    ),
+                ],
+            ),
         ));
     }
     events

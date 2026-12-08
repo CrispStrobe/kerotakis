@@ -611,83 +611,53 @@ fn phase_coupling_respeciates_the_residual_brine_until_both_states_agree() {
     );
 }
 
-#[test]
-fn partial_freezing_stops_with_liquid_at_the_declared_model_boundary() {
+/// Cooled far past what freezing to the declared boundary absorbs.
+/// Rewritten 2026-12-03 (was: refuse and keep the entering liquid with no
+/// ice at 200 K, a state no real brine reaches). Ice forms as far as the
+/// boundary, the remainder cools below it, and the boundary is named.
+fn freezes_to_its_boundary_and_names_it(particle_moles: f64, ion_interaction: bool, key: &str) {
     let chemistry = ParticleBalanceSolver {
-        particle_moles: 0.6,
+        particle_moles,
         calls: Rc::new(Cell::new(0)),
-        ion_interaction: true,
-    };
-    let mut coupled = PhaseEquilibrator::wrapping(Box::new(chemistry));
-    // Start far enough below the liquidus that the available sensible heat
-    // would freeze past the declared concentration boundary. At 240 K this
-    // fixture instead reaches an ordinary, warmer partial-freezing balance.
-    let mut vessel = partially_frozen_test_vessel(200.0);
-    let before = vessel.clone();
-    let events = coupled.equilibrate(&mut vessel).unwrap();
-
-    assert!(water_phase_moles(&vessel, Phase::Liquid) > 0.0);
-    assert_eq!(
-        water_phase_moles(&vessel, Phase::Solid),
-        water_phase_moles(&before, Phase::Solid)
-    );
-    // This entering fixture has no ice. Refusal must not create any.
-    // The former temperature-only cap assertion created unbooked heat.
-    assert_eq!(vessel.temperature, before.temperature);
-    assert_eq!(
-        serde_json::to_value(&vessel.contents).unwrap(),
-        serde_json::to_value(&before.contents).unwrap()
-    );
-    assert_eq!(vessel.excess_enthalpy_j, before.excess_enthalpy_j);
-    assert!(!events
-        .iter()
-        .any(|event| matches!(event, Event::StateChanged { .. })));
-
-    assert!(events.iter().any(|event| matches!(
-        event,
-        Event::NotYetModeled { what, .. } if what.contains("partial-freezing model boundary")
-    )));
-}
-
-/// Beyond the ideal activity cap, refuse with that route's own reason.
-/// Preserve the entering energy and phase inventory rather than snapping to
-/// the warmer cap liquidus. The 0.3 mol particle input starts within the
-/// six-molal range, so this checks a root beyond the cap, not initial admission.
-#[test]
-fn the_ideal_route_stops_at_its_own_range_and_names_that_instead() {
-    let chemistry = ParticleBalanceSolver {
-        particle_moles: 0.3,
-        calls: Rc::new(Cell::new(0)),
-        ion_interaction: false,
+        ion_interaction,
     };
     let mut coupled = PhaseEquilibrator::wrapping(Box::new(chemistry));
     let mut vessel = partially_frozen_test_vessel(200.0);
     let before = vessel.clone();
     let events = coupled.equilibrate(&mut vessel).unwrap();
 
-    assert!(water_phase_moles(&vessel, Phase::Liquid) > 0.0);
-    assert_eq!(
-        water_phase_moles(&vessel, Phase::Solid),
-        water_phase_moles(&before, Phase::Solid)
+    let liquid = water_phase_moles(&vessel, Phase::Liquid);
+    let ice = water_phase_moles(&vessel, Phase::Solid);
+    assert!(liquid > 0.0 && ice > 0.0, "{liquid} / {ice}");
+    assert!(
+        (liquid + ice - water_phase_moles(&before, Phase::Liquid)).abs() < 1e-9,
+        "water is conserved"
     );
-    // Preserve delivered cooling instead of forcing an unpriced liquidus.
-    assert_eq!(vessel.temperature, before.temperature);
-    assert_eq!(
-        serde_json::to_value(&vessel.contents).unwrap(),
-        serde_json::to_value(&before.contents).unwrap()
-    );
-    assert_eq!(vessel.excess_enthalpy_j, before.excess_enthalpy_j);
-    assert!(!events
+    assert!(vessel.temperature.0 < kerotakis_core::states::BRINE_MODEL_MIN_K + 30.0);
+    assert!(events
         .iter()
         .any(|event| matches!(event, Event::StateChanged { .. })));
     assert!(
         events.iter().any(|event| matches!(
             event,
-            Event::NotYetModeled { what, .. }
-                if what.contains("Raoult") && !what.contains("eutectic")
+            Event::NotYetModeled { reason: Some(p), .. }
+                if p.key == key || p.slots.iter().any(|(_, slot)| matches!(
+                    slot, Slot::Phrase { phrase } if phrase.key == key))
         )),
         "{events:?}"
     );
+}
+
+#[test]
+fn partial_freezing_stops_with_liquid_at_the_declared_model_boundary() {
+    freezes_to_its_boundary_and_names_it(0.6, true, "not-modeled.partial-freezing-cap");
+}
+
+/// The ideal route stops at its own range (six molal) and names that
+/// instead of the eutectic.
+#[test]
+fn the_ideal_route_stops_at_its_own_range_and_names_that_instead() {
+    freezes_to_its_boundary_and_names_it(0.3, false, "not-modeled.activity-range-ideal");
 }
 
 /// A solution that is ALREADY past the route's stated range gets no
@@ -748,12 +718,13 @@ fn a_solution_past_the_stated_range_is_refused_a_transition_rather_than_given_on
     );
 }
 
-/// Sweep all original570 initial temperatures. An unsupported beyond-cap
-/// root preserves the entering physical state; an interior solution reaches
-/// its own liquidus. A genuinely closed exact-cap root may commit the boundary
-/// with the existing typed retained-brine notice. Keep that success distinct
-/// from the direct refusal, even if no gridpoint happens to land exactly on it.
-/// The original205..262K range is retained, including both populated regimes.
+/// Sweep all original570 initial temperatures. An interior start reaches its
+/// own liquidus. A start colder than freezing-to-the-boundary can absorb
+/// (rewritten 2026-12-03; was "refuse and keep the entering supercooled
+/// state") freezes pure ice as far as the boundary, commits it with the typed
+/// retained-brine notice, and cools the remainder below the boundary: a real
+/// brine does not stay ice-free at 205 K. The original205..262K range is
+/// retained, including both populated regimes.
 #[test]
 fn the_boundary_is_announced_only_when_the_brine_actually_reached_it() {
     let mut announced = 0;
@@ -766,40 +737,31 @@ fn the_boundary_is_announced_only_when_the_brine_actually_reached_it() {
             ion_interaction: true,
         }));
         let mut vessel = partially_frozen_test_vessel(start);
-        let before = vessel.clone();
         let events = coupled.equilibrate(&mut vessel).unwrap();
         let liquid = water_phase_moles(&vessel, Phase::Liquid);
         let ice = water_phase_moles(&vessel, Phase::Solid);
         assert!(liquid > 0.0, "{start} K: {liquid} / {ice}");
-
-        let refused = events.iter().any(|event| matches!(event,
-            Event::NotYetModeled { cause: ops::NotModelledCause::ModelBoundary, reason: Some(reason), .. }
-                if reason.key == "not-modeled.partial-freezing-cap"));
+        assert!(
+            ice > 0.0,
+            "{start} K: freezing below the liquidus must create ice"
+        );
         let committed_cap = events.iter().any(|event| matches!(event,
             Event::NotYetModeled { cause: ops::NotModelledCause::ModelBoundary, reason: Some(reason), .. }
                 if reason.key == "not-modeled.brine-retained-at-boundary"));
-        assert!(!(refused && committed_cap), "{start} K: {events:?}");
-        if refused {
-            // A refusal describes an unsupported root, not a fabricated
-            // equilibrium. Keep the entering physical state and its energy.
-            assert_eq!(liquid, water_phase_moles(&before, Phase::Liquid));
-            assert_eq!(ice, water_phase_moles(&before, Phase::Solid));
-            assert_eq!(vessel.temperature, before.temperature, "{start} K");
-            assert_eq!(
-                serde_json::to_value(&vessel.contents).unwrap(),
-                serde_json::to_value(&before.contents).unwrap(),
-                "{start} K"
-            );
-            assert_eq!(vessel.excess_enthalpy_j, before.excess_enthalpy_j);
+        if committed_cap {
             assert!(
-                !events
+                vessel.temperature.0 <= kerotakis_core::states::BRINE_MODEL_MIN_K + 1e-6,
+                "{start} K: {} K",
+                vessel.temperature.0
+            );
+            assert!(
+                events
                     .iter()
                     .any(|event| matches!(event, Event::StateChanged { .. })),
-                "{start} K: {events:?}"
+                "{start} K"
             );
             announced += 1;
         } else {
-            assert!(ice > 0.0, "{start} K: supported freezing must create ice");
             let liquidus = kerotakis_core::solve::vessel_transitions(&vessel)
                 .0
                 .freezing_k;
@@ -808,30 +770,17 @@ fn the_boundary_is_announced_only_when_the_brine_actually_reached_it() {
                 "{start} K: settled at {} K, liquidus {liquidus} K",
                 vessel.temperature.0
             );
-            if committed_cap {
-                assert!(
-                    (vessel.temperature.0 - kerotakis_core::states::BRINE_MODEL_MIN_K).abs() < 1e-6,
-                    "{start} K"
-                );
-                assert!(
-                    events
-                        .iter()
-                        .any(|event| matches!(event, Event::StateChanged { .. })),
-                    "{start} K"
-                );
-            } else {
-                assert!(
-                    vessel.temperature.0 > kerotakis_core::states::BRINE_MODEL_MIN_K,
-                    "{start} K: silent at {} K",
-                    vessel.temperature.0
-                );
-            }
+            assert!(
+                vessel.temperature.0 > kerotakis_core::states::BRINE_MODEL_MIN_K,
+                "{start} K: silent at {} K",
+                vessel.temperature.0
+            );
             coexisting += 1;
         }
     }
     // Both halves of the sweep have to be populated or the invariant was
-    // never tested: the cold end must refuse beyond the cap and the warm end must
-    // stop short of it.
+    // never tested: the cold end must reach the boundary and the warm end
+    // must stop short of it.
     assert!(
         announced > 0 && coexisting > 0,
         "{announced} / {coexisting}"

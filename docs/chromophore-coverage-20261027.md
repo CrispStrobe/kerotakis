@@ -14,37 +14,73 @@ The refusal is the spectrophotometer's half of the shared instrument coverage di
 (`instrument_coverage::InstrumentCoverage`: supported / missing parameters / outside
 method); `instrument_coverage::disclosure_of` enumerates every instrument's status.
 
-Counts: missing_absorptivity 39, outside_method 110, parameterised 7, parameterised_ph 4, unclassified 37.
+Counts: missing_absorptivity 76, outside_method 136, parameterised 7, parameterised_ph 5, unclassified 40.
 
 | class | species | curated appearance |
 |---|---|---|
+| missing_absorptivity | Ag | silvery |
 | missing_absorptivity | Ag2CO3 | pale yellow |
+| missing_absorptivity | Ag2CrO4 | brick red |
+| missing_absorptivity | Ag2O | brown |
 | missing_absorptivity | Ag3PO4 | yellow |
 | missing_absorptivity | AgBr | pale yellow |
 | missing_absorptivity | AgI | pale yellow |
 | missing_absorptivity | Al | silver |
+| missing_absorptivity | BaCrO4 | pale yellow |
+| missing_absorptivity | Br2 | red-brown |
 | missing_absorptivity | C | black |
+| missing_absorptivity | CHI3 | yellow |
+| missing_absorptivity | Ca | silvery |
 | missing_absorptivity | Cl2 | yellow-green, toxic |
+| missing_absorptivity | Co(NO3)2 | red |
+| missing_absorptivity | Co+2 | pink |
+| missing_absorptivity | CoCl2 | blue |
+| missing_absorptivity | Cr+3 | green |
+| missing_absorptivity | Cr2O7-2 | orange |
+| missing_absorptivity | CrO4-2 | yellow |
 | missing_absorptivity | Cu | reddish-brown |
+| missing_absorptivity | Cu(NO3)2 | blue-green |
 | missing_absorptivity | Cu(OH)2 | pale blue |
+| missing_absorptivity | Cu2(OH)2CO3 | green |
+| missing_absorptivity | Cu2Fe(CN)6 | red-brown |
 | missing_absorptivity | Cu2O | red |
+| missing_absorptivity | Cu2S | black |
+| missing_absorptivity | CuCl2 | yellow-brown powder |
 | missing_absorptivity | CuO | black |
+| missing_absorptivity | CuS | black |
 | missing_absorptivity | Fe | grey |
+| missing_absorptivity | Fe(CN)6-3 | yellow |
+| missing_absorptivity | Fe(CN)6-4 | pale yellow |
 | missing_absorptivity | Fe(OH)2 | pale green |
 | missing_absorptivity | Fe(OH)3 | red-brown |
 | missing_absorptivity | Fe+3 | pale yellow |
 | missing_absorptivity | Fe2O3 | reddish brown |
+| missing_absorptivity | Fe3O4 | black |
 | missing_absorptivity | FeCl3 | dark green-black crystals |
+| missing_absorptivity | FeS | black |
 | missing_absorptivity | FeSO4 | pale green |
+| missing_absorptivity | HCrO4- | orange |
+| missing_absorptivity | K | silvery |
+| missing_absorptivity | K2Cr2O7 | orange-red crystals |
+| missing_absorptivity | K2CrO4 | yellow crystals |
+| missing_absorptivity | K3Fe(CN)6 | red crystals |
+| missing_absorptivity | K4Fe(CN)6 | lemon-yellow crystals |
 | missing_absorptivity | KMnO4 | dark purple crystals |
 | missing_absorptivity | Mg | silvery |
 | missing_absorptivity | Mn+2 | very pale pink |
 | missing_absorptivity | Mn+3 | red |
 | missing_absorptivity | MnO2 | black |
 | missing_absorptivity | MnO4-2 | green |
+| missing_absorptivity | NO2 | brown |
+| missing_absorptivity | Na | silvery |
 | missing_absorptivity | NaOCl | pale yellow-green |
+| missing_absorptivity | Ni(OH)2 | green |
 | missing_absorptivity | Pb | dull grey |
+| missing_absorptivity | PbCrO4 | yellow |
 | missing_absorptivity | PbI2 | yellow |
+| missing_absorptivity | PbO | yellow |
+| missing_absorptivity | PbS | black |
+| missing_absorptivity | Prussian_blue | deep blue |
 | missing_absorptivity | S | pale yellow |
 | missing_absorptivity | Zn | bluish-silver |
 | missing_absorptivity | activated_charcoal | black |
@@ -53,13 +89,18 @@ Counts: missing_absorptivity 39, outside_method 110, parameterised 7, parameteri
 | missing_absorptivity | brochantite | green |
 | missing_absorptivity | chalcanthite | deep blue crystals |
 | missing_absorptivity | chlorophyll | green |
+| missing_absorptivity | cobalt_nitrate_hexahydrate | red |
 | missing_absorptivity | graphite | grey-black |
 | missing_absorptivity | hair_pigment | black |
 | missing_absorptivity | langite | blue-green |
 | missing_absorptivity | uranium | dull silvery grey |
-| outside_method | Ag | silvery-white |
+| outside_method | (NH4)2SO4 | white |
 | outside_method | AgCl | white |
 | outside_method | AgNO3 | white |
+| outside_method | Al(OH)3 | white |
+| outside_method | Al+3 | colourless |
+| outside_method | Al2(SO4)3 | white powder |
+| outside_method | Al2O3 | white |
 | outside_method | Ba(OH)2 | white |
 | outside_method | Ba+2 | colourless |
 | outside_method | BaCO3 | white |
@@ -68,6 +109,7 @@ Counts: missing_absorptivity 39, outside_method 110, parameterised 7, parameteri
 | outside_method | CH3COOH | colourless, vinegar smell |
 | outside_method | CO | colourless |
 | outside_method | CO2 | colourless |
+| outside_method | Ca(CH3COO)2 | white crystals |
 | outside_method | Ca(OH)2 | white |
 | outside_method | Ca3(PO4)2 | white |
 | outside_method | CaCO3 | white |
@@ -83,12 +125,20 @@ Counts: missing_absorptivity 39, outside_method 110, parameterised 7, parameteri
 | outside_method | HBr | colourless |
 | outside_method | HCl | colourless |
 | outside_method | HI | fuming colorless liquid |
+| outside_method | HNO3 | colourless |
+| outside_method | K2SO4 | white |
+| outside_method | KBr | white crystals |
 | outside_method | KCl | white |
+| outside_method | KClO3 | white |
+| outside_method | KHSO4 | white |
 | outside_method | KI | white crystalline solid |
 | outside_method | KIO3 | white crystalline powder |
+| outside_method | KNO2 | white |
 | outside_method | KNO3 | white |
 | outside_method | KOH | white |
 | outside_method | Mg(OH)2 | white |
+| outside_method | MgCO3 | white |
+| outside_method | MgCl2 | white crystals |
 | outside_method | MgO | brilliant white |
 | outside_method | MgSO4 | white |
 | outside_method | N2 | colourless |
@@ -96,19 +146,24 @@ Counts: missing_absorptivity 39, outside_method 110, parameterised 7, parameteri
 | outside_method | NH3 | colourless, sharp smell |
 | outside_method | NH4Cl | white |
 | outside_method | NH4NO3 | white |
+| outside_method | NO | colourless |
 | outside_method | Na2B4O7 | white |
 | outside_method | Na2CO3 | white |
+| outside_method | Na2S | colourless |
 | outside_method | Na2S2O3 | white |
 | outside_method | Na2SO3 | white |
 | outside_method | Na2SO4 | white |
+| outside_method | Na3PO4 | white crystals |
 | outside_method | NaBr | white |
 | outside_method | NaCl | white |
 | outside_method | NaHCO3 | white |
 | outside_method | NaHSO3 | white powder |
 | outside_method | NaHSO4 | white granular solid |
+| outside_method | NaNO2 | white |
 | outside_method | NaNO3 | white |
 | outside_method | NaOAc | white |
 | outside_method | NaOH | white |
+| outside_method | Ni+2 | colourless |
 | outside_method | O2 | colourless |
 | outside_method | PE | translucent white plastic |
 | outside_method | PET | clear plastic |
@@ -124,10 +179,16 @@ Counts: missing_absorptivity 39, outside_method 110, parameterised 7, parameteri
 | outside_method | Sr+2 | colourless |
 | outside_method | Zn(OH)2 | white |
 | outside_method | Zn+2 | colourless |
+| outside_method | Zn2Fe(CN)6 | white |
+| outside_method | ZnCO3 | white |
+| outside_method | ZnO | white |
+| outside_method | ZnS | white |
 | outside_method | ZnSO4 | white |
 | outside_method | amylase | colorless solution |
+| outside_method | anthocyanin_ox | colourless |
 | outside_method | ascorbic_acid | white crystalline powder |
 | outside_method | betanin_ox | colourless |
+| outside_method | bischofite | colourless to white crystals |
 | outside_method | bromoethane | colourless |
 | outside_method | butane | colourless |
 | outside_method | catalase | colourless |
@@ -154,6 +215,7 @@ Counts: missing_absorptivity 39, outside_method 110, parameterised 7, parameteri
 | outside_method | isopropanol | colourless |
 | outside_method | lactic_acid | colourless, syrupy |
 | outside_method | liquid_nitrogen | colourless |
+| outside_method | litmus_ox | colourless |
 | outside_method | malic_acid | white crystalline powder |
 | outside_method | maltose | white crystalline powder |
 | outside_method | methane | colourless |
@@ -166,6 +228,7 @@ Counts: missing_absorptivity 39, outside_method 110, parameterised 7, parameteri
 | outside_method | sucrose | white |
 | outside_method | tert_butanol | colourless |
 | outside_method | tert_butyl_bromide | colourless |
+| outside_method | urea | white crystals |
 | outside_method | water | colourless |
 | parameterised | Cu+2 | blue |
 | parameterised | Fe+2 | pale green |
@@ -176,6 +239,7 @@ Counts: missing_absorptivity 39, outside_method 110, parameterised 7, parameteri
 | parameterised | indigo_carmine | dark blue powder |
 | parameterised_ph | anthocyanin | purple |
 | parameterised_ph | bromothymol_blue | — |
+| parameterised_ph | litmus | purple |
 | parameterised_ph | methyl_orange | — |
 | parameterised_ph | phenolphthalein | — |
 | unclassified | Ag+ | — |
@@ -190,10 +254,12 @@ Counts: missing_absorptivity 39, outside_method 110, parameterised 7, parameteri
 | unclassified | H+ | — |
 | unclassified | H2BO3- | — |
 | unclassified | H2PO4- | — |
+| unclassified | H2S(aq) | — |
 | unclassified | H3BO3 | — |
 | unclassified | HCO3- | — |
 | unclassified | HClO | — |
 | unclassified | HPO4-2 | — |
+| unclassified | HS- | — |
 | unclassified | HSO3- | — |
 | unclassified | I- | — |
 | unclassified | K+ | — |
@@ -205,6 +271,7 @@ Counts: missing_absorptivity 39, outside_method 110, parameterised 7, parameteri
 | unclassified | Na+ | — |
 | unclassified | OH- | — |
 | unclassified | PO4-3 | — |
+| unclassified | S-2 | — |
 | unclassified | S2O3-2 | — |
 | unclassified | S4O6-2 | — |
 | unclassified | SCN- | — |

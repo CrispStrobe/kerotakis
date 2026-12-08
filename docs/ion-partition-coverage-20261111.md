@@ -15,11 +15,12 @@ ion hydration, hundreds of kJ/mol, not repaid in an alkane).
 
 Hydrocarbon solvents in the registry: dodecane, hexadecane, hexane.
 
-Ion classes: monatomic anion 3, monatomic cation 16, polyatomic inorganic ion 19, small organic ion 3.
+Ion classes: monatomic anion 4, monatomic cation 20, polyatomic inorganic ion 25, small organic ion 3.
 
 | ion | formula | class | against a hydrocarbon |
 |---|---|---|---|
 | Ag+ | Ag+ | monatomic cation | retained in water |
+| Al+3 | Al+3 | monatomic cation | retained in water |
 | Ba+2 | Ba+2 | monatomic cation | retained in water |
 | Br- | Br- | monatomic anion | retained in water |
 | C6H5O7-3 | C6H5O7-3 | small organic ion | retained in water |
@@ -28,15 +29,23 @@ Ion classes: monatomic anion 3, monatomic cation 16, polyatomic inorganic ion 19
 | Ca+2 | Ca+2 | monatomic cation | retained in water |
 | Cl- | Cl- | monatomic anion | retained in water |
 | ClO- | ClO- | polyatomic inorganic ion | retained in water |
+| Co+2 | Co+2 | monatomic cation | retained in water |
+| Cr+3 | Cr+3 | monatomic cation | retained in water |
+| Cr2O7-2 | Cr2O7-2 | polyatomic inorganic ion | retained in water |
+| CrO4-2 | CrO4-2 | polyatomic inorganic ion | retained in water |
 | Cu+1 | Cu+1 | monatomic cation | retained in water |
 | Cu+2 | Cu+2 | monatomic cation | retained in water |
+| Fe(CN)6-3 | Fe(CN)6-3 | polyatomic inorganic ion | retained in water |
+| Fe(CN)6-4 | Fe(CN)6-4 | polyatomic inorganic ion | retained in water |
 | Fe+2 | Fe+2 | monatomic cation | retained in water |
 | Fe+3 | Fe+3 | monatomic cation | retained in water |
 | H+ | H+ | monatomic cation | retained in water |
 | H2BO3- | H2BO3- | polyatomic inorganic ion | retained in water |
 | H2PO4- | H2PO4- | polyatomic inorganic ion | retained in water |
 | HCO3- | HCO3- | polyatomic inorganic ion | retained in water |
+| HCrO4- | HCrO4- | polyatomic inorganic ion | retained in water |
 | HPO4-2 | HPO4-2 | polyatomic inorganic ion | retained in water |
+| HS- | HS- | polyatomic inorganic ion | retained in water |
 | HSO3- | HSO3- | polyatomic inorganic ion | retained in water |
 | I- | I- | monatomic anion | retained in water |
 | K+ | K+ | monatomic cation | retained in water |
@@ -49,9 +58,11 @@ Ion classes: monatomic anion 3, monatomic cation 16, polyatomic inorganic ion 19
 | NO2- | NO2- | polyatomic inorganic ion | retained in water |
 | NO3- | NO3- | polyatomic inorganic ion | retained in water |
 | Na+ | Na+ | monatomic cation | retained in water |
+| Ni+2 | Ni+2 | monatomic cation | retained in water |
 | OH- | OH- | polyatomic inorganic ion | retained in water |
 | PO4-3 | PO4-3 | polyatomic inorganic ion | retained in water |
 | Pb+2 | Pb+2 | monatomic cation | retained in water |
+| S-2 | S-2 | monatomic anion | retained in water |
 | S2O3-2 | S2O3-2 | polyatomic inorganic ion | retained in water |
 | S4O6-2 | S4O6-2 | polyatomic inorganic ion | retained in water |
 | SCN- | SCN- | polyatomic inorganic ion | retained in water |

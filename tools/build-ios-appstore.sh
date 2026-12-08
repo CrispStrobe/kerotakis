@@ -51,6 +51,17 @@ mkdir -p "$PROFDIR"
 cp "$PROF" "$PROFDIR/$UUID.mobileprovision"
 echo "   installed $UUID.mobileprovision"
 
+# Xcode 27's SwiftPM internalizes the @_cdecl exports of Tauri's Swift
+# package; swift-rs promotes them back to global with rustup's
+# llvm-objcopy, and without it only emits a build-script warning cargo
+# hides. The failure then surfaces ten minutes later as "Undefined symbols:
+# _log_stdout, _on_webview_created, _run_plugin_command". Say it here.
+XCODE_MAJOR="$(xcodebuild -version | sed -n 's/^Xcode \([0-9]*\).*/\1/p')"
+if [ "${XCODE_MAJOR:-0}" -ge 27 ]; then
+    OBJCOPY="$(rustc --print sysroot)/lib/rustlib/$(uname -m | sed 's/arm64/aarch64/')-apple-darwin/bin/llvm-objcopy"
+    [ -x "$OBJCOPY" ] || { echo "Xcode $XCODE_MAJOR needs llvm-objcopy: rustup component add llvm-tools"; exit 1; }
+fi
+
 # xcodegen is not preinstalled on a clean macOS runner; `tauri ios init`
 # brew-installs it silently, which is a dependency worth making explicit.
 command -v xcodegen >/dev/null || brew install xcodegen
@@ -82,6 +93,25 @@ rm -rf "$GEN/Externals" "$GEN/build" "$GEN/project.yml" "$GEN"/*.xcodeproj
 
 echo "== tauri ios init"
 npx tauri ios init
+
+echo "== our app icon into the asset catalogue"
+# `tauri ios init` fills AppIcon.appiconset with Tauri's stock artwork, and
+# gen/ is not tracked, so without this copy every build ships the generic
+# Tauri icon (0.1.8 (8) did, while the build checks only that SOME icon existed). The file names are the ones `tauri icon`
+# writes, which are the names the generated Contents.json references.
+APPICON="$GEN/Assets.xcassets/AppIcon.appiconset"
+[ -d "$APPICON" ] || { echo "no $APPICON after tauri ios init"; exit 1; }
+for f in "$TAURI"/icons/ios/AppIcon-*.png; do
+    name="$(basename "$f")"
+    grep -q "\"$name\"" "$APPICON/Contents.json" \
+        || { echo "Contents.json does not reference $name"; exit 1; }
+    cp "$f" "$APPICON/$name"
+done
+for name in $(python3 -c 'import json,sys; print("\n".join(i["filename"] for i in json.load(open(sys.argv[1], encoding="utf-8"))["images"] if "filename" in i))' "$APPICON/Contents.json"); do
+    cmp -s "$APPICON/$name" "$TAURI/icons/ios/$name" \
+        || { echo "$name in the catalogue is not our committed icon"; exit 1; }
+done
+echo "   $(ls "$TAURI"/icons/ios/AppIcon-*.png | wc -l | tr -d ' ') icons copied and verified"
 
 echo "== the privacy manifest"
 python3 "$ROOT/tools/ios/patch-privacy.py"
@@ -190,6 +220,10 @@ codesign --verify -R="anchor apple generic" --verbose "$APP" 2>&1 | tail -2
     || { echo "embedded.mobileprovision is missing"; exit 1; }
 /usr/libexec/PlistBuddy -c "Print :ITSAppUsesNonExemptEncryption" "$APP/Info.plist"
 /usr/libexec/PlistBuddy -c "Print :UIRequiredDeviceCapabilities" "$APP/Info.plist"
+# iPadOS 27 traps at launch without the UIScene lifecycle (0.1.7 (7) was
+# rejected for it). tao only adopts scenes when this key is true.
+[ "$(/usr/libexec/PlistBuddy -c "Print :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes" "$APP/Info.plist" 2>/dev/null)" = "true" ] \
+    || { echo "Info.plist has no UIApplicationSceneManifest with multiple scenes — tao stays on the legacy lifecycle and iPadOS 27 crashes on launch"; exit 1; }
 PLIST_VERSION="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist")"
 [ "$PLIST_VERSION" = "$VERSION" ] \
     || { echo "Info.plist says $PLIST_VERSION, tauri.conf.json says $VERSION"; exit 1; }

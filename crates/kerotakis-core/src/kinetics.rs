@@ -697,7 +697,7 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
                     thermal_activity_midpoint_k: 318.15,
                     thermal_activity_width_k: 2.0,
                 },
-                provenance: "Catalase, Ea ≈ 23 kJ/mol; Ogura & Yamazaki, J. Biochem. 1983 (PMID 6630165) measured Kₘ = 1.29–1.39 M and first-order behaviour below 0.1 M. Effective site concentration is normalized to the standard dry-yeast surrogate dose, whose biological activity varies by product; Kerotakis applies explicitly editorial, bounded hydration and high-temperature activity envelopes rather than claiming universal yeast activity or irreversible denaturation history",
+                provenance: "Catalase, Ea ≈ 23 kJ/mol; Ogura & Yamazaki, J. Biochem. 1983 (PMID 6630165) measured Kₘ = 1.29–1.39 M and first-order behaviour below 0.1 M. Effective site concentration is normalized to the standard dry-yeast surrogate dose, whose biological activity varies by product; Kerotakis applies explicitly editorial, bounded hydration and high-temperature activity envelopes rather than claiming universal yeast activity; a catalase lot heated past the editorial catalase denaturation temperature in enzyme::FAMILIES (55 °C) is held irreversibly inactive, a qualitative threshold rather than a measured inactivation rate",
             },
             // Bottle and ion siblings, the `MnO4-`/`KMnO4` pattern. KI now
             // speciates (2026-10-27), so a solved vessel holds `K+` and
@@ -1383,6 +1383,181 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         source_ids: &["kerotakis:kinetics:peroxide-melanin-bleach"],
         provenance: "Oxidative bleaching of the melanin chromophore by hydrogen peroxide, written as one atom-balanced step on the pigment's repeat unit: C₈H₇NO₂ + H₂O₂ → C₈H₇NO₃ + H₂O. That hydrogen peroxide decolourises melanin, and that what it leaves behind is a mixture of smaller colourless fragments rather than any one compound, is the standard description; the single-product bookkeeping is this bench's own convention and is stated in `hair_pigment_ox`'s provenance, where the reader meets it. Editorial judgement (Kerotakis): BOTH RATE PARAMETERS ARE CHOSEN RATHER THAN MEASURED - see the uncertainty note, which is the one field on this row that would have to change if a real constant were ever installed. What the entry claims is that the colour goes, that it takes minutes, and that the atoms are conserved while it does",
     },
+    // D4 (2026-12-01 sweep), extends G3. Iron in dilute hydrochloric
+    // acid: the displacement route's hydrogen-overpotential gate said
+    // "kinetically blocked" because 0.2 M HCl clears iron's 0.40 V
+    // barrier by nothing, and a gate is a yes/no answer to a question
+    // about a rate. Iron filings visibly fizz in dilute acid on a lesson
+    // timescale, so the question gets a measured rate instead. This row is
+    // one member of a table: `acid_dissolution_row` finds any registry
+    // entry of the shape `M(s) + n H+ → M^n+ + H2↑`, and the displacement
+    // route hands such a metal to the clock instead of vetoing it. A metal
+    // with no such row (lead today) keeps the overpotential veto
+    // exactly as before. A new metal is a new row here, nothing else.
+    KineticReaction {
+        id: "iron-acid-dissolution",
+        equation: "Fe + 2 H⁺ → Fe²⁺ + H₂↑",
+        stoichiometry: &[
+            StoichiometricTerm {
+                species: "Fe",
+                coefficient: -1.0,
+                phase: Phase::Solid,
+            },
+            StoichiometricTerm {
+                species: PROTON,
+                coefficient: -2.0,
+                phase: Phase::Aqueous,
+            },
+            // Iron(II), never iron(III): H+ cannot take iron past +2, and
+            // the pale green of the solution is this ion's.
+            StoichiometricTerm {
+                species: "Fe+2",
+                coefficient: 1.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "H2",
+                coefficient: 1.0,
+                phase: Phase::Gas,
+            },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        // rate (mol/L/s) = k·[Fe]·a(H+); times the liquid volume that is
+        // extent/s = k·n(Fe)·a(H+): iron amount stands in for iron area,
+        // as it does in `iron-corrosion`, through the stated particle size.
+        forward: RateExpression {
+            orders: &[
+                OrderTerm {
+                    species: "Fe",
+                    phase: Some(Phase::Solid),
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: PROTON,
+                    phase: None,
+                    order: 1.0,
+                },
+            ],
+            arrhenius: RateLaw {
+                // k(298.15 K) = j·S/a(H+, 1 M) with
+                //   j = 451.06 µA/cm² / (2F) = 2.337e-9 mol cm⁻² s⁻¹, the
+                //     uninhibited ("blank") corrosion current density of
+                //     mild steel in 1 M HCl at 298 K (Diki et al. 2021,
+                //     Table 4);
+                //   S = 6·V_m/d = 4255 cm²/mol for spheres of d = 100 µm
+                //     (V_m = 55.845/7.874 cm³/mol) — the stated geometric
+                //     assumption for filings;
+                //   a(H+, 1 M HCl) = 0.809, the mean activity coefficient of
+                //     1 m HCl (Robinson & Stokes, Electrolyte Solutions,
+                //     2nd ed., 1959, Appendix 8.10);
+                // giving k = 1.2295e-5 s⁻¹, and with Ea = 92.23 kJ/mol
+                // (same paper, Table 3, blank) A = k·exp(Ea/RT) = 1.769e11.
+                pre_exponential: 1.769e11,
+                temperature_exponent: 0.0,
+                activation_energy: 92_230.0,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "measured for mild steel in 1 M HCl over 298-318 K (Arrhenius extrapolation outside that window is not validated) by weight loss and Tafel extrapolation; applied to strong-acid equivalents the bench represents, and withheld (with the proton-consumption boundary notice) where a buffer or weak acid would replenish protons",
+        },
+        uncertainty: Uncertainty {
+            relative: None,
+            note: "the corrosion current is one laboratory's blank measurement on mild steel, not pure iron; the first-order dependence on proton activity is the activation-controlled hydrogen-evolution assumption, not a fitted order; the particle size (100 µm, filings) converts the measured flux per area into a rate per mole and is a stated assumption — a nail dissolves far more slowly per mole than this, a fine powder faster. Within an integration interval the activity coefficient is frozen. The reaction heat is not priced by this row",
+        },
+        source_ids: &["kerotakis:kinetics:iron-acid-dissolution"],
+        provenance: "N. Y. S. Diki, N. H. Coulibaly, K. F. Kassi, A. Trokourey, 'Mild steel corrosion inhibition by synthesized 7-(Ethylthiobenzimidazolyl) Theophylline', J. Electrochem. Sci. Eng. 11(2) (2021) 97-106, doi:10.5599/jese.952: blank 1 M HCl at 298 K, j_corr = 451.06 µA/cm² (Table 4) and Ea = 92.23 kJ/mol (Table 3). Proton activity of 1 m HCl from the mean activity coefficient 0.809 (Robinson & Stokes, Electrolyte Solutions, 2nd ed., Butterworths 1959). Stoichiometry Fe + 2 H+ -> Fe2+ + H2 is the standard non-oxidising-acid reaction; iron(III) is not formed. Editorial judgement (Kerotakis): the 100 µm filings geometry that turns flux per area into a rate per mole",
+    },
+    // G3 (2026-12-01 sweep). Zinc in dilute strong acid: the same table as
+    // iron. The overpotential veto said "kinetically blocked" for zinc in
+    // 0.1 M acid, yet zinc does dissolve in dilute acid, slowly, with
+    // hydrogen; this row says how slowly. Weak acids and buffers still keep
+    // the veto through `proton_consumption_boundary`, so zinc in vinegar
+    // is unchanged.
+    KineticReaction {
+        id: "zinc-acid-dissolution",
+        equation: "Zn + 2 H⁺ → Zn²⁺ + H₂↑",
+        stoichiometry: &[
+            StoichiometricTerm {
+                species: "Zn",
+                coefficient: -1.0,
+                phase: Phase::Solid,
+            },
+            StoichiometricTerm {
+                species: PROTON,
+                coefficient: -2.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "Zn+2",
+                coefficient: 1.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "H2",
+                coefficient: 1.0,
+                phase: Phase::Gas,
+            },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        // extent/s = k·n(Zn)·a(H+), as for iron.
+        forward: RateExpression {
+            orders: &[
+                OrderTerm {
+                    species: "Zn",
+                    phase: Some(Phase::Solid),
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: PROTON,
+                    phase: None,
+                    order: 1.0,
+                },
+            ],
+            arrhenius: RateLaw {
+                // k(318.15 K) = r·S/(M·a(H+, 1 M)) with
+                //   r = 15.56e-3 g cm⁻² h⁻¹, the uninhibited ("blank")
+                //     weight-loss corrosion rate of zinc in 1.0 M HCl at
+                //     318 K over 3 h (Pesha et al. 2023, Table 1), i.e.
+                //     6.611e-8 mol cm⁻² s⁻¹ with M = 65.38 g/mol;
+                //   S = 6·V_m/d = 5494 cm²/mol for spheres of d = 100 µm
+                //     (V_m = 65.38/7.14 cm³/mol, the registry's zinc) — the
+                //     same stated geometry as the iron row;
+                //   a(H+, 1 M HCl) = 0.809 (Robinson & Stokes 1959);
+                // giving k(318.15 K) = 4.490e-4 s⁻¹. With the blank
+                // Ea = 30.85 kJ/mol (same paper, Table 3, from 318-338 K)
+                // A = k·exp(Ea/RT) = 52.14, and k(298.15 K) = 2.05e-4 s⁻¹
+                // (an Arrhenius extrapolation 20 K below the measured window).
+                pre_exponential: 52.14,
+                temperature_exponent: 0.0,
+                activation_energy: 30_850.0,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "measured by weight loss for zinc in 1.0 M HCl at 318-338 K; room temperature is an Arrhenius extrapolation below that window; applied to strong-acid equivalents the bench represents, and withheld (with the proton-consumption boundary notice) where a buffer or weak acid would replenish protons",
+        },
+        uncertainty: Uncertainty {
+            relative: None,
+            note: "one laboratory's blank weight-loss rate on zinc of unstated purity (impurities such as iron or copper speed zinc's dissolution markedly); the paper's tabulated rate implies an exposed area of 6 cm² for its stated 3 cm × 4 cm coupons, an inconsistency in the source that is not resolved here and is taken as tabulated; the first-order dependence on proton activity is an assumption, not a fitted order; the 100 µm particle size converts flux per area into a rate per mole and is a stated assumption — granules dissolve more slowly per mole, dust faster. The reaction heat is not priced by this row",
+        },
+        source_ids: &["kerotakis:kinetics:zinc-acid-dissolution"],
+        provenance: "T. Pesha, V. L. Mulaudzi, P. P. Mkhonto, M. P. Mothapo, T. Mothlathlo, 'Inhibition of zinc corrosion by glycerol stearate in 1.0M hydrochloric acid medium with experimental, theoretical, and electrochemical techniques', J. Anal. Pharm. Res. 12(2) (2023) 60-66, doi:10.15406/japlr.2023.12.00424: blank 1.0 M HCl, weight-loss corrosion rate 15.56 × 10⁻³ g cm⁻² h⁻¹ at 318 K (Table 1) and Ea = 30.85 kJ/mol (Table 3). Proton activity of 1 m HCl from the mean activity coefficient 0.809 (Robinson & Stokes, Electrolyte Solutions, 2nd ed., Butterworths 1959). Stoichiometry Zn + 2 H+ -> Zn2+ + H2 is the standard non-oxidising-acid reaction. Editorial judgement (Kerotakis): the 100 µm particle geometry that turns flux per area into a rate per mole",
+    },
 ];
 
 thread_local! {
@@ -1653,8 +1828,18 @@ fn hydrated_enzyme_amount(vessel: &Vessel, species: &str, total_amount: f64) -> 
         (6.0 * 2_f64.powf((298.15 - vessel.temperature.0) / 10.0)).clamp(2.0, 30.0);
     let mut tracked = 0.0;
     let mut active = 0.0;
+    // A lot heated past its denaturation temperature is tracked and dead,
+    // whatever its source (`protein::record_heat_history`).
+    for lot in vessel
+        .lots
+        .iter()
+        .filter(|lot| lot.species.0 == species && lot.heat_denatured)
+    {
+        tracked += lot.moles.0;
+    }
     for lot in vessel.lots.iter().filter(|lot| {
-        lot.species.0 == species
+        !lot.heat_denatured
+            && lot.species.0 == species
             && lot.source.as_deref() == Some(crate::vessel::DRY_YEAST_RECIPE_SOURCE)
     }) {
         tracked += lot.moles.0;
@@ -1770,6 +1955,44 @@ impl Catalyst<'_> {
 
 pub fn lookup(id: &str) -> Option<&'static KineticReaction<'static>> {
     REGISTRY.iter().find(|r| r.id == id)
+}
+
+/// The measured acid-dissolution rate row for `metal`, if the bench has one.
+///
+/// The table is the registry itself: any entry of the shape
+/// `M(s) + n H⁺ → M^n⁺ + H₂↑` (the metal consumed as a solid, protons
+/// consumed, hydrogen gas produced) is this metal's sourced rate in a
+/// non-oxidising acid. The displacement route asks here before it vetoes a
+/// metal on its hydrogen overpotential: with a row, the clock dissolves the
+/// metal at the measured rate; without one, the veto stands unchanged.
+pub fn acid_dissolution_row(metal: &str) -> Option<&'static KineticReaction<'static>> {
+    REGISTRY
+        .iter()
+        .find(|reaction| is_acid_dissolution_of(reaction, metal))
+}
+
+/// Whether `reaction` is an acid-dissolution row for `metal` (see
+/// [`acid_dissolution_row`]).
+pub fn is_acid_dissolution_of(reaction: &KineticReaction<'_>, metal: &str) -> bool {
+    let has = |species: &str, phase: Phase, consumed: bool| {
+        reaction.stoichiometry.iter().any(|term| {
+            term.species == species && term.phase == phase && (term.coefficient < 0.0) == consumed
+        })
+    };
+    has(metal, Phase::Solid, true)
+        && has(PROTON, Phase::Aqueous, true)
+        && has("H2", Phase::Gas, false)
+}
+
+/// Whether `reaction_id` names any metal's acid-dissolution row.
+pub fn is_acid_dissolution_row(reaction_id: &str) -> bool {
+    lookup(reaction_id).is_some_and(|reaction| {
+        reaction
+            .stoichiometry
+            .iter()
+            .filter(|term| term.phase == Phase::Solid && term.coefficient < 0.0)
+            .any(|term| is_acid_dissolution_of(reaction, term.species))
+    })
 }
 
 /// Whether changing this solid's exposed area can change a shipped rate law.
@@ -2746,6 +2969,25 @@ mod tests {
         assert!(steep_ratio > 5.0, "{steep_ratio:.2}");
     }
 
+    /// D4: the acid-dissolution table is read off the registry by shape,
+    /// so a metal with a row is found and one without is not.
+    #[test]
+    fn acid_dissolution_rows_are_found_by_shape() {
+        let iron = acid_dissolution_row("Fe").expect("iron has a measured row");
+        assert_eq!(iron.id, "iron-acid-dissolution");
+        assert!(is_acid_dissolution_row("iron-acid-dissolution"));
+        assert!(acid_dissolution_row("Pb").is_none());
+        assert!(acid_dissolution_row("Cu").is_none());
+        assert!(acid_dissolution_row("Zn").is_some());
+        assert!(is_acid_dissolution_row("zinc-acid-dissolution"));
+        assert!(!is_acid_dissolution_row("iron-corrosion"));
+        assert!(!is_acid_dissolution_row("thiosulfate-acid"));
+        assert!(lint_reaction(iron).is_empty(), "{:?}", lint_reaction(iron));
+        // Measured value: k(298.15 K) = 1.23e-5 s⁻¹ per unit proton activity.
+        let k = iron.forward.arrhenius.rate_constant(298.15);
+        assert!((k / 1.2295e-5 - 1.0).abs() < 2e-3, "{k:e}");
+    }
+
     #[test]
     fn concentration_sets_the_rate_through_the_order() {
         let a = thiosulfate(25.0, 0.005);
@@ -3051,6 +3293,7 @@ mod tests {
             source: Some(crate::vessel::DRY_YEAST_RECIPE_SOURCE.to_string()),
             particle_size_um: None,
             suspended_fraction: None,
+            heat_denatured: false,
         });
         vessel
     }
@@ -3350,6 +3593,12 @@ mod tests {
             v.deposit(SpeciesId::new("water"), Moles(5.5343), Phase::Liquid);
             for term in r.reactants() {
                 v.deposit(SpeciesId::new(term.species), Moles(0.02), term.phase);
+            }
+            // An acid-dissolution row is gated on acid beyond the room: a
+            // dissolved strong acid shows as the negative solute charge of
+            // its unpaired anion, so the deposited protons are booked so.
+            if is_acid_dissolution_row(r.id) {
+                v.solute_charge = -0.02;
             }
             v.solution = Some(crate::vessel::SolutionInfo {
                 solvent_activity: None,

@@ -38,7 +38,10 @@ env:
 jobs:
   build:
     name: ${{ matrix.platform }}
-    runs-on: macos-latest
+    # ITMS-90725: from April 2027 App Store Connect only accepts builds made
+    # with the iOS 27 SDK (Xcode 27). macos-latest still ships Xcode 26.x, so
+    # the store builds run on GitHub's xcode-27 image (arm64, Xcode 27.x).
+    runs-on: xcode-27
     strategy:
       fail-fast: false
       matrix:
@@ -63,6 +66,14 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         with:
           targets: ${{ matrix.platform == 'ios' && 'aarch64-apple-ios' || 'aarch64-apple-darwin,x86_64-apple-darwin' }}
+          # Xcode 27's SwiftPM emits @_cdecl exports as LOCAL symbols in a
+          # static product. swift-rs (which builds Tauri's Swift half for iOS)
+          # re-globalizes them with rustup's llvm-objcopy — and when that tool
+          # is absent it only prints a dependency build-script warning cargo
+          # never shows, so the link dies on `_log_stdout`,
+          # `_on_webview_created`, `_run_plugin_command`. Run 44795450857.
+          # tools/build-ios-appstore.sh refuses to start without it.
+          components: llvm-tools
       - uses: Swatinem/rust-cache@v2
         if: steps.gate.outputs.run == 'true'
         with:
@@ -89,6 +100,23 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         run: python3 -m pip install --quiet --disable-pip-version-check cryptography
 
+      # Build with the newest Xcode 27, and fail before signing if the SDK
+      # is older. App Store Connect flagged 0.1.6 (ITMS-90725) for the iOS
+      # 26.5 SDK: from April 2027 uploads must be built with the 27 SDK.
+      - name: Select the newest Xcode 27 and require the 27 SDK
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          XC=$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XC/Contents/Developer"
+          xcodebuild -version
+          if [ "${{ matrix.platform }}" = "ios" ]; then sdkname=iphoneos; else sdkname=macosx; fi
+          sdk=$(xcrun --sdk "$sdkname" --show-sdk-version)
+          echo "$sdkname SDK $sdk"
+          if [ "${sdk%%.*}" -lt 27 ]; then
+            echo "::error::$sdkname SDK $sdk < 27 (ITMS-90725)"; exit 1
+          fi
+
       - name: Install the app's dependencies
         if: steps.gate.outputs.run == 'true'
         working-directory: web/app
@@ -112,7 +140,10 @@ jobs:
         run: |
           set -euo pipefail
           KEYCHAIN="$RUNNER_TEMP/kerotakis.keychain-db"
-          PASSWORD="$(uuidgen)"
+          # Empty password: on the xcode-27 image unlock-keychain rejects the
+          # password the keychain was just created with (runner-images#14837).
+          # The keychain lives in RUNNER_TEMP on a single-use VM.
+          PASSWORD=""
           security create-keychain -p "$PASSWORD" "$KEYCHAIN"
           security set-keychain-settings -lut 21600 "$KEYCHAIN"
           security unlock-keychain -p "$PASSWORD" "$KEYCHAIN"

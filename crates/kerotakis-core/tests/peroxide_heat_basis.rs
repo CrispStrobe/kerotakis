@@ -48,7 +48,18 @@ fn check_conversion(before: &Vessel, after: &Vessel, events: &[Event]) -> f64 {
     let n = |v: &Vessel, key| v.moles_of(&SpeciesId::new(key)).0;
     let consumed = n(before, "H2O2") - n(after, "H2O2");
     assert!(consumed > 1e-8 && consumed < n(before, "H2O2"));
-    assert!((n(after, "O2") - n(before, "O2") - consumed / 2.0).abs() < 1e-12);
+    // The oxygen is made in an open vessel, so it does not stay: what the
+    // vessel kept plus what crossed the open boundary (gas_evolved) is the
+    // stoichiometric half of the peroxide consumed. O2's bubble threshold in
+    // water is ~1.3 mmol/(L atm) (Sander 2015) with no aqueous owner here.
+    let evolved: f64 = events
+        .iter()
+        .filter_map(|e| match e {
+            Event::GasEvolved { species, moles, .. } if species.0 == "O2" => Some(moles.0),
+            _ => None,
+        })
+        .sum();
+    assert!((n(after, "O2") - n(before, "O2") + evolved - consumed / 2.0).abs() < 1e-12);
     assert!((n(after, "water") - n(before, "water") - consumed).abs() < 1e-12);
     assert_eq!(n(before, "KI"), n(after, "KI"));
     let q = heat(events);

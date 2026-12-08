@@ -255,6 +255,7 @@
       "Und eine Kupferelektrode.",
       "Verbinde sie: Die Zelle bietet etwa 1,1 V — die Entladerichtung, die die Spannungsreihe bevorzugt.",
       "Jetzt 386 Sekunden lang Strom in die Gegenrichtung treiben. Frisches Zink scheidet sich gegen diese Vorliebe wieder ab, und die Abscheidung hält im sauer werdenden Bad, weil die Wasserstoffbildung auf Zink langsam ist — eine kinetische Leine, keine thermodynamische.",
+      "Zehn Minuten auf der Uhr. Das angesäuerte Bad knabbert mit seiner gemessenen, langsamen Korrosionsgeschwindigkeit am frischen Zink: ein dünnes Rinnsal Wasserstoff, der größte Teil der Abscheidung bleibt.",
       "Gib starke Säure hinzu, und die Leine reißt: Das Zink löst sich, Wasserstoff perlt ab, und die gespeicherte Ladung entweicht als Gas."
     ],
     "chloride-complexes-redissolve-silver": [
@@ -930,7 +931,8 @@
       "0,1 mol Peroxid.",
       "Ein tausendstel Gramm Katalase, das es binnen einer Sekunde erledigt.",
       "Eine Sekunde, und das Peroxid ist weg.",
-      "Sieh es dir an: Blasen steigen durch die Flüssigkeit, und etwa 0,05 mol Sauerstoff — rund 1,2 Liter — sind jetzt im Kolben. Die Menge ist exakt, und messen lässt sie sich hier nicht: Eine echte Werkbank würde das Gas in eine Spritze drücken und Milliliter ablesen, und diese Ablesung wäre der Versuch. Zu wissen, welcher Teil einer Antwort die Rechnung ist und welcher die Ausrüstung, lohnt sich bei jeder Simulation."
+      "Sieh es dir an: Der Kolben sprudelt, und etwa 0,05 mol Sauerstoff — rund 1,2 Liter — strömen aus seinem offenen Hals. Wasser hält nur etwa 1,3 mmol Sauerstoff pro Liter und Atmosphäre, also muss fast alles als Blasen entweichen; das Labor zählt ihn beim Entweichen.",
+      "Ein glimmender Span im Hals flammt wieder auf: Das ausströmende Gas ist Sauerstoff, keine Luft. Eine Gasspritze am selben Hals würde das Volumen anzeigen."
     ],
     "the-plating-bath-turns-acid": [
       "100 mL Wasser.",

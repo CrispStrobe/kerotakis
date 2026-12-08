@@ -36,6 +36,25 @@ use kerotakis_phreeqc::derived::{self, mineral_crosswalk, solubility_gap, Solubi
 /// eight rows, eight phase names leave the unmatched count, and none of the
 /// eight carries a reviewed solubility: the gap grows from 24 to 32.
 ///
+/// 2026-11-21: the soluble-salt class (A2) adds KBr, CuCl2, Na3PO4 and
+/// Al2(SO4)3. Only CuCl2 is a database phase (Melanothallite), so the gap
+/// grows by one and the other three join the non-database solids.
+///
+/// 2026-11-21 (H3): potassium dichromate and potassium chromate join the
+/// registry; minteq.v4 spells both as phases and both carry a reviewed
+/// solubility (CRC/Merck via HSDB), so two rows join the crosswalk with a
+/// solubility. Both are unbookable (no registry chromium ion) and are never
+/// posed. Sodium nitrite joins too and is not a database phase.
+///
+/// 2026-11-24: the alkali-metal + water class (A3) adds the metals Na, K
+/// and Ca. None is a database phase, so the gap is unchanged and all three
+/// join the non-database solids.
+///
+/// 2026-11-24 (C1 sulfur lane): CuS, PbS and ZnS join the registry so
+/// aqueous sulfide can precipitate them; all three are database phases
+/// (covellite, galena, sphalerite, ZnS under several names), with no
+/// reviewed solubility claimed, so the gap grows by three.
+///
 /// The gap was 24 before that. Nine of the 33 have been sourced to papers that were
 /// read in full rather than to a handbook — four on the morning of
 /// 2026-09-21 and five more the same day, once `saturation_moves` stopped
@@ -43,19 +62,72 @@ use kerotakis_phreeqc::derived::{self, mineral_crosswalk, solubility_gap, Solubi
 /// The 24 that remain are still counted in full, which is the deliberate
 /// pessimism, and `PLAN.md` says of each one why no value could be
 /// sourced.
+///
+/// 2026-11-24 (missing-species lane): five registry solids join. MgCl2 and
+/// urea are not database phases. CoCl2, bischofite (MgCl2·6H2O) and
+/// magnetite are database phases without a reviewed solubility, so the gap
+/// grows by three; magnetite is not posable (the route books iron as
+/// iron(II), and Fe3O4 holds iron(II) and iron(III) together).
+///
+/// 2026-11-25 (redox species): KHSO4, K2SO4 and Cu(NO3)2 join. K2SO4 is a
+/// database phase (arcanite) without a reviewed solubility; the other two
+/// are not database phases.
+///
+/// 2026-11-25 (complex salts): five registry solids join. K4[Fe(CN)6] and
+/// K3[Fe(CN)6] dissolve and are not phases; Prussian blue, Cu2[Fe(CN)6] and
+/// Zn2[Fe(CN)6] are minteq.v4 slice phases (cited Ksp) matched through the
+/// conserved hexacyanoferrate pseudo-element, so the gap grows by three.
+/// Seven slice phases join the 683 distinct minerals (690).
+///
+/// 2026-11-26 (chromium(VI) speciation): minteq.v4.dat's K2CrO4 and
+/// K2Cr2O7 phases become posable now that a Cr(6) total books on its own
+/// ions, so two rows leave the not-posable count.
+///
+/// 2026-11-27 (chromate solids): PbCrO4, Ag2CrO4 and BaCrO4 join, each a
+/// minteq.v4 phase under its formula without a reviewed solubility, so the
+/// gap grows by three and three phases gain a registry solid.
+///
+/// 2026-11-27 (hydroxide redissolution): Al(OH)3 and Ni(OH)2 join, both
+/// database phases without a reviewed solubility (gap +2). Al(OH)3 matches
+/// three phase names (Gibbsite, wateq4f `Al(OH)3(a)`, minteq.v4
+/// `Al(OH)3(am)`), Ni(OH)2 one, so four names gain a registry solid and
+/// one more row has several names. NOT YET CHECKED BY A RUN: pinned from
+/// the phase blocks by hand; a failure prints the true totals.
+///
+/// 2026-11-28 (nitrate decomposition): potassium nitrite joins as a registry
+/// solid that is not a database phase (registry solids and the
+/// not-a-database-phase count each +1; the gate printed these totals).
+/// 2026-11-28 (haloform): iodoform joins the same way (+1 each).
+/// 2026-11-30 (open gaps): lead(II) oxide joins and matches three database
+/// phase names (Litharge and Massicot across wateq4f/minteq.v4), without a
+/// reviewed solubility: registry solids, database phases and the gap +1,
+/// several-names +1, unmatched names -3 (as the gate printed).
+/// 2026-12-01 (sweep gap D8): potassium chlorate joins as a registry solid
+/// that is not a database phase (registry solids and not-a-database-phase
+/// +1 each, as the gate printed).
+/// 2026-12-01 (sweep-B): iron(II) sulfide and copper(I) sulfide join, both
+/// database phases without a reviewed solubility: registry solids, database
+/// phases and the gap +2, unmatched names -3, several-names +1. Cu2S is not
+/// posable (the route books copper as copper(II)), so not-posable +1. Totals
+/// as the gate printed.
+/// 2026-12-02 (sweep D): silver(I) oxide joins as a database phase
+/// (wateq4f and minteq.v4 `Ag2O`) without a reviewed solubility, and
+/// ammonium sulfate as a registry solid that is not a database phase:
+/// registry solids +2, database phases and the gap +1, not-a-database-phase
+/// +1, unmatched names -1 (as the gate printed).
 #[test]
 fn the_gap_is_counted_from_both_datasets() {
     assert_eq!(
         solubility_gap(),
         SolubilityGap {
-            registry_solids: 102,
-            database_phases: 45,
-            with_reviewed_solubility: 12,
-            without_reviewed_solubility: 33,
-            not_a_database_phase: 57,
-            phases_without_a_registry_solid: 612,
-            several_phase_names: 12,
-            not_posable: 9,
+            registry_solids: 150,
+            database_phases: 72,
+            with_reviewed_solubility: 14,
+            without_reviewed_solubility: 58,
+            not_a_database_phase: 78,
+            phases_without_a_registry_solid: 581,
+            several_phase_names: 17,
+            not_posable: 13,
         },
         "the crosswalk has drifted from the shipped databases or registry"
     );
@@ -95,8 +167,8 @@ fn which_database_phases_have_a_reviewed_solubility() {
     assert_eq!(
         with,
         vec![
-            "AgCl", "BaSO4", "Ca(OH)2", "CaCO3", "CuO", "Fe(OH)3", "KCl", "Mg(OH)2", "NaCl", "S",
-            "SiO2", "gypsum",
+            "AgCl", "BaSO4", "Ca(OH)2", "CaCO3", "CuO", "Fe(OH)3", "K2Cr2O7", "K2CrO4", "KCl",
+            "Mg(OH)2", "NaCl", "S", "SiO2", "gypsum",
         ],
         "solids that are database phases AND carry a reviewed solubility"
     );
@@ -111,31 +183,67 @@ fn which_database_phases_have_a_reviewed_solubility() {
         vec![
             "Ag",
             "Ag2CO3",
+            // 2026-11-27: the chromate solids, minteq.v4 log K only.
+            "Ag2CrO4",
+            // 2026-12-02 (sweep D): silver(I) oxide, database log K only.
+            "Ag2O",
             "Ag3PO4",
             "AgBr",
             "AgI",
+            // 2026-11-27: gibbsite and the amorphous hydroxides; no reviewed
+            // solubility is claimed.
+            "Al(OH)3",
+            "Al2O3",
             "BaCO3",
+            "BaCrO4",
             "Ca3(PO4)2",
             "CaO",
+            "CoCl2",
             "Cu",
             "Cu(OH)2",
+            "Cu2(OH)2CO3",
+            // 2026-11-25: hexacyanoferrate precipitates carry a cited Ksp in
+            // the minteq.v4 slice, not a reviewed bench solubility.
+            "Cu2Fe(CN)6",
             "Cu2O",
+            "Cu2S",
+            // A2 (2026-11-21): anhydrous CuCl2 is Melanothallite in both
+            // routed databases; no reviewed solubility is claimed.
+            "CuCl2",
+            // 2026-11-24: covellite, galena and sphalerite; no reviewed
+            // solubility is claimed for any of the three sulfides.
+            "CuS",
             "CuSO4",
             "Fe(OH)2",
             "Fe2O3",
+            "Fe3O4",
+            "FeS",
+            // 2026-11-25: arcanite; no reviewed solubility is claimed.
+            "K2SO4",
+            "MgCO3",
             "MgO",
             "MnO2",
             "Na2SO4",
             "NaHCO3",
+            "Ni(OH)2",
             "Pb",
             "PbCO3",
+            "PbCrO4",
             "PbI2",
+            "PbO",
+            "PbS",
             "PbSO4",
+            "Prussian_blue",
             "Zn",
             "Zn(OH)2",
+            "Zn2Fe(CN)6",
+            "ZnCO3",
+            "ZnO",
+            "ZnS",
             "ZnSO4",
             "antlerite",
             "atacamite",
+            "bischofite",
             "brochantite",
             "chalcanthite",
             "epsomite",
@@ -233,7 +341,21 @@ fn unbookable_database_phases_are_never_posed() {
         .collect();
     assert_eq!(
         not_posable,
-        vec!["Ag", "Cu", "Cu2O", "Fe2O3", "MnO2", "Pb", "S", "SiO2", "Zn"]
+        vec![
+            "Ag",
+            "Al2O3",
+            "Cu",
+            "Cu2(OH)2CO3",
+            "Cu2O",
+            "Cu2S",
+            "Fe2O3",
+            "Fe3O4",
+            "MnO2",
+            "Pb",
+            "S",
+            "SiO2",
+            "Zn"
+        ]
     );
     for key in &not_posable {
         assert!(

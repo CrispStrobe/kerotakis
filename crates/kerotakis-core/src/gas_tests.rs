@@ -94,11 +94,19 @@ pub fn dispatch(vessel: &mut Vessel, vessel_id: VesselId, test: GasTest) -> Vec<
     let mut events = Vec::new();
 
     if matches!(vessel.headspace, Headspace::Open) {
+        if let Some(event) = open_vessel_reading(vessel, vessel_id, test) {
+            events.push(event);
+            return events;
+        }
+        // Worded for any open vessel, gas or no gas: heating KMnO4 that
+        // this bench does not decompose (sweep D, G-D1) was told its gas
+        // "left as it formed" when none had formed.
+        //
         // The test's NAME is a word — Knallgasprobe — so it is a term
         // and the sentence is a clause, which is the whole of I18N-10.
         let reason = Phrase::new(
             "not-modeled.gas-already-gone",
-            "nothing to test — gas left as it formed; \
+            "nothing to test — an open vessel keeps no gas, any that forms leaves as it forms; \
              collect over a sealed vessel first, then run the {test}",
             vec![("test".to_string(), Slot::term("gas-test", test.to_string()))],
         );
@@ -199,6 +207,92 @@ pub fn dispatch(vessel: &mut Vessel, vessel_id: VesselId, test: GasTest) -> Vec<
     }
 
     events
+}
+
+/// The floor each test needs in the gas it meets (mole fraction at 1 atm).
+fn floor(test: GasTest) -> f64 {
+    match test {
+        GasTest::Pop => H2_IGNITION_FLOOR,
+        GasTest::GlowingSplint => O2_RELIGHT_FLOOR,
+        GasTest::Limewater => CO2_TRACE_FLOOR,
+        GasTest::DampLitmus => NH3_TRACE_FLOOR,
+    }
+}
+
+/// An open vessel keeps no headspace, but a test held at its mouth still
+/// meets gas: the gas streaming out of it while it bubbles
+/// ([`crate::gas_boundary::mouth_fraction`]), or — for damp litmus — the
+/// vapour in equilibrium with a dissolved volatile
+/// ([`crate::gas_boundary::vapour_over_solution_atm`]), which is the
+/// classroom test of holding damp red litmus over ammonia solution.
+/// `None` when neither exists: then there is nothing to test.
+fn open_vessel_reading(vessel: &Vessel, id: VesselId, test: GasTest) -> Option<Event> {
+    let target = test.target_species();
+    let threshold = floor(test);
+    if let Some(frac) = crate::gas_boundary::mouth_fraction(vessel, target) {
+        let ml = crate::gas_boundary::evolved_volume_ml(vessel);
+        let positive = frac >= threshold;
+        let notes = match (test, positive) {
+            (GasTest::Pop, true) => format!(
+                "squeaky pop at the mouth — the {ml:.1} mL of gas bubbling out is {:.0}% H₂, \
+                 above the {:.0}% ignition limit; 2 H₂ + O₂ → 2 H₂O",
+                frac * 100.0,
+                threshold * 100.0
+            ),
+            (GasTest::GlowingSplint, true) => format!(
+                "the glowing splint relights at the mouth — the {ml:.1} mL of gas bubbling out \
+                 is {:.0}% O₂ (above the {:.0}% enrichment threshold)",
+                frac * 100.0,
+                threshold * 100.0
+            ),
+            (GasTest::Limewater, true) => format!(
+                "limewater turns milky — the {ml:.1} mL of gas bubbling out is {:.1}% CO₂; \
+                 CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O",
+                frac * 100.0
+            ),
+            (GasTest::DampLitmus, true) => format!(
+                "damp red litmus turns blue — the gas bubbling out is {:.1}% NH₃",
+                frac * 100.0
+            ),
+            (_, false) => format!(
+                "negative — the {ml:.1} mL of gas bubbling out holds {:.2}% {target}, \
+                 below the {:.1}% the {test} needs",
+                frac * 100.0,
+                threshold * 100.0
+            ),
+        };
+        return Some(Event::GasTested {
+            vessel: id,
+            test,
+            positive,
+            notes,
+        });
+    }
+    if test == GasTest::DampLitmus {
+        if let Some(p) = crate::gas_boundary::vapour_over_solution_atm(vessel, target) {
+            let positive = p >= threshold;
+            return Some(Event::GasTested {
+                vessel: id,
+                test,
+                positive,
+                notes: if positive {
+                    format!(
+                        "damp red litmus held over the solution turns blue — dissolved NH₃ \
+                         keeps {:.2}% NH₃ in the air at its surface (Henry's law)",
+                        p * 100.0
+                    )
+                } else {
+                    format!(
+                        "litmus stays red — the dissolved NH₃ keeps only {:.3}% NH₃ at the \
+                         surface, below the {:.1}% detection floor",
+                        p * 100.0,
+                        threshold * 100.0
+                    )
+                },
+            });
+        }
+    }
+    None
 }
 
 fn dispatch_pop(vessel: &mut Vessel, id: VesselId, events: &mut Vec<Event>) {

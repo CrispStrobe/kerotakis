@@ -20,7 +20,7 @@ Ba, Cu flames) from Pearse and Gaydon, *The Identification of Molecular Spectra*
 | Ba | apple green | 553.548 | BaOH | no |
 | Cu | blue-green | 324.754, 327.396 | CuCl/CuOH | no |
 
-Registry species carrying a metal: emits 53, refused 40.
+Registry species carrying a metal: emits 70, refused 77.
 
 | class | species | metals | curated colour |
 |---|---|---|---|
@@ -29,6 +29,8 @@ Registry species carrying a metal: emits 53, refused 40.
 | emits | BaCO3 | Ba | — |
 | emits | BaCl2 | Ba | apple green |
 | emits | BaSO4 | Ba | — |
+| emits | Ca | Ca | orange-red |
+| emits | Ca(CH3COO)2 | Ca | — |
 | emits | Ca(OH)2 | Ca | brick red |
 | emits | Ca+2 | Ca | orange-red |
 | emits | Ca3(PO4)2 | Ca | brick red |
@@ -36,31 +38,46 @@ Registry species carrying a metal: emits 53, refused 40.
 | emits | CaCl2 | Ca | brick red |
 | emits | CaO | Ca | brick red |
 | emits | Cu | Cu | blue-green |
+| emits | Cu(NO3)2 | Cu | — |
 | emits | Cu(OH)2 | Cu | — |
 | emits | Cu+1 | Cu | blue-green |
 | emits | Cu+2 | Cu | blue-green |
+| emits | Cu2(OH)2CO3 | Cu | — |
 | emits | Cu2O | Cu | — |
+| emits | Cu2S | Cu | — |
+| emits | CuCl2 | Cu | blue-green |
 | emits | CuO | Cu | — |
+| emits | CuS | Cu | — |
 | emits | CuSO4 | Cu | blue-green |
+| emits | K | K | lilac |
 | emits | K+ | K | lilac |
+| emits | K2SO4 | K | — |
+| emits | KBr | K | lilac |
 | emits | KCl | K | lilac |
+| emits | KClO3 | K | violet |
+| emits | KHSO4 | K | — |
 | emits | KI | K | — |
 | emits | KIO3 | K | — |
+| emits | KNO2 | K | lilac |
 | emits | KNO3 | K | violet |
 | emits | KOH | K | — |
 | emits | KSCN | K | — |
 | emits | Mg | Mg | a blinding white |
+| emits | Na | Na | bright yellow |
 | emits | Na+ | Na | bright yellow |
 | emits | Na2B4O7 | Na | — |
 | emits | Na2CO3 | Na | — |
+| emits | Na2S | Na | — |
 | emits | Na2S2O3 | Na | bright yellow |
 | emits | Na2SO3 | Na | bright yellow |
 | emits | Na2SO4 | Na | bright yellow |
+| emits | Na3PO4 | Na | bright yellow |
 | emits | NaBr | Na | — |
 | emits | NaCl | Na | bright yellow |
 | emits | NaHCO3 | Na | — |
 | emits | NaHSO3 | Na | — |
 | emits | NaHSO4 | Na | — |
+| emits | NaNO2 | Na | bright yellow |
 | emits | NaNO3 | Na | — |
 | emits | NaOAc | Na | — |
 | emits | NaOCl | Na | — |
@@ -80,23 +97,48 @@ Registry species carrying a metal: emits 53, refused 40.
 | refused | Ag | Ag | — |
 | refused | Ag+ | Ag | — |
 | refused | Ag2CO3 | Ag | — |
+| refused | Ag2CrO4 | Ag+Cr | — |
+| refused | Ag2O | Ag | — |
 | refused | Ag3PO4 | Ag | — |
 | refused | AgBr | Ag | — |
 | refused | AgCl | Ag | — |
 | refused | AgI | Ag | — |
 | refused | AgNO3 | Ag | — |
 | refused | Al | Al | — |
+| refused | Al(OH)3 | Al | — |
+| refused | Al+3 | Al | — |
+| refused | Al2(SO4)3 | Al | — |
+| refused | Al2O3 | Al | — |
+| refused | BaCrO4 | Ba+Cr | — |
+| refused | Co(NO3)2 | Co | — |
+| refused | Co+2 | Co | — |
+| refused | CoCl2 | Co | — |
+| refused | Cr+3 | Cr | — |
+| refused | Cr2O7-2 | Cr | — |
+| refused | CrO4-2 | Cr | — |
+| refused | Cu2Fe(CN)6 | Cu+Fe | — |
 | refused | Fe | Fe | — |
+| refused | Fe(CN)6-3 | Fe | — |
+| refused | Fe(CN)6-4 | Fe | — |
 | refused | Fe(OH)2 | Fe | — |
 | refused | Fe(OH)3 | Fe | — |
 | refused | Fe+2 | Fe | — |
 | refused | Fe+3 | Fe | — |
 | refused | Fe2O3 | Fe | — |
+| refused | Fe3O4 | Fe | — |
 | refused | FeCl3 | Fe | — |
+| refused | FeS | Fe | — |
 | refused | FeSO4 | Fe | — |
+| refused | HCrO4- | Cr | — |
+| refused | K2Cr2O7 | Cr+K | — |
+| refused | K2CrO4 | Cr+K | — |
+| refused | K3Fe(CN)6 | Fe+K | — |
+| refused | K4Fe(CN)6 | Fe+K | — |
 | refused | KMnO4 | K+Mn | — |
 | refused | Mg(OH)2 | Mg | — |
 | refused | Mg+2 | Mg | — |
+| refused | MgCO3 | Mg | — |
+| refused | MgCl2 | Mg | — |
 | refused | MgO | Mg | — |
 | refused | MgSO4 | Mg | — |
 | refused | Mn+2 | Mn | — |
@@ -104,16 +146,28 @@ Registry species carrying a metal: emits 53, refused 40.
 | refused | MnO2 | Mn | — |
 | refused | MnO4- | Mn | — |
 | refused | MnO4-2 | Mn | — |
+| refused | Ni(OH)2 | Ni | — |
+| refused | Ni+2 | Ni | — |
 | refused | Pb | Pb | — |
 | refused | Pb(NO3)2 | Pb | — |
 | refused | Pb+2 | Pb | — |
 | refused | PbCO3 | Pb | — |
+| refused | PbCrO4 | Cr+Pb | — |
 | refused | PbI2 | Pb | — |
+| refused | PbO | Pb | — |
+| refused | PbS | Pb | — |
 | refused | PbSO4 | Pb | — |
+| refused | Prussian_blue | Fe | — |
 | refused | Zn | Zn | — |
 | refused | Zn(OH)2 | Zn | — |
 | refused | Zn+2 | Zn | — |
+| refused | Zn2Fe(CN)6 | Fe+Zn | — |
+| refused | ZnCO3 | Zn | — |
+| refused | ZnO | Zn | — |
+| refused | ZnS | Zn | — |
 | refused | ZnSO4 | Zn | — |
+| refused | bischofite | Mg | — |
 | refused | chlorophyll | Mg | — |
+| refused | cobalt_nitrate_hexahydrate | Co | — |
 | refused | epsomite | Mg | — |
 | refused | uranium | U | — |

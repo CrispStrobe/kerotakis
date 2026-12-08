@@ -26,7 +26,7 @@ melt on their plateau.
 | batch3-diverse:th-004 | paraffin wax melting range; warning above it |
 | batch3-diverse:po-009 | PE / PP melting ranges; blend warning above them |
 
-Counts: boiling.no_data 136, boiling.reported 61, melting.no_data 97, melting.range 5, melting.reported 95.
+Counts: boiling.no_data 196, boiling.reported 68, melting.no_data 163, melting.range 5, melting.reported 96.
 
 ## Melting ranges
 
@@ -42,52 +42,80 @@ Counts: boiling.no_data 136, boiling.reported 61, melting.no_data 97, melting.ra
 
 | species | standard phase | melting apparatus | boiling apparatus | source |
 |---|---|---|---|---|
+| (NH4)2SO4 | solid | no_data | no_data | — |
 | Ag | solid | melting 1234.93 K | boiling 2483 K | literature/transition-points/Ag |
 | Ag+ | aqueous | no_data | no_data | — |
 | Ag2CO3 | solid | no_data | no_data | — |
+| Ag2CrO4 | solid | no_data | no_data | — |
+| Ag2O | solid | no_data | no_data | — |
 | Ag3PO4 | solid | melting 1122 K | no_data | literature/transition-points/Ag3PO4 |
 | AgBr | solid | melting 703 K | boiling 1806 K | literature/transition-points/AgBr |
 | AgCl | solid | melting 728 K | boiling 1830 K | literature/transition-points/AgCl |
 | AgI | solid | melting 831 K | boiling 1777 K | literature/transition-points/AgI |
-| AgNO3 | solid | melting 483 K | no_data | literature/transition-points/AgNO3 |
+| AgNO3 | solid | melting 483 K | decomposition 513 K | literature/transition-points/AgNO3 |
 | Al | solid | melting 933.473 K | boiling 2743 K | literature/transition-points/Al |
+| Al(OH)3 | solid | no_data | no_data | — |
+| Al+3 | aqueous | no_data | no_data | — |
+| Al2(SO4)3 | solid | no_data | no_data | — |
+| Al2O3 | solid | no_data | no_data | — |
 | Ba(OH)2 | solid | melting 681 K | no_data | literature/transition-points/Ba(OH)2 |
 | Ba+2 | aqueous | no_data | no_data | — |
 | BaCO3 | solid | no_data | no_data | — |
-| BaCl2 | solid | melting 1235 K | no_data (withdrawn value dropped) | literature/transition-points/BaCl2 |
+| BaCl2 | solid | melting 1235 K | boiling 1835.15 K | literature/transition-points/BaCl2 |
+| BaCrO4 | solid | no_data | no_data | — |
 | BaSO4 | solid | melting 1623 K | no_data | literature/transition-points/BaSO4 |
 | Br- | aqueous | no_data | no_data | — |
+| Br2 | liquid | no_data | no_data | — |
 | C | solid | sublimation 4620 K | sublimation 4620 K | literature/transition-points/C |
 | C6H5O7-3 | aqueous | no_data | no_data | — |
 | CH3COO- | aqueous | no_data | no_data | — |
 | CH3COOH | liquid | melting 289.77 K | boiling 391.4 K | literature/transition-points/CH3COOH |
+| CHI3 | solid | no_data | no_data | — |
 | CO | gas | melting 68.1 K | boiling 81.66 K | literature/transition-points/CO |
 | CO2 | gas | sublimation 194.68 K | sublimation 194.68 K | literature/transition-points/CO2 |
 | CO2(aq) | aqueous | no_data | no_data | — |
 | CO3-2 | aqueous | no_data | no_data | — |
+| Ca | solid | no_data | no_data | — |
+| Ca(CH3COO)2 | solid | no_data | no_data | — |
 | Ca(OH)2 | solid | decomposition 785.15 K | decomposition 785.15 K | literature/transition-points/Ca(OH)2 |
 | Ca+2 | aqueous | no_data | no_data | — |
 | Ca3(PO4)2 | solid | melting 2003 K | no_data | literature/transition-points/Ca3(PO4)2 |
 | CaCO3 | solid | no_data | no_data | — |
-| CaCl2 | solid | melting 1055 K | no_data (withdrawn value dropped) | literature/transition-points/CaCl2 |
+| CaCl2 | solid | melting 1055 K | boiling 1873.15 K | literature/transition-points/CaCl2 |
 | CaO | solid | melting 2873 K | no_data | literature/transition-points/CaO |
 | Cl- | aqueous | no_data | no_data | — |
 | Cl2 | gas | melting 172.16 K | boiling 239.1 K | literature/transition-points/Cl2 |
 | ClO- | aqueous | no_data | no_data | — |
+| Co(NO3)2 | solid | no_data | no_data | — |
+| Co+2 | aqueous | no_data | no_data | — |
+| CoCl2 | solid | no_data | no_data | — |
+| Cr+3 | aqueous | no_data | no_data | — |
+| Cr2O7-2 | aqueous | no_data | no_data | — |
+| CrO4-2 | aqueous | no_data | no_data | — |
 | Cu | solid | melting 1357.77 K | boiling 2868 K | literature/transition-points/Cu |
+| Cu(NO3)2 | solid | no_data | no_data | — |
 | Cu(OH)2 | solid | no_data | no_data | — |
 | Cu+1 | aqueous | no_data | no_data | — |
 | Cu+2 | aqueous | no_data | no_data | — |
+| Cu2(OH)2CO3 | solid | no_data | no_data | — |
+| Cu2Fe(CN)6 | solid | no_data | no_data | — |
 | Cu2O | solid | melting 1516.7 K | no_data | literature/transition-points/Cu2O |
+| Cu2S | solid | no_data | no_data | — |
+| CuCl2 | solid | no_data | no_data | — |
 | CuO | solid | no_data | no_data | — |
+| CuS | solid | no_data | no_data | — |
 | CuSO4 | solid | decomposition 873.15 K | decomposition 873.15 K | literature/transition-points/CuSO4 |
 | Fe | solid | melting 1811 K | boiling 3273 K | literature/transition-points/Fe |
+| Fe(CN)6-3 | aqueous | no_data | no_data | — |
+| Fe(CN)6-4 | aqueous | no_data | no_data | — |
 | Fe(OH)2 | solid | no_data | no_data | — |
 | Fe(OH)3 | solid | no_data | no_data | — |
 | Fe+2 | aqueous | no_data | no_data | — |
 | Fe+3 | aqueous | no_data | no_data | — |
 | Fe2O3 | solid | no_data | no_data | — |
+| Fe3O4 | solid | no_data | no_data | — |
 | FeCl3 | solid | melting 577 K | no_data | literature/transition-points/FeCl3 |
+| FeS | solid | no_data | no_data | — |
 | FeSO4 | solid | decomposition 873.15 K | decomposition 873.15 K | literature/transition-points/FeSO4 |
 | H+ | aqueous | no_data | no_data | — |
 | H2 | gas | melting 13.96 K | boiling 20.39 K | literature/transition-points/H2 |
@@ -95,29 +123,45 @@ Counts: boiling.no_data 136, boiling.reported 61, melting.no_data 97, melting.ra
 | H2C2O4 | solid | melting 464.45 K | no_data | literature/transition-points/H2C2O4 |
 | H2O2 | liquid | melting 271.2 K | boiling 423.35 K | literature/transition-points/H2O2 |
 | H2PO4- | aqueous | no_data | no_data | — |
-| H2SO4 | liquid | melting 283.51 K | no_data | literature/transition-points/H2SO4 |
+| H2S(aq) | aqueous | no_data | no_data | — |
+| H2SO4 | liquid | melting 283.51 K | boiling 608.6 K | literature/transition-points/H2SO4 |
 | H3BO3 | aqueous | no_data | no_data | — |
 | H3PO4 | liquid | no_data | no_data | — |
 | HBr | gas | melting 186.28 K | boiling 206.43 K | literature/transition-points/HBr |
 | HCO3- | aqueous | no_data | no_data | — |
 | HCl | liquid | no_data | no_data | — |
 | HClO | aqueous | no_data | no_data | — |
+| HCrO4- | aqueous | no_data | no_data | — |
 | HI | liquid | no_data | no_data | — |
+| HNO3 | liquid | no_data | no_data | — |
 | HPO4-2 | aqueous | no_data | no_data | — |
+| HS- | aqueous | no_data | no_data | — |
 | HSO3- | aqueous | no_data | no_data | — |
 | I- | aqueous | no_data | no_data | — |
 | I2 | solid | melting 386.8 K | boiling 457.2 K | literature/transition-points/I2 |
+| K | solid | no_data | no_data | — |
 | K+ | aqueous | no_data | no_data | — |
-| KCl | solid | melting 1044 K | no_data | literature/transition-points/KCl |
+| K2Cr2O7 | solid | no_data | no_data | — |
+| K2CrO4 | solid | no_data | no_data | — |
+| K2SO4 | solid | no_data | no_data | — |
+| K3Fe(CN)6 | solid | no_data | no_data | — |
+| K4Fe(CN)6 | solid | no_data | no_data | — |
+| KBr | solid | no_data | no_data | — |
+| KCl | solid | melting 1044 K | boiling 1680 K | literature/transition-points/KCl |
+| KClO3 | solid | no_data | no_data | — |
+| KHSO4 | solid | no_data | no_data | — |
 | KI | solid | melting 958 K | boiling 1597 K | literature/transition-points/KI |
 | KIO3 | solid | melting 833 K | no_data | literature/transition-points/KIO3 |
 | KMnO4 | solid | decomposition 523.15 K | decomposition 523.15 K | literature/transition-points/KMnO4 |
+| KNO2 | solid | no_data | no_data | — |
 | KNO3 | solid | melting 610 K | no_data | literature/transition-points/KNO3 |
 | KOH | solid | melting 673 K | boiling 1600 K | literature/transition-points/KOH |
 | KSCN | aqueous | no_data | no_data | — |
 | Mg | solid | melting 922 K | boiling 1383 K | literature/transition-points/Mg |
 | Mg(OH)2 | solid | no_data | no_data | — |
 | Mg+2 | aqueous | no_data | no_data | — |
+| MgCO3 | solid | no_data | no_data | — |
+| MgCl2 | solid | no_data | no_data | — |
 | MgO | solid | melting 3173 K | no_data | literature/transition-points/MgO |
 | MgSO4 | solid | melting 1400 K | no_data | literature/transition-points/MgSO4 |
 | Mn+2 | aqueous | no_data | no_data | — |
@@ -131,23 +175,31 @@ Counts: boiling.no_data 136, boiling.reported 61, melting.no_data 97, melting.ra
 | NH4+ | aqueous | no_data | no_data | — |
 | NH4Cl | solid | sublimation 610.95 K | sublimation 610.95 K | literature/transition-points/NH4Cl |
 | NH4NO3 | solid | melting 442.8 K | no_data | literature/transition-points/NH4NO3 |
+| NO | gas | no_data | no_data | — |
+| NO2 | gas | no_data | no_data | — |
 | NO2- | aqueous | no_data | no_data | — |
 | NO3- | aqueous | no_data | no_data | — |
+| Na | solid | no_data | no_data | — |
 | Na+ | aqueous | no_data | no_data | — |
 | Na2B4O7 | solid | melting 1015 K | no_data | literature/transition-points/Na2B4O7 |
 | Na2CO3 | solid | melting 1127 K | no_data | literature/transition-points/Na2CO3 |
+| Na2S | solid | no_data | no_data | — |
 | Na2S2O3 | solid | no_data | no_data | — |
 | Na2SO3 | solid | no_data | no_data | — |
 | Na2SO4 | solid | melting 1163 K | no_data | literature/transition-points/Na2SO4 |
+| Na3PO4 | solid | no_data | no_data | — |
 | NaBr | solid | melting 1023 K | boiling 1665 K | literature/transition-points/NaBr |
 | NaCl | solid | melting 1073.8 K | boiling 1738 K | literature/transition-points/NaCl |
 | NaHCO3 | solid | decomposition 323.15 K | decomposition 323.15 K | literature/transition-points/NaHCO3 |
 | NaHSO3 | solid | no_data | no_data | — |
 | NaHSO4 | solid | melting 455 K | no_data | literature/transition-points/NaHSO4 |
+| NaNO2 | solid | no_data | no_data | — |
 | NaNO3 | solid | melting 583 K | no_data | literature/transition-points/NaNO3 |
 | NaOAc | solid | no_data | no_data | — |
 | NaOCl | liquid | no_data | no_data | — |
-| NaOH | solid | melting 593 K | no_data (withdrawn value dropped) | literature/transition-points/NaOH |
+| NaOH | solid | melting 593 K | boiling 1651 K | literature/transition-points/NaOH |
+| Ni(OH)2 | solid | no_data | no_data | — |
+| Ni+2 | aqueous | no_data | no_data | — |
 | O2 | gas | melting 54.4 K | boiling 90.19 K | literature/transition-points/O2 |
 | OH- | aqueous | no_data | no_data | — |
 | PE | solid | range 411.98–414.6 K | no_data | — |
@@ -157,12 +209,17 @@ Counts: boiling.no_data 136, boiling.reported 61, melting.no_data 97, melting.ra
 | PS | solid | no_data | no_data | — |
 | PVA | solid | no_data | no_data | — |
 | Pb | solid | melting 600.65 K | boiling 2017 K | literature/transition-points/Pb |
-| Pb(NO3)2 | solid | no_data (withdrawn value dropped) | no_data (withdrawn value dropped) | — |
+| Pb(NO3)2 | solid | decomposition 539 K | decomposition 539 K | literature/transition-points/Pb(NO3)2 |
 | Pb+2 | aqueous | no_data | no_data | — |
 | PbCO3 | solid | decomposition 588.15 K | decomposition 588.15 K | literature/transition-points/PbCO3 |
+| PbCrO4 | solid | no_data | no_data | — |
 | PbI2 | solid | melting 685 K | boiling 1145 K | literature/transition-points/PbI2 |
+| PbO | solid | no_data | no_data | — |
+| PbS | solid | no_data | no_data | — |
 | PbSO4 | solid | melting 1360 K | no_data | literature/transition-points/PbSO4 |
+| Prussian_blue | solid | no_data | no_data | — |
 | S | solid | melting 392 K | boiling 718.2 K | literature/transition-points/S |
+| S-2 | aqueous | no_data | no_data | — |
 | S2O3-2 | aqueous | no_data | no_data | — |
 | S4O6-2 | aqueous | no_data | no_data | — |
 | SCN- | aqueous | no_data | no_data | — |
@@ -174,15 +231,21 @@ Counts: boiling.no_data 136, boiling.reported 61, melting.no_data 97, melting.ra
 | Zn | solid | melting 692.677 K | boiling 1180 K | literature/transition-points/Zn |
 | Zn(OH)2 | solid | no_data | no_data | — |
 | Zn+2 | aqueous | no_data | no_data | — |
+| Zn2Fe(CN)6 | solid | no_data | no_data | — |
+| ZnCO3 | solid | no_data | no_data | — |
+| ZnO | solid | no_data | no_data | — |
+| ZnS | solid | no_data | no_data | — |
 | ZnSO4 | solid | decomposition 863.15 K | decomposition 863.15 K | literature/transition-points/ZnSO4 |
 | activated_charcoal | solid | no_data | no_data | — |
 | amylase | aqueous | no_data | no_data | — |
 | anthocyanin | aqueous | no_data | no_data | — |
+| anthocyanin_ox | aqueous | no_data | no_data | — |
 | antlerite | solid | no_data | no_data | — |
 | ascorbic_acid | solid | no_data | no_data | — |
 | atacamite | solid | decomposition 473.15 K | decomposition 473.15 K | literature/transition-points/atacamite |
 | betanin | aqueous | no_data | no_data | — |
 | betanin_ox | aqueous | no_data | no_data | — |
+| bischofite | solid | no_data | no_data | — |
 | brochantite | solid | decomposition 693.15 K | decomposition 693.15 K | literature/transition-points/brochantite |
 | bromoethane | liquid | melting 155 K | boiling 311.5 K | literature/transition-points/bromoethane |
 | bromothymol_blue | aqueous | no_data | no_data | — |
@@ -192,6 +255,7 @@ Counts: boiling.no_data 136, boiling.reported 61, melting.no_data 97, melting.ra
 | chalcanthite | solid | dehydration 473.15 K | no_data | literature/transition-points/chalcanthite |
 | chlorophyll | solid | no_data | no_data | — |
 | citric_acid | solid | melting 427.15 K | no_data | literature/transition-points/citric_acid |
+| cobalt_nitrate_hexahydrate | solid | no_data | no_data | — |
 | curcumin | aqueous | no_data | no_data | — |
 | curcumin_ox | aqueous | no_data | no_data | — |
 | dehydroascorbic_acid | solid | no_data | no_data | — |
@@ -221,6 +285,8 @@ Counts: boiling.no_data 136, boiling.reported 61, melting.no_data 97, melting.ra
 | lactic_acid | liquid | melting 290 K | no_data | literature/transition-points/lactic_acid |
 | langite | solid | no_data | no_data | — |
 | liquid_nitrogen | liquid | melting 63.14 K | boiling 77.34 K | literature/transition-points/liquid_nitrogen |
+| litmus | aqueous | no_data | no_data | — |
+| litmus_ox | aqueous | no_data | no_data | — |
 | malic_acid | solid | melting 400.75 K | no_data | literature/transition-points/malic_acid |
 | maltose | solid | no_data | no_data | — |
 | methane | gas | melting 90.68 K | boiling 111.67 K | literature/transition-points/methane |
@@ -238,6 +304,7 @@ Counts: boiling.no_data 136, boiling.reported 61, melting.no_data 97, melting.ra
 | tert_butanol | liquid | melting 298.97 K | boiling 355.47 K | literature/transition-points/tert_butanol |
 | tert_butyl_bromide | liquid | melting 256.95 K | boiling 346.4 K | literature/transition-points/tert_butyl_bromide |
 | uranium | solid | melting 1405 K | no_data | literature/transition-points/uranium |
+| urea | solid | no_data | no_data | — |
 | water | liquid | melting 273.15 K | boiling 373.15 K | literature/transition-points/water |
 
 ## Sources
@@ -247,10 +314,10 @@ Counts: boiling.no_data 136, boiling.reported 61, melting.no_data 97, melting.ra
 - **AgBr** (`literature/transition-points/AgBr`): melting 703 K, boiling 1806 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 35-1 Silver, printed p. 677; read from the page image, archive.org circularofbureau500ross (leaf n684) Printed entry: AgBr Transition 532 K; Fusion 703 K (430 C); Vaporization 760 mmHg 1806 K (1533 C).
 - **AgCl** (`literature/transition-points/AgCl`): Melting point 728 K (455 degrees Celsius) and normal boiling point 1830 K (1557 degrees Celsius, vaporization at 760 mm Hg): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 35-1, printed page 677.
 - **AgI** (`literature/transition-points/AgI`): melting 831 K, boiling 1777 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 35-1 Silver, printed p. 677; read from the page image, archive.org circularofbureau500ross (leaf n684) Printed entry: AgI Transition 420 K; Fusion 831 K (558 C); Vaporization 760 mmHg 1777 K (1504 C).
-- **AgNO3** (`literature/transition-points/AgNO3`): Melting point 483 K (210 degrees Celsius; fusion of crystal I): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 35-3, printed page 679. Boiling point: AgNO3 decomposes; none is claimed.
+- **AgNO3** (`literature/transition-points/AgNO3`): Melting point 483 K (210 degrees Celsius; fusion of crystal I): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 35-3, printed page 679. Boiling point: AgNO3 decomposes; none is claimed. Decomposition 513 K: K. H. Stern, 'High Temperature Properties and Decomposition of Inorganic Salts. Part 3. Nitrates and Nitrites', J. Phys. Chem. Ref. Data 1 (1972) 747-772, doi:10.1063/1.3253104, free NIST reprint https://srd.nist.gov/jpcrdreprint/1.3253104.pdf (c) 1972 the U.S. Secretary of Commerce on behalf of the United States. Section "Silver", pp. 766-768: decomposition "becomes appreciable 30-40 degrees above the melting point" (483 K), after Centnerszwer & Blumenthal (1936); 513 K is the lower end of that qualitative statement, to Ag(s), NO2 and O2.
 - **Al** (`literature/transition-points/Al`): Melting point 933.473 K: H. Preston-Thomas, 'The International Temperature Scale of 1990 (ITS-90)', Metrologia 27 (1990) 3-10, doi:10.1088/0026-1394/27/1/002, defining fixed point (freezing point at 101.325 kPa). Normal boiling point 2743 K (2470 degrees Celsius): Y. Zhang, J. R. G. Evans and S. Yang, 'Corrected Values for Boiling Points and Enthalpies of Vaporization of Elements in Handbooks', J. Chem. Eng. Data 56 (2011) 328-337, doi:10.1021/je1011086, value as quoted by Wikipedia, 'Boiling points of the elements (data page)', row 'Zhang et al.' (https://en.wikipedia.org/w/index.php?title=Boiling_points_of_the_elements_(data_page)&oldid=1337535288, read 2026-11-11), and by the Wikipedia 'Aluminium' infobox, which cites the same paper (https://en.wikipedia.org/w/index.php?title=Aluminium&oldid=1384708213, cite_note-4); the paper itself was not read (paywalled). Preferred over the 1949 NBS Circular 500 normal boiling points, which Zhang et al. show to be low for several metals.
 - **Ba(OH)2** (`literature/transition-points/Ba(OH)2`): melting 681 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 89-1 Barium, printed p. 787; read from the page image, archive.org circularofbureau500ross (leaf n794) Printed entry: Ba(OH)2 Fusion c->liq 681 K (408 C).
-- **BaCl2** (`literature/transition-points/BaCl2`): Melting point 1235 K (962 degrees Celsius; fusion of crystal I): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 89-1, printed page 787. Boiling point: the table gives vaporization only at 6.3 mm Hg, no normal boiling point, and none is claimed.
+- **BaCl2** (`literature/transition-points/BaCl2`): Melting point 1235 K (962 degrees Celsius; fusion of crystal I): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 89-1, printed page 787. Boiling point: the table gives vaporization only at 6.3 mm Hg, no normal boiling point,. Normal boiling point 1835.15 K (1562 degrees Celsius): C. G. Maier, 'Vapor Pressures of the Common Metallic Chlorides and a Static Method for High Temperatures', U.S. Bureau of Mines Technical Paper 360 (1925), Table 31 'Normal boiling points', p. 51, a United States Government work in the public domain (no doi); https://archive.org/details/pub_usgov-bmines-technical-paper_0360, read from the page image. The value is printed in square brackets, which the Bureau's tables use for extrapolated or uncertain values. Maier's own BaCl2 data (about 1,329-1,487 K) are called 'probably not dependable'.
 - **BaSO4** (`literature/transition-points/BaSO4`): Melting point 1623 K (1350 degrees Celsius; fusion of crystal I): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 89-2, printed page 788. The withdrawn tranche had 1853.15 K; Circular 500's value is the one read and used.
 - **C** (`literature/transition-points/C`): sublimation 4620 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 23-1 Carbon, printed p. 585; read from the page image, archive.org circularofbureau500ross (leaf n592) Charcoal/graphite oxidise in air far below this. Printed entry: C Sublimation c,graphite -> equilibrium gas, 760 mmHg, 4620 K (4347 C). Charcoal and graphite oxidise in air far below this.
 - **CH3COOH** (`literature/transition-points/CH3COOH`): Melting point 289.77 K and normal boiling point 391.4 K (118.2 degrees Celsius): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), phase-transition tables; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read 2026-11-11 through the scanned text layer, which drops substance names from the value lines: the row was identified by its position in the formula-ordered block, so a reviewer should confirm it against the page image. The melting value is the same one Circular 500 prints beside acetic acid's enthalpy of fusion.
@@ -258,7 +325,7 @@ Counts: boiling.no_data 136, boiling.reported 61, melting.no_data 97, melting.ra
 - **CO2** (`literature/transition-points/CO2`): sublimation 194.68 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 23-1 Carbon, printed p. 585; read from the page image, archive.org circularofbureau500ross (leaf n592) Printed entry: CO2 Sublimation c->g 760 mmHg 194.68 K (-78.48 C); Fusion 217.0 K (-56.2 C, at the triple point, above 1 atm).
 - **Ca(OH)2** (`literature/transition-points/Ca(OH)2`): decomposition 785.15 K (confidence M): P. E. Halstead and A. E. Moore, 'The thermal dissociation of calcium hydroxide', J. Chem. Soc. (1957) 3873, doi:10.1039/JR9570003873 (DOI metadata checked via Crossref), value as quoted by Wikipedia 'Calcium hydroxide' (https://en.wikipedia.org/w/index.php?title=Calcium_hydroxide&action=raw, read 2026-11-11): the water dissociation pressure reaches 101 kPa at 512 C. The paper itself was not read.
 - **Ca3(PO4)2** (`literature/transition-points/Ca3(PO4)2`): melting 2003 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 87-2 Calcium, printed p. 779; read from the page image, archive.org circularofbureau500ross (leaf n786) (3CaO.P2O5 = Ca3(PO4)2). Printed entry: 3CaO.P2O5 Transition c,II->c,I 1373 K (1100 C); Fusion c,I->liq 2003 K (1730 C). Tabulated as 3CaO.P2O5.
-- **CaCl2** (`literature/transition-points/CaCl2`): Melting point 1055 K (782 degrees Celsius): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 87-1, printed page 778. Boiling point: the table gives only a sublimation at 0.018 mm Hg, no normal boiling point, and none is claimed.
+- **CaCl2** (`literature/transition-points/CaCl2`): Melting point 1055 K (782 degrees Celsius): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 87-1, printed page 778. Boiling point: the table gives only a sublimation at 0.018 mm Hg, no normal boiling point,. Normal boiling point 1873.15 K (1600 degrees Celsius): C. G. Maier, 'Vapor Pressures of the Common Metallic Chlorides and a Static Method for High Temperatures', U.S. Bureau of Mines Technical Paper 360 (1925), Table 31 'Normal boiling points', p. 51, a United States Government work in the public domain (no doi); https://archive.org/details/pub_usgov-bmines-technical-paper_0360, read from the page image. The value is printed in square brackets, which the Bureau's tables use for extrapolated or uncertain values. Maier measured no CaCl2 vapour pressure above 1,137 degrees Celsius, so this is an extrapolation.
 - **CaO** (`literature/transition-points/CaO`): Melting point 2873 K (2600 degrees Celsius): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 87-1, printed page 778.
 - **Cl2** (`literature/transition-points/Cl2`): melting 172.16 K, boiling 239.1 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 10-1 Chlorine, printed p. 549; read from the page image, archive.org circularofbureau500ross (leaf n556) Printed entry: Cl2 Fusion c->liq 172.16 K; Vaporization liq->g 760 mmHg 239.10 K.
 - **Cu** (`literature/transition-points/Cu`): Melting point 1357.77 K: H. Preston-Thomas, 'The International Temperature Scale of 1990 (ITS-90)', Metrologia 27 (1990) 3-10, doi:10.1088/0026-1394/27/1/002, defining fixed point (freezing point at 101.325 kPa). Normal boiling point 2868 K (2595 degrees Celsius): Y. Zhang, J. R. G. Evans and S. Yang, 'Corrected Values for Boiling Points and Enthalpies of Vaporization of Elements in Handbooks', J. Chem. Eng. Data 56 (2011) 328-337, doi:10.1021/je1011086, value as quoted by Wikipedia, 'Boiling points of the elements (data page)', row 'Zhang et al.' (https://en.wikipedia.org/w/index.php?title=Boiling_points_of_the_elements_(data_page)&oldid=1337535288, read 2026-11-11); the paper itself was not read (paywalled). Preferred over the 1949 NBS Circular 500 normal boiling points, which Zhang et al. show to be low for several metals.
@@ -270,10 +337,10 @@ Counts: boiling.no_data 136, boiling.reported 61, melting.no_data 97, melting.ra
 - **H2** (`literature/transition-points/H2`): melting 13.96 K, boiling 20.39 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 2-1 Hydrogen, printed p. 539; read from the page image, archive.org circularofbureau500ross (leaf n546) (read from OCR rows; Table 2a-1 for 1H2 gives the same) Printed entry: H2 Fusion 13.96 K (-259.20 C, 54.0 mmHg); Vaporization 760 mmHg 20.39 K (-252.77 C).
 - **H2C2O4** (`literature/transition-points/H2C2O4`): melting 464.45 K (confidence M, named primary as quoted by NIST): Tfus: Wilhoit and Shiao (1964), J. Chem. Eng. Data 9, 595, as quoted by NIST Chemistry WebBook, SRD 69, Phase change data (single fact, TRC evaluation), https://webbook.nist.gov/cgi/cbook.cgi?ID=C144627&Mask=4, read 2026-11-11. Anhydrous acid; decomposes/sublimes near melting (WP). Cross-check: NBS Circular 500 (Rossini, Wagman, Evans, Levine, Jaffe, 1952), Series II 'Heat, temperature, and entropy of transition, fusion, and vaporization', Table 23-15 Carbon, printed p. 599; read from the page image, archive.org circularofbureau500ross (leaf n606) lists only sublimation at 373 K under 0.35 mmHg (not 1 atm). Values read: Tfus 464.45 K (unc 1.5 K). Primary papers not re-read.
 - **H2O2** (`literature/transition-points/H2O2`): Melting point 271.2 K (-2.0 degrees Celsius): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 2-1, printed page 539. Normal boiling point 423.35 K (150.2 degrees Celsius, 100.00 wt% H2O2 at 760 mm Hg): W. C. Schumb et al. (MIT), 'Hydrogen Peroxide', Part 2, ch. 5 'Physical Properties', Office of Naval Research report (1953), DTIC AD0022243 (archive.org scan), a report prepared for the United States Government and approved for public release; the boiling-point table value is derived from the vapour-pressure equation of G. Scatchard, G. M. Kavanagh and L. B. Ticknor, 'Vapor-Liquid Equilibrium. VIII. Hydrogen Peroxide-Water Mixtures', J. Am. Chem. Soc. 74 (1952) 3715-3720, doi:10.1021/ja01135a001. It is an EXTRAPOLATED value: concentrated H2O2 decomposes well before it boils. NBS Circular 500 Table 2-1 gives vaporization only at 2.1 mm Hg and 298.16 K.
-- **H2SO4** (`literature/transition-points/H2SO4`): melting 283.51 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 14-2 Sulfur, printed p. 553; read from the page image, archive.org circularofbureau500ross (leaf n560). No normal boiling point tabulated; 337 C (azeotrope, decomposes) retained from CRC 95th ed. p. 4-85 as quoted by Wikipedia 'Sulfuric acid'. Printed entry: H2SO4 Fusion c->liq 283.51 K (10.35 C). No normal boiling point is tabulated (the acid decomposes/forms an azeotrope); the handbook 337 C value has no primary and is not claimed.
+- **H2SO4** (`literature/transition-points/H2SO4`): melting 283.51 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 14-2 Sulfur, printed p. 553; read from the page image, archive.org circularofbureau500ross (leaf n560). Printed entry: H2SO4 Fusion c->liq 283.51 K (10.35 C); Circular 500 tabulates no normal boiling point (the acid decomposes/forms an azeotrope). Boiling point 608.6 K: JANAF Thermochemical Tables, second edition, D. R. Stull and H. Prophet, NSRDS-NBS 37, National Bureau of Standards, June 1971, doi:10.6028/NBS.NSRDS.37 (public domain; https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds37.pdf, read 2026-11-25 from the page image, PDF page 853), table 'Sulfuric Acid (H2SO4) (Liquid)', which prints 'Tb = [608.6] K' in brackets: the table defines it as the temperature at which the Gibbs energy change of H2SO4(l) = H2SO4(g) approaches zero, i.e. the thermodynamic boiling point of undissociated acid, and adds (citing Kuchinskii, Zh. Fiz. Khim. 30 (1956) 1207) that the real vapour over boiling H2SO4(l) is 76.6 mol% SO3, 22.6% H2SO4 and 0.8% H2O. The 98 % azeotrope's handbook 337 C (610 K) agrees within 2 K but is not the cited value.
 - **HBr** (`literature/transition-points/HBr`): melting 186.28 K, boiling 206.43 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 11-1 Bromine, printed p. 550; read from the page image, archive.org circularofbureau500ross (leaf n557) Printed entry: HBr Fusion 186.28 K (-86.82 C); Vaporization 760 mmHg 206.43 K (-66.73 C).
 - **I2** (`literature/transition-points/I2`): Melting point 386.8 K (113.6 degrees Celsius): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 12-1, printed page 551. Normal boiling point 457.2 K (184 degrees Celsius): Y. Zhang, J. R. G. Evans and S. Yang, 'Corrected Values for Boiling Points and Enthalpies of Vaporization of Elements in Handbooks', J. Chem. Eng. Data 56 (2011) 328-337, doi:10.1021/je1011086, value as quoted by Wikipedia, 'Boiling points of the elements (data page)', row 'Zhang et al.' (https://en.wikipedia.org/w/index.php?title=Boiling_points_of_the_elements_(data_page)&oldid=1337535288, read 2026-11-11); the paper itself was not read (paywalled). Preferred over the 1949 NBS Circular 500 normal boiling points, which Zhang et al. show to be low for several metals.
-- **KCl** (`literature/transition-points/KCl`): Melting point 1044 K: D. R. Stull and H. Prophet, Thermochemical Tables, 2nd ed., National Standard Reference Data Series NSRDS-NBS 37 (1971), doi:10.6028/NBS.NSRDS.37, a United States Government work in the public domain, as already cited for this salt's enthalpy of fusion in phase_route::FUSION_ENTHALPIES.
+- **KCl** (`literature/transition-points/KCl`): Melting point 1044 K: D. R. Stull and H. Prophet, Thermochemical Tables, 2nd ed., National Standard Reference Data Series NSRDS-NBS 37 (1971), doi:10.6028/NBS.NSRDS.37, a United States Government work in the public domain, as already cited for this salt's enthalpy of fusion in phase_route::FUSION_ENTHALPIES. Normal boiling point 1680 K: K. K. Kelley, 'Contributions to the Data on Theoretical Metallurgy. III. The Free Energies of Vaporization and Vapor Pressures of Inorganic Substances', U.S. Bureau of Mines Bulletin 383 (1935), a United States Government work in the public domain (no doi); https://archive.org/details/DTIC_ADB184291, read from the page image. Kelley's B.P. is in kelvin (checked: dH/dS = 38,840/23.1 = 1,681 K on the KCl line). Page 86, 'Potassium, Chloride', Liquid -> Gas (KCl): B.P. = 1,680, from the Fiock & Rodebush vapour-pressure fit (1,179-1,378 K) extrapolated about 300 K, monomer vapour assumed.
 - **KI** (`literature/transition-points/KI`): Melting point 958 K (685 degrees Celsius) and normal boiling point 1597 K (1324 degrees Celsius, vaporization at 760 mm Hg): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 93-2, printed page 804.
 - **KIO3** (`literature/transition-points/KIO3`): melting 833 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 93-3 Potassium, printed p. 805; read from the page image, archive.org circularofbureau500ross (leaf n812) Listed as fusion; decomposes with O2 loss near this temperature. Printed entry: KIO3 Fusion c->liq 833 K (560 C). Listed as fusion; the salt loses oxygen near this temperature.
 - **KMnO4** (`literature/transition-points/KMnO4`): Decomposition of KMnO4 in air at 523.15 K (250 degrees Celsius; 10 KMnO4 -> 2.65 K2MnO4 + [2.35 K2O.7.75 MnO2.05] + 6 O2): F. H. Herbstein, G. Ron and A. Weissman, J. Chem. Soc. A (1971) 1821-1826, doi:10.1039/j19710001821, value as quoted by Nanomaterials 9 (2019) 1156 (open access, PMC6723270, introduction, ref. 21, read 2026-11-11); the primary itself was not read.
@@ -293,9 +360,10 @@ Counts: boiling.no_data 136, boiling.reported 61, melting.no_data 97, melting.ra
 - **NaHCO3** (`literature/transition-points/NaHCO3`): decomposition onset 323.15 K (confidence L-M; cited primary as quoted by Wikipedia, marked as such): G. C. Pasquali, R. Bettini and F. Giordano, 'Thermal behaviour of diclofenac, diclofenac sodium and sodium bicarbonate compositions', J. Therm. Anal. Calorim. 90 (2007) 903-907, doi:10.1007/s10973-006-8182-1 (DOI metadata checked via Crossref), value as quoted by Wikipedia 'Sodium bicarbonate' (https://en.wikipedia.org/w/index.php?title=Sodium_bicarbonate&action=raw, read 2026-11-11): decomposes to sodium carbonate starting at 50 C (slow onset; fast above about 100 C). The paper itself was not read.
 - **NaHSO4** (`literature/transition-points/NaHSO4`): melting 455 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 92-3 Sodium, printed p. 798; read from the page image, archive.org circularofbureau500ross (leaf n805) Supersedes the 315 C Wikipedia value. Printed entry: NaHSO4 Fusion c->liq 455 K (182 C). Supersedes the 315 C (588 K) handbook value.
 - **NaNO3** (`literature/transition-points/NaNO3`): Melting point 583 K (310 degrees Celsius; fusion of crystal I): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 92-3, printed page 798.
-- **NaOH** (`literature/transition-points/NaOH`): Melting point 593 K (320 degrees Celsius; fusion of crystal I): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 92-1, printed page 796. Boiling point: the table gives none and none is claimed.
+- **NaOH** (`literature/transition-points/NaOH`): Melting point 593 K (320 degrees Celsius; fusion of crystal I): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 92-1, printed page 796. Boiling point: the table gives none. Normal boiling point 1651 K: K. K. Kelley, 'Contributions to the Data on Theoretical Metallurgy. III. The Free Energies of Vaporization and Vapor Pressures of Inorganic Substances', U.S. Bureau of Mines Bulletin 383 (1935), a United States Government work in the public domain (no doi); https://archive.org/details/DTIC_ADB184291, read from the page image. Kelley's B.P. is in kelvin (checked: dH/dS = 38,840/23.1 = 1,681 K on the KCl line). Page 97, 'Sodium, Hydroxide', Liquid -> Gas (NaOH): B.P. = 1,651, from one data set (Von Wartenberg & Albrecht, Z. Elektrochem. 27 (1921) 162, 1,283-1,675 K) that Kelley calls erratic.
 - **O2** (`literature/transition-points/O2`): melting 54.4 K, boiling 90.19 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 1-1 Oxygen, printed p. 538; read from the page image, archive.org circularofbureau500ross (leaf n545) (read from coordinate-reconstructed OCR rows of the page) Printed entry: O2 Fusion 54.40 K (-218.76 C); Vaporization 760 mmHg 90.19 K (-182.97 C).
 - **Pb** (`literature/transition-points/Pb`): Melting point 600.65 K: L. B. Pankratz, Thermodynamic Properties of Elements and Oxides, US Bureau of Mines Bulletin 672 (1982), https://stacks.cdc.gov/view/cdc/219421, a United States Government work in the public domain (no doi), as already cited for this metal's enthalpy of fusion in phase_route::FUSION_ENTHALPIES. Normal boiling point 2017 K (1744 degrees Celsius): Y. Zhang, J. R. G. Evans and S. Yang, 'Corrected Values for Boiling Points and Enthalpies of Vaporization of Elements in Handbooks', J. Chem. Eng. Data 56 (2011) 328-337, doi:10.1021/je1011086, value as quoted by Wikipedia, 'Boiling points of the elements (data page)', row 'Zhang et al.' (https://en.wikipedia.org/w/index.php?title=Boiling_points_of_the_elements_(data_page)&oldid=1337535288, read 2026-11-11); the paper itself was not read (paywalled). Preferred over the 1949 NBS Circular 500 normal boiling points, which Zhang et al. show to be low for several metals.
+- **Pb(NO3)2** (`literature/transition-points/Pb(NO3)2`): Decomposition 539 K: K. H. Stern, 'High Temperature Properties and Decomposition of Inorganic Salts. Part 3. Nitrates and Nitrites', J. Phys. Chem. Ref. Data 1 (1972) 747-772, doi:10.1063/1.3253104, free NIST reprint https://srd.nist.gov/jpcrdreprint/1.3253104.pdf (c) 1972 the U.S. Secretary of Commerce on behalf of the United States. Section "Lead", pp. 758-759, after Neumann & Sonntag, Z. Elektrochem. 39 (1933) 799: the first step 3 Pb(NO3)2 = Pb(NO3)2.2PbO + 4 NO2 + O2 was measured as an equilibrium over 539-632 K; 539 K is the lower end of that measured range, not a thermogravimetric onset. The salt decomposes before it melts or boils; overall products PbO, NO2 and O2.
 - **PbCO3** (`literature/transition-points/PbCO3`): decomposition 588.15 K (confidence H): International Critical Tables of Numerical Data, Physics, Chemistry and Technology, vol. 1 (National Research Council / McGraw-Hill, 1926), a 1926 publication now in the public domain in the United States (no doi); read from the page image, archive.org international-critical-tables_1926_1: table of inorganic compounds and minerals, p. 116, index 617 (leaf n137). Printed entry: PbCO3, Cerussite, M.P. 'd. 315'. Corroborated by a DSC of cerussite: 'Synthesis of Lead(II) Carbonate-Containing Nanoparticles Using Ultrasonication or Microwave Irradiation', ACS Omega (2024), doi:10.1021/acsomega.4c08839 (PMC11635499, full text read 2026-11-11): 'a principal endotherm at 315 C and a shoulder at 340 C'.
 - **PbI2** (`literature/transition-points/PbI2`): melting 685 K, boiling 1145 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 27-2 Lead, printed p. 654; read from the page image, archive.org circularofbureau500ross (leaf n661) Printed entry: PbI2 Fusion 685 K (412 C); Vaporization 760 mmHg 1145 K (872 C).
 - **PbSO4** (`literature/transition-points/PbSO4`): melting 1360 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 27-2 Lead, printed p. 654; read from the page image, archive.org circularofbureau500ross (leaf n661) Printed entry: PbSO4 Transition c,II->c,I 1139 K (866 C); Fusion c,I->liq 1360 K (1087 C).
@@ -337,15 +405,6 @@ Counts: boiling.no_data 136, boiling.reported 61, melting.no_data 97, melting.ra
 - **tert_butyl_bromide** (`literature/transition-points/tert_butyl_bromide`): melting 256.95 K, boiling 346.4 K (confidence M, named primary as quoted by NIST): Tfus: Timmermans (1952); Tboil: Majer and Svoboda (1985); as quoted by NIST Chemistry WebBook, SRD 69, Phase change data (single fact, TRC evaluation), https://webbook.nist.gov/cgi/cbook.cgi?ID=C507197&Mask=4, read 2026-11-11. Values read: Tfus 256.95 K; Tboil 346.4 K. Primary papers not re-read.
 - **uranium** (`literature/transition-points/uranium`): melting 1405 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 81-1 Uranium, printed p. 765; read from the page image, archive.org circularofbureau500ross (leaf n772) No boiling point tabulated; not in Zhang et al. 2011 data-page row; unsourced 4404 K dropped. Printed entry: U Fusion c,I->liq 1405 K (1132 C). No boiling point is tabulated and none is claimed.
 - **water** (`literature/transition-points/water`): Melting 273.15 K and normal boiling 373.15 K: the solvent model's constants (states::WATER_FREEZING_K, WATER_BOILING_K), which the apparatus must agree with. The primary values are 273.1525 K for melting at 101.325 kPa (W. Wagner, T. Riethmann, R. Feistel and A. H. Harvey, J. Phys. Chem. Ref. Data 40 (2011) 043103, doi:10.1063/1.3657937) and 373.124 K for the normal boiling point on ITS-90 (W. Wagner and A. Pruss, J. Phys. Chem. Ref. Data 31 (2002) 387-535, doi:10.1063/1.1461829); the shipped constants differ from them by 0.003 K and 0.026 K, inside the apparatus's stated 0.5 K, and are kept so the two routes cannot disagree.
-
-## Withdrawn values dropped (no primary source found)
-
-| species | property | withdrawn value | reason |
-|---|---|---|---|
-| NaOH | boiling_k | 1661.15 K | only source was the withdrawn kerotakis/phase-transitions-v1; no primary or public-domain value was read (2026-11-11 searches: Wikipedia infobox cites only CRC/Patnaik/Brauer handbooks without DOI; NIST-JANAF liquid tables print no T_vap value) |
-| CaCl2 | boiling_k | 2208.15 K | only source was the withdrawn kerotakis/phase-transitions-v1; no primary or public-domain value was read (2026-11-11 searches: Wikipedia infobox cites only CRC/Patnaik/Brauer handbooks without DOI; NIST-JANAF liquid tables print no T_vap value) |
-| Pb(NO3)2 | decomposition_k | 743.15 K | only source was the withdrawn kerotakis/phase-transitions-v1; no primary or public-domain value was read (2026-11-11 searches: Wikipedia infobox cites only CRC/Patnaik/Brauer handbooks without DOI; NIST-JANAF liquid tables print no T_vap value) |
-| BaCl2 | boiling_k | 1833.15 K | only source was the withdrawn kerotakis/phase-transitions-v1; no primary or public-domain value was read (2026-11-11 searches: Wikipedia infobox cites only CRC/Patnaik/Brauer handbooks without DOI; NIST-JANAF liquid tables print no T_vap value) |
 
 ## Sourced values deliberately not attached
 

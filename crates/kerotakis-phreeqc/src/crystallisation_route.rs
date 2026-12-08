@@ -37,9 +37,11 @@
 //! (owned by `kerotakis_core::solve::StateEquilibrator`, #852/#857).
 //!
 //! Measured curves (`kerotakis_core::crystallisation::CURVES`, Berkeley
-//! 1904) are VALIDATION references only: `tests/crystallisation_validation.rs`
-//! compares PHREEQC-derived solubilities against them and reports the
-//! deviation.
+//! 1904) are VALIDATION references for the PHREEQC phases here:
+//! `tests/crystallisation_validation.rs` compares PHREEQC-derived
+//! solubilities against them and reports the deviation. A curve for a solid
+//! that no routed database owns (KNO3) is additionally admitted at runtime
+//! by the core crystallisation ledger; its rows here stay `refused`.
 
 use crate::{derived, enthalpy};
 use kerotakis_core::{species, Phase};
@@ -188,6 +190,9 @@ pub fn coverage() -> Vec<RouteRow> {
     let mut solids: Vec<&str> = species::all_species()
         .into_iter()
         .filter(|d| d.standard_phase == Phase::Solid)
+        // WS-A bulk solids are not paired with database phases yet
+        // (derived::registry_solid_matching), so they have no route to list.
+        .filter(|d| !kerotakis_core::precision::is_bulk(d.key))
         .map(|d| d.key)
         .collect();
     solids.sort_unstable();

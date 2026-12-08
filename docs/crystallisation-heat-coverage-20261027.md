@@ -69,18 +69,27 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 <!-- coverage:begin -->
 | route | crystallises-with-priced-heat | solubility-only | refused |
 |---|---|---|---|
-| wateq4f | 14 | 1 | 87 |
-| minteq.v4 | 16 | 1 | 85 |
-| pitzer | 8 | 2 | 92 |
+| wateq4f | 19 | 2 | 129 |
+| minteq.v4 | 25 | 5 | 120 |
+| pitzer | 10 | 3 | 137 |
 
 | solid | route | class | phase | reason |
 |---|---|---|---|---|
+| `(NH4)2SO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `(NH4)2SO4` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `(NH4)2SO4` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `Ag` | wateq4f | refused | AgMetal | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Ag` | minteq.v4 | refused | Agmetal | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Ag` | pitzer | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Ag2CO3` | wateq4f | crystallises-with-priced-heat | Ag2CO3 | PHREEQC phase saturation, delta_h 39.874 kJ/mol; solid priced |
 | `Ag2CO3` | minteq.v4 | crystallises-with-priced-heat | Ag2CO3 | PHREEQC phase saturation, delta_h 42.150 kJ/mol; solid priced |
 | `Ag2CO3` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Ag2CrO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `Ag2CrO4` | minteq.v4 | crystallises-with-priced-heat | Ag2CrO4 | PHREEQC phase saturation, delta_h 62.000 kJ/mol; solid priced |
+| `Ag2CrO4` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Ag2O` | wateq4f | refused | Ag2O | the phase saturates at ionic strength >= 974922.30 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `Ag2O` | minteq.v4 | refused | Ag2O | the phase saturates at ionic strength >= 968210.98 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `Ag2O` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `Ag3PO4` | wateq4f | solubility-only | Ag3PO4 | the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved |
 | `Ag3PO4` | minteq.v4 | crystallises-with-priced-heat | Ag3PO4 | PHREEQC phase saturation, delta_h -0.000 kJ/mol; solid priced |
 | `Ag3PO4` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -99,6 +108,15 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `Al` | wateq4f | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Al` | minteq.v4 | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Al` | pitzer | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
+| `Al(OH)3` | wateq4f | refused | Al(OH)3(a) | the phase saturates at ionic strength >= 283930805016.09 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `Al(OH)3` | minteq.v4 | refused | Al(OH)3(am) | the phase saturates at ionic strength >= 283930805016.09 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `Al(OH)3` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Al2(SO4)3` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `Al2(SO4)3` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `Al2(SO4)3` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Al2O3` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `Al2O3` | minteq.v4 | refused | Al2O3 | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
+| `Al2O3` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `Ba(OH)2` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `Ba(OH)2` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `Ba(OH)2` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -108,12 +126,24 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `BaCl2` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `BaCl2` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `BaCl2` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `BaCrO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `BaCrO4` | minteq.v4 | crystallises-with-priced-heat | BaCrO4 | PHREEQC phase saturation, delta_h 33.000 kJ/mol; solid priced |
+| `BaCrO4` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `BaSO4` | wateq4f | crystallises-with-priced-heat | Barite | PHREEQC phase saturation, delta_h 26.568 kJ/mol; solid priced |
 | `BaSO4` | minteq.v4 | crystallises-with-priced-heat | Barite | PHREEQC phase saturation, delta_h 23.000 kJ/mol; solid priced |
 | `BaSO4` | pitzer | crystallises-with-priced-heat | Barite | PHREEQC phase saturation, delta_h 20.054 kJ/mol; solid priced |
 | `C` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `C` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `C` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `CHI3` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `CHI3` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `CHI3` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Ca` | wateq4f | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
+| `Ca` | minteq.v4 | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
+| `Ca` | pitzer | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
+| `Ca(CH3COO)2` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `Ca(CH3COO)2` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `Ca(CH3COO)2` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `Ca(OH)2` | wateq4f | refused | Portlandite | the phase saturates at ionic strength >= 126191468896039863320576.00 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Ca(OH)2` | minteq.v4 | refused | Portlandite | the phase saturates at ionic strength >= 127359104181582925135872.00 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Ca(OH)2` | pitzer | solubility-only | Portlandite | the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved |
@@ -129,18 +159,42 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `CaO` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `CaO` | minteq.v4 | refused | Lime | the phase saturates at ionic strength >= 1000760131850537823271101872996352.00 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `CaO` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Co(NO3)2` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `Co(NO3)2` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `Co(NO3)2` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `CoCl2` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `CoCl2` | minteq.v4 | refused | CoCl2 | the phase saturates at ionic strength >= 1076.88 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `CoCl2` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `Cu` | wateq4f | refused | CuMetal | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Cu` | minteq.v4 | refused | Cumetal | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Cu` | pitzer | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
+| `Cu(NO3)2` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `Cu(NO3)2` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `Cu(NO3)2` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `Cu(OH)2` | wateq4f | refused | Cu(OH)2 | the phase saturates at ionic strength >= 873031664.48 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Cu(OH)2` | minteq.v4 | refused | Cu(OH)2 | the phase saturates at ionic strength >= 944126082.53 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Cu(OH)2` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Cu2(OH)2CO3` | wateq4f | refused | Malachite | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
+| `Cu2(OH)2CO3` | minteq.v4 | refused | Malachite | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
+| `Cu2(OH)2CO3` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Cu2Fe(CN)6` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `Cu2Fe(CN)6` | minteq.v4 | solubility-only | Cu_hexacyanoferrate_II | the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved |
+| `Cu2Fe(CN)6` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `Cu2O` | wateq4f | refused | Cuprite | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
 | `Cu2O` | minteq.v4 | refused | Cuprite | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
 | `Cu2O` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Cu2S` | wateq4f | refused | Chalcocite | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
+| `Cu2S` | minteq.v4 | refused | Chalcocite | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
+| `Cu2S` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `CuCl2` | wateq4f | refused | Melanothallite | the phase saturates at ionic strength >= 33.10 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `CuCl2` | minteq.v4 | refused | Melanothallite | the phase saturates at ionic strength >= 230.23 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `CuCl2` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `CuO` | wateq4f | refused | Tenorite | the phase saturates at ionic strength >= 83373876.69 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `CuO` | minteq.v4 | refused | Tenorite | the phase saturates at ionic strength >= 88110972.70 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `CuO` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `CuS` | wateq4f | crystallises-with-priced-heat | Covellite | PHREEQC phase saturation, delta_h 100.458 kJ/mol; solid priced |
+| `CuS` | minteq.v4 | crystallises-with-priced-heat | Covellite | PHREEQC phase saturation, delta_h 97.000 kJ/mol; solid priced |
+| `CuS` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `CuSO4` | wateq4f | refused | CuSO4 | the phase saturates at ionic strength >= 127.96 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `CuSO4` | minteq.v4 | refused | CuSO4 | the phase saturates at ionic strength >= 117.98 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `CuSO4` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -156,9 +210,15 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `Fe2O3` | wateq4f | refused | Hematite | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
 | `Fe2O3` | minteq.v4 | refused | Hematite | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
 | `Fe2O3` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Fe3O4` | wateq4f | refused | Magnetite | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
+| `Fe3O4` | minteq.v4 | refused | Magnetite | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
+| `Fe3O4` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `FeCl3` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `FeCl3` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `FeCl3` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `FeS` | wateq4f | solubility-only | Mackinawite | the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved |
+| `FeS` | minteq.v4 | solubility-only | Mackinawite | PHREEQC phase saturation, but the solid is unpriced (FeS: the reviewed phase states an exact-zero enthalpy placeholder) |
+| `FeS` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `FeSO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `FeSO4` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `FeSO4` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -168,9 +228,36 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `I2` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `I2` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `I2` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `K` | wateq4f | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
+| `K` | minteq.v4 | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
+| `K` | pitzer | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
+| `K2Cr2O7` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `K2Cr2O7` | minteq.v4 | crystallises-with-priced-heat | K2Cr2O7 | PHREEQC phase saturation, delta_h 80.750 kJ/mol; solid priced |
+| `K2Cr2O7` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `K2CrO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `K2CrO4` | minteq.v4 | refused | K2CrO4 | the phase saturates at ionic strength >= 1.27 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `K2CrO4` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `K2SO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `K2SO4` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `K2SO4` | pitzer | crystallises-with-priced-heat | Arcanite | PHREEQC phase saturation, delta_h 22.184 kJ/mol; solid priced |
+| `K3Fe(CN)6` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `K3Fe(CN)6` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `K3Fe(CN)6` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `K4Fe(CN)6` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `K4Fe(CN)6` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `K4Fe(CN)6` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `KBr` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `KBr` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `KBr` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `KCl` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `KCl` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `KCl` | pitzer | crystallises-with-priced-heat | Sylvite | PHREEQC phase saturation, delta_h 18.310 kJ/mol; solid priced |
+| `KClO3` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `KClO3` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `KClO3` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `KHSO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `KHSO4` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `KHSO4` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `KI` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `KI` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `KI` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -180,6 +267,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `KMnO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `KMnO4` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `KMnO4` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `KNO2` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `KNO2` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `KNO2` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `KNO3` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `KNO3` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `KNO3` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -192,6 +282,12 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `Mg(OH)2` | wateq4f | refused | Brucite | the phase saturates at ionic strength >= 138366194183787648.00 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Mg(OH)2` | minteq.v4 | refused | Brucite | the phase saturates at ionic strength >= 139646480815435024.00 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Mg(OH)2` | pitzer | crystallises-with-priced-heat | Brucite | PHREEQC phase saturation, delta_h 20.292 kJ/mol; solid priced |
+| `MgCO3` | wateq4f | crystallises-with-priced-heat | Magnesite | PHREEQC phase saturation, delta_h -25.811 kJ/mol; solid priced |
+| `MgCO3` | minteq.v4 | crystallises-with-priced-heat | Magnesite | PHREEQC phase saturation, delta_h 20.000 kJ/mol; solid priced |
+| `MgCO3` | pitzer | crystallises-with-priced-heat | Magnesite | PHREEQC phase saturation, delta_h -6.169 kJ/mol; solid priced |
+| `MgCl2` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `MgCl2` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `MgCl2` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `MgO` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `MgO` | minteq.v4 | refused | Periclase | the phase saturates at ionic strength >= 7675912150465959165952.00 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `MgO` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -207,12 +303,18 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `NH4NO3` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `NH4NO3` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `NH4NO3` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Na` | wateq4f | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
+| `Na` | minteq.v4 | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
+| `Na` | pitzer | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Na2B4O7` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `Na2B4O7` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `Na2B4O7` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `Na2CO3` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `Na2CO3` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `Na2CO3` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Na2S` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `Na2S` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `Na2S` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `Na2S2O3` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `Na2S2O3` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `Na2S2O3` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -222,6 +324,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `Na2SO4` | wateq4f | refused | Thenardite | the phase saturates at ionic strength >= 1.65 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Na2SO4` | minteq.v4 | refused | Thenardite | the phase saturates at ionic strength >= 2.42 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Na2SO4` | pitzer | crystallises-with-priced-heat | Thenardite | PHREEQC phase saturation, delta_h -8.081 kJ/mol; solid priced |
+| `Na3PO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `Na3PO4` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `Na3PO4` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `NaBr` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `NaBr` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `NaBr` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -237,6 +342,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `NaHSO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `NaHSO4` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `NaHSO4` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `NaNO2` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `NaNO2` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `NaNO2` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `NaNO3` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `NaNO3` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `NaNO3` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -246,6 +354,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `NaOH` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `NaOH` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `NaOH` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Ni(OH)2` | wateq4f | refused | Ni(OH)2 | the phase saturates at ionic strength >= 126191468896.04 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `Ni(OH)2` | minteq.v4 | refused | Ni(OH)2 | the phase saturates at ionic strength >= 12446005703383.25 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `Ni(OH)2` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `PE` | wateq4f | refused | - | this registry form is excluded from aqueous mineral posing by the physical phase-owner rule |
 | `PE` | minteq.v4 | refused | - | this registry form is excluded from aqueous mineral posing by the physical phase-owner rule |
 | `PE` | pitzer | refused | - | this registry form is excluded from aqueous mineral posing by the physical phase-owner rule |
@@ -270,12 +381,24 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `PbCO3` | wateq4f | crystallises-with-priced-heat | Cerussite | PHREEQC phase saturation, delta_h 20.334 kJ/mol; solid priced |
 | `PbCO3` | minteq.v4 | crystallises-with-priced-heat | Cerussite | PHREEQC phase saturation, delta_h 24.790 kJ/mol; solid priced |
 | `PbCO3` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `PbCrO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `PbCrO4` | minteq.v4 | crystallises-with-priced-heat | PbCrO4 | PHREEQC phase saturation, delta_h 44.180 kJ/mol; solid priced |
+| `PbCrO4` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `PbI2` | wateq4f | crystallises-with-priced-heat | PbI2 | PHREEQC phase saturation, delta_h 63.429 kJ/mol; solid priced |
 | `PbI2` | minteq.v4 | crystallises-with-priced-heat | PbI2 | PHREEQC phase saturation, delta_h 62.000 kJ/mol; solid priced |
 | `PbI2` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `PbO` | wateq4f | refused | Litharge | the phase saturates at ionic strength >= 10496149204995.48 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `PbO` | minteq.v4 | refused | Litharge | the phase saturates at ionic strength >= 9886213739736.77 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `PbO` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `PbS` | wateq4f | crystallises-with-priced-heat | Galena | PHREEQC phase saturation, delta_h 81.170 kJ/mol; solid priced |
+| `PbS` | minteq.v4 | crystallises-with-priced-heat | Galena | PHREEQC phase saturation, delta_h 80.000 kJ/mol; solid priced |
+| `PbS` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `PbSO4` | wateq4f | crystallises-with-priced-heat | Anglesite | PHREEQC phase saturation, delta_h 8.996 kJ/mol; solid priced |
 | `PbSO4` | minteq.v4 | crystallises-with-priced-heat | Anglesite | PHREEQC phase saturation, delta_h 12.000 kJ/mol; solid priced |
 | `PbSO4` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Prussian_blue` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `Prussian_blue` | minteq.v4 | solubility-only | Prussian_blue | the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved |
+| `Prussian_blue` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `S` | wateq4f | refused | Sulfur | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
 | `S` | minteq.v4 | refused | Sulfur | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
 | `S` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -285,9 +408,21 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `Zn` | wateq4f | refused | ZnMetal | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Zn` | minteq.v4 | refused | Znmetal | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Zn` | pitzer | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
-| `Zn(OH)2` | wateq4f | refused | Zn(OH)2-e | the phase saturates at ionic strength >= 632455532033.68 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
-| `Zn(OH)2` | minteq.v4 | refused | Zn(OH)2(epsilon) | the phase saturates at ionic strength >= 683958885027.42 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `Zn(OH)2` | wateq4f | refused | Zn(OH)2-a | the phase saturates at ionic strength >= 5636765862528.92 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `Zn(OH)2` | minteq.v4 | refused | Zn(OH)2(am) | the phase saturates at ionic strength >= 5957032858858.41 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Zn(OH)2` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Zn2Fe(CN)6` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `Zn2Fe(CN)6` | minteq.v4 | solubility-only | Zn_hexacyanoferrate_II | the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved |
+| `Zn2Fe(CN)6` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `ZnCO3` | wateq4f | crystallises-with-priced-heat | Smithsonite | PHREEQC phase saturation, delta_h -18.242 kJ/mol; solid priced |
+| `ZnCO3` | minteq.v4 | crystallises-with-priced-heat | Smithsonite | PHREEQC phase saturation, delta_h -15.840 kJ/mol; solid priced |
+| `ZnCO3` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `ZnO` | wateq4f | refused | Zincite(c) | the phase saturates at ionic strength >= 276076852920.58 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `ZnO` | minteq.v4 | refused | ZnO(active) | the phase saturates at ionic strength >= 308624213131.56 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `ZnO` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `ZnS` | wateq4f | crystallises-with-priced-heat | ZnS(a) | PHREEQC phase saturation, delta_h 15.355 kJ/mol; solid priced |
+| `ZnS` | minteq.v4 | crystallises-with-priced-heat | ZnS(am) | PHREEQC phase saturation, delta_h 15.355 kJ/mol; solid priced |
+| `ZnS` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `ZnSO4` | wateq4f | refused | Zincosite | the phase saturates at ionic strength >= 127.96 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `ZnSO4` | minteq.v4 | refused | Zincosite | the phase saturates at ionic strength >= 368.90 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `ZnSO4` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -303,6 +438,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `atacamite` | wateq4f | refused | Atacamite | the phase saturates at ionic strength >= 792.85 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `atacamite` | minteq.v4 | refused | Atacamite | the phase saturates at ionic strength >= 824.50 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `atacamite` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `bischofite` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `bischofite` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `bischofite` | pitzer | solubility-only | Bischofite | PHREEQC phase saturation, but the solid is unpriced (bischofite: the reviewed phase states no 25 C dissolution enthalpy) |
 | `brochantite` | wateq4f | refused | Brochantite | the phase saturates at ionic strength >= 3857.91 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `brochantite` | minteq.v4 | refused | Brochantite | the phase saturates at ionic strength >= 3653.86 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `brochantite` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -318,6 +456,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `citric_acid` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `citric_acid` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `citric_acid` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `cobalt_nitrate_hexahydrate` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `cobalt_nitrate_hexahydrate` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `cobalt_nitrate_hexahydrate` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `dehydroascorbic_acid` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `dehydroascorbic_acid` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `dehydroascorbic_acid` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -381,6 +522,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `uranium` | wateq4f | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `uranium` | minteq.v4 | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `uranium` | pitzer | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
+| `urea` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `urea` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `urea` | pitzer | refused | - | the routed database defines no phase for this solid |
 <!-- coverage:end -->
 
 ## Remaining gaps

@@ -21,7 +21,7 @@
         "boiling-k": "373.17",
         "temperature-k": "298.27",
         "vessel-id": "1",
-        "label": "beaker v2: The liquid is deep purple and clear.",
+        "label": "beaker v2: The liquid is deep purple and clear, bubbles of gas are rising through it.",
         "liquids": [
           {
             "species": "solution",
@@ -101,7 +101,7 @@
         "boiling-k": "373.15",
         "temperature-k": "373.15",
         "vessel-id": "1",
-        "label": "beaker v2: The liquid is colourless and clear.",
+        "label": "beaker v2: The liquid is colourless and clear, bubbles of gas are rising through it.",
         "liquids": [
           {
             "species": "solution",
@@ -116,7 +116,7 @@
         "boiling-k": "373.15",
         "temperature-k": "373.15",
         "vessel-id": "2",
-        "label": "beaker v3: The liquid is colourless and clear.",
+        "label": "beaker v3: The liquid is colourless and clear, bubbles of gas are rising through it.",
         "liquids": [
           {
             "species": "solution",
@@ -131,7 +131,7 @@
         "boiling-k": "376.70",
         "temperature-k": "376.70",
         "vessel-id": "3",
-        "label": "beaker v4: The liquid is colourless and clear.",
+        "label": "beaker v4: The liquid is colourless and clear, bubbles of gas are rising through it.",
         "liquids": [
           {
             "species": "solution",

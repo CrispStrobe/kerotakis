@@ -340,6 +340,9 @@ fn the_pouring_order_no_longer_decides_whether_the_ester_hydrolyses() {
     add(&mut bench, &mut solver, v, "water", WATER);
     add(&mut bench, &mut solver, v, "ethyl_acetate", SCALE);
     let cold_base = add(&mut bench, &mut solver, v, "NaOH", SCALE);
+    // Ethyl acetate's sourced rate row (Tsujikawa & Inoue 1966) speaks only
+    // when time passes; a pour has no seconds in it, so the cold pour keeps
+    // the temperature gate.
     assert!(!saponified(&cold_base), "fired cold: {cold_base:?}");
     assert!(
         moles(&bench, v, "NaOH") < 1e-12 && moles(&bench, v, "Na+") > 0.0,
@@ -369,13 +372,18 @@ fn the_pouring_order_no_longer_decides_whether_the_ester_hydrolyses() {
         "nothing left to hydrolyse: {waited:?}"
     );
 
-    // And the router can explain itself: with the ester gone it has no
-    // opinion, but a fresh warm alkaline ester is matched and gated.
+    // The rate row decides by the actual concentrations: a trace of ester
+    // and base, cold, has a half-life of days and the router declines at
+    // the gate the row replaces, naming the rate.
     let mut again = Bench::new();
     let mut stack2 = stack();
     add(&mut again, &mut stack2, v, "water", WATER);
-    add(&mut again, &mut stack2, v, "ethyl_acetate", SCALE);
-    add(&mut again, &mut stack2, v, "NaOH", SCALE);
+    add(&mut again, &mut stack2, v, "ethyl_acetate", 1e-6);
+    let trace = add(&mut again, &mut stack2, v, "NaOH", 1e-6);
+    assert!(
+        !saponified(&trace),
+        "a trace should not fire cold: {trace:?}"
+    );
     let vessel = again.vessel(v).unwrap();
     let router = kerotakis_org::family_oracle::family_equilibrator();
     let evaluated = router.evaluate(vessel);
@@ -383,7 +391,44 @@ fn the_pouring_order_no_longer_decides_whether_the_ester_hydrolyses() {
         evaluated
             .declined
             .iter()
-            .any(|d| d.family == "alkaline-ester-hydrolysis" && d.gate == "temperature_k"),
-        "cold, the router should decline at the temperature gate: {evaluated:?}"
+            .any(|d| d.family == "alkaline-ester-hydrolysis"
+                && d.gate == "temperature_k"
+                && d.detail
+                    .as_ref()
+                    .is_some_and(|p| p.key == "family-gate.rate-row-too-slow")),
+        "cold and dilute, the router should decline on the rate row: {evaluated:?}"
     );
+}
+
+/// D3 (2026-12-01 sweep): cold ethyl acetate and caustic soda at 0.1 M
+/// hydrolyse once time passes — the sourced rate row gives a half-life of
+/// about a minute and a half — while the pour itself does nothing.
+#[test]
+fn cold_alkaline_ester_hydrolyses_on_wait_by_its_rate_row() {
+    let mut bench = Bench::new();
+    let mut solver = stack();
+    let v = VesselId(0);
+    add(&mut bench, &mut solver, v, "water", WATER);
+    add(&mut bench, &mut solver, v, "ethyl_acetate", SCALE);
+    let poured = add(&mut bench, &mut solver, v, "NaOH", SCALE);
+    assert!(!saponified(&poured), "{poured:?}");
+    let waited = bench
+        .step_with(
+            Operator::Wait { seconds: 600.0 },
+            &mut solver,
+            &PermissiveScreen,
+        )
+        .expect("wait");
+    assert!(
+        temperature(&bench, v) < 323.15,
+        "cold: {} K",
+        temperature(&bench, v)
+    );
+    assert!(
+        saponified(&waited),
+        "did not fire on wait: {waited:?}\ncontents: {:?}",
+        bench.vessel(v).unwrap().contents
+    );
+    assert!(moles(&bench, v, "ethyl_acetate") < 1e-9);
+    assert!((moles(&bench, v, "ethanol") - SCALE).abs() < 1e-6);
 }

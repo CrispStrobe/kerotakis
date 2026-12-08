@@ -1556,11 +1556,14 @@ owning_task = "BRD-023"
 outcome = "computed"
 reason_code = "typed-engine-event"
 
+# mat-010: aluminium in strong base was graded "computed" only because the
+# NaOH solution was computed; the metal itself sat silently unreacted. It now
+# says by name that a metal outside the activity series is not computed.
 [[observation]]
 id = "mat-010"
 owning_task = "BRD-023"
-outcome = "computed"
-reason_code = "computed-route"
+outcome = "missing"
+reason_code = "not-yet-modeled"
 
 [[observation]]
 id = "mat-011"
@@ -1965,8 +1968,8 @@ reason_code = "curated-route"
 [[observation]]
 id = "mat-077"
 owning_task = "BRD-060"
-outcome = "computed"
-reason_code = "typed-engine-event"
+outcome = "missing"
+reason_code = "not-yet-modeled"
 
 [[observation]]
 id = "mat-078"
@@ -2415,8 +2418,8 @@ reason_code = "curated-route"
 [[observation]]
 id = "th-027"
 owning_task = "BRD-032"
-outcome = "computed"
-reason_code = "computed-route"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "th-028"
@@ -2457,14 +2460,14 @@ reason_code = "computed-route"
 [[observation]]
 id = "th-034"
 owning_task = "BRD-041"
-outcome = "computed"
-reason_code = "computed-route"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "th-035"
 owning_task = "BRD-041"
-outcome = "computed"
-reason_code = "computed-route"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "th-036"
@@ -2511,8 +2514,8 @@ reason_code = "computed-route"
 [[observation]]
 id = "th-043"
 owning_task = "BRD-041"
-outcome = "computed"
-reason_code = "computed-route"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "th-044"
@@ -2613,8 +2616,8 @@ reason_code = "curated-route"
 [[observation]]
 id = "th-060"
 owning_task = "BRD-014"
-outcome = "qualitative"
-reason_code = "typed-observation"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "th-061"
@@ -2997,8 +3000,8 @@ reason_code = "curated-route"
 [[observation]]
 id = "th-124"
 owning_task = "BRD-073"
-outcome = "curated"
-reason_code = "curated-route"
+outcome = "computed"
+reason_code = "computed-route"
 
 [[observation]]
 id = "th-125"

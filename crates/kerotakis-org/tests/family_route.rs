@@ -246,18 +246,41 @@ fn a_balanced_salt_solution_is_not_alkaline() {
 }
 
 #[test]
-fn cold_saponification_declines_and_dry_ester_is_not_asked() {
+fn cold_saponification_runs_on_its_rate_row_and_dry_ester_is_not_asked() {
     let router = family_equilibrator();
-    let cold = vessel(
+    // Room temperature, about 5 M each in 18 mL of water: ethyl acetate's
+    // sourced rate row (Tsujikawa & Inoue 1966) gives a half-life of
+    // seconds, so the family is ready without the 323 K gate.
+    let mut cold = vessel(
         &[("water", 1.0), ("ethyl_acetate", 0.1), ("NaOH", 0.1)],
         298.15,
     );
     let e = router.evaluate(&cold);
-    assert!(e.ready.is_empty());
+    assert!(
+        e.ready
+            .iter()
+            .any(|r| r.family == "alkaline-ester-hydrolysis"),
+        "{e:?}"
+    );
+    let events = family_equilibrator().equilibrate(&mut cold).unwrap();
+    assert!(fired(&events, "alkaline-ester-hydrolysis"), "{events:?}");
+    assert!(moles(&cold, "ethyl_acetate") < 1e-12, "the ester is gone");
+    // A trace, cold: the same rate row gives a half-life of days, and the
+    // router declines at the gate the row replaces, naming the rate.
+    let trace = vessel(
+        &[("water", 1.0), ("ethyl_acetate", 1e-6), ("NaOH", 1e-6)],
+        298.15,
+    );
+    let e = router.evaluate(&trace);
+    assert!(e.ready.is_empty(), "{e:?}");
     assert!(e
         .declined
         .iter()
-        .any(|d| d.family == "alkaline-ester-hydrolysis" && d.gate == "temperature_k"));
+        .any(|d| d.family == "alkaline-ester-hydrolysis"
+            && d.gate == "temperature_k"
+            && d.detail
+                .as_ref()
+                .is_some_and(|p| p.key == "family-gate.rate-row-too-slow")));
     // Ester and hydroxide without water: the medium gate declines.
     let dry = vessel(&[("ethyl_acetate", 0.1), ("NaOH", 0.1)], 340.0);
     let e = router.evaluate(&dry);

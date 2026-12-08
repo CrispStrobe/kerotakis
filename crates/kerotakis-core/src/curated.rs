@@ -11,7 +11,7 @@
 use crate::ops::Event;
 use crate::solve::{Equilibrator, SolveError};
 use crate::species::Phase;
-use crate::units::Moles;
+use crate::units::{Kelvin, Moles};
 use crate::vessel::Vessel;
 use crate::SpeciesId;
 
@@ -839,6 +839,49 @@ fn extent(vessel: &Vessel, reaction: &CuratedReaction) -> f64 {
     }
 }
 
+/// The reference temperature of the cited standard reaction heats.
+const REFERENCE_K: f64 = 298.15;
+
+/// Cited standard reaction enthalpies of curated rows that carry a
+/// temperature threshold, J per mole of reaction as written, keyed by the
+/// row's equation. A heated row with a heat here is paid out of the heat
+/// the vessel holds above its threshold, exactly as
+/// [`crate::nitrate_decomposition`] pays a nitrate: it runs only as far as
+/// that heat allows and leaves the contents no colder than the threshold,
+/// so a burner still on finishes it on its next pass. A row with no entry
+/// here applies no reaction heat at all, as before. A new heated row with
+/// a sourced enthalpy is one more line in this table.
+///
+/// 2 NaHCO3(cr) -> Na2CO3(cr) + H2O(l) + CO2(g): +91.60 kJ, from the NBS
+/// tables (D. D. Wagman et al., J. Phys. Chem. Ref. Data 11 (1982)
+/// Suppl. 2): NaHCO3(cr) -950.81, Na2CO3(cr) -1130.68, H2O(l) -285.830,
+/// CO2(g) -393.509 kJ/mol. Liquid water is the row's own product; boiling
+/// it off is priced by the boiling route, not here. Before this entry the
+/// row paid nothing, the vessel kept the heat the decomposition should have
+/// absorbed, and the step reported a negative "-1.44 kJ went into
+/// chemistry" (2026-11-28 sweep, S7): an accounting gap, not a sign error.
+const CURATED_REACTION_HEATS: &[(&str, f64)] = &[("2 NaHCO₃ →Δ Na₂CO₃ + H₂O + CO₂↑", 91_600.0)];
+
+/// The cited reaction heat of a curated row, J per mole of reaction.
+pub(crate) fn reaction_heat_j_per_mol(reaction: &CuratedReaction) -> Option<f64> {
+    CURATED_REACTION_HEATS
+        .iter()
+        .find(|(equation, _)| *equation == reaction.equation)
+        .map(|(_, heat)| *heat)
+}
+
+/// `x` limited to what the heat above the row's threshold can pay for.
+fn heat_limited_extent(vessel: &Vessel, reaction: &CuratedReaction, x: f64) -> f64 {
+    let (Some(heat), Some(min_t)) = (reaction_heat_j_per_mol(reaction), reaction.min_temp_k) else {
+        return x;
+    };
+    if heat <= 0.0 || vessel.heat_capacity() <= 0.0 {
+        return x;
+    }
+    let above = vessel.energy_between(min_t, vessel.temperature.0).max(0.0);
+    x.min(above / heat)
+}
+
 /// Whether this one reaction can actually run in this vessel: hot
 /// enough, catalyst present, right solvent, and reactants left to
 /// consume. Extracted from `CuratedSolver::applies` so that callers
@@ -863,7 +906,7 @@ pub fn fires(vessel: &Vessel, reaction: &CuratedReaction) -> bool {
             crate::nonaqueous::single_organic_solvent(vessel) == Some(req)
                 && extent_in_solvent(vessel, reaction, req) > TRACE
         }
-        None => extent(vessel, reaction) > TRACE,
+        None => heat_limited_extent(vessel, reaction, extent(vessel, reaction)) > TRACE,
     }
 }
 
@@ -984,8 +1027,17 @@ impl Equilibrator for CuratedEquilibrator {
         REACTIONS.iter().any(|r| {
             r.post_aqueous.is_none() && !(owned && r.aqueous_overlap.is_some()) && fires(vessel, r)
         }) || crate::sulfur_iv::fires(vessel)
+            || crate::chlorine::fires(vessel)
+            || crate::potential_redox::fires(vessel)
             || crate::halogen_redox::fires(vessel)
             || crate::iodine_chemistry::ferric_iodide_fires(vessel)
+            || crate::reducing_sugar::fires(vessel)
+            || crate::haloform::fires(vessel)
+            || crate::concentrated_sulfuric::fires(vessel)
+            || crate::nitrogen_oxides::fires(vessel)
+            || crate::nitrate_decomposition::fires(vessel)
+            || crate::salt_decomposition::fires(vessel)
+            || crate::sulfide_synthesis::fires(vessel)
     }
 
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
@@ -1015,6 +1067,20 @@ impl Equilibrator for CuratedEquilibrator {
                 {
                     continue;
                 }
+                // Chlorine water owns `HClO + H⁺ + Cl⁻ ⇌ Cl₂ + H₂O` once the
+                // vessel holds molecular chlorine: it solves the hydrolysis
+                // to its constant, where these rows would run it to
+                // completion and the two would undo each other.
+                if reaction
+                    .reactants
+                    .iter()
+                    .any(|(k, _)| matches!(*k, "HClO" | "ClO-"))
+                    && reaction.acid_protons.is_some()
+                    && reaction.products.iter().any(|(k, _, _)| *k == "Cl2")
+                    && crate::chlorine::owns_hypochlorous_equilibrium(vessel)
+                {
+                    continue;
+                }
                 if let Some(min_t) = reaction.min_temp_k {
                     if vessel.temperature.0 < min_t {
                         continue;
@@ -1033,10 +1099,19 @@ impl Equilibrator for CuratedEquilibrator {
                 } else {
                     extent(vessel, reaction)
                 };
+                let x = heat_limited_extent(vessel, reaction, x);
                 if x <= TRACE {
                     continue;
                 }
                 progressed = true;
+                // A paid row closes its energy through 298.15 K (Hess): the
+                // reactants' warmth above 298.15 K, less the cited reaction
+                // heat, is what the products hold above 298.15 K. Re-pricing
+                // the heat on the products at the current temperature instead
+                // would let products with a different heat capacity carry
+                // warmth nobody delivered.
+                let warmth_before = reaction_heat_j_per_mol(reaction)
+                    .map(|_| vessel.energy_between(REFERENCE_K, vessel.temperature.0));
                 if reaction.solvent.is_some() {
                     solvent_gated_done[i] = true;
                 }
@@ -1092,22 +1167,27 @@ impl Equilibrator for CuratedEquilibrator {
                 for (key, coeff, phase) in reaction.products {
                     let n = Moles(x * coeff);
                     if *phase == Phase::Gas {
-                        let species = SpeciesId::new(key);
-                        if vessel.retain_gas(species.clone(), n) {
-                            events.push(Event::GasContained {
-                                vessel: vessel.id,
-                                species,
-                                moles: n,
-                            });
-                        } else {
-                            events.push(Event::GasEvolved {
-                                vessel: vessel.id,
-                                species,
-                                moles: n,
-                            });
-                        }
+                        // One boundary for every route's gas: a soluble
+                        // gas (Cl₂, SO₂, H₂S) is held up to its bubble
+                        // threshold over an open vessel, the rest leaves
+                        // (see `gas_boundary`).
+                        crate::gas_boundary::release(vessel, SpeciesId::new(key), n, &mut events);
                     } else {
                         vessel.deposit(SpeciesId::new(key), n, *phase);
+                    }
+                }
+                if let (Some(heat), Some(warmth)) =
+                    (reaction_heat_j_per_mol(reaction), warmth_before)
+                {
+                    let before = vessel.temperature.0;
+                    let to = vessel.temperature_after_from(REFERENCE_K, warmth - x * heat);
+                    if to.is_finite() && to != before {
+                        vessel.temperature = Kelvin(to);
+                        events.push(Event::TemperatureChanged {
+                            vessel: vessel.id,
+                            from: Kelvin(before),
+                            to: Kelvin(to),
+                        });
                     }
                 }
             }
@@ -1118,6 +1198,20 @@ impl Equilibrator for CuratedEquilibrator {
             if crate::sulfur_iv::apply(vessel, &mut events) {
                 progressed = true;
             }
+            // Chlorine as a reagent (preparation, alkali, displacement,
+            // bleaching, chlorine water, dry chlorination): before the
+            // generic halogen writers, so dissolved chlorine and its HClO
+            // exist when their admitted rows look for them.
+            if crate::chlorine::apply(vessel, &mut events) {
+                progressed = true;
+            }
+            // The other potential-driven routes (bromine and iodine from an
+            // oxidant in acid, bromine on iodide, dichromate): after
+            // chlorine, whose preparations and displacements are rows of the
+            // same table, and before the generic halogen writers.
+            if crate::potential_redox::apply(vessel, &mut events) {
+                progressed = true;
+            }
             // The generic halogen/oxyhalogen writers run after the hand
             // rows, which own every pair they share (see halogen_redox).
             if crate::halogen_redox::apply(vessel, &mut events) {
@@ -1126,6 +1220,42 @@ impl Equilibrator for CuratedEquilibrator {
             // Fe³⁺/I⁻ is an equilibrium (ΔE° 0.15 V to aqueous iodine), so
             // it is solved to its constant rather than run to completion.
             if crate::iodine_chemistry::ferric_iodide_apply(vessel, &mut events) {
+                progressed = true;
+            }
+            // Fehling/Benedict and Tollens reducing-sugar tests.
+            if crate::reducing_sugar::apply(vessel, &mut events) {
+                progressed = true;
+            }
+            // Iodoform (haloform) test, one row per substrate (S4).
+            if crate::haloform::apply(vessel, &mut events) {
+                progressed = true;
+            }
+            // Concentrated sulfuric acid (dehydration, HCl, hot oxidation)
+            // and peroxide on dissolved hydrogen sulfide.
+            if crate::concentrated_sulfuric::apply(vessel, &mut events) {
+                progressed = true;
+            }
+            // Nitrogen oxides and nitrous acid: after the oxidising-acid
+            // rows that make NO and NO2 (NO + O2, NO2 into water, nitrous
+            // acid decomposition).
+            if crate::nitrogen_oxides::apply(vessel, &mut events) {
+                progressed = true;
+            }
+            // Dry metal nitrates above their cited onset, by cation class
+            // (S2/S3, 2026-11-28 sweep). Heat-limited, so it cannot loop:
+            // each pass leaves the contents at or below the onset.
+            if crate::nitrate_decomposition::apply(vessel, &mut events) {
+                progressed = true;
+            }
+            // Dry sulfates and chlorates with a cited row (D1/D8, 2026-12-01
+            // sweep): the same heat-limited shape, products per salt.
+            if crate::salt_decomposition::apply(vessel, &mut events) {
+                progressed = true;
+            }
+            // A metal and sulfur lit together make the metal sulfide, one
+            // row per metal (D6, 2026-12-01 sweep). It consumes the limiting
+            // reagent at once, so it cannot loop.
+            if crate::sulfide_synthesis::apply(vessel, &mut events) {
                 progressed = true;
             }
             if !progressed {
@@ -1151,5 +1281,56 @@ mod organic_availability_tests {
         vessel.deposit(SpeciesId::new("NaNO3"), Moles(0.25), Phase::Liquid);
         assert_eq!(available_dissolved(&vessel, "NaNO3", "ethanol"), 0.25);
         assert_eq!(vessel.moles_of(&SpeciesId::new("NaNO3")).0, 0.75);
+    }
+}
+
+#[cfg(test)]
+mod reaction_heat_tests {
+    use super::*;
+    use crate::VesselId;
+
+    fn hot_soda(t: f64) -> Vessel {
+        let mut v = Vessel::new(VesselId(0), "crucible");
+        v.deposit(SpeciesId::new("NaHCO3"), Moles(0.0238), Phase::Solid);
+        v.temperature = Kelvin(t);
+        v
+    }
+
+    /// Decomposing baking soda absorbs its cited +91.6 kJ per mole of
+    /// reaction: the contents cool, never below the threshold, and only as
+    /// much decomposes as the heat above the threshold pays for (S7).
+    #[test]
+    fn heated_bicarbonate_pays_its_reaction_heat() {
+        let mut v = hot_soda(540.0);
+        let above = v.energy_between(353.0, 540.0);
+        CuratedEquilibrator.equilibrate(&mut v).unwrap();
+        let left = v.moles_of(&SpeciesId::new("NaHCO3")).0;
+        let reacted = (0.0238 - left) / 2.0;
+        assert!(reacted > 1e-4, "some decomposes: {reacted}");
+        assert!(left > 1e-4, "heat-limited, not complete: {left}");
+        assert!((reacted * 91_600.0 - above).abs() < 0.02 * above);
+        assert!(v.temperature.0 < 540.0 && v.temperature.0 > 340.0);
+    }
+
+    /// A row with no cited heat, and the bicarbonate row below its
+    /// threshold, leave the temperature exactly as it was.
+    #[test]
+    fn rows_without_heat_or_below_threshold_do_not_change_temperature() {
+        let mut cold = hot_soda(340.0);
+        CuratedEquilibrator.equilibrate(&mut cold).unwrap();
+        assert_eq!(cold.temperature.0, 340.0);
+        assert_eq!(cold.moles_of(&SpeciesId::new("NaHCO3")).0, 0.0238);
+        let unheated = REACTIONS
+            .iter()
+            .filter(|r| r.min_temp_k.is_none())
+            .filter(|r| reaction_heat_j_per_mol(r).is_some())
+            .count();
+        assert_eq!(unheated, 0, "only thresholded rows carry a paid heat");
+        for (equation, _) in CURATED_REACTION_HEATS {
+            assert!(
+                REACTIONS.iter().any(|r| r.equation == *equation),
+                "heat row names no curated equation: {equation}"
+            );
+        }
     }
 }

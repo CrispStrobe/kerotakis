@@ -104,6 +104,12 @@ pub fn observe(vessel: &Vessel) -> Appearance {
         crate::vessel::path_cm_for(&vessel.label),
         &mut absorbance,
     );
+    let biuret_complex_moles = crate::biuret::add_absorbance(
+        vessel,
+        litres,
+        crate::vessel::path_cm_for(&vessel.label),
+        &mut absorbance,
+    );
     let has_liquid = vessel
         .contents
         .iter()
@@ -171,9 +177,17 @@ pub fn observe(vessel: &Vessel) -> Appearance {
     // the question K32 asks. The registry knew every plastic's density all
     // along; nothing put it beside the liquid's.
     let mut floating: Vec<(&str, f64, Colour)> = Vec::new();
+    // Powder stirred into the liquid and still hanging in it: moles and the
+    // mole-weighted solid colour, so the cloud takes the solid's colour.
+    let mut suspended_tint = (0.0_f64, [0.0_f64; 3]);
     let liquid_density = crate::buoyancy::liquid_density_g_per_ml(vessel);
     for p in &vessel.contents {
         if p.phase != Phase::Solid {
+            continue;
+        }
+        // Copper(II) hydroxide the biuret chelate has taken back into
+        // solution is not at the bottom of the tube.
+        if biuret_complex_moles > 0.0 && crate::biuret::covers_solid(vessel, &p.species) {
             continue;
         }
         let rises = liquid_density
@@ -207,13 +221,52 @@ pub fn observe(vessel: &Vessel) -> Appearance {
                 strength: 0.0,
             }
         } else {
-            data.and_then(|d| d.colour).unwrap_or(Colour {
-                r: 220,
-                g: 220,
-                b: 220,
-                strength: 0.0,
-            })
+            thermochromic_colour(&p.species.0, vessel.temperature.0)
+                .or_else(|| data.and_then(|d| d.colour))
+                .or_else(|| {
+                    data.and_then(|d| d.appearance)
+                        .and_then(appearance_word_colour)
+                })
+                .unwrap_or(Colour {
+                    r: 220,
+                    g: 220,
+                    b: 220,
+                    strength: 0.0,
+                })
         };
+        // A tracked suspension is the powder itself spread through the
+        // liquid: nickel(II) hydroxide shaken into water is a green cloud,
+        // and with none of it settled yet, naming no colour at all said
+        // "colourless and cloudy" — the cloud lost the only colour in the
+        // tube. Only tracked lots count; untracked solids keep the settled
+        // deposit wording they always had. Only a chromatic solid tints:
+        // a white or uncoloured powder's cloud is already the scattering
+        // white `liquid_colour_word` reports, and greying it would lose that.
+        let chromatic = !matches!(colour_word(&colour, true), "white" | "grey" | "black");
+        // A dark solid that counts towards the cloud darkens it, tracked or
+        // not: carbon charred out of sugar by concentrated sulfuric acid made
+        // the liquid "white and so cloudy" (sweep E, G-E15), because only
+        // tracked chromatic lots tinted and the cloud of an untracked solid
+        // fell back to scattering white. Black particles absorb; they do not
+        // scatter white. Elemental metals are not a suspension (see above).
+        let dark = matches!(colour_word(&colour, true), "grey" | "black")
+            && !crate::displacement::is_elemental_metal(&p.species.0);
+        if has_liquid && !rises && dark {
+            let m = p.moles.0 * tracked_suspension.unwrap_or(1.0);
+            suspended_tint.0 += m;
+            suspended_tint.1[0] += m * colour.r as f64;
+            suspended_tint.1[1] += m * colour.g as f64;
+            suspended_tint.1[2] += m * colour.b as f64;
+        }
+        if has_liquid && !rises && chromatic {
+            if let Some(fraction) = tracked_suspension {
+                let m = p.moles.0 * fraction;
+                suspended_tint.0 += m;
+                suspended_tint.1[0] += m * colour.r as f64;
+                suspended_tint.1[1] += m * colour.g as f64;
+                suspended_tint.1[2] += m * colour.b as f64;
+            }
+        }
         let name = data.map(|d| d.name).unwrap_or(p.species.0.as_str());
         // Nothing is SUSPENDED in a beaker with no liquid in it.
         //
@@ -258,6 +311,20 @@ pub fn observe(vessel: &Vessel) -> Appearance {
     } else {
         0.0
     };
+    // Scattering by the suspended powder carries its colour into the
+    // liquid in proportion to how opaque the suspension makes it, the same
+    // blend the colloid branch above applies to its scattered base.
+    if pigment_colour.is_none() && suspended_tint.0 > 0.0 && solid_moles > 0.0 {
+        if let Some(colour) = &mut liquid {
+            let weight = particle_cloudiness * (suspended_tint.0 / solid_moles).clamp(0.0, 1.0);
+            let mix = |own: u8, tint: f64| {
+                (own as f64 * (1.0 - weight) + (tint / suspended_tint.0) * weight).round() as u8
+            };
+            colour.r = mix(colour.r, suspended_tint.1[0]);
+            colour.g = mix(colour.g, suspended_tint.1[1]);
+            colour.b = mix(colour.b, suspended_tint.1[2]);
+        }
+    }
     let emulsion_cloudiness = crate::emulsion::observe(vessel)
         .map(|emulsion| 0.78 * emulsion.dispersed_fraction)
         .unwrap_or(0.0);
@@ -297,11 +364,23 @@ pub fn observe(vessel: &Vessel) -> Appearance {
     // liquid, which is the single most visible thing in a school kinetics
     // practical. This field existed and was hardcoded `false`, so a flask
     // holding 0.05 mol of oxygen was described as "colourless and clear".
+    //
+    // "Observable" in the ledger sense (a micromole) is not "visible" to the
+    // eye: 2 µmol of oxygen from slow peroxide decomposition is 0.05 mL of
+    // gas, and the look said "bubbles of gas are rising" (D9, 2026-12-01
+    // sweep). The clause now needs the gas to make a visible volume,
+    // [`BUBBLES_VISIBLE_ML`] at the vessel's temperature and 1 atm.
+    let gas_moles: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Gas)
+        .map(|p| p.moles.0)
+        .sum();
+    // Over an open vessel the gas does not stay to be seen: it is the gas
+    // that just crossed the boundary (`gas_boundary`) that rose as bubbles.
     let bubbling = has_liquid
-        && vessel
-            .contents
-            .iter()
-            .any(|p| p.phase == Phase::Gas && p.moles.0 >= crate::OBSERVABLE_MOLES);
+        && (gas_volume_ml(gas_moles, vessel.temperature.0) >= BUBBLES_VISIBLE_ML
+            || crate::gas_boundary::evolved_volume_ml(vessel) >= BUBBLES_VISIBLE_ML);
 
     let clauses = describe(
         LiquidState {
@@ -335,6 +414,13 @@ pub fn observe(vessel: &Vessel) -> Appearance {
             )],
         )]
     };
+    let editorial = crate::solution_optics::editorial_complexes(vessel);
+    if has_liquid && !editorial.is_empty() {
+        notes.push(crate::complex_optics::editorial_note(editorial));
+    }
+    if biuret_complex_moles > 0.0 {
+        notes.push(crate::biuret::note());
+    }
     if !coverage.missing_ph.is_empty() {
         notes.push(Phrase::new(
             "look.indicator-optics-missing-ph",
@@ -368,6 +454,9 @@ pub fn observe(vessel: &Vessel) -> Appearance {
 /// `solid` picks the right word for an uncoloured thing: a powder is
 /// *white*, a liquid is *colourless*, and calling either by the other's
 /// name is the sort of small wrongness a child notices immediately.
+/// Saturation below which a bright yellow-hued solid is named cream.
+const CREAM_MAX_SATURATION: f64 = 0.3;
+
 pub(crate) fn colour_word(c: &Colour, solid: bool) -> &'static str {
     let (r, g, b) = (c.r as f64, c.g as f64, c.b as f64);
     let max = r.max(g).max(b);
@@ -432,6 +521,12 @@ pub(crate) fn colour_word(c: &Colour, solid: bool) -> &'static str {
             }
         }
         h if h < 45.0 => "orange",
+        // A bright solid with only a trace of yellow is cream, not yellow:
+        // silver bromide (#F2E6B0, saturation 0.27) is the "cream
+        // precipitate" of the halide test, beside yellow silver iodide
+        // (#F0E08C, 0.42). Solids only — a dilute yellow solution is pale
+        // yellow, and the transmission vocabulary has no cream.
+        h if h < 70.0 && solid && saturation < CREAM_MAX_SATURATION && max > 200.0 => "cream",
         h if h < 70.0 => "yellow",
         h if h < 160.0 => "green",
         h if h < 200.0 => "blue-green",
@@ -442,8 +537,73 @@ pub(crate) fn colour_word(c: &Colour, solid: bool) -> &'static str {
     }
 }
 
+/// Solids whose colour depends on temperature: one row per species, the
+/// temperature at and above which the hot colour is drawn, and that colour.
+/// Below the row's temperature the registry colour applies unchanged. A new
+/// thermochromic solid is a new row here, nothing else.
+///
+/// Zinc oxide: white cold, yellow hot, reverting on cooling, from a small
+/// loss of oxygen to non-stoichiometric Zn(1+x)O (Greenwood & Earnshaw,
+/// Chemistry of the Elements, 2nd ed., zinc oxide; English Wikipedia
+/// `Zinc oxide`, which states x = 0.00007 at 800 °C). 800 °C is the
+/// temperature at which the source states the yellow phase; no earlier
+/// onset is claimed. The RGB is CSS `gold`, a rendering of the cited word
+/// "yellow", not a measured reflectance.
+pub(crate) const THERMOCHROMIC_SOLIDS: &[(&str, f64, (u8, u8, u8))] =
+    &[("ZnO", 1073.15, (255, 215, 0))];
+
+/// The hot colour of a [`THERMOCHROMIC_SOLIDS`] row at `t_kelvin`, if any.
+pub(crate) fn thermochromic_colour(species: &str, t_kelvin: f64) -> Option<Colour> {
+    THERMOCHROMIC_SOLIDS
+        .iter()
+        .find(|(key, hot_from_k, _)| *key == species && t_kelvin >= *hot_from_k)
+        .map(|(_, _, (r, g, b))| Colour {
+            r: *r,
+            g: *g,
+            b: *b,
+            strength: 0.0,
+        })
+}
+
 /// A bright scattering liquid is visibly white rather than "colourless".
 /// Transmission-only liquids retain the ordinary colour vocabulary.
+/// A species with a curated one-word appearance but no reflectance
+/// measurement (cuprous oxide is recorded as "red") is drawn in that named
+/// colour rather than the default off-white. The RGB is the CSS Color
+/// Module named colour for the word, a rendering convention and not a
+/// measured reflectance.
+fn appearance_word_colour(word: &str) -> Option<Colour> {
+    let (r, g, b) = match word {
+        "red" => (178, 34, 34),
+        // CSS `teal`, hue 180°: reads back as "blue-green". Anhydrous
+        // copper(II) nitrate is recorded "blue-green" (Merck Index) with no
+        // reflectance, and was drawn white (2026-11-28 sweep, S3).
+        "blue-green" => (0, 128, 128),
+        _ => return None,
+    };
+    Some(Colour {
+        r,
+        g,
+        b,
+        strength: 0.0,
+    })
+}
+
+/// The least gas, mL at the vessel's temperature and 1 atm, that the look
+/// calls "bubbles rising".
+///
+/// An editorial visibility floor, not a measurement: a tenth of a
+/// millilitre is a few dozen bubbles of the 1-2 mm a school demonstration
+/// shows (one 1.5 mm bubble is about 0.002 mL), which is roughly where a
+/// learner watching the beaker would say anything is happening at all.
+pub const BUBBLES_VISIBLE_ML: f64 = 0.1;
+
+/// Ideal-gas volume of `moles` at `t_k` and 101 325 Pa, mL.
+pub fn gas_volume_ml(moles: f64, t_k: f64) -> f64 {
+    const R: f64 = 8.314_462_618;
+    moles * R * t_k / 101_325.0 * 1e6
+}
+
 pub(crate) fn liquid_colour_word(c: &Colour, cloudiness: f64) -> &'static str {
     let max = c.r.max(c.g).max(c.b);
     let min = c.r.min(c.g).min(c.b);
@@ -459,6 +619,40 @@ struct LiquidState<'a> {
     cloudiness: f64,
     present: bool,
     density: Option<f64>,
+}
+
+/// The names of the melts that make up ALL of this vessel's liquid, or
+/// nothing: every liquid portion is a species whose standard state is
+/// solid (it is here only because it melted), with no absorption spectrum
+/// to colour it. Any solvent, solution or ordinary liquid beside it, and
+/// the existing colour words stand.
+fn unrecorded_melts(vessel: &Vessel) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for p in &vessel.contents {
+        if p.moles.0 <= crate::OBSERVABLE_MOLES {
+            continue;
+        }
+        match p.phase {
+            Phase::Aqueous => return Vec::new(),
+            Phase::Liquid => {
+                let Some(data) = species::lookup(&p.species) else {
+                    return Vec::new();
+                };
+                if data.standard_phase != Phase::Solid
+                    || data.spectrum.is_some()
+                    || crate::indicator::lookup(&p.species.0).is_some()
+                {
+                    return Vec::new();
+                }
+                let name = data.name.to_string();
+                if !names.contains(&name) {
+                    names.push(name);
+                }
+            }
+            _ => {}
+        }
+    }
+    names
 }
 
 /// The observation as clauses, in the order a person would say them.
@@ -479,15 +673,37 @@ fn describe(
         present: has_liquid,
         density: liquid_density,
     } = liquid;
+    let place = vessel_place(vessel);
     if vessel.is_empty() {
-        return vec![Phrase::bare("look.empty", "the beaker is empty")];
+        return vec![match &place {
+            Some(place) => Phrase::new(
+                "look.empty-in",
+                "there is nothing {place}",
+                vec![("place".to_string(), place.clone())],
+            ),
+            None => Phrase::bare("look.empty", "the beaker is empty"),
+        }];
     }
     let mut parts: Vec<Phrase> = Vec::new();
-    if has_liquid {
+    // A liquid that is nothing but melted solids — copper(I) oxide in a
+    // crucible at 1500 °C — has no absorption spectrum in this bench, and
+    // "the liquid is colourless and clear" was a claim about a melt nobody
+    // recorded (sweep D, G-D2, 2026-12-02). Name the melt and say its
+    // colour is not recorded, rather than call it colourless.
+    let melts = unrecorded_melts(vessel);
+    if has_liquid && !melts.is_empty() {
+        parts.push(Phrase::new(
+            "look.melt-colour-unrecorded",
+            "there is a melt of {species}; the colour of the melt is not recorded",
+            vec![("species".to_string(), Slot::terms("species", melts))],
+        ));
+    } else if has_liquid {
         let word = if crate::starch_iodine::complex_moles(vessel) > 0.0 {
             "blue-black"
         } else if crate::starch_iodine::has_aqueous_lugol_colour(vessel) {
             "brown"
+        } else if let Some(word) = crate::solution_optics::indicator_colour_word(vessel) {
+            word
         } else {
             colour
                 .as_ref()
@@ -546,6 +762,15 @@ fn describe(
                 "there is {what} at the bottom",
                 vec![("what".to_string(), list)],
             )
+        } else if let Some(place) = &place {
+            Phrase::new(
+                "look.deposit-dry-in",
+                "there is {what} {place}",
+                vec![
+                    ("what".to_string(), list),
+                    ("place".to_string(), place.clone()),
+                ],
+            )
         } else {
             Phrase::new(
                 "look.deposit-dry",
@@ -593,7 +818,7 @@ fn describe(
             &solid.colour_word,
             Slot::term("material", solid.material.clone()),
         ));
-        parts.push(piece_clause(has_liquid, position, what));
+        parts.push(piece_clause(has_liquid, position, what, place.as_ref()));
     }
     for object in crate::material::bulk_solid_objects(vessel) {
         // Role-backed conserved solids were already described above with
@@ -609,6 +834,7 @@ fn describe(
             has_liquid,
             position,
             Slot::term("material", object.material),
+            place.as_ref(),
         ));
     }
     // Coherent prepared objects own their ingredients separately from bulk
@@ -657,12 +883,35 @@ fn describe(
     // does not colour a gas, so a flask of it looks like an empty flask
     // and saying so is the honest answer rather than the absent one.
     if parts.is_empty() {
-        parts.push(Phrase::bare(
-            "look.nothing-visible",
-            "there is nothing to see in the beaker",
-        ));
+        parts.push(match &place {
+            Some(place) => Phrase::new(
+                "look.nothing-visible-in",
+                "there is nothing to see {place}",
+                vec![("place".to_string(), place.clone())],
+            ),
+            None => Phrase::bare(
+                "look.nothing-visible",
+                "there is nothing to see in the beaker",
+            ),
+        });
     }
     parts
+}
+
+/// Where "in the beaker" is, said with the vessel's own noun (D9,
+/// 2026-12-01 sweep: a crucible was called "the beaker").
+///
+/// `None` for the beaker itself and for any label that is not a drawable
+/// kind, which keep the original beaker clauses word for word. The place is
+/// a term of the `in-vessel` table rather than "in the {vessel}", because
+/// German and French inflect it with the noun (im Tiegel, dans
+/// l'éprouvette).
+fn vessel_place(vessel: &Vessel) -> Option<Slot> {
+    let kind = crate::vessel::VESSEL_KINDS
+        .iter()
+        .map(|(kind, _)| *kind)
+        .find(|kind| *kind == vessel.label && *kind != "beaker")?;
+    Some(Slot::term("in-vessel", format!("in the {kind}")))
 }
 
 /// `{colour} {name}` — one clause, because the two words are not
@@ -698,8 +947,13 @@ fn coloured_list(items: &[(String, Colour)]) -> Slot {
 }
 
 /// Where a named object sits, if anywhere: floating, sunk, or simply here.
-fn piece_clause(has_liquid: bool, floats: Option<bool>, what: Slot) -> Phrase {
-    let slots = vec![("what".to_string(), what)];
+fn piece_clause(
+    has_liquid: bool,
+    floats: Option<bool>,
+    what: Slot,
+    place: Option<&Slot>,
+) -> Phrase {
+    let mut slots = vec![("what".to_string(), what)];
     match (has_liquid, floats) {
         (true, Some(true)) => Phrase::new(
             "look.piece-floats",
@@ -711,11 +965,17 @@ fn piece_clause(has_liquid: bool, floats: Option<bool>, what: Slot) -> Phrase {
             "a piece of {what} is at the bottom",
             slots,
         ),
-        _ => Phrase::new(
-            "look.piece-here",
-            "a piece of {what} is in the beaker",
-            slots,
-        ),
+        _ => match place {
+            Some(place) => {
+                slots.push(("place".to_string(), place.clone()));
+                Phrase::new("look.piece-here-in", "a piece of {what} is {place}", slots)
+            }
+            None => Phrase::new(
+                "look.piece-here",
+                "a piece of {what} is in the beaker",
+                slots,
+            ),
+        },
     }
 }
 
@@ -730,6 +990,92 @@ mod tests {
             v.deposit(SpeciesId::new(key), Moles(*moles), *phase);
         }
         v
+    }
+
+    /// Sweep D, G-D2: a crucible of molten copper(I) oxide is a melt whose
+    /// colour this bench does not know, not a "colourless and clear" liquid.
+    #[test]
+    fn a_melt_of_a_solid_is_not_called_colourless() {
+        let mut v = vessel_with(&[("Cu2O", 0.005, Phase::Liquid)]);
+        v.temperature = Kelvin(1600.0);
+        let a = observe(&v);
+        assert!(a.words.contains("melt of"), "{}", a.words);
+        assert!(!a.words.contains("colourless"), "{}", a.words);
+        // Water beside it: the ordinary words stand.
+        let w = vessel_with(&[("water", 2.0, Phase::Liquid)]);
+        assert!(observe(&w).words.contains("colourless"));
+    }
+
+    /// D9 (2026-12-01 sweep): a dry crucible is called a crucible, in
+    /// every language; the beaker keeps its original clause.
+    #[test]
+    fn a_crucible_is_not_called_the_beaker() {
+        let mut crucible = Vessel::new(VesselId(0), "crucible");
+        crucible.deposit(SpeciesId::new("CuO"), Moles(0.01), Phase::Solid);
+        let look = observe(&crucible);
+        assert!(look.words.contains("in the crucible"), "{}", look.words);
+        assert!(!look.words.contains("beaker"), "{}", look.words);
+        let de = compose(&look.clauses, Locale::parse("de"));
+        assert!(de.contains("Tiegel"), "{de}");
+        let fr = compose(&look.clauses, Locale::parse("fr"));
+        assert!(fr.contains("creuset"), "{fr}");
+
+        let mut beaker = Vessel::new(VesselId(0), "beaker");
+        beaker.deposit(SpeciesId::new("CuO"), Moles(0.01), Phase::Solid);
+        assert!(observe(&beaker)
+            .clauses
+            .iter()
+            .any(|c| c.key == "look.deposit-dry"));
+        for (kind, _) in crate::vessel::VESSEL_KINDS {
+            let v = Vessel::new(VesselId(0), *kind);
+            let words = compose(&observe(&v).clauses, Locale::parse("de"));
+            assert!(!words.contains("in the"), "{kind}: {words}");
+        }
+    }
+
+    /// D9 (2026-12-01 sweep): a trace of gas is not bubbles; a visible
+    /// volume is.
+    #[test]
+    fn trace_gas_is_not_bubbles_but_a_visible_volume_is() {
+        let looks = |o2: f64| {
+            let v = vessel_with(&[("water", 2.775, Phase::Liquid), ("O2", o2, Phase::Gas)]);
+            observe(&v).clauses.iter().any(|c| c.key == "look.bubbling")
+        };
+        assert!(!looks(2.1e-6), "2 µmol O2 (0.05 mL) is not bubbling");
+        assert!(looks(1e-4), "0.1 mmol O2 (2.4 mL) is");
+        assert!((gas_volume_ml(1.0, 273.15) - 22_413.97).abs() < 0.1);
+    }
+
+    /// Silver bromide is the cream halide precipitate; silver iodide, a
+    /// more saturated yellow, stays yellow (sweep S7).
+    #[test]
+    fn silver_bromide_is_cream_and_silver_iodide_yellow() {
+        let agbr = species::lookup(&SpeciesId::new("AgBr"))
+            .unwrap()
+            .colour
+            .unwrap();
+        let agi = species::lookup(&SpeciesId::new("AgI"))
+            .unwrap()
+            .colour
+            .unwrap();
+        assert_eq!(colour_word(&agbr, true), "cream");
+        assert_eq!(colour_word(&agi, true), "yellow");
+        // A solution of the same tint is not called cream.
+        assert_ne!(colour_word(&agbr, false), "cream");
+    }
+
+    /// Zinc oxide is drawn yellow hot and white cold (sweep S7).
+    #[test]
+    fn zinc_oxide_is_yellow_only_when_hot() {
+        let mut v = vessel_with(&[("ZnO", 0.01, Phase::Solid)]);
+        let cold = observe(&v);
+        assert!(cold.words.contains("white"), "{}", cold.words);
+        assert!(!cold.words.contains("yellow"), "{}", cold.words);
+        v.temperature = Kelvin(1173.15);
+        let hot = observe(&v);
+        assert!(hot.words.contains("yellow"), "{}", hot.words);
+        assert!(thermochromic_colour("ZnO", 1000.0).is_none());
+        assert!(thermochromic_colour("CuO", 1173.15).is_none());
     }
 
     #[test]
@@ -789,6 +1135,19 @@ mod tests {
         assert!(!a.words.contains("cloudy"), "{}", a.words);
         // Still seen, still named — it is the deposit, not a suspension.
         assert!(a.words.contains("copper"), "{}", a.words);
+    }
+
+    #[test]
+    fn a_black_suspension_is_not_a_white_cloud() {
+        // Charred sugar in a little liquid (sweep E, G-E15): the cloud is
+        // carbon, and carbon is black.
+        let a = observe(&vessel_with(&[
+            ("water", 0.1, Phase::Liquid),
+            ("C", 0.1, Phase::Solid),
+        ]));
+        assert!(a.cloudiness > 0.6, "cloudiness {}", a.cloudiness);
+        assert!(!a.words.contains("white"), "{}", a.words);
+        assert!(a.words.contains("black"), "{}", a.words);
     }
 
     #[test]

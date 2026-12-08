@@ -110,6 +110,21 @@ pub const DISSOCIATION: &[(&str, &[(&str, f64)])] = &[
     ("AgNO3", &[("Ag+", 1.0), ("NO3-", 1.0)]),
     ("AgCl", &[("Ag+", 1.0), ("Cl-", 1.0)]),
     ("Pb(NO3)2", &[("Pb+2", 1.0), ("NO3-", 2.0)]),
+    // Soluble-salt class (A2): NBS/Wagman 1982 standard dissolution
+    // enthalpies to the fully ionised state. Hydrolysis of PO4-3 and Al+3
+    // after dissolution is the routed database's own delta_h, so it is not
+    // folded into these numbers and is not counted twice.
+    ("KBr", &[("K+", 1.0), ("Br-", 1.0)]),
+    ("CuCl2", &[("Cu+2", 1.0), ("Cl-", 2.0)]),
+    ("Na3PO4", &[("Na+", 3.0), ("PO4-3", 1.0)]),
+    ("Al2(SO4)3", &[("Al+3", 2.0), ("SO4-2", 3.0)]),
+    // Missing-species lane (2026-11-24): anhydrous MgCl2 and CoCl2,
+    // NBS/Wagman 1982 cr -> ai. Hydrolysis is the routed database's own.
+    ("MgCl2", &[("Mg+2", 1.0), ("Cl-", 2.0)]),
+    ("CoCl2", &[("Co+2", 1.0), ("Cl-", 2.0)]),
+    // Generic-Cp lane (2026-11-25), NBS/Wagman 1982 cr -> ai.
+    ("Co(NO3)2", &[("Co+2", 1.0), ("NO3-", 2.0)]),
+    ("Ca(CH3COO)2", &[("Ca+2", 1.0), ("CH3COO-", 2.0)]),
     // SUSPECT VALUE, kept rather than dropped. kerotakis-59's registry
     // agent could not reproduce the registry's +16.2 kJ/mol against a
     // commonly tabulated ~+43.6, and the gap is not a sign, a unit or a
@@ -121,6 +136,8 @@ pub const DISSOCIATION: &[(&str, &[(&str, f64)])] = &[
     ("KMnO4", &[("K+", 1.0), ("MnO4-", 1.0)]),
     ("NH4Cl", &[("NH4+", 1.0), ("Cl-", 1.0)]),
     ("NH4NO3", &[("NH4+", 1.0), ("NO3-", 1.0)]),
+    // Sweep-D (2026-12-02), NBS/Wagman 1982 cr -> ai, the registry row.
+    ("(NH4)2SO4", &[("NH4+", 2.0), ("SO4-2", 1.0)]),
     // Below here the registry names a substance that is ALREADY in
     // solution and that the database spells only as its ions. These carry
     // no enthalpy of dissolution — there is no dissolution left to do —
@@ -265,6 +282,19 @@ pub struct Unpriced {
     pub why: &'static str,
 }
 
+/// A species' enthalpy against the primary basis (`species_basis_h_kj`).
+/// A parsed chain that could not be closed declines; a stated enthalpy
+/// with no parsed reaction behind it is all the index knows, and is read.
+fn basis_enthalpy(idx: &dbindex::DbIndex, key: &str) -> Option<f64> {
+    if idx.species_basis_declined.contains(key) {
+        return None;
+    }
+    idx.species_basis_h_kj
+        .get(key)
+        .or_else(|| idx.species_delta_h_kj.get(key))
+        .copied()
+}
+
 /// The enthalpy of one aqueous species relative to the master basis.
 pub(crate) fn aqueous_enthalpy(key: &str, db_tag: &str) -> Option<f64> {
     let idx = derived::index_for(db_tag);
@@ -278,16 +308,19 @@ pub(crate) fn aqueous_enthalpy(key: &str, db_tag: &str) -> Option<f64> {
     if key == "water" || key == "H2O" {
         return Some(0.0);
     }
-    if let Some(dh) = idx.species_delta_h_kj.get(key) {
-        return Some(*dh);
+    // Relative to the primary basis, never to whatever the defining
+    // reaction happened to start from (see `species_basis_h_kj`). A
+    // species with an enthalpy whose chain cannot be closed declines.
+    if idx.species_delta_h_kj.contains_key(key) {
+        return basis_enthalpy(idx, key);
     }
     // The registry and the database do not always spell the same substance
     // the same way — `CH3COOH` is `H(Acetate)` in minteq.v4.
     for (_, pairs) in derived::PROTONATION_SPLITS {
         for (db_name, registry_name) in *pairs {
             if *registry_name == key {
-                if let Some(dh) = idx.species_delta_h_kj.get(*db_name) {
-                    return Some(*dh);
+                if idx.species_delta_h_kj.contains_key(*db_name) {
+                    return basis_enthalpy(idx, db_name);
                 }
                 if idx.species_element.contains_key(*db_name) {
                     return Some(0.0);
@@ -309,8 +342,8 @@ fn mineral_product_reference(product: &str, idx: &dbindex::DbIndex) -> Option<(f
     let water = product == "H2O";
     let heat = if water {
         0.0
-    } else if let Some(explicit) = idx.species_delta_h_kj.get(product) {
-        *explicit
+    } else if idx.species_delta_h_kj.contains_key(product) {
+        basis_enthalpy(idx, product)?
     } else if genuine_master {
         0.0
     } else {
@@ -496,6 +529,20 @@ pub fn species_enthalpy(key: &str, phase: Phase, db_tag: &str) -> Result<f64, Un
         // of MIXING to `hmix`, where it already lives, rather than counting
         // it twice.
         Phase::Liquid | Phase::Aqueous => {
+            // A neat liquid reagent that is ITSELF a stocked liquid (oleum-free
+            // sulfuric acid, fuming nitric acid) and carries a reviewed
+            // enthalpy of dissolution is priced exactly like a solid: its ions
+            // less what the trip into water costs. Priced as bare ions it
+            // diluted for free, and 0.05 mol of 98 % sulfuric acid poured into
+            // 50 mL of water stayed at 25.0 °C instead of warming by about
+            // 20 K. Any liquid with a `DISSOCIATION` row and a registry
+            // dissolution enthalpy takes this route; one without the datum
+            // keeps the ions-only price below.
+            let neat_liquid = phase == Phase::Liquid
+                && species::lookup_key(key).is_some_and(|d| d.standard_phase == Phase::Liquid);
+            if let Some(curated) = neat_liquid.then(|| curated_solid(key, db_tag)).flatten() {
+                return curated;
+            }
             // `CaCO3` here is an analytical amount of the mineral already
             // dissolved. A native ion pair with the same spelling is not
             // automatically that amount, and no solid dissolution remains
@@ -685,6 +732,118 @@ fn unpriced_ceiling_kj(key: &str, db_tag: &str) -> f64 {
     family.unwrap_or_else(|| largest_phase_enthalpy_kj(db_tag))
 }
 
+/// Does this registry solid dissolve as an intact molecule?
+///
+/// Urea, glucose, sucrose: no vendored database speciates them, so the
+/// aqueous engine gives them no role at all and they enter solution as the
+/// same molecule they left the crystal as. For such a substance the whole
+/// heat of going into solution IS its enthalpy of dissolution — there are
+/// no products to price, and the solid and the solute can share one
+/// arbitrary basis because neither ever becomes anything else here.
+///
+/// That last clause is the condition, and [`molecular_dissolution`] checks
+/// it per step: a molecule whose solid and dissolved amounts do not move
+/// by equal and opposite amounts was consumed or produced by a reaction,
+/// and that is not a dissolution.
+///
+/// Only solids this lab can actually put into water qualify: freely
+/// soluble ones (`dissolves_without_speciation`), ones with a reviewed
+/// solubility, or ones the registry gives an enthalpy of dissolution. A
+/// metal, a condensed gas or an insoluble polymer is not a solute.
+pub fn is_molecular_solute(key: &str) -> bool {
+    key != "water"
+        && derived::role(key).is_none()
+        && !kerotakis_core::displacement::is_elemental_metal(key)
+        && !kerotakis_core::phase_route::is_condensed_gas(key)
+        && species::lookup_key(key).is_some_and(|d| {
+            d.standard_phase == Phase::Solid
+                && stoich::parse_formula(d.formula).is_ok_and(|f| f.charge == 0.0)
+                && (d.dissolves_without_speciation
+                    || d.dissolution_enthalpy_kj.is_some()
+                    || d.aqueous_solubility_at(kerotakis_core::Kelvin::STANDARD.0)
+                        .is_some_and(|g| g > 0.0))
+        })
+}
+
+/// The registry's enthalpy of dissolution of a molecular solute, kJ/mol
+/// (positive endothermic), or the refusal naming it. `None` for anything
+/// that is not a molecular solute.
+pub fn molecular_dissolution_route(key: &str) -> Option<Result<f64, Unpriced>> {
+    if !is_molecular_solute(key) {
+        return None;
+    }
+    Some(
+        species::lookup_key(key)
+            .and_then(|d| d.dissolution_enthalpy_kj)
+            .filter(|h| h.is_finite())
+            .ok_or(Unpriced {
+                species: key.to_string(),
+                why: "a molecular solute with no reviewed enthalpy of dissolution",
+            }),
+    )
+}
+
+/// The molecular dissolutions between two states of one vessel.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MolecularDissolution {
+    /// Heat released by the priced ones, J (positive warms the beaker).
+    pub released_j: f64,
+    /// Registry keys whose solid-to-solution move is fully accounted for by
+    /// `released_j`.
+    pub priced: Vec<String>,
+    /// The first molecule that went into (or out of) solution with no
+    /// reviewed enthalpy.
+    pub unpriced: Option<Unpriced>,
+}
+
+/// Price every molecular solute that only changed PHASE between `before`
+/// and `after`: `-Δn(aq) × ΔH_dissolution`. A molecule whose total amount
+/// changed is left alone (a reaction owns it, and the caller's refusal
+/// rules apply); so is anything [`is_molecular_solute`] rejects.
+pub fn molecular_dissolution(before: &[Portion], after: &[Portion]) -> MolecularDissolution {
+    let mut moved: BTreeMap<&str, (f64, f64)> = BTreeMap::new();
+    for (sign, side) in [(-1.0, before), (1.0, after)] {
+        for p in side {
+            let slot = match p.phase {
+                Phase::Solid => 0,
+                Phase::Aqueous => 1,
+                _ => continue,
+            };
+            if !is_molecular_solute(&p.species.0) {
+                continue;
+            }
+            let entry = moved.entry(p.species.0.as_str()).or_insert((0.0, 0.0));
+            if slot == 0 {
+                entry.0 += sign * p.moles.0;
+            } else {
+                entry.1 += sign * p.moles.0;
+            }
+        }
+    }
+    let mut out = MolecularDissolution::default();
+    for (key, (d_solid, d_aqueous)) in moved {
+        if d_aqueous.abs() <= NEGLIGIBLE {
+            continue;
+        }
+        // Conserved as a molecule, to the solver's last digit relative to
+        // what moved: only then is this a dissolution and nothing else.
+        if (d_solid + d_aqueous).abs() > NEGLIGIBLE.max(1e-9 * d_aqueous.abs()) {
+            continue;
+        }
+        match molecular_dissolution_route(key) {
+            Some(Ok(h)) => {
+                out.released_j -= d_aqueous * h * 1000.0;
+                out.priced.push(key.to_string());
+            }
+            Some(Err(declined)) => {
+                out.unpriced.get_or_insert(declined);
+            }
+            None => {}
+        }
+    }
+    out
+}
+
 /// What the ledger could price, and a bound on what it could not.
 #[derive(Debug, Clone, PartialEq)]
 pub struct HeatQuote {
@@ -789,6 +948,15 @@ pub fn heat_quote(
     }
 
     let mut d_h_kj = 0.0;
+    // A molecule that only went into solution is its enthalpy of
+    // dissolution and nothing else; it has no basis-relative enthalpy of
+    // its own, so it is taken out of the per-species sum here.
+    let molecular = molecular_dissolution(before, after);
+    d_h_kj -= molecular.released_j / 1000.0;
+    for key in &molecular.priced {
+        delta.remove(&(key.clone(), phase_key(Phase::Solid)));
+        delta.remove(&(key.clone(), phase_key(Phase::Aqueous)));
+    }
     let mut unpriced: Option<Unpriced> = None;
     let mut unpriced_bound_kj = 0.0;
     for ((key, phase), moved) in &delta {
@@ -868,6 +1036,75 @@ mod tests {
     }
 
     const DB: &str = "minteq.v4";
+
+    /// A species is priced against the PRIMARY master basis, not against
+    /// whatever its defining reaction happens to start from.
+    ///
+    /// wateq4f defines `NH4+` from `NO3-` by an eight-electron reduction
+    /// (-782.6 kJ/mol) and `NH3` from `NH4+` (+52.2). Reading the two raw
+    /// put an acid-base pair 835 kJ/mol apart: `NH4Cl + NaOH` cooled 50 mL
+    /// of water by 26 K and froze it, and `NH3 + HCl` heated it by 40 K.
+    /// The same split sits under ferric complexes (`Fe+3` from `Fe+2`) and
+    /// sulfides (`HS-` from `SO4-2`), so the check covers all three
+    /// families on every routed database that defines them.
+    ///
+    /// Literature (NBS/NIST standard enthalpies of formation, aqueous,
+    /// 298.15 K): NH4+ -132.51, NH3 -80.29, OH- -229.99, H2O(l) -285.83
+    /// kJ/mol, so `NH4+ + OH- -> NH3 + H2O` is -3.62 and
+    /// `NH3 + H+ -> NH4+` is -52.22 kJ/mol.
+    #[test]
+    fn derived_species_are_priced_against_the_primary_basis() {
+        for db in ["wateq4f", "minteq.v4"] {
+            let n = 0.01;
+            // NH4+ + OH- -> NH3 + H2O: nearly thermoneutral.
+            let ions = |nh: &str| {
+                vec![
+                    portion(nh, n, Phase::Aqueous),
+                    portion("Na+", n, Phase::Aqueous),
+                    portion("Cl-", n, Phase::Aqueous),
+                ]
+            };
+            let released = heat_released_j(&ions("NH4+"), n, &ions("NH3"), 0.0, &[], db)
+                .expect("ammonium/ammonia priced");
+            let dh = -released / n / 1e3;
+            assert!(
+                (dh + 3.62).abs() < 0.6,
+                "{db}: NH4+ + OH- -> NH3 + H2O came out {dh:.2} kJ/mol, literature -3.62"
+            );
+            // NH3 + H+ -> NH4+ (free acid H+ is the basis zero).
+            let protonation =
+                aqueous_enthalpy("NH4+", db).unwrap() - aqueous_enthalpy("NH3", db).unwrap();
+            assert!(
+                (protonation + 52.22).abs() < 1.0,
+                "{db}: NH3 + H+ -> NH4+ came out {protonation:.2} kJ/mol, literature -52.22"
+            );
+        }
+        // Within every family, a defining reaction's own enthalpy is
+        // recovered exactly from the basis: pricing a step against the
+        // basis never changes a heat the database states directly.
+        let idx = derived::index_for("wateq4f");
+        for (species, parent, extra) in [
+            ("NH3", "NH4+", 0.0),
+            ("FeOH+2", "Fe+3", 0.0),
+            (
+                "FeCl+2",
+                "Fe+3",
+                aqueous_enthalpy("Cl-", "wateq4f").unwrap(),
+            ),
+            ("HS-", "H2S", 0.0),
+        ] {
+            let stated = idx.species_delta_h_kj[species];
+            let basis = aqueous_enthalpy(species, "wateq4f").unwrap()
+                - aqueous_enthalpy(parent, "wateq4f").unwrap()
+                - extra;
+            assert!(
+                (basis - stated).abs() < 1e-9,
+                "{species} from {parent}: basis gives {basis}, database states {stated}"
+            );
+        }
+        // And the cross-family member is genuinely chained, not left raw.
+        assert!(aqueous_enthalpy("NH3", "wateq4f").unwrap() < -700.0);
+    }
 
     #[test]
     fn aqueous_thiocyanate_relabelling_preserves_known_heat_not_unknown_properties() {
@@ -1244,6 +1481,30 @@ mod tests {
             species_enthalpy(key, Phase::Aqueous, DB)
                 .unwrap_or_else(|e| panic!("{key} in solution: {} ({})", e.species, e.why));
         }
+    }
+
+    /// A neat liquid acid with a reviewed dissolution enthalpy warms the
+    /// water it is poured into: liquid -> ions releases -dH_dissolution.
+    #[test]
+    fn a_neat_liquid_acid_prices_its_dilution_heat() {
+        for key in ["HNO3", "H2SO4"] {
+            let data = species::lookup_key(key).expect("registry acid");
+            assert_eq!(data.standard_phase, Phase::Liquid, "{key}");
+            let dissolution = data
+                .dissolution_enthalpy_kj
+                .unwrap_or_else(|| panic!("{key}: reviewed dissolution enthalpy"));
+            assert!(dissolution < 0.0, "{key}: dilution is exothermic");
+            let liquid = species_enthalpy(key, Phase::Liquid, DB).expect("liquid prices");
+            let aqueous = species_enthalpy(key, Phase::Aqueous, DB).expect("aqueous prices");
+            assert!(
+                (aqueous - liquid - dissolution).abs() < 1e-9,
+                "{key}: liquid {liquid}, aqueous {aqueous}, dissolution {dissolution}"
+            );
+        }
+        // Without the datum a liquid still prices as its ions.
+        let hcl_liquid = species_enthalpy("HCl", Phase::Liquid, DB).expect("HCl liquid");
+        let hcl_aqueous = species_enthalpy("HCl", Phase::Aqueous, DB).expect("HCl aqueous");
+        assert!((hcl_liquid - hcl_aqueous).abs() < 1e-9);
     }
 
     /// TH-009. Quicklime's hydration comes from ONE database that writes

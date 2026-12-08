@@ -67,7 +67,17 @@ pub const VERBS: &[(&str, &str)] = &[
 ///
 /// A whole verb to the person typing it, so each needs its own word in
 /// every language: `i18n_coverage` gates them beside `VERBS`.
-pub const VERB_SYNONYMS: &[&str] = &["look", "observe", "waft", "zoom", "mix", "voltmeter"];
+pub const VERB_SYNONYMS: &[&str] = &[
+    "look",
+    "observe",
+    "waft",
+    "zoom",
+    "mix",
+    "voltmeter",
+    // `pour v2 v1` is `decant v2 v1 1`: the word a learner reaches for when
+    // two prepared solutions are combined (sweep D, G-D9, 2026-12-02).
+    "pour",
+];
 
 /// The same word, spelt the other way. Nothing to translate — a language
 /// that is not English has one spelling of its own word — so these are
@@ -166,6 +176,7 @@ pub const GRAMMAR_WORDS: &[&str] = &[
     "max",
     "stages",
     "persists",
+    "disappears",
     "colour",
     "color",
     "ph",
@@ -615,7 +626,7 @@ fn canonical_ingredient_line(line: &str) -> Option<String> {
         _ => return None,
     };
     let mut selected = None;
-    for &(alias, canonical) in species::CURATED_INPUT_ALIASES {
+    for (alias, canonical) in species::curated_input_aliases() {
         let tokens: Vec<&str> = alias.split_whitespace().collect();
         let end = position + tokens.len();
         if words.get(position..end) == Some(tokens.as_slice())
@@ -941,6 +952,20 @@ const TITRATE_USAGE_FORM: &str = "titrate <vessel> <titrant> [<c>M] <step><mL|L>
 /// two halves; the message now names both, and offers the closest thing it
 /// actually holds.
 pub fn unknown_ingredient(name: &str) -> Refusal {
+    // "Copper carbonate" on a school shelf is basic copper carbonate,
+    // Cu2(OH)2CO3 (malachite). Neutral CuCO3 is not that powder: NBS
+    // NSRDS-NBS 30 (Stern & Weise 1969) records that its decomposition
+    // pressures have never been measured, and the bench has no data for it.
+    // Silently reading `CuCO3` as malachite would be wrong by a factor of
+    // two in copper for any amount given in moles, so the spelling is
+    // refused with the substance it almost certainly means named.
+    if name == "CuCO3" {
+        return Refusal::new(
+            "error.unknown-ingredient-basic-copper-carbonate",
+            "unknown species or material '{name}': the green 'copper carbonate' of a school shelf is basic copper carbonate, Cu2(OH)2CO3 (malachite), which this bench has as 'malachite' — one formula unit of it holds two copper atoms, so convert an amount in moles before using it",
+        )
+        .with("name", name);
+    }
     match nearest_ingredient(name) {
         Some(hit) => Refusal::new(
             "error.unknown-ingredient-did-you-mean",
@@ -1139,7 +1164,7 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
         "wait" | "react" | "stock" | "cool" | "filter" | "magnet" | "evaporate" | "drain"
         | "measure" | "test" | "cell" | "dilute" => Some(3),
         "voltmeter" => Some(5),
-        "decant" | "electrolyse" | "electrolyze" | "grind" | "irradiate" => Some(4),
+        "decant" | "pour" | "electrolyse" | "electrolyze" | "grind" | "irradiate" => Some(4),
         "centrifuge" => Some(6),
         _ => None,
     };
@@ -1510,6 +1535,28 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
                 })?,
             }
         }
+        // `pour <from> <to> [fraction]`: the liquid of one vessel into
+        // another, all of it unless a fraction is given. The same operator
+        // as `decant`, so the solids stay behind and the heat and the
+        // chemistry are the ones a decant already books.
+        "pour" => {
+            if words.len() < 3 {
+                return Err(usage("pour <from> <to> [fraction]"));
+            }
+            let fraction = match words.get(3) {
+                None => 1.0,
+                Some(raw) => raw.parse().map_err(|_| {
+                    Refusal::new("error.bad-quantity", "bad {what} '{raw}'")
+                        .with("what", "fraction")
+                        .with("raw", *raw)
+                })?,
+            };
+            Operator::Decant {
+                from: parse_vessel(words[1])?,
+                to: parse_vessel(words[2])?,
+                fraction,
+            }
+        }
         "drain" => {
             if words.len() < 3 {
                 return Err(usage("drain <from> <to>"));
@@ -1877,18 +1924,22 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
                     (Endpoint::Pe { compare, value }, NEUTRAL_PH, &rest[5..])
                 }
                 "colour" | "color" => {
-                    if rest.get(3) != Some(&"persists") {
-                        return Err(usage(
-                            "titrate <vessel> <titrant> [<c>M] <step> until \
-                                    colour persists [max <n>]",
-                        ));
-                    }
-                    (Endpoint::ColourPersists, NEUTRAL_PH, &rest[4..])
+                    let endpoint = match rest.get(3) {
+                        Some(&"persists") => Endpoint::ColourPersists,
+                        Some(&"disappears") => Endpoint::ColourDisappears,
+                        _ => {
+                            return Err(usage(
+                                "titrate <vessel> <titrant> [<c>M] <step> until \
+                                    colour persists|disappears [max <n>]",
+                            ));
+                        }
+                    };
+                    (endpoint, NEUTRAL_PH, &rest[4..])
                 }
                 other => {
                     return Err(Refusal::new(
     "error.not-an-endpoint",
-    "'{word}' is not an endpoint — this bench titrates until `ph <target>`, `pe <op> <value>`, or `colour persists`",
+    "'{word}' is not an endpoint — this bench titrates until `ph <target>`, `pe <op> <value>`, `colour persists` or `colour disappears`",
 ).with("word", other))
                 }
             };
@@ -2661,6 +2712,7 @@ mod localised_grammar {
             "distill" => "distill v1 v2 0.5".to_string(),
             "electrolyze" => "electrolyze v1 0.5A 30min".to_string(),
             "voltmeter" => "voltmeter v1 v2".to_string(),
+            "pour" => "pour v1 v2".to_string(),
             other => panic!("no example line for '{other}'"),
         }
     }

@@ -1,17 +1,17 @@
 {
   "elements": 118,
-  "identity_only": 92,
-  "property_backed": 26,
+  "identity_only": 83,
+  "property_backed": 35,
   "schema": 1,
   "selected_example_counts": {
-    "Ag": 8,
-    "Cu": 13,
-    "Fe": 15,
-    "H": 191,
-    "Mn": 7,
-    "Na": 37,
-    "O": 226,
-    "Pb": 7,
-    "Zn": 7
+    "Ag": 11,
+    "Cu": 24,
+    "Fe": 32,
+    "H": 335,
+    "Mn": 15,
+    "Na": 66,
+    "O": 417,
+    "Pb": 13,
+    "Zn": 15
   }
 }

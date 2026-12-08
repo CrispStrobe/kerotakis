@@ -1,0 +1,1526 @@
+//! Potential-driven aqueous redox: one generic route, every pair a data row.
+//!
+//! Before this module, the only potential-driven redox route on the bench
+//! was chlorine preparation (`MnO₂`/`MnO₄⁻` with acidified chloride) and the
+//! chlorine displacements, both hard-wired in `chlorine.rs`. The same
+//! chemistry with bromide or iodide, or with dichromate, was simply absent:
+//! acidified permanganate and potassium iodide sat side by side and the
+//! bench said "no reviewed writer prices this pair".
+//!
+//! # The route
+//!
+//! A [`Route`] pairs an oxidant [`Couple`] with a reductant [`Couple`], each a
+//! reduction half `oxidised + n e⁻ + p H⁺ → r reduced + w H₂O` with a CRC
+//! standard potential. The reductant half is run backwards, the two are
+//! scaled to a common electron count, and the reaction runs until the two
+//! Nernst potentials meet (ideal: molality stands in for activity, a pure
+//! solid, a pure liquid or a gas at one atmosphere has unit activity) or a
+//! reagent runs out, whichever is first. So dilute hydrochloric acid stays
+//! inert over manganese dioxide while concentrated acid evolves chlorine,
+//! and a thermodynamically complete displacement (chlorine on iodide) runs
+//! to its limiting reagent. An equilibrium residue below [`RESOLUTION`] of
+//! the limiting reagent is booked as complete: the bench does not resolve
+//! it.
+//!
+//! Thermodynamics alone never admits a pair: chlorate and iodate are
+//! powerful and slow. A route exists only where a reviewed source says the
+//! reaction is the bench reaction (its `source`), and every firing says
+//! through a typed note that the rate, the reaction heat and the activity
+//! coefficients are not modelled.
+//!
+//! # Adding a substance or a pair
+//!
+//! A new oxidant or reductant is one [`Couple`] row (CRC potential, the half
+//! reaction, the registry forms that deliver it); a new reaction is one
+//! [`Route`] row. A route whose product the registry does not carry yet
+//! (bromine, chromium(III)) is dormant: it says so with a typed
+//! `not-modeled.potential-redox-product-unregistered` note naming the missing
+//! species, and fires by itself the day the species joins the registry. See
+//! `docs/reaction-routes.md`.
+//!
+//! # Data
+//!
+//! Standard reduction potentials at 25 °C, CRC Handbook of Chemistry and
+//! Physics, "Electrochemical Series" (P. Vanýsek): MnO₂/Mn²⁺ 1.224 V,
+//! MnO₄⁻/Mn²⁺ 1.507 V, Cr₂O₇²⁻/Cr³⁺ 1.36 V (Bard, Parsons & Jordan 1985), Cl₂(g)/Cl⁻ 1.35827 V,
+//! Br₂(l)/Br⁻ 1.066 V, HClO/Cl⁻ 1.482 V, H₂O₂/H₂O 1.776 V, I₂(s)/I⁻ 0.5355 V, Fe³⁺/Fe²⁺ 0.771 V.
+//!
+//! Iron(II) oxidised by permanganate is NOT a route here: the aqueous engine
+//! already equilibrates Mn and Fe redox (wateq4f), and a second owner would
+//! double-book it.
+
+use crate::ops::{Event, NotModelledCause};
+use crate::phrase::{Phrase, Slot};
+use crate::species::Phase;
+use crate::units::Moles;
+use crate::vessel::Vessel;
+use crate::SpeciesId;
+
+const TRACE: f64 = 1e-12;
+
+/// Relative equilibrium residue of the limiting reagent below which the
+/// route is booked as complete (the bench's resolution, not a datum).
+pub const RESOLUTION: f64 = 1e-9;
+
+/// CRC "Electrochemical Series" standard potentials, V (see module notes).
+pub const E0_MNO2: f64 = 1.224;
+pub const E0_MNO4: f64 = 1.507;
+/// Dichromate/chromium(III): 1.36 V, A. J. Bard, R. Parsons and J. Jordan
+/// (eds.), Standard Potentials in Aqueous Solution (IUPAC, Marcel Dekker,
+/// 1985), as tabulated in Vanýsek's CRC Electrochemical Series. Some later
+/// CRC printings give 1.232 V and older textbooks 1.33 V; the critically
+/// evaluated IUPAC compilation is the primary source chosen (2026-11-25).
+pub const E0_CR2O7: f64 = 1.36;
+pub const E0_CL2: f64 = 1.358_27;
+pub const E0_BR2: f64 = 1.066;
+pub const E0_I2: f64 = 0.5355;
+pub const E0_FE3: f64 = 0.771;
+pub const E0_HCLO: f64 = 1.482;
+/// O₂(g) + 2 H⁺ + 2 e⁻ → H₂O₂: 0.695 V, CRC Electrochemical Series
+/// (Vanýsek). Hydrogen peroxide is the REDUCTANT of this couple: oxidised to
+/// oxygen by an oxidant stronger than itself (acidified dichromate).
+pub const E0_O2_H2O2: f64 = 0.695;
+/// H₂O₂ + 2 H⁺ + 2 e⁻ → 2 H₂O: 1.776 V, CRC Electrochemical Series
+/// (Vanýsek). Hydrogen peroxide as the OXIDANT (G-D7): it oxidises any
+/// routed reductant couple below it, iron(II) in acid first. Its iodide
+/// reaction is NOT a route: the kinetic rate laws own it (kinetics.rs).
+pub const E0_H2O2_H2O: f64 = 1.776;
+/// [Fe(CN)₆]³⁻ + e⁻ ⇌ [Fe(CN)₆]⁴⁻ (CRC Electrochemical Series, Vanýsek).
+/// Below Fe³⁺/Fe²⁺ (0.771 V): hexacyanoferrate(III) does NOT oxidise free
+/// iron(II) on potentials alone; Turnbull's blue forms only because Prussian
+/// blue precipitates (see `Sink`).
+pub const E0_FE_CN6: f64 = 0.358;
+
+/// One registry form that delivers a couple member, and the spectator ions
+/// it releases per unit of the member.
+#[derive(Debug, Clone, Copy)]
+pub struct Form {
+    pub key: &'static str,
+    /// Formula units of this form per unit of the couple member: 2 for
+    /// hydrogen chromate standing in for dichromate
+    /// (2 HCrO₄⁻ = Cr₂O₇²⁻ + H₂O), 1 for a salt of the member itself.
+    pub per: f64,
+    /// Released per unit of the MEMBER taken (water as a liquid, every
+    /// other spectator as a dissolved ion).
+    pub spectators: &'static [(&'static str, f64)],
+}
+
+const fn form(key: &'static str, spectators: &'static [(&'static str, f64)]) -> Form {
+    Form {
+        key,
+        per: 1.0,
+        spectators,
+    }
+}
+
+const fn form_per(key: &'static str, per: f64, spectators: &'static [(&'static str, f64)]) -> Form {
+    Form {
+        key,
+        per,
+        spectators,
+    }
+}
+
+/// One registry form of a couple member: its key, formula units per member
+/// unit, and what taking one member unit from it releases.
+type FormRow = (String, f64, Vec<(&'static str, f64)>);
+
+fn release(vessel: &mut Vessel, ion: &str, moles: f64) {
+    let phase = if ion == "water" {
+        Phase::Liquid
+    } else {
+        Phase::Aqueous
+    };
+    vessel.deposit(SpeciesId::new(ion), Moles(moles), phase);
+}
+
+/// A reduction half `oxidised + electrons e⁻ + protons H⁺ →
+/// reduced_per_oxidised reduced + water H₂O`.
+#[derive(Debug, Clone, Copy)]
+pub struct Couple {
+    pub id: &'static str,
+    pub oxidised: &'static str,
+    /// Registry forms of the oxidised member besides the member itself and
+    /// its Na/K salts (which are found in the registry).
+    pub oxidised_forms: &'static [Form],
+    pub oxidised_phase: Phase,
+    /// Pure solid, pure liquid or gas at one atmosphere.
+    pub oxidised_unit_activity: bool,
+    pub reduced: &'static str,
+    pub reduced_per_oxidised: f64,
+    pub reduced_forms: &'static [Form],
+    /// Literal acids `H_k X` booked as the molecule that deliver the
+    /// reduced anion AND its protons (hydrochloric acid for chloride).
+    pub reduced_acids: &'static [&'static str],
+    pub reduced_phase: Phase,
+    pub reduced_unit_activity: bool,
+    pub electrons: f64,
+    pub protons: f64,
+    pub water: f64,
+    pub e0_v: f64,
+    pub source: &'static str,
+}
+
+const CRC: &str = "CRC Handbook of Chemistry and Physics, Electrochemical Series (P. Vanýsek)";
+
+pub const COUPLES: &[Couple] = &[
+    Couple {
+        id: "MnO2/Mn+2",
+        oxidised: "MnO2",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Solid,
+        oxidised_unit_activity: true,
+        reduced: "Mn+2",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: false,
+        electrons: 2.0,
+        protons: 4.0,
+        water: 2.0,
+        e0_v: E0_MNO2,
+        source: CRC,
+    },
+    Couple {
+        id: "MnO4-/Mn+2",
+        oxidised: "MnO4-",
+        oxidised_forms: &[form("KMnO4", &[("K+", 1.0)])],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "Mn+2",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: false,
+        electrons: 5.0,
+        protons: 8.0,
+        water: 4.0,
+        e0_v: E0_MNO4,
+        source: CRC,
+    },
+    Couple {
+        id: "Cr2O7-2/Cr+3",
+        oxidised: "Cr2O7-2",
+        // A solve books chromium(VI) on minteq.v4's own species; in the
+        // acid this couple needs, most of it is hydrogen chromate, which is
+        // dichromate by 2 HCrO₄⁻ = Cr₂O₇²⁻ + H₂O (the database's own
+        // dimerisation), so it is the same oxidant (2026-11-26).
+        oxidised_forms: &[
+            form("K2Cr2O7", &[("K+", 2.0)]),
+            form_per("HCrO4-", 2.0, &[("water", 1.0)]),
+        ],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "Cr+3",
+        reduced_per_oxidised: 2.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: false,
+        electrons: 6.0,
+        protons: 14.0,
+        water: 7.0,
+        e0_v: E0_CR2O7,
+        source: CRC,
+    },
+    Couple {
+        id: "Cl2/Cl-",
+        oxidised: "Cl2",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Gas,
+        oxidised_unit_activity: true,
+        reduced: "Cl-",
+        reduced_per_oxidised: 2.0,
+        reduced_forms: &[],
+        reduced_acids: &["HCl"],
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: false,
+        electrons: 2.0,
+        protons: 0.0,
+        water: 0.0,
+        e0_v: E0_CL2,
+        source: CRC,
+    },
+    Couple {
+        id: "Br2/Br-",
+        oxidised: "Br2",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Liquid,
+        oxidised_unit_activity: true,
+        reduced: "Br-",
+        reduced_per_oxidised: 2.0,
+        reduced_forms: &[],
+        reduced_acids: &["HBr"],
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: false,
+        electrons: 2.0,
+        protons: 0.0,
+        water: 0.0,
+        e0_v: E0_BR2,
+        source: CRC,
+    },
+    Couple {
+        id: "I2/I-",
+        oxidised: "I2",
+        oxidised_forms: &[],
+        // Written dissolved, as the chlorine displacement always wrote it;
+        // the iodine/triiodide equilibrium takes it from there.
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: true,
+        reduced: "I-",
+        reduced_per_oxidised: 2.0,
+        reduced_forms: &[],
+        reduced_acids: &["HI"],
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: false,
+        electrons: 2.0,
+        protons: 0.0,
+        water: 0.0,
+        e0_v: E0_I2,
+        source: CRC,
+    },
+    Couple {
+        id: "HClO/Cl-",
+        oxidised: "HClO",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "Cl-",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: false,
+        electrons: 2.0,
+        protons: 1.0,
+        water: 1.0,
+        e0_v: E0_HCLO,
+        source: CRC,
+    },
+    Couple {
+        id: "Fe+3/Fe+2",
+        oxidised: "Fe+3",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "Fe+2",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[form("FeSO4", &[("SO4-2", 1.0)])],
+        reduced_acids: &[],
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: false,
+        electrons: 1.0,
+        protons: 0.0,
+        water: 0.0,
+        e0_v: E0_FE3,
+        source: CRC,
+    },
+    Couple {
+        id: "Fe(CN)6-3/Fe(CN)6-4",
+        oxidised: "Fe(CN)6-3",
+        // K3[Fe(CN)6] and any other Na/K salt are found in the registry.
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "Fe(CN)6-4",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: false,
+        electrons: 1.0,
+        protons: 0.0,
+        water: 0.0,
+        e0_v: E0_FE_CN6,
+        source: CRC,
+    },
+    Couple {
+        id: "H2O2/H2O",
+        oxidised: "H2O2",
+        oxidised_forms: &[],
+        // Booked as its liquid by the shelf; the oxidant pool reads every
+        // condensed phase (`PHASES`).
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "water",
+        reduced_per_oxidised: 2.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Liquid,
+        // The solvent: unit activity.
+        reduced_unit_activity: true,
+        electrons: 2.0,
+        protons: 2.0,
+        water: 0.0,
+        e0_v: E0_H2O2_H2O,
+        source: CRC,
+    },
+    Couple {
+        id: "O2/H2O2",
+        oxidised: "O2",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Gas,
+        oxidised_unit_activity: true,
+        reduced: "H2O2",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        // The shelf books peroxide as its liquid; the reductant pool reads
+        // every condensed phase (`REDUCTANT_PHASES`).
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: false,
+        electrons: 2.0,
+        protons: 2.0,
+        water: 0.0,
+        e0_v: E0_O2_H2O2,
+        source: CRC,
+    },
+];
+
+/// One reaction: the oxidant couple's oxidised member takes electrons from
+/// the reductant couple's reduced member.
+#[derive(Debug, Clone, Copy)]
+pub struct Route {
+    pub oxidant: &'static str,
+    pub reductant: &'static str,
+    /// Why this is the bench reaction (thermodynamics alone admits nothing).
+    pub source: &'static str,
+    /// An insoluble salt of the two PRODUCTS that holds them out of
+    /// solution, so the crossing is computed on their free molalities. Only
+    /// for a route whose bench reaction is driven by that precipitate.
+    pub sink: Option<Sink>,
+}
+
+/// A product salt `(red.oxidised)_a (ox.reduced)_b` with a cited solubility
+/// product. The route books only the electron transfer; the equilibrium
+/// solver precipitates the salt from its own database phase, which must
+/// carry the same constant.
+#[derive(Debug, Clone, Copy)]
+pub struct Sink {
+    /// Registry key of the solid (named in the note).
+    pub solid: &'static str,
+    /// Reductant-couple oxidised member per formula unit.
+    pub red_oxidised: f64,
+    /// Oxidant-couple reduced member per formula unit.
+    pub ox_reduced: f64,
+    /// log10 Ksp, 25 °C, ionic strength zero.
+    pub log_ksp: f64,
+    pub source: &'static str,
+}
+
+/// Prussian blue Fe₄[Fe(CN)₆]₃, log Ksp −40.48: the constant the minteq.v4
+/// slice `shipped-complex-borrows` carries for its phase `Prussian_blue`.
+const PRUSSIAN_BLUE: Sink = Sink {
+    solid: "Prussian_blue",
+    red_oxidised: 4.0,
+    ox_reduced: 3.0,
+    log_ksp: -40.48,
+    source: "Patnaik, Dean's Analytical Chemistry Handbook, 2nd ed. (McGraw-Hill 2004), solubility-product table: Fe4[Fe(CN)6]3 Ksp 3.3e-41",
+};
+
+const PREP: &str = "Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., §17.2.3 (laboratory preparation of the halogens by oxidising the halide in acid)";
+const DISPLACE: &str = "Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., §17.3 (each halogen displaces the heavier halides from solution)";
+const IODOMETRY: &str = "Vogel's Textbook of Quantitative Chemical Analysis, 6th ed., iodometric standardisations (dichromate, permanganate on acidified iodide)";
+const HYPOCHLOROUS: &str = "Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., §17.2.6 (hypochlorous acid as a rapid oxidant in acid solution)";
+/// Acidified dichromate and hydrogen peroxide. The first product is the blue
+/// peroxo species CrO(O₂)₂, which in aqueous acid decomposes within seconds
+/// to green chromium(III) and oxygen; the net reaction is the one booked.
+/// The blue intermediate is NOT represented (no registry species, no rate).
+const PEROXIDE_ON_DICHROMATE: &str = "Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., §23.3.4 (peroxo compounds of chromium: acidified dichromate with hydrogen peroxide gives blue CrO(O2)2, which decomposes in aqueous acid to Cr(III) and O2); the blue intermediate is not represented";
+/// Turnbull's blue: iron(II) with hexacyanoferrate(III) gives the same
+/// product as iron(III) with hexacyanoferrate(II), by electron transfer
+/// followed by precipitation.
+const TURNBULL: &str = "Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., §25.3.3 (Prussian blue and Turnbull's blue are the same compound: Fe(II) with [Fe(CN)6]3- gives Fe(III) and [Fe(CN)6]4- by electron transfer)";
+/// Hydrogen peroxide oxidises iron(II) to iron(III) in acid (G-D7).
+const PEROXIDE_ON_IRON: &str = "Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., §14.5.4 and §25.3.2 (hydrogen peroxide in acid solution oxidises Fe(II) to Fe(III), E° H2O2/H2O 1.776 V against Fe3+/Fe2+ 0.771 V); Vogel's Textbook of Quantitative Chemical Analysis, 6th ed. (iron(II) oxidised with hydrogen peroxide before iron(III) determinations)";
+const DICHROMATOMETRY: &str = "Vogel's Textbook of Quantitative Chemical Analysis, 6th ed., titrations with potassium dichromate (iron(II) in acid)";
+
+/// Every route, in the order they run: halogen preparations, then the
+/// chlorine displacements strongest reductant first, then the rest.
+pub const ROUTES: &[Route] = &[
+    Route {
+        oxidant: "MnO2/Mn+2",
+        reductant: "Cl2/Cl-",
+        source: PREP,
+        sink: None,
+    },
+    Route {
+        oxidant: "MnO4-/Mn+2",
+        reductant: "Cl2/Cl-",
+        source: PREP,
+        sink: None,
+    },
+    Route {
+        oxidant: "Cr2O7-2/Cr+3",
+        reductant: "Cl2/Cl-",
+        source: PREP,
+        sink: None,
+    },
+    Route {
+        oxidant: "Cl2/Cl-",
+        reductant: "I2/I-",
+        source: DISPLACE,
+        sink: None,
+    },
+    Route {
+        oxidant: "Cl2/Cl-",
+        reductant: "Fe+3/Fe+2",
+        source: DISPLACE,
+        sink: None,
+    },
+    Route {
+        oxidant: "Cl2/Cl-",
+        reductant: "Br2/Br-",
+        source: DISPLACE,
+        sink: None,
+    },
+    Route {
+        oxidant: "MnO2/Mn+2",
+        reductant: "Br2/Br-",
+        source: PREP,
+        sink: None,
+    },
+    Route {
+        oxidant: "MnO4-/Mn+2",
+        reductant: "Br2/Br-",
+        source: PREP,
+        sink: None,
+    },
+    Route {
+        oxidant: "Cr2O7-2/Cr+3",
+        reductant: "Br2/Br-",
+        source: PREP,
+        sink: None,
+    },
+    Route {
+        oxidant: "MnO2/Mn+2",
+        reductant: "I2/I-",
+        source: PREP,
+        sink: None,
+    },
+    Route {
+        oxidant: "MnO4-/Mn+2",
+        reductant: "I2/I-",
+        source: IODOMETRY,
+        sink: None,
+    },
+    Route {
+        oxidant: "Cr2O7-2/Cr+3",
+        reductant: "I2/I-",
+        source: IODOMETRY,
+        sink: None,
+    },
+    Route {
+        oxidant: "HClO/Cl-",
+        reductant: "Fe+3/Fe+2",
+        source: HYPOCHLOROUS,
+        sink: None,
+    },
+    Route {
+        oxidant: "Br2/Br-",
+        reductant: "I2/I-",
+        source: DISPLACE,
+        sink: None,
+    },
+    Route {
+        oxidant: "Br2/Br-",
+        reductant: "Fe+3/Fe+2",
+        source: DISPLACE,
+        sink: None,
+    },
+    Route {
+        oxidant: "Cr2O7-2/Cr+3",
+        reductant: "Fe+3/Fe+2",
+        source: DICHROMATOMETRY,
+        sink: None,
+    },
+    Route {
+        oxidant: "Cr2O7-2/Cr+3",
+        reductant: "O2/H2O2",
+        source: PEROXIDE_ON_DICHROMATE,
+        sink: None,
+    },
+    Route {
+        oxidant: "H2O2/H2O",
+        reductant: "Fe+3/Fe+2",
+        source: PEROXIDE_ON_IRON,
+        sink: None,
+    },
+    Route {
+        oxidant: "Fe(CN)6-3/Fe(CN)6-4",
+        reductant: "Fe+3/Fe+2",
+        source: TURNBULL,
+        sink: Some(PRUSSIAN_BLUE),
+    },
+];
+
+/// An oxidation the bench performs whose product the registry cannot write
+/// at all (no species, no potential, no volatility), so no route row can
+/// be posed. Each row only names the gap in a typed note.
+#[derive(Debug, Clone, Copy)]
+pub struct Unwritten {
+    /// Oxidant couple (its oxidised member is the reagent looked for).
+    pub oxidant: &'static str,
+    /// Registry key of the reductant.
+    pub reductant: &'static str,
+    /// The product the registry lacks, as a plain name.
+    pub product: &'static str,
+    /// Whether the bench reaction needs acid.
+    pub needs_acid: bool,
+    pub source: &'static str,
+}
+
+/// C1R-5: acidified dichromate oxidises ethanol to acetaldehyde (and on to
+/// acetic acid). Without an acetaldehyde species the distillate, the smell
+/// and the aldehyde tests (silver mirror) cannot be computed.
+pub const UNWRITTEN: &[Unwritten] = &[Unwritten {
+    oxidant: "Cr2O7-2/Cr+3",
+    reductant: "ethanol",
+    product: "acetaldehyde",
+    needs_acid: true,
+    source: "Vogel's Textbook of Practical Organic Chemistry, 5th ed., aliphatic aldehydes (acetaldehyde by oxidising ethanol with acidified dichromate and distilling it off as formed)",
+}];
+
+fn unwritten_applies(vessel: &Vessel, row: &Unwritten) -> bool {
+    let Some(ox) = couple(row.oxidant) else {
+        return false;
+    };
+    liquid_water(vessel) > 0.0
+        && oxidant_available(vessel, ox) > TRACE
+        && amount(vessel, row.reductant, &[Phase::Aqueous, Phase::Liquid]) > TRACE
+        && (!row.needs_acid
+            || acid_available(vessel) - crate::displacement::room_air_acidity_mol(vessel)
+                > crate::OBSERVABLE_MOLES)
+}
+
+fn unwritten_note(events: &mut Vec<Event>, vessel: &Vessel, row: &Unwritten) {
+    let ox = couple(row.oxidant).expect("unwritten oxidant couple");
+    let phrase = Phrase::new(
+        "not-modeled.oxidation-product-unregistered",
+        "{oxidant} would oxidise {reductant} to {product} here, but the registry has no {product} (no species, potential or volatility), so they are left unreacted and no test that needs the {product}, such as a silver mirror, can be computed. That is a gap in the model, not evidence that nothing happens",
+        vec![
+            ("oxidant".to_string(), Slot::text(pretty(ox.oxidised))),
+            ("reductant".to_string(), Slot::text(pretty(row.reductant))),
+            ("product".to_string(), Slot::text(row.product.to_string())),
+        ],
+    );
+    note(events, vessel, NotModelledCause::PhaseNotInRegistry, phrase);
+}
+
+pub fn couple(id: &str) -> Option<&'static Couple> {
+    COUPLES.iter().find(|c| c.id == id)
+}
+
+fn pair(route: &Route) -> (&'static Couple, &'static Couple) {
+    (
+        couple(route.oxidant).expect("route oxidant couple"),
+        couple(route.reductant).expect("route reductant couple"),
+    )
+}
+
+/// Which routes a caller runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Scope {
+    /// Routes that make chlorine (the oxidant + acidified chloride preparations).
+    MakesChlorine,
+    /// Routes in which chlorine is the oxidant.
+    ChlorineOxidant,
+    /// Every other route.
+    Rest,
+}
+
+const CHLORINE: &str = "Cl2/Cl-";
+
+fn in_scope(route: &Route, scope: Scope) -> bool {
+    match scope {
+        Scope::MakesChlorine => route.reductant == CHLORINE,
+        Scope::ChlorineOxidant => route.oxidant == CHLORINE,
+        Scope::Rest => route.reductant != CHLORINE && route.oxidant != CHLORINE,
+    }
+}
+
+/// Whether a route prices this (oxidant member, reductant member) pair, so
+/// the halogen writer table's honesty tail does not call it unpriced. A
+/// dormant route counts: it names its own missing product.
+pub fn covers(oxidant: &str, reductant: &str) -> bool {
+    ROUTES.iter().any(|r| {
+        let (o, d) = pair(r);
+        o.oxidised == oxidant && d.reduced == reductant
+    })
+}
+
+fn in_registry(key: &str) -> bool {
+    crate::species::lookup_key(key).is_some()
+}
+
+// ── inventory ────────────────────────────────────────────────────────
+
+const PHASES: &[Phase] = &[Phase::Aqueous, Phase::Solid, Phase::Liquid];
+/// Where a reductant is looked for. Liquid joins the dissolved and solid
+/// forms because the shelf books hydrogen peroxide as its liquid portion
+/// (C1 dichromate-and-peroxide, 2026-11-27); no other reductant member has a
+/// liquid portion, and the literal acids keep their own path.
+const REDUCTANT_PHASES: &[Phase] = &[Phase::Aqueous, Phase::Solid, Phase::Liquid];
+
+fn amount(vessel: &Vessel, key: &str, phases: &[Phase]) -> f64 {
+    let id = SpeciesId::new(key);
+    let id = id.canonical();
+    vessel
+        .contents
+        .iter()
+        .filter(|p| &p.species == id.as_ref() && phases.contains(&p.phase))
+        .map(|p| p.moles.0)
+        .sum()
+}
+
+fn take(vessel: &mut Vessel, key: &str, n: f64, phases: &[Phase]) -> f64 {
+    let mut left = n;
+    for phase in phases {
+        if left <= 0.0 {
+            break;
+        }
+        left -= vessel
+            .withdraw_phase(&SpeciesId::new(key), Moles(left), *phase)
+            .0;
+    }
+    n - left.max(0.0)
+}
+
+fn liquid_water(vessel: &Vessel) -> f64 {
+    amount(vessel, "water", &[Phase::Liquid])
+}
+
+fn kgw(vessel: &Vessel) -> f64 {
+    liquid_water(vessel) * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL
+}
+
+/// Every form of a member with the spectators it releases per unit: the
+/// member itself, the couple's explicit forms, and (for an anion) every
+/// Na/K salt of it in the registry.
+fn forms_of(member: &str, explicit: &[Form]) -> Vec<FormRow> {
+    let mut out: Vec<FormRow> = Vec::new();
+    for f in crate::halogen_redox::registry_forms(member) {
+        let spect = crate::halogen_redox::spectators_of(&f, member);
+        out.push((f, 1.0, spect));
+    }
+    for f in explicit {
+        if !out.iter().any(|(k, ..)| k == f.key) {
+            out.push((f.key.to_string(), f.per, f.spectators.to_vec()));
+        }
+    }
+    out
+}
+
+fn is_chlorine(key: &str) -> bool {
+    key == "Cl2"
+}
+
+fn oxidant_available(vessel: &Vessel, c: &Couple) -> f64 {
+    if is_chlorine(c.oxidised) {
+        return crate::chlorine::chlorine_pool(vessel);
+    }
+    forms_of(c.oxidised, c.oxidised_forms)
+        .iter()
+        .map(|(f, per, _)| amount(vessel, f, PHASES) / per)
+        .sum()
+}
+
+fn take_oxidant(vessel: &mut Vessel, c: &Couple, n: f64) {
+    if is_chlorine(c.oxidised) {
+        crate::chlorine::take_chlorine(vessel, n);
+        return;
+    }
+    let mut left = n;
+    for (f, per, spect) in forms_of(c.oxidised, c.oxidised_forms) {
+        if left <= TRACE {
+            break;
+        }
+        let got = take(vessel, &f, left * per, PHASES) / per;
+        for (ion, k) in spect {
+            release(vessel, ion, got * k);
+        }
+        left -= got;
+    }
+}
+
+fn literal_acid(vessel: &Vessel, c: &Couple) -> f64 {
+    c.reduced_acids
+        .iter()
+        .map(|a| amount(vessel, a, &[Phase::Aqueous, Phase::Liquid]))
+        .sum()
+}
+
+fn reductant_available(vessel: &Vessel, c: &Couple) -> f64 {
+    forms_of(c.reduced, c.reduced_forms)
+        .iter()
+        .map(|(f, per, _)| amount(vessel, f, REDUCTANT_PHASES) / per)
+        .sum::<f64>()
+        + literal_acid(vessel, c)
+}
+
+/// Book a literal `HX` as the ions a solve would, so the route can spend its
+/// anion and its proton separately.
+fn ionise_literal_acids(vessel: &mut Vessel, c: &Couple) {
+    for acid in c.reduced_acids {
+        let n = take(
+            vessel,
+            acid,
+            amount(vessel, acid, &[Phase::Aqueous, Phase::Liquid]),
+            &[Phase::Aqueous, Phase::Liquid],
+        );
+        if n > 0.0 {
+            vessel.deposit(SpeciesId::new("H+"), Moles(n), Phase::Aqueous);
+            vessel.deposit(SpeciesId::new(c.reduced), Moles(n), Phase::Aqueous);
+            refresh_charge(vessel);
+        }
+    }
+}
+
+fn take_reductant(vessel: &mut Vessel, c: &Couple, n: f64) {
+    let mut left = n;
+    for (f, per, spect) in forms_of(c.reduced, c.reduced_forms) {
+        if left <= TRACE {
+            break;
+        }
+        let got = take(vessel, &f, left * per, REDUCTANT_PHASES) / per;
+        for (ion, k) in spect {
+            release(vessel, ion, got * k);
+        }
+        left -= got;
+    }
+}
+
+fn refresh_charge(vessel: &mut Vessel) {
+    vessel.solute_charge = crate::displacement::solute_charge(vessel);
+}
+
+fn acid_available(vessel: &Vessel) -> f64 {
+    crate::displacement::unspent_acidity(vessel)
+        + crate::strong_reserve::certified_literal_acid_protons(vessel)
+}
+
+fn spend_acid(vessel: &mut Vessel, n: f64) {
+    refresh_charge(vessel);
+    let ledger = crate::displacement::unspent_acidity(vessel).min(n);
+    crate::displacement::consume_acidity(vessel, ledger);
+    let rest = (n - ledger).max(0.0);
+    if rest > TRACE {
+        crate::strong_reserve::consume_literal_acid(vessel, rest);
+    }
+}
+
+// ── stoichiometry ────────────────────────────────────────────────────
+
+/// Per mole of oxidant reduced: (reductant units oxidised, reductant
+/// consumed, net protons consumed, net water produced).
+fn per_oxidant(ox: &Couple, red: &Couple) -> (f64, f64, f64, f64) {
+    let k = ox.electrons / red.electrons;
+    (
+        k,
+        k * red.reduced_per_oxidised,
+        ox.protons - k * red.protons,
+        ox.water - k * red.water,
+    )
+}
+
+fn lcm(a: f64, b: f64) -> f64 {
+    let (a, b) = (a.round() as u64, b.round() as u64);
+    let (mut x, mut y) = (a, b);
+    while y != 0 {
+        let t = x % y;
+        x = y;
+        y = t;
+    }
+    (a / x * b) as f64
+}
+
+fn term(coef: f64, key: &str, gas: bool) -> String {
+    let name = crate::halogen_redox::pretty(key);
+    let arrow = if gas { "↑" } else { "" };
+    if (coef - 1.0).abs() < 1e-9 {
+        format!("{name}{arrow}")
+    } else {
+        format!("{} {name}{arrow}", coef.round() as i64)
+    }
+}
+
+fn charge_of(key: &str) -> f64 {
+    crate::stoich::parse_formula(key)
+        .map(|f| f.charge)
+        .unwrap_or(0.0)
+}
+
+/// The smallest whole-number equation: oxidant, consumed protons, reductant
+/// on the left; cations, neutral products, anions, then water on the right.
+pub fn equation(route: &Route) -> String {
+    let (ox, red) = pair(route);
+    let l = lcm(ox.electrons, red.electrons);
+    let scale = (1..=8)
+        .map(f64::from)
+        .find(|s| {
+            let n = s * l / red.electrons * red.reduced_per_oxidised;
+            let m = s * l / ox.electrons * ox.reduced_per_oxidised;
+            (n - n.round()).abs() < 1e-9 && (m - m.round()).abs() < 1e-9
+        })
+        .unwrap_or(1.0);
+    let a = scale * l / ox.electrons;
+    let (k, red_n, h, w) = per_oxidant(ox, red);
+    let mut left = vec![term(a, ox.oxidised, false)];
+    if h > 0.0 {
+        left.push(term(a * h, "H+", false));
+    }
+    left.push(term(a * red_n, red.reduced, false));
+    if w < 0.0 {
+        left.push(term(-a * w, "water", false));
+    }
+    let mut products = [
+        (
+            ox.reduced,
+            a * ox.reduced_per_oxidised,
+            ox.reduced_phase == Phase::Gas,
+        ),
+        (red.oxidised, a * k, red.oxidised_phase == Phase::Gas),
+    ];
+    products.sort_by(|x, y| charge_of(y.0).total_cmp(&charge_of(x.0)));
+    let mut right: Vec<String> = products
+        .iter()
+        .map(|(key, n, gas)| term(*n, key, *gas))
+        .collect();
+    if w > 0.0 {
+        right.push(term(a * w, "water", false));
+    }
+    if h < 0.0 {
+        right.push(term(-a * h, "H+", false));
+    }
+    format!("{} → {}", left.join(" + "), right.join(" + "))
+}
+
+// ── the potential crossing ───────────────────────────────────────────
+
+#[derive(Debug, Clone, Copy)]
+struct Start {
+    ox: f64,
+    ox_reduced: f64,
+    red: f64,
+    red_oxidised: f64,
+    protons: f64,
+}
+
+fn start(vessel: &Vessel, ox: &Couple, red: &Couple) -> Start {
+    Start {
+        ox: oxidant_available(vessel, ox),
+        ox_reduced: amount(vessel, ox.reduced, &[Phase::Aqueous]),
+        red: reductant_available(vessel, red),
+        red_oxidised: if is_chlorine(red.oxidised) {
+            crate::chlorine::chlorine_pool(vessel)
+        } else {
+            amount(vessel, red.oxidised, PHASES)
+        },
+        protons: acid_available(vessel) - crate::displacement::room_air_acidity_mol(vessel),
+    }
+}
+
+fn molal(n: f64, w: f64) -> f64 {
+    (n / w).max(1e-300)
+}
+
+/// Oxidant-couple potential minus reductant-couple potential (V) after
+/// extent `x` (mol oxidant reduced).
+/// Free molalities `(red_oxidised, ox_reduced)` left in solution once the
+/// sink salt has precipitated to its solubility product (molality standing
+/// in for activity, like every other term here).
+fn sink_free(sink: &Sink, f: f64, c: f64) -> (f64, f64) {
+    let (a, b) = (sink.red_oxidised, sink.ox_reduced);
+    let iap = |p: f64| a * (f - a * p).max(1e-300).log10() + b * (c - b * p).max(1e-300).log10();
+    if f <= 0.0 || c <= 0.0 || iap(0.0) <= sink.log_ksp {
+        return (f, c);
+    }
+    let (mut lo, mut hi) = (0.0, (f / a).min(c / b));
+    for _ in 0..200 {
+        let mid = 0.5 * (lo + hi);
+        if iap(mid) > sink.log_ksp {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let p = 0.5 * (lo + hi);
+    (f - a * p, c - b * p)
+}
+
+fn delta_e(
+    vessel: &Vessel,
+    ox: &Couple,
+    red: &Couple,
+    sink: Option<&Sink>,
+    x: f64,
+    s0: Start,
+) -> f64 {
+    let w = kgw(vessel);
+    let slope = crate::relations::nernst_slope(vessel.temperature);
+    let (k, red_n, h_net, _) = per_oxidant(ox, red);
+    let h = molal(s0.protons - h_net * x, w);
+    let ox_m = if ox.oxidised_unit_activity {
+        1.0
+    } else {
+        molal(s0.ox - x, w)
+    };
+    // With a sink both products are dissolved ions (no unit activity).
+    let sunk = sink.map(|sk| {
+        sink_free(
+            sk,
+            (s0.red_oxidised + k * x) / w,
+            (s0.ox_reduced + ox.reduced_per_oxidised * x) / w,
+        )
+    });
+    let oxr_m = if let Some((_, c)) = sunk {
+        c.max(1e-300)
+    } else if ox.reduced_unit_activity {
+        1.0
+    } else {
+        molal(s0.ox_reduced + ox.reduced_per_oxidised * x, w)
+    };
+    let red_m = if red.reduced_unit_activity {
+        1.0
+    } else {
+        molal(s0.red - red_n * x, w)
+    };
+    let redo_m = if let Some((f, _)) = sunk {
+        f.max(1e-300)
+    } else if red.oxidised_unit_activity {
+        1.0
+    } else {
+        molal(s0.red_oxidised + k * x, w)
+    };
+    let e_ox = ox.e0_v
+        - slope / ox.electrons
+            * (oxr_m.powf(ox.reduced_per_oxidised) / (ox_m * h.powf(ox.protons))).log10();
+    let e_red = red.e0_v
+        - slope / red.electrons
+            * (red_m.powf(red.reduced_per_oxidised) / (redo_m * h.powf(red.protons))).log10();
+    e_ox - e_red
+}
+
+/// Extent (mol oxidant reduced) to the potential crossing or the limiting
+/// reagent, whichever is first; zero when the route does not apply.
+pub fn extent(vessel: &Vessel, route: &Route) -> f64 {
+    let (ox, red) = pair(route);
+    if liquid_water(vessel) <= 0.0 {
+        return 0.0;
+    }
+    if !in_registry(ox.reduced) || !in_registry(red.oxidised) {
+        return 0.0;
+    }
+    let s0 = start(vessel, ox, red);
+    let (_, red_n, h_net, _) = per_oxidant(ox, red);
+    if s0.ox <= TRACE || s0.red <= TRACE {
+        return 0.0;
+    }
+    let mut xmax = s0.ox.min(s0.red / red_n);
+    if h_net > 0.0 {
+        if s0.protons <= crate::OBSERVABLE_MOLES {
+            return 0.0;
+        }
+        xmax = xmax.min(s0.protons / h_net);
+    }
+    if delta_e(vessel, ox, red, route.sink.as_ref(), 0.0, s0) <= 0.0 {
+        return 0.0;
+    }
+    // ΔE falls monotonically with extent.
+    if delta_e(
+        vessel,
+        ox,
+        red,
+        route.sink.as_ref(),
+        xmax * (1.0 - RESOLUTION),
+        s0,
+    ) >= 0.0
+    {
+        return xmax;
+    }
+    let (mut lo, mut hi) = (0.0, xmax);
+    for _ in 0..200 {
+        let mid = 0.5 * (lo + hi);
+        if delta_e(vessel, ox, red, route.sink.as_ref(), mid, s0) >= 0.0 {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    lo
+}
+
+/// Smallest extent worth booking: an acid-driven crossing near zero
+/// (dilute acid) is booked as nothing; a proton-neutral displacement runs
+/// on whatever is there.
+fn floor(route: &Route) -> f64 {
+    let (ox, red) = pair(route);
+    if per_oxidant(ox, red).2 > 0.0 {
+        crate::OBSERVABLE_MOLES
+    } else {
+        TRACE
+    }
+}
+
+fn worth(route: &Route, x: f64) -> bool {
+    let (ox, red) = pair(route);
+    x > TRACE && x * per_oxidant(ox, red).0 > floor(route)
+}
+
+// ── notes and events ─────────────────────────────────────────────────
+
+fn note(events: &mut Vec<Event>, vessel: &Vessel, cause: NotModelledCause, phrase: Phrase) {
+    let dup = events.iter().any(|e| match e {
+        Event::NotYetModeled {
+            reason: Some(r), ..
+        } => r.key == phrase.key,
+        _ => false,
+    });
+    if !dup {
+        events.push(Event::not_modeled(vessel.id, cause, phrase));
+    }
+}
+
+fn pretty(key: &str) -> String {
+    crate::halogen_redox::pretty(key)
+}
+
+fn unregistered_note(events: &mut Vec<Event>, vessel: &Vessel, route: &Route, product: &str) {
+    let (ox, red) = pair(route);
+    let phrase = if is_chlorine(ox.oxidised) {
+        Phrase::new(
+            "not-modeled.chlorine-product-unregistered",
+            "chlorine would oxidise {reductant} here, but the registry has no {product} to write, so it is left unreacted. That is a gap in the model, not evidence that nothing happens",
+            vec![
+                ("reductant".to_string(), Slot::text(pretty(red.reduced))),
+                ("product".to_string(), Slot::text(pretty(product))),
+            ],
+        )
+    } else {
+        Phrase::new(
+            "not-modeled.potential-redox-product-unregistered",
+            "{oxidant} would oxidise {reductant} here (its standard potential is the higher), but the registry has no {product} to write, so they are left unreacted. That is a gap in the model, not evidence that nothing happens",
+            vec![
+                ("oxidant".to_string(), Slot::text(pretty(ox.oxidised))),
+                ("reductant".to_string(), Slot::text(pretty(red.reduced))),
+                ("product".to_string(), Slot::text(pretty(product))),
+            ],
+        )
+    };
+    note(events, vessel, NotModelledCause::PhaseNotInRegistry, phrase);
+}
+
+fn ideal_note(events: &mut Vec<Event>, vessel: &Vessel, route: &Route) {
+    let (ox, red) = pair(route);
+    if is_chlorine(ox.oxidised) {
+        // The chlorine displacements run to completion; the hydrolysis
+        // note says what the chlorine pool is.
+        return;
+    }
+    let phrase = if let Some(sink) = route.sink {
+        Phrase::new(
+            "not-modeled.potential-redox-precipitate-driven",
+            "{oxidant} oxidised {reductant} although its standard potential is the lower: {solid} precipitates and holds the products out of solution (CRC standard potentials and the cited solubility product, molality standing in for activity); activity coefficients, the rate, the heat and the real hydrated, potassium-bearing solid are not modelled",
+            vec![
+                ("oxidant".to_string(), Slot::text(pretty(ox.oxidised))),
+                ("reductant".to_string(), Slot::text(pretty(red.reduced))),
+                ("solid".to_string(), Slot::text(pretty(sink.solid))),
+            ],
+        )
+    } else if is_chlorine(red.oxidised) {
+        Phrase::new(
+            "not-modeled.chlorine-preparation-ideal",
+            "{oxidant} made chlorine from chloride in acid until the two electrode potentials met (CRC standard potentials, molality standing in for activity, chlorine at one atmosphere); activity coefficients in concentrated acid, the rate and the heat of this reaction are not modelled",
+            vec![("oxidant".to_string(), Slot::text(pretty(ox.oxidised)))],
+        )
+    } else {
+        Phrase::new(
+            "not-modeled.potential-redox-ideal",
+            "{oxidant} oxidised {reductant} until the two electrode potentials met or a reagent ran out (CRC standard potentials, molality standing in for activity); activity coefficients, the rate and the heat of this reaction are not modelled",
+            vec![
+                ("oxidant".to_string(), Slot::text(pretty(ox.oxidised))),
+                ("reductant".to_string(), Slot::text(pretty(red.reduced))),
+            ],
+        )
+    };
+    note(events, vessel, NotModelledCause::RateNotModelled, phrase);
+}
+
+fn emit_product(vessel: &mut Vessel, key: &str, n: f64, phase: Phase, events: &mut Vec<Event>) {
+    if n <= 0.0 {
+        return;
+    }
+    if is_chlorine(key) {
+        crate::chlorine::emit_chlorine(vessel, n, events);
+        return;
+    }
+    if phase == Phase::Gas {
+        let species = SpeciesId::new(key);
+        if vessel.retain_gas(species.clone(), Moles(n)) {
+            events.push(Event::GasContained {
+                vessel: vessel.id,
+                species,
+                moles: Moles(n),
+            });
+        } else {
+            events.push(Event::GasEvolved {
+                vessel: vessel.id,
+                species,
+                moles: Moles(n),
+            });
+        }
+        return;
+    }
+    let species = SpeciesId::new(key);
+    // A condensed product with a reviewed aqueous solubility is dissolved
+    // at birth up to that solubility; only the excess is its own phase
+    // (bromine water from chlorine + bromide, 2026-12-01 sweep D7).
+    if matches!(phase, Phase::Liquid | Phase::Solid) {
+        let dissolved = crate::solve::aqueous_room(vessel, &species).min(n);
+        if dissolved > 0.0 {
+            vessel.deposit(species.clone(), Moles(dissolved), Phase::Aqueous);
+        }
+        let rest = n - dissolved;
+        if rest > 0.0 {
+            vessel.deposit(species, Moles(rest), phase);
+        }
+        return;
+    }
+    vessel.deposit(species, Moles(n), phase);
+}
+
+/// The product a dormant route lacks, if its reagents are both here.
+fn missing_product(vessel: &Vessel, route: &Route) -> Option<&'static str> {
+    let (ox, red) = pair(route);
+    if liquid_water(vessel) <= 0.0 {
+        return None;
+    }
+    if oxidant_available(vessel, ox) <= TRACE || reductant_available(vessel, red) <= TRACE {
+        return None;
+    }
+    if per_oxidant(ox, red).2 > 0.0
+        && acid_available(vessel) - crate::displacement::room_air_acidity_mol(vessel)
+            <= crate::OBSERVABLE_MOLES
+    {
+        return None;
+    }
+    [ox.reduced, red.oxidised]
+        .into_iter()
+        .find(|k| !in_registry(k))
+}
+
+fn run_route(vessel: &mut Vessel, route: &Route, events: &mut Vec<Event>) -> bool {
+    if let Some(product) = missing_product(vessel, route) {
+        // Chlorine's own displacements say it in the step (as they always
+        // have); every other dormant route is said by the honesty tail
+        // through `dormant_notes`.
+        if in_scope(route, Scope::ChlorineOxidant) {
+            unregistered_note(events, vessel, route, product);
+        }
+        return false;
+    }
+    let x = extent(vessel, route);
+    if !worth(route, x) {
+        return false;
+    }
+    let (ox, red) = pair(route);
+    ionise_literal_acids(vessel, red);
+    let x = x.min(extent(vessel, route));
+    if x <= TRACE {
+        return false;
+    }
+    let (k, red_n, h_net, w_net) = per_oxidant(ox, red);
+    if h_net > 0.0 {
+        spend_acid(vessel, x * h_net);
+    }
+    take_oxidant(vessel, ox, x);
+    take_reductant(vessel, red, x * red_n);
+    if w_net < 0.0 {
+        take(vessel, "water", -x * w_net, &[Phase::Liquid]);
+    }
+    events.push(Event::ReactionOccurred {
+        vessel: vessel.id,
+        equation: equation(route),
+    });
+    vessel.deposit(
+        SpeciesId::new(ox.reduced),
+        Moles(x * ox.reduced_per_oxidised),
+        ox.reduced_phase,
+    );
+    if w_net > 0.0 {
+        vessel.deposit(SpeciesId::new("water"), Moles(x * w_net), Phase::Liquid);
+    }
+    if h_net < 0.0 {
+        vessel.deposit(SpeciesId::new("H+"), Moles(-x * h_net), Phase::Aqueous);
+    }
+    emit_product(vessel, red.oxidised, x * k, red.oxidised_phase, events);
+    vessel.refresh_pressure();
+    refresh_charge(vessel);
+    ideal_note(events, vessel, route);
+    true
+}
+
+/// Typed notes for dormant routes whose reagents are both here (and, for
+/// an acid-driven route, acid too) but whose product the registry lacks.
+/// Read by the honesty tail every step (see `halogen_redox::unpriced_notes`).
+pub fn dormant_notes(vessel: &Vessel) -> Vec<Event> {
+    let mut events = Vec::new();
+    for route in ROUTES
+        .iter()
+        .filter(|r| !in_scope(r, Scope::ChlorineOxidant))
+    {
+        if let Some(product) = missing_product(vessel, route) {
+            unregistered_note(&mut events, vessel, route, product);
+        }
+    }
+    for row in UNWRITTEN {
+        if unwritten_applies(vessel, row) {
+            unwritten_note(&mut events, vessel, row);
+        }
+    }
+    events
+}
+
+/// Whether any route in `scope` would react in this vessel.
+pub fn fires_in(vessel: &Vessel, scope: Scope) -> bool {
+    ROUTES
+        .iter()
+        .filter(|r| in_scope(r, scope))
+        .any(|r| worth(r, extent(vessel, r)))
+}
+
+/// Run every route in `scope` once, in table order. Returns whether
+/// anything reacted; the caller refreshes `solute_charge`.
+pub fn apply_in(vessel: &mut Vessel, events: &mut Vec<Event>, scope: Scope) -> bool {
+    let mut progressed = false;
+    for route in ROUTES.iter().filter(|r| in_scope(r, scope)) {
+        progressed |= run_route(vessel, route, events);
+    }
+    progressed
+}
+
+/// The routes chlorine does not own (`chlorine::apply` runs those).
+pub fn fires(vessel: &Vessel) -> bool {
+    fires_in(vessel, Scope::Rest)
+}
+
+pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+    apply_in(vessel, events, Scope::Rest)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn route(o: &str, r: &str) -> &'static Route {
+        ROUTES
+            .iter()
+            .find(|x| x.oxidant == o && x.reductant == r)
+            .unwrap()
+    }
+
+    fn formula(key: &str) -> crate::stoich::Formula {
+        let text = if key == "water" {
+            "H2O"
+        } else {
+            crate::species::lookup_key(key)
+                .map(|d| d.formula)
+                .unwrap_or(key)
+        };
+        crate::stoich::parse_formula(text).unwrap()
+    }
+
+    #[test]
+    fn every_route_closes_atoms_and_charge() {
+        for r in ROUTES {
+            let (ox, red) = pair(r);
+            let (k, red_n, h, w) = per_oxidant(ox, red);
+            let mut el: std::collections::BTreeMap<String, f64> = Default::default();
+            let mut q = 0.0;
+            let mut add = |key: &str, n: f64| {
+                let f = formula(key);
+                for (e, c) in f.counts {
+                    *el.entry(e).or_default() += n * c;
+                }
+                q += n * f.charge;
+            };
+            add(ox.oxidised, -1.0);
+            add(red.reduced, -red_n);
+            add("H+", -h);
+            add(ox.reduced, ox.reduced_per_oxidised);
+            add(red.oxidised, k);
+            add("water", w);
+            assert!(q.abs() < 1e-9, "{}: charge {q}", equation(r));
+            assert!(
+                el.values().all(|v| v.abs() < 1e-9),
+                "{}: {el:?}",
+                equation(r)
+            );
+            // Not every route is downhill at standard state: MnO₂ and
+            // dichromate make chlorine only from concentrated acid, which is
+            // what the Nernst crossing decides.
+        }
+    }
+
+    #[test]
+    fn equations_read_like_the_textbook() {
+        assert_eq!(
+            equation(route("MnO2/Mn+2", "Cl2/Cl-")),
+            "MnO₂ + 4 H⁺ + 2 Cl⁻ → Mn²⁺ + Cl₂↑ + 2 H₂O"
+        );
+        assert_eq!(
+            equation(route("MnO4-/Mn+2", "Cl2/Cl-")),
+            "2 MnO₄⁻ + 16 H⁺ + 10 Cl⁻ → 2 Mn²⁺ + 5 Cl₂↑ + 8 H₂O"
+        );
+        assert_eq!(
+            equation(route("Cl2/Cl-", "Fe+3/Fe+2")),
+            "Cl₂ + 2 Fe²⁺ → 2 Fe³⁺ + 2 Cl⁻"
+        );
+        assert_eq!(
+            equation(route("Cl2/Cl-", "I2/I-")),
+            "Cl₂ + 2 I⁻ → I₂ + 2 Cl⁻"
+        );
+        assert_eq!(
+            equation(route("Cl2/Cl-", "Br2/Br-")),
+            "Cl₂ + 2 Br⁻ → Br₂ + 2 Cl⁻"
+        );
+        assert_eq!(
+            equation(route("Cr2O7-2/Cr+3", "Fe+3/Fe+2")),
+            "Cr₂O₇²⁻ + 14 H⁺ + 6 Fe²⁺ → 2 Cr³⁺ + 6 Fe³⁺ + 7 H₂O"
+        );
+        assert_eq!(
+            equation(route("HClO/Cl-", "Fe+3/Fe+2")),
+            "HClO + H⁺ + 2 Fe²⁺ → 2 Fe³⁺ + Cl⁻ + H₂O"
+        );
+        assert_eq!(
+            equation(route("MnO4-/Mn+2", "I2/I-")),
+            "2 MnO₄⁻ + 16 H⁺ + 10 I⁻ → 2 Mn²⁺ + 5 I₂ + 8 H₂O"
+        );
+    }
+
+    #[test]
+    fn covered_pairs_are_the_table_rows() {
+        assert!(covers("Cl2", "I-"));
+        assert!(covers("MnO4-", "I-"));
+        assert!(covers("Cr2O7-2", "Fe+2"));
+        assert!(!covers("MnO4-", "Fe+2"), "the aqueous engine owns it");
+        assert!(!covers("I2", "Fe+2"));
+        assert!(!covers("I2", "Cl-"));
+        assert!(covers("H2O2", "Fe+2"));
+        assert!(
+            !covers("H2O2", "I-"),
+            "the kinetic rate laws own peroxide/iodide"
+        );
+    }
+
+    /// G-D7 (2026-12-02 sweep d28): 2 mmol H2O2 (booked as its shelf
+    /// liquid) in 50 mL of sulfuric acid with 2 mmol FeSO4 oxidises the
+    /// iron(II): H2O2 + 2 H+ + 2 Fe2+ -> 2 Fe3+ + 2 H2O, limited by Fe2+.
+    #[test]
+    fn acidified_peroxide_oxidises_iron_two() {
+        assert_eq!(
+            equation(route("H2O2/H2O", "Fe+3/Fe+2")),
+            "H₂O₂ + 2 H⁺ + 2 Fe²⁺ → 2 Fe³⁺ + 2 H₂O"
+        );
+        let mut v = water_beaker(2.767);
+        v.deposit(SpeciesId::new("Fe+2"), Moles(0.002), Phase::Aqueous);
+        // Sulfuric acid as a solve leaves it: sulfate with its protons
+        // carried by the charge imbalance (`unspent_acidity`).
+        v.deposit(SpeciesId::new("SO4-2"), Moles(0.004), Phase::Aqueous);
+        v.deposit(SpeciesId::new("H2O2"), Moles(0.002), Phase::Liquid);
+        refresh_charge(&mut v);
+        let mut events = Vec::new();
+        assert!(fires_in(&v, Scope::Rest));
+        assert!(apply_in(&mut v, &mut events, Scope::Rest));
+        let fe3 = phase_moles(&v, "Fe+3", Phase::Aqueous);
+        assert!((fe3 - 0.002).abs() < 1e-6, "Fe3+ = {fe3}");
+        assert!(phase_moles(&v, "Fe+2", Phase::Aqueous) < 1e-6);
+        let left = phase_moles(&v, "H2O2", Phase::Liquid) + phase_moles(&v, "H2O2", Phase::Aqueous);
+        assert!(
+            (left - 0.001).abs() < 1e-6,
+            "half the peroxide spent: {left}"
+        );
+    }
+
+    /// Negative: with no acid beyond room air the proton-consuming route
+    /// does not fire.
+    #[test]
+    fn peroxide_on_iron_needs_acid() {
+        let mut v = water_beaker(2.767);
+        v.deposit(SpeciesId::new("Fe+2"), Moles(0.002), Phase::Aqueous);
+        v.deposit(SpeciesId::new("SO4-2"), Moles(0.002), Phase::Aqueous);
+        v.deposit(SpeciesId::new("H2O2"), Moles(0.002), Phase::Liquid);
+        refresh_charge(&mut v);
+        assert_eq!(extent(&v, route("H2O2/H2O", "Fe+3/Fe+2")), 0.0);
+    }
+
+    fn water_beaker(water_mol: f64) -> Vessel {
+        let mut v = Vessel::new(crate::VesselId(0), "beaker");
+        v.deposit(SpeciesId::new("water"), Moles(water_mol), Phase::Liquid);
+        v
+    }
+
+    fn phase_moles(v: &Vessel, key: &str, phase: Phase) -> f64 {
+        v.contents
+            .iter()
+            .filter(|p| p.species.0 == key && p.phase == phase)
+            .map(|p| p.moles.0)
+            .sum()
+    }
+
+    /// D7 (2026-12-01 sweep): 1 mmol Br2 displaced into 50 mL of water is
+    /// far below its 33.6 g/L solubility, so it is bromine WATER — aqueous,
+    /// and coloured by the cited Br2(aq) row — not a separate liquid layer.
+    #[test]
+    fn displaced_bromine_below_its_solubility_is_bromine_water() {
+        let mut v = water_beaker(2.775); // ~50 mL
+        v.deposit(SpeciesId::new("K+"), Moles(0.002), Phase::Aqueous);
+        v.deposit(SpeciesId::new("Br-"), Moles(0.002), Phase::Aqueous);
+        v.deposit(SpeciesId::new("Cl2"), Moles(0.001), Phase::Aqueous);
+        refresh_charge(&mut v);
+        let mut events = Vec::new();
+        assert!(apply_in(&mut v, &mut events, Scope::ChlorineOxidant));
+        let aq = phase_moles(&v, "Br2", Phase::Aqueous);
+        assert!((aq - 0.001).abs() < 1e-6, "Br2(aq) = {aq}");
+        assert!(phase_moles(&v, "Br2", Phase::Liquid) < 1e-12);
+        let a = crate::solution_optics::absorbance(&v, crate::spectrum::BEAKER_PATH_CM);
+        let c = crate::spectrum::transmitted_colour(&a);
+        assert!(c.r > c.b, "bromine water is yellow-orange: {c:?}");
+    }
+
+    /// Negative: bromine beyond its solubility keeps the excess as its own
+    /// liquid layer, with exactly the saturated amount dissolved.
+    #[test]
+    fn bromine_past_its_solubility_separates_the_excess() {
+        let mut v = water_beaker(2.775);
+        let mut events = Vec::new();
+        emit_product(&mut v, "Br2", 0.05, Phase::Liquid, &mut events);
+        let room = crate::solve::aqueous_room(&water_beaker(2.775), &SpeciesId::new("Br2"));
+        assert!(
+            room > 0.008 && room < 0.013,
+            "50 mL holds ~10.5 mmol Br2: {room}"
+        );
+        let aq = phase_moles(&v, "Br2", Phase::Aqueous);
+        let liquid = phase_moles(&v, "Br2", Phase::Liquid);
+        assert!((aq - room).abs() < 1e-12, "{aq} vs {room}");
+        assert!((aq + liquid - 0.05).abs() < 1e-12, "bromine conserved");
+        assert!(liquid > 0.03);
+    }
+
+    /// Negative: with no water, or for a product with no reviewed
+    /// solubility, the product keeps its own phase as before.
+    #[test]
+    fn no_water_or_no_solubility_row_keeps_the_product_phase() {
+        let mut dry = Vessel::new(crate::VesselId(0), "beaker");
+        let mut events = Vec::new();
+        emit_product(&mut dry, "Br2", 0.001, Phase::Liquid, &mut events);
+        assert_eq!(phase_moles(&dry, "Br2", Phase::Aqueous), 0.0);
+        assert!((phase_moles(&dry, "Br2", Phase::Liquid) - 0.001).abs() < 1e-15);
+        assert_eq!(
+            crate::solve::aqueous_room(&water_beaker(2.775), &SpeciesId::new("no-such-species")),
+            0.0
+        );
+    }
+}

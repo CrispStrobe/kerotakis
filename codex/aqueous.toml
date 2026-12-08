@@ -1706,7 +1706,10 @@ add v1 HCl 0.2mol
 
 [reaction.expect]
 events = ["hazard_warning", "gas_evolved:Cl2"]
-ph = { min = 6.8, max = 7.1 }
+# Chlorine water, not brine: Cl₂ dissolves to its 1-atm threshold
+# (0.092 mol L⁻¹ atm⁻¹, Sander 2015) and hydrolyses (K = 4.58e-4, NBS),
+# leaving HClO and H⁺ — a hand solve gives pH ≈ 2.0 with molality as activity.
+ph = { min = 1.5, max = 2.6 }
 
 [reaction.expect.predict]
 question = "Bleach and limescale remover are both ordinary cleaning products. What happens if they are used in the same toilet bowl?"
@@ -1730,11 +1733,11 @@ next = "Finish the equation instead of stopping at 'neutralise': protonating hyp
 
 [reaction.registers]
 lv1 = "Never mix bleach with anything else. Never. In the lab this is a picture on a screen; in a bathroom it is an ambulance. The lab will show you what happens and will not let you smell it."
-lv2 = "NaOCl + 2 HCl → Cl₂↑ + NaCl + H₂O. 0.1 mol of hypochlorite with 0.2 mol of acid releases 0.1 mol of chlorine — about 2.4 L at room temperature, in a room you are standing in. What remains in the beaker is only salt water, pH 6.96."
-lv3 = "The hazard is L0: the reactive-group screen assesses the prospective vessel state *before* the addition is applied and warns from the pairing itself, independently of whether any solver models the chemistry. The gas release is then curated stoichiometry, and the leftover brine is computed. Safety that depends on a solver having an opinion is safety that fails when the solver does not."
+lv2 = "NaOCl + 2 HCl → Cl₂ + NaCl + H₂O. 0.1 mol of hypochlorite with 0.2 mol of acid makes 0.1 mol of chlorine. Water dissolves chlorine well — about 0.092 mol per litre per atmosphere (Henry's law) — so the 200 mL keeps about 0.018 mol and the rest, about 0.08 mol or some 2 L at room temperature, bubbles out into the room you are standing in. The dissolved chlorine partly reacts back with the water, Cl₂ + H₂O ⇌ HClO + H⁺ + Cl⁻, so what remains is yellowish chlorine water near pH 2, still smelling of chlorine and still giving it off."
+lv3 = "The hazard is L0: the reactive-group screen assesses the prospective vessel state *before* the addition is applied and warns from the pairing itself, independently of whether any solver models the chemistry. The chlorine then goes through the bench's one gas–liquid boundary: it dissolves up to its bubble threshold H(T)·V, only the excess escapes, the dissolved pool is hydrolysed to its NBS constant (K = 4.58 × 10⁻⁴), and over the following minutes it keeps leaving the open beaker through a still-surface liquid film. Safety that depends on a solver having an opinion is safety that fails when the solver does not."
 
 [reaction.provenance]
-source = "Standard household-chemical safety guidance (bleach + acid → chlorine); reaction stoichiometry curated in the Kerotakis safety layer. Diagnoses: Editorial judgement (Kerotakis), drafted with model assistance (Claude, 2026-08-20)"
+source = "Standard household-chemical safety guidance (bleach + acid → chlorine); reaction stoichiometry curated in the Kerotakis safety layer. Cl₂ Henry constant 0.092 mol L⁻¹ atm⁻¹: R. Sander, Atmos. Chem. Phys. 15 (2015) 4399. Hydrolysis constant 4.58 × 10⁻⁴ mol² kg⁻² derived from D. D. Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2. Diagnoses: Editorial judgement (Kerotakis), drafted with model assistance (Claude, 2026-08-20)"
 computed_by = "L0 reactive-group screen (Kerotakis safety); residual solution by PHREEQC via Kerotakis L2"
 
 # ---------------------------------------------------------- water itself

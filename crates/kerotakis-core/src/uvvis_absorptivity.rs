@@ -346,7 +346,7 @@ pub const TABLE: &[CitedAbsorptivity] = &[
 /// presence blocks every cited reading (reason in the coverage doc).
 pub const NO_DATA: &[(&str, &str)] = &[(
     "FeCl+2",
-    "335 nm band (Liu et al., Chem. Geol. 231 (2006) 326); epsilon only in a figure",
+    "335 nm band (Liu et al., Chem. Geol. 231 (2006) 326); epsilon only in a figure. Tabulated values (Byrne and Kester, J. Solution Chem. 10 (1981), 220-400 nm; Stefansson et al.; Gamlen and Jordan) are not open access and no open paper or Wikipedia/NIST page quoting a number was found (searched 2026-11-19)",
 )];
 
 /// Registry carriers whose dissolved split between cited species is a pH
@@ -517,6 +517,14 @@ fn blockers(vessel: &Vessel, nm: f64, present: &[&'static str]) -> Vec<String> {
     for name in &coverage.missing_spectra {
         if !is_cited(name) {
             out.insert(name.clone());
+        }
+    }
+    // A complex coloured by a complex_optics row absorbs across the visible;
+    // unless it also has a cited single-wavelength row, the reading cannot
+    // account for it and must not be taken.
+    for name in crate::solution_optics::complex_rows_present(vessel) {
+        if !is_cited(&name) {
+            out.insert(name);
         }
     }
     if coverage.starch_iodine_complex {
