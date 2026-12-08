@@ -12351,6 +12351,12 @@ fn opaque_clock_component_owner(
                     || (vessel.owns_headspace_gas()
                         && matches!(portion.species.0.as_str(), "N2" | "O2"));
             }
+            // The generic solute crosswalk accepts molecular CO2. A clock
+            // certificate still needs an aqueous carbon owner or an admitted
+            // gas parcel, never a liquid portion labelled as CO2.
+            if matches!(portion.species.0.as_str(), "CO2" | "CO2(aq)") {
+                return portion.phase == Phase::Aqueous;
+            }
             derived::role(&portion.species.0).is_some()
                 || (portion.phase == Phase::Aqueous
                     && species::is_acid_base_basis(&portion.species.0))
