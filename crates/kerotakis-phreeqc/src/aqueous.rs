@@ -3771,6 +3771,22 @@ fn ligand_route_refusal(
     })
 }
 
+/// Moles of a solid portion the aqueous engine must leave on the bottom:
+/// all of it when the solution is already saturated with that curve salt
+/// (`crystallisation::holds_solid`), the undissolvable excess when its own
+/// dissolution chill caps how much goes in
+/// (`crystallisation::dissolvable_moles`), otherwise none.
+fn curve_held_moles(vessel: &Vessel, p: &Portion) -> f64 {
+    if p.phase != Phase::Solid {
+        return 0.0;
+    }
+    if kerotakis_core::crystallisation::holds_solid(vessel, &p.species.0) {
+        return p.moles.0;
+    }
+    kerotakis_core::crystallisation::dissolvable_moles(vessel, &p.species.0, p.moles.0)
+        .map_or(0.0, |x| (p.moles.0 - x).max(0.0))
+}
+
 fn partition(vessel: &Vessel) -> Option<Problem> {
     let mut kgw = 0.0;
     let mut totals: Vec<(String, f64)> = Vec::new();
@@ -3894,11 +3910,13 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
         // solution belong to the crystallisation ledger
         // (`kerotakis_core::crystallisation`); entering them as a freely
         // dissolving solid would undo the crystallisation on this step.
-        if p.phase == Phase::Solid
-            && kerotakis_core::crystallisation::holds_solid(vessel, &p.species.0)
-        {
+        // Crystals the cooling of their own dissolution leaves undissolved
+        // stay on the bottom too: only the dissolvable amount is entered.
+        let held = curve_held_moles(vessel, p);
+        if held >= p.moles.0 {
             continue;
         }
+        let entered = p.moles.0 - held;
         let Some(role) = derived::role(&p.species.0) else {
             continue;
         };
@@ -3913,7 +3931,7 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
             DerivedRole::Dissolves(els) => {
                 solutes += 1;
                 for (el, coeff) in els {
-                    add_total(el, p.moles.0 * coeff);
+                    add_total(el, entered * coeff);
                     note_element(el);
                 }
             }
@@ -11169,11 +11187,17 @@ impl PhreeqcEquilibrator {
             }
             // Held crystals of a curve salt were never handed to the
             // solver (`partition`), so they pass through unchanged.
-            if p.phase == Phase::Solid
-                && kerotakis_core::crystallisation::holds_solid(vessel, &p.species.0)
-            {
+            let held = curve_held_moles(vessel, p);
+            if held >= p.moles.0 {
                 contents.push(p.clone());
                 continue;
+            }
+            if held > 0.0 {
+                contents.push(Portion {
+                    species: p.species.clone(),
+                    moles: Moles(held),
+                    phase: Phase::Solid,
+                });
             }
             match derived::role(&p.species.0) {
                 // The solvent is rebuilt on the *equilibrated* water mass,
@@ -11492,14 +11516,15 @@ impl PhreeqcEquilibrator {
         }
         // Freely-soluble solids (no mineral phase) dissolved entirely.
         for p in &vessel.contents {
+            let dissolved = p.moles.0 - curve_held_moles(vessel, p);
             if p.phase == Phase::Solid
                 && matches!(derived::role(&p.species.0), Some(DerivedRole::Dissolves(_)))
-                && !kerotakis_core::crystallisation::holds_solid(vessel, &p.species.0)
+                && dissolved > 0.0
             {
                 events.push(Event::Dissolved {
                     vessel: vessel.id,
                     species: p.species.clone(),
-                    moles: p.moles,
+                    moles: Moles(dissolved),
                 });
             }
         }
@@ -14817,7 +14842,19 @@ fn fast_redox_pin_block(totals: &[(String, f64)], db_tag: &str) -> String {
             else {
                 continue;
             };
-            let log_k = if s == s_add { 50.0 } else { -50.0 };
+            // The pin must beat the electron and proton terms of the
+            // half reaction at the solve's own pe and pH: Mn(2) -> MnO4-
+            // moves five electrons and eight protons, and at the
+            // atmospheric pe of an acid solution a flat 50 left ~1 % of a
+            // finished permanganate titration's Mn2+ as purple MnO4- once
+            // a manganese(II) phase was posed. 50 per electron moved holds
+            // every state for any pe/pH an aqueous solve reaches.
+            let per_electron = 50.0 * f64::from((s - q_prim).unsigned_abs().max(1));
+            let log_k = if s == s_add {
+                per_electron
+            } else {
+                -per_electron
+            };
             writeln!(block, "    {equation}\n        log_k {log_k}").unwrap();
         }
     }
@@ -16664,11 +16701,11 @@ mod comparison_phase_inventory_tests {
         // states are written against it with water and protons.
         let block = fast_redox_pin_block(&[("Cr(6)".to_string(), 1e-4)], "minteq.v4");
         assert!(
-            block.contains("CrO4-2 + 6 H+ + 3 e- = Cr(OH)2+ + 2 H2O\n        log_k -50"),
+            block.contains("CrO4-2 + 6 H+ + 3 e- = Cr(OH)2+ + 2 H2O\n        log_k -150"),
             "{block}"
         );
         assert!(
-            block.contains("CrO4-2 + 8 H+ + 4 e- = Cr+2 + 4 H2O\n        log_k -50"),
+            block.contains("CrO4-2 + 8 H+ + 4 e- = Cr+2 + 4 H2O\n        log_k -200"),
             "{block}"
         );
         // A cation primary keeps its old equations exactly.
