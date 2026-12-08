@@ -80,6 +80,12 @@ fn repeated_fresh_portions_extract_more_and_conserve_every_species() {
     assert!(split.staged_efficiency > split.single_stage_efficiency);
     assert!((split.extracted.0 + split.remaining.0 - 0.001).abs() < 1e-12);
     assert!(split.provenance.contains("Hildebrand"));
+    let rendered = kerotakis_core::render::render_events(
+        &repeated_events,
+        kerotakis_core::render::Register::LV2,
+    );
+    let expected = "iodine: 99.98% extracted (97.91% in one equal-total-solvent stage)";
+    assert!(rendered.iter().any(|line| line.contains(expected)));
 
     assert!(single_events
         .iter()
