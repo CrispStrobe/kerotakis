@@ -48,7 +48,7 @@
 
 <style>
   dialog { width: min(24rem, 90vw); padding: 1rem; color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 0.6rem; }
-  dialog::backdrop { background: rgb(10 18 26 / 60%); }
+  dialog::backdrop { background: var(--scrim); }
   h2 { margin: 0 0 0.8rem; font-size: 1.1rem; }
   label { display: grid; gap: 0.3rem; }
   input, button { min-height: 40px; font: inherit; }

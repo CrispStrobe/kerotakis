@@ -62,6 +62,15 @@
   --element-noble: #b06a86;
   --element-lanthanide: #b65a3a;
   --element-actinide: #7d6a5a;
+  --orbital-positive: #398bc7;
+  --orbital-negative: #c46a35;
+  /* The spectrum uses a dark field in every theme so the wavelength
+     markers remain visible against the same reference background. */
+  --spectrum-field: #101725;
+  --spectrum-violet: #9663fa;
+  --spectrum-yellow: #ffd748;
+  --spectrum-orange: #ff9153;
+  --spectrum-red: #ff575e;
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 22px;

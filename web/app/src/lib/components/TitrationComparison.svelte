@@ -89,7 +89,7 @@
     background: var(--panel);
     color: var(--ink);
   }
-  dialog::backdrop { background: rgb(10 18 26 / 60%); }
+  dialog::backdrop { background: var(--scrim); }
   header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
   h2 { margin: 0; font-size: 1.15rem; }
   p, .endpoints { font-size: 0.88rem; }
