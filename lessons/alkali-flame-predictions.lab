@@ -1,0 +1,20 @@
+#@title Predict and compare three alkali flame colours
+#
+#@intro Compare three separate virtual samples of sodium, potassium and lithium chloride.
+# Make your predictions in the periodic table, then return to the challenge to see
+# the reference wavelengths.
+register lv1
+
+#@part.1 Observe the sodium chloride sample.
+add v1 NaCl 1g
+ignite v1
+
+#@part.2 Observe the potassium chloride sample on its own.
+new crucible
+add v2 KCl 1g
+ignite v2
+
+#@part.3 Observe the lithium chloride sample on its own.
+new crucible
+add v3 LiCl 1g
+ignite v3

@@ -41,3 +41,24 @@ kerotakis-phreeqc = { path = "../../../crates/kerotakis-phreeqc" }
 kerotakis-cea = { path = "../../../crates/kerotakis-cea" }
 kerotakis-stack = { path = "../../../crates/kerotakis-stack" }
 kerotakis-safety = { path = "../../../crates/kerotakis-safety" }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+block2 = "0.6"
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSError", "NSString", "NSURL"] }
+objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-foundation", "UIActivity", "UIActivityViewController", "UIPopoverPresentationController", "UIPresentationController", "UIPrintFormatter", "UIPrintInteractionController", "UIResponder", "UIView", "UIViewController"] }
+
+# This standalone workspace uses the same vendored organic parser as the core.
+[patch.crates-io]
+chematic = { path = "../../../vendor/chematic-0.18/chematic-0.18.0" }
+chematic-chem = { path = "../../../vendor/chematic-0.18/chematic-chem-0.18.0" }
+chematic-cip = { path = "../../../vendor/chematic-0.18/chematic-cip-0.18.0" }
+chematic-core = { path = "../../../vendor/chematic-0.18/chematic-core-0.18.0" }
+chematic-fp = { path = "../../../vendor/chematic-0.18/chematic-fp-0.18.0" }
+chematic-inchi = { path = "../../../vendor/chematic-0.18/chematic-inchi-0.18.0" }
+chematic-iupac = { path = "../../../vendor/chematic-0.18/chematic-iupac-0.18.0" }
+chematic-mol = { path = "../../../vendor/chematic-0.18/chematic-mol-0.18.0" }
+chematic-perception = { path = "../../../vendor/chematic-0.18/chematic-perception-0.18.0" }
+chematic-rxn = { path = "../../../vendor/chematic-0.18/chematic-rxn-0.18.0" }
+chematic-smarts = { path = "../../../vendor/chematic-0.18/chematic-smarts-0.18.0" }
+chematic-smiles = { path = "../../../vendor/chematic-0.18/chematic-smiles-0.18.0" }

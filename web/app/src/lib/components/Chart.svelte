@@ -8,10 +8,12 @@
     seriesPoints,
     type ChartSpec,
   } from "../chart";
+  import FigureFileMenu from "./FigureFileMenu.svelte";
+  import { exportName } from "../documentExport";
   import { t } from "../i18n.svelte";
   import { engineText } from "../engineText";
 
-  let { spec }: { spec: ChartSpec } = $props();
+  let { spec, distinguishSeries = false }: { spec: ChartSpec; distinguishSeries?: boolean } = $props();
 
   const W = 420;
   const H = 260;
@@ -42,6 +44,7 @@
     "fill",
     "stroke",
     "stroke-width",
+    "stroke-dasharray",
     "opacity",
     "font-size",
     "font-family",
@@ -59,6 +62,9 @@
       for (const prop of STYLE_PROPS) {
         target.style.setProperty(prop, computed.getPropertyValue(prop));
       }
+      if (el.classList.contains("series") && !el.classList.contains("overlay")) {
+        target.style.removeProperty("stroke-dasharray");
+      }
       target.removeAttribute("class");
     });
     // A background, so dark-theme exports do not land on transparency.
@@ -72,41 +78,13 @@
     return clone;
   }
 
-  const stem = () => engineText(spec.title).replace(/\s+/g, "-") || t("chart");
+  let fileOpen = $state(false);
 
-  function save(href: string, name: string) {
-    const a = document.createElement("a");
-    a.href = href;
-    a.download = name;
-    a.click();
-  }
-
-  function exportSvg() {
+  function makeSvg(): File {
     const clone = styledClone();
-    if (!clone) return;
-    const blob = new Blob([clone.outerHTML], { type: "image/svg+xml" });
-    const url = URL.createObjectURL(blob);
-    save(url, `${stem()}.svg`);
-    URL.revokeObjectURL(url);
-  }
-
-  function exportPng() {
-    const clone = styledClone();
-    if (!clone) return;
-    const url = URL.createObjectURL(
-      new Blob([clone.outerHTML], { type: "image/svg+xml" }),
-    );
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = W * 2; // 2x for slide decks and print
-      canvas.height = H * 2;
-      canvas.getContext("2d")?.drawImage(img, 0, 0, W * 2, H * 2);
-      URL.revokeObjectURL(url);
-      save(canvas.toDataURL("image/png"), `${stem()}.png`);
-    };
-    img.onerror = () => URL.revokeObjectURL(url);
-    img.src = url;
+    if (!clone) throw new Error(t("Could not export the image."));
+    const filename = exportName(engineText(spec.title).replace(/\s+/g, "-"), "svg");
+    return new File([clone.outerHTML], filename, { type: "image/svg+xml" });
   }
 </script>
 
@@ -138,7 +116,7 @@
       {axisLabel(spec.y)}
     </text>
 
-    {#each spec.series as s (s.name)}
+    {#each spec.series as s, i (s.name)}
       {#if s.kind === "band"}
         <path class="band" d={bandPath(s.lower, s.upper, sx, sy)}>
           <title>{engineText(s.name)}</title>
@@ -154,12 +132,21 @@
           />
         {/each}
       {:else}
-        <path class="series" pathLength="1" d={linePath(s.points, sx, sy)}>
+        <path class="series" class:overlay={distinguishSeries} class:alternate={distinguishSeries && i === 1}
+          pathLength={distinguishSeries ? undefined : "1"} d={linePath(s.points, sx, sy)}>
           <title>{engineText(s.name)}</title>
         </path>
       {/if}
     {/each}
   </svg>
+
+  {#if distinguishSeries}
+    <ul class="legend">
+      {#each spec.series as series, i (series.name)}
+        <li><span class:alternate={i === 1} aria-hidden="true"></span>{engineText(series.name)}</li>
+      {/each}
+    </ul>
+  {/if}
 
   <!-- The same data as a table, for screen readers and for checking. -->
   <details class="data">
@@ -180,11 +167,15 @@
   </details>
 
   <figcaption>
-    <button class="export" onclick={exportSvg}>{t("save SVG")}</button>
-    <button class="export" onclick={exportPng}>{t("save PNG")}</button>
+    <button class="export file-command" aria-haspopup="dialog"
+      onclick={() => (fileOpen = true)}>{t("File")}</button>
     <span class="prov">{engineText(spec.provenance)}</span>
   </figcaption>
 </figure>
+
+{#if fileOpen}
+  <FigureFileMenu {makeSvg} width={W * 2} height={H * 2} onclose={() => (fileOpen = false)} />
+{/if}
 
 <style>
   .chart {
@@ -236,6 +227,12 @@
     stroke-dashoffset: 1;
     animation: chart-draw 1.6s ease-out forwards;
   }
+  .series.overlay { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+  .series.alternate { stroke: var(--ink); stroke-dasharray: 4 3; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.6em 1.2em; list-style: none; margin: 0.25em 0; padding: 0; font-size: 0.8rem; }
+  .legend li { display: flex; align-items: center; gap: 0.4em; }
+  .legend span { width: 1.5em; border-top: 2px solid var(--hot); }
+  .legend span.alternate { border-top: 2px dashed var(--ink); }
   @media (prefers-reduced-motion: reduce) {
     .series {
       animation: none;

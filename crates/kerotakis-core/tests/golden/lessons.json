@@ -1,4 +1,56 @@
 {
+  "alkali-flame-predictions": {
+    "event_count": 8,
+    "events_sample": [
+      "v1: +0.0171 mol sodium chloride",
+      "v1: flame test — sodium chloride colours the flame bright yellow",
+      "v2: new vessel",
+      "v2: +0.0134 mol potassium chloride",
+      "v2: flame test — potassium chloride colours the flame lilac",
+      "v3: new vessel",
+      "v3: +0.0236 mol lithium chloride",
+      "v3: flame test — lithium chloride colours the flame crimson red"
+    ],
+    "lesson": "alkali-flame-predictions.lab",
+    "vessels": [
+      {
+        "contents": [
+          {
+            "moles": 0.01711069,
+            "phase": "Solid",
+            "species": "NaCl"
+          }
+        ],
+        "headspace": "Open",
+        "label": "beaker",
+        "temperature_k": 298.15
+      },
+      {
+        "contents": [
+          {
+            "moles": 0.01341364,
+            "phase": "Solid",
+            "species": "KCl"
+          }
+        ],
+        "headspace": "Open",
+        "label": "crucible",
+        "temperature_k": 298.15
+      },
+      {
+        "contents": [
+          {
+            "moles": 0.02359047,
+            "phase": "Solid",
+            "species": "LiCl"
+          }
+        ],
+        "headspace": "Open",
+        "label": "crucible",
+        "temperature_k": 298.15
+      }
+    ]
+  },
   "antacid-suspension": {
     "event_count": 8,
     "events_sample": [

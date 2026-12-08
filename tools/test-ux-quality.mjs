@@ -288,7 +288,7 @@ const openConceptMap = async () => {
   const present = () => page.evaluate(`Boolean([...document.querySelectorAll('button.tool')].find((item) =>
     ${JSON.stringify(wanted)}.includes((item.textContent || "").trim().toLocaleLowerCase())))`);
   if (!(await present())) {
-    await page.evaluate(`document.querySelector('button.utility-toggle')?.click()`);
+    await page.evaluate(`document.querySelector('button.utility-toggle:not(.file-toggle)')?.click()`);
     await waitFor(page, `document.querySelector('.utility-drawer')`, { timeout: 5000 });
   }
   // The codex export is fetched independently of the bench, and the button
@@ -720,7 +720,7 @@ const openProvenance = async () => {
   const hasButton = await page.evaluate(`Boolean([...document.querySelectorAll('button.tool')].find((item) =>
     /provenance|herkunft/i.test(item.textContent || "")))`);
   if (!hasButton) {
-    await page.evaluate(`document.querySelector('button.utility-toggle')?.click()`);
+    await page.evaluate(`document.querySelector('button.utility-toggle:not(.file-toggle)')?.click()`);
     await waitFor(page, `document.querySelector('.utility-drawer')`, { timeout: 5000 });
   }
   await page.evaluate(`(() => {
@@ -754,7 +754,7 @@ const openPeriodicTable = async () => {
   const hasButton = await page.evaluate(`Boolean([...document.querySelectorAll('button.tool')].find((item) =>
     /elements|elemente/i.test(item.textContent || "")))`);
   if (!hasButton) {
-    await page.evaluate(`document.querySelector('button.utility-toggle')?.click()`);
+    await page.evaluate(`document.querySelector('button.utility-toggle:not(.file-toggle)')?.click()`);
     await waitFor(page, `document.querySelector('.utility-drawer')`, { timeout: 5000 });
   }
   await page.evaluate(`(() => {
@@ -977,7 +977,7 @@ const openExperimentCatalogue = async () => {
   const present = () => page.evaluate(`Boolean([...document.querySelectorAll('button.tool')].find((item) =>
     ${JSON.stringify(wanted)}.includes((item.textContent || "").trim().toLocaleLowerCase())))`);
   if (!(await present())) {
-    await page.evaluate(`document.querySelector('button.utility-toggle')?.click()`);
+    await page.evaluate(`document.querySelector('button.utility-toggle:not(.file-toggle)')?.click()`);
     await waitFor(page, `document.querySelector('.utility-drawer')`, { timeout: 5000 });
   }
   const there = await waitFor(page, `[...document.querySelectorAll('button.tool')].some((item) =>
@@ -1990,8 +1990,7 @@ try {
   await sweepLegibility("periodic table", "1440 px");
   const labTable = JSON.parse(await periodicAudit());
   check("the default table keeps Fe, Cu, and Zn", ["Fe", "Cu", "Zn"].every((symbol) => labTable.symbols.includes(symbol)));
-  check("the default table omits hazardous and synthetic identities",
-    ["Po", "At", "Fr", "Ra", "Og"].every((symbol) => !labTable.symbols.includes(symbol)));
+  check("the default table exposes all 118 identities", labTable.options === 118, `${labTable.options} cells`);
   check("every element cell has an accessible name", labTable.unnamed === 0, `${labTable.unnamed} unnamed`);
 
   // "Nothing happens when I click a reagent in the periodic table." The
@@ -2001,7 +2000,7 @@ try {
   const reagentPress = JSON.parse(await page.evaluate(`(async () => {
     const before = document.querySelectorAll('.feed > *').length;
     const cell = [...document.querySelectorAll('dialog.table-panel button.el')]
-      .find((element) => !element.classList.contains('unsupported'));
+      .find((element) => element.querySelector('.sym')?.textContent.trim() === 'Fe');
     cell?.click();
     await new Promise((resolve) => setTimeout(resolve, 120));
     const chip = document.querySelector('dialog.table-panel button.add[data-key]');
@@ -2025,8 +2024,14 @@ try {
 
   check("the periodic table reopens from the bench", await openPeriodicTable());
   await page.evaluate(`document.querySelector('dialog.table-panel button.mode')?.click()`);
+  const labSelection = JSON.parse(await periodicAudit());
+  check("the lab mode keeps familiar elements and omits unavailable identities",
+    ["Fe", "Cu", "Zn"].every((symbol) => labSelection.symbols.includes(symbol))
+      && ["Po", "At", "Fr", "Ra", "Og"].every((symbol) => !labSelection.symbols.includes(symbol)),
+    `${labSelection.options} lab cells`);
+  await page.evaluate(`document.querySelector('dialog.table-panel button.mode')?.click()`);
   const fullTable = JSON.parse(await periodicAudit());
-  check("the explicit full-table mode exposes all 118 identities", fullTable.options === 118, `${fullTable.options} cells`);
+  check("switching back restores all 118 identities", fullTable.options === 118, `${fullTable.options} cells`);
   await page.evaluate(`document.querySelector('dialog.table-panel button.icon-close')?.click()`);
 
   check("the provenance drawer opens from the bench", await openProvenance());

@@ -1,0 +1,72 @@
+[
+  {
+    "element": "Li",
+    "colour": "crimson red",
+    "lines": [
+      670.776,
+      670.791,
+      610.354
+    ],
+    "band": null,
+    "masked": false
+  },
+  {
+    "element": "Na",
+    "colour": "bright yellow",
+    "lines": [
+      588.995,
+      589.592
+    ],
+    "band": null,
+    "masked": false
+  },
+  {
+    "element": "K",
+    "colour": "lilac",
+    "lines": [
+      766.49,
+      769.896,
+      404.414,
+      404.721
+    ],
+    "band": null,
+    "masked": true
+  },
+  {
+    "element": "Ca",
+    "colour": "orange-red",
+    "lines": [
+      422.673
+    ],
+    "band": "CaOH",
+    "masked": false
+  },
+  {
+    "element": "Sr",
+    "colour": "crimson red",
+    "lines": [
+      460.733
+    ],
+    "band": "SrOH",
+    "masked": false
+  },
+  {
+    "element": "Ba",
+    "colour": "apple green",
+    "lines": [
+      553.548
+    ],
+    "band": "BaOH",
+    "masked": false
+  },
+  {
+    "element": "Cu",
+    "colour": "blue-green",
+    "lines": [
+      324.754,
+      327.396
+    ],
+    "band": "CuCl/CuOH",
+    "masked": false
+  }
+]

@@ -371,6 +371,33 @@ impl Lab {
         Ok(doc.to_string())
     }
 
+    /// Compute one titration on a copy of the active timeline position.
+    #[wasm_bindgen(js_name = previewTitration)]
+    pub fn preview_titration(&mut self, operator_json: &str) -> Result<String, JsError> {
+        let op: Operator =
+            serde_json::from_str(operator_json).map_err(|e| JsError::new(&e.to_string()))?;
+        if !matches!(op, Operator::Titrate { .. }) {
+            return Err(JsError::new("preview requires a titration operator"));
+        }
+        let mut fork = self.bench.clone();
+        let routes = std::mem::take(&mut self.stack.last_routes);
+        let result = fork.step_with(
+            op,
+            &mut CombinedSolver {
+                stack: &mut self.stack,
+                aqueous: &mut self.aqueous,
+            },
+            &kerotakis_safety::ReactiveGroupScreen,
+        );
+        self.stack.last_routes = routes;
+        let events = result.map_err(|e| JsError::new(&e.localize(self.locale)))?;
+        Ok(serde_json::json!({
+            "events": events,
+            "charts": kerotakis_core::chart::charts_for_events(&events, self.locale),
+        })
+        .to_string())
+    }
+
     /// Run a `.lab` lesson script — the same grammar the CLI reads, parsed
     /// by the same code in the core, so a lesson behaves identically in a
     /// browser and on a terminal (and its pre-warmed results match).

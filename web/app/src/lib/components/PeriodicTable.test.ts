@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { render } from "svelte/server";
+import AtomModel from "./AtomModel.svelte";
 import PeriodicTable from "./PeriodicTable.svelte";
 import { i18n } from "../i18n.svelte";
+import { ELEMENTS } from "../elements";
 import codexExportJson from "../../../../../crates/kerotakis-codex/tests/golden/codex-export.json?raw";
 import type { ElementExperimentIndexEntry } from "../elements";
 import type { ShelfItem } from "../session.svelte";
@@ -138,5 +140,27 @@ describe("the periodic table's reagents", () => {
     const rendered = body();
     expect(rendered).toContain('data-key="NaCl"');
     expect(text(rendered)).toContain("NaCl");
+  });
+});
+
+describe("the periodic table's atom models", () => {
+  it("includes all elements and offers the model within the existing element details", () => {
+    const rendered = render(PeriodicTable, {
+      props: { shelf: [], register: "lv1", element: "Og", onadd: () => {}, onclose: () => {} },
+    }).body;
+    expect(rendered.match(/role="option"/g)).toHaveLength(118);
+    expect(text(rendered)).toContain("Lab details");
+    expect(text(rendered)).toContain("Atomic model");
+    expect(text(rendered)).toContain("No installed reaction or lesson is linked to this element yet.");
+  });
+
+  it("labels the three model views in German", () => {
+    i18n.setLocale("de");
+    const rendered = text(render(AtomModel, { props: { element: ELEMENTS[117]! } }).body);
+    expect(rendered).toContain("Neutrales Atom mit 118 Elektronen");
+    expect(rendered).toContain("Theoretische Elektronenkonfiguration");
+    expect(rendered).toContain("Bohrsches Atommodell");
+    expect(rendered).toContain("Unterschalenkonfiguration");
+    expect(rendered).toContain("Valenzelektronen");
   });
 });

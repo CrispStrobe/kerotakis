@@ -232,10 +232,11 @@ try {
     check("the search reaches a card the window had not drawn", reached === true);
     await page.evaluate(
       `document.querySelector('dialog.panel article[data-id="strong-base"] button.details')?.click()`);
-    await waitFor(page, `document.querySelector('.prose')`, { timeout: 20000 });
+    const detail = 'dialog.panel:has(.prose)';
+    await waitFor(page, `document.querySelector('${detail}')`, { timeout: 20000 });
 
-    const title = await page.evaluate(`document.querySelector('h2')?.textContent?.trim() ?? ""`);
-    const prose = await page.evaluate(`document.querySelector('.prose')?.textContent?.trim() ?? ""`);
+    const title = await page.evaluate(`document.querySelector('${detail} header h2')?.textContent?.trim() ?? ""`);
+    const prose = await page.evaluate(`document.querySelector('${detail} .prose')?.textContent?.trim() ?? ""`);
     check("the entry has a German title", /[äöüßÄÖÜ]|^(Starke|Der|Die|Das|Ein|Eine)\b/.test(title),
           JSON.stringify(title.slice(0, 40)));
     check("the register prose is written", prose.length > 60, `${prose.length} chars`);

@@ -4,6 +4,8 @@
   import InstrumentTray from "./InstrumentTray.svelte";
   import { t } from "../i18n.svelte";
   import { gasTestLabel } from "../gasTests";
+  import { spectatorPhrase } from "../ionic";
+  import type { Precipitation } from "../reactionMicroscope";
   import { engineText } from "../engineText";
 
   let {
@@ -12,6 +14,11 @@
     particles = undefined,
     boundary = "open",
     busy = false,
+    microscope,
+    reaction,
+    position = 0,
+    total = 0,
+    onjump,
     onparticles,
     onclose,
     onaction,
@@ -21,6 +28,11 @@
     particles?: ParticleCensus;
     boundary?: string;
     busy?: boolean;
+    microscope?: string;
+    reaction?: (Precipitation & { position: number }) | null;
+    position?: number;
+    total?: number;
+    onjump?: (position: number) => void;
     onparticles: () => void;
     onclose: () => void;
     onaction?: (line: string) => void;
@@ -52,9 +64,43 @@
       <small>{t("selected vessel details")}</small>
       <h2>v{vessel + 1}</h2>
     </span>
-    <button onclick={onparticles}>{t("particles")}</button>
+    <button disabled={busy} onclick={onparticles}>{t("particles")}</button>
     <button onclick={onclose} aria-label={t("close inspector")}>×</button>
   </header>
+  {#if microscope && !busy}
+    <section class="detail-section" aria-label={t("Reaction microscope")}>
+      <h3>{t("Reaction microscope")} · {microscope}</h3>
+      <div class="microscope-timeline">
+        <button aria-label={t("Previous timeline step")} disabled={position === 0} onclick={() => onjump?.(position - 1)}>←</button>
+        <span aria-live="polite">{t("Timeline step {step}", { step: position })}</span>
+        <button aria-label={t("Next timeline step")} disabled={position >= total} onclick={() => onjump?.(position + 1)}>→</button>
+      </div>
+      {#if reaction?.position === position}
+        {#if reaction.ionic}
+          {@const spectators = spectatorPhrase(reaction.ionic)}
+          <strong>{t("Net ionic equation")}</strong>
+          <p class="reaction-equation">{reaction.ionic.equation}</p>
+          {#if spectators}<p>{t("Ions remaining in solution include {ions}.", { ions: spectators })}</p>{/if}
+        {:else}
+          <p>{t("The engine recorded precipitation here. No net ionic equation is available.")}</p>
+        {/if}
+      {:else if reaction}
+        <button onclick={() => onjump?.(reaction.position)}>
+          {t("Go to precipitation at step {step}", { step: reaction.position })}
+        </button>
+      {:else}
+        <p>{t("No precipitation was recorded for this solid in the steps shown.")}</p>
+      {/if}
+    </section>
+  {/if}
+  {#if particles && !busy}
+    <svelte:boundary>
+      <ParticleView census={particles} />
+      {#snippet failed(error)}
+        <p class="fail">{t("the particle view could not be drawn: {error}", { error: String(error) })}</p>
+      {/snippet}
+    </svelte:boundary>
+  {/if}
   {#if onaction}
     <section class="detail-section" aria-label={t("measure selected vessel") }>
       <h3>{t("measure")}</h3>
@@ -74,17 +120,11 @@
     <h3>{t("computed state")}</h3>
     <pre>{lines.map(engineText).join("\n")}</pre>
   </section>
-  {#if particles}
-    <svelte:boundary>
-      <ParticleView census={particles} />
-      {#snippet failed(error)}
-        <p class="fail">{t("the particle view could not be drawn: {error}", { error: String(error) })}</p>
-      {/snippet}
-    </svelte:boundary>
-  {/if}
 </section>
 
 <style>
+  .microscope-timeline { display: flex; align-items: center; gap: 0.6rem; margin-block: 0.3rem; }
+  .reaction-equation { font-size: 1rem; }
   .inspector {
     border-bottom: 1px solid var(--edge);
     display: flex;

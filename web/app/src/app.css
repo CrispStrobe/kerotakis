@@ -62,6 +62,15 @@
   --element-noble: #b06a86;
   --element-lanthanide: #b65a3a;
   --element-actinide: #7d6a5a;
+  --orbital-positive: #398bc7;
+  --orbital-negative: #c46a35;
+  /* The spectrum uses a dark field in every theme so the wavelength
+     markers remain visible against the same reference background. */
+  --spectrum-field: #101725;
+  --spectrum-violet: #9663fa;
+  --spectrum-yellow: #ffd748;
+  --spectrum-orange: #ff9153;
+  --spectrum-red: #ff575e;
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 22px;
@@ -302,6 +311,15 @@ input {
    Chrome goes away; the feed IS the document, charts and all. The
    provenance line each chart carries prints with it. */
 @media print {
+  html,
+  body,
+  #app {
+    height: auto;
+  }
+  #app {
+    display: block;
+    padding: 0;
+  }
   header,
   .tabs,
   .bar,
@@ -311,22 +329,34 @@ input {
   .update-banner,
   .lesson,
   .utility-drawer,
-  .pane-heading {
+  .pane-rail,
+  .file-command,
+  .inspector,
+  .result-card,
+  .pane-heading,
+  .note-composer,
+  .note-editor {
     display: none !important;
   }
   main,
-  aside {
+  aside,
+  aside .pane-body,
+  .feed {
     display: block !important;
+    overflow: visible !important;
+  }
+  main,
+  aside {
     width: 100% !important;
     border: 0 !important;
-    overflow: visible !important;
+    padding: 0 !important;
+    box-shadow: none !important;
   }
+  .feed figure {
+    break-inside: avoid;
+  }
+  body,
   .feed {
-    overflow: visible !important;
-    color: #000;
-    background: #fff;
-  }
-  body {
     background: #fff;
     color: #000;
   }

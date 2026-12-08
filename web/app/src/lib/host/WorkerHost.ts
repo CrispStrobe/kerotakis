@@ -90,6 +90,10 @@ export class WorkerHost implements EngineHost {
     return JSON.parse(await this.channel.request("step", { operator_json: operatorJson }));
   }
 
+  async previewTitration(operatorJson: string): Promise<{ events: unknown[]; charts: unknown[] }> {
+    return JSON.parse(await this.channel.request("preview_titration", { operator_json: operatorJson }));
+  }
+
   async runScript(script: string): Promise<ScriptResult> {
     return JSON.parse(await this.channel.request("run_script", { script }));
   }

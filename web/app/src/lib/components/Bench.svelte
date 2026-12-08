@@ -46,6 +46,7 @@
     register,
     selected,
     onselect,
+    onmicroscope,
     ondropspecies,
     pristine = false,
     effects = {},
@@ -82,6 +83,7 @@
     register: string;
     selected: number;
     onselect: (id: number) => void;
+    onmicroscope?: (id: number, species: string) => void;
     ondropspecies?: (id: number, payload: { key: string; phase: string }) => void;
     pristine?: boolean;
     effects?: Record<number, Effect[]>;
@@ -565,6 +567,7 @@
             selected={vessel.id === selected}
             transferTarget={transferFrom !== null && vessel.id !== transferFrom}
             {onselect}
+            {onmicroscope}
             {ondropspecies}
             effects={effects[vessel.id] ?? []}
             gpuIgnition={gpuSnapshot}

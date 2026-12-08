@@ -18,6 +18,7 @@ import { PhreeqcPool } from "../../../../kerotakis.mjs";
 
 type Lab = {
   step(operatorJson: string): string;
+  previewTitration(operatorJson: string): string;
   runScript(text: string): string;
   parse(line: string): string;
   parse_legacy(line: string): string;
@@ -178,6 +179,9 @@ onmessage = async (ev: MessageEvent) => {
     switch (cmd) {
       case "step":
         done(id, lab.step(String(msg.operator_json)));
+        break;
+      case "preview_titration":
+        done(id, lab.previewTitration(String(msg.operator_json)));
         break;
       case "run_script":
         done(id, lab.runScript(String(msg.script)));

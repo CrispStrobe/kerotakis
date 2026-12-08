@@ -1,9 +1,10 @@
 <script lang="ts">
   import { typesetFormulaTokens } from "../formula";
-  import { onMount } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import {
     ELEMENTS,
     LAB_ELEMENTS,
+    LAB_ELEMENT_SYMBOLS,
     contentRoutesForElement,
     elementCapability,
     elementsMatchingSearch,
@@ -15,7 +16,11 @@
   } from "../elements";
   import type { ShelfItem } from "../session.svelte";
   import SpeciesChip from "./SpeciesChip.svelte";
+  import AtomModel from "./AtomModel.svelte";
+  import ElementComparison from "./ElementComparison.svelte";
+  import FlameChallenge from "./FlameChallenge.svelte";
   import { t, tEngine } from "../i18n.svelte";
+  import { firstIonization, FIRST_IONIZATION_SOURCE } from "../ionizationEnergy";
   import { slugWords } from "../catalogEntry";
 
   let {
@@ -46,10 +51,25 @@
   // The opening selection, not a binding: once the table is up, which
   // element is chosen belongs to whoever is reading it.
   let picked = $state<ElementInfo | null>(
-    element ? (ELEMENTS.find((candidate) => candidate.symbol === element) ?? null) : null,
+    untrack(() => ELEMENTS.find((candidate) => candidate.symbol === element) ?? null),
   );
-  let fullTable = $state(false);
+  let fullTable = $state(true);
   let query = $state("");
+  let detailView = $state<"lab" | "atom">("lab");
+  let detailHeader: HTMLElement | undefined = $state();
+  let ionization = $state(false);
+  const energyClasses = ["< 6", "6–9", "9–12", "12–16", "≥ 16"];
+  const basisLabels = {
+    evaluated: "evaluated experimental data",
+    calculated: "theoretical value",
+    semiempirical: "semi-empirical value",
+  } as const;
+
+  function energyBand(ev: number) {
+    return ev < 6 ? 0 : ev < 9 ? 1 : ev < 12 ? 2 : ev < 16 ? 3 : 4;
+  }
+
+  let pinned = $state<ElementInfo | null>(null);
   const visibleElements = $derived(elementsMatchingSearch(
     query,
     fullTable ? ELEMENTS : LAB_ELEMENTS,
@@ -59,15 +79,16 @@
 
   onMount(() => {
     try {
-      fullTable = localStorage.getItem("kerotakis-periodic-table") === "full";
+      const saved = localStorage.getItem("kerotakis-periodic-table");
+      fullTable = saved !== "lab" || (picked !== null && !LAB_ELEMENT_SYMBOLS.has(picked.symbol));
     } catch {
-      // Storage is optional; the approachable table remains the default.
+      // Storage is optional; the full table remains the default.
     }
   });
 
   function setFullTable(value: boolean) {
     fullTable = value;
-    if (!value && picked && !LAB_ELEMENTS.some((element) => element.z === picked!.z)) {
+    if (!value && picked && !LAB_ELEMENT_SYMBOLS.has(picked.symbol)) {
       picked = null;
     }
     try {
@@ -75,6 +96,12 @@
     } catch {
       // A privacy-restricted host may reject storage; the view still works.
     }
+  }
+
+  async function pickElement(element: ElementInfo) {
+    picked = element;
+    await tick();
+    detailHeader?.scrollIntoView({ block: "nearest" });
   }
 
   // Grid placement: main body rows 1-7 by period/group; the f-block sits
@@ -107,6 +134,11 @@
   const routes = $derived(picked
     ? contentRoutesForElement(picked.symbol, shelf, lessons, experiments)
     : []);
+  const relatedLesson = $derived(routes.find((route) => route.kind === "lesson"));
+  const flameLessonAvailable = $derived(lessons.some((lesson) => lesson.file === "alkali-flame-predictions.lab"
+    && lesson.kit?.every((key) => shelf.some((item) => item.key === key))));
+  const flameSeriesAvailable = $derived(lessons.some((lesson) => lesson.file === "flame-colour-series.lab"
+    && lesson.kit?.every((key) => shelf.some((item) => item.key === key))));
   /**
    * A shelf key as the shelf itself says it.
    *
@@ -165,13 +197,16 @@
   >
     <header>
       <h2>{t("the elements")}</h2>
-      <span class="hint">{t("tap one to see what the lab has of it")}</span>
+      <span class="hint">{t("Choose an element to explore its atom and lab materials.")}</span>
       <button
         class="mode"
         aria-pressed={fullTable}
         onclick={() => setFullTable(!fullTable)}
       >
         {fullTable ? t("show lab table") : t("show all 118 elements")}
+      </button>
+      <button class="mode" aria-pressed={ionization} onclick={() => (ionization = !ionization)}>
+        {t("First ionization energy")}
       </button>
       <button class="icon-close" aria-label={t("close")} title={t("close")} onclick={onclose}>×</button>
     </header>
@@ -186,24 +221,47 @@
       />
     </label>
 
+    <details class="flame-challenge">
+      <summary>{t("Flame colour challenge")}</summary>
+      <FlameChallenge runAvailable={flameLessonAvailable} seriesAvailable={flameSeriesAvailable} {onlesson} />
+    </details>
+
+    {#if ionization}
+      <section class="trend-legend" aria-label={t("First ionization energy")}>
+        <p>{t("Energy needed to remove one electron from a neutral gas-phase atom.")}</p>
+        <div>
+          {#each energyClasses as band, i}
+            <span class="swatch" data-band={i}>{band} eV</span>
+          {/each}
+          <span class="swatch" data-band="missing">{t("No NIST value")}</span>
+        </div>
+        <a href={FIRST_IONIZATION_SOURCE} target="_blank" rel="noreferrer">NIST Atomic Spectra Database 5.12</a>
+      </section>
+    {/if}
+
     <div class="grid" role="listbox" aria-label={t("elements")}>
       {#each visibleElements as e (e.z)}
         {@const p = place(e)}
         {@const count = installedExamples(e.symbol).length}
+        {@const energy = ionization ? firstIonization(e.symbol) : null}
+        {@const description = ionization
+          ? energy ? `${energy.ev} eV, ${t(basisLabels[energy.basis])}` : t("No NIST value")
+          : t("{count} shelf examples", { count })}
         <button
           class={`el cat-${e.category}`}
           class:picked={picked?.z === e.z}
-          class:unsupported={count === 0}
+          class:unsupported={!ionization && count === 0}
+          data-band={ionization ? energy ? energyBand(energy.ev) : "missing" : undefined}
           style={`grid-column:${p.col};grid-row:${p.row}`}
           role="option"
           aria-selected={picked?.z === e.z}
-          aria-label={`${t(e.name)}, ${e.symbol}, ${t("{count} shelf examples", { count })}`}
-          title={`${t(e.name)} (${e.z}) · ${t("{count} shelf examples", { count })}`}
-          onclick={() => (picked = e)}
+          aria-label={`${t(e.name)}, ${e.symbol}, ${description}`}
+          title={`${t(e.name)} (${e.z}) · ${description}`}
+          onclick={() => void pickElement(e)}
         >
           <span class="z">{e.z}</span>
           <span class="sym">{e.symbol}</span>
-          <span class="coverage" aria-hidden="true">{count}</span>
+          {#if !ionization}<span class="coverage" aria-hidden="true">{count}</span>{/if}
         </button>
       {/each}
     </div>
@@ -212,8 +270,33 @@
     {/if}
 
     {#if picked}
+      {@const energy = firstIonization(picked.symbol)}
       <aside class="detail">
-        <h3>{t(picked.name)} <small>{picked.symbol} · {picked.z}</small></h3>
+        <div class="detail-heading" bind:this={detailHeader}>
+          <h3>{t(picked.name)} <small>{picked.symbol} · {picked.z}</small></h3>
+          <div class="detail-views" role="group" aria-label={t("Element details")}>
+            <button type="button" aria-pressed={detailView === "lab"} onclick={() => (detailView = "lab")}>
+              {t("Lab details")}
+            </button>
+            <button type="button" aria-pressed={detailView === "atom"} onclick={() => (detailView = "atom")}>
+              {t("Atomic model")}
+            </button>
+            {#if pinned}
+              <button type="button" onclick={() => (pinned = null)}>
+                {t("Unpin {element}", { element: t(pinned.name) })}
+              </button>
+            {:else}
+              <button type="button" onclick={() => (pinned = picked)}>
+                {t("Pin to compare")}
+              </button>
+            {/if}
+          </div>
+        </div>
+        {#if ionization}
+          <p class="trend-value">
+            {energy ? `${energy.ev} eV · ${t(basisLabels[energy.basis])}` : t("No NIST value")}
+          </p>
+        {/if}
         <p class="cat">{t(CATEGORY_WORDS[picked.category] ?? picked.category)}</p>
         <p class="capability">{t("coverage: {level}", { level: t(CAPABILITY_WORDS[capability]) })}</p>
         {#if register !== "lv1"}
@@ -221,50 +304,61 @@
             {t("period {period} · group {group} · {block}-block", { period: picked.period, group: picked.group, block: picked.block })}
           </p>
         {/if}
-        {#if flames.length > 0}
-          <p class="facts">{t("flame test: {flames}", { flames: flames.map((f) => t(f)).join(", ") })}</p>
+        {#if pinned?.z === picked.z}
+          <p class="facts">{t("Select another element to compare with {element}.", { element: t(pinned.name) })}</p>
+        {:else if pinned}
+          <ElementComparison {pinned} element={picked} {ionization} />
         {/if}
-        {#if inLab.length > 0}
-          <p class="facts">{t("on the shelf, containing {symbol}:", { symbol: picked.symbol })}</p>
-          <ul class="species">
-            {#each inLab as item (item.key)}
-              <li>
-                <button class="add" data-key={item.key} onclick={() => onadd(item)}>
-                  <SpeciesChip {item} />
-                  <span>{t(item.name)}</span>
-                  <span class="formula">{typesetFormulaTokens(item.formula)}</span>
-                </button>
-              </li>
-            {/each}
-          </ul>
+        {#if detailView === "atom"}
+          {#key picked.z}
+            <AtomModel element={picked} lesson={relatedLesson} {onlesson} />
+          {/key}
         {:else}
-          <p class="facts none">
-            {t("nothing on the shelf contains {symbol} yet — the registry grows by provenance-carrying tranches, not by wishful entries.", { symbol: picked.symbol })}
-          </p>
-        {/if}
-        {#if routes.length > 0}
-          <p class="facts">{t("things you can run with this element:")}</p>
-          <ul class="routes">
-            {#each routes as route (route.kind + route.key)}
-              <li>
-                <button
-                  onclick={() => route.kind === "lesson"
-                    ? onlesson?.(route.key)
-                    : onexperiment?.(route.key)}
-                  disabled={route.kind === "lesson" ? !onlesson : !onexperiment}
-                >
-                  <strong>{route.kind === "lesson" ? t("lesson") : t("experiment")}</strong>
-                  <span>{t(route.title)}</span>
-                  {#if tEngine(route, "summary")}
-                    <small class="route-summary">{tEngine(route, "summary")}</small>
-                  {/if}
-                  <small>{t("needs: {materials}", { materials: route.requiredShelfKeys.map(tShelfKey).join(", ") })}</small>
-                </button>
-              </li>
-            {/each}
-          </ul>
-        {:else}
-          <p class="facts none">{t("No installed reaction or lesson is linked to this element yet.")}</p>
+          {#if flames.length > 0}
+            <p class="facts">{t("flame test: {flames}", { flames: flames.map((f) => t(f)).join(", ") })}</p>
+          {/if}
+          {#if inLab.length > 0}
+            <p class="facts">{t("on the shelf, containing {symbol}:", { symbol: picked.symbol })}</p>
+            <ul class="species">
+              {#each inLab as item (item.key)}
+                <li>
+                  <button class="add" data-key={item.key} onclick={() => onadd(item)}>
+                    <SpeciesChip {item} />
+                    <span>{t(item.name)}</span>
+                    <span class="formula">{typesetFormulaTokens(item.formula)}</span>
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          {:else}
+            <p class="facts none">
+              {t("nothing on the shelf contains {symbol} yet — the registry grows by provenance-carrying tranches, not by wishful entries.", { symbol: picked.symbol })}
+            </p>
+          {/if}
+          {#if routes.length > 0}
+            <p class="facts">{t("things you can run with this element:")}</p>
+            <ul class="routes">
+              {#each routes as route (route.kind + route.key)}
+                <li>
+                  <button
+                    onclick={() => route.kind === "lesson"
+                      ? onlesson?.(route.key)
+                      : onexperiment?.(route.key)}
+                    disabled={route.kind === "lesson" ? !onlesson : !onexperiment}
+                  >
+                    <strong>{route.kind === "lesson" ? t("lesson") : t("experiment")}</strong>
+                    <span>{t(route.title)}</span>
+                    {#if tEngine(route, "summary")}
+                      <small class="route-summary">{tEngine(route, "summary")}</small>
+                    {/if}
+                    <small>{t("needs: {materials}", { materials: route.requiredShelfKeys.map(tShelfKey).join(", ") })}</small>
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          {:else}
+            <p class="facts none">{t("No installed reaction or lesson is linked to this element yet.")}</p>
+          {/if}
         {/if}
       </aside>
     {/if}
@@ -346,6 +440,26 @@
     padding: 0.45rem 0.55rem;
   }
   .empty-search { color: var(--dim); font-size: 0.8rem; }
+  .flame-challenge {
+    margin-bottom: 0.65rem;
+    padding: 0.4rem 0.55rem;
+    border: 1px solid var(--edge);
+    border-radius: 0.4rem;
+  }
+  .flame-challenge summary { font-size: 0.8rem; cursor: pointer; }
+  .trend-legend { margin-block: 0.6rem; font-size: 0.78rem; }
+  .trend-legend p { margin: 0 0 0.35rem; }
+  .trend-legend a { color: var(--hot); display: inline-block; margin-block: 0.35rem; }
+  .swatch { display: inline-block; padding: 0.2rem 0.35rem; margin: 0.1rem; border-radius: 4px; }
+  [data-band="0"] { --energy-color: color-mix(in srgb, var(--instrument) 8%, var(--surface)); }
+  [data-band="1"] { --energy-color: color-mix(in srgb, var(--instrument) 16%, var(--surface)); }
+  [data-band="2"] { --energy-color: color-mix(in srgb, var(--instrument) 24%, var(--surface)); }
+  [data-band="3"] { --energy-color: color-mix(in srgb, var(--instrument) 32%, var(--surface)); }
+  [data-band="4"] { --energy-color: color-mix(in srgb, var(--instrument) 40%, var(--surface)); }
+  [data-band="missing"] {
+    --energy-color: repeating-linear-gradient(135deg, var(--surface-raised) 0 4px,
+      color-mix(in srgb, var(--ink) 16%, var(--surface-raised)) 4px 6px);
+  }
   .el {
     aspect-ratio: 1;
     border: 1px solid var(--edge);
@@ -362,6 +476,10 @@
     min-width: 0;
     position: relative;
   }
+  .el[data-band], .swatch { background: var(--energy-color); color: var(--ink); }
+  .el[data-band] { border-left: 1px solid var(--edge); }
+  .el[data-band] .z { color: inherit; }
+  .trend-value { font-size: 0.85rem; font-weight: 650; }
   .el.unsupported {
     opacity: 0.58;
   }
@@ -406,6 +524,25 @@
     border-top: 1px solid var(--edge);
     padding-top: 0.6rem;
   }
+  .detail-heading, .detail-views {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .detail-heading { justify-content: space-between; }
+  .detail-views button {
+    background: var(--panel-raised);
+    color: var(--ink);
+    border: 1px solid var(--edge);
+    border-radius: 0.4rem;
+    min-height: 36px;
+    padding: 0.25rem 0.55rem;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .detail-views button[aria-pressed="true"] { border-color: var(--hot); box-shadow: inset 0 -2px var(--hot); }
   h3 {
     margin: 0;
     font-size: 0.95rem;
