@@ -34,10 +34,13 @@ fn add(b: &mut Bench, s: &mut SolverStack, key: &str, n: f64) {
     );
 }
 fn setup() -> (Bench, SolverStack) {
+    setup_with(kerotakis_stack::standard_stack(vec![Box::new(
+        PhreeqcEquilibrator::new().unwrap(),
+    )]))
+}
+fn setup_with(mut s: SolverStack) -> (Bench, SolverStack) {
     let mut b = Bench::new();
     b.vessels[0].thermal_mode = ThermalMode::Thermostatted(Kelvin(298.15));
-    let mut s =
-        kerotakis_stack::standard_stack(vec![Box::new(PhreeqcEquilibrator::new().unwrap())]);
     add(&mut b, &mut s, "water", 1.1068553982792118);
     (b, s)
 }
@@ -170,7 +173,11 @@ fn real_weak_base_and_acetate_states_never_earn_caustic_conversion() {
 fn sealed_room_air_carbon_does_not_erase_a_proven_finite_alkali_excess() {
     for counterion in ["NaOH", "KOH"] {
         for solvent_moles in [1.1068553982792118, 5.534276991396059] {
-            let (mut b, mut s) = setup();
+            // Isolate the explicit reaction from the automatic ester family.
+            // Keep native aqueous and finite headspace equilibration on every step.
+            let (mut b, mut s) = setup_with(SolverStack::new(vec![Box::new(
+                PhreeqcEquilibrator::new().unwrap(),
+            )]));
             let extra = solvent_moles - mol(&b.vessels[0], "water");
             if extra > 0.0 {
                 add(&mut b, &mut s, "water", extra);
@@ -197,6 +204,8 @@ fn sealed_room_air_carbon_does_not_erase_a_proven_finite_alkali_excess() {
                 ConservedLedger::from_vessel(&before).charge.abs() < 1e-12,
                 "native input to capacity must retain its source charge"
             );
+            assert!((mol(&before, "ethyl_acetate") - 0.001).abs() < 1e-12);
+            assert!(mol(&before, "ethanol").abs() < 1e-12);
             let expected = 0.001 - 2.0 * air * 0.0004;
             let events = step(
                 &mut b,
