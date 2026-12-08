@@ -8565,7 +8565,7 @@
       "v4: sealed over 0.500 L of headspace, trapping 0.0204 mol of room air",
       "v4: +4.20 mmol nitrogen — 0.0203 mol now in vessel",
       "v4: 25.0 °C → 742.5 °C",
-      "v4: 0.40 kJ requested; 0.40 kJ delivered, 0.00 kJ undelivered — Bunsen burner, ceiling 1500 °C; of what arrived, -0.00 kJ is warmth the vessel still holds and 0.40 kJ went into chemistry or a phase change (1 passes) — time model not yet coupled"
+      "v4: 0.40 kJ requested; 0.40 kJ delivered, 0.00 kJ undelivered — Bunsen burner, ceiling 1500 °C; of what arrived, 0.00 kJ is warmth the vessel still holds and 0.40 kJ went into chemistry or a phase change (1 passes) — time model not yet coupled"
     ],
     "lesson": "warm-the-gas-stop-before-burst.lab",
     "vessels": [
