@@ -269,6 +269,8 @@ jobs:
           sha256sum \
             tools/chemistry-audit/source_fleets_2.py \
             tools/chemistry-audit/analyse_source_fleets_2.py \
+            tools/chemistry-audit/analyse_source_fleets.py \
+            tools/chemistry-audit/peroxide_open_boundary.py \
             tools/chemistry-audit/carbonate_closed_equilibrium.py \
             tools/chemistry-audit/review_closed_carbon_contract.py \
             tools/chemistry-audit/test_carbonate_closed_equilibrium.py \
