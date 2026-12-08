@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ELEMENTS } from "../elements";
   import emission from "../generated/flame-emission-v1.json";
-  import { t } from "../i18n.svelte";
+  import { i18n, t } from "../i18n.svelte";
 
   let { onlesson, runAvailable, seriesAvailable }: {
     onlesson?: (file: string) => void;
@@ -47,6 +47,11 @@
     if (wavelength < 630) return "var(--spectrum-orange)";
     return "var(--spectrum-red)";
   }
+
+  function formatWavelengths(wavelengths: number[]) {
+    const numbers = new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 6 });
+    return new Intl.ListFormat(i18n.locale, { type: "unit" }).format(wavelengths.map((value) => numbers.format(value)));
+  }
 </script>
 
 <p>{t("Predict a flame colour for each sample, then try the virtual flame tests.")}</p>
@@ -73,7 +78,7 @@
           {/each}
         </div>
         <div class="scale" aria-hidden="true"><span>380 nm</span><span>780 nm</span></div>
-        <p class="lines">{t("Selected emission lines: {lines} nm", { lines: reference.lines.join(", ") })}</p>
+        <p class="lines">{t("Selected emission lines: {lines} nm", { lines: formatWavelengths(reference.lines) })}</p>
       {/if}
     </div>
   {/each}
