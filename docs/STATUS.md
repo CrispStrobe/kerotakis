@@ -3,6 +3,78 @@
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## iPad startup crash (2026-12-04)
+
+Kerotakis 0.1.9 build 9 crashed in `objc_retain` while UIKit connected its scene on an iPad Air
+(3rd generation) running iPadOS 26.3.1. The shell moves from Tao 0.35.3 to 0.37.3 via Tauri 2.12,
+which includes [Tao's scene configuration lifetime fix](https://github.com/tauri-apps/tao/pull/1245).
+
+## Integration validation for PR #968
+
+The first hosted preflight failed in a crucible corpus test. Its final named
+inspection returns a single vessel, so the test now identifies the crucible by
+its stable vessel ID. The bicarbonate unit test uses a starting temperature
+that leaves the decomposition heat-limited with the porcelain wall included.
+The locale gate resolves the production brine-boundary key, and the licence
+bundle was regenerated from the integration branch's Tauri lockfile.
+
+The archived kinetics-boundaries run recorded the oxygen that escaped the open
+peroxide sample. The analyzer now balances the inventory with the reported
+net exchange over the checked interval, counting escaped gas and absorbed gas
+with opposite signs. Reanalysis passed all 30 checks on the archived
+`18a696b9` run without changing its manifest or raw output. The first report
+remains available in the
+[hosted run](https://github.com/CrispStrobe/kerotakis/actions/runs/47409008764).
+
+The local CLI now passes both production-path tests. The original nitrate
+checks reproduced incomplete conversion with the porcelain wall included.
+The full-conversion check exercises a dose that funds the whole reaction.
+The original dose remains covered by a partial-conversion check for residue
+and gas balance, the thermal onset, and absence of fuel products.
+The regenerated LLNL dissolution table adds 25 phases and 10 aqueous
+species identified by the current solid registry. Its three source and
+ownership checks pass.
+Concentrated freezing now retains the ice and brine at the admitted model
+boundary across repeated solves and snapshot restore. Warming above the cap
+allows melting again. The five partial-freezing tests, both production-path
+tests, and the 18 composed-locale checks passed locally.
+
+The native permanganate report now resolves the species distribution from the
+electron budget of the existing manganese oxidation-state split. The swept
+flask still withholds pe. The seven titration controls passed, including the
+one-drop colour endpoint and the swept-flask conservation check.
+
+The lead carbonate reaction now leaves hypothetical pure solid Pb(OH)₂ out
+of aqueous phase selection. The database match remains visible in the mineral
+crosswalk, and aqueous Pb(OH)₂ remains available for speciation. All 15 registry
+solid tests and seven mineral crosswalk checks passed. The original failures
+are preserved in the first
+[hosted preflight](https://github.com/CrispStrobe/kerotakis/actions/runs/47408976624).
+[IUPAC phase review, §7.1](https://doi.org/10.1351/PAC-REP-09-03-05).
+
+### Classroom sweep (2026-12-06)
+
+A fresh local CLI at `ebbae598` met the frozen expectations for 14 of 15
+selected corpus cases (`c05,d01,d02,d10,d11,d12,e09,e11,e19,n15,n18,n19,n27,n42,n50`).
+The case verdicts retain their typed model-boundary notices. These are checks
+against the corpus expectations for the selected cases.
+
+In `e09`, zinc in dilute sulfuric acid evolved 0.1293 mmol H₂ in ten minutes
+against the original 0.5000 mmol minimum. The simulated gas identification
+was positive. A separate run with ten shorter waits gave 0.1249 mmol, leaving
+the quantitative mismatch unresolved. The current rate row uses an extrapolation
+from hydrochloric-acid coupon measurements and an assumed particle geometry.
+The classroom source supports the qualitative observation. Matching the yield
+requires independent rate data for dilute sulfuric acid and defined zinc
+geometry. The original forecast and raw output are preserved.
+[Rate study](https://doi.org/10.15406/japlr.2023.12.00424).
+[Classroom reference](https://www.ncert.nic.in/textbook/pdf/jesc102.pdf#page=3).
+
+The CLI binary SHA-256 was
+`310b19ce084116ca40dea2206862c3ff4a644a2d332e82652dddb937a2a4c8c8`.
+The generated Cargo lock SHA-256 was
+`3dbebedbd9375efe888248ef4ac30c538434e05543c2b8bc455887a4485960f2`.
+
 ## Release v0.1.7 (2026-11-23)
 
 - GitHub release [v0.1.7](https://github.com/CrispStrobe/kerotakis/releases/tag/v0.1.7) published (latest): AppImage, deb, universal dmg, x64 setup.exe, msi (tag `0f4ebc1b`), plus signed Android `Kerotakis_0.1.7_universal.apk` / `.aab` built from main `52de0b69` (version 0.1.7). APK (v2) and AAB certificate SHA-256 `55940a57…d345` = `ANDROID_RELEASE_CERT_SHA256`, checked in the workflow and independently.

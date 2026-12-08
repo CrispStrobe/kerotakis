@@ -1220,7 +1220,8 @@ pub enum PeAuthority {
     /// The reviewed fast-redox electron budget paid its residual and found
     /// a bracketed root, rather than merely returning a trial distribution.
     CoupledRoot,
-    /// The electron budget settled at equivalence without a finite root.
+    /// The electron budget settled without a publishable potential, either
+    /// at equivalence or while respeciating an already held oxidation split.
     CoupledUnpinned,
     /// The actual canonical input imposed the open atmospheric O2 poise.
     OpenOxygen,
@@ -3771,6 +3772,22 @@ fn ligand_route_refusal(
     })
 }
 
+/// Moles of a solid portion the aqueous engine must leave on the bottom:
+/// all of it when the solution is already saturated with that curve salt
+/// (`crystallisation::holds_solid`), the undissolvable excess when its own
+/// dissolution chill caps how much goes in
+/// (`crystallisation::dissolvable_moles`), otherwise none.
+fn curve_held_moles(vessel: &Vessel, p: &Portion) -> f64 {
+    if p.phase != Phase::Solid {
+        return 0.0;
+    }
+    if kerotakis_core::crystallisation::holds_solid(vessel, &p.species.0) {
+        return p.moles.0;
+    }
+    kerotakis_core::crystallisation::dissolvable_moles(vessel, &p.species.0, p.moles.0)
+        .map_or(0.0, |x| (p.moles.0 - x).max(0.0))
+}
+
 fn partition(vessel: &Vessel) -> Option<Problem> {
     let mut kgw = 0.0;
     let mut totals: Vec<(String, f64)> = Vec::new();
@@ -3894,11 +3911,13 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
         // solution belong to the crystallisation ledger
         // (`kerotakis_core::crystallisation`); entering them as a freely
         // dissolving solid would undo the crystallisation on this step.
-        if p.phase == Phase::Solid
-            && kerotakis_core::crystallisation::holds_solid(vessel, &p.species.0)
-        {
+        // Crystals the cooling of their own dissolution leaves undissolved
+        // stay on the bottom too: only the dissolvable amount is entered.
+        let held = curve_held_moles(vessel, p);
+        if held >= p.moles.0 {
             continue;
         }
+        let entered = p.moles.0 - held;
         let Some(role) = derived::role(&p.species.0) else {
             continue;
         };
@@ -3913,7 +3932,7 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
             DerivedRole::Dissolves(els) => {
                 solutes += 1;
                 for (el, coeff) in els {
-                    add_total(el, p.moles.0 * coeff);
+                    add_total(el, entered * coeff);
                     note_element(el);
                 }
             }
@@ -10407,7 +10426,7 @@ impl PhreeqcEquilibrator {
             let (out, pe_authority) = match coupling {
                 Some(coupling) => match self.solve_coupled(vessel, problem, db_tag, &coupling) {
                     Ok(out) => {
-                        let authority = if out.pe_undetermined {
+                        let authority = if out.pe_undetermined || coupling.held_only {
                             PeAuthority::CoupledUnpinned
                         } else {
                             PeAuthority::CoupledRoot
@@ -10453,7 +10472,7 @@ impl PhreeqcEquilibrator {
             };
             let speciation = numerical_species_distribution(&out.report, &out.selected)?;
             let cached = Rc::new(CachedSolve {
-                pe_determined: !out.pe_undetermined,
+                pe_determined: !out.pe_undetermined && pe_authority != PeAuthority::CoupledUnpinned,
                 pe_authority,
                 rows: out.selected,
                 speciation,
@@ -10718,7 +10737,9 @@ impl PhreeqcEquilibrator {
             // N/S are independently conserved by the native component
             // problem. Reassigning those totals here would erase legitimate
             // mixed-state feeds entering through a mineral or MIX.
-            if FAST_REDOX.contains(&base) && redox_coupling(problem, db_tag).is_none() {
+            if FAST_REDOX.contains(&base)
+                && redox_coupling(problem, db_tag).is_none_or(|coupling| coupling.held_only)
+            {
                 let inputs: Vec<(&String, f64)> = problem
                     .totals
                     .iter()
@@ -11169,11 +11190,17 @@ impl PhreeqcEquilibrator {
             }
             // Held crystals of a curve salt were never handed to the
             // solver (`partition`), so they pass through unchanged.
-            if p.phase == Phase::Solid
-                && kerotakis_core::crystallisation::holds_solid(vessel, &p.species.0)
-            {
+            let held = curve_held_moles(vessel, p);
+            if held >= p.moles.0 {
                 contents.push(p.clone());
                 continue;
+            }
+            if held > 0.0 {
+                contents.push(Portion {
+                    species: p.species.clone(),
+                    moles: Moles(held),
+                    phase: Phase::Solid,
+                });
             }
             match derived::role(&p.species.0) {
                 // The solvent is rebuilt on the *equilibrated* water mass,
@@ -11492,14 +11519,15 @@ impl PhreeqcEquilibrator {
         }
         // Freely-soluble solids (no mineral phase) dissolved entirely.
         for p in &vessel.contents {
+            let dissolved = p.moles.0 - curve_held_moles(vessel, p);
             if p.phase == Phase::Solid
                 && matches!(derived::role(&p.species.0), Some(DerivedRole::Dissolves(_)))
-                && !kerotakis_core::crystallisation::holds_solid(vessel, &p.species.0)
+                && dissolved > 0.0
             {
                 events.push(Event::Dissolved {
                     vessel: vessel.id,
                     species: p.species.clone(),
-                    moles: p.moles,
+                    moles: Moles(dissolved),
                 });
             }
         }
@@ -14026,6 +14054,8 @@ struct RedoxCoupling {
     /// present only when the inventory holds an oxidant listed in
     /// `WATER_INERT_OXIDANTS` (see `water_inert_ceiling`).
     water_inert_ceiling: Option<f64>,
+    /// Respeciates one element without claiming a potential for the vessel.
+    held_only: bool,
 }
 
 /// Top of the coupled pe search where water itself sets the limit. Above
@@ -14251,9 +14281,10 @@ fn tagged_state(key: &str) -> Option<i32> {
 /// electron budget is.
 ///
 /// Needs at least two coupled elements *in different oxidation states than
-/// each other would settle at* — in practice, two coupled elements at all.
-/// One element on its own has nothing to react with here, because water's
-/// own redox is deliberately not part of the budget.
+/// each other would settle at*. A water-inert couple can also constrain the
+/// potential on its own when a prior reaction left both oxidation states.
+/// Solving its electron budget keeps a native reaction step from spending
+/// the excess oxidant on water while reporting the species distribution.
 fn redox_coupling(problem: &Problem, db_tag: &str) -> Option<RedoxCoupling> {
     redox_coupling_totals(&problem.totals, db_tag)
 }
@@ -14310,8 +14341,20 @@ fn redox_coupling_totals(totals: &[(String, f64)], db_tag: &str) -> Option<Redox
             coupled.push(base);
         }
     }
-    if coupled.len() < 2 {
-        return None;
+    let water_inert_ceiling = water_inert_ceiling(totals, &coupled)
+        .filter(|_| !water_oxidation_hold_block(db_tag).is_empty());
+    match coupled.as_slice() {
+        [] => return None,
+        [base] => {
+            let states = held_states(totals, base);
+            if water_inert_ceiling.is_none()
+                || states.len() < 2
+                || !can_pose_held_split(totals, db_tag, base, &states)
+            {
+                return None;
+            }
+        }
+        _ => {}
     }
     let mut columns: Vec<String> = Vec::new();
     for master in idx.masters.keys() {
@@ -14322,13 +14365,12 @@ fn redox_coupling_totals(totals: &[(String, f64)], db_tag: &str) -> Option<Redox
             columns.push(master.clone());
         }
     }
-    let water_inert_ceiling = water_inert_ceiling(totals, &coupled)
-        .filter(|_| !water_oxidation_hold_block(db_tag).is_empty());
     Some(RedoxCoupling {
         target,
         columns,
         scale,
         water_inert_ceiling,
+        held_only: coupled.len() == 1,
     })
 }
 
@@ -14817,7 +14859,19 @@ fn fast_redox_pin_block(totals: &[(String, f64)], db_tag: &str) -> String {
             else {
                 continue;
             };
-            let log_k = if s == s_add { 50.0 } else { -50.0 };
+            // The pin must beat the electron and proton terms of the
+            // half reaction at the solve's own pe and pH: Mn(2) -> MnO4-
+            // moves five electrons and eight protons, and at the
+            // atmospheric pe of an acid solution a flat 50 left ~1 % of a
+            // finished permanganate titration's Mn2+ as purple MnO4- once
+            // a manganese(II) phase was posed. 50 per electron moved holds
+            // every state for any pe/pH an aqueous solve reaches.
+            let per_electron = 50.0 * f64::from((s - q_prim).unsigned_abs().max(1));
+            let log_k = if s == s_add {
+                per_electron
+            } else {
+                -per_electron
+            };
             writeln!(block, "    {equation}\n        log_k {log_k}").unwrap();
         }
     }
@@ -14911,6 +14965,32 @@ fn held_state(key: &str, base: &str) -> Option<i32> {
     })
 }
 
+fn held_states(totals: &[(String, f64)], base: &str) -> Vec<i32> {
+    let mut states: Vec<i32> = totals
+        .iter()
+        .filter(|(key, moles)| *moles > 0.0 && key.split('(').next() == Some(base))
+        .filter_map(|(key, _)| held_state(key, base))
+        .collect();
+    states.sort_unstable();
+    states.dedup();
+    states
+}
+
+fn can_pose_held_split(totals: &[(String, f64)], db_tag: &str, base: &str, states: &[i32]) -> bool {
+    let index = derived::index_for(db_tag);
+    let posable = posable_fast_redox_states(db_tag, base);
+    states.iter().all(|state| posable.contains(state))
+        && totals.iter().all(|(key, moles)| {
+            let partner = key.split('(').next().unwrap_or(key);
+            *moles <= 0.0
+                || partner == base
+                || partner == "H"
+                || partner == "O"
+                || !index.redox_elements.contains(partner)
+                || RESPECIATION_SAFE_PARTNERS.contains(&partner)
+        })
+}
+
 fn held_redox_split(totals: &[(String, f64)], db_tag: &str) -> HeldRedoxSplit {
     let mut split = HeldRedoxSplit::default();
     // A coupled problem bisects pe over every fast element; nothing is held.
@@ -14922,28 +15002,11 @@ fn held_redox_split(totals: &[(String, f64)], db_tag: &str) -> HeldRedoxSplit {
         if !idx.redox_elements.contains(*base) {
             continue;
         }
-        let mut states: Vec<i32> = totals
-            .iter()
-            .filter(|(k, n)| k.split('(').next().unwrap_or(k) == *base && *n > 0.0)
-            .filter_map(|(k, _)| held_state(k, base))
-            .collect();
-        states.sort_unstable();
-        states.dedup();
+        let states = held_states(totals, base);
         if states.len() < 2 {
             continue;
         }
-        let posable = posable_fast_redox_states(db_tag, base);
-        let every_state_posable = states.iter().all(|s| posable.contains(s));
-        let partners_safe = totals.iter().all(|(k, n)| {
-            let b = k.split('(').next().unwrap_or(k);
-            *n <= 0.0
-                || b == *base
-                || b == "H"
-                || b == "O"
-                || !idx.redox_elements.contains(b)
-                || RESPECIATION_SAFE_PARTNERS.contains(&b)
-        });
-        if every_state_posable && partners_safe {
+        if can_pose_held_split(totals, db_tag, base, &states) {
             split.posed.push(base.to_string());
         } else {
             split.refused.push(base.to_string());
@@ -16664,11 +16727,11 @@ mod comparison_phase_inventory_tests {
         // states are written against it with water and protons.
         let block = fast_redox_pin_block(&[("Cr(6)".to_string(), 1e-4)], "minteq.v4");
         assert!(
-            block.contains("CrO4-2 + 6 H+ + 3 e- = Cr(OH)2+ + 2 H2O\n        log_k -50"),
+            block.contains("CrO4-2 + 6 H+ + 3 e- = Cr(OH)2+ + 2 H2O\n        log_k -150"),
             "{block}"
         );
         assert!(
-            block.contains("CrO4-2 + 8 H+ + 4 e- = Cr+2 + 4 H2O\n        log_k -50"),
+            block.contains("CrO4-2 + 8 H+ + 4 e- = Cr+2 + 4 H2O\n        log_k -200"),
             "{block}"
         );
         // A cation primary keeps its old equations exactly.

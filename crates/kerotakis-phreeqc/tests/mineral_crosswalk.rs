@@ -115,19 +115,25 @@ use kerotakis_phreeqc::derived::{self, mineral_crosswalk, solubility_gap, Solubi
 /// ammonium sulfate as a registry solid that is not a database phase:
 /// registry solids +2, database phases and the gap +1, not-a-database-phase
 /// +1, unmatched names -1 (as the gate printed).
+/// 2026-12-04 (WS-A2): the 28 bulk reagent solids that declare a database
+/// phase (`dbphase` column of the bulk TSV) join the crosswalk: registry
+/// solids +28, database phases and the gap +28, unmatched names -30,
+/// several-names +2, not posable +5 (CoO, Cr2O3, NiO, SnCl2, SnO2, kept
+/// out of the candidate list by `derived::Derived::build`); totals as the
+/// test printed.
 #[test]
 fn the_gap_is_counted_from_both_datasets() {
     assert_eq!(
         solubility_gap(),
         SolubilityGap {
-            registry_solids: 150,
-            database_phases: 72,
+            registry_solids: 178,
+            database_phases: 100,
             with_reviewed_solubility: 14,
-            without_reviewed_solubility: 58,
+            without_reviewed_solubility: 86,
             not_a_database_phase: 78,
-            phases_without_a_registry_solid: 581,
-            several_phase_names: 17,
-            not_posable: 13,
+            phases_without_a_registry_solid: 551,
+            several_phase_names: 19,
+            not_posable: 19,
         },
         "the crosswalk has drifted from the shipped databases or registry"
     );
@@ -183,64 +189,81 @@ fn which_database_phases_have_a_reviewed_solubility() {
         vec![
             "Ag",
             "Ag2CO3",
-            // 2026-11-27: the chromate solids, minteq.v4 log K only.
             "Ag2CrO4",
-            // 2026-12-02 (sweep D): silver(I) oxide, database log K only.
             "Ag2O",
             "Ag3PO4",
             "AgBr",
             "AgI",
-            // 2026-11-27: gibbsite and the amorphous hydroxides; no reviewed
-            // solubility is claimed.
             "Al(OH)3",
             "Al2O3",
+            "Ba(OH)2·8H2O",
             "BaCO3",
             "BaCrO4",
             "Ca3(PO4)2",
+            "CaF2",
             "CaO",
+            "CaSO4",
             "CoCl2",
+            "CoCl2·6H2O",
+            "CoO",
+            "CoSO4",
+            "Cr2O3",
             "Cu",
             "Cu(OH)2",
             "Cu2(OH)2CO3",
-            // 2026-11-25: hexacyanoferrate precipitates carry a cited Ksp in
-            // the minteq.v4 slice, not a reviewed bench solubility.
             "Cu2Fe(CN)6",
             "Cu2O",
             "Cu2S",
-            // A2 (2026-11-21): anhydrous CuCl2 is Melanothallite in both
-            // routed databases; no reviewed solubility is claimed.
+            "CuCl",
             "CuCl2",
-            // 2026-11-24: covellite, galena and sphalerite; no reviewed
-            // solubility is claimed for any of the three sulfides.
+            "CuI",
             "CuS",
             "CuSO4",
             "Fe(OH)2",
+            "Fe2(SO4)3",
             "Fe2O3",
             "Fe3O4",
             "FeS",
-            // 2026-11-25: arcanite; no reviewed solubility is claimed.
+            "FeSO4·7H2O",
             "K2SO4",
+            "KAl(SO4)2·12H2O",
+            "KHCO3",
             "MgCO3",
             "MgO",
+            "Mn(OH)2",
+            "MnCO3",
+            "MnCl2·4H2O",
             "MnO2",
+            "Na2CO3·10H2O",
+            "Na2CrO4",
             "Na2SO4",
+            "Na2SO4·10H2O",
             "NaHCO3",
             "Ni(OH)2",
+            "NiO",
+            "NiSO4·6H2O",
             "Pb",
+            "Pb(OH)2",
             "PbCO3",
+            "PbCl2",
             "PbCrO4",
             "PbI2",
             "PbO",
             "PbS",
             "PbSO4",
             "Prussian_blue",
+            "SnCl2",
+            "SnO2",
             "Zn",
+            "Zn(NO3)2·6H2O",
             "Zn(OH)2",
             "Zn2Fe(CN)6",
             "ZnCO3",
+            "ZnCl2",
             "ZnO",
             "ZnS",
             "ZnSO4",
+            "ZnSO4·7H2O",
             "antlerite",
             "atacamite",
             "bischofite",
@@ -344,6 +367,8 @@ fn unbookable_database_phases_are_never_posed() {
         vec![
             "Ag",
             "Al2O3",
+            "CoO",
+            "Cr2O3",
             "Cu",
             "Cu2(OH)2CO3",
             "Cu2O",
@@ -351,10 +376,14 @@ fn unbookable_database_phases_are_never_posed() {
             "Fe2O3",
             "Fe3O4",
             "MnO2",
+            "NiO",
             "Pb",
+            "Pb(OH)2",
             "S",
             "SiO2",
-            "Zn"
+            "SnCl2",
+            "SnO2",
+            "Zn",
         ]
     );
     for key in &not_posable {

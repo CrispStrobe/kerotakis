@@ -502,6 +502,85 @@ pub fn holds_solid(vessel: &Vessel, salt: &str) -> bool {
         .is_some_and(|capacity| dissolved >= capacity * (1.0 - 1e-9))
 }
 
+/// How much of `solid_moles` of a curve salt sitting in this vessel can
+/// actually go into solution on the next aqueous step, the rest staying on
+/// the bottom as crystals.
+///
+/// Dissolving a strongly endothermic salt cools the solution, and the cold
+/// solution holds less: the amount that dissolves is the root `x` of
+/// `dissolved + x = capacity(T(x))`, where `T(x)` is the vessel's
+/// temperature after paying `x` moles of the routed dissolution enthalpy
+/// from its own heat. Holding the excess back AT the dissolution step keeps
+/// the energy ledger honest: only the dissolved amount is charged, so 0.5 mol
+/// KNO3 in 50 mL water settles near 11 C with most of the salt undissolved
+/// instead of dissolving entirely and chilling the beaker to 197 K.
+///
+/// `None` when the curve does not own this case (no admitted curve, no
+/// priced enthalpy, a non-binary solution, or a start outside the measured
+/// domain): the caller keeps its previous behaviour. Since `capacity` falls
+/// and the dissolved amount rises with `x`, the root is unique.
+pub fn dissolvable_moles(vessel: &Vessel, salt: &str, solid_moles: f64) -> Option<f64> {
+    let curve = curve_for(salt).filter(|c| c.runtime_admitted)?;
+    if solid_moles.is_nan() || solid_moles <= 0.0 {
+        return None;
+    }
+    let dissolved0 = match binary_solution(vessel) {
+        Some(Ok((found, n))) if found.salt == curve.salt => n,
+        Some(_) => return None,
+        None => {
+            let others: f64 = vessel
+                .contents
+                .iter()
+                .filter(|p| p.phase == Phase::Aqueous)
+                .filter(|p| !SOLVENT_TRACE_IONS.contains(&p.species.0.as_str()))
+                .map(|p| p.moles.0)
+                .sum();
+            if others > BINARY_TRACE_MOLES {
+                return None;
+            }
+            0.0
+        }
+    };
+    // Other solids of this salt or other salts would share the heat; the
+    // ledger here prices only this one, so it owns only the simple case.
+    let dh_kj = dissolution_enthalpy_kj(curve.salt)?;
+    let water_g = liquid_water_g(vessel);
+    if water_g <= 0.0 {
+        return None;
+    }
+    // Excess over saturation at the temperature `x` moles would leave.
+    // Below the measured domain the solution is certainly saturated for
+    // this monotone curve, so the excess counts as positive there.
+    let excess = |x: f64| -> f64 {
+        let t = vessel.temperature_after(-x * dh_kj * 1000.0);
+        match curve.capacity_mol(water_g, t) {
+            Some(cap) => dissolved0 + x - cap,
+            None => f64::INFINITY,
+        }
+    };
+    // The start itself must be inside the curve's domain.
+    curve.capacity_mol(water_g, vessel.temperature.0)?;
+    if excess(solid_moles) <= 0.0 {
+        return Some(solid_moles);
+    }
+    if excess(0.0) >= 0.0 {
+        return Some(0.0);
+    }
+    let (mut lo, mut hi) = (0.0, solid_moles);
+    for _ in 0..200 {
+        let mid = 0.5 * (lo + hi);
+        if excess(mid) > 0.0 {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+        if hi - lo <= solid_moles * 1e-13 {
+            break;
+        }
+    }
+    Some(lo)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

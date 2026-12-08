@@ -1301,15 +1301,17 @@ mod reaction_heat_tests {
     /// much decomposes as the heat above the threshold pays for (S7).
     #[test]
     fn heated_bicarbonate_pays_its_reaction_heat() {
-        let mut v = hot_soda(540.0);
-        let above = v.energy_between(353.0, 540.0);
+        // With the porcelain included, the old 540 K start carried more
+        // than enough energy to consume the sample. Here it is heat-limited.
+        let mut v = hot_soda(380.0);
+        let above = v.energy_between(353.0, v.temperature.0);
         CuratedEquilibrator.equilibrate(&mut v).unwrap();
         let left = v.moles_of(&SpeciesId::new("NaHCO3")).0;
         let reacted = (0.0238 - left) / 2.0;
         assert!(reacted > 1e-4, "some decomposes: {reacted}");
         assert!(left > 1e-4, "heat-limited, not complete: {left}");
         assert!((reacted * 91_600.0 - above).abs() < 0.02 * above);
-        assert!(v.temperature.0 < 540.0 && v.temperature.0 > 340.0);
+        assert!(v.temperature.0 < 380.0 && v.temperature.0 > 340.0);
     }
 
     /// A row with no cited heat, and the bicarbonate row below its

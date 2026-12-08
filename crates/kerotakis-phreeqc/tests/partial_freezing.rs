@@ -383,6 +383,14 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
             );
         }
         let before = settled.clone();
+        if beyond_cap {
+            let serialized = serde_json::to_string(&before).unwrap();
+            *bench
+                .vessels
+                .iter_mut()
+                .find(|v| v.id == VesselId(0))
+                .unwrap() = serde_json::from_str(&serialized).unwrap();
+        }
         let repeat = solvers
             .equilibrate(
                 bench
@@ -413,8 +421,7 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
         }
         let after = bench.vessel(VesselId(0)).unwrap();
         if beyond_cap {
-            // The repeat re-solves the retained brine; its speciation may
-            // move amounts at the last few ulps, never the inventory.
+            // The cap survives a snapshot round trip without moving inventory.
             let (a, b) = (inventory(after), inventory(&before));
             assert_eq!(a.len(), b.len());
             for (x, y) in a.iter().zip(&b) {
@@ -430,5 +437,21 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
             (water_moles(after, Phase::Solid) - water_moles(&before, Phase::Solid)).abs() < 1e-10
         );
         assert_eq!(after.excess_enthalpy_j, before.excess_enthalpy_j);
+        if beyond_cap {
+            let mut warmed = after.clone();
+            warmed.temperature = Kelvin(275.0);
+            let thaw = solvers.equilibrate(&mut warmed).unwrap();
+            assert!(
+                thaw.iter().any(|event| matches!(
+                    event,
+                    Event::StateChanged {
+                        from: Phase::Solid,
+                        to: Phase::Liquid,
+                        ..
+                    }
+                )),
+                "{salt}: warming above the cap must reopen melting: {thaw:?}"
+            );
+        }
     }
 }
