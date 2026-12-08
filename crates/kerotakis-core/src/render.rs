@@ -1539,7 +1539,12 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
             let short = undelivered_j > 1.0;
             let undelivered_kj = locale.number(format!("{:.2}", undelivered_j / 1000.0));
             let chemistry_j = delivered_j - sensible_j;
-            let sensible_kj = locale.number(format!("{:.2}", sensible_j / 1000.0));
+            let sensible_kj = format!("{:.2}", sensible_j / 1000.0);
+            let sensible_kj = locale.number(if sensible_kj == "-0.00" {
+                "0.00".to_string()
+            } else {
+                sensible_kj
+            });
             let chemistry_kj = locale.number(format!("{:.2}", chemistry_j / 1000.0));
             let split = chemistry_j.abs() > 0.01 * delivered_j.abs().max(1.0);
             // The engine names the apparatus in English; the catalogue

@@ -296,8 +296,8 @@ describe("the shipped library", () => {
   // got round to listing.
   it("is one list of both corpora", () => {
     expect(codex).toHaveLength(131);
-    expect(guided).toHaveLength(121);
-    expect(entries).toHaveLength(252);
+    expect(guided).toHaveLength(122);
+    expect(entries).toHaveLength(253);
     expect(entries).toHaveLength(codex.length + guided.length);
     expect(new Set(entries.map((entry) => entry.id)).size).toBe(entries.length);
   });
