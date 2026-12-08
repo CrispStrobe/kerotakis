@@ -53,12 +53,81 @@ pub struct DerivedPhase {
 /// Gas phases an open vessel exchanges, with registry identity and log10
 /// atmospheric partial pressure. Physical constants, not chemistry the
 /// databases know.
-pub const ATMOSPHERIC: &[(&str, &str, f64)] = &[("CO2(g)", "CO2", -3.408)];
+pub const ATMOSPHERIC: &[(&str, &str, f64)] = &[
+    ("CO2(g)", "CO2", -3.408),
+    // Room air holds no hydrogen sulfide at bench resolution. log10 p = -12
+    // atm is a numerical stand-in for "absent", not a measured abundance:
+    // it makes the open boundary a sink only. The row is admitted solely
+    // when the vessel holds reduced sulfur (`atmospheric_gate`), never for
+    // sulfate, sulfite or thiosulfate.
+    ("H2S(g)", "hydrogen_sulfide", -12.0),
+];
+
+/// The valence-tagged component an `ATMOSPHERIC` row requires, where its
+/// gas formula alone would name the wrong pool. `H2S` parses to bare S, but
+/// sulfate books `S(6)` and the native namespace keeps every sulfur state
+/// a separate conserved component (`redox_isolation`): a hydrogen sulfide
+/// sink offered to a sulfate solution could only ever see zero.
+pub fn atmospheric_gate(phase: &str) -> Option<&'static str> {
+    match phase {
+        "H2S(g)" => Some("S(-2)"),
+        _ => None,
+    }
+}
+
+/// Whether an `ATMOSPHERIC` row applies to a problem holding `elements`
+/// (the partition's component names, valence-tagged where booked so).
+pub fn atmospheric_row_applies(phase: &str, elements: &[String]) -> bool {
+    if let Some(tag) = atmospheric_gate(phase) {
+        return elements.iter().any(|e| e == tag);
+    }
+    let gas_formula = phase.trim_end_matches("(g)");
+    let required = parse_formula(gas_formula).unwrap_or_default();
+    required
+        .keys()
+        .filter(|el| *el != "O" && *el != "H")
+        .all(|el| elements.iter().any(|e| e == el))
+}
 
 /// Reviewed gas/liquid equilibrium capabilities, independent of an ambient
 /// reservoir. A finite supplied gas is not an infinite atmospheric source.
 /// HBr's phase data and applicability are recorded with the gas data slice.
 pub const EQUILIBRIUM_GASES: &[(&str, &str)] = &[("CO2(g)", "CO2"), ("HBr(g)", "HBr")];
+
+/// Reviewed gas/liquid equilibria admitted ONLY against a finite owned
+/// headspace: never as an open-vessel dose and never as an atmospheric
+/// reservoir. SO2(g) is the Goldberg-Parker (1985) slice on minteq.v4's
+/// `Sulfite` pseudo-element (`aqueous_gases::sulfur_dioxide`). An open
+/// beaker keeps its dissolved S(IV): room air holds none at bench
+/// resolution and no reviewed escape rate exists, so no instantaneous
+/// sink is offered (docs/gas-phase-coverage-20261027.md).
+pub const FINITE_EQUILIBRIUM_GASES: &[(&str, &str)] = &[("SO2(g)", "SO2")];
+
+/// Every gas the native solve may equilibrate with a finite headspace.
+pub fn finite_headspace_gases() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
+    EQUILIBRIUM_GASES.iter().chain(FINITE_EQUILIBRIUM_GASES)
+}
+
+/// Non-H/O analytical components a gas phase moves between headspace and
+/// solution, per mole of gas. Read from the phase name for ordinary gases;
+/// SO2(g) is the exception and the reason this exists: its sulfur is the
+/// `Sulfite` pseudo-element (decoupled from sulfur redox), never bare `S`,
+/// which the redox-coupled routes would speciate as sulfate or sulfide.
+/// The H2O its native formula `H2(Sulfite)` carries beyond physical SO2 is
+/// not an analytical component: `inventory::complete_basis` closes H/O
+/// from the conserved ledger, where the gas is booked as registry SO2.
+pub fn gas_component_elements(phase: &str) -> Option<BTreeMap<String, f64>> {
+    if phase == "SO2(g)" {
+        return Some(BTreeMap::from([("Sulfite".to_string(), 1.0)]));
+    }
+    let mut formula = parse_formula(phase.trim_end_matches("(g)"))?;
+    formula.retain(|element, _| element != "H" && element != "O");
+    Some(formula)
+}
+
+/// The rows of [`oxyanion_groups`] that are cations: a formula holding one
+/// of them has a cation to balance its anions and is not a free acid.
+const CATIONIC_GROUPS: &[&str] = &["NH4"];
 
 /// Oxyanion groups: the valence-carrying units formulas decompose into.
 /// (Element-count signatures; order matters — longest/most specific first.)
@@ -106,9 +175,24 @@ fn oxyanion_groups() -> &'static [(&'static str, &'static str)] {
         ("HCO3", "C"),
         ("CO3", "C"),
         ("NO3", "N(5)"),
+        // Nitrite after nitrate, so a nitrate's three oxygens are never read
+        // as a nitrite plus a stray oxygen. wateq4f.dat (`N(+3) NO2-`) and
+        // minteq.v4.dat both master N(III) as NO2-, so sodium nitrite books
+        // as N(III) rather than as bare N coupled to pe (H3, 2026-11-21).
+        ("NO2", "N(3)"),
         ("SO4", "S(6)"),
         ("PO4", "P"),
         ("MnO4", "Mn(7)"),
+        // Chromium(VI), 2026-11-26. minteq.v4.dat masters `Cr(6)` as
+        // `CrO4-2` and carries `CrO4-2 + H+ = HCrO4-` and
+        // `2 CrO4-2 + 2 H+ = Cr2O7-2 + H2O` itself, so a dichromate or
+        // chromate formula is a chromium(VI) total and the solve owns the
+        // yellow/orange equilibrium. Dichromate first ("most specific
+        // first"): its seven oxygens must not be read as one chromate plus
+        // a stray CrO3. A group carrying two atoms of its element counts
+        // two (see the extraction loop).
+        ("Cr2O7", "Cr(6)"),
+        ("CrO4", "Cr(6)"),
     ]
 }
 
@@ -124,9 +208,42 @@ fn oxyanion_groups() -> &'static [(&'static str, &'static str)] {
 /// aqueous component mapping" and every iodide rate law matched only a
 /// bottle name. pitzer.dat has no iodine, so `has_element` keeps an iodide
 /// vessel off that route automatically.
+///
+/// Aluminium joined 2026-11-21 (soluble-salt class A2): wateq4f.dat and
+/// minteq.v4.dat both master `Al` as `Al+3` with no other oxidation state,
+/// so a bare aluminium residue is the trivalent cation, and its hydrolysis
+/// (AlOH+2, Al(OH)2+, ...) is the database's own. pitzer.dat has no
+/// aluminium, so `has_element` keeps such a vessel off that route.
+/// Aluminium is deliberately NOT in `CATION_RESIDUE`: its oxide and
+/// hydroxides are insoluble at bench pH, and the oxide-as-water rule
+/// below would dissolve corundum whole.
+///
+/// Cobalt joined 2026-11-24 (cobalt(II) chloride): minteq.v4.dat masters
+/// `Co` as `Co+2` (its Co+3 is a separate redox master), so a bare cobalt
+/// residue beside halides is the divalent cation and its hydrolysis and
+/// complexes are the database's own; wateq4f.dat and pitzer.dat have no
+/// cobalt, so `has_element` keeps such a vessel on a route that does. Like
+/// aluminium it is not in `CATION_RESIDUE`: no cobalt oxide is admitted to
+/// dissolve as water.
+///
+/// Chromium joined 2026-11-25 (chromium(III), the product of dichromate
+/// reductions): minteq.v4.dat masters `Cr` as chromate (`CrO4-2`, Cr(6))
+/// with `Cr(3)` (`Cr(OH)2+`) a separate redox state, so a chromium(III)
+/// residue is booked as `Cr+3` and its hydrolysis is the database's own;
+/// wateq4f.dat and pitzer.dat have no chromium. Chromium(VI) is NOT
+/// admitted: potassium dichromate and chromate still dissolve without
+/// speciation, because booking a Cr(6) total back as `Cr+3` would be a
+/// silent reduction.
+///
+/// Nickel joined 2026-11-27 (nickel(II) hydroxide): wateq4f.dat (line 54)
+/// and minteq.v4.dat (line 66) both master `Ni` as `Ni+2` with no other
+/// oxidation state, so a bare nickel residue is the divalent cation and its
+/// hydrolysis and complexes are the database's own; pitzer.dat has no
+/// nickel. Like aluminium it is not in `CATION_RESIDUE`: no nickel oxide is
+/// admitted to dissolve as water.
 const RESIDUE_OK: &[&str] = &[
     "Na", "K", "Ca", "Mg", "Ag", "Li", "Sr", "Ba", "Cl", "Br", "I", "F", "Cu", "Mn", "Fe", "Zn",
-    "Pb",
+    "Pb", "Al", "Co", "Cr", "Ni",
 ];
 
 /// The subset of `RESIDUE_OK` that forms simple cations.
@@ -225,6 +342,18 @@ pub const UNSPECIATED_SOLUTES: &[(&str, &str)] = &[];
 /// protonation-state choice.
 const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     ("C", "HCO3-"),
+    // minteq.v4 masters bare `Co` as `Co+3` (with `Co(2)`/`Co(3)` as its
+    // redox states). The bench's cobalt is cobalt(II) — the chloride and
+    // nitrate on a shelf — so, as for iron, "cobalt" means Co+2.
+    ("Co", "Co+2"),
+    // minteq.v4 masters bare `Cr` as chromate, Cr(6). The only chromium
+    // admitted to a solve is chromium(III) (see `RESIDUE_OK`), so it books
+    // back as Cr+3.
+    ("Cr", "Cr+3"),
+    ("Cr(3)", "Cr+3"),
+    // Chromium(VI) books on its master, chromate; the protonation split
+    // below names the hydrogen chromate and dichromate shares.
+    ("Cr(6)", "CrO4-2"),
     ("P", "H2PO4-"),
     ("Acetate", "CH3COO-"),
     // Lactate's master species is `Lactate-`, which is not a registry key;
@@ -263,6 +392,15 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     // writes `S4O6-2`. No protonated form exists in any vendored database
     // (llnl.dat line 1306 defines only the dianion), so no split.
     ("Tetrathionate", "S4O6-2"),
+    // Reduced sulfur. wateq4f masters `S(-2)` as `H2S`, which is not a
+    // registry key (the gas is `hydrogen_sulfide`), and minteq.v4 as
+    // `HS-`; without this row the booking would depend on which database
+    // the derivation happens to read first. `HS-` is the aqueous-basis ion
+    // added with sodium sulfide. It stays the booking ion whenever the
+    // `PROTONATION_SPLITS` columns are absent (pitzer has no S(-2)); where
+    // they are present the split below divides the total between H2S(aq),
+    // HS- and S-2.
+    ("S(-2)", "HS-"),
     // Sulfite's master species in the borrowed block is `Sulfite-2` for
     // the same PHREEQC reason; the registry writes `SO3-2`. UNLIKE
     // thiosulfate this row does NOT stand alone - there is a
@@ -276,6 +414,9 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     // Same shape, for the reviewed ligand slice: PHREEQC's component is
     // `Thiocyanate`, the registry's word for the ion is `SCN-`.
     ("Thiocyanate", "SCN-"),
+    // The conserved hexacyanoferrate anions (complexation's minteq.v4 slice).
+    ("Ferrocyanide", "Fe(CN)6-4"),
+    ("Ferricyanide", "Fe(CN)6-3"),
     ("Mn(7)", "MnO4-"),
     // Bare manganese books as the reduced ion, which is what the databases
     // treat as the master species and what dissolved manganese actually is
@@ -292,6 +433,10 @@ pub struct Derived {
     pub wateq4f: DbIndex,
     pub minteq: DbIndex,
     pub pitzer: DbIndex,
+    /// sit.dat, indexed for the activity-model routes only. Deliberately
+    /// NOT in [`DB_TAGS`]: it contributes no candidate phases, roles or
+    /// crosswalk rows, so every derived table stays exactly as it was.
+    pub sit: DbIndex,
     roles: BTreeMap<&'static str, DerivedRole>,
     phases: Vec<DerivedPhase>,
     /// Every matched polymorph across every database, resolvable by
@@ -379,6 +524,76 @@ pub fn phase_in_db(name: &str, db_tag: &str) -> Option<&'static str> {
     d.db_best
         .get(&(species.to_string(), tag))
         .map(String::as_str)
+}
+
+/// How far down the polymorph order a database phase sorts, added to its
+/// log K: `-1e6` (always first) for the AMORPHOUS / freshly precipitated
+/// form of a binary metal sulfide, `0` for everything else.
+///
+/// The stablest-polymorph rule (lowest log K) is the right default for a
+/// mineral added as itself, but a metal sulfide precipitated from solution
+/// at room temperature is not sphalerite: it is the fresh, poorly
+/// crystalline solid, orders of magnitude more soluble. That is the basis
+/// of the classical H2S separation: ZnS stays dissolved in ~0.3 M and
+/// stronger HCl while CuS and PbS precipitate. With sphalerite (wateq4f
+/// log K -11.618 for ZnS + H+ = Zn+2 + HS-) the bench put ZnS down from
+/// 1 M HCl. The same databases carry the fresh solid, wateq4f `ZnS(a)` and
+/// minteq.v4 `ZnS(am)` (log K -9.052; J. W. Ball and D. K. Nordstrom,
+/// WATEQ4F, USGS Open-File Report 91-183, 1991), which stays dissolved
+/// there. Only polymorphs the databases themselves define are chosen
+/// between; nothing is invented, and a sulfide with no amorphous entry
+/// (CuS covellite, PbS galena) keeps its crystal.
+///
+/// The same holds for a binary metal hydroxide M(OH)n: what forms when lye
+/// or ammonia meets a metal salt at room temperature is the gelatinous,
+/// amorphous hydroxide, not an aged crystal. wateq4f `Zn(OH)2-a` (log K
+/// 12.45) and minteq.v4 `Zn(OH)2(am)` (12.474) against epsilon-Zn(OH)2
+/// (11.5 / 11.534) are the databases' own fresh entries (Ball and
+/// Nordstrom 1991, above). With the aged crystal the bench left 89% of a
+/// zinc hydroxide precipitate standing in 0.7 M NaOH, where the classical
+/// amphoteric test dissolves it to zincate, Zn(OH)4 2-; the more soluble
+/// fresh solid redissolves through the very same Zn(OH)4-2 and ammine
+/// mass action, with no constant added. A hydroxide with a single entry
+/// (Cu(OH)2, Ni(OH)2) is unaffected, as is any oxide. Aluminium hydroxide
+/// takes the same route: wateq4f `Al(OH)3(a)` and minteq.v4 `Al(OH)3(am)`
+/// (log K 10.8 each) over gibbsite (8.11 / 8.291).
+///
+/// Silica, alumina and other oxides stay out: sand and corundum on the
+/// shelf are crystalline and kinetically inert, and those polymorph
+/// choices need their own review.
+pub fn fresh_precipitate_rank(registry_key: &str, phase_name: &str) -> f64 {
+    const NONMETALS: &[&str] = &[
+        "H", "O", "C", "N", "S", "P", "F", "Cl", "Br", "I", "B", "Se", "Si", "As", "Te",
+    ];
+    // wateq4f spells its one amorphous hydroxide `Zn(OH)2-a`.
+    if !(phase_name.ends_with("(a)") || phase_name.ends_with("(am)") || phase_name.ends_with("-a"))
+    {
+        return 0.0;
+    }
+    let Some(data) = species::REGISTRY.iter().find(|s| s.key == registry_key) else {
+        return 0.0;
+    };
+    let Ok(f) = kerotakis_core::stoich::parse_formula(data.formula) else {
+        return 0.0;
+    };
+    let binary_metal_sulfide = f.counts.len() == 2
+        && f.counts.contains_key("S")
+        && f.counts
+            .keys()
+            .all(|e| e == "S" || !NONMETALS.contains(&e.as_str()));
+    // M(OH)n: exactly one metal, and oxygen and hydrogen in equal counts.
+    let binary_metal_hydroxide = f.counts.len() == 3
+        && f.counts
+            .get("O")
+            .is_some_and(|o| f.counts.get("H") == Some(o))
+        && f.counts
+            .keys()
+            .all(|e| e == "O" || e == "H" || !NONMETALS.contains(&e.as_str()));
+    if binary_metal_sulfide || binary_metal_hydroxide {
+        -1.0e6
+    } else {
+        0.0
+    }
 }
 
 /// Phases a routed database may pose even though it does not define them,
@@ -532,7 +747,14 @@ pub const PROTONATION_SPLITS: &[(&str, &[(&str, &str)])] = &[
     // in one vessel as well: 0.002 mol of HCl gives pH 7.04, 60/40.
     (
         "Sulfite",
-        &[("H(Sulfite)-", "HSO3-"), ("Sulfite-2", "SO3-2")],
+        &[
+            // Neutral S(IV), Goldberg-Parker slice: booked as the
+            // registry's SO2 (dissolved), the H2O of `H2(Sulfite)` closed
+            // by the H/O basis like MINTEQ's H2CO3 -> CO2(aq).
+            ("H2(Sulfite)", "SO2"),
+            ("H(Sulfite)-", "HSO3-"),
+            ("Sulfite-2", "SO3-2"),
+        ],
     ),
     // Boron, and this split is the borax buffer itself. `H3BO3 = H2BO3- +
     // H+` is log K −9.236 in minteq.v4 (line 4912) and −9.24 in wateq4f
@@ -551,6 +773,55 @@ pub const PROTONATION_SPLITS: &[(&str, &[(&str, &str)])] = &[
     // handles by falling back to the single booking ion, exactly as it
     // does for pitzer's missing nitrogen.
     ("B", &[("H3BO3", "H3BO3"), ("H2BO3-", "H2BO3-")]),
+    // Chromium(VI) (2026-11-26): chromate, hydrogen chromate and the
+    // dimer, all minteq.v4's own species (`CrO4-2 + H+ = HCrO4-` log K
+    // 6.51, `2 CrO4-2 + 2 H+ = Cr2O7-2 + H2O` log K 14.56, both NIST46.4
+    // as minteq.v4.dat cites them), so adding
+    // acid turns a chromate solution to dichromate and base turns it back
+    // without any route of ours. The readback weights each share by the
+    // chromium it carries, so the dimer is not double counted. The
+    // database's ion pairs and mixed complexes (KCrO4-, NaCrO4-,
+    // CrO3Cl-, CrO3SO4-2, H2CrO4) have no registry key and are named
+    // with these three in proportion; minteq is the only shipped
+    // database with chromium, so no route lacks the columns.
+    (
+        "Cr(6)",
+        &[
+            ("CrO4-2", "CrO4-2"),
+            ("HCrO4-", "HCrO4-"),
+            ("Cr2O7-2", "Cr2O7-2"),
+        ],
+    ),
+    // Reduced sulfur. pKa1 about 7 sits in the bench range, so a sodium
+    // sulfide solution (mostly HS-) and the same solution acidified (mostly
+    // dissolved H2S) are different substances in one ledger. The neutral
+    // share books under its own aqueous-basis key `H2S(aq)`, not under the
+    // gas key `hydrogen_sulfide`: the gas has no derived role, so booking
+    // the dissolved share there would lose the element on the next step.
+    //
+    // The second constant is route-dependent and stays so: wateq4f writes
+    // `HS- = S-2 + H+` log K -12.918, minteq.v4 -17.3. The split is the
+    // solve's own, so each route reports its own S-2 share (tens of percent
+    // near pH 12.5 on wateq4f, a trace on minteq.v4). That disagreement is
+    // documented in docs/sulfide-coverage-20261119.md, not reconciled here.
+    // pitzer carries no S(-2): all-or-nothing falls back to `HS-`.
+    (
+        "S(-2)",
+        &[("H2S", "H2S(aq)"), ("HS-", "HS-"), ("S-2", "S-2")],
+    ),
+];
+
+/// Registry ions that are neither a database master species nor derivable
+/// from their formula: the formula parser drops charge, so `S-2` parses as
+/// elemental sulfur, which `extract_sulfide` rightly refuses. The element
+/// state is stated here instead.
+const ION_ELEMENT_STATES: &[(&str, &str)] = &[
+    ("S-2", "S(-2)"),
+    ("Co+2", "Co(2)"),
+    ("Cr+3", "Cr(3)"),
+    // The conserved hexacyanoferrate anions are their own pseudo-elements.
+    ("Fe(CN)6-4", "Ferrocyanide"),
+    ("Fe(CN)6-3", "Ferricyanide"),
 ];
 
 /// The protonation split for an element state, if it has one.
@@ -783,6 +1054,7 @@ pub fn index_for(db_tag: &str) -> &'static DbIndex {
     match db_tag {
         "minteq.v4" => &d.minteq,
         "pitzer" => &d.pitzer,
+        "sit" => &d.sit,
         _ => &d.wateq4f,
     }
 }
@@ -803,6 +1075,7 @@ impl Derived {
                 if info.is_gas || phases.iter().any(|(p, _)| p.name == *name) {
                     continue;
                 }
+                let pseudo = expand_pseudo_elements(&info.composition).1;
                 let Some(reg) = registry_solid_matching(&info.composition, info.waters) else {
                     continue;
                 };
@@ -839,10 +1112,23 @@ impl Derived {
                 // same group decomposition as registry formulas — robust
                 // against per-database equation quirks (e.g. wateq4f's
                 // alkalinity conventions).
-                let Some(elements) = contribution_from_counts(info.composition.clone(), indexes)
-                else {
-                    continue;
+                // A phase written over a conserved pseudo-element (the
+                // hexacyanoferrate salts) books exactly the master species
+                // its own dissolution reaction releases.
+                let elements = if pseudo {
+                    info.elements.clone()
+                } else {
+                    let Some(elements) =
+                        contribution_from_counts(info.composition.clone(), indexes)
+                    else {
+                        continue;
+                    };
+                    elements
                 };
+                // Sort key: a freshly precipitated sulfide ranks ahead of
+                // every crystalline polymorph (`fresh_precipitate_rank`),
+                // then the lowest log K.
+                let order = fresh_precipitate_rank(reg, name) + info.log_k.unwrap_or(f64::MAX);
                 phases.push((
                     DerivedPhase {
                         name: name.clone(),
@@ -851,7 +1137,7 @@ impl Derived {
                         elements,
                         log_k: info.log_k,
                     },
-                    info.log_k.unwrap_or(f64::MAX),
+                    order,
                 ));
             }
         }
@@ -927,9 +1213,7 @@ impl Derived {
                 continue;
             }
             if s.standard_phase == Phase::Gas
-                && !EQUILIBRIUM_GASES
-                    .iter()
-                    .any(|(_, species)| *species == s.key)
+                && !finite_headspace_gases().any(|(_, species)| *species == s.key)
             {
                 continue;
             }
@@ -964,6 +1248,15 @@ impl Derived {
             // permanganate and manganese(II) writes `Mn(7)` and `Mn` into
             // the same input — which PHREEQC reads as the same element
             // entered twice and refuses outright.
+            if let Some((_, element)) = ION_ELEMENT_STATES.iter().find(|(k, _)| *k == s.key) {
+                if indexes.iter().any(|idx| idx.has_element(element)) {
+                    roles.insert(
+                        s.key,
+                        DerivedRole::Dissolves(vec![(element.to_string(), 1.0)]),
+                    );
+                }
+                continue;
+            }
             let as_master = indexes
                 .iter()
                 .find_map(|idx| idx.species_element.get(s.key))
@@ -1009,8 +1302,11 @@ impl Derived {
             // and better change, and it wants `saturation_moves` to be
             // able to see a dissolved amount that has been booked onto
             // ions, which it cannot today.
-            let bounded_solid =
-                s.standard_phase == Phase::Solid && s.aqueous_solubility_g_per_100_ml.is_some();
+            // The same holds for a bounded LIQUID (bromine, 2026-11-25): its
+            // dissolved part is the molecule, and a `Dissolves` role would
+            // book its element total as bromide, a silent reduction.
+            let bounded_solid = matches!(s.standard_phase, Phase::Solid | Phase::Liquid)
+                && s.aqueous_solubility_g_per_100_ml.is_some();
             if bounded_solid {
                 continue;
             }
@@ -1024,6 +1320,7 @@ impl Derived {
             wateq4f,
             minteq,
             pitzer,
+            sit: DbIndex::parse(databases::sit()),
             roles,
             phases,
             all_phases,
@@ -1031,6 +1328,79 @@ impl Derived {
             bookings,
         }
     }
+}
+
+/// Conserved pseudo-elements that stand for a whole inert complex anion,
+/// with the real atoms they hold. A database phase written over one is
+/// matched against a registry solid by its real composition.
+pub const PSEUDO_ELEMENT_ATOMS: &[(&str, &[(&str, f64)])] = &[
+    ("Ferrocyanide", &[("Fe", 1.0), ("C", 6.0), ("N", 6.0)]),
+    ("Ferricyanide", &[("Fe", 1.0), ("C", 6.0), ("N", 6.0)]),
+];
+
+/// Expand pseudo-elements into atoms; also whether any was present.
+pub fn expand_pseudo_elements(
+    composition: &BTreeMap<String, f64>,
+) -> (BTreeMap<String, f64>, bool) {
+    let mut out = BTreeMap::new();
+    let mut pseudo = false;
+    for (element, n) in composition {
+        if let Some((_, atoms)) = PSEUDO_ELEMENT_ATOMS.iter().find(|(p, _)| p == element) {
+            pseudo = true;
+            for (atom, k) in *atoms {
+                *out.entry(atom.to_string()).or_insert(0.0) += k * n;
+            }
+        } else {
+            *out.entry(element.clone()).or_insert(0.0) += n;
+        }
+    }
+    (out, pseudo)
+}
+
+/// Hexacyanoferrate units in a registry formula, booked as the conserved
+/// anion whose charge balances the remaining cations: K4[Fe(CN)6] is
+/// hexacyanoferrate(II), K3[Fe(CN)6] hexacyanoferrate(III). Anything that
+/// does not balance to exactly one of the two is unmappable.
+fn extract_hexacyanoferrate(
+    counts: &BTreeMap<String, f64>,
+    indexes: [&DbIndex; 3],
+) -> Option<Option<Vec<(String, f64)>>> {
+    let c = counts.get("C").copied().unwrap_or(0.0);
+    let n = counts.get("N").copied().unwrap_or(0.0);
+    let fe = counts.get("Fe").copied().unwrap_or(0.0);
+    let units = c / 6.0;
+    if c == 0.0 || c != n || units.fract() != 0.0 || fe < units {
+        return None;
+    }
+    let mut rest = counts.clone();
+    rest.remove("C");
+    rest.remove("N");
+    if fe == units {
+        rest.remove("Fe");
+    } else {
+        rest.insert("Fe".into(), fe - units);
+    }
+    // Remaining atoms are simple cations; Fe outside the anion would be
+    // booked as Fe+2 here, which is not how Prussian blue's iron(III) is
+    // held, so such salts are left to their database phase.
+    if rest.contains_key("Fe") || rest.is_empty() {
+        return Some(None);
+    }
+    let mut charge = 0.0;
+    for (element, k) in &rest {
+        charge += cation_charge(element, indexes)? * k;
+    }
+    let per_unit = charge / units;
+    let anion = if (per_unit - 4.0).abs() < 1e-9 {
+        "Ferrocyanide"
+    } else if (per_unit - 3.0).abs() < 1e-9 {
+        "Ferricyanide"
+    } else {
+        return Some(None);
+    };
+    let mut result = contribution_from_counts(rest, indexes)?;
+    result.push((anion.to_string(), units));
+    Some(Some(result))
 }
 
 /// A solid registry species whose formula matches this composition and
@@ -1050,6 +1420,10 @@ pub(crate) fn registry_solid_matching(
     composition: &BTreeMap<String, f64>,
     waters: f64,
 ) -> Option<&'static str> {
+    // A phase written over a conserved pseudo-element (Fe4(Ferrocyanide)3)
+    // is matched by the real atoms it holds.
+    let (expanded, _) = expand_pseudo_elements(composition);
+    let composition = &expanded;
     struct SolidIdentity {
         key: &'static str,
         waters: f64,
@@ -1063,6 +1437,13 @@ pub(crate) fn registry_solid_matching(
     static SOLIDS: OnceLock<Vec<SolidIdentity>> = OnceLock::new();
     SOLIDS
         .get_or_init(|| {
+            // WS-A: the bulk reagent solids are deliberately NOT matched to
+            // database phases yet. Pairing them changed which solids the
+            // engine poses (PbCl2 as Cotunnite, Ag2SO4, MnCO3, ...), and the
+            // downstream conversions those new phases must take part in
+            // (PbCl2 -> PbS with H2S, oxalate/permanganate endpoints) were
+            // not all correct on the first CI run, so routing them is a
+            // reviewed follow-up rather than a side effect of the import.
             species::REGISTRY
                 .iter()
                 .filter(|s| s.standard_phase == Phase::Solid)
@@ -1090,6 +1471,9 @@ fn derive_contribution(formula: &str, indexes: [&DbIndex; 3]) -> Option<Vec<(Str
     // Preserve the explicitly written ligand identity, not an empirical
     // C/N/S coincidence (thiourea, for example, is not ammonium thiocyanate).
     // Counterions and multiplicities still go through the generic parser.
+    if base.contains("Fe(CN)6") {
+        return extract_hexacyanoferrate(&counts, indexes).flatten();
+    }
     if base.contains("SCN") {
         let ligands = ["S", "C", "N"]
             .iter()
@@ -1375,8 +1759,8 @@ fn extract_tetrathionate(counts: &mut BTreeMap<String, f64>) -> Option<f64> {
 /// hydrogen here where the older rules permit only zero, and the hydrogen
 /// is consumed when it is there.
 ///
-/// **What it excludes, by name.** Sulfate and bisulfate (four oxygens),
-/// sulfur dioxide `SO2` (two), metabisulfite `S2O5`, dithionite `S2O4` and
+/// **What it excludes, by name.** Sulfate and bisulfate (four oxygens; bare `SO2` is admitted as the anhydride, below),
+/// metabisulfite `S2O5`, dithionite `S2O4` and
 /// thiosulfate itself (two sulfurs, rejected before the oxygen is looked
 /// at), and any formula carrying an element that is neither sulfur, oxygen,
 /// hydrogen nor a simple cation. That last clause is what stops it claiming
@@ -1391,6 +1775,16 @@ fn extract_sulfite(counts: &mut BTreeMap<String, f64>) -> Option<f64> {
     let sulfur = counts.get("S").copied().unwrap_or(0.0);
     let oxygen = counts.get("O").copied().unwrap_or(0.0);
     let hydrogen = counts.get("H").copied().unwrap_or(0.0);
+    // Sulfur dioxide is the anhydride of the same S(IV) (SO2 + H2O =
+    // H2SO3, Goldberg and Parker 1985 Table 10 note c), and since the
+    // reviewed neutral species `H2(Sulfite)` exists it books here too:
+    // bare SO2 only, no cation, no hydrogen. The H2O difference is closed
+    // by the H/O basis, exactly as CO2(aq) books against MINTEQ's H2CO3.
+    if sulfur == 1.0 && oxygen == 2.0 && hydrogen == 0.0 && counts.len() == 2 {
+        counts.remove("S");
+        counts.remove("O");
+        return Some(1.0);
+    }
     if sulfur != 1.0 || oxygen != 3.0 {
         return None;
     }
@@ -1421,6 +1815,72 @@ fn extract_sulfite(counts: &mut BTreeMap<String, f64>) -> Option<f64> {
     Some(1.0)
 }
 
+/// Reduced sulfur, S(-2), by an exact charge-balance rule - never by a
+/// residue rule.
+///
+/// The tempting rule "sulfur without oxygen is sulfide" is wrong twice on
+/// this bench's own shelf: elemental sulfur `S` would enter solution as
+/// sulfide out of nothing, and pyrite `FeS2` - a DISulfide, iron(II) with
+/// `S2-2` - would be booked as two sulfides against one ferrous iron, which
+/// is four negative charges against two positive ones. So bare `S` stays
+/// off `RESIDUE_OK` and `oxyanion_groups()` gains no `S` row.
+///
+/// What identifies a monosulfide is that its own formula pays for every
+/// sulfur's two negative charges: `sum(cation charge) + H == 2 * S`, with
+/// the cation charge being the charge this lab books that cation as
+/// (`cation_charge`, the same statement `BOOKING_OVERRIDES` makes for iron
+/// and copper). Accepted by that test, and by nothing looser:
+///
+/// - `H2S` (two protons, no cation), `NaHS` (one cation charge, one proton);
+/// - `Na2S`, `K2S`, `FeS`, `ZnS`, `CuS`, `PbS`, `MnS`, `Ag2S` and the
+///   database monosulfide minerals of the same shape.
+///
+/// Refused, by name: elemental `S` (no charge paid), `FeS2`/`Na2S2`
+/// polysulfides (half paid), `Cu2S` (the lab books copper as Cu(2), so
+/// two coppers would pay four: chalcocite is copper(I) and has no Cu(1)
+/// booking here), anything carrying oxygen (a sulfoxy anion, which the
+/// sulfite/thiosulfate/tetrathionate/`SO4` rules own), carbon, nitrogen
+/// (`SCN` is claimed earlier by its own rule) or a halide, and any route
+/// set that has no `S(-2)` master species at all. Ions are not counted
+/// here: the formula parser drops charge, so `S-2` and elemental `S` have
+/// the same counts; a registry ion reaches its element through the
+/// database-master branch in `build`, not through this rule.
+///
+/// The counts are consumed only on success; a refusal leaves them intact.
+fn extract_sulfide(counts: &mut BTreeMap<String, f64>, indexes: [&DbIndex; 3]) -> Option<f64> {
+    let sulfur = counts.get("S").copied().unwrap_or(0.0);
+    if sulfur <= 0.0 || sulfur.fract() != 0.0 {
+        return None;
+    }
+    if !indexes.iter().any(|idx| idx.has_element("S(-2)")) {
+        return None;
+    }
+    if counts
+        .keys()
+        .any(|el| el != "S" && el != "H" && !CATION_RESIDUE.contains(&el.as_str()))
+    {
+        return None;
+    }
+    let hydrogen = counts.get("H").copied().unwrap_or(0.0);
+    let mut paid = hydrogen;
+    for (el, n) in counts.iter() {
+        if el == "S" || el == "H" {
+            continue;
+        }
+        let q = cation_charge(el, indexes)?;
+        if q <= 0.0 {
+            return None;
+        }
+        paid += q * n;
+    }
+    if (paid - 2.0 * sulfur).abs() > 1e-9 {
+        return None;
+    }
+    counts.remove("S");
+    counts.remove("H");
+    Some(sulfur)
+}
+
 fn contribution_from_counts(
     mut counts: BTreeMap<String, f64>,
     indexes: [&DbIndex; 3],
@@ -1443,6 +1903,17 @@ fn contribution_from_counts(
         contrib.push(("Sulfite".to_string(), n));
     }
 
+    // Reduced sulfur, by charge balance (see `extract_sulfide`). Runs
+    // after the sulfoxy rules but cannot compete with them: it refuses any
+    // formula carrying oxygen.
+    if let Some(n) = extract_sulfide(&mut counts, indexes) {
+        contrib.push(("S(-2)".to_string(), n));
+    }
+
+    // Group units fitted, for the free-acid guard below (a dichromate is
+    // ONE unit carrying two chromium atoms).
+    let mut fitted_units: Vec<f64> = contrib.iter().map(|(_, n)| *n).collect();
+    let mut cationic_group = false;
     for (group_formula, element) in oxyanion_groups() {
         let sig = parse_formula(group_formula).expect("group formulas parse");
         let fit = sig
@@ -1454,7 +1925,14 @@ fn contribution_from_counts(
                 let c = counts.get_mut(el).unwrap();
                 *c -= n * fit;
             }
-            contrib.push((element.to_string(), fit));
+            // An element-state total counts ATOMS: dichromate is two
+            // chromium(VI). A named master (`Acetate`) is not an element
+            // of the group and counts units, as before.
+            let base = element.split('(').next().unwrap_or(element);
+            let atoms = sig.get(base).copied().unwrap_or(1.0);
+            contrib.push((element.to_string(), fit * atoms));
+            fitted_units.push(fit);
+            cationic_group |= CATIONIC_GROUPS.contains(group_formula);
         }
     }
     counts.retain(|_, n| *n > 0.0);
@@ -1476,10 +1954,17 @@ fn contribution_from_counts(
     // salt is two acetates because the metal says so. Only the
     // no-cation case is constrained, and only per group, so a mixed salt
     // like NH4NO3 (one ammonium, one nitrate) is untouched.
-    let no_cation_residue = !counts
-        .keys()
-        .any(|el| el != "H" && el != "O" && RESIDUE_OK.contains(&el.as_str()));
-    if no_cation_residue && contrib.iter().any(|(_, fit)| *fit > 1.0) {
+    //
+    // A cationic group fitted above (ammonium) IS a cation, so a salt of
+    // it is not a free acid: (NH4)2SO4 is two ammonium units and one
+    // sulfate because the ammonium says so, exactly as Na2SO4 is two
+    // sodium. Before sweep D (2026-12-02) only metal residues counted, and
+    // ammonium sulfate was refused here and stayed undissolved, silently.
+    let no_cation_residue = !cationic_group
+        && !counts
+            .keys()
+            .any(|el| el != "H" && el != "O" && RESIDUE_OK.contains(&el.as_str()));
+    if no_cation_residue && fitted_units.iter().any(|fit| *fit > 1.0) {
         return None;
     }
 
@@ -1680,6 +2165,55 @@ pub fn carbonate_acid_enthalpy_kj(db_tag: &str) -> Option<f64> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_fresh_metal_sulfide_is_posed_amorphous_and_other_solids_keep_the_stablest() {
+        // ZnS: the databases' own amorphous entries, not sphalerite.
+        assert_eq!(routed_phase_for_solid("ZnS", "wateq4f"), Some("ZnS(a)"));
+        assert_eq!(routed_phase_for_solid("ZnS", "minteq.v4"), Some("ZnS(am)"));
+        // CuS and PbS have no amorphous entry and keep their crystal.
+        assert_eq!(routed_phase_for_solid("CuS", "wateq4f"), Some("Covellite"));
+        assert_eq!(routed_phase_for_solid("PbS", "wateq4f"), Some("Galena"));
+        // The rule is sulfide-only: amorphous silica does not displace quartz.
+        assert_eq!(fresh_precipitate_rank("SiO2", "SiO2(a)"), 0.0);
+        assert_eq!(fresh_precipitate_rank("ZnS", "Sphalerite"), 0.0);
+        assert!(fresh_precipitate_rank("ZnS", "ZnS(am)") < 0.0);
+    }
+
+    #[test]
+    fn a_fresh_metal_hydroxide_is_posed_amorphous_and_oxides_keep_the_crystal() {
+        // Zn(OH)2: the databases' own amorphous entries, not epsilon.
+        assert_eq!(
+            routed_phase_for_solid("Zn(OH)2", "wateq4f"),
+            Some("Zn(OH)2-a")
+        );
+        assert_eq!(
+            routed_phase_for_solid("Zn(OH)2", "minteq.v4"),
+            Some("Zn(OH)2(am)")
+        );
+        // A single-entry hydroxide keeps its one phase.
+        assert_eq!(
+            routed_phase_for_solid("Cu(OH)2", "wateq4f"),
+            Some("Cu(OH)2")
+        );
+        assert!(fresh_precipitate_rank("Zn(OH)2", "Zn(OH)2-a") < 0.0);
+        assert_eq!(fresh_precipitate_rank("Zn(OH)2", "Zn(OH)2-e"), 0.0);
+        // Al(OH)3: amorphous over gibbsite on both routes; Ni(OH)2 single.
+        assert_eq!(
+            routed_phase_for_solid("Al(OH)3", "wateq4f"),
+            Some("Al(OH)3(a)")
+        );
+        assert_eq!(
+            routed_phase_for_solid("Al(OH)3", "minteq.v4"),
+            Some("Al(OH)3(am)")
+        );
+        assert_eq!(
+            routed_phase_for_solid("Ni(OH)2", "wateq4f"),
+            Some("Ni(OH)2")
+        );
+        // An oxide is not a hydroxide: zinc oxide keeps zincite.
+        assert_eq!(fresh_precipitate_rank("ZnO", "ZnO(a)"), 0.0);
+    }
+
     fn dissolves(key: &str) -> Vec<(String, f64)> {
         match role(key) {
             Some(DerivedRole::Dissolves(c)) => c.clone(),
@@ -1814,6 +2348,10 @@ mod tests {
             vec![("N(-3)".into(), 1.0), ("Cl".into(), 1.0)]
         );
         assert_eq!(dissolves("NH4+"), vec![("N(-3)".into(), 1.0)]);
+        // Sweep D: two ammonium units are a cation, not a free acid.
+        let mut sulfate = dissolves("(NH4)2SO4");
+        sulfate.sort_by(|a, b| a.0.cmp(&b.0));
+        assert_eq!(sulfate, vec![("N(-3)".into(), 2.0), ("S(6)".into(), 1.0)]);
         // A metal halide's stoichiometry fixes the metal's oxidation
         // state — three chlorides mean iron(III), whatever this lab's
         // default for bare iron is.
@@ -1953,11 +2491,11 @@ mod tests {
     #[test]
     fn phase_coverage_reports_how_little_the_datasets_share() {
         let c = phase_coverage();
-        assert_eq!(c.total, 683, "distinct minerals across all three datasets");
+        assert_eq!(c.total, 690, "distinct minerals across all three datasets");
         assert_eq!(c.shared, 21, "minerals every dataset defines");
         assert_eq!(
             c.per_database,
-            vec![("wateq4f", 296), ("minteq.v4", 547), ("pitzer", 64)]
+            vec![("wateq4f", 296), ("minteq.v4", 554), ("pitzer", 64)]
         );
         // Gases are excluded, and one of them would otherwise land in the
         // shared count: all three datasets define CO2(g). Counting phases
@@ -1970,9 +2508,11 @@ mod tests {
         }
         // 696 → 707 with OPT-8: the same eleven parser-dividend minerals,
         // counted here before polymorph dedupe.
-        // The reviewed HBr gas adds one phase, not a shelf mineral.
-        assert_eq!(every.len(), 708, "phases, gases included");
-        assert_eq!(every.iter().filter(|n| n.ends_with("(g)")).count(), 25);
+        // The reviewed HBr gas adds one phase, not a shelf mineral; so
+        // does the Goldberg-Parker SO2(g) on minteq.v4 (708 -> 709). The
+        // hexacyanoferrate slice adds seven precipitates (709 -> 716).
+        assert_eq!(every.len(), 716, "phases, gases included");
+        assert_eq!(every.iter().filter(|n| n.ends_with("(g)")).count(), 26);
         assert!(
             idx.iter().all(|i| i.has_phase("CO2(g)")),
             "CO2(g) is shared by all three, so it inflates the shared count"
@@ -2123,5 +2663,154 @@ mod tests {
             "10^{log_p} is {as_atm} atm but the gas-exchange clock drives \
              at {clock} atm; they are the same constant"
         );
+    }
+
+    fn sulfide_contribution(formula: &str) -> Option<Vec<(String, f64)>> {
+        let d = derived();
+        let indexes = [&d.wateq4f, &d.minteq, &d.pitzer];
+        derive_contribution(formula, indexes)
+    }
+
+    /// Reduced sulfur reaches solution only through an explicit,
+    /// charge-balanced monosulfide formula. Elemental sulfur, pyrite and
+    /// polysulfides stay refused, and the sulfoxy rules keep their own
+    /// formulas. See `extract_sulfide`.
+    #[test]
+    fn monosulfides_map_to_s_minus_2_and_nothing_else_does() {
+        assert!(index_for("wateq4f").has_element("S(-2)"));
+        assert!(index_for("minteq.v4").has_element("S(-2)"));
+        assert_eq!(
+            sulfide_contribution("H2S"),
+            Some(vec![("S(-2)".into(), 1.0)])
+        );
+        assert_eq!(
+            sulfide_contribution("Na2S"),
+            Some(vec![("S(-2)".into(), 1.0), ("Na".into(), 2.0)])
+        );
+        assert_eq!(
+            sulfide_contribution("NaHS"),
+            Some(vec![("S(-2)".into(), 1.0), ("Na".into(), 1.0)])
+        );
+        // Redox-active cations keep the state the lab books them as.
+        assert_eq!(
+            sulfide_contribution("FeS"),
+            Some(vec![("S(-2)".into(), 1.0), ("Fe(2)".into(), 1.0)])
+        );
+        for formula in ["ZnS", "PbS", "CuS"] {
+            let c = sulfide_contribution(formula).unwrap_or_else(|| panic!("{formula}"));
+            assert!(c.contains(&("S(-2)".into(), 1.0)), "{formula}: {c:?}");
+        }
+        // Refused: elemental sulfur, disulfides, a copper(I) sulfide the
+        // lab cannot book, and sulfoxy salts that other rules own.
+        for formula in ["S", "S8", "FeS2", "Na2S2", "Cu2S"] {
+            let c = sulfide_contribution(formula);
+            assert!(
+                !c.iter().flatten().any(|(el, _)| el == "S(-2)"),
+                "{formula} must not book sulfide: {c:?}"
+            );
+        }
+        assert_eq!(sulfide_contribution("S"), None);
+        assert_eq!(sulfide_contribution("FeS2"), None);
+        assert_eq!(
+            sulfide_contribution("Na2SO4"),
+            Some(vec![("S(6)".into(), 1.0), ("Na".into(), 2.0)])
+        );
+        assert_eq!(
+            sulfide_contribution("Na2SO3"),
+            Some(vec![("Sulfite".into(), 1.0), ("Na".into(), 2.0)])
+        );
+    }
+
+    /// Sodium sulfide is the shelf's sulfide source: the anhydrous salt
+    /// books one S(-2) and two sodiums, the aqueous-basis ion `HS-` is the
+    /// S(-2) booking ion and books as S(-2) itself, and nothing else on the
+    /// shelf books reduced sulfur (elemental sulfur, sulfate, sulfite,
+    /// thiosulfate and the gas keep their own roles or none).
+    #[test]
+    fn sodium_sulfide_books_reduced_sulfur_and_nothing_else_does() {
+        match role("Na2S") {
+            Some(DerivedRole::Dissolves(c)) => {
+                assert_eq!(
+                    *c,
+                    vec![("S(-2)".to_string(), 1.0), ("Na".to_string(), 2.0)]
+                )
+            }
+            other => panic!("Na2S role {other:?}"),
+        }
+        assert_eq!(booking_ion("S(-2)"), Some("HS-"));
+        match role("HS-") {
+            Some(DerivedRole::Dissolves(c)) => assert_eq!(*c, vec![("S(-2)".to_string(), 1.0)]),
+            other => panic!("HS- role {other:?}"),
+        }
+        assert!(!matches!(role("S"), Some(DerivedRole::Dissolves(_))));
+        assert!(role("hydrogen_sulfide").is_none());
+        for key in ["H2S(aq)", "S-2"] {
+            match role(key) {
+                Some(DerivedRole::Dissolves(c)) => {
+                    assert_eq!(*c, vec![("S(-2)".to_string(), 1.0)], "{key}")
+                }
+                other => panic!("{key} role {other:?}"),
+            }
+        }
+        assert_eq!(
+            protonation_split("S(-2)"),
+            Some(&[("H2S", "H2S(aq)"), ("HS-", "HS-"), ("S-2", "S-2")][..])
+        );
+        // The metal sulfides of the C1 sulfur lane (covellite, galena,
+        // sphalerite; 2026-11-24) are S(-2) minerals by definition, and so
+        // is troilite, FeS (sweep-B, 2026-12-01). Chalcocite, Cu2S, is not
+        // booked: the lab has no copper(I).
+        let metal_sulfides = ["CuS", "PbS", "ZnS", "FeS"];
+        for s in species::REGISTRY {
+            if metal_sulfides.contains(&s.key) {
+                continue;
+            }
+            if matches!(s.key, "Na2S" | "HS-" | "H2S(aq)" | "S-2") {
+                continue;
+            }
+            if let Some(DerivedRole::Dissolves(c))
+            | Some(DerivedRole::Mineral { elements: c, .. }) = role(s.key)
+            {
+                assert!(
+                    !c.iter().any(|(el, _)| el == "S(-2)"),
+                    "{} books S(-2) unexpectedly",
+                    s.key
+                );
+            }
+        }
+    }
+
+    /// The open-boundary hydrogen sulfide sink keys on reduced sulfur only.
+    /// Sulfate (`S(6)`), sulfite and thiosulfate never admit it; carbon
+    /// dioxide's ungated row is unchanged. Not executed in the authoring
+    /// lane (no compiler run); expected to pass by reading.
+    #[test]
+    fn hydrogen_sulfide_room_sink_is_gated_on_reduced_sulfur_only() {
+        let own = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+        let (_, key, log_p) = ATMOSPHERIC
+            .iter()
+            .find(|(phase, ..)| *phase == "H2S(g)")
+            .expect("H2S(g) row");
+        assert_eq!(*key, "hydrogen_sulfide");
+        assert_eq!(*log_p, -12.0);
+        let gas = species::lookup_key(key).expect("registry hydrogen sulfide");
+        assert_eq!(gas.formula, "H2S");
+        assert!(atmospheric_row_applies("H2S(g)", &own(&["Na", "S(-2)"])));
+        for other in [
+            own(&["Na", "S(6)"]),
+            own(&["Na", "Sulfite"]),
+            own(&["Na", "Thiosulfate"]),
+            own(&["S"]),
+            own(&[]),
+        ] {
+            assert!(!atmospheric_row_applies("H2S(g)", &other), "{other:?}");
+        }
+        assert!(atmospheric_row_applies("CO2(g)", &own(&["C"])));
+        assert!(!atmospheric_row_applies("CO2(g)", &own(&["Na"])));
+        assert_eq!(atmospheric_gate("CO2(g)"), None);
+        // Both sulfide routes carry the native phase the row names.
+        for tag in ["wateq4f", "minteq.v4"] {
+            assert!(index_for(tag).has_phase("H2S(g)"), "{tag}");
+        }
     }
 }

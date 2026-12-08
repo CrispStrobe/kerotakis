@@ -37,6 +37,14 @@ pub enum ReactiveGroup {
     WaterReactive,
     AmmoniaAmines,
     Carbonate,
+    /// A sulfide that strong acid turns into hydrogen sulfide gas: sodium
+    /// sulfide and the ion a solved vessel books it as (`HS-`). The group
+    /// exists for one rule, `acid-sulfide-h2s`, the analogue of
+    /// `acid-carbonate-co2`; the gas it is about is toxic and flammable
+    /// (ILO/WHO ICSC 0165, hydrogen sulfide). Hydrogen sulfide itself is
+    /// not a member: it is the product, not something acid releases a gas
+    /// from.
+    Sulfide,
     /// A salt whose solution is acidic by hydrolysis rather than by
     /// dissociation: iron(III) chloride reaches about pH 2 at 0.1 mol/L
     /// and etches metals, but it is not a strong acid and does not carry
@@ -82,6 +90,13 @@ pub enum ReactiveGroup {
 pub enum HandlingHazard {
     Cryogen,
     Asphyxiant,
+    /// Acutely toxic by inhalation (a gas or a fuming liquid).
+    Toxic,
+    /// Corrodes skin and eyes on contact without being a strong acid or
+    /// base class.
+    Corrosive,
+    /// A recognised human carcinogen (IARC Group 1).
+    Carcinogen,
 }
 
 pub fn handling_hazards(species_key: &str) -> &'static [HandlingHazard] {
@@ -92,6 +107,27 @@ pub fn handling_hazards(species_key: &str) -> &'static [HandlingHazard] {
         // their own quantity/container policy before this metadata should
         // change their Story availability.
         "liquid_nitrogen" => &[Cryogen, Asphyxiant],
+        // ICSC 0930 / 1311: nitrogen dioxide and monoxide are toxic by
+        // inhalation (lung oedema; methaemoglobin for NO).
+        "NO2" | "NO" => &[Toxic],
+        // ICSC 0107: bromine is "very toxic by inhalation" and corrosive to
+        // the eyes, skin and respiratory tract.
+        "Br2" => &[Toxic, Corrosive],
+        // IARC Monographs vol. 100C (2012): chromium(VI) compounds are
+        // carcinogenic to humans (Group 1). The classification is of the
+        // hexavalent element, so the dissolved ions a solved vessel books
+        // the bottles as carry it too.
+        "K2Cr2O7" | "K2CrO4" | "Cr2O7-2" | "CrO4-2" | "HCrO4-" => &[Carcinogen],
+        // The same monograph names lead chromate among the evaluated
+        // chromium(VI) compounds; the sparingly soluble silver and barium
+        // chromates are hexavalent chromium too, and the classification is of
+        // the element's state, not of its solubility.
+        "PbCrO4" | "Ag2CrO4" | "BaCrO4" => &[Carcinogen],
+        // IARC Monographs vol. 100C (2012): nickel compounds are
+        // carcinogenic to humans (Group 1). As for chromium(VI), the
+        // classification is of the element's compounds, so the precipitate
+        // and the dissolved ion a solved vessel books both carry it.
+        "Ni(OH)2" | "Ni+2" => &[Carcinogen],
         _ => &[],
     }
 }
@@ -123,6 +159,7 @@ pub fn hazard_assessment(species_key: &str) -> (Vec<&'static str>, bool) {
             ReactiveGroup::WaterReactive => "water_reactive",
             ReactiveGroup::AmmoniaAmines => "toxic",
             ReactiveGroup::Carbonate => "irritant",
+            ReactiveGroup::Sulfide => "toxic",
             ReactiveGroup::AcidicSalt => "irritant",
             // No species key carries this one — it is a property of a
             // vessel, not of a bottle on the shelf, so this arm exists to
@@ -139,6 +176,9 @@ pub fn hazard_assessment(species_key: &str) -> (Vec<&'static str>, bool) {
             .map(|hazard| match hazard {
                 HandlingHazard::Cryogen => "cryogen",
                 HandlingHazard::Asphyxiant => "asphyxiant",
+                HandlingHazard::Toxic => "toxic",
+                HandlingHazard::Corrosive => "corrosive",
+                HandlingHazard::Carcinogen => "carcinogen",
             }),
     );
     (labels, assessed)
@@ -164,6 +204,14 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         "KSCN" | "SCN-" => &[ToxicSoluble, ReducingAgent],
         "CO3-2" => &[Carbonate],
         "H2SO4" | "NaHSO4" => &[AcidStrong],
+        // Potassium hydrogen sulfate is the potassium twin of NaHSO4: its
+        // solution is a strong acid (ILO/WHO ICSC, potassium hydrogen sulfate).
+        "KHSO4" => &[AcidStrong],
+        // Pure nitric acid is both a strong acid and a strong oxidising
+        // acid (NOAA reactive group "Acids, Strong Oxidizing"; ICSC 0183:
+        // "strong oxidant, reacts violently with combustible and reducing
+        // materials"), so it carries both rows.
+        "HNO3" => &[AcidStrong, OxidizerStrong],
 
         // ── strong bases ──────────────────────────────────────────
         "NaOH" => &[BaseStrong],
@@ -200,7 +248,41 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         "NH4NO3" => &[OxidizerStrong],
         "H2O2" => &[OxidizerStrong],
         "KMnO4" | "KIO3" => &[OxidizerStrong],
+        // Potassium chlorate (2026-12-01 sweep, D8): a class 5.1 oxidiser
+        // (UN 1485) that forms sensitive explosive mixtures with sulfur,
+        // sugar, charcoal and other fuels (HSDB via PubChem CID 6426889).
+        "KClO3" => &[OxidizerStrong],
+        // H3 (2026-11-21). Dichromate and chromate are chromium(VI): strong
+        // oxidisers (UN 3086/UN 1479, class 5.1) and soluble acute
+        // toxicants whose hazard is the dissolved anion, the same argument
+        // EXP-39 made for oxalate. Sodium nitrite is a class 5.1 oxidiser
+        // (UN 1500) and acutely toxic when swallowed (methaemoglobinaemia).
+        // The hazard is the dissolved chromium(VI) anion, so the ions a
+        // solved vessel holds (dichromate, chromate, hydrogen chromate in
+        // whatever proportion the pH dictates) carry the bottles' row, as
+        // the hypochlorite and sulfite rows do.
+        "K2Cr2O7" | "K2CrO4" | "Cr2O7-2" | "CrO4-2" | "HCrO4-" => &[OxidizerStrong, ToxicSoluble],
+        "NaNO2" => &[OxidizerStrong, ToxicSoluble],
+        // Potassium nitrite (2026-11-28, the residue of heated saltpetre):
+        // a class 5.1 oxidiser (UN 1488) and toxic when swallowed, the
+        // sodium salt's hazard for the same anion.
+        "KNO2" => &[OxidizerStrong, ToxicSoluble],
         "Cl2" => &[OxidizerStrong],
+        // Liquid bromine (ICSC 0107: "strong oxidant, reacts violently with
+        // combustible and reducing materials"); its toxicity and
+        // corrosiveness are handling hazards below.
+        "Br2" => &[OxidizerStrong],
+        // Nitrogen dioxide is an oxidant (ICSC 0930: "strong oxidant");
+        // its inhalation toxicity is a handling hazard below. Nitrogen
+        // monoxide is not an oxidising-material class (ICSC 1311).
+        "NO2" => &[OxidizerStrong],
+        "NO" => &[],
+        // Copper(II) nitrate is an oxidising nitrate salt (ILO/WHO ICSC,
+        // copper(II) nitrate: "the substance is a strong oxidant").
+        "Cu(NO3)2" => &[OxidizerStrong],
+        // Chromium(III) salts are not the hexavalent hazard: no oxidising
+        // class, no carcinogen classification (IARC Group 3).
+        "Cr+3" => &[],
         // Molecular iodine is an oxidising reagent, but it is not a strong
         // oxidising-material class comparable to permanganate.  Assigning it
         // that incompatibility group falsely labelled ordinary iodine/hexane
@@ -234,6 +316,38 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // `Na2S2O3`, and a hazard that depended on which name the ledger
         // happened to be using would not be a hazard anybody could learn.
         "Na2S2O3" | "S2O3-2" => &[ReducingAgent],
+        // Sodium sulfide, after ILO/WHO ICSC 1047 (and its GHS H314
+        // causes severe skin burns, H311 toxic in contact with skin):
+        // a strongly alkaline, freely soluble, toxic reducing agent. The
+        // bottle and the ion a solved vessel books it as (`HS-`) both
+        // reduce; only the salt carries the strong-base row, because the
+        // alkalinity is the solution's and the vessel screen sees it through
+        // the salt, as `NaOH` is the bottle and not `OH-`.
+        //
+        // Both also carry `Sulfide`, so strong acid on either raises
+        // `acid-sulfide-h2s` (toxic, flammable hydrogen sulfide) rather
+        // than being screened only as a corrosive base meeting an acid.
+        "Na2S" => &[BaseStrong, ReducingAgent, ToxicSoluble, Sulfide],
+        "HS-" => &[ReducingAgent, ToxicSoluble, Sulfide],
+        // The other two members of the solved S(-2) split. `S-2` is the
+        // same reduced sulfur at high pH. `H2S(aq)` is the dissolved
+        // NEUTRAL share, the form strong acid has already produced: it is
+        // what leaves as the gas, but the gas row `hydrogen_sulfide`
+        // (flammable, toxic by inhalation) stays the gas's own and is not
+        // given to the solute, which neither burns nor fills a room until
+        // it has left the liquid. It keeps `Sulfide` so further acid still
+        // raises `acid-sulfide-h2s`.
+        "S-2" | "H2S(aq)" => &[ReducingAgent, ToxicSoluble, Sulfide],
+        // Zinc sulfide (sphalerite) dissolves in dilute strong acid and
+        // releases hydrogen sulfide, which is how the qualitative-analysis
+        // scheme separates it from the acid-insoluble copper and lead
+        // sulfides. Insoluble in water, so not `ToxicSoluble`.
+        "ZnS" => &[ReducingAgent, Sulfide],
+        // Iron(II) sulfide (sweep-B, 2026-12-01, the iron + sulfur
+        // synthesis product): dilute acid on it is the classic laboratory
+        // source of hydrogen sulfide (Kipp's apparatus), so it raises the
+        // same acid-sulfide screen as zinc sulfide. Insoluble in water.
+        "FeS" => &[ReducingAgent, Sulfide],
         // Iodide speciates since 2026-10-27; the bottle and its ion carry
         // the same screen, as hypo and `S2O3-2` do.
         "KI" | "I-" => &[ReducingAgent],
@@ -253,6 +367,10 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         "Zn" => &[ActiveMetal],
         "Fe" => &[ActiveMetal],
         "Pb" => &[ActiveMetal],
+        // Alkali and alkaline-earth metals take hydrogen out of water
+        // itself, exothermically (see `displacement::WATER_REACTIVE`), so
+        // they are both an active metal and water-reactive.
+        "Na" | "K" | "Ca" => &[ActiveMetal, WaterReactive],
         // th-122's block of uranium. The row is chemistry and only
         // chemistry: uranium sits above hydrogen in the activity series and
         // displaces it from acid exactly as the five metals above do, and
@@ -338,6 +456,11 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // metal's own toxicity is not a mixture rule, as `Pb(NO3)2` below.
         "Ag2CO3" => &[Carbonate],
         "PbCO3" => &[Carbonate],
+        // The decomposition-class lane's carbonates (G4): acid releases CO2
+        // from magnesite, smithsonite and malachite exactly as from chalk.
+        "MgCO3" => &[Carbonate],
+        "ZnCO3" => &[Carbonate],
+        "Cu2(OH)2CO3" => &[Carbonate],
         // Witherite gets the carbonate row only. `ToxicSoluble`'s stated
         // membership test is free solubility in water, which witherite
         // fails as barite does; that stomach acid dissolves it to Ba2+ is a
@@ -347,6 +470,10 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
 
         // ── acidic salts (hydrolysis, not dissociation) ───────────
         "FeCl3" => &[AcidicSalt],
+        // Aluminium sulfate hydrolyses the same way (Al+3 + H2O = AlOH+2 +
+        // H+): its solution is acidic, which is what the alum in water
+        // treatment and the old "acid" fire extinguishers relied on.
+        "Al2(SO4)3" => &[AcidicSalt],
 
         // ── soluble barium: acutely toxic by ingestion ────────────
         // BRD-012's P2 gate. These are virtual-lab reagents; nothing in
@@ -357,6 +484,19 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // pedagogical point of the sulfate test.
         "BaCl2" => &[ToxicSoluble],
         "Ba+2" => &[ToxicSoluble],
+        // Soluble cobalt(II): harmful if swallowed, a skin and respiratory
+        // sensitiser and a suspected carcinogen (ILO/WHO ICSC 0783, cobalt(II)
+        // chloride). The shelf shows it as toxic for the same reason as barium.
+        "CoCl2" => &[ToxicSoluble],
+        "Co+2" => &[ToxicSoluble],
+        // Dissolved nickel(II): soluble nickel compounds are harmful if
+        // swallowed, skin sensitisers and carcinogens (IARC 100C, Group 1);
+        // shown as toxic for the same reason as soluble cobalt(II).
+        "Ni+2" => &[ToxicSoluble],
+        // Cobalt(II) nitrate and its hexahydrate: the same soluble cobalt(II)
+        // hazard as cobalt(II) chloride (soluble cobalt(II) salts).
+        "Co(NO3)2" => &[ToxicSoluble],
+        "cobalt_nitrate_hexahydrate" => &[ToxicSoluble],
 
         // Cuprite has no group in this limited compatibility matrix. Do
         // not label the insoluble oxide ToxicSoluble or ActiveMetal merely
@@ -382,6 +522,10 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         | "Mg(OH)2"
         | "Zn(OH)2"
         | "CuO"
+        // The decomposition-class lane's two oxides read as CuO and MgO do:
+        // nothing in this mixture screen's matrix is about them.
+        | "ZnO"
+        | "Al2O3"
         | "Na+"
         | "Br-"
         | "Cl-"
@@ -441,6 +585,41 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         | "bromothymol_blue"
         | "Zn+2"
         | "ZnSO4"
+        // Soluble-salt class (A2). Potassium bromide and copper(II)
+        // chloride read as KCl and CuSO4 already do. Trisodium phosphate's
+        // alkalinity (pH about 12 at bench strength) is a property of the
+        // solution, which the contextual pH screen reads; no reactive group
+        // in this matrix is claimed for the bottle. The aluminium ion is
+        // the dissolved form of the acidic salt above.
+        | "KBr"
+        | "CuCl2"
+        | "Na3PO4"
+        | "Al+3"
+        // Missing-species lane (2026-11-24): magnesium chloride and its
+        // hexahydrate read as CaCl2 does; magnetite is an insoluble oxide;
+        // urea is a neutral molecular solute.
+        | "MgCl2"
+        | "bischofite"
+        | "Fe3O4"
+        | "urea"
+        // Generic-Cp lane (2026-11-25): calcium acetate reads as NaOAc does;
+        // litmus and its bleached form are indicator dyes, as bromothymol
+        // blue is.
+        | "Ca(CH3COO)2"
+        | "litmus"
+        | "litmus_ox"
+        // Complex-salts lane (2026-11-25): the hexacyanoferrates hold their
+        // cyanide in an inert Fe(CN)6 core and are not treated as free
+        // cyanide; HCN from hot concentrated acid is a real hazard this
+        // key-level screen does not model. Their insoluble
+        // iron, copper and zinc salts are pigments/precipitates.
+        | "K4Fe(CN)6"
+        | "K3Fe(CN)6"
+        | "Fe(CN)6-4"
+        | "Fe(CN)6-3"
+        | "Prussian_blue"
+        | "Cu2Fe(CN)6"
+        | "Zn2Fe(CN)6"
         | "Pb+2"
         | "Pb(NO3)2"
         | "PE"
@@ -454,6 +633,7 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // explicitly is what makes the row *assessed* rather than merely
         // unlabelled.
         | "anthocyanin"
+        | "anthocyanin_ox"
         // KID-14: poly(vinyl alcohol) is school glue. Borax is a mild
         // irritant a child should not eat, but it carries no reactive group
         // this screen knows, and the L0 screen is about what a mixture does
@@ -497,7 +677,11 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // under `AmmoniaAmines`, whose rules describe ammonia itself.
         | "NH4Cl"
         | "NH4+"
+        // Ammonium sulfate (sweep-D, 2026-12-02): the same ammonium salt
+        // class as ammonium chloride, for the same reason.
+        | "(NH4)2SO4"
         | "Na2SO4"
+        | "K2SO4"
         // The insoluble sulfate: barium that cannot be absorbed.
         | "BaSO4"
         // The registry-solid coverage lane's sparingly soluble halides,
@@ -510,6 +694,40 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         | "Ag3PO4"
         | "PbSO4"
         | "PbI2"
+        // Iodoform (haloform lane, 2026-11-28): a sparingly soluble yellow
+        // organic solid; nothing in this mixture matrix is about it.
+        | "CHI3"
+        // Lead(II) oxide (2026-11-30, the residue of heated lead nitrate):
+        // its hazard is lead toxicity, carried by `handling_hazards`, not a
+        // mixture reaction this matrix rates.
+        | "PbO"
+        // Silver(I) oxide (sweep-D, 2026-12-02, the precipitate of silver
+        // nitrate with hydroxide): a mild oxidant that nothing in this
+        // mixture matrix rates; the absence is a gap in the matrix.
+        | "Ag2O"
+        // Copper(I) sulfide (sweep-B, 2026-12-01, the copper + sulfur
+        // synthesis product): like CuS it is not attacked by dilute
+        // non-oxidising acid at bench scale, so no gas-release group.
+        | "Cu2S"
+        // The sparingly soluble chromates (C1 chromate lane, 2026-11-27):
+        // their hazard is chromium(VI) toxicity and carcinogenicity, carried
+        // by `handling_hazards`, not a mixture reaction this matrix rates.
+        // Unlike the dissolved dichromate they are not filed as a strong
+        // oxidizer: that row describes the soluble salt in acid.
+        | "PbCrO4"
+        | "Ag2CrO4"
+        | "BaCrO4"
+        // Hydroxide-redissolution lane (2026-11-27): aluminium hydroxide is
+        // inert in this matrix as Zn(OH)2 is; nickel(II) hydroxide's hazard
+        // is carcinogenicity, carried by `handling_hazards`, not a mixture
+        // reaction this matrix rates.
+        | "Al(OH)3"
+        | "Ni(OH)2"
+        // Copper(II) and lead(II) sulfide (C1 sulfur lane): not attacked by
+        // dilute non-oxidising acid at bench scale (they are the
+        // acid-insoluble sulfide group), so no gas-release group.
+        | "CuS"
+        | "PbS"
         // BRD-012.S03's food chemistry. The two sugars and the polymer are
         // inert by the same reading that already covers sucrose, maltose
         // and starch.
@@ -642,6 +860,9 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
 /// this set against `species::registry()` — a new species without an
 /// entry here fails CI.
 pub const COVERED_KEYS: &[&str] = &[
+    "Na",
+    "K",
+    "Ca",
     "H+",
     "CO2(aq)",
     "CO3-2",
@@ -662,12 +883,39 @@ pub const COVERED_KEYS: &[&str] = &[
     "PVA",
     "paraffin",
     "anthocyanin",
+    "anthocyanin_ox",
     "betanin",
     "betanin_ox",
     "AgNO3",
     "Ba+2",
     "Ba(OH)2",
     "BaCl2",
+    "KBr",
+    "CuCl2",
+    "Na3PO4",
+    "Al2(SO4)3",
+    "Al+3",
+    "Al(OH)3",
+    "Ni(OH)2",
+    "Ni+2",
+    "MgCl2",
+    "bischofite",
+    "CoCl2",
+    "Co(NO3)2",
+    "cobalt_nitrate_hexahydrate",
+    "Ca(CH3COO)2",
+    "litmus",
+    "litmus_ox",
+    "Co+2",
+    "Fe3O4",
+    "urea",
+    "K4Fe(CN)6",
+    "K3Fe(CN)6",
+    "Fe(CN)6-4",
+    "Fe(CN)6-3",
+    "Prussian_blue",
+    "Cu2Fe(CN)6",
+    "Zn2Fe(CN)6",
     "BaSO4",
     "BaCO3",
     "Br-",
@@ -725,7 +973,13 @@ pub const COVERED_KEYS: &[&str] = &[
     "KI",
     "I-",
     "KIO3",
+    "KClO3",
     "KMnO4",
+    "K2Cr2O7",
+    "K2CrO4",
+    "Cr2O7-2",
+    "CrO4-2",
+    "HCrO4-",
     "KNO3",
     "Mg",
     "Mg+2",
@@ -752,12 +1006,26 @@ pub const COVERED_KEYS: &[&str] = &[
     "Na2SO3",
     "SO3-2",
     "HSO3-",
+    "Na2S",
+    "HS-",
+    "S-2",
+    "H2S(aq)",
     "Na2SO4",
     "NaCl",
     "NaNO3",
+    "NaNO2",
+    "KNO2",
     "NaHCO3",
     "NaHSO3",
     "NaHSO4",
+    "KHSO4",
+    "K2SO4",
+    "HNO3",
+    "Br2",
+    "NO",
+    "NO2",
+    "Cu(NO3)2",
+    "Cr+3",
     "NaOAc",
     "NaOCl",
     "ClO-",
@@ -772,7 +1040,19 @@ pub const COVERED_KEYS: &[&str] = &[
     "Pb(NO3)2",
     "PbCO3",
     "PbSO4",
+    "CuS",
+    "PbS",
+    "ZnS",
     "PbI2",
+    "CHI3",
+    "PbO",
+    "Ag2O",
+    "(NH4)2SO4",
+    "FeS",
+    "Cu2S",
+    "PbCrO4",
+    "Ag2CrO4",
+    "BaCrO4",
     "Pb+2",
     "PE",
     "PET",
@@ -786,6 +1066,11 @@ pub const COVERED_KEYS: &[&str] = &[
     "Zn",
     "Zn(OH)2",
     "Zn+2",
+    "ZnO",
+    "ZnCO3",
+    "MgCO3",
+    "Al2O3",
+    "Cu2(OH)2CO3",
     "ZnSO4",
     "amylase",
     "antlerite",
@@ -978,6 +1263,41 @@ pub struct ExposureFinding {
     pub locations: [String; 2],
 }
 
+/// Reactive groups whose hazard is a gas the acid drives out, with the gas
+/// it is. A DISSOLVED member of such a group can only effervesce once the
+/// solution holds more of the gas than it can keep in solution at one
+/// atmosphere (Henry's law, the registry's own coefficient at the vessel's
+/// temperature). Below that the gas stays dissolved and nothing fizzes:
+/// plain water carries a few micromoles of carbonate from the room's CO2,
+/// and acidifying it releases no froth. Solids are never floored — a lump
+/// of chalk in acid fizzes however little acid there is.
+const GAS_RELEASING_GROUPS: &[(ReactiveGroup, &str)] = &[(ReactiveGroup::Carbonate, "CO2")];
+
+/// The groups of [`GAS_RELEASING_GROUPS`] whose dissolved amount in this
+/// vessel is too small to leave solution as a gas.
+fn dissolved_groups_below_gas_floor(vessel: &Vessel) -> Vec<ReactiveGroup> {
+    let volume_l = vessel.liquid_volume().0;
+    GAS_RELEASING_GROUPS
+        .iter()
+        .filter(|(group, gas)| {
+            let Some(coeff) = kerotakis_core::properties::henry_lookup(gas) else {
+                return false;
+            };
+            let k_h = kerotakis_core::properties::henry_at_t(coeff, vessel.temperature.0).value;
+            let floor = k_h * volume_l;
+            let dissolved: f64 = vessel
+                .contents
+                .iter()
+                .filter(|p| p.phase != kerotakis_core::Phase::Solid)
+                .filter(|p| groups(p.species.0.as_str()).contains(group))
+                .map(|p| p.moles.0)
+                .sum();
+            dissolved < floor
+        })
+        .map(|(group, _)| *group)
+        .collect()
+}
+
 #[derive(Debug, Clone)]
 struct PresentSpecies<'a> {
     key: &'a str,
@@ -997,8 +1317,16 @@ pub fn assess_exposures<'a>(
 ) -> Vec<ExposureFinding> {
     let mut present = Vec::new();
     for (location, vessel) in exposures {
+        let below_gas_floor = dissolved_groups_below_gas_floor(vessel);
         for portion in &vessel.contents {
             if portion.moles.0 <= 1e-12 {
+                continue;
+            }
+            if portion.phase != kerotakis_core::Phase::Solid
+                && groups(portion.species.0.as_str())
+                    .iter()
+                    .any(|g| below_gas_floor.contains(g))
+            {
                 continue;
             }
             present.push(PresentSpecies {
@@ -1076,8 +1404,20 @@ pub fn assess_exposures<'a>(
                     None
                 };
             if let Some((reactive, water)) = water_reactive {
-                push_unique(
-                    &mut findings,
+                // The real-world sentence belongs to the substance, not to
+                // the rule: sodium in water was told about quicklime (D9,
+                // 2026-12-01 sweep). Metals that make hydrogen get their
+                // own sentence; the oxide keeps the slaking one.
+                let finding = if reactive.groups.contains(&ReactiveGroup::ActiveMetal) {
+                    ExposureFinding {
+                        severity: Severity::Caution,
+                        rule: WATER_REACTIVE_SLAKING.rule.to_string(),
+                        hazard: "this substance reacts violently with water, releasing a large amount of heat".to_string(),
+                        real_world: "Reactive metals such as sodium, potassium and calcium react with water to give flammable hydrogen and caustic hydroxide; sodium and potassium release enough heat to ignite the hydrogen, so only a piece the size of a lentil is used, behind a safety screen.".to_string(),
+                        species: [reactive.key.to_string(), water.key.to_string()],
+                        locations: [reactive.location.to_string(), water.location.to_string()],
+                    }
+                } else {
                     ExposureFinding {
                         severity: Severity::Caution,
                         rule: WATER_REACTIVE_SLAKING.rule.to_string(),
@@ -1085,8 +1425,9 @@ pub fn assess_exposures<'a>(
                         real_world: "Quicklime (CaO) in water can reach 100 °C and cause severe burns. Always add the solid to the water slowly, never the reverse.".to_string(),
                         species: [reactive.key.to_string(), water.key.to_string()],
                         locations: [reactive.location.to_string(), water.location.to_string()],
-                    },
-                );
+                    }
+                };
+                push_unique(&mut findings, finding);
             }
         }
     }
@@ -1262,6 +1603,25 @@ const INCOMPATIBLE: &[Incompatibility] = &[
                      in enclosed spaces.",
         final_screen: FinalScreen::Screened,
     },
+    // ── acid + sulfide → H₂S ──────────────────────────────────────
+    // The analogue of `acid-carbonate-co2`, but the gas is the hazard
+    // rather than the froth: hydrogen sulfide is acutely toxic by
+    // inhalation, deadens the sense of smell at harmful concentrations,
+    // and is extremely flammable (ILO/WHO ICSC 0165; GHS H220, H330).
+    // Danger, as the other toxic-gas row `bleach-acid-chlorine` is.
+    Incompatibility {
+        a: ReactiveGroup::AcidStrong,
+        b: ReactiveGroup::Sulfide,
+        severity: Severity::Danger,
+        rule: "acid-sulfide-h2s",
+        hazard: "strong acid and a sulfide release hydrogen sulfide, \
+                 a toxic and flammable gas",
+        real_world: "Hydrogen sulfide smells of rotten eggs at low levels, \
+                     but at harmful levels it deadens the sense of smell, \
+                     so the smell is no warning. It is also highly \
+                     flammable.",
+        final_screen: FinalScreen::Screened,
+    },
     // ── water-reactive ────────────────────────────────────────────
     Incompatibility {
         a: ReactiveGroup::WaterReactive,
@@ -1299,7 +1659,10 @@ fn same_final_finding(before: &ExposureFinding, after: &ExposureFinding) -> bool
             && is_registry_strong_acid(prior_species)
             && matches!(
                 before.rule.as_str(),
-                "bleach-acid-chlorine" | "acid-metal-hydrogen" | "acid-carbonate-co2"
+                "bleach-acid-chlorine"
+                    | "acid-metal-hydrogen"
+                    | "acid-carbonate-co2"
+                    | "acid-sulfide-h2s"
             );
         (final_species_identity(prior_species) == final_species_identity(final_species)
             || strong_acid_projection)
@@ -1774,6 +2137,96 @@ mod tests {
         }
     }
 
+    /// Dissolved carbonate at the level room air leaves in water stays in
+    /// solution when acidified: no fizz hazard (sweep S7).
+    #[test]
+    fn acid_in_water_with_trace_dissolved_carbonate_does_not_fizz() {
+        let mut v = Vessel::new(VesselId(0), "test");
+        v.deposit(SpeciesId::new("water"), Moles(2.775), Phase::Liquid);
+        v.deposit(SpeciesId::new("HCl"), Moles(0.02), Phase::Liquid);
+        v.deposit(SpeciesId::new("CO3-2"), Moles(1e-6), Phase::Aqueous);
+        if let SafetyVerdict::Warn { rule, .. } = ReactiveGroupScreen.assess(&v) {
+            assert_ne!(rule, "acid-carbonate-co2");
+        }
+    }
+
+    /// Dissolved carbonate above what 50 mL can hold as CO2 at 1 atm still
+    /// warns, as does a solid carbonate however small.
+    #[test]
+    fn acid_with_dissolved_carbonate_above_henry_floor_still_fizzes() {
+        let mut v = Vessel::new(VesselId(0), "test");
+        v.deposit(SpeciesId::new("water"), Moles(2.775), Phase::Liquid);
+        v.deposit(SpeciesId::new("HCl"), Moles(0.02), Phase::Liquid);
+        v.deposit(SpeciesId::new("CO3-2"), Moles(0.01), Phase::Aqueous);
+        assert!(matches!(
+            ReactiveGroupScreen.assess(&v),
+            SafetyVerdict::Warn { ref rule, .. } if rule == "acid-carbonate-co2"
+        ));
+        let mut solid = Vessel::new(VesselId(1), "test");
+        solid.deposit(SpeciesId::new("water"), Moles(2.775), Phase::Liquid);
+        solid.deposit(SpeciesId::new("HCl"), Moles(0.02), Phase::Liquid);
+        solid.deposit(SpeciesId::new("CaCO3"), Moles(1e-6), Phase::Solid);
+        assert!(matches!(
+            ReactiveGroupScreen.assess(&solid),
+            SafetyVerdict::Warn { ref rule, .. } if rule == "acid-carbonate-co2"
+        ));
+    }
+
+    #[test]
+    fn acid_and_sulfide_warns_of_hydrogen_sulfide() {
+        let v = vessel_with(&["water", "Na2S", "HCl"]);
+        match ReactiveGroupScreen.assess(&v) {
+            SafetyVerdict::Warn {
+                severity,
+                rule,
+                hazard,
+                ..
+            } => {
+                assert_eq!(rule, "acid-sulfide-h2s");
+                assert_eq!(severity, Severity::Danger);
+                assert!(hazard.contains("hydrogen sulfide"));
+            }
+            other => panic!("expected Danger, got {other:?}"),
+        }
+        // The booking ion carries the same row as the bottle.
+        assert!(groups("HS-").contains(&ReactiveGroup::Sulfide));
+    }
+
+    #[test]
+    fn sulfide_alone_or_sulfate_with_acid_does_not_raise_h2s() {
+        let raised = |keys: &[&str]| {
+            assess_exposures([("vessel", &vessel_with(keys))])
+                .iter()
+                .any(|finding| finding.rule == "acid-sulfide-h2s")
+        };
+        assert!(!raised(&["water", "Na2S"]), "sulfide alone");
+        assert!(
+            !raised(&["water", "Na2SO4", "HCl"]),
+            "sulfate is not sulfide"
+        );
+        assert!(raised(&["water", "Na2S", "HCl"]));
+    }
+
+    /// D9 (2026-12-01 sweep): sodium in water is told about sodium, and
+    /// quicklime keeps its own sentence.
+    #[test]
+    fn water_reactive_real_world_text_names_the_substance() {
+        let real_world = |keys: &[&str]| {
+            assess_exposures([("vessel", &vessel_with(keys))])
+                .into_iter()
+                .find(|finding| finding.rule == WATER_REACTIVE_SLAKING.rule)
+                .map(|finding| finding.real_world)
+                .unwrap()
+        };
+        let sodium = real_world(&["Na", "water"]);
+        assert!(
+            sodium.contains("sodium") && !sodium.contains("Quicklime"),
+            "{sodium}"
+        );
+        let lime = real_world(&["CaO", "water"]);
+        assert!(lime.contains("Quicklime"), "{lime}");
+    }
+
     #[test]
     fn quicklime_and_water_warns() {
         let v = vessel_with(&["CaO", "water"]);
@@ -1950,6 +2403,7 @@ mod tests {
             (&["KMnO4", "ethanol"], "oxidizer-flammable-liquid"),
             (&["HCl", "Mg"], "acid-metal-hydrogen"),
             (&["HCl", "CaCO3"], "acid-carbonate-co2"),
+            (&["HCl", "Na2S"], "acid-sulfide-h2s"),
             (&["CaO", "water"], "water-reactive-slaking"),
         ];
         for (keys, expected) in cases {
@@ -1967,6 +2421,24 @@ mod tests {
         let (labels, assessed) = hazard_assessment("FeCl3");
         assert!(assessed);
         assert!(labels.contains(&"irritant"), "{labels:?}");
+    }
+
+    #[test]
+    fn sodium_sulfide_and_its_booking_ion_are_screened() {
+        assert!(COVERED_KEYS.contains(&"Na2S"));
+        assert!(COVERED_KEYS.contains(&"HS-"));
+        let (labels, assessed) = hazard_assessment("Na2S");
+        assert!(assessed);
+        for label in ["corrosive", "reducing_agent", "toxic"] {
+            assert!(labels.contains(&label), "{labels:?}");
+        }
+        assert!(groups("HS-").contains(&ReactiveGroup::ReducingAgent));
+        assert!(!groups("HS-").contains(&ReactiveGroup::BaseStrong));
+        for key in ["S-2", "H2S(aq)"] {
+            assert!(COVERED_KEYS.contains(&key));
+            assert!(groups(key).contains(&ReactiveGroup::Sulfide), "{key}");
+            assert!(!groups(key).contains(&ReactiveGroup::FlammableGas), "{key}");
+        }
     }
 
     #[test]

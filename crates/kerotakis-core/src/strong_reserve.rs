@@ -183,6 +183,7 @@ pub const WEAK_BUFFERS: &[(&str, &str)] = &[
     ("NH4+", "ammonia"),
     ("NH4Cl", "ammonia"),
     ("NH4NO3", "ammonia"),
+    ("(NH4)2SO4", "ammonia"),
     ("H3PO4", "phosphate"),
     ("H2PO4-", "phosphate"),
     ("HPO4-2", "phosphate"),
@@ -199,6 +200,12 @@ pub const WEAK_BUFFERS: &[(&str, &str)] = &[
     ("HClO", "hypochlorite"),
     ("NaOCl", "hypochlorite"),
     ("hydrogen_sulfide", "sulfide"),
+    // H2S/HS- (pKa1 about 7) and HS-/S2- (about 13): sodium sulfide and
+    // the ion it books as are pH-dependent bases, never a strong reserve.
+    ("Na2S", "sulfide"),
+    ("HS-", "sulfide"),
+    ("S-2", "sulfide"),
+    ("H2S(aq)", "sulfide"),
     ("H2C2O4", "organic acid"),
     ("citric_acid", "organic acid"),
     ("C6H5O7-3", "organic acid"),

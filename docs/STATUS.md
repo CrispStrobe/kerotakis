@@ -1,11 +1,40 @@
-# Kerotakis current state — 2026-11-12
+# Kerotakis current state — 2026-11-21
+
+**2026-11-14 reviewed delivery follow-through:** [Historical coverage](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/working-experiments-20261114-reviewed-sp012.json) is426/468 originals,42remaining,430catalog entries with all429 predecessor objects exact. [The actual predecessor failures and scoped review](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/pr882-reviewed-followups-20261114/README.md) preserve both platform artifacts and full original expectations. Only six lesson blocks and25 mass lines are updated;107 lesson blocks and every other scene line remain exact. Finite-owned-dose successor controls retain all genuine unsupported-stock/phase and atomic rollback cases and add strict signed-clock/overdraw checks. Runtime chemistry, routing and1e-10component/charge bounds are unchanged. Corrected-head full platform/preflight/fleet and successor-test execution remain required before readiness. Proper selector/floor guards passed on predecessor439 on both platforms, not on PR883; the zero-match filter earns no control credit. Historical qualifications do not depend on this delivery gate.
 
 **2026-11-14 current coverage:** [The catalog](https://github.com/CrispStrobe/kerotakis/blob/15b63aacc/audits/working-experiments-20261114-reviewed-mo003.json) contains 428 entries representing **424/468 originals, 44 remaining**. [MO003 evidence](https://github.com/CrispStrobe/kerotakis/blob/15b63aacc/audits/mo003-finite-carbonate-owner-20261114/README.md) earns both unchanged original criteria at source `4aca6ecd1`, with all 427 predecessor objects preserved. Its 93 output hashes, 43 matched focused tests, full physical ledgers and 500-prompt check verify the source-specific qualification. The selector filter matched zero tests: correctly matched selector/floor controls and full applicable source/platform/fleet acceptance remain delivery gates. PR882 is the separate reviewed prerequisite; its active head and acceptance must be preserved. Earlier coverage figures below describe historical checkpoints.
 
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## Release v0.1.7 (2026-11-23)
+
+- GitHub release [v0.1.7](https://github.com/CrispStrobe/kerotakis/releases/tag/v0.1.7) published (latest): AppImage, deb, universal dmg, x64 setup.exe, msi (tag `0f4ebc1b`), plus signed Android `Kerotakis_0.1.7_universal.apk` / `.aab` built from main `52de0b69` (version 0.1.7). APK (v2) and AAB certificate SHA-256 `55940a57…d345` = `ANDROID_RELEASE_CERT_SHA256`, checked in the workflow and independently.
+- Android pipeline fixes: #902 Python 3.12 + lint follows `tauri android/ios build`; #903 release signingConfig + certificate verification step; #904 one pinned NDK + cache key; #905 Gradle script fix.
+- Production `/api/health` revision `0f4ebc1b` (= tag). GitHub Pages deployed from `0f4ebc1b`.
+- TestFlight: iOS build 7 / macOS build 6 (0.1.7) VALID, assigned to Internal Testers and Public Beta; external beta review WAITING_FOR_REVIEW for both.
+
 ## Production and qualification
+
+**2026-11-21:** `main` is at `5e0d5897` (integration PR #897, folding #890, #893 and #894):
+- hydrogen sulfide now fizzes from the sulfide fast endpoint, as one `GasEvolved hydrogen_sulfide`
+  event, with a `not-modeled.sulfide-fast-endpoint` note in EN/DE/FR (#890);
+- typed formulas such as CH4, C3H8 and C4H10 resolve to registry species, while engine-internal
+  names stay exact so hydrocarbon combustion networks keep working (#893);
+- carbonate and hydroxide solids such as MgCO3 and Mg(OH)2 now decompose on heating; MgCO3 has a
+  sourced NASA Cp record and regenerated goldens (#894).
+
+The full local gate passed once on the final head; see [PR-WORKFLOW.md](PR-WORKFLOW.md) for the
+local-gate merge policy that replaced waiting on hosted CI queues. Not yet deployed to production.
+v0.1.6 (macOS build 5, iOS build 6) is on TestFlight for internal testers and is waiting for
+public-beta review.
+
+**Round 7 / v0.1.6 (2026-11-20):** app 0.1.6 (macOS build 5, iOS build 6) from
+`integrate/round7-20261119`. Zero-time repeats of an addition now read the same native solvent
+diagnostics to solver precision (1e-8 relative, was 1e-4; see
+[zero-time-determinism-20261119.md](zero-time-determinism-20261119.md)). Hosted validation (Kaggle `dh`)
+passed lints, clippy, curiosity, codex and all named original runs; tr-006 keeps its known
+finite-feed refusal.
 
 Production is `731931f090e3bc41059d0aef98ae64ca0223138b`. The [working catalog](https://github.com/CrispStrobe/kerotakis/blob/audit/systematic-chemistry-20261002/audits/working-experiments-20261114-reviewed-an006.json)
 has **418 entries and 418 distinct catalog IDs**, representing **414 unique originals out of the fixed

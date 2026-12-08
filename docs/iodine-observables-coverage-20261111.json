@@ -2,8 +2,8 @@
   "schema": "kerotakis/iodine-observables-coverage-v1",
   "solvent": "hexane",
   "counts": {
-    "ion-stays-aqueous": 40,
-    "neutral-refused": 148,
+    "ion-stays-aqueous": 51,
+    "neutral-refused": 204,
     "partitions": 9
   },
   "cases": [
@@ -38,6 +38,11 @@
   "species": [
     {
       "species": "Ag+",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
+      "species": "Al+3",
       "class": "ion-stays-aqueous",
       "basis": null
     },
@@ -82,12 +87,42 @@
       "basis": null
     },
     {
+      "species": "Co+2",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
+      "species": "Cr+3",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
+      "species": "Cr2O7-2",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
+      "species": "CrO4-2",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
       "species": "Cu+1",
       "class": "ion-stays-aqueous",
       "basis": null
     },
     {
       "species": "Cu+2",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
+      "species": "Fe(CN)6-3",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
+      "species": "Fe(CN)6-4",
       "class": "ion-stays-aqueous",
       "basis": null
     },
@@ -122,7 +157,17 @@
       "basis": null
     },
     {
+      "species": "HCrO4-",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
       "species": "HPO4-2",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
+      "species": "HS-",
       "class": "ion-stays-aqueous",
       "basis": null
     },
@@ -187,6 +232,11 @@
       "basis": null
     },
     {
+      "species": "Ni+2",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
       "species": "OH-",
       "class": "ion-stays-aqueous",
       "basis": null
@@ -198,6 +248,11 @@
     },
     {
       "species": "Pb+2",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
+      "species": "S-2",
       "class": "ion-stays-aqueous",
       "basis": null
     },
@@ -237,12 +292,27 @@
       "basis": null
     },
     {
+      "species": "(NH4)2SO4",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "Ag",
       "class": "neutral-refused",
       "basis": null
     },
     {
       "species": "Ag2CO3",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "Ag2CrO4",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "Ag2O",
       "class": "neutral-refused",
       "basis": null
     },
@@ -277,6 +347,21 @@
       "basis": null
     },
     {
+      "species": "Al(OH)3",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "Al2(SO4)3",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "Al2O3",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "Ba(OH)2",
       "class": "neutral-refused",
       "basis": null
@@ -292,12 +377,27 @@
       "basis": null
     },
     {
+      "species": "BaCrO4",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "BaSO4",
       "class": "neutral-refused",
       "basis": null
     },
     {
+      "species": "Br2",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "C",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "CHI3",
       "class": "neutral-refused",
       "basis": null
     },
@@ -313,6 +413,16 @@
     },
     {
       "species": "CO2(aq)",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "Ca",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "Ca(CH3COO)2",
       "class": "neutral-refused",
       "basis": null
     },
@@ -347,7 +457,22 @@
       "basis": null
     },
     {
+      "species": "Co(NO3)2",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "CoCl2",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "Cu",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "Cu(NO3)2",
       "class": "neutral-refused",
       "basis": null
     },
@@ -357,12 +482,37 @@
       "basis": null
     },
     {
+      "species": "Cu2(OH)2CO3",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "Cu2Fe(CN)6",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "Cu2O",
       "class": "neutral-refused",
       "basis": null
     },
     {
+      "species": "Cu2S",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "CuCl2",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "CuO",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "CuS",
       "class": "neutral-refused",
       "basis": null
     },
@@ -392,7 +542,17 @@
       "basis": null
     },
     {
+      "species": "Fe3O4",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "FeCl3",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "FeS",
       "class": "neutral-refused",
       "basis": null
     },
@@ -413,6 +573,11 @@
     },
     {
       "species": "H2O2",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "H2S(aq)",
       "class": "neutral-refused",
       "basis": null
     },
@@ -452,7 +617,57 @@
       "basis": null
     },
     {
+      "species": "HNO3",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "K",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "K2Cr2O7",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "K2CrO4",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "K2SO4",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "K3Fe(CN)6",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "K4Fe(CN)6",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "KBr",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "KCl",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "KClO3",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "KHSO4",
       "class": "neutral-refused",
       "basis": null
     },
@@ -468,6 +683,11 @@
     },
     {
       "species": "KMnO4",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "KNO2",
       "class": "neutral-refused",
       "basis": null
     },
@@ -493,6 +713,16 @@
     },
     {
       "species": "Mg(OH)2",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "MgCO3",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "MgCl2",
       "class": "neutral-refused",
       "basis": null
     },
@@ -537,12 +767,32 @@
       "basis": null
     },
     {
+      "species": "NO",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "NO2",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "Na",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "Na2B4O7",
       "class": "neutral-refused",
       "basis": null
     },
     {
       "species": "Na2CO3",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "Na2S",
       "class": "neutral-refused",
       "basis": null
     },
@@ -558,6 +808,11 @@
     },
     {
       "species": "Na2SO4",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "Na3PO4",
       "class": "neutral-refused",
       "basis": null
     },
@@ -587,6 +842,11 @@
       "basis": null
     },
     {
+      "species": "NaNO2",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "NaNO3",
       "class": "neutral-refused",
       "basis": null
@@ -603,6 +863,11 @@
     },
     {
       "species": "NaOH",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "Ni(OH)2",
       "class": "neutral-refused",
       "basis": null
     },
@@ -652,12 +917,32 @@
       "basis": null
     },
     {
+      "species": "PbCrO4",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "PbI2",
       "class": "neutral-refused",
       "basis": null
     },
     {
+      "species": "PbO",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "PbS",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "PbSO4",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "Prussian_blue",
       "class": "neutral-refused",
       "basis": null
     },
@@ -687,6 +972,26 @@
       "basis": null
     },
     {
+      "species": "Zn2Fe(CN)6",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "ZnCO3",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "ZnO",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "ZnS",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "ZnSO4",
       "class": "neutral-refused",
       "basis": null
@@ -703,6 +1008,11 @@
     },
     {
       "species": "anthocyanin",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "anthocyanin_ox",
       "class": "neutral-refused",
       "basis": null
     },
@@ -728,6 +1038,11 @@
     },
     {
       "species": "betanin_ox",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "bischofite",
       "class": "neutral-refused",
       "basis": null
     },
@@ -773,6 +1088,11 @@
     },
     {
       "species": "citric_acid",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "cobalt_nitrate_hexahydrate",
       "class": "neutral-refused",
       "basis": null
     },
@@ -907,6 +1227,16 @@
       "basis": null
     },
     {
+      "species": "litmus",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "litmus_ox",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "malic_acid",
       "class": "neutral-refused",
       "basis": null
@@ -968,6 +1298,11 @@
     },
     {
       "species": "uranium",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "urea",
       "class": "neutral-refused",
       "basis": null
     },

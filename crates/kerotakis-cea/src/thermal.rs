@@ -348,12 +348,54 @@ fn owned_thermal_error(reason: Phrase, detail: impl Into<String>) -> SolveError 
     }
 }
 
+/// The iron oxides a burn can leave, with the equation each is reported by.
+const IRON_OXIDE_BURNS: &[(&str, &str)] = &[
+    ("Fe2O3", "4 Fe(s) + 3 O₂(g) → 2 Fe₂O₃(s)"),
+    ("Fe3O4", "3 Fe(s) + 2 O₂(g) → Fe₃O₄(s)"),
+];
+
+/// Registry keys kept out of the equilibrium product pool.
+///
+/// The redox species (2026-11-25) joined the registry to switch on aqueous
+/// redox and acid routes. Several have NASA records (NO, NO2, HNO3, Br2,
+/// K2SO4, ...); admitting them changed burning-in-air flame temperatures
+/// (codex lessons computed 2507 C against a reviewed 2566-2569 C) and broke
+/// convergence of the zinc phase-feed controls. They stay out of the
+/// combustion product pool until that is reviewed as its own lane.
+// TODO(redox-species-20261125): admit NO/NO2 to combustion with a reviewed
+// flame-temperature adjudication.
+///
+const CEA_WITHHELD: &[&str] = &["NO", "NO2", "HNO3", "Br2", "Cu(NO3)2", "KHSO4", "K2SO4"];
+
+/// Registry keys the Gibbs route takes only as an oxidiser beside a fuel.
+///
+/// A metal nitrate or nitrite heated ON ITS OWN is owned by
+/// `kerotakis_core::nitrate_decomposition`, which decomposes it from a
+/// cited onset by cation class (2026-11-28 sweep, S2/S3): left to this
+/// route, sodium nitrate went to its nitrite well below the 600 °C onset
+/// Stern (1972) reports and then on to liquid sodium, with no oxygen booked.
+/// Heated WITH a fuel (`kerotakis_core::combustion::holds_fuel`) it is the
+/// oxidiser of a combustion, potassium nitrate and sugar, and that is this
+/// route's: withholding the salt there too made the charge unmappable and
+/// the mixture stopped burning at all (regression of #941).
+///
+/// Copper(II) sulfate joined (2026-12-01 sweep, D1) for the same reason:
+/// heated alone through this route it became CuO + SO2 and the half mole of
+/// O2 per formula unit was folded into the air reservoir and never reported.
+/// `kerotakis_core::salt_decomposition` owns the salt heated on its own.
+const CEA_FUEL_GATED: &[&str] = &[
+    "NaNO3", "KNO3", "AgNO3", "Pb(NO3)2", "NaNO2", "KNO2", "CuSO4",
+];
+
 /// Registry key → CEA species name, derived by matching chemical formulas.
 fn mapping() -> &'static BTreeMap<&'static str, &'static str> {
     static MAP: OnceLock<BTreeMap<&'static str, &'static str>> = OnceLock::new();
     MAP.get_or_init(|| {
         let mut map = BTreeMap::new();
         for reg in species::REGISTRY {
+            if CEA_WITHHELD.contains(&reg.key) {
+                continue;
+            }
             let Some(want) = formula_composition(reg.formula) else {
                 continue;
             };
@@ -517,13 +559,28 @@ fn held_solid_feed(vessel: &Vessel, key: &str) -> Option<(&'static Species, f64,
     h.is_finite().then_some((record, h, high))
 }
 
-/// The CEA species a registry key resolves to, if any.
+/// The CEA species a registry key resolves to, if any. A fuel-gated
+/// oxidiser ([`CEA_FUEL_GATED`]) resolves only through
+/// [`cea_name_with_fuel`].
 pub fn cea_name(registry_key: &str) -> Option<&'static str> {
+    if CEA_FUEL_GATED.contains(&registry_key) {
+        return None;
+    }
     mapping().get(registry_key).copied()
 }
 
+/// [`cea_name`] for a charge that does (`fuel`) or does not hold a fuel.
+pub fn cea_name_with_fuel(registry_key: &str, fuel: bool) -> Option<&'static str> {
+    if fuel && CEA_FUEL_GATED.contains(&registry_key) {
+        return mapping().get(registry_key).copied();
+    }
+    cea_name(registry_key)
+}
+
+/// Ungated: a fuel-gated oxidiser reaches this only as the feed of a charge
+/// [`charge`] has already admitted with its fuel.
 fn cea_species(registry_key: &str) -> Option<&'static Species> {
-    let name = cea_name(registry_key)?;
+    let name = *mapping().get(registry_key)?;
     db().get(name).or_else(|| db().get_reactant(name))
 }
 
@@ -607,6 +664,68 @@ fn formula_composition(formula: &str) -> Option<BTreeMap<String, f64>> {
     (!counts.is_empty()).then_some(counts)
 }
 
+/// Oxides this route reaches only through a compound of their metal.
+///
+/// Zinc oxide and corundum entered the registry (2026-11-20): zinc oxide so
+/// that zinc carbonate has an oxide to decompose to, corundum as a reagent a
+/// learner can put on the bench. Admitting
+/// either as a product of EVERY hot charge would also open a route the solver
+/// never had: a bare lump of zinc or a sheet of aluminium foil burning away
+/// to oxide the moment it passes 500 K in room air. Whether a metal does that
+/// is a question of oxidation kinetics — molten zinc and hot foil keep an
+/// oxide skin and do not burn through, finely divided aluminium does — and
+/// these records make no claim about it. So each such oxide is a candidate
+/// product only when the charge already holds a compound of its metal (its
+/// carbonate, hydroxide, or the oxide itself); for the bare metal alone the
+/// pool is exactly what it was before these rows existed. Lead(II) oxide
+/// joined (2026-11-30) as the residue of heated lead nitrate, under the same
+/// rule: a bead of lead melting in air keeps its dross skin, and these rows
+/// make no claim about how fast it oxidises.
+const COMPOUND_ONLY_OXIDES: &[(&str, &str)] = &[("ZnO", "Zn"), ("Al2O3", "Al"), ("PbO", "Pb")];
+
+/// The alkali metals. No thermal route may make one out of its salt.
+const ALKALI_METALS: &[&str] = &["Li", "Na", "K", "Rb", "Cs"];
+
+/// Element compositions of the [`COMPOUND_ONLY_OXIDES`] this charge may not
+/// form, and of the alkali metals it may not make.
+///
+/// An alkali metal is withheld unless the charge already holds the metal
+/// itself: reducing a sodium or potassium salt to the metal takes
+/// electrolysis or a stronger reductant than anything a burner offers, and
+/// the 2026-11-28 sweep caught this route turning hot sodium nitrite into
+/// liquid sodium (S2). A lump of sodium burning in air still has its metal,
+/// its vapour and its oxides to reach; only a charge without the metal loses
+/// them. Pure-metal compositions (`Na`, `Na2`) are withheld; compounds are not.
+fn withheld_oxides(mapped: &[(SpeciesId, f64)]) -> Vec<BTreeMap<String, f64>> {
+    let mut withheld = withheld_compound_only_oxides(mapped);
+    for metal in ALKALI_METALS {
+        if mapped.iter().any(|(id, _)| id.0 == *metal) {
+            continue;
+        }
+        for atoms in [1.0, 2.0] {
+            withheld.push(BTreeMap::from([((*metal).to_string(), atoms)]));
+        }
+    }
+    withheld
+}
+
+fn withheld_compound_only_oxides(mapped: &[(SpeciesId, f64)]) -> Vec<BTreeMap<String, f64>> {
+    COMPOUND_ONLY_OXIDES
+        .iter()
+        .filter(|(_, metal)| {
+            !mapped.iter().any(|(id, _)| {
+                id.0 != *metal
+                    && species::lookup_key(&id.0)
+                        .and_then(|data| formula_composition(data.formula))
+                        .is_some_and(|composition| composition.contains_key(*metal))
+            })
+        })
+        .filter_map(|(oxide, _)| {
+            species::lookup_key(oxide).and_then(|data| formula_composition(data.formula))
+        })
+        .collect()
+}
+
 /// The species a mixture of these elements may resolve into: exactly those
 /// the registry can name, plus the atmosphere.
 ///
@@ -616,7 +735,7 @@ fn formula_composition(formula: &str) -> Option<BTreeMap<String, f64>> {
 /// (losing mass) or showing the user a formula with no story attached.
 /// Widening what the lab can discover is therefore a deliberate act:
 /// name the substance in the registry, and the solver can find it.
-fn pool_for(elements: &[String]) -> Vec<&'static Species> {
+fn pool_for(elements: &[String], withheld: &[BTreeMap<String, f64>]) -> Vec<&'static Species> {
     let mut names: Vec<&'static str> = species::REGISTRY
         .iter()
         .filter_map(|r| cea_name(r.key))
@@ -680,6 +799,7 @@ fn pool_for(elements: &[String]) -> Vec<&'static Species> {
         })
         .collect();
     pool.extend(siblings);
+    pool.retain(|s| !withheld.contains(&s.composition));
     pool.sort_by(|a, b| a.name.cmp(&b.name));
     pool.dedup_by(|a, b| a.name == b.name);
     pool
@@ -705,6 +825,77 @@ struct Charge {
     used_feed_thermo: bool,
     /// Core-owned, explicitly model-limited superheated solid feeds.
     solid_continuations: Vec<(SpeciesId, f64)>,
+    /// Oxidiser salts with a decomposition row but no NASA record, beside a
+    /// fuel and still below their cited onset: `(salt, onset K)`. Nothing is
+    /// solved while one is held; see [`oxidiser_feeds`].
+    held_oxidisers: Vec<(SpeciesId, f64)>,
+}
+
+/// An oxidiser salt beside a fuel, entered into the charge as the products
+/// of its cited decomposition row.
+///
+/// Potassium chlorate has no record in NASA CEA's `thermo.inp`, so a charge
+/// holding it and a fuel (sugar, sulfur, charcoal) used to decline outright:
+/// the mixture did nothing at all, and an `ignite` showed only the potassium
+/// flame colour (2026-12-01 follow-up to sweep D8). Heated alone the salt is
+/// `kerotakis_core::salt_decomposition`'s; beside a fuel, past its cited
+/// onset, its oxygen is what the fuel burns in. So any row of that table
+/// whose salt has no NASA record enters this charge as its row's residues
+/// and gases (each of which must have one), and the row's cited standard
+/// reaction enthalpy prices the difference:
+///
+/// H(salt, T) = Σ n·H(product, T) − ΔH°r(298.15 K),
+///
+/// which assumes the reaction's ΔCp is zero, the same assumption the row
+/// already makes when it decomposes the salt alone. The offset is carried
+/// on the first residue's feed (one mole of KCl per mole of KClO3).
+///
+/// Returns `None` when this portion is not such a salt, its row does not
+/// balance, or a product has no in-range record; `Some(Err(onset))` when it
+/// is one but the vessel is below the onset that applies; otherwise the
+/// feeds `(record, moles, enthalpy per mole)`.
+#[allow(clippy::type_complexity)]
+fn oxidiser_feeds(
+    vessel: &Vessel,
+    portion: &Portion,
+) -> Option<Result<Vec<(&'static Species, f64, f64)>, f64>> {
+    use kerotakis_core::salt_decomposition as salts;
+    if !matches!(portion.phase, Phase::Solid | Phase::Liquid) {
+        return None;
+    }
+    let row = salts::ROWS.iter().find(|r| r.salt == portion.species.0)?;
+    if !salts::row_balances(row) {
+        return None;
+    }
+    let onset = salts::onset_k(row, vessel)?;
+    let t = vessel.temperature.0;
+    if t < onset {
+        return Some(Err(onset));
+    }
+    let mut feeds = Vec::new();
+    for (index, (key, n)) in row.residues.iter().enumerate() {
+        let record = [Phase::Solid, Phase::Liquid]
+            .into_iter()
+            .filter_map(|phase| feed_species(key, phase, t))
+            .find(|s| in_record(s, t) && !s.is_gas())?;
+        let mut h = enthalpy_within_record(record, t)?;
+        if index == 0 {
+            h -= row.heat_j_per_mol / n;
+        }
+        feeds.push((record, n * portion.moles.0, h));
+    }
+    if feeds.is_empty() {
+        return None;
+    }
+    for (key, n) in row.gases {
+        let record = feed_species(key, Phase::Gas, t).filter(|s| s.is_gas() && in_record(s, t))?;
+        feeds.push((
+            record,
+            n * portion.moles.0,
+            enthalpy_within_record(record, t)?,
+        ));
+    }
+    Some(Ok(feeds))
 }
 
 fn charge(vessel: &Vessel) -> Option<Charge> {
@@ -716,6 +907,12 @@ fn charge(vessel: &Vessel) -> Option<Charge> {
     if has_liquid_water {
         return None;
     }
+    // A metal and sulfur heated together, or the sulfide they made, are
+    // `kerotakis_core::sulfide_synthesis`'s (D6, 2026-12-01 sweep): left to
+    // this route the pair burnt to Fe3O4 and SO2 in room air and never met.
+    if kerotakis_core::sulfide_synthesis::holds_synthesis_charge(vessel) {
+        return None;
+    }
 
     let mut budget: BTreeMap<String, f64> = BTreeMap::new();
     let mut mapped = Vec::new();
@@ -723,9 +920,31 @@ fn charge(vessel: &Vessel) -> Option<Charge> {
     let mut solid_continuations = Vec::new();
     let mut condensed_moles = 0.0;
     let mut used_feed_thermo = false;
+    let mut held_oxidisers = Vec::new();
+    let fuel = kerotakis_core::combustion::holds_fuel(vessel);
     for p in &vessel.contents {
-        let Some(cea) = cea_name(&p.species.0) else {
-            return None; // something here is outside the NASA data: decline
+        let Some(cea) = cea_name_with_fuel(&p.species.0, fuel) else {
+            match fuel.then(|| oxidiser_feeds(vessel, p)).flatten() {
+                Some(Ok(products)) => {
+                    for (s, moles, h) in products {
+                        feeds.push((s, moles, Some(h)));
+                        for (el, count) in &s.composition {
+                            *budget.entry(el.clone()).or_insert(0.0) += count * moles;
+                        }
+                        if !s.is_gas() {
+                            condensed_moles += moles;
+                        }
+                    }
+                    mapped.push((p.species.clone(), p.moles.0));
+                    continue;
+                }
+                Some(Err(onset)) => {
+                    held_oxidisers.push((p.species.clone(), onset));
+                    continue;
+                }
+                // Something here is outside the NASA data: decline.
+                None => return None,
+            }
         };
         used_feed_thermo |= db().get(cea).is_none() && db().get_reactant(cea).is_some();
         let s = feed_species(&p.species.0, p.phase, vessel.temperature.0)?;
@@ -807,6 +1026,7 @@ fn charge(vessel: &Vessel) -> Option<Charge> {
         feeds,
         used_feed_thermo,
         solid_continuations,
+        held_oxidisers,
     })
 }
 
@@ -947,6 +1167,24 @@ impl Equilibrator for ThermalEquilibrator {
                 })
                 .collect());
         }
+        // An oxidiser beside a fuel below its cited decomposition onset: the
+        // lab holds no reviewed ignition temperature for the mixture, so it
+        // burns nothing and says which datum is missing.
+        if let Some((salt, onset)) = charge.held_oxidisers.first() {
+            return Ok(vec![Event::not_modeled(
+                vessel.id,
+                kerotakis_core::ops::NotModelledCause::NoReviewedDatum,
+                Phrase::new(
+                    "not-modeled.oxidiser-below-onset",
+                    "{species} beside a fuel at {temperature} K: below its cited {onset} K decomposition onset the lab has no reviewed ignition temperature for the mixture, so nothing is burned and the contents are left as they are",
+                    vec![
+                        ("species".into(), Slot::text(salt.0.clone())),
+                        ("temperature".into(), Slot::number(format!("{:.1}", vessel.temperature.0))),
+                        ("onset".into(), Slot::number(format!("{onset:.1}"))),
+                    ],
+                ),
+            )]);
+        }
         // This route admits a room-air reservoir and vents its gaseous
         // products. A finite or swept boundary cannot borrow that reservoir:
         // doing so discards owned oxygen/nitrogen and even sealed products.
@@ -963,13 +1201,13 @@ impl Equilibrator for ThermalEquilibrator {
             )]);
         }
         let elements: Vec<String> = charge.budget.keys().cloned().collect();
-        let mut pool = pool_for(&elements);
+        let mut pool = pool_for(&elements, &withheld_oxides(&charge.mapped));
         if charge.used_feed_thermo {
             let feed_stems = charge
                 .mapped
                 .iter()
                 .filter_map(|(id, _)| {
-                    let name = cea_name(&id.0)?;
+                    let name = *mapping().get(id.0.as_str())?;
                     db().get_reactant(name)
                         .is_some()
                         .then(|| cea_identity_stem(name))
@@ -1215,18 +1453,24 @@ impl Equilibrator for ThermalEquilibrator {
             if !s.is_gas() {
                 continue;
             }
-            // Air that stayed air is the reservoir's business.
-            if AIR.iter().any(|(n, _)| n == name) {
-                continue;
-            }
-            if *moles < kerotakis_core::OBSERVABLE_MOLES {
+            // Air that stayed air is the reservoir's business; only what
+            // the charge itself added to it was evolved. Skipping the whole
+            // air species hid the oxygen a decomposition releases: copper
+            // sulfate reported CuO + SO2 and an O atom per formula unit went
+            // unreported (2026-12-01 sweep, D1).
+            let evolved = if AIR.iter().any(|(n, _)| n == name) {
+                moles - charge.air.get(name).copied().unwrap_or(0.0)
+            } else {
+                *moles
+            };
+            if evolved < kerotakis_core::OBSERVABLE_MOLES {
                 continue;
             }
             let reg = registry_row(name)?;
             events.push(Event::GasEvolved {
                 vessel: vessel.id,
                 species: SpeciesId::new(reg.key),
-                moles: Moles(*moles),
+                moles: Moles(evolved),
             });
         }
 
@@ -1324,19 +1568,27 @@ impl Equilibrator for ThermalEquilibrator {
                 equation: equation.to_string(),
             });
         }
+        // Burning iron names each oxide the minimisation actually left:
+        // hematite in plenty of oxygen, magnetite where the oxygen ran short
+        // or the flame sat on the hematite/magnetite boundary, both where
+        // the lever rule mixed them.
         if !events.is_empty()
             && charge
                 .mapped
                 .iter()
                 .any(|(species, amount)| species.0 == "Fe" && *amount > 1e-12)
-            && contents
-                .iter()
-                .any(|portion| portion.species.0 == "Fe2O3" && portion.moles.0 > 1e-12)
         {
-            events.push(Event::ReactionOccurred {
-                vessel: vessel.id,
-                equation: "4 Fe(s) + 3 O₂(g) → 2 Fe₂O₃(s)".to_string(),
-            });
+            for (oxide, equation) in IRON_OXIDE_BURNS {
+                if contents
+                    .iter()
+                    .any(|portion| portion.species.0 == *oxide && portion.moles.0 > 1e-12)
+                {
+                    events.push(Event::ReactionOccurred {
+                        vessel: vessel.id,
+                        equation: equation.to_string(),
+                    });
+                }
+            }
         }
 
         let changed = !events.is_empty();
@@ -1720,7 +1972,10 @@ mod phase_feed_tests {
             .map(|(_, n, h)| n * h.unwrap())
             .sum::<f64>()
             + air_enthalpy(&charge, 1200.0);
-        let pool = pool_for(&charge.budget.keys().cloned().collect::<Vec<_>>());
+        let pool = pool_for(
+            &charge.budget.keys().cloned().collect::<Vec<_>>(),
+            &withheld_oxides(&charge.mapped),
+        );
         assert!(pool.iter().any(|s| s.name == "Cu2O(cr)"));
         assert!(pool.iter().any(|s| s.name == "Cu2O(L)"));
         let atmosphere = OpenAtmosphere {
@@ -1922,7 +2177,10 @@ mod phase_feed_tests {
 
             vessel.thermal_mode = ThermalMode::Adiabatic;
             let target = 0.1 * feed.2.unwrap() + air_enthalpy(&charge, t);
-            let pool = pool_for(&charge.budget.keys().cloned().collect::<Vec<_>>());
+            let pool = pool_for(
+                &charge.budget.keys().cloned().collect::<Vec<_>>(),
+                &withheld_oxides(&charge.mapped),
+            );
             let atmosphere = OpenAtmosphere {
                 admitted: charge.air.clone(),
                 inlet_k: t,
@@ -1995,5 +2253,152 @@ mod phase_feed_tests {
             db().get("CH3OH").unwrap().h(1200.0)
         );
         assert!(enthalpy_within_record(methanol, 100.0).is_none());
+    }
+}
+
+#[cfg(test)]
+mod alkali_metal_guard_tests {
+    use super::*;
+
+    fn pool_has_metal(mapped: &[(SpeciesId, f64)], metal: &str) -> bool {
+        let elements: Vec<String> = ["Na", "K", "N", "O", "Cl"]
+            .iter()
+            .map(|e| e.to_string())
+            .collect();
+        pool_for(&elements, &withheld_oxides(mapped))
+            .iter()
+            .any(|s| s.composition.keys().all(|el| el == metal))
+    }
+
+    #[test]
+    fn a_salt_alone_cannot_reach_its_alkali_metal() {
+        // S2 (2026-11-28): hot sodium nitrite became liquid sodium. With no
+        // metal in the charge, no pure sodium or potassium record is a
+        // candidate product, in any phase.
+        let salt = [(SpeciesId::new("NaCl"), 0.01)];
+        assert!(!pool_has_metal(&salt, "Na"));
+        assert!(!pool_has_metal(&salt, "K"));
+    }
+
+    #[test]
+    fn the_metal_itself_keeps_its_phases() {
+        // A lump of sodium still has its own records to melt and burn through.
+        let metal = [(SpeciesId::new("Na"), 0.01)];
+        assert!(pool_has_metal(&metal, "Na"));
+        assert!(!pool_has_metal(&metal, "K"));
+    }
+
+    #[test]
+    fn nitrates_and_nitrites_are_owned_by_the_core_route() {
+        for key in [
+            "NaNO3", "KNO3", "NaNO2", "KNO2", "AgNO3", "Pb(NO3)2", "Cu(NO3)2",
+        ] {
+            assert!(
+                cea_name(key).is_none(),
+                "{key} still maps into the Gibbs route"
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod fuel_gated_oxidiser_tests {
+    use super::*;
+
+    #[test]
+    fn a_nitrate_maps_only_beside_a_fuel() {
+        for key in CEA_FUEL_GATED {
+            assert!(cea_name_with_fuel(key, false).is_none(), "{key} alone");
+        }
+        assert!(cea_name_with_fuel("KNO3", true).is_some());
+        assert!(cea_name_with_fuel("NaNO3", true).is_some());
+        // An unconditionally withheld key stays out even with a fuel.
+        assert!(cea_name_with_fuel("Cu(NO3)2", true).is_none());
+    }
+
+    #[test]
+    fn sugar_and_charcoal_count_as_fuel_and_salt_does_not() {
+        use kerotakis_core::combustion::is_fuel;
+        assert!(is_fuel("sucrose"));
+        assert!(is_fuel("C"));
+        assert!(!is_fuel("KNO3"));
+        assert!(!is_fuel("NaCl"));
+    }
+}
+
+#[cfg(test)]
+mod oxidiser_beside_fuel_tests {
+    use super::*;
+    use kerotakis_core::VesselId;
+
+    fn charcoal_and_chlorate(t: f64) -> Vessel {
+        let mut v = Vessel::new(VesselId(0), "crucible");
+        v.deposit(SpeciesId::new("KClO3"), Moles(0.01), Phase::Solid);
+        v.deposit(SpeciesId::new("C"), Moles(0.015), Phase::Solid);
+        v.temperature = Kelvin(t);
+        v
+    }
+
+    #[test]
+    fn chlorate_has_no_nasa_record_of_its_own() {
+        // The premise: if CEA ever gains KClO3 the substitution is moot.
+        assert!(cea_name_with_fuel("KClO3", true).is_none());
+    }
+
+    #[test]
+    fn above_its_onset_chlorate_enters_as_its_cited_products() {
+        let t = 1200.0;
+        let vessel = charcoal_and_chlorate(t);
+        let charge = charge(&vessel).expect("the charge is admitted");
+        assert!(charge.held_oxidisers.is_empty());
+        for el in ["K", "Cl"] {
+            assert!(charge.budget.get(el).copied().unwrap_or(0.0) > 0.0, "{el}");
+        }
+        // One mole of KCl per mole of KClO3, carrying the cited -45.41 kJ
+        // back as +45.41 kJ of feed enthalpy, plus 3/2 O2 at T.
+        let kcl = charge
+            .feeds
+            .iter()
+            .find(|(s, _, _)| s.name.starts_with("KCL("))
+            .expect("KCl feed");
+        assert!((kcl.1 - 0.01).abs() < 1e-15);
+        let bare = enthalpy_within_record(kcl.0, t).unwrap();
+        assert!((kcl.2.unwrap() - bare - 45_410.0).abs() < 1e-6);
+        let o2: f64 = charge
+            .feeds
+            .iter()
+            .filter(|(s, _, _)| s.name == "O2")
+            .map(|(_, n, _)| n)
+            .sum();
+        assert!((o2 - 0.015).abs() < 1e-15, "{o2}");
+        assert!(charge.mapped.iter().any(|(id, _)| id.0 == "KClO3"));
+    }
+
+    #[test]
+    fn below_its_onset_the_route_names_the_missing_datum() {
+        // 600 K: above the CEA route's 500 K threshold, below 480 °C.
+        let mut vessel = charcoal_and_chlorate(600.0);
+        let before = vessel.contents.clone();
+        let charge = charge(&vessel).expect("held, not declined");
+        assert_eq!(charge.held_oxidisers.len(), 1);
+        assert!(ThermalEquilibrator.applies(&vessel));
+        let events = ThermalEquilibrator.equilibrate(&mut vessel).unwrap();
+        assert!(
+            events.iter().any(|e| matches!(
+                e,
+                Event::NotYetModeled { reason: Some(r), .. }
+                    if r.key == "not-modeled.oxidiser-below-onset"
+            )),
+            "{events:?}"
+        );
+        assert_eq!(vessel.contents, before);
+    }
+
+    #[test]
+    fn chlorate_alone_still_belongs_to_the_decomposition_table() {
+        let mut v = Vessel::new(VesselId(0), "crucible");
+        v.deposit(SpeciesId::new("KClO3"), Moles(0.01), Phase::Solid);
+        v.temperature = Kelvin(1200.0);
+        assert!(charge(&v).is_none());
     }
 }

@@ -160,6 +160,58 @@ pub enum OutcomeModel {
     KineticLaw { kinetics_id: String },
 }
 
+/// A sourced second-order rate row for one substrate of a family:
+/// `rate = k(T) [substrate][co-reactant]`, with `k(T)` from the cited
+/// value at 298.15 K and an Arrhenius activation energy. Where a row
+/// exists for a matched substrate it replaces the family's temperature
+/// gate: the family runs when the integrated second-order law brings the
+/// limiting reagent to half conversion within [`RATE_ROW_WINDOW_S`] at the
+/// vessel's temperature and concentrations, and declines (naming the
+/// computed time) when it would not. Substrates without a row keep the
+/// temperature gate unchanged. A new ester is a data row.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RateRow {
+    /// Registry key of the substrate this row is measured for.
+    pub substrate: String,
+    /// Second-order rate constant at 298.15 K, L mol⁻¹ s⁻¹.
+    pub k_298_l_per_mol_s: f64,
+    /// Arrhenius activation energy, kJ/mol.
+    pub ea_kj_per_mol: f64,
+    /// Primary source of both numbers.
+    pub source: String,
+}
+
+/// The half-life within which a rate row lets the family fire as
+/// `to_completion` in one bench step: half an hour, a lesson's timescale.
+/// The time course itself is not resolved — the record says so in its
+/// refusal domain. Editorial, and named here so the decline can quote it.
+pub const RATE_ROW_WINDOW_S: f64 = 1800.0;
+
+impl RateRow {
+    /// `k(T)` by Arrhenius from the 298.15 K value.
+    pub fn k_at(&self, kelvin: f64) -> f64 {
+        const R: f64 = 8.314_462_618e-3; // kJ mol⁻¹ K⁻¹
+        self.k_298_l_per_mol_s * (-(self.ea_kj_per_mol / R) * (1.0 / kelvin - 1.0 / 298.15)).exp()
+    }
+
+    /// Seconds for the integrated second-order law
+    /// `ln(b(a−x)/(a(b−x))) = k(a−b)t`, a ≤ b in mol/L, to reach x = a/2:
+    /// the half-life of the limiting reagent.
+    pub fn seconds_to_half(&self, kelvin: f64, a: f64, b: f64) -> f64 {
+        let (a, b) = if a <= b { (a, b) } else { (b, a) };
+        let k = self.k_at(kelvin);
+        if !(a > 0.0 && k > 0.0) {
+            return f64::INFINITY;
+        }
+        let x = 0.5 * a;
+        if (b - a) / b < 1e-6 {
+            // Equal concentrations: 1/(a−x) − 1/a = kt.
+            return (1.0 / (a - x) - 1.0 / a) / k;
+        }
+        ((b * (a - x)) / (a * (b - x))).ln() / (k * (a - b))
+    }
+}
+
 /// A versioned, audited reaction family.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FamilyRecord {
@@ -188,6 +240,9 @@ pub struct FamilyRecord {
     #[serde(default)]
     pub priority: i32,
     pub outcome: OutcomeModel,
+    /// Sourced per-substrate rate rows; see [`RateRow`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rate_rows: Vec<RateRow>,
     pub confidence: FamilyConfidence,
     /// Primary-literature or editorial provenance; the lint refuses an
     /// empty one, exactly as the codex refuses an empty `fails_at`.
@@ -307,6 +362,26 @@ pub fn lint_record(record: &FamilyRecord) -> Vec<String> {
             "{}: neither a mapped transformation nor ledger stoichiometry — the record does nothing",
             record.id
         ));
+    }
+    for row in &record.rate_rows {
+        if !(row.k_298_l_per_mol_s.is_finite() && row.k_298_l_per_mol_s > 0.0) {
+            problems.push(format!(
+                "{}: rate row for {} needs a positive k",
+                record.id, row.substrate
+            ));
+        }
+        if !(row.ea_kj_per_mol.is_finite() && row.ea_kj_per_mol >= 0.0) {
+            problems.push(format!(
+                "{}: rate row for {} needs a finite Ea",
+                record.id, row.substrate
+            ));
+        }
+        if row.source.trim().is_empty() {
+            problems.push(format!(
+                "{}: rate row for {} has no source",
+                record.id, row.substrate
+            ));
+        }
     }
     // Element/charge conservation over the ledger sides, where both are
     // expressed in registry keys with parsable formulas, is enforced by
@@ -606,7 +681,72 @@ impl<O: StructureOracle> FamilyRouter<O> {
             medium_admits(medium, vessel).map_err(|why| declined("medium", why))?;
             passed.push("medium".to_string());
         }
-        if let Some(w) = &g.temperature_k {
+        // A rate row speaks only when time passes: on an operation with no
+        // elapsed time (an addition, a pour, a named reaction request) the
+        // second-order law has had no seconds to run, so the family keeps
+        // its temperature gate there and the row decides on `wait`.
+        let rate_row = record
+            .rate_rows
+            .iter()
+            .find(|r| substrates.contains(&r.substrate))
+            .filter(|_| !vessel.zero_time_dose);
+        if let Some(row) = rate_row {
+            // A sourced rate replaces the temperature gate for this substrate.
+            let kelvin = vessel.temperature.0;
+            let litres = vessel.liquid_volume().0;
+            // Hydroxide enters the rate law as the certified strong-base
+            // reserve, never the instantaneous free OH- of a measurement: a
+            // buffer, a weak base or the acetate a finished hydrolysis left
+            // behind holds free OH- that the reaction itself would
+            // regenerate, and the rate row is measured for caustic soda.
+            // The same reserve the named saponification spends
+            // (`named_alkaline`); a pool it cannot certify gives none.
+            let conc: Vec<f64> = substrates
+                .iter()
+                .map(|k| {
+                    let n = if *k == FREE_HYDROXIDE {
+                        crate::named_alkaline::strong_base_reserve(vessel)
+                    } else {
+                        amount_of(vessel, k)
+                    };
+                    if litres > 0.0 && n > crate::OBSERVABLE_MOLES {
+                        n / litres
+                    } else {
+                        0.0
+                    }
+                })
+                .collect();
+            let a = conc.iter().cloned().fold(f64::INFINITY, f64::min);
+            let b = conc.iter().cloned().fold(0.0, f64::max);
+            let seconds = if conc.len() >= 2 {
+                row.seconds_to_half(kelvin, a, b)
+            } else {
+                f64::INFINITY
+            };
+            if seconds.is_nan() || seconds > RATE_ROW_WINDOW_S {
+                return Err(declined(
+                    "temperature_k",
+                    Phrase::new(
+                        "family-gate.rate-row-too-slow",
+                        "at {actual} K the sourced rate for {species} gives a half-life of {seconds} s here, longer than the {window} s this family runs within",
+                        vec![
+                            ("actual".into(), Slot::number(format!("{kelvin:.1}"))),
+                            ("species".into(), Slot::term("family-species", row.substrate.clone())),
+                            (
+                                "seconds".into(),
+                                Slot::number(if seconds.is_finite() {
+                                    format!("{seconds:.0}")
+                                } else {
+                                    "∞".to_string()
+                                }),
+                            ),
+                            ("window".into(), Slot::number(format!("{RATE_ROW_WINDOW_S:.0}"))),
+                        ],
+                    ),
+                ));
+            }
+            passed.push("temperature_k".to_string());
+        } else if let Some(w) = &g.temperature_k {
             if !w.admits(vessel.temperature.0) {
                 return Err(declined(
                     "temperature_k",
@@ -1412,6 +1552,7 @@ mod router_tests {
                 log_k: 4f64.log10(),
                 source: "test".to_string(),
             },
+            rate_rows: Vec::new(),
             confidence: FamilyConfidence::CuratedFamily,
             provenance: "test".to_string(),
             refusal_domain: "test boundary".to_string(),
@@ -1607,6 +1748,100 @@ mod router_tests {
         assert_eq!(e.declined[0].gate, "temperature_k");
     }
 
+    /// Tsujikawa & Inoue (1966), as shipped in families-v1.toml.
+    fn ethyl_acetate_row(substrate: &str) -> RateRow {
+        RateRow {
+            substrate: substrate.to_string(),
+            k_298_l_per_mol_s: 0.1120,
+            ea_kj_per_mol: 48.37,
+            source: "test".to_string(),
+        }
+    }
+
+    fn rated_saponification(substrate: &str) -> FamilyRecord {
+        let mut r = saponification();
+        r.rate_rows = vec![ethyl_acetate_row(substrate)];
+        r
+    }
+
+    fn cold_alkaline_ester(ester: f64, base: f64) -> Vessel {
+        let mut v = vessel(
+            &[
+                ("water", 1.0),
+                ("ethyl_acetate", ester),
+                ("Na+", base),
+                ("OH-", base),
+            ],
+            298.15,
+        );
+        v.solute_charge = base;
+        v.free_hydroxide = base;
+        v
+    }
+
+    #[test]
+    fn a_rate_row_runs_the_ester_at_room_temperature() {
+        let mut v = cold_alkaline_ester(0.01, 0.01);
+        let mut r = FamilyRouter::new(FakeOracle, vec![rated_saponification("ethyl_acetate")]);
+        let e = r.evaluate(&v);
+        assert_eq!(e.ready.len(), 1, "{e:?}");
+        assert!(e.ready[0]
+            .gates_passed
+            .contains(&"temperature_k".to_string()));
+        let events = r.equilibrate(&mut v).unwrap();
+        assert!(events.iter().any(|e| matches!(
+            e,
+            Event::OrgReacted { name, .. } if name == "fake-saponification"
+        )));
+        assert!(v.moles_of(&SpeciesId::new("ethyl_acetate")).0 < 1e-12);
+        assert!((v.moles_of(&SpeciesId::new("CH3COO-")).0 - 0.01).abs() < 1e-12);
+    }
+
+    #[test]
+    fn an_ester_without_a_rate_row_keeps_the_temperature_gate() {
+        let v = cold_alkaline_ester(0.01, 0.01);
+        let r = FamilyRouter::new(FakeOracle, vec![rated_saponification("methyl_acetate")]);
+        let e = r.evaluate(&v);
+        assert!(e.ready.is_empty(), "{e:?}");
+        assert_eq!(e.declined.len(), 1);
+        assert_eq!(e.declined[0].gate, "temperature_k");
+        assert_eq!(
+            e.declined[0].detail.as_ref().unwrap().key,
+            "family-gate.temperature"
+        );
+    }
+
+    #[test]
+    fn a_rate_row_too_slow_for_the_window_declines_and_says_how_slow() {
+        // 1 µmol each in 18 mL: about 5e-5 M, a half-life of days.
+        let v = cold_alkaline_ester(1e-6, 1e-6);
+        let r = FamilyRouter::new(FakeOracle, vec![rated_saponification("ethyl_acetate")]);
+        let e = r.evaluate(&v);
+        assert!(e.ready.is_empty(), "{e:?}");
+        assert_eq!(e.declined[0].gate, "temperature_k");
+        assert_eq!(
+            e.declined[0].detail.as_ref().unwrap().key,
+            "family-gate.rate-row-too-slow"
+        );
+    }
+
+    #[test]
+    fn rate_row_arithmetic_follows_arrhenius_and_the_second_order_law() {
+        let row = ethyl_acetate_row("ethyl_acetate");
+        assert!((row.k_at(298.15) - 0.1120).abs() < 1e-12);
+        let ratio = row.k_at(308.15) / row.k_at(298.15);
+        let expected = (48.37_f64 / 8.314_462_618e-3 * (1.0 / 298.15 - 1.0 / 308.15)).exp();
+        assert!((ratio - expected).abs() < 1e-12 && ratio > 1.8 && ratio < 1.95);
+        // Equal 0.1 M: t½ = 1 / (k a), about 89 s.
+        let t = row.seconds_to_half(298.15, 0.1, 0.1);
+        assert!((t - 1.0 / (0.1120 * 0.1)).abs() < 1e-6, "{t}");
+        // Unequal: the excess shortens the time, and order does not matter.
+        let t2 = row.seconds_to_half(298.15, 0.1, 0.2);
+        assert!(t2 < t);
+        assert!((t2 - row.seconds_to_half(298.15, 0.2, 0.1)).abs() < 1e-9);
+        assert!(row.seconds_to_half(298.15, 0.0, 0.1).is_infinite());
+    }
+
     fn saponification() -> FamilyRecord {
         FamilyRecord {
             id: "fake-saponification".to_string(),
@@ -1624,6 +1859,7 @@ mod router_tests {
             },
             priority: 0,
             outcome: OutcomeModel::ToCompletion,
+            rate_rows: Vec::new(),
             confidence: FamilyConfidence::CuratedFamily,
             provenance: "test".to_string(),
             refusal_domain: "test boundary".to_string(),
@@ -1844,6 +2080,7 @@ mod tests {
             gates,
             priority,
             outcome: OutcomeModel::ToCompletion,
+            rate_rows: Vec::new(),
             confidence: FamilyConfidence::CuratedFamily,
             provenance: "test".to_string(),
             refusal_domain: "test boundary".to_string(),

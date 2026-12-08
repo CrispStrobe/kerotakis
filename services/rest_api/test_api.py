@@ -84,6 +84,7 @@ class ApiTests(unittest.TestCase):
             "transport v1 v2 v3 from v4 to v5 steps 15 courant 0.5 drain",
             "transport v1 v2 v3 from v4 to v5 steps 15 courant 0.5 reservoir",
             "wait 48h\nstir v1 500rpm 2hours",
+            "pour v2 v1\npour v3 v1 0.5",
         ]
         for script in scripts:
             with self.subTest(script=script):

@@ -1,11 +1,11 @@
 {
   "schema": "kerotakis.transition-point-coverage.v2",
   "counts": {
-    "boiling.no_data": 136,
-    "boiling.reported": 61,
-    "melting.no_data": 97,
+    "boiling.no_data": 196,
+    "boiling.reported": 68,
+    "melting.no_data": 163,
     "melting.range": 5,
-    "melting.reported": 95
+    "melting.reported": 96
   },
   "originals": [
     {
@@ -48,7 +48,7 @@
     },
     "AgNO3": {
       "source_id": "literature/transition-points/AgNO3",
-      "citation": "Melting point 483 K (210 degrees Celsius; fusion of crystal I): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 35-3, printed page 679. Boiling point: AgNO3 decomposes; none is claimed."
+      "citation": "Melting point 483 K (210 degrees Celsius; fusion of crystal I): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 35-3, printed page 679. Boiling point: AgNO3 decomposes; none is claimed. Decomposition 513 K: K. H. Stern, 'High Temperature Properties and Decomposition of Inorganic Salts. Part 3. Nitrates and Nitrites', J. Phys. Chem. Ref. Data 1 (1972) 747-772, doi:10.1063/1.3253104, free NIST reprint https://srd.nist.gov/jpcrdreprint/1.3253104.pdf (c) 1972 the U.S. Secretary of Commerce on behalf of the United States. Section \"Silver\", pp. 766-768: decomposition \"becomes appreciable 30-40 degrees above the melting point\" (483 K), after Centnerszwer & Blumenthal (1936); 513 K is the lower end of that qualitative statement, to Ag(s), NO2 and O2."
     },
     "Al": {
       "source_id": "literature/transition-points/Al",
@@ -60,7 +60,7 @@
     },
     "BaCl2": {
       "source_id": "literature/transition-points/BaCl2",
-      "citation": "Melting point 1235 K (962 degrees Celsius; fusion of crystal I): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 89-1, printed page 787. Boiling point: the table gives vaporization only at 6.3 mm Hg, no normal boiling point, and none is claimed."
+      "citation": "Melting point 1235 K (962 degrees Celsius; fusion of crystal I): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 89-1, printed page 787. Boiling point: the table gives vaporization only at 6.3 mm Hg, no normal boiling point,. Normal boiling point 1835.15 K (1562 degrees Celsius): C. G. Maier, 'Vapor Pressures of the Common Metallic Chlorides and a Static Method for High Temperatures', U.S. Bureau of Mines Technical Paper 360 (1925), Table 31 'Normal boiling points', p. 51, a United States Government work in the public domain (no doi); https://archive.org/details/pub_usgov-bmines-technical-paper_0360, read from the page image. The value is printed in square brackets, which the Bureau's tables use for extrapolated or uncertain values. Maier's own BaCl2 data (about 1,329-1,487 K) are called 'probably not dependable'."
     },
     "BaSO4": {
       "source_id": "literature/transition-points/BaSO4",
@@ -92,7 +92,7 @@
     },
     "CaCl2": {
       "source_id": "literature/transition-points/CaCl2",
-      "citation": "Melting point 1055 K (782 degrees Celsius): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 87-1, printed page 778. Boiling point: the table gives only a sublimation at 0.018 mm Hg, no normal boiling point, and none is claimed."
+      "citation": "Melting point 1055 K (782 degrees Celsius): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 87-1, printed page 778. Boiling point: the table gives only a sublimation at 0.018 mm Hg, no normal boiling point,. Normal boiling point 1873.15 K (1600 degrees Celsius): C. G. Maier, 'Vapor Pressures of the Common Metallic Chlorides and a Static Method for High Temperatures', U.S. Bureau of Mines Technical Paper 360 (1925), Table 31 'Normal boiling points', p. 51, a United States Government work in the public domain (no doi); https://archive.org/details/pub_usgov-bmines-technical-paper_0360, read from the page image. The value is printed in square brackets, which the Bureau's tables use for extrapolated or uncertain values. Maier measured no CaCl2 vapour pressure above 1,137 degrees Celsius, so this is an extrapolation."
     },
     "CaO": {
       "source_id": "literature/transition-points/CaO",
@@ -140,7 +140,7 @@
     },
     "H2SO4": {
       "source_id": "literature/transition-points/H2SO4",
-      "citation": "melting 283.51 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 14-2 Sulfur, printed p. 553; read from the page image, archive.org circularofbureau500ross (leaf n560). No normal boiling point tabulated; 337 C (azeotrope, decomposes) retained from CRC 95th ed. p. 4-85 as quoted by Wikipedia 'Sulfuric acid'. Printed entry: H2SO4 Fusion c->liq 283.51 K (10.35 C). No normal boiling point is tabulated (the acid decomposes/forms an azeotrope); the handbook 337 C value has no primary and is not claimed."
+      "citation": "melting 283.51 K (confidence H, critically evaluated compilation): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, a United States Government work in the public domain (no doi). Read from the page image (archive.org circularofbureau500ross), not the scanned text layer: Table 14-2 Sulfur, printed p. 553; read from the page image, archive.org circularofbureau500ross (leaf n560). Printed entry: H2SO4 Fusion c->liq 283.51 K (10.35 C); Circular 500 tabulates no normal boiling point (the acid decomposes/forms an azeotrope). Boiling point 608.6 K: JANAF Thermochemical Tables, second edition, D. R. Stull and H. Prophet, NSRDS-NBS 37, National Bureau of Standards, June 1971, doi:10.6028/NBS.NSRDS.37 (public domain; https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds37.pdf, read 2026-11-25 from the page image, PDF page 853), table 'Sulfuric Acid (H2SO4) (Liquid)', which prints 'Tb = [608.6] K' in brackets: the table defines it as the temperature at which the Gibbs energy change of H2SO4(l) = H2SO4(g) approaches zero, i.e. the thermodynamic boiling point of undissociated acid, and adds (citing Kuchinskii, Zh. Fiz. Khim. 30 (1956) 1207) that the real vapour over boiling H2SO4(l) is 76.6 mol% SO3, 22.6% H2SO4 and 0.8% H2O. The 98 % azeotrope's handbook 337 C (610 K) agrees within 2 K but is not the cited value."
     },
     "HBr": {
       "source_id": "literature/transition-points/HBr",
@@ -152,7 +152,7 @@
     },
     "KCl": {
       "source_id": "literature/transition-points/KCl",
-      "citation": "Melting point 1044 K: D. R. Stull and H. Prophet, Thermochemical Tables, 2nd ed., National Standard Reference Data Series NSRDS-NBS 37 (1971), doi:10.6028/NBS.NSRDS.37, a United States Government work in the public domain, as already cited for this salt's enthalpy of fusion in phase_route::FUSION_ENTHALPIES."
+      "citation": "Melting point 1044 K: D. R. Stull and H. Prophet, Thermochemical Tables, 2nd ed., National Standard Reference Data Series NSRDS-NBS 37 (1971), doi:10.6028/NBS.NSRDS.37, a United States Government work in the public domain, as already cited for this salt's enthalpy of fusion in phase_route::FUSION_ENTHALPIES. Normal boiling point 1680 K: K. K. Kelley, 'Contributions to the Data on Theoretical Metallurgy. III. The Free Energies of Vaporization and Vapor Pressures of Inorganic Substances', U.S. Bureau of Mines Bulletin 383 (1935), a United States Government work in the public domain (no doi); https://archive.org/details/DTIC_ADB184291, read from the page image. Kelley's B.P. is in kelvin (checked: dH/dS = 38,840/23.1 = 1,681 K on the KCl line). Page 86, 'Potassium, Chloride', Liquid -> Gas (KCl): B.P. = 1,680, from the Fiock & Rodebush vapour-pressure fit (1,179-1,378 K) extrapolated about 300 K, monomer vapour assumed."
     },
     "KI": {
       "source_id": "literature/transition-points/KI",
@@ -232,7 +232,7 @@
     },
     "NaOH": {
       "source_id": "literature/transition-points/NaOH",
-      "citation": "Melting point 593 K (320 degrees Celsius; fusion of crystal I): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 92-1, printed page 796. Boiling point: the table gives none and none is claimed."
+      "citation": "Melting point 593 K (320 degrees Celsius; fusion of crystal I): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 92-1, printed page 796. Boiling point: the table gives none. Normal boiling point 1651 K: K. K. Kelley, 'Contributions to the Data on Theoretical Metallurgy. III. The Free Energies of Vaporization and Vapor Pressures of Inorganic Substances', U.S. Bureau of Mines Bulletin 383 (1935), a United States Government work in the public domain (no doi); https://archive.org/details/DTIC_ADB184291, read from the page image. Kelley's B.P. is in kelvin (checked: dH/dS = 38,840/23.1 = 1,681 K on the KCl line). Page 97, 'Sodium, Hydroxide', Liquid -> Gas (NaOH): B.P. = 1,651, from one data set (Von Wartenberg & Albrecht, Z. Elektrochem. 27 (1921) 162, 1,283-1,675 K) that Kelley calls erratic."
     },
     "O2": {
       "source_id": "literature/transition-points/O2",
@@ -241,6 +241,10 @@
     "Pb": {
       "source_id": "literature/transition-points/Pb",
       "citation": "Melting point 600.65 K: L. B. Pankratz, Thermodynamic Properties of Elements and Oxides, US Bureau of Mines Bulletin 672 (1982), https://stacks.cdc.gov/view/cdc/219421, a United States Government work in the public domain (no doi), as already cited for this metal's enthalpy of fusion in phase_route::FUSION_ENTHALPIES. Normal boiling point 2017 K (1744 degrees Celsius): Y. Zhang, J. R. G. Evans and S. Yang, 'Corrected Values for Boiling Points and Enthalpies of Vaporization of Elements in Handbooks', J. Chem. Eng. Data 56 (2011) 328-337, doi:10.1021/je1011086, value as quoted by Wikipedia, 'Boiling points of the elements (data page)', row 'Zhang et al.' (https://en.wikipedia.org/w/index.php?title=Boiling_points_of_the_elements_(data_page)&oldid=1337535288, read 2026-11-11); the paper itself was not read (paywalled). Preferred over the 1949 NBS Circular 500 normal boiling points, which Zhang et al. show to be low for several metals."
+    },
+    "Pb(NO3)2": {
+      "source_id": "literature/transition-points/Pb(NO3)2",
+      "citation": "Decomposition 539 K: K. H. Stern, 'High Temperature Properties and Decomposition of Inorganic Salts. Part 3. Nitrates and Nitrites', J. Phys. Chem. Ref. Data 1 (1972) 747-772, doi:10.1063/1.3253104, free NIST reprint https://srd.nist.gov/jpcrdreprint/1.3253104.pdf (c) 1972 the U.S. Secretary of Commerce on behalf of the United States. Section \"Lead\", pp. 758-759, after Neumann & Sonntag, Z. Elektrochem. 39 (1933) 799: the first step 3 Pb(NO3)2 = Pb(NO3)2.2PbO + 4 NO2 + O2 was measured as an equilibrium over 539-632 K; 539 K is the lower end of that measured range, not a thermogravimetric onset. The salt decomposes before it melts or boils; overall products PbO, NO2 and O2."
     },
     "PbCO3": {
       "source_id": "literature/transition-points/PbCO3",
@@ -439,32 +443,7 @@
       "source": "H. Ceviz et al., 'Investigation of Mechanical, Thermal and Microstructural Properties of Waste Micro-Nano Nichrome (NiCr 80/20) Powder-Reinforced Composites with Polyamide 66 (PA66) Matrix', Polymers 17 (2025), doi:10.3390/polym17202753: neat PA66 'exhibits a sharp endothermic peak at approximately 263 degrees Celsius'; dHm 60 J/g, Xc 31.9 % against the 100 % crystalline reference 188 J/g used by that paper (TN048 tabulates 226 J/g from B. Wunderlich, Thermal Analysis, 1990; the reference choice changes Xc, not the measured heat). Grade latent heat 0.319 x 188 J/g = 59.97 J/g"
     }
   ],
-  "dropped": [
-    {
-      "species": "NaOH",
-      "property": "boiling_k",
-      "old_k": 1661.15,
-      "reason": "only source was the withdrawn kerotakis/phase-transitions-v1; no primary or public-domain value was read (2026-11-11 searches: Wikipedia infobox cites only CRC/Patnaik/Brauer handbooks without DOI; NIST-JANAF liquid tables print no T_vap value)"
-    },
-    {
-      "species": "CaCl2",
-      "property": "boiling_k",
-      "old_k": 2208.15,
-      "reason": "only source was the withdrawn kerotakis/phase-transitions-v1; no primary or public-domain value was read (2026-11-11 searches: Wikipedia infobox cites only CRC/Patnaik/Brauer handbooks without DOI; NIST-JANAF liquid tables print no T_vap value)"
-    },
-    {
-      "species": "Pb(NO3)2",
-      "property": "decomposition_k",
-      "old_k": 743.15,
-      "reason": "only source was the withdrawn kerotakis/phase-transitions-v1; no primary or public-domain value was read (2026-11-11 searches: Wikipedia infobox cites only CRC/Patnaik/Brauer handbooks without DOI; NIST-JANAF liquid tables print no T_vap value)"
-    },
-    {
-      "species": "BaCl2",
-      "property": "boiling_k",
-      "old_k": 1833.15,
-      "reason": "only source was the withdrawn kerotakis/phase-transitions-v1; no primary or public-domain value was read (2026-11-11 searches: Wikipedia infobox cites only CRC/Patnaik/Brauer handbooks without DOI; NIST-JANAF liquid tables print no T_vap value)"
-    }
-  ],
+  "dropped": [],
   "not_applied": [
     {
       "species": "NH3",
@@ -497,6 +476,16 @@
   ],
   "species": [
     {
+      "species": "(NH4)2SO4",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "Ag",
       "standard_phase": "solid",
       "melting": {
@@ -524,6 +513,26 @@
     },
     {
       "species": "Ag2CO3",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Ag2CrO4",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Ag2O",
       "standard_phase": "solid",
       "melting": {
         "basis": "no_data"
@@ -603,7 +612,10 @@
         "source": "literature/transition-points/AgNO3"
       },
       "boiling": {
-        "basis": "no_data"
+        "basis": "reported",
+        "outcome": "decomposition",
+        "kelvin": 513.0,
+        "source": "literature/transition-points/AgNO3"
       }
     },
     {
@@ -620,6 +632,46 @@
         "outcome": "boiling",
         "kelvin": 2743.0,
         "source": "literature/transition-points/Al"
+      }
+    },
+    {
+      "species": "Al(OH)3",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Al+3",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Al2(SO4)3",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Al2O3",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
       }
     },
     {
@@ -665,8 +717,20 @@
         "source": "literature/transition-points/BaCl2"
       },
       "boiling": {
-        "basis": "no_data",
-        "withdrawn_value_dropped_k": 1833.15
+        "basis": "reported",
+        "outcome": "boiling",
+        "kelvin": 1835.15,
+        "source": "literature/transition-points/BaCl2"
+      }
+    },
+    {
+      "species": "BaCrO4",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
       }
     },
     {
@@ -685,6 +749,16 @@
     {
       "species": "Br-",
       "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Br2",
+      "standard_phase": "liquid",
       "melting": {
         "basis": "no_data"
       },
@@ -745,6 +819,16 @@
       }
     },
     {
+      "species": "CHI3",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "CO",
       "standard_phase": "gas",
       "melting": {
@@ -789,6 +873,26 @@
     {
       "species": "CO3-2",
       "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Ca",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Ca(CH3COO)2",
+      "standard_phase": "solid",
       "melting": {
         "basis": "no_data"
       },
@@ -855,8 +959,10 @@
         "source": "literature/transition-points/CaCl2"
       },
       "boiling": {
-        "basis": "no_data",
-        "withdrawn_value_dropped_k": 2208.15
+        "basis": "reported",
+        "outcome": "boiling",
+        "kelvin": 1873.15,
+        "source": "literature/transition-points/CaCl2"
       }
     },
     {
@@ -909,6 +1015,66 @@
       }
     },
     {
+      "species": "Co(NO3)2",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Co+2",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "CoCl2",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Cr+3",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Cr2O7-2",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "CrO4-2",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "Cu",
       "standard_phase": "solid",
       "melting": {
@@ -922,6 +1088,16 @@
         "outcome": "boiling",
         "kelvin": 2868.0,
         "source": "literature/transition-points/Cu"
+      }
+    },
+    {
+      "species": "Cu(NO3)2",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
       }
     },
     {
@@ -955,6 +1131,26 @@
       }
     },
     {
+      "species": "Cu2(OH)2CO3",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Cu2Fe(CN)6",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "Cu2O",
       "standard_phase": "solid",
       "melting": {
@@ -968,7 +1164,37 @@
       }
     },
     {
+      "species": "Cu2S",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "CuCl2",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "CuO",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "CuS",
       "standard_phase": "solid",
       "melting": {
         "basis": "no_data"
@@ -1007,6 +1233,26 @@
         "outcome": "boiling",
         "kelvin": 3273.0,
         "source": "literature/transition-points/Fe"
+      }
+    },
+    {
+      "species": "Fe(CN)6-3",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Fe(CN)6-4",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
       }
     },
     {
@@ -1060,6 +1306,16 @@
       }
     },
     {
+      "species": "Fe3O4",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "FeCl3",
       "standard_phase": "solid",
       "melting": {
@@ -1067,6 +1323,16 @@
         "outcome": "melting",
         "kelvin": 577.0,
         "source": "literature/transition-points/FeCl3"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "FeS",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
       },
       "boiling": {
         "basis": "no_data"
@@ -1164,6 +1430,16 @@
       }
     },
     {
+      "species": "H2S(aq)",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "H2SO4",
       "standard_phase": "liquid",
       "melting": {
@@ -1173,7 +1449,10 @@
         "source": "literature/transition-points/H2SO4"
       },
       "boiling": {
-        "basis": "no_data"
+        "basis": "reported",
+        "outcome": "boiling",
+        "kelvin": 608.6,
+        "source": "literature/transition-points/H2SO4"
       }
     },
     {
@@ -1243,6 +1522,16 @@
       }
     },
     {
+      "species": "HCrO4-",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "HI",
       "standard_phase": "liquid",
       "melting": {
@@ -1253,7 +1542,27 @@
       }
     },
     {
+      "species": "HNO3",
+      "standard_phase": "liquid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "HPO4-2",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "HS-",
       "standard_phase": "aqueous",
       "melting": {
         "basis": "no_data"
@@ -1299,8 +1608,78 @@
       }
     },
     {
+      "species": "K",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "K+",
       "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "K2Cr2O7",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "K2CrO4",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "K2SO4",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "K3Fe(CN)6",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "K4Fe(CN)6",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "KBr",
+      "standard_phase": "solid",
       "melting": {
         "basis": "no_data"
       },
@@ -1316,6 +1695,29 @@
         "outcome": "melting",
         "kelvin": 1044.0,
         "source": "literature/transition-points/KCl"
+      },
+      "boiling": {
+        "basis": "reported",
+        "outcome": "boiling",
+        "kelvin": 1680.0,
+        "source": "literature/transition-points/KCl"
+      }
+    },
+    {
+      "species": "KClO3",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "KHSO4",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
       },
       "boiling": {
         "basis": "no_data"
@@ -1364,6 +1766,16 @@
         "outcome": "decomposition",
         "kelvin": 523.15,
         "source": "literature/transition-points/KMnO4"
+      }
+    },
+    {
+      "species": "KNO2",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
       }
     },
     {
@@ -1434,6 +1846,26 @@
     {
       "species": "Mg+2",
       "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "MgCO3",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "MgCl2",
+      "standard_phase": "solid",
       "melting": {
         "basis": "no_data"
       },
@@ -1593,6 +2025,26 @@
       }
     },
     {
+      "species": "NO",
+      "standard_phase": "gas",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "NO2",
+      "standard_phase": "gas",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "NO2-",
       "standard_phase": "aqueous",
       "melting": {
@@ -1605,6 +2057,16 @@
     {
       "species": "NO3-",
       "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Na",
+      "standard_phase": "solid",
       "melting": {
         "basis": "no_data"
       },
@@ -1649,6 +2111,16 @@
       }
     },
     {
+      "species": "Na2S",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "Na2S2O3",
       "standard_phase": "solid",
       "melting": {
@@ -1676,6 +2148,16 @@
         "outcome": "melting",
         "kelvin": 1163.0,
         "source": "literature/transition-points/Na2SO4"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Na3PO4",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
       },
       "boiling": {
         "basis": "no_data"
@@ -1753,6 +2235,16 @@
       }
     },
     {
+      "species": "NaNO2",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "NaNO3",
       "standard_phase": "solid",
       "melting": {
@@ -1795,8 +2287,30 @@
         "source": "literature/transition-points/NaOH"
       },
       "boiling": {
-        "basis": "no_data",
-        "withdrawn_value_dropped_k": 1661.15
+        "basis": "reported",
+        "outcome": "boiling",
+        "kelvin": 1651.0,
+        "source": "literature/transition-points/NaOH"
+      }
+    },
+    {
+      "species": "Ni(OH)2",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Ni+2",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
       }
     },
     {
@@ -1911,12 +2425,16 @@
       "species": "Pb(NO3)2",
       "standard_phase": "solid",
       "melting": {
-        "basis": "no_data",
-        "withdrawn_value_dropped_k": 743.15
+        "basis": "reported",
+        "outcome": "decomposition",
+        "kelvin": 539.0,
+        "source": "literature/transition-points/Pb(NO3)2"
       },
       "boiling": {
-        "basis": "no_data",
-        "withdrawn_value_dropped_k": 743.15
+        "basis": "reported",
+        "outcome": "decomposition",
+        "kelvin": 539.0,
+        "source": "literature/transition-points/Pb(NO3)2"
       }
     },
     {
@@ -1946,6 +2464,16 @@
       }
     },
     {
+      "species": "PbCrO4",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "PbI2",
       "standard_phase": "solid",
       "melting": {
@@ -1962,6 +2490,26 @@
       }
     },
     {
+      "species": "PbO",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "PbS",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "PbSO4",
       "standard_phase": "solid",
       "melting": {
@@ -1969,6 +2517,16 @@
         "outcome": "melting",
         "kelvin": 1360.0,
         "source": "literature/transition-points/PbSO4"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Prussian_blue",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
       },
       "boiling": {
         "basis": "no_data"
@@ -1988,6 +2546,16 @@
         "outcome": "boiling",
         "kelvin": 718.2,
         "source": "literature/transition-points/S"
+      }
+    },
+    {
+      "species": "S-2",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
       }
     },
     {
@@ -2116,6 +2684,46 @@
       }
     },
     {
+      "species": "Zn2Fe(CN)6",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "ZnCO3",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "ZnO",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "ZnS",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "ZnSO4",
       "standard_phase": "solid",
       "melting": {
@@ -2153,6 +2761,16 @@
     },
     {
       "species": "anthocyanin",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "anthocyanin_ox",
       "standard_phase": "aqueous",
       "melting": {
         "basis": "no_data"
@@ -2210,6 +2828,16 @@
     {
       "species": "betanin_ox",
       "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "bischofite",
+      "standard_phase": "solid",
       "melting": {
         "basis": "no_data"
       },
@@ -2326,6 +2954,16 @@
         "outcome": "melting",
         "kelvin": 427.15,
         "source": "literature/transition-points/citric_acid"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "cobalt_nitrate_hexahydrate",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
       },
       "boiling": {
         "basis": "no_data"
@@ -2706,6 +3344,26 @@
       }
     },
     {
+      "species": "litmus",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "litmus_ox",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "malic_acid",
       "standard_phase": "solid",
       "melting": {
@@ -2928,6 +3586,16 @@
         "outcome": "melting",
         "kelvin": 1405.0,
         "source": "literature/transition-points/uranium"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "urea",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
       },
       "boiling": {
         "basis": "no_data"

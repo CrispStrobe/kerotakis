@@ -48,6 +48,9 @@ fn element_total(bench: &Bench, element: &str) -> f64 {
         ("NaCl", &[("Na", 1.0), ("Cl", 1.0)]),
         ("AgNO3", &[("Ag", 1.0), ("N", 1.0)]),
         ("AgCl", &[("Ag", 1.0), ("Cl", 1.0)]),
+        // Sweep D (2026-12-02): silver oxide is a registry solid now, so
+        // a bare silver cation can be booked as Ag2O.
+        ("Ag2O", &[("Ag", 2.0), ("O", 1.0)]),
         ("Na+", &[("Na", 1.0)]),
         ("Cl-", &[("Cl", 1.0)]),
         ("Ag+", &[("Ag", 1.0)]),

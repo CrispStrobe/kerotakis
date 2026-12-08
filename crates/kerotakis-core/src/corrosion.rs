@@ -409,6 +409,15 @@ pub fn is_protected(vessel: &Vessel, metal: &str) -> bool {
 /// name is always allowed: the gate speaks only for the corrosion
 /// entries it lists in [`GATED_REACTIONS`].
 pub fn allows_reaction(reaction_id: &str, vessel: &Vessel) -> bool {
+    // A metal's acid-dissolution row (`kinetics::acid_dissolution_row`)
+    // needs acid beyond what room air alone puts in the water: carbonic
+    // acid from the room is titratable, but it is not a reagent, and the
+    // displacement route draws the same line before it owns a beaker.
+    if crate::kinetics::is_acid_dissolution_row(reaction_id)
+        && !crate::displacement::acid_beyond_the_room(vessel)
+    {
+        return false;
+    }
     match GATED_REACTIONS.iter().find(|(id, _)| *id == reaction_id) {
         Some((_, metal)) => !is_protected(vessel, metal),
         None => true,

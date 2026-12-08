@@ -264,6 +264,7 @@ mod tests {
                 log_k: 0.6,
                 source: legacy.source,
             },
+            rate_rows: Vec::new(),
             confidence: FamilyConfidence::CuratedFamily,
             provenance: "Fischer esterification (March), via ORG-006".into(),
             refusal_domain: "claims esters of simple alcohols and carboxylic acids only; \

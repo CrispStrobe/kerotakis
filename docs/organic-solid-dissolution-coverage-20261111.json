@@ -1,12 +1,19 @@
 {
   "lane": "2026-11-11 solid reagent",
   "counts": {
-    "registry-solubility": 13,
     "refused": 5,
-    "reviewed-row": 2,
-    "other-route": 1
+    "registry-solubility": 14,
+    "other-route": 2,
+    "reviewed-row": 2
   },
   "rows": [
+    {
+      "species": "CHI3",
+      "cls": "refused",
+      "dissolves_by_route": false,
+      "g_per_100_ml": null,
+      "source": "no primary measurement read: not-modeled.organic-solid-no-solubility"
+    },
     {
       "species": "H2C2O4",
       "cls": "registry-solubility",
@@ -44,10 +51,10 @@
     },
     {
       "species": "PVA",
-      "cls": "refused",
+      "cls": "other-route",
       "dissolves_by_route": false,
       "g_per_100_ml": null,
-      "source": "no primary measurement read: not-modeled.organic-solid-no-solubility"
+      "source": "registry dissolves-without-speciation: honesty says not-modeled.dissolves-unspeciated"
     },
     {
       "species": "ascorbic_acid",
@@ -154,6 +161,13 @@
       "cls": "registry-solubility",
       "dissolves_by_route": true,
       "g_per_100_ml": 200.0,
+      "source": "registry model_parameters aqueous-solubility-g-per-100-ml"
+    },
+    {
+      "species": "urea",
+      "cls": "registry-solubility",
+      "dissolves_by_route": true,
+      "g_per_100_ml": 54.5,
       "source": "registry model_parameters aqueous-solubility-g-per-100-ml"
     }
   ]

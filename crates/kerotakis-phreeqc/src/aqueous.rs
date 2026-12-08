@@ -190,6 +190,8 @@ struct AuxiliaryPoseWitness {
     solute_charge: f64,
     co2_partial_pressure_atm: Option<f64>,
     pending_co2_transfer_mol: f64,
+    pending_h2s_transfer_mol: f64,
+    pending_nh3_transfer_mol: f64,
     zero_time_dose: bool,
     co2_film_boundary: bool,
     elapsed_seconds: f64,
@@ -220,6 +222,8 @@ impl AuxiliaryPoseWitness {
             solute_charge: vessel.solute_charge,
             co2_partial_pressure_atm: vessel.co2_partial_pressure_atm,
             pending_co2_transfer_mol: vessel.pending_co2_transfer_mol,
+            pending_h2s_transfer_mol: vessel.pending_h2s_transfer_mol,
+            pending_nh3_transfer_mol: vessel.pending_nh3_transfer_mol,
             zero_time_dose: vessel.zero_time_dose,
             co2_film_boundary: vessel.co2_film_boundary,
             elapsed_seconds: vessel.elapsed_seconds,
@@ -484,6 +488,61 @@ fn dataset_phrase(db_tag: &str) -> Phrase {
     )
 }
 
+/// The typed caveat for an activity-route pose above its row's validity
+/// ceiling (see [`crate::activity_routes::ActivityRoute::max_ionic_strength`]).
+fn activity_route_ceiling_caveat(
+    routing: Phrase,
+    route: &crate::activity_routes::ActivityRoute,
+    estimated: f64,
+) -> Phrase {
+    Phrase::new(
+        "routing.activity-route-above-validity-ceiling",
+        "{routing}. The estimated ionic strength (~{ionic_strength} mol/kgw, from the input totals) is above about {ceiling} mol/kgw, beyond which {dataset}'s activity model is an extrapolation rather than a validated prediction",
+        vec![
+            ("routing".to_string(), Slot::phrase(routing)),
+            (
+                "ionic_strength".to_string(),
+                Slot::number(format!("{estimated:.1}")),
+            ),
+            (
+                "ceiling".to_string(),
+                Slot::number(format!("{:.1}", route.max_ionic_strength)),
+            ),
+            ("dataset".to_string(), Slot::text(format!("{}.dat", route.db))),
+        ],
+    )
+}
+
+/// Whether a forced replay may land on `tag`: the two reviewed default
+/// routes, or a database selected by a reviewed
+/// [`crate::activity_routes`] row — and in every case only when the
+/// native fingerprint of its exact bytes is available, so a replay binds
+/// the same database the original pose used. Unknown names stay refused.
+fn replay_route_reviewed(tag: &str) -> bool {
+    (matches!(tag, "pitzer" | "wateq4f") || crate::activity_routes::route_for_db(tag).is_some())
+        && crate::native_namespace::fingerprint(tag).is_ok()
+}
+
+/// A replay transition between two different reviewed routes.
+fn replay_transition_reviewed(from: &str, to: &str) -> bool {
+    from != to && replay_route_reviewed(from) && replay_route_reviewed(to)
+}
+
+/// Whether a forced replay's measured ionic strength is inside the routed
+/// model's domain. wateq4f: 0..=1 mol/kgw. Pitzer and the activity-route
+/// databases: any finite non-negative value — above an activity route's
+/// validity ceiling the pose is kept and carries the
+/// `routing.activity-route-above-validity-ceiling` caveat instead.
+fn replay_answer_in_domain(tag: &str, measured: Option<f64>) -> bool {
+    if !replay_route_reviewed(tag) {
+        return false;
+    }
+    match tag {
+        "wateq4f" => measured.is_some_and(|mu| mu.is_finite() && (0.0..=1.0).contains(&mu)),
+        _ => measured.is_some_and(|mu| mu.is_finite() && mu >= 0.0),
+    }
+}
+
 fn dataset_sources(db_tag: &str) -> Vec<String> {
     let mut sources: Vec<_> = derived::index_for(db_tag)
         .citations
@@ -493,6 +552,9 @@ fn dataset_sources(db_tag: &str) -> Vec<String> {
         .collect();
     if matches!(db_tag, "wateq4f" | "minteq.v4") {
         sources.push(crate::complexation::SOURCE_ID.into());
+    }
+    if db_tag == "minteq.v4" {
+        sources.push(crate::aqueous_gases::sulfur_dioxide::SOURCE_ID.into());
     }
     sources.push(crate::aqueous_gases::SOURCE_ID.into());
     sources
@@ -621,6 +683,40 @@ fn reactive_gas_boundary(vessel: &Vessel, problem: &Problem) -> Option<Event> {
     ))
 }
 
+/// The typed learner note for the SO2(g) slice, the analogue of
+/// [`reactive_gas_boundary`]'s HBr note: emitted whenever the native solve
+/// coupled SO2(g) to a finite owned headspace (`derived::
+/// FINITE_EQUILIBRIUM_GASES`; `aqueous_gases::sulfur_dioxide`). Only the
+/// minteq.v4 route defines the phase, and an open vessel never poses it,
+/// so `problem.gases` holding it is exactly the coupled case.
+fn sulfur_dioxide_headspace_boundary(vessel: &Vessel, problem: &Problem) -> Option<Event> {
+    if !problem.gases.iter().any(|(phase, ..)| phase == "SO2(g)") {
+        return None;
+    }
+    // Same constant-enthalpy van't Hoff convention as the HBr slice, so
+    // the two temperature clauses are shared rather than re-worded.
+    let temperature = if crate::aqueous_gases::temperature_covered(vessel.temperature.0) {
+        Phrase::bare(
+            "not-modeled.hbr-at-the-reference-temperature",
+            "This state is at the 25 °C reference temperature.",
+        )
+    } else {
+        Phrase::bare(
+            "not-modeled.hbr-away-from-the-reference-temperature",
+            "Away from 25 °C this uses a local constant-enthalpy van't Hoff approximation, not a validated broad-temperature correlation.",
+        )
+    };
+    Some(Event::not_modeled(
+        vessel.id,
+        kerotakis_core::ops::NotModelledCause::ModelBoundary,
+        Phrase::new(
+            "not-modeled.so2-finite-headspace",
+            "Sulfur dioxide in this sealed headspace is equilibrated with the solution using the Goldberg and Parker (1985) NBS values for its solubility and first dissociation, on the minteq.v4 route only. The solve speciates dissolved sulfur(IV) without turning it into sulfate or sulfide; those redox reactions are handled separately. {temperature} Gas transfer is an equilibrium boundary, not a time-dependent absorption model, and an open vessel keeps its dissolved sulfur dioxide rather than losing it to the air.",
+            vec![("temperature".to_string(), Slot::phrase(temperature))],
+        ),
+    ))
+}
+
 fn redox_distribution(
     problem: &Problem,
     db_tag: &str,
@@ -652,12 +748,81 @@ fn redox_distribution(
             molality: moles,
         });
     }
+    pin_uncoupled_fast_redox(
+        &problem.totals,
+        redox_coupling(problem, db_tag).is_some(),
+        &mut redox,
+    );
     redox.sort_by(|a, b| {
         a.element
             .cmp(&b.element)
             .then(b.molality.total_cmp(&a.molality))
     });
     redox
+}
+
+/// The reported split must be the split the vessel is booked in. With no
+/// redox partner, a `FAST_REDOX` element goes back to the inventory in the
+/// oxidation states it was added in (see the readback), while PHREEQC still
+/// redistributes it against pe. Reporting the solver's split there said
+/// "all Cr as Cr(III)" over an inventory of 136 µmol hydrogen chromate
+/// (C1 dichromate-and-peroxide, 2026-11-27): both cannot be true, and the
+/// inventory is what the bench owns. So the element's dissolved molality is
+/// kept and re-split in the posed proportions. A bare, untagged input
+/// (no stated state) leaves the solver's split alone.
+fn pin_uncoupled_fast_redox(
+    totals: &[(String, f64)],
+    coupled: bool,
+    redox: &mut Vec<kerotakis_core::RedoxState>,
+) {
+    if coupled {
+        return;
+    }
+    for base in FAST_REDOX {
+        let molality: f64 = redox
+            .iter()
+            .filter(|state| state.element == *base)
+            .map(|state| state.molality)
+            .sum();
+        if molality <= 0.0 {
+            continue;
+        }
+        let mut posed: Vec<(i32, f64)> = Vec::new();
+        let mut untagged = false;
+        for (key, moles) in totals {
+            if *moles <= 0.0 {
+                continue;
+            }
+            let Some((element, rest)) = key.split_once('(') else {
+                if key == base {
+                    untagged = true;
+                }
+                continue;
+            };
+            if element != *base {
+                continue;
+            }
+            match rest.trim_end_matches(')').parse::<i32>() {
+                Ok(oxidation) => match posed.iter_mut().find(|(o, _)| *o == oxidation) {
+                    Some((_, n)) => *n += moles,
+                    None => posed.push((oxidation, *moles)),
+                },
+                Err(_) => untagged = true,
+            }
+        }
+        let posed_total: f64 = posed.iter().map(|(_, n)| n).sum();
+        if untagged || posed_total <= 0.0 {
+            continue;
+        }
+        redox.retain(|state| state.element != *base);
+        for (oxidation, n) in posed {
+            redox.push(kerotakis_core::RedoxState {
+                element: base.to_string(),
+                oxidation,
+                molality: molality * n / posed_total,
+            });
+        }
+    }
 }
 
 /// Molar mass of water, g/mol — `molar-mass/water` in the registry pack,
@@ -976,6 +1141,18 @@ pub struct PhreeqcEquilibrator {
     pinned_organic: Option<Phreeqc>,
     #[cfg(feature = "engine")]
     pinned_brine: Option<Phreeqc>,
+    /// sit.dat, reached only through `activity_routes`; loaded lazily on
+    /// the first routed pose so no other problem pays for it.
+    #[cfg(feature = "engine")]
+    sit: Option<Phreeqc>,
+    #[cfg(feature = "engine")]
+    pinned_sit: Option<Phreeqc>,
+    /// Instances, per database, for coupled trials above the water ceiling
+    /// (`water_oxidation_hold_block`): their redefinition of O(0) must
+    /// never reach an ordinary or pinned input, where the atmospheric
+    /// O2(g) pe depends on the database's own oxygen couple.
+    #[cfg(feature = "engine")]
+    water_held: std::collections::HashMap<String, Phreeqc>,
     /// concentrated brines — but it only knows the major-ion elements.
     #[cfg(feature = "engine")]
     brine: Phreeqc,
@@ -993,6 +1170,12 @@ pub struct PhreeqcEquilibrator {
     /// heat ledger is incomplete is characterised at its supplied
     /// temperature and says so, rather than applying a partial ledger.
     last_heat_unpriced: Option<enthalpy::Unpriced>,
+    /// The most recent decline was entirely inside changes an earlier
+    /// solver of this step already charged (`StepStart::heat_paid`): the
+    /// remainder of the step prices. The heat mode is unchanged — no extra
+    /// heat is charged on top of the earlier owner — but the "not modelled"
+    /// refusal would be false and is not emitted.
+    last_heat_paid_elsewhere: bool,
     /// Set once a pass of the current thermal fixed point found its
     /// unpriced movers too large to bound away. The decision is then held
     /// for every later pass of the same step: a threshold that flipped with
@@ -1119,6 +1302,65 @@ fn current_pe_authority(
             open_oxygen_pe_authority(vessel, db_tag, input)
         }
         _ => PeAuthority::Unwitnessed,
+    }
+}
+
+#[cfg(test)]
+mod uncoupled_redox_report_tests {
+    use super::*;
+
+    fn state(element: &str, oxidation: i32, molality: f64) -> kerotakis_core::RedoxState {
+        kerotakis_core::RedoxState {
+            element: element.to_string(),
+            oxidation,
+            molality,
+        }
+    }
+
+    /// C1R-2: acidified dichromate with peroxide, no redox coupling posed.
+    /// The solver put all chromium in Cr(3); the inventory books it as the
+    /// chromate it was added as. The report must agree with the booking.
+    #[test]
+    fn uncoupled_chromium_reports_the_booked_state_not_the_solver_split() {
+        let totals = vec![
+            ("Cr(6)".to_string(), 1.36e-4),
+            ("K".to_string(), 1.36e-4),
+            ("S(6)".to_string(), 3.0e-3),
+        ];
+        let mut redox = vec![
+            state("Cr", 3, 0.0438),
+            state("Cr", 6, 1.0e-9),
+            state("S", 6, 0.97),
+        ];
+        pin_uncoupled_fast_redox(&totals, false, &mut redox);
+        let chromium: Vec<_> = redox.iter().filter(|s| s.element == "Cr").collect();
+        assert_eq!(chromium.len(), 1);
+        assert_eq!(chromium[0].oxidation, 6);
+        assert!((chromium[0].molality - (0.0438 + 1.0e-9)).abs() < 1e-15);
+        // Non-FAST_REDOX elements keep the solver's split.
+        assert!(redox.iter().any(|s| s.element == "S" && s.oxidation == 6));
+    }
+
+    #[test]
+    fn coupled_or_untagged_chromium_keeps_the_solver_split() {
+        let solver = vec![state("Cr", 3, 0.04), state("Cr", 6, 0.001)];
+        let mut coupled = solver.clone();
+        pin_uncoupled_fast_redox(&[("Cr(6)".to_string(), 1e-4)], true, &mut coupled);
+        assert_eq!(coupled, solver);
+        let mut untagged = solver.clone();
+        pin_uncoupled_fast_redox(&[("Cr".to_string(), 1e-4)], false, &mut untagged);
+        assert_eq!(untagged, solver);
+    }
+
+    #[test]
+    fn mixed_posed_iron_is_split_in_the_posed_proportions() {
+        let totals = vec![("Fe(2)".to_string(), 3.0e-4), ("Fe(3)".to_string(), 1.0e-4)];
+        let mut redox = vec![state("Fe", 3, 0.004)];
+        pin_uncoupled_fast_redox(&totals, false, &mut redox);
+        let ferrous = redox.iter().find(|s| s.oxidation == 2).unwrap().molality;
+        let ferric = redox.iter().find(|s| s.oxidation == 3).unwrap().molality;
+        assert!((ferrous - 0.003).abs() < 1e-15);
+        assert!((ferric - 0.001).abs() < 1e-15);
     }
 }
 
@@ -1717,13 +1959,7 @@ impl PhreeqcEquilibrator {
                     .as_ref()
                     .filter(|info| info.scope == SolutionScope::Complete);
                 let measured = info.map(|info| info.ionic_strength);
-                let in_domain = match tag {
-                    "wateq4f" => {
-                        measured.is_some_and(|mu| mu.is_finite() && (0.0..=1.0).contains(&mu))
-                    }
-                    "pitzer" => measured.is_some_and(|mu| mu.is_finite() && mu >= 0.0),
-                    _ => false,
-                };
+                let in_domain = replay_answer_in_domain(tag, measured);
                 if first.db_tag != tag || !in_domain {
                     return Err(canonical_closure_error(
                         AqueousReason::ForcedRouteValidation,
@@ -1771,7 +2007,11 @@ impl PhreeqcEquilibrator {
                     .as_ref()
                     .is_none_or(|info| info.scope != SolutionScope::Complete)
             {
-                if first.clock_co2_applied_mol != 0.0 || first_hint != FirstPoseHint::default() {
+                if first.clock_co2_applied_mol != 0.0
+                    || first.h2s_parcel_applied_mol != 0.0
+                    || first.nh3_parcel_applied_mol != 0.0
+                    || first_hint != FirstPoseHint::default()
+                {
                     return Err(canonical_closure_error(
                         AqueousReason::CertifiedAnswerMissing,
                         "clock CO2 or model replay lacks a complete certified native answer",
@@ -1801,14 +2041,40 @@ impl PhreeqcEquilibrator {
                     "clock CO2 parcel did not match its typed input",
                 ));
             }
+            let h2s_applied = first.h2s_parcel_applied_mol;
+            if !h2s_applied.is_finite()
+                || (h2s_applied != 0.0 && owner_start.pending_h2s_transfer_mol != h2s_applied)
+            {
+                return Err(canonical_closure_error(
+                    AqueousReason::ClockParcelMismatch,
+                    "hydrogen sulfide parcel did not match its typed input",
+                ));
+            }
+            let nh3_applied = first.nh3_parcel_applied_mol;
+            if !nh3_applied.is_finite()
+                || (nh3_applied != 0.0 && owner_start.pending_nh3_transfer_mol != nh3_applied)
+            {
+                return Err(canonical_closure_error(
+                    AqueousReason::ClockParcelMismatch,
+                    "ammonia parcel did not match its typed input",
+                ));
+            }
             let clock = crate::inventory::ClockCo2Boundary {
                 vessel: trial.id,
                 applied_mol: clock_applied,
+                h2s_applied_mol: h2s_applied,
+                nh3_applied_mol: nh3_applied,
             };
             // Only this private candidate spends the clock parcel. Every outer
             // temperature guess still starts from the original pending input.
             if clock_applied != 0.0 {
                 trial.pending_co2_transfer_mol = 0.0;
+            }
+            if h2s_applied != 0.0 {
+                trial.pending_h2s_transfer_mol = 0.0;
+            }
+            if nh3_applied != 0.0 {
+                trial.pending_nh3_transfer_mol = 0.0;
             }
             let mut reservoirs = first.reservoirs.iter().cloned().collect::<BTreeSet<_>>();
             // Earlier native crossings retain their original reservoir owner
@@ -1870,6 +2136,13 @@ impl PhreeqcEquilibrator {
                 if clock_applied != 0.0 {
                     private_snapshot.note_gas_out(&SpeciesId::new("CO2"), -clock_applied);
                 }
+                if h2s_applied != 0.0 {
+                    private_snapshot
+                        .note_gas_out(&SpeciesId::new("hydrogen_sulfide"), -h2s_applied);
+                }
+                if nh3_applied != 0.0 {
+                    private_snapshot.note_gas_out(&SpeciesId::new("NH3"), -nh3_applied);
+                }
                 trial.step_start = Some(private_snapshot);
                 calls += 1;
                 let mut pass = perform(AqueousWork::Pose {
@@ -1882,6 +2155,8 @@ impl PhreeqcEquilibrator {
                 if !pass.component_certificate.is_certified()
                     || pass.component_certificate != component_owner
                     || pass.clock_co2_applied_mol != 0.0
+                    || pass.h2s_parcel_applied_mol != 0.0
+                    || pass.nh3_parcel_applied_mol != 0.0
                     || pass
                         .events
                         .iter()
@@ -1911,10 +2186,7 @@ impl PhreeqcEquilibrator {
                     ));
                 }
                 if pass.db_tag != route {
-                    if !matches!(
-                        (route, pass.db_tag),
-                        ("pitzer", "wateq4f") | ("wateq4f", "pitzer")
-                    ) {
+                    if !replay_transition_reviewed(route, pass.db_tag) {
                         return Err(canonical_closure_error(
                             AqueousReason::ModelTransitionUnsupported,
                             "unsupported aqueous model transition",
@@ -2091,10 +2363,22 @@ impl PhreeqcEquilibrator {
     /// routed database's instance — see the field docs.
     #[cfg(feature = "engine")]
     fn engine_for(&mut self, db_tag: &str, input: &str) -> Result<&mut Phreeqc, SolveError> {
-        if input.contains("SOLUTION_SPECIES") {
+        if input.contains(WATER_OXIDATION_HOLD) {
+            if !self.water_held.contains_key(db_tag) {
+                let engine =
+                    load_native_database(db_tag).map_err(|e| SolveError::NotConverged {
+                        reason: Some(Box::new(AqueousReason::PinnedInstanceLoadFailed.phrase())),
+                        solver: "phreeqc-aqueous".to_string(),
+                        detail: format!("could not load a water-held engine instance: {e}"),
+                    })?;
+                self.water_held.insert(db_tag.to_string(), engine);
+            }
+            Ok(self.water_held.get_mut(db_tag).expect("just created"))
+        } else if input.contains("SOLUTION_SPECIES") {
             let slot = match db_tag {
                 "minteq.v4" => &mut self.pinned_organic,
                 "pitzer" => &mut self.pinned_brine,
+                "sit" => &mut self.pinned_sit,
                 _ => &mut self.pinned_inorganic,
             };
             if slot.is_none() {
@@ -2110,6 +2394,20 @@ impl PhreeqcEquilibrator {
                     );
             }
             Ok(slot.as_mut().expect("just created"))
+        } else if db_tag == "sit" {
+            if self.sit.is_none() {
+                self.sit =
+                    Some(
+                        load_native_database("sit").map_err(|e| SolveError::NotConverged {
+                            reason: Some(Box::new(
+                                AqueousReason::ComponentNamespaceUnavailable.phrase(),
+                            )),
+                            solver: "phreeqc-aqueous".to_string(),
+                            detail: format!("could not load the sit.dat engine instance: {e}"),
+                        })?,
+                    );
+            }
+            Ok(self.sit.as_mut().expect("just created"))
         } else {
             Ok(match db_tag {
                 "minteq.v4" => &mut self.organic,
@@ -2141,7 +2439,39 @@ impl PhreeqcEquilibrator {
                     solver: "phreeqc-aqueous".to_string(),
                     detail: format!("could not reset reused IPhreeqc state: {e}"),
                 })?;
-            engine.run(&native_input).map_err(|e| {
+            let mut outcome = engine.run(&native_input);
+            // `pH 7 charge` makes pH the charge-balancing unknown; 7 is only
+            // Newton's starting estimate. A strongly hydrolysing salt (Na2S:
+            // S2-/HS- at pH ~12.5) can leave that start outside the basin of
+            // convergence for the initial solution. The answer is still set
+            // by charge balance, so on that specific refusal retry the same
+            // question from alkaline and then acidic starting estimates.
+            // Converged inputs never reach this, so nothing else moves.
+            let initial_refused = outcome.as_ref().is_err_and(|first| {
+                first
+                    .to_string()
+                    .contains("Model failed to converge for initial solution")
+            });
+            if initial_refused && input.contains(INITIAL_PH_ESTIMATE_LINE) {
+                for start in ALTERNATE_INITIAL_PH_LINES {
+                    let retry = crate::native_namespace::input(
+                        namespace,
+                        &input.replacen(INITIAL_PH_ESTIMATE_LINE, start, 1),
+                    );
+                    engine
+                        .run(RESET_NUMBERED_REACTANTS)
+                        .map_err(|e| SolveError::NotConverged {
+                            reason: Some(Box::new(AqueousReason::ReusedEngineResetFailed.phrase())),
+                            solver: "phreeqc-aqueous".to_string(),
+                            detail: format!("could not reset reused IPhreeqc state: {e}"),
+                        })?;
+                    if engine.run(&retry).is_ok() {
+                        outcome = Ok(());
+                        break;
+                    }
+                }
+            }
+            outcome.map_err(|e| {
                 // The input is the whole question; when the engine refuses
                 // it, being able to see it is the difference between a
                 // diagnosis and a guess.
@@ -2205,12 +2535,42 @@ impl PhreeqcEquilibrator {
         // oxidised and chloride goes with it, which is where the solver
         // starts refusing — and a bracket that reaches into that region
         // lets a run of failures march the search into it.
-        const FULL: (f64, f64) = (-10.0, 17.0);
-        // The tolerance the balance is finally judged by; the search is
-        // allowed to stop the moment it is met, because grinding the
-        // bracket to 1e-6 pe after the residual is paid only re-prices an
-        // answer already bought (OPT-7).
+        const FULL: (f64, f64) = (-10.0, WATER_OXIDATION_PE_CEILING);
+        // The tolerance the balance is finally judged by.
         let residual_tol = 1e-9_f64.max(1e-4 * coupling.scale);
+        // The precision a bracketed root is located to, which is a
+        // different thing. Stopping the moment the verdict tolerance was
+        // met (OPT-7) returned a root anywhere inside it, at a point that
+        // depended on the search path — and the warm start moves the path
+        // on every pass of the thermal fixed point. Iron(II) titrated with
+        // permanganate in 1 mL steps then failed "coupled aqueous
+        // temperature did not converge within 64 passes" at 17 mL: each
+        // pass accepted an electron balance off by up to 1.4e-6 mol (1e-4
+        // of the inventory), the reaction heat that carries moved T by
+        // ~1e-4 K from pass to pass, and the 1e-6 K thermal tolerance could
+        // never be met — no oscillation, just an inner solve far coarser
+        // than the outer one it feeds. The same slack was also booked: the
+        // next step's electron target was the previous answer's sum, so the
+        // ledger drifted by the residual every addition. A root is
+        // therefore located until the residual is negligible beside the
+        // inventory (false position makes that a few evaluations), and the
+        // verdict is still judged by `residual_tol`.
+        let root_tol = 1e-15_f64.max(1e-11 * coupling.scale);
+        // Above the water ceiling only when an oxidant the bench holds
+        // kinetically inert toward water is what is in excess (see
+        // `WATER_INERT_OXIDANTS`); otherwise the bracket is the
+        // stability field of water, as before.
+        let top = coupling
+            .water_inert_ceiling
+            .filter(|_| {
+                problem.gases.is_empty()
+                    && problem.external_gases.is_empty()
+                    && !problem
+                        .phases
+                        .iter()
+                        .any(|(name, ..)| name == ATMOSPHERIC_OXYGEN)
+            })
+            .unwrap_or(FULL.1);
         // Warm start (OPT-7): across the temperature fixed point's
         // iterations the pe root barely moves, so a narrow window around
         // the last *bracketed* answer usually contains it. The narrow pass
@@ -2219,7 +2579,7 @@ impl PhreeqcEquilibrator {
         // back to the full bracket, so refusals and undetermined-pe
         // verdicts are only ever pronounced on the full-bracket evidence
         // they were designed for.
-        let search = match self.warm_pe {
+        let search = match self.warm_pe.filter(|pe| pe - 0.75 < top) {
             Some(pe) => {
                 let warm = self.bisect_pe(
                     vessel,
@@ -2227,8 +2587,8 @@ impl PhreeqcEquilibrator {
                     db_tag,
                     coupling,
                     (pe - 0.75).max(FULL.0),
-                    (pe + 0.75).min(FULL.1),
-                    residual_tol,
+                    (pe + 0.75).min(top),
+                    root_tol,
                 )?;
                 let warm_residual = warm
                     .last_sum
@@ -2236,26 +2596,35 @@ impl PhreeqcEquilibrator {
                 if warm.saw_below && warm.saw_above && warm_residual <= residual_tol {
                     warm
                 } else {
-                    self.bisect_pe(
-                        vessel,
-                        problem,
-                        db_tag,
-                        coupling,
-                        FULL.0,
-                        FULL.1,
-                        residual_tol,
-                    )?
+                    self.bisect_pe(vessel, problem, db_tag, coupling, FULL.0, FULL.1, root_tol)?
                 }
             }
-            None => self.bisect_pe(
-                vessel,
-                problem,
-                db_tag,
-                coupling,
-                FULL.0,
-                FULL.1,
-                residual_tol,
-            )?,
+            None => self.bisect_pe(vessel, problem, db_tag, coupling, FULL.0, FULL.1, root_tol)?,
+        };
+        // The balance's root lies above the water ceiling: every trial
+        // found too few electrons on the oxidant side even at pe 17, which
+        // is what an oxidant left over after the reductant ran out looks
+        // like. Where that oxidant is kinetically inert toward water, its
+        // excess stays oxidised and the root is a real, higher potential —
+        // the purple of permanganate past the end point of a titration.
+        // The search continues above the ceiling with water's own
+        // oxidation held out of the solve (`build_input_at`).
+        let search = if top > FULL.1 && search.saw_below && !search.saw_above {
+            let above = self.bisect_pe(vessel, problem, db_tag, coupling, FULL.1, top, root_tol)?;
+            // Electrons a coupled element carries into a solid (iron(III)
+            // hydroxide once an acid-starved flask's pH climbs) are part of
+            // the balance (`solid_oxidation_delta`), so an above-ceiling root
+            // is taken on the same books as any other.
+            if above.best.is_some() {
+                PeSearch {
+                    saw_below: true,
+                    ..above
+                }
+            } else {
+                search
+            }
+        } else {
+            search
         };
         let PeSearch {
             best,
@@ -2359,6 +2728,11 @@ impl PhreeqcEquilibrator {
         let (mut saw_below, mut saw_above) = (false, false);
         let mut mid = 0.5 * (lo + hi);
         let mut interior_probe: u32 = 1;
+        // Residuals (sum − target) at `lo` and `hi`, once a trial has been
+        // seen there, for false position; and which side moved last, for
+        // the Illinois weighting that stops one stale end from pinning it.
+        let (mut r_lo, mut r_hi): (Option<f64>, Option<f64>) = (None, None);
+        let mut last_side: Option<bool> = None;
         // Failed evaluations have no residual sign. Keep the valid bounds
         // unchanged and try dyadic interior points: midpoint, quarters,
         // eighths, sixteenths. Both sides of a numerical hole are explored.
@@ -2368,7 +2742,21 @@ impl PhreeqcEquilibrator {
             let level = 31 - interior_probe.leading_zeros();
             let denominator = 1_u32 << (level + 1);
             let numerator = 2 * (interior_probe - (1_u32 << level)) + 1;
-            let trial_pe = lo + (hi - lo) * numerator as f64 / denominator as f64;
+            let mut trial_pe = lo + (hi - lo) * numerator as f64 / denominator as f64;
+            // Once the root is bracketed, the electron sum is a smooth
+            // monotone function of pe and false position homes in on it in
+            // a handful of evaluations where halving needs dozens. A
+            // proposal hugging either end falls back to the midpoint, and
+            // a failed evaluation always does (`interior_probe`).
+            if let (1, Some(a), Some(b)) = (interior_probe, r_lo, r_hi) {
+                if a < 0.0 && b > 0.0 {
+                    let proposal = lo + (hi - lo) * (-a / (b - a));
+                    let margin = 1e-3 * (hi - lo);
+                    if proposal.is_finite() && proposal > lo + margin && proposal < hi - margin {
+                        trial_pe = proposal;
+                    }
+                }
+            }
             let input = build_input_at(vessel, problem, db_tag, Some((trial_pe, coupling)));
             let Ok(out) = self.run_trial(db_tag, &input) else {
                 if interior_probe == 15 {
@@ -2377,7 +2765,17 @@ impl PhreeqcEquilibrator {
                 interior_probe += 1;
                 continue;
             };
-            let Some(sum) = oxidation_sum(&out.selected, &coupling.columns, problem.kgw) else {
+            // The totals are per kg of the *solved* water (`mass_H2O`), which
+            // the reaction itself changes: permanganate reduction makes
+            // water and a precipitating hydroxide takes it, so converting
+            // them with the input water mass mixes two bases in one sum.
+            let solved_kgw = solved_water_kg(&out.selected).unwrap_or(problem.kgw);
+            let Some(sum) =
+                oxidation_sum(&out.selected, &coupling.columns, solved_kgw).and_then(|dissolved| {
+                    solid_oxidation_delta(&out.selected, &problem.phases, &coupling.columns)
+                        .map(|solid| dissolved + solid)
+                })
+            else {
                 return Err(SolveError::NotConverged {
                     reason: Some(Box::new(AqueousReason::RedoxTotalsMissing.phrase())),
                     solver: "phreeqc-aqueous (redox)".to_string(),
@@ -2391,21 +2789,32 @@ impl PhreeqcEquilibrator {
             }
             last_sum = Some(sum);
             best = Some(out);
-            if sum < coupling.target {
+            let residual = sum - coupling.target;
+            let below = residual < 0.0;
+            if below {
                 saw_below = true;
                 lo = mid;
+                r_lo = Some(residual);
+                if last_side == Some(true) {
+                    r_hi = r_hi.map(|r| 0.5 * r);
+                }
             } else {
                 saw_above = true;
                 hi = mid;
+                r_hi = Some(residual);
+                if last_side == Some(false) {
+                    r_lo = r_lo.map(|r| 0.5 * r);
+                }
             }
-            // Residual break (OPT-7): stopping here is judged by the same
-            // tolerance the post-check enforces, so nothing that would have
-            // been refused gets waved through — the search just stops
-            // paying for precision the verdict cannot use.
+            last_side = Some(below);
+            // Residual break: `residual_tol` is the root precision the
+            // caller asked for (`solve_coupled`'s `root_tol`), much finer
+            // than the tolerance the balance is judged by, so the answer
+            // does not depend on where the search happened to start.
             if (sum - coupling.target).abs() <= residual_tol {
                 break;
             }
-            if hi - lo < 1e-6 {
+            if hi - lo < 1e-9 {
                 break;
             }
         }
@@ -2453,6 +2862,9 @@ impl PhreeqcEquilibrator {
             pinned_inorganic: None,
             pinned_organic: None,
             pinned_brine: None,
+            sit: None,
+            pinned_sit: None,
+            water_held: std::collections::HashMap::new(),
             cache: std::collections::HashMap::new(),
             cache_hits: 0,
             trial_cache: std::collections::HashMap::new(),
@@ -2464,6 +2876,7 @@ impl PhreeqcEquilibrator {
             hook: None,
             neutralisation,
             last_heat_unpriced: None,
+            last_heat_paid_elsewhere: false,
             unpriced_bound_refused: false,
         })
     }
@@ -2489,6 +2902,7 @@ impl PhreeqcEquilibrator {
             hook: None,
             neutralisation: std::collections::HashMap::new(),
             last_heat_unpriced: None,
+            last_heat_paid_elsewhere: false,
             unpriced_bound_refused: false,
         })
     }
@@ -2768,6 +3182,10 @@ struct Problem {
     /// Exact off-ledger CO2 parcel added to `totals[C]` by this pose.
     /// It is a clock boundary, not a native gas phase or a cached answer.
     clock_co2_applied_mol: f64,
+    h2s_parcel_applied_mol: f64,
+    /// Exact outward ammonia parcel (open-boundary film transfer) taken
+    /// off `totals[N(-3)]` by this pose.
+    nh3_parcel_applied_mol: f64,
     /// Element totals in solution, mol.
     totals: Vec<(String, f64)>,
     /// Phases: (name, initial moles, target saturation index).
@@ -3122,6 +3540,36 @@ fn saturation_moles(phase: &str, kgw: f64, temperature_k: f64) -> Option<f64> {
     Some(saturation_molal * kgw)
 }
 
+/// Element totals an activity route estimates its ionic strength from:
+/// the dissolved totals plus what a supplied solid phase can put into
+/// solution (capped at its registry solubility, as
+/// [`potential_molality`] caps it). A soluble salt added as a solid is
+/// posed as a finite phase with no dissolved total, so the totals alone
+/// read 1.5 mol CoCl2 in a kilogram of water as I = 0 and the route never
+/// fired.
+fn activity_route_totals(problem: &Problem, temperature_k: f64) -> Vec<(String, f64)> {
+    let kgw = problem.kgw.max(MIN_SOLVENT_KG);
+    let mut totals = problem.totals.clone();
+    for (name, moles, _) in &problem.phases {
+        if *moles <= 0.0 {
+            continue;
+        }
+        let Some(phase) = derived::phase_by_name(name) else {
+            continue;
+        };
+        let dissolvable =
+            saturation_moles(name, kgw, temperature_k).map_or(*moles, |cap| moles.min(cap));
+        for (element, coefficient) in &phase.elements {
+            let n = coefficient * dissolvable;
+            match totals.iter_mut().find(|(e, _)| e == element) {
+                Some(entry) => entry.1 += n,
+                None => totals.push((element.clone(), n)),
+            }
+        }
+    }
+    totals
+}
+
 /// A rough ceiling on the molality of the solution PHREEQC is about to be
 /// handed: what is dissolved, plus what the solid phases could dissolve
 /// (each formula unit taken as about two ions).
@@ -3385,6 +3833,8 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
     let mut external_gases: Vec<ExternalGas> = Vec::new();
     let mut solutes = 0;
     let mut clock_co2_applied_mol = 0.0;
+    let mut h2s_parcel_applied_mol = 0.0;
+    let mut nh3_parcel_applied_mol = 0.0;
 
     let mut add_total = |el: &str, moles: f64| {
         if let Some(entry) = totals.iter_mut().find(|(e, _)| e == el) {
@@ -3426,8 +3876,7 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
                 let gas_phase = if p.species.0 == "NH3" {
                     Some("NH3(g)")
                 } else {
-                    EQUILIBRIUM_GASES
-                        .iter()
+                    derived::finite_headspace_gases()
                         .find(|(_, species)| *species == p.species.0)
                         .map(|(phase, _)| *phase)
                 };
@@ -3450,13 +3899,9 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
                     // Gas and aqueous ammonia share reduced nitrogen. Bare
                     // N would admit nitrate/redox conversion of the dose.
                     note_element("N(-3)");
-                } else if let Some(formula) =
-                    crate::dbindex::parse_formula(phase.trim_end_matches("(g)"))
-                {
-                    for element in formula
-                        .keys()
-                        .filter(|element| *element != "H" && *element != "O")
-                    {
+                } else if let Some(formula) = derived::gas_component_elements(phase) {
+                    // SO2(g) notes `Sulfite`, never bare S (see helper).
+                    for element in formula.keys() {
                         note_element(element);
                     }
                 }
@@ -3652,6 +4097,52 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
         }
     }
 
+    // The reduced-sulfur sibling of the clock parcel: hydrogen sulfide the
+    // bounded acid/sulfide endpoint decided left the open beaker, applied to
+    // the S(-2) element total exactly as the carbon parcel is applied to C.
+    // H2S is neutral, so the charge-balanced pose re-speciates what is left
+    // without inventing a proton; the H basis follows the announced gas.
+    // Outward only, clamped to the reduced sulfur present (the clamp makes
+    // `validate_clock_boundary` refuse rather than spend a partial parcel).
+    if vessel.pending_h2s_transfer_mol != 0.0 {
+        let sulfide_now: f64 = totals
+            .iter()
+            .filter(|(el, _)| el == "S(-2)")
+            .map(|(_, moles)| *moles)
+            .sum();
+        let outward = vessel.pending_h2s_transfer_mol.min(0.0);
+        let applied = outward.max(-sulfide_now);
+        h2s_parcel_applied_mol = applied;
+        if applied != 0.0 {
+            if let Some(entry) = totals.iter_mut().find(|(el, _)| el == "S(-2)") {
+                entry.1 += applied;
+            }
+        }
+    }
+
+    // The ammonia sibling: neutral NH3 the open-boundary film clock moved
+    // out of the beaker, applied to the N(-3) total. Neutral, so the pose
+    // re-speciates the rest without inventing a proton. Outward only and
+    // clamped to the ammonia nitrogen present; a clamp makes
+    // `validate_clock_boundary` refuse rather than spend a partial parcel.
+    // Like the CO2 parcel, a sub-floor amount stays parked until enough
+    // has crossed to be worth posing (and announcing).
+    if vessel.pending_nh3_transfer_mol.abs() > kerotakis_core::clock::CO2_TRANSFER_FLOOR_MOL {
+        let ammonia_now: f64 = totals
+            .iter()
+            .filter(|(el, _)| el == "N(-3)")
+            .map(|(_, moles)| *moles)
+            .sum();
+        let outward = vessel.pending_nh3_transfer_mol.min(0.0);
+        let applied = outward.max(-ammonia_now);
+        nh3_parcel_applied_mol = applied;
+        if applied != 0.0 {
+            if let Some(entry) = totals.iter_mut().find(|(el, _)| el == "N(-3)") {
+                entry.1 += applied;
+            }
+        }
+    }
+
     // Unrepresented acids and ionic solutes must never inherit pure water's
     // pH. Neutral spectators may: they do not contribute to the acid/base
     // balance, and the solvent's autoionisation is still a real solution
@@ -3667,13 +4158,9 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
     if vessel.owns_headspace_gas() {
         // A finite headspace must admit gases that can form from the
         // solution even when none was initially present.
-        for (phase, species) in EQUILIBRIUM_GASES {
-            let gas_formula = phase.trim_end_matches("(g)");
-            let required = crate::dbindex::parse_formula(gas_formula).unwrap_or_default();
-            let all_present = required
-                .keys()
-                .filter(|el| *el != "O" && *el != "H")
-                .all(|el| elements.iter().any(|e| e == el));
+        for (phase, species) in derived::finite_headspace_gases() {
+            let required = derived::gas_component_elements(phase).unwrap_or_default();
+            let all_present = required.keys().all(|el| elements.iter().any(|e| e == el));
             if all_present && !gases.iter().any(|(name, ..)| name == phase) {
                 gases.push((phase.to_string(), species.to_string(), 0.0));
             }
@@ -3730,12 +4217,15 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
             } else {
                 target.unwrap_or(*target_si)
             };
-            let gas_formula = phase.trim_end_matches("(g)");
-            let required = crate::dbindex::parse_formula(gas_formula).unwrap_or_default();
-            let all_present = required
-                .keys()
-                .filter(|el| *el != "O" && *el != "H")
-                .all(|el| elements.iter().any(|e| e == el));
+            // Gas formulas name bare elements; a gated row (H2S(g) needs
+            // S(-2), not sulfate's S(6)) keys on the booked valence tag.
+            let all_present = derived::atmospheric_row_applies(phase, &elements)
+                // No clock owns hydrogen sulfide. On a timed open step the
+                // -12 sink would be an infinite-time strip (alkaline Na2S
+                // would lose essentially all its sulfide in one Wait), so a
+                // gated row only acts where its target is not that sink:
+                // zero-time effervescence and the inert sweep.
+                && (derived::atmospheric_gate(phase).is_none() || target.is_some());
             let listed = phases.iter().any(|(name, ..)| name == phase);
             // EXP-57: the gate STAYS, and the reason is worth recording
             // because the task that led here asked for it to go.
@@ -3790,6 +4280,8 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
         kgw,
         solvent_only,
         clock_co2_applied_mol,
+        h2s_parcel_applied_mol,
+        nh3_parcel_applied_mol,
         totals,
         phases,
         gases,
@@ -4376,7 +4868,10 @@ impl Equilibrator for PhreeqcEquilibrator {
             )]);
         }
         if partition(vessel).is_some_and(|problem| problem.solvent_only) {
-            return characterize_solvent_only(vessel);
+            let start = vessel.clone();
+            let mut events = characterize_solvent_only(vessel)?;
+            events.extend(molecular_dissolution_heat(&start, vessel));
+            return Ok(events);
         }
         let component_charge_note = analytical_charge_note(vessel);
         if let Some(surface) = vessel
@@ -4438,6 +4933,7 @@ impl Equilibrator for PhreeqcEquilibrator {
         let mut volume_guess = start.headspace_volume();
         let mut settled: Option<(Vessel, Vec<Event>, f64, bool, f64)> = None;
         let mut settled_unpriced: Option<enthalpy::Unpriced> = None;
+        let mut settled_paid_elsewhere = false;
         let mut fixed_point_converged = false;
         let mut last_temperature_residual = f64::INFINITY;
         let mut previous_guess: Option<f64> = None;
@@ -4455,6 +4951,7 @@ impl Equilibrator for PhreeqcEquilibrator {
             }
             let mut deferred_seed = None;
             self.last_heat_unpriced = None;
+            self.last_heat_paid_elsewhere = false;
             let (mut events, q_joules, mut physical_canonical_closed, mut clock_applied) =
                 if full_strict_thermal {
                     self.solve_at_temperature(&mut trial)?
@@ -4514,6 +5011,7 @@ impl Equilibrator for PhreeqcEquilibrator {
             // temperature, not an adiabatic prediction. Even a Cp/water basis
             // change must not reconstruct omitted endpoint heat indirectly.
             let mut heat_unpriced = self.last_heat_unpriced.clone();
+            let mut heat_paid_elsewhere = self.last_heat_paid_elsewhere;
             let mut next =
                 aqueous_temperature_target(&start, &trial, q_joules, heat_unpriced.is_none());
             let mut next_volume = trial.headspace_volume();
@@ -4542,6 +5040,7 @@ impl Equilibrator for PhreeqcEquilibrator {
                     physical_canonical_closed = strict_closed;
                     clock_applied = strict_clock;
                     heat_unpriced = self.last_heat_unpriced.clone();
+                    heat_paid_elsewhere = self.last_heat_paid_elsewhere;
                     next = aqueous_temperature_target(
                         &start,
                         &trial,
@@ -4579,6 +5078,7 @@ impl Equilibrator for PhreeqcEquilibrator {
                 clock_applied,
             ));
             settled_unpriced = heat_unpriced;
+            settled_paid_elsewhere = heat_paid_elsewhere;
             previous_guess = if reset_thermal_history {
                 None
             } else {
@@ -4625,11 +5125,24 @@ impl Equilibrator for PhreeqcEquilibrator {
         events.extend(unspeciated_acid_notes(vessel));
         events.extend(unspeciated_solute_notes(vessel));
         events.extend(component_charge_note);
+        // A decline that lies wholly inside a change another solver of this
+        // step already charged is not a missing heat: the refusal would
+        // tell the reader the temperature stayed put while it visibly rose
+        // by exactly that owner's heat. Temperature handling is unchanged.
         if let Some(unpriced) = settled_unpriced.filter(|_| {
-            matches!(vessel.thermal_mode, ThermalMode::Adiabatic)
+            !settled_paid_elsewhere
+                && matches!(vessel.thermal_mode, ThermalMode::Adiabatic)
                 && kerotakis_core::aqueous_continuation::whole_step_heat_available(&start)
         }) {
-            events.push(unpriced_heat_note(vessel.id, &unpriced));
+            let partly_paid = vessel
+                .step_start
+                .as_ref()
+                .is_some_and(|start| !start.heat_paid.is_empty());
+            events.push(if partly_paid {
+                unpriced_remainder_heat_note(vessel.id, &unpriced)
+            } else {
+                unpriced_heat_note(vessel.id, &unpriced)
+            });
         }
         let ph_now = vessel.solution.as_ref().map(|s| s.ph);
         events.extend(milk_buffer_notes(vessel, ph_now));
@@ -4684,6 +5197,43 @@ impl Equilibrator for PhreeqcEquilibrator {
                 }
             });
         }
+        // The hydrogen sulfide parcel is spent only by the certified
+        // canonical candidate, which zeroes its own pending field. Announce
+        // exactly the typed input once; a parcel still pending was not
+        // spent, and the whole step refuses rather than half-commit.
+        let h2s_parcel = start.pending_h2s_transfer_mol;
+        if h2s_parcel != 0.0 {
+            if vessel.pending_h2s_transfer_mol != 0.0 {
+                *vessel = start;
+                return Err(canonical_closure_error(
+                    AqueousReason::ClockParcelMismatch,
+                    "hydrogen sulfide parcel was not spent by a certified answer",
+                ));
+            }
+            events.push(Event::GasEvolved {
+                vessel: vessel.id,
+                species: SpeciesId::new("hydrogen_sulfide"),
+                moles: Moles(-h2s_parcel),
+            });
+        }
+        // Ammonia moved across the open surface by the film clock: same
+        // contract, announced once, with its typed rate boundary.
+        let nh3_parcel = start.pending_nh3_transfer_mol;
+        if nh3_parcel.abs() > kerotakis_core::clock::CO2_TRANSFER_FLOOR_MOL {
+            if vessel.pending_nh3_transfer_mol != 0.0 {
+                *vessel = start;
+                return Err(canonical_closure_error(
+                    AqueousReason::ClockParcelMismatch,
+                    "ammonia parcel was not spent by a certified answer",
+                ));
+            }
+            events.push(Event::GasEvolved {
+                vessel: vessel.id,
+                species: SpeciesId::new("NH3"),
+                moles: Moles(-nh3_parcel),
+            });
+            events.push(kerotakis_core::clock::ammonia_film_notice(vessel.id));
+        }
         Ok(events)
     }
 
@@ -4707,6 +5257,8 @@ impl Equilibrator for PhreeqcEquilibrator {
                 || !source.solid_solutions.is_empty()
                 || source.pending_co2_transfer_mol != 0.0
                 || !source.pending_co2_transfer_mol.is_finite()
+                || source.pending_h2s_transfer_mol != 0.0
+                || source.pending_nh3_transfer_mol != 0.0
         }) {
             return None;
         }
@@ -4814,6 +5366,8 @@ impl Equilibrator for PhreeqcEquilibrator {
             kgw: problem_a.kgw * frac_a + problem_b.kgw * frac_b,
             solvent_only: false,
             clock_co2_applied_mol: 0.0,
+            h2s_parcel_applied_mol: 0.0,
+            nh3_parcel_applied_mol: 0.0,
             totals: {
                 let mut t: Vec<(String, f64)> = Vec::new();
                 for (el, moles) in &problem_a.totals {
@@ -5126,6 +5680,66 @@ fn unpriced_heat_note(vessel: kerotakis_core::VesselId, unpriced: &enthalpy::Unp
     )
 }
 
+/// The refusal for a step in which an earlier owner (the displacement
+/// solver's Hess sum, say) already charged its own heat and only the
+/// remainder declines. The earlier heat stands, so the "temperature stays
+/// where the step began" wording of [`unpriced_heat_note`] would contradict
+/// the thermometer (G-D3).
+fn unpriced_remainder_heat_note(
+    vessel: kerotakis_core::VesselId,
+    unpriced: &enthalpy::Unpriced,
+) -> Event {
+    Event::not_modeled(
+        vessel,
+        kerotakis_core::ops::NotModelledCause::NoReviewedDatum,
+        Phrase::new(
+            "not-modeled.aqueous-heat-unpriced-remainder",
+            "part of the reaction heat of this step is not modelled: {species} changed amount and has no reviewed enthalpy on this route. The heat of the reaction already priced in this step is charged; nothing more is added for the rest, and the composition, pH and speciation are unaffected",
+            vec![("species".to_string(), Slot::text(unpriced.species.clone()))],
+        ),
+    )
+}
+
+/// The heat of a step in which the only thing that went into solution is a
+/// molecule no database speciates (urea, glucose). Such a vessel is routed
+/// to the solvent relation, which never ran the whole-step heat balance, so
+/// the dissolution used to leave the thermometer where it was AND say
+/// nothing about it. The same ledger term the full balance uses
+/// ([`enthalpy::molecular_dissolution`]) prices it here, from the step's
+/// snapshot; a molecule without a reviewed enthalpy gets the same typed
+/// refusal the full balance gives, and the temperature is kept.
+fn molecular_dissolution_heat(start: &Vessel, vessel: &mut Vessel) -> Vec<Event> {
+    if !matches!(vessel.thermal_mode, ThermalMode::Adiabatic)
+        || !kerotakis_core::aqueous_continuation::whole_step_heat_available(start)
+    {
+        return Vec::new();
+    }
+    let before = match &vessel.step_start {
+        Some(snapshot) => snapshot.contents.clone(),
+        None => start.contents.clone(),
+    };
+    let quote = enthalpy::molecular_dissolution(&before, &vessel.contents);
+    if let Some(unpriced) = &quote.unpriced {
+        return vec![unpriced_heat_note(vessel.id, unpriced)];
+    }
+    if quote.priced.is_empty() || quote.released_j == 0.0 {
+        return Vec::new();
+    }
+    let t0 = start.temperature;
+    let t_final = aqueous_temperature_target(start, vessel, quote.released_j, true);
+    vessel.temperature = Kelvin(t_final.max(0.0));
+    vessel.refresh_pressure();
+    if (t_final - t0.0).abs() > 0.01 {
+        vec![Event::TemperatureChanged {
+            vessel: vessel.id,
+            from: t0,
+            to: vessel.temperature,
+        }]
+    } else {
+        Vec::new()
+    }
+}
+
 fn aqueous_temperature_target(
     start: &Vessel,
     trial: &Vessel,
@@ -5211,6 +5825,10 @@ struct AqueousPass {
     /// The actual clock parcel posed in this pass's analytical totals.
     /// Native reservoir events remain separate.
     clock_co2_applied_mol: f64,
+    h2s_parcel_applied_mol: f64,
+    /// Exact outward ammonia parcel (open-boundary film transfer) taken
+    /// off `totals[N(-3)]` by this pose.
+    nh3_parcel_applied_mol: f64,
     secondary_disposition: SecondaryDisposition,
     pending_secondary: Option<Box<ExactAuxiliaryQuestion>>,
 }
@@ -5281,6 +5899,52 @@ fn validate_clock_boundary(vessel: &Vessel, problem: Option<&Problem>) -> Result
         return Err(canonical_closure_error(
             AqueousReason::ClockCarbonAmbiguous,
             "clock CO2 cannot be assigned to an ambiguous carbon component",
+        ));
+    }
+    // The hydrogen sulfide parcel is outward-only and must be posed whole
+    // against a single S(-2) component, or the step refuses.
+    let h2s = vessel.pending_h2s_transfer_mol;
+    let h2s_applied = problem.map_or(0.0, |problem| problem.h2s_parcel_applied_mol);
+    if !h2s.is_finite()
+        || h2s > 0.0
+        || !h2s_applied.is_finite()
+        || h2s_applied != h2s
+        || (h2s != 0.0
+            && problem.is_none_or(|problem| {
+                problem
+                    .totals
+                    .iter()
+                    .filter(|(element, _)| element == "S(-2)")
+                    .count()
+                    != 1
+            }))
+    {
+        return Err(canonical_closure_error(
+            AqueousReason::ClockBoundaryInvalid,
+            "pending hydrogen sulfide parcel is unsupported or exceeds available reduced sulfur",
+        ));
+    }
+    let nh3 = vessel.pending_nh3_transfer_mol;
+    let nh3_applied = problem.map_or(0.0, |problem| problem.nh3_parcel_applied_mol);
+    let nh3_spendable = nh3.abs() > kerotakis_core::clock::CO2_TRANSFER_FLOOR_MOL;
+    if !nh3.is_finite()
+        || nh3 > 0.0
+        || !nh3_applied.is_finite()
+        || (nh3_spendable && nh3_applied != nh3)
+        || (!nh3_spendable && nh3_applied != 0.0)
+        || (nh3_spendable
+            && problem.is_none_or(|problem| {
+                problem
+                    .totals
+                    .iter()
+                    .filter(|(element, _)| element == "N(-3)")
+                    .count()
+                    != 1
+            }))
+    {
+        return Err(canonical_closure_error(
+            AqueousReason::ClockBoundaryInvalid,
+            "pending ammonia parcel is unsupported or exceeds available ammonia nitrogen",
         ));
     }
     Ok(())
@@ -5957,6 +6621,8 @@ fn canonical_physical_delta(
 ) -> Result<bool, SolveError> {
     if before.id != after.id
         || before.pending_co2_transfer_mol != after.pending_co2_transfer_mol
+        || before.pending_h2s_transfer_mol != after.pending_h2s_transfer_mol
+        || before.pending_nh3_transfer_mol != after.pending_nh3_transfer_mol
         || !before.surfaces.is_empty()
         || !after.surfaces.is_empty()
         || !before.exchanges.is_empty()
@@ -6443,6 +7109,8 @@ mod canonical_physical_closure_tests {
             db_tag: "wateq4f",
             reservoirs: vec!["CO2".into()],
             clock_co2_applied_mol: 0.0,
+            h2s_parcel_applied_mol: 0.0,
+            nh3_parcel_applied_mol: 0.0,
             secondary_disposition: SecondaryDisposition::Declined(SecondaryDecline::Unsupported),
             pending_secondary: None,
         }
@@ -7006,6 +7674,100 @@ mod canonical_physical_closure_tests {
     }
 
     #[cfg(feature = "engine")]
+    /// Every supplied hydrate, posed on every routed database, is either
+    /// posed as a phase that database can name or dissolved into the
+    /// element totals with its crystal water credited to the solvent —
+    /// never skipped. The skip is what lost bischofite's magnesium: a
+    /// pitzer-only phase on the wateq4f route was kept, `build_input` could
+    /// not name it, and the solid became nothing.
+    #[test]
+    fn a_hydrate_the_route_cannot_pose_is_dissolved_not_dropped() {
+        let solver = PhreeqcEquilibrator::new().expect("native dataset constructor");
+        let water_mol = 5.534_276_991_396_059;
+        let n = 0.004;
+        let mut checked = 0;
+        let mut freed = 0;
+        for data in species::REGISTRY {
+            let Some(DerivedRole::Mineral { phase, elements }) = derived::role(data.key) else {
+                continue;
+            };
+            let Some(dp) = derived::phase_by_name(phase) else {
+                continue;
+            };
+            if dp.waters <= 0.0 {
+                continue;
+            }
+            for db in derived::DB_TAGS.iter().copied() {
+                let mut vessel = Vessel::new(VesselId(0), "hydrate route");
+                vessel.deposit(SpeciesId::new("water"), Moles(water_mol), Phase::Liquid);
+                vessel.deposit(SpeciesId::new(data.key), Moles(n), Phase::Solid);
+                let Ok(Some(setup)) = solver.setup_problem(&vessel, Some(db)) else {
+                    continue;
+                };
+                checked += 1;
+                let problem = &setup.problem;
+                for (name, moles, _) in &problem.phases {
+                    assert!(
+                        *moles <= 0.0 || posed_phase(name, setup.db_tag).is_some(),
+                        "{} on {db}: {name} would be skipped by build_input",
+                        data.key
+                    );
+                }
+                let posed: f64 = problem
+                    .phases
+                    .iter()
+                    .filter(|(name, ..)| {
+                        derived::phase_by_name(name).is_some_and(|p| p.species == data.key)
+                    })
+                    .map(|(_, moles, _)| *moles)
+                    .sum();
+                let dissolved = setup
+                    .freed_phases
+                    .iter()
+                    .filter(|(name, _)| {
+                        derived::phase_by_name(name).is_some_and(|p| p.species == data.key)
+                    })
+                    .map(|(_, moles)| *moles)
+                    .sum::<f64>();
+                assert!(
+                    (posed + dissolved - n).abs() < 1e-15,
+                    "{} on {db}: posed {posed} + dissolved {dissolved} != {n}",
+                    data.key
+                );
+                for (element, coefficient) in elements {
+                    let total: f64 = problem
+                        .totals
+                        .iter()
+                        .filter(|(e, _)| e == element)
+                        .map(|(_, m)| *m)
+                        .sum();
+                    assert!(
+                        (total - coefficient * dissolved).abs() < 1e-15,
+                        "{} on {db}: {element} total {total} vs {}",
+                        data.key,
+                        coefficient * dissolved
+                    );
+                }
+                let kgw = (water_mol + dp.waters * dissolved) * WATER_MOLAR_MASS / 1000.0;
+                assert!(
+                    (problem.kgw - kgw).abs() < 1e-15,
+                    "{} on {db}: crystal water {} kg vs {kgw}",
+                    data.key,
+                    problem.kgw
+                );
+                if dissolved > 0.0 {
+                    freed += 1;
+                }
+            }
+        }
+        assert!(checked >= 6, "too few hydrate routes examined: {checked}");
+        // Today every registry hydrate is defined on each route it can
+        // reach, so `freed` may be zero; the freeing path itself is pinned
+        // end to end by a pitzer-only hydrate (bischofite) where one ships.
+        let _ = freed;
+        assert_eq!(solver.engine_calls(), 0, "setup only");
+    }
+
     #[test]
     fn original_bicarbonate_boundary_keeps_the_one_molal_route_selection() {
         let solver = PhreeqcEquilibrator::new().expect("native dataset constructor");
@@ -7952,10 +8714,48 @@ impl PhreeqcEquilibrator {
         else {
             return Ok(());
         };
+        // The auxiliary solvent diagnostics belong to the same pose as the
+        // pH and ionic strength rewritten below. Left alone they keep the
+        // value from the last `solve_once`, posed from "previous contents
+        // + reagent", which is what made a zero-time addition and its
+        // zero-time repeat disagree by 7.3e-5 in particle molality
+        // (docs/zero-time-determinism-20261119.md). Re-ask the same
+        // question of the settled contents; accept the answer only when it
+        // comes from the same dataset and model the record already names,
+        // so the routing prose stays true. Anything else (a decline, a
+        // different model) leaves the field exactly as it was, like every
+        // other decline in this pass.
+        let refreshed_activity = match vessel
+            .solution
+            .as_ref()
+            .and_then(|info| info.solvent_activity.as_ref())
+        {
+            Some(previous) => {
+                let previous_route = (previous.dataset.clone(), previous.model.clone());
+                let value_fn: &dyn Fn(&str) -> Option<f64> = &value;
+                let answer = self.solvent_activity_second_opinion(
+                    vessel,
+                    &setup.problem,
+                    setup.db_tag,
+                    value_fn,
+                    SecondaryFirstHint::Auto,
+                );
+                answer.provenance.filter(|fresh| {
+                    (fresh.dataset.clone(), fresh.model.clone()) == previous_route
+                        && fresh.water_activity.is_finite()
+                        && fresh.particle_molality.is_finite()
+                        && fresh.ionic_strength.is_finite()
+                })
+            }
+            None => None,
+        };
         refresh_measured_coordinates(vessel, &cached.rows, &cached.speciation, solvent_kg)?;
         let Some(info) = vessel.solution.as_mut() else {
             return Ok(());
         };
+        if let Some(fresh) = refreshed_activity {
+            info.solvent_activity = Some(fresh);
+        }
         info.solvent_kg = Some(solvent_kg);
         info.particle_molality = value("particle_molality");
         info.ph = ph;
@@ -7992,6 +8792,7 @@ impl PhreeqcEquilibrator {
         auxiliary_policy: AuxiliaryPolicy,
     ) -> Result<AqueousPass, SolveError> {
         self.last_heat_unpriced = None;
+        self.last_heat_paid_elsewhere = false;
         if hint.primary_route.is_some() {
             // A provisional answer on another database must not reuse an
             // electron-search guess from the abandoned model.
@@ -8014,6 +8815,8 @@ impl PhreeqcEquilibrator {
                 db_tag: "",
                 reservoirs: Vec::new(),
                 clock_co2_applied_mol: 0.0,
+                h2s_parcel_applied_mol: 0.0,
+                nh3_parcel_applied_mol: 0.0,
                 secondary_disposition: SecondaryDisposition::Declined(
                     SecondaryDecline::Unsupported,
                 ),
@@ -8092,7 +8895,10 @@ impl PhreeqcEquilibrator {
 
         if gas_components_certified {
             certify_projected_protonation(&new_ions, &protonation)?;
-        } else if problem.clock_co2_applied_mol != 0.0 {
+        } else if problem.clock_co2_applied_mol != 0.0
+            || problem.h2s_parcel_applied_mol != 0.0
+            || problem.nh3_parcel_applied_mol != 0.0
+        {
             return Err(canonical_closure_error(
                 AqueousReason::ClockProjectionMissing,
                 "clock CO2 parcel lacks a certified native component projection",
@@ -8237,6 +9043,8 @@ impl PhreeqcEquilibrator {
         let clock = crate::inventory::ClockCo2Boundary {
             vessel: vessel.id,
             applied_mol: problem.clock_co2_applied_mol,
+            h2s_applied_mol: problem.h2s_parcel_applied_mol,
+            nh3_applied_mol: problem.nh3_parcel_applied_mol,
         };
         crate::inventory::complete_basis(&before_inventory, vessel, &events, &reservoirs, clock)?;
         let mut certified_finite_uptake = None;
@@ -8468,6 +9276,23 @@ impl PhreeqcEquilibrator {
                     None => gas_out.push(("CO2".into(), -problem.clock_co2_applied_mol)),
                 }
             }
+            if problem.h2s_parcel_applied_mol != 0.0 {
+                match gas_out
+                    .iter_mut()
+                    .find(|(key, _)| key == "hydrogen_sulfide")
+                {
+                    Some((_, amount)) => *amount -= problem.h2s_parcel_applied_mol,
+                    None => {
+                        gas_out.push(("hydrogen_sulfide".into(), -problem.h2s_parcel_applied_mol))
+                    }
+                }
+            }
+            if problem.nh3_parcel_applied_mol != 0.0 {
+                match gas_out.iter_mut().find(|(key, _)| key == "NH3") {
+                    Some((_, amount)) => *amount -= problem.nh3_parcel_applied_mol,
+                    None => gas_out.push(("NH3".into(), -problem.nh3_parcel_applied_mol)),
+                }
+            }
             // An unpriced mover whose worst-case heat would move this
             // vessel by less than the bench thermometer can resolve cannot
             // change any reading; a larger one refuses the step's heat.
@@ -8521,7 +9346,40 @@ impl PhreeqcEquilibrator {
                     heat_mode = HeatMode::Unpriced;
                     q_joules = 0.0;
                     let _ = prior_physical_events;
-                    self.last_heat_unpriced = Some(unpriced);
+                    // Was the decline only about a change an earlier owner
+                    // in this step already priced (the displacement
+                    // solver's metal + acid swap)? Re-quote the remainder:
+                    // from the snapshot with those paid changes applied.
+                    // Only a fully priced remainder clears the refusal; the
+                    // heat mode — and so the temperature — is untouched.
+                    //
+                    // When the remainder still declines, the refusal names
+                    // the remainder's own unpriced mover (G-D3): naming a
+                    // mover the earlier owner already priced — copper
+                    // plated by the displacement solver's Hess sum — told
+                    // the reader the wrong species was missing.
+                    let remainder = vessel.step_start.as_ref().and_then(|start| {
+                        (!start.heat_paid.is_empty()).then(|| {
+                            enthalpy::heat_quote(
+                                &start.contents_after_paid(),
+                                before_oh,
+                                &vessel.contents,
+                                measured_oh,
+                                &gas_out,
+                                db_tag,
+                            )
+                        })
+                    });
+                    let (paid_elsewhere, reported) = match remainder {
+                        Some(Ok(rest)) => match rest.unpriced {
+                            None => (true, unpriced),
+                            Some(rest_unpriced) => (false, rest_unpriced),
+                        },
+                        Some(Err(rest_unpriced)) => (false, rest_unpriced),
+                        None => (false, unpriced),
+                    };
+                    self.last_heat_paid_elsewhere = paid_elsewhere;
+                    self.last_heat_unpriced = Some(reported);
                 }
             }
         }
@@ -8553,6 +9411,8 @@ impl PhreeqcEquilibrator {
             db_tag,
             reservoirs: reservoirs.into_iter().map(str::to_string).collect(),
             clock_co2_applied_mol: problem.clock_co2_applied_mol,
+            h2s_parcel_applied_mol: problem.h2s_parcel_applied_mol,
+            nh3_parcel_applied_mol: problem.nh3_parcel_applied_mol,
             secondary_disposition: secondary.disposition,
             pending_secondary,
         };
@@ -8660,13 +9520,70 @@ impl PhreeqcEquilibrator {
                 routing = ligand_routing_phrase(db, pairs);
             }
         }
+        // Activity-model routes (table: `activity_routes`): a reviewed
+        // metal-ligand family at high ionic strength whose complexes and
+        // consistent activity model exist only in another dataset —
+        // concentrated cobalt chloride needs sit.dat's CoCl3- / CoCl4-2 and
+        // its SIT coefficients. Only where no specific ligand decided the
+        // route, and never for the interface/solid-solution ledgers, which
+        // are validated on their own datasets.
+        if forced_route.is_none()
+            && matches!(
+                ligand_route,
+                crate::ligand_routing::LigandRoute::Unconstrained
+            )
+            && problem.surfaces.is_empty()
+            && problem.exchanges.is_empty()
+            && problem.solid_solutions.is_empty()
+        {
+            let route_totals = activity_route_totals(&problem, vessel.temperature.0);
+            if let Some(route) =
+                crate::activity_routes::select(&problem.elements, &route_totals, problem.kgw)
+            {
+                crate::activity_routes::apply_aliases(
+                    route,
+                    &mut problem.elements,
+                    &mut problem.totals,
+                );
+                let ionic_strength = crate::activity_routes::estimated_ionic_strength(
+                    route.db,
+                    &activity_route_totals(&problem, vessel.temperature.0),
+                    problem.kgw,
+                );
+                db_tag = route.db;
+                routing = Phrase::new(
+                    "routing.specific-ion-interaction",
+                    "chosen because {metal}-{ligand} at an estimated ionic strength of ~{ionic_strength} mol/kgw (from the input totals, not a measured value) needs the complexes and specific-ion-interaction activity model that {dataset} defines",
+                    vec![
+                        ("metal".to_string(), Slot::text(route.metal)),
+                        ("ligand".to_string(), Slot::text(route.ligand)),
+                        (
+                            "ionic_strength".to_string(),
+                            Slot::number(format!("{ionic_strength:.1}")),
+                        ),
+                        (
+                            "dataset".to_string(),
+                            Slot::text(format!("{}.dat", route.db)),
+                        ),
+                    ],
+                );
+            }
+        }
         if let Some(requested) = forced_route {
-            let transition_is_reviewed = matches!(requested, "pitzer" | "wateq4f")
-                && (db_tag == requested
-                    || matches!(
-                        (db_tag, requested),
-                        ("pitzer", "wateq4f") | ("wateq4f", "pitzer")
-                    ));
+            let transition_is_reviewed = replay_route_reviewed(requested)
+                && (db_tag == requested || replay_transition_reviewed(db_tag, requested));
+            // A replay onto an activity-route database poses the booked
+            // totals under that database's element names, exactly as the
+            // ordinary route does.
+            if let Some(route) = crate::activity_routes::route_for_db(requested) {
+                if transition_is_reviewed {
+                    crate::activity_routes::apply_aliases(
+                        route,
+                        &mut problem.elements,
+                        &mut problem.totals,
+                    );
+                }
+            }
             let target = derived::index_for(requested);
             let original_is_representable = problem
                 .elements
@@ -8709,7 +9626,48 @@ impl PhreeqcEquilibrator {
                 "provisional model replay from the original material input; final routing is verified by a fresh ordinary aqueous pose",
             );
         }
-        if potential_molality > 1.0 && db_tag != "pitzer" {
+        let activity_model = derived::index_for(db_tag).activity_model;
+        if potential_molality > 1.0
+            && db_tag != "pitzer"
+            && activity_model == crate::dbindex::ActivityModel::Sit
+        {
+            // The SIT route is CHOSEN for this load, not a fallback from
+            // Pitzer, and its domain is not Debye-Hueckel's 1 mol/kgw: say
+            // what actually limits it — pairwise coefficients fitted per
+            // ion pair, reliable to the route row's ceiling.
+            let ceiling = crate::activity_routes::route_for_db(db_tag)
+                .map_or(f64::NAN, |route| route.max_ionic_strength);
+            routing = Phrase::new(
+                "routing.specific-ion-interaction-load",
+                "{routing}; the input has a potentially concentrated solute load (~{molality} mol/kgw, not a measured ionic strength), solved with the specific-ion-interaction model, whose interaction coefficients are fitted per ion pair; ion pairs the dataset does not list carry no specific interaction, so this is not a validated concentrated-mixture prediction",
+                vec![
+                    ("routing".to_string(), Slot::phrase(routing)),
+                    (
+                        "molality".to_string(),
+                        Slot::number(format!("{potential_molality:.1}")),
+                    ),
+                ],
+            );
+            let posed: Vec<&str> = problem
+                .phases
+                .iter()
+                .map(|(name, _, _)| name.as_str())
+                .collect();
+            if !posed.is_empty() {
+                routing = Phrase::new(
+                    "routing.crystallisation-specific-ion-interaction-domain",
+                    "{routing}. Saturation and crystallisation of {phases} at this load rest on the specific-ion-interaction model (SIT, reliable to about I = {ionic_strength} mol/kgw where its ion-pair coefficients are measured), so those phase amounts are not a validated prediction",
+                    vec![
+                        ("routing".to_string(), Slot::phrase(routing)),
+                        ("phases".to_string(), Slot::text(posed.join(", "))),
+                        (
+                            "ionic_strength".to_string(),
+                            Slot::number(format!("{ceiling:.1}")),
+                        ),
+                    ],
+                );
+            }
+        } else if potential_molality > 1.0 && db_tag != "pitzer" {
             // The caveat is a clause AROUND the choice, not a string glued
             // after it: a language that puts the qualification first can
             // write "{routing}" wherever it wants in its own template.
@@ -8743,6 +9701,18 @@ impl PhreeqcEquilibrator {
                         ("phases".to_string(), Slot::text(posed.join(", "))),
                     ],
                 );
+            }
+        }
+        // Validity ceiling of an activity route (row data): above it the
+        // routed model is an extrapolation. Kept, and said.
+        if let Some(route) = crate::activity_routes::route_for_db(db_tag) {
+            let estimated = crate::activity_routes::estimated_ionic_strength(
+                route.db,
+                &activity_route_totals(&problem, vessel.temperature.0),
+                problem.kgw,
+            );
+            if crate::activity_routes::above_validity_ceiling(route, estimated) {
+                routing = activity_route_ceiling_caveat(routing, route, estimated);
             }
         }
         if !problem.surfaces.is_empty() {
@@ -8833,9 +9803,8 @@ impl PhreeqcEquilibrator {
         // input. Zero-amount candidates are dropped; a solid-backed
         // anhydrous phase (e.g. solid KCl on the wateq4f route — Sylvite is
         // pitzer-only) dissolves into element totals instead, i.e. is
-        // treated as freely soluble in that database's domain. Hydrate
-        // phases are kept so the engine errors honestly rather than the
-        // ledger losing their crystal water silently.
+        // treated as freely soluble in that database's domain. A hydrate
+        // is freed the same way, its crystal water credited to the solvent.
         let idx = derived::index_for(db_tag);
         // Every gas posed to the solve must be defined on the routed
         // database, natively or through the consistency-checked import in
@@ -8888,6 +9857,7 @@ impl PhreeqcEquilibrator {
         }
         let coupled_now =
             redox_coupling_totals(&phase_inclusive_totals(&problem), db_tag).is_some();
+        let mut freed_water_kg = 0.0;
         problem.phases.retain_mut(|(name, moles, _)| {
             if idx.has_phase(name) {
                 return true;
@@ -8904,13 +9874,24 @@ impl PhreeqcEquilibrator {
             }
             if *moles > 0.0 {
                 if let Some(p) = derived::phase_by_name(name) {
-                    if p.waters == 0.0 {
-                        for (el, c) in &p.elements {
-                            freed.push((el.clone(), *c * *moles));
-                        }
-                        freed_phases.push((name.clone(), *moles));
-                        return false;
+                    // A hydrate is freed exactly like an anhydrous salt,
+                    // and its waters of crystallisation join the solvent.
+                    //
+                    // It used to be KEPT "so the engine errors honestly",
+                    // but no error ever came: `build_input` poses only what
+                    // `posed_phase` can name and silently skips the rest. So
+                    // bischofite (MgCl2·6H2O, a phase only pitzer.dat
+                    // writes) entered a wateq4f solve as nothing at all —
+                    // its Mg and Cl were in neither the totals nor any
+                    // phase, the readback found the phase at zero, called
+                    // that a dissolution, and every atom of it was gone
+                    // from the vessel on the next step.
+                    for (el, c) in &p.elements {
+                        freed.push((el.clone(), *c * *moles));
                     }
+                    freed_water_kg += p.waters * *moles * WATER_MOLAR_MASS / 1000.0;
+                    freed_phases.push((name.clone(), *moles));
+                    return false;
                 }
                 return true;
             }
@@ -8950,12 +9931,39 @@ impl PhreeqcEquilibrator {
                 .iter()
                 .any(|(phase, ..)| phase == &exchange.phase)
         });
+        problem.kgw += freed_water_kg;
+        // Nothing with an amount may reach `build_input` unposable: it
+        // would be skipped there, and whatever it held would vanish.
+        if let Some((name, ..)) = problem
+            .phases
+            .iter()
+            .find(|(name, moles, _)| *moles > 0.0 && posed_phase(name, db_tag).is_none())
+        {
+            return Err(SolveError::NotConverged {
+                reason: None,
+                solver: self.name().to_string(),
+                detail: format!(
+                    "supplied solid phase {name} cannot be posed on the routed {db_tag} database and could not be dissolved into its element totals"
+                ),
+            });
+        }
         for (el, n) in freed {
             if let Some(entry) = problem.totals.iter_mut().find(|(e, _)| *e == el) {
                 entry.1 += n;
             } else {
                 problem.totals.push((el, n));
             }
+        }
+        // A solid the routed database cannot pose was freed above under the
+        // booking's element names (CoCl2 frees `Co(2)`), after the route's
+        // aliases were applied. Re-apply them so sit.dat is posed `Co`,
+        // which it defines, and never the `Co(2)` it does not.
+        if let Some(route) = crate::activity_routes::route_for_db(db_tag) {
+            crate::activity_routes::apply_aliases(
+                route,
+                &mut problem.elements,
+                &mut problem.totals,
+            );
         }
         let input = build_input(vessel, &problem, db_tag);
         // Old caches predate independent native N/S balances and the reviewed
@@ -9841,9 +10849,24 @@ impl PhreeqcEquilibrator {
                 }
                 continue;
             }
+            // The posed states of this element, for `frozen_state` below.
+            let inputs: Vec<(&String, f64)> = problem
+                .totals
+                .iter()
+                .filter(|(k, _)| k.split('(').next().unwrap_or(k) == base)
+                .map(|(k, n)| (k, *n))
+                .collect();
+            let mut frozen = 0.0;
             for (column, molality) in split {
                 let moles = total * molality / sum;
                 if moles <= TRACE {
+                    continue;
+                }
+                if let Some(reason) = frozen_state(base, column, &inputs) {
+                    if env_readback() {
+                        eprintln!("   frozen {column} {moles:.6e} mol: {reason:?}");
+                    }
+                    frozen += moles;
                     continue;
                 }
                 // A specific oxidation state may have no name of its own
@@ -9865,6 +10888,25 @@ impl PhreeqcEquilibrator {
                     unnameable.push((column.clone(), moles));
                 }
             }
+            // A frozen share goes back to the states the element was posed
+            // in, in their posed proportion — exactly as the uncoupled
+            // FAST_REDOX branch above does for the whole element.
+            if frozen > 0.0 {
+                let total_in: f64 = inputs.iter().map(|(_, n)| n).sum();
+                for (key, n_in) in &inputs {
+                    let moles = frozen * n_in / total_in;
+                    if moles <= 0.0 {
+                        continue;
+                    }
+                    if derived::booking_ion(key).is_none() {
+                        unnameable.push(((*key).clone(), moles));
+                    } else if let Some(entry) = new_ions.iter_mut().find(|(k, _)| k == *key) {
+                        entry.1 += moles;
+                    } else {
+                        new_ions.push(((*key).clone(), moles));
+                    }
+                }
+            }
         }
         // How each protonation-split state divides between the registry
         // species that carry it, from the molalities the solve returned.
@@ -9880,8 +10922,16 @@ impl PhreeqcEquilibrator {
                 .iter()
                 .filter_map(|(species, key)| {
                     let column = format!("m_{species}");
-                    value(&column)
-                        .map(|m| checked_component_readback(&column, m).map(|m| (*key, m)))
+                    value(&column).map(|m| {
+                        // Weighted by the atoms of the state's element each
+                        // species carries, so a share is a share of the
+                        // ELEMENT total: dichromate is two chromium(VI)
+                        // (2026-11-26). The booking divides by the same
+                        // count, so every existing one-atom split is
+                        // unchanged.
+                        checked_component_readback(&column, m)
+                            .map(|m| (*key, m * split_atoms(key, el)))
+                    })
                 })
                 .collect::<Result<_, _>>()?;
             // All or nothing. A partial split would divide the total by a
@@ -10459,6 +11509,27 @@ impl PhreeqcEquilibrator {
                 }
             }
         }
+        // Reduced sulfur at an external boundary: the native namespace keeps
+        // S(-2) a separate conserved component, so the room's O2 does not
+        // turn it into sulfate inside a step (its slow kinetics are not
+        // modelled at all). Its escape is only the bubble/sweep endpoint of
+        // the posed boundary; slow diffusive loss over timed steps is not
+        // modelled either.
+        if matches!(vessel.headspace, Headspace::Open | Headspace::Swept { .. })
+            && problem
+                .totals
+                .iter()
+                .any(|(element, amount)| element == "S(-2)" && *amount > 0.0)
+        {
+            events.push(Event::not_modeled(
+                vessel.id,
+                kerotakis_core::ops::NotModelledCause::RateNotModelled,
+                Phrase::bare(
+                    "not-modeled.sulfide-open-air",
+                    "Dissolved sulfide is held as sulfide: its oxidation by air is slow on bench time scales (hours to days) and its rate is not modelled, so none is converted here. Hydrogen sulfide leaves only as bubbles above saturation or into an inert sweep; its slow escape to room air over time is not modelled either",
+                ),
+            ));
+        }
         for solid_solution in new_solid_solutions {
             let before = problem
                 .solid_solutions
@@ -10641,6 +11712,7 @@ impl PhreeqcEquilibrator {
         events.extend(reference_complex_boundary(vessel, &speciation));
         events.extend(silver_ammine_inventory_boundary(vessel, &speciation));
         events.extend(reactive_gas_boundary(vessel, problem));
+        events.extend(sulfur_dioxide_headspace_boundary(vessel, problem));
         // A pe nothing constrains is not a small pe, it is a number the
         // solver happened to leave behind.
         //
@@ -10791,6 +11863,7 @@ impl PhreeqcEquilibrator {
             saturation,
             &offered,
             SUPERSATURATION_REPORTING_SI,
+            pe_constrained,
         ));
     }
 }
@@ -10895,6 +11968,17 @@ fn component_projection_error(reason: ProjectionReason, detail: impl Into<String
     }
 }
 
+/// Atoms of `state`'s element in one unit of registry species `key` (1 when
+/// the formula does not carry it, e.g. a named master like `Acetate`).
+fn split_atoms(key: &str, state: &str) -> f64 {
+    let base = state.split('(').next().unwrap_or(state);
+    species::lookup_key(key)
+        .and_then(|d| kerotakis_core::stoich::parse_formula(d.formula).ok())
+        .and_then(|f| f.counts.get(base).copied())
+        .filter(|n| *n > 0.0)
+        .unwrap_or(1.0)
+}
+
 fn checked_component_readback(column: &str, raw: f64) -> Result<f64, SolveError> {
     if !raw.is_finite() || raw < 0.0 {
         return Err(component_projection_error(
@@ -10958,13 +12042,12 @@ fn add_gas_component_transfer(
     phase: &str,
     dissolved_delta: f64,
 ) -> bool {
-    let Some(formula) = crate::dbindex::parse_formula(phase.trim_end_matches("(g)")) else {
+    // H/O are owned by the basis and gas-boundary certificate; SO2(g)
+    // moves the `Sulfite` component, not bare S.
+    let Some(formula) = derived::gas_component_elements(phase) else {
         return false;
     };
     for (element, count) in formula {
-        if element == "H" || element == "O" {
-            continue; // The H/O basis and gas-boundary certificate own these.
-        }
         let Some(key) = unique_keys.get(&element) else {
             return false;
         };
@@ -10987,6 +12070,8 @@ fn exhausted_reservoir_endpoint_correction(
         || problem.phases.len() != 1
         || new_phases.len() != 1
         || problem.clock_co2_applied_mol != 0.0
+        || problem.h2s_parcel_applied_mol != 0.0
+        || problem.nh3_parcel_applied_mol != 0.0
         || vessel.owns_headspace_gas()
         || vessel
             .contents
@@ -11103,9 +12188,13 @@ fn reservoir_opaque_component_owner(
         owner,
         ComponentCertificate::Uncertified | ComponentCertificate::ReservoirWithOpaque
     ) && problem.clock_co2_applied_mol == 0.0
+        && problem.h2s_parcel_applied_mol == 0.0
+        && problem.nh3_parcel_applied_mol == 0.0
         && !problem.solvent_only
         && !vessel.unresolved_materials.is_empty()
         && vessel.pending_co2_transfer_mol == 0.0
+        && vessel.pending_h2s_transfer_mol == 0.0
+        && vessel.pending_nh3_transfer_mol == 0.0
         && matches!(&vessel.headspace, Headspace::Open)
         && !vessel.owns_headspace_gas()
         && !vessel
@@ -11273,7 +12362,8 @@ fn opaque_clock_component_owner(
 /// owned analytical components. This narrow class has no typed interface or
 /// unowned finite external dose; a gas may cross an admitted reservoir or redistribute
 /// into a finite headspace. Candidate minerals use their derived component
-/// vector. Ambiguous valence bases retain their existing route disposition.
+/// vector. An element held in several valences is closed per valence key;
+/// only a gas transfer that would move such an element declines.
 fn project_gas_aware_components(
     vessel: &Vessel,
     problem: &Problem,
@@ -11286,6 +12376,8 @@ fn project_gas_aware_components(
     if problem.external_gases.is_empty()
         && problem.gases.is_empty()
         && problem.clock_co2_applied_mol == 0.0
+        && problem.h2s_parcel_applied_mol == 0.0
+        && problem.nh3_parcel_applied_mol == 0.0
         && !owner.is_certified()
     {
         return Ok(false);
@@ -11359,12 +12451,23 @@ fn project_gas_aware_components(
             keys.insert(element.clone());
         }
     }
+    // Each analytical key (valence-tagged where the problem holds a redox
+    // split, e.g. N(-3) beside N(5)) is closed against its own exact
+    // readback below, so two oxidation states of one element are two
+    // independent owners. Only a gas transfer, which names an element and
+    // not a valence, needs the base to resolve to exactly one key: an
+    // ambiguous base is left out of `unique_keys`, and
+    // `add_gas_component_transfer` declines any phase that would move it.
     let mut unique_keys = BTreeMap::<String, String>::new();
+    let mut ambiguous = BTreeSet::<String>::new();
     for key in &keys {
         let base = key.split('(').next().unwrap_or(key);
         if unique_keys.insert(base.into(), key.clone()).is_some() {
-            return Ok(false); // An independent oxidation state needs its own owner.
+            ambiguous.insert(base.into());
         }
+    }
+    for base in &ambiguous {
+        unique_keys.remove(base);
     }
     let mut targets = BTreeMap::<String, f64>::new();
     for (key, amount) in &problem.totals {
@@ -11488,7 +12591,12 @@ fn project_gas_aware_components(
             ));
         }
         let tolerance = 1e-14_f64.max(target.abs() * 1e-7);
-        if (current - target).abs() > tolerance || (target > 0.0 && current == 0.0) {
+        // A target inside the absolute bound with an empty readback is the
+        // floating-point residue of a component the solve exhausted into a
+        // phase (all of a sulfide precipitated as PbS left 1.7e-16 mol of
+        // S(-2) to subtract to); a target above the bound with nothing read
+        // back is still a lost component.
+        if (current - target).abs() > tolerance || (target > tolerance && current == 0.0) {
             return Err(component_projection_error(
                 ProjectionReason::ComponentBoundExceeded,
                 format!(
@@ -11525,6 +12633,8 @@ mod gas_component_projection_tests {
             kgw: 0.1,
             solvent_only: false,
             clock_co2_applied_mol: 0.0,
+            h2s_parcel_applied_mol: 0.0,
+            nh3_parcel_applied_mol: 0.0,
             totals: vec![
                 ("Na".into(), 0.02),
                 ("Acetate".into(), 0.005),
@@ -11588,6 +12698,8 @@ mod gas_component_projection_tests {
             kgw: 0.0997,
             solvent_only: false,
             clock_co2_applied_mol: 0.0,
+            h2s_parcel_applied_mol: 0.0,
+            nh3_parcel_applied_mol: 0.0,
             totals: vec![("C".into(), input_carbon)],
             phases: vec![("CO2(g)".into(), 0.0, -12.0)],
             gases: vec![],
@@ -11628,11 +12740,96 @@ mod gas_component_projection_tests {
         )
     }
 
+    /// Silver nitrate + ammonia in an open beaker (C3000 exp113): the
+    /// ammonia film parcel is spent from N(-3) while nitrate's N(5) is an
+    /// independent, unchanged owner. Two valences of one element must not
+    /// by themselves refuse the certified projection (they did after the
+    /// NH3 vent of #901, failing every later solve of the vessel).
+    fn ammonia_nitrate_problem() -> Problem {
+        Problem {
+            kgw: 0.005,
+            solvent_only: false,
+            clock_co2_applied_mol: 0.0,
+            h2s_parcel_applied_mol: 0.0,
+            nh3_parcel_applied_mol: -2.0e-4,
+            totals: vec![
+                ("Ag".into(), 2.0e-4),
+                ("Cl".into(), 2.0e-4),
+                ("Na".into(), 2.0e-4),
+                ("N(-3)".into(), 4.8e-3),
+                ("N(5)".into(), 2.0e-4),
+            ],
+            phases: vec![],
+            gases: vec![],
+            external_gases: vec![],
+            surfaces: vec![],
+            exchanges: vec![],
+            solid_solutions: vec![],
+            elements: vec![
+                "Ag".into(),
+                "Cl".into(),
+                "Na".into(),
+                "N(-3)".into(),
+                "N(5)".into(),
+            ],
+        }
+    }
+
+    #[test]
+    fn two_valences_of_one_element_project_per_valence_key() {
+        let vessel = Vessel::new(VesselId(0), "open beaker");
+        let problem = ammonia_nitrate_problem();
+        let mut ions: Vec<(String, f64)> = problem
+            .totals
+            .iter()
+            .map(|(key, amount)| (key.clone(), amount * (1.0 + 1e-9)))
+            .collect();
+        assert!(project(&vessel, &problem, &mut ions, &[], &[], false).unwrap());
+        for ((key, projected), (_, target)) in ions.iter().zip(&problem.totals) {
+            assert!(
+                (projected - target).abs() <= target * 1e-15,
+                "{key}: {projected} vs {target}"
+            );
+        }
+        // Each valence still closes on its own: nitrogen read back in the
+        // wrong valence is a lost component, not a residue to rescale.
+        let mut moved = problem.totals.clone();
+        moved[3].1 -= 1e-4;
+        moved[4].1 += 1e-4;
+        assert!(project(&vessel, &problem, &mut moved, &[], &[], false).is_err());
+    }
+
+    #[test]
+    fn gas_transfer_of_an_element_held_in_two_valences_still_declines() {
+        let vessel = Vessel::new(VesselId(0), "open beaker");
+        let mut problem = ammonia_nitrate_problem();
+        problem.nh3_parcel_applied_mol = 0.0;
+        problem.phases = vec![("NH3(g)".into(), 0.0, -8.0)];
+        problem.external_gases = vec![ExternalGas {
+            phase: "NH3(g)".into(),
+            species: "NH3".into(),
+            initial_moles: 0.0,
+            kind: ExternalGasKind::Reservoir,
+        }];
+        let mut ions = problem.totals.clone();
+        assert!(!project(
+            &vessel,
+            &problem,
+            &mut ions,
+            &[("NH3(g)".into(), 0.0)],
+            &[],
+            false
+        )
+        .unwrap());
+    }
+
     fn reservoir_problem() -> Problem {
         Problem {
             kgw: 0.10949,
             solvent_only: false,
             clock_co2_applied_mol: 0.0,
+            h2s_parcel_applied_mol: 0.0,
+            nh3_parcel_applied_mol: 0.0,
             totals: vec![("C".into(), 0.03774), ("Na".into(), 0.07548)],
             phases: vec![("CO2(g)".into(), 0.0, -3.408)],
             gases: vec![],
@@ -12596,6 +13793,32 @@ fn unspeciated_solute_notes(vessel: &Vessel) -> Vec<Event> {
         {
             continue;
         }
+        // An acid-base indicator dye (methyl orange's sulfonate, bromothymol
+        // blue's, phenolphthalein's carboxylate) has no aqueous component in
+        // any shipped database: PHREEQC has no species for an organic dye
+        // anion, and booking its sulfonate as sulfite or sulfate would be
+        // formula arithmetic dressed as speciation (see `extract_sulfite`).
+        // Its observable — the colour — is carried by the indicator table
+        // (`kerotakis_core::indicator`), which reads the acid/base split from
+        // the solved pH of the represented components. What is left out is
+        // the dye's own ions in the charge balance, ionic strength and
+        // conductivity. That is a scoped model limitation, said as one; the
+        // dye still counts as unrepresented for every completeness
+        // certificate (`holds_unspeciated_solute`), so nothing is claimed
+        // complete that is not. Any dye with an indicator row follows this
+        // rule; a new indicator is one row there, no code here.
+        if kerotakis_core::indicator::lookup(key).is_some() {
+            events.push(Event::not_modeled(
+                vessel.id,
+                kerotakis_core::ops::NotModelledCause::ModelBoundary,
+                Phrase::new(
+                    "not-modeled.indicator-dye-ions",
+                    "{name} is an acid-base indicator: its colour follows the indicator table from this solution's pH, but its own ions are not part of the charge balance, ionic strength or conductivity, which describe the other components",
+                    vec![("name".to_string(), Slot::term("species", key))],
+                ),
+            ));
+            continue;
+        }
         events.push(Event::not_modeled(
             vessel.id,
             kerotakis_core::ops::NotModelledCause::NotSpeciated,
@@ -12872,6 +14095,55 @@ mod selected_value_failure_tests {
     }
 }
 
+/// Why a readback share in some oxidation state is not booked as such.
+///
+/// Typed so the rule is a statement with a source, not a silent branch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FrozenStateReason {
+    /// The element is outside [`FAST_REDOX`], so by that curated kinetic
+    /// law it keeps the oxidation state it was added in; the database's
+    /// redox split against pe is an equilibrium the bench does not reach.
+    /// The state is also one the registry cannot name, so booking it would
+    /// refuse the whole solve (`ReadbackUnrepresented`). First case:
+    /// cobalt in minteq.v4.dat, which defines `Co(3)` through
+    /// `Co+3 + e- = Co+2`, log K 32.4 (its cited source Bard85: Bard,
+    /// Parsons & Jordan, *Standard Potentials in Aqueous Solution*, 1985,
+    /// E° = +1.92 V). Aqueous Co(III) is an oxidant strong enough to
+    /// oxidise water, and air does not oxidise Co(II) in acid on a bench
+    /// timescale; concentrated hydrochloric acid drove a sliver past the
+    /// refusal threshold and the cobalt chloride solve failed outright.
+    UnregisteredStateOfFrozenElement,
+}
+
+/// Whether the readback share of `column` (an oxidation-state column such
+/// as `Co(3)`) for element `base` is a conversion the bench does not make,
+/// given the element's posed states `inputs`.
+///
+/// Only a state that (a) belongs to an element outside [`FAST_REDOX`],
+/// (b) was not itself posed, and (c) has no registry booking ion qualifies.
+/// Every named state keeps its solved share, so the N/S mixed-state splits
+/// the native component problem conserves are untouched, and an element
+/// whose unnamed state was *fed in* (no posed state to return it to) still
+/// refuses as before.
+fn frozen_state(base: &str, column: &str, inputs: &[(&String, f64)]) -> Option<FrozenStateReason> {
+    if FAST_REDOX.contains(&base) || derived::booking_ion(column).is_some() {
+        return None;
+    }
+    let total_in: f64 = inputs.iter().map(|(_, n)| n).sum();
+    if total_in <= 0.0 {
+        return None;
+    }
+    let state = tagged_state(column)?;
+    let posed = inputs.iter().any(|(key, _)| match tagged_state(key) {
+        Some(s) => s == state,
+        // A bare key books at the element's curated charge.
+        None => derived::booking_ion(base)
+            .and_then(|ion| kerotakis_core::stoich::parse_formula(ion).ok())
+            .is_some_and(|f| f.charge as i32 == state),
+    });
+    (!posed).then_some(FrozenStateReason::UnregisteredStateOfFrozenElement)
+}
+
 /// Elements whose redox couples equilibrate fast enough to matter on a
 /// bench, and are therefore allowed to exchange electrons with each other.
 ///
@@ -12938,6 +14210,114 @@ struct RedoxCoupling {
     /// inventory, so the balance residual can be judged against how much
     /// there was to balance rather than against an absolute number.
     scale: f64,
+    /// The pe the electron search may extend to above the water ceiling,
+    /// present only when the inventory holds an oxidant listed in
+    /// `WATER_INERT_OXIDANTS` (see `water_inert_ceiling`).
+    water_inert_ceiling: Option<f64>,
+}
+
+/// Top of the coupled pe search where water itself sets the limit. Above
+/// about pe 17 PHREEQC begins oxidising the solvent to dissolved O2 (pe 24
+/// at pH 1 asks for ~10^16 mol/kg of it and the solve breaks down), so
+/// nothing an ordinary solve can stand on lives higher.
+const WATER_OXIDATION_PE_CEILING: f64 = 17.0;
+
+/// The O(0) redefinition itself; also the marker `engine_for` routes on.
+const WATER_OXIDATION_HOLD: &str =
+    "    2 H2O = O2 + 4 H+ + 4 e-\n        log_k -300 # water oxidation held";
+
+/// pe per volt at 25 °C: F / (R T ln 10) = 1 / 0.05916 V.
+const PE_PER_VOLT_25C: f64 = 1.0 / 0.059_16;
+
+/// How far above an inert oxidant's own standard pe the search may go:
+/// covers acid below pH 0 and a large excess of the oxidised form
+/// (+1.6 pe per pH unit and +0.2 pe per decade of MnO4-/Mn2+), so the root
+/// is bracketed rather than placed.
+const WATER_INERT_PE_MARGIN: f64 = 4.0;
+
+/// An oxidant that is strong enough to oxidise water and does not do so on
+/// a bench timescale.
+///
+/// Thermodynamically, anything with E° above the O2/H2O couple (1.229 V)
+/// takes electrons from water, and PHREEQC's equilibrium does exactly
+/// that: permanganate left over past the end point of a titration came
+/// back entirely as Mn(II), with the oxygen it made from water nowhere in
+/// the ledger. On a bench the oxidation of water needs a catalyst and does
+/// not happen: acidified permanganate and dichromate are the standard
+/// solutions of volumetric analysis precisely because they keep. This is
+/// curated kinetics, the same kind of statement as `FAST_REDOX` and the
+/// isolated slow couples of `redox_isolation`: the listed couple stays in
+/// equilibrium with every fast reductant, while water's oxidation is held
+/// out of the solve.
+///
+/// A new inert oxidant is one row. An oxidant absent here (manganate,
+/// Mn(VI), which disproportionates in acid; aqueous Co(III), which does
+/// oxidise water) keeps the water ceiling and refuses an excess as before.
+struct WaterInertOxidant {
+    element: &'static str,
+    /// The oxidation state that is inert toward water.
+    state: i32,
+    /// Standard reduction potential of the couple, V — only used to place
+    /// the top of the pe search, never as a thermodynamic constant (the
+    /// database's own log K decides the speciation).
+    e0_volts: f64,
+    #[allow(dead_code)] // provenance, read by people
+    source: &'static str,
+}
+
+const WATER_INERT_OXIDANTS: &[WaterInertOxidant] = &[
+    WaterInertOxidant {
+        element: "Mn",
+        state: 7,
+        e0_volts: kerotakis_core::potential_redox::E0_MNO4,
+        source: "MnO4-/Mn2+ 1.507 V, CRC Electrochemical Series (Vanýsek); standard \
+                 permanganate solutions are stable in acid once free of MnO2 \
+                 (Vogel's Textbook of Quantitative Chemical Analysis, 6th ed., \
+                 permanganate titrimetry)",
+    },
+    WaterInertOxidant {
+        element: "Cr",
+        state: 6,
+        e0_volts: kerotakis_core::potential_redox::E0_CR2O7,
+        source: "Cr2O7^2-/Cr3+ 1.36 V, Bard, Parsons & Jordan, Standard Potentials \
+                 in Aqueous Solution (1985); potassium dichromate is a primary \
+                 standard whose acidified solutions keep indefinitely (Vogel, 6th ed., \
+                 dichromate titrimetry)",
+    },
+];
+
+/// The pe the coupled search may reach when `totals` carry a water-inert
+/// oxidant of a coupled element: its standard pe plus the margin, the
+/// highest such over the present oxidants. `None` keeps the water ceiling.
+fn water_inert_ceiling(totals: &[(String, f64)], coupled: &[&str]) -> Option<f64> {
+    WATER_INERT_OXIDANTS
+        .iter()
+        .filter(|row| coupled.contains(&row.element))
+        .filter(|row| {
+            totals.iter().any(|(key, moles)| {
+                *moles > 0.0
+                    && key.split('(').next() == Some(row.element)
+                    && tagged_state(key) == Some(row.state)
+            })
+        })
+        .map(|row| row.e0_volts * PE_PER_VOLT_25C + WATER_INERT_PE_MARGIN)
+        .filter(|pe| *pe > WATER_OXIDATION_PE_CEILING)
+        .reduce(f64::max)
+}
+
+/// Held water oxidation for a coupled trial above the water ceiling: the
+/// O(0) master species redefined so it never forms, the same pinning device
+/// as `fast_redox_pin_block`'s log K ±50. The initial solution then carries
+/// no dissolved oxygen made from the solvent, and the electron balance is
+/// struck among the posed elements alone. Empty when the database's O(0)
+/// master is not O2.
+fn water_oxidation_hold_block(db_tag: &str) -> String {
+    match derived::index_for(db_tag).masters.get("O(0)") {
+        Some(master) if master.species == "O2" => {
+            format!("SOLUTION_SPECIES\n{WATER_OXIDATION_HOLD}\n")
+        }
+        _ => String::new(),
+    }
 }
 
 /// The charge of a master species that is the bare cation of `base` —
@@ -12960,21 +14340,11 @@ fn simple_cation_charge(base: &str, formula: &str) -> Option<i32> {
     }
 }
 
-/// The half-reaction defining a tagged oxidation state's master species
-/// against the element's primary master, balanced with water and protons:
-/// `Fe+2 = Fe+3 + 1 e-`, `Mn+2 + 4 H2O = MnO4- + 8 H+ + 5 e-`. `None`
-/// when the master species contains anything besides the element, oxygen
-/// and hydrogen, or when the electron count disagrees with the tagged
-/// state — the synthesis refuses rather than write a wrong reaction.
-fn pin_equation(
-    base: &str,
-    q_prim: i32,
-    primary: &str,
-    state: i32,
-    master: &str,
-) -> Option<String> {
+/// The element, oxygen and hydrogen counts and charge of a master species
+/// holding exactly one atom of `base` and nothing besides O and H.
+fn oxo_master(base: &str, formula: &str) -> Option<(i32, i32, i32)> {
     let parsed = kerotakis_core::stoich::parse_formula_with(
-        master,
+        formula,
         kerotakis_core::stoich::FormulaDialect::PhreeqcMaster,
     )
     .ok()?;
@@ -12990,30 +14360,73 @@ fn pin_equation(
     if parsed.charge.fract() != 0.0 || o.fract() != 0.0 || h.fract() != 0.0 {
         return None;
     }
-    let q = parsed.charge as i32;
-    let water = o as i32;
-    let protons = 2 * water - h as i32;
-    if protons < 0 {
-        return None;
-    }
-    let electrons = q + protons - q_prim;
+    Some((o as i32, h as i32, parsed.charge as i32))
+}
+
+/// The half-reaction defining a tagged oxidation state's master species
+/// against the element's primary master, balanced with water and protons:
+/// `Fe+2 = Fe+3 + 1 e-`, `Mn+2 + 4 H2O = MnO4- + 8 H+ + 5 e-`, and for an
+/// oxyanion primary `CrO4-2 + 6 H+ + 3 e- = Cr(OH)2+ + 2 H2O`. `None`
+/// when either species contains anything besides the element, oxygen
+/// and hydrogen, or when the electron count disagrees with the tagged
+/// states — the synthesis refuses rather than write a wrong reaction.
+fn pin_equation(
+    base: &str,
+    q_prim: i32,
+    primary: &str,
+    state: i32,
+    master: &str,
+) -> Option<String> {
+    let (o_p, h_p, c_p) = oxo_master(base, primary)?;
+    let (o_m, h_m, c_m) = oxo_master(base, master)?;
+    // primary + water H2O = master + protons H+ + electrons e-, each term
+    // moving to the other side when negative.
+    let water = o_m - o_p;
+    let protons = h_p + 2 * water - h_m;
+    let electrons = c_m + protons - c_p;
     if electrons != state - q_prim || electrons == 0 {
         return None;
     }
     let mut lhs = primary.to_string();
+    let mut rhs = master.to_string();
     if water > 0 {
         lhs += &format!(" + {water} H2O");
     }
-    let mut rhs = master.to_string();
+    if protons < 0 {
+        lhs += &format!(" + {} H+", -protons);
+    }
+    if electrons < 0 {
+        lhs += &format!(" + {} e-", -electrons);
+    }
     if protons > 0 {
         rhs += &format!(" + {protons} H+");
     }
+    if water < 0 {
+        rhs += &format!(" + {} H2O", -water);
+    }
     if electrons > 0 {
         rhs += &format!(" + {electrons} e-");
-    } else {
-        lhs += &format!(" + {} e-", -electrons);
     }
     Some(format!("{lhs} = {rhs}"))
+}
+
+/// The oxidation state of an element's primary master: the bare cation's
+/// charge, or else the tagged state whose master IS the primary species
+/// (minteq.v4 writes chromium's primary as `CrO4-2`, the same species as
+/// `Cr(6)`).
+fn primary_state(
+    base: &str,
+    primary: &str,
+    masters: &BTreeMap<String, crate::dbindex::MasterSpecies>,
+) -> Option<i32> {
+    simple_cation_charge(base, primary).or_else(|| {
+        masters
+            .iter()
+            .filter(|(key, master)| {
+                key.split_once('(').is_some_and(|(b, _)| b == base) && master.species == primary
+            })
+            .find_map(|(key, _)| tagged_state(key))
+    })
 }
 
 /// The oxidation state written into an element key: `Mn(7)` → 7, `Fe` → None.
@@ -13097,11 +14510,86 @@ fn redox_coupling_totals(totals: &[(String, f64)], db_tag: &str) -> Option<Redox
             columns.push(master.clone());
         }
     }
+    let water_inert_ceiling = water_inert_ceiling(totals, &coupled)
+        .filter(|_| !water_oxidation_hold_block(db_tag).is_empty());
     Some(RedoxCoupling {
         target,
         columns,
         scale,
+        water_inert_ceiling,
     })
+}
+
+/// Σ (oxidation state × moles) the coupled elements moved INTO posed
+/// equilibrium phases during a solve: final minus initial amount of each
+/// phase, times the oxidation state of every coupled element in its
+/// formula unit.
+///
+/// `oxidation_sum` reads dissolved totals only, and the electron target is
+/// struck over dissolved totals as added (supplied solids sit in
+/// `EQUILIBRIUM_PHASES`, not in `totals`). An answer that precipitated
+/// iron(III) hydroxide therefore had electrons in the solid the balance did
+/// not see, and the pe search compensated by leaving too much oxidant: an
+/// acid-starved HCl flask with 0.005 mol FeSO4 and 0.0015 mol KMnO4 stood
+/// at 0.635 mmol MnO4- instead of the 0.5 mmol stoichiometry gives
+/// (2026-11-28 sweep, S1c). Counting the change in each phase closes the
+/// books for any solid, at any pe.
+///
+/// The state comes from the phase's derived elements, which carry it in
+/// the tag the dissolution books (`Fe(3)` for Fe(OH)3, fixed by the
+/// hydroxide's own stoichiometry in `contribution_from_counts`). A phase
+/// whose amount changed and whose composition is unknown, or which holds a
+/// coupled element without a tagged state, cannot close the ledger: `None`,
+/// which refuses the trial rather than guessing.
+fn solid_oxidation_delta(
+    rows: &[Vec<String>],
+    phases: &[(String, f64, f64)],
+    columns: &[String],
+) -> Option<f64> {
+    let (Some(header), Some(last)) = (rows.first(), rows.last()) else {
+        return Some(0.0);
+    };
+    let coupled = |element: &str| {
+        let base = element.split('(').next().unwrap_or(element);
+        columns
+            .iter()
+            .any(|column| column.split('(').next() == Some(base))
+    };
+    let mut sum = 0.0;
+    for (name, initial, _) in phases {
+        let Some(i) = header.iter().position(|h| h == name) else {
+            continue;
+        };
+        let final_moles: f64 = last.get(i)?.parse().ok()?;
+        if !final_moles.is_finite() || final_moles < 0.0 {
+            return None;
+        }
+        let moved = final_moles - initial.max(0.0);
+        if moved == 0.0 {
+            continue;
+        }
+        let phase = derived::phase_by_name(name)?;
+        for (element, coefficient) in &phase.elements {
+            if !coupled(element) {
+                continue;
+            }
+            let state = tagged_state(element)? as f64;
+            sum += state * coefficient * moved;
+        }
+        if !sum.is_finite() {
+            return None;
+        }
+    }
+    Some(sum)
+}
+
+/// PHREEQC's solved water mass, kg, from the last selected-output row, when
+/// the run reported one.
+fn solved_water_kg(rows: &[Vec<String>]) -> Option<f64> {
+    let (header, last) = (rows.first()?, rows.last()?);
+    let i = header.iter().position(|h| h == "mass_H2O")?;
+    let kg: f64 = last.get(i)?.parse().ok()?;
+    (kg.is_finite() && kg > 0.0).then_some(kg)
 }
 
 /// Σ (oxidation state × moles) read back from a solved distribution.
@@ -13165,6 +14653,16 @@ fn valence_totals(problem: &Problem, db_tag: &str) -> Vec<String> {
     }
     out
 }
+
+/// The charge-balanced pH line every built `SOLUTION` carries; 7 is only
+/// the starting estimate for the charge-balance unknown.
+#[cfg(feature = "engine")]
+const INITIAL_PH_ESTIMATE_LINE: &str = "    pH        7  charge\n";
+/// Starting estimates tried, in order, when the initial solution refuses
+/// to converge from pH 7 (see `run_raw`).
+#[cfg(feature = "engine")]
+const ALTERNATE_INITIAL_PH_LINES: [&str; 2] =
+    ["    pH        11  charge\n", "    pH        3  charge\n"];
 
 fn build_input(vessel: &Vessel, problem: &Problem, db_tag: &str) -> String {
     build_input_at(vessel, problem, db_tag, None)
@@ -13442,11 +14940,13 @@ fn mix_selected_output(merged: &Problem, db_tag: &str) -> String {
 /// an answer that depended on the order reagents were added in. The
 /// state is pinned *inside* the solve instead: the couple's own log K
 /// is redefined in the input stream to ±50, far enough that the other
-/// state cannot carry mass. Only simple cation↔cation couples are
-/// synthesized; an oxyanion state (permanganate) keeps its database
-/// reaction, because writing its equation needs O/H bookkeeping this
-/// synthesis does not do — and its natural log K already keeps phantom
-/// formation negligible.
+/// state cannot carry mass. Every master holding one atom of the element
+/// with only O and H is synthesized, balanced with water and protons
+/// against the primary master (`pin_equation`) — also where the primary
+/// itself is an oxyanion: minteq.v4 writes chromium's primary as
+/// `CrO4-2`, and while that skipped the pin, acidified dichromate in an
+/// open beaker was speciated as Cr(III) at the air's pe (drawn blue, not
+/// orange) although the ledger kept Cr(VI).
 ///
 /// Taken over the *problem's* totals rather than a vessel's, because the
 /// MIX path needs the same pin over the merged totals of two solutions and
@@ -13487,7 +14987,7 @@ fn fast_redox_pin_block(totals: &[(String, f64)], db_tag: &str) -> String {
         let Some(primary) = idx.masters.get(base) else {
             continue;
         };
-        let Some(q_prim) = simple_cation_charge(base, &primary.species) else {
+        let Some(q_prim) = primary_state(base, &primary.species, &idx.masters) else {
             continue;
         };
         for (key, master) in &idx.masters {
@@ -13678,6 +15178,13 @@ fn build_input_at(
             db_tag,
         ));
     }
+    // A trial above the water ceiling exists only for a water-inert
+    // oxidant in excess (`WATER_INERT_OXIDANTS`); water's oxidation is held.
+    if let Some((pe, coupling)) = couple {
+        if pe > WATER_OXIDATION_PE_CEILING && coupling.water_inert_ceiling.is_some() {
+            input.push_str(&water_oxidation_hold_block(db_tag));
+        }
+    }
     // Only consulted on the uncoupled path; a coupled solve holds nothing.
     let held = if couple.is_none() {
         held_redox_split(&problem.totals, db_tag)
@@ -13700,7 +15207,7 @@ fn build_input_at(
     match couple {
         // Solving for the electron balance: pe is the unknown being
         // bisected, so it is stated outright.
-        Some((pe, _)) => writeln!(input, "    pe        {pe:.6}").unwrap(),
+        Some((pe, _)) => writeln!(input, "    pe        {pe:.12}").unwrap(),
         // Otherwise the beaker is open to the room, and the air above it is
         // what sets its redox state. PHREEQC's default of pe 4 is not a
         // measurement, it is a placeholder, and it is mildly *reducing*:
@@ -14388,6 +15895,8 @@ mod numerical_water_activity_tests {
             kgw: 0.1,
             solvent_only: true,
             clock_co2_applied_mol: 0.0,
+            h2s_parcel_applied_mol: 0.0,
+            nh3_parcel_applied_mol: 0.0,
             totals: vec![],
             phases: vec![],
             gases: vec![],
@@ -14482,6 +15991,8 @@ mod numerical_water_activity_tests {
             kgw: 1.0,
             solvent_only: false,
             clock_co2_applied_mol: 0.0,
+            h2s_parcel_applied_mol: 0.0,
+            nh3_parcel_applied_mol: 0.0,
             totals: vec![("N(-3)".into(), total_n), ("Cl".into(), total_n)],
             phases: vec![],
             gases: vec![],
@@ -15339,6 +16850,30 @@ mod comparison_phase_inventory_tests {
     }
 
     #[test]
+    fn an_oxyanion_primary_master_is_pinned_in_its_added_state() {
+        // minteq.v4: Cr's primary master is CrO4-2 (= Cr(6)); the other
+        // states are written against it with water and protons.
+        let block = fast_redox_pin_block(&[("Cr(6)".to_string(), 1e-4)], "minteq.v4");
+        assert!(
+            block.contains("CrO4-2 + 6 H+ + 3 e- = Cr(OH)2+ + 2 H2O\n        log_k -50"),
+            "{block}"
+        );
+        assert!(
+            block.contains("CrO4-2 + 8 H+ + 4 e- = Cr+2 + 4 H2O\n        log_k -50"),
+            "{block}"
+        );
+        // A cation primary keeps its old equations exactly.
+        assert_eq!(
+            pin_equation("Mn", 2, "Mn+2", 7, "MnO4-").as_deref(),
+            Some("Mn+2 + 4 H2O = MnO4- + 8 H+ + 5 e-")
+        );
+        assert_eq!(
+            pin_equation("Fe", 2, "Fe+2", 3, "Fe+3").as_deref(),
+            Some("Fe+2 = Fe+3 + 1 e-")
+        );
+    }
+
+    #[test]
     fn supplied_phase_states_inform_pinning_without_becoming_dissolved_totals() {
         let mut problem = water_problem();
         problem.phases = vec![("Fe(OH)2".into(), 0.01, 0.0)];
@@ -15437,5 +16972,271 @@ mod crystal_diagnostic_amount_contract {
                 format!("phreeqc-aqueous could not solve this state: mixed-crystal ownership: crystal-diagnostic-fixture: invalid amount {value}")
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod sulfur_dioxide_boundary_tests {
+    use super::*;
+    use kerotakis_core::VesselId;
+
+    fn problem(gases: Vec<(String, String, f64)>) -> Problem {
+        Problem {
+            kgw: 0.1,
+            solvent_only: false,
+            clock_co2_applied_mol: 0.0,
+            h2s_parcel_applied_mol: 0.0,
+            nh3_parcel_applied_mol: 0.0,
+            totals: vec![("Sulfite".into(), 1e-3)],
+            phases: vec![],
+            gases,
+            external_gases: vec![],
+            surfaces: vec![],
+            exchanges: vec![],
+            solid_solutions: vec![],
+            elements: vec!["Sulfite".into()],
+        }
+    }
+
+    fn reason_key(event: &Event) -> Option<&str> {
+        match event {
+            Event::NotYetModeled {
+                reason: Some(reason),
+                ..
+            } => Some(reason.key.as_str()),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn coupled_so2_headspace_emits_the_typed_learner_note() {
+        let vessel = Vessel::new(VesselId(0), "sealed");
+        let coupled = problem(vec![("SO2(g)".into(), "SO2".into(), 0.0)]);
+        let event = sulfur_dioxide_headspace_boundary(&vessel, &coupled)
+            .expect("a coupled SO2(g) headspace must carry its boundary note");
+        assert_eq!(reason_key(&event), Some("not-modeled.so2-finite-headspace"));
+        // HBr's note is not borrowed for SO2, and vice versa.
+        assert!(reactive_gas_boundary(&vessel, &coupled).is_none());
+        let english = match &event {
+            Event::NotYetModeled { what, .. } => what.clone(),
+            _ => unreachable!(),
+        };
+        assert!(english.contains("Goldberg and Parker"), "{english}");
+        assert!(!english.contains("{temperature}"), "{english}");
+    }
+
+    #[test]
+    fn no_so2_gas_component_means_no_note() {
+        let vessel = Vessel::new(VesselId(0), "open");
+        assert!(sulfur_dioxide_headspace_boundary(&vessel, &problem(vec![])).is_none());
+        let co2 = problem(vec![("CO2(g)".into(), "CO2".into(), 0.0)]);
+        assert!(sulfur_dioxide_headspace_boundary(&vessel, &co2).is_none());
+    }
+}
+
+#[cfg(test)]
+mod frozen_state_tests {
+    use super::*;
+
+    #[test]
+    fn an_unregistered_state_of_a_frozen_element_returns_to_its_posed_state() {
+        let co2 = "Co(2)".to_string();
+        let inputs = [(&co2, 0.01)];
+        assert!(derived::booking_ion("Co(2)").is_some());
+        assert!(derived::booking_ion("Co(3)").is_none());
+        assert_eq!(
+            frozen_state("Co", "Co(3)", &inputs),
+            Some(FrozenStateReason::UnregisteredStateOfFrozenElement)
+        );
+        // The posed state itself is booked, never frozen.
+        assert_eq!(frozen_state("Co", "Co(2)", &inputs), None);
+    }
+
+    #[test]
+    fn a_fed_or_fast_or_unposed_state_is_not_frozen() {
+        // Co(III) that was itself fed in has nowhere to return to: it still
+        // refuses through ReadbackUnrepresented rather than being relabelled.
+        let co3 = "Co(3)".to_string();
+        assert_eq!(frozen_state("Co", "Co(3)", &[(&co3, 0.01)]), None);
+        // Nothing posed at all: no state to return the share to.
+        assert_eq!(frozen_state("Co", "Co(3)", &[]), None);
+        // FAST_REDOX elements keep their own rule (coupled or uncoupled).
+        let mn2 = "Mn(2)".to_string();
+        assert_eq!(frozen_state("Mn", "Mn(6)", &[(&mn2, 0.01)]), None);
+    }
+}
+
+#[cfg(test)]
+mod activity_route_caveat_tests {
+    use super::{
+        activity_route_ceiling_caveat, replay_answer_in_domain, replay_route_reviewed,
+        replay_transition_reviewed,
+    };
+    use kerotakis_core::Phrase;
+
+    #[test]
+    fn replay_accepts_sit_like_the_reviewed_routes() {
+        for tag in ["wateq4f", "pitzer", "sit"] {
+            assert!(replay_route_reviewed(tag), "{tag}");
+            assert!(
+                crate::native_namespace::fingerprint(tag).is_ok(),
+                "{tag} replay binds its exact database fingerprint"
+            );
+        }
+        assert!(replay_transition_reviewed("wateq4f", "sit"));
+        assert!(replay_transition_reviewed("sit", "wateq4f"));
+        assert!(replay_transition_reviewed("pitzer", "wateq4f"));
+        assert!(!replay_transition_reviewed("sit", "sit"));
+    }
+
+    #[test]
+    fn replay_stays_refused_for_unknown_and_unreviewed_names() {
+        for tag in ["minteq.v4", "llnl", "SIT", "sit.dat", "", "phreeqc"] {
+            assert!(!replay_route_reviewed(tag), "{tag}");
+            assert!(!replay_transition_reviewed("wateq4f", tag), "{tag}");
+            assert!(!replay_transition_reviewed(tag, "sit"), "{tag}");
+            assert!(!replay_answer_in_domain(tag, Some(0.1)), "{tag}");
+        }
+    }
+
+    #[test]
+    fn replay_domains_are_unchanged_and_sit_needs_a_finite_answer() {
+        assert!(replay_answer_in_domain("wateq4f", Some(0.9)));
+        assert!(!replay_answer_in_domain("wateq4f", Some(1.1)));
+        assert!(replay_answer_in_domain("pitzer", Some(6.0)));
+        assert!(replay_answer_in_domain("sit", Some(3.0)));
+        // Above the SIT ceiling the replay is kept (with the caveat).
+        assert!(replay_answer_in_domain("sit", Some(5.0)));
+        for tag in ["wateq4f", "pitzer", "sit"] {
+            assert!(!replay_answer_in_domain(tag, None), "{tag}");
+            assert!(!replay_answer_in_domain(tag, Some(f64::NAN)), "{tag}");
+            assert!(!replay_answer_in_domain(tag, Some(-0.1)), "{tag}");
+        }
+    }
+
+    #[test]
+    fn the_ceiling_caveat_names_the_route_and_its_ceiling() {
+        let route = crate::activity_routes::route_for_db("sit").expect("sit row");
+        let caveat = activity_route_ceiling_caveat(Phrase::bare("routing.x", "x"), route, 6.0);
+        assert_eq!(caveat.key, "routing.activity-route-above-validity-ceiling");
+        let text = format!("{caveat:?}");
+        assert!(text.contains("sit.dat"), "{text}");
+        assert!(text.contains("\"3.5\""), "{text}");
+        assert!(text.contains("\"6.0\""), "{text}");
+        assert!(!text.contains("Debye"), "{text}");
+    }
+
+    /// 1.5 mol CoCl2 in a kilogram of water: routed to sit.dat, the
+    /// concentrated-load caveat is the SIT one, never the Debye-Hueckel
+    /// fallback, and the estimated I of ~4.5 mol/kgw is above the row's
+    /// 3.5 ceiling, so the ceiling caveat is present too.
+    #[cfg(feature = "engine")]
+    #[test]
+    fn concentrated_cobalt_chloride_on_sit_gets_sit_caveats() {
+        use kerotakis_core::{Moles, Phase, SpeciesId, Vessel, VesselId};
+        let solver = super::PhreeqcEquilibrator::new().expect("engine");
+        let mut vessel = Vessel::new(VesselId(0), "concentrated CoCl2");
+        vessel.deposit(SpeciesId::new("water"), Moles(55.51), Phase::Liquid);
+        vessel.deposit(SpeciesId::new("CoCl2"), Moles(1.5), Phase::Solid);
+        let setup = solver
+            .setup_problem(&vessel, None)
+            .expect("set up")
+            .expect("an aqueous problem");
+        assert_eq!(setup.db_tag, "sit");
+        let text = format!("{:?}", setup.routing);
+        assert!(text.contains("routing.specific-ion-interaction"), "{text}");
+        assert!(!text.contains("routing.activity-model-fallback"), "{text}");
+        assert!(
+            !text.contains("routing.crystallisation-outside-activity-domain"),
+            "{text}"
+        );
+        assert!(!text.contains("Debye-Hueckel, up to 1 mol/kgw"), "{text}");
+        assert!(
+            text.contains("routing.activity-route-above-validity-ceiling"),
+            "{text}"
+        );
+    }
+
+    /// The non-SIT caveats are unchanged: a concentrated load the Pitzer
+    /// route cannot carry (wateq4f, no activity route) still says
+    /// activity-model fallback, and gets no SIT clause.
+    #[cfg(feature = "engine")]
+    #[test]
+    fn concentrated_non_sit_route_keeps_the_fallback_caveat() {
+        use kerotakis_core::{Moles, Phase, SpeciesId, Vessel, VesselId};
+        let solver = super::PhreeqcEquilibrator::new().expect("engine");
+        let mut vessel = Vessel::new(VesselId(0), "concentrated copper sulfate");
+        vessel.deposit(SpeciesId::new("water"), Moles(55.51), Phase::Liquid);
+        vessel.deposit(SpeciesId::new("CuSO4"), Moles(1.0), Phase::Solid);
+        let setup = solver
+            .setup_problem(&vessel, None)
+            .expect("set up")
+            .expect("an aqueous problem");
+        assert_ne!(setup.db_tag, "pitzer");
+        assert_ne!(setup.db_tag, "sit");
+        let text = format!("{:?}", setup.routing);
+        assert!(text.contains("routing.activity-model-fallback"), "{text}");
+        assert!(!text.contains("specific-ion-interaction"), "{text}");
+        assert!(!text.contains("above-validity-ceiling"), "{text}");
+    }
+}
+
+#[cfg(test)]
+mod water_inert_oxidant_tests {
+    use super::{
+        redox_coupling_totals, water_inert_ceiling, water_oxidation_hold_block,
+        WATER_OXIDATION_PE_CEILING,
+    };
+
+    fn totals(rows: &[(&str, f64)]) -> Vec<(String, f64)> {
+        rows.iter().map(|(k, n)| (k.to_string(), *n)).collect()
+    }
+
+    #[test]
+    fn permanganate_lifts_the_search_above_the_water_ceiling() {
+        let coupling =
+            redox_coupling_totals(&totals(&[("Fe", 2.5e-3), ("Mn(7)", 6e-4)]), "wateq4f")
+                .expect("iron(II) and permanganate couple");
+        let top = coupling
+            .water_inert_ceiling
+            .expect("permanganate is water-inert");
+        // 1.507 V is pe 25.47; the margin puts the top four above it.
+        assert!((top - (1.507 / 0.059_16 + 4.0)).abs() < 1e-9, "{top}");
+        assert!(top > WATER_OXIDATION_PE_CEILING);
+        assert!(!water_oxidation_hold_block("wateq4f").is_empty());
+    }
+
+    #[test]
+    fn dichromate_is_a_row_of_the_same_rule() {
+        let top = water_inert_ceiling(&totals(&[("Fe", 1e-3), ("Cr(6)", 1e-4)]), &["Fe", "Cr"])
+            .expect("dichromate is water-inert");
+        assert!((top - (1.36 / 0.059_16 + 4.0)).abs() < 1e-9, "{top}");
+    }
+
+    #[test]
+    fn an_unlisted_or_reduced_state_keeps_the_water_ceiling() {
+        // Manganate disproportionates in acid and Mn(II) is no oxidant:
+        // neither may carry the search above the stability field of water.
+        for rows in [
+            &[("Fe", 1e-3), ("Mn(6)", 1e-4)][..],
+            &[("Fe(3)", 1e-3), ("Mn(2)", 1e-4)][..],
+            &[("Fe", 1e-3), ("Cu", 1e-4)][..],
+        ] {
+            assert_eq!(
+                water_inert_ceiling(&totals(rows), &["Fe", "Mn", "Cu"]),
+                None,
+                "{rows:?}"
+            );
+        }
+        // An exhausted permanganate total is no excess either.
+        assert_eq!(
+            water_inert_ceiling(&totals(&[("Fe", 1e-3), ("Mn(7)", 0.0)]), &["Fe", "Mn"]),
+            None
+        );
+        // Nor does it count for an element outside the coupled set.
+        assert_eq!(
+            water_inert_ceiling(&totals(&[("Mn(7)", 1e-4)]), &["Fe"]),
+            None
+        );
     }
 }

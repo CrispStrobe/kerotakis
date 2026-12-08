@@ -132,6 +132,139 @@ fn liquid_colour_word_of(vessel: &Vessel) -> &'static str {
         .unwrap_or("colourless")
 }
 
+/// Elements named by a bottle key or a native species name. A name that
+/// is neither a registry key nor a parseable formula carries no elements,
+/// and so is never attributed to the titrant or the analyte.
+fn elements_of_name(name: &str) -> std::collections::BTreeSet<String> {
+    let formula = species::lookup_key(name).map(|d| d.formula).unwrap_or(name);
+    crate::stoich::parse_formula_with(formula, crate::stoich::FormulaDialect::PhreeqcMaster)
+        .map(|f| {
+            f.counts
+                .into_iter()
+                .filter(|(_, n)| *n > 0.0)
+                .map(|(e, _)| e)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// One dissolved or liquid thing the eye could be reading: a bottle
+/// portion (`true`) or a native species row (`false`), by name.
+type LiquidKey = (bool, String);
+
+/// Moles of every dissolved or liquid portion and native species row.
+/// Moles, not concentrations: the burette's water dilutes everything, and
+/// a dilution is not a reaction.
+fn liquid_amounts(v: &Vessel) -> std::collections::BTreeMap<LiquidKey, f64> {
+    let mut out = std::collections::BTreeMap::new();
+    for p in &v.contents {
+        if matches!(p.phase, Phase::Aqueous | Phase::Liquid) {
+            *out.entry((true, p.species.0.clone())).or_insert(0.0) += p.moles.0.max(0.0);
+        }
+    }
+    if let Some(solution) = &v.solution {
+        let kg = solution
+            .solvent_kg
+            .filter(|kg| kg.is_finite() && *kg > 0.0)
+            .unwrap_or(0.0);
+        for native in &solution.species {
+            *out.entry((false, native.name.clone())).or_insert(0.0) +=
+                native.molality.max(0.0) * kg;
+        }
+    }
+    out
+}
+
+/// The flask's colour word with some of its dissolved matter taken out of
+/// the light path. Solids are never removed: a colour endpoint is read
+/// through the liquid.
+fn colour_word_without(v: &Vessel, drop: impl Fn(&LiquidKey, f64) -> bool) -> &'static str {
+    let mut seen = v.clone();
+    seen.contents.retain(|p| {
+        !(matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+            && drop(&(true, p.species.0.clone()), p.moles.0))
+    });
+    if let Some(solution) = &mut seen.solution {
+        let kg = solution
+            .solvent_kg
+            .filter(|kg| kg.is_finite() && *kg > 0.0)
+            .unwrap_or(0.0);
+        solution
+            .species
+            .retain(|n| !drop(&(false, n.name.clone()), n.molality.max(0.0) * kg));
+    }
+    liquid_colour_word_of(&seen)
+}
+
+/// Relative margin below which an amount counts as unchanged.
+const COLOUR_ENDPOINT_MARGIN: f64 = 1e-9;
+
+/// "Until colour persists": the colour the TITRANT brings survives.
+///
+/// The titrant-derived matter is every dissolved thing that carries one
+/// of the titrant's characteristic elements (its elements other than H
+/// and O, which water already supplies) and of which the flask now holds
+/// more than it did before the first drop. Before equivalence the
+/// titrant is consumed into its reduced or bound form; past it, its own
+/// coloured form accumulates. The endpoint is reached when removing that
+/// matter from the light path changes what the eye reports — so a colour
+/// produced in the ANALYTE (iron(III) from iron(II), say) never ends a
+/// titration, and a colourless titrant never "persists".
+fn titrant_colour_persists(
+    v: &Vessel,
+    titrant_elements: &std::collections::BTreeSet<String>,
+    baseline: &std::collections::BTreeMap<LiquidKey, f64>,
+) -> bool {
+    if titrant_elements.is_empty() {
+        return false;
+    }
+    let shown = liquid_colour_word_of(v);
+    let without = colour_word_without(v, |key, moles| {
+        let before = baseline.get(key).copied().unwrap_or(0.0);
+        moles > before * (1.0 + COLOUR_ENDPOINT_MARGIN)
+            && !elements_of_name(&key.1).is_disjoint(titrant_elements)
+    });
+    shown != without
+}
+
+/// "Until colour disappears": the colour the flask started with is gone.
+///
+/// The consumed matter is every dissolved thing of which the flask now
+/// holds less than before the first drop. The endpoint is reached when
+/// the colour of what is left of it no longer shows: removing it from
+/// the light path changes nothing the eye reports. A colour that was
+/// never there cannot disappear, so a colourless start never arrives.
+fn consumed_colour_disappeared(
+    v: &Vessel,
+    baseline_colour: &str,
+    baseline: &std::collections::BTreeMap<LiquidKey, f64>,
+) -> bool {
+    if baseline_colour == "colourless" {
+        return false;
+    }
+    let shown = liquid_colour_word_of(v);
+    let without = colour_word_without(v, |key, moles| {
+        baseline
+            .get(key)
+            .is_some_and(|&before| moles < before * (1.0 - COLOUR_ENDPOINT_MARGIN))
+    });
+    shown == without
+}
+
+/// The endpoint pH of every acid–base indicator dissolved in this vessel.
+fn indicator_endpoints_of(vessel: &Vessel) -> Vec<f64> {
+    let mut out: Vec<f64> = vessel
+        .contents
+        .iter()
+        .filter(|p| p.moles.0 > 0.0)
+        .filter_map(|p| crate::indicator::lookup(&p.species.0))
+        .map(|indicator| indicator.endpoint_ph())
+        .collect();
+    out.sort_by(f64::total_cmp);
+    out.dedup();
+    out
+}
+
 /// KID-21: a refusal that has an obvious remedy states it.
 ///
 /// Every message below was already correct and none of them said what to do
@@ -800,6 +933,15 @@ impl Bench {
                         return Ok(events);
                     }
                     self.validate_numeric_state()?;
+                    // What crossed the open boundary this step is what the
+                    // eye sees bubbling and what a splint at the mouth meets.
+                    let advanced = self
+                        .vessels
+                        .iter()
+                        .zip(checkpoint.0.iter())
+                        .map(|(now, before)| now.elapsed_seconds - before.elapsed_seconds)
+                        .fold(0.0f64, f64::max);
+                    crate::gas_boundary::record(&mut self.vessels, &events, advanced);
                     Ok(events)
                 });
         if result.is_err() {
@@ -1008,7 +1150,7 @@ impl Bench {
         // touch at most two). A touched vessel's previous solution
         // characterisation is stale by definition; the solver stack either
         // recomputes it or the honesty pass reports the gap.
-        let mut committed_carbonate_endpoint = false;
+        let mut committed_gas_endpoint = false;
         for id in touched.iter().copied() {
             let vessel = self.vessel_mut(id)?;
             let carbonate_dose = dose_before
@@ -1064,7 +1206,7 @@ impl Bench {
                         match crate::carbonate_endpoint::run(vessel, dose, aqueous, more) {
                             Ok(Some(mut endpoint)) => {
                                 more.append(&mut endpoint);
-                                committed_carbonate_endpoint = true;
+                                committed_gas_endpoint = true;
                             }
                             Ok(None) => {}
                             Err(error) => more.push(Event::SolverFailed {
@@ -1104,7 +1246,7 @@ impl Bench {
             self.vent_if_burst(id, &mut events);
         }
 
-        if committed_carbonate_endpoint {
+        if committed_gas_endpoint {
             coalesce_external_gas_crossings(&mut events);
         }
 
@@ -1281,6 +1423,48 @@ impl Bench {
             events.insert(at.min(events.len()), event);
         }
 
+        // H7: a basic oxide or hydroxide that an acid takes into solution
+        // is a reaction, not only a dissolution — `CuO + H2SO4` used to say
+        // "copper(II) oxide dissolved" and nothing more. The equation is
+        // derived from the speciation the step left behind
+        // (`ionic::acid_dissolution_equation`) and told right after the
+        // dissolution it explains.
+        let mut dissolution_equations: Vec<(usize, Event)> = Vec::new();
+        for (index, event) in events.iter().enumerate() {
+            let Event::Dissolved {
+                vessel,
+                species,
+                moles,
+            } = event
+            else {
+                continue;
+            };
+            if moles.0 < crate::OBSERVABLE_MOLES {
+                continue;
+            }
+            let Ok(state) = self.vessel(*vessel) else {
+                continue;
+            };
+            if let Some(equation) = crate::ionic::acid_dissolution_equation(state, species) {
+                let already = events.iter().any(|e| {
+                    matches!(e, Event::ReactionOccurred { vessel: v, equation: q }
+                        if v == vessel && *q == equation)
+                });
+                if !already {
+                    dissolution_equations.push((
+                        index + 1,
+                        Event::ReactionOccurred {
+                            vessel: *vessel,
+                            equation,
+                        },
+                    ));
+                }
+            }
+        }
+        for (at, event) in dissolution_equations.into_iter().rev() {
+            events.insert(at.min(events.len()), event);
+        }
+
         // KID-13: gas leaving the liquid is what the dancing raisin rides.
         // The trigger is the gas, not the clock — this bench degasses a
         // glass in one step, so the moment to say it is the moment the
@@ -1391,6 +1575,33 @@ impl Bench {
                 } => *reaction_energy_j,
                 _ => None,
             });
+            // The spark route (`combustion::flame_at_spark`) committed the
+            // burn itself. A later equilibrium solver that declines the
+            // closed boundary ("no thermal chemistry has been committed")
+            // is then describing its own abstention, and printed beside a
+            // committed burn it contradicts the ledger. Drop it.
+            let spark_burned = events.iter().any(|e| {
+                matches!(
+                    e,
+                    Event::ThermalEquilibrium {
+                        reaction_energy_j: Some(released),
+                        provenance,
+                        ..
+                    } if *released > 0.0
+                        && provenance.dataset == combustion::SPARK_FLAME_DATASET
+                )
+            });
+            if spark_burned {
+                events.retain(|e| {
+                    !matches!(
+                        e,
+                        Event::NotYetModeled {
+                            reason: Some(reason),
+                            ..
+                        } if reason.key == "not-modeled.cea-open-atmosphere-required"
+                    )
+                });
+            }
             if caught {
                 if let Some(Event::Ignited { energy_j, .. }) = events
                     .iter_mut()
@@ -1438,6 +1649,17 @@ impl Bench {
                     // the thermal solver never engages — and reporting that
                     // silence as "it does not burn" would be a false
                     // observation dressed as a result.
+                    // The spark route already said which absence this
+                    // is (a fuel gas outside its flammability limits).
+                    // A smothered flame (`FlameStarved`) has said so too,
+                    // and the spark route resolves it at room temperature,
+                    // where no solver would claim to have examined it.
+                    true if events.iter().any(|event| {
+                        matches!(
+                            event,
+                            Event::DidNotIgnite { .. } | Event::FlameStarved { .. }
+                        )
+                    }) => {}
                     true if !examined => events.push(Event::not_modeled(
                                                          *vessel,
                                                          crate::ops::NotModelledCause::NoSolver,
@@ -1724,6 +1946,7 @@ impl Bench {
         };
 
         let mut delivered = first;
+        delivered -= self.hold_at_source_ceiling(id, ceiling, delivered, events);
         let mut passes = 1u32;
         let mut capped = false;
         loop {
@@ -1789,6 +2012,7 @@ impl Bench {
                     }
                 }
             }
+            delivered -= self.hold_at_source_ceiling(id, ceiling, delivered, events);
             if let Ok(vessel) = self.vessel_mut(id) {
                 vessel.step_start = None;
                 vessel.heat_input = None;
@@ -1811,6 +2035,85 @@ impl Bench {
         }
     }
 
+    /// A heat source cannot make anything hotter than itself.
+    ///
+    /// `apply` and each later pass only ever offer what fits below the
+    /// flame, but the solver may then spend that offer on a phase change
+    /// and hand the leftover to whatever remains. When the remainder is a
+    /// vessel boiled dry, its heat capacity can be almost nothing (stranded
+    /// solutes the bench cannot crystallise carry little or no tabulated
+    /// Cp), and a few kilojoules over a fraction of a millijoule per kelvin
+    /// read as millions of degrees. Physically the flame stops heating at
+    /// its own temperature: the part of the dose that would lift the
+    /// vessel past the ceiling never left the burner. So the vessel is put
+    /// back at the ceiling and exactly that energy — the integral of the
+    /// residue's heat capacity between the ceiling and where the solver put
+    /// it — is returned as undelivered. Returns the joules taken back.
+    fn hold_at_source_ceiling(
+        &mut self,
+        id: VesselId,
+        ceiling: f64,
+        delivered: f64,
+        events: &mut [Event],
+    ) -> f64 {
+        // Only the boil-dry route: heat that chemistry RELEASES (a
+        // combustion, an iron-sulfur synthesis) can legitimately carry a
+        // vessel past the flame, and is not the burner's to take back.
+        //
+        // KNOWN GAP (reviewed 2026-11-25, deliberately left open): reaction
+        // heat released into a very small mass with no heat source has no
+        // ceiling at all. There is no flame temperature to hold it at, and
+        // the bound a real tube supplies - the glass itself, roughly
+        // 0.8 J/(g K) for borosilicate times its mass - is not available:
+        // the bench models no vessel mass (`VESSEL_KINDS` carries only a
+        // light path), and a per-kind glass mass would be an editorial
+        // number that shifts every temperature on the bench. Kopp's-rule
+        // residue Cp (#920) and the sourced boiling/decomposition routes
+        // (e.g. H2SO4, 2026-11-25) are the physically justified limits that
+        // exist; where a product has none, the adiabatic temperature
+        // stands and the closed-flame upper-bound note applies.
+        let boiled = events.iter().any(|e| {
+            matches!(e, Event::StateChanged { vessel, from: Phase::Liquid, to: Phase::Gas, .. }
+                if *vessel == id)
+        });
+        // A burner never cools: a vessel already hotter than the flame
+        // when the dose began is held where it started, not below.
+        let started = events
+            .iter()
+            .find_map(|e| match e {
+                Event::TemperatureChanged { vessel, from, .. } if *vessel == id => Some(from.0),
+                _ => None,
+            })
+            .unwrap_or(ceiling);
+        let cap = ceiling.max(started);
+        let Ok(vessel) = self.vessel_mut(id) else {
+            return 0.0;
+        };
+        let overshot = vessel.temperature.0;
+        if !boiled || overshot.is_nan() || overshot <= cap || !cap.is_finite() || delivered <= 0.0 {
+            return 0.0;
+        }
+        let excess = vessel.energy_between(cap, overshot).max(0.0);
+        // Never take back more than the burner put in.
+        let taken = excess.min(delivered);
+        let landed = if taken < excess {
+            vessel.temperature_after_from(overshot, -taken)
+        } else {
+            cap
+        };
+        vessel.temperature = Kelvin(landed);
+        vessel.solution = None;
+        vessel.refresh_pressure();
+        for event in events.iter_mut() {
+            if let Event::TemperatureChanged { vessel, to, .. } = event {
+                if *vessel == id && to.0 == overshot {
+                    *to = Kelvin(landed);
+                }
+            }
+        }
+        taken
+    }
+
     /// CAP-25: sealed glass has a limit, and exceeding it is an event, not
     /// a scripted animation. The seal fails, the gases vent, and the ledger
     /// stays exact through the bang.
@@ -1820,6 +2123,45 @@ impl Bench {
         };
         if !vessel.is_sealed() || vessel.pressure.0 <= crate::senses::GLASS_BURST_PA {
             return;
+        }
+        // A closed flame's temperature is an adiabatic UPPER bound: wall
+        // loss is not modelled (`combustion::wall_loss_note`), so the
+        // pressure computed from it is an upper bound too, and the real peak
+        // lies between the pressure of the same gas back at room temperature
+        // and that bound. When even the room-temperature pressure is below
+        // the rating, the burst is not certain: it is still SHOWN (the safe
+        // assumption, and the only one that leaves the bench in a state it
+        // can model - a sealed jar held at its unreal adiabatic flame
+        // temperature drives the gas kinetics far outside their data), but
+        // a typed note says the vessel only MAY burst.
+        let upper_bound_only = events.iter().any(|e| {
+            matches!(e, Event::NotYetModeled { reason: Some(reason), .. }
+                if reason.key == crate::combustion::CLOSED_FLAME_WALL_LOSS)
+        });
+        if upper_bound_only && vessel.temperature.0 > crate::constants::STANDARD_TEMPERATURE {
+            let room = vessel.sealed_pressure_at(crate::constants::STANDARD_TEMPERATURE);
+            if room <= crate::senses::GLASS_BURST_PA {
+                let at = vessel.pressure.0;
+                events.push(Event::not_modeled(
+                    id,
+                    crate::ops::NotModelledCause::ModelBoundary,
+                    crate::phrase::Phrase::new(
+                        "not-modeled.sealed-flame-may-burst",
+                        "this burst is decided by the closed flame's adiabatic upper bound ({upper} Pa); the same gas back at room temperature is only {room} Pa, below the teaching burst constant ({rating} Pa), so with wall loss a real vessel MAY survive: the burst is shown as the safe assumption, not as a certain prediction",
+                        vec![
+                            ("upper".into(), crate::phrase::Slot::number(format!("{at:.3e}"))),
+                            (
+                                "rating".into(),
+                                crate::phrase::Slot::number(format!(
+                                    "{:.3e}",
+                                    crate::senses::GLASS_BURST_PA
+                                )),
+                            ),
+                            ("room".into(), crate::phrase::Slot::number(format!("{room:.3e}"))),
+                        ],
+                    ),
+                ));
+            }
         }
         let at = vessel.pressure.0;
         let gases = vent_headspace(vessel);
@@ -1978,6 +2320,18 @@ impl Bench {
                     moles: *moles,
                     total_after: Some(total_after),
                 });
+                // A dose of a soluble gas (SO2, H2S) poured into an open
+                // vessel has no headspace to wait in: it dissolves up to its
+                // bubble threshold and the rest escapes, exactly as the same
+                // gas made by a rate law does (C1 sulfur lane, 2026-11-24).
+                if arriving == Phase::Gas
+                    && crate::volatility::OPEN_BOUNDARY_UPTAKE.contains(&sid.0.as_str())
+                {
+                    events.extend(crate::volatility::settle_open_vessel_gas(
+                        v,
+                        &[(sid.clone(), moles.0)],
+                    ));
+                }
             }
             Operator::AddSolution {
                 vessel,
@@ -2357,6 +2711,7 @@ impl Bench {
                         capped: false,
                     });
                     brown_dry_lemon_mark(v, &mut events);
+                    events.extend(crate::dryness::estimated_heat_capacity_event(v));
                 } else {
                     events.push(Event::not_modeled(
                         *vessel,
@@ -2466,6 +2821,23 @@ impl Bench {
                                         ),
                                     ],
                                 ),
+                                crate::crystallisation::Refusal::AboveCurveDomain {
+                                    salt,
+                                    ceiling_k,
+                                } => Phrase::new(
+                                    "not-modeled.crystallisation-above-curve-domain",
+                                    "this solution is supersaturated with {salt}, and the heat its \
+             crystallisation would release carries it above {ceiling} K, the highest \
+             measured point of its solubility curve, so its crystallisation is not \
+             computed",
+                                    vec![
+                                        ("salt".to_string(), Slot::term("species", salt)),
+                                        (
+                                            "ceiling".to_string(),
+                                            Slot::number(format!("{ceiling_k:.2}")),
+                                        ),
+                                    ],
+                                ),
                                 crate::crystallisation::Refusal::NoRoutedPhase { salt } => {
                                     Phrase::new(
                                         "not-modeled.crystallisation-no-routed-phase",
@@ -2524,6 +2896,27 @@ impl Bench {
                         // before it the heat capacities have stopped describing
                         // anything, because even a tabulated curve runs out of
                         // table around 100-300 K and is held flat below it.
+                        // S6 (2026-11-28 sweep): a liquid solution whose
+                        // freezing the state equilibrator cannot place above
+                        // its own partial-freezing boundary (an out-of-range
+                        // or non-finite liquidus, or one at or below the
+                        // boundary) has no computed phase change to absorb
+                        // the dose there. Carrying the thermometer past the
+                        // boundary the bench itself announces produced a
+                        // KNO3 brine "colourless and clear" at -67.9 C. The
+                        // sensible arm therefore stops AT the boundary and
+                        // says how much of the dose was not removed. A
+                        // solution whose freezing IS owned above the
+                        // boundary keeps the existing path, where latent
+                        // heat pays the dose.
+                        let boundary = crate::states::BRINE_MODEL_MIN_K;
+                        let stops_at_freezing_boundary =
+                            wanted < boundary && freezing_boundary_binds(v);
+                        let wanted = if stops_at_freezing_boundary {
+                            wanted.max(from.0.min(boundary))
+                        } else {
+                            wanted
+                        };
                         let to = Kelvin(wanted.max(0.0));
                         let moved = -v.energy_between(from.0, to.0);
                         v.temperature = to;
@@ -2550,6 +2943,39 @@ impl Bench {
                             capped: false,
                         });
                         brown_dry_lemon_mark(v, &mut events);
+                        if stops_at_freezing_boundary {
+                            events.push(Event::not_modeled(
+                                *vessel,
+                                crate::ops::NotModelledCause::ModelBoundary,
+                                Phrase::new(
+                                    "not-modeled.cooling-stopped-at-freezing-boundary",
+                                    "cooling stopped at the partial-freezing model boundary of \
+             {temperature} °C: below it this solution needs salt crystallisation and a \
+             solute-specific eutectic phase diagram, which are not modelled, so the \
+             remaining {remaining} kJ of the {asked} kJ asked for were not removed",
+                                    vec![
+                                        (
+                                            "temperature".to_string(),
+                                            Slot::number(format!(
+                                                "{:.1}",
+                                                Kelvin(boundary).to_celsius()
+                                            )),
+                                        ),
+                                        (
+                                            "remaining".to_string(),
+                                            Slot::number(format!(
+                                                "{:.2}",
+                                                ((energy.0 - moved) / 1000.0).max(0.0)
+                                            )),
+                                        ),
+                                        (
+                                            "asked".to_string(),
+                                            Slot::number(format!("{:.2}", energy.0 / 1000.0)),
+                                        ),
+                                    ],
+                                ),
+                            ));
+                        }
                         if wanted < 0.0 {
                             let could_pay = holds / 1000.0;
                             events.push(Event::not_modeled(
@@ -2648,6 +3074,7 @@ impl Bench {
                                 source: Some("legacy vessel state".to_string()),
                                 particle_size_um: None,
                                 suspended_fraction: Some(resuspended_fraction),
+                                heat_denatured: false,
                             });
                         }
                     }
@@ -3493,6 +3920,15 @@ impl Bench {
                     events.extend(lit);
                     events.extend(refused);
                     *disposition = ApplyDisposition::Unchanged;
+                } else if let Some(flame) = combustion::flame_at_spark(v) {
+                    // The spark resolved where it is held — in the
+                    // headspace gas, on a candle over water, on magnesium
+                    // in a closed jar — without raising the whole vessel
+                    // to flame temperature (`combustion::flame_at_spark`).
+                    if !flame.iter().any(|e| matches!(e, Event::Ignited { .. })) {
+                        *disposition = ApplyDisposition::Unchanged;
+                    }
+                    events.extend(flame);
                 } else {
                     // A match brings a small volume to flame temperature.
                     // Whether anything catches is for the solvers to say;
@@ -3584,12 +4020,20 @@ impl Bench {
                     // the two places that removed it know that. This is
                     // one of them; `solve::StateEquilibrator`'s boiling
                     // branch is the other, and it says the same sentence.
-                    let stranded: Vec<&str> = v
-                        .contents
-                        .iter()
-                        .filter(|p| p.phase == Phase::Aqueous)
-                        .filter_map(|p| species::lookup(&p.species).map(|d| d.name))
-                        .collect();
+                    //
+                    // Since 2026-11-24 (C1 audit) the residue a dry dish CAN
+                    // only form is booked first (`dryness`): a common-ion
+                    // residue is decidable, and a molecular solute is its
+                    // own solid. What is left after that is the genuinely
+                    // undecidable part, and only that is named stranded.
+                    let stranded: Vec<&str> = if dry {
+                        let residue = crate::dryness::crystallise_to_dryness(v);
+                        events.extend(residue.events);
+                        events.extend(crate::dryness::residue_heat_capacity_event(v));
+                        residue.stranded
+                    } else {
+                        Vec::new()
+                    };
                     if dry && !stranded.is_empty() {
                         events.push(Event::not_modeled(
                             *vessel,
@@ -5609,15 +6053,24 @@ impl Bench {
                                     Phase::Aqueous,
                                 );
                             }
-                            // Anode.
-                            if run.chloride_spent > crate::OBSERVABLE_MOLES {
-                                v.withdraw_phase(
-                                    &SpeciesId::new("Cl-"),
-                                    Moles(run.chloride_spent),
-                                    Phase::Aqueous,
-                                );
+                            // Anode: the halide it oxidised, if any.
+                            if let Some((ion, spent)) = &run.anion_spent {
+                                if *spent > crate::OBSERVABLE_MOLES {
+                                    v.withdraw_phase(ion, Moles(*spent), Phase::Aqueous);
+                                }
                             }
-                            if run.anode_moles > crate::OBSERVABLE_MOLES {
+                            // Iodine and bromine stay in the solution they
+                            // colour (D2, 2026-12-01 sweep); the Electrolysed
+                            // event above already names them and their moles.
+                            if run.anode_moles > crate::OBSERVABLE_MOLES
+                                && run.anode_phase != Phase::Gas
+                            {
+                                v.deposit(
+                                    run.anode.clone(),
+                                    Moles(run.anode_moles),
+                                    run.anode_phase,
+                                );
+                            } else if run.anode_moles > crate::OBSERVABLE_MOLES {
                                 let m = Moles(run.anode_moles);
                                 if v.retain_gas(run.anode.clone(), m) {
                                     events.push(Event::GasContained {
@@ -5799,6 +6252,7 @@ impl Bench {
                         source: Some("legacy vessel state".to_string()),
                         particle_size_um: Some(*diameter_um),
                         suspended_fraction: Some(if has_liquid { 1.0 } else { 0.0 }),
+                        heat_denatured: false,
                     });
                 }
                 v.resolved.invalidate();
@@ -5922,6 +6376,7 @@ impl Bench {
                             source: Some("solver-created solid".to_string()),
                             particle_size_um: Some(separation.particle_diameter_um),
                             suspended_fraction: Some(remaining),
+                            heat_denatured: false,
                         });
                     }
                 }
@@ -6532,6 +6987,23 @@ impl Bench {
         // still has an endpoint, and hard-coding "not colourless" would
         // have declared it reached before the burette was opened.
         let baseline_colour = liquid_colour_word_of(self.vessel(vessel)?);
+        // An acid–base indicator in the flask makes the colour endpoint a
+        // statement about the indicator, not about whichever colour word a
+        // dilution happens to tip over: the eye reads the indicator's
+        // change, and that change happens where its sourced transition puts
+        // it (`Indicator::endpoint_ph`). Reading the word alone let an
+        // overdosed dye "change" colour at pH 0.4 merely by being diluted,
+        // and stopped titrations long before equivalence.
+        let indicator_endpoints = indicator_endpoints_of(self.vessel(vessel)?);
+        let baseline_ph = self.vessel(vessel)?.solution.as_ref().map(|s| s.ph);
+        // The colour endpoints are judged against the flask's dissolved
+        // inventory before the first drop: what the titrant ADDS (persists)
+        // and what it CONSUMES (disappears).
+        let baseline_amounts = liquid_amounts(self.vessel(vessel)?);
+        let titrant_elements: std::collections::BTreeSet<String> = elements_of_name(&titrant.0)
+            .into_iter()
+            .filter(|e| e != "H" && e != "O")
+            .collect();
 
         let mut total_volume = Liters(0.0);
         let mut reached = false;
@@ -6732,6 +7204,14 @@ impl Bench {
                 }
             }
             *self.vessel_mut(vessel)? = accepted;
+            // A limitation is said once per titration, not once per drop: a
+            // methyl-orange run repeated the indicator-dye notice at every
+            // increment, about forty times (D9, 2026-12-01 sweep). Only an
+            // identical notice (same key, same slots) is dropped, so a
+            // limitation that changes along the curve is still reported.
+            accepted_events.retain(|event| {
+                !(matches!(event, Event::NotYetModeled { .. }) && events.contains(event))
+            });
             events.append(&mut accepted_events);
             total_volume = Liters(total_volume.0 + step.0 * fraction);
 
@@ -6756,7 +7236,24 @@ impl Bench {
                         Endpoint::Pe { compare, value } => {
                             info.pe.is_some_and(|pe| compare.holds(pe, value))
                         }
-                        Endpoint::ColourPersists => colour != baseline_colour,
+                        // An acid–base indicator turns where its sourced
+                        // transition puts it, which is both a colour that
+                        // appears and one that disappears.
+                        Endpoint::ColourPersists | Endpoint::ColourDisappears
+                            if baseline_ph.is_some() && !indicator_endpoints.is_empty() =>
+                        {
+                            let start = baseline_ph.unwrap_or(f64::NAN);
+                            indicator_endpoints
+                                .iter()
+                                .any(|&turn| (start - turn) * (ph - turn) <= 0.0 && start != turn)
+                        }
+                        Endpoint::ColourPersists => {
+                            colour != baseline_colour
+                                && titrant_colour_persists(v, &titrant_elements, &baseline_amounts)
+                        }
+                        Endpoint::ColourDisappears => {
+                            consumed_colour_disappeared(v, baseline_colour, &baseline_amounts)
+                        }
                     };
                     if arrived {
                         reached = true;
@@ -6846,6 +7343,22 @@ impl Bench {
                         (
                             "colour".to_string(),
                             Slot::term("appearance", baseline_colour),
+                        ),
+                    ],
+                )),
+                Endpoint::ColourDisappears => Some(Phrase::new(
+                    "not-modeled.titration-colour-disappears",
+                    "the burette ran to its {steps}-step limit and the colour \
+                     it was meant to remove still shows: the liquid is \
+                     {colour}. Either the endpoint is further away than \
+                     {steps} increments, or the flask began without a colour \
+                     the titrant consumes. Raise `max`, or titrate to a pH or \
+                     a pe instead",
+                    vec![
+                        steps(),
+                        (
+                            "colour".to_string(),
+                            Slot::term("appearance", liquid_colour_word_of(self.vessel(vessel)?)),
                         ),
                     ],
                 )),
@@ -7051,6 +7564,58 @@ fn recognize_lemon_paper_mark(vessel: &mut Vessel, events: &mut Vec<Event>) {
         lemon_amount_g,
         paper_amount_g,
     });
+}
+
+/// Does sensible cooling of this vessel have to stop at the partial-freezing
+/// model boundary ([`crate::states::BRINE_MODEL_MIN_K`])?
+///
+/// Yes when it holds liquid water with something dissolved in it AND the
+/// state equilibrator cannot place that solution's freezing above the
+/// boundary: its liquidus is non-finite, outside the solvent model's stated
+/// range, or itself at or below the boundary. Below the boundary such a
+/// solution owes salt crystallisation and a eutectic phase diagram the bench
+/// does not model, and the equilibrator refuses there without moving the
+/// temperature, so nothing else would stop the thermometer.
+fn freezing_boundary_binds(v: &Vessel) -> bool {
+    let liquid_water = v
+        .contents
+        .iter()
+        .any(|p| p.species.0 == "water" && p.phase == Phase::Liquid && p.moles.0 > 0.0);
+    if !liquid_water {
+        return false;
+    }
+    let (mut t, _) = crate::solve::vessel_transitions(v);
+    if !(t.solute_molality.is_finite() && t.solute_molality > 0.0) {
+        // No particle census yet (nothing solved this vessel): count the
+        // dissolved stock as ideal particles, the same fallback the state
+        // equilibrator's solvent activity takes.
+        let water_kg: f64 = v
+            .contents
+            .iter()
+            .filter(|p| p.species.0 == "water" && p.phase == Phase::Liquid)
+            .map(|p| p.moles.0)
+            .sum::<f64>()
+            * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
+        let dissolved: f64 = v
+            .contents
+            .iter()
+            .filter(|p| p.phase == Phase::Aqueous)
+            .map(|p| p.moles.0)
+            .sum();
+        if dissolved <= 0.0 || water_kg <= 0.0 {
+            return false;
+        }
+        t = crate::states::transitions_with(
+            crate::states::SolventActivity::ideal(),
+            dissolved / water_kg,
+            v.pressure.0 / 1000.0,
+        )
+        .0;
+    }
+    let owned_above = t.freezing_k.is_finite()
+        && t.within_model_range()
+        && t.freezing_k > crate::states::BRINE_MODEL_MIN_K;
+    !owned_above
 }
 
 fn brown_dry_lemon_mark(vessel: &mut Vessel, events: &mut Vec<Event>) {

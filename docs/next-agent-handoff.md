@@ -2,6 +2,8 @@
 
 **2026-11-14 current coverage:** [The catalog](https://github.com/CrispStrobe/kerotakis/blob/15b63aacc/audits/working-experiments-20261114-reviewed-mo003.json) contains 428 entries representing **424/468 originals, 44 remaining**. [MO003 evidence](https://github.com/CrispStrobe/kerotakis/blob/15b63aacc/audits/mo003-finite-carbonate-owner-20261114/README.md) earns both unchanged original criteria at source `4aca6ecd1`, with all 427 predecessor objects preserved. Its 93 output hashes, 43 matched focused tests, full physical ledgers and 500-prompt check verify the source-specific qualification. The selector filter matched zero tests: correctly matched selector/floor controls and full applicable source/platform/fleet acceptance remain delivery gates. PR882 is the separate reviewed prerequisite; its active head and acceptance must be preserved. Earlier coverage figures below describe historical checkpoints.
 
+**2026-11-14 reviewed delivery follow-through:** [Historical coverage](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/working-experiments-20261114-reviewed-sp012.json) is426/468 originals,42remaining,430catalog entries with all429 predecessor objects exact. [The actual predecessor failures and scoped review](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/pr882-reviewed-followups-20261114/README.md) preserve both platform artifacts and full original expectations. Only six lesson blocks and25 mass lines are updated;107 lesson blocks and every other scene line remain exact. Finite-owned-dose successor controls retain all genuine unsupported-stock/phase and atomic rollback cases and add strict signed-clock/overdraw checks. Runtime chemistry, routing and1e-10component/charge bounds are unchanged. Corrected-head full platform/preflight/fleet and successor-test execution remain required before readiness. Proper selector/floor guards passed on predecessor439 on both platforms, not on PR883; the zero-match filter earns no control credit. Historical qualifications do not depend on this delivery gate.
+
 Read [STATUS](STATUS.md), [the ordered agenda](improvement-agenda-20261014.md), [PR policy](PR-WORKFLOW.md) and [the systematic-lanes index](systematic-lanes-20261027.md). The ignored operating handoff holds private inputs (API key location, runner script, raw-output directories); never publish those details.
 
 ## Original-experiment follow-ups (2026-11-14)
@@ -88,6 +90,48 @@ CC BY 4.0 (Zenodo doi:10.5281/zenodo.6951) and may be used with attribution.
      constant), then an `ATMOSPHERIC` H2S(g) entry offered only where `S(-2)` is present (never to
      sulfate, `S(6)`), log p -12 (room air holds none at bench resolution; registry key
      `hydrogen_sulfide`). Pitzer names the phase `H2Sg(g)`; the gas-coverage importer must cover it.
+     **2026-11-19 (branch fix/sulfide-family-20261119): step 1 done, untested.** `extract_sulfide`
+     in `derived.rs` books `S(-2)` only for charge-balanced monosulfides (H2S, NaHS, Na2S, FeS,
+     ZnS, PbS, CuS); S, S8, FeS2, Na2S2 and Cu2S stay refused. Inert for every current registry
+     role. Tests `monosulfides_map_to_s_minus_2_and_nothing_else_does`,
+     `no_registry_role_books_sulfide_yet` were written but not run. **Second pass (same branch,
+     untested):** the redox "blocker" was already solved: `run_raw` always poses through
+     `redox_isolation::transform`, which makes `S(-2)` its own conserved element (`Sredtwo`), so
+     `pe 4 O2(g) -0.68` cannot oxidise it (existing engine test
+     `isolated_totals_survive_native_batch_and_mix_at_arbitrary_pe`). Added: `ATMOSPHERIC`
+     `H2S(g)`/`hydrogen_sulfide`/-12 gated on `S(-2)` (`derived::atmospheric_row_applies`) and
+     offered only on zero-time (effervescence) and swept boundaries, since no clock owns H2S;
+     typed note `not-modeled.sulfide-open-air` (en/de/fr); tests
+     `hydrogen_sulfide_room_sink_is_gated_on_reduced_sulfur_only` and engine probe
+     `open_beaker_oxygen_does_not_oxidise_sulfide_and_the_room_sink_strips_only_h2s` (not run).
+     Dormant until a registry role books `S(-2)`. Still open: registry Na2S + `S(-2)` booking
+     ion (cited density/solubility/appearance needed), sub-saturation H2S fizz parcel (needs a
+     generic pending-gas parcel; CO2 endpoint is CO2-only plumbing), H2S film clock, NH3-style
+     `S(-2)` gas-dose path. wateq4f/minteq.v4 carry native `H2S(g)`; pitzer has no S(-2). See
+     `docs/sulfide-coverage-20261119.md` for validator expectations.
+     **Third pass (same branch, untested):** registry `Na2S` (anhydrous; CEA Cp, USCG/HSDB
+     density, PubChem identity) and booking ion `HS-` (aqueous basis) added with exporter,
+     legacy-diff, golden, locales, aliases, safety, coverage docs; the sulfide family is now
+     exercisable. Engine test `tests/sulfide_family.rs`. Open: H2S/HS- protonation split,
+     Na2S melting transition, `hydrogen_sulfide` gas-dose path.
+     H2S/HS- split prerequisite (checked 2026-11-20): the readback normalises a split over the
+     species it lists, so an `S(-2)` split must list `S-2` too or its share is silently given to
+     H2S/HS-. That matters here: wateq4f has HS- = S-2 + H+ at log K -12.918 (about 28 % S-2 at the
+     pH 12.5 of an Na2S solution) while minteq.v4 has -17.3 (about 0.002 %). The two routes disagree by
+     4.4 log units on the same equilibrium, so the split needs a registry `S-2` ion AND a reviewed
+     decision on the second constant (route-dependent answer, or one sourced value) before landing.
+     Review 2026-11-20 ([h2s-split-and-fizz-design-20261120.md](h2s-split-and-fizz-design-20261120.md)):
+     the constant is NOT a blocker (each route speciates with its own, as every split does). Blockers:
+     (1) the neutral share has no re-posable key: `hydrogen_sulfide` has no dissolution role, and giving
+     it one re-opens the deferred gas-dose problem (no H2S clock, no S(-2) headspace admission); the
+     alternative is a new `H2S(aq)` key and a decision on its safety/strong-reserve relation;
+     (2) adding `S-2` touches generator-checked files (golden registry, coverage JSON/MD) that must be
+     regenerated, not hand-edited. Sub-saturation H2S fizz depends on (1); design in the same doc.
+     **Fourth pass (branch fix/safety-notes-20261119, untested):** safety rule
+     `acid-sulfide-h2s` (Danger; new `Sulfide` group on Na2S/HS-; ICSC 0165; en/de/fr) DONE.
+     The `hydrogen_sulfide` -> S(-2) booking was evaluated and deliberately NOT added: it needs
+     a neutral aqueous H2S key + S(-2) split first and an S(-2)-gated finite-headspace path
+     (reasons and prerequisites in `docs/sulfide-coverage-20261119.md`, fourth pass).
    - SO2: SO2(g) is defined in none of the routed databases. The S(IV) extension also omits
      neutral dissolved SO2 and its first dissociation; adding only a gas PHASE would leave that
      ownership gap. Review Goldberg and Parker (1985), doi:10.6028/jres.090.024, NBS Table9,
@@ -96,6 +140,18 @@ CC BY 4.0 (Zenodo doi:10.5281/zenodo.6951) and may be used with attribution.
      compatibility and H/O/protonation reconstruction before import. Include acid/base, dose,
      temperature, sealed/open and sulfate/thiosulfate negative controls. No data import is yet
      accepted; numerical convergence alone earns no new original qualification.
+     2026-11-19 (branch fix/so2-gas-slice-20261119): WIRED, not yet compiled or run.
+     Goldberg and Parker (1985) Table 9 p. 353 neutral S(IV) + SO2(g) on the minteq.v4
+     `Sulfite` pseudo-element; finite headspaces only (`FINITE_EQUILIBRIUM_GASES`), no
+     ATMOSPHERIC entry; wateq4f/pitzer refuse typed. Readback splits `H2(Sulfite)` -> SO2.
+     Owner rule `sulfur_iv::owner`: native = speciation + headspace, sulfur_iv = redox.
+     Validator: `tests/sulfur_dioxide_gas.rs` (0.01 mol Na2SO3 + 0.03 mol HCl, 0.1 kg
+     water, sealed 0.5 L: pSO2 0.0622 atm ideal / 0.0579 with Davies, gas 1.27e-3 /
+     1.18e-3 mol), gas coverage stale check, sulfite_speciation, sulfur_iv_coupling and
+     the curated/kinetic reactants-survive tests. Details: docs/gas-phase-coverage-20261027.md.
+     Learner note `not-modeled.so2-finite-headspace` (en/de/fr) is emitted whenever SO2(g) is
+     coupled to a finite headspace (branch fix/safety-notes-20261119, untested; unit tests
+     `sulfur_dioxide_boundary_tests`); validator should also see it in `sulfur_dioxide_gas.rs`.
    - NH3: far too soluble to bubble, so no fizz rule applies; its open-vessel escape is lane 3's rate
      (`volatility.rs` is deliberately silent over an open vessel).
    The fizz test itself can then generalise from carbonic acid's pK1 to "the molecular gas is the
@@ -105,9 +161,35 @@ CC BY 4.0 (Zenodo doi:10.5281/zenodo.6951) and may be used with attribution.
    colourless. Open: NO2 at 730-750 nm (outside the 16 bands), N2O4 and NO2 are not registry species.
 3. **Open-vessel seeping over `wait`.** The two-film lane was withdrawn (it removed fizz). Re-add a sourced
    k_L seeping rate *under* the zero-time/fizz rule; carbonate, foam and codex tests must stay green.
-4. **Unsourced data.** FeCl2+ absorptivity (figure-only), starch–iodine blue value, maltose/maltotriose
+4. **Unsourced data.** FeCl2+ absorptivity (figure-only; Connick & Coppel 1959 tabulates only 300-390 nm, see [search note](fecl2-visible-absorptivity-search-20261120.md)), starch–iodine blue value, maltose/maltotriose
    split, PVC and unsintered PTFE latent heat, salt/oxide boiling and decomposition points (NaOH, CaCl2,
    BaCl2, KCl, CaO, MgO, SiO2, Pb(NO3)2, AgNO3; NBS Circular 500 page images).
+   Checked 2026-11-20: NIST-JANAF gives these salts' and oxides' melting points (NaOH 596, KCl 1044,
+   CaCl2 1045, BaCl2 1235, CaO 3200, MgO 3105, SiO2 1696 K) but no normal boiling point, and WebBook
+   has no phase-change data for NaOH. Deriving T_b from JANAF liquid vs monomer-gas ΔfG is NOT usable:
+   it gives NaOH 1827, KCl 1748, CaCl2 2206, BaCl2 2299, CaO 4469, MgO 3781, SiO2 3655 K. Those
+   disagree badly with handbook values for NaOH, BaCl2 and CaO, whose vapours are dimers or dissociate,
+   so a monomer crossing is the wrong question. Primary candidates found 2026-11-20 (public-domain US
+   Bureau of Mines / NIST; [salt-boiling-point-candidates-20261120.md](salt-boiling-point-candidates-20261120.md)):
+   KCl 1680 K and NaOH 1651 K (Kelley, USBM Bull. 383, 1935; NaOH from one "erratic" data set),
+   CaCl2 1873 K and BaCl2 1835 K (Maier, USBM TP 360, 1925, bracketed as extrapolated/uncertain),
+   Pb(NO3)2 and AgNO3 decomposition (Stern, JPCRD 1, 747, 1972). Not landed yet (needs regenerated
+   golden files). CaO, MgO, SiO2: no usable primary boiling point; do not set one.
+   PVC and unsintered PTFE latent heat are closed by policy, not missing: `melting_range::REFUSED_FUSION`
+   states why no single grade heat is honest (PVC degrades instead of melting; virgin PTFE pays a
+   first-melt heat its own melt never repays), and neither is a registry species.
+   Maltose/maltotriose split (searched again 2026-11-20): no percentage table found for salivary or
+   pancreatic amylase. Whelan (1960, 'The action patterns of alpha-amylases', via AGRIS) gives the
+   pattern only: maltose + maltotriose first, then maltotriose slowly to maltose + glucose, so any
+   split is time-dependent. A fixed split would be wrong; keep the typed maltose-equivalent note until
+   a time-resolved product series is sourced.
+   FeCl2+ visible absorptivity (searched 2026-11-20): Liu et al. 2006 (Chem. Geol. 231, 326,
+   doi:10.1016/j.chemgeo.2006.02.005) covers 200-500 nm only, per-species spectra in Fig. 7, no table;
+   Byrne & Kester 1981 (doi:10.1007/BF00652780) is UV only. Open lead: Connick & Coppel 1959 report
+   (UNT digital library), molar extinction section, not yet read. No band value above 450 nm is sourced.
+   Starch-iodine (searched 2026-11-20): AMYLO.01 and ISO 6647-2 calibrate A(620 nm) per laboratory and
+   publish no absorptivity; Fonslick & Khan 1989 and Pesek & Silaghi-Dumitrescu 2024
+   (doi:10.3390/molecules29030641) give band position and stoichiometry, no epsilon.
 5. **Typical-experiment sweep.** Run classroom reactions through `kero run` (neutralisation heat, hot/cold
    packs, metals in acid, displacement, AgCl/BaSO4/PbI2, limewater, vinegar + soda, chalk + acid,
    permanganate colour, ethanol burning, boiling) and fix what is off, generically.
@@ -127,8 +209,18 @@ CC BY 4.0 (Zenodo doi:10.5281/zenodo.6951) and may be used with attribution.
    fuel at or above its autoignition row with air available must burn, not boil, and liquid fuels
    need curated rows (ΔcH from Circular 500 formation enthalpies) for an open dish. (c) A 1 h `wait`
    relaxes an open bicarbonate to room air at once (pH 9.7); that is lane 3's seeping rate.
-   (d) The zero-time material addition in aq-023 is not reproducible run to run beyond ~1e-4
-   (particle molality); find the source of the non-determinism.
+   (d) Closed 2026-11-20 (v0.1.6). aq-023 was never non-deterministic: eight fresh same-binary
+   processes give bit-identical values, and `repeated_fresh_benches_read_bit_identically` guards it.
+   The 7.3e-5 was a deterministic non-idempotence: `recharacterise_canonically` left the auxiliary
+   solvent activity from the pre-canonical pose. It now re-asks it; the zero-time repeat agrees to
+   1.7e-9 relative (Pitzer fixed-point precision), checked at 1e-8 in `order_invariance.rs`. See
+   [zero-time determinism](zero-time-determinism-20261119.md).
 7. TR-006's verbatim script asks a 20 mL feed for 60 mL and is correctly refused; leave it.
 
 Earlier handoffs (2026-10-27 successor lanes 1–8) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
+
+- Heat note (2026-11-19): the false "reaction heat ... not modelled" note is suppressed for Zn + HCl
+  (displacement books its swap as paid), but Kaggle da showed it still emitted for Mg + HCl, where the
+  aqueous tail names Mg as unpriced after the booked change. Trace the Mg route (`book_paid_change` in
+  displacement.rs vs `contents_after_paid`) and restore the note assertion in
+  `magnesium_in_acid_states_no_false_unmodelled_heat`. Temperatures are correct either way.

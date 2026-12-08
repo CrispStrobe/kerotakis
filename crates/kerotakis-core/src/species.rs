@@ -27,7 +27,36 @@ pub(crate) const CURATED_INPUT_ALIASES: &[(&str, &str)] = &[
     // Exact reviewed identities: anhydrous salt and the explicitly -1 acetate ion.
     ("CuSO4_anhydrous", "CuSO4"),
     ("acetate", "CH3COO-"),
+    // The spellings a learner types for slaked lime that no generated rule
+    // reaches: the bare chemical name (the registry name carries it only in
+    // parentheses) and the formula with its brackets dropped. Urea's
+    // structural formula is the one every textbook prints.
+    ("calcium hydroxide", "Ca(OH)2"),
+    ("CaOH2", "Ca(OH)2"),
+    ("CO(NH2)2", "urea"),
+    // Generic-Cp lane (2026-11-25): the shelf spellings of the new salts.
+    ("Ca(OAc)2", "Ca(CH3COO)2"),
+    ("azolitmin", "litmus"),
 ];
+
+/// The reviewed aliases: the hand list above, plus every formula a shipped
+/// mechanism pack renames to a registry key (`CH4 -> methane`,
+/// `C3H8 -> propane`, `C4H10 -> butane`, `H2O -> water`).
+///
+/// The packs already treat those formulas as exactly that registry
+/// species, so a learner typing `CH4` means what the mechanism means. Left
+/// out, the guard that stops generated aliases rewriting a mechanism
+/// identifier refused the one spelling every textbook uses, and
+/// `add v1 CH4 0.01mol` was an unknown species beside a methane the bench
+/// could burn.
+pub(crate) fn curated_input_aliases() -> impl Iterator<Item = (&'static str, &'static str)> {
+    CURATED_INPUT_ALIASES.iter().copied().chain(
+        crate::kinetics::packs::REGISTRY_NAMES
+            .iter()
+            .copied()
+            .filter(|(from, _)| !CURATED_INPUT_ALIASES.iter().any(|(a, _)| a == from)),
+    )
+}
 
 /// Where an accepted alias came from, in priority order: when one spelling
 /// of one identity is produced by several rules, the earliest is recorded.
@@ -222,9 +251,8 @@ fn build_input_alias_table() -> InputAliasTable {
     let de = crate::i18n::Locale::parse("de");
     let fr = crate::i18n::Locale::parse("fr");
 
-    let mut candidates: Vec<(String, &'static str, &'static str)> = CURATED_INPUT_ALIASES
-        .iter()
-        .map(|(alias, key)| (alias.to_string(), *key, "curated"))
+    let mut candidates: Vec<(String, &'static str, &'static str)> = curated_input_aliases()
+        .map(|(alias, key)| (alias.to_string(), key, "curated"))
         .collect();
     for data in registry {
         let translated =
@@ -247,7 +275,17 @@ fn build_input_alias_table() -> InputAliasTable {
                 candidates.push((stem.to_string(), data.key, alias_source("ion-name", lang)));
             }
         }
-        if data.formula != data.key {
+        // A dissolved-share basis key (`H2S(aq)`) must not take its gas's
+        // formula: `H2S` names the bottle a learner adds, which is the gas
+        // `hydrogen_sulfide`, and a shared formula would refuse it as
+        // ambiguous.
+        let dissolved_twin_of_gas = data.key.ends_with("(aq)")
+            && registry.iter().any(|gas| {
+                gas.standard_phase == Phase::Gas
+                    && gas.formula == data.formula
+                    && gas.key != gas.formula
+            });
+        if data.formula != data.key && !dissolved_twin_of_gas {
             candidates.push((data.formula.to_string(), data.key, "formula"));
         }
         if data.formula.contains('·') {
@@ -279,6 +317,8 @@ fn build_input_alias_table() -> InputAliasTable {
     let keys_ci: BTreeSet<String> = registry
         .iter()
         .chain(crate::enzyme::ADDITIONAL_ENZYME_SPECIES.iter())
+        .chain(crate::reducing_sugar::PRODUCT_SPECIES.iter())
+        .chain(crate::haloform::PRODUCT_SPECIES.iter())
         .map(|data| data.key.to_lowercase())
         .chain(std::iter::once(BASE_EQUIVALENTS.to_lowercase()))
         .collect();
@@ -295,9 +335,8 @@ fn build_input_alias_table() -> InputAliasTable {
         )
         .map(|name| normalized_alias(&name))
         .collect();
-    let curated: BTreeMap<String, &str> = CURATED_INPUT_ALIASES
-        .iter()
-        .map(|(alias, key)| (normalized_alias(alias), *key))
+    let curated: BTreeMap<String, &str> = curated_input_aliases()
+        .map(|(alias, key)| (normalized_alias(alias), key))
         .collect();
     let formula_of = |key: &str| {
         registry
@@ -471,10 +510,23 @@ pub fn resolve_input_alias(text: &str) -> Option<&'static str> {
 /// Resolve the curated spellings at every species identity boundary.
 /// Generated spellings are deliberately NOT applied here; see
 /// [`resolve_input_alias`].
+///
+/// Only the hand list applies here. The pack formulas (`CH4`, `C3H8`,
+/// `C4H10`) stay exact identities inside the engine, because an unrenamed
+/// mechanism network names its species by them; they become registry keys
+/// where a learner types them, through [`typed_input_key`].
 pub(crate) fn canonical_input_key(key: &str) -> &str {
     CURATED_INPUT_ALIASES
         .iter()
         .find_map(|(alias, canonical)| (*alias == key).then_some(*canonical))
+        .unwrap_or(key)
+}
+
+/// Resolve every reviewed spelling (the hand list plus the pack formulas)
+/// where a learner TYPES a species, and at registry lookup.
+pub(crate) fn typed_input_key(key: &str) -> &str {
+    curated_input_aliases()
+        .find_map(|(alias, canonical)| (alias == key).then_some(canonical))
         .unwrap_or(key)
 }
 
@@ -484,9 +536,7 @@ pub(crate) fn canonical_input_key(key: &str) -> &str {
 /// keys win over them at resolution instead.
 fn reserved_input_alias(key: &str) -> bool {
     let normalized = key.split_whitespace().collect::<Vec<_>>().join(" ");
-    CURATED_INPUT_ALIASES
-        .iter()
-        .any(|(alias, _)| alias.eq_ignore_ascii_case(&normalized))
+    curated_input_aliases().any(|(alias, _)| alias.eq_ignore_ascii_case(&normalized))
 }
 
 pub(crate) fn serialize_input_key<S: serde::Serializer>(
@@ -528,6 +578,14 @@ impl SpeciesId {
 
     pub(crate) fn canonicalize(&mut self) {
         let canonical = canonical_input_key(&self.0);
+        if canonical != self.0.as_str() {
+            self.0 = canonical.to_string();
+        }
+    }
+
+    /// Canonicalize a typed species: the reviewed pack formulas too.
+    pub(crate) fn canonicalize_typed(&mut self) {
+        let canonical = typed_input_key(&self.0);
         if canonical != self.0.as_str() {
             self.0 = canonical.to_string();
         }
@@ -980,6 +1038,20 @@ fn lookup_index() -> &'static std::collections::HashMap<&'static str, &'static S
     INDEX.get_or_init(|| registry().iter().map(|s| (s.key, s)).collect())
 }
 
+/// WS-A: the bulk reagent set (`crate::precision::bulk_registry`), indexed
+/// once. Consulted after the curated table, so a curated row always wins.
+fn bulk_index() -> &'static std::collections::HashMap<&'static str, &'static SpeciesData> {
+    use std::sync::OnceLock;
+    static INDEX: OnceLock<std::collections::HashMap<&'static str, &'static SpeciesData>> =
+        OnceLock::new();
+    INDEX.get_or_init(|| {
+        crate::precision::bulk_registry()
+            .iter()
+            .map(|s| (s.key, s))
+            .collect()
+    })
+}
+
 // ── DATA-010: the loaded-species overlay ────────────────────────────
 // Pack-loaded species live beside the compiled REGISTRY: the static
 // table stays zero-cost, and loaded entries are leaked once per pack
@@ -1015,6 +1087,7 @@ pub fn register_loaded(list: Vec<SpeciesData>) -> (usize, usize) {
     for s in candidates {
         if reserved_input_alias(s.key)
             || lookup_index().contains_key(s.key)
+            || bulk_index().contains_key(s.key)
             || map.contains_key(s.key)
         {
             skipped += 1;
@@ -1033,7 +1106,10 @@ pub fn all_species() -> Vec<&'static SpeciesData> {
     let map = loaded_index().read().expect("loaded-species lock");
     registry()
         .iter()
+        .chain(crate::precision::bulk_registry().iter())
         .chain(crate::enzyme::ADDITIONAL_ENZYME_SPECIES.iter())
+        .chain(crate::reducing_sugar::PRODUCT_SPECIES.iter())
+        .chain(crate::haloform::PRODUCT_SPECIES.iter())
         .chain(map.values().copied())
         .collect()
 }
@@ -1148,17 +1224,26 @@ pub fn english_name(key: &str) -> &str {
 }
 
 pub fn lookup_key(key: &str) -> Option<&'static SpeciesData> {
-    lookup_resolved_key(canonical_input_key(key))
+    lookup_resolved_key(typed_input_key(key))
 }
 
 fn lookup_resolved_key(key: &str) -> Option<&'static SpeciesData> {
     if let Some(s) = lookup_index().get(key).copied() {
         return Some(s);
     }
+    if let Some(s) = bulk_index().get(key).copied() {
+        return Some(s);
+    }
     if let Some(s) = basis_species_data(key) {
         return Some(s);
     }
     if let Some(s) = crate::enzyme::species_data(key) {
+        return Some(s);
+    }
+    if let Some(s) = crate::reducing_sugar::species_data(key) {
+        return Some(s);
+    }
+    if let Some(s) = crate::haloform::species_data(key) {
         return Some(s);
     }
     loaded_index()

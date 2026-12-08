@@ -485,6 +485,159 @@ impl Equilibrator for HeadspacePartitionEquilibrator {
     }
 }
 
+/// Gases that a kinetic product in an OPEN vessel takes up into the liquid
+/// below its bubble threshold, rather than losing to the room.
+///
+/// Sulfur dioxide is the case (H6): thiosulfate + acid made 2.9 mmol of
+/// SO2 that sat in an open beaker as a Gas portion — neither escaping nor
+/// dissolving, although SO2 is very soluble (about 1.2 mol per litre of
+/// water per atmosphere). Its dissolved form has an aqueous owner: the
+/// S(IV) pool in `sulfur_iv.rs` and the SO2/HSO3- acid pair in
+/// `displacement.rs` both read `SO2` held as Aqueous.
+///
+/// The other tabulated gases are deliberately NOT here: their open-vessel
+/// owner is chosen in [`crate::gas_boundary::open_owner`] — Cl₂ to the
+/// chlorine-water pool, CO₂ to the carbonate tail, and the sparingly
+/// soluble rest (O₂ from peroxide, H₂, N₂) out through the boundary.
+///
+/// Hydrogen sulfide joined on 2026-11-24 (C1 sulfur lane): a dose of the gas
+/// bubbled into a beaker of copper or lead salt solution sat as a Gas
+/// portion beside the liquid, so it neither lowered the pH nor met the metal
+/// ion. Its dissolved neutral share has an aqueous owner too, the reduced
+/// sulfur split's basis key `H2S(aq)` (see [`dissolved_key`]).
+pub const OPEN_BOUNDARY_UPTAKE: &[&str] = &["SO2", "hydrogen_sulfide"];
+
+/// The Henry-table formula and the aqueous inventory key of a gas in
+/// [`OPEN_BOUNDARY_UPTAKE`]. Sulfur dioxide keeps its key when dissolved;
+/// hydrogen sulfide's dissolved share books under the basis key `H2S(aq)`,
+/// never under the gas key, which has no aqueous role (`derived.rs`).
+pub fn dissolved_key(gas: &str) -> (&str, &str) {
+    match gas {
+        "hydrogen_sulfide" => ("H2S", "H2S(aq)"),
+        other => (other, other),
+    }
+}
+
+/// H6: send the gas a curated rate law just made in an open vessel through
+/// the open boundary.
+///
+/// `made` lists each gas product and the moles of it this interval wrote as
+/// a Gas portion. Over an [`crate::vessel::Headspace::Open`] vessel nothing
+/// owns a headspace inventory, so a Gas portion left there is neither in
+/// the room nor in the liquid. Each parcel is resolved here:
+///
+/// * a gas in [`OPEN_BOUNDARY_UPTAKE`] with a reviewed Henry coefficient,
+///   over liquid, dissolves up to its bubble threshold — the amount the
+///   liquid holds at one atmosphere of that gas, `H(T) · V_liq · 1 atm`,
+///   less what is already dissolved — because below that threshold no
+///   bubble can form. Only the excess escapes; with no liquid water, all
+///   of it escapes;
+/// * chlorine goes to the chlorine-water pool ([`crate::chlorine`]), CO₂
+///   stays with the carbonate tail, and every other gas — sparingly soluble
+///   with no aqueous owner, O₂ from peroxide among them — leaves as bubbles
+///   (see [`crate::gas_boundary`]).
+///
+/// Escape is reported as [`Event::GasEvolved`], the same event the open
+/// boundary uses everywhere else; dissolution is a phase relabel of the
+/// same moles, so atoms are conserved exactly either way. Sealed, swept
+/// and pressure-controlled vessels are untouched: their boundary already
+/// owns the gas.
+pub fn settle_open_vessel_gas(vessel: &mut Vessel, made: &[(SpeciesId, f64)]) -> Vec<Event> {
+    let mut events = Vec::new();
+    if !matches!(vessel.headspace, crate::vessel::Headspace::Open) {
+        return events;
+    }
+    let mut merged: Vec<(SpeciesId, f64)> = Vec::new();
+    for (species, moles) in made {
+        if !(moles.is_finite() && *moles > 0.0) {
+            continue;
+        }
+        match merged.iter_mut().find(|(s, _)| s == species) {
+            Some((_, m)) => *m += moles,
+            None => merged.push((species.clone(), *moles)),
+        }
+    }
+    let water_present = vessel
+        .contents
+        .iter()
+        .any(|p| p.species.0 == "water" && p.phase == Phase::Liquid && p.moles.0 > 0.0);
+    let v_liq = vessel.liquid_volume().0;
+    for (species, moles) in merged {
+        // One boundary (`gas_boundary`): the gas, not the rate law that
+        // made it, decides where it goes.
+        match crate::gas_boundary::open_owner(&species.0) {
+            crate::gas_boundary::OpenOwner::HenryUptake => {}
+            crate::gas_boundary::OpenOwner::CarbonateTail => continue,
+            crate::gas_boundary::OpenOwner::ChlorinePool => {
+                let held = crate::chlorine::chlorine_pool(vessel);
+                let parcel = moles.min(held);
+                if parcel <= 0.0 {
+                    continue;
+                }
+                // Hand the parcel to the chlorine-water owner exactly as a
+                // curated row would: it keeps what the liquid holds at one
+                // atmosphere and evolves the rest.
+                let taken = crate::chlorine::take_chlorine(vessel, parcel);
+                crate::chlorine::emit_chlorine(vessel, taken, &mut events);
+                continue;
+            }
+            crate::gas_boundary::OpenOwner::Escapes => {
+                let taken = vessel.withdraw_phase(&species, Moles(moles), Phase::Gas).0;
+                if taken > 0.0 {
+                    events.push(Event::GasEvolved {
+                        vessel: vessel.id,
+                        species,
+                        moles: Moles(taken),
+                    });
+                }
+                continue;
+            }
+        }
+        let held: f64 = vessel
+            .contents
+            .iter()
+            .filter(|p| p.species == species && p.phase == Phase::Gas)
+            .map(|p| p.moles.0)
+            .sum();
+        let parcel = moles.min(held);
+        if parcel <= 0.0 {
+            continue;
+        }
+        let (formula, aqueous) = dissolved_key(&species.0);
+        let aqueous = SpeciesId::new(aqueous);
+        let mut dissolve = 0.0;
+        if water_present && v_liq > 0.0 {
+            if let Some(coeff) = henry_lookup(formula) {
+                let h = henry_at_t(coeff, vessel.temperature.0).value;
+                let dissolved: f64 = vessel
+                    .contents
+                    .iter()
+                    .filter(|p| p.species == aqueous && p.phase == Phase::Aqueous)
+                    .map(|p| p.moles.0)
+                    .sum();
+                dissolve = (h * v_liq - dissolved).clamp(0.0, parcel);
+            }
+        }
+        let taken = vessel.withdraw_phase(&species, Moles(parcel), Phase::Gas).0;
+        let dissolve = dissolve.min(taken);
+        if dissolve > 0.0 {
+            vessel.deposit(aqueous, Moles(dissolve), Phase::Aqueous);
+        }
+        let escaped = taken - dissolve;
+        if escaped > 0.0 {
+            events.push(Event::GasEvolved {
+                vessel: vessel.id,
+                species,
+                moles: Moles(escaped),
+            });
+        }
+    }
+    if !events.is_empty() {
+        vessel.refresh_pressure();
+    }
+    events
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -603,5 +756,134 @@ mod tests {
         v.deposit(SpeciesId::new("NH3"), Moles(0.01), Phase::Liquid);
         assert!(partitions(&v).is_empty());
         assert!(settle(&mut v).is_empty());
+    }
+
+    fn open_water_beaker() -> Vessel {
+        let mut v = Vessel::new(VesselId(0), "beaker");
+        v.deposit(SpeciesId::new("water"), Moles(5.55), Phase::Liquid);
+        v
+    }
+
+    #[test]
+    fn h6_open_vessel_sulfur_dioxide_dissolves_below_its_bubble_threshold() {
+        let mut v = open_water_beaker();
+        v.deposit(SpeciesId::new("SO2"), Moles(0.003), Phase::Gas);
+        let events = settle_open_vessel_gas(&mut v, &[(SpeciesId::new("SO2"), 0.003)]);
+        assert!(events.is_empty(), "{events:?}");
+        let aq: f64 = v
+            .contents
+            .iter()
+            .filter(|p| p.species.0 == "SO2" && p.phase == Phase::Aqueous)
+            .map(|p| p.moles.0)
+            .sum();
+        assert!((aq - 0.003).abs() < 1e-15);
+        assert!(!v.contents.iter().any(|p| p.phase == Phase::Gas));
+    }
+
+    #[test]
+    fn h6_only_the_excess_over_the_threshold_escapes() {
+        let mut v = open_water_beaker();
+        let litres = v.liquid_volume().0;
+        let capacity = henry_at_t(henry_lookup("SO2").unwrap(), v.temperature.0).value * litres;
+        let made = capacity + 0.05;
+        v.deposit(SpeciesId::new("SO2"), Moles(made), Phase::Gas);
+        let events = settle_open_vessel_gas(&mut v, &[(SpeciesId::new("SO2"), made)]);
+        let escaped: f64 = events
+            .iter()
+            .map(|e| match e {
+                Event::GasEvolved { moles, .. } => moles.0,
+                _ => 0.0,
+            })
+            .sum();
+        assert!((escaped - 0.05).abs() < 1e-9, "{escaped}");
+        let total: f64 = v
+            .contents
+            .iter()
+            .filter(|p| p.species.0 == "SO2")
+            .map(|p| p.moles.0)
+            .sum();
+        assert!((total - capacity).abs() < 1e-9);
+    }
+
+    #[test]
+    fn h6_sparingly_soluble_gases_escape_carbon_dioxide_is_the_tails_and_dry_vessels_vent() {
+        // O2's Henry constant is 1.3e-3 mol/(L atm) (Sander 2015) and it has
+        // no aqueous owner here: made over an open beaker, it leaves whole.
+        let mut v = open_water_beaker();
+        v.deposit(SpeciesId::new("O2"), Moles(0.001), Phase::Gas);
+        let events = settle_open_vessel_gas(&mut v, &[(SpeciesId::new("O2"), 0.001)]);
+        assert!(matches!(
+            events.as_slice(),
+            [Event::GasEvolved { moles, .. }] if (moles.0 - 0.001).abs() < 1e-15
+        ));
+        assert!(!v.contents.iter().any(|p| p.species.0 == "O2"));
+        // CO2 is owned by the carbonate tail's exchange with the room.
+        v.deposit(SpeciesId::new("CO2"), Moles(0.001), Phase::Gas);
+        assert!(settle_open_vessel_gas(&mut v, &[(SpeciesId::new("CO2"), 0.001)]).is_empty());
+
+        let mut dry = Vessel::new(VesselId(0), "crucible");
+        dry.deposit(SpeciesId::new("SO2"), Moles(0.002), Phase::Gas);
+        let events = settle_open_vessel_gas(&mut dry, &[(SpeciesId::new("SO2"), 0.002)]);
+        assert_eq!(events.len(), 1);
+        assert!(dry.contents.is_empty());
+    }
+
+    #[test]
+    fn h6_a_closed_boundary_keeps_what_it_makes() {
+        let mut v = open_water_beaker();
+        v.headspace = crate::vessel::Headspace::Sealed {
+            volume: crate::units::Liters(0.5),
+        };
+        v.deposit(SpeciesId::new("SO2"), Moles(0.003), Phase::Gas);
+        let events = settle_open_vessel_gas(&mut v, &[(SpeciesId::new("SO2"), 0.003)]);
+        assert!(events.is_empty());
+        assert!(v
+            .contents
+            .iter()
+            .any(|p| p.species.0 == "SO2" && p.phase == Phase::Gas));
+    }
+
+    #[test]
+    fn hydrogen_sulfide_dissolves_as_its_basis_key_up_to_the_bubble_threshold() {
+        // 100 mL holds 0.1013 mol/(L atm) x 0.1 L = 10.1 mmol at one
+        // atmosphere: a 2 mmol dose dissolves whole, as H2S(aq).
+        let mut v = open_water_beaker();
+        v.deposit(SpeciesId::new("hydrogen_sulfide"), Moles(0.002), Phase::Gas);
+        let events = settle_open_vessel_gas(&mut v, &[(SpeciesId::new("hydrogen_sulfide"), 0.002)]);
+        assert!(events.is_empty(), "{events:?}");
+        let aq: f64 = v
+            .contents
+            .iter()
+            .filter(|p| p.species.0 == "H2S(aq)" && p.phase == Phase::Aqueous)
+            .map(|p| p.moles.0)
+            .sum();
+        assert!((aq - 0.002).abs() < 1e-12, "{aq}");
+        assert!(!v.contents.iter().any(|p| p.species.0 == "hydrogen_sulfide"));
+        // Far above the threshold only the excess escapes, as the gas key.
+        let mut v = open_water_beaker();
+        let litres = v.liquid_volume().0;
+        let capacity = henry_at_t(henry_lookup("H2S").unwrap(), v.temperature.0).value * litres;
+        v.deposit(
+            SpeciesId::new("hydrogen_sulfide"),
+            Moles(3.0 * capacity),
+            Phase::Gas,
+        );
+        let events = settle_open_vessel_gas(
+            &mut v,
+            &[(SpeciesId::new("hydrogen_sulfide"), 3.0 * capacity)],
+        );
+        let escaped: f64 = events
+            .iter()
+            .map(|e| match e {
+                Event::GasEvolved { species, moles, .. } if species.0 == "hydrogen_sulfide" => {
+                    moles.0
+                }
+                _ => 0.0,
+            })
+            .sum();
+        assert!(
+            (escaped - 2.0 * capacity).abs() < 1e-9 * capacity,
+            "{escaped} vs {capacity}"
+        );
     }
 }

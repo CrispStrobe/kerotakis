@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""WS-A bulk reagent import: data/registry/bulk/reagents-v1.tsv -> data/registry/bulk-reagents-v1.json.
+
+Every field of every row carries a precision/source tier:
+  primary          - a value read from (or computed exactly from) a primary table
+  secondary_quoted - a primary-table value as reproduced in a compilation (CRC)
+  estimated        - an estimate, always with the named method
+
+The script also writes the DE/FR display names into the core i18n catalogues
+and the web locale bundles (idempotent, between/after fixed markers), and
+refuses rows that would collide with the curated registry.
+
+  python3 tools/registry_bulk.py           # regenerate
+  python3 tools/registry_bulk.py --check   # fail if anything is out of date
+"""
+import json, re, sys, pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+TSV = ROOT / "data/registry/bulk/reagents-v1.tsv"
+OUT = ROOT / "data/registry/bulk-reagents-v1.json"
+CURATED = ROOT / "data/registry/registry-source-v1.json"
+
+# IUPAC/CIAAW 2021 standard atomic weights (abridged/conventional values).
+WEIGHTS = {
+    "H": 1.008, "Li": 6.94, "B": 10.81, "C": 12.011, "N": 14.007, "O": 15.999, "F": 18.998,
+    "Na": 22.990, "Mg": 24.305, "Al": 26.982, "Si": 28.085, "P": 30.974, "S": 32.06,
+    "Cl": 35.45, "K": 39.098, "Ca": 40.078, "Ti": 47.867, "Cr": 51.996, "Mn": 54.938,
+    "Fe": 55.845, "Co": 58.933, "Ni": 58.693, "Cu": 63.546, "Zn": 65.38, "Br": 79.904,
+    "Sr": 87.62, "Mo": 95.95, "Ag": 107.87, "Sn": 118.71, "I": 126.90, "Ba": 137.33,
+    "Pb": 207.2, "Bi": 208.98,
+}
+
+SOURCES = {
+    "iupac-ciaaw-2021": "Molar mass: sum of the IUPAC/CIAAW 2021 standard atomic weights (abridged values) over the formula unit, computed by tools/registry_bulk.py.",
+    "crc-97": "CRC Handbook of Chemistry and Physics, 97th ed. (2016), 'Physical Constants of Inorganic Compounds' / 'Physical Constants of Organic Compounds' and 'Aqueous Solubility of Inorganic Compounds at Various Temperatures'.",
+    "nbs-1982-via-crc": "D. D. Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11, Suppl. 2 (1982), as reproduced in CRC Handbook 97th ed., 'Standard Thermodynamic Properties of Chemical Substances' (298.15 K, 1 bar).",
+    "kopp-1865": "Estimate: Kopp's rule (Neumann-Kopp additivity of tabulated atomic heat capacities, H. Kopp, Ann. Chem. Pharm. Suppl. 3 (1864-65) 1, 289), applied at runtime by heat_capacity::kopp_solid_heat_capacity.",
+    "chueh-swanson-1973": "Estimate: C. F. Chueh, A. C. Swanson, 'Estimation of liquid heat capacity', Can. J. Chem. Eng. 51 (1973) 596, group contributions CH3 36.82, CH2 30.38, CH 20.92, -COO- 60.67 J/(mol K).",
+    "wikipedia-pboh2": "Wikipedia, 'Lead(II) hydroxide' infobox (density 7.41 g/cm3), itself citing the CRC Handbook; secondary quotation.",
+    "vogel-flame": "Characteristic flame colour of the cation: G. Svehla, Vogel's Qualitative Inorganic Analysis, 7th ed. (1996), flame tests.",
+}
+
+def parse_formula(f):
+    """Element counts; handles (), [], and '·nX' adducts."""
+    total = {}
+    for part in f.split("·"):
+        m = re.match(r"^(\d+)(.*)$", part)
+        mult, body = (int(m.group(1)), m.group(2)) if m else (1, part)
+        for el, n in _parse(body).items():
+            total[el] = total.get(el, 0) + n * mult
+    return total
+
+def _parse(s):
+    stack = [{}]
+    i = 0
+    while i < len(s):
+        c = s[i]
+        if c in "([":
+            stack.append({}); i += 1
+        elif c in ")]":
+            i += 1
+            m = re.match(r"\d+", s[i:]); n = int(m.group()) if m else 1
+            i += len(m.group()) if m else 0
+            top = stack.pop()
+            for k, v in top.items():
+                stack[-1][k] = stack[-1].get(k, 0) + v * n
+        else:
+            m = re.match(r"([A-Z][a-z]?)(\d*)", s[i:])
+            if not m:
+                raise ValueError(f"cannot parse formula {s!r} at {i}")
+            el, n = m.group(1), int(m.group(2) or 1)
+            if el not in WEIGHTS:
+                raise ValueError(f"no atomic weight for {el} in {s}")
+            stack[-1][el] = stack[-1].get(el, 0) + n
+            i += len(m.group())
+    assert len(stack) == 1, s
+    return stack[0]
+
+def molar_mass(f):
+    return round(sum(WEIGHTS[e] * n for e, n in parse_formula(f).items()), 3)
+
+def is_organic(f):
+    c = parse_formula(f)
+    return "C" in c and "H" in c
+
+def tier(t, source, method=None):
+    d = {"tier": t, "source": source}
+    if method:
+        d["method"] = method
+    return d
+
+def num(x):
+    x = x.strip()
+    return float(x) if x else None
+
+def rows():
+    lines = [l for l in TSV.read_text(encoding="utf-8").split("\n") if l and not l.startswith("#")]
+    header = lines[0].split("\t")
+    for l in lines[1:]:
+        cells = [c.strip() for c in l.split("\t")]
+        assert len(cells) == len(header), l
+        yield dict(zip(header, cells))
+
+def build():
+    cur = json.loads(CURATED.read_text(encoding="utf-8"))
+    ckeys = {i["id"] for i in cur["identities"]}
+    cnames = {i["name"].lower() for i in cur["identities"]}
+    cform = {c["formula"]: c["species_id"] for c in cur["compositions"]}
+    # Names any catalogue already translates (code-literal product species
+    # and the like) are taken: a second row would be a duplicate TOML key.
+    taken = set(re.findall(r'^"([^"]+)" = ', (ROOT / "crates/kerotakis-core/i18n/de.toml").read_text(encoding="utf-8").split(BEGIN)[0], re.M))
+    species, seen = [], set()
+    for r in rows():
+        key, f = r["key"], r["formula"]
+        if key in ckeys or key in seen:
+            sys.exit(f"bulk key {key} collides with the curated registry or another row")
+        if r["name"].lower() in cnames or r["name"] in taken:
+            sys.exit(f"bulk name {r['name']} collides with a curated name")
+        if f in cform and not is_organic(f):
+            sys.exit(f"bulk row {key}: formula {f} is already curated as {cform[f]}")
+        seen.add(key)
+        phase = {"s": "solid", "l": "liquid", "g": "gas"}[r["phase"]]
+        t = {"molar_mass": tier("primary", "iupac-ciaaw-2021", "computed from formula")}
+        dt = r["dtier"]
+        if dt == "S":
+            t["density"] = tier("secondary_quoted", "crc-97")
+        elif dt == "W":
+            t["density"] = tier("secondary_quoted", "wikipedia-pboh2")
+        elif dt.startswith("E:"):
+            t["density"] = tier("estimated", "crc-97", dt[2:])
+        else:
+            sys.exit(f"{key}: density needs a tier")
+        cp_cell = r["cp"]
+        cp_estimated = cp_cell.endswith("E")
+        cp = num(cp_cell.rstrip("E"))
+        if cp_estimated:
+            t["heat_capacity"] = tier("estimated", "chueh-swanson-1973", "Chueh-Swanson liquid group additivity at 20 C")
+        elif cp is None:
+            if phase != "solid":
+                sys.exit(f"{key}: a non-solid needs a sourced heat capacity (Kopp is for solids)")
+            t["heat_capacity"] = tier("estimated", "kopp-1865", "Kopp's rule from the formula, at runtime")
+        else:
+            t["heat_capacity"] = tier("secondary_quoted", "nbs-1982-via-crc")
+        dhf = num(r["dhf"])
+        if dhf is not None:
+            t["formation_enthalpy"] = tier("secondary_quoted", "nbs-1982-via-crc")
+        mp, bp, dec = num(r["mp"]), num(r["bp"]), num(r["dec"])
+        if any(v is not None for v in (mp, bp, dec)):
+            t["transitions"] = tier("secondary_quoted", "crc-97")
+        if r["flame"]:
+            t["flame_colour"] = tier("secondary_quoted", "vogel-flame")
+        sol = num(r["sol20"])
+        if sol is not None:
+            t["solubility_20c"] = tier("secondary_quoted", "crc-97")
+        species.append({
+            "key": key, "name": r["name"], "name_de": r["de"], "name_fr": r["fr"],
+            "formula": f, "phase": phase, "molar_mass": molar_mass(f),
+            "density": float(r["density"]), "heat_capacity": cp if cp is not None else 0.0,
+            "formation_enthalpy_kj": dhf, "melting_k": mp, "boiling_k": bp,
+            "decomposition_k": dec, "flame_colour": r["flame"] or None,
+            "appearance": r["appearance"] or None, "solubility_g_per_100g_20c": sol,
+            "medium": "organic" if phase == "liquid" else None, "tiers": t,
+        })
+    return {"schema": 1, "generator": "tools/registry_bulk.py", "sources": SOURCES, "species": species}
+
+BEGIN, END = "# BEGIN generated bulk reagent names (tools/registry_bulk.py)", "# END generated bulk reagent names"
+
+def toml_block(doc, lang):
+    lines = [BEGIN]
+    for s in doc["species"]:
+        lines.append(f'{json.dumps(s["name"], ensure_ascii=False)} = {json.dumps(s["name_" + lang], ensure_ascii=False)}')
+    lines.append(END)
+    return "\n".join(lines)
+
+def patch_toml(path, block):
+    text = path.read_text(encoding="utf-8")
+    if BEGIN in text:
+        a = text.index(BEGIN); b = text.index(END) + len(END)
+        return text[:a] + block + text[b:]
+    # insert at the end of the [species] table: before the next table header
+    i = text.index("\n[species]\n") + len("\n[species]\n")
+    j = text.index("\n[", i)
+    return text[:j] + "\n" + block + "\n" + text[j:]
+
+ANCHOR = '  "ammonium sulfate": '
+
+def patch_json(path, doc, lang):
+    lines = path.read_text(encoding="utf-8").split("\n")
+    names = {s["name"] for s in doc["species"]}
+    lines = [l for l in lines if not any(l.startswith(f'  {json.dumps(n, ensure_ascii=False)}: ') for n in names)]
+    at = next(i for i, l in enumerate(lines) if l.startswith(ANCHOR))
+    new = [f'  {json.dumps(s["name"], ensure_ascii=False)}: {json.dumps(s["name_" + lang] if lang else "", ensure_ascii=False)},' for s in doc["species"]]
+    return "\n".join(lines[: at + 1] + new + lines[at + 1 :])
+
+def outputs(doc):
+    out = {OUT: json.dumps(doc, indent=1, ensure_ascii=False) + "\n"}
+    for lang in ("de", "fr"):
+        p = ROOT / f"crates/kerotakis-core/i18n/{lang}.toml"
+        out[p] = patch_toml(p, toml_block(doc, lang))
+    for lang, f in (("de", "de"), ("fr", "fr"), (None, "_template")):
+        p = ROOT / f"web/app/src/locales/{f}.json"
+        out[p] = patch_json(p, doc, lang)
+    return out
+
+def main():
+    doc = build()
+    stale = []
+    for path, text in outputs(doc).items():
+        old = path.read_text(encoding="utf-8") if path.exists() else None
+        if old != text:
+            stale.append(str(path.relative_to(ROOT)))
+            if "--check" not in sys.argv:
+                path.write_text(text, encoding="utf-8")
+    if "--check" in sys.argv and stale:
+        sys.exit("out of date: " + ", ".join(stale))
+    print(f"{len(doc['species'])} bulk species; {'checked' if '--check' in sys.argv else 'wrote'} {len(stale)} changed file(s)")
+
+if __name__ == "__main__":
+    main()

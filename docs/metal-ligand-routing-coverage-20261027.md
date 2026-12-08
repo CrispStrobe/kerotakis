@@ -8,10 +8,10 @@ A complex is any `SOLUTION_SPECIES` reaction whose left-hand master elements are
 
 - enumerated (metal, ligand) families: 474
 - route-deciding families: 57
-- route-deciding, defined on wateq4f: 2
-- route-deciding, defined only on minteq.v4: 50
-- route-deciding, missing on every routed database (refused): 5
-- route-deciding, metal suppliable from the registry: 29
+- route-deciding, defined on wateq4f: 4
+- route-deciding, defined only on minteq.v4: 52
+- route-deciding, missing on every routed database (refused): 1
+- route-deciding, metal suppliable from the registry: 42
 
 ## Route-deciding families
 
@@ -21,22 +21,22 @@ A complex is any `SOLUTION_SPECIES` reaction whose left-hand master elements are
 | Ag | Cyanide | cyanide | yes | - | Ag(Cyanide)2-, Ag(Cyanide)3-2, Ag(Cyanide)OH- | - | routes to minteq.v4 | - |
 | Ag | Edta | EDTA | yes | - | Ag(Edta)-3, AgH(Edta)-2 | - | routes to minteq.v4 | - |
 | Ag | N(-3) | ammine | yes | - | Ag(NH3)2+, AgNH3+ | - | routes to minteq.v4 | - |
-| Ag | Thiosulfate | thiosulfate | yes | - | - | - | missing on every routed database; refused with a typed reason | Greenwood and Earnshaw, Chemistry of the Elements, 2nd ed. (1997), ch. 28 (Ag(S2O3)2 3-, photographic fixing) |
+| Ag | Thiosulfate | thiosulfate | yes | - | Ag(Thiosulfate)-, Ag(Thiosulfate)2-3 | - | routes to minteq.v4 | - |
 | Al | Citrate | citrate | yes | - | Al(Citrate), Al(Citrate)2-3, AlH(Citrate)+ | - | routes to minteq.v4 | - |
 | Al | Edta | EDTA | yes | - | Al(Edta)-, AlH(Edta), AlOH(Edta)-2 | - | routes to minteq.v4 | - |
 | Cd | Acetate | acetate | no | - | Cd(Acetate)+, Cd(Acetate)2 | - | routes to minteq.v4 | - |
 | Cd | Citrate | citrate | no | - | Cd(Citrate)-, Cd(Citrate)2-4, CdH(Citrate), CdH2(Citrate)+ | - | routes to minteq.v4 | - |
 | Cd | Cyanide | cyanide | no | - | Cd(Cyanide)2, Cd(Cyanide)3-, Cd(Cyanide)4-2, CdCyanide+ | - | routes to minteq.v4 | - |
 | Cd | Edta | EDTA | no | - | Cd(Edta)-2, CdH(Edta)- | - | routes to minteq.v4 | - |
-| Cd | N(-3) | ammine | no | - | - | - | missing on every routed database; refused with a typed reason | Greenwood and Earnshaw, Chemistry of the Elements, 2nd ed. (1997), ch. 29 (Cd(NH3)4 2+) |
-| Co | Acetate | acetate | no | - | Co(Acetate)+, Co(Acetate)2 | - | routes to minteq.v4 | - |
-| Co | Citrate | citrate | no | - | Co(Citrate)-, CoH2Citrate+, CoHCitrate | - | routes to minteq.v4 | - |
-| Co | Cyanide | cyanide | no | - | Co(Cyanide)3-, Co(Cyanide)5-3 | - | routes to minteq.v4 | - |
-| Co | Edta | EDTA | no | - | Co(Edta)-, Co(Edta)-2, CoH(Edta), CoH(Edta)-, CoH2(Edta) | - | routes to minteq.v4 | - |
-| Co | N(-3) | ammine | no | - | Co(NH3)+2, Co(NH3)2+2, Co(NH3)3+2, Co(NH3)4+2, Co(NH3)5+2, Co(NH3)6OH+2 | - | routes to minteq.v4 | - |
-| Cr | Acetate | acetate | no | - | Cr(Acetate)+, Cr(Acetate)+2, Cr(Acetate)2, Cr(Acetate)2+, Cr(Acetate)3 | - | routes to minteq.v4 | - |
-| Cr | Edta | EDTA | no | - | Cr(Edta)-, Cr(Edta)-2, CrH(Edta), CrH(Edta)-, CrOH(Edta)-2 | - | routes to minteq.v4 | - |
-| Cr | N(-3) | ammine | no | - | Cr(NH3)5OH+2, Cr(NH3)6+3 | - | routes to minteq.v4 | - |
+| Cd | N(-3) | ammine | no | Cd(NH3)+2, Cd(NH3)2+2, Cd(NH3)4+2 | Cd(NH3)+2, Cd(NH3)2+2, Cd(NH3)4+2 | - | routes to wateq4f | - |
+| Co | Acetate | acetate | yes | - | Co(Acetate)+, Co(Acetate)2 | - | routes to minteq.v4 | - |
+| Co | Citrate | citrate | yes | - | Co(Citrate)-, CoH2Citrate+, CoHCitrate | - | routes to minteq.v4 | - |
+| Co | Cyanide | cyanide | yes | - | Co(Cyanide)3-, Co(Cyanide)5-3 | - | routes to minteq.v4 | - |
+| Co | Edta | EDTA | yes | - | Co(Edta)-, Co(Edta)-2, CoH(Edta), CoH(Edta)-, CoH2(Edta) | - | routes to minteq.v4 | - |
+| Co | N(-3) | ammine | yes | - | Co(NH3)+2, Co(NH3)2+2, Co(NH3)3+2, Co(NH3)4+2, Co(NH3)5+2, Co(NH3)6OH+2 | - | routes to minteq.v4 | - |
+| Cr | Acetate | acetate | yes | - | Cr(Acetate)+, Cr(Acetate)+2, Cr(Acetate)2, Cr(Acetate)2+, Cr(Acetate)3 | - | routes to minteq.v4 | - |
+| Cr | Edta | EDTA | yes | - | Cr(Edta)-, Cr(Edta)-2, CrH(Edta), CrH(Edta)-, CrOH(Edta)-2 | - | routes to minteq.v4 | - |
+| Cr | N(-3) | ammine | yes | - | Cr(NH3)5OH+2, Cr(NH3)6+3 | - | routes to minteq.v4 | - |
 | Cu | Acetate | acetate | yes | - | Cu(Acetate)+, Cu(Acetate)2, Cu(Acetate)3- | - | routes to minteq.v4 | - |
 | Cu | Citrate | citrate | yes | - | Cu(Citrate)-, Cu(Citrate)2-4, Cu2(Citrate)2-2, CuH(Citrate), CuH2(Citrate)+ | - | routes to minteq.v4 | - |
 | Cu | Cyanide | cyanide | yes | - | Cu(Cyanide)2-, Cu(Cyanide)3-2, Cu(Cyanide)4-3 | - | routes to minteq.v4 | - |
@@ -56,11 +56,11 @@ A complex is any `SOLUTION_SPECIES` reaction whose left-hand master elements are
 | Mn | Acetate | acetate | yes | - | Mn(Acetate)+ | - | routes to minteq.v4 | - |
 | Mn | Citrate | citrate | yes | - | Mn(Citrate)-, MnH(Citrate) | - | routes to minteq.v4 | - |
 | Mn | Edta | EDTA | yes | - | Mn(Edta)-2, MnH(Edta)- | - | routes to minteq.v4 | - |
-| Ni | Acetate | acetate | no | - | Ni(Acetate)+, Ni(Acetate)2 | - | routes to minteq.v4 | - |
-| Ni | Citrate | citrate | no | - | Ni(Citrate)-, Ni(Citrate)2-4, NiH(Citrate), NiH(Citrate)2-3, NiH2(Citrate)+ | - | routes to minteq.v4 | - |
-| Ni | Cyanide | cyanide | no | - | Ni(Cyanide)4-2, NiH(Cyanide)4-, NiH2Cyanide4, NiH3(Cyanide)4+ | - | routes to minteq.v4 | - |
-| Ni | Edta | EDTA | no | - | Ni(Edta)-2, NiH(Edta)-, NiOH(Edta)-3 | - | routes to minteq.v4 | - |
-| Ni | N(-3) | ammine | no | - | Ni(NH3)2+2, NiNH3+2 | - | routes to minteq.v4 | - |
+| Ni | Acetate | acetate | yes | - | Ni(Acetate)+, Ni(Acetate)2 | - | routes to minteq.v4 | - |
+| Ni | Citrate | citrate | yes | - | Ni(Citrate)-, Ni(Citrate)2-4, NiH(Citrate), NiH(Citrate)2-3, NiH2(Citrate)+ | - | routes to minteq.v4 | - |
+| Ni | Cyanide | cyanide | yes | - | Ni(Cyanide)4-2, NiH(Cyanide)4-, NiH2Cyanide4, NiH3(Cyanide)4+ | - | routes to minteq.v4 | - |
+| Ni | Edta | EDTA | yes | - | Ni(Edta)-2, NiH(Edta)-, NiOH(Edta)-3 | - | routes to minteq.v4 | - |
+| Ni | N(-3) | ammine | yes | - | Ni(NH3)2+2, NiNH3+2 | - | routes to minteq.v4 | - |
 | Pb | Acetate | acetate | yes | - | Pb(Acetate)+, Pb(Acetate)2 | - | routes to minteq.v4 | - |
 | Pb | Citrate | citrate | yes | - | Pb(Citrate)-, Pb(Citrate)2-4 | - | routes to minteq.v4 | - |
 | Pb | Edta | EDTA | yes | - | Pb(Edta)-2, PbH(Edta)-, PbH2(Edta) | - | routes to minteq.v4 | - |
@@ -71,9 +71,9 @@ A complex is any `SOLUTION_SPECIES` reaction whose left-hand master elements are
 | Tl | Edta | EDTA | no | - | Tl(Edta)-3, TlH(Edta)-2 | - | routes to minteq.v4 | - |
 | Zn | Acetate | acetate | yes | - | Zn(Acetate)+, Zn(Acetate)2 | - | routes to minteq.v4 | - |
 | Zn | Citrate | citrate | yes | - | Zn(Citrate)-, Zn(Citrate)2-4, ZnH(Citrate), ZnH2(Citrate)+ | - | routes to minteq.v4 | - |
-| Zn | Cyanide | cyanide | yes | - | - | - | missing on every routed database; refused with a typed reason | Greenwood and Earnshaw, Chemistry of the Elements, 2nd ed. (1997), ch. 29 (Zn(CN)4 2-) |
+| Zn | Cyanide | cyanide | yes | - | Zn(Cyanide)4-2 | - | routes to minteq.v4 | - |
 | Zn | Edta | EDTA | yes | - | Zn(Edta)-2, ZnH(Edta)-, ZnOH(Edta)-3 | - | routes to minteq.v4 | - |
-| Zn | N(-3) | ammine | yes | - | - | - | missing on every routed database; refused with a typed reason | Greenwood and Earnshaw, Chemistry of the Elements, 2nd ed. (1997), ch. 29 (Zn(NH3)4 2+) |
+| Zn | N(-3) | ammine | yes | Zn(NH3)+2, Zn(NH3)2+2, Zn(NH3)3+2, Zn(NH3)4+2 | Zn(NH3)+2, Zn(NH3)2+2, Zn(NH3)3+2, Zn(NH3)4+2 | - | routes to wateq4f | - |
 
 ## Reported, not route-deciding
 
@@ -211,7 +211,7 @@ Counts of complex species per database.
 | Co | Benzoate | background (Benzoate) | 0 | 1 | 0 |
 | Co | Butyrate | background (Butyrate) | 0 | 2 | 0 |
 | Co | C | background (C) | 0 | 2 | 0 |
-| Co | Cl | background (Cl) | 0 | 2 | 0 |
+| Co | Cl | background (Cl) | 0 | 5 | 0 |
 | Co | Ethylenediamine | background (Ethylenediamine) | 0 | 5 | 0 |
 | Co | F | background (F) | 0 | 1 | 0 |
 | Co | Formate | background (Formate) | 0 | 2 | 0 |

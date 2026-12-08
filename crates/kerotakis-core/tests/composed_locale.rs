@@ -43,6 +43,24 @@ use kerotakis_core::{appearance, scene, Locale, Moles, SpeciesId, Vessel, Vessel
 /// never correctness, and `unknown_composers_are_declared` below fails if
 /// a new file starts composing without being listed.
 const COMPOSERS: &[(&str, &str)] = &[
+    ("chlorine.rs", include_str!("../src/chlorine.rs")),
+    (
+        "nitrogen_oxides.rs",
+        include_str!("../src/nitrogen_oxides.rs"),
+    ),
+    ("haloform.rs", include_str!("../src/haloform.rs")),
+    (
+        "nitrate_decomposition.rs",
+        include_str!("../src/nitrate_decomposition.rs"),
+    ),
+    (
+        "sulfide_synthesis.rs",
+        include_str!("../src/sulfide_synthesis.rs"),
+    ),
+    (
+        "potential_redox.rs",
+        include_str!("../src/potential_redox.rs"),
+    ),
     (
         "carbonate_endpoint.rs",
         include_str!("../src/carbonate_endpoint.rs"),
@@ -53,6 +71,7 @@ const COMPOSERS: &[(&str, &str)] = &[
     ),
     ("orchestrator.rs", include_str!("../src/orchestrator.rs")),
     ("flame.rs", include_str!("../src/flame.rs")),
+    ("dryness.rs", include_str!("../src/dryness.rs")),
     (
         "starch_amylase.rs",
         include_str!("../src/starch_amylase.rs"),
@@ -83,10 +102,24 @@ const COMPOSERS: &[(&str, &str)] = &[
     ),
     ("acid_endpoint.rs", include_str!("../src/acid_endpoint.rs")),
     ("appearance.rs", include_str!("../src/appearance.rs")),
+    ("biuret.rs", include_str!("../src/biuret.rs")),
+    (
+        "complex_optics.rs",
+        include_str!("../src/complex_optics.rs"),
+    ),
+    (
+        "reducing_sugar.rs",
+        include_str!("../src/reducing_sugar.rs"),
+    ),
+    (
+        "concentrated_sulfuric.rs",
+        include_str!("../src/concentrated_sulfuric.rs"),
+    ),
     (
         "aqueous_continuation.rs",
         include_str!("../src/aqueous_continuation.rs"),
     ),
+    ("amphoteric.rs", include_str!("../src/amphoteric.rs")),
     ("displacement.rs", include_str!("../src/displacement.rs")),
     ("solve.rs", include_str!("../src/solve.rs")),
     ("nonaqueous.rs", include_str!("../src/nonaqueous.rs")),
@@ -121,6 +154,10 @@ const COMPOSERS: &[(&str, &str)] = &[
     // The typed refusal for a solid standing above where it melts with no
     // sourced latent heat (`not-modeled.melting-not-modelled`).
     ("melting_range.rs", include_str!("../src/melting_range.rs")),
+    (
+        "salt_decomposition.rs",
+        include_str!("../src/salt_decomposition.rs"),
+    ),
     ("sulfur_iv.rs", include_str!("../src/sulfur_iv.rs")),
     // AN-004: the editorial starch-bound iodine pool in `inspect`
     // (`not-modeled.starch-iodine-binding-stoichiometry`).

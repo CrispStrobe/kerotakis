@@ -1255,6 +1255,11 @@ pub struct MaterialLot {
     /// `None` preserves legacy state whose suspension was never tracked.
     #[serde(default)]
     pub suspended_fraction: Option<f64>,
+    /// An enzyme lot that has been heated past its profile's
+    /// `denatures_above_k` ([`crate::enzyme::FAMILIES`]). Irreversible:
+    /// cooling it again does not restore the catalyst.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub heat_denatured: bool,
 }
 
 // ── ARCH-005: ResolvedState ───────────────────────────────────────
@@ -1312,6 +1317,14 @@ pub struct StepStart {
     pub free_hydroxide: f64,
     #[serde(default)]
     pub free_proton: f64,
+    /// Signed inventory changes (`after - before`, gas that left counted
+    /// as `Phase::Gas` out) whose reaction heat an earlier solver in this
+    /// step has ALREADY charged to the vessel — e.g. the displacement
+    /// solver's metal + acid swap. The aqueous tail's whole-step balance
+    /// uses this only to decide whether a decline is a real gap or a change
+    /// someone else already paid for; it never charges these again.
+    #[serde(default)]
+    pub heat_paid: Vec<(SpeciesId, Phase, Moles)>,
 }
 
 impl StepStart {
@@ -1323,7 +1336,34 @@ impl StepStart {
             gas_out: Vec::new(),
             free_hydroxide: vessel.free_hydroxide,
             free_proton: vessel.free_proton,
+            heat_paid: Vec::new(),
         }
+    }
+
+    /// Book a change whose heat an earlier owner in this step has charged.
+    pub fn note_heat_paid(&mut self, species: &SpeciesId, phase: Phase, moles: f64) {
+        match self
+            .heat_paid
+            .iter_mut()
+            .find(|(s, p, _)| s == species && *p == phase)
+        {
+            Some((_, _, total)) => total.0 += moles,
+            None => self.heat_paid.push((species.clone(), phase, Moles(moles))),
+        }
+    }
+
+    /// The snapshot's ledger with every already-paid change applied: the
+    /// state from which the REMAINING, unpaid part of the step begins.
+    pub fn contents_after_paid(&self) -> Vec<Portion> {
+        let mut contents = self.contents.clone();
+        for (species, phase, moles) in &self.heat_paid {
+            contents.push(Portion {
+                species: species.clone(),
+                moles: *moles,
+                phase: *phase,
+            });
+        }
+        contents
     }
 
     /// Book an outward gas transfer (negative moles for gas taken back in).
@@ -1576,6 +1616,32 @@ pub struct Vessel {
     /// defect, not a second one.
     #[serde(default)]
     pub pending_co2_transfer_mol: f64,
+    /// Signed moles of hydrogen sulfide the aqueous tail must move across
+    /// the surface this step: the reduced-sulfur sibling of
+    /// [`Vessel::pending_co2_transfer_mol`]. Negative is outward. No clock
+    /// writes it; only the bounded acid/sulfide endpoint
+    /// (`carbonate_endpoint`, sulfide dose) does, and the aqueous adapter
+    /// spends it against the vessel's S(-2) total and announces it as a
+    /// `hydrogen_sulfide` gas crossing. Omitted from saved state while zero.
+    #[serde(default, skip_serializing_if = "is_zero_mol")]
+    pub pending_h2s_transfer_mol: f64,
+    /// Signed moles of ammonia the aqueous tail must move across the open
+    /// surface this step; negative is outward. Written only by
+    /// [`crate::clock::GasExchangeClock`] (film transfer of dissolved
+    /// neutral NH3 to ammonia-free room air) and spent by the aqueous
+    /// adapter against the N(-3) total, which announces it as an `NH3` gas
+    /// crossing. Omitted from saved state while zero.
+    #[serde(default, skip_serializing_if = "is_zero_mol")]
+    pub pending_nh3_transfer_mol: f64,
+    /// Gas that crossed the open boundary in the most recent step that
+    /// made any (`Event::GasEvolved`), as `(species, moles, seconds)`.
+    /// Written by the bench after each step; cleared by a time-advancing
+    /// step that evolved nothing. It is an observation record, not an
+    /// inventory: the moles have left the vessel. The appearance reads it
+    /// as bubbling and the open-vessel gas tests as the gas at the mouth.
+    /// Omitted from saved state while empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gas_evolution: Vec<crate::gas_boundary::EvolvedGas>,
     /// `Some` once an aqueous solver has characterised the solution; `None`
     /// means no solver has — and the honesty pass says so.
     #[serde(default)]
@@ -1737,6 +1803,9 @@ impl Vessel {
             free_proton: 0.0,
             co2_partial_pressure_atm: None,
             pending_co2_transfer_mol: 0.0,
+            pending_h2s_transfer_mol: 0.0,
+            pending_nh3_transfer_mol: 0.0,
+            gas_evolution: Vec::new(),
             solution: None,
             lots: Vec::new(),
             resolved: ResolvedState::default(),
@@ -1870,6 +1939,7 @@ impl Vessel {
             source,
             particle_size_um,
             suspended_fraction,
+            heat_denatured: false,
         });
         self.mark_liquid_contact();
         self.resolved.invalidate();
@@ -1977,6 +2047,23 @@ impl Vessel {
         Moles(taken)
     }
 
+    /// True when aqueous solutes are filed in this vessel but no liquid
+    /// water is left to carry them — the state an evaporated or boiled-dry
+    /// dish is in until (and where) `dryness` can book its salts.
+    pub fn solvent_gone(&self) -> bool {
+        let mut solute = false;
+        for p in &self.contents {
+            if p.species.0 == RESIDUE_SOLVENT {
+                if matches!(p.phase, Phase::Liquid | Phase::Aqueous) && p.moles.0 > 0.0 {
+                    return false;
+                }
+            } else if p.phase == Phase::Aqueous && p.moles.0 > 0.0 {
+                solute = true;
+            }
+        }
+        solute
+    }
+
     /// Effective heat capacity of the contents under this vessel's current
     /// mechanical boundary, J/K. Zero for an empty vessel.
     ///
@@ -1998,6 +2085,7 @@ impl Vessel {
     /// carries a curve for a species it is evaluated here; where it does
     /// not, the room-temperature constant comes back exactly as it did.
     pub fn heat_capacity_at(&self, t_k: f64) -> f64 {
+        let dry = self.solvent_gone();
         let resolved: f64 = self
             .contents
             .iter()
@@ -2008,7 +2096,10 @@ impl Vessel {
                 // boiled has its own heat capacity, and spending the wrong
                 // one is how a beaker chilled with 60 kJ came back at
                 // −39 °C instead of −78 °C.
-                let phase_molar = crate::states::heat_capacity_at(data, portion.phase, t_k);
+                let phase_molar = match residue_molar(data, portion.phase, dry) {
+                    Some(estimate) => estimate,
+                    None => crate::states::heat_capacity_at(data, portion.phase, t_k),
+                };
                 let molar = if portion.phase == Phase::Gas && self.is_sealed() {
                     (phase_molar - crate::constants::GAS_CONSTANT).max(0.0)
                 } else {
@@ -2036,12 +2127,16 @@ impl Vessel {
     /// and stays a rectangle.
     pub fn energy_between(&self, t0: f64, t1: f64) -> f64 {
         let sealed = self.is_sealed();
+        let dry = self.solvent_gone();
         let resolved: f64 = self
             .contents
             .iter()
             .filter_map(|portion| {
                 let data = species::lookup(&portion.species)?;
-                let mut molar = crate::states::enthalpy_between(data, portion.phase, t0, t1);
+                let mut molar = match residue_molar(data, portion.phase, dry) {
+                    Some(estimate) => estimate * (t1 - t0),
+                    None => crate::states::enthalpy_between(data, portion.phase, t0, t1),
+                };
                 if portion.phase == Phase::Gas && sealed {
                     molar -= crate::constants::GAS_CONSTANT * (t1 - t0);
                 }
@@ -2298,6 +2393,60 @@ impl Vessel {
         (activity.is_finite() && activity > 0.0).then_some(activity)
     }
 
+    /// Gas molecules held in `litres` at `t_k`: the pool count less one
+    /// per dimer of an associating gas (`2 NO₂ ⇌ N₂O₄`), so an ideal-gas
+    /// pressure does not count a dimerised pool twice.
+    pub fn gas_molecules_in(&self, t_k: f64, litres: f64) -> f64 {
+        let pool = self.gas_moles().0;
+        let deficit = crate::nitrogen_oxides::association_deficit(self, t_k, litres);
+        if deficit == 0.0 {
+            pool
+        } else {
+            pool - deficit
+        }
+    }
+
+    /// Volume at which the owned gas exerts `pressure_pa` at `t_k`. The
+    /// molecule count rises with the volume (dimers dissociate), so this
+    /// bisects `V = n(V)·R·T/P` between the all-dimer and all-monomer
+    /// bounds.
+    fn gas_volume_at(&self, t_k: f64, pressure_pa: f64) -> Liters {
+        const R_LITRE_PASCAL: f64 = 8_314.462_618;
+        let scale = R_LITRE_PASCAL * t_k / pressure_pa;
+        // Same arithmetic as the plain ideal-gas volume, so a jar with no
+        // associating gas reads bit-identically to the monomer-only law.
+        let mut hi = self.gas_moles().0 * R_LITRE_PASCAL * t_k / pressure_pa;
+        if !(hi > 0.0 && hi.is_finite())
+            || crate::nitrogen_oxides::association_deficit(self, t_k, hi) == 0.0
+        {
+            return Liters(hi.max(0.0));
+        }
+        let f = |v: f64| self.gas_molecules_in(t_k, v) * scale - v;
+        if f(hi) >= 0.0 {
+            return Liters(hi.max(0.0));
+        }
+        let mut lo = 0.0_f64;
+        for (key, _) in crate::nitrogen_oxides::ASSOCIATING_GASES {
+            let pool: f64 = self
+                .contents
+                .iter()
+                .filter(|p| p.phase == Phase::Gas && p.species.0 == *key)
+                .map(|p| p.moles.0)
+                .sum();
+            lo += pool;
+        }
+        lo = (self.gas_moles().0 - 0.5 * lo).max(0.0) * scale;
+        for _ in 0..100 {
+            let mid = 0.5 * (lo + hi);
+            if f(mid) >= 0.0 {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        Liters(0.5 * (lo + hi))
+    }
+
     /// Recompute pressure from the owned gas inventory. The first model is
     /// deliberately the ideal-gas law; PHREEQC owns gas/liquid partitioning,
     /// while this method keeps pressure correct after generic operations.
@@ -2306,18 +2455,36 @@ impl Vessel {
         match self.headspace {
             Headspace::Open => self.pressure = Pascal::ATMOSPHERIC,
             Headspace::Sealed { volume } if volume.0 > 0.0 => {
-                self.pressure =
-                    Pascal(self.gas_moles().0 * R_LITRE_PASCAL * self.temperature.0 / volume.0);
+                self.pressure = Pascal(
+                    self.gas_molecules_in(self.temperature.0, volume.0)
+                        * R_LITRE_PASCAL
+                        * self.temperature.0
+                        / volume.0,
+                );
             }
             Headspace::Sealed { .. } => self.pressure = Pascal(0.0),
             Headspace::PressureControlled { pressure, .. } if pressure.0 > 0.0 => {
-                let volume =
-                    Liters(self.gas_moles().0 * R_LITRE_PASCAL * self.temperature.0 / pressure.0);
+                let volume = self.gas_volume_at(self.temperature.0, pressure.0);
                 self.headspace = Headspace::PressureControlled { pressure, volume };
                 self.pressure = pressure;
             }
             Headspace::PressureControlled { .. } => self.pressure = Pascal(0.0),
             Headspace::Swept { pressure } => self.pressure = pressure,
+        }
+    }
+
+    /// The pressure this vessel's present gas inventory would exert in its
+    /// sealed headspace at temperature `t_k`, Pa; the current pressure for
+    /// any other boundary. Gases are counted as gases even where cooling
+    /// would condense them (steam), so for a sealed vessel this is an
+    /// upper bound on the cooled pressure.
+    pub fn sealed_pressure_at(&self, t_k: f64) -> f64 {
+        const R_LITRE_PASCAL: f64 = 8_314.462_618;
+        match self.headspace {
+            Headspace::Sealed { volume } if volume.0 > 0.0 => {
+                self.gas_molecules_in(t_k, volume.0) * R_LITRE_PASCAL * t_k / volume.0
+            }
+            _ => self.pressure.0,
         }
     }
 
@@ -2331,4 +2498,27 @@ impl Vessel {
         self.refresh_pressure();
         true
     }
+}
+
+fn is_zero_mol(value: &f64) -> bool {
+    *value == 0.0
+}
+
+/// The solvent whose absence makes a dissolved portion a dry residue.
+const RESIDUE_SOLVENT: &str = "water";
+
+/// Molar heat capacity of a solute stranded by its evaporated solvent,
+/// J/(mol·K), when the registry gives it none.
+///
+/// Dissolved species carry no heat capacity of their own on this bench —
+/// the solution's is its water's. With the water gone that convention left
+/// real grams of residue thermally weightless, and the leftover of a heat
+/// dose read as 1.65×10⁷ °C (C1 E292). Such a portion is charged as the
+/// solid it is, by Kopp's rule ([`crate::heat_capacity::kopp_solid_heat_capacity`]);
+/// a species whose registry figure is already positive keeps it.
+pub fn residue_molar(data: &species::SpeciesData, phase: Phase, dry: bool) -> Option<f64> {
+    if !dry || phase != Phase::Aqueous || data.heat_capacity > 0.0 {
+        return None;
+    }
+    crate::heat_capacity::kopp_solid_heat_capacity(data.formula)
 }

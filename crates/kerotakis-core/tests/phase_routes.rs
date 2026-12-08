@@ -61,6 +61,25 @@ fn heat(bench: &mut Bench, stack: &mut SolverStack, joules: f64) -> Vec<Event> {
         .expect("heat")
 }
 
+/// Heat on a hot plate, whose 550 °C ceiling stays below the 600 °C onset
+/// at which anhydrous copper sulfate itself begins to decompose
+/// (`salt_decomposition`): the dehydration lessons below are about the
+/// water, and a Bunsen flame at 1500 °C would now, correctly, also drive
+/// SO2 and O2 off the anhydrous salt.
+fn heat_on_hot_plate(bench: &mut Bench, stack: &mut SolverStack, joules: f64) -> Vec<Event> {
+    bench
+        .step_with(
+            Operator::Heat {
+                vessel: VesselId(0),
+                energy: Joules(joules),
+                source: Some(kerotakis_core::apparatus::HeatSource::hot_plate()),
+            },
+            stack,
+            &PermissiveScreen,
+        )
+        .expect("heat")
+}
+
 fn cool(bench: &mut Bench, stack: &mut SolverStack, joules: f64) -> Vec<Event> {
     bench
         .step_with(
@@ -546,10 +565,11 @@ fn a_lone_dewar_of_liquid_nitrogen_settles_on_its_boiling_point() {
 /// The tables are no longer short, and the invariant that replaced
 /// "ethanol must not appear" is sharper than the one it retired: a
 /// vaporisation row commits the bench to a boil, and the boil is only
-/// reversible for a species the registry carries as a liquid, because
-/// `condensation_partner` searches for a liquid. A solid with a
-/// vaporisation row would let a sealed flask lose its contents to a
-/// headspace they can never come back from.
+/// reversible for a species whose vapour has somewhere to go back to.
+/// `condensation_partner` searches every non-gas species with a boil, so a
+/// room-temperature solid with a vaporisation row condenses to its liquid
+/// and must then carry a fusion row to freeze; without one a sealed flask
+/// would hold a liquid it can never turn back into the solid it was.
 #[test]
 fn every_boil_this_bench_pays_for_can_be_undone() {
     use kerotakis_core::phase_route::{
@@ -565,14 +585,24 @@ fn every_boil_this_bench_pays_for_can_be_undone() {
     for row in VAPORISATION_ENTHALPIES {
         let data = kerotakis_core::species::lookup(&SpeciesId::new(row.species))
             .unwrap_or_else(|| panic!("{} is not in the registry", row.species));
-        assert_eq!(
+        // A room-temperature SOLID may boil on this bench (iodine,
+        // naphthalene, 2026-11-24): its vapour condenses to the liquid and
+        // that liquid freezes through its own fusion row, so the round
+        // trip needs both rows. A gas never carries one.
+        assert_ne!(
             data.standard_phase,
-            Phase::Liquid,
-            "{} carries an enthalpy of vaporisation but the registry calls it a {:?}: \
-             the vapour would have no liquid to condense back to",
-            row.species,
-            data.standard_phase
+            Phase::Gas,
+            "{} carries an enthalpy of vaporisation but the registry calls it a gas",
+            row.species
         );
+        if data.standard_phase == Phase::Solid {
+            assert!(
+                fusion_enthalpy(row.species).is_some(),
+                "{} is a solid at room conditions with a boil and no fusion row: \
+                 its condensed vapour could never freeze back",
+                row.species
+            );
+        }
         assert!(
             data.transitions.and_then(|t| t.boiling_k).is_some(),
             "{} has a latent heat of boiling and no temperature to boil at",
@@ -673,7 +703,7 @@ fn heating_the_pentahydrate_drives_off_exactly_five_waters() {
     let expected_before = n * molar_mass("chalcanthite");
     assert!((before - expected_before).abs() < 1e-12);
 
-    let events = heat(&mut bench, &mut stack, 40_000.0);
+    let events = heat_on_hot_plate(&mut bench, &mut stack, 40_000.0);
 
     let dehydrated = events
         .iter()
@@ -718,7 +748,7 @@ fn the_water_goes_back_in_and_the_ledger_closes_both_ways() {
     add(&mut bench, &mut stack, "chalcanthite", n);
     let start = mass(&bench);
 
-    heat(&mut bench, &mut stack, 40_000.0);
+    heat_on_hot_plate(&mut bench, &mut stack, 40_000.0);
     assert!((moles(&bench, "CuSO4", Phase::Solid) - n).abs() < 1e-12);
 
     // Cool it back down, then give it back exactly its own water.
@@ -759,7 +789,7 @@ fn plenty_of_water_dissolves_the_salt_instead_of_hydrating_it() {
     let mut bench = Bench::new();
     let mut stack = stack();
     add(&mut bench, &mut stack, "chalcanthite", 0.01);
-    heat(&mut bench, &mut stack, 40_000.0);
+    heat_on_hot_plate(&mut bench, &mut stack, 40_000.0);
     cool(&mut bench, &mut stack, 200_000.0);
 
     let events = bench
@@ -949,4 +979,35 @@ fn ambient_cooling_completes_cuprite_freezing_without_a_stranded_liquid_tail() {
     );
     assert_eq!(vessel.contents, settled.contents);
     assert_eq!(vessel.temperature, settled.temperature);
+}
+
+/// D1 (2026-12-01 sweep): above its onset in a Bunsen flame the anhydrous
+/// salt goes on to CuO, SO2 and O2, and every copper, sulfur and oxygen atom
+/// is accounted for between the crucible and the evolved gas.
+#[test]
+fn a_bunsen_flame_takes_copper_sulfate_on_to_copper_oxide_with_its_oxygen() {
+    let mut bench = Bench::new();
+    let mut stack = stack();
+    let n = 0.01;
+    add(&mut bench, &mut stack, "CuSO4", n);
+    let events = heat(&mut bench, &mut stack, 3_000.0);
+    let cuo = moles(&bench, "CuO", Phase::Solid);
+    assert!(cuo > 1e-6, "no decomposition at the flame: {events:#?}");
+    assert!((moles(&bench, "CuSO4", Phase::Solid) + cuo - n).abs() < 1e-12);
+    let gas = |key: &str| -> f64 {
+        events
+            .iter()
+            .filter_map(|e| match e {
+                Event::GasEvolved { species, moles, .. }
+                | Event::GasContained { species, moles, .. }
+                    if species.0 == key =>
+                {
+                    Some(moles.0)
+                }
+                _ => None,
+            })
+            .sum()
+    };
+    assert!((gas("SO2") - cuo).abs() < 1e-12, "S: {events:#?}");
+    assert!((gas("O2") - cuo / 2.0).abs() < 1e-12, "O: {events:#?}");
 }

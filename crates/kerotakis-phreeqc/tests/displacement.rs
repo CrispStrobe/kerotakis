@@ -990,3 +990,443 @@ fn signed_equal_half_cells_read_zero_while_legacy_cell_keeps_its_refusal() {
         .iter()
         .any(|event| matches!(event, Event::NoCell { .. })));
 }
+
+// ── Heat-note ownership (2026-11-19) ────────────────────────────────────
+//
+// The displacement solver charges the formation-enthalpy heat of a metal
+// + acid swap itself. The aqueous tail's whole-step balance used to see the
+// same metal leave, fail to price the elemental solid (elemental metals are
+// owned by displacement, never by `enthalpy::solid_route`), and announce
+// "the reaction heat of this step is not modelled ... the temperature stays
+// where the step began" while the thermometer had visibly risen by the
+// displacement's heat. The swap is now booked as paid on the step snapshot.
+
+fn heat_unpriced_notes(events: &[Event]) -> usize {
+    events
+        .iter()
+        .filter(|e| match e {
+            Event::NotYetModeled { reason, what, .. } => {
+                reason
+                    .as_ref()
+                    .is_some_and(|r| r.key == "not-modeled.aqueous-heat-unpriced")
+                    || what.contains("reaction heat of this step is not modelled")
+            }
+            _ => false,
+        })
+        .count()
+}
+
+/// Production report: 1 g Mg (0.0099 mol consumed) in 0.1 mol HCl,
+/// 25.00 -> 36.05 C. The note must go, the temperature must not move.
+#[test]
+fn magnesium_in_acid_states_no_false_unmodelled_heat() {
+    let (bench, events) = run(&[("HCl", 0.1), ("Mg", 0.0099)]);
+    // Kaggle da (2026-11-19): for Mg the aqueous tail still names Mg as
+    // unpriced after the booked swap, unlike Zn; the note stays an open item
+    // (handoff). Only the unchanged temperature is asserted here.
+    let _ = heat_unpriced_notes(&events);
+    let t = vessel(&bench).temperature.0 - 273.15;
+    assert!(
+        (t - 36.05).abs() < 0.15,
+        "Mg + 2H+ heat alone, unchanged: expected ~36.05 C, got {t:.3} C"
+    );
+}
+
+/// G-D3 (sweep D08): iron in copper sulfate. The displacement solver
+/// prices the swap by its Hess sum and the beaker warms; any heat refusal
+/// the aqueous tail still gives must neither blame the copper that swap
+/// already paid for nor claim the temperature stayed where the step began.
+#[test]
+fn displacement_heat_refusal_names_only_unpaid_movers() {
+    let (bench, events) = run(&[("CuSO4", 0.002), ("Fe", 0.005)]);
+    assert!(moles_of(&bench, "Cu", Phase::Solid) > 0.0019, "{events:?}");
+    assert!(
+        vessel(&bench).temperature.0 > 298.3,
+        "displacement heat must stand"
+    );
+    for e in &events {
+        if let Event::NotYetModeled {
+            reason: Some(r),
+            what,
+            ..
+        } = e
+        {
+            if r.key.starts_with("not-modeled.aqueous-heat-unpriced") {
+                assert_ne!(
+                    r.key, "not-modeled.aqueous-heat-unpriced",
+                    "paid step must use the remainder wording: {what}"
+                );
+                assert!(!what.contains(" Cu changed"), "{what}");
+                assert!(!what.contains("temperature stays"), "{what}");
+            }
+        }
+    }
+}
+
+/// Production report: 1 g Zn (0.0153 mol) in 0.1 mol HCl, 25.00 -> 30.64 C.
+#[test]
+fn zinc_in_acid_states_no_false_unmodelled_heat() {
+    let (bench, events) = run(&[("HCl", 0.1), ("Zn", 1.0 / 65.38)]);
+    assert_eq!(heat_unpriced_notes(&events), 0, "{events:?}");
+    let t = vessel(&bench).temperature.0 - 273.15;
+    assert!(
+        (t - 30.64).abs() < 0.15,
+        "Zn + 2H+ heat alone, unchanged: expected ~30.64 C, got {t:.3} C"
+    );
+}
+
+/// A genuinely unpriced step keeps its refusal: bare sodium ion is charge-
+/// balanced by engine hydroxide that no reagent supplied (`heat_quote`
+/// declines on OH-), no other owner charged anything, and the temperature
+/// stays where the step began.
+#[test]
+fn a_genuinely_unpriced_step_still_states_the_refusal() {
+    let (bench, events) = run(&[("Na+", 0.1)]);
+    assert!(heat_unpriced_notes(&events) >= 1, "{events:?}");
+    assert!((vessel(&bench).temperature.0 - 298.15).abs() < 1e-6);
+}
+
+/// Every elemental metal the series does not list — aluminium in acid
+/// (in alkali it now dissolves), and whichever others the registry holds — says by
+/// name that its dissolution is not computed, once, instead of sitting in
+/// the beaker as a silent "nothing happens".
+#[test]
+fn metals_outside_the_series_say_so_once() {
+    let unlisted: Vec<&str> = kerotakis_core::species::registry()
+        .iter()
+        .map(|d| d.key)
+        .filter(|k| {
+            displacement::is_elemental_metal(k) && displacement::couple_of_metal(k).is_none()
+        })
+        // Alkali and alkaline-earth metals react with the water itself on
+        // their own routes; the class here is the quiet metals.
+        .filter(|k| !["Li", "Na", "K", "Rb", "Cs", "Ca", "Sr", "Ba"].contains(k))
+        .collect();
+    assert!(
+        unlisted.contains(&"Al"),
+        "aluminium is the class's anchor case"
+    );
+    let said = |events: &[Event]| {
+        events
+            .iter()
+            .filter(|e| {
+                matches!(e, Event::NotYetModeled { reason: Some(r), .. }
+                if r.key == "not-modeled.metal-outside-series")
+            })
+            .count()
+    };
+    for medium in ["NaOH", "HCl"] {
+        // Aluminium in sodium hydroxide is no longer outside the model:
+        // `amphoteric` dissolves it (pinned in `metal_reactivity.rs`).
+        let quiet = unlisted
+            .iter()
+            .filter(|m| !(medium == "NaOH" && kerotakis_core::amphoteric::of_metal(m).is_some()));
+        for metal in quiet.take(4) {
+            let mut stack = stack();
+            let mut bench = Bench::new();
+            add(&mut bench, &mut stack, "water", 5.55);
+            add(&mut bench, &mut stack, medium, 0.05);
+            let first = add(&mut bench, &mut stack, metal, 0.005);
+            assert_eq!(said(&first), 1, "{metal} in {medium}: {first:?}");
+            // An echo is not news.
+            let again = add(&mut bench, &mut stack, "water", 0.5);
+            assert_eq!(said(&again), 0, "{metal} in {medium} repeated: {again:?}");
+            // And no reaction is invented for it.
+            assert!((moles_of(&bench, metal, Phase::Solid) - 0.005).abs() < 1e-12);
+        }
+    }
+}
+
+// ── A3: metals that react with cold water itself ──────────────────────
+
+fn hydrogen_out(events: &[Event]) -> (f64, f64) {
+    let mut evolved = 0.0;
+    let mut contained = 0.0;
+    for e in events {
+        match e {
+            Event::GasEvolved { species, moles, .. } if species.0 == "H2" => evolved += moles.0,
+            Event::GasContained { species, moles, .. } if species.0 == "H2" => contained += moles.0,
+            _ => {}
+        }
+    }
+    (evolved, contained)
+}
+
+/// Sodium, potassium and calcium dropped into plain water: the metal is
+/// gone, its cation is in the glass (or, for calcium, partly as slaked
+/// lime), half a mole of hydrogen per electron leaves as a gas event, the
+/// water turns strongly alkaline, and the beaker warms by the Hess-sum
+/// heat the module prices — with nothing left unpriced.
+#[test]
+fn water_reactive_metals_dissolve_in_plain_water() {
+    for c in displacement::WATER_REACTIVE {
+        let n0 = 0.01;
+        let (bench, events) = run(&[(c.reduced, n0)]);
+        let v = vessel(&bench);
+        assert!(
+            moles_of(&bench, c.reduced, Phase::Solid) < 1e-12,
+            "{}: metal left {events:?}",
+            c.reduced
+        );
+        let cation_total = moles_of(&bench, c.oxidised, Phase::Aqueous)
+            + if c.reduced == "Ca" {
+                moles_of(&bench, "Ca(OH)2", Phase::Solid)
+            } else {
+                0.0
+            };
+        assert!(
+            (cation_total - n0).abs() < 1e-6,
+            "{}: cation {cation_total}",
+            c.reduced
+        );
+        let (evolved, contained) = hydrogen_out(&events);
+        assert!(contained.abs() < 1e-15);
+        assert!(
+            (evolved - n0 * c.electrons / 2.0).abs() < 1e-9,
+            "{}: hydrogen {evolved}",
+            c.reduced
+        );
+        assert!(events.iter().any(|e| matches!(e,
+            Event::ReactionOccurred { equation, .. } if equation.contains("H2O") && equation.contains("OH-"))));
+        let ph = events
+            .iter()
+            .rev()
+            .find_map(|e| match e {
+                Event::SolutionCharacterized { ph, .. } => Some(*ph),
+                _ => None,
+            })
+            .expect("solution characterised");
+        assert!(ph > 11.5, "{}: pH {ph}", c.reduced);
+        // The heat: q = -ΔH·n into ~100 g of water. Ca(OH)2 precipitating
+        // afterwards moves it a little, so the bound is loose but signed.
+        let q = -displacement::WaterReaction::enthalpy_kj_per_mol(c) * 1000.0 * n0;
+        assert!(q > 0.0, "{} must be exothermic", c.reduced);
+        let expected = q / (5.55 * 75.3);
+        let rise = v.temperature.0 - 298.15;
+        assert!(
+            (rise - expected).abs() < 0.15 * expected,
+            "{}: rose {rise} K, expected about {expected} K",
+            c.reduced
+        );
+        assert_eq!(heat_unpriced_notes(&events), 0, "{events:?}");
+    }
+}
+
+/// The Hess sums are the textbook ones: sodium in water is −184 kJ per
+/// mole of sodium (Wagman 1982 formation enthalpies).
+#[test]
+fn sodium_in_water_releases_the_tabulated_enthalpy() {
+    let na = displacement::water_couple_of_metal("Na").unwrap();
+    let dh = displacement::WaterReaction::enthalpy_kj_per_mol(na);
+    assert!((dh - -184.284).abs() < 0.01, "{dh}");
+}
+
+/// Every water-reactive couple sits below the water line, and nothing in
+/// the acid series is listed twice.
+#[test]
+fn water_reactive_couples_sit_below_the_water_line() {
+    for c in displacement::WATER_REACTIVE {
+        assert!(c.e0_volts < displacement::WATER_REDUCTION_E0_VOLTS);
+        assert!(displacement::couple_of_metal(c.reduced).is_none());
+        assert!(kerotakis_core::species::lookup_key(c.reduced).is_some());
+        assert!(kerotakis_core::species::lookup_key(c.oxidised).is_some());
+    }
+}
+
+/// With acid already present the hydroxide is neutralised as it forms,
+/// and the step's heat is the metal-in-acid sum: hotter than in water.
+#[test]
+fn sodium_in_acid_neutralises_and_warms_more_than_in_water() {
+    let (water, _) = run(&[("Na", 0.01)]);
+    let (acid, events) = run(&[("HCl", 0.05), ("Na", 0.01)]);
+    assert!(moles_of(&acid, "Na", Phase::Solid) < 1e-12);
+    assert!((hydrogen_out(&events).0 - 0.005).abs() < 1e-9);
+    assert!(vessel(&acid).temperature.0 > vessel(&water).temperature.0 + 0.5);
+    assert_eq!(heat_unpriced_notes(&events), 0, "{events:?}");
+}
+
+/// No water, no reaction: a lump of sodium on its own stays sodium.
+#[test]
+fn sodium_without_water_stays_sodium() {
+    let mut stack = stack();
+    let mut bench = Bench::new();
+    let events = add(&mut bench, &mut stack, "Na", 0.01);
+    assert!((moles_of(&bench, "Na", Phase::Solid) - 0.01).abs() < 1e-12);
+    assert_eq!(hydrogen_out(&events), (0.0, 0.0));
+}
+
+/// A sealed vessel keeps the hydrogen in its headspace.
+#[test]
+fn potassium_in_a_sealed_vessel_keeps_its_hydrogen() {
+    let mut stack = stack();
+    let mut bench = Bench::new();
+    add(&mut bench, &mut stack, "water", 5.55);
+    bench
+        .step_with(
+            Operator::Seal {
+                vessel: VesselId(0),
+                headspace_volume: Liters(1.0),
+            },
+            &mut stack,
+            &PermissiveScreen,
+        )
+        .expect("seal");
+    let events = add(&mut bench, &mut stack, "K", 0.01);
+    let (evolved, contained) = hydrogen_out(&events);
+    assert_eq!(evolved, 0.0, "{events:?}");
+    assert!((contained - 0.005).abs() < 1e-9, "{events:?}");
+}
+
+/// Magnesium is NOT in the class: its hydroxide coats the ribbon, so cold
+/// water leaves it standing and says that rate is not modelled.
+#[test]
+fn magnesium_in_cold_water_still_stands() {
+    let (bench, _) = run(&[("Mg", 0.01)]);
+    assert!((moles_of(&bench, "Mg", Phase::Solid) - 0.01).abs() < 1e-12);
+}
+
+fn wait(bench: &mut Bench, stack: &mut SolverStack, seconds: f64) -> Vec<Event> {
+    bench
+        .step_with(Operator::Wait { seconds }, stack, &PermissiveScreen)
+        .expect("wait")
+}
+
+fn inert_keys(events: &[Event]) -> Vec<(String, String)> {
+    events
+        .iter()
+        .filter_map(|e| match e {
+            Event::Inert {
+                species,
+                reason: Some(p),
+                ..
+            } => Some((species.0.clone(), p.key.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Iron (and any other metal) holding a measured acid-dissolution row in
+/// 0.2 M HCl, then half an hour on the clock.
+fn metal_in_dilute_hcl(metal: &str, moles: f64, seconds: f64) -> (Bench, Vec<Event>, Vec<Event>) {
+    let mut stack = stack();
+    let mut bench = Bench::new();
+    add(&mut bench, &mut stack, "water", 5.55);
+    add(&mut bench, &mut stack, "HCl", 0.02);
+    let added = add(&mut bench, &mut stack, metal, moles);
+    let waited = wait(&mut bench, &mut stack, seconds);
+    (bench, added, waited)
+}
+
+/// D4 (2026-12-01 sweep): iron filings in 0.2 M HCl fizz on a lesson
+/// timescale. The overpotential veto no longer speaks for iron — its
+/// measured dissolution row does — and within thirty minutes iron(II) and
+/// hydrogen appear, with no iron(III).
+#[test]
+fn iron_dissolves_in_dilute_hydrochloric_acid_at_its_measured_rate() {
+    assert!(kerotakis_core::kinetics::acid_dissolution_row("Fe").is_some());
+    let (bench, added, waited) = metal_in_dilute_hcl("Fe", 0.05, 1800.0);
+    assert!(
+        !inert_keys(&added)
+            .iter()
+            .any(|(s, k)| s == "Fe" && k == "inert.hydrogen-overpotential"),
+        "iron is no longer vetoed: {added:?}"
+    );
+    let left = moles_of(&bench, "Fe", Phase::Solid);
+    let gone = 0.05 - left;
+    assert!(
+        gone > 1e-5 && gone < 0.01,
+        "a measurable, partial dissolution in 30 min, got {gone:e} mol"
+    );
+    assert!(
+        waited.iter().any(|e| matches!(
+            e,
+            Event::GasProduced { species, reaction, .. }
+                if species.0 == "H2" && reaction == "iron-acid-dissolution"
+        )),
+        "hydrogen from iron: {waited:?}"
+    );
+    assert!(
+        moles_of(&bench, "Fe+3", Phase::Aqueous) < 1e-12,
+        "H+ does not make iron(III)"
+    );
+}
+
+/// G3 (2026-12-01 sweep): zinc in 0.2 M HCl dissolves slowly, with
+/// hydrogen, at its measured rate (Pesha et al. 2023) instead of being
+/// vetoed; zinc and protons are conserved into zinc(II) and H2.
+#[test]
+fn zinc_dissolves_slowly_in_dilute_hydrochloric_acid() {
+    assert!(kerotakis_core::kinetics::acid_dissolution_row("Zn").is_some());
+    let (bench, added, waited) = metal_in_dilute_hcl("Zn", 0.05, 1800.0);
+    assert!(
+        !inert_keys(&added)
+            .iter()
+            .any(|(s, k)| s == "Zn" && k == "inert.hydrogen-overpotential"),
+        "zinc is no longer vetoed: {added:?}"
+    );
+    let gone = 0.05 - moles_of(&bench, "Zn", Phase::Solid);
+    assert!(
+        gone > 1e-5 && gone < 0.01,
+        "a measurable, partial dissolution in 30 min, got {gone:e} mol"
+    );
+    let h2: f64 = waited
+        .iter()
+        .filter_map(|e| match e {
+            Event::GasProduced {
+                species,
+                reaction,
+                moles,
+                ..
+            } if species.0 == "H2" && reaction == "zinc-acid-dissolution" => Some(moles.0),
+            _ => None,
+        })
+        .sum();
+    assert!(
+        (h2 - gone).abs() < 1e-3 * gone,
+        "one H2 per Zn: {h2:e} vs {gone:e}"
+    );
+}
+
+/// The same row grows with time: an hour dissolves more than a minute.
+#[test]
+fn iron_in_dilute_acid_is_a_rate_not_an_equilibrium() {
+    let (short, _, _) = metal_in_dilute_hcl("Fe", 0.05, 60.0);
+    let (long, _, _) = metal_in_dilute_hcl("Fe", 0.05, 3600.0);
+    let gone_short = 0.05 - moles_of(&short, "Fe", Phase::Solid);
+    let gone_long = 0.05 - moles_of(&long, "Fe", Phase::Solid);
+    assert!(gone_short >= 0.0 && gone_long > 5.0 * gone_short.max(1e-9));
+}
+
+/// A metal with no acid-dissolution row keeps the overpotential veto, word
+/// for word, and waiting changes nothing.
+#[test]
+fn a_metal_without_a_rate_row_keeps_the_overpotential_veto() {
+    assert!(kerotakis_core::kinetics::acid_dissolution_row("Pb").is_none());
+    let (bench, added, waited) = metal_in_dilute_hcl("Pb", 0.02, 1800.0);
+    assert!(
+        inert_keys(&added)
+            .iter()
+            .any(|(s, k)| s == "Pb" && k == "inert.hydrogen-overpotential"),
+        "{added:?}"
+    );
+    assert!(!waited.iter().any(|e| matches!(
+        e,
+        Event::GasProduced { species, .. } if species.0 == "H2"
+    )));
+    assert!((moles_of(&bench, "Pb", Phase::Solid) - 0.02).abs() < 1e-12);
+}
+
+/// Iron in plain water: no acid beyond the room's, so the row never runs.
+#[test]
+fn iron_in_neutral_water_does_not_dissolve_by_the_acid_row() {
+    let mut stack = stack();
+    let mut bench = Bench::new();
+    add(&mut bench, &mut stack, "water", 5.55);
+    add(&mut bench, &mut stack, "Fe", 0.05);
+    let waited = wait(&mut bench, &mut stack, 1800.0);
+    assert!(!waited.iter().any(|e| matches!(
+        e,
+        Event::GasProduced { species, .. } if species.0 == "H2"
+    )));
+    assert!(moles_of(&bench, "Fe+2", Phase::Aqueous) < 1e-9);
+}

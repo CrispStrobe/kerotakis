@@ -547,3 +547,114 @@ fn the_alcoholic_rate_reproduces_the_specific_rate_it_was_fitted_to() {
          and the bench ran at {measured_constant}"
     );
 }
+
+// ── The fermentable-sugar table (2026-12-01 sweep, gap D5) ───────────
+
+fn sugar_bench(sugar: &str, yeast: bool) -> Bench {
+    let mut bench = Bench::new();
+    run(&mut bench, "add v1 water 100mL");
+    run(&mut bench, &format!("add v1 {sugar} 5g"));
+    if yeast {
+        run(&mut bench, "add v1 dry_yeast 1g");
+    }
+    bench
+}
+
+fn moles(bench: &Bench, key: &str) -> f64 {
+    bench.vessels[0].moles_of(&SpeciesId::new(key)).0
+}
+
+fn unfermented_notices(events: &[Event]) -> Vec<String> {
+    events
+        .iter()
+        .filter_map(|event| match event {
+            Event::NotYetModeled {
+                reason: Some(reason),
+                ..
+            } if reason.key == "not-modeled.yeast-unfermented-sugar" => Some(reason.key.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn yeast_ferments_glucose_to_two_ethanol_and_two_carbon_dioxide() {
+    let mut bench = sugar_bench("glucose", true);
+    let before = moles(&bench, "glucose");
+    assert!(before > 0.0);
+    let events = run(&mut bench, "wait 600s");
+    let used = before - moles(&bench, "glucose");
+    assert!(used > 1e-5, "no glucose fermented: {events:?}");
+    let ethanol = moles(&bench, "ethanol");
+    assert!(
+        (ethanol - 2.0 * used).abs() < 1e-12,
+        "ethanol {ethanol} vs 2x{used}"
+    );
+    let gas = events
+        .iter()
+        .find_map(|event| match event {
+            Event::GasProduced {
+                reaction, moles, ..
+            } if reaction == "yeast-glucose-fermentation" => Some(moles.0),
+            _ => None,
+        })
+        .expect("CO2 announced");
+    assert!((gas - 2.0 * used).abs() < 1e-12);
+    // Carbon closes: six per glucose, two per ethanol, one per CO2.
+    assert!((6.0 * used - (2.0 * ethanol + gas)).abs() < 1e-12);
+    assert!(events.iter().any(|event| matches!(
+        event,
+        Event::OrgReacted { name, .. } if name == "yeast-glucose-fermentation"
+    )));
+    // It is not reported as sucrose.
+    assert!(!events
+        .iter()
+        .any(|event| matches!(event, Event::Fermented { .. })));
+    assert!(unfermented_notices(&events).is_empty());
+}
+
+#[test]
+fn yeast_ferments_maltose_taking_up_one_water() {
+    let mut bench = sugar_bench("maltose", true);
+    let before = moles(&bench, "maltose");
+    run(&mut bench, "wait 600s");
+    let used = before - moles(&bench, "maltose");
+    assert!(used > 1e-5);
+    assert!((moles(&bench, "ethanol") - 4.0 * used).abs() < 1e-12);
+}
+
+#[test]
+fn glucose_without_yeast_does_not_ferment() {
+    let mut bench = sugar_bench("glucose", false);
+    let before = moles(&bench, "glucose");
+    let events = run(&mut bench, "wait 600s");
+    assert_eq!(moles(&bench, "glucose"), before);
+    assert_eq!(moles(&bench, "ethanol"), 0.0);
+    assert!(unfermented_notices(&events).is_empty());
+}
+
+#[test]
+fn yeast_on_starch_makes_nothing_and_says_why() {
+    let mut bench = sugar_bench("starch", true);
+    let events = run(&mut bench, "wait 600s");
+    assert_eq!(moles(&bench, "ethanol"), 0.0);
+    assert!(!unfermented_notices(&events).is_empty(), "{events:?}");
+}
+
+#[test]
+fn yeast_in_milk_names_the_lactose_it_does_not_ferment() {
+    let mut bench = Bench::new();
+    run(&mut bench, "add v1 milk 100mL");
+    run(&mut bench, "add v1 dry_yeast 1g");
+    let events = run(&mut bench, "wait 600s");
+    assert_eq!(moles(&bench, "ethanol"), 0.0);
+    assert!(
+        events.iter().any(|event| matches!(
+            event,
+            Event::NotYetModeled { reason: Some(reason), .. }
+                if reason.key == "not-modeled.yeast-unfermented-sugar"
+                    && reason.text_slot("sugar") == Some("lactose")
+        )),
+        "{events:?}"
+    );
+}

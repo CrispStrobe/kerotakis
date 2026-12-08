@@ -99,7 +99,20 @@ const HYDROGEN_ION: &str = "H+";
 /// rate. Adding it here would dissolve the metal completely and promptly,
 /// which is a claim about speed that nothing in this file is entitled to
 /// make. It wants the rate model, not a table row.
-const LEDGER_ACIDS: &[(&str, &str)] = &[("CH3COOH", "CH3COO-")];
+///
+/// **Dissolved SO2 is here; bisulfite is not.** Neutral S(IV) is carried
+/// as registry `SO2` (Goldberg and Parker 1985 slice), and its first
+/// dissociation, SO2 + H2O = HSO3- + H+, has pKa 1.86 (ΔG 10.60 kJ/mol):
+/// stronger than acetic acid, so the instant-ledger argument that admits
+/// vinegar admits it a fortiori. The second proton (HSO3-, pKa 7.20) is
+/// the ammonium case and stays out. Spending SO2's proton also spends the
+/// water it came from; [`LEDGER_ACID_WATER`] records that.
+const LEDGER_ACIDS: &[(&str, &str)] = &[("CH3COOH", "CH3COO-"), ("SO2", "HSO3-")];
+
+/// Water a ledger acid consumes per proton it gives up, for acids whose
+/// proton comes from the solvent rather than the acid formula
+/// (SO2 + H2O → HSO3- + H+). Absent rows consume none.
+const LEDGER_ACID_WATER: &[(&str, f64)] = &[("SO2", 1.0)];
 
 /// The ledger acids, for the cross-crate check that they are species the
 /// aqueous readback actually puts in the inventory. An acid counted here
@@ -215,6 +228,246 @@ pub const SERIES: &[Couple] = &[
         source: CRC,
     },
 ];
+
+/// The water couple, `2 H₂O + 2 e⁻ → H₂ + 2 OH⁻`, V vs SHE at 25 °C:
+/// the hydrogen line at pH 14. A metal whose own couple sits below it can
+/// take electrons' worth of hydrogen out of neutral water itself, with no
+/// acid in the glass at all.
+pub const WATER_REDUCTION_E0_VOLTS: f64 = -0.8277;
+
+/// ΔfH° of liquid water and of the aqueous hydroxide ion, kJ/mol, from the
+/// same NBS tables (Wagman et al., 1982) the couples' ion enthalpies come
+/// from, so the heat of a metal in water is one consistent Hess sum.
+const DFH_WATER_LIQUID_KJ: f64 = -285.830;
+const DFH_HYDROXIDE_AQ_KJ: f64 = -229.994;
+
+/// Metals that react with cold water itself, fast, to completion:
+/// `M + n H₂O → Mⁿ⁺ + n OH⁻ + n/2 H₂`.
+///
+/// Two conditions and both are needed. The first is thermodynamic and
+/// checked by a test: the couple sits below [`WATER_REDUCTION_E0_VOLTS`],
+/// so even neutral water is an oxidant for it (K ≥ 10³⁰ for every row).
+/// The second is kinetic and CURATED: the metal's hydroxide carries itself
+/// away into the water instead of skinning the surface over. The alkali
+/// hydroxides are very soluble and the metals race across the water;
+/// calcium hydroxide is sparingly soluble and calcium fizzes steadily
+/// rather than violently. Magnesium passes the first test (−2.37 V) and
+/// fails the second — Mg(OH)₂ is practically insoluble and coats the
+/// ribbon, so cold water makes only a few bubbles over hours — and that is
+/// why it is NOT here, and why [`bystanders`] still says its slow reaction
+/// with water is not modelled.
+///
+/// E°: CRC Handbook 'Electrochemical Series' (Vanýsek), as [`SERIES`].
+/// ΔfH°(aq ion): Wagman et al. 1982 (NBS tables), as [`SERIES`].
+pub const WATER_REACTIVE: &[Couple] = &[
+    Couple {
+        oxidised: "K+",
+        oxidised_per_reduced: 1.0,
+        reduced: "K",
+        reduced_phase: Phase::Solid,
+        electrons: 1.0,
+        e0_volts: -2.931,
+        dfh_oxidised_kj: -252.38,
+        source: CRC,
+    },
+    Couple {
+        oxidised: "Ca+2",
+        oxidised_per_reduced: 1.0,
+        reduced: "Ca",
+        reduced_phase: Phase::Solid,
+        electrons: 2.0,
+        e0_volts: -2.868,
+        dfh_oxidised_kj: -542.83,
+        source: CRC,
+    },
+    Couple {
+        oxidised: "Na+",
+        oxidised_per_reduced: 1.0,
+        reduced: "Na",
+        reduced_phase: Phase::Solid,
+        electrons: 1.0,
+        e0_volts: -2.71,
+        dfh_oxidised_kj: -240.12,
+        source: CRC,
+    },
+];
+
+/// The water-reactive couple a metal is the reduced member of.
+pub fn water_couple_of_metal(key: &str) -> Option<&'static Couple> {
+    WATER_REACTIVE.iter().find(|c| c.reduced == key)
+}
+
+/// One metal that reacted with water, for the record and the equation.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WaterReaction {
+    pub metal: &'static Couple,
+    /// Moles of metal consumed.
+    pub metal_moles: f64,
+    /// Moles of hydrogen made.
+    pub hydrogen_moles: f64,
+    /// Heat released into the vessel, J (positive = exothermic).
+    pub heat_joules: f64,
+}
+
+impl WaterReaction {
+    /// Standard reaction enthalpy per mole of metal, kJ/mol, by Hess's law
+    /// over formation enthalpies (the metal and H₂ at zero by definition).
+    pub fn enthalpy_kj_per_mol(c: &Couple) -> f64 {
+        c.dfh_oxidised_kj * c.oxidised_per_reduced + c.electrons * DFH_HYDROXIDE_AQ_KJ
+            - c.electrons * DFH_WATER_LIQUID_KJ
+    }
+
+    /// The balanced equation in whole numbers: `2 Na + 2 H2O → 2 Na+ + 2 OH- + H2`.
+    pub fn equation(&self) -> String {
+        let n = self.metal.electrons as u64;
+        // n/2 H₂ per metal: double everything for an odd charge.
+        let k = if n % 2 == 1 { 2 } else { 1 };
+        let m = k;
+        let water = n * k;
+        let hydrogen = n * k / 2;
+        format!(
+            "{}{} + {}H2O → {}{} + {}OH- + {}H2",
+            coefficient(m),
+            self.metal.reduced,
+            coefficient(water),
+            coefficient(m),
+            self.metal.oxidised,
+            coefficient(water),
+            coefficient(hydrogen),
+        )
+    }
+}
+
+/// React every water-reactive metal in the vessel with the liquid water,
+/// to completion or until the water runs out.
+///
+/// The equilibrium constant is astronomically large for every row of
+/// [`WATER_REACTIVE`], so the end point is exhaustion, not a Nernst root.
+/// The hydroxide is booked as an `OH-` portion beside the cation, exactly
+/// as the chloralkali cell books the caustic soda it makes; the next
+/// aqueous solve folds it into the acid-base basis and neutralises any
+/// acid that was already there. Hydrogen goes out as a gas event, or
+/// stays in a sealed headspace. The heat is the Hess sum of
+/// [`WaterReaction::enthalpy_kj_per_mol`], charged here and booked as
+/// paid on the step snapshot so the aqueous tail does not price it twice.
+pub fn react_with_water(vessel: &mut Vessel) -> (Vec<Event>, Vec<WaterReaction>) {
+    let mut events = Vec::new();
+    let mut done = Vec::new();
+    if kgw(vessel) <= crate::OBSERVABLE_MOLES * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL {
+        return (events, done);
+    }
+    for c in WATER_REACTIVE {
+        let metal = moles_in(vessel, c.reduced, Phase::Solid);
+        if metal <= TRACE {
+            continue;
+        }
+        let water = moles_in(vessel, "water", Phase::Liquid);
+        let reacted = metal.min(water / c.electrons);
+        if reacted <= TRACE {
+            continue;
+        }
+        let t_ref = Kelvin::STANDARD.0;
+        let held_before = vessel.energy_between(t_ref, vessel.temperature.0);
+        let contents_before = vessel.contents.clone();
+        let made = reacted * c.electrons;
+        let hydrogen = reacted * c.electrons / 2.0;
+        // Acid already in the glass takes the hydroxide as it forms:
+        // H⁺ + OH⁻ → H₂O, which hands the water back. Pricing it here keeps
+        // the whole step's heat in one owner — the aqueous tail does not
+        // add heat to a step another solver has already priced — and the
+        // sum is the metal-in-acid enthalpy by Hess's law.
+        let neutralised = made.min(oxidant_available(vessel, &SERIES[2]));
+        let hydroxide = made - neutralised;
+        let heat_joules = (-WaterReaction::enthalpy_kj_per_mol(c) * reacted
+            - (DFH_WATER_LIQUID_KJ - DFH_HYDROXIDE_AQ_KJ) * neutralised)
+            * 1000.0;
+
+        vessel.withdraw_phase(&SpeciesId::new(c.reduced), Moles(reacted), Phase::Solid);
+        if neutralised > 0.0 {
+            consume_acidity(vessel, neutralised);
+        }
+        if hydroxide > 0.0 {
+            vessel.withdraw_phase(&SpeciesId::new("water"), Moles(hydroxide), Phase::Liquid);
+            vessel.deposit(SpeciesId::new("OH-"), Moles(hydroxide), Phase::Aqueous);
+        }
+        vessel.deposit(
+            SpeciesId::new(c.oxidised),
+            Moles(reacted * c.oxidised_per_reduced),
+            Phase::Aqueous,
+        );
+        let record = WaterReaction {
+            metal: c,
+            metal_moles: reacted,
+            hydrogen_moles: hydrogen,
+            heat_joules,
+        };
+        events.push(Event::ReactionOccurred {
+            vessel: vessel.id,
+            equation: record.equation(),
+        });
+        events.push(Event::Consumed {
+            vessel: vessel.id,
+            species: SpeciesId::new(c.reduced),
+            moles: Moles(reacted),
+            remaining: Some(Moles(moles_in(vessel, c.reduced, Phase::Solid))),
+        });
+        let h2 = SpeciesId::new(HYDROGEN_GAS);
+        let mut evolved = 0.0;
+        if vessel.retain_gas(h2.clone(), Moles(hydrogen)) {
+            events.push(Event::GasContained {
+                vessel: vessel.id,
+                species: h2,
+                moles: Moles(hydrogen),
+            });
+        } else {
+            evolved = hydrogen;
+            events.push(Event::GasEvolved {
+                vessel: vessel.id,
+                species: h2,
+                moles: Moles(hydrogen),
+            });
+        }
+        vessel.solute_charge = solute_charge(vessel);
+        if matches!(vessel.thermal_mode, ThermalMode::Adiabatic) && vessel.heat_capacity() > 0.0 {
+            let t_new = vessel.temperature_after_from(t_ref, held_before + heat_joules);
+            vessel.temperature = Kelvin(t_new.max(0.0));
+        }
+        if let Some(start) = vessel.step_start.as_mut() {
+            book_paid_change(start, &contents_before, &vessel.contents);
+            // The hydroxide portion is analytical basis, which the heat
+            // balance does not tally; it reads free hydroxide from the
+            // speciation against this baseline instead. Its heat was
+            // charged above, so move the baseline with it — otherwise the
+            // tail sees hydroxide appear from nowhere and refuses the step.
+            start.free_hydroxide += hydroxide;
+            if evolved > 0.0 {
+                start.note_heat_paid(&SpeciesId::new(HYDROGEN_GAS), Phase::Gas, evolved);
+            }
+        }
+        let name = species::lookup_key(c.reduced)
+            .map(|d| d.name)
+            .unwrap_or(c.reduced);
+        let reason = Phrase::new(
+            "not-modeled.water-metal-rate",
+            "how fast and how violently {name} reacts with the water: it sits far below hydrogen in the activity series (E° {e_self} V against {e_water} V for water itself) and its hydroxide carries itself away instead of coating the metal, so this lab takes the reaction to completion and prices its heat. The pace — skating, melting, the hydrogen catching fire — is a rate it does not compute",
+            vec![
+                ("name".to_string(), Slot::term("species", name)),
+                ("e_self".to_string(), Slot::number(format!("{:+.3}", c.e0_volts))),
+                (
+                    "e_water".to_string(),
+                    Slot::number(format!("{WATER_REDUCTION_E0_VOLTS:+.3}")),
+                ),
+            ],
+        );
+        events.push(Event::not_modeled(
+            vessel.id,
+            crate::ops::NotModelledCause::RateNotModelled,
+            reason,
+        ));
+        done.push(record);
+    }
+    (events, done)
+}
 
 /// Hydrogen overpotential on each metal, V — the extra push hydrogen gas
 /// needs before it will form on that surface, at a bench-scale current
@@ -411,7 +664,33 @@ pub(crate) fn consume_acidity(vessel: &mut Vessel, moles: f64) {
         }
         let spent = remaining.min(vessel.moles_of(&SpeciesId::new(acid)).0);
         if spent > TRACE {
+            let water_per = LEDGER_ACID_WATER
+                .iter()
+                .find(|(key, _)| key == acid)
+                .map_or(0.0, |(_, w)| *w);
+            // Never spend more of the acid than its water can pay for.
+            let spent = if water_per > 0.0 {
+                let liquid: f64 = vessel
+                    .contents
+                    .iter()
+                    .filter(|p| p.species.0 == "water" && p.phase == Phase::Liquid)
+                    .map(|p| p.moles.0)
+                    .sum();
+                spent.min(liquid / water_per)
+            } else {
+                spent
+            };
+            if spent <= TRACE {
+                continue;
+            }
             vessel.withdraw(&SpeciesId::new(acid), Moles(spent));
+            if water_per > 0.0 {
+                vessel.withdraw_phase(
+                    &SpeciesId::new("water"),
+                    Moles(spent * water_per),
+                    Phase::Liquid,
+                );
+            }
             vessel.deposit(SpeciesId::new(base), Moles(spent), Phase::Aqueous);
             remaining -= spent;
         }
@@ -695,17 +974,52 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
             } else {
                 1.0
             };
+            // A metal the clock dissolves by its measured acid-dissolution
+            // row must not be handed back to the at-once route by the trace
+            // of its own ion that row has just made (a micromole of Fe2+
+            // lowers the Nernst potential enough to "clear" the barrier).
+            // For such a metal the barrier is judged at unit ion activity,
+            // the conservative fresh-metal reading: only acid strong enough
+            // to clear it there takes the metal at once.
+            let rate_owned = crate::kinetics::acid_dissolution_row(red.reduced)
+                .is_some_and(|row| row.proton_consumption_boundary(vessel).is_none());
+            let a_red = if rate_owned { a_red.max(1.0) } else { a_red };
             let e_red = red.e0_volts + slope / red.electrons * a_red.log10();
             let driving = e_h - e_red;
             let name = species::lookup_key(red.reduced)
                 .map(|d| d.name)
                 .unwrap_or(red.reduced);
+            // A metal that has just displaced another metal's ion in this
+            // very pass is not "not reacting": the trace of acid the
+            // displacement left behind (copper's hydroxy-sulfates release
+            // protons as they form) only failing to clear the hydrogen
+            // barrier is not worth a sentence that reads as contradicting
+            // the plating printed above it.
+            let already_reacted = done.iter().any(|d| d.reductant.reduced == red.reduced);
+            if driving <= eta && already_reacted {
+                settled.push((red.reduced, ox.oxidised));
+                continue;
+            }
+            // D4: a metal with a measured acid-dissolution rate row is not
+            // vetoed. The overpotential says the Nernst root is not reached
+            // at once; the row says how fast the metal goes instead, and
+            // the clock dissolves it on `wait`. Only where that row can
+            // actually run here — no buffer the uncoupled rate step would
+            // treat as a fixed acid reservoir — does it replace the veto;
+            // a metal without a row keeps the veto exactly as before.
+            if driving <= eta
+                && crate::kinetics::acid_dissolution_row(red.reduced)
+                    .is_some_and(|row| row.proton_consumption_boundary(vessel).is_none())
+            {
+                settled.push((red.reduced, ox.oxidised));
+                continue;
+            }
             if driving <= eta {
                 // Blocked by rate, not by thermodynamics — a different
-                // sentence, because a learner needs to know which. The
-                // codex entry `charging-fights-the-series` quotes the
-                // sentence below verbatim as its thesis: reword it and the
-                // entry's prose moves with it (its lint will say so).
+                // sentence, because a learner needs to know which. (The
+                // codex entry `charging-fights-the-series` once quoted it;
+                // zinc now has a measured rate row above, so that entry
+                // teaches the slow dissolution instead.)
                 // I18N-8: the reason is the phrase and the English is
                 // generated from it, so the sentence exists once. The
                 // codex entry quotes it verbatim and still finds it
@@ -807,6 +1121,10 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
         // so the balance below is an enthalpy balance rather than a pair of
         // rectangles that only agree while Cp is flat.
         let held_before = vessel.energy_between(t_ref, vessel.temperature.0);
+        // The inventory before the swap, so the change this solver prices
+        // can be booked as paid on the step snapshot (see below).
+        let contents_before_swap = vessel.contents.clone();
+        let mut gas_evolved_mol = 0.0;
 
         // Reductant: metal out, its ion in.
         let metal_gone = xi / red.electrons;
@@ -839,6 +1157,7 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
                     moles,
                 });
             } else {
+                gas_evolved_mol += moles.0;
                 events.push(Event::GasEvolved {
                     vessel: vessel.id,
                     species,
@@ -870,6 +1189,18 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
         if matches!(vessel.thermal_mode, ThermalMode::Adiabatic) && vessel.heat_capacity() > 0.0 {
             let t_new = vessel.temperature_after_from(t_ref, held_before + heat_joules);
             vessel.temperature = Kelvin(t_new.max(0.0));
+        }
+        // This solver has just charged the formation-enthalpy heat of the
+        // swap. The aqueous tail later prices the WHOLE step from the step
+        // snapshot, so it sees the same metal leave and the same ion/gas
+        // arrive. Book that change as already paid, so the tail can tell a
+        // change another owner priced from one nobody priced, instead of
+        // declaring the step's heat unmodelled (Zn/Mg + HCl, 2026-11-19).
+        if let Some(start) = vessel.step_start.as_mut() {
+            book_paid_change(start, &contents_before_swap, &vessel.contents);
+            if gas_evolved_mol > 0.0 && ox.oxidised == HYDROGEN_ION {
+                start.note_heat_paid(&SpeciesId::new(ox.reduced), Phase::Gas, gas_evolved_mol);
+            }
         }
 
         let record = Displacement {
@@ -1105,6 +1436,7 @@ pub fn bystanders(vessel: &Vessel, just_plated: &[&str]) -> Vec<Event> {
         } else if !acid
             && c.e0_volts < 0.0
             && !crate::corrosion::kinetics_corrodes(vessel, c.reduced)
+            && !crate::amphoteric::owns(vessel, c.reduced)
         {
             // Nothing below it to displace, no acid to dissolve in: the
             // remaining question is water itself.
@@ -1128,6 +1460,72 @@ pub fn bystanders(vessel: &Vessel, just_plated: &[&str]) -> Vec<Event> {
                 reason,
             ));
         }
+    }
+    events
+}
+
+/// The phrase key of [`metals_outside_the_series`], which the honesty pass
+/// carries across steps so the sentence is said once.
+pub const METAL_OUTSIDE_SERIES_KEY: &str = "not-modeled.metal-outside-series";
+
+/// An elemental metal the activity series does not list, standing in a
+/// characterised solution.
+///
+/// `SERIES` holds six couples. Every other metal — aluminium, tin, nickel,
+/// chromium — used to sit in acid or alkali with no event at all: the
+/// aqueous engine leaves elemental metals to this module, and this module
+/// only spoke about metals it has a couple for. Aluminium foil in sodium
+/// hydroxide stayed foil, made no hydrogen and said nothing, which reads
+/// as a computed "nothing happens". It is not computed; say so, by name,
+/// once while it stands there, and only where no other route is already
+/// consuming the metal.
+pub fn metals_outside_the_series(vessel: &mut Vessel) -> Vec<Event> {
+    let mut events = Vec::new();
+    if kgw(vessel) <= 0.0 || vessel.solution.is_none() {
+        return events;
+    }
+    let metals: Vec<SpeciesId> = vessel
+        .contents
+        .iter()
+        .filter(|p| {
+            p.phase == Phase::Solid
+                && p.moles.0 > crate::OBSERVABLE_MOLES
+                && is_elemental_metal(&p.species.0)
+                && couple_of_metal(&p.species.0).is_none()
+                && water_couple_of_metal(&p.species.0).is_none()
+        })
+        .map(|p| p.species.clone())
+        .collect();
+    if metals.is_empty() {
+        vessel
+            .honesty_said
+            .retain(|shape| !shape.starts_with(METAL_OUTSIDE_SERIES_KEY));
+    }
+    for metal in metals {
+        if crate::curated::consumes(vessel, &metal)
+            || crate::kinetics::consumes(vessel, &metal)
+            || crate::amphoteric::owns(vessel, &metal.0)
+        {
+            continue;
+        }
+        let name = species::lookup(&metal)
+            .map(|d| d.name)
+            .unwrap_or(metal.0.as_str());
+        let reason = Phrase::new(
+            "not-modeled.metal-outside-series",
+            "{name} is a metal this lab's activity series does not list, so whether it dissolves here — in acid, in alkali as aluminium and zinc can, or not at all — is not computed. It is left as the metal, and no hydrogen is made for it",
+            vec![("name".to_string(), Slot::term("species", name))],
+        );
+        let shape = reason.shape();
+        if vessel.honesty_said.contains(&shape) {
+            continue;
+        }
+        vessel.honesty_said.push(shape);
+        events.push(Event::not_modeled(
+            vessel.id,
+            crate::ops::NotModelledCause::NoSolver,
+            reason,
+        ));
     }
     events
 }
@@ -1206,12 +1604,17 @@ pub struct SolventElectrolysis {
     pub cathode_plates: bool,
     /// The ion consumed to make it, if a metal plated.
     pub cathode_ion: Option<(SpeciesId, f64)>,
-    /// What comes off at the anode — chlorine where there is chloride to
-    /// oxidise, oxygen otherwise.
+    /// What forms at the anode — the halogen of the most easily oxidised
+    /// halide there is enough of ([`ANODE_ANIONS`]), oxygen otherwise.
     pub anode: SpeciesId,
     pub anode_moles: f64,
+    /// Whether the anode product leaves as a gas (chlorine, oxygen) or
+    /// stays dissolved (iodine, bromine).
+    pub anode_phase: Phase,
     /// Chloride spent at the anode.
     pub chloride_spent: f64,
+    /// The halide spent at the anode and how much, whichever it is.
+    pub anion_spent: Option<(SpeciesId, f64)>,
     /// Hydroxide left at the cathode when water was reduced there. This is
     /// the chloralkali process: brine in, hydrogen and chlorine off, and
     /// caustic soda left in the cell.
@@ -1243,6 +1646,69 @@ pub struct SolventElectrolysis {
     /// model resolves, an exhausted ion. See [`Electrolysis::current_efficiency`]
     /// for what the number still does not include.
     pub current_efficiency: f64,
+}
+
+/// One oxidisable anion an inert anode takes before water:
+/// `2 anion → product + 2 e⁻`.
+#[derive(Debug, Clone, Copy)]
+pub struct AnodeAnion {
+    pub anion: &'static str,
+    pub product: &'static str,
+    /// The `crate::halogen_redox::HALVES` row whose standard potential
+    /// orders this anion against the others.
+    pub half: &'static str,
+    /// Gas (bubbles off) or aqueous (stays in the solution it colours).
+    pub product_phase: Phase,
+}
+
+/// The anions an inert anode oxidises before water, in no particular
+/// order: [`anode_anion`] orders them by the standard potential of their
+/// `half`, which is the halogen table's own derived E° (llnl.dat, with an
+/// independent cross-check), not a second copy of the number.
+///
+/// Chlorine leaves as a gas, as it always did here. Iodine and bromine
+/// stay in the solution: 1.5 mmol of iodine in 100 mL is far below what
+/// a potassium iodide solution holds as triiodide, which is why the
+/// electrolysis of KI turns the liquid round the anode brown rather than
+/// bubbling.
+pub const ANODE_ANIONS: &[AnodeAnion] = &[
+    AnodeAnion {
+        anion: "I-",
+        product: "I2",
+        half: "I2/I-",
+        product_phase: Phase::Aqueous,
+    },
+    AnodeAnion {
+        anion: "Br-",
+        product: "Br2",
+        half: "Br2/Br-",
+        product_phase: Phase::Aqueous,
+    },
+    AnodeAnion {
+        anion: "Cl-",
+        product: "Cl2",
+        half: "Cl2/Cl-",
+        product_phase: Phase::Gas,
+    },
+];
+
+/// The standard potential of an anode row's half, V.
+pub fn anode_e0(row: &AnodeAnion) -> Option<f64> {
+    crate::halogen_redox::HALVES
+        .iter()
+        .find(|h| h.id == row.half)
+        .map(|h| h.e0_v)
+}
+
+/// The most easily oxidised anion with enough moles to take every electron
+/// of the dose (one per anion), if any.
+pub fn anode_anion(vessel: &Vessel, electrons: f64) -> Option<&'static AnodeAnion> {
+    ANODE_ANIONS
+        .iter()
+        .filter(|row| moles_in(vessel, row.anion, Phase::Aqueous) >= electrons)
+        .filter_map(|row| anode_e0(row).map(|e0| (row, e0)))
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(row, _)| row)
 }
 
 /// The current does something to the solution even with no metal cell.
@@ -1283,10 +1749,30 @@ pub fn electrolyse_solvent(
     // rods; sodium (E° −2.71) does not plate out of brine, and anyone who
     // has run the experiment has seen hydrogen instead. The series already
     // holds the number that decides it.
+    //
+    // The line a metal must clear is not E° = 0. It is water's own
+    // hydrogen line at this pH (−slope·pH), pushed further down by the
+    // hydrogen overpotential on the surface the hydrogen would have to form
+    // on — and once plating starts that surface IS the deposited metal.
+    // That is why zinc (E° −0.76 V) plates from zinc sulfate on carbon rods
+    // in the school demonstration: at pH ≈ 5 the line is ≈ −0.30 V and
+    // hydrogen on zinc costs a further ≈ 0.72 V ([`HYDROGEN_OVERPOTENTIAL`]),
+    // so the zinc couple sits above it. Sodium (−2.71 V) sits far below any
+    // plausible barrier and gives hydrogen. A vessel whose solution has not
+    // been characterised is read at neutral pH 7 — dissolved salt in water —
+    // and the overpotential table is curated, labelled as such at its source.
+    let slope = nernst_slope(vessel.temperature);
+    let ph = vessel
+        .solution
+        .as_ref()
+        .map(|s| s.ph)
+        .filter(|ph| ph.is_finite())
+        .unwrap_or(7.0);
+    let hydrogen_line = -slope * ph;
     let platable = SERIES
         .iter()
         .filter(|c| c.reduced_phase == Phase::Solid)
-        .filter(|c| c.e0_volts > 0.0)
+        .filter(|c| c.e0_volts > hydrogen_line - hydrogen_overpotential(c.reduced))
         .filter(|c| moles_in(vessel, c.oxidised, Phase::Aqueous) > crate::OBSERVABLE_MOLES)
         .max_by(|a, b| a.e0_volts.total_cmp(&b.e0_volts));
     let (cathode, cathode_moles, cathode_plates, cathode_ion, electrons_to_cathode) = match platable
@@ -1337,17 +1823,27 @@ pub fn electrolyse_solvent(
         1.0
     };
 
-    // ANODE. Chloride goes before water where there is chloride to go —
-    // which is why brine gives chlorine and sodium sulfate gives oxygen,
-    // the same cell and a different anion.
+    // ANODE. A halide goes before water where there is enough of it to
+    // carry the charge — which is why brine gives chlorine and sodium
+    // sulfate gives oxygen, the same cell and a different anion — and of
+    // the halides the one with the lowest standard potential goes first:
+    // iodide (0.54 V) before bromide (1.10 V) before chloride (1.36 V).
     //
-    // 2 Cl⁻ → Cl₂ + 2 e⁻, one electron per chloride; or
+    // 2 X⁻ → X₂ + 2 e⁻, one electron per halide; or
     // 2 H₂O → O₂ + 4 H⁺ + 4 e⁻, four per molecule of oxygen.
-    let chloride = moles_in(vessel, "Cl-", Phase::Aqueous);
-    let (anode, anode_moles, chloride_spent) = if chloride >= electrons {
-        (SpeciesId::new("Cl2"), electrons / 2.0, electrons)
-    } else {
-        (SpeciesId::new("O2"), electrons / 4.0, 0.0)
+    let halide = anode_anion(vessel, electrons);
+    let (anode, anode_moles, anode_phase, anion_spent) = match halide {
+        Some(row) => (
+            SpeciesId::new(row.product),
+            electrons / 2.0,
+            row.product_phase,
+            Some((SpeciesId::new(row.anion), electrons)),
+        ),
+        None => (SpeciesId::new("O2"), electrons / 4.0, Phase::Gas, None),
+    };
+    let chloride_spent = match &anion_spent {
+        Some((ion, n)) if ion.0 == "Cl-" => *n,
+        _ => 0.0,
     };
 
     // Water, acid and alkali, written once for both cathode products
@@ -1383,7 +1879,9 @@ pub fn electrolyse_solvent(
         cathode_ion,
         anode,
         anode_moles,
+        anode_phase,
         chloride_spent,
+        anion_spent,
         hydroxide_made,
         water_spent,
         protons_made,
@@ -1748,6 +2246,17 @@ impl DisplacementEquilibrator {
     }
 }
 
+impl DisplacementEquilibrator {
+    /// A metal that dissolves in alkali (see [`crate::amphoteric`]).
+    pub fn has_amphoteric_metal(vessel: &Vessel) -> bool {
+        vessel.contents.iter().any(|p| {
+            p.phase == Phase::Solid
+                && p.moles.0 > TRACE
+                && crate::amphoteric::of_metal(&p.species.0).is_some()
+        })
+    }
+}
+
 impl Equilibrator for DisplacementEquilibrator {
     fn name(&self) -> &'static str {
         self.inner.name()
@@ -1765,7 +2274,8 @@ impl Equilibrator for DisplacementEquilibrator {
 
     fn chemistry_applies(&self, vessel: &Vessel) -> bool {
         self.inner.chemistry_applies(vessel)
-            || (Self::has_series_metal(vessel) && kgw(vessel) > 0.0)
+            || ((Self::has_series_metal(vessel) || Self::has_amphoteric_metal(vessel))
+                && kgw(vessel) > 0.0)
     }
 
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
@@ -1816,11 +2326,25 @@ fn over_inner(inner: &mut dyn Equilibrator, vessel: &mut Vessel) -> Result<Vec<E
             events.push(crate::acid_endpoint::outside_domain(vessel));
         }
     }
-    if !DisplacementEquilibrator::has_series_metal(vessel) {
+    // Aluminium and zinc in alkali: their own route, ahead of the series
+    // and of the "not listed" honesty note, which must not speak for a
+    // metal this pass has just dissolved.
+    let amphoteric = crate::amphoteric::dissolve(vessel);
+    let dissolved_in_alkali = amphoteric
+        .iter()
+        .any(|e| matches!(e, Event::ReactionOccurred { .. }));
+    events.extend(metals_outside_the_series(vessel));
+    let (water_events, with_water) = react_with_water(vessel);
+    if !DisplacementEquilibrator::has_series_metal(vessel)
+        && !dissolved_in_alkali
+        && with_water.is_empty()
+    {
+        events.extend(amphoteric);
         return Ok(events);
     }
     let (more, reacted) = displace(vessel);
-    if !reacted.is_empty() {
+    let any_reacted = !reacted.is_empty() || dissolved_in_alkali || !with_water.is_empty();
+    if any_reacted {
         // The first solve described a state the step has now moved past:
         // its "this solution is supersaturated against …" notes are about
         // copper that is no longer in solution. What it *did* — salts
@@ -1828,8 +2352,10 @@ fn over_inner(inner: &mut dyn Equilibrator, vessel: &mut Vessel) -> Result<Vec<E
         let id = vessel.id;
         events.retain(|e| !matches!(e, Event::NotYetModeled { vessel, .. } if *vessel == id));
     }
+    events.extend(amphoteric);
+    events.extend(water_events);
     events.extend(more);
-    if !reacted.is_empty() {
+    if any_reacted {
         events.extend(inner.equilibrate(vessel)?);
     }
     let plated: Vec<&str> = reacted.iter().map(|d| d.oxidant.reduced).collect();
@@ -1839,7 +2365,7 @@ fn over_inner(inner: &mut dyn Equilibrator, vessel: &mut Vessel) -> Result<Vec<E
     // One step, one temperature story and one pH story. Two solves in a
     // row each announce theirs; collapse them to the vessel's actual path
     // from where the step began to where it ended.
-    if !reacted.is_empty() {
+    if any_reacted {
         let id = vessel.id;
         let last_solution = events.iter().rposition(
             |e| matches!(e, Event::SolutionCharacterized { vessel, .. } if *vessel == id),
@@ -1866,6 +2392,34 @@ fn over_inner(inner: &mut dyn Equilibrator, vessel: &mut Vessel) -> Result<Vec<E
         }
     }
     Ok(events)
+}
+
+/// Book, on the step snapshot, the signed inventory change `after - before`
+/// whose heat this solver has already charged.
+pub(crate) fn book_paid_change(
+    start: &mut crate::vessel::StepStart,
+    before: &[crate::vessel::Portion],
+    after: &[crate::vessel::Portion],
+) {
+    let mut delta: Vec<(SpeciesId, Phase, f64)> = Vec::new();
+    let mut add = |species: &SpeciesId, phase: Phase, moles: f64| match delta
+        .iter_mut()
+        .find(|(s, p, _)| s == species && *p == phase)
+    {
+        Some((_, _, total)) => *total += moles,
+        None => delta.push((species.clone(), phase, moles)),
+    };
+    for portion in after {
+        add(&portion.species, portion.phase, portion.moles.0);
+    }
+    for portion in before {
+        add(&portion.species, portion.phase, -portion.moles.0);
+    }
+    for (species, phase, moles) in delta {
+        if moles != 0.0 && moles.is_finite() {
+            start.note_heat_paid(&species, phase, moles);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -1918,6 +2472,52 @@ mod tests {
             heat_joules: 0.0,
         };
         assert_eq!(d.equation(), "Zn + 2 H+ → Zn+2 + H2");
+    }
+
+    #[test]
+    fn inert_electrode_electrolysis_plates_zinc_but_not_sodium() {
+        use crate::vessel::VesselId;
+        // Zinc sulfate on carbon rods: zinc sits above water's hydrogen
+        // line once the overpotential of hydrogen on zinc is counted.
+        let mut v = Vessel::new(VesselId(0), "beaker");
+        v.deposit(SpeciesId::new("water"), Moles(5.0), Phase::Liquid);
+        v.deposit(SpeciesId::new("Zn+2"), Moles(0.01), Phase::Aqueous);
+        v.deposit(SpeciesId::new("SO4-2"), Moles(0.01), Phase::Aqueous);
+        let e = electrolyse_solvent(&v, 0.5, 600.0).expect("conducts");
+        assert!(e.cathode_plates, "zinc must plate");
+        assert_eq!(e.cathode.0, "Zn");
+        assert!(e.cathode_moles > 0.0);
+        assert_eq!(e.anode.0, "O2");
+
+        // Sodium sulfate: sodium is far below the line, hydrogen comes off.
+        let mut v = Vessel::new(VesselId(0), "beaker");
+        v.deposit(SpeciesId::new("water"), Moles(5.0), Phase::Liquid);
+        v.deposit(SpeciesId::new("Na+"), Moles(0.02), Phase::Aqueous);
+        v.deposit(SpeciesId::new("SO4-2"), Moles(0.01), Phase::Aqueous);
+        let e = electrolyse_solvent(&v, 0.5, 600.0).expect("conducts");
+        assert!(!e.cathode_plates);
+        assert_eq!(e.cathode.0, HYDROGEN_GAS);
+    }
+
+    #[test]
+    fn spending_dissolved_so2_spends_its_water_and_keeps_atoms() {
+        use crate::vessel::VesselId;
+        let mut v = Vessel::new(VesselId(0), "beaker");
+        v.deposit(SpeciesId::new("water"), Moles(5.0), Phase::Liquid);
+        v.deposit(SpeciesId::new("SO2"), Moles(0.01), Phase::Aqueous);
+        assert!((bound_protons(&v) - 0.01).abs() < 1e-15);
+        consume_acidity(&mut v, 0.004);
+        let n = |k: &str| v.moles_of(&SpeciesId::new(k)).0;
+        assert!((n("SO2") - 0.006).abs() < 1e-15);
+        assert!((n("HSO3-") - 0.004).abs() < 1e-15);
+        assert!((n("water") - 4.996).abs() < 1e-12);
+        // S and O unchanged; H down by exactly the 0.004 mol spent.
+        let s = n("SO2") + n("HSO3-");
+        let o = 2.0 * n("SO2") + 3.0 * n("HSO3-") + n("water");
+        let h = n("HSO3-") + 2.0 * n("water");
+        assert!((s - 0.01).abs() < 1e-15);
+        assert!((o - (0.02 + 5.0)).abs() < 1e-12);
+        assert!((h - (10.0 - 0.004)).abs() < 1e-12);
     }
 
     #[test]

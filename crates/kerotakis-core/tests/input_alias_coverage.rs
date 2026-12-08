@@ -276,8 +276,8 @@ fn ion_names_never_turn_an_element_into_its_ion() {
     assert_eq!(resolve("Ca2+").unwrap(), "Ca+2");
     assert_eq!(resolve("Cu+").unwrap(), "Cu+1");
     // `sodium`, `calcium`, `hydrogen ion`'s stem: metals/molecules, not ions.
-    assert!(resolve("sodium").is_none());
-    assert!(resolve("calcium").is_none());
+    assert_eq!(resolve("sodium").unwrap(), "Na");
+    assert_eq!(resolve("calcium").unwrap(), "Ca");
     assert_eq!(resolve("hydrogen").unwrap(), "H2");
     assert_eq!(resolve("magnesium").unwrap(), "Mg");
     // Ambiguous digit runs are not generated.
@@ -355,5 +355,28 @@ fn no_shipped_mechanism_species_is_an_alias_or_rewritten() {
         if !curated {
             assert_eq!(&SpeciesId::new(name).0, name, "{name} rewritten");
         }
+    }
+}
+
+/// Every formula a shipped mechanism pack renames to a registry key is the
+/// textbook spelling of that species, and resolves to it: the pack already
+/// means exactly that substance by it.
+#[test]
+fn mechanism_formulas_resolve_to_the_species_the_packs_mean() {
+    for (formula, key) in kerotakis_core::kinetics::packs::REGISTRY_NAMES {
+        assert_eq!(
+            species::lookup_key(formula).map(|data| data.key),
+            Some(*key),
+            "{formula} should resolve to {key}"
+        );
+        // A typed command means the registry species (engine identities of
+        // unrenamed networks stay exact; see the CH4 check above).
+        let op = parse_op(&format!("add v1 {formula} 0.001mol"))
+            .unwrap()
+            .unwrap();
+        assert!(
+            matches!(op, Operator::Add { ref species, .. } if species::lookup_key(&species.0).map(|d| d.key) == Some(*key)),
+            "{formula} typed is {key}"
+        );
     }
 }

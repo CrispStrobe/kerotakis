@@ -930,7 +930,9 @@ pub fn unpriced_notes(vessel: &Vessel) -> Vec<Event> {
                     | PairStatus::NoRegistryForm
             )
         }) || solved
-            || crate::sulfur_iv::covers(o, r);
+            || crate::sulfur_iv::covers(o, r)
+            || crate::chlorine::covers(o, r)
+            || crate::potential_redox::covers(o, r);
         let list = if (admitted || solved) && !medium_ok {
             &mut outside
         } else if covered {
@@ -944,6 +946,10 @@ pub fn unpriced_notes(vessel: &Vessel) -> Vec<Event> {
     }
     // S(IV) beside peroxide that the sulfur(IV) writer refuses says so.
     let mut events = crate::sulfur_iv::unpriced_notes(vessel);
+    // Potential-driven and concentrated-acid routes whose product the
+    // registry does not carry yet say so here, every step.
+    events.extend(crate::potential_redox::dormant_notes(vessel));
+    events.extend(crate::concentrated_sulfuric::dormant_notes(vessel));
     if !uncovered.is_empty() {
         events.push(Event::not_modeled(
             vessel.id,
@@ -1031,7 +1037,8 @@ mod tests {
         assert_eq!(status("I2/I-", "S4O6-2/S2O3-2"), PairStatus::OwnedElsewhere);
         // Iodine cannot oxidise iron(II).
         assert_eq!(status("I2/I-", "Fe+3/Fe+2"), PairStatus::NotFavourable);
-        // No registry bromine species at all.
-        assert_eq!(status("Br2/Br-", "I2/I-"), PairStatus::NoRegistryForm);
+        // Bromine is a registry species (2026-11-25); this writer has no
+        // reviewed rate for it (the potential-driven route owns Br2/I-).
+        assert_eq!(status("Br2/Br-", "I2/I-"), PairStatus::RateNotReviewed);
     }
 }

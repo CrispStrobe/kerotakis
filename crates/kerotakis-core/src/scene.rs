@@ -876,7 +876,9 @@ pub fn scene_vessel(v: &Vessel) -> SceneVessel {
         .map(|c| SceneLiquid {
             volume_l: resolved_volume_l + homogeneous_material_volume_l + material_volume_l,
             srgb: [c.r, c.g, c.b],
-            colour_word: appearance::liquid_colour_word(c, seen.cloudiness).to_string(),
+            colour_word: crate::solution_optics::indicator_colour_word(v)
+                .unwrap_or_else(|| appearance::liquid_colour_word(c, seen.cloudiness))
+                .to_string(),
             cloudiness: seen.cloudiness,
             path_length_cm: crate::vessel::path_cm_for(&v.label),
             spectral_gaps: seen.spectral_gaps.clone(),
@@ -1094,12 +1096,14 @@ pub fn scene_vessel(v: &Vessel) -> SceneVessel {
             existing.volume_l += volume_l;
             continue;
         }
-        let colour = data.and_then(|d| d.colour).unwrap_or(Colour {
-            r: 220,
-            g: 220,
-            b: 220,
-            strength: 0.0,
-        });
+        let colour = crate::appearance::thermochromic_colour(&p.species.0, v.temperature.0)
+            .or_else(|| data.and_then(|d| d.colour))
+            .unwrap_or(Colour {
+                r: 220,
+                g: 220,
+                b: 220,
+                strength: 0.0,
+            });
         solids.push(SceneSolid {
             species: p.species.0.to_string(),
             name: data
@@ -1839,7 +1843,7 @@ mod tests {
                     activity: 0.0005,
                 },
                 SpeciesDetail {
-                    name: "Cu(NH3)4+2".into(),
+                    name: "CuCO3".into(),
                     molality: 0.099,
                     activity: 0.05,
                 },
@@ -1848,7 +1852,7 @@ mod tests {
         let gapped = scene_vessel(&v).liquid.expect("a liquid");
         assert_eq!(
             gapped.spectral_gaps,
-            vec!["Cu(NH3)4+2".to_string()],
+            vec!["CuCO3".to_string()],
             "the scene names what the prose names"
         );
         // And it is still only an admission. The engine did not invent the
@@ -2062,6 +2066,7 @@ mod tests {
             source: None,
             particle_size_um: None,
             suspended_fraction: None,
+            heat_denatured: false,
         });
         v.temperature = crate::Kelvin(293.15);
         v.elapsed_seconds = 60.0;

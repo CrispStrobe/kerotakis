@@ -6,50 +6,77 @@
     "pitzer"
   ],
   "counts": {
-    "bookable-unclaimed": 136,
-    "declined": 15,
-    "registry-solid": 45,
-    "unbookable": 385
+    "bookable-unclaimed": 183,
+    "declined": 11,
+    "registry-solid": 73,
+    "unbookable": 321
   },
   "registry_solids_matched": [
     "Ag",
     "Ag2CO3",
+    "Ag2CrO4",
+    "Ag2O",
     "Ag3PO4",
     "AgBr",
     "AgCl",
     "AgI",
+    "Al(OH)3",
+    "Al2O3",
     "BaCO3",
+    "BaCrO4",
     "BaSO4",
     "Ca(OH)2",
     "Ca3(PO4)2",
     "CaCO3",
     "CaO",
+    "CoCl2",
     "Cu",
     "Cu(OH)2",
+    "Cu2(OH)2CO3",
+    "Cu2Fe(CN)6",
     "Cu2O",
+    "Cu2S",
+    "CuCl2",
     "CuO",
+    "CuS",
     "CuSO4",
     "Fe(OH)2",
     "Fe(OH)3",
     "Fe2O3",
+    "Fe3O4",
+    "FeS",
+    "K2Cr2O7",
+    "K2CrO4",
+    "K2SO4",
     "KCl",
     "Mg(OH)2",
+    "MgCO3",
     "MgO",
     "MnO2",
     "Na2SO4",
     "NaCl",
     "NaHCO3",
+    "Ni(OH)2",
     "Pb",
     "PbCO3",
+    "PbCrO4",
     "PbI2",
+    "PbO",
+    "PbS",
     "PbSO4",
+    "Prussian_blue",
     "S",
     "SiO2",
     "Zn",
     "Zn(OH)2",
+    "Zn2Fe(CN)6",
+    "ZnCO3",
+    "ZnO",
+    "ZnS",
     "ZnSO4",
     "antlerite",
     "atacamite",
+    "bischofite",
     "brochantite",
     "chalcanthite",
     "epsomite",
@@ -87,6 +114,34 @@
         {
           "database": "wateq4f",
           "phase": "Ag2CO3"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "Ag2CrO4",
+      "registry_species": "Ag2CrO4",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Ag2CrO4"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "Ag2O",
+      "registry_species": "Ag2O",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Ag2O"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Ag2O"
         }
       ],
       "class": "registry-solid"
@@ -156,6 +211,42 @@
       "class": "registry-solid"
     },
     {
+      "formula": "Al(OH)3",
+      "registry_species": "Al(OH)3",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Al(OH)3(am)"
+        },
+        {
+          "database": "minteq.v4",
+          "phase": "Gibbsite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Al(OH)3(a)"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Gibbsite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "Al2O3",
+      "registry_species": "Al2O3",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Al2O3"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
       "formula": "BaCO3",
       "registry_species": "BaCO3",
       "reason": null,
@@ -167,6 +258,18 @@
         {
           "database": "wateq4f",
           "phase": "Witherite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "BaCrO4",
+      "registry_species": "BaCrO4",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "BaCrO4"
         }
       ],
       "class": "registry-solid"
@@ -268,6 +371,18 @@
       "class": "registry-solid"
     },
     {
+      "formula": "CoCl2",
+      "registry_species": "CoCl2",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CoCl2"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
       "formula": "Cu",
       "registry_species": "Cu",
       "reason": null,
@@ -300,6 +415,34 @@
       "class": "registry-solid"
     },
     {
+      "formula": "Cu2(OH)2CO3",
+      "registry_species": "Cu2(OH)2CO3",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Malachite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Malachite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "Cu2(Ferrocyanide)",
+      "registry_species": "Cu2Fe(CN)6",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Cu_hexacyanoferrate_II"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
       "formula": "Cu2O",
       "registry_species": "Cu2O",
       "reason": null,
@@ -316,6 +459,38 @@
       "class": "registry-solid"
     },
     {
+      "formula": "Cu2S",
+      "registry_species": "Cu2S",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Chalcocite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Chalcocite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "CuCl2",
+      "registry_species": "CuCl2",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Melanothallite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Melanothallite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
       "formula": "CuO",
       "registry_species": "CuO",
       "reason": null,
@@ -327,6 +502,22 @@
         {
           "database": "wateq4f",
           "phase": "Tenorite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "CuS",
+      "registry_species": "CuS",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Covellite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Covellite"
         }
       ],
       "class": "registry-solid"
@@ -400,6 +591,82 @@
       "class": "registry-solid"
     },
     {
+      "formula": "Fe3O4",
+      "registry_species": "Fe3O4",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Magnetite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Magnetite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "FeS",
+      "registry_species": "FeS",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "FeS(ppt)"
+        },
+        {
+          "database": "minteq.v4",
+          "phase": "Mackinawite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "FeS(ppt)"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Mackinawite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "K2Cr2O7",
+      "registry_species": "K2Cr2O7",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "K2Cr2O7"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "K2CrO4",
+      "registry_species": "K2CrO4",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "K2CrO4"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "K2SO4",
+      "registry_species": "K2SO4",
+      "reason": null,
+      "phases": [
+        {
+          "database": "pitzer",
+          "phase": "Arcanite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
       "formula": "KCl",
       "registry_species": "KCl",
       "reason": null,
@@ -431,6 +698,26 @@
         {
           "database": "wateq4f",
           "phase": "Brucite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "MgCO3",
+      "registry_species": "MgCO3",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Magnesite"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Magnesite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Magnesite"
         }
       ],
       "class": "registry-solid"
@@ -536,6 +823,22 @@
       "class": "registry-solid"
     },
     {
+      "formula": "Ni(OH)2",
+      "registry_species": "Ni(OH)2",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Ni(OH)2"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Ni(OH)2"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
       "formula": "Pb",
       "registry_species": "Pb",
       "reason": null,
@@ -568,6 +871,18 @@
       "class": "registry-solid"
     },
     {
+      "formula": "PbCrO4",
+      "registry_species": "PbCrO4",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "PbCrO4"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
       "formula": "PbI2",
       "registry_species": "PbI2",
       "reason": null,
@@ -584,6 +899,62 @@
       "class": "registry-solid"
     },
     {
+      "formula": "PbO",
+      "registry_species": "PbO",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Litharge"
+        },
+        {
+          "database": "minteq.v4",
+          "phase": "Massicot"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Litharge"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Massicot"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "PbO:0.33H2O",
+      "registry_species": "PbO",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "PbO:0.3H2O"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "PbO:0.3H2O"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "PbS",
+      "registry_species": "PbS",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Galena"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Galena"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
       "formula": "PbSO4",
       "registry_species": "PbSO4",
       "reason": null,
@@ -595,6 +966,18 @@
         {
           "database": "wateq4f",
           "phase": "Anglesite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "Fe4(Ferrocyanide)3",
+      "registry_species": "Prussian_blue",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Prussian_blue"
         }
       ],
       "class": "registry-solid"
@@ -740,6 +1123,90 @@
       "class": "registry-solid"
     },
     {
+      "formula": "Zn2(Ferrocyanide)",
+      "registry_species": "Zn2Fe(CN)6",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Zn_hexacyanoferrate_II"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "ZnCO3",
+      "registry_species": "ZnCO3",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Smithsonite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Smithsonite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "ZnO",
+      "registry_species": "ZnO",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Zincite"
+        },
+        {
+          "database": "minteq.v4",
+          "phase": "ZnO(active)"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Zincite(c)"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "ZnO(a)"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "ZnS",
+      "registry_species": "ZnS",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Sphalerite"
+        },
+        {
+          "database": "minteq.v4",
+          "phase": "Wurtzite"
+        },
+        {
+          "database": "minteq.v4",
+          "phase": "ZnS(am)"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Sphalerite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Wurtzite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "ZnS(a)"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
       "formula": "ZnSO4",
       "registry_species": "ZnSO4",
       "reason": null,
@@ -783,6 +1250,18 @@
         {
           "database": "wateq4f",
           "phase": "Atacamite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "MgCl2:6H2O",
+      "registry_species": "bischofite",
+      "reason": null,
+      "phases": [
+        {
+          "database": "pitzer",
+          "phase": "Bischofite"
         }
       ],
       "class": "registry-solid"
@@ -904,22 +1383,6 @@
       "class": "registry-solid"
     },
     {
-      "formula": "Ag2O",
-      "registry_species": null,
-      "reason": "no sourced density on PubChem; the brown AgNO3 + NaOH precipitate needs a citable crystal density before it can ship",
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Ag2O"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Ag2O"
-        }
-      ],
-      "class": "declined"
-    },
-    {
       "formula": "Ag2SO4",
       "registry_species": null,
       "reason": "about 0.8 g/100 mL soluble; only a precipitate from concentrated mixtures, and an unverified addition could change existing silver/sulfate vessels",
@@ -976,22 +1439,6 @@
       "class": "declined"
     },
     {
-      "formula": "Cu2(OH)2CO3",
-      "registry_species": null,
-      "reason": "malachite: the real CuSO4 + Na2CO3 product, but it competes with Cu(OH)2 and the copper hydroxy-sulfates; needs an engine run",
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Malachite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Malachite"
-        }
-      ],
-      "class": "declined"
-    },
-    {
       "formula": "FeCO3",
       "registry_species": null,
       "reason": "siderite competes with the iron(II) hydroxide verdicts; needs an engine run",
@@ -1007,26 +1454,6 @@
         {
           "database": "wateq4f",
           "phase": "Siderite(d)(3)"
-        }
-      ],
-      "class": "declined"
-    },
-    {
-      "formula": "MgCO3",
-      "registry_species": null,
-      "reason": "magnesite does not nucleate at bench temperature; needs a kinetic floor (as hydroxylapatite has) before it may be posed",
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Magnesite"
-        },
-        {
-          "database": "pitzer",
-          "phase": "Magnesite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Magnesite"
         }
       ],
       "class": "declined"
@@ -1152,20 +1579,112 @@
       "class": "declined"
     },
     {
-      "formula": "ZnCO3",
+      "formula": "(Co(NH3)5Cl)(NO3)2",
       "registry_species": null,
-      "reason": "a bench Zn2+ + carbonate mix gives a basic carbonate, not smithsonite; needs review",
+      "reason": null,
       "phases": [
         {
           "database": "minteq.v4",
-          "phase": "Smithsonite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Smithsonite"
+          "phase": "(Co(NH3)5Cl)(NO3)2"
         }
       ],
-      "class": "declined"
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "(Co(NH3)5Cl)Br2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "(Co(NH3)5Cl)Br2"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "(Co(NH3)5Cl)Cl2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "(Co(NH3)5Cl)Cl2"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "(Co(NH3)5Cl)I2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "(Co(NH3)5Cl)I2"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "(Co(NH3)5OH2)Cl3",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "(Co(NH3)5OH2)Cl3"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "(Co(NH3)6)(NO3)3",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "(Co(NH3)6)(NO3)3"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "(Co(NH3)6)Br3",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "(Co(NH3)6)Br3"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "(Co(NH3)6)Cl3",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "(Co(NH3)6)Cl3"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "(Co(NH3)6)I3",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "(Co(NH3)6)I3"
+        }
+      ],
+      "class": "bookable-unclaimed"
     },
     {
       "formula": "(H3O)Fe3(SO4)2(OH)6",
@@ -1196,6 +1715,18 @@
       "class": "bookable-unclaimed"
     },
     {
+      "formula": "(NH4)2CrO4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "(NH4)2CrO4"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
       "formula": "Ag2S",
       "registry_species": null,
       "reason": null,
@@ -1207,6 +1738,86 @@
         {
           "database": "wateq4f",
           "phase": "Acanthite"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Ag3(Ferricyanide)",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Ag_hexacyanoferrate_III"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Ag4(Ferrocyanide)",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Ag_hexacyanoferrate_II"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Al4(OH)10SO4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Al4(OH)10SO4"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Basaluminite"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "AlOHSO4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "AlOHSO4"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Jurbanite"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "AlOOH",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Boehmite"
+        },
+        {
+          "database": "minteq.v4",
+          "phase": "Diaspore"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Boehmite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Diaspore"
         }
       ],
       "class": "bookable-unclaimed"
@@ -1255,6 +1866,18 @@
         {
           "database": "minteq.v4",
           "phase": "BaS"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CaCrO4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CaCrO4"
         }
       ],
       "class": "bookable-unclaimed"
@@ -1319,6 +1942,278 @@
         {
           "database": "wateq4f",
           "phase": "Anhydrite"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Co(BO2)2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Co(BO2)2"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Co(OH)2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Co(OH)2"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Co(OH)3",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Co(OH)3"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Co3(PO4)2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Co3(PO4)2"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Co3O4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Co3O4"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CoCO3",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CoCO3"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CoCl2:6H2O",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CoCl2:6H2O"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CoFe2O4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CoFe2O4"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CoHPO4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CoHPO4"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CoO",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CoO"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CoS",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CoS(alpha)"
+        },
+        {
+          "database": "minteq.v4",
+          "phase": "CoS(beta)"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CoSO4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CoSO4"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CoSO4:6H2O",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CoSO4:6H2O"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Cr",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Crmetal"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Cr(OH)2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Cr(OH)2"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Cr(OH)3",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Cr(OH)3"
+        },
+        {
+          "database": "minteq.v4",
+          "phase": "Cr(OH)3(am)"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Cr2O3",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Cr2O3"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CrBr3",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CrBr3"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CrCl2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CrCl2"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CrCl3",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CrCl3"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CrI3",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CrI3"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CrO3",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CrO3"
         }
       ],
       "class": "bookable-unclaimed"
@@ -1411,22 +2306,6 @@
         {
           "database": "wateq4f",
           "phase": "Cu2(OH)3NO3"
-        }
-      ],
-      "class": "bookable-unclaimed"
-    },
-    {
-      "formula": "Cu2S",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Chalcocite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Chalcocite"
         }
       ],
       "class": "bookable-unclaimed"
@@ -1544,17 +2423,13 @@
       "class": "bookable-unclaimed"
     },
     {
-      "formula": "CuCl2",
+      "formula": "CuCrO4",
       "registry_species": null,
       "reason": null,
       "phases": [
         {
           "database": "minteq.v4",
-          "phase": "Melanothallite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Melanothallite"
+          "phase": "CuCrO4"
         }
       ],
       "class": "bookable-unclaimed"
@@ -1631,22 +2506,6 @@
         {
           "database": "minteq.v4",
           "phase": "CuOCuSO4"
-        }
-      ],
-      "class": "bookable-unclaimed"
-    },
-    {
-      "formula": "CuS",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Covellite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Covellite"
         }
       ],
       "class": "bookable-unclaimed"
@@ -1732,22 +2591,6 @@
       "class": "bookable-unclaimed"
     },
     {
-      "formula": "Fe3O4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Magnetite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Magnetite"
-        }
-      ],
-      "class": "bookable-unclaimed"
-    },
-    {
       "formula": "Fe3S4",
       "registry_species": null,
       "reason": null,
@@ -1759,6 +2602,30 @@
         {
           "database": "wateq4f",
           "phase": "Greigite"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "FeAl2O4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Hercynite"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "FeCr2O4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "FeCr2O4"
         }
       ],
       "class": "bookable-unclaimed"
@@ -1795,30 +2662,6 @@
         {
           "database": "wateq4f",
           "phase": "Strengite"
-        }
-      ],
-      "class": "bookable-unclaimed"
-    },
-    {
-      "formula": "FeS",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "FeS(ppt)"
-        },
-        {
-          "database": "minteq.v4",
-          "phase": "Mackinawite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "FeS(ppt)"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Mackinawite"
         }
       ],
       "class": "bookable-unclaimed"
@@ -1928,18 +2771,6 @@
       "class": "bookable-unclaimed"
     },
     {
-      "formula": "K2SO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "pitzer",
-          "phase": "Arcanite"
-        }
-      ],
-      "class": "bookable-unclaimed"
-    },
-    {
       "formula": "K8H6(SO4)7",
       "registry_species": null,
       "reason": null,
@@ -1947,6 +2778,38 @@
         {
           "database": "pitzer",
           "phase": "Misenite"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "KAl(SO4)2:12H2O",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "K-Alum"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "AlumK"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "KAl3(SO4)2(OH)6",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Alunite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Alunite"
         }
       ],
       "class": "bookable-unclaimed"
@@ -2056,6 +2919,18 @@
       "class": "bookable-unclaimed"
     },
     {
+      "formula": "MgAl2O4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Spinel"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
       "formula": "MgCO3:3H2O",
       "registry_species": null,
       "reason": null,
@@ -2116,13 +2991,25 @@
       "class": "bookable-unclaimed"
     },
     {
-      "formula": "MgCl2:6H2O",
+      "formula": "MgCr2O4",
       "registry_species": null,
       "reason": null,
       "phases": [
         {
-          "database": "pitzer",
-          "phase": "Bischofite"
+          "database": "minteq.v4",
+          "phase": "MgCr2O4"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "MgCrO4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "MgCrO4"
         }
       ],
       "class": "bookable-unclaimed"
@@ -2420,6 +3307,30 @@
       "class": "bookable-unclaimed"
     },
     {
+      "formula": "Na2Cr2O7",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Na2Cr2O7"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Na2CrO4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Na2CrO4"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
       "formula": "Na2Mg(SO4)2:4H2O",
       "registry_species": null,
       "reason": null,
@@ -2552,6 +3463,126 @@
       "class": "bookable-unclaimed"
     },
     {
+      "formula": "Ni3(PO4)2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Ni3(PO4)2"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Ni3(PO4)2"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Ni4(OH)6SO4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Ni4(OH)6SO4"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Ni4(OH)6SO4"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "NiCO3",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "NiCO3"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "NiCO3"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "NiO",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Bunsenite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Bunsenite"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "NiS",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "NiS(alpha)"
+        },
+        {
+          "database": "minteq.v4",
+          "phase": "NiS(beta)"
+        },
+        {
+          "database": "minteq.v4",
+          "phase": "NiS(gamma)"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Millerite"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "NiSO4:6H2O",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Retgersite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Retgersite"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "NiSO4:7H2O",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Morenosite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Morenosite"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
       "formula": "Pb(BO2)2",
       "registry_species": null,
       "reason": null,
@@ -2575,6 +3606,18 @@
         {
           "database": "minteq.v4",
           "phase": "Pb10(OH)6O(CO3)6"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Pb2(Ferrocyanide)",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Pb_hexacyanoferrate_II"
         }
       ],
       "class": "bookable-unclaimed"
@@ -2780,6 +3823,38 @@
       "class": "bookable-unclaimed"
     },
     {
+      "formula": "PbAl3(PO4)2(OH)5:H2O",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Plumbgummite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Plumbogummite"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "PbAl3PO4SO4(OH)6",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Hinsdalite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Hinsdalite"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
       "formula": "PbHPO4",
       "registry_species": null,
       "reason": null,
@@ -2791,30 +3866,6 @@
         {
           "database": "wateq4f",
           "phase": "PbHPO4"
-        }
-      ],
-      "class": "bookable-unclaimed"
-    },
-    {
-      "formula": "PbO",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Litharge"
-        },
-        {
-          "database": "minteq.v4",
-          "phase": "Massicot"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Litharge"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Massicot"
         }
       ],
       "class": "bookable-unclaimed"
@@ -2836,22 +3887,6 @@
       "class": "bookable-unclaimed"
     },
     {
-      "formula": "PbO:0.33H2O",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "PbO:0.3H2O"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "PbO:0.3H2O"
-        }
-      ],
-      "class": "bookable-unclaimed"
-    },
-    {
       "formula": "PbOHCl",
       "registry_species": null,
       "reason": null,
@@ -2868,17 +3903,13 @@
       "class": "bookable-unclaimed"
     },
     {
-      "formula": "PbS",
+      "formula": "SrCrO4",
       "registry_species": null,
       "reason": null,
       "phases": [
         {
           "database": "minteq.v4",
-          "phase": "Galena"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Galena"
+          "phase": "SrCrO4"
         }
       ],
       "class": "bookable-unclaimed"
@@ -3084,62 +4115,6 @@
       "class": "bookable-unclaimed"
     },
     {
-      "formula": "ZnO",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Zincite"
-        },
-        {
-          "database": "minteq.v4",
-          "phase": "ZnO(active)"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Zincite(c)"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "ZnO(a)"
-        }
-      ],
-      "class": "bookable-unclaimed"
-    },
-    {
-      "formula": "ZnS",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Sphalerite"
-        },
-        {
-          "database": "minteq.v4",
-          "phase": "Wurtzite"
-        },
-        {
-          "database": "minteq.v4",
-          "phase": "ZnS(am)"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Sphalerite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Wurtzite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "ZnS(a)"
-        }
-      ],
-      "class": "bookable-unclaimed"
-    },
-    {
       "formula": "ZnSO4:6H2O",
       "registry_species": null,
       "reason": null,
@@ -3188,114 +4163,6 @@
       "class": "bookable-unclaimed"
     },
     {
-      "formula": "(Co(NH3)5Cl)(NO3)2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "(Co(NH3)5Cl)(NO3)2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "(Co(NH3)5Cl)Br2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "(Co(NH3)5Cl)Br2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "(Co(NH3)5Cl)Cl2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "(Co(NH3)5Cl)Cl2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "(Co(NH3)5Cl)I2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "(Co(NH3)5Cl)I2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "(Co(NH3)5OH2)Cl3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "(Co(NH3)5OH2)Cl3"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "(Co(NH3)6)(NO3)3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "(Co(NH3)6)(NO3)3"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "(Co(NH3)6)Br3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "(Co(NH3)6)Br3"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "(Co(NH3)6)Cl3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "(Co(NH3)6)Cl3"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "(Co(NH3)6)I3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "(Co(NH3)6)I3"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "(HNaK)0.09Mg0.29Fe0.24Al1.57Si3.93O10(OH)2",
       "registry_species": null,
       "reason": null,
@@ -3331,18 +4198,6 @@
         {
           "database": "wateq4f",
           "phase": "Uramphite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "(NH4)2CrO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "(NH4)2CrO4"
         }
       ],
       "class": "unbookable"
@@ -3403,18 +4258,6 @@
         {
           "database": "minteq.v4",
           "phase": "(VO)3(PO4)2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "Ag2CrO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Ag2CrO4"
         }
       ],
       "class": "unbookable"
@@ -3544,30 +4387,6 @@
       "class": "unbookable"
     },
     {
-      "formula": "Al(OH)3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Al(OH)3(am)"
-        },
-        {
-          "database": "minteq.v4",
-          "phase": "Gibbsite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Al(OH)3(a)"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Gibbsite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "Al2(MoO4)3",
       "registry_species": null,
       "reason": null,
@@ -3575,18 +4394,6 @@
         {
           "database": "minteq.v4",
           "phase": "Al2(MoO4)3"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "Al2O3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Al2O3"
         }
       ],
       "class": "unbookable"
@@ -3628,22 +4435,6 @@
       "class": "unbookable"
     },
     {
-      "formula": "Al4(OH)10SO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Al4(OH)10SO4"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Basaluminite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "AlAsO4:2H2O",
       "registry_species": null,
       "reason": null,
@@ -3655,46 +4446,6 @@
         {
           "database": "wateq4f",
           "phase": "AlAsO4:2H2O"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "AlOHSO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "AlOHSO4"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Jurbanite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "AlOOH",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Boehmite"
-        },
-        {
-          "database": "minteq.v4",
-          "phase": "Diaspore"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Boehmite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Diaspore"
         }
       ],
       "class": "unbookable"
@@ -3875,18 +4626,6 @@
         {
           "database": "minteq.v4",
           "phase": "Ba3(VO4)2:4H2O"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "BaCrO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "BaCrO4"
         }
       ],
       "class": "unbookable"
@@ -4256,18 +4995,6 @@
       "class": "unbookable"
     },
     {
-      "formula": "CaCrO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CaCrO4"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "CaF2",
       "registry_species": null,
       "reason": null,
@@ -4423,6 +5150,18 @@
         {
           "database": "wateq4f",
           "phase": "Cd(OH)2(a)"
+        }
+      ],
+      "class": "unbookable"
+    },
+    {
+      "formula": "Cd2(Ferrocyanide)",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Cd_hexacyanoferrate_II"
         }
       ],
       "class": "unbookable"
@@ -4760,42 +5499,6 @@
       "class": "unbookable"
     },
     {
-      "formula": "Co(BO2)2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Co(BO2)2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "Co(OH)2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Co(OH)2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "Co(OH)3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Co(OH)3"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "Co3(AsO4)2",
       "registry_species": null,
       "reason": null,
@@ -4803,66 +5506,6 @@
         {
           "database": "minteq.v4",
           "phase": "Co3(AsO4)2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "Co3(PO4)2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Co3(PO4)2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "Co3O4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Co3O4"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CoCO3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CoCO3"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CoCl2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CoCl2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CoCl2:6H2O",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CoCl2:6H2O"
         }
       ],
       "class": "unbookable"
@@ -4892,30 +5535,6 @@
       "class": "unbookable"
     },
     {
-      "formula": "CoFe2O4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CoFe2O4"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CoHPO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CoHPO4"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "CoMoO4",
       "registry_species": null,
       "reason": null,
@@ -4923,58 +5542,6 @@
         {
           "database": "minteq.v4",
           "phase": "CoMoO4"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CoO",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CoO"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CoS",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CoS(alpha)"
-        },
-        {
-          "database": "minteq.v4",
-          "phase": "CoS(beta)"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CoSO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CoSO4"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CoSO4:6H2O",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CoSO4:6H2O"
         }
       ],
       "class": "unbookable"
@@ -5016,94 +5583,6 @@
       "class": "unbookable"
     },
     {
-      "formula": "Cr",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Crmetal"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "Cr(OH)2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Cr(OH)2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "Cr(OH)3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Cr(OH)3"
-        },
-        {
-          "database": "minteq.v4",
-          "phase": "Cr(OH)3(am)"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "Cr2O3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Cr2O3"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CrBr3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CrBr3"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CrCl2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CrCl2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CrCl3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CrCl3"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "CrF3",
       "registry_species": null,
       "reason": null,
@@ -5111,30 +5590,6 @@
         {
           "database": "minteq.v4",
           "phase": "CrF3"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CrI3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CrI3"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CrO3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CrO3"
         }
       ],
       "class": "unbookable"
@@ -5235,18 +5690,6 @@
         {
           "database": "minteq.v4",
           "phase": "Cu3Se2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CuCrO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CuCrO4"
         }
       ],
       "class": "unbookable"
@@ -5452,18 +5895,6 @@
       "class": "unbookable"
     },
     {
-      "formula": "FeAl2O4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Hercynite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "FeAsO4:2H2O",
       "registry_species": null,
       "reason": null,
@@ -5475,18 +5906,6 @@
         {
           "database": "wateq4f",
           "phase": "Scorodite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "FeCr2O4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "FeCr2O4"
         }
       ],
       "class": "unbookable"
@@ -5868,30 +6287,6 @@
       "class": "unbookable"
     },
     {
-      "formula": "K2Cr2O7",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "K2Cr2O7"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "K2CrO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "K2CrO4"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "K2MoO4",
       "registry_species": null,
       "reason": null,
@@ -5911,38 +6306,6 @@
         {
           "database": "minteq.v4",
           "phase": "K2SeO4"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "KAl(SO4)2:12H2O",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "K-Alum"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "AlumK"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "KAl3(SO4)2(OH)6",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Alunite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Alunite"
         }
       ],
       "class": "unbookable"
@@ -6196,42 +6559,6 @@
       "class": "unbookable"
     },
     {
-      "formula": "MgAl2O4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Spinel"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "MgCr2O4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "MgCr2O4"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "MgCrO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "MgCrO4"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "MgF2",
       "registry_species": null,
       "reason": null,
@@ -6448,30 +6775,6 @@
       "class": "unbookable"
     },
     {
-      "formula": "Na2Cr2O7",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Na2Cr2O7"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "Na2CrO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Na2CrO4"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "Na2Mo2O7",
       "registry_species": null,
       "reason": null,
@@ -6652,22 +6955,6 @@
       "class": "unbookable"
     },
     {
-      "formula": "Ni(OH)2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Ni(OH)2"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Ni(OH)2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "Ni2SiO4",
       "registry_species": null,
       "reason": null,
@@ -6696,54 +6983,6 @@
       "class": "unbookable"
     },
     {
-      "formula": "Ni3(PO4)2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Ni3(PO4)2"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Ni3(PO4)2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "Ni4(OH)6SO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Ni4(OH)6SO4"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Ni4(OH)6SO4"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "NiCO3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "NiCO3"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "NiCO3"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "NiMoO4",
       "registry_species": null,
       "reason": null,
@@ -6751,78 +6990,6 @@
         {
           "database": "minteq.v4",
           "phase": "NiMoO4"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "NiO",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Bunsenite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Bunsenite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "NiS",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "NiS(alpha)"
-        },
-        {
-          "database": "minteq.v4",
-          "phase": "NiS(beta)"
-        },
-        {
-          "database": "minteq.v4",
-          "phase": "NiS(gamma)"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Millerite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "NiSO4:6H2O",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Retgersite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Retgersite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "NiSO4:7H2O",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Morenosite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Morenosite"
         }
       ],
       "class": "unbookable"
@@ -6944,38 +7111,6 @@
       "class": "unbookable"
     },
     {
-      "formula": "PbAl3(PO4)2(OH)5:H2O",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Plumbgummite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Plumbogummite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "PbAl3PO4SO4(OH)6",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Hinsdalite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Hinsdalite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "PbBrF",
       "registry_species": null,
       "reason": null,
@@ -7003,18 +7138,6 @@
         {
           "database": "wateq4f",
           "phase": "Matlockite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "PbCrO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "PbCrO4"
         }
       ],
       "class": "unbookable"
@@ -7475,18 +7598,6 @@
         {
           "database": "wateq4f",
           "phase": "Sr-Autunite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "SrCrO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "SrCrO4"
         }
       ],
       "class": "unbookable"
