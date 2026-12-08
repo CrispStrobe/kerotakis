@@ -8739,6 +8739,7 @@ impl PhreeqcEquilibrator {
                     setup.db_tag,
                     value_fn,
                     SecondaryFirstHint::Auto,
+                    None,
                 );
                 answer.provenance.filter(|fresh| {
                     (fresh.dataset.clone(), fresh.model.clone()) == previous_route
