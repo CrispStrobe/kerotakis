@@ -8,11 +8,12 @@
 import { seriesPoints } from "./chart";
 import type { FeedEntry } from "./session.svelte";
 import { t } from "./i18n.svelte";
+import { reportMarkdown, type LabWork } from "./labWork";
 import { engineText } from "./engineText";
 
 export function notebookMarkdown(
   entries: FeedEntry[],
-  meta: { title?: string; date?: string; register?: string } = {},
+  meta: { title?: string; date?: string; register?: string; labWork?: LabWork } = {},
 ): string {
   const out: string[] = [];
   out.push(`# ${meta.title ?? t("Kerotakis lab notebook")}`);
@@ -22,13 +23,27 @@ export function notebookMarkdown(
   if (line2.length > 0) out.push("", line2.join(" · "));
   out.push("");
 
+  if (meta.labWork) out.push(...reportMarkdown(meta.labWork));
+
   for (const entry of entries) {
     switch (entry.kind) {
       case "command":
         out.push("```", `kero> ${entry.text}`, "```");
         break;
       case "line":
-        out.push(engineText(entry.text), "");
+        if (entry.text && !/^v\d+:$/i.test(entry.text)) out.push(engineText(entry.text), "");
+        for (const warning of entry.warnings ?? []) {
+          out.push(`> ${engineText(warning)}`, "");
+        }
+        for (const limit of entry.modelLimits ?? []) {
+          out.push(`> **${t("model limits")}** · ${engineText(limit)}`, "");
+        }
+        for (const source of entry.solverProvenance?.sources ?? []) {
+          const details = [source.engine, source.dataset, source.model, source.routing]
+            .filter(Boolean).map(engineText).join(" · ");
+          if (details) out.push(`> **${t("solver sources")}** · ${details}`);
+          out.push(...source.datasetSources.map((citation) => `> - ${citation}`), "");
+        }
         break;
       case "note":
         out.push(`*${engineText(entry.text)}*`, "");

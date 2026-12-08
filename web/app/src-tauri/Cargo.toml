@@ -43,6 +43,12 @@ kerotakis-cea = { path = "../../../crates/kerotakis-cea" }
 kerotakis-stack = { path = "../../../crates/kerotakis-stack" }
 kerotakis-safety = { path = "../../../crates/kerotakis-safety" }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSOpenPanel", "NSPrintInfo", "NSPrintOperation", "NSResponder", "NSSavePanel", "NSSharingService", "NSView", "NSWindow"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSGeometry", "NSString", "NSURL"] }
+objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "objc2-app-kit", "WKWebView"] }
+
 [target.'cfg(target_os = "ios")'.dependencies]
 block2 = "0.6"
 objc2 = "0.6"

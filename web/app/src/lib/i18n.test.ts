@@ -141,12 +141,6 @@ describe("i18n", () => {
       expect(untranslated(strings)).toEqual([]);
     });
 
-    it("every curated reaction blurb has German — the picker renders t(detail.blurb)", () => {
-      const strings = authored(read("components/ReactPicker.svelte"));
-      expect(strings.length).toBe(5);
-      expect(untranslated(strings)).toEqual([]);
-    });
-
     it("every deployed-apparatus tool name has German", () => {
       const table = /const toolNames[^=]*=\s*\{([^}]*)\}/.exec(read("components/DeployedApparatus.svelte"));
       expect(table).not.toBeNull();

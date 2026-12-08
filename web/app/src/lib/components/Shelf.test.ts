@@ -194,32 +194,27 @@ describe("the hazard mark reaches the learner at choosing time", () => {
       catalog: catalogMap([]),
     });
 
-  /** Svelte interleaves its scope class, so the token is what to look for. */
-  const mark = (html: string): RegExp => /<span class="hazard[^"]*"/;
-  const unassessedMark = /<span class="hazard[^"]*\bunassessed\b[^"]*"/;
-
-  it("marks an assessed hazard on the row, not only behind the (i)", () => {
+  it("integrates an assessed warning into the information button", () => {
     const html = withHazards({ hazards: ["corrosive"], hazard_assessed: true });
-    expect(html).toMatch(mark(html));
-    expect(html).not.toMatch(unassessedMark);
-    expect(html).toContain('aria-label="corrosive"');
-    // The glyph a sighted reader sees, and the words everyone else hears.
-    expect(html).toContain("\u26a0");
-  });
-
-  it("marks an unassessed species differently, and says so in words", () => {
-    const html = withHazards({ hazard_assessed: false });
-    expect(html).toMatch(unassessedMark);
-    expect(html).toContain('aria-label="hazards unassessed"');
-    // Not the warning triangle: "we have not looked" is not a warning.
-    expect(html).not.toContain("\u26a0");
-  });
-
-  it("marks a species assessed as clean with nothing at all", () => {
-    // The whole scheme rests on this: an empty hazard row is the only
-    // state that gets no glyph, which is what makes the other two mean
-    // something.
-    const html = withHazards({ hazards: [], hazard_assessed: true });
+    expect(html).toMatch(/<button[^>]+data-indicator="warning"[^>]+aria-label="about hydrochloric acid · corrosive"/);
+    expect(html).toContain("⚠");
     expect(html).not.toContain('class="hazard');
+  });
+
+  it("distinguishes an unassessed species from an assessed warning", () => {
+    const html = withHazards({ hazard_assessed: false });
+    expect(html).toMatch(/<button[^>]+data-indicator="unknown"[^>]+aria-label="about hydrochloric acid · hazards unassessed"/);
+    expect(html).not.toContain("⚠");
+  });
+
+  it("keeps known hazards visible when the assessment is incomplete", () => {
+    const html = withHazards({ hazards: ["corrosive"], hazard_assessed: false });
+    expect(html).toMatch(/data-indicator="warning"[^>]+aria-label="about hydrochloric acid · corrosive · hazards unassessed"/);
+  });
+
+  it("uses the regular information button when no warning was recorded", () => {
+    const html = withHazards({ hazards: [], hazard_assessed: true });
+    expect(html).not.toContain("data-indicator");
+    expect(html).toContain('aria-label="about hydrochloric acid"');
   });
 });

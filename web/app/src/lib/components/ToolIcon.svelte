@@ -9,6 +9,7 @@
 
   // 18×18 viewBox, stroke-only line art.
   const PATHS: Record<string, string> = {
+    microscope: "M 3 16 H 16 M 13 16 V 13 A 3 3 0 0 0 10 10 H 8 M 5 11 H 11 M 8 4 L 10 2 L 13 5 L 11 7 Z M 8 6 L 6 8",
     burette: "M 9 1 V 12 M 7 1 H 11 M 9 12 L 7.5 14 H 10.5 L 9 12 M 9 14 V 17 M 6 8 H 12",
     bunsen: "M 5 16 H 13 M 7 16 V 9 H 11 V 16 M 6 9 H 12 M 9 8 Q 5 5 9 1 Q 13 5 9 8 Z",
     filter: "M 2 3 H 16 L 10.5 9 V 15 L 7.5 16.5 V 9 Z",
@@ -55,7 +56,11 @@
     // Beam, post, base, and two pans hanging from the beam ends.
     balance: "M 3 5 H 15 M 9 3 V 15 M 6.4 15 H 11.6 M 1.3 5 L 3 8.7 L 4.7 5 M 13.3 5 L 15 8.7 L 16.7 5",
     // A gas syringe: graduated barrel with the plunger drawn out of it.
-    "gas-syringe": "M 2.6 6.2 H 11.4 V 11.8 H 2.6 Z M 1 9 H 2.6 M 11.4 5.2 V 12.8 M 11.4 9 H 15.4 M 15.4 6.4 V 11.6 M 5.4 6.2 V 8.4 M 8.2 6.2 V 8.4",
+    "gas-syringe": "M 5 5 H 14 Q 15 5 15 6 V 12 Q 15 13 14 13 H 5 M 5 4 V 14 M 2 6 V 12 M 2 9 H 8 M 8 6 V 12 M 15 9 H 17 M 10 5 V 7 M 12.5 5 V 7",
+    // Meter screen and the electrode suspended from its cable.
+    "ph-meter": "M 2 2 H 11 V 12 H 2 Z M 4 4.5 H 9 V 7.5 H 4 Z M 4.5 10 H 8.5 M 11 4 H 13 Q 15 4 15 6 V 9 M 14 9 H 16 V 14 Q 16 16.5 15 17 Q 14 16.5 14 14 Z",
+    // Survey meter with its circular dial and cabled pancake detector.
+    "geiger-counter": "M 2 2 H 10 V 15 H 2 Z M 3.5 8 A 2.5 2.5 0 0 1 8.5 8 Z M 6 8 L 7 6.5 M 4 12 H 8 M 10 4 H 13 Q 15 4 15 6 V 10 M 15 10 L 13.5 12 M 12 12 H 17 V 15 H 12 Z",
     // A conductivity cell: two electrodes standing in the liquid, wired up
     // to a meter. The bridge over the top is what says "a circuit", which
     // is the difference between this and a lightning bolt.

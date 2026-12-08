@@ -208,7 +208,7 @@ title = "Elephant toothpaste: catalyst dose changes how fast the foam arrives"
 intro = "Simulation activity. A real child-facing activity uses only household 3% hydrogen peroxide, adult supervision, fitted goggles and gloves. Potassium iodide demonstrations belong on a supervised school bench; stronger peroxide is virtual exploration here, not a home instruction."
 part.1 = "A fair comparison: equal peroxide, soap, vessels and elapsed time. Only the potassium iodide dose changes. The catalyst is retained in both vessels."
 part.2 = "One shared clock lets the first-order iodide dependence reach the visible gas/foam model without giving either vessel extra reaction time."
-boundary = "Prediction: v2 should make more oxygen, build a taller foam column and spill farther in the same ten seconds. Neither vessel consumes its KI inventory."
+boundary = "The higher dose produces more oxygen and builds a taller foam head in ten seconds. Both foam heads stay below the rim during this interval. Both vessels retain their potassium iodide."
 
 ["elephant-toothpaste"]
 title = "Elephant toothpaste: the soap catches oxygen; it does not make it"

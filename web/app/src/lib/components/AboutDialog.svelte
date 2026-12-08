@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { i18n, t } from "../i18n.svelte";
+  import { isTauri } from "../host/TauriHost";
   import {
     BUILD,
     COPYRIGHT,
@@ -13,9 +15,30 @@
 
   let { onclose }: { onclose: () => void } = $props();
 
+  let dialog: HTMLDialogElement;
+  onMount(() => dialog.showModal());
   let reloading = $state(false);
+  let licences = $state<string | null>(null);
+  let licenceStatus = $state<"idle" | "loading" | "failed">("idle");
   const when = $derived(builtAt(i18n.locale));
   const commit = commitUrl();
+
+  async function loadLicences(open: boolean) {
+    if (!open || licences !== null || licenceStatus === "loading") return;
+    licenceStatus = "loading";
+    try {
+      const response = await fetch(THIRD_PARTY_LICENSES);
+      if (!response.ok) throw new Error(String(response.status));
+      // The bundled generator escapes source text. Import its body without
+      // the response's frame restriction or the standalone page's styles.
+      const document = new DOMParser().parseFromString(await response.text(), "text/html");
+      if (!document.getElementById("kerotakis-license")) throw new Error("Missing licence inventory");
+      licences = document.body.innerHTML;
+      licenceStatus = "idle";
+    } catch {
+      licenceStatus = "failed";
+    }
+  }
 
   async function refresh() {
     // No confirmation: nothing is lost. Notes and preferences are in
@@ -25,20 +48,10 @@
   }
 </script>
 
-<div
-  class="scrim"
-  role="presentation"
-  onclick={onclose}
-  onkeydown={(e) => e.key === "Escape" && onclose()}
->
-  <dialog open
-    class="about"
-    aria-modal="true"
-    aria-label={t("about Kerotakis")}
-    onclick={(e) => e.stopPropagation()}
-  >
-    <button class="icon-close about-close" aria-label={t("close")} title={t("close")} onclick={onclose}>×</button>
-    <h2>Kerotakis</h2>
+<dialog bind:this={dialog} class="about" aria-labelledby="about-kerotakis" onclose={onclose}
+  onkeydown={(event) => event.stopPropagation()}>
+    <button class="icon-close about-close" aria-label={t("close")} title={t("close")} onclick={() => dialog.close()}>×</button>
+    <h2 id="about-kerotakis">{t("About Kerotakis")}</h2>
     <p class="tagline">{t("a virtual chemistry laboratory that computes real chemistry")}</p>
 
     <dl class="build">
@@ -65,33 +78,26 @@
       <dd>{COPYRIGHT}</dd>
       <dt>{t("licence")}</dt>
       <dd>
-        <a
-          href={`${THIRD_PARTY_LICENSES}#kerotakis-license`}
-          target="_blank"
-          rel="noreferrer noopener"
-        >
-          AGPL-3.0-or-later + {t("section 7 app-store permission")}
-        </a>
+        AGPL-3.0-or-later + {t("section 7 app-store permission")}
       </dd>
       <dt>{t("source")}</dt>
       <dd><a href={REPO} target="_blank" rel="noreferrer noopener">{t("on GitHub")}</a></dd>
     </dl>
 
-    <button class="refresh" onclick={refresh} disabled={reloading}>
-      {reloading ? t("reloading…") : t("reload, discarding cached files")}
-    </button>
-    <p class="note">
-      {t("Clears the cached app so a new version is fetched. Your notes and settings are kept.")}
-    </p>
-    <a
-      class="legal-link"
-      href={`${THIRD_PARTY_LICENSES}?lang=${encodeURIComponent(i18n.locale)}`}
-      target="_blank"
-      rel="noreferrer noopener"
-    >{t("open complete open-source licences")}</a>
+    <h3>{t("Licences and legal notice")}</h3>
+    <details class="licence-details" ontoggle={(event) => void loadLicences(event.currentTarget.open)}>
+      <summary>{t("open complete open-source licences")}</summary>
+      {#if licences !== null}
+        <div class="licence-inventory">{@html licences}</div>
+      {:else if licenceStatus === "failed"}
+        <p role="status">{t("Could not load the bundled licences.")}</p>
+      {/if}
+    </details>
     <p class="note">
       {t("The complete dependency licences are bundled with this app and work offline.")}
     </p>
+
+    <p><a href="https://crispstrobe.github.io/impressum.html" target="_blank" rel="noreferrer noopener">{t("Publisher and legal notice")}</a></p>
 
     <h3>{t("Your freedoms and warranty")}</h3>
     <p class="note legal-notice">
@@ -123,18 +129,19 @@
         </ul>
       </section>
     {/each}
-  </dialog>
-</div>
+    {#if !isTauri()}
+      <details>
+        <summary>{t("Maintenance")}</summary>
+        <button class="refresh" onclick={refresh} disabled={reloading}>
+          {reloading ? t("reloading…") : t("reload, discarding cached files")}
+        </button>
+        <p class="note">{t("Clears the cached app so a new version is fetched. Your notes and settings are kept.")}</p>
+      </details>
+    {/if}
+</dialog>
 
 <style>
-  .scrim {
-    position: fixed;
-    inset: 0;
-    background: var(--scrim);
-    display: grid;
-    place-items: center;
-    z-index: 60;
-  }
+  .about::backdrop { background: var(--scrim); }
   .about-close {
     position: sticky;
     top: 0;
@@ -200,16 +207,25 @@
     padding-left: 0.7rem;
     border-left: 0.2rem solid var(--primary);
   }
-  .legal-link {
-    display: grid;
-    place-items: center;
+  .licence-details summary {
     min-height: 2.75rem;
     margin-top: 0.75rem;
-    padding: 0 1rem;
+    padding: .65rem 1rem;
+    cursor: pointer;
     border: 1px solid var(--edge);
     border-radius: 0.6rem;
     font-weight: 700;
   }
+  .licence-inventory {
+    max-height: min(45vh, 24rem);
+    overflow: auto;
+    border: 1px solid var(--edge);
+    border-radius: .4rem;
+    margin-top: .5rem;
+    padding: .6rem;
+  }
+  .licence-inventory :global(details) { margin: .35rem 0; }
+  .licence-inventory :global(pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
   ul {
     margin: 0;
     padding-left: 1.1rem;

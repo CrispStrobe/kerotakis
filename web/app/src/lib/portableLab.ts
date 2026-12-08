@@ -1,5 +1,6 @@
 import { parseBenchLayout, type BenchLayout } from "./benchLayout";
 import { t } from "./i18n.svelte";
+import { emptyLabWork, hasLabWork, readLabWork, type LabWork } from "./labWork";
 import type { Session } from "./session.svelte";
 
 interface PortableLab {
@@ -10,9 +11,10 @@ interface PortableLab {
   register: string;
   notes: { text: string; createdAt: string }[];
   layout: BenchLayout;
+  labWork?: LabWork;
 }
 
-export function exportPortableLab(session: Session, layout: BenchLayout): string {
+export function exportPortableLab(session: Session, layout: BenchLayout, labWork = emptyLabWork()): string {
   const file: PortableLab = {
     format: "kerotakis-session",
     version: 1,
@@ -23,6 +25,7 @@ export function exportPortableLab(session: Session, layout: BenchLayout): string
       .filter((entry) => entry.kind === "user-note")
       .map(({ text, createdAt }) => ({ text, createdAt: createdAt ?? new Date().toISOString() })),
     layout,
+    ...(hasLabWork(labWork) ? { labWork } : {}),
   };
   return JSON.stringify(file, null, 2) + "\n";
 }
@@ -48,5 +51,6 @@ export function readPortableLab(text: string): PortableLab {
     ...file as PortableLab,
     notes: file.notes.map(({ text, createdAt }) => ({ text, createdAt })),
     layout: parseBenchLayout(JSON.stringify(file.layout)),
+    labWork: readLabWork(file.labWork),
   };
 }

@@ -144,6 +144,53 @@ export interface CheckResult {
   allOk: boolean;
 }
 
+const CLAIM_ALIASES: Record<string, string> = {
+  acid_metal_cell_voltage: "cell_voltage",
+  chemiluminescence_observed: "chemiluminescence",
+  not_yet_modeled: "not_yet_modelled",
+  reaction_occurred: "reaction",
+  solution_characterized: "solution",
+};
+
+const CLAIM_SUBJECTS: Record<string, string> = {
+  adsorbed: "sorbate",
+  below_autoignition: "fuel",
+  decayed: "parent",
+  dehydrated: "hydrate",
+  flame_starved: "fuel",
+  gel_formed: "polymer",
+  hydrated: "hydrate",
+  nuclide_spiked: "nuclide",
+  org_reacted: "name",
+  polymer_heated: "material",
+  reacted: "reaction",
+  sealed_cell: "material",
+  shelf_stocked: "key",
+  solution_added: "solute",
+  stock_exhausted: "key",
+  thickened: "solid",
+  titrated: "titrant",
+  uv_attenuated: "material",
+};
+
+const PHASE_CLAIMS: Record<string, string> = {
+  "liquid:solid": "froze", "solid:liquid": "melted",
+  "liquid:gas": "boiled", "gas:liquid": "condensed",
+  "solid:gas": "sublimed", "gas:solid": "deposited",
+};
+
+/** Project wire events into the claim names used by the native Codex checker. */
+export function codexEventClaims(event: Record<string, unknown> | null | undefined): string[] {
+  if (!event || typeof event.event !== "string" || !event.event) return [];
+  const tag = event.event;
+  const alias = tag === "state_changed"
+    ? PHASE_CLAIMS[`${event.from}:${event.to}`]
+    : CLAIM_ALIASES[tag];
+  const subject = event[CLAIM_SUBJECTS[tag] ?? "species"];
+  const kinds = alias ? [tag, alias] : [tag];
+  return typeof subject === "string" ? kinds.flatMap((kind) => [kind, `${kind}:${subject}`]) : kinds;
+}
+
 const inRange = (v: number, r: CodexRange) =>
   (r.min === undefined || v >= r.min) && (r.max === undefined || v <= r.max);
 

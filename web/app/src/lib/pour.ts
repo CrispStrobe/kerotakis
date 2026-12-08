@@ -184,6 +184,9 @@ import type { TwoVesselAction } from "./directActions";
  * a precision claim the operator does not honour. */
 export const POUR_FRACTIONS: readonly number[] = [0.25, 0.5, 0.75, 1];
 
+/** Shared presentation timing for the glass tilt and stream. */
+export const POUR_TILT_MS = 1500;
+
 export interface TransferDraft {
   verb: TwoVesselAction;
   fraction: number;

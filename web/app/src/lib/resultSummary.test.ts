@@ -21,6 +21,21 @@ function scene(temperatureK: number): Scene {
 }
 
 describe("computed result summary", () => {
+  it("withholds the phase amount for a vessel beyond the activity model range", () => {
+    const events = [
+      { event: "precipitated", vessel: 0, species: "KCl", moles: 0.01322 },
+      { event: "not_yet_modeled", vessel: 0, cause: "model-boundary", what: "HCl above the fitted range" },
+      { event: "temperature_changed", vessel: 0, from: 298.15, to: 305.35 },
+    ];
+    expect(summarizeResult(events, ["v1: 0.01322 mol KCl precipitated"], null, null)).toMatchObject({
+      phaseAmountWithheld: true,
+      quantities: [],
+      observation: undefined,
+      modelLimits: ["HCl above the fitted range"],
+      temperature: { afterK: 305.35 },
+    });
+  });
+
   it("uses the structured event classification and equation", () => {
     expect(summarizeResult(
       [{ event: "precipitated", vessel: 0, species: "AgCl", moles: 0.01, equation: "Ag⁺ + Cl⁻ → AgCl", provenance: { engine: "phreeqc", dataset: "PHREEQC", model: "wateq4f.dat", dataset_sources: [], routing: "equilibrium" } }],

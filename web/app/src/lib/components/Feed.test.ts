@@ -147,4 +147,17 @@ describe("the journal on screen", () => {
     expect(log(body(traced))).not.toContain("add 100mL water");
     expect(log(body(traced, { showTrace: true }))).toContain("add 100mL water");
   });
+
+  it("keeps warning and provenance disclosures on the embedded result", () => {
+    const rendered = body([{
+      kind: "line",
+      text: "v1: pH 7.00",
+      modelLimits: ["A separate observable is outside the model range"],
+      solverProvenance: { vessel: 0, routes: [], sources: [], validity: [], gaps: [], headline: null, empty: false },
+    }], { embedded: true, onprovenance: () => {} });
+    expect(rendered).toContain("pH 7.00");
+    expect(rendered).toMatch(/<details class="journal-warning[^"]*">/);
+    expect(rendered).toContain('aria-label="solver sources"');
+    expect(rendered).not.toContain('aria-live="polite"');
+  });
 });

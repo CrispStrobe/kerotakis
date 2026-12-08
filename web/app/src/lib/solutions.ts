@@ -32,15 +32,27 @@ export const STOCKS: Record<string, StockOption[]> = {
   ],
 };
 
+// Editable cabinet presets. The engine can prepare these from its existing
+// density tables, so they don't need separate bottles or registry entries.
+const WORKING_CONCENTRATIONS: Readonly<Record<string, string>> = {
+  HCl: "0.1M",
+  H2SO4: "0.1M",
+  H2O2: "3%",
+  NH3: "0.1M",
+  NaOH: "0.1M",
+};
+
 /**
- * Concentrations the add form offers for a species. At lv1/lv2 the bottle
- * on the shelf is the common stock, never the pure compound; lv3 also
- * offers the pure substance (token ""). Empty when no stock is listed.
+ * The add form starts with a working concentration where one is available.
+ * The listed stocks are still selectable, and lv3 also offers the pure
+ * substance (token ""). Empty when no stock is listed.
  */
 export function concentrationOptions(register: string, species: string): StockOption[] {
   const stocks = STOCKS[species];
   if (!stocks) return [];
-  return register === "lv3" ? [...stocks, { token: "" }] : [...stocks];
+  const working = WORKING_CONCENTRATIONS[species];
+  const options = working ? [{ token: working }, ...stocks] : [...stocks];
+  return register === "lv3" ? [...options, { token: "" }] : options;
 }
 
 /**
@@ -53,10 +65,10 @@ export function shelfVisibleAt(register: string, item: { key?: string; stock?: u
   return !item.stock || register !== "lv3";
 }
 
-/** The default selection: the common stock. */
+/** The default selection for the editable reagent, separate from fixed-stock bottles. */
 export function defaultConcentration(register: string, species: string): string {
   const options = concentrationOptions(register, species);
-  return (options.find((o) => o.common) ?? options[0])?.token ?? "";
+  return WORKING_CONCENTRATIONS[species] ?? (options.find((o) => o.common) ?? options[0])?.token ?? "";
 }
 
 /**

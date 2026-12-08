@@ -30,7 +30,7 @@
     lessons = [],
     experiments = [],
     element = null,
-    onadd,
+    onchoose,
     onlesson,
     onexperiment,
     onclose,
@@ -42,7 +42,7 @@
     experiments?: ElementExperimentIndexEntry[];
     /** Open with this symbol already chosen, rather than on the bare grid. */
     element?: string | null;
-    onadd: (item: ShelfItem) => void;
+    onchoose: (item: ShelfItem) => void;
     onlesson?: (file: string) => void;
     onexperiment?: (id: string) => void;
     onclose: () => void;
@@ -322,7 +322,7 @@
             <ul class="species">
               {#each inLab as item (item.key)}
                 <li>
-                  <button class="add" data-key={item.key} onclick={() => onadd(item)}>
+                  <button class="add" data-key={item.key} onclick={() => onchoose(item)}>
                     <SpeciesChip {item} />
                     <span>{t(item.name)}</span>
                     <span class="formula">{typesetFormulaTokens(item.formula)}</span>

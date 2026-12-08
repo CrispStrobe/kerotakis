@@ -16,6 +16,26 @@ export const MODE_KEY = "kerotakis.mode.v1";
 export const PROFILE_KEY = "kerotakis.lab-profile.v1";
 export const HOME_SEEN_KEY = "kerotakis.home-seen.v1";
 export const PENDING_MISSION_KEY = "kerotakis.pending-mission.v1";
+const PENDING_RESEARCH_RUN_KEY = "kerotakis.pending-research-run.v1";
+export type ResearchRun = { id: string; prediction: number | null };
+
+export function storeResearchRun(storage: KeyValueStorage, run: ResearchRun): void {
+  storage.setItem(PENDING_RESEARCH_RUN_KEY, JSON.stringify(run));
+}
+
+export function takeResearchRun(storage: KeyValueStorage): ResearchRun | null {
+  try {
+    const raw = storage.getItem(PENDING_RESEARCH_RUN_KEY);
+    if (raw === null) return null;
+    storage.removeItem(PENDING_RESEARCH_RUN_KEY);
+    const run = JSON.parse(raw) as ResearchRun | null;
+    if (!run || typeof run.id !== "string" || !run.id) return null;
+    if (run.prediction !== null && (!Number.isInteger(run.prediction) || run.prediction < 0)) return null;
+    return run;
+  } catch {
+    return null;
+  }
+}
 export const CONTAMINATED_SAMPLE_BRIEFED_KEY = "kero.case.contaminated-sample.briefed.v1";
 /**
  * Whether the text console is on screen.
@@ -26,6 +46,10 @@ export const CONTAMINATED_SAMPLE_BRIEFED_KEY = "kero.case.contaminated-sample.br
  * you ask for from the utilities menu, not the first thing you meet.
  */
 export const CONSOLE_KEY = "kerotakis.console.v1";
+const LESSON_GUIDE_KEY = "kerotakis.lesson-guide-position.v1";
+const RUN_GUIDE_KEY = "kerotakis.run-guide-position.v1";
+export type LessonGuidePosition = "top" | "bottom" | "left" | "right";
+type Guide = "lesson" | "run";
 
 const LEGACY_SESSION_KEYS = ["kero.session.v1", "kero.codex.done.v1"];
 const SANDBOX_MIGRATION_KEY = "kero.mode.sandbox.migrated-v1";
@@ -51,6 +75,28 @@ export function writeConsoleVisible(storage: KeyValueStorage | null, visible: bo
     storage?.setItem(CONSOLE_KEY, visible ? "shown" : "hidden");
   } catch {
     // The console still opens for this visit when persistence is blocked.
+  }
+}
+
+export function readLessonGuidePosition(storage: KeyValueStorage | null, guide: Guide = "lesson"): LessonGuidePosition {
+  try {
+    const saved = storage?.getItem(guide === "lesson" ? LESSON_GUIDE_KEY : RUN_GUIDE_KEY);
+    if (saved === "top" || saved === "bottom" || saved === "left" || saved === "right") return saved;
+  } catch {
+    // Keep the guide available when storage is blocked.
+  }
+  return guide === "lesson" ? "top" : "bottom";
+}
+
+export function writeLessonGuidePosition(
+  storage: KeyValueStorage | null,
+  position: LessonGuidePosition,
+  guide: Guide = "lesson",
+): void {
+  try {
+    storage?.setItem(guide === "lesson" ? LESSON_GUIDE_KEY : RUN_GUIDE_KEY, position);
+  } catch {
+    // The chosen edge still applies for this visit.
   }
 }
 

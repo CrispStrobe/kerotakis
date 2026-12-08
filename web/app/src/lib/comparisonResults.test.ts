@@ -23,4 +23,17 @@ describe("authored comparison results", () => {
     expect(rows.map((row) => row.holds)).toEqual([null, null]);
     expect(rows[0]?.cells.every((cell) => cell.value === null)).toBe(true);
   });
+
+  it("rejects ambiguous event measurements and reads a single voltage", () => {
+    const voltage = { event: "cell_voltage", volts: 1.1 };
+    const [row] = comparisonRows([{ kind: "decreasing", samples: [
+      { step: "after:1", metric: "event:cell_voltage.volts" },
+      { step: "after:2", metric: "event:cell_voltage.volts" },
+    ] }], [
+      { step: "after:1", scene: null, events: [voltage] },
+      { step: "after:2", scene: null, events: [voltage, { ...voltage, volts: 1.05 }] },
+    ]);
+    expect(row?.cells.map(({ value, unit }) => [value, unit])).toEqual([[1.1, "V"], [null, ""]]);
+    expect(row?.holds).toBeNull();
+  });
 });

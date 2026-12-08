@@ -127,8 +127,8 @@
     <button onclick={ondetails} title={t("Open measurement tools for {vessel}", { vessel: v })}>
       <span aria-hidden="true">⌁</span>{t("measurement tools")}
     </button>
-    <button class="more" onclick={onmore} title={t("Open the equipment cabinet")}>
-      <span aria-hidden="true">▦</span>{t("equipment cabinet")}
+    <button class="more" onclick={onmore} title={t("equipment")}>
+      <span aria-hidden="true">▦</span>{t("equipment")}
     </button>
   </div>
 </section>

@@ -879,10 +879,9 @@ describe("Session", () => {
     expect(s.feed).toContainEqual(expect.objectContaining({
       kind: "note", text: "Evidence: 25.0% of vessel v1 entered bench react.",
     }));
-    expect(s.feed).toContainEqual(expect.objectContaining({
-      kind: "hazard", severity: "danger", hazardText: "corrosive spill",
-      realWorld: "isolate and neutralise",
-    }));
+    expect(s.feed).toContainEqual({
+      kind: "line", text: "", warnings: ["danger — corrosive spill — isolate and neutralise"],
+    });
   });
 
   it("colours a transfer from the computed pre-transfer source liquid", async () => {
@@ -910,11 +909,12 @@ describe("Session", () => {
     });
   });
 
-  it("retains the engine-scene solids and their colours on filter paper", async () => {
+  it("replays the accepted filtrate volume and shows only suspended solids on the paper", async () => {
     const host = new FakeHost();
+    const filtrate = { volume_l: .08, srgb: [225, 238, 248], colour_word: "pale blue", cloudiness: 0, path_length_cm: 2 };
     host.runScript = async () => ({
       steps: [{ operator: {}, events: [{ event: "filtered", from: 0, to: 1 }], rendered: [] }],
-      scene: { scene: 2, vessels: [] } as Scene,
+      scene: { scene: 2, vessels: [{ id: 0, liquid: null, solids: [] }, { id: 1, liquid: filtrate }] } as unknown as Scene,
     });
     const s = new Session(host);
     s.scene = {
@@ -926,19 +926,24 @@ describe("Session", () => {
       } as unknown as Scene["vessels"][number]],
     };
     await s.submit("filter v1 into v2");
-    expect(s.vesselEffects[0]?.[0]).toMatchObject({
+    const visual = s.vesselEffects[0]?.[0];
+    expect(visual).toMatchObject({
       operation: "filter",
-      fluidColour: "rgb(210 232 248)",
-      magnitude: .25,
-      filterResidue: [{ species: "CuO", name: "copper(II) oxide", moles: .025, colour: "rgb(35 31 28)" }],
+      fluidColour: "rgb(225 238 248)",
+      filtrateVolumeL: .08,
+      filterResidue: [{ species: "CuO", name: "copper(II) oxide", colour: "rgb(35 31 28)" }],
     });
+    expect(visual?.filterResidue?.[0]?.moles).toBeCloseTo(.005);
+    expect(s.replayLatestAnimation()).toBe(0);
+    await s.submit("filter v1 into v2");
+    expect(s.canReplayAnimation).toBe(false);
   });
 
   it("drains the engine-selected lower layer with its own computed colour", async () => {
     const host = new FakeHost();
     host.runScript = async () => ({
       steps: [{ operator: {}, events: [{ event: "drained", from: 0, to: 1, solvent: "water", moles: .2 }], rendered: [] }],
-      scene: { scene: 2, vessels: [] } as Scene,
+      scene: { scene: 2, vessels: [{ id: 0 }, { id: 1 }] } as Scene,
     });
     const s = new Session(host);
     s.scene = {
@@ -960,9 +965,37 @@ describe("Session", () => {
       drain: {
         solvent: "water",
         moles: .2,
+        lowerVolumeL: .06,
+        upperVolumeL: .04,
         lowerColour: "rgb(50 110 220)",
         upperColour: "rgb(240 210 60)",
       },
+    });
+    expect(s.replayLatestAnimation()).toBe(0);
+    await s.submit("drain v1 into v2");
+    expect(s.canReplayAnimation).toBe(false);
+  });
+
+  it("replays the engine's extraction shares and equal-budget comparison", async () => {
+    const host = new FakeHost();
+    host.runScript = async () => ({
+      steps: [{ operator: {}, events: [{
+        event: "extracted", from: 0, to: 1, solvent: "hexane", total_solvent: .5, stages: 4,
+        solutes: [{ species: "I2", extracted: .008, remaining: .002, staged_efficiency: .8, single_stage_efficiency: .55 }],
+        retained: [{ species: "Na+", moles: .05 }],
+      }], rendered: [] }],
+      scene: { scene: 2, vessels: [{ id: 0 }, { id: 1 }] } as Scene,
+    });
+    const session = new Session(host);
+    await session.submit("extract v1 v2 hexane 0.5mol stages 4");
+    const before = session.feed.length;
+    expect(session.latestResult?.kind).toBe("phase separation");
+    expect(session.replayLatestAnimation()).toBe(0);
+    expect(session.feed).toHaveLength(before);
+    expect(session.vesselEffects[0]?.[0]?.extraction).toMatchObject({
+      solvent: "hexane", totalSolventMoles: .5, stages: 4,
+      solutes: [{ species: "I2", extracted: .008, remaining: .002, singleStageEfficiency: .55 }],
+      retained: [{ species: "Na+", moles: .05 }],
     });
   });
 
@@ -1033,7 +1066,7 @@ describe("Session", () => {
         fluid_density_kg_m3: 998, dynamic_viscosity_pa_s: .001, state_coupled: false,
         separations: [{ species: "CuO", particle_diameter_um: 40, particle_size_assumed: false, particle_density_kg_m3: 6310, terminal_speed_m_s: .01, distance_m: .03, separated_fraction: .75, direction: "outward" }],
       }], rendered: [] }],
-      scene: { scene: 2, vessels: [] } as Scene,
+      scene: { scene: 2, vessels: [{ id: 0 }] } as Scene,
     });
     const s = new Session(host);
     s.scene = { scene: 1, vessels: [{
@@ -1044,30 +1077,142 @@ describe("Session", () => {
     expect(s.vesselEffects[0]?.[0]?.centrifuge?.populations[0]).toMatchObject({
       species: "CuO", colour: "rgb(38 32 28)", separatedFraction: .75,
     });
+    expect(s.vesselEffects[0]?.[0]?.centrifuge?.populations[0]?.suspendedFraction).toBeCloseTo(.9);
+    vi.useFakeTimers();
+    try {
+      expect(s.replayLatestAnimation()).toBe(0);
+      const replay = s.vesselEffects[0]?.[0];
+      expect(replay?.centrifuge?.populations[0]?.distanceM).toBe(.03);
+      vi.advanceTimersByTime((replay?.durationMs ?? 0) + 50);
+      expect(s.vesselEffects[0]).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows computed stirring resuspension using the pre-stir non-metal solids", async () => {
     const host = new FakeHost();
+    const silica = { species: "SiO2", name: "silica", moles: .02, srgb: [220, 210, 185] as [number, number, number], colour_word: "sand", metallic: false, settled_fraction: .8 };
+    const after = { id: 0, solids: [{ ...silica, settled_fraction: .3 }] } as Scene["vessels"][number];
     host.runScript = async () => ({
       steps: [{ operator: {}, events: [{
         event: "stirred", vessel: 0, rpm: 700, seconds: 8, bar_length_m: .025,
         tip_speed_m_s: .916, resuspended_fraction: .72, rate_coupled: false,
       }], rendered: [] }],
-      scene: { scene: 2, vessels: [] } as Scene,
+      scene: { scene: 2, vessels: [after] } as Scene,
     });
     const s = new Session(host);
     s.scene = { scene: 1, vessels: [{
       id: 0, liquid: null,
       solids: [
-        { species: "SiO2", name: "silica", moles: .02, srgb: [220, 210, 185], colour_word: "sand", metallic: false, settled_fraction: .8 },
+        silica,
         { species: "Fe", name: "iron", moles: .01, srgb: [80, 84, 88], colour_word: "grey", metallic: true, settled_fraction: .9 },
       ],
     } as unknown as Scene["vessels"][number]] };
     await s.submit("stir v1 700rpm 8s");
     expect(s.vesselEffects[0]?.[0]?.stir).toMatchObject({
       rpm: 700, tipSpeedMS: .916, resuspendedFraction: .72, rateCoupled: false,
-      solids: [{ species: "SiO2", name: "silica", colour: "rgb(220 210 185)" }],
+      solids: [{ species: "SiO2", name: "silica", colour: "rgb(220 210 185)", liftedFraction: .5 }],
     });
+    await s.submit("stir v1 700rpm 8s");
+    const stirring = s.vesselEffects[0]?.filter((effect) => effect.stir);
+    expect(stirring).toHaveLength(1);
+    expect(stirring?.[0]?.stir?.solids).toEqual([]);
+  });
+
+  it("replays the observed solid bed through freezing and complete melting", async () => {
+    const host = new FakeHost();
+    const s = new Session(host);
+    const water = { id: 0, label: "beaker", solids: [] } as unknown as Scene["vessels"][number];
+    const frozen = { ...water, solids: [{
+      species: "water", name: "ice", moles: 1, settled_fraction: 1,
+      volume_l: .0196, srgb: [202, 228, 244] as [number, number, number], colour_word: "white", metallic: false,
+    }] };
+    s.scene = { scene: 1, vessels: [water] };
+    host.runScript = async (command) => {
+      const freezing = command.startsWith("cool");
+      return {
+        steps: [{ operator: {}, events: [{
+          event: "state_changed", vessel: 0, species: "water", moles: 1, at: 273.15,
+          from: freezing ? "liquid" : "solid", to: freezing ? "solid" : "liquid",
+        }], rendered: [] }],
+        scene: { scene: 2, vessels: [freezing ? frozen : water] },
+      };
+    };
+    await s.submit("cool v1 10kJ");
+    const bed = s.vesselEffects[0]?.[0]?.phase?.bed;
+    expect(bed?.before.h).toBe(0);
+    expect(bed?.after.h).toBeGreaterThan(0);
+    expect(bed?.colour).toBe("rgb(202 228 244)");
+    expect(s.latestResult?.kind).toBe("freezing");
+    expect(s.canReplayAnimation).toBe(true);
+
+    await s.submit("heat v1 10kJ");
+    expect(s.vesselEffects[0]).toHaveLength(1);
+    const melt = s.vesselEffects[0]?.[0]?.phase?.bed;
+    expect(melt?.before).toEqual(bed?.after);
+    expect(melt?.after.h).toBe(0);
+    expect(s.latestResult?.kind).toBe("melting");
+    expect(s.replayLatestAnimation()).toBe(0);
+    expect(s.vesselEffects[0]?.[0]?.phase?.bed).toEqual(melt);
+  });
+
+  it("replays the accepted distillate as one connected transfer", async () => {
+    const host = new FakeHost();
+    const session = new Session(host);
+    const vessels = [{ id: 0 }, { id: 1 }] as Scene["vessels"];
+    let water = 1.2;
+    let components: [string, number][] = [];
+    host.runScript = async () => ({
+      steps: [{ operator: {}, events: [{
+        event: "distilled", from: 0, to: 1, water, ethanol: 0, components, at: 373.15, stages: 3,
+      }], rendered: [] }],
+      scene: { scene: 2, vessels } as Scene,
+    });
+    await session.submit("distil v1 v2 0.3 stages 3");
+    const effect = session.vesselEffects[0]?.[0];
+    expect(effect).toMatchObject({
+      operation: "distil", source: 0, target: 1, distillation: { cutMoles: 1.2, waterMoles: 1.2, ethanolMoles: 0, stages: 3 },
+    });
+    expect(session.vesselEffects[1]).toBeUndefined();
+    expect(session.replayLatestAnimation()).toBe(0);
+    expect(session.vesselEffects[0]?.[0]?.distillation).toEqual(effect?.distillation);
+    components = [["water", 1.2], ["methanol", .3]];
+    await session.submit("distil v1 v2 0.3 stages 3");
+    const mixed = session.vesselEffects[0]?.at(-1);
+    expect(mixed?.distillation?.cutMoles).toBe(1.5);
+    expect(mixed?.magnitude).toBeGreaterThan(effect?.magnitude ?? 0);
+    water = 0;
+    components = [];
+    await session.submit("distil v1 v2 0.3 stages 3");
+    expect(session.canReplayAnimation).toBe(false);
+  });
+
+  it("plays anode gas, cathode gas co-evolution and plated metal from the same electrolysis step", async () => {
+    const host = new FakeHost();
+    const session = new Session(host);
+    host.runScript = async () => ({
+      steps: [{ operator: {}, events: [
+        { event: "electrolysed", vessel: 0, species: "Cu", moles: .002, grams: .127,
+          amps: .5, seconds: 1800, coulombs: 900, anode_species: "O2", anode_moles: .0023,
+          cathode_species: "Cu", cathode_moles: .002 },
+        { event: "gas_evolved", vessel: 0, species: "H2", moles: .0026 },
+        { event: "gas_evolved", vessel: 0, species: "O2", moles: .0023 },
+      ], rendered: [] }],
+      scene: { scene: 2, vessels: [{
+        id: 0, solids: [{ species: "Cu", name: "copper", metallic: true, srgb: [184, 110, 81] }],
+      }] } as unknown as Scene,
+    });
+    await session.submit("electrolyse v1 0.5A 1800s");
+    expect(session.vesselEffects[0]).toHaveLength(1);
+    const run = session.vesselEffects[0]?.[0]?.electrolysis;
+    expect(run).toMatchObject({
+      anodeGas: { species: "O2", moles: .0023 },
+      cathodeGas: { species: "H2", moles: .0026 },
+      deposit: { name: "copper", moles: .002, colour: "rgb(184 110 81)" },
+    });
+    expect(session.replayLatestAnimation()).toBe(0);
+    expect(session.vesselEffects[0]?.[0]?.electrolysis).toEqual(run);
   });
 
   it("surfaces an engine-confirmed gas test as a physical vessel effect", async () => {
@@ -1480,6 +1625,90 @@ describe("Session", () => {
     expect(s.latestProvenance.headline).toBeNull();
   });
 
+  it("binds the result card to the step and vessel that produced it", async () => {
+    const host = new FakeHost();
+    host.runScript = async () => ({
+      steps: [
+        {
+          operator: {},
+          events: [
+            { event: "precipitated", vessel: 0, moles: 0.01 },
+            { event: "solution_routed", vessel: 0, provenance: { engine: "PHREEQC", dataset: "first.dat" } },
+          ],
+          rendered: ["v1: a precipitate formed"],
+        },
+        {
+          operator: {},
+          events: [
+            { event: "not_yet_modeled", vessel: 0, cause: "model-boundary", what: "Later state exceeds range" },
+            { event: "solution_routed", vessel: 0, provenance: { engine: "PHREEQC", dataset: "later.dat" } },
+          ],
+          rendered: ["v1: later warning"],
+          model_limit_lines: [0],
+        },
+      ],
+    });
+    const s = new Session(host);
+    await s.submit("add v1 NaCl 1g\nwait 1s");
+    expect(s.latestResult).toMatchObject({
+      vessel: 0,
+      observation: "v1: a precipitate formed",
+      quantities: [expect.objectContaining({ value: 0.01 })],
+    });
+    expect(s.latestResult?.modelLimits).toBeUndefined();
+    expect(s.latestProvenance.sources.map((source) => source.dataset)).toEqual(["later.dat"]);
+    s.selected = 1;
+    expect(s.latestResultProvenance).toMatchObject({
+      vessel: 0,
+      sources: [expect.objectContaining({ dataset: "first.dat" })],
+    });
+  });
+
+  it("shows the most recent substantive step of a batch submitted together", async () => {
+    const host = new FakeHost();
+    host.runScript = async () => ({
+      steps: [
+        { operator: {}, events: [{ event: "precipitated", vessel: 0, moles: 0.01 }], rendered: ["v1: earlier precipitation"] },
+        { operator: {}, events: [{ event: "mixed", vessel: 1 }], rendered: ["v2: later mixing"] },
+      ],
+    });
+    const s = new Session(host);
+    await s.submit("add v1 NaCl 1g\nstir v2 1s");
+    expect(s.latestResult).toMatchObject({
+      kind: "mixing",
+      vessel: 1,
+      observation: "v2: later mixing",
+      quantities: [],
+    });
+    expect(s.canReplayAnimation).toBe(false);
+  });
+
+  it("replays a result's recorded visuals without running another command", async () => {
+    const host = new FakeHost();
+    const run = vi.spyOn(host, "runScript").mockResolvedValueOnce({
+      steps: [{ operator: {}, events: [{ event: "precipitated", vessel: 0, species: "AgCl", moles: 0.01 }],
+        rendered: ["v1: a precipitate formed"] }],
+      scene: { scene: 1, vessels: [{ id: 0, label: "beaker", solids: [] }] } as unknown as Scene,
+    });
+    const session = new Session(host);
+    await session.submit("wait 1s");
+    const original = session.vesselEffects[0]?.[0];
+    const entries = session.feed.length;
+    session.vesselEffects = {};
+
+    expect(session.canReplayAnimation).toBe(true);
+    expect(session.replayLatestAnimation()).toBe(0);
+    expect(session.vesselEffects[0]).toEqual([{ ...original, at: expect.any(Number) }]);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(session.commandLog).toEqual(["wait 1s"]);
+    expect(session.feed).toHaveLength(entries);
+
+    await session.jumpTo(0);
+    expect(session.canReplayAnimation).toBe(false);
+    expect(session.replayLatestAnimation()).toBeNull();
+    expect(session.vesselEffects).toEqual({});
+  });
+
   it("a step with no derivable ionic form leaves the strip molecular", async () => {
     const host = new FakeHost();
     host.runScript = async () => ({
@@ -1542,65 +1771,24 @@ describe("Session", () => {
     expect(s.lastIonic).toBeNull();
   });
 
-  /**
-   * GUI-127. The routing announcement is the engine's to make or withhold,
-   * so the session's job is to carry the reader's answer to it and to
-   * remember it — not to recognise a routing line by its words.
-   */
-  describe("the routing switch", () => {
-    it("announces by default, which is what an unasked engine renders", () => {
-      expect(new Session(new FakeHost()).announceRouting).toBe(true);
-    });
-
-    it("tells the engine, and does not narrate the switch into the log", async () => {
+  describe("journal solver sources", () => {
+    it("turns off inline routing prose before running chemistry at any level", async () => {
       const host = new FakeHost();
-      const s = new Session(host);
-      const before = s.feed.length;
-      await s.setAnnounceRouting(false);
-      expect(host.calls).toContain("routing:false");
-      expect(s.announceRouting).toBe(false);
-      // A register change is worth a line because it changes what every
-      // future line says. This changes whether one kind of line appears,
-      // and announcing an announcement being switched off is a joke the
-      // log does not need.
-      expect(s.feed.length).toBe(before);
+      const session = new Session(host);
+      await session.connect();
+      await session.setRegister("lv3");
+      expect(host.calls.filter((call) => call.startsWith("routing:"))).toEqual(["routing:false"]);
     });
 
-    it("keeps the switch where the engine actually put it", async () => {
-      // An engine that predates the command refuses it by name. The
-      // reader's choice did not take effect, so it is not recorded —
-      // a switch showing "off" over a log that still announces is worse
-      // than a switch that did not move.
+    it("still opens when an older engine lacks the narration control", async () => {
       class OldEngine extends FakeHost {
         async setAnnounceRouting(): Promise<void> {
           throw new Error("unknown command set_announce_routing");
         }
       }
-      const s = new Session(new OldEngine());
-      await s.setAnnounceRouting(false);
-      expect(s.announceRouting).toBe(true);
-    });
-
-    it("survives a reload, and an older save restores a bench that announces", async () => {
-      const storage = new FakeStorage();
-      const first = new Session(new FakeHost(), storage);
-      await first.submit("add v1 water 100mL");
-      await first.setAnnounceRouting(false);
-
-      const host = new FakeHost();
-      const second = new Session(host, storage);
-      await second.connect();
-      expect(second.announceRouting).toBe(false);
-      expect(host.calls).toContain("routing:false");
-
-      // A save written before the field existed carries no answer, and the
-      // absence IS the default rather than a silence to guess at.
-      const saved = JSON.parse(storage.getItem("kero.session.v1") ?? "{}");
-      delete saved.announceRouting;
-      storage.setItem("kero.session.v1", JSON.stringify(saved));
-      const third = new Session(new FakeHost(), storage);
-      await third.connect();
-      expect(third.announceRouting).toBe(true);
+      const session = new Session(new OldEngine());
+      await session.connect();
+      expect(session.engineReady).toBe(true);
     });
   });
 
@@ -1665,7 +1853,7 @@ describe("Session", () => {
     });
   });
 
-  it("hazard events become cards; a veto reads as a refusal", async () => {
+  it("hazard events attach to the observation; a veto reads as a refusal", async () => {
     const host = new FakeHost();
     host.runScript = async (script: string) => ({
       steps: [
@@ -1687,9 +1875,8 @@ describe("Session", () => {
     });
     const s = new Session(host);
     await s.submit("add v1 NaOCl 10mL");
-    const hazard = s.feed.find((f) => f.kind === "hazard");
-    expect(hazard?.severity).toBe("danger");
-    expect(hazard?.text).toContain("chloramine");
+    const observation = s.feed.find((f) => f.text.startsWith("did:"));
+    expect(observation?.warnings).toEqual(["danger — chloramine gas — bleach and ammonia make a gas that hurts to breathe"]);
     expect(s.feed.some((f) => f.kind === "refusal" && f.text.includes("will not do"))).toBe(
       true,
     );
@@ -1726,6 +1913,63 @@ describe("Session", () => {
     await s.submit("add v1 unobtainium 1g");
     expect(s.commandLog).toEqual([]);
     expect(s.feed.at(-1)!.kind).toBe("error");
+  });
+
+  it("resumes a guided lesson on its saved bench without replaying its own steps", async () => {
+    const storage = new FakeStorage();
+    const first = new Session(new FakeHost(), storage);
+    first.startLesson("resume-sample", "# Prepare the sample\nregister lv2\nadd v1 water 20mL\n# Observe it\nlook v1");
+
+    const reopened = new Session(new FakeHost(), storage);
+    await reopened.connect();
+    expect(reopened.lessonNextCommand).toBe("register lv2");
+    await reopened.lessonNext();
+    expect(reopened.lessonNextCommand).toBe("add v1 water 20mL");
+    await reopened.lessonNext();
+    await reopened.submit("wait 1s");
+
+    const host = new FakeHost();
+    const resumed = new Session(host, storage);
+    await resumed.connect();
+    expect(resumed.commandLog).toEqual(["add v1 water 20mL", "wait 1s"]);
+    expect(resumed.register).toBe("lv2");
+    expect(resumed.lessonNextCommand).toBe("look v1");
+    expect(resumed.lessonDeviation).toBe(1);
+    expect(resumed.lessonEvidence).toContain("did: add v1 water 20mL");
+    expect(host.calls.filter((call) => call.startsWith("run:"))).toEqual([]);
+    await resumed.lessonNext();
+    expect(resumed.lesson).toBeNull();
+    expect(resumed.completedMissions.has("resume-sample")).toBe(true);
+
+    const finished = new Session(new FakeHost(), storage);
+    await finished.connect();
+    expect(finished.lesson).toBeNull();
+    expect(finished.completedMissions.has("resume-sample")).toBe(true);
+  });
+
+  it("does not revive an abandoned lesson", async () => {
+    const storage = new FakeStorage();
+    const before = new Session(new FakeHost(), storage);
+    before.startLesson("abandon-sample", "add v1 water 20mL");
+    before.exitLesson();
+    const after = new Session(new FakeHost(), storage);
+    await after.connect();
+    expect(after.lesson).toBeNull();
+    expect(after.completedMissions.has("abandon-sample")).toBe(false);
+  });
+
+  it("clears the journal and active lesson when the user clears the bench", async () => {
+    const storage = new FakeStorage();
+    const session = new Session(new FakeHost(), storage);
+    session.startLesson("clear-sample", "add v1 water 20mL\nlook v1");
+    await session.lessonNext();
+    session.addUserNote("This note belongs to the old bench.");
+    await session.clear({ journalNotice: false });
+    expect(session.commandLog).toEqual([]);
+    expect(session.feed).toEqual([]);
+    expect(session.lesson).toBeNull();
+    expect(session.clearable).toBe(false);
+    expect(storage.getItem("kero.session.v1")).toBeNull();
   });
 
   it("autosaves, and a reloaded session replays back to the same bench", async () => {
@@ -2043,15 +2287,29 @@ describe("Session", () => {
     await s.submit("add v1 water 100mL");
     const feed = [...s.feed];
     const scene = s.scene;
-    const study = await s.studyTitrantConcentration({ vessel: 0, titrant: "NaOH", incrementMl: 1, targetPh: 7 }, 0.25, 0.75, 3);
-    expect(study).toEqual({ position: 1, rows: [
-      { molarity: 0.25, endpointMl: 8, reached: true },
-      { molarity: 0.5, endpointMl: null, reached: false },
-      { molarity: 0.75, endpointMl: null, reached: null },
+    const study = await s.studyTitration({ vessel: 0, titrant: "NaOH", molarity: 0.25, incrementMl: 1, targetPh: 7, maxSteps: 100 }, "molarity", 0.25, 0.75, 3);
+    expect(study).toEqual({ position: 1, source: ["add v1 water 100mL"], rows: [
+      { value: 0.25, endpointMl: 8, reached: true },
+      { value: 0.5, endpointMl: null, reached: false },
+      { value: 0.75, endpointMl: null, reached: null },
     ] });
     expect(s.feed).toEqual(feed);
     expect(s.scene).toBe(scene);
     expect(s.busy).toBe(false);
+  });
+
+  it("varies the dose size with concentration held fixed on each preview", async () => {
+    const host = new FakeHost();
+    const previewTitration = vi.fn<NonNullable<EngineHost["previewTitration"]>>()
+      .mockResolvedValue({ events: [], charts: [] });
+    const parse = vi.spyOn(host, "parse");
+    const s = new Session(Object.assign(host, { previewTitration }));
+    await s.studyTitration({ vessel: 0, titrant: "NaOH", molarity: 0.1, incrementMl: 0.5, targetPh: 7, maxSteps: 100 }, "incrementMl", 0.5, 1, 2);
+    expect(parse.mock.calls.map(([line]) => line)).toEqual([
+      "titrate v1 NaOH 0.1M 0.5mL until ph 7 max 100",
+      "titrate v1 NaOH 0.1M 1mL until ph 7 max 100",
+    ]);
+    expect(s.position).toBe(0);
   });
 
   it("importLab composes onto the bench, skips comments, stops at a bad line", async () => {

@@ -11,6 +11,8 @@ includes a schematic Bohr diagram with optional motion, an interactive subshell 
 and a view of its valence electrons or related shell occupancies for transition metals. The configurations
 follow [NIST SP 966 (June 2024)](https://www.nist.gov/system/files/documents/2024/06/25/NIST_periodictable_June24_iupac.pdf).
 The app labels the theoretical configurations of elements 109–118.
+Choosing a reagent from an element opens its amount controls in the cabinet.
+The cabinet shows the target vessel capacity and dispenses on confirmation.
 
 The same panel offers comparisons between two pinned neutral atoms, charge-state
 comparisons for eight elements, and a rotatable teaching model of orbital angular
@@ -27,7 +29,9 @@ the energy when this view is enabled.
 
 ## Bench timeline tools (2026-12-06)
 
-Tapping a visible solid opens its vessel in the reaction microscope. The particle
+A magnifying glass opens the reaction microscope from the vessel. On a
+vessel with several solids it opens a chooser. The individual drawn solid
+also opens its microscope view. The particle
 census follows the timeline. A precipitation event is linked by species and
 vessel to its own net ionic equation when the solver provided one, as in the
 silver-and-salt lesson. From a later step the microscope can jump back to the
@@ -39,13 +43,25 @@ the current engine and its safety screen on copies of the sample bench. The
 curves share axes and show each run's endpoint status. The live bench and its
 history and quest progress are independent of these trials.
 
-## File commands (2026-12-06)
+## Bench and desktop menus (2026-12-06)
 
-The bench File menu offers opening and saving a lab script, naming a copy with
-Save As, sharing the lab or notebook, and printing the notebook. The same
-controls appear at touch and desktop widths. Charts and result cards each
-provide a single export surface for SVG, PNG, and sharing. The iOS shell opens
-the system share and print sheets, verified on an iPadOS 26.3.1 simulator.
+The bench has one Menu at touch and desktop widths. It offers opening and
+appending files, Save and Save As, saving and sharing sessions, and notebook
+export, sharing and printing. The macOS menu bar uses the same bench actions.
+Its Edit menu includes text editing and separate bench history actions. View
+opens the existing bench panels. Lab opens the Research Library, its Guided
+Lessons section, the periodic table, journal report, Studies and command line.
+The application menu and the bench Menu both open About, which includes the
+publisher notice, build information, credits and bundled offline licences.
+Document and figure dialogs use the theme's backdrop. Ionization-energy
+bands adapt to light, dark and high-contrast modes, while flame wavelength
+markers retain their reference colours.
+Charts and result cards each provide one export surface for SVG, PNG and
+sharing. The iOS shell opens the system share and print sheets, verified on an
+iPadOS 26.3.1 simulator.
+The journal heading's ellipsis opens its views, note, report and export
+actions. The bench toolbar's confirmed clear empties the active bench and
+journal, including notes, report, saved studies and the current lesson.
 The notebook flows across printed pages at its content height, including when
 the journal pane is closed. Chromium PDF checks cover both a short notebook
 and a 150-entry notebook.
@@ -56,8 +72,12 @@ Open prepares a fresh bench with the current engine and replaces the active benc
 only after successful replay. Append to Current Bench executes a lab script on
 the existing bench. A portable `.kerolab` file carries the command history, timeline
 cursor, detail register, learner notes, and bench layout. Editable `.lab` scripts
-remain available from File. The Apple bundles declare both document types for
+remain available from the menu. The Apple bundles declare both document types for
 opening from Finder and Files.
+
+On macOS, the file commands open the system Open and Save panels, plus the
+system sharing and printing controls. After saving a lab script to a selected
+destination, Save reuses it until the file destination or bench changes.
 
 Studies varies titrant concentration at a fixed timeline step and records the
 engine’s endpoint volume for each trial. The chart plots reached endpoints.
@@ -77,6 +97,170 @@ the previous scene closes after the move. The simulator also opened a
 after replacement. Finder delivery and access through other file providers
 still need packaged verification.
 [Upstream iOS scene fix](https://github.com/tauri-apps/tao/pull/1376).
+
+### Guided lab reports and saved studies (2026-12-06)
+
+The strong-acid/strong-base titration lesson opens the report editor inside the
+existing bench journal. A report stores a prediction, pinned timeline evidence, an optional saved study,
+and an explanation. The notebook's Print and Share commands include the report.
+The printed study includes its chart and trial table. Portable `.kerolab`
+sessions carry report and study data and still open files produced before these
+fields were added.
+
+The Research Library contains Guided Lessons alongside the shared catalog
+for examples, published experiments and answered questions. Guided Lessons
+shows the next investigation, district unlocks and completion counts. An
+active lesson can be resumed from the top of the library, with its current
+step, bench and recent evidence intact after restarting the app. Catalog
+cards continue to use their existing lesson, quest and sandbox actions.
+Starting a scripted experiment or reviewed question from Story opens it in
+Sandbox. The run carries the selected prediction and checks the restored
+Sandbox bench before making changes. Native bundles include the quest index
+used by quest-backed Library cards.
+The campus opens one Research Library. Its Starter filter finds the same
+beginner experiments from inside the Library. Every scripted Codex experiment
+asks for a prediction and compares it with the run's expected outcomes.
+The campus presents Discovery Wing, Research Library and Open Bench as
+equal-width cards, stacked on narrow screens.
+The public question index contains the 436 runnable reviewed questions.
+Refusals and unanswered prompts remain in the internal coverage corpus.
+The browser reads typed event details and step measurements for those checks,
+including phase transitions, cell voltages, and conductivity.
+
+Vessels show computed gas release as bubbles, surface ripples and, for vigorous
+releases, droplets. Gas intensity uses the reported pressure and temperature.
+Ripples and droplets begin when their bubble reaches the surface.
+The three-beaker peroxide run gives each vessel the same
+amount of virtual foam stabilizer. The control barely changes, manganese dioxide
+produces a small head, and catalase produces a cascade sized by the engine's
+overflow result. Foam follows the sides and spreads where the cascade reaches
+the bench. The Library scrolls the overflowing vessel into view and gives
+the last animated step time before showing how much peroxide each vessel retained.
+Reduced-motion mode keeps the final foam and overflow visible. The pour arrow
+points from the source lip to the receiving mouth. A coloured stream follows the
+tilting lip and falls through the receiving mouth to the liquid surface, where
+it makes two ripples. Stream width follows the accepted transfer fraction.
+Reduced-motion mode keeps the directional arrow visible.
+The latest result card can replay bubbling, foam, precipitation, dissolution and transfer
+animations on the current bench. Replaying a visual effect leaves the engine,
+journal and timeline at the same step. Precipitate grains form at different
+depths, then settle to the base of the vessel. Their size and colour use the
+computed amount and the product's appearance when available.
+Dissolving grains shrink at different depths. Settling moves grains downward
+according to the reported travel and separated fraction. Stirring lifts grains
+from the bed into the liquid when the solid's settled fraction decreases. Both
+effects can be replayed. The bench blends between computed liquid colours, with
+immediate updates in reduced-motion mode.
+Warming and cooling play directional sweeps inside the liquid from the
+engine's before-and-after temperatures. The sweeps can be replayed. Reduced
+motion keeps the direction marker. Frost appears during freezing or below the
+liquid's modelled freezing point.
+Freezing and melting animate the affected layer from its previous height to
+the final solid bed shown by the engine. The result card names the phase change
+and lets you replay it. Reduced motion shows the final bed immediately.
+Dew beads and runoff scale with the estimated film on the outside of the glass.
+Inside the vessel, condensation droplets scale with reported moles and fall
+to the liquid surface. Boiling bubbles and open-vessel plumes scale with the
+reported vapour transfer. The result card can replay those transfers.
+Animation intensity uses the engine's reported amount, rate, or scene geometry
+as available. When an event supplies an amount without a rate, playback timing
+is illustrative.
+Electrolysis shows current on the leads and bubbles at the immersed electrode
+where each gas was reported. Relative bubble counts follow the amounts at the
+two poles. Deposited metal grows on the immersed cathode using the reported
+amount, including on runs that also produce gas.
+Emulsification shows oil dispersing from the upper layer. During a computed
+separation, droplets return to that layer as its boundary moves and the
+mixture clears. The display compresses the elapsed time using the model's
+half-life and the recorded endpoints. Both transitions can be replayed.
+A centrifuge cutaway shows particles moving along the radial tube by the
+distance and direction the model reports. The outward and inward ends collect
+different populations as applicable. Rotor playback follows the reported RPM
+on a slowed display, and replay leaves the sample state and journal unchanged.
+Distillation shows vapour entering the condenser, liquefied condensate
+leaving it, and drops landing in the receiving vessel. The displayed cut
+sets the number and size of the markers. The solver supplies the amount,
+temperature range and stage count. The playback is illustrative and replayable.
+Filtration shows suspended particles collecting on the paper and filtrate
+falling vertically into the receiver. The source liquid volume scales the
+drops, and the engine's suspended inventory sets the paper residue. The
+result can be replayed. A dry source produces no filtrate animation.
+The separatory funnel draws the two liquid layers from their computed
+volumes. The lower layer drains through the stopcock to the receiving
+surface while the upper layer descends and stays in the funnel. Playback
+uses schematic timing and can be replayed from the result card.
+Liquid–liquid extraction animates the final split of each displayed solute
+between water and the extracting solvent. A tick marks the engine's
+equal-solvent-budget one-stage comparison when it is available. Solutes the
+engine retains entirely in water show no solvent share. The animation and
+journal distinguish a nearly complete extraction from 100% transfer. Replay
+leaves the computed state and journal unchanged.
+
+The lesson guide can dock above, below, to the left or to the right of the
+workspace. The bench and guide occupy separate space, and the guide scrolls
+when its contents exceed that space. The selected edge is remembered on the
+device.
+
+The Research Library's run guide also docks on any of the four edges, with
+its own saved position. It opens compact, retaining the current command and
+run controls. Expanding it shows the step's guidance and engine output.
+Step results use the journal's warning and solver-source controls. The source
+button opens the same provenance dialog for the recorded step and vessel.
+The detailed solver chain uses readable model names and an information button
+on each row. Opening a row shows what the model handles and the engine's
+reason for declining, when available. Model failures remain visible in the list.
+The supply cabinet uses two-line reagent rows with a single information or
+warning control. The Filters dropdown beside Reagents and Equipment holds
+the phase and chemical-family filters. Substance panels explain their
+individual safety tags and show further registry details on demand.
+The cabinet suggests working concentrations for common acids, bases and
+peroxide, and smaller doses for concentrated bottles. Water doses scale
+with vessel capacity. Tap and drag share the same starting dose.
+[OSHA hazard classification guidance](https://www.osha.gov/hazcom/appendix-b)
+covers the physical hazards described by the cabinet.
+The Equipment panel opens from the bench or the supply cabinet. Its first
+shelf adds beakers, Erlenmeyer flasks, test tubes, measuring cylinders and
+crucibles. The bench menu opens the same About dialog as the macOS app menu.
+The journal puts a collapsed source disclosure next to the result that
+introduced a solver route at every detail level. The disclosure opens the
+existing provenance drawer for that step and vessel. Safety and model-limit
+warnings open with a triangle the same size as the source button. The journal
+menu copies or saves the full Markdown record, including collapsed warnings.
+The latest-result card identifies partial results and withholds a phase amount
+when the reported model boundary makes it unsupported. After a multi-step
+script, the card shows the latest substantive step. Its source button opens
+the evidence recorded at that step for the vessel shown on the card. Wrapped journal
+rows keep their full height, and equations wrap inside the latest-result card.
+Journal dividers can resize the vessel details, latest result, report and
+observations with pointer or keyboard controls. The sections can fold
+individually, and the device remembers the chosen sizes. Printing keeps
+the full journal even when observations are folded on screen.
+Vessel details put the microscope timeline and its precipitation jump in one
+row. Measurement shortcuts use labeled icons, and particles, gas tests and
+computed state open on demand inside a single scroll region.
+Experiment verdicts combine the event checks with comparisons at authored
+checkpoints. Species comparisons use the engine's stored inventory, including
+the four final calcite amounts in the carbonate feed-order experiment.
+The card is available at every detail level. All equipment entries have portraits,
+including the pH meter and Geiger counter. The live gas-volume meter shows
+a graduated syringe, moving plunger and a numeric reading.
+The animated liquid canvas follows the vessel's HTML layout. This keeps
+WebKit from rendering a pale rectangle offset from the liquid during mixing
+and precipitation.
+Curated reaction commands are available to scripts and the command line.
+
+Studies can sweep titrant concentration or the volume added per dose. A saved
+study records the settings, sample history and cursor, and every trial's reported
+endpoint status. The results can be inspected and exported after reopening the
+session. Returning to the recorded timeline step makes the study repeatable
+when the session still contains the original sample history.
+Two saved studies that vary the same setting can share an endpoint chart.
+Each study still shows its own sample, settings and trial table, including
+trials that did not produce an endpoint volume.
+
+The [Apple document test runner](../tools/apple-documents/README.md) exercises
+the Files and Launch Services workflows against a packaged app. The web replay
+also covers cancelling a replacement and reopening a downloaded session.
 
 ## Release v0.1.7 (2026-11-23)
 

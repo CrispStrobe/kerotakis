@@ -1,6 +1,7 @@
 <script lang="ts">
   import { typesetFormulaTokens } from "../formula";
   import { i18n, t } from "../i18n.svelte";
+  import type { ProvenanceReport } from "../provenance";
   import type { FeedEntry } from "../session.svelte";
   import Chart from "./Chart.svelte";
   import { engineText } from "../engineText";
@@ -17,6 +18,8 @@
     onaddnote,
     oneditnote,
     onremovenote,
+    onprovenance,
+    embedded = false,
     selectedVessel = 0,
     showTrace = $bindable(false),
     composing = $bindable(false),
@@ -25,6 +28,9 @@
     onaddnote?: (text: string) => void;
     oneditnote?: (createdAt: string, text: string) => void;
     onremovenote?: (createdAt: string) => void;
+    onprovenance?: (report: ProvenanceReport) => void;
+    /** A run guide uses its own scroller and announces the current step. */
+    embedded?: boolean;
     selectedVessel?: number;
     /**
      * Which view the log is drawn in. GUI-107 moved the two buttons that
@@ -59,13 +65,30 @@
   $effect(() => {
     // Track length so new entries keep the latest line in view.
     void entries.length;
-    list?.scrollTo({ top: list.scrollHeight });
+    if (!embedded) list?.scrollTo({ top: list.scrollHeight });
   });
 </script>
 
+{#snippet warningList(reasons: string[])}
+  <ul>
+    {#each reasons as reason (reason)}
+      <li>{typesetFormulaTokens(engineText(reason))}</li>
+    {/each}
+  </ul>
+{/snippet}
+
+{#snippet warningDisclosure(reasons: string[], label: string)}
+  <details class="journal-warning">
+    <summary class="journal-icon" aria-label={label} title={label}><span aria-hidden="true">⚠</span></summary>
+    {@render warningList(reasons)}
+  </details>
+  <div class="printed-warnings">{@render warningList(reasons)}</div>
+{/snippet}
+
 <!-- The feed is the notebook and the screen-reader surface: everything the
      bench does is a legible line here, announced as it happens. -->
-<section class="feed" aria-label={t("lab notebook")} aria-live="polite" bind:this={list}>
+<section class="feed" class:embedded aria-label={embedded ? undefined : t("lab notebook")}
+  aria-live={embedded ? undefined : "polite"} bind:this={list}>
   <!-- No row of chrome at all, since GUI-107: the view toggle and the note
        chevron went up into the pane heading (`JournalHeader.svelte`), which
        was already drawing `≡ Laborbuch 2 ›` one row above them. Two rows of
@@ -101,21 +124,18 @@
   {#if trimmed > 0}
     <p class="note">{t("…{count} earlier entries not shown (the exports keep them)", { count: trimmed })}</p>
   {/if}
-  {#each shown as entry, i (i)}
+  {#each shown as entry (entry)}
     {#if entry.kind === "nudge"}
       <p class="nudge">💡 {entry.text}</p>
     {:else if entry.kind === "claim"}
       <p class="claim">🏅 {entry.text}</p>
     {:else if entry.kind === "hazard"}
-      <div class="hazard" role="alert">
-        <span class="chip">{t(entry.severity || "hazard")}</span>
-        {#if entry.hazardText && entry.realWorld}
-          {typesetFormulaTokens(engineText(entry.hazardText))} — {typesetFormulaTokens(engineText(entry.realWorld))}
-        {:else}
-          {typesetFormulaTokens(engineText(entry.text))}
-        {/if}
+      <div class="has-warning">
+        {@render warningDisclosure([
+          entry.hazardText && entry.realWorld ? `${entry.hazardText} — ${entry.realWorld}` : entry.text,
+        ], t(entry.severity || "hazard"))}
       </div>
-    {:else if entry.kind === "chart" && entry.chart}
+    {:else if entry.kind === "chart" && entry.chart && !embedded}
       <svelte:boundary>
         <Chart spec={entry.chart} />
         {#snippet failed(error)}
@@ -151,15 +171,29 @@
     {:else}
       {@const vesselId = entryVessel(entry)}
       {@const status = statusIcon(entry)}
-      <p class={entry.kind} class:status-note={status !== undefined} data-status={entry.status}>
-        {#if entry.kind === "command"}<span class="prompt">kero&gt;</span>{/if}
-        {#if status}<span class="status-mark" aria-hidden="true">{status}</span>{/if}
-        <!-- The chip is a marker, not a filter: the vessel you have
-             selected is marked so its lines are findable in a long log,
-             and every other vessel's lines stay exactly where they are. -->
-        {#if vesselId !== null}<span class="vessel-chip" class:current={vesselId === selectedVessel}>v{vesselId + 1}</span>{/if}
-        {entry.kind === "command" ? engineText(displayText(entry)) : typesetFormulaTokens(engineText(displayText(entry)))}
-      </p>
+      {@const reasons = [...(entry.warnings ?? []), ...(entry.modelLimits ?? [])]}
+      <div class:has-solver-source={Boolean(entry.solverProvenance && onprovenance)}
+        class:has-warning={reasons.length > 0}>
+        <p class={entry.kind} class:status-note={status !== undefined} data-status={entry.status}>
+          {#if entry.kind === "command"}<span class="prompt">kero&gt;</span>{/if}
+          {#if status}<span class="status-mark" aria-hidden="true">{status}</span>{/if}
+          <!-- The chip is a marker, not a filter: the vessel you have
+               selected is marked so its lines are findable in a long log,
+               and every other vessel's lines stay exactly where they are. -->
+          {#if vesselId !== null}<span class="vessel-chip" class:current={vesselId === selectedVessel}>v{vesselId + 1}</span>{/if}
+          {entry.kind === "command" ? engineText(displayText(entry)) : typesetFormulaTokens(engineText(displayText(entry)))}
+        </p>
+        {#if reasons.length > 0}
+          {@render warningDisclosure([...new Set(reasons)], entry.warnings?.length ? t("journal warnings") : t("model limits"))}
+        {/if}
+        {#if entry.solverProvenance && onprovenance}
+          {@const report = entry.solverProvenance}
+          <button class="journal-icon solver-source" aria-haspopup="dialog" aria-label={t("solver sources")}
+            title={t("solver sources")} onclick={() => onprovenance(report)}>
+            <span aria-hidden="true">ⓘ</span>
+          </button>
+        {/if}
+      </div>
     {/if}
   {/each}
 </section>
@@ -173,6 +207,10 @@
     flex-direction: column;
     gap: 0.25rem;
   }
+  /* The journal scrolls as a whole. A minimum hit size must not let the
+     flexbox shrink a wrapped row below the height of its text. */
+  .feed > :global(*) { flex: 0 0 auto; }
+  .feed.embedded { overflow: visible; padding: 0; font-size: inherit; }
   /* Session bookkeeping, in the log where it belongs but dressed so it
      does not read as chemistry: the icon carries the kind, the sentence
      carries the rest. */
@@ -184,6 +222,53 @@
   .status-note[data-status="restore-failed"] .status-mark { color: var(--bad); }
   .status-note[data-status="cabinet-silent"] .status-mark { color: var(--bad); }
   .status-note[data-status="cabinet-answered"] .status-mark { color: var(--good); }
+  .has-solver-source, .has-warning { position: relative; min-height: 24px; }
+  .has-solver-source > p, .has-warning > p { padding-inline-end: 30px; }
+  .has-solver-source.has-warning > p { padding-inline-end: 60px; }
+  .journal-icon {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 26px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid var(--edge);
+    border-radius: 6px;
+    font: inherit;
+    font-size: .85rem;
+    line-height: 1;
+    background: var(--surface-raised);
+    cursor: pointer;
+  }
+  .solver-source { color: var(--instrument); }
+  .solver-source:hover { border-color: var(--instrument); }
+  .journal-warning summary {
+    color: var(--bad);
+    list-style: none;
+  }
+  .has-solver-source .journal-warning summary { inset-inline-end: 30px; }
+  .journal-warning summary::-webkit-details-marker { display: none; }
+  .journal-warning summary:hover, .journal-warning[open] summary { border-color: var(--bad); }
+  .journal-warning[open] { padding-block-start: 24px; }
+  p + .journal-warning[open] { padding-block-start: max(0px, calc(24px - 1lh)); }
+  .journal-warning ul, .printed-warnings ul {
+    margin: .25rem 0;
+    padding: .35rem .5rem .35rem 1.4rem;
+    border-inline-start: 2px solid var(--bad);
+    background: var(--surface-raised);
+    overflow-wrap: anywhere;
+  }
+  ul:has(li:only-child) { list-style: none; padding-inline-start: .5rem; }
+  .printed-warnings { display: none; }
+  @media print {
+    .solver-source, .journal-warning { display: none; }
+    .printed-warnings { display: block; }
+    .has-solver-source, .has-warning { min-height: 0; }
+    .has-solver-source > p, .has-warning > p, .has-solver-source.has-warning > p { padding-inline-end: 0; }
+  }
   /* The composer form, where the chevron in the pane heading puts it:
      at the top of the log, immediately above the entries the note is
      about to join. */
@@ -238,26 +323,6 @@
     color: var(--warn);
     border-left: 3px solid var(--warn);
     padding-left: 0.6rem;
-  }
-  .hazard {
-    border: 1px solid var(--warn);
-    border-left-width: 4px;
-    border-radius: 6px;
-    padding: 0.5rem 0.7rem;
-    margin: 0.2rem 0;
-    background: var(--panel-raised);
-    hyphens: auto;
-    overflow-wrap: anywhere;
-  }
-  .hazard .chip {
-    display: inline-block;
-    background: var(--warn);
-    color: var(--bg);
-    border-radius: 999px;
-    font-size: 0.7rem;
-    padding: 0 0.5rem;
-    margin-right: 0.5rem;
-    text-transform: lowercase;
   }
   .nudge {
     border-left: 3px solid var(--cool);

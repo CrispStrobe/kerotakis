@@ -217,27 +217,27 @@
   });
 </script>
 
-<!-- Keep the canvas mounted: replacing it when visible changes would leave
-     a running frame callback painting the detached hidden canvas. -->
-<foreignObject x="0" y="0" width="100" height="140" class:visible class:fading aria-hidden="true">
-  <canvas bind:this={canvas} width={GRID_W} height={GRID_H}></canvas>
-</foreignObject>
+<!-- Keep the canvas mounted so the frame loop always paints the same target.
+     WebKit can position a composited canvas inside an SVG foreignObject in
+     CSS pixels instead of viewBox units. Size this HTML layer to the glass
+     button, whose only in-flow child is the glass SVG. -->
+<canvas bind:this={canvas} width={GRID_W} height={GRID_H} class:visible class:fading aria-hidden="true"></canvas>
 
 <style>
-  foreignObject {
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     opacity: 0;
     transition: opacity 0.7s ease-out;
     pointer-events: none;
   }
-  foreignObject.visible {
-    opacity: 1;
+  canvas.visible {
+    /* Keep the glass markings and the immersed tips legible below the animation. */
+    opacity: 0.62;
   }
-  foreignObject.visible.fading {
+  canvas.visible.fading {
     opacity: 0;
-  }
-  canvas {
-    width: 100%;
-    height: 100%;
-    image-rendering: auto;
   }
 </style>

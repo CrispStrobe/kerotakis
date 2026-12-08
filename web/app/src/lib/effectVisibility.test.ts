@@ -81,6 +81,7 @@ const REPORTED_NOT_DRAWN: Readonly<Record<string, string>> = {
   // the converted fraction beside the vessel for as long as it is true.
   // A hydrolysis has no look of its own — the liquid is the same liquid.
   enzyme_hydrolysed: "a persistent readout; the reaction has no appearance to draw",
+  hazard_warning: "the affected observation retains the safety warning in its journal disclosure",
   no_cell: "a refusal: these two metals make no cell",
   not_yet_modeled: "honesty about a boundary, and drawing it would imply a phenomenon",
   object_spill_boundary: "a boundary statement about what a spill model does not cover",
@@ -92,6 +93,7 @@ const REPORTED_NOT_DRAWN: Readonly<Record<string, string>> = {
   solution_routed: "provenance, and switchable at that (GUI-127)",
   solution_added: "a summary of the two `added` events that follow it, which are drawn",
   solver_failed: "honesty about the engine, reported in the log",
+  spill_hazard: "the journal discloses the warning; the physical spill is drawn separately",
   spill_recovered: "the recovery is bookkeeping; the spill itself is drawn",
   stock_exhausted: "a bottle running out is a shelf fact",
   transition_point_read: "a reading taken off a curve",

@@ -2,6 +2,7 @@
   import type { ParticleCensus } from "../host/EngineHost";
   import ParticleView from "./ParticleView.svelte";
   import InstrumentTray from "./InstrumentTray.svelte";
+  import ToolIcon from "./ToolIcon.svelte";
   import { t } from "../i18n.svelte";
   import { gasTestLabel } from "../gasTests";
   import { spectatorPhrase } from "../ionic";
@@ -12,9 +13,11 @@
     vessel,
     lines,
     particles = undefined,
+    particleLines = undefined,
     boundary = "open",
     busy = false,
     microscope,
+    microscopeName,
     reaction,
     position = 0,
     total = 0,
@@ -26,9 +29,11 @@
     vessel: number;
     lines: string[];
     particles?: ParticleCensus;
+    particleLines?: string[];
     boundary?: string;
     busy?: boolean;
     microscope?: string;
+    microscopeName?: string;
     reaction?: (Precipitation & { position: number }) | null;
     position?: number;
     total?: number;
@@ -39,6 +44,7 @@
   } = $props();
 
   const v = $derived(`v${vessel + 1}`);
+  let particlesOpen = $state(false);
   // The four classical gas tests (EXP-31): applied to the headspace, and
   // each button is exactly the grammar line — `test v1 pop`.
   /**
@@ -60,55 +66,60 @@
 
 <section class="inspector" aria-label={t("vessel v{vessel} detail", { vessel: vessel + 1 })}>
   <header>
-    <span class="detail-heading">
-      <small>{t("selected vessel details")}</small>
-      <h2>v{vessel + 1}</h2>
-    </span>
-    <button disabled={busy} onclick={onparticles}>{t("particles")}</button>
-    <button onclick={onclose} aria-label={t("close inspector")}>×</button>
+    <h2>{v}</h2>
+    <button onclick={onclose} aria-label={t("close inspector")} title={t("close inspector")}>×</button>
   </header>
-  {#if microscope && !busy}
+  {#if microscope}
     <section class="detail-section" aria-label={t("Reaction microscope")}>
-      <h3>{t("Reaction microscope")} · {microscope}</h3>
+      <div class="microscope-title">
+        <span title={t("Reaction microscope")}><ToolIcon name="microscope" /></span>
+        <h3>{t(microscopeName ?? microscope.replaceAll("_", " "))}</h3>
+      </div>
       <div class="microscope-timeline">
-        <button aria-label={t("Previous timeline step")} disabled={position === 0} onclick={() => onjump?.(position - 1)}>←</button>
-        <span aria-live="polite">{t("Timeline step {step}", { step: position })}</span>
-        <button aria-label={t("Next timeline step")} disabled={position >= total} onclick={() => onjump?.(position + 1)}>→</button>
+        <button aria-label={t("Previous timeline step")} title={t("Previous timeline step")} disabled={busy || position === 0} onclick={() => onjump?.(position - 1)}>←</button>
+        <span class="step-index" aria-live="polite" aria-label={t("Timeline step {step}", { step: position })}>{position}/{total}</span>
+        <button aria-label={t("Next timeline step")} title={t("Next timeline step")} disabled={busy || position >= total} onclick={() => onjump?.(position + 1)}>→</button>
+        {#if reaction && reaction.position !== position}
+          {@const label = t("Go to precipitation at step {step}", { step: reaction.position })}
+          <button class="event-step" aria-label={label} title={label} disabled={busy} onclick={() => onjump?.(reaction.position)}>↓ {reaction.position}</button>
+        {/if}
       </div>
       {#if reaction?.position === position}
         {#if reaction.ionic}
           {@const spectators = spectatorPhrase(reaction.ionic)}
-          <strong>{t("Net ionic equation")}</strong>
-          <p class="reaction-equation">{reaction.ionic.equation}</p>
+          <p class="reaction-equation" aria-label={t("Net ionic equation")}>{reaction.ionic.equation}</p>
           {#if spectators}<p>{t("Ions remaining in solution include {ions}.", { ions: spectators })}</p>{/if}
         {:else}
           <p>{t("The engine recorded precipitation here. No net ionic equation is available.")}</p>
         {/if}
-      {:else if reaction}
-        <button onclick={() => onjump?.(reaction.position)}>
-          {t("Go to precipitation at step {step}", { step: reaction.position })}
-        </button>
-      {:else}
+      {:else if !reaction}
         <p>{t("No precipitation was recorded for this solid in the steps shown.")}</p>
       {/if}
     </section>
   {/if}
-  {#if particles && !busy}
-    <svelte:boundary>
-      <ParticleView census={particles} />
-      {#snippet failed(error)}
-        <p class="fail">{t("the particle view could not be drawn: {error}", { error: String(error) })}</p>
-      {/snippet}
-    </svelte:boundary>
-  {/if}
   {#if onaction}
-    <section class="detail-section" aria-label={t("measure selected vessel") }>
+    <section class="measure-row" aria-label={t("measure selected vessel")}>
       <h3>{t("measure")}</h3>
       <InstrumentTray {vessel} {busy} onmeasure={onaction} />
     </section>
-    <details class="detail-section gas-section">
+  {/if}
+  <details class="inspector-disclosure" bind:open={particlesOpen}
+    ontoggle={(event) => { if (event.currentTarget.open && !particles && !particleLines && !busy) onparticles(); }}>
+    <summary>{t("particles")}</summary>
+    {#if particlesOpen && particles}
+      <svelte:boundary>
+        <ParticleView census={particles} />
+        {#snippet failed(error)}
+          <p class="fail">{t("the particle view could not be drawn: {error}", { error: String(error) })}</p>
+        {/snippet}
+      </svelte:boundary>
+    {:else if particlesOpen && particleLines}
+      <pre>{particleLines.map(engineText).join("\n")}</pre>
+    {/if}
+  </details>
+  {#if onaction}
+    <details class="inspector-disclosure">
       <summary aria-label={t("gas tests on {vessel}", { vessel: v })}>{t("gas tests")}</summary>
-      <p>{t("Apply a test to the headspace of the selected vessel.")}</p>
       <div class="actions" role="group">
         {#each GAS_TESTS as test (test)}
           <button disabled={busy} onclick={() => onaction(`test ${v} ${test}`)}>{t(gasTestLabel(test))}</button>
@@ -116,110 +127,83 @@
       </div>
     </details>
   {/if}
-  <section class="computed-state" aria-label={t("computed state") }>
-    <h3>{t("computed state")}</h3>
+  <details class="inspector-disclosure">
+    <summary>{t("computed state")}</summary>
     <pre>{lines.map(engineText).join("\n")}</pre>
-  </section>
+  </details>
 </section>
 
 <style>
-  .microscope-timeline { display: flex; align-items: center; gap: 0.6rem; margin-block: 0.3rem; }
-  .reaction-equation { font-size: 1rem; }
   .inspector {
-    border-bottom: 1px solid var(--edge);
     display: flex;
     flex-direction: column;
-    /* The instrument and action rows can be taller than their share of a
-       narrow journal. Keep them in their own scroll region so they never
-       paint over (or steal pointer events from) the notebook below. */
-    flex: 0 1 55%;
     min-height: 0;
-    max-height: 55%;
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow: auto;
     overscroll-behavior: contain;
   }
+  .inspector > * { flex: 0 0 auto; }
   header {
     position: sticky;
     top: 0;
     z-index: 1;
     display: flex;
+    justify-content: space-between;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 1rem;
+    padding: .25rem .55rem;
     border-bottom: 1px solid var(--edge);
     background: var(--panel);
   }
-  h2 {
-    font-size: 0.85rem;
-    margin: 0;
-    margin-right: auto;
-  }
-  .detail-heading { min-width: 0; display: flex; flex: 1; flex-direction: column; }
-  .detail-heading small { color: var(--dim); font-size: .52rem; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
-  .detail-section { padding-top: .55rem; border-bottom: 1px solid color-mix(in srgb, var(--edge) 65%, transparent); }
-  h3 { margin: 0; padding: 0 1rem .25rem; color: var(--dim); font-size: .58rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-  .gas-section { padding-bottom: .55rem; }
-  /* The summary carries the h3's weight, since it replaced one. 44px so
-     it is a real target on a tablet. */
-  .gas-section > summary {
-    min-height: 2.75rem;
+  h2 { margin: 0; font-size: .9rem; }
+  h3 { margin: 0; font-size: .72rem; }
+  .detail-section { padding: .35rem .55rem; border-bottom: 1px solid var(--edge); }
+  .microscope-title { display: flex; gap: .3rem; align-items: center; min-width: 0; }
+  .microscope-title h3 { min-width: 0; overflow-wrap: anywhere; }
+  .microscope-timeline { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-block: .3rem; }
+  .step-index { font-size: .78rem; font-variant-numeric: tabular-nums; }
+  .event-step { margin-inline-start: auto; }
+  p { margin: .25rem 0; color: var(--dim); font-size: .72rem; overflow-wrap: anywhere; }
+  .reaction-equation { font-size: .88rem; color: var(--ink); }
+  .measure-row {
     display: flex;
     align-items: center;
-    padding: 0 1rem;
-    font-size: 0.72rem;
-    font-weight: 750;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--dim);
+    flex-wrap: wrap;
+    gap: .3rem;
+    padding: .25rem .55rem;
+    border-bottom: 1px solid var(--edge);
+  }
+  .measure-row h3 { color: var(--dim); }
+  .inspector-disclosure { border-bottom: 1px solid var(--edge); }
+  .inspector-disclosure > summary {
+    min-height: 32px;
+    align-content: center;
+    padding: 0 .55rem;
+    color: var(--ink);
+    font-size: .74rem;
+    font-weight: 700;
     cursor: pointer;
   }
-  .gas-section p { margin: 0; padding: 0 1rem .25rem; color: var(--dim); font-size: .66rem; line-height: 1.35; }
   button {
     background: var(--panel-raised);
     border: 1px solid var(--edge);
     border-radius: 6px;
     color: var(--ink);
     font: inherit;
-    font-size: 0.78rem;
-    padding: 0.25rem 0.6rem;
+    font-size: .78rem;
+    padding: 0 .4rem;
     cursor: pointer;
     min-height: 32px;
+    min-width: 32px;
   }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    padding: 0.2rem 1rem 0;
-  }
-  .actions button {
-    background: var(--panel-raised);
-    border: 1px solid var(--edge);
-    border-radius: 999px;
-    color: var(--ink);
-    font: inherit;
-    font-size: 0.76rem;
-    padding: 0.25rem 0.65rem;
-    cursor: pointer;
-    min-height: 34px;
-  }
-  .actions button:hover {
-    border-color: var(--hot);
-  }
-  .fail {
-    margin: 0;
-    padding: 0.5rem 1rem;
-    color: var(--bad);
-    font-size: 0.8rem;
-  }
-  .computed-state { padding-top: .65rem; }
+  button:hover:enabled { border-color: var(--hot); }
+  button:disabled { opacity: .5; cursor: default; }
+  .actions { display: flex; flex-wrap: wrap; gap: .25rem; padding: 0 .55rem .35rem; }
+  .fail { padding: .3rem .55rem; color: var(--bad); }
   pre {
     margin: 0;
-    padding: 0.35rem 1rem 0.8rem;
-    overflow: auto;
-    font-size: 0.8rem;
-    line-height: 1.5;
+    padding: 0 .55rem .5rem;
+    font-size: .74rem;
+    line-height: 1.4;
     white-space: pre-wrap;
-    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 </style>

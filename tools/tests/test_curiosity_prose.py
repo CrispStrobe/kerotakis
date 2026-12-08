@@ -77,7 +77,9 @@ class ShippedTranslationsTest(unittest.TestCase):
 
     def test_the_browser_index_carries_the_german(self):
         prompts = INDEX.build(CORPUS)["prompts"]
-        self.assertEqual(len(prompts), 500)
+        # All 500 translations are checked above. The browser ships the
+        # 436 runnable answers from that reviewed corpus.
+        self.assertEqual(len(prompts), 436)
         self.assertTrue(all(row["question_de"] for row in prompts))
         self.assertTrue(all(row["material_class_de"] for row in prompts))
         # A tag list and its German twin index together, so the chip a

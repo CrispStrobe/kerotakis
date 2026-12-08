@@ -34,20 +34,14 @@ const openBench = async () => {
  * pane. Three surfaces used to list overlapping equipment; this asserts the
  * survivor exists, groups what it holds, and names every item. */
 const openCupboard = async () => {
-  await page.evaluate(`(() => {
-    const button = [...document.querySelectorAll('button')].find((item) =>
-      /Geräteschrank|equipment cabinet/i.test(
-        [item.textContent, item.getAttribute('title'), item.getAttribute('aria-label')]
-          .filter(Boolean).join(' ')));
-    button?.click();
-  })()`);
+  await page.evaluate(`document.querySelector('.bench .wall-cabinet')?.click()`);
   return waitFor(page, `document.querySelector('dialog.cupboard')`, { timeout: 20000 });
 };
 
 const cupboardAudit = () => page.evaluate(`(() => {
   const panel = document.querySelector('dialog.cupboard');
-  if (!panel) return JSON.stringify({ catalogue: 0, shelves: 0, items: 0, unnamed: 1, info: 0, viewportOverflow: 0, locked: 0, tally: 0, kitNames: 0, setsChip: 1, unexplainedShelves: 1, drawn: 0, lettered: 0, blankPortraits: 1, smallInfo: 1, infoOverDrawing: 1, infoOverName: 1, drawingShare: 0, tile: '', portrait: '', looseDrawings: 1, smallDrawings: 1, letterShare: 0, unlevelRows: 1 });
-  const items = [...panel.querySelectorAll('button.item')];
+  if (!panel) return JSON.stringify({ catalogue: 0, shelves: 0, items: 0, unnamed: 1, info: 0, viewportOverflow: 0, locked: 0, tally: 0, kitNames: 0, setsChip: 1, unexplainedShelves: 1, drawn: 0, blankPortraits: 1, smallInfo: 1, infoOverDrawing: 1, infoOverName: 1, drawingShare: 0, tile: '', portrait: '', looseDrawings: 1, smallDrawings: 1, unlevelRows: 1 });
+  const items = [...panel.querySelectorAll('button.item:not(.vessel-item)')];
   const visible = items.filter((item) => item.offsetParent);
   const rect = panel.getBoundingClientRect();
   // The catalogue size is on the dialog rather than read out of the header
@@ -61,10 +55,11 @@ const cupboardAudit = () => page.evaluate(`(() => {
   // Split rather than match: this whole function is a template literal, so a
   // regex written here loses its backslashes on the way to the browser — an
   // escaped slash arrives as a bare one and closes the literal early.
-  const shelves = [...panel.querySelectorAll('section.shelf')];
+  const shelves = [...panel.querySelectorAll('section.shelf:not(.vessel-shelf)')];
   return JSON.stringify({
     catalogue: Number(panel.getAttribute('data-catalogue') || 0),
     shelves: shelves.length,
+    vesselKinds: [...panel.querySelectorAll(".vessel-shelf [data-vessel-kind]")].map((item) => item.dataset.vesselKind),
     unexplainedShelves: shelves.filter((shelf) => !(shelf.querySelector('h3')?.getAttribute('title') || '').trim()).length,
     items: items.length,
     unnamed: items.filter((item) => !(item.textContent.trim() || item.getAttribute('aria-label'))).length,
@@ -74,10 +69,9 @@ const cupboardAudit = () => page.evaluate(`(() => {
     // with no path in ToolIcon renders as. Counted here because an empty
     // box on a shelf looks like a design choice from the outside.
     drawn: items.filter((item) => item.querySelector('.item-render svg')).length,
-    lettered: items.filter((item) => item.querySelector('.item-render .glyph')).length,
     blankPortraits: items.filter((item) => {
       const render = item.querySelector('.item-render');
-      return !render || (!render.querySelector('svg') && !render.textContent.trim());
+      return !render?.querySelector('svg path');
     }).length,
     // GUI-110. The (i) shrank to a 19 px mark in the tile's corner; its
     // BUTTON did not shrink, and must still clear the 44 px touch floor.
@@ -158,16 +152,6 @@ const cupboardAudit = () => page.evaluate(`(() => {
       const box = item.querySelector('.item-render')?.getBoundingClientRect();
       return !box || Math.min(box.width, box.height) < 72;
     }).length,
-    // pH and Bq stay letters, deliberately (GUI-109), so they cannot be
-    // held to the drawings' rule — but they must grow with the
-    // compartment, or two tiles in thirty-four read as a mistake.
-    letterShare: (() => {
-      const shares = [...panel.querySelectorAll('.item-render .glyph')].map((glyph) => {
-        const port = glyph.parentElement.getBoundingClientRect();
-        return port.height < 1 ? 0 : glyph.getBoundingClientRect().height / port.height * 100;
-      });
-      return shares.length === 0 ? 0 : Math.round(Math.min(...shares));
-    })(),
     // Things standing where you would reach for them: within one row of a
     // shelf every device's feet are on the same line, however many lines
     // its name ran to.
@@ -288,7 +272,7 @@ const openConceptMap = async () => {
   const present = () => page.evaluate(`Boolean([...document.querySelectorAll('button.tool')].find((item) =>
     ${JSON.stringify(wanted)}.includes((item.textContent || "").trim().toLocaleLowerCase())))`);
   if (!(await present())) {
-    await page.evaluate(`document.querySelector('button.utility-toggle:not(.file-toggle)')?.click()`);
+    await page.evaluate(`document.querySelector('button.utility-toggle')?.click()`);
     await waitFor(page, `document.querySelector('.utility-drawer')`, { timeout: 5000 });
   }
   // The codex export is fetched independently of the bench, and the button
@@ -395,15 +379,14 @@ const benchStandsReady = () => waitFor(page,
  * of glassware, standing. The audits in this file share one page, and what
  * an earlier one left behind is not a precondition anything here may rely
  * on — the same lesson #674 learned about the shelf's chips. If the scene
- * has no vessel, add one through the bench's own `+`. */
+ * has no vessel, add one from the equipment shelf. */
 const ensureGlassware = async () => {
   await waitFor(page, `Boolean(document.querySelector('.work-surface'))`, { timeout: 60000 });
   const already = await page.evaluate(
     `Boolean(document.querySelector('.work-surface .vessel-position'))`);
   if (already !== true && already !== "true") {
-    await page.evaluate(`document.querySelector('.bench .add-vessel button.plus')?.click()`);
-    await settle();
-    await page.evaluate(`document.querySelector('.bench .add-vessel button.kind')?.click()`);
+    await openCupboard();
+    await page.evaluate(`document.querySelector('dialog.cupboard [data-vessel-kind=beaker]')?.click()`);
   }
   return benchStandsReady();
 };
@@ -595,48 +578,28 @@ const apparatusAudit = () => page.evaluate(`(() => {
   });
 })()`);
 
-/** GUI, owner: "Feststoff", "Flüssigkeit" and "Gas" drawn over the reagent
- * rows, unreadable or cut off. The shelf's two chip groups share one
- * horizontal scroller, and a horizontal scroller is a scroll container in
- * BOTH axes — so its automatic minimum height is zero, and as a flex item
- * of the shelf column it was shrunk in proportion with a list thousands of
- * pixels tall. Measured at 390 px it stood 5 px tall around 23 px chips.
- *
- * Boxes rather than styles, and the same shape as `trayAudit` above: a
- * chip that is clipped by its own rail, or that shares pixels with a
- * bottle, is the bug whatever the CSS says. */
+/** The collapsed dropdown shares the reagent toolbar and leaves the rows below it. */
 const shelfFilterAudit = () => page.evaluate(`(() => {
-  const rail = document.querySelector('nav.shelf-pane .filter-rail');
-  if (!rail) return JSON.stringify({ present: false });
-  const chips = [...rail.querySelectorAll('button')].filter((chip) => chip.offsetParent);
-  const railBox = rail.getBoundingClientRect();
-  const rows = [...document.querySelectorAll('nav.shelf-pane ul li')]
-    .filter((row) => row.offsetParent).slice(0, 12);
-  const overlaps = [];
-  for (const chip of chips) {
-    const box = chip.getBoundingClientRect();
-    for (const row of rows) {
-      const other = row.getBoundingClientRect();
-      const shared = Math.min(box.right, other.right) - Math.max(box.left, other.left);
-      const stacked = Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top);
-      if (shared > 1 && stacked > 1) {
-        overlaps.push(chip.textContent.trim() + ' over ' + (row.textContent || '').trim().slice(0, 24));
-      }
-    }
-  }
+  const toolbar = document.querySelector('nav.shelf-pane .shelf-toolbar');
+  const filters = toolbar?.querySelector('details.shelf-filters');
+  const summary = filters?.querySelector('summary');
+  const row = document.querySelector('nav.shelf-pane .row');
+  if (!toolbar || !filters || !summary || !row) return JSON.stringify({ present: false });
+  const button = summary.getBoundingClientRect();
+  const bounds = toolbar.getBoundingClientRect();
+  const tabs = toolbar.querySelector('.cabinet-tabs')?.getBoundingClientRect();
+  const collapsed = !filters.open && summary.parentElement.querySelector('.filter-fields').getBoundingClientRect().height === 0;
+  filters.open = true;
+  const popover = filters.querySelector('.filter-fields').getBoundingClientRect();
+  const options = [...filters.querySelectorAll('select')].map((select) => select.options.length);
+  filters.open = false;
   return JSON.stringify({
     present: true,
-    chips: chips.length,
-    // One row: the rail scrolls sideways rather than growing downwards.
-    rows: new Set(chips.map((chip) => Math.round(chip.getBoundingClientRect().top))).size,
-    small: chips.filter((chip) => chip.getBoundingClientRect().height < 43.5).map((chip) => chip.textContent.trim()),
-    // Cut off: the rail is shorter than what it holds, in either axis.
-    clipped: chips.filter((chip) => {
-      const box = chip.getBoundingClientRect();
-      return box.top < railBox.top - 1 || box.bottom > railBox.bottom + 1;
-    }).map((chip) => chip.textContent.trim()),
-    railHeight: Math.round(railBox.height),
-    overlaps: overlaps.slice(0, 6),
+    oneRow: Boolean(tabs && Math.abs(tabs.top - button.top) < 1 && tabs.right <= button.left),
+    fits: popover.left >= bounds.left - 1 && popover.right <= bounds.right + 1,
+    collapsed,
+    clearsRows: button.bottom <= row.getBoundingClientRect().top + 1,
+    usable: button.height >= 34 && options.length === 2 && options.every((count) => count >= 2),
   });
 })()`);
 
@@ -720,7 +683,7 @@ const openProvenance = async () => {
   const hasButton = await page.evaluate(`Boolean([...document.querySelectorAll('button.tool')].find((item) =>
     /provenance|herkunft/i.test(item.textContent || "")))`);
   if (!hasButton) {
-    await page.evaluate(`document.querySelector('button.utility-toggle:not(.file-toggle)')?.click()`);
+    await page.evaluate(`document.querySelector('button.utility-toggle')?.click()`);
     await waitFor(page, `document.querySelector('.utility-drawer')`, { timeout: 5000 });
   }
   await page.evaluate(`(() => {
@@ -754,7 +717,7 @@ const openPeriodicTable = async () => {
   const hasButton = await page.evaluate(`Boolean([...document.querySelectorAll('button.tool')].find((item) =>
     /elements|elemente/i.test(item.textContent || "")))`);
   if (!hasButton) {
-    await page.evaluate(`document.querySelector('button.utility-toggle:not(.file-toggle)')?.click()`);
+    await page.evaluate(`document.querySelector('button.utility-toggle')?.click()`);
     await waitFor(page, `document.querySelector('.utility-drawer')`, { timeout: 5000 });
   }
   await page.evaluate(`(() => {
@@ -791,21 +754,31 @@ const learningProgressJourney = async () => {
   await page.evaluate(`document.querySelector('button.brand')?.click()`);
   await waitFor(page, `document.querySelector('.story-destination .destination-meta')?.textContent.includes('missions') && !document.querySelector('.story-destination .destination-meta')?.textContent.includes('arriving')`, { timeout: 60000 });
 
-  check("the Mission Board opens with seeded progress", await clickButtonContaining("Mission Board")
-    && await waitFor(page, `document.querySelector('dialog.story-map')`, { timeout: 5000 }));
+  check("the campus presents three aligned destination cards", await page.evaluate(`(() => {
+    const cards = [...document.querySelectorAll('.campus-map > article.destination')];
+    if (cards.length !== 3 || !cards[1].matches('.library-destination')) return false;
+    const boxes = cards.map((card) => card.getBoundingClientRect());
+    return boxes.every((box) => Math.abs(box.top - boxes[0].top) < 1
+      && Math.abs(box.width - boxes[0].width) < 1 && Math.abs(box.height - boxes[0].height) < 1)
+      && boxes[0].left < boxes[1].left && boxes[1].left < boxes[2].left;
+  })()`));
+  check("the Research Library opens with seeded progress", await clickButtonContaining("Research Library")
+    && await waitFor(page, `document.querySelector('dialog.panel .guided-lessons summary')`, { timeout: 5000 }));
+  await page.evaluate(`document.querySelector('dialog.panel .guided-lessons summary')?.click()`);
+  await waitFor(page, `document.querySelector('dialog.panel .guided-lessons[open] .next-investigation')`, { timeout: 5000 });
   const story = JSON.parse(await page.evaluate(`(() => {
-    const dialog = document.querySelector('dialog.story-map');
-    const next = dialog?.querySelector('button.next-investigation strong')?.textContent?.trim() || "";
-    const selected = dialog?.querySelector('button.district[aria-pressed="true"]');
+    const guided = document.querySelector('dialog.panel .guided-lessons[open]');
+    const next = guided?.querySelector('button.next-investigation strong')?.textContent?.trim() || "";
+    const selected = guided?.querySelector('button.district[aria-pressed="true"]');
     return JSON.stringify({ next, selected: selected?.textContent?.trim() || "" });
   })()`));
-  check("Story exposes its Next investigation and selected district", Boolean(story.next && story.selected), `${story.selected}: ${story.next}`);
-  check("the Experiment Library opens from the Mission Board", await page.evaluate(`(() => {
-    const button = [...document.querySelectorAll('dialog.story-map footer button')]
-      .find((item) => /experiment library/i.test(item.textContent || ""));
-    button?.click(); return Boolean(button);
-  })()`)
-    && await waitFor(page, `document.querySelector('dialog.panel .progress-filters')`, { timeout: 5000 }));
+  check("Guided Lessons shows the next investigation and selected district", Boolean(story.next && story.selected), `${story.selected}: ${story.next}`);
+  check("Guided Lessons and experiment filters share the Research Library dialog", await page.evaluate(`(() => {
+    const dialog = document.querySelector('dialog.panel');
+    const summary = dialog?.querySelector('.guided-lessons summary');
+    summary?.click();
+    return Boolean(dialog?.querySelector('.progress-filters') && !dialog?.querySelector('.guided-lessons[open]'));
+  })()`));
   await waitFor(page, `document.querySelectorAll('dialog.panel article .completion').length > 0`, { timeout: 5000 });
   const experimentInitial = JSON.parse(await page.evaluate(`(() => {
     const group = document.querySelector('dialog.panel .progress-filters');
@@ -829,13 +802,7 @@ const learningProgressJourney = async () => {
   await page.evaluate(`document.querySelector('dialog.panel button.icon-close')?.click()`);
   await waitFor(page, `!document.querySelector('dialog.panel')`, { timeout: 5000 });
 
-  await page.evaluate(`document.querySelector('button.brand')?.click()`);
-  await waitFor(page, `document.querySelector('button.kids-node')`, { timeout: 5000 });
-  await waitFor(page, `!document.querySelector('button.kids-node small')?.textContent.includes('syncing')`, { timeout: 60000 });
-  // The second home-screen door opens the SAME catalogue pre-filtered to
-  // the first level, so the walk widens it back to everything before
-  // looking for a card that sits at another level. One surface, one list.
-  check("the catalogue opens from the second home door", await page.evaluate(`(() => { const button = document.querySelector('button.kids-node'); button?.click(); return Boolean(button); })()`)
+  check("the bench menu opens the same Research Library", await openExperimentCatalogue()
     && await waitFor(page, `document.querySelector('dialog #catalog-title')`, { timeout: 5000 }));
   await page.evaluate(`document.querySelector('dialog .chips.levels button')?.click()`);
   // The list is a WINDOW: only the rows near the viewport are in the DOM,
@@ -969,15 +936,13 @@ const sweepPaneWidths = async () => {
   return { opened: true, widths: PANE_SWEEP_WIDTHS.length, clipped, narrowest };
 };
 
-/** The experiment catalogue, reached the way a learner reaches it in
- *  Sandbox: through the utilities drawer. Matched whole rather than by
- *  substring, for the reason `openConceptMap` gives. */
+/** Open the same Research Library destination as the bench menu. */
 const openExperimentCatalogue = async () => {
-  const wanted = ["experiments", "experimente"];
+  const wanted = ["research library", "forschungsbibliothek"];
   const present = () => page.evaluate(`Boolean([...document.querySelectorAll('button.tool')].find((item) =>
     ${JSON.stringify(wanted)}.includes((item.textContent || "").trim().toLocaleLowerCase())))`);
   if (!(await present())) {
-    await page.evaluate(`document.querySelector('button.utility-toggle:not(.file-toggle)')?.click()`);
+    await page.evaluate(`document.querySelector('button.utility-toggle')?.click()`);
     await waitFor(page, `document.querySelector('.utility-drawer')`, { timeout: 5000 });
   }
   const there = await waitFor(page, `[...document.querySelectorAll('button.tool')].some((item) =>
@@ -994,9 +959,9 @@ const openExperimentCatalogue = async () => {
 
 const startAStepByStepRun = async () => {
   const opened = await page.evaluate(`(() => {
-    const entry = [...document.querySelectorAll('dialog.panel article[data-id]')]
+    const entry = [...document.querySelectorAll('dialog.panel article[data-run="script"]')]
       .find((item) => item.offsetParent);
-    entry?.querySelector('button')?.click();
+    entry?.querySelector('button.details')?.click();
     return Boolean(entry);
   })()`);
   if (!opened) return { stage: "no entry to open" };
@@ -1046,20 +1011,30 @@ const runningCaptionAudit = () => page.evaluate(`(() => {
   const c = controls?.getBoundingClientRect();
   const coveredPct = (el) => {
     if (!el) return null;
-    const a = el.getBoundingClientRect();
-    const overlap = Math.max(0, Math.min(a.bottom, box.bottom) - Math.max(a.top, box.top));
-    return a.height ? Math.round((overlap / a.height) * 100) : 0;
+    const bounds = el.getBoundingClientRect();
+    const a = { left: bounds.left, right: bounds.right, top: bounds.top, bottom: bounds.bottom };
+    // At large text sizes, scrollers can keep part of a vessel outside its
+    // visible pane. Only its painted portion can be covered by the guide.
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      const style = getComputedStyle(parent);
+      const clip = parent.getBoundingClientRect();
+      if (style.overflowX !== "visible") {
+        a.left = Math.max(a.left, clip.left);
+        a.right = Math.min(a.right, clip.right);
+      }
+      if (style.overflowY !== "visible") {
+        a.top = Math.max(a.top, clip.top);
+        a.bottom = Math.min(a.bottom, clip.bottom);
+      }
+    }
+    const area = Math.max(0, a.right - a.left) * Math.max(0, a.bottom - a.top);
+    const x = Math.max(0, Math.min(a.right, box.right) - Math.max(a.left, box.left));
+    const y = Math.max(0, Math.min(a.bottom, box.bottom) - Math.max(a.top, box.top));
+    return area ? Math.round((x * y) / area * 100) : 0;
   };
-  // GUI-130: the run aligns the glass to the top of the caption, and the
-  // pane reserves the caption's height at its foot. Do what the run does
-  // before measuring, so this asks what a learner actually sees.
-  document.querySelector('.work-surface .vessel-position')?.scrollIntoView({ block: 'end' });
-  const paneReserve = parseFloat(getComputedStyle(
-    document.querySelector('main .bench-pane')).paddingBottom) || 0;
   return JSON.stringify({
     running: true,
-    paneReserve: Math.round(paneReserve),
-    reserveMatchesCaption: Math.abs(paneReserve - box.height) <= 2,
+    workspaceCoveredPct: coveredPct(document.querySelector('main')),
     rootFontPx: Math.round(parseFloat(getComputedStyle(document.documentElement).fontSize)),
     panelPx: Math.round(box.height),
     viewportPx: vh,
@@ -1572,9 +1547,8 @@ try {
         check(`the glass is clear of the caption (${regime})`,
           caption.vesselCoveredPct !== null && caption.vesselCoveredPct < 15,
           `${regime}: vessel ${caption.vesselCoveredPct}% covered`);
-        check(`the bench pane reserves the caption's height at its foot (${regime})`,
-          caption.reserveMatchesCaption === true,
-          `${regime}: reserve ${caption.paneReserve}px against a ${caption.panelPx}px caption`);
+        check(`the run guide leaves the workspace uncovered (${regime})`,
+          caption.workspaceCoveredPct === 0, said);
         check(`the run's controls are on screen and inside the caption (${regime})`,
           caption.controlsOnScreen === true && caption.controlsInsidePanel === true,
           JSON.stringify({ onScreen: caption.controlsOnScreen, inside: caption.controlsInsidePanel }));
@@ -1586,7 +1560,7 @@ try {
     }
     await stopTheRun();
   } else {
-    check("the experiment catalogue opens from the utilities drawer", false);
+    check("the Research Library opens from the bench menu", false);
   }
   await ensureGlassware();
   await settle();
@@ -1993,10 +1967,7 @@ try {
   check("the default table exposes all 118 identities", labTable.options === 118, `${labTable.options} cells`);
   check("every element cell has an accessible name", labTable.unnamed === 0, `${labTable.unnamed} unnamed`);
 
-  // "Nothing happens when I click a reagent in the periodic table." The
-  // press did reach the engine, but the surface never came back to the
-  // bench that had just changed, so the whole gesture looked ignored. The
-  // only honest way to test that is to press it and see the bench move.
+  // Choosing a reagent opens the regular dose form. Confirming it changes the bench.
   const reagentPress = JSON.parse(await page.evaluate(`(async () => {
     const before = document.querySelectorAll('.feed > *').length;
     const cell = [...document.querySelectorAll('dialog.table-panel button.el')]
@@ -2006,21 +1977,27 @@ try {
     const chip = document.querySelector('dialog.table-panel button.add[data-key]');
     const key = chip?.getAttribute('data-key') ?? null;
     chip?.click();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const form = document.querySelector('.shelf-pane form.amounts');
+    const beforeConfirm = document.querySelectorAll('.feed > *').length;
+    form?.requestSubmit();
     await new Promise((resolve) => setTimeout(resolve, 900));
     return JSON.stringify({
       element: Boolean(cell),
       chip: Boolean(chip),
       key,
       closed: !document.querySelector('dialog.table-panel'),
-      grew: document.querySelectorAll('.feed > *').length > before,
+      openedAmount: Boolean(form?.querySelector('input[type="number"]')),
+      unchanged: beforeConfirm === before,
+      grew: document.querySelectorAll('.feed > *').length > beforeConfirm,
     });
   })()`));
   check("picking an element offers its shelf reagents", reagentPress.element && reagentPress.chip);
   check("a periodic-table reagent carries the key the bench command needs",
     Boolean(reagentPress.key), String(reagentPress.key));
-  check("pressing a periodic-table reagent closes the table and moves the bench",
-    reagentPress.closed && reagentPress.grew,
-    `closed ${reagentPress.closed}, journal grew ${reagentPress.grew}`);
+  check("a periodic-table reagent opens the dose form before dispensing",
+    reagentPress.closed && reagentPress.openedAmount && reagentPress.unchanged && reagentPress.grew,
+    JSON.stringify(reagentPress));
 
   check("the periodic table reopens from the bench", await openPeriodicTable());
   await page.evaluate(`document.querySelector('dialog.table-panel button.mode')?.click()`);
@@ -2053,12 +2030,12 @@ try {
   // the kits stopped being a shelf. A missing one means an entry lost its
   // group; a sixth means one was added without a decision.
   check("the cupboard groups its equipment on five shelves", cupboard.shelves === 5, `${cupboard.shelves} shelves`);
-  check("every shelf says what lives on it", cupboard.unexplainedShelves === 0, `${cupboard.unexplainedShelves} unexplained`);
+  check("the equipment cupboard offers all five vessels on its first shelf",
+    cupboard.vesselKinds?.join(",") === "beaker,flask,tube,cylinder,crucible");
+  check("every instrument shelf says what lives on it", cupboard.unexplainedShelves === 0, `${cupboard.unexplainedShelves} unexplained`);
   // 12 instruments + 12 apparatus + 6 transfer verbs + burette, mixer,
-  // column train and the reaction studio. The reaction studio is counted
-  // whether or not this session offers one, so the denominator cannot move
-  // mid-session; the kits are names for these and are not counted twice.
-  check("the cupboard knows the whole catalogue", cupboard.catalogue === 34, `${cupboard.catalogue} tools`);
+  // and column train. Kits are names for existing instruments and are not counted twice.
+  check("the cupboard knows the whole catalogue", cupboard.catalogue === 33, `${cupboard.catalogue} tools`);
   check("the cupboard shows what this learner has", cupboard.items >= 12, `${cupboard.items} items`);
   check("every cupboard item is named", cupboard.unnamed === 0, `${cupboard.unnamed} unnamed`);
   check("every cupboard item can say what it models", cupboard.info === cupboard.items, `${cupboard.info} of ${cupboard.items}`);
@@ -2076,10 +2053,9 @@ try {
    * shrank while what you can hit did not, which is two rectangles and
    * cannot be asserted from markup.
    */
-  check("every cupboard item is drawn or lettered, never blank",
-    cupboard.blankPortraits === 0, `${cupboard.blankPortraits} empty portraits`);
-  check("most cupboard items are a drawing rather than a character",
-    cupboard.drawn > cupboard.lettered, `${cupboard.drawn} drawn, ${cupboard.lettered} lettered`);
+  check("every equipment item has a portrait",
+    cupboard.blankPortraits === 0 && cupboard.drawn === cupboard.items,
+    `${cupboard.drawn} portraits for ${cupboard.items} items`);
   check("the (i) keeps a 44 px hit area after shrinking to a corner mark",
     cupboard.smallInfo === 0, `${cupboard.smallInfo} under the floor`);
   check("and does not buy that hit area out of the tool's own drawing",
@@ -2102,8 +2078,6 @@ try {
     cupboard.looseDrawings === 0, `${cupboard.looseDrawings} drawings loose in their box`);
   check("no device is drawn too small to recognise",
     cupboard.smallDrawings === 0, `${cupboard.smallDrawings} under 72 px`);
-  check("pH and Bq are lettered, and the letters grew with the compartment",
-    cupboard.letterShare >= 25, `${cupboard.letterShare}% of the compartment`);
   check("every device on a shelf row stands on the same line",
     cupboard.unlevelRows === 0, `${cupboard.unlevelRows} rows with uneven feet`);
   // The press. A corner (i) that is drawn but cannot be reached — because
@@ -2250,13 +2224,9 @@ try {
   await waitFor(page, `[...document.querySelectorAll('nav.shelf-pane .name')].some((item) => item.offsetParent)`, { timeout: 60000 });
   await settle();
   const germanFilters = JSON.parse(await shelfFilterAudit());
-  check("the German phase chips stand clear of the bottles",
-    germanFilters.present && germanFilters.overlaps.length === 0,
-    germanFilters.overlaps.join(", ") || `${germanFilters.chips} chips`);
-  check("the German phase chips are drawn whole, not clipped by their rail",
-    germanFilters.clipped?.length === 0, `${(germanFilters.clipped ?? []).join(", ")} in a ${germanFilters.railHeight}px rail`);
-  check("the German phase chips keep 44 px touch targets",
-    germanFilters.small?.length === 0, (germanFilters.small ?? []).join(", "));
+  check("German desktop filters share the reagent toolbar",
+    germanFilters.present && germanFilters.oneRow && germanFilters.collapsed && germanFilters.clearsRows, JSON.stringify(germanFilters));
+  check("German desktop filter choices fit and remain usable", germanFilters.fits && germanFilters.usable);
   // Sandbox is the laboratory this audit stands in, and it gates nothing —
   // not the codex badge, not the concept map, and not the shelf.
   check("a shelf row opens its amount form", await openFirstShelfRow());
@@ -2285,15 +2255,9 @@ try {
   await waitFor(page, `[...document.querySelectorAll('nav.shelf-pane .name')].some((item) => item.offsetParent)`, { timeout: 60000 });
   await settle();
   const phoneFilters = JSON.parse(await shelfFilterAudit());
-  // 390 px is where the owner read it: the narrower the pane, the more of
-  // the column the list claims and the less of it the rail was left.
-  check("the 390 px phase chips stand clear of the bottles",
-    phoneFilters.present && phoneFilters.overlaps.length === 0,
-    phoneFilters.overlaps.join(", ") || `${phoneFilters.chips} chips`);
-  check("the 390 px phase chips are drawn whole, not clipped by their rail",
-    phoneFilters.clipped?.length === 0, `${(phoneFilters.clipped ?? []).join(", ")} in a ${phoneFilters.railHeight}px rail`);
-  check("the 390 px phase chips keep 44 px touch targets",
-    phoneFilters.small?.length === 0, (phoneFilters.small ?? []).join(", "));
+  check("390 px phone filters share the reagent toolbar",
+    phoneFilters.present && phoneFilters.oneRow && phoneFilters.collapsed && phoneFilters.clearsRows, JSON.stringify(phoneFilters));
+  check("390 px phone filter choices fit and remain usable", phoneFilters.fits && phoneFilters.usable);
   check("the 390 px cabinet stays inside the page", phoneShelf.bodyOverflow <= 1, `${phoneShelf.bodyOverflow}px`);
   await chooseMobilePane(0);
   check("the periodic table opens on a phone", await openPeriodicTable());
@@ -2454,34 +2418,10 @@ try {
   )`));
   check("320 px substance names wrap instead of overflowing their row",
         overflowingNames.length === 0, overflowingNames.join(", "));
-  // The cabinet's two filter groups share one rail. Two stacked rows of
-  // chrome above the bottles is what this replaced, so the assertion is
-  // about rows: the rail scrolls sideways rather than growing downwards,
-  // and the chips stay big enough to hit at the width that forces it.
-  const rail = JSON.parse(await page.evaluate(`(() => {
-    const rail = document.querySelector('nav.shelf-pane .cabinet-rail');
-    const chips = [...(rail?.querySelectorAll('button') ?? [])].filter((chip) => chip.offsetParent);
-    const rows = new Set(chips.map((chip) => Math.round(chip.getBoundingClientRect().top)));
-    return JSON.stringify({
-      present: Boolean(rail),
-      chips: chips.length,
-      rows: rows.size,
-      touchable: chips.every((chip) => chip.getBoundingClientRect().height >= 44),
-      scrolls: rail ? getComputedStyle(rail).overflowX !== "visible" : false,
-    });
-  })()`));
-  check("320 px cabinet filters share one row", rail.present && rail.chips >= 2 && rail.rows === 1,
-        `${rail.chips} chips on ${rail.rows} row(s)`);
-  check("320 px cabinet filters scroll rather than wrap", rail.scrolls);
-  check("320 px cabinet filter chips keep 44 px touch targets", rail.touchable);
   const narrowFilters = JSON.parse(await shelfFilterAudit());
-  check("320 px phase chips share one row and stand clear of the bottles",
-    narrowFilters.present && narrowFilters.rows === 1 && narrowFilters.overlaps.length === 0,
-    narrowFilters.overlaps.join(", ") || `${narrowFilters.chips} chips on ${narrowFilters.rows} row(s)`);
-  check("320 px phase chips are drawn whole, not clipped by their rail",
-    narrowFilters.clipped?.length === 0, `${(narrowFilters.clipped ?? []).join(", ")} in a ${narrowFilters.railHeight}px rail`);
-  check("320 px phase chips keep 44 px touch targets",
-    narrowFilters.small?.length === 0, (narrowFilters.small ?? []).join(", "));
+  check("320 px phone filters share the reagent toolbar",
+    narrowFilters.present && narrowFilters.oneRow && narrowFilters.collapsed && narrowFilters.clearsRows, JSON.stringify(narrowFilters));
+  check("320 px phone filter choices fit and remain usable", narrowFilters.fits && narrowFilters.usable);
   check("the amount form is open where the sweep can read its field (320 px)",
     await openAmountForm());
   await sweepLegibility("cabinet", "320 px");
@@ -2517,7 +2457,8 @@ try {
     // glyphs are a design choice and the labels are translated, and #674
     // is the standing lesson about matching a control on a substring of
     // what it happens to render today.
-    const controls = [...pane.querySelectorAll('.pane-heading button')].filter((item) => item.offsetParent);
+    const controls = [...pane.querySelectorAll('.journal-heading > button, .journal-heading > .journal-menu > summary')]
+      .filter((item) => item.offsetParent);
     const tops = new Set(controls.map((item) => Math.round(item.getBoundingClientRect().top)));
     return JSON.stringify({
       present: true,
@@ -2526,6 +2467,7 @@ try {
       // the log and the composer form and nothing else.
       strayChrome: feed ? feed.querySelectorAll('.journal-view, .composer-toggle').length : 1,
       controls: controls.length,
+      menu: controls.some((item) => item.matches('.journal-menu > summary')),
       unnamed: controls.filter((item) => !(item.getAttribute('aria-label') || '').trim()).length,
       rows: tops.size,
       // A hit target is the whole heading row's height for these: they are
@@ -2538,7 +2480,7 @@ try {
     journalChrome.present && journalChrome.headings === 1 && journalChrome.strayChrome === 0,
     JSON.stringify(journalChrome));
   check("320 px journal keeps its controls on that one row",
-    journalChrome.rows === 1 && journalChrome.controls >= 3,
+    journalChrome.rows === 1 && journalChrome.menu && journalChrome.controls === 1,
     `${journalChrome.controls} controls on ${journalChrome.rows} row(s)`);
   check("320 px journal chrome is named and not squeezed flat",
     journalChrome.unnamed === 0 && journalChrome.short === 0,
@@ -2550,7 +2492,9 @@ try {
   // "which view am I in", so a toggle that did not reach the feed leaves it
   // unchanged — which is the failure this check exists for.
   const traceToggle = JSON.parse(await page.evaluate(`(() => {
-    const group = document.querySelector('main > aside .pane-heading .journal-view');
+    const menu = document.querySelector('main > aside .journal-menu');
+    if (menu && !menu.open) menu.querySelector('summary')?.click();
+    const group = menu?.querySelector('.journal-view');
     const buttons = [...(group?.querySelectorAll('button') ?? [])];
     const before = buttons.map((item) => item.getAttribute('aria-pressed')).join(",");
     buttons[1]?.click();
@@ -2572,7 +2516,9 @@ try {
   // The composer chevron is the other half of the same binding: the button
   // is in the heading, the textarea is in the feed.
   const composer = JSON.parse(await page.evaluate(`(() => {
-    const chevron = document.querySelector('main > aside .pane-heading button.composer-toggle');
+    const menu = document.querySelector('main > aside .journal-menu');
+    if (menu && !menu.open) menu.querySelector('summary')?.click();
+    const chevron = menu?.querySelector('button.composer-toggle');
     chevron?.click();
     return JSON.stringify({ chevron: Boolean(chevron) });
   })()`));
@@ -2857,7 +2803,7 @@ try {
   /* -- GUI-122: what falls out of the bottom is under a scroller ------- *
    *
    * Still inside the `#ux-text-zoom` bracket: every number below is a
-   * ZOOMED one, taken at 1440x900 with a 32 px root, and the audit
+   * ZOOMED one, taken at 1440x800 with a 32 px root, and the audit
    * carries the regime and the root it read so the log can be trusted
    * without counting lines.
    *
@@ -2873,6 +2819,8 @@ try {
    * and it is the dock that the fold cuts, and at the bottom of it the
    * dock is whole and the stage has still not gone.
    */
+  await viewport(1440, 800);
+  await settle();
   const benchScrolls200 = JSON.parse(await benchScrollAudit("200% text zoom"));
   check("200% text zoom: the bench pane still has a stage, a vessel and a dock in it",
     benchScrolls200.present && benchScrolls200.hasStage && benchScrolls200.hasVessel
@@ -2929,6 +2877,8 @@ try {
     (benchScrolls200.atBottom.dock?.visible ?? 0) >= (benchScrolls200.atBottom.dock?.height ?? 1) - 1
       && (benchScrolls200.atBottom.stage?.visible ?? 0) > 0,
     JSON.stringify({ dock: benchScrolls200.atBottom.dock, stage: benchScrolls200.atBottom.stage }));
+  await viewport(1440, 900);
+  await settle();
   // The cabinet's half of the same finding. `p.tally` is the list's
   // SIBLING, so the scroller on the list never covered it; the pane is
   // now the fallback scroller that does.
@@ -3056,8 +3006,10 @@ try {
   // — which is how this arrived on #671 as `waste:false`, a symptom three
   // steps downstream of a shelf that simply had no water on it.
   const poured = JSON.parse(await page.evaluate(`(() => {
-    document.querySelectorAll('nav.shelf-pane [role="radio"][aria-checked="true"]')
-      .forEach((chip) => chip.click());
+    for (const select of document.querySelectorAll('nav.shelf-pane select[data-filter]')) {
+      select.value = "";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    }
     const search = document.querySelector('nav.shelf-pane input[type="search"]');
     if (search && search.value) {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(search, "");
@@ -3143,14 +3095,16 @@ try {
     heated || "no command bar to type into");
   await waitFor(page, `!document.querySelector('form.bar input')?.disabled`, { timeout: 60000 });
   await new Promise((resolve) => setTimeout(resolve, 3000));
-  // The card is hidden at lv3 BY DESIGN — `session.latestResult &&
-  // session.register !== "lv3"` — so a register left on lv3 by an audit
-  // above looks exactly like a missing card from here. Say which it is
-  // rather than letting the next reader guess, which is the lesson #674
-  // paid for on the check below this one.
-  const cardRegister = await page.evaluate(`document.querySelector('.dial select')?.value ?? ""`);
-  check("the journal is on a register that shows the card", cardRegister !== "lv3",
-    cardRegister || "no register dial on screen");
+  const cardRegister = await page.evaluate(`(() => {
+    const dial = document.querySelector('.dial select');
+    if (!dial) return "";
+    dial.value = "lv3";
+    dial.dispatchEvent(new Event("change", { bubbles: true }));
+    return dial.value;
+  })()`);
+  await settle();
+  check("the result card remains visible at lv3",
+    cardRegister === "lv3" && await page.evaluate(`Boolean(document.querySelector('.result-card'))`));
 
   const journalShare = JSON.parse(await page.evaluate(`(() => {
     const pane = document.querySelector('main > aside .pane-body');
@@ -3161,6 +3115,7 @@ try {
     const feedBox = feed.getBoundingClientRect();
     const cardBox = card ? card.getBoundingClientRect() : null;
     const body = card ? card.querySelector('.result-body') : null;
+    const rows = [...feed.children];
     return JSON.stringify({
       pane: true,
       card: Boolean(card),
@@ -3174,6 +3129,12 @@ try {
       // rather than growing the card.
       bodyScrolls: body ? getComputedStyle(body).overflowY : "",
       bodyOverflow: body ? Math.max(0, body.scrollHeight - body.clientHeight) : 0,
+      bodyOverflowX: body ? Math.max(0, body.scrollWidth - body.clientWidth) : 0,
+      overlappingRows: rows.filter((row, index) => {
+        const paragraph = row.querySelector('p.line');
+        const next = rows[index + 1];
+        return paragraph && next && paragraph.getBoundingClientRect().bottom > next.getBoundingClientRect().top + 1;
+      }).length,
       // Whatever is stacked above the log must be able to shrink. A zero
       // here is the defect itself, in one number. (No backticks in this
       // comment: the whole function is a template literal.)
@@ -3214,6 +3175,10 @@ try {
   if (journalShare.card) {
     check("the result card stands above the log, not over it",
       journalShare.intersection <= 1, `${journalShare.intersection}px of overlap`);
+    check("wrapped journal observations do not overlap the next row",
+      journalShare.overlappingRows === 0, `${journalShare.overlappingRows} overlapping rows`);
+    check("the result body fits across the journal",
+      journalShare.bodyOverflowX <= 1, `${journalShare.bodyOverflowX}px of horizontal overflow`);
     check("the result card can give way in the column",
       journalShare.cardShrink !== "0", `flex-shrink: ${journalShare.cardShrink}`);
     /* -- GUI-120: the summary was the pane, and the zoom was the reason --
@@ -3598,8 +3563,12 @@ try {
     // nothing has said they are reachable. What #599 left was the sentence
     // underneath, which said "not yet" and meant "not ever".
     await page.evaluate(`(() => {
-      const chips = [...document.querySelectorAll('nav.shelf-pane [role="radio"]')];
-      chips[chips.length - 1]?.click();
+      const filters = document.querySelector('nav.shelf-pane details.shelf-filters');
+      filters?.querySelector('summary')?.click();
+      const scope = filters?.querySelector('select:has(option[value="all"])');
+      if (!scope) return;
+      scope.value = 'all';
+      scope.dispatchEvent(new Event('change', { bubbles: true }));
     })()`);
     await settle();
     const stranded = JSON.parse(await page.evaluate(`(() => {
@@ -3608,7 +3577,7 @@ try {
       rows[0]?.querySelector('button.species')?.click();
       return JSON.stringify({ rows: rows.length });
     })()`));
-    check("the whole cabinet is reachable through the scope chips", stranded.rows > 0,
+    check("the whole cabinet is reachable through the cabinet contents filter", stranded.rows > 0,
       `${stranded.rows} rows`);
     await settle();
     const note = JSON.parse(await page.evaluate(`(() => {

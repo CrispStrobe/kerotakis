@@ -53,8 +53,7 @@ const clickByText = (re) =>
 /** The map and the toolbox both live inside the utilities drawer. */
 const openUtilities = () =>
   page.evaluate(`(() => {
-    const b = [...document.querySelectorAll('button')]
-      .find((el) => /Werkzeuge und Dateien|tools and files/i.test(el.getAttribute('aria-label') || ""));
+    const b = document.querySelector('button[aria-controls="lab-file-actions"]');
     if (!b) return false;
     b.click();
     return true;
@@ -106,7 +105,7 @@ try {
   // Its node labels are the case that motivated this file: they come from
   // the dictionary via a de-slugged concept id, so a rename on either
   // side breaks them without breaking anything else.
-  check("the utilities drawer opens", (await openUtilities()) === true);
+  check("the bench menu opens", (await openUtilities()) === true);
   // The command bar is ready before the independently fetched codex export.
   // Until that fetch resolves the map button is intentionally absent, so
   // clicking immediately is a race against the network/filesystem rather

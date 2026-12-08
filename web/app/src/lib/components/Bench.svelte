@@ -48,10 +48,8 @@
     onselect,
     onmicroscope,
     ondropspecies,
-    pristine = false,
     effects = {},
     titrationPlayback = null,
-    onnewvessel,
     onbadge,
     fluidLookup = null,
     transferFrom = null,
@@ -64,8 +62,7 @@
     apparatusValues = {},
     layout,
     onmove,
-    showZones = true,
-    ontogglezones,
+    showZones = false,
     onopenperiodic,
     onopencabinet,
     onopensafety,
@@ -85,10 +82,8 @@
     onselect: (id: number) => void;
     onmicroscope?: (id: number, species: string) => void;
     ondropspecies?: (id: number, payload: { key: string; phase: string }) => void;
-    pristine?: boolean;
     effects?: Record<number, Effect[]>;
     titrationPlayback?: { vessel: number; delivered: number; total: number } | null;
-    onnewvessel?: (kind: string) => void;
     onbadge?: (vessel: number, badge: { key: string; value: number; confidence: string }) => void;
     fluidLookup?: ((key: string) => import("../fluidScene").FluidSpecies) | null;
     transferFrom?: number | null;
@@ -103,7 +98,6 @@
     layout: BenchLayout;
     onmove?: (layout: BenchLayout) => void;
     showZones?: boolean;
-    ontogglezones?: () => void;
     onopenperiodic?: () => void;
     onopencabinet?: () => void;
     onopensafety?: () => void;
@@ -118,7 +112,6 @@
     gpuMetricsRegistry?: WebGpuMetricsRegistry;
   } = $props();
 
-  let choosing = $state(false);
   let workSurface = $state<HTMLDivElement | null>(null);
   let dragged = $state<number | null>(null);
   let dropZone = $state<BenchZone | null>(null);
@@ -135,13 +128,8 @@
     decision: { backend: "lightweight", reason: "effect-not-approved" },
     preferredCanvasFormat: null,
   });
-  const VESSEL_KINDS = ["beaker", "flask", "tube", "cylinder", "crucible"];
   const FREESTANDING_TOOLS = ["grind", "centrifuge", "burette", "evaporate", "dilute"];
-  const zoneHints: Record<BenchZone, string> = {
-    prepare: "set up and measure",
-    react: "mix and transform",
-    analyse: "measure and compare",
-  };
+
   const spatialEffects = $derived(
     Object.values(effects)
       .flat()
@@ -152,6 +140,16 @@
         && Date.now() - effect.at < (effect.durationMs ?? 4000)
       ),
   );
+  function latestPourFrom(vessel: number): Effect | undefined {
+    for (let i = spatialEffects.length - 1; i >= 0; i--) {
+      const effect = spatialEffects[i]!;
+      if (effect.operation === "pour" && effect.source === vessel) return effect;
+    }
+  }
+  function pourSide(effect: Effect): number {
+    if (effect.source === undefined || effect.target === undefined) return 1;
+    return placement(effect.target).x < placement(effect.source).x ? -1 : 1;
+  }
   const spatialLayoutKey = $derived(
     JSON.stringify({ placements: layout.placements, preview: dragPreview }),
   );
@@ -212,6 +210,15 @@
     [...(effects[vessel] ?? [])].reverse().find((effect) =>
       kind === "dilute" ? effect.kind === "swirl" && effect.dilution !== undefined : effect.kind === kind,
     );
+  const transientSpin = $derived.by(() => {
+    let active: { target: number; effect: Effect } | undefined;
+    for (const vessel of scene?.vessels ?? []) {
+      if (deployedTool === "centrifuge" && deployedTarget === vessel.id) continue;
+      const effect = latestApparatusEffect(vessel.id, "centrifuge");
+      if (effect && (!active || effect.at > active.effect.at)) active = { target: vessel.id, effect };
+    }
+    return active;
+  });
 
   const apparatusName = (tool: string) =>
     tool === "grind"
@@ -314,16 +321,23 @@
   }
 
   function startPointer(event: PointerEvent, vessel: number) {
-    if (event.button !== 0 || (event.target as HTMLElement).closest(".placement-controls")) return;
+    const target = event.target;
+    if (event.button !== 0 || !(target instanceof Element)
+      || target.closest(".placement-controls, button:not(.glassbtn), summary, input, select, a")) return;
     pointerDrag = { vessel, pointer: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    onselect(vessel);
+    if (!target.closest(".glassbtn")) onselect(vessel);
   }
 
   function trackPointer(event: PointerEvent) {
     if (!pointerDrag || pointerDrag.pointer !== event.pointerId) return;
-    if (!pointerDrag.moved && Math.hypot(event.clientX - pointerDrag.startX, event.clientY - pointerDrag.startY) < 6) return;
-    pointerDrag.moved = true;
+    if (!pointerDrag.moved) {
+      if (Math.hypot(event.clientX - pointerDrag.startX, event.clientY - pointerDrag.startY) < 6) return;
+      pointerDrag.moved = true;
+      // Capture a drag once it starts. Capturing pointerdown retargets the
+      // click away from the glass or the solid inside it.
+      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+      onselect(pointerDrag.vessel);
+    }
     const p = surfacePosition(event.clientX, event.clientY);
     if (!p) return;
     event.preventDefault();
@@ -427,64 +441,54 @@
   }
 </script>
 
-<section class="bench" class:mission-active={Boolean(missionName && onopenmission)} data-room={room} aria-label={t("the bench")}>
+<section class="bench" data-room={room} aria-label={t("the bench")}>
   <div class="lab-backdrop" aria-hidden="true"></div>
-  {#if onopenperiodic}
-    <button
-      class="wall-poster"
-      aria-label={t("open periodic table")}
-      onclick={onopenperiodic}
-    >
-      <span class="poster-grid" aria-hidden="true">
-        {#each ["H", "He", "Li", "C", "N", "O", "Na", "Mg", "Cl", "Fe", "Cu", "Ag"] as symbol, index}
-          <span class:hot-cell={index === 0 || index === 5} class:metal-cell={index > 5}>{symbol}</span>
-        {/each}
-      </span>
-      <span class="poster-copy">
-        <strong>{t("periodic table")}</strong>
-        <small>{t("tap to explore")}</small>
-      </span>
-    </button>
-  {/if}
-  {#if onopencabinet}
-    <button class="wall-cabinet" aria-label={t("open instrument cabinet")} onclick={onopencabinet}>
-      <span class="cabinet-drawing" aria-hidden="true">
-        <span></span><span></span><span></span><span></span>
-      </span>
-      <span class="poster-copy">
-        <strong>{t("Instrument wall")}</strong>
-        <small>{t("choose a tool")}</small>
-      </span>
-    </button>
-  {/if}
-  {#if ontogglezones}
-    <button class="guide-toggle" aria-pressed={showZones} onclick={ontogglezones}>
-      <span aria-hidden="true">{showZones ? "▦" : "☷"}</span>
-      {showZones ? t("hide workflow guides") : t("show workflow guides")}
-    </button>
-  {/if}
-  {#if tidyable}
-    <button
-      class="guide-toggle tidy-toggle"
-      class:stacked={Boolean(ontogglezones)}
-      title={t("arrange the bench: full vessels first, empty ones last")}
-      onclick={tidyBench}
-    >
-      <span aria-hidden="true">⇲</span>
-      {t("tidy bench")}
-    </button>
-  {/if}
-  {#if onopensafety}
-    <button class="wall-safety" aria-label={t("open safety station")} onclick={onopensafety}>
-      <span class="safety-mark" aria-hidden="true">✦</span>
-      <span class="poster-copy"><strong>{t("safety station")}</strong><small>{t("tap for the real-lab rules")}</small></span>
-    </button>
-  {/if}
-  {#if onopenutilities}
-    <button class="wall-utilities" aria-label={t("open utility station")} title={t("utility station")} onclick={onopenutilities}>
-      <span aria-hidden="true">⌁</span><i aria-hidden="true"></i>
-    </button>
-  {/if}
+  <div class="wall-controls">
+    {#if onopenperiodic}
+      <button
+        class="wall-poster"
+        aria-label={t("open periodic table")}
+        title={t("periodic table")}
+        onclick={onopenperiodic}
+      >
+        <span class="poster-grid" aria-hidden="true">
+          {#each ["H", "He", "Li", "C", "N", "O", "Na", "Mg", "Cl", "Fe", "Cu", "Ag"] as symbol, index}
+            <span class:hot-cell={index === 0 || index === 5} class:metal-cell={index > 5}>{symbol}</span>
+          {/each}
+        </span>
+      </button>
+    {/if}
+    {#if onopencabinet}
+      <button class="wall-cabinet" aria-label={t("equipment")} onclick={onopencabinet}>
+        <span class="cabinet-drawing" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </span>
+        <span class="poster-copy">
+          <strong>{t("equipment")}</strong>
+        </span>
+      </button>
+    {/if}
+    {#if onopenutilities}
+      <button class="wall-utilities" aria-label={t("open utility station")} title={t("utility station")} onclick={onopenutilities}>
+        <span aria-hidden="true">⌁</span><i aria-hidden="true"></i>
+      </button>
+    {/if}
+    {#if onopensafety}
+      <button class="wall-safety" aria-label={t("open safety station")} title={t("safety station")} onclick={onopensafety}>
+        <span aria-hidden="true">✦</span>
+      </button>
+    {/if}
+    {#if tidyable}
+      <button
+        class="tidy-toggle"
+        title={t("arrange the bench: full vessels first, empty ones last")}
+        onclick={tidyBench}
+      >
+        <span aria-hidden="true">⇲</span>
+        {t("tidy bench")}
+      </button>
+    {/if}
+  </div>
   {#if missionName && onopenmission}
     <button
       class="mission-briefing"
@@ -505,8 +509,9 @@
   {/if}
   {#if scene}
     {#each spatialEffects as effect (effect.at + ":" + effect.source + ":" + effect.target + ":" + effect.operation)}
-      <BenchEffect {effect} layoutKey={spatialLayoutKey} />
+      <BenchEffect {effect} layoutKey={spatialLayoutKey} pourSide={pourSide(effect)} />
     {/each}
+
     <div
       class="work-surface"
       bind:this={workSurface}
@@ -523,7 +528,7 @@
            the glassware rests on, from its far edge down to the lip, drawn
            behind everything that stands on it. -->
       <div class="bench-deck" aria-hidden="true" style={`--deck-top:${BENCH_DECK_TOP * 100}%`}></div>
-      {#if showZones}
+      {#if showZones || dropZone !== null}
         <div class="zone-guides" aria-label={t("bench work zones")}>
           {#each BENCH_ZONES as zone (zone)}
             {@const zoneCount = scene.vessels.filter(
@@ -539,7 +544,7 @@
             >
               <header>
                 <span class="zone-icon" aria-hidden="true">{zone === "prepare" ? "◒" : zone === "react" ? "⚡" : "⌁"}</span>
-                <span><strong>{t(zone)}</strong><small>{t(zoneHints[zone])}</small></span>
+                <span><strong>{t(zone)}</strong></span>
                 <span class="zone-count">{zoneCount}</span>
               </header>
             </section>
@@ -548,6 +553,7 @@
       {/if}
       {#each scene.vessels as vessel (vessel.id)}
         {@const p = placement(vessel.id)}
+        {@const pour = latestPourFrom(vessel.id)}
         <section
           class="vessel-position"
           class:moving={dragged === vessel.id}
@@ -570,6 +576,8 @@
             {onmicroscope}
             {ondropspecies}
             effects={effects[vessel.id] ?? []}
+            {pour}
+            pourDirection={pour ? pourSide(pour) : 0}
             gpuIgnition={gpuSnapshot}
             {gpuMetricsRegistry}
             titrationPlayback={deployedTool !== "burette" && titrationPlayback?.vessel === vessel.id ? titrationPlayback : null}
@@ -620,14 +628,24 @@
           oncancel={() => ontransfercancel?.()}
         />
       {/if}
-      {#if deployedTarget !== null && deployedTool && FREESTANDING_TOOLS.includes(deployedTool)}
+      {#if transientSpin}
+        {@const position = machinePlacement("centrifuge", transientSpin.target)}
+        <div class="apparatus-position transient-apparatus"
+          style={`left:${position.x * 100}%;top:${position.y * 100}%`}>
+          {#key transientSpin.effect.at}
+            <StandaloneApparatus tool="centrifuge" target={transientSpin.target} effect={transientSpin.effect} />
+          {/key}
+        </div>
+      {:else if deployedTarget !== null && deployedTool && FREESTANDING_TOOLS.includes(deployedTool)}
         {@const machinePosition = machinePlacement(deployedTool, deployedTarget)}
         {@const targetPosition = placement(deployedTarget)}
         {@const route = apparatusRoute(machinePosition, targetPosition)}
         {@const apparatusEffect = latestApparatusEffect(deployedTarget, deployedTool)}
+        {@const spin = apparatusEffect?.centrifuge}
+        {@const stationWorking = standaloneWorking || Boolean(spin && spin.rpm > 0 && spin.seconds > 0)}
         <svg
           class="apparatus-target-link"
-          class:working={standaloneWorking}
+          class:working={stationWorking}
           class:physical={deployedTool === "burette"}
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
@@ -657,7 +675,7 @@
           role="button"
           tabindex="0"
           title={t("drag or use arrow keys to move")}
-          aria-label={`${t("{tool} workstation for vessel v{vessel}", { tool: t(apparatusName(deployedTool)), vessel: deployedTarget + 1 })}. ${t(standaloneWorking ? "running…" : "ready")}. ${t("drag or use arrow keys to move")}`}
+          aria-label={`${t("{tool} workstation for vessel v{vessel}", { tool: t(apparatusName(deployedTool)), vessel: deployedTarget + 1 })}. ${t(stationWorking ? "running…" : "ready")}. ${t("drag or use arrow keys to move")}`}
           onpointerdown={(event) => startApparatusPointer(event, deployedTool, deployedTarget)}
           onpointermove={trackApparatusPointer}
           onpointerup={(event) => finishApparatusPointer(event, deployedTarget)}
@@ -669,7 +687,7 @@
             <StandaloneApparatus
               tool={deployedTool}
               target={deployedTarget}
-              working={standaloneWorking}
+              working={stationWorking}
               intensity={apparatusEffect?.magnitude ?? 0.5}
               effect={apparatusEffect}
               values={deployedTool === "burette"
@@ -683,26 +701,9 @@
           {/key}
         </div>
       {/if}
-      {#if onnewvessel}
-        <div class="add-vessel">
-          {#if choosing}
-            {#each VESSEL_KINDS as kind (kind)}
-              <button class="kind" onclick={() => { choosing = false; onnewvessel(kind); }}>{t(kind)}</button>
-            {/each}
-            <button class="kind cancel" aria-label={t("cancel")} onclick={() => (choosing = false)}>×</button>
-          {:else}
-            <button class="plus" aria-label={t("add a vessel")} onclick={() => (choosing = true)}>+</button>
-          {/if}
-        </div>
-      {/if}
       {#if dragged !== null}<div class="drop-callout" class:invalid={vesselDropInvalid}>{t(vesselDropInvalid ? "space occupied" : "place vessel here")}</div>{/if}
       {#if apparatusPointer}<div class="drop-callout" class:invalid={apparatusDropInvalid}>{t(apparatusDropInvalid ? "space occupied" : "place instrument here")}</div>{/if}
     </div>
-    {#if pristine}
-      <p class="hint">
-        {t("Drag something in from the shelf, type a command below — or pick a lesson.")}
-      </p>
-    {/if}
     <p class="move-status" aria-live="polite">{moveMessage}</p>
   {:else}
     <p class="empty">{t("The bench is warming up…")}</p>
@@ -736,7 +737,7 @@
     flex: 1;
     display: block;
     min-height: 384px;
-    padding: 2.7rem 0.75rem 2.6rem;
+    padding: .45rem .75rem 2.6rem;
     overflow: auto;
     position: relative;
     /* The counter the glassware stands on. */
@@ -752,7 +753,6 @@
       );
     isolation: isolate;
   }
-  .bench.mission-active { padding-top: 6.8rem; }
   .bench::after {
     content: "";
     position: absolute;
@@ -805,16 +805,14 @@
     background-size: 18px 18px, 100% 100%;
     mask-image: linear-gradient(to bottom, black, transparent 82%);
   }
+  .wall-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; margin-bottom: .35rem; }
   .wall-poster {
-    position: absolute;
-    z-index: 8;
-    top: 0.45rem;
-    left: 0.7rem;
     display: flex;
     align-items: center;
     gap: 0.55rem;
-    max-width: min(14rem, 48%);
-    min-height: 34px;
+    min-height: max(48px, 3.125rem);
+    min-width: 72px;
+    justify-content: center;
     padding: 0.3rem 0.55rem;
     border: 1px solid color-mix(in srgb, var(--primary) 42%, var(--edge));
     border-radius: 11px;
@@ -833,7 +831,7 @@
     transform: translateY(-1px);
   }
   .poster-grid {
-    width: 3.7rem;
+    width: 3.2rem;
     flex: none;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -859,17 +857,13 @@
   }
   .poster-copy { min-width: 0; display: flex; flex-direction: column; }
   .poster-copy strong { font-size: 0.67rem; line-height: 1.1; }
-  .poster-copy small { color: var(--dim); font-size: 0.52rem; white-space: nowrap; }
   .wall-cabinet {
-    position: absolute;
-    z-index: 8;
-    top: 0.45rem;
-    left: 50%;
-    translate: -50% 0;
     display: flex;
     align-items: center;
     gap: .5rem;
-    min-height: 34px;
+    min-height: max(48px, 3.125rem);
+    min-width: 72px;
+    justify-content: center;
     padding: .3rem .55rem;
     border: 1px solid color-mix(in srgb, var(--action) 40%, var(--edge));
     border-radius: 10px;
@@ -895,11 +889,8 @@
     background: color-mix(in srgb, var(--action) 9%, var(--surface));
   }
   .cabinet-drawing span { border-radius: 2px; background: color-mix(in srgb, var(--action) 45%, var(--surface)); }
-  .guide-toggle {
-    position: absolute;
-    z-index: 9;
-    right: 0.7rem;
-    top: 2.9rem;
+  .tidy-toggle {
+    margin-inline-start: auto;
     display: flex;
     align-items: center;
     gap: 0.35rem;
@@ -913,43 +904,28 @@
     font-size: 0.62rem;
     cursor: pointer;
   }
-  .guide-toggle:hover { color: var(--primary); border-color: var(--primary); }
-  /* Same pill, same rail as the workflow-guide toggle — both are
-     bench-arrangement controls and belong to one another. It takes the
-     rail's second slot only when that toggle is actually there. */
-  .tidy-toggle.stacked { top: 5.1rem; }
-  .wall-safety {
-    position: absolute;
-    z-index: 8;
-    top: .45rem;
-    right: .7rem;
-    display: flex;
-    align-items: center;
-    gap: .48rem;
-    min-height: 34px;
-    padding: .3rem .55rem;
-    border: 1px solid color-mix(in srgb, var(--success) 48%, var(--edge));
-    border-radius: 10px;
-    color: var(--ink);
-    background: color-mix(in srgb, var(--success) 8%, var(--surface));
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--shadow) 72%, transparent);
-    font: inherit;
-    text-align: left;
+  .tidy-toggle:hover { color: var(--primary); border-color: var(--primary); }
+  .wall-safety, .wall-utilities {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, currentColor 50%, var(--edge));
+    border-radius: 9px;
+    background: color-mix(in srgb, currentColor 8%, var(--surface));
     cursor: pointer;
-    transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+    font: inherit;
+    font-size: 1.05rem;
   }
-  .wall-safety:hover, .wall-safety:focus-visible { border-color: var(--success); box-shadow: 0 7px 18px var(--shadow); transform: translateY(-1px); }
-  .safety-mark { width: 29px; height: 25px; display: grid; place-items: center; flex: none; border-radius: 7px; color: var(--on-accent); background: var(--success); font-weight: 900; }
-  .wall-utilities { position: absolute; z-index: 9; top: .45rem; right: 10.3rem; width: 36px; height: 34px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--cool) 52%, var(--edge)); border-radius: 10px; color: var(--instrument); background: color-mix(in srgb, var(--cool) 11%, var(--surface)); box-shadow: 0 4px 12px color-mix(in srgb, var(--shadow) 72%, transparent); cursor: pointer; font: inherit; font-size: 1.05rem; }
+  .wall-safety { color: var(--success); }
+  .wall-utilities { color: var(--instrument); }
+  .wall-safety:hover, .wall-utilities:hover { border-color: currentColor; }
   .wall-utilities i { position: absolute; right: 5px; bottom: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--action); box-shadow: 0 0 0 2px var(--surface); }
   .wall-utilities:hover, .wall-utilities:focus-visible { border-color: var(--cool); transform: translateY(-1px); }
   .mission-briefing {
-    position: absolute;
-    z-index: 8;
-    top: 3.05rem;
-    left: 50%;
-    translate: -50% 0;
-    width: min(23rem, 48%);
+    margin: 0 auto .35rem;
+    width: min(23rem, 100%);
     min-height: 52px;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -1051,7 +1027,6 @@
     letter-spacing: 0.1em;
     text-transform: uppercase;
   }
-  .work-zone > header small { overflow: hidden; color: var(--dim); font-size: 0.58rem; text-overflow: ellipsis; white-space: nowrap; }
   .zone-icon {
     width: 1.75rem;
     height: 1.75rem;
@@ -1105,6 +1080,7 @@
     transition: opacity 140ms ease, transform 180ms ease;
   }
   .vessel-position:has(:global(.vessel.selected)) { z-index: 6; }
+  .vessel-position:has(:global(.microscope-control[open])) { z-index: 7; }
   .vessel-position:active { cursor: grabbing; }
   .vessel-position.moving { opacity: 0.42; transform: scale(0.96); }
   .vessel-position.invalid-drop { opacity: .68; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--bad) 72%, transparent)); }
@@ -1123,6 +1099,8 @@
     border-radius: 16px;
   }
   .apparatus-position:active { cursor: grabbing; }
+  .apparatus-position.transient-apparatus { cursor: default; }
+  .apparatus-position:has(:global(.centrifuge.spinning)) { z-index: 8; }
   .apparatus-position.moving { opacity: 0.62; }
   .apparatus-position.invalid-drop { opacity: .72; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--bad) 72%, transparent)); }
   .apparatus-grip {
@@ -1248,82 +1226,13 @@
   .placement-controls .remove { color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, var(--surface)); }
   .move-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @media (max-width: 780px) {
-    .bench { padding-top: 2.7rem; }
-    .bench.mission-active { padding-top: 6.6rem; }
     .poster-copy { display: none; }
     .wall-poster, .wall-cabinet, .wall-safety { max-width: none; padding-inline: 0.4rem; }
-    .wall-utilities { right: 3.75rem; }
-    .mission-briefing { width: min(20rem, 58%); }
     .briefing-copy small, .briefing-progress small { display: none; }
   }
   .empty {
     color: var(--dim);
     align-self: center;
-  }
-  .add-vessel {
-    position: absolute;
-    z-index: 7;
-    left: 0.8rem;
-    bottom: 0.9rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    align-self: center;
-  }
-  .plus {
-    width: 58px;
-    height: 58px;
-    border: 2px dashed color-mix(in srgb, var(--primary) 50%, var(--edge));
-    border-radius: 18px;
-    background: color-mix(in srgb, var(--primary) 7%, var(--surface));
-    color: var(--primary);
-    font-size: 1.65rem;
-    cursor: pointer;
-  }
-  .plus:hover {
-    color: var(--action);
-    border-color: var(--action);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px var(--shadow);
-  }
-  .kind {
-    border: 1px solid var(--edge);
-    border-radius: 6px;
-    background: var(--panel);
-    color: var(--ink);
-    font: inherit;
-    font-size: 0.8rem;
-    padding: 0.3rem 0.6rem;
-    cursor: pointer;
-    min-height: 34px;
-  }
-  .kind:hover {
-    border-color: var(--hot);
-  }
-  .cancel {
-    color: var(--dim);
-  }
-  .hint {
-    position: absolute;
-    z-index: 7;
-    right: 1rem;
-    bottom: 3.4rem;
-    color: var(--ink);
-    max-width: 18rem;
-    margin: 0;
-    padding: 0.75rem 0.9rem;
-    border: 1px solid var(--edge);
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--surface) 86%, transparent);
-    box-shadow: 0 8px 24px var(--shadow);
-    font-size: 0.82rem;
-  }
-  @media (max-width: 640px) {
-    .hint { right: 0.65rem; bottom: 3rem; max-width: min(17rem, calc(100% - 5rem)); font-size: 0.72rem; }
-  }
-  @media (max-height: 680px) {
-    .bench { padding-top: 2.7rem; }
-    .bench.mission-active { padding-top: 6.3rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     .apparatus-target-link.working .route-line { animation: none; }

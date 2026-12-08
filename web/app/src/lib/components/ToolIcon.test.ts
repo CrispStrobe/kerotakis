@@ -45,33 +45,16 @@ describe("the tool portraits", () => {
   it("has a path for every icon the catalogue asks for", () => {
     const available = drawn();
     const missing = EQUIPMENT_CATALOGUE
-      .filter((entry) => entry.render.kind === "icon")
-      .map((entry) => (entry.render as { kind: "icon"; name: string }).name)
+      .map((entry) => entry.render.name)
       .filter((name) => !available.has(name));
     // A name with no path is an empty box on the shelf, and nothing else
     // anywhere says so.
     expect([...new Set(missing)], "icons named by the catalogue but never drawn").toEqual([]);
   });
 
-  it("draws every instrument that claims one", () => {
+  it("draws all instruments, including the pH and Geiger meters", () => {
     const available = drawn();
-    const missing = INSTRUMENTS
-      .filter((item) => item.icon !== undefined)
-      .filter((item) => !available.has(item.icon as string))
-      .map((item) => item.token);
-    expect(missing).toEqual([]);
-  });
-
-  it("leaves exactly the two readings a drawing would not help", () => {
-    // The honest answer to "draw the Geiger counter". `pH` and `Bq` are
-    // the quantity's and the unit's own notation, translated into no
-    // language the app ships, and neither a probe nor a grey box reads as
-    // its instrument at 24 px. A letter is honest about being a label; a
-    // shape that means nothing is not. Pinned so that adding an icon to
-    // one of them is a decision somebody makes on purpose.
-    const lettered = INSTRUMENTS.filter((item) => item.icon === undefined);
-    expect(lettered.map((item) => item.token)).toEqual(["ph", "geiger"]);
-    expect(lettered.map((item) => item.glyph)).toEqual(["pH", "Bq"]);
+    expect(INSTRUMENTS.filter((item) => !available.has(item.icon)).map((item) => item.token)).toEqual([]);
   });
 
   it("carries no text inside a drawing", () => {

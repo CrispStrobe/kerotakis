@@ -13,8 +13,11 @@
  * command log exactly, so the session never snapshots chemistry itself.
  */
 
-import type { EngineHost, ParticleCensus, Scene, ScriptResult } from "./host/EngineHost";
+import type { EngineHost, ParticleCensus, Scene, SceneVessel, ScriptResult } from "./host/EngineHost";
 import { EngineError } from "./host/EngineHost";
+import { KINDS, solidBed } from "./glassware";
+import { emulsionPlayback } from "./emulsionMotion";
+import { studyRange, type StudyVariable, type StudyRow } from "./labWork";
 import { buildTitrateLine, type TitrationSetup } from "./titration";
 import { isChartSpec, type ChartSpec } from "./chart";
 import { precipitations, type Precipitation } from "./reactionMicroscope";
@@ -39,6 +42,7 @@ import {
   vesselOf,
   type Effect,
   effectWindowMs,
+  modelledLifetimeMs,
 } from "./magnitudes";
 import { i18n, t } from "./i18n.svelte";
 import { registerText } from "./registerText";
@@ -65,6 +69,8 @@ import {
   type ProvenanceReport,
   type ProvenanceStep,
 } from "./provenance";
+import { resultFeedEntries } from "./journalFeed";
+import { codexEventClaims } from "./codex";
 import { incidentNotebookEvidence } from "./incidents";
 import { collapseTick, type TickRun } from "./tickCollapse";
 
@@ -87,6 +93,9 @@ export type FeedEntry = {
   realWorld?: string;
   /** Chart entries: the Chart JSON v1 spec to render. */
   chart?: ChartSpec;
+  solverProvenance?: ProvenanceReport;
+  modelLimits?: string[];
+  warnings?: string[];
   /** Collapsed-tick marker: how many identical ticks the block above stands for. */
   repeat?: number;
 };
@@ -106,6 +115,7 @@ export type ShelfItem = {
   appearance?: string | null;
   /** Reactive-group hazard labels (CAP-11); empty when none apply. */
   hazards?: string[];
+  provenance?: string | null;
   /** False = nobody has assessed this species — say so, don't imply safe. */
   hazard_assessed?: boolean;
   /** Density in g/mL (engine registry) — the fluid overlay's buoyancy. */
@@ -217,6 +227,14 @@ export interface StorageLike {
 }
 
 const SAVE_KEY = "kero.session.v1";
+type SavedLesson = {
+  name: string;
+  source: string;
+  cursor: number;
+  baseline: number;
+  secured: string[];
+  evidence: string[];
+};
 /** Learner progress: ids of codex entries whose run checked out. Kept
  * apart from the bench save — clearing the bench must not unlearn. */
 const DONE_KEY = "kero.codex.done.v1";
@@ -266,25 +284,6 @@ const CATALOG_BACKOFF_MS = [400, 1200];
 
 export class Session {
   register = $state<string>("lv1");
-  /**
-   * GUI-127: whether the log carries the aqueous routing announcement.
-   *
-   * A second axis beside the register, because they answer different
-   * questions — the register is HOW MUCH chemistry, this is WHICH KINDS
-   * OF LINE. Folding them together is what shipped: the routing paragraph
-   * belongs to lv3, and on a German bench it was 454 of one step's 550
-   * characters, so the only way to be rid of it was to leave lv3 and give
-   * up every number lv3 was turned on for.
-   *
-   * The engine owns the decision — `Narration` in `kerotakis-core` — so
-   * the wasm bench and the native bench cannot drift, and so nothing here
-   * has to recognise a routing line by its words. What a line IS is a
-   * fact about the event; what it SAYS is a fact about one language at
-   * one register.
-   *
-   * On by default: a bench that has never been asked says everything.
-   */
-  announceRouting = $state<boolean>(true);
   scene = $state<Scene | null>(null);
   feed = $state<FeedEntry[]>([]);
   /** The run of identical clock ticks the journal currently shows as one. */
@@ -470,9 +469,19 @@ export class Session {
    * intensity is pacing, not an event amount (GUI-059's scaling reads
    * amounts where they exist). */
   private pushEffect(vessel: number, kind: string, magnitude = 0.6): void {
+    this.showEffect(vessel, { kind, at: Date.now(), magnitude });
+  }
+
+  private showEffect(vessel: number, effect: Effect): void {
     const now = Date.now();
-    const list = (this.vesselEffects[vessel] ?? []).filter((e) => now - e.at < (e.durationMs ?? 4000));
-    const effect = { kind, at: now, magnitude };
+    const movesParticles = effect.kind === "settle" || effect.stir !== undefined;
+    const list = (this.vesselEffects[vessel] ?? []).filter((e) =>
+      now - e.at < (e.durationMs ?? 4000)
+      && !(movesParticles && (e.kind === "settle" || e.stir !== undefined))
+      && !(effect.temperatureFromK !== undefined && e.temperatureFromK !== undefined)
+      && !(effect.phase?.bed && e.phase?.bed && e.phase.species === effect.phase.species)
+      && !(effect.emulsion && e.emulsion?.material === effect.emulsion.material),
+    );
     list.push(effect);
     this.vesselEffects = { ...this.vesselEffects, [vessel]: list };
     this.expireEffect(vessel, effect);
@@ -587,6 +596,14 @@ export class Session {
   private snapshots = new Map<number, string>();
   private static readonly SNAPSHOT_CAP = 40;
 
+  async readComparisonSnapshot(): Promise<string | null> {
+    try {
+      return this.snapshots.get(this.position) ?? await this.host.snapshot();
+    } catch {
+      return null;
+    }
+  }
+
   private async takeSnapshot(position: number): Promise<void> {
     try {
       this.snapshots.set(position, await this.host.snapshot());
@@ -612,7 +629,7 @@ export class Session {
   /** The lesson being walked, if any. `kit` is the reagent set the lesson
    * itself uses — "what the teacher put out for you" — derived from its
    * own command lines, so it can never drift from the lesson. */
-  lesson = $state<{ lesson: Lesson; cursor: number; kit: string[] } | null>(null);
+  lesson = $state<{ lesson: Lesson; source: string; cursor: number; kit: string[] } | null>(null);
   private lessonKits = new WeakMap<object, Promise<string[]>>();
   /** An open-ended mission is evaluated from typed engine events instead of
    * advancing through the source .lab commands. The .lab remains its source
@@ -629,12 +646,11 @@ export class Session {
   private lessonBaseline = $state(0);
   /** Feed boundary for the active mission's engine-backed evidence ledger. */
   private lessonFeedStart = $state(0);
+  private restoredLessonEvidence = $state<string[]>([]);
   /** The registry, for the shelf. */
   shelf = $state<ShelfItem[]>([]);
   /** Core-generated coverage; null only for an older/degraded host. */
   elementCoverage = $state<ElementCoverageReport | null>(null);
-  /** Curated reaction names the `react` verb accepts (from the grammar). */
-  reactOptions = $state<string[]>([]);
   /**
    * The engine's verb inventory, whole: canonical verb, canonical
    * example, and (I18N) the same line as a learner of the CURRENT
@@ -659,6 +675,7 @@ export class Session {
     vessel: number;
     lines: string[];
     particles?: ParticleCensus;
+    particleLines?: string[];
     microscope?: string;
   } | null>(null);
   private inspectorRequest = 0;
@@ -737,16 +754,39 @@ export class Session {
   }
   /** Compact evidence digest for the latest accepted operation. */
   latestResult = $state<ResultSummary | null>(null);
-  /**
-   * GUI-052: the LAST step of the latest accepted command, kept raw.
-   *
-   * `latestResult` flattens every step of a command into one digest, which
-   * is right for a summary card and wrong for provenance: routing belongs
-   * to a single equilibrium pass, and the routes of three lines of a script
-   * concatenated together would describe a solve that never happened. So
-   * the provenance drawer reads one step, and this is it. Null between
-   * commands, and on any command the engine refused.
-   */
+  private latestAnimation = $state.raw<{ position: number; effects: { vessel: number; effect: Effect }[] } | null>(null);
+
+  get canReplayAnimation(): boolean {
+    return !this.busy && this.latestResult !== null && this.latestAnimation?.position === this.position;
+  }
+
+  replayLatestAnimation(): number | null {
+    const recorded = this.latestAnimation;
+    if (!recorded || !this.canReplayAnimation) return null;
+
+    let focus = recorded.effects[0];
+    if (!focus) return null;
+    let greatestSpill = 0;
+    const at = Date.now();
+    for (const { vessel, effect } of recorded.effects) {
+      const spill = this.scene?.vessels.find((item) => item.id === vessel)?.foam?.overflow_liters ?? 0;
+      if (spill > greatestSpill || (spill === 0 && greatestSpill === 0 && effect.magnitude > focus.effect.magnitude)) {
+        focus = { vessel, effect };
+        greatestSpill = spill;
+      }
+    }
+    const remaining = { ...this.vesselEffects };
+    for (const vessel of new Set(recorded.effects.map((entry) => entry.vessel))) {
+      const kinds = new Set(recorded.effects.filter((entry) => entry.vessel === vessel).map((entry) => entry.effect.kind));
+      remaining[vessel] = (remaining[vessel] ?? []).filter((effect) => !kinds.has(effect.kind));
+    }
+    this.vesselEffects = remaining;
+    for (const { vessel, effect } of recorded.effects) this.showEffect(vessel, { ...effect, at });
+    return focus.vessel;
+  }
+  /** Routing evidence captured at the card's own step, for its vessel. */
+  latestResultProvenance = $state<ProvenanceReport | null>(null);
+  /** The last step for the bench-wide provenance command. */
   latestStep = $state<ProvenanceStep | null>(null);
   /**
    * The last routing each vessel was told about.
@@ -757,11 +797,8 @@ export class Session {
    * that changed it and nothing on the nine after, and a reader would
    * read the engine's quietness as an absence of provenance.
    *
-   * Cleared at EXACTLY the two places `latestStep` is cleared, and for
-   * exactly the same reason: a routing read against a bench state that a
-   * different script produced is the corpus route-leak bug on a screen.
-   * The engine rebuilds the vessel from the replayed script and announces
-   * again, so nothing is lost by dropping it.
+   * Cleared with `latestStep` when the bench is replaced or the timeline
+   * moves. The engine can announce routing again for the replayed state.
    */
   carriedRouting = $state<CarriedRouting>({});
   /**
@@ -770,7 +807,8 @@ export class Session {
    * it. Entries age out; the canvas animates what is younger than its
    * animation.
    */
-  vesselEffects = $state<Record<number, Effect[]>>({});
+  // Effects are immutable records. Expiration uses the scheduled record's identity.
+  vesselEffects = $state.raw<Record<number, Effect[]>>({});
   /** Story-only material dispenses. The engine owns vessel amounts; this
    * ledger owns only what remains on the physical supply shelf. */
   storyStockUsed = $state<Record<string, number>>({});
@@ -870,6 +908,12 @@ export class Session {
       // Awaited: the cabinet must not render a moment of "nothing available"
       // before the engine has said what is.
       await this.refreshCatalog();
+      // Journal rows attach the structured source to its result.
+      try {
+        await this.host.setAnnounceRouting(false);
+      } catch {
+        // Older engines only provide their inline narration.
+      }
       await this.restore();
       // One patient retry: a slow engine download must degrade to a wait,
       // never to a bench that stays "warming up" forever.
@@ -881,9 +925,7 @@ export class Session {
       }
       const species = (await this.host.species()) as ShelfItem[];
       this.shelf = species.map((s) => ({
-        key: s.key,
-        name: s.name,
-        formula: s.formula,
+        ...s,
         phase: String(s.phase ?? ""),
         srgb: s.srgb ?? null,
         solution_srgb: s.solution_srgb ?? null,
@@ -892,9 +934,6 @@ export class Session {
         // These three were silently stripped by this re-map once —
         // hazard chips and fluid buoyancy read them from the shelf.
         hazards: s.hazards ?? [],
-        hazard_assessed: s.hazard_assessed,
-        density: s.density,
-        molar_volume_l_per_mol: s.molar_volume_l_per_mol,
         material: s.material === true,
       }));
       try {
@@ -947,19 +986,19 @@ export class Session {
         log: string[];
         position: number;
         register: string;
-        announceRouting?: boolean;
         notes?: { text: string; createdAt: string }[];
         /** v2: the engine snapshot at `position` — one restore() call
          * instead of a replay. Absent in v1 saves; replay covers those. */
         snapshot?: string;
         microscope?: { revision: string; history: Record<number, Precipitation[]> };
+        lesson?: SavedLesson;
       };
       if (!Array.isArray(saved.log)) return;
       validHistory = true;
       const notes = Array.isArray(saved.notes)
         ? saved.notes.filter((note) => typeof note?.text === "string" && typeof note?.createdAt === "string")
         : [];
-      if (saved.log.length === 0 && notes.length === 0) return;
+      if (saved.log.length === 0 && notes.length === 0 && !saved.lesson) return;
       let migratedLog: string[];
       try {
         migratedLog = await this.migrateSavedLog(saved.log);
@@ -979,17 +1018,6 @@ export class Session {
       if (saved.register && saved.register !== this.register) {
         await this.host.setRegister(saved.register);
         this.register = saved.register;
-      }
-      // Absent in every save written before GUI-127, which is exactly the
-      // default — so an old save restores a bench that announces.
-      if (saved.announceRouting === false) {
-        try {
-          await this.host.setAnnounceRouting(false);
-          this.announceRouting = false;
-        } catch {
-          // An engine without the command announces; the switch follows
-          // the engine rather than claiming a state it does not have.
-        }
       }
       const position = Math.max(0, Math.min(saved.log.length, saved.position ?? saved.log.length));
       let how = t("replayed");
@@ -1034,6 +1062,7 @@ export class Session {
         text: t("restored your last session: {count} step(s) {how}", { count: position, how }),
       });
       this.feed.push(...notes.map((note) => ({ kind: "user-note" as const, ...note })));
+      if (this.restoreLesson(saved.lesson)) await this.refreshCatalog();
       this.persist();
     } catch (error) {
       if (validHistory) {
@@ -1063,6 +1092,28 @@ export class Session {
     }
   }
 
+  private restoreLesson(saved: SavedLesson | undefined): boolean {
+    if (!saved || typeof saved.name !== "string" || !saved.name || typeof saved.source !== "string"
+      || !Number.isInteger(saved.cursor) || saved.cursor < 0
+      || !Number.isInteger(saved.baseline) || saved.baseline < 0 || saved.baseline > this.commandLog.length) return false;
+    const lesson = parseLesson(saved.name, saved.source);
+    if (lesson.steps[saved.cursor]?.kind !== "command") return false;
+    const contract = outcomeMissionContract(saved.name);
+    const criteria = new Set(contract?.routes.flatMap((route) => route.criteria.map(({ id }) => id)));
+    const secured = Array.isArray(saved.secured)
+      ? [...new Set(saved.secured.filter((id) => criteria.has(id)))]
+      : [];
+    if (contract && outcomeComplete(contract, secured)) return false;
+    this.lesson = { lesson, source: saved.source, cursor: saved.cursor, kit: [] };
+    this.missionOutcome = contract ? { contract, secured } : null;
+    this.lessonBaseline = saved.baseline;
+    this.lessonFeedStart = this.feed.length;
+    this.restoredLessonEvidence = Array.isArray(saved.evidence)
+      ? saved.evidence.filter((entry) => typeof entry === "string").slice(-6)
+      : [];
+    return true;
+  }
+
   private persist(): void {
     if (this.saveMigrationBlocked) return;
     try {
@@ -1072,7 +1123,6 @@ export class Session {
           log: this.commandLog,
           position: this.position,
           register: this.register,
-          announceRouting: this.announceRouting,
           notes: this.feed
             .filter((entry) => entry.kind === "user-note")
             .map(({ text, createdAt }) => ({ text, createdAt: createdAt ?? new Date().toISOString() })),
@@ -1081,6 +1131,14 @@ export class Session {
             revision: this.precipitationEngine,
             history: this.precipitationHistory,
           } : undefined,
+          lesson: this.lesson ? ({
+            name: this.lesson.lesson.name,
+            source: this.lesson.source,
+            cursor: this.lesson.cursor,
+            baseline: Math.min(this.lessonBaseline, this.commandLog.length),
+            secured: this.missionOutcome?.secured ?? [],
+            evidence: this.lessonEvidence,
+          } satisfies SavedLesson) : undefined,
         }),
       );
     } catch {
@@ -1163,10 +1221,11 @@ export class Session {
    * clear that left the burner deployed and the old observations in the
    * feed was not a clear, it was a reset of the engine with the evidence
    * of the last session still on screen. */
-  async clear(): Promise<void> {
+  async clear({ journalNotice = true }: { journalNotice?: boolean } = {}): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     try {
+      if (this.quest) await this.stopQuest();
       await this.host.reset();
       this.commandLog = [];
       this.position = 0;
@@ -1175,8 +1234,23 @@ export class Session {
       this.storage?.removeItem(SAVE_KEY);
       this.saveMigrationBlocked = false;
       this.scene = await this.host.scene();
+      this.selected = this.scene.vessels[0]?.id ?? 0;
+      const hadLesson = this.lesson !== null;
+      this.lesson = null;
+      this.lessonGate = null;
+      this.missionOutcome = null;
+      this.missionDebrief = null;
+      this.restoredLessonEvidence = [];
+      this.lessonBaseline = 0;
+      this.lessonFeedStart = 0;
+      this.playback?.cancel();
+      this.playback = null;
+      this.titrationPlayback = null;
+      this.vesselEffects = {};
       this.closeInspector();
       this.latestResult = null;
+      this.latestAnimation = null;
+      this.latestResultProvenance = null;
       this.latestStep = null;
       this.carriedRouting = {};
       this.lastEquation = null;
@@ -1184,11 +1258,10 @@ export class Session {
       this.lastDiscard = null;
       this.benchEquations = [];
       for (const extra of this.benchExtras) extra.reset();
-      // The single note is the whole journal now: the feed is the record of
-      // a bench that no longer exists.
-      this.feed = [{ kind: "note", text: t("the bench is empty again") }];
+      this.feed = journalNotice ? [{ kind: "note", text: t("the bench is empty again") }] : [];
       this.lastTick = null;
       this.clearedFeedLength = this.feed.length;
+      if (hadLesson) void this.refreshCatalog();
     } catch (e) {
       this.feed.push({
         kind: "error",
@@ -1201,7 +1274,11 @@ export class Session {
 
   /** Run one command line — from the command bar or compiled from a
    * gesture. Returns whether the engine accepted it. */
-  async submit(line: string): Promise<boolean> {
+  async submit(line: string, { keepLatestResult = false } = {}): Promise<boolean> {
+    return this.submitCommand(line, undefined, keepLatestResult);
+  }
+
+  private async submitCommand(line: string, onAccepted?: () => void, keepLatestResult = false): Promise<boolean> {
     const trimmed = line.trim();
     if (!trimmed || this.busy) return false;
     this.busy = true;
@@ -1213,7 +1290,7 @@ export class Session {
     this.feed.push({ kind: "command", text: trimmed });
     try {
       if (trimmed.startsWith("register ")) {
-        return await this.applyRegister(trimmed.slice("register ".length).trim());
+        return await this.applyRegister(trimmed.slice("register ".length).trim(), onAccepted);
       }
       // Availability and stock must use the same identities the engine applies.
       // Raw spellings can be aliases or localized ingredient/verb names.
@@ -1256,22 +1333,38 @@ export class Session {
       }
       const beforeScene = this.scene;
       const result = await this.host.runScript(trimmed);
+      const singleStep = result.steps.length === 1;
+      const animation: { vessel: number; effect: Effect }[] = [];
+      let latest: { summary: ResultSummary; step: ProvenanceStep; routing: CarriedRouting } | null = null;
+      let routing = this.carriedRouting;
       for (const step of result.steps) {
-        // Hazard events become cards, from the typed event itself — the
-        // warning always precedes the chemistry, and the chemistry then
-        // runs and shows why (the engine's "hazards teach" rule).
-        for (const event of step.events as Array<Record<string, unknown>>) {
-          this.recordEffect(event);
+        const events = step.events as Array<Record<string, unknown>>;
+        for (const event of events) {
+          const visual = this.recordEffect(event, events, singleStep ? result.scene : null);
+          if (singleStep && visual && (
+            ["foam", "vent", "contain", "precipitate", "dissolve", "settle"].includes(visual.effect.kind)
+            || visual.effect.stir !== undefined
+            || visual.effect.electrolysis !== undefined
+            || (visual.effect.centrifuge !== undefined
+              && visual.effect.centrifuge.rpm > 0 && visual.effect.centrifuge.seconds > 0)
+            || visual.effect.emulsion?.playback !== undefined
+            || visual.effect.operation === "pour"
+            || visual.effect.operation === "distil"
+            || visual.effect.operation === "drain"
+            || visual.effect.operation === "extract"
+            || (visual.effect.operation === "filter" && (visual.effect.filtrateVolumeL ?? 0) > 0)
+            || visual.effect.phase?.bed !== undefined
+            || (["condense", "boil", "evaporate", "sublimate", "dehydrate"].includes(visual.effect.kind)
+              && (visual.effect.reading ?? 0) > 0)
+            || (visual.effect.temperatureFromK !== undefined
+              && visual.effect.temperatureK !== undefined
+              && Math.abs(visual.effect.temperatureK - visual.effect.temperatureFromK) >= .1
+              && result.scene?.vessels.some((vessel) => vessel.id === visual.vessel && (vessel.liquid?.volume_l ?? 0) > 0))
+          )) animation.push(visual);
           const incidentEvidence = incidentNotebookEvidence(event);
           if (incidentEvidence) this.feed.push({ kind: "note", text: incidentEvidence });
           if (this.eventCollector) {
-            const tag = String(event?.event ?? "");
-            if (tag) {
-              this.eventCollector.push(tag);
-              if (typeof event.species === "string") {
-                this.eventCollector.push(`${tag}:${event.species}`);
-              }
-            }
+            this.eventCollector.push(...codexEventClaims(event));
           }
           if (event?.event === "discarded") {
             // `discard vN` (kerotakis-core::ops::Operator::Discard): the
@@ -1287,17 +1380,6 @@ export class Session {
                 String((portion as { species?: unknown }).species ?? "")),
               materials: (Array.isArray(event.materials) ? event.materials : []).map(String),
             };
-          }
-          if (event?.event === "distilled") {
-            // GUI-064b: distillation paced — steam leaves the source,
-            // drips land in the receiver, over the operation's own
-            // duration. Totals are the engine's; only pacing is ours.
-            const from = Number(event.from ?? 0);
-            const to = Number(event.to ?? 0);
-            this.playOperation(24, 110, (i) => {
-              this.pushEffect(from, "evaporate");
-              if (i % 2 === 0) this.pushEffect(to, "drip");
-            });
           }
           if (event?.event === "transported") {
             // A transport train: the flow visibly walks the chain, one
@@ -1321,17 +1403,7 @@ export class Session {
               (event as { curve: [number, number][] }).curve,
             );
           }
-          if (event?.event === "hazard_warning" || event?.event === "spill_hazard") {
-            const hazardText = String(event.hazard ?? "");
-            const realWorld = String(event.real_world ?? "");
-            this.feed.push({
-              kind: "hazard",
-              severity: String(event.severity ?? ""),
-              text: `${hazardText} — ${realWorld}`,
-              hazardText,
-              realWorld,
-            });
-          } else if (event?.event === "safety_veto") {
+          if (event?.event === "safety_veto") {
             this.feed.push({
               kind: "refusal",
               text: String(event.reason ?? t("the bench refused this operation")),
@@ -1351,9 +1423,16 @@ export class Session {
           this.missionOutcome = { ...this.missionOutcome, secured };
         }
         let pinnedEquation = false;
-        for (const rendered of step.rendered) {
-          this.feed.push({ kind: "line", text: rendered });
-        }
+        const journalResult = resultFeedEntries(step, t("solver sources"));
+        this.feed.push(...journalResult);
+        const resultLines = journalResult.map((entry) => entry.text)
+          .filter((text) => text && !/^v\d+:$/i.test(text));
+        routing = carryRouting(routing, step);
+        // A whole-script scene does not establish a temperature change for
+        // any of its individual steps. Those steps use their own events.
+        const summary = summarizeResult(step.events, resultLines, singleStep ? beforeScene : null,
+          singleStep ? result.scene ?? this.scene : null);
+        if (summary) latest = { summary, step, routing };
         // GUI-125: the equation comes off the EVENT, never out of the prose.
         // Scraping any line with a `→` pinned the routing announcement and
         // the temperature change onto the REAKTION rail and into the
@@ -1397,18 +1476,14 @@ export class Session {
           this.closeInspector();
         }
       }
-      const resultEvents = result.steps.flatMap((step) => step.events);
-      const resultLines = result.steps.flatMap((step) => step.rendered);
-      this.latestResult = summarizeResult(resultEvents, resultLines, beforeScene, result.scene ?? this.scene);
-      // GUI-052: the last step, not the concatenation. See `latestStep`.
-      this.latestStep = (result.steps[result.steps.length - 1] as ProvenanceStep | undefined) ?? null;
-      // The routing, though, is carried over EVERY step of the result and
-      // not only the last: a `run_script` of ten lines may state the
-      // routing on its second and be quiet thereafter, and that statement
-      // is still the answer to where the tenth line's numbers came from.
-      for (const step of result.steps) {
-        this.carriedRouting = carryRouting(this.carriedRouting, step as ProvenanceStep);
+      if (latest || !keepLatestResult) {
+        this.latestResult = latest?.summary ?? null;
+        this.latestResultProvenance = latest
+          ? buildProvenance(latest.step, { vessel: latest.summary.vessel, carried: latest.routing })
+          : null;
+        this.latestStep = result.steps.at(-1) ?? null;
       }
+      this.carriedRouting = routing;
       // Register lines are session state, not chemistry; everything else
       // that the engine accepted becomes part of the replayable script.
       // A command issued mid-history truncates the undone future first.
@@ -1432,6 +1507,13 @@ export class Session {
       if (canonical !== trimmed) this.feed[echo] = { kind: "command", text: canonical };
       this.commandLog.push(canonical);
       this.position = this.commandLog.length;
+      const visibleAnimation = animation.filter(({ vessel, effect }) => {
+        const sceneVessel = this.scene?.vessels.find((item) => item.id === vessel);
+        return sceneVessel && (effect.kind !== "foam" || (sceneVessel.foam?.volume_liters ?? 0) > 0);
+      });
+      this.latestAnimation = latest && visibleAnimation.length
+        ? { position: this.position, effects: visibleAnimation }
+        : null;
       const findings = precipitations(result.steps);
       if (findings.length) this.precipitationHistory[this.position] = findings;
       this.lastTick = collapseTick(this.feed, echo, canonical, this.lastTick, (count) => ({
@@ -1448,10 +1530,11 @@ export class Session {
         persistStockUsed(this.storage, this.storyStockUsed);
       }
       await this.takeSnapshot(this.position);
+      onAccepted?.();
+      this.finishOutcomeMissionIfComplete();
       this.persist();
       // The inspected vessel's detail is stale after any step.
       if (this.inspector) await this.refreshInspector();
-      this.finishOutcomeMissionIfComplete();
       return true;
     } catch (e) {
       const refusal = e instanceof EngineError && e.kind === "refused";
@@ -1539,6 +1622,8 @@ export class Session {
       this.snapshots.clear();
       this.snapshots.set(position, active.snapshot);
       this.latestResult = null;
+      this.latestAnimation = null;
+      this.latestResultProvenance = null;
       this.latestStep = null;
       this.carriedRouting = {};
       this.lastDiscard = null;
@@ -1557,7 +1642,7 @@ export class Session {
       this.clearedFeedLength = 0;
       for (const [index, step] of active.steps.entries()) {
         this.feed.push({ kind: "command", text: log[index]! });
-        for (const text of step.rendered) this.feed.push({ kind: "line", text });
+        this.feed.push(...resultFeedEntries(step, t("solver sources")));
         for (const chart of step.charts ?? []) {
           if (isChartSpec(chart)) this.feed.push({ kind: "chart", text: chart.title, chart });
         }
@@ -1604,8 +1689,21 @@ export class Session {
    * kero1's magnitude pipeline (GUI-059) carries the intensity, with
    * #48's instrument probes grafted in (measured events are readings,
    * not amounts — they get a fixed moderate magnitude). */
-  private recordEffect(event: Record<string, unknown>): void {
+  private recordEffect(
+    event: Record<string, unknown>,
+    step: Record<string, unknown>[],
+    after?: Scene | null,
+  ): { vessel: number; effect: Effect } | undefined {
     let effect = effectFromEvent(event);
+    if (effect?.distillation && !(effect.distillation.cutMoles > 0)) return;
+    if (event.event === "gas_evolved" || event.event === "gas_contained") {
+      // These gases are drawn at their electrode rather than as an
+      // additional plume from the middle of the vessel.
+      if (step.some((candidate) => candidate.event === "electrolysed" && vesselOf(candidate) === vesselOf(event)
+        && (event.species === candidate.anode_species
+          || event.species === (candidate.cathode_species ?? candidate.species)
+          || event.species === "H2"))) return;
+    }
     if (!effect && event?.event === "measured") {
       const inst = String(event.instrument ?? "");
       const kind =
@@ -1743,8 +1841,10 @@ export class Session {
     }
     if (effect?.kind === "centrifuge" && effect.centrifuge) {
       const vessel = this.scene?.vessels.find((candidate) => candidate.id === Number(event.vessel ?? 0));
+      const liquid = vessel?.liquid;
       effect = {
         ...effect,
+        fluidColour: liquid ? `rgb(${liquid.srgb.join(" ")})` : undefined,
         centrifuge: {
           ...effect.centrifuge,
           populations: effect.centrifuge.populations.map((population) => {
@@ -1752,21 +1852,33 @@ export class Session {
             return {
               ...population,
               colour: solid ? `rgb(${solid.srgb[0]} ${solid.srgb[1]} ${solid.srgb[2]})` : undefined,
+              suspendedFraction: solid && Number.isFinite(solid.settled_fraction)
+                ? Math.max(0, Math.min(1, 1 - solid.settled_fraction))
+                : undefined,
             };
           }),
         },
       };
     }
     if (effect?.kind === "swirl" && effect.stir) {
-      const vessel = this.scene?.vessels.find((candidate) => candidate.id === Number(event.vessel ?? 0));
+      const id = Number(event.vessel ?? 0);
+      const vessel = this.scene?.vessels.find((candidate) => candidate.id === id);
+      const afterVessel = after?.vessels.find((candidate) => candidate.id === id);
+      const resuspended = effect.stir.resuspendedFraction;
       const solids = (vessel?.solids ?? [])
-        .filter((solid) => !solid.metallic)
-        .map((solid) => ({
-          species: solid.species,
-          name: solid.name,
-          moles: solid.moles,
-          colour: `rgb(${solid.srgb[0]} ${solid.srgb[1]} ${solid.srgb[2]})`,
-        }));
+        .filter((solid) => !solid.metallic && !solid.represented_by_bulk_object)
+        .map((solid) => {
+          const prior = solid.settled_fraction ?? 1;
+          const later = afterVessel?.solids.find((candidate) => candidate.species === solid.species)?.settled_fraction;
+          return {
+            species: solid.species,
+            name: solid.name,
+            moles: solid.moles,
+            colour: `rgb(${solid.srgb[0]} ${solid.srgb[1]} ${solid.srgb[2]})`,
+            liftedFraction: later === undefined ? Math.min(prior, resuspended) : Math.max(0, prior - later),
+          };
+        })
+        .filter((solid) => solid.liftedFraction > 0);
       effect = { ...effect, stir: { ...effect.stir, solids } };
     }
     if (effect?.kind === "evaporate" && event?.event === "evaporated") {
@@ -1779,10 +1891,7 @@ export class Session {
       ["pour", "filter", "drain", "magnet"].includes(effect.operation)
     ) {
       const source = this.scene?.vessels.find((vessel) => vessel.id === effect!.source);
-      const lowerLayer = effect.operation === "drain" ? source?.layers?.[0] : undefined;
-      const upperLayer = effect.operation === "drain" && (source?.layers?.length ?? 0) > 1
-        ? source?.layers?.at(-1)
-        : undefined;
+      const [lowerLayer, upperLayer] = effect.operation === "drain" ? source?.layers ?? [] : [];
       const srgb = lowerLayer?.srgb ?? source?.liquid?.srgb;
       if (srgb && effect.operation !== "magnet") effect = { ...effect, fluidColour: `rgb(${srgb[0]} ${srgb[1]} ${srgb[2]})` };
       if (effect.operation === "magnet" && effect.magnetic && source) {
@@ -1805,68 +1914,129 @@ export class Session {
         };
       }
       if (effect.operation === "drain" && effect.drain) {
+        if (!(effect.drain.moles > 0) || lowerLayer?.species !== effect.drain.solvent
+          || !(lowerLayer.volume_l > 0) || !upperLayer || !(upperLayer.volume_l > 0)) return;
+        const magnitude = Math.min(1, Math.log1p(lowerLayer.volume_l / .005) / Math.log1p(.5 / .005));
         effect = {
           ...effect,
+          magnitude,
+          durationMs: 2600 + Math.round(1300 * magnitude),
           drain: {
             ...effect.drain,
-            lowerColour: srgb ? `rgb(${srgb[0]} ${srgb[1]} ${srgb[2]})` : undefined,
-            upperColour: upperLayer
-              ? `rgb(${upperLayer.srgb[0]} ${upperLayer.srgb[1]} ${upperLayer.srgb[2]})`
-              : undefined,
+            lowerVolumeL: lowerLayer.volume_l,
+            upperVolumeL: upperLayer.volume_l,
+            lowerColour: `rgb(${lowerLayer.srgb.join(" ")})`,
+            upperColour: `rgb(${upperLayer.srgb.join(" ")})`,
           },
         };
       }
-      if (effect.operation === "filter" && source) {
-        const filterResidue = source.solids.map((solid) => ({
-          species: solid.species,
-          name: solid.name,
-          moles: solid.moles,
-          colour: `rgb(${solid.srgb[0]} ${solid.srgb[1]} ${solid.srgb[2]})`,
-        }));
-        const retainedMoles = filterResidue.reduce((sum, solid) => sum + solid.moles, 0);
+      if (effect.operation === "filter") {
+        const volume = source?.liquid?.volume_l ?? 0;
+        if (!source || !(volume > 0)) return;
+        const filterResidue = source.solids
+          .filter((solid) => !solid.represented_by_bulk_object)
+          .map((solid) => ({
+            species: solid.species,
+            name: solid.name,
+            moles: solid.moles * (1 - Math.max(0, Math.min(1, solid.settled_fraction ?? 0))),
+            colour: `rgb(${solid.srgb[0]} ${solid.srgb[1]} ${solid.srgb[2]})`,
+          }))
+          .filter((solid) => solid.moles > 0);
+        const amount = Math.min(1, Math.log1p(volume / .005) / Math.log1p(.5 / .005));
+        const previousReceiver = this.scene?.vessels.find((vessel) => vessel.id === effect!.target);
+        const nextReceiver = after?.vessels.find((vessel) => vessel.id === effect!.target);
+        const filtrateRgb = !previousReceiver?.liquid?.volume_l ? nextReceiver?.liquid?.srgb : undefined;
         effect = {
           ...effect,
           filterResidue,
-          magnitude: retainedMoles > 0
-            ? Math.max(0.15, Math.min(1, retainedMoles / 0.1))
-            : effect.magnitude,
+          filtrateVolumeL: volume,
+          fluidColour: filtrateRgb ? `rgb(${filtrateRgb.join(" ")})` : effect.fluidColour,
+          magnitude: amount,
+          durationMs: 2600 + Math.round(1300 * amount),
         };
       }
     }
     if (!effect) return;
     const vessel = vesselOf(event);
-    const now = Date.now();
-    const list = (this.vesselEffects[vessel] ?? []).filter((e) => now - e.at < (e.durationMs ?? 4000));
-    list.push(effect);
-    this.vesselEffects = { ...this.vesselEffects, [vessel]: list };
-    this.expireEffect(vessel, effect);
-  }
-
-  /**
-   * Turn the routing announcement in the log on or off.
-   *
-   * No feed line either way, unlike `setRegister`: the register changes
-   * what every future line SAYS and is worth recording, while this only
-   * decides whether one kind of line appears — and announcing an
-   * announcement being switched off is a joke the log does not need. An
-   * engine that predates the command refuses it; the switch then stays
-   * where the reader put it and the log is unchanged, which is the same
-   * degradation `setLocale` had.
-   */
-  async setAnnounceRouting(on: boolean): Promise<void> {
-    if (this.busy) return;
-    this.busy = true;
-    try {
-      await this.host.setAnnounceRouting(on);
-      this.announceRouting = on;
-      this.persist();
-    } catch {
-      // An older engine. The reader's choice is not recorded, because it
-      // did not take effect, and saying so would be the only honest
-      // alternative to saying nothing.
-    } finally {
-      this.busy = false;
+    if (effect.emulsion) {
+      const run = effect.emulsion;
+      // One clock command can report many substeps. Play the complete
+      // before/after transfer once for its material and vessel.
+      const eventIndex = step.indexOf(event);
+      if (step.some((candidate, index) => index > eventIndex && candidate.event === "emulsion_changed"
+        && candidate.material === run.material && vesselOf(candidate) === vessel)) return;
+      const before = this.scene?.vessels.find((candidate) => candidate.id === vessel);
+      const final = after?.vessels.find((candidate) => candidate.id === vessel);
+      const playback = before && final ? emulsionPlayback(before, final, run.material) : undefined;
+      if (playback) {
+        effect = {
+          ...effect,
+          durationMs: Math.min(3800, modelledLifetimeMs(playback.elapsedSeconds, 2200)),
+          emulsion: { ...run, fromDispersedFraction: before?.emulsion?.dispersed_fraction ?? 0, playback },
+        };
+      }
     }
+    if (effect.electrolysis) {
+      const run = effect.electrolysis;
+      const gases = new Map<string, number>();
+      for (const report of step) {
+        if ((report.event !== "gas_evolved" && report.event !== "gas_contained") || vesselOf(report) !== vessel) continue;
+        if (typeof report.species !== "string" || typeof report.moles !== "number"
+          || !Number.isFinite(report.moles) || report.moles <= 0) continue;
+        gases.set(report.species, (gases.get(report.species) ?? 0) + report.moles);
+      }
+      const gasAt = (species?: string, limit?: number) => {
+        if (!species) return undefined;
+        const moles = Math.min(gases.get(species) ?? 0, limit ?? Infinity);
+        return moles > 0 ? { species, moles } : undefined;
+      };
+      const cathode = run.cathodeSpecies ?? run.species;
+      const scene = after?.vessels.find((candidate) => candidate.id === vessel);
+      const solid = scene?.solids.find((item) => item.species === cathode && item.metallic);
+      effect = { ...effect, electrolysis: {
+        ...run,
+        anodeGas: gasAt(run.anodeSpecies, run.anodeMoles),
+        cathodeGas: gasAt(cathode, run.cathodeMoles ?? run.productMoles)
+          // A plating cell reports any additional hydrogen separately.
+          ?? (cathode !== "H2" ? gasAt("H2") : undefined),
+        deposit: solid && run.productMoles > 0
+          ? { name: solid.name, moles: run.productMoles, colour: `rgb(${solid.srgb.join(" ")})` }
+          : undefined,
+      } };
+    }
+    if (effect.phase && (effect.kind === "freeze" || effect.kind === "melt") && after) {
+      const beforeVessel = this.scene?.vessels.find((candidate) => candidate.id === vessel);
+      const afterVessel = after.vessels.find((candidate) => candidate.id === vessel);
+      const phase = effect.phase;
+      if (beforeVessel && afterVessel) {
+        const findBand = (scene: SceneVessel) => {
+          const geom = KINDS[scene.label] ?? KINDS.beaker!;
+          const { visible, layers } = solidBed(geom, scene.solids ?? []);
+          const index = visible.findIndex((solid) => solid.species === phase.species);
+          const layer = layers[index];
+          const solid = visible[index];
+          return layer && layer.h > 0 && solid ? { layer, solid } : undefined;
+        };
+        const start = findBand(beforeVessel);
+        const finish = findBand(afterVessel);
+        const change = (finish?.solid.moles ?? 0) - (start?.solid.moles ?? 0);
+        const band = finish ?? start;
+        if (band && (effect.kind === "freeze" ? change > 0 : change < 0)) {
+          const anchor = band.layer;
+          const collapsed = { y: anchor.y + anchor.h, h: 0 };
+          effect = {
+            ...effect,
+            phase: { ...phase, bed: {
+              before: start?.layer ?? collapsed,
+              after: finish?.layer ?? collapsed,
+              colour: `rgb(${band.solid.srgb.join(" ")})`,
+            } },
+          };
+        }
+      }
+    }
+    this.showEffect(vessel, effect);
+    return { vessel, effect };
   }
 
   async setRegister(level: string): Promise<void> {
@@ -1917,7 +2087,6 @@ export class Session {
         typed?: string | null;
         options?: string[];
       }[];
-      this.reactOptions = grammar.find((g) => g.verb === "react")?.options ?? [];
       this.grammarRows = grammar
         .filter((g) => typeof g.example === "string" && g.example.length > 0)
         .map((g) => ({ verb: g.verb, example: g.example!, typed: g.typed ?? null }));
@@ -1926,17 +2095,18 @@ export class Session {
     }
   }
 
-  private async applyRegister(level: string): Promise<boolean> {
+  private async applyRegister(level: string, onAccepted?: () => void): Promise<boolean> {
     try {
       await this.host.setRegister(level);
       this.register = level;
-      this.persist();
       // `lv1` is a protocol token, not a word. It reached the notebook
       // verbatim, so a German lesson announced "Detailstufe lv1"; the
       // token is translated through the same catalogue as everything
       // else, and falls back to itself for a register a locale has not
       // named yet.
       this.feed.push({ kind: "note", text: t("speaking at {level}", { level: t(level) }) });
+      onAccepted?.();
+      this.persist();
       if (this.inspector) await this.refreshInspector();
       return true;
     } catch (e) {
@@ -1982,6 +2152,9 @@ export class Session {
       const was = this.position;
       this.position = target;
       this.latestResult = null;
+      this.latestAnimation = null;
+      this.vesselEffects = {};
+      this.latestResultProvenance = null;
       // Stepping through history moves to a bench state no single step
       // routed to; a stale routing record read against it would be the
       // corpus classifier's neighbour bug on a screen. The carried routing
@@ -2019,33 +2192,36 @@ export class Session {
     return this.host.previewTitration(JSON.stringify(parsed.operator));
   }
 
-  async studyTitrantConcentration(
-    setup: Omit<TitrationSetup, "molarity">,
+  async studyTitration(
+    setup: Required<TitrationSetup>,
+    variable: StudyVariable,
     lower: number,
     upper: number,
     samples: number,
-  ): Promise<{ position: number; rows: { molarity: number; endpointMl: number | null; reached: boolean | null }[] }> {
+  ): Promise<{ position: number; source: string[]; rows: StudyRow[] }> {
     if (this.busy || !this.host.previewTitration) throw new Error(t("Titration comparison is unavailable."));
-    if (!Number.isFinite(lower) || !Number.isFinite(upper) || lower <= 0 || lower >= upper
+    const [min, max] = studyRange(variable);
+    if (!Number.isFinite(lower) || !Number.isFinite(upper) || lower < min || upper > max || lower >= upper
       || !Number.isInteger(samples) || samples < 2 || samples > 20) {
       throw new Error(t("Enter valid titration settings."));
     }
     this.busy = true;
     try {
-      const rows = [];
+      const rows: StudyRow[] = [];
       const position = this.position;
+      const source = this.commandLog.slice(0, position);
       for (let index = 0; index < samples; index += 1) {
-        const molarity = index === samples - 1 ? upper : lower + (upper - lower) * index / (samples - 1);
-        const preview = await this.previewTitration({ ...setup, molarity });
+        const value = index === samples - 1 ? upper : lower + (upper - lower) * index / (samples - 1);
+        const preview = await this.previewTitration({ ...setup, [variable]: value });
         const event = preview.events.find((value) =>
           (value as { event?: string } | null)?.event === "titrated"
         ) as { endpoint_reached?: boolean; total_volume?: number } | undefined;
         const reached = event?.endpoint_reached ?? null;
         const liters = event?.total_volume;
         const endpointMl = reached && typeof liters === "number" && Number.isFinite(liters) ? liters * 1000 : null;
-        rows.push({ molarity, endpointMl, reached });
+        rows.push({ value, endpointMl, reached });
       }
-      return { position, rows };
+      return { position, source, rows };
     } finally {
       this.busy = false;
     }
@@ -2211,16 +2387,19 @@ export class Session {
     this.missionOutcome = contract ? { contract, secured: [] } : null;
     this.lesson = {
       lesson: parseLesson(name, text),
+      source: text,
       cursor: 0,
       kit: [],
     };
     this.lessonBaseline = this.position;
     this.feed.push({ kind: "note", text: t("lesson started: {name}", { name: t(missionTitle(name)) }) });
     this.lessonFeedStart = this.feed.length;
+    this.restoredLessonEvidence = [];
     // The mission's kit is part of what the engine is asked, so entering a
     // mission changes the answer: its loaned apparatus appears on the wall.
     void this.refreshCatalog();
     this.advanceLessonNotes();
+    this.persist();
   }
 
   /**
@@ -2237,11 +2416,11 @@ export class Session {
   /** Mission-only results, excluding narration and the commands themselves. */
   get lessonEvidence(): string[] {
     if (!this.lesson) return [];
-    return this.feed
+    const newEvidence = this.feed
       .slice(this.lessonFeedStart)
       .filter((entry) => entry.kind === "line" || entry.kind === "hazard" || entry.kind === "chart")
-      .map((entry) => entry.text)
-      .slice(-6);
+      .map((entry) => entry.text);
+    return [...this.restoredLessonEvidence, ...newEvidence].slice(-6);
   }
 
   /** Surface consecutive narration, stopping at the next command. */
@@ -2277,11 +2456,7 @@ export class Session {
       outcome && outcome.contract.routes.length > 1
         ? (completedRoute(outcome.contract, outcome.secured)?.label ?? null)
         : null;
-    const evidence = this.feed
-      .slice(this.lessonFeedStart)
-      .filter((entry) => entry.kind === "line" || entry.kind === "hazard" || entry.kind === "chart")
-      .map((entry) => entry.text)
-      .slice(-6);
+    const evidence = this.lessonEvidence;
     this.markMissionDone(name);
     const caseAward =
       caseWasOpen && contaminatedSampleComplete(this.completedMissions)
@@ -2317,11 +2492,14 @@ export class Session {
    * free commands do not move the lesson cursor. */
   async lessonNext(): Promise<void> {
     const line = this.lessonNextCommand;
-    if (!line || !this.lesson) return;
-    if (!(await this.submit(line))) return;
-    this.lessonBaseline = this.position;
-    this.lesson.cursor += 1;
-    this.advanceLessonNotes();
+    const active = this.lesson;
+    if (!line || !active) return;
+    await this.submitCommand(line, () => {
+      if (this.lesson !== active) return;
+      this.lessonBaseline = this.position;
+      active.cursor += 1;
+      this.advanceLessonNotes();
+    });
   }
 
   /** How far the learner has wandered off the script, in commands. */
@@ -2349,6 +2527,7 @@ export class Session {
     this.feed.push({ kind: "note", text: t("lesson left: {name}", { name: t(missionTitle(this.lesson.lesson.name)) }) });
     this.lesson = null;
     this.missionOutcome = null;
+    this.persist();
   }
 
   closeMissionDebrief(): void {
@@ -2359,7 +2538,7 @@ export class Session {
   async inspect(vessel: number, microscope?: string): Promise<void> {
     if (this.busy) return;
     this.selected = vessel;
-    await this.readInspector(vessel, microscope, Boolean(microscope));
+    await this.readInspector(vessel, microscope, false);
   }
 
   private async refreshInspector(): Promise<void> {
@@ -2369,7 +2548,7 @@ export class Session {
       this.closeInspector();
       return;
     }
-    await this.readInspector(detail.vessel, detail.microscope, Boolean(detail.particles || detail.microscope));
+    await this.readInspector(detail.vessel, detail.microscope, Boolean(detail.particles || detail.particleLines));
   }
 
   private async readInspector(vessel: number, microscope: string | undefined, showParticles: boolean): Promise<void> {
@@ -2378,10 +2557,13 @@ export class Session {
       const detail = await this.host.inspect(vessel);
       const particles = showParticles ? await this.host.particles(vessel) : null;
       if (request !== this.inspectorRequest) return;
-      const lines = particles && !particles.census
-        ? [...detail.rendered, "", ...particles.rendered]
-        : detail.rendered;
-      this.inspector = { vessel, lines, microscope, particles: particles?.census };
+      this.inspector = {
+        vessel,
+        lines: detail.rendered,
+        microscope,
+        particles: particles?.census,
+        particleLines: particles && !particles.census ? particles.rendered : undefined,
+      };
     } catch (e) {
       if (request !== this.inspectorRequest) return;
       this.feed.push({

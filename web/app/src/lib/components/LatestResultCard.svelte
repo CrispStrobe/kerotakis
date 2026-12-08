@@ -8,9 +8,7 @@
    * here asks the engine a second question. The feed underneath stays the
    * notebook and the transcript — this is what you look at while you work.
    *
-   * `<details>` on purpose: with no JavaScript the disclosure still opens,
-   * and the card is one element the register rule can drop entirely, which
-   * is how it "degrades to the current feed" at lv3 (App.svelte decides).
+   * The card uses a native disclosure so its details are available on demand.
    *
    * GUI-023's confidence encoding rides on `data-confidence`, so a
    * temperature that came out of a fitted excess-enthalpy model is dashed
@@ -30,11 +28,14 @@
   let {
     result,
     onclose,
+    onexpanded,
     onexport,
     onprovenance,
+    onreplay,
   }: {
     result: ResultSummary;
     onclose: () => void;
+    onexpanded?: (open: boolean) => void;
     /**
      * GUI-052: open the provenance drawer on this result.
      *
@@ -44,6 +45,7 @@
      * about what is behind it; the drawer is the shell's to mount.
      */
     onprovenance?: () => void;
+    onreplay?: () => void;
     /**
      * The card's exporter, handed UP to the shell.
      *
@@ -81,6 +83,7 @@
   let expanded = $state(loadResultCardOpen(viewStorage(), RESULT_CARD_OPEN_KEY));
   $effect(() => {
     saveResultCardOpen(viewStorage(), RESULT_CARD_OPEN_KEY, expanded);
+    onexpanded?.(expanded);
   });
 
   /** The export menu is closed until asked for, and closes behind itself. */
@@ -105,6 +108,8 @@
   const provenanceText = $derived(
     result.provenance ? engineText(result.provenance) : t("from this operation's computed events"),
   );
+  const partial = $derived(Boolean(result.modelLimits?.length || result.phaseAmountWithheld));
+  const resultTitle = $derived(t(partial ? "Partial result" : "latest computed result"));
 
   function format(value: number): string {
     return new Intl.NumberFormat(i18n.locale === "de" ? "de-DE" : "en-GB", {
@@ -115,17 +120,17 @@
   function cardSvg(): string {
     const localized = {
       ...result,
-      kind: t(result.kind),
+      kind: t(result.phaseAmountWithheld ? "Partial result" : result.kind),
       quantities: result.quantities.map((quantity) => ({ ...quantity, label: t(quantity.label) })),
     };
     return resultCardSvg(localized, {
-      title: t("latest computed result"),
+      title: resultTitle,
       vessel: result.vessel === undefined ? undefined : `v${result.vessel + 1}`,
       equation: t("latest reaction equation"),
       observation: t("observation"),
-      results: t("latest computed result"),
+      results: resultTitle,
       // The image keeps the provenance sentence the card stopped printing.
-      provenance: provenanceText,
+      provenance: [provenanceText, ...(result.modelLimits ?? []).map(engineText)].join(" · "),
       emptyEquation: "—",
       emptyObservation: "—",
     }, format);
@@ -150,13 +155,13 @@
   }
 </script>
 
-<details class="result-card" bind:open={expanded}>
+<details class="result-card" class:partial bind:open={expanded}>
   <!-- The provenance sentence was a visible line of its own under every
        card, saying the same thing every time. It is the tooltip on the
        claim it backs now, and the exported image still writes it out in
        full — the card stops repeating it, nobody loses it. -->
   <summary title={provenanceText}>
-    <span class="result-mark" aria-hidden="true">✓</span>
+    <span class="result-mark" aria-hidden="true">{partial ? "!" : "✓"}</span>
     <span class="headline">
       <!-- GUI-120 — "Neuestes berechnetes Ergebnis" was a visible eyebrow
            over the name, on every card, saying what the card's own frame
@@ -165,11 +170,14 @@
            name of the disclosure now: a screen reader still hears it
            first, and the pixels go to the one string that differs between
            two cards — what the bench just did. -->
-      <span class="sr-only">{t("latest computed result")}</span>
-      {#if result.reactionClass}
-        <strong class="badge" data-confidence="computed">{t(result.reactionClass)}</strong>
+      {#if partial}
+        <strong class="operation" title={resultTitle}>{resultTitle}</strong>
+      {:else if result.reactionClass}
+        <span class="sr-only">{resultTitle}</span>
+        <strong class="badge" data-confidence="computed" title={t(result.reactionClass)}>{t(result.reactionClass)}</strong>
       {:else}
-        <strong class="operation">{t(result.kind)}</strong>
+        <span class="sr-only">{resultTitle}</span>
+        <strong class="operation" title={t(result.kind)}>{t(result.kind)}</strong>
       {/if}
       <!-- Which vessel is the one fact in the old eyebrow that is not
            deducible from anything else on the card, so it stays visible. -->
@@ -216,6 +224,11 @@
     </span>
   </summary>
   <div class="result-body">
+    {#if onreplay}
+      <button type="button" class="replay-animation" onclick={onreplay}>
+        <span aria-hidden="true">↻</span> {t("Replay animation")}
+      </button>
+    {/if}
     {#if result.equation}<p class="equation">{result.equation}</p>{/if}
     {#if result.reactants.length > 0}
       <ul class="reactants" aria-label={t("reactants")}>
@@ -245,11 +258,24 @@
     {/if}
     {#if result.note}<p class="note">{engineText(result.note)}</p>{/if}
     {#if result.boundary}<p class="boundary">{t(result.boundary)}</p>{/if}
-    {#if result.safety}
-      <p class="safety" role="alert">
-        <span class="chip">{t(result.safety.severity || "hazard")}</span>
-        {engineText(result.safety.hazard)}{result.safety.realWorld ? ` — ${engineText(result.safety.realWorld)}` : ""}
-      </p>
+    {#if partial || result.safety}
+      {@const warningLabel = partial && result.safety ? t("Model limits and safety information")
+        : partial ? t("model limits") : t("journal warnings")}
+      {#key result}
+        <details class="result-warnings">
+          <summary aria-label={warningLabel} title={warningLabel}><span aria-hidden="true">⚠</span></summary>
+          {#if result.phaseAmountWithheld}<p>{t("Amount outside model range")}</p>{/if}
+          {#each result.modelLimits ?? [] as reason (reason)}
+            <p>{engineText(reason)}</p>
+          {/each}
+          {#if result.safety}
+            <p>
+              <strong>{t(result.safety.severity || "hazard")}</strong>
+              {engineText(result.safety.hazard)}{result.safety.realWorld ? ` — ${engineText(result.safety.realWorld)}` : ""}
+            </p>
+          {/if}
+        </details>
+      {/key}
     {/if}
   </div>
 </details>
@@ -366,7 +392,7 @@
         with the before and after temperatures the header cannot fit. A
         closed card has no body, so there it is shown — and a closed card
         is only its header, so the second row costs the log nothing. */
-  summary {
+  .result-card > summary {
     flex: none;
     min-height: 44px;
     display: grid;
@@ -431,11 +457,12 @@
      on a green card, and every pixel it gives back is a pixel of the name
      beside it. */
   .result-mark { grid-area: mark; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 7px; color: var(--on-accent); background: var(--success); font-size: .7rem; font-weight: 900; }
+  .partial .result-mark { color: var(--bad); background: var(--surface-raised); border: 1px solid currentColor; }
   /* GUI-023 supplies the border STYLE from data-confidence; the width and
      colour are the card's, so an unclassified tag is visibly a different
      kind of claim without a second colour vocabulary. */
-  .badge { min-width: 0; max-width: 100%; overflow: hidden; padding: .05rem .3rem; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 7px; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
-  .operation { min-width: 0; max-width: 100%; overflow: hidden; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { padding: .05rem .3rem; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 7px; }
+  .badge, .operation { min-width: 0; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   summary b { grid-area: delta; justify-self: start; margin-top: 3px; padding: .2rem .38rem; border: 1px solid transparent; border-radius: 999px; color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, var(--surface)); font-size: .72rem; white-space: nowrap; }
   /* Open, the thermal row in the body says this and more; a header that
      repeated it was spending a third of its width on a duplicate. */
@@ -458,13 +485,13 @@
      be in. Browsers without `::details-content` never had the bug: there
      the body IS the flex child, and both rules say the same thing. */
   .result-card::details-content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-  /* The left indent aligned the body under the headline, and in `rem` it
-     was 91 px of a 285 px card at 200% text zoom — a third of the body's
-     width, spent on an indent. In px it still aligns (8 padding + 20 mark
-     + 6 gap) and it stops growing. */
-  .result-body { flex: 1 1 auto; min-height: 0; max-height: 8rem; display: grid; gap: .45rem; padding: 0 .7rem .65rem 34px; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid color-mix(in srgb, var(--success) 22%, transparent); }
+  .result-body { flex: 1 1 auto; min-height: 0; max-height: 8rem; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: .45rem; padding: 0 .7rem 8px .6rem; overflow-y: auto; overflow-wrap: anywhere; overscroll-behavior: contain; border-top: 1px solid color-mix(in srgb, var(--success) 22%, transparent); }
+  .replay-animation { justify-self: start; min-height: 36px; margin-block-start: 4px; padding: 4px 8px; border: 1px solid var(--edge); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-size: .73rem; cursor: pointer; }
+  .replay-animation:hover { border-color: var(--primary); color: var(--primary); }
+  @media (pointer: coarse) { .replay-animation { min-height: 44px; } }
+  @media (prefers-reduced-motion: reduce) { .replay-animation { display: none; } }
   p { margin: .55rem 0 0; }
-  .equation { overflow-x: auto; font-family: ui-monospace, SFMono-Regular, monospace; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+  .equation { font-family: ui-monospace, SFMono-Regular, monospace; font-size: .78rem; font-weight: 700; }
   .reactants { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0; padding: 0; list-style: none; }
   .reactants li { padding: .15rem .4rem; border: 1px solid var(--edge); border-radius: 999px; background: var(--surface); font-family: ui-monospace, SFMono-Regular, monospace; font-size: .7rem; }
   .observation { color: var(--dim); font-size: .78rem; line-height: 1.35; }
@@ -476,8 +503,31 @@
   .thermal small { color: var(--dim); font-size: .6rem; text-transform: lowercase; }
   .note { margin: 0; color: var(--dim); font-size: .7rem; line-height: 1.35; }
   .boundary { margin: 0; padding: .3rem .4rem; border-left: 3px solid var(--warning); color: var(--dim); background: color-mix(in srgb, var(--warning) 7%, transparent); font-size: .67rem; line-height: 1.3; }
-  .safety { margin: 0; padding: .32rem .42rem; border-left: 3px solid var(--danger); color: var(--ink); background: color-mix(in srgb, var(--danger) 10%, transparent); font-size: .7rem; line-height: 1.35; }
-  .safety .chip { margin-right: .3rem; padding: .05rem .3rem; border-radius: 5px; color: var(--on-accent); background: var(--danger); font-size: .58rem; font-weight: 800; text-transform: uppercase; }
+  .result-warnings summary {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 26px;
+    height: 24px;
+    margin-inline-start: auto;
+    padding: 0;
+    border: 1px solid var(--edge);
+    border-radius: 6px;
+    color: var(--bad);
+    background: var(--surface-raised);
+    font-size: .85rem;
+    line-height: 1;
+    list-style: none;
+    cursor: pointer;
+  }
+  .result-warnings summary:hover, .result-warnings[open] summary { border-color: var(--bad); }
+  .result-warnings p {
+    margin: .25rem 0 0;
+    padding-inline-start: .45rem;
+    border-inline-start: 2px solid var(--bad);
+    font-size: .75rem;
+    overflow-wrap: anywhere;
+  }
   dl { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0; }
   dl div { padding: .25rem .4rem; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface); }
   dt { color: var(--dim); font-size: .58rem; font-weight: 750; text-transform: uppercase; }

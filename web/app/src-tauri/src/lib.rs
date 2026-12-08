@@ -17,9 +17,9 @@ mod ios_documents;
 use std::sync::{mpsc, Mutex};
 
 use kerotakis_core::{
-    localize_events, render_events_narrated, render_vessel_in, Bench, Equilibrator, Locale,
-    Narration, Operator, PhaseEquilibrator, Refuses, Register, SolverStack, StateEquilibrator,
-    VesselId,
+    localize_events, render_events_with_model_limits, render_vessel_in, Bench, Equilibrator,
+    Locale, Narration, Operator, PhaseEquilibrator, Refuses, Register, SolverStack,
+    StateEquilibrator, VesselId,
 };
 use serde_json::{json, Value};
 
@@ -195,10 +195,12 @@ pub(crate) fn dispatch(lab: &mut NativeLab, req: &Value) -> Result<String, Strin
                 serde_json::from_str(field("operator_json")?).map_err(|e| e.to_string())?;
             let events = localize_events(&lab.run(op)?, lab.locale);
             let quest = lab.quest_observe(&events);
+            let (rendered, model_limit_lines) =
+                render_events_with_model_limits(&events, lab.register, lab.locale, lab.narration);
             Ok(json!({
                 "events": events,
-                "rendered":
-                    render_events_narrated(&events, lab.register, lab.locale, lab.narration),
+                "rendered": rendered,
+                "model_limit_lines": model_limit_lines,
                 "charts": kerotakis_core::chart::charts_for_events(&events, lab.locale),
                 "ionic": kerotakis_core::ionic::net_ionic_for(&events, &lab.bench.vessels, lab.locale),
                 "quest": quest,
@@ -270,13 +272,19 @@ pub(crate) fn dispatch(lab: &mut NativeLab, req: &Value) -> Result<String, Strin
                             lab.locale,
                         );
                         let quest = lab.quest_observe(&events);
+                        let (rendered, model_limit_lines) = render_events_with_model_limits(
+                            &events,
+                            lab.register,
+                            lab.locale,
+                            lab.narration,
+                        );
                         steps.push(json!({
                             "source_line": lineno + 1,
                             "canonical": canonical,
                             "operator": op,
                             "events": events,
-                            "rendered":
-                    render_events_narrated(&events, lab.register, lab.locale, lab.narration),
+                            "rendered": rendered,
+                            "model_limit_lines": model_limit_lines,
                             "charts": kerotakis_core::chart::charts_for_events(&events, lab.locale),
                             "ionic": kerotakis_core::ionic::net_ionic_for(&events, &lab.bench.vessels, lab.locale),
                             "quest": quest,
@@ -446,6 +454,26 @@ pub(crate) fn dispatch(lab: &mut NativeLab, req: &Value) -> Result<String, Strin
                     "hazards": hazards,
                     "hazard_assessed": assessed,
                     "material": true,
+                    "material_details": {
+                        "basis": recipe.basis,
+                        "confidence": recipe.confidence,
+                        "components": recipe.components.iter().map(|component| {
+                            serde_json::json!({
+                                "key": component.species_id,
+                                "lower": component.fraction.lower,
+                                "upper": component.fraction.upper,
+                            })
+                        }).collect::<Vec<_>>(),
+                        "unresolved": recipe.unresolved_fraction.map(|fraction| {
+                            serde_json::json!({
+                                "lower": fraction.lower,
+                                "upper": fraction.upper,
+                            })
+                        }),
+                        "preparation": recipe.preparation,
+                        "lot_assumptions": recipe.lot_assumptions,
+                        "source_id": recipe.evidence.source_id,
+                    },
                     "components": component_species
                         .iter()
                         .map(|species| species.key)
@@ -725,6 +753,11 @@ fn take_opened_documents(
     Ok(std::mem::take(&mut *pending))
 }
 
+#[cfg(desktop)]
+mod desktop_menu;
+#[cfg(target_os = "macos")]
+mod macos_documents;
+
 /// The shell, started.
 ///
 /// Both hosts come through here. On desktop `main.rs` calls it; on iOS
@@ -735,6 +768,10 @@ fn take_opened_documents(
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default().manage(spawn_engine());
+    #[cfg(desktop)]
+    let builder = builder
+        .menu(desktop_menu::build)
+        .on_menu_event(desktop_menu::dispatch);
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     let builder = builder.manage(OpenDocuments::default());
     #[cfg(target_os = "ios")]
@@ -745,11 +782,25 @@ pub fn run() {
         ios_documents::print_document
     ]);
     #[cfg(target_os = "macos")]
+    let builder = builder
+        .manage(macos_documents::SharedDocuments::default())
+        .manage(macos_documents::SavedLab::default())
+        .invoke_handler(tauri::generate_handler![
+            engine_request,
+            take_opened_documents,
+            desktop_menu::set_desktop_menu_locale,
+            macos_documents::pick_bench_document,
+            macos_documents::save_document,
+            macos_documents::overwrite_lab_document,
+            macos_documents::share_document,
+            macos_documents::print_document
+        ]);
+    #[cfg(all(desktop, not(target_os = "macos")))]
     let builder = builder.invoke_handler(tauri::generate_handler![
         engine_request,
-        take_opened_documents
+        desktop_menu::set_desktop_menu_locale
     ]);
-    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+    #[cfg(not(any(desktop, target_os = "ios")))]
     let builder = builder.invoke_handler(tauri::generate_handler![engine_request]);
 
     builder

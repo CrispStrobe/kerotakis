@@ -1020,17 +1020,20 @@
       "Weigh the filtrate too, so the accounting closes. On this bench the yield is essentially 100 %, which means any shortfall in a real experiment is loss on the glassware — not chemistry that failed to happen."
     ],
     "three-beakers-of-peroxide": [
-      "The first flask gets 100 mL of water — the control, which will be given nothing else.",
+      "The first beaker gets water for the uncatalysed control.",
       "0.1 mol of hydrogen peroxide dissolves in it. It is already unstable, but nothing here hurries it.",
+      "Add the same amount of dish soap to the control so all three can trap bubbles.",
       "A second flask joins the bench, so the comparison runs side by side rather than one after the other.",
       "The same 100 mL of water: only one thing may differ between the flasks.",
       "The same 0.1 mol of peroxide, so any difference later belongs to what comes next.",
+      "Give the second beaker the same amount of dish soap before adding its catalyst.",
       "Half a gram of manganese dioxide goes in — a catalyst, which lowers the barrier without being used up.",
       "A third flask, for the catalyst living things use.",
       "The same water again.",
       "And the same peroxide, for the third time.",
+      "Give the third beaker the same amount of dish soap before adding its enzyme.",
       "A thousandth of a gram of catalase is all the third flask gets — a hundred-thousandth of the peroxide's mass.",
-      "One second passes for all three. The plain flask has done nothing the bench will report, the manganese flask has decomposed a little, and the catalase flask has already finished."
+      "After one simulated second, compare the small foam head in the manganese dioxide beaker with the overflow in the catalase beaker."
     ],
     "three-components-one-cut": [
       "Start the source vessel with three moles of water.",

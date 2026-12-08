@@ -1,4 +1,5 @@
 import type { Scene } from "./host/EngineHost";
+import { phaseKind } from "./magnitudes";
 
 export type ResultQuantity = {
   label: string;
@@ -63,6 +64,8 @@ export type ResultSummary = {
   /** The concept note: why nothing happened, or what the model did not couple. */
   note?: string;
   safety?: ResultSafety;
+  modelLimits?: string[];
+  phaseAmountWithheld?: boolean;
 };
 
 type EngineEvent = Record<string, unknown>;
@@ -76,6 +79,8 @@ const CLASSIFICATIONS: Record<string, string> = {
   gas_contained: "gas formation",
   distilled: "distillation",
   filtered: "filtration",
+  drained: "phase separation",
+  extracted: "phase separation",
   chromatographed: "chromatography",
   measured: "measurement",
   temperature_changed: "temperature change",
@@ -92,6 +97,7 @@ const CLASSIFICATIONS: Record<string, string> = {
   decayed: "radioactive decay",
   burst: "vessel failure",
   layers_formed: "phase separation",
+  emulsion_changed: "emulsification",
   dissolved: "dissolution",
   dissolved_in_solvent: "dissolution",
   transferred: "transfer",
@@ -136,9 +142,9 @@ const REACTION_CLASSES: Record<string, string> = {
 
 const PRIORITY = [
   "burst", "org_reacted", "electrolysed", "precipitated", "plated",
-  "gas_evolved", "gas_absorbed", "gas_contained", "distilled", "filtered",
-  "chromatographed", "layers_formed", "decayed", "heat_of_mixing",
-  "measured", "temperature_changed", "energy_transferred", "centrifuged",
+  "gas_evolved", "gas_absorbed", "gas_contained", "distilled", "filtered", "drained", "extracted",
+  "chromatographed", "layers_formed", "emulsion_changed", "decayed", "heat_of_mixing",
+  "measured", "state_changed", "temperature_changed", "energy_transferred", "centrifuged",
   "stirred", "mixed", "transported", "gravity_settled", "ground", "irradiated", "dissolved", "dissolved_in_solvent",
   // Below every reaction and every reading, above "added": a disposal is
   // the last thing that happened to the vessel, but it is never the
@@ -400,15 +406,27 @@ function saysMoreThanTheReading(summary: ResultSummary): boolean {
     || summary.equation
     || summary.temperature
     || summary.safety
+    || summary.modelLimits?.length
     || summary.boundary
     || summary.note,
   ) || summary.quantities.some((quantity) => quantity.label !== "reading");
 }
 
+function phaseName(event: EngineEvent): string | undefined {
+  if (event.event !== "state_changed") return undefined;
+  const phase = phaseKind(String(event.from ?? ""), String(event.to ?? ""),
+    typeof event.kind === "string" ? event.kind : undefined);
+  if (phase === "freeze") return "freezing";
+  if (phase === "melt") return "melting";
+  if (phase === "boil") return "boiling";
+  if (phase === "condense") return "condensation";
+}
+
 function significantEvent(events: EngineEvent[]): EngineEvent | undefined {
   for (const kind of PRIORITY) {
     for (let index = events.length - 1; index >= 0; index -= 1) {
-      if (events[index]?.event === kind) return events[index];
+      const event = events[index];
+      if (event?.event === kind && (kind !== "state_changed" || phaseName(event))) return event;
     }
   }
   return undefined;
@@ -440,6 +458,13 @@ export function summarizeResult(
   if (!event || typeof event.event !== "string") return null;
 
   const vessel = eventVessel(event);
+  const limits = typed.filter((item) => item.event === "not_yet_modeled"
+    && (vessel === undefined || eventVessel(item) === vessel));
+  const modelLimits = [...new Set(limits.flatMap((item) =>
+    typeof item.what === "string" && item.what.trim() ? [item.what.trim()] : [],
+  ))];
+  const phaseAmountWithheld = ["precipitated", "dissolved"].includes(event.event)
+    && limits.some((item) => item.cause === "model-boundary");
   // Only `org_reacted`, `reaction_occurred`, `decayed` and `cell_voltage`
   // carry an equation, and the significant event is usually one of the
   // observations *beside* them (a precipitate, a gas). So the equation is
@@ -464,14 +489,16 @@ export function summarizeResult(
     ? afterTemperature - beforeTemperature
     : undefined;
   const moved = temperatureDeltaK !== undefined && Math.abs(temperatureDeltaK) >= 0.05;
+  const separating = event.event === "emulsion_changed"
+    && (number(event, "from_dispersed_fraction") ?? 0) > (number(event, "to_dispersed_fraction") ?? 0);
 
   const summary: ResultSummary = {
-    kind: CLASSIFICATIONS[event.event] ?? event.event.replaceAll("_", " "),
+    kind: separating ? "phase separation" : phaseName(event) ?? CLASSIFICATIONS[event.event] ?? event.event.replaceAll("_", " "),
     reactionClass: REACTION_CLASSES[event.event],
     vessel,
     equation,
     reactants: reactantsOf(equation),
-    observation: observation(rendered, equation),
+    observation: phaseAmountWithheld ? undefined : observation(rendered, equation),
     temperature: moved
       ? {
         beforeK: beforeTemperature!,
@@ -481,11 +508,13 @@ export function summarizeResult(
       }
       : undefined,
     temperatureDeltaK: moved ? temperatureDeltaK : undefined,
-    quantities: quantities(event, typed, vessel),
+    quantities: phaseAmountWithheld ? [] : quantities(event, typed, vessel),
     boundary: boundary(event),
     provenance: provenance(event),
     note: conceptNote(typed, event),
     safety: safetyNote(typed),
+    ...(modelLimits.length > 0 ? { modelLimits } : {}),
+    ...(phaseAmountWithheld ? { phaseAmountWithheld } : {}),
   };
 
   // A plain reading gets no card. The feed line IS the record of it, and a

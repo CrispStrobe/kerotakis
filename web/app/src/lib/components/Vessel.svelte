@@ -1,8 +1,10 @@
 <script lang="ts">
   import { typesetFormula } from "../formula";
   import type { SceneVessel } from "../host/EngineHost";
-  import { KINDS, depositDisplayHeight, solidLayers, fillHeight, graduationTicks } from "../glassware";
+  import { KINDS, solidBed, settledSolidVolume as solidVolume, fillHeight, graduationTicks, electrodeLayout } from "../glassware";
   import { footingY } from "../benchFooting";
+  import { emulsionProgress } from "../emulsionMotion";
+  import { POUR_TILT_MS } from "../pour";
   import FluidOverlay from "./FluidOverlay.svelte";
   import type { FluidSpecies } from "../fluidScene";
   import type { Effect } from "../magnitudes";
@@ -11,8 +13,11 @@
     INSTRUMENT_READING_MS,
     NORMAL_BOILING_K,
     bubblePeriodS,
+    effervescenceStrength,
+    liquidGasEffect,
     compressedVolumeL,
     condensationFilm,
+    vapourIntensity,
     activityIntensity,
     adsorptionDarkening,
     autoignitionApproach,
@@ -53,6 +58,8 @@
   import { corrosionReadouts } from "../corrosionReadouts";
   import { adsorptionReadouts } from "../adsorptionReadouts";
   import { partitionReadouts } from "../partitionReadouts";
+  import ToolIcon from "./ToolIcon.svelte";
+  import Effervescence from "./Effervescence.svelte";
 
   let {
     vessel,
@@ -62,6 +69,8 @@
     onmicroscope,
     ondropspecies,
     effects = [],
+    pour,
+    pourDirection = 0,
     titrationPlayback = null,
     onbadge,
     fluidLookup = null,
@@ -81,6 +90,8 @@
     onmicroscope?: (id: number, species: string) => void;
     ondropspecies?: (id: number, payload: { key: string; phase: string }) => void;
     effects?: Effect[];
+    pour?: Effect;
+    pourDirection?: number;
     titrationPlayback?: { vessel: number; delivered: number; total: number } | null;
     onbadge?: (badge: { key: string; value: number; confidence: string }) => void;
     /** Species srgb+density lookup for the fluid overlay (GUI-065a);
@@ -152,7 +163,8 @@
     return effect?.stir ? effect : undefined;
   });
   const gasTestEffect = $derived(latestEffect("gas_test", effectWindowMs("gas_test")));
-  const ventEffect = $derived(latestEffect("vent", effectWindowMs("vent")));
+  const gasRelease = $derived(liquidGasEffect(effects, effectClock));
+  const emulsifyEffect = $derived(latestEffect("emulsify", effectWindowMs("emulsify")));
   // GUI-116: every `withinMs` here is a FALLBACK — `effectAlive` uses
   // `effect.durationMs ?? withinMs`, and `magnitudes.ts` puts a bounded,
   // model-derived duration on the effects whose engine event carries one
@@ -168,13 +180,20 @@
   const sweepEffect = $derived(latestEffect("sweep", effectWindowMs("sweep")));
   const irradiationEffect = $derived(latestEffect("irradiate", effectWindowMs("irradiate")));
   const electrolysisEffect = $derived(latestEffect("electrolyse", effectWindowMs("electrolyse")));
-  const thermalEffect = $derived.by(() => {
-    const effect = latestEffect(deployedTool === "cool" ? "cool" : "heat", 2600);
-    return effect?.thermal ? effect : undefined;
-  });
-  const electrolysisDeposit = $derived.by(() => {
-    const species = electrolysisEffect?.electrolysis?.species;
-    return species ? vessel.solids.find((solid) => solid.species === species) : undefined;
+  const visibleTool = $derived(electrolysisEffect ? "electrolyse" : deployedTool);
+  const thermalEnergy = $derived(
+    effects.filter((effect) => effect.thermal && effectAlive(effect, 2600, effectClock)).at(-1),
+  );
+  const thermalEffect = $derived(
+    thermalEnergy?.thermal?.heating === (deployedTool !== "cool") ? thermalEnergy : undefined,
+  );
+  const temperatureMotion = $derived.by(() => {
+    const change = effects.filter((effect) => effect.temperatureFromK !== undefined && effect.temperatureK !== undefined
+      && effectAlive(effect, effectWindowMs(effect.kind), effectClock)).at(-1);
+    if (change?.temperatureFromK === undefined || change.temperatureK === undefined) return null;
+    const delta = change.temperatureK - change.temperatureFromK;
+    if (Math.abs(delta) < .1) return null;
+    return { at: change.at, from: change.temperatureFromK, to: change.temperatureK, delta, magnitude: change.magnitude };
   });
   const latestFlameColour = $derived(ignitionEffect?.flameColour);
 
@@ -242,6 +261,8 @@
         : { effect: calorimeterEffect, kind: "calorimeter", glyph: "kJ", digits: 2, unit: "kJ", value: calorimeterEffect.reading ?? 0 },
       uvvisEffect === undefined ? undefined
         : { effect: uvvisEffect, kind: "uvvis", glyph: "λ", digits: 3, unit: "AU", value: uvvisEffect.reading ?? 0 },
+      geigerEffect === undefined ? undefined
+        : { effect: geigerEffect, kind: "geiger_counter", glyph: "Bq", digits: 2, unit: "Bq", value: geigerEffect.reading ?? 0 },
     ];
     let newest: (InstrumentReadout & { value: number }) | undefined;
     for (const candidate of candidates) {
@@ -300,16 +321,64 @@
   const liquidH = $derived(
     vessel.liquid ? fillHeight(geom, vessel.liquid.volume_l) : 0,
   );
+  const electrodes = $derived(electrodeLayout(geom, liquidH));
+  let glassButton = $state<HTMLButtonElement>();
+  $effect(() => {
+    const glass = glassButton;
+    if (!glass || !pour || !pourDirection || pour.acceptedTransferFraction === 0) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (motion.matches) return;
+    const angle = pourDirection * (14 + pour.magnitude * 20);
+    const tilt = `rotate(${angle}deg) translateY(-3px)`;
+    const animation = glass.animate([
+      { transform: "none", easing: "ease-out" },
+      { transform: tilt, offset: .24 },
+      { transform: tilt, offset: .71, easing: "ease-in-out" },
+      { transform: "none" },
+    ], { duration: POUR_TILT_MS });
+    const reduceMotion = () => { if (motion.matches) animation.cancel(); };
+    motion.addEventListener("change", reduceMotion);
+    return () => {
+      motion.removeEventListener("change", reduceMotion);
+      animation.cancel();
+    };
+  });
   const foamH = $derived.by(() => {
     if (!vessel.foam || vessel.foam.volume_liters <= 0) return 0;
+    const heightToRim = Math.max(0, BOTTOM_Y - liquidH - geom.rimY);
+    if (vessel.foam.overflow_liters > 0) return heightToRim;
     const liquidVolume = vessel.liquid?.volume_l ?? 0;
     const combined = fillHeight(
       geom,
       Math.min(FULL_AT_L, liquidVolume + vessel.foam.volume_liters),
       0,
     );
-    return Math.max(0, combined - liquidH);
+    // The usual fill drawing reserves freeboard for a clear meniscus.
+    // Use it as the modeled foam approaches capacity; a spill starts at the rim.
+    const freeboard = BOTTOM_Y - FULL_H - geom.rimY;
+    const foamShare = Math.min(1, vessel.foam.volume_liters / Math.max(1e-9, FULL_AT_L - liquidVolume));
+    const levelIncrease = combined - fillHeight(geom, liquidVolume, 0) + freeboard * foamShare;
+    return Math.max(0, Math.min(heightToRim, levelIncrease));
   });
+  let previousFoamHeight = 0;
+  let foamStartScale = $state(0.04);
+  $effect.pre(() => {
+    if (foamH > 0 && foamH !== previousFoamHeight) {
+      foamStartScale = Math.min(2, Math.max(0.04, previousFoamHeight / foamH));
+    }
+    previousFoamHeight = foamH;
+  });
+  let latestGasAppearance = $state.raw<{ vessel: SceneVessel; release: Effect } | null>(null);
+  $effect(() => {
+    if (vessel.bubbling && gasRelease) latestGasAppearance = { vessel, release: gasRelease };
+  });
+  // Keep the relative size readable when motion stops. The marks belong to
+  // this scene only and fall away when the next engine frame replaces it.
+  const picturedGas = $derived(gasRelease ?? (latestGasAppearance?.vessel === vessel
+    ? latestGasAppearance.release : undefined));
+  const effervescence = $derived(picturedGas
+    ? effervescenceStrength(picturedGas, vessel.liquid?.volume_l ?? 0, vessel.temperature_k, vessel.pressure_pa)
+    : vessel.bubbling ? 0.1 : 0);
   /**
    * A stable per-cell fraction in [0,1), from the cell's index alone.
    *
@@ -344,6 +413,11 @@
   };
   const foamOverflow = $derived(vessel.foam?.overflow_liters ?? 0);
   const foamColour = $derived(vessel.foam?.srgb ?? [245, 245, 245] as [number, number, number]);
+  function startFoamParticle(node: SVGAnimationElement, delay: number) {
+    // SMIL's clock belongs to the whole vessel SVG, which may have been
+    // standing on the bench before the spill appeared or was replayed.
+    node.beginElementAt(delay);
+  }
   const snowFraction = $derived(vessel.swelling
     ? Math.min(1, vessel.swelling.swelling_ratio_g_per_g / Math.max(1, vessel.swelling.capacity_g_per_g))
     : 0);
@@ -396,21 +470,97 @@
       return { ...l, y: bottom, h };
     });
   });
+  const emulsionProfile = $derived.by(() => {
+    const effect = emulsifyEffect;
+    const playback = effect?.emulsion?.playback;
+    const host = stackedLayers[0];
+    if (!effect || !playback || !host || host.species !== playback.hostSpecies
+      || Math.abs(host.volume_l - playback.hostAfterL) > 1e-8) return null;
+    const oil = stackedLayers.find((layer) => layer.species === playback.oil.species);
+    if (Math.abs((oil?.volume_l ?? 0) - playback.oilAfterL) > 1e-8) return null;
+    return { effect, playback };
+  });
+  let emulsionFrame = $state.raw<{ at: number; progress: number } | null>(null);
+  $effect.pre(() => {
+    const profile = emulsionProfile;
+    if (!profile) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (motion.matches) return;
+    const duration = profile.effect.durationMs ?? 2200;
+    const started = performance.now();
+    const halfLife = profile.effect.emulsion?.halfLifeSeconds ?? 0;
+    const advance = (time: number) => {
+      const progress = Math.min(1, (time - started) / duration);
+      emulsionFrame = progress >= 1 ? null : {
+        at: profile.effect.at, progress: emulsionProgress(Math.max(0, progress), profile.playback, halfLife),
+      };
+      if (progress < 1) frame = requestAnimationFrame(advance);
+    };
+    emulsionFrame = { at: profile.effect.at, progress: 0 };
+    let frame = requestAnimationFrame(advance);
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      emulsionFrame = null;
+    };
+    const reduce = () => { if (motion.matches) stop(); };
+    motion.addEventListener("change", reduce);
+    return () => {
+      stop();
+      motion.removeEventListener("change", reduce);
+    };
+  });
+  const emulsionAnimation = $derived(
+    emulsionProfile && emulsionFrame?.at === emulsionProfile.effect.at
+      ? { ...emulsionProfile.playback, progress: emulsionFrame.progress } : null,
+  );
+  const paintedLayers = $derived.by(() => {
+    const host = stackedLayers[0];
+    if (!emulsionAnimation || !host) return stackedLayers;
+    const { oil, oilAfterL, beforeL, afterL, progress } = emulsionAnimation;
+    const pixelsPerL = host.h / host.volume_l;
+    const offset = (afterL - beforeL) * pixelsPerL * (1 - progress);
+    const oilLayer = stackedLayers.find((layer) => layer.species === oil.species);
+    const others = stackedLayers.slice(oilLayer ? 2 : 1);
+    return [
+      { ...host, y: host.y + offset, h: Math.max(0, host.h - offset) },
+      { ...oil, volume_l: oilAfterL, y: oilLayer?.y ?? host.y, h: Math.max(0, (oilLayer?.h ?? 0) + offset) },
+      ...others,
+    ];
+  });
+  const paintedCloudiness = $derived.by(() => {
+    const final = vessel.liquid?.cloudiness ?? 0;
+    return emulsionAnimation
+      ? emulsionAnimation.beforeCloudiness + (final - emulsionAnimation.beforeCloudiness) * emulsionAnimation.progress
+      : final;
+  });
   // Only the top few deposits are drawn; the layer arithmetic counts the
   // same ones, or the stack stops short of the floor.
-  const shownSolids = $derived(vessel.solids.filter((solid) => !solid.represented_by_bulk_object).slice(0, 3));
-  const solidVolume = (solid: (typeof vessel.solids)[number]) =>
-    (solid.volume_l ?? solid.moles * 0.01) * (solid.settled_fraction ?? 1);
+  const microscopeSolids = $derived(vessel.solids.filter((solid) => !solid.represented_by_bulk_object));
+  let microscopeMenuOpen = $state(false);
   // Solids draw as a settled layer. The scene owns pure-solid volume from
   // molar mass and density; the renderer applies one documented perceptual
   // magnifier so bench-scale traces remain visible.
-  const solidH = $derived(
-    depositDisplayHeight(
-      geom,
-      shownSolids.reduce((sum, solid) => sum + solidVolume(solid), 0),
-    ),
+  const bed = $derived(solidBed(geom, vessel.solids));
+  const solidH = $derived(bed.height);
+  const shownSolids = $derived(bed.visible);
+  const shownSolidLayers = $derived(bed.layers);
+  const phaseBeds = $derived(
+    effects.filter((effect) => {
+      // i18n-ok: species IDs identify matching inventory rows.
+      const phase = effect.phase;
+      if (!phase?.bed || !effectAlive(effect, effectWindowMs(effect.kind), effectClock)) return false;
+      const layer = shownSolidLayers[shownSolids.findIndex((solid) => solid.species === phase.species)];
+      const final = phase.bed.after;
+      return final.h === 0 ? !layer?.h : layer?.h === final.h && layer.y === final.y;
+    }),
   );
-  const shownSolidLayers = $derived(solidLayers(shownSolids.map(solidVolume), solidH, BOTTOM_Y));
+  const suspensionTop = $derived(BOTTOM_Y - liquidH);
+  const suspensionFloor = $derived(Math.max(suspensionTop, BOTTOM_Y - solidH));
+  const suspensionDepth = $derived(suspensionFloor - suspensionTop);
+  const settlingPopulations = $derived(
+    (settlingEffect?.settling?.populations ?? []).slice()
+      .sort((a, b) => b.separatedFraction - a.separatedFraction).slice(0, 6),
+  );
   const persistentCorrosionReadouts = $derived(corrosionReadouts(vessel.corrosion));
   const persistentAdsorptionReadouts = $derived(adsorptionReadouts(vessel.adsorption));
   const persistentPartitionReadouts = $derived(partitionReadouts(vessel.partition));
@@ -468,47 +618,20 @@
   const boilingK = $derived(
     boilEffect?.phase?.atK ?? boilEffect?.temperatureK ?? vessel.boiling_point_k ?? NORMAL_BOILING_K,
   );
-  const boilSpecies = $derived(boilEffect?.phase?.species ?? "");
-  // Moles of vapour this step actually made. A boil emits them as
-  // `gas_evolved` (open) or `gas_contained` (sealed); the `evaporate` verb
-  // emits them as `evaporated`. Whichever spoke, the plume and the bubbles
-  // are sized by that one number, so a simmer and a flask boiling dry differ.
-  const vapourMag = $derived.by(() => {
-    const clock = effectClock;
-    const gas = effects.filter(
-      (effect) =>
-        (effect.kind === "vent" || effect.kind === "contain") &&
-        effectAlive(effect, 2600, clock) &&
-        (boilSpecies === "" || effect.species === boilSpecies),
-    );
-    const last = gas.length > 0 ? gas[gas.length - 1]!.magnitude : 0;
-    // GUI-099 ANIM-5: dry ice fogs with no liquid and, in an open beaker,
-    // often with no gas event either — the transition IS the whole report.
-    // `state_changed` now carries the moles that left, so the fog is sized
-    // by them instead of falling back to the two-column minimum, which was
-    // a constant wearing the shape of a plume.
-    // GUI-099 ANIM-9: the water a hydrate gives up is vapour like any
-    // other, and it leaves at the temperature the engine drove it off at.
-    return Math.max(mag("evaporate", effectWindowMs("evaporate")), mag("sublimate", effectWindowMs("sublimate")), mag("dehydrate", effectWindowMs("dehydrate")), last);
-  });
-  const vapourMoles = $derived.by(() => {
-    const clock = effectClock;
-    const carriers = effects.filter(
-      (effect) =>
-        ["vent", "contain", "evaporate", "sublimate", "dehydrate"].includes(effect.kind) &&
-        effectAlive(effect, 2600, clock) &&
-        effect.unit === "mol",
-    );
-    return carriers.length > 0 ? (carriers[carriers.length - 1]!.reading ?? 0) : 0;
-  });
-  const boiling = $derived(
-    vessel.liquid !== null && (vessel.temperature_k >= boilingK - 0.25 || active("boil", effectWindowMs("boil"))),
+  // The actual phase transfer owns the plume. A routed boiling point or
+  // unrelated gas event gives a reading of its own, without moving vapour.
+  const vapourEffect = $derived(
+    effects.filter((effect) => ["boil", "evaporate", "sublimate", "dehydrate"].includes(effect.kind)
+      && effect.unit === "mol" && Number.isFinite(effect.reading) && (effect.reading ?? 0) > 0
+      && effectAlive(effect, effectWindowMs(effect.kind), effectClock)).at(-1),
   );
-  // A sublimation is vapour leaving without a boil: dry ice fogs with no
-  // liquid in the vessel at all, so the rolling-boil gate above (which needs
-  // a liquid) can never fire for it and it used to draw nothing.
-  const steaming = $derived(
-    boiling || active("evaporate", effectWindowMs("evaporate")) || active("sublimate", effectWindowMs("sublimate")) || active("dehydrate", effectWindowMs("dehydrate")),
+  const vapourMoles = $derived(vapourEffect?.reading ?? 0);
+  const vapourMag = $derived(vapourIntensity(vapourMoles));
+  const boiling = $derived(vessel.liquid !== null && vapourEffect?.kind === "boil");
+  const steaming = $derived(!sealed && vapourEffect !== undefined);
+  const condensed = $derived(
+    effects.filter((effect) => effect.kind === "condense" && Number.isFinite(effect.reading)
+      && (effect.reading ?? 0) > 0 && effectAlive(effect, effectWindowMs("condense"), effectClock)).at(-1),
   );
   // Above ~800 K a body glows in the visible, and its colour is a function of
   // temperature alone: the blackbody locus, deep red through amber to white.
@@ -516,6 +639,8 @@
   // Condensation beads only once the wall is under the room's dew point —
   // which is why a beaker of ice water runs and a beaker of tap water does not.
   const condensation = $derived(condensationFilm(vessel.temperature_k));
+  const dewBefore = $derived(temperatureMotion ? condensationFilm(temperatureMotion.from) : condensation);
+  const dewGain = $derived(Math.max(0, condensation - dewBefore));
   // GUI-099 ANIM-2: how many grains, and how big. The count is the amount,
   // the size is the room a mole of THIS substance takes up — so a fluffy
   // hydroxide and a dense sulfate stop drawing the same 1.2 px circle.
@@ -582,7 +707,6 @@
   );
   // GUI-099 ANIM-3: three things the engine has always computed and the
   // bench has never drawn.
-  const emulsifyEffect = $derived(latestEffect("emulsify", effectWindowMs("emulsify")));
   const fermentEffect = $derived(latestEffect("ferment", effectWindowMs("ferment")));
   const uvEffect = $derived(latestEffect("uv", effectWindowMs("uv")));
   // GUI-099 ANIM-5: four more events that moved a real quantity and drew
@@ -641,18 +765,16 @@
   // refuses to cross, so `melting_point_k` arrives absent and this fell
   // back on frosting it at 272 K, which is 20 K early. An absent melting
   // point is the engine saying it does not know, and the honest picture of
-  // not knowing is no frost rather than water's. A vessel being cooled
-  // still shows the cooling: the frost layer below is drawn for the `cool`
-  // and `freeze` effects too.
+  // not knowing is no frost rather than water's. The temperature sweep can
+  // show a decrease anywhere on the thermometer's range.
   const frosty = $derived(
     vessel.melting_point_k !== undefined && vessel.temperature_k < vessel.melting_point_k,
   );
-  const hot = $derived(Math.min(1, Math.max(0, (vessel.temperature_k - 310) / 300)));
   const cold = $derived(Math.min(1, Math.max(0, (273.15 - vessel.temperature_k) / 60)));
   const motionMag = $derived(Math.max(mag("swirl", effectWindowMs("swirl")), mag("burst", effectWindowMs("burst")), mag("heat", effectWindowMs("heat")), mag("cool", effectWindowMs("cool"))));
   // A melt is the engine saying the ice went: the frost recedes with it.
   const frostIntensity = $derived(
-    Math.max(cold, mag("cool", effectWindowMs("cool")), mag("freeze", effectWindowMs("freeze"))) * (1 - mag("melt", effectWindowMs("melt"))),
+    Math.max(cold, mag("freeze", effectWindowMs("freeze"))) * (1 - mag("melt", effectWindowMs("melt"))),
   );
   const apparatusOperating = $derived(
     apparatusWorking ||
@@ -698,11 +820,46 @@
   data-vessel-id={vessel.id}
   data-temperature-k={vessel.temperature_k.toFixed(2)}
   data-boiling-k={boilingK.toFixed(2)}
-  style={`--swirl-duration:${2.2 - motionMag * 1.25}s;--stir-duration:${1.15 - motionMag * 0.65}s;--heat-duration:${1.8 - Math.max(hot, mag("heat", effectWindowMs("heat"))) * 0.8}s;--heat-opacity:${0.25 + Math.max(hot, mag("heat", effectWindowMs("heat"))) * 0.65};--pour-angle:${9 + mag("pour", effectWindowMs("pour")) * 23}deg`}
+  style={`--swirl-duration:${2.2 - motionMag * 1.25}s;--stir-duration:${1.15 - motionMag * 0.65}s`}
 >
+  {#if onmicroscope && microscopeSolids.length > 0}
+    {#if microscopeSolids.length === 1}
+      {@const solid = microscopeSolids[0]!}
+      <button type="button" class="microscope-control microscope-icon"
+        aria-label={t("Examine {solid}", { solid: t(solid.name) })}
+        title={t("Examine {solid}", { solid: t(solid.name) })}
+        onclick={() => onmicroscope?.(vessel.id, solid.species)}><ToolIcon name="magnifier" /></button>
+    {:else}
+      <!-- Escape works from both the trigger and the substance options. -->
+      <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+      <details class="microscope-control" bind:open={microscopeMenuOpen}
+        onfocusout={(event) => {
+          if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) microscopeMenuOpen = false;
+        }}
+        onkeydown={(event) => {
+          if (event.key !== "Escape" || !microscopeMenuOpen) return;
+          event.stopPropagation();
+          microscopeMenuOpen = false;
+          event.currentTarget.querySelector("summary")?.focus();
+        }}>
+        <summary class="microscope-icon" aria-label={t("Reaction microscope")} title={t("Reaction microscope")}>
+          <ToolIcon name="magnifier" />
+        </summary>
+        <div class="microscope-options">
+          {#each microscopeSolids as solid (solid.species)}
+            <button type="button" onclick={() => {
+              microscopeMenuOpen = false;
+              onmicroscope?.(vessel.id, solid.species);
+            }}>{t(solid.name)}</button>
+          {/each}
+        </div>
+      </details>
+    {/if}
+  {/if}
   <button
     class="glassbtn"
-    class:pouring={active("pour", effectWindowMs("pour"))}
+    class:pouring={pourDirection !== 0}
+    bind:this={glassButton}
     aria-label={`${t(vessel.label)} v${vessel.id + 1}: ${t(vessel.words)}${transferTarget ? ` · ${t("transfer target")}` : ""}${apparatusRelationship ? ` · ${apparatusRelationship}` : ""}`}
     aria-pressed={selected}
     onclick={(event) => {
@@ -742,18 +899,23 @@
   -->
   <svg
     viewBox="0 0 100 140"
+    class:releasing-vapour={steaming}
+    class:overflowing-foam={foamOverflow > 0 && !sealed}
     role="img"
     style={roomy
       ? `width:clamp(96px,min(26vw,30vh),${Math.round(geom.svgW * 2.6)}px)`
       : `width:clamp(64px,14vw,${geom.svgW}px)`}
   >
     <title>{t(vessel.words)}</title>
+    <circle data-pour-mouth cx="50" cy={geom.rimY} r="0.5" opacity="0" aria-hidden="true" />
+    <circle data-pour-lip="-1" cx={geom.rimInset} cy={geom.rimY} r="0.5" opacity="0" aria-hidden="true" />
+    <circle data-pour-lip="1" cx={100 - geom.rimInset} cy={geom.rimY} r="0.5" opacity="0" aria-hidden="true" />
+    {#if liquidH > 0}
+      <circle data-pour-surface cx="50" cy={BOTTOM_Y - liquidH} r="0.5" opacity="0" aria-hidden="true" />
+    {/if}
     <defs>
       <clipPath id={`vclip-${vessel.id}`}>
         <path d={geom.inner} />
-      </clipPath>
-      <clipPath id={`inspect-clip-${vessel.id}`}>
-        <circle cx="77" cy="39" r="18" />
       </clipPath>
       <!-- Horizontal glass-curvature tint: denser at the walls, near-clear
            in the middle — what makes a cylinder read as round.
@@ -791,6 +953,14 @@
         <stop class="glass-depth" offset="0.68" stop-opacity="0.07" />
         <stop class="glass-depth" offset="1" stop-opacity="0.2" />
       </linearGradient>
+      {#if vessel.foam}
+        <linearGradient id={`vfoam-${vessel.id}`} x1="0" y1="0" x2="0" y2="1"
+          style={`--foam-colour:${rgb(foamColour)}`}>
+          <stop class="foam-gradient-top" offset="0" />
+          <stop class="foam-gradient-cell" offset="0.45" />
+          <stop class="foam-gradient-base" offset="1" />
+        </linearGradient>
+      {/if}
       <!-- GUI-119: the mark for a colour the model could not finish.
            A hatch, because hatching is what a chart draws over the region
            it has no data for: it says "this is not fully known" without
@@ -858,7 +1028,8 @@
       <!-- Layers (GUI-058): the engine's computed phase split, drawn
            bottom-up — hexane floats on water because the LLE said so.
            A mixed solution is one layer and renders exactly as before. -->
-      {#each stackedLayers as layer (layer.species + layer.y)}
+      {#each paintedLayers as layer, index (layer.species + ":" + index)}
+        {#if layer.h > 0}
         <rect
           class="scene-liquid-layer"
           x={INNER_X}
@@ -881,6 +1052,7 @@
           class="meniscus-shade"
           d={`M ${INNER_X + 1} ${layer.y + 2.6} Q 50 ${layer.y - 0.4} ${INNER_X + INNER_W - 1} ${layer.y + 2.6}`}
         />
+        {/if}
       {/each}
       {#each persistentPartitionReadouts as split (split.species)}
         {@const lower = stackedLayers.find((layer) => layer.species === split.lower_solvent)}
@@ -899,7 +1071,7 @@
           </g>
         {/if}
       {/each}
-      {#if vessel.liquid.cloudiness > 0.01}
+      {#if paintedCloudiness > 0.01}
         <!-- Suspended solid, scattering across the whole liquid column.
              The number is the engine's `cloudiness`; only the 0.85 is a
              drawing choice, so a fully opaque suspension still reads as
@@ -910,7 +1082,7 @@
           y={BOTTOM_Y - liquidH}
           width={INNER_W}
           height={liquidH}
-          opacity={0.85 * vessel.liquid.cloudiness}
+          opacity={0.85 * paintedCloudiness}
           data-cloudiness={vessel.liquid.cloudiness.toFixed(4)}
         />
       {/if}
@@ -921,6 +1093,29 @@
         height={liquidH}
         fill={`url(#vdepth-${vessel.id})`}
       />
+      {#if temperatureMotion}
+        {@const warming = temperatureMotion.delta > 0}
+        {@const sign = warming ? -1 : 1}
+        {@const arc = Math.min(4, liquidH * .15)}
+        {@const origin = warming ? BOTTOM_Y - arc : BOTTOM_Y - liquidH + arc}
+        {@const travel = sign * (liquidH - 2 * arc)}
+        {@const count = Math.round(3 + 3 * temperatureMotion.magnitude)}
+        {#key temperatureMotion.at}
+          <g class="temperature-motion" class:warming
+            data-from-k={temperatureMotion.from} data-to-k={temperatureMotion.to} data-delta-k={temperatureMotion.delta}
+            style={`--thermal-travel:${travel}px;--thermal-strength:${.45 + .45 * temperatureMotion.magnitude}`}>
+            <title>{t("temperature change")} · {formatReading(temperatureMotion.from - 273.15, 1)} °C → {formatReading(temperatureMotion.to - 273.15, 1)} °C</title>
+            {#each Array.from({ length: count }, (_, i) => i) as i (i)}
+              {@const halfWidth = INNER_W * (.23 + .20 * scatter(i, 2))}
+              <path class="temperature-band"
+                d={`M ${50 - halfWidth} ${origin} Q 50 ${origin + arc * sign} ${50 + halfWidth} ${origin}`}
+                style={`--thermal-delay:${i * .17}s`} />
+            {/each}
+            <path class="temperature-direction"
+              d={`M 50 ${BOTTOM_Y - liquidH / 2 - arc * sign} v ${arc * sign * 2} m -3 ${-arc * sign} l 3 ${arc * sign} l 3 ${-arc * sign}`} />
+          </g>
+        {/key}
+      {/if}
       {#if spectralGaps.length > 0 || opticalPhGaps.length > 0}
         <!-- The colour above is incomplete and the engine named the part
              it could not compute. The hatch covers the liquid column the
@@ -954,24 +1149,17 @@
     {/if}
 
     {#if vessel.emulsion && vessel.emulsion.dispersed_fraction > 0.001 && vessel.liquid && liquidH > 0}
-      <!-- GUI-099 ANIM-3: `SceneVessel.emulsion` was read by no component in
-           the app, so shaking oil into water changed nothing on screen. The
-           droplet count is the dispersed FRACTION, the droplet size is the
-           dispersed VOLUME divided between them, and how fast they drift
-           back together is the engine's own coalescence half-life. -->
       {@const dispersed = Math.min(1, vessel.emulsion.dispersed_fraction)}
-      {@const dropCount = Math.max(4, Math.round(4 + dispersed * 22))}
-      {@const perDropL = vessel.emulsion.dispersed_volume_l / dropCount}
-      {@const dropR = Math.max(0.6, Math.min(3, Math.cbrt(Math.max(1e-12, perDropL) / 2e-6)))}
-      {@const coalesceS = Math.max(1.2, Math.min(12, vessel.emulsion.half_life_seconds))}
+      {@const retained = emulsionAnimation ? Math.min(emulsionAnimation.beforeL, emulsionAnimation.afterL) : vessel.emulsion.dispersed_volume_l}
+      {@const dropCount = retained > 0 ? Math.ceil(26 * dispersed * retained / vessel.emulsion.dispersed_volume_l) : 0}
+      {@const dropR = Math.max(.6, Math.min(3, Math.cbrt(retained / Math.max(1, dropCount) / 2e-6)))}
+      {@const carrierTop = paintedLayers[0]?.y ?? BOTTOM_Y - liquidH}
       <g
         class="emulsion"
-        class:shaking={emulsifyEffect !== undefined}
         data-dispersed-fraction={dispersed.toFixed(4)}
         data-dispersed-volume-l={vessel.emulsion.dispersed_volume_l.toExponential(3)}
         data-emulsion-half-life-s={vessel.emulsion.half_life_seconds.toFixed(2)}
         data-drop-count={dropCount}
-        style={`--coalesce:${coalesceS.toFixed(2)}s`}
         aria-label={t("{percent}% of {material} dispersed as droplets, half of it back in {seconds} s", {
           percent: Math.round(dispersed * 100),
           material: t(vessel.emulsion.material),
@@ -981,13 +1169,37 @@
         {#each Array.from({ length: dropCount }, (_, i) => i) as i (i)}
           <circle
             class="emulsion-drop"
-            cx={INNER_X + 3 + ((i * 19) % Math.max(1, INNER_W - 6))}
-            cy={BOTTOM_Y - 3 - ((i * 13) % Math.max(4, Math.round(liquidH - 4)))}
+            cx={INNER_X + dropR + (INNER_W - 2 * dropR) * scatter(i)}
+            cy={carrierTop + dropR + Math.max(0, BOTTOM_Y - carrierTop - 2 * dropR) * scatter(i, 1)}
             r={dropR}
-            style={`animation-delay:${((i * 0.17) % coalesceS).toFixed(2)}s`}
           />
         {/each}
       </g>
+    {/if}
+    {#if emulsionAnimation && paintedLayers[0]}
+      {@const { beforeL, afterL, progress, oil } = emulsionAnimation}
+      {@const separating = beforeL > afterL}
+      {@const moved = Math.abs(beforeL - afterL)}
+      {@const count = Math.min(20, Math.max(1, Math.ceil(moved / .0018)))}
+      {@const carrier = paintedLayers[0]}
+      {#key emulsionFrame?.at}
+      <g class="emulsion-transfer"
+        data-emulsion-direction={separating ? "separating" : "dispersing"}
+        data-transferred-l={moved.toExponential(3)}
+        data-emulsion-progress={progress.toFixed(3)}
+        style={`--emulsion-colour:${rgb(oil.srgb)}`} aria-hidden="true">
+        {#each Array.from({ length: count }, (_, i) => i) as i (i)}
+          {@const r = Math.min(carrier.h * .13, Math.min(3.2, Math.cbrt(moved / count / 2e-6)) * (.68 + .64 * scatter(i, 2)))}
+          {@const travel = separating ? 1 - progress : progress}
+          {@const depth = (carrier.h - 2 * r) * (.2 + .75 * scatter(i, 1))}
+          {@const x = INNER_X + r + (INNER_W - 2 * r) * (.14 + .72 * scatter(i))}
+          <circle class="transferred-oil-drop"
+            cx={x + (scatter(i, 3) - .5) * 7 * Math.sin(Math.PI * travel)}
+            cy={carrier.y + (r + depth) * travel} {r}
+            opacity={Math.min(1, travel * 3.8)} />
+        {/each}
+      </g>
+      {/key}
     {/if}
 
     {#if vessel.curds && vessel.liquid && liquidH > 0}
@@ -1011,73 +1223,61 @@
 
     {#if vessel.foam && foamH > 0}
       {@const foamY = BOTTOM_Y - liquidH - foamH}
+      {@const foamBottom = BOTTOM_Y - liquidH}
       {@const foamHalfLife = foamEffect?.foam?.halfLifeSeconds}
       {@const foamFill = Math.min(1, vessel.foam.volume_liters / FULL_AT_L)}
-      {@const cells = Math.round(8 + foamFill * 34)}
+      {@const crownSections = Math.round(5 + INNER_W / 12)}
+      {@const crownWidth = INNER_W / crownSections}
+      {@const crest = Math.min(foamH * 0.26, 2.5 + 6 * foamFill)}
+      {@const cells = Math.round(8 + foamFill * 52)}
       {@const churn = Math.min(4, Math.max(0.55, (foamHalfLife ?? 6) / 3))}
-      <g
-        class="foam-state"
-        class:rising={active("foam", effectWindowMs("foam"))}
-        class:collapsing={foamHalfLife !== undefined}
-        data-foam-half-life-s={foamHalfLife?.toFixed(2)}
-        style={`transform-origin:50px ${BOTTOM_Y - liquidH}px;--foam-colour:${rgb(foamColour)};--foam-half-life:${foamHalfLife ?? 0}s`}
-        aria-label={foamHalfLife === undefined ? undefined : t("modeled foam half-life: {seconds} s", {
-          seconds: formatReading(foamHalfLife, 1),
-        })}
-      >
-        <rect
-          class="foam-fill"
-          x={INNER_X}
-          y={foamY}
-          width={INNER_W}
-          height={foamH}
+      {#key `${foamH}:${foamEffect?.at ?? ""}`}
+        <g
+          class="foam-state"
+          class:changing={foamEffect !== undefined}
+          data-foam-half-life-s={foamHalfLife?.toFixed(2)}
+          data-foam-height-cm={vessel.foam.height_cm}
+          style={`transform-origin:50px ${foamBottom}px;--foam-start-scale:${foamStartScale};--foam-colour:${rgb(foamColour)}`}
+          aria-label={foamHalfLife === undefined ? undefined : t("modeled foam half-life: {seconds} s", {
+            seconds: formatReading(foamHalfLife, 1),
+          })}
         >
-          <title>{t("modeled {colour} foam: {height} cm high", {
-            colour: t(vessel.foam.colour_word ?? "colourless"),
-            height: vessel.foam.height_cm.toFixed(1),
-          })}{foamHalfLife === undefined ? "" : ` · ${t("half-life {seconds} s", { seconds: formatReading(foamHalfLife, 1) })}`}</title>
-        </rect>
-        <!-- GUI-128. Three things about a foam head that a rectangle with
-             cells on a lattice could not show, and all three are read off
-             the engine rather than chosen:
-
-             * HOW MUCH foam there is decides how many cells and how
-               densely: `volume_liters` against the vessel's own full
-               volume, 8 cells at a trace and 42 at a head that fills it.
-             * A foam COARSENS UPWARD — the bubbles near the crown have
-               drained and merged, the ones at the liquid line are still
-               fine — so the radius is scaled by the cell's own height in
-               the head rather than by `i % 3`.
-             * A foam that dies in two seconds CHURNS, and one that stands
-               for a minute barely moves. The pop cycle is the engine's own
-               half-life divided down, so the motion and the collapse are
-               the same number said twice. -->
-        {#each Array.from({ length: cells }, (_, i) => i) as i (i)}
-          {@const up = scatter(i, 1)}
-          {@const cy = foamY + 1.6 + up * Math.max(2, foamH - 3.2)}
-          {@const high = foamH > 0 ? 1 - (cy - foamY) / Math.max(1, foamH) : 0}
-          <circle
-            class="foam-cell"
-            cx={INNER_X + 1.8 + scatter(i) * Math.max(3, INNER_W - 3.6)}
-            {cy}
-            r={(0.8 + foamFill * 0.9) * (0.55 + high * 1.25)}
-            style={`--pop-period:${(churn * (0.7 + scatter(i, 2) * 0.8)).toFixed(2)}s;--pop-delay:${(scatter(i, 3) * churn).toFixed(2)}s`}
-          />
-        {/each}
-        <!-- The crown: a broken edge instead of a ruled one. A foam head
-             is not flat on top, and the straight line across the rect was
-             the single most artificial thing about the old drawing. -->
-        {#each Array.from({ length: Math.max(4, Math.round(4 + foamFill * 7)) }, (_, i) => i) as i (i)}
-          {@const r = (1.1 + foamFill * 1.5) * (0.7 + scatter(i, 4) * 0.7)}
-          <circle
-            class="foam-cell crown"
-            cx={INNER_X + r + scatter(i, 5) * Math.max(2, INNER_W - 2 * r)}
-            cy={foamY + r * 0.35}
-            {r}
-            style={`--pop-period:${(churn * (0.9 + scatter(i, 6) * 0.7)).toFixed(2)}s;--pop-delay:${(scatter(i, 7) * churn).toFixed(2)}s`}
-          />
-        {/each}
-      </g>
+          <path
+            class="foam-fill"
+            fill={`url(#vfoam-${vessel.id})`}
+            d={`M${INNER_X} ${foamBottom} V${foamY}
+              ${Array.from({ length: crownSections }, (_, i) =>
+                `q${crownWidth / 2} ${-crest * (0.25 + 0.75 * scatter(i, 2))} ${crownWidth} 0`,
+              ).join(" ")} V${foamBottom} Z`}
+          >
+            <title>{t("modeled {colour} foam: {height} cm high", {
+              colour: t(vessel.foam.colour_word ?? "colourless"),
+              height: vessel.foam.height_cm.toFixed(1),
+            })}{foamHalfLife === undefined ? "" : ` · ${t("half-life {seconds} s", { seconds: formatReading(foamHalfLife, 1) })}`}</title>
+          </path>
+          {#each Array.from({ length: cells }, (_, i) => i) as i (i)}
+            {@const up = scatter(i, 1)}
+            {@const r = Math.min(foamH * 0.36, (1.05 + foamFill * 1.65) * (0.55 + (1 - up) * 1.25))}
+            <circle
+              class="foam-cell"
+              cx={INNER_X + r + scatter(i) * Math.max(0, INNER_W - 2 * r)}
+              cy={foamY + r + up * Math.max(0, foamH - 2 * r)}
+              {r}
+              style={`--pop-period:${(churn * (0.7 + scatter(i, 2) * 0.8)).toFixed(2)}s;--pop-delay:${(-scatter(i, 3) * churn).toFixed(2)}s`}
+            />
+          {/each}
+          {#each Array.from({ length: crownSections + 3 }, (_, i) => i) as i (i)}
+            {@const r = Math.min(foamH * 0.38, (1.3 + foamFill * 2.1) * (0.7 + scatter(i, 4) * 0.7))}
+            <circle
+              class="foam-cell crown"
+              cx={INNER_X + r + (i + 0.25 + scatter(i, 5) * 0.5) / (crownSections + 3) * Math.max(0, INNER_W - 2 * r)}
+              cy={foamY + r * (0.24 + 0.43 * scatter(i, 6))}
+              {r}
+              style={`--pop-period:${(churn * (0.9 + scatter(i, 6) * 0.7)).toFixed(2)}s;--pop-delay:${(-scatter(i, 7) * churn).toFixed(2)}s`}
+            />
+          {/each}
+        </g>
+      {/key}
     {/if}
 
     <!-- GUI-131. `chains-slide-networks-do-not` is ABOUT the difference
@@ -1306,6 +1506,27 @@
       </g>
     {/if}
 
+    {#each phaseBeds as effect (effect.at + ":" + effect.phase!.species)}
+      {@const phase = effect.phase!}
+      {@const layers = phase.bed!}
+      {@const height = Math.max(layers.before.h, layers.after.h)}
+      <g class="solid-phase-motion"
+        data-transition={effect.kind}
+        data-phase-species={phase.species}
+        data-phase-moles={phase.moles}
+        data-before-height={layers.before.h}
+        data-after-height={layers.after.h}
+        style={`--phase-start-y:${layers.before.y}px;--phase-end-y:${layers.after.y}px;--phase-start-scale:${layers.before.h / height};--phase-end-scale:${layers.after.h / height};--phase-colour:${layers.colour}`}>
+        <title>{t(phase.species)} · {t(effect.kind === "freeze" ? "freezing" : "melting")}</title>
+        <rect x={INNER_X} y="0" width={INNER_W} {height} fill={layers.colour} />
+        {#each [0, 1, 2, 3, 4] as facet (facet)}
+          {@const x = INNER_X + INNER_W * (.06 + facet * .19)}
+          {@const width = Math.min(INNER_X + INNER_W - x, INNER_W * (.17 + .11 * scatter(facet, 1)))}
+          <path class="phase-facet" d={`M ${x} ${height} L ${x + width * .36} ${height * (.07 + .3 * scatter(facet, 2))} L ${x + width} ${height * (.67 + .3 * scatter(facet, 3))} Z`} />
+        {/each}
+      </g>
+    {/each}
+
     {#if solidH > 0}
       {#each shownSolids as solid, i (solid.species)}
         {@const layer = shownSolidLayers[i]!}
@@ -1313,6 +1534,7 @@
         {@const adsorption = persistentAdsorptionReadouts.find((progress) => progress.sorbent === solid.species)}
         <rect
           class="scene-solid"
+          class:phase-covered={phaseBeds.some((effect) => effect.phase?.species === solid.species)}
           x={INNER_X}
           y={layer.y}
           width={INNER_W}
@@ -1394,6 +1616,7 @@
            with a surface rather than a painted band. -->
       <line
         class="solid-rim"
+        class:phase-covered={phaseBeds.length > 0}
         x1={INNER_X + 2}
         x2={INNER_X + INNER_W - 2}
         y1={BOTTOM_Y - solidH}
@@ -1458,10 +1681,6 @@
       </g>
     {/if}
 
-    {#if fluidLookup}
-      <FluidOverlay {vessel} {effects} lookup={fluidLookup} />
-    {/if}
-
     {#if incandescent}
       <!-- GUI-099 red heat: above ~800 K the contents glow in the visible,
            and the colour is a function of temperature alone (the blackbody
@@ -1486,33 +1705,74 @@
     {/if}
     </g>
 
-    {#if vessel.foam && foamOverflow > 0}
+    {#if vessel.foam && foamOverflow > 0 && !sealed}
       {@const spillScale = foamSpillScale(foamOverflow, FULL_AT_L)}
-      <g class="foam-overflow" aria-hidden="true" style={`--spill:${spillScale};--foam-colour:${rgb(foamColour)}`}>
-        <ellipse cx="50" cy="7" rx={12 + spillScale * 13} ry={3 + spillScale * 3} />
-        <path d={`M ${38 - spillScale * 4} 8 Q ${28 - spillScale * 8} ${18 + spillScale * 8} ${30 - spillScale * 9} ${38 + spillScale * 30}`} />
-        <path d={`M ${62 + spillScale * 4} 8 Q ${72 + spillScale * 8} ${18 + spillScale * 8} ${70 + spillScale * 9} ${38 + spillScale * 30}`} />
+      {@const spillWidth = 2.8 + spillScale * 5.2}
+      {@const rimY = geom.rimY}
+      {@const distanceToBench = FOOTING_Y - rimY}
+      {@const fall = Math.min(distanceToBench, 8 + spillScale * 165)}
+      {@const travelSeconds = .42 + Math.sqrt(Math.max(0, fall)) * .089}
+      {#key foamEffect?.at}
+      <g
+        class="foam-overflow"
+        class:flowing={foamEffect !== undefined}
+        aria-hidden="true"
+        data-foam-overflow-l={foamOverflow}
+        data-foam-spill-reaches-bench={fall >= distanceToBench}
+        style={`--spill-width:${spillWidth}px;--foam-colour:${rgb(foamColour)}`}
+      >
+        <ellipse class="foam-spill-cap" cx="50" cy={rimY - 0.5} rx={50 - geom.rimInset + spillWidth * 0.26} ry={0.75 + spillWidth * 0.31} />
+        {#each [-1, 1] as side (side)}
+          {@const mouthEdge = 50 + side * (50 - geom.rimInset)}
+          {@const shoulder = Math.max(0, geom.rimInset - INNER_X)}
+          {@const outward = Math.min(side < 0 ? mouthEdge - 3 : 97 - mouthEdge, shoulder + 6 + 13 * spillScale)}
+          {@const endX = mouthEdge + side * outward * .8}
+          {@const curve = `M${mouthEdge - side * spillWidth * 0.65} ${rimY - 0.7}
+            C${mouthEdge + side * outward * 0.46} ${rimY - 3.2}
+            ${mouthEdge + side * outward * 0.9} ${rimY + fall * 0.22}
+            ${endX} ${rimY + fall}
+            `}
+          {#if fall >= distanceToBench}
+            {@const poolWidth = 5 + spillScale * 11}
+            <g transform={`translate(${endX} ${FOOTING_Y})`}>
+              <ellipse class="foam-pool" rx={poolWidth} ry={poolWidth * .25} />
+              <ellipse class="foam-pool" cx={side * poolWidth * .5} cy={poolWidth * .12} rx={poolWidth * .65} ry={poolWidth * .18} />
+            </g>
+          {/if}
+          <path class="foam-spill-edge" d={curve} pathLength="1" />
+          <path class="foam-spill-flow" d={curve} pathLength="1" />
+          {#if foamEffect}
+            {#each Array.from({ length: Math.round(2 + 5 * spillScale) }, (_, i) => i) as i (i)}
+              {@const begins = 1.03 + i * travelSeconds / 7}
+              <circle class="foam-runoff" r={(.65 + spillScale * 1.7) * (.52 + scatter(i, 2))}
+                style={`--run-delay:${begins}s;--run-duration:${travelSeconds}s`}>
+                <animateMotion use:startFoamParticle={begins} path={curve} dur={`${travelSeconds}s`} begin="indefinite" repeatCount="indefinite"
+                  calcMode="spline" keyTimes="0;1" keyPoints="0;1" keySplines=".54 0 1 .68" />
+              </circle>
+            {/each}
+          {/if}
+        {/each}
       </g>
+      {/key}
     {/if}
 
-    {#if deployedTool}
+    {#if visibleTool}
       <DeployedApparatus
-        tool={deployedTool}
-        working={apparatusOperating}
+        tool={visibleTool}
+        working={apparatusOperating || electrolysisEffect !== undefined}
         values={apparatusValues}
-        depositColour={electrolysisDeposit ? rgb(electrolysisDeposit.srgb) : undefined}
-        depositName={electrolysisDeposit?.name}
-        effect={deployedTool === "stir"
+        {electrodes}
+        effect={visibleTool === "stir"
           ? stirEffect
-          : deployedTool === "heat" || deployedTool === "cool"
+          : visibleTool === "heat" || visibleTool === "cool"
             ? thermalEffect
-          : deployedTool === "regulate"
+            : visibleTool === "regulate"
             ? pressureControlEffect
-            : deployedTool === "sweep"
+              : visibleTool === "sweep"
               ? sweepEffect
-              : deployedTool === "irradiate"
+              : visibleTool === "irradiate"
                 ? irradiationEffect
-                : deployedTool === "electrolyse"
+                : visibleTool === "electrolyse"
                   ? electrolysisEffect
                   : undefined}
         surfaceY={BOTTOM_Y - Math.max(liquidH, 4)}
@@ -1520,17 +1780,15 @@
       <!-- The naming of what is drawn above, on top of the drawing. The
            panel used to print it as a row of chips in a column beside the
            stage; the parts are here, so the labels are too. -->
-      {#if drawnOnStage(deployedTool)}
-        <ApparatusAssembly tool={deployedTool} values={apparatusValues} />
+      {#if visibleTool === deployedTool && drawnOnStage(visibleTool)}
+        <ApparatusAssembly tool={visibleTool} values={apparatusValues} />
       {/if}
     {/if}
 
     <!-- State-driven effects: every one traces to a computed number. -->
-    {#if hot > 0.02}
-      <ellipse class="glow" cx="50" cy="132" rx="34" ry="5" style={`opacity:${0.15 + hot * 0.5}`} />
-    {/if}
-    {#if hot > 0.02 || active("heat", effectWindowMs("heat"))}
-      <g class="heater" aria-hidden="true">
+    {#if !deployedTool && thermalEffect?.thermal?.heating && thermalEffect.thermal.deliveredJ > 0}
+      <g class="heater" aria-hidden="true"
+        style={`--heat-duration:${1.8 - thermalEffect.magnitude * .8}s;--heat-opacity:${.25 + thermalEffect.magnitude * .65}`}>
         <rect x="25" y="130" width="50" height="7" rx="2" />
         {#each [35, 50, 65] as x, i (x)}
           <path class="heat-wave" d={`M ${x} 128 q -4 -5 0 -10 q 4 -5 0 -10`} style={`animation-delay:${i * 0.18}s`} />
@@ -1683,16 +1941,16 @@
         data-vapour-moles={vapourMoles.toExponential(3)}
         aria-hidden="true"
       >
-        {#each Array.from({ length: plumeCount }, (_, i) => INNER_X + 6 + (i / Math.max(1, plumeCount - 1)) * (INNER_W - 12)) as x, i (i)}
+        {#each Array.from({ length: plumeCount }, (_, i) => geom.rimInset + (i + 1) / (plumeCount + 1) * (100 - 2 * geom.rimInset)) as x, i (i)}
           <path
             class="steam"
-            d={`M ${x} ${BOTTOM_Y - liquidH - 4} q 3 ${-plumeReach / 2} 0 ${-plumeReach} q -3 ${-plumeReach / 2} 0 ${-plumeReach}`}
+            d={`M ${x} ${geom.rimY} q 3 ${-plumeReach / 2} 0 ${-plumeReach} q -3 ${-plumeReach / 2} 0 ${-plumeReach}`}
             style={`animation-delay:${(i * 0.42).toFixed(2)}s;--steam-opacity:${(0.3 + vapourMag * 0.7).toFixed(2)}`}
           />
         {/each}
       </g>
     {/if}
-    {#if frosty || active("cool", effectWindowMs("cool")) || active("freeze", effectWindowMs("freeze"))}
+    {#if frosty || active("freeze", effectWindowMs("freeze"))}
       {@const frostPoints = [[18, 40], [80, 60], [22, 90], [78, 105], [30, 55], [68, 78], [40, 100], [60, 42], [50, 68], [28, 112], [72, 116]]}
       {@const frostCount = Math.round(3 + frostIntensity * 8)}
       <g class="frost" aria-hidden="true" style={`opacity:${0.35 + frostIntensity * 0.65}`}>
@@ -1701,27 +1959,61 @@
         {/each}
       </g>
     {/if}
-    {#if condensation > 0.02}
-      <!-- GUI-099: the wall is below the ROOM's dew point (Magnus, 20 °C and
-           50 % RH), so room water is coming out of the air onto the glass.
-           Below freezing the frost layer above draws the same water instead. -->
-      {@const dropCount = Math.round(4 + condensation * 12)}
+    {#if condensation > 0}
+      <!-- Exterior dew uses the room-air film estimate. The gas-to-liquid
+           event below is a separate transfer inside the vessel. -->
+      {@const dropCount = Math.ceil(27 * condensation)}
+      {@const growingFrom = Math.min(dropCount - 1, Math.ceil(27 * dewBefore))}
+      {@const startY = geom.rimY + (BOTTOM_Y - geom.rimY) * .32}
       <g
         class="condensation"
+        clip-path={`url(#vclip-${vessel.id})`}
         aria-hidden="true"
         data-condensation={condensation.toFixed(3)}
         data-surface-k={vessel.temperature_k.toFixed(1)}
-        style={`opacity:${(0.3 + condensation * 0.6).toFixed(2)}`}
+        style={`opacity:${.45 + condensation * .55}`}
       >
+        {#key dewGain > 0 ? temperatureMotion?.at : 0}
         {#each Array.from({ length: dropCount }, (_, i) => i) as i (i)}
-          <ellipse
-            cx={INNER_X + 2 + ((i * 23) % Math.max(1, INNER_W - 4))}
-            cy={26 + ((i * 41) % Math.max(1, BOTTOM_Y - 36))}
-            rx={0.9 + (i % 3) * 0.35 + condensation * 0.6}
-            ry={1.2 + (i % 3) * 0.45 + condensation * 0.8}
-          />
+          {@const r = (.55 + condensation * 1.65) * (.73 + .53 * scatter(i, 2))}
+          {@const x = INNER_X + r + (INNER_W - 2 * r) * scatter(i)}
+          {@const y = startY + (BOTTOM_Y - startY - 5) * scatter(i, 1)}
+          {@const growth = dewGain > 0 && i >= growingFrom}
+          <g class:dew-growing={growth} style={`--dew-delay:${.6 * scatter(i, 4)}s`}>
+            <ellipse class="condensation-drop" cx={x} cy={y} rx={r * .82} ry={r} />
+            <ellipse class="condensation-glint" cx={x - r * .19} cy={y - r * .29} rx={r * .24} ry={r * .18} />
+          </g>
+          {#if growth && i % 4 === 0 && y + r < BOTTOM_Y}
+            {@const travel = Math.min(BOTTOM_Y - y - r, condensation * 22)}
+            <path class="dew-run" d={`M ${x} ${y} v ${r * 1.7}`}
+              style={`--dew-delay:${.68 + .4 * scatter(i, 5)}s;--dew-travel:${travel}px;stroke-width:${r * .9}`} />
+          {/if}
+        {/each}
+        {/key}
+      </g>
+    {/if}
+    {#if condensed?.phase && liquidH > 0}
+      {@const amount = condensed.reading ?? 0}
+      {@const strength = vapourIntensity(amount)}
+      {@const surface = BOTTOM_Y - liquidH}
+      {@const headHeight = Math.max(0, surface - geom.rimY)}
+      {@const count = Math.ceil(2 + strength * 12)}
+      {#key condensed.at}
+      <g class="condensing-vapour" clip-path={`url(#vclip-${vessel.id})`}
+        data-condensed-moles={amount}
+        data-condensation-k={condensed.phase.atK}
+        data-condensed-species={condensed.phase.species}
+      >
+        <title>{t("condensation")} · {formatReading(amount, 4)} mol</title>
+        {#each Array.from({ length: count }, (_, i) => i) as i (i)}
+          {@const r = Math.min(headHeight * .11, (.75 + 2 * strength) * (.75 + .5 * scatter(i, 2)))}
+          {@const x = 50 + (scatter(i) - .5) * (100 - 2 * geom.rimInset) * .68}
+          {@const y = geom.rimY + r + headHeight * (.1 + .31 * scatter(i, 1))}
+          <ellipse class="condensation-drop condensing-drop" cx={x} cy={y} rx={r * .83} ry={r}
+            style={`--condense-fall:${Math.max(0, surface - y - r)}px;--condense-delay:${.9 * scatter(i, 4)}s`} />
         {/each}
       </g>
+      {/key}
     {/if}
 
     <!-- Event-driven transients (GUI-026): each fires only because the
@@ -1733,8 +2025,12 @@
            species' own `srgb` off the scene row, not a generic grey. -->
       {@const pCount = precipitateGrains.count}
       {@const pRadius = Math.max(0.7, Math.min(3.4, 1.1 * precipitateGrains.radiusScale))}
+      {@const product = vessel.solids.find((solid) => solid.species === precipitateEffect.species)}
+      {@const colour = precipitateEffect.solid?.colour ?? (product ? rgb(product.srgb) : "var(--cloud)")}
+      {#key precipitateEffect.at}
       <g
         class="precipitating"
+        clip-path={`url(#vclip-${vessel.id})`}
         data-precipitate-moles={(precipitateEffect.solid?.moles ?? precipitateEffect.reading ?? 0).toExponential(3)}
         data-molar-volume-l={(precipitateEffect.solid?.molarVolumeLPerMol ?? FALLBACK_MOLAR_VOLUME_L).toExponential(3)}
         data-deposit-volume-l={precipitateGrains.particleVolumeL.toExponential(3)}
@@ -1744,43 +2040,60 @@
           species: t(precipitateEffect.solid?.name ?? precipitateEffect.species ?? "solid"),
         })}
       >
-        {#each Array.from({ length: pCount }, (_, i) => INNER_X + 4 + (i / Math.max(1, pCount - 1)) * (INNER_W - 8)) as x, i (i)}
+        {#each Array.from({ length: pCount }, (_, i) => i) as i (i)}
+          {@const r = Math.min(liquidH * .18, pRadius * (.7 + .6 * scatter(i, 2)))}
+          {@const x = INNER_X + r + scatter(i) * Math.max(0, INNER_W - 2 * r)}
+          {@const y = BOTTOM_Y - liquidH + r + liquidH * (.06 + .57 * scatter(i, 1))}
           <circle
             class="falling"
             cx={x}
-            cy={BOTTOM_Y - liquidH + 6}
-            r={pRadius}
-            style={`--fall:${Math.max(8, liquidH - 10)}px; animation-delay:${(i * 0.12).toFixed(2)}s${precipitateEffect.solid?.colour ? `;fill:${precipitateEffect.solid.colour}` : ""}`}
+            cy={y}
+            {r}
+            style={`--fall:${Math.max(0, BOTTOM_Y - r - y)}px;--drift:${(scatter(i, 3) - .5) * 5}px;--drop-time:${1 + .35 * scatter(i, 4)}s;--drop-delay:${.35 * scatter(i, 5)}s;fill:${colour}`}
           />
         {/each}
       </g>
+      {/key}
     {/if}
-    {#if settlingEffect && liquidH > 0}
-      {@const strongest = settlingEffect.settling?.populations.reduce((value, population) => Math.max(value, population.separatedFraction), 0) ?? 0}
+    {#if settlingEffect?.settling && liquidH > 0}
+      {@const strongest = settlingPopulations[0]?.separatedFraction ?? 0}
+      {@const seconds = settlingEffect.settling.seconds}
+      {@const playback = (settlingEffect.durationMs ?? effectWindowMs("settle")) / 1000}
+      {#key settlingEffect.at}
       <g
         class="gravity-settling"
+        data-settling-seconds={seconds}
         aria-label={t("gravity settling: {percent}% in {seconds} seconds", {
           percent: Math.round(strongest * 100),
-          seconds: settlingEffect.settling?.seconds.toFixed(1) ?? "0",
+          seconds: seconds.toFixed(1),
         })}
       >
+        {#if suspensionDepth > 0}
+          <g clip-path={`url(#vclip-${vessel.id})`} aria-hidden="true">
+            {#each settlingPopulations as population, populationIndex (populationIndex)}
+              {@const count = Math.ceil(population.separatedFraction * 12)}
+              {@const travel = Math.min(1, population.distanceM / .04) * suspensionDepth}
+              {#each Array.from({ length: count }, (_, i) => i + populationIndex * 12) as index (index)}
+                {@const r = Math.min(suspensionDepth * .12, (.75 + Math.min(1.7, population.particleDiameterUm / 85)) * (.68 + .55 * scatter(index, 2)))}
+                {@const y = suspensionTop + r + (suspensionDepth - 2 * r) * (.08 + .75 * scatter(index, 1))}
+                {@const fall = Math.max(0, Math.min(travel, suspensionFloor - r - y))}
+                {@const delay = playback * .10 * scatter(index, 4)}
+                <circle
+                  class="settling-grain"
+                  cx={INNER_X + r + (INNER_W - 2 * r) * scatter(index)}
+                  cy={y}
+                  {r}
+                  fill={population.colour ?? "var(--cloud)"}
+                  style={`--settle-distance:${fall}px;--settle-drift:${(scatter(index, 3) - .5) * 2}px;--settle-duration:${playback * .95 - delay}s;--settle-delay:${delay}s`}
+                />
+              {/each}
+            {/each}
+          </g>
+        {/if}
         <rect class="settling-readout" x={INNER_X + 2} y={BOTTOM_Y - liquidH + 2} width="35" height="9" rx="3" />
-        <text x={INNER_X + 19.5} y={BOTTOM_Y - liquidH + 8} text-anchor="middle">↓{Math.round(strongest * 100)}% · {settlingEffect.settling?.seconds.toFixed(1)} s</text>
-        {#each settlingEffect.settling?.populations ?? [] as population, populationIndex (population.species)}
-          {@const travel = Math.max(3, Math.min(liquidH - 8, (population.distanceM / .04) * Math.max(4, liquidH - 8)))}
-          {@const count = Math.max(1, Math.round(1 + population.separatedFraction * 4))}
-          {#each Array.from({ length: count }, (_, i) => i) as grain (grain)}
-            <circle
-              class="settling-grain"
-              cx={INNER_X + 5 + ((populationIndex * 19 + grain * 13) % Math.max(7, INNER_W - 10))}
-              cy={BOTTOM_Y - liquidH + 13 + ((grain * 7) % Math.max(4, liquidH * .28))}
-              r={.8 + Math.min(1.8, population.particleDiameterUm / 100)}
-              fill={population.colour ?? "var(--cloud)"}
-              style={`--settle-distance:${travel}px;--settle-duration:${Math.min(8, Math.max(1.2, (settlingEffect.durationMs ?? 1200) / 1000))}s;--settle-delay:${populationIndex * .16 + grain * .1}s`}
-            />
-          {/each}
-        {/each}
+        <text x={INNER_X + 19.5} y={BOTTOM_Y - liquidH + 8} text-anchor="middle">↓{Math.round(strongest * 100)}% · {seconds.toFixed(1)} s</text>
       </g>
+      {/key}
     {/if}
     {#if now() - splashedAt < 900}
       <g class="splash" aria-hidden="true">
@@ -1788,13 +2101,14 @@
         <ellipse cx="50" cy={BOTTOM_Y - Math.max(liquidH, 4)} rx="11" ry="2.6" style="animation-delay:0.12s" />
       </g>
     {/if}
-    {#if dissolveEffect && liquidH > 0}
-      <!-- The mirror of the precipitate: the same grains, shrinking away.
-           A speck and a spoonful of salt used to dissolve as one r=4 circle. -->
-      {@const dCount = Math.max(1, dissolveGrains.count)}
+    {#if dissolveEffect && liquidH > 0 && dissolveGrains.count > 0}
+      {@const dCount = dissolveGrains.count}
       {@const dRadius = Math.max(0.9, Math.min(4, 1.3 * dissolveGrains.radiusScale))}
+      {@const colour = dissolveEffect.solid?.colour ?? "var(--surface)"}
+      {#key dissolveEffect.at}
       <g
         class="dissolving-grains"
+        clip-path={`url(#vclip-${vessel.id})`}
         data-dissolve-moles={(dissolveEffect.solid?.moles ?? dissolveEffect.reading ?? 0).toExponential(3)}
         data-molar-volume-l={(dissolveEffect.solid?.molarVolumeLPerMol ?? FALLBACK_MOLAR_VOLUME_L).toExponential(3)}
         data-grain-count={dCount}
@@ -1804,15 +2118,20 @@
         })}
       >
         {#each Array.from({ length: dCount }, (_, i) => i) as i (i)}
+          {@const r = Math.min(liquidH * .18, dRadius * (.7 + .6 * scatter(i, 2)))}
+          {@const x = INNER_X + r + scatter(i) * Math.max(0, INNER_W - 2 * r)}
+          {@const y = BOTTOM_Y - r - liquidH * (.06 + .34 * scatter(i, 1))}
           <circle
             class="dissolving"
-            cx={INNER_X + 5 + ((i * 29) % Math.max(1, INNER_W - 10))}
-            cy={BOTTOM_Y - 6 - ((i * 11) % Math.max(3, Math.round(liquidH * 0.3)))}
-            r={dRadius}
-            style={`animation-delay:${(i * 0.09).toFixed(2)}s${dissolveEffect.solid?.colour ? `;fill:${dissolveEffect.solid.colour}` : ""}`}
+            cx={x}
+            cy={y}
+            {r}
+            fill={colour}
+            style={`--dissolve-drift:${(scatter(i, 3) - .5) * 5}px;--dissolve-time:${.86 + .18 * scatter(i, 4)}s;--dissolve-delay:${.3 * scatter(i, 5)}s`}
           />
         {/each}
       </g>
+      {/key}
     {/if}
     {#if absorbEffect && liquidH > 0}
       <!-- GUI-099 ANIM-5: gas crossing INWARD. `gas_evolved` grows bubbles
@@ -1882,7 +2201,10 @@
            and the ring's tempo is the rate that separates them. -->
       {@const run = reactEffect.reaction}
       {@const period = Math.max(0.5, Math.min(6, 1 / Math.max(0.0001, run.molesPerSecond * 400)))}
-      {@const readoutY = liquidH > 14 ? BOTTOM_Y - liquidH + 2 : Math.max(2, BOTTOM_Y - liquidH - 12)}
+      {@const surfaceY = BOTTOM_Y - liquidH}
+      {@const readoutY = effervescence > 0
+        ? Math.max(2, surfaceY - (run.catalyst ? 29 : 25))
+        : liquidH > 14 ? surfaceY + 2 : Math.max(2, surfaceY - 12)}
       <g
         class="reacting"
         data-reaction-moles={run.moles.toExponential(3)}
@@ -2290,41 +2612,47 @@
         {/each}
       </g>
     {/if}
-    {#if active("electrolyse", effectWindowMs("electrolyse")) && liquidH > 0}
-      <!-- GUI-099: each electrode is sized by what actually comes off IT.
-           The engine now names both half-reactions, so splitting water draws
-           twice as many bubbles at the cathode as at the anode — the one
-           observation the experiment is run to make. Where a log carries
-           only one product, both fall back to the CHARGE the electrodes
-           shared: equal by definition, so never an invented ratio. -->
-      {@const eMag = mag("electrolyse", effectWindowMs("electrolyse"))}
-      {@const eRun = electrolysisEffect?.electrolysis}
-      {@const eCoulombs = eRun?.coulombs ?? 0}
-      {@const ePair = electrodePairBubbles(eCoulombs, eRun?.anodeMoles, eRun?.cathodeMoles)}
-      {@const eRadius = 1.0 + eMag * 1.0}
+    {#if electrolysisEffect?.electrolysis && liquidH > 0}
+      {@const run = electrolysisEffect.electrolysis}
+      {@const largest = Math.max(run.anodeGas?.moles ?? 0, run.cathodeGas?.moles ?? 0)}
+      {@const playback = (electrolysisEffect.durationMs ?? effectWindowMs("electrolyse")) / 1000}
+      {@const strength = effervescenceStrength({
+        ...electrolysisEffect, reading: largest, gasProduction: { molesPerSecond: largest / Math.max(run.seconds, 1) },
+      }, vessel.liquid?.volume_l ?? 0, vessel.temperature_k, vessel.pressure_pa)}
+      {@const count = electrodePairBubbles(strength, run.anodeGas?.moles, run.cathodeGas?.moles)}
+      {@const period = Math.min(3.1, Math.max(.65, bubblePeriodS(largest / playback)))}
+      {#key electrolysisEffect.at}
       <g
         class="electrolysis-bubbles"
-        data-coulombs={eCoulombs.toExponential(3)}
-        data-electron-moles={(eRun?.electronMoles ?? 0).toExponential(3)}
-        data-electrode-driver={ePair.source}
-        data-anode-bubbles={ePair.anode}
-        data-cathode-bubbles={ePair.cathode}
-        data-anode-moles={(eRun?.anodeMoles ?? 0).toExponential(3)}
-        data-cathode-moles={(eRun?.cathodeMoles ?? 0).toExponential(3)}
-        aria-hidden="true"
+        clip-path={`url(#vclip-${vessel.id})`}
+        data-coulombs={run.coulombs.toExponential(3)}
+        data-electron-moles={run.electronMoles.toExponential(3)}
+        data-anode-bubbles={count.anode}
+        data-cathode-bubbles={count.cathode}
+        data-anode-moles={run.anodeGas?.moles.toExponential(3)}
+        data-cathode-moles={run.cathodeGas?.moles.toExponential(3)}
       >
-        {#each [{ x: 30, n: ePair.anode }, { x: 70, n: ePair.cathode }] as pole (pole.x)}
-          {#each Array.from({length: pole.n}, (_, i) => i) as i (i)}
-            <circle
-              class="bubble"
-              cx={pole.x + (i - Math.floor(pole.n / 2)) * 2}
-              cy={BOTTOM_Y - 6}
-              r={eRadius}
-              style={`--rise:${liquidH - 10}px; animation-delay:${(i * 0.25).toFixed(2)}s`}
-            />
-          {/each}
+        {#each [
+          { name: "anode", x: electrodes.anodeX, n: count.anode, gas: run.anodeGas },
+          { name: "cathode", x: electrodes.cathodeX, n: count.cathode, gas: run.cathodeGas },
+        ] as pole (pole.name)}
+          {#if pole.gas}
+            {@const micro = pole.gas.moles < .001}
+            <g data-pole={pole.name}>
+              <title>{t(pole.name)} · {typesetFormula(pole.gas.species)} · {formatReading(micro ? pole.gas.moles * 1e6 : pole.gas.moles, micro ? 2 : 4)} {micro ? "µmol" : "mol"}</title>
+              {#each Array.from({ length: pole.n }, (_, i) => i) as i (i)}
+                {@const y = electrodes.tip - (electrodes.tip - electrodes.wetTop) * .68 * scatter(i, 1)}
+                {@const radius = Math.min(liquidH * .2, (.62 + strength * 1.5) * (.72 + .6 * scatter(i, 2)))}
+                {@const rise = Math.max(0, y - electrodes.surface)}
+                <circle class="electrode-bubble" cx={pole.x + (pole.name === "anode" ? -1 : 1) * (2 + radius)}
+                  cy={y} r={radius}
+                  style={`--electrode-rise:${rise}px;--electrode-period:${period}s;--electrode-delay:${-period * i / pole.n}s`} />
+              {/each}
+            </g>
+          {/if}
         {/each}
       </g>
+      {/key}
     {/if}
     {#if fermentEffect?.fermentation && liquidH > 0}
       <!-- GUI-099 ANIM-3: fermentation is SLOW, and how slow is a computed
@@ -2392,7 +2720,7 @@
         <title>{engineText(uv.mechanism)}</title>
       </g>
     {/if}
-    {#if active("vent", VENT_WISP_MS) && !sealed}
+    {#if active("vent", VENT_WISP_MS) && !sealed && liquidH === 0 && !steaming}
       <!-- Gas leaving the open mouth: wisps above the rim, not in the liquid. -->
       {#each [42, 50, 58] as x, i (x)}
         <path
@@ -2421,6 +2749,7 @@
           <rect x="22" y="124" width="56" height="10" rx="3" />
         </g>
       {/if}
+      {#key stirEffect?.at}
       <ellipse
         class="swirl"
         cx="50"
@@ -2431,7 +2760,10 @@
       <g class="stirrer" aria-hidden="true" style={`transform-origin:50px ${BOTTOM_Y - 6}px`}>
         <rect x="42" y={BOTTOM_Y - 8} width="16" height="4" rx="2" />
       </g>
+      {/key}
       {#if stirEffect?.stir}
+        {@const playback = Math.min(3.2, (stirEffect.durationMs ?? STIR_READOUT_MS) / 1000)}
+        {#key stirEffect.at}
         <g
           class="stir-result"
           aria-label={t("stirring resuspended {percent}% at {speed} meters per second", {
@@ -2439,25 +2771,34 @@
             speed: stirEffect.stir.tipSpeedMS.toFixed(3),
           })}
         >
+          {#if suspensionDepth > 0}
+            <g clip-path={`url(#vclip-${vessel.id})`} aria-hidden="true">
+              {#each stirEffect.stir.solids.slice(0, 3) as solid, solidIndex (solid.species)}
+                {@const count = Math.ceil(solid.liftedFraction * 16)}
+                {#each Array.from({ length: count }, (_, i) => i + solidIndex * 16) as index (index)}
+                  {@const r = Math.min(suspensionDepth * .12, (.7 + Math.min(1.3, solid.moles * 12)) * (.68 + .65 * scatter(index, 2)))}
+                  {@const y = suspensionFloor - r - suspensionDepth * .07 * scatter(index, 1)}
+                  {@const rise = (y - suspensionTop - r) * (.25 + .68 * scatter(index, 3)) * (.45 + .55 * solid.liftedFraction)}
+                  {@const turn = (scatter(index, 4) - .5) * INNER_W * .35}
+                  <circle
+                    class="resuspended-particle"
+                    cx={50 + (scatter(index) - .5) * INNER_W * .56}
+                    cy={y}
+                    {r}
+                    fill={solid.colour}
+                    style={`--resuspend-rise:${rise}px;--resuspend-turn:${turn}px;--resuspend-delay:${playback * .22 * scatter(index, 5)}s;--resuspend-duration:${playback * .76}s`}
+                  />
+                {/each}
+              {/each}
+            </g>
+          {/if}
           <rect x={INNER_X + 2} y={BOTTOM_Y - liquidH + 2} width="43" height="13" rx="3" />
           <text x={INNER_X + 23.5} y={BOTTOM_Y - liquidH + 8} text-anchor="middle">↻ {Math.round(stirEffect.stir.resuspendedFraction * 100)}% · {stirEffect.stir.tipSpeedMS.toFixed(3)} m/s</text>
           <text class="rate-boundary" x={INNER_X + 23.5} y={BOTTOM_Y - liquidH + 13} text-anchor="middle">
             {t(stirEffect.stir.rateCoupled ? "reaction rates coupled" : "mixing only — rates unchanged")}
           </text>
-          {#each stirEffect.stir.solids.slice(0, 3) as solid, solidIndex (solid.species)}
-            {@const particleCount = Math.max(1, Math.round(1 + stirEffect.stir.resuspendedFraction * 4))}
-            {#each Array.from({ length: particleCount }, (_, i) => i) as particle (particle)}
-              <circle
-                class="resuspended-particle"
-                cx={INNER_X + 6 + ((solidIndex * 17 + particle * 11) % Math.max(7, INNER_W - 12))}
-                cy={BOTTOM_Y - 5}
-                r={.8 + Math.min(1.4, solid.moles * 12)}
-                fill={solid.colour}
-                style={`--resuspend-rise:${Math.max(5, (liquidH - 12) * stirEffect.stir.resuspendedFraction)}px;--resuspend-delay:${solidIndex * .13 + particle * .1}s;--resuspend-duration:${Math.max(.45, 1.35 - stirEffect.magnitude * .7)}s`}
-              />
-            {/each}
-          {/each}
         </g>
+        {/key}
       {/if}
     {/if}
     {#if active("burst", effectWindowMs("burst"))}
@@ -2599,17 +2940,21 @@
       {@const volume = Math.max(0, volumeEffect.reading ?? 0)}
       {@const reading = formatReading(volume, volume < 100 ? 1 : 0)}
       {@const fraction = Math.min(1, volume / 1000)}
-      {@const pistonX = 38 - fraction * 28}
+      {@const pistonX = 60 - fraction * 36}
+      {@const handleX = pistonX - 18}
       <g class="instrument volume-inst" aria-label={t("gas volume meter reading: {value} mL", { value: reading })}>
-        <path class="syringe-hose" d="M43 23 H50 C57 23 55 39 58 48" />
-        <rect class="syringe-barrel" x="5" y="16" width="38" height="14" rx="3" />
-        <rect class="syringe-gas" x={pistonX} y="18" width={43 - pistonX} height="10" rx="1" />
-        <line class="syringe-piston" x1={pistonX} y1="16" x2={pistonX} y2="30" />
-        <line class="syringe-rod" x1="0" y1="23" x2={pistonX} y2="23" />
-        <line class="syringe-handle" x1="1" y1="17" x2="1" y2="29" />
-        {#each [10, 20, 30, 40] as x (x)}<line class="syringe-tick" x1={x} y1="16" x2={x} y2="19" />{/each}
-        <rect class="syringe-screen" x="12" y="32" width="25" height="7" rx="1.5" />
-        <text class="syringe-value" x="24.5" y="37" text-anchor="middle">{reading} mL</text>
+        <path class="syringe-hose" d="M67 24 H75 C85 24 83 7 73 7 H58 Q50 7 50 14" />
+        <rect class="syringe-barrel" x="20" y="14" width="47" height="20" rx="3" />
+        <rect class="syringe-gas" x={pistonX} y="16" width={65 - pistonX} height="16" rx="1" />
+        <line class="syringe-flange" x1="20" y1="11" x2="20" y2="37" />
+        <line class="syringe-piston" x1={pistonX} y1="16" x2={pistonX} y2="32" />
+        <line class="syringe-rod" x1={handleX} y1="24" x2={pistonX} y2="24" />
+        <line class="syringe-handle" x1={handleX} y1="17" x2={handleX} y2="31" />
+        {#each [26, 32, 38, 44, 50, 56, 62] as x, index (x)}
+          <line class="syringe-tick" x1={x} y1="14" x2={x} y2={index % 2 === 0 ? 20 : 18} />
+        {/each}
+        <rect class="syringe-screen" x="24" y="38" width="39" height="10" rx="2" />
+        <text class="syringe-value" x="43.5" y="45" text-anchor="middle">{reading} mL</text>
       </g>
     {/if}
     {#if conductivityEffect}
@@ -2689,30 +3034,30 @@
       {@const appearance = inspectionEffect.appearance}
       {@const cloudCount = Math.round(2 + Math.min(1, appearance.cloudiness) * 14)}
       {@const cloudiness = formatReading(Math.min(1, appearance.cloudiness) * 100, 0)}
-      <g class="instrument inspection-inst" aria-label={`${t("magnified computed appearance")}. ${t("computed turbidity {value}%", { value: cloudiness })}`}>
-        <g clip-path={`url(#inspect-clip-${vessel.id})`}>
+      <g class="inspection-inst" aria-label={`${t("magnified computed appearance")}. ${t("computed turbidity {value}%", { value: cloudiness })}`}>
+        <g>
           <circle class="inspection-field" cx="77" cy="39" r="18" />
           {#if appearance.liquidRgb}
-            <rect class="inspection-liquid" x="58" y="32" width="38" height="27" fill={rgb(appearance.liquidRgb)} />
-            <path class="inspection-meniscus" d="M59 33 Q77 29 95 33" />
+            <path class="inspection-liquid" d="M60.42 32 Q77 29 93.58 32 A18 18 0 1 1 60.42 32 Z" fill={rgb(appearance.liquidRgb)} />
+            <path class="inspection-meniscus" d="M61 32 Q77 29 93 32" />
           {/if}
           {#each Array.from({ length: cloudCount }, (_, i) => i) as i (i)}
             <circle
               class="inspection-speck"
-              cx={61 + ((i * 11) % 32)}
-              cy={35 + ((i * 17) % 20)}
+              cx={77 + Math.cos(i * 2.4) * Math.sqrt(i / cloudCount) * 15}
+              cy={39 + Math.sin(i * 2.4) * Math.sqrt(i / cloudCount) * 15}
               r={0.7 + (i % 3) * 0.32}
               opacity={0.18 + Math.min(1, appearance.cloudiness) * 0.68}
             />
           {/each}
           {#if appearance.deposit}
-            <path class="inspection-deposit" fill={rgb(appearance.deposit.rgb)} d="M58 53 Q67 48 76 53 Q85 47 96 53 V60 H58 Z">
+            <path class="inspection-deposit" fill={rgb(appearance.deposit.rgb)} d="M66.8 53 Q71 50 77 52 Q83 49 87.2 53 Q77 60 66.8 53 Z">
               <title>{typesetFormula(t(appearance.deposit.species))}</title>
             </path>
           {/if}
           {#if appearance.bubbling}
-            {#each [64, 72, 81, 89] as x, i (x)}
-              <circle class="inspection-bubble" cx={x} cy={52 - (i % 2) * 5} r={1.4 + (i % 2) * 0.7} style={`animation-delay:${i * 0.22}s`} />
+            {#each [68, 74, 80, 86] as x, i (x)}
+              <circle class="inspection-bubble" cx={x} cy={49 - (i % 2) * 5} r={1.4 + (i % 2) * 0.7} style={`animation-delay:${i * 0.22}s`} />
             {/each}
           {/if}
         </g>
@@ -2738,54 +3083,18 @@
       </g>
     {/if}
 
-    {#if (vessel.bubbling || active("vent", effectWindowMs("vent"))) && liquidH > 0}
-      <!-- GUI-059: the fizz is sized by the gas the step actually made. Two
-           staggered columns of bubbles so a real effervescence reads as a
-           curtain rising through the liquid, not a row of beads; the count,
-           size and tempo all follow the magnitude.
-
-           GUI-128 added the second half of that condition, and it is the
-           difference between drawing the gas and not. `vessel.bubbling` is
-           a STATE — "this liquid is fizzing right now" — and it is read
-           off the scene AFTER the step has settled. An open beaker of
-           vinegar and baking soda evolves 32 mmol of CO2 and then the gas
-           is GONE, out of the vessel, so the state is false by the time
-           anything is drawn. Traced in Chrome: over the whole of
-           `vinegar-and-baking-soda` the bench drew dissolving grains and a
-           heater and not one bubble, while the journal beside it reported
-           the carbon dioxide twice.
-
-           `active("vent")` is the EVENT — "gas came off just now" — and
-           that is what a learner is watching for. The effect already
-           carried the magnitude and the engine's own production rate; it
-           simply was not allowed to draw unless the steady state agreed.
-           Either is enough: a vessel that is still fizzing keeps drawing
-           after the event has aged out, and a puff that has already left
-           is still shown happening. -->
-      {@const bMag = mag("vent", effectWindowMs("vent"))}
-      {@const bCount = Math.max(3, Math.round(3 + bMag * 11))}
-      {@const bRadius = 1.2 + bMag * 1.6}
-      {@const productionRate = ventEffect?.gasProduction?.molesPerSecond}
-      {@const bPeriod = productionRate === undefined ? 2.4 - bMag * 1.2 : bubblePeriodS(productionRate)}
-      <g
-        class="gas-production"
-        data-gas-rate-mol-s={productionRate?.toExponential(3)}
-        data-bubble-period-s={bPeriod.toFixed(2)}
-        aria-label={productionRate === undefined ? undefined : t("gas production: {rate} mol per second, a bubble every {period} s", {
-          rate: formatReading(productionRate, 5),
-          period: formatReading(bPeriod, 2),
-        })}
-      >
-        {#each Array.from({length: bCount}, (_, i) => INNER_X + 5 + (i / Math.max(1, bCount - 1)) * (INNER_W - 10)) as x, i (i)}
-          <circle
-            class="bubble"
-            cx={x}
-            cy={BOTTOM_Y - 4 - (i % 3) * 3}
-            r={bRadius * (0.7 + ((i * 7) % 5) * 0.12)}
-            style={`--rise:${liquidH - 8}px; animation-duration:${bPeriod}s; animation-delay:${(i * 0.37) % bPeriod}s`}
-          />
-        {/each}
-      </g>
+    {#if effervescence > 0 && liquidH > 0 && !boiling && !steaming && !electrolysisEffect}
+      {#key gasRelease}
+        <Effervescence
+          id={vessel.id}
+          glass={geom}
+          liquidHeight={liquidH}
+          strength={effervescence}
+          rate={picturedGas?.gasProduction?.molesPerSecond}
+          running={gasRelease !== undefined}
+          surfaceDisturbed={foamH === 0 && !sealed}
+        />
+      {/key}
     {/if}
 
     {#if vessel.label === "cylinder"}
@@ -3189,6 +3498,9 @@
       </g>
     {/if}
   </svg>
+  {#if fluidLookup}
+    <FluidOverlay {vessel} {effects} lookup={fluidLookup} />
+  {/if}
   {#if ignitionEffect && gpuIgnition}
     {#if gpuMetricsRegistry}
       <span class="ignition-flame-gpu" aria-hidden="true">
@@ -3389,13 +3701,6 @@
         <small>{t(apparatusOperating ? "running…" : "ready")}</small>
       </span>
     {/if}
-    {#if onmicroscope}
-      {#each shownSolids as solid (solid.species)}
-        <button class="badge microscope" onclick={() => onmicroscope?.(vessel.id, solid.species)}>
-          {t("Examine {solid}", { solid: t(solid.name) })}
-        </button>
-      {/each}
-    {/if}
     {#if register !== "lv1"}
       <button
         class="badge"
@@ -3457,11 +3762,6 @@
     transform: translateX(-50%);
     pointer-events: none;
   }
-  .glassbtn.pouring { animation: vessel-pour 1.5s cubic-bezier(.3,.05,.3,1) both; }
-  @keyframes vessel-pour {
-    0%, 100% { transform: rotate(0deg) translateY(0); }
-    25%, 70% { transform: rotate(var(--pour-angle)) translateY(-3px); }
-  }
   .vessel:hover {
     border-color: var(--edge);
     background: color-mix(in srgb, var(--surface) 58%, transparent);
@@ -3506,6 +3806,13 @@
   }
   svg {
     height: auto;
+  }
+  .glassbtn > svg {
+    display: block;
+  }
+  .glassbtn > svg.releasing-vapour,
+  .glassbtn > svg.overflowing-foam {
+    overflow: visible;
   }
   .glass {
     fill: none;
@@ -3714,8 +4021,8 @@
   }
   .stirrer {
     transform-origin: center;
+    animation: stir-tool var(--stir-duration, 1s) linear infinite;
   }
-  .apparatus-working .stirrer { animation: stir-tool var(--stir-duration, 1s) linear infinite; }
   .stirrer rect { fill: var(--surface); stroke: var(--edge-strong); stroke-width: 1.2; }
   .stir-plate ellipse { fill: var(--surface); stroke: var(--edge-strong); stroke-width: 1.2; }
   .stir-plate rect { fill: color-mix(in srgb, var(--instrument) 28%, var(--edge-strong)); stroke: var(--edge-strong); stroke-width: 1; }
@@ -3887,37 +4194,44 @@
     stroke-width: 0.8;
     animation: rise 2.2s linear infinite;
   }
-  .foam-fill,
-  .foam-overflow ellipse,
-  .foam-overflow path {
-    fill: color-mix(in srgb, white 62%, var(--foam-colour, var(--instrument)));
-    stroke: color-mix(in srgb, var(--foam-colour, var(--instrument)) 56%, var(--edge));
-    stroke-width: 0.55;
-  }
-  .foam-state.rising {
-    animation: foam-rise 900ms cubic-bezier(.2, .8, .25, 1) both;
-  }
-  .foam-state.collapsing {
-    animation: foam-collapse var(--foam-half-life) linear both;
-  }
-  .foam-cell {
-    fill: color-mix(in srgb, white 30%, transparent);
-    stroke: color-mix(in srgb, var(--foam-colour, var(--instrument)) 48%, var(--edge));
-    stroke-width: 0.45;
+  .electrode-bubble {
+    fill: color-mix(in srgb, white 48%, var(--cool));
+    fill-opacity: .38;
+    stroke: color-mix(in srgb, var(--ink) 61%, var(--cool));
+    stroke-width: .54;
     transform-box: fill-box;
     transform-origin: center;
-    /* GUI-128: the churn. `--pop-period` is the engine's half-life
-       divided down and `--pop-delay` scatters the phase, so a head that
-       collapses in two seconds boils and one that stands is nearly
-       still — the same number that drives `foam-collapse`, said as
-       motion instead of as height. */
+    animation: electrode-rise var(--electrode-period) var(--electrode-delay) linear infinite;
+  }
+  @keyframes electrode-rise {
+    0% { opacity: 0; transform: scale(.35); }
+    15% { opacity: .93; transform: scale(.85); }
+    84% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(calc(-1 * var(--electrode-rise))) scale(1.05); }
+  }
+  .foam-gradient-top { stop-color: color-mix(in srgb, white 83%, var(--foam-colour)); }
+  .foam-gradient-cell { stop-color: color-mix(in srgb, white 49%, var(--foam-colour)); }
+  .foam-gradient-base { stop-color: color-mix(in srgb, var(--foam-colour) 76%, var(--cool)); }
+  .foam-fill {
+    stroke: color-mix(in srgb, var(--foam-colour) 58%, var(--ink));
+    stroke-width: 0.6;
+  }
+  .foam-state.changing {
+    animation: foam-resize 920ms cubic-bezier(.18, .72, .24, 1) both;
+  }
+  .foam-cell {
+    fill: color-mix(in srgb, white 46%, transparent);
+    stroke: color-mix(in srgb, var(--foam-colour) 63%, var(--ink));
+    stroke-width: 0.52;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .foam-state.changing .foam-cell {
     animation: foam-pop var(--pop-period, 2s) ease-in-out var(--pop-delay, 0s) infinite;
   }
-  /* The crown sits proud of the fill, so the head has a broken edge
-     rather than the ruled line a rectangle gives it. */
   .foam-cell.crown {
-    fill: color-mix(in srgb, white 70%, var(--foam-colour, var(--instrument)));
-    stroke-width: 0.5;
+    fill: color-mix(in srgb, white 77%, var(--foam-colour));
+    stroke-width: 0.62;
   }
   .surface-particle {
     fill: #31261f;
@@ -3958,29 +4272,58 @@
   }
   .milk-curds.forming ellipse:nth-child(3n) { animation-delay: 90ms; }
   .milk-curds.forming ellipse:nth-child(3n + 1) { animation-delay: 180ms; }
-  .foam-overflow path {
+  .foam-overflow {
+    --foam-spill-edge: color-mix(in srgb, var(--foam-colour) 68%, var(--ink));
+    --foam-spill-light: color-mix(in srgb, white 74%, var(--foam-colour));
+  }
+  .foam-overflow ellipse, .foam-runoff {
+    fill: var(--foam-spill-light);
+    stroke: var(--foam-spill-edge);
+    stroke-width: 0.6;
+  }
+  .foam-pool {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .flowing .foam-pool { animation: pool-spread 1.1s 1.76s ease-out both; }
+  .foam-overflow .foam-spill-edge,
+  .foam-overflow .foam-spill-flow {
     fill: none;
-    stroke-width: calc(2px + var(--spill) * 4px);
     stroke-linecap: round;
   }
-  .foam-overflow {
-    animation: foam-spill 1.4s ease-in-out infinite alternate;
+  .foam-overflow .foam-spill-edge {
+    stroke: var(--foam-spill-edge);
+    stroke-width: var(--spill-width);
   }
-  @keyframes foam-rise {
-    from { transform: scaleY(0.05); opacity: 0.35; }
-    to { transform: scaleY(1); opacity: 1; }
+  .foam-overflow .foam-spill-flow {
+    stroke: var(--foam-spill-light);
+    stroke-width: calc(var(--spill-width) - 0.9px);
   }
-  @keyframes foam-collapse { from { transform: scaleY(1); } to { transform: scaleY(.5); } }
-  /* Grow, thin, pop. Never all the way to zero: a cell that vanishes
-     leaves a hole in the head, and foam does not have holes in it. */
+  .flowing .foam-spill-cap { animation: foam-spill-cap 340ms ease-out 850ms both; }
+  .flowing .foam-spill-edge, .flowing .foam-spill-flow {
+    stroke-dasharray: 1;
+    animation: foam-spill-grow 850ms ease-out 920ms both;
+  }
+  .flowing .foam-runoff { animation: foam-runoff var(--run-duration) var(--run-delay) linear infinite backwards; }
+  @keyframes foam-spill-cap { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes foam-spill-grow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes foam-resize {
+    from { transform: scaleY(var(--foam-start-scale)); }
+    to { transform: scaleY(1); }
+  }
   @keyframes foam-pop {
-    0%   { transform: scale(0.72); opacity: 0.55; }
-    55%  { transform: scale(1.12); opacity: 1; }
-    100% { transform: scale(0.72); opacity: 0.55; }
+    0%, 100% { transform: scale(.74); opacity: .46; }
+    55% { transform: scale(1.19); opacity: 1; }
+    74% { transform: scale(1.11); opacity: .82; }
+    78% { transform: scale(.61); opacity: .33; }
   }
-  @keyframes foam-spill {
-    from { transform: translateY(0); }
-    to { transform: translateY(2px); }
+  @keyframes foam-runoff {
+    0%, 100% { opacity: 0; }
+    15%, 79% { opacity: 1; }
+  }
+  @keyframes pool-spread {
+    from { opacity: 0; transform: scale(.2); }
+    to { opacity: 1; transform: scale(1); }
   }
   @keyframes curds-form {
     from { transform: translateY(-10px) scale(0.25); opacity: 0; }
@@ -4015,10 +4358,6 @@
   .bench-footing {
     fill: color-mix(in srgb, var(--shadow) 62%, transparent);
     filter: blur(1.6px);
-  }
-  .glow {
-    fill: var(--hot);
-    filter: blur(3px);
   }
   .flame .outer {
     fill: var(--hot);
@@ -4066,10 +4405,37 @@
     stroke-width: 1;
     opacity: 0.8;
   }
-  .condensation ellipse {
-    fill: color-mix(in srgb, var(--cool) 30%, transparent);
-    stroke: color-mix(in srgb, var(--cool) 55%, transparent);
-    stroke-width: 0.3;
+  .condensation-drop {
+    fill: color-mix(in srgb, var(--cool) 22%, var(--cloud));
+    stroke: color-mix(in srgb, var(--cool) 64%, var(--ink));
+    stroke-width: .4;
+  }
+  .condensation-glint { fill: var(--surface); }
+  .dew-growing {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: dew-form 1.12s var(--dew-delay) ease-out both;
+  }
+  .dew-run {
+    fill: none;
+    stroke: color-mix(in srgb, var(--cool) 42%, var(--cloud));
+    stroke-linecap: round;
+    animation: dew-runoff .9s var(--dew-delay) ease-in both;
+  }
+  .condensing-drop { animation: condensing-fall 1.65s var(--condense-delay) ease-in both; }
+  @keyframes dew-form {
+    from { opacity: 0; transform: scale(.2); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes dew-runoff {
+    from { opacity: 0; transform: none; }
+    28% { opacity: .7; }
+    to { opacity: 0; transform: translateY(var(--dew-travel)); }
+  }
+  @keyframes condensing-fall {
+    0% { opacity: 0; transform: none; }
+    30%, 78% { opacity: .9; }
+    to { opacity: 0; transform: translateY(var(--condense-fall)); }
   }
   /* Steady, not flickering: a body at one temperature glows at one colour.
      No animation here keeps a red-hot crucible free of per-frame work. */
@@ -4097,18 +4463,35 @@
     to { transform: translateY(0.8px) scaleX(0.97); }
   }
   .falling {
-    fill: var(--cloud);
-    animation: fall 1.5s ease-in forwards;
+    stroke: color-mix(in srgb, var(--ink) 45%, transparent);
+    stroke-width: .44;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: fall var(--drop-time) var(--drop-delay) ease-in both;
   }
   .gravity-settling text { fill: var(--ink); font: 700 5px system-ui, sans-serif; }
   .settling-readout { fill: color-mix(in srgb, var(--surface) 82%, transparent); stroke: var(--edge); stroke-width: .5; }
-  .settling-grain { stroke: color-mix(in srgb, var(--edge-strong) 65%, transparent); stroke-width: .4; animation: gravity-settle var(--settle-duration) cubic-bezier(.25,.65,.45,1) both; animation-delay: var(--settle-delay); }
-  @keyframes gravity-settle { from { opacity: .9; transform: translateY(0); } to { opacity: .35; transform: translateY(var(--settle-distance)); } }
+  .settling-grain, .resuspended-particle {
+    stroke: color-mix(in srgb, var(--ink) 52%, transparent);
+    stroke-width: .44;
+  }
+  .settling-grain { animation: gravity-settle var(--settle-duration) var(--settle-delay) linear both; }
+  @keyframes gravity-settle {
+    from { opacity: .9; transform: translate(0, 0); }
+    78% { opacity: .85; }
+    to { opacity: 0; transform: translate(var(--settle-drift), var(--settle-distance)); }
+  }
   .stir-result rect { fill: color-mix(in srgb, var(--surface) 84%, transparent); stroke: var(--instrument); stroke-width: .5; }
   .stir-result text { fill: var(--ink); font: 700 4.5px system-ui, sans-serif; }
   .stir-result .rate-boundary { fill: var(--dim); font-size: 3.7px; }
-  .resuspended-particle { stroke: var(--edge-strong); stroke-width: .35; animation: resuspend var(--resuspend-duration) ease-in-out infinite alternate; animation-delay: var(--resuspend-delay); }
-  @keyframes resuspend { to { transform: translateY(calc(-1 * var(--resuspend-rise))) translateX(3px); opacity: .45; } }
+  .resuspended-particle { animation: resuspend var(--resuspend-duration) var(--resuspend-delay) ease-out both; }
+  @keyframes resuspend {
+    0% { opacity: 0; transform: translate(0, 0); }
+    16% { opacity: .9; }
+    48% { transform: translate(var(--resuspend-turn), calc(-.5 * var(--resuspend-rise))); }
+    76% { opacity: .88; }
+    100% { opacity: 0; transform: translate(calc(-.52 * var(--resuspend-turn)), calc(-1 * var(--resuspend-rise))); }
+  }
   /* GUI-099 ANIM-5. Every opacity, radius, count and offset below is set
      inline from an engine number; the rules here only say what the shape
      is made of and how it moves. */
@@ -4117,7 +4500,52 @@
     from { transform: translateY(0) scale(1); opacity: .85; }
     to { transform: translateY(var(--sink, 20px)) scale(.15); opacity: 0; }
   }
-  .microscope { min-height: 28px; }
+  .microscope-control { position: absolute; z-index: 6; inset-block-start: .35rem; inset-inline-start: .35rem; }
+  details.microscope-control { inset-inline-end: .35rem; pointer-events: none; }
+  .microscope-icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid var(--edge);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--instrument);
+    list-style: none;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .microscope-icon:hover, .microscope-control[open] .microscope-icon { border-color: var(--instrument); }
+  .microscope-icon::-webkit-details-marker { display: none; }
+  .microscope-icon :global(svg) { margin: 0; width: 19px; height: 19px; }
+  .microscope-options {
+    margin-top: .2rem;
+    max-height: 12rem;
+    overflow-y: auto;
+    padding: .2rem;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: 0 5px 14px var(--shadow);
+    pointer-events: auto;
+    touch-action: pan-y;
+  }
+  .microscope-options button {
+    width: 100%;
+    min-height: 32px;
+    padding: .25rem .4rem;
+    border: 0;
+    border-radius: 5px;
+    color: var(--ink);
+    background: transparent;
+    font: inherit;
+    font-size: .73rem;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .microscope-options button:hover, .microscope-options button:focus-visible { background: var(--surface-raised); }
   .saturation-haze { fill: var(--cloud); pointer-events: none; }
   .supersaturation .saturation-readout { fill: color-mix(in srgb, var(--surface) 82%, transparent); stroke: var(--edge); stroke-width: .5; }
   .supersaturation text { fill: var(--ink); font: 700 5px system-ui, sans-serif; }
@@ -4205,25 +4633,18 @@
     to { transform: translateY(0); opacity: .9; }
   }
   @keyframes fall {
-    from {
-      transform: translateY(0);
-      opacity: 1;
-    }
-    to {
-      transform: translateY(var(--fall, 40px));
-      opacity: 0.2;
-    }
+    0% { opacity: 0; transform: scale(.3); }
+    24% { opacity: .95; transform: scale(1); }
+    80% { opacity: .9; }
+    100% { opacity: .24; transform: translate(var(--drift), var(--fall)) scale(.9); }
   }
-  /* A dissolving grain SHRINKS. The old rule scaled it to 3.5x, which read
-     as a puff rather than a crystal going into solution; each grain now has
-     its own origin so a whole population can shrink where it stands. */
   .dissolving {
-    fill: none;
     stroke: var(--ink);
-    stroke-width: 1.2;
+    stroke-opacity: .55;
+    stroke-width: .4;
     transform-box: fill-box;
     transform-origin: center;
-    animation: dissolve 1.3s ease-out forwards;
+    animation: dissolve var(--dissolve-time) ease-out var(--dissolve-delay) both;
   }
   @keyframes dissolve {
     from {
@@ -4232,8 +4653,58 @@
     }
     to {
       opacity: 0;
-      transform: scale(0.06);
+      transform: translateX(var(--dissolve-drift)) scale(0.06);
     }
+  }
+  .scene-liquid-layer {
+    transition: fill .55s ease-out, opacity .55s ease-out;
+  }
+  .temperature-motion { --thermal-ink: var(--cool); pointer-events: none; }
+  .phase-covered { opacity: 0; }
+  .solid-phase-motion {
+    pointer-events: none;
+    transform-origin: 0 0;
+    animation: solid-phase-height 1.65s cubic-bezier(.36,.1,.3,1) both;
+  }
+  .phase-facet {
+    fill: color-mix(in srgb, var(--phase-colour) 45%, var(--surface));
+    stroke: color-mix(in srgb, var(--phase-colour) 52%, var(--edge-strong));
+    stroke-width: .6;
+    animation: phase-facets 2.45s ease-out both;
+  }
+  @keyframes solid-phase-height {
+    from { transform: translateY(var(--phase-start-y)) scaleY(var(--phase-start-scale)); }
+    to { transform: translateY(var(--phase-end-y)) scaleY(var(--phase-end-scale)); }
+  }
+  @keyframes phase-facets {
+    0% { opacity: 0; }
+    32%, 54% { opacity: .8; }
+    100% { opacity: 0; }
+  }
+  .temperature-motion.warming { --thermal-ink: var(--hot); }
+  .temperature-band, .temperature-direction {
+    fill: none;
+    stroke: var(--thermal-ink);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .temperature-band {
+    stroke-width: 1.8;
+    animation: temperature-sweep 1.28s var(--thermal-delay) ease-out both;
+  }
+  .temperature-direction {
+    stroke-width: 1.6;
+    filter: drop-shadow(0 0 1px var(--surface));
+  }
+  @keyframes temperature-sweep {
+    from { opacity: 0; transform: translateY(0); }
+    28%, 65% { opacity: var(--thermal-strength); }
+    to { opacity: 0; transform: translateY(var(--thermal-travel)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scene-liquid-layer { transition: none; }
+    .temperature-band, .solid-phase-motion { display: none; }
+    .phase-covered { opacity: 1; }
   }
   .headspace {
     fill: var(--cool);
@@ -4244,14 +4715,10 @@
     stroke: color-mix(in srgb, var(--edge-strong) 40%, transparent);
     stroke-width: 0.3;
   }
-  /* Coalescence: the droplets drift together on the engine's own half-life,
-     so a stable emulsion sits still and an unstable one visibly gives up. */
-  .emulsion.shaking .emulsion-drop {
-    animation: coalesce var(--coalesce, 4s) ease-in-out infinite alternate;
-  }
-  @keyframes coalesce {
-    from { transform: translate(0, 0); opacity: 0.9; }
-    to { transform: translate(1.5px, -2px); opacity: 0.55; }
+  .transferred-oil-drop {
+    fill: color-mix(in srgb, var(--emulsion-colour) 68%, var(--cloud));
+    stroke: color-mix(in srgb, var(--emulsion-colour) 48%, var(--edge-strong));
+    stroke-width: .5;
   }
   .ferment-bubble {
     fill: none;
@@ -4404,14 +4871,15 @@
   .gauge-readout { fill: color-mix(in srgb, var(--success) 18%, var(--ink)); }
   .gauge-value { fill: var(--surface); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 3.8px; font-weight: 850; }
   .gauge-unit { fill: var(--ink); font-size: 3px; font-weight: 800; }
-  .volume-inst { transform-origin: 43px 23px; }
-  .syringe-hose { fill: none; stroke: var(--edge-strong); stroke-width: 1.5; stroke-linecap: round; }
-  .syringe-barrel { fill: color-mix(in srgb, var(--glass) 78%, transparent); stroke: var(--edge-strong); stroke-width: 1; }
-  .syringe-gas { fill: color-mix(in srgb, var(--cool) 18%, var(--surface)); transition: x .45s ease, width .45s ease; }
-  .syringe-piston, .syringe-rod, .syringe-handle { stroke: var(--instrument); stroke-width: 1.4; transition: x1 .45s ease, x2 .45s ease; }
-  .syringe-tick { stroke: var(--dim); stroke-width: .55; }
+  .volume-inst { transform-origin: 67px 24px; }
+  .syringe-hose { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
+  .syringe-barrel { fill: var(--surface-raised); stroke: var(--ink); stroke-width: 1.5; }
+  .syringe-gas { fill: color-mix(in srgb, var(--cool) 38%, var(--surface)); transition: x .45s ease, width .45s ease; }
+  .syringe-piston, .syringe-rod, .syringe-handle, .syringe-flange { stroke: var(--instrument); stroke-width: 2; stroke-linecap: round; transition: x1 .45s ease, x2 .45s ease; }
+  .syringe-tick { stroke: var(--ink); stroke-width: .8; }
   .syringe-screen, .conductivity-screen { fill: color-mix(in srgb, var(--success) 18%, var(--ink)); }
   .syringe-value, .conductivity-value { fill: var(--surface); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 3.5px; font-weight: 850; }
+  .syringe-value { font-size: 5px; }
   .conductivity-meter { fill: color-mix(in srgb, var(--cool) 24%, var(--surface)); stroke: var(--edge-strong); stroke-width: .8; filter: drop-shadow(0 1px 1px var(--shadow)); }
   .conductivity-unit { fill: var(--ink); font-size: 3px; font-weight: 800; }
   .conductivity-wire { fill: none; stroke: var(--dim); stroke-width: 1; }
@@ -4444,7 +4912,6 @@
   .chromatograph-plates { fill: var(--surface); font-size: 2.7px; font-weight: 700; opacity: .82; }
   @keyframes column-flow { to { stroke-dashoffset: -4; } }
   @keyframes band-elute { from { transform: translateY(calc(-1 * var(--band-travel))); opacity: .16; } to { transform: translateY(0); opacity: var(--band-opacity); } }
-  .inspection-inst { transform-origin: 77px 39px; animation: inspect-in .38s cubic-bezier(.2,.8,.2,1) both; }
   .inspection-field { fill: color-mix(in srgb, var(--surface) 88%, var(--cool)); }
   .inspection-liquid { opacity: .72; }
   .inspection-meniscus { fill: none; stroke: color-mix(in srgb, var(--surface) 72%, var(--cool)); stroke-width: 1.2; }
@@ -4453,8 +4920,7 @@
   .inspection-bubble { fill: none; stroke: var(--surface); stroke-width: .8; animation: inspection-rise 1.35s ease-out infinite; }
   .magnifier-rim { fill: none; stroke: var(--instrument); stroke-width: 3; filter: drop-shadow(0 2px 2px var(--shadow)); }
   .magnifier-handle { fill: none; stroke: var(--instrument); stroke-width: 6; stroke-linecap: round; filter: drop-shadow(0 2px 2px var(--shadow)); }
-  @keyframes inspect-in { from { opacity: 0; transform: scale(.55) rotate(-8deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
-  @keyframes inspection-rise { to { opacity: 0; transform: translateY(-17px) scale(1.25); } }
+  @keyframes inspection-rise { to { opacity: 0; transform: translateY(-10px); } }
   .geiger-body { fill: color-mix(in srgb, var(--hot) 22%, var(--surface)); stroke: var(--edge-strong); stroke-width: 1; filter: drop-shadow(0 1px 1px var(--shadow)); }
   .geiger-screen { fill: color-mix(in srgb, var(--success) 18%, var(--ink)); stroke: var(--edge-strong); stroke-width: .45; }
   .geiger-value { fill: var(--surface); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 4px; font-weight: 850; }
@@ -4510,9 +4976,9 @@
     .instrument-readout { animation: none; }
     .balance-inst { animation: none; }
     .gauge-needle { transition: none; }
-    .syringe-gas, .syringe-piston, .syringe-rod { transition: none; }
+    .syringe-gas, .syringe-piston, .syringe-rod, .syringe-handle { transition: none; }
     .chromatograph-flow, .chromatograph-band { animation: none; }
-    .inspection-inst, .inspection-bubble { animation: none; }
+    .inspection-bubble { animation: none; }
     .geiger-led, .geiger-pulse { animation: none; }
     .test-flame { animation: none; }
     .test-flame-small, .relit-flame, .pop-wave, .lime-particle { animation: none; }
@@ -4533,19 +4999,22 @@
     .sweep.swept-live line, .sweep.swept-live path { animation: none; opacity: 1; }
     .gel-front { animation: none; transform: translateY(var(--gel-to-y)); }
     .hydration-drop { animation: none; opacity: .75; }
-    .glassbtn.pouring { animation: none; }
     .burette-fill,
     .piston-assembly .lid,
     .piston-assembly .piston {
       transition: none;
     }
     .bubble,
+    .electrode-bubble,
     .ferment-bubble,
-    .emulsion.shaking .emulsion-drop,
     .boil-bubble,
     .boil-surface,
-    .foam-state,
-    .foam-overflow,
+    .foam-state.changing,
+    .flowing .foam-spill-cap,
+    .flowing .foam-pool,
+    .flowing .foam-spill-edge,
+    .flowing .foam-spill-flow,
+    .flowing .foam-runoff,
     .milk-curds.forming ellipse,
     .surface-colours.spreading .surface-colour-streak,
     .surface-colours.spreading .surface-colour-drop,
@@ -4553,15 +5022,14 @@
     .flame .inner,
     .steam,
     .falling,
-    .settling-grain,
-    .resuspended-particle,
+    .swirl,
     .dissolving,
     .shimmer,
     .stirrer,
     .heat-wave,
     .burst path,
     .burst circle,
-    .foam-cell,
+    .foam-state.changing .foam-cell,
     .polymer-strand.chain,
     .vessel.bursting {
       animation: none;
@@ -4569,6 +5037,10 @@
     .steam {
       opacity: 0.4;
     }
+    .dew-growing, .condensing-drop { animation: none; }
+    .dew-run { display: none; }
+    .foam-runoff { display: none; }
+    .settling-grain, .resuspended-particle { display: none; }
   }
   .caption {
     display: flex;

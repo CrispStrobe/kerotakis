@@ -15,6 +15,16 @@ const matches = (query: string, locale = "en") =>
 describe("capability explorer data", () => {
   it("rejects unknown envelopes", () => expect(parseCapabilityIndex({ schema: 2, prompts: [prompt] })).toEqual([]));
 
+  it("only loads runnable answers from an older cached index", () => {
+    expect(parseCapabilityIndex({ schema: 1, prompts: [
+      prompt,
+      { ...prompt, id: "refused", support: "boundary" },
+      { ...prompt, id: "unanswered", support: "missing" },
+      { ...prompt, id: "unknown", support: "solver_failure" },
+      { ...prompt, id: "no-script", script: [] },
+    ] })).toEqual([prompt]);
+  });
+
   it("searches questions, topics, tags and owners", () => {
     expect(matches("egg white")).toBe(true);
     expect(matches("food and life")).toBe(true);

@@ -6553,7 +6553,7 @@
       "v1: 48.3 µmol iodine dissolved",
       "v1: not yet modelled — iodine dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
       "v2: new vessel",
-      "v1 -> v2: 0.5000 mol hexane, divided across 4 ideal extraction stage(s) — iodine: 100.0% extracted (97.9% in one equal-total-solvent stage), K=26.000"
+      "v1 -> v2: 0.5000 mol hexane, divided across 4 ideal extraction stage(s) — iodine: 99.98% extracted (97.91% in one equal-total-solvent stage), K=26.000"
     ],
     "lesson": "repeated-liquid-extraction.lab",
     "vessels": [
@@ -8617,7 +8617,7 @@
       "v4: sealed over 0.500 L of headspace, trapping 0.0204 mol of room air",
       "v4: +4.20 mmol nitrogen — 0.0203 mol now in vessel",
       "v4: 25.0 °C → 742.5 °C",
-      "v4: 0.40 kJ requested; 0.40 kJ delivered, 0.00 kJ undelivered — Bunsen burner, ceiling 1500 °C; of what arrived, -0.00 kJ is warmth the vessel still holds and 0.40 kJ went into chemistry or a phase change (1 passes) — time model not yet coupled"
+      "v4: 0.40 kJ requested; 0.40 kJ delivered, 0.00 kJ undelivered — Bunsen burner, ceiling 1500 °C; of what arrived, 0.00 kJ is warmth the vessel still holds and 0.40 kJ went into chemistry or a phase change (1 passes) — time model not yet coupled"
     ],
     "lesson": "warm-the-gas-stop-before-burst.lab",
     "vessels": [

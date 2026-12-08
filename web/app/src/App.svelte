@@ -5,6 +5,7 @@
   import { TauriHost, isTauri } from "./lib/host/TauriHost";
   import Bench from "./lib/components/Bench.svelte";
   import Feed from "./lib/components/Feed.svelte";
+  import JournalSections from "./lib/components/JournalSections.svelte";
   import JournalHeader from "./lib/components/JournalHeader.svelte";
   import CommandBar from "./lib/components/CommandBar.svelte";
   import RegisterDial from "./lib/components/RegisterDial.svelte";
@@ -12,19 +13,22 @@
   import Inspector from "./lib/components/Inspector.svelte";
   import LatestResultCard from "./lib/components/LatestResultCard.svelte";
   import ProvenanceDrawer from "./lib/components/ProvenanceDrawer.svelte";
+  import type { ProvenanceReport } from "./lib/provenance";
+  import LabReport from "./lib/components/LabReport.svelte";
+  import LabReportPrint from "./lib/components/LabReportPrint.svelte";
+  import { emptyLabWork, hasLabWork, LAB_WORK_KEY, readLabWork, type LabWork } from "./lib/labWork";
   import TitrationComparison from "./lib/components/TitrationComparison.svelte";
   import SaveAsDialog from "./lib/components/SaveAsDialog.svelte";
   import { exportPortableLab, readPortableLab } from "./lib/portableLab";
-  import { exportName, printDocument, saveDocument, savePicker, shareDocument, writeDocument } from "./lib/documentExport";
+  import { copyDocumentText, exportName, pickNativeBenchDocument, printDocument, saveDocument, saveNativeLabAs, savePicker, shareDocument, writeDocument } from "./lib/documentExport";
   import Timeline from "./lib/components/Timeline.svelte";
   import LessonBar from "./lib/components/LessonBar.svelte";
   import Burette from "./lib/components/Burette.svelte";
-  import ReactPicker from "./lib/components/ReactPicker.svelte";
   import TransportBuilder from "./lib/components/TransportBuilder.svelte";
   import ApparatusForm from "./lib/components/ApparatusForm.svelte";
   import { APPARATUS } from "./lib/apparatus";
   import { caseAwardedTools } from "./lib/storyChapter";
-  import { defaultAmount } from "./lib/amounts";
+  import { reagentDoseCommand } from "./lib/amounts";
   import { KINDS } from "./lib/glassware";
   import { notebookMarkdown } from "./lib/notebook";
   import HelpDialog from "./lib/components/HelpDialog.svelte";
@@ -40,7 +44,6 @@
   import SafetyBoard from "./lib/components/SafetyBoard.svelte";
   import LocaleSwitcher from "./lib/components/LocaleSwitcher.svelte";
   import VesselActionDock from "./lib/components/VesselActionDock.svelte";
-  import StoryMap from "./lib/components/StoryMap.svelte";
   import WorldHome from "./lib/components/WorldHome.svelte";
   import MissionDebrief from "./lib/components/MissionDebrief.svelte";
   import RoomPicker, { type RoomStyle } from "./lib/components/RoomPicker.svelte";
@@ -83,17 +86,22 @@
     loadLabProfile,
     readConsoleVisible,
     readLabMode,
+    readLessonGuidePosition,
+    storeResearchRun,
+    takeResearchRun,
     writeConsoleVisible,
     writeLabMode,
+    writeLessonGuidePosition,
     type KeyValueStorage,
     type LabMode,
     type LabProfile,
+    type LessonGuidePosition,
+    type ResearchRun,
   } from "./lib/worldState";
   import {
     AppSaveModeStorage,
     MODE_APPARATUS_KEY,
     MODE_CABINET_PANEL_KEY,
-    MODE_GUIDES_KEY,
     MODE_JOURNAL_PANEL_KEY,
     MODE_LAYOUT_KEY,
     MODE_ROOM_KEY,
@@ -174,6 +182,16 @@
     consoleOpen = next;
     writeConsoleVisible(appStorage, next);
   }
+  let lessonGuidePosition = $state(readLessonGuidePosition(appStorage));
+  function setLessonGuidePosition(position: LessonGuidePosition) {
+    lessonGuidePosition = position;
+    writeLessonGuidePosition(appStorage, position);
+  }
+  let runGuidePosition = $state(readLessonGuidePosition(appStorage, "run"));
+  function setRunGuidePosition(position: LessonGuidePosition) {
+    runGuidePosition = position;
+    writeLessonGuidePosition(appStorage, position, "run");
+  }
   let cabinetCollapsed = $state(modeStorage?.getItem(MODE_CABINET_PANEL_KEY) === "yes");
   let journalCollapsed = $state(modeStorage?.getItem(MODE_JOURNAL_PANEL_KEY) === "yes");
   /**
@@ -188,6 +206,12 @@
    */
   let journalTrace = $state(false);
   let journalComposing = $state(false);
+  let journalSectionsCollapsed = $state<Partial<Record<"details" | "result" | "report" | "entries", boolean>>>({});
+  let resultBodyOpen = $state(true);
+  $effect(() => {
+    if (journalComposing) journalSectionsCollapsed.entries = false;
+  });
+
   const session = new Session(
     isTauri() ? new TauriHost() : WorkerHost.create(),
     modeStorage,
@@ -199,10 +223,6 @@
   const savedTheme = appSaveRepository ? readSharedSetting(appSaveRepository, "theme") : undefined;
   let theme = $state<Theme>(savedTheme === "dark" || savedTheme === "contrast" ? savedTheme : "light");
   let benchLayout = $state<BenchLayout>(EMPTY_BENCH_LAYOUT);
-  let workGuides = $state(
-    modeStorage?.getItem(MODE_GUIDES_KEY) === "shown" ||
-      (modeStorage?.getItem(MODE_GUIDES_KEY) === null && labMode === "story"),
-  );
   function appSaveProfile(): LabProfile {
     const profile = appSaveRepository ? readSharedProfile(appSaveRepository) : null;
     if (profile?.version === 1 && typeof profile.name === "string" && typeof profile.createdAt === "string") {
@@ -245,6 +265,7 @@
       Object.values(benchLayout.apparatus),
     ));
     session.selected = created.id;
+    pane = "bench";
   }
   $effect(() => {
     if (typeof document !== "undefined") document.documentElement.dataset.theme = theme;
@@ -287,12 +308,7 @@
   }
 
   /**
-   * Choosing a reagent means the same thing wherever it is chosen: pour it
-   * into the selected vessel and put the bench in front of the person who
-   * poured it. The cabinet did the second half and the periodic table did
-   * not, so on a narrow window a tap in the table dispensed correctly into
-   * a bench nobody was looking at — the reported "nothing happens". One
-   * handler now, so the two cannot drift apart again.
+   * Confirming a dose puts the selected vessel back in view.
    */
   function addReagent(line: string) {
     void dispense(line);
@@ -306,13 +322,15 @@
    * normal command, so elapsed time is replayable and visible in the notebook.
    */
   async function dispense(line: string) {
+    const benchGeneration = journalGeneration;
     if (!(await session.submit(line))) return;
     let previousFoam = (session.scene?.vessels ?? []).reduce(
       (total, vessel) => total + (vessel.foam?.volume_liters ?? 0),
       0,
     );
     for (let second = 0; second < 10; second += 1) {
-      if (!(await session.submit("wait 1s"))) break;
+      if (journalGeneration !== benchGeneration) break;
+      if (!(await session.submit("wait 1s", { keepLatestResult: true }))) break;
       await tick();
       const vessels = session.scene?.vessels ?? [];
       const nextFoam = vessels.reduce(
@@ -607,6 +625,7 @@
     // in sequence, reached through the mode switch instead.
     const connected = session.connect();
     const stopNativeDocuments = listenForNativeDocuments(connected);
+    const stopDesktopMenu = listenForDesktopMenu();
     // Offline-first and installable: the bench registers the payload-root
     // service worker itself rather than inheriting one from a visit to the
     // console page, which is the only reason /app/ ever worked offline.
@@ -615,7 +634,7 @@
     // the sandbox is complete without them.
     // The codex export ships beside the payload once `kero codex export`
     // lands; until then the catalog button simply stays hidden.
-    void fetch(new URL("codex/index.json", resolvePayloadBase()).href)
+    const codexReady = fetch(new URL("codex/index.json", resolvePayloadBase()).href)
       .then((r) => (r.ok ? r.json() : null))
       .then((raw) => {
         const codex = parseCodexDocument(raw);
@@ -623,7 +642,7 @@
         codexModels = codex.models;
       })
       .catch(() => {});
-    void fetch(new URL("capabilities/index.json", resolvePayloadBase()).href)
+    const questionsReady = fetch(new URL("capabilities/index.json", resolvePayloadBase()).href)
       .then((r) => (r.ok ? r.json() : null))
       .then((raw) => (capabilityPrompts = parseCapabilityIndex(raw)))
       .catch(() => {});
@@ -633,10 +652,23 @@
       .catch(() => {});
     // Per-step prose paces a run; a payload without it runs exactly as it
     // did before the file existed, so its absence is as quiet as the rest.
-    void fetch(new URL("steps/index.json", resolvePayloadBase()).href)
+    const proseReady = fetch(new URL("steps/index.json", resolvePayloadBase()).href)
       .then((r) => (r.ok ? r.json() : null))
       .then((raw) => (stepProse = parseStepProse(raw)))
       .catch(() => {});
+    if (labMode === "sandbox") {
+      try {
+        const run = takeResearchRun(window.sessionStorage);
+        if (run) {
+          void Promise.all([connected, codexReady, questionsReady, proseReady]).then(() => {
+            openResearchLibrary();
+            catalogRunOnArrival = run;
+          }).catch(() => {});
+        }
+      } catch {
+        // A tab without storage cannot carry a run across a reload.
+      }
+    }
     void fetch(new URL("quests/index.json", resolvePayloadBase()).href)
       .then((r) => (r.ok ? r.json() : null))
       .then((raw) => (quests = ((raw as { quests?: Record<string, unknown>[] })?.quests) ?? []))
@@ -668,17 +700,22 @@
         }
       })
       .catch(() => {});
-    return stopNativeDocuments;
+    return () => { stopNativeDocuments?.(); stopDesktopMenu?.(); };
   });
 
   async function startLesson(file: string) {
     if (!file) return;
+    if (session.lesson?.lesson.name === file.replace(/\.lab$/, "")) {
+      closeCatalog();
+      return;
+    }
     if (labMode !== "story") {
       try {
         appStorage?.setItem(PENDING_MISSION_KEY, file);
       } catch {
         // Mode switching still follows the best available storage path.
       }
+      closeCatalog();
       enterLab("story");
       return;
     }
@@ -688,7 +725,7 @@
       // absolutely and needs the bench the engine hands over. On a bench
       // that is not that, it asks instead of taking (BenchGateDialog).
       session.requestLesson(file.replace(/\.lab$/, ""), await res.text());
-      missionOpen = false;
+      closeCatalog();
     }
   }
 
@@ -717,6 +754,22 @@
     location.reload();
   }
 
+  function runResearchInSandbox(run: ResearchRun): boolean {
+    try {
+      if (!appStorage) return false;
+      storeResearchRun(window.sessionStorage, run);
+      writeLabMode(appStorage, "sandbox");
+      if (readLabMode(appStorage) !== "sandbox") {
+        takeResearchRun(window.sessionStorage);
+        return false;
+      }
+      enterLab("sandbox");
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function renameLab(name: string) {
     labProfile = { ...labProfile, name };
     if (appSaveRepository && saveSharedProfile(appSaveRepository, { ...labProfile }).status !== "saved") {
@@ -743,22 +796,21 @@
   let aboutOpen = $state(false);
   /** Set when the reader chose the story; read once, on arrival. */
   const STORY_ENTRY_KEY = "kerotakis.story.just-entered.v1";
-  let missionOpen = $state(
-    (() => {
-      if (labMode !== "story") return false;
-      try {
-        if (appStorage?.getItem(STORY_ENTRY_KEY) !== "yes") return false;
-        appStorage.removeItem(STORY_ENTRY_KEY);
-        return true;
-      } catch {
-        return false;
-      }
-    })(),
-  );
+  const enteredStory = (() => {
+    if (labMode !== "story") return false;
+    try {
+      if (appStorage?.getItem(STORY_ENTRY_KEY) !== "yes") return false;
+      appStorage.removeItem(STORY_ENTRY_KEY);
+      return true;
+    } catch {
+      return false;
+    }
+  })();
   let tableOpen = $state(false);
   let safetyOpen = $state(false);
   /** GUI-052: the provenance drawer over the latest step's routing. */
   let provenanceOpen = $state(false);
+  let journalProvenance = $state<ProvenanceReport | null>(null);
   let utilityStationOpen = $state(false);
   let removeRequest = $state<number | null>(null);
   const removeVessel = $derived(
@@ -771,28 +823,32 @@
   let mapOpen = $state(false);
   /** An entry handed from the map straight to the experiment page. */
   let catalogInitial = $state<CodexEntry | null>(null);
-  let catalogOpen = $state(false);
+  let catalogOpen = $state(enteredStory);
+  let catalogRunning = $state(false);
+  let catalogRunOnArrival = $state<ResearchRun | null>(null);
+  let catalogGuided = $state(enteredStory);
   let capabilityInitial = $state<string | null>(null);
-  let capabilityOpen = $state(false);
-  let kidsOpen = $state(false);
   /** A kids task handed over from the concept map, opened on its own card. */
   let kidsInitial = $state<string | null>(null);
 
-  /**
-   * The three flags are three doors onto ONE surface, so they close as one.
-   *
-   * They used to close in three places each, and the capability explorer
-   * was a fourth overlay with its own Escape rung. Leaving one flag set
-   * while another closed left the catalogue open on a hand-over it had
-   * already made — so every exit goes through here.
-   */
+  function openResearchLibrary(guided = false) {
+    if (catalogRunning) return;
+    fileOpen = false;
+    homeOpen = false;
+    mapOpen = false;
+    closeCatalog();
+    catalogGuided = guided;
+    catalogOpen = true;
+  }
+
   function closeCatalog() {
-    kidsOpen = false;
+    if (catalogRunning) return;
     catalogOpen = false;
-    capabilityOpen = false;
+    catalogGuided = false;
     catalogInitial = null;
     kidsInitial = null;
     capabilityInitial = null;
+    catalogRunOnArrival = null;
   }
   /** A tapped badge, magnified (the visual bar's reading inset). */
   let inset = $state<{ vessel: number; reading: { key: string; value: number; confidence: string } } | null>(null);
@@ -807,7 +863,8 @@
   let buretteOut = $state(false);
   let buretteTarget = $state<number | null>(null);
   /** Which parameter-form apparatus is out, by verb (GUI-033). */
-  const restoredApparatus = loadApparatusInstallation(modeStorage, MODE_APPARATUS_KEY);
+  const savedApparatus = loadApparatusInstallation(modeStorage, MODE_APPARATUS_KEY);
+  const restoredApparatus = savedApparatus?.tool === "react" ? null : savedApparatus;
   let apparatusOut = $state<string | null>(restoredApparatus?.tool ?? null);
   /** Physical installation target. Selection may change without teleporting it. */
   let apparatusTarget = $state<number | null>(restoredApparatus?.target ?? null);
@@ -923,7 +980,7 @@
   }
   function clearBench() {
     disarmClear();
-    void session.clear();
+    void session.clear({ journalNotice: false });
   }
   /** One decision for the whole overflow drawer (see `overflowMenu.ts`). */
   function utilityDrawerClick(event: MouseEvent) {
@@ -933,7 +990,7 @@
       path.push({ tag: node.tagName, keepsDrawer: node.hasAttribute("data-keeps-drawer") });
       node = node.parentElement;
     }
-    if (dismissesUtilityDrawer(path)) toolsOpen = false;
+    if (dismissesUtilityDrawer(path)) fileOpen = false;
   }
   $effect(() => {
     saveApparatusInstallation(
@@ -1002,14 +1059,29 @@
   }
   /** Narrow screens show one pane at a time; wide screens show all three. */
   let pane = $state<"bench" | "shelf" | "notes">("bench");
+  async function replayBenchAnimation() {
+    if (!session.canReplayAnimation) return;
+    pane = "bench";
+    await tick();
+    const vessel = session.replayLatestAnimation();
+    if (vessel === null) return;
+    document.querySelector(`.work-surface [data-vessel-id="${vessel}"]`)?.closest(".vessel-position")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
   /** File/research actions live in one utility drawer instead of competing
    * with the bench in the permanent top rail. */
-  let toolsOpen = $state(false);
+
   let titrationComparisonOpen = $state<"compare" | "sweep" | null>(null);
   /** The supply room keeps chemicals and reusable equipment distinct. */
   let kidsSandboxBrief = $state<KidsSandboxBrief | null>(labMode === "sandbox" ? takePendingKidsSandbox(appStorage) : null);
   let catalogScope = $state<CatalogScope>(kidsSandboxBrief ? "mission" : labMode === "sandbox" ? "all" : "unlocked");
   let shelfFocusRequest = $state<{ key: string; nonce: number } | null>(null);
+  function chooseShelfReagent(key: string) {
+    if (cabinetCollapsed) setPanelCollapsed("cabinet", false);
+    catalogScope = labMode === "story" ? "all" : catalogScope;
+    shelfFocusRequest = { key, nonce: (shelfFocusRequest?.nonce ?? 0) + 1 };
+    pane = "shelf";
+  }
   /** BRD-002: the engine's finite bottles, refreshed with every scene —
    * so the shelf card tracks the ledger through undo and scrub without a
    * second source of truth to keep in step. */
@@ -1034,21 +1106,60 @@
   );
   /**
    * GUI-052: what the engine recorded about how the latest step was
-   * computed, for the vessel the bench is looking at. `empty` decides
-   * whether the result card offers the door at all — a card that opens onto
-   * "nothing recorded" teaches the reader to stop pressing it.
+   * computed, for the vessel the bench is looking at.
    */
   const provenance = $derived(session.latestProvenance);
+
+  let labWork = $state<LabWork>((() => {
+    try {
+      const saved = modeStorage?.getItem(LAB_WORK_KEY);
+      return readLabWork(saved ? JSON.parse(saved) : undefined);
+    } catch { return emptyLabWork(); }
+  })());
+  let labReportOpen = $state(false);
+  let replacingLab = false;
+  const pinnedStep = $derived(session.position > 0 && session.commandLog[session.position - 1] ? {
+    position: session.position,
+    command: session.commandLog[session.position - 1]!,
+    observation: session.latestResult?.observation ?? "",
+  } : null);
+  const notebookHasContents = $derived(session.feed.length > 0 || hasLabWork(labWork));
+
+  function saveLabWork(next: LabWork) {
+    labWork = next;
+    try { modeStorage?.setItem(LAB_WORK_KEY, JSON.stringify(next)); }
+    catch { persistenceNotice = "Changes could not be saved. Existing save evidence was not overwritten."; }
+  }
 
   let fileOpen = $state(false);
   let saveAsOpen = $state<"lab" | "session" | null>(null);
   let documentError = $state("");
   let labName = $state("session.lab");
-  let savedLabHandle: FileSystemFileHandle | undefined;
+  let writeSavedLab: ((file: File) => Promise<void>) | undefined;
   let labFileInput: HTMLInputElement | undefined = $state();
   let appendLabInput: HTMLInputElement | undefined = $state();
   let portableName = $state("session.kerolab");
   let replaceDialog: HTMLDialogElement | undefined = $state();
+  let journalGeneration = $state(0);
+
+  session.registerBenchExtra({
+    active: () => hasLabWork(labWork) || journalComposing
+      || Object.keys(benchLayout.placements).length > 0 || Object.keys(benchLayout.apparatus).length > 0,
+    reset: () => {
+      writeSavedLab = undefined;
+      journalGeneration += 1;
+      journalComposing = false;
+      journalTrace = false;
+      labReportOpen = false;
+      missionJournalOpen = false;
+      transfer = null;
+      mix = null;
+      if (!replacingLab) {
+        saveLabWork(emptyLabWork());
+        saveBenchLayout(EMPTY_BENCH_LAYOUT);
+      }
+    },
+  });
 
   function confirmOpen(): Promise<boolean> {
     const dialog = replaceDialog;
@@ -1061,7 +1172,7 @@
   }
 
   function portableDocument(name = portableName) {
-    return new File([exportPortableLab(session, benchLayout)], exportName(name, "kerolab"),
+    return new File([exportPortableLab(session, benchLayout, labWork)], exportName(name, "kerolab"),
       { type: "application/json" });
   }
 
@@ -1069,11 +1180,16 @@
     return new File([labWithBenchLayout(session.exportLab(), benchLayout)], name, { type: "text/plain" });
   }
 
-  function notebookDocument() {
-    return new File([notebookMarkdown(session.feed, {
+  function journalText() {
+    return notebookMarkdown(session.feed, {
       date: new Date().toISOString().slice(0, 10),
       register: session.register,
-    })], "notebook.md", { type: "text/markdown" });
+      labWork,
+    });
+  }
+
+  function notebookDocument() {
+    return new File([journalText()], "notebook.md", { type: "text/markdown" });
   }
 
   async function documentAction(action: () => Promise<void>) {
@@ -1090,11 +1206,16 @@
 
   async function saveLabAs(name: string) {
     const file = labDocument(exportName(name, "lab"));
+    const native = saveNativeLabAs(file);
     const picker = savePicker();
-    if (picker) {
+    if (native) {
+      const saved = await native;
+      writeSavedLab = saved.write;
+      labName = saved.name;
+    } else if (picker) {
       const handle = await picker({ suggestedName: file.name });
       await writeDocument(handle, file);
-      savedLabHandle = handle;
+      writeSavedLab = (updated) => writeDocument(handle, updated);
       labName = handle.name;
     } else {
       await saveDocument(file);
@@ -1121,11 +1242,18 @@
     const saved = name.toLowerCase().endsWith(".kerolab") ? readPortableLab(text) : null;
     const occupied = session.commandLog.length > 0 || session.lesson
       || session.feed.some(({ kind }) => kind === "user-note")
+      || hasLabWork(labWork)
       || Object.keys(benchLayout.placements).length > 0 || Object.keys(benchLayout.apparatus).length > 0;
     if (occupied && !await confirmOpen()) return;
-    await session.openLab(name, saved?.script ?? text, saved ?? undefined);
+    replacingLab = true;
+    try {
+      await session.openLab(name, saved?.script ?? text, saved ?? undefined);
+      saveLabWork(saved?.labWork ?? emptyLabWork());
+    } finally {
+      replacingLab = false;
+    }
     saveBenchLayout(saved?.layout ?? benchLayoutFromLab(text) ?? EMPTY_BENCH_LAYOUT);
-    savedLabHandle = undefined;
+    writeSavedLab = undefined;
     const stem = name.replace(/\.(lab|kerolab)$/i, "");
     labName = exportName(stem, "lab");
     portableName = exportName(stem, "kerolab");
@@ -1178,7 +1306,6 @@
   }
 
   function openFileMenu() {
-    toolsOpen = false;
     fileOpen = true;
   }
 
@@ -1187,9 +1314,96 @@
       && !event.target.closest(".file-toggle, .file-drawer")) fileOpen = false;
   }
 
+  function openLabReport() {
+    fileOpen = false;
+    if (journalCollapsed) setPanelCollapsed("journal", false);
+    pane = "notes";
+    journalSectionsCollapsed.report = false;
+    labReportOpen = true;
+  }
+
+  function openAbout() {
+    fileOpen = false;
+    aboutOpen = true;
+  }
+
   function printNotebook() {
     fileOpen = false;
     void tick().then(() => documentAction(printDocument));
+  }
+
+  function chooseBenchDocument(append: boolean) {
+    if (session.busy) return;
+    const picked = pickNativeBenchDocument();
+    if (!picked) {
+      (append ? appendLabInput : labFileInput)?.click();
+      return;
+    }
+    void documentAction(async () => {
+      const document = await picked;
+      if (!document) return;
+      if (append) {
+        if (!/\.lab$/i.test(document.name)) throw new Error(t("Choose a lab script to append."));
+        await session.importLab(document.name, document.text);
+      } else {
+        await openDocument(document.name, document.text);
+      }
+    });
+  }
+
+  function runBenchMenu(command: string) {
+    switch (command) {
+      case "about": openAbout(); break;
+      case "help": fileOpen = false; helpOpen = true; break;
+      case "open": chooseBenchDocument(false); break;
+      case "append": chooseBenchDocument(true); break;
+      case "save":
+        if (!session.busy && session.commandLog.length) void documentAction(() => writeSavedLab
+          ? writeSavedLab(labDocument()) : saveLabAs(labName));
+        break;
+      case "save-as": if (!session.busy && session.commandLog.length) saveAsOpen = "lab"; break;
+      case "save-session": if (!session.busy) saveAsOpen = "session"; break;
+      case "share-lab": if (!session.busy && session.commandLog.length) void documentAction(() => shareDocument(labDocument())); break;
+      case "share-session": if (!session.busy) void documentAction(() => shareDocument(portableDocument())); break;
+      case "share-notebook": if (notebookHasContents) void documentAction(() => shareDocument(notebookDocument())); break;
+      case "save-notebook": if (notebookHasContents) void documentAction(() => saveDocument(notebookDocument())); break;
+      case "print": if (notebookHasContents) printNotebook(); break;
+      case "bench-undo": void session.undo(); break;
+      case "bench-redo": void session.redo(); break;
+      case "bench": fileOpen = false; pane = "bench"; break;
+      case "cabinet": fileOpen = false; if (cabinetCollapsed) setPanelCollapsed("cabinet", false); pane = "shelf"; break;
+      case "journal": fileOpen = false; if (journalCollapsed) setPanelCollapsed("journal", false); pane = "notes"; break;
+      case "lessons": openResearchLibrary(true); break;
+      case "experiments": openResearchLibrary(); break;
+      case "elements": fileOpen = false; tableOpen = true; break;
+      case "studies": if ((session.position || labWork.studies.length) && !session.busy) { fileOpen = false; titrationComparisonOpen = "sweep"; } break;
+      case "report": openLabReport(); break;
+      case "console":
+        fileOpen = false;
+        if (!consoleOpen) setConsoleOpen(true);
+        void tick().then(() => document.querySelector<HTMLInputElement>(".bar input")?.focus());
+        break;
+    }
+  }
+
+  function listenForDesktopMenu() {
+    const shell = (window as Window & { __TAURI__?: {
+      event: { listen(name: string, handler: (event: { payload: string }) => void): Promise<() => void> };
+      core: { invoke(name: string, arguments_: { locale: string }): Promise<unknown> };
+    } }).__TAURI__;
+    if (!shell) return undefined;
+    const listening = shell.event.listen("bench-menu-command", ({ payload }) => {
+      if (!replaceDialog?.open && !saveAsOpen) runBenchMenu(payload);
+    });
+    void listening.catch(() => {});
+    const mobile = /iPhone|iPad|iPod|Android/.test(navigator.userAgent)
+      || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const syncLocale = (locale: string) => {
+      if (!mobile) void shell.core.invoke("set_desktop_menu_locale", { locale }).catch(() => {});
+    };
+    syncLocale(i18n.locale);
+    const stopLocale = i18n.onChange(syncLocale);
+    return () => { stopLocale(); void listening.then((stop) => stop(), () => undefined); };
   }
 
   function onkeydown(e: KeyboardEvent) {
@@ -1198,32 +1412,14 @@
       e.target instanceof HTMLElement && ["INPUT", "TEXTAREA"].includes(e.target.tagName);
     if (mod && !e.altKey && ["o", "s", "p"].includes(e.key.toLowerCase())) {
       e.preventDefault();
-      switch (e.key.toLowerCase()) {
-        case "o":
-          if (!session.busy) labFileInput?.click();
-          break;
-        case "s":
-          if (!session.busy && session.commandLog.length > 0) {
-            openFileMenu();
-            if (e.shiftKey) saveAsOpen = "lab";
-            else void documentAction(() => savedLabHandle
-              ? writeDocument(savedLabHandle, labDocument())
-              : saveDocument(labDocument()));
-          }
-          break;
-        case "p":
-          if (session.feed.length) printNotebook();
-          break;
-      }
-    } else if (mod && e.key.toLowerCase() === "z") {
+      const key = e.key.toLowerCase();
+      runBenchMenu(key === "o" ? "open" : key === "p" ? "print" : e.shiftKey ? "save-as" : "save");
+    } else if (mod && !typing && e.key.toLowerCase() === "z") {
       e.preventDefault();
-      void (e.shiftKey ? session.redo() : session.undo());
+      runBenchMenu(e.shiftKey ? "bench-redo" : "bench-undo");
     } else if (mod && e.key.toLowerCase() === "k") {
       e.preventDefault();
-      // Focusing a control that is not on screen is a shortcut that does
-      // nothing; the console the reader asked for opens first.
-      if (!consoleOpen) setConsoleOpen(true);
-      void tick().then(() => document.querySelector<HTMLInputElement>(".bar input")?.focus());
+      runBenchMenu("console");
     } else if (e.key === "?" && !typing) {
       helpOpen = true;
     } else if (e.key === "Escape") {
@@ -1236,8 +1432,8 @@
       else if (session.lessonGate) void session.resolveLessonGate(null);
       else if (removeRequest !== null) removeRequest = null;
       else if (homeOpen) homeOpen = false;
-      else if (missionOpen) missionOpen = false;
-      else if (kidsOpen || catalogOpen || capabilityOpen) closeCatalog();
+      else if (journalProvenance) journalProvenance = null;
+      else if (catalogOpen) closeCatalog();
       else if (mapOpen) mapOpen = false;
       else if (roomOpen) roomOpen = false;
       else if (utilityStationOpen) utilityStationOpen = false;
@@ -1248,7 +1444,6 @@
       else if (aboutOpen) aboutOpen = false;
       else if (helpOpen) helpOpen = false;
       else if (fileOpen) fileOpen = false;
-      else if (toolsOpen) toolsOpen = false;
       else session.closeInspector();
     }
   }
@@ -1287,8 +1482,6 @@
     <RegisterDial
       value={session.register}
       onchange={(lv) => void session.setRegister(lv)}
-      routing={session.announceRouting}
-      onroutingchange={(on) => void session.setAnnounceRouting(on)}
     />
     <span
       class="status"
@@ -1305,8 +1498,8 @@
          are separate laboratories, so this can only ever empty the one you
          are standing in. -->
     {#if clearArmed}
-      <span class="clear-confirm" role="group" aria-label={t("clear the bench?")}>
-        <button class="clear-yes" onclick={clearBench} disabled={session.busy}>{t("clear the bench")}</button>
+      <span class="clear-confirm" role="group" aria-label={t("Clear bench and journal?")}>
+        <button class="clear-yes" onclick={clearBench} disabled={session.busy}>{t("Clear bench and journal")}</button>
         <button class="clear-no" onclick={disarmClear}>{t("keep it")}</button>
       </span>
     {:else}
@@ -1322,23 +1515,20 @@
       </button>
     {/if}
     <button class="utility-toggle file-toggle"
-      aria-expanded={fileOpen} aria-controls="lab-file-actions"
-      onclick={() => { if (fileOpen) fileOpen = false; else openFileMenu(); }}
-    >{t("File")}</button>
-    <button
-      class="utility-toggle"
-      aria-expanded={toolsOpen}
-      aria-label={t("open utilities")}
-      onclick={() => { fileOpen = false; toolsOpen = !toolsOpen; }}
-    >
-      <span aria-hidden="true">•••</span>
-      <span class="utility-label">{t("utilities")}</span>
+      aria-expanded={fileOpen} aria-controls="lab-file-actions" aria-label={t("Bench menu")}
+      onclick={() => (fileOpen = !fileOpen)}>
+      <span aria-hidden="true">•••</span><span>{t("Menu")}</span>
     </button>
   </div>
 </header>
 
 {#if titrationComparisonOpen}
-  <TitrationComparison {session} sweep={titrationComparisonOpen === "sweep"} onclose={() => (titrationComparisonOpen = null)} />
+  <TitrationComparison {session} sweep={titrationComparisonOpen === "sweep"} savedStudies={labWork.studies}
+    onSaveStudy={(study) => {
+      if (!labWork.studies.some(({ id }) => id === study.id)) {
+        saveLabWork({ ...labWork, studies: [...labWork.studies, study] });
+      }
+    }} onclose={() => (titrationComparisonOpen = null)} />
 {/if}
 
 <input bind:this={labFileInput} type="file" accept=".lab,.kerolab,text/plain,application/json" onchange={(event) => openLabFile(event)} hidden />
@@ -1355,51 +1545,39 @@
 </dialog>
 
 {#if fileOpen}
-  <section id="lab-file-actions" class="utility-drawer file-drawer" aria-label={t("File")}>
+  <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+  <section id="lab-file-actions" class="utility-drawer file-drawer" aria-label={t("Bench menu")} onclick={utilityDrawerClick}>
+    <button class="tool menu-about" onclick={openAbout}>{t("About Kerotakis")}</button>
     <div class="utility-group">
       <strong>{t("Lab file")}</strong>
-      <button class="tool" onclick={() => labFileInput?.click()} disabled={session.busy}>{t("Open…")}</button>
-      <button class="tool" onclick={() => appendLabInput?.click()} disabled={session.busy}>{t("Append to Current Bench…")}</button>
-      <button class="tool" onclick={() => (saveAsOpen = "session")} disabled={session.busy}>{t("Save Session…")}</button>
-      <button class="tool" onclick={() => void documentAction(() => shareDocument(portableDocument()))}
+      <button class="tool" data-keeps-drawer onclick={() => runBenchMenu("open")} disabled={session.busy}>{t("Open…")}</button>
+      <button class="tool" data-keeps-drawer onclick={() => runBenchMenu("append")} disabled={session.busy}>{t("Append to Current Bench…")}</button>
+      <button class="tool" disabled={session.busy || session.commandLog.length === 0}
+        onclick={() => runBenchMenu("save")}>{t("Save")}</button>
+      <button class="tool" disabled={session.busy || session.commandLog.length === 0}
+        onclick={() => runBenchMenu("save-as")}>{t("Save As…")}</button>
+      <button class="tool" onclick={() => runBenchMenu("save-session")} disabled={session.busy}>{t("Save Session…")}</button>
+      <button class="tool" disabled={session.busy || session.commandLog.length === 0}
+        onclick={() => runBenchMenu("share-lab")}>{t("Share Lab File…")}</button>
+      <button class="tool" onclick={() => runBenchMenu("share-session")}
         disabled={session.busy}>{t("Share Session…")}</button>
-      <button class="tool" disabled={session.busy || session.commandLog.length === 0}
-        onclick={() => void documentAction(() => savedLabHandle
-          ? writeDocument(savedLabHandle, labDocument())
-          : saveDocument(labDocument()))}>{t("Save")}</button>
-      <button class="tool" disabled={session.busy || session.commandLog.length === 0}
-        onclick={() => (saveAsOpen = "lab")}>{t("Save As…")}</button>
-      <button class="tool" disabled={session.busy || session.commandLog.length === 0}
-        onclick={() => void documentAction(() => shareDocument(labDocument()))}>{t("Share Lab File…")}</button>
     </div>
     <div class="utility-group">
-      <strong>{t("files and notebook")}</strong>
-      <button class="tool" disabled={session.feed.length === 0}
-        onclick={() => void documentAction(() => saveDocument(notebookDocument()))}>{t("save notes")}</button>
-      <button class="tool" disabled={session.feed.length === 0}
-        onclick={() => void documentAction(() => shareDocument(notebookDocument()))}>{t("Share Notebook…")}</button>
-      <button class="tool" onclick={printNotebook} disabled={session.feed.length === 0}
+      <strong>{t("journal")}</strong>
+      <button class="tool" onclick={openLabReport}>{t("Lab report")}</button>
+      <button class="tool" disabled={!notebookHasContents}
+        onclick={() => runBenchMenu("save-notebook")}>{t("save notes")}</button>
+      <button class="tool" disabled={!notebookHasContents}
+        onclick={() => runBenchMenu("share-notebook")}>{t("Share Notebook…")}</button>
+      <button class="tool" onclick={printNotebook} disabled={!notebookHasContents}
         title={t("print the notebook — or save it as PDF from the print dialog")}>{t("print")}</button>
     </div>
     {#if documentError}<p class="document-error" role="alert">{documentError}</p>{/if}
-  </section>
-{/if}
-
-{#if saveAsOpen}
-  <SaveAsDialog suggestedName={saveAsOpen === "session" ? portableName : labName}
-    onsave={saveAsOpen === "session" ? savePortableAs : saveLabAs} onclose={() => (saveAsOpen = null)} />
-{/if}
-
-{#if toolsOpen}
-  <!-- The listener is delegation, not an affordance: every control inside
-       is already a button, a link or a select, reachable and operable on
-       its own. This only observes which one was used. -->
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <section class="utility-drawer" aria-label={t("utilities")} onclick={utilityDrawerClick}>
     <div class="utility-group">
       <strong>{t("time and history")}</strong>
-      <button class="tool" onclick={() => void session.undo()} disabled={session.commandLog.length === 0 || session.busy}>{t("undo")}</button>
+      <button class="tool" onclick={() => runBenchMenu("bench-undo")} disabled={!session.position || session.busy}>{t("Undo Bench Step")}</button>
+      <button class="tool" onclick={() => runBenchMenu("bench-redo")} disabled={session.position >= session.commandLog.length || session.busy}>{t("Redo Bench Step")}</button>
       <button class="tool" onclick={() => void session.submit("wait 30s")} disabled={session.busy} title={t("let 30 seconds of bench time pass")}>{t("wait 30 s")}</button>
       <!-- A toggle reports its own state, so the drawer stays open to show
            it flip rather than reporting the change by disappearing. -->
@@ -1421,20 +1599,16 @@
     </div>
     <div class="utility-group">
       <strong>{t("explore and study")}</strong>
-      <button class="tool" disabled={!session.position || session.busy}
-        onclick={() => (titrationComparisonOpen = "sweep")}>{t("Studies")}</button>
-      <button class="tool" onclick={() => { toolsOpen = false; homeOpen = true; }}>{t("world map")}</button>
+      <button class="tool" disabled={(!session.position && !labWork.studies.length) || session.busy}
+        onclick={() => runBenchMenu("studies")}>{t("Studies")}</button>
       <button class="tool" onclick={() => (tableOpen = true)}>{t("elements")}</button>
       <button class="tool" onclick={() => (toolboxOpen = true)}>{t("toolbox")}</button>
       <button class="tool" onclick={() => (provenanceOpen = true)}>{t("provenance")}</button>
       <button class="tool" onclick={() => (drillOpen = true)}>{t("balance it")}</button>
-      <button class="tool" onclick={() => { toolsOpen = false; roomOpen = true; }}>{t("lab rooms")}</button>
+      <button class="tool" onclick={() => { fileOpen = false; roomOpen = true; }}>{t("lab rooms")}</button>
+      <button class="tool mission-tool" onclick={() => runBenchMenu("experiments")}>{t("Research Library")}</button>
       {#if codexEntries.length > 0}
-        <button class="tool" onclick={() => (catalogOpen = true)}>{t("experiments")}</button>
         <button class="tool" onclick={() => (mapOpen = true)}>{t("map")}</button>
-      {/if}
-      {#if capabilityPrompts.length > 0}
-        <button class="tool" onclick={() => { toolsOpen = false; capabilityOpen = true; }}>{t("answered questions")}</button>
       {/if}
       {#if quests.length > 0 && !session.quest}
         <label class="quest-picker" data-keeps-drawer>
@@ -1461,10 +1635,8 @@
           </select>
         </label>
       {/if}
-      <button class="tool mission-tool" onclick={() => { toolsOpen = false; missionOpen = true; }}>{t("Mission Control")}</button>
       {#if pwa.installable}<button class="tool" onclick={() => void pwa.install()}>{t("install")}</button>{/if}
       {#if !isTauri()}<a class="console-link" href="../">{t("console")}</a>{/if}
-      <button class="tool" onclick={() => (aboutOpen = true)}>{t("about")}</button>
       <div class="utility-locale" data-keeps-drawer><span>{t("Language")}</span><LocaleSwitcher /></div>
       <div class="theme-choice" role="radiogroup" aria-label={t("appearance")} data-keeps-drawer>
         <span>{t("appearance")}</span>
@@ -1474,6 +1646,11 @@
       </div>
     </div>
   </section>
+{/if}
+
+{#if saveAsOpen}
+  <SaveAsDialog suggestedName={saveAsOpen === "session" ? portableName : labName}
+    onsave={saveAsOpen === "session" ? savePortableAs : saveLabAs} onclose={() => (saveAsOpen = null)} />
 {/if}
 
 {#if pwa.updateReady}
@@ -1502,7 +1679,10 @@
   </div>
 {/if}
 
-{#if session.lesson}
+<QuestBar {session} />
+
+<div class="work-area" data-guide={catalogRunning ? runGuidePosition : session.lesson ? lessonGuidePosition : undefined}>
+{#if session.lesson && !catalogRunning}
   <LessonBar
     name={session.lesson.lesson.name}
     next={session.lessonNextCommand}
@@ -1515,7 +1695,11 @@
     cursor={session.missionProgress?.done ?? completedCommandCount(session.lesson.lesson, session.lesson.cursor)}
     total={session.missionProgress?.total ?? commandCount(session.lesson.lesson)}
     evidence={session.lessonEvidence}
+    position={lessonGuidePosition}
+    onposition={setLessonGuidePosition}
     bind:journalOpen={missionJournalOpen}
+    onreport={session.lesson.lesson.name === "titration" || session.lesson.lesson.name === "titration-manual"
+      ? openLabReport : undefined}
     onnext={() => void session.lessonNext()}
     onreturn={() => void session.lessonReturn()}
     onexit={() => {
@@ -1526,7 +1710,65 @@
   />
 {/if}
 
-<QuestBar {session} />
+{#if catalogOpen}
+  <Catalog
+    initialSource={null}
+    initialQuestion={capabilityInitial}
+    entries={codexEntries}
+    models={codexModels}
+    kidsEntries={kidsExperiments}
+    prompts={capabilityPrompts}
+    {stepProse}
+    {session}
+    kidsInitial={kidsInitial}
+    {capabilityIds}
+    {codexIds}
+    initial={catalogInitial}
+    bind:guidedOpen={catalogGuided}
+    bind:running={catalogRunning}
+    runPosition={runGuidePosition}
+    onrunposition={setRunGuidePosition}
+    onrunstart={() => (pane = "bench")}
+    initialRun={catalogRunOnArrival}
+    onruninsandbox={labMode === "story" ? runResearchInSandbox : undefined}
+    onprovenance={(report) => (journalProvenance = report)}
+    missions={lessons}
+    caseBriefed={contaminatedSampleBriefed}
+    oncasebriefed={() => {
+      contaminatedSampleBriefed = true;
+      try {
+        modeStorage?.setItem(CONTAMINATED_SAMPLE_BRIEFED_KEY, "yes");
+      } catch {
+        // The briefing still opens for this visit when storage is blocked.
+      }
+    }}
+    onabandonlesson={() => {
+      session.exitLesson();
+      missionJournalOpen = false;
+    }}
+    onlesson={(file) => void startLesson(file)}
+    onquest={(id) => {
+      const quest = quests.find((item) => item.id === id);
+      if (!quest) return;
+      closeCatalog();
+      void session.startQuest(quest as Parameters<typeof session.startQuest>[0]);
+    }}
+    onsandbox={(entry) => {
+      const brief = briefFor(entry);
+      closeCatalog();
+      if (labMode === "sandbox") {
+        kidsSandboxBrief = brief;
+        catalogScope = "mission";
+        pane = "shelf";
+        homeOpen = false;
+      } else {
+        try { storePendingKidsSandbox(appStorage, brief); } catch { /* sandbox still opens without persisted guidance */ }
+        enterLab("sandbox");
+      }
+    }}
+    onclose={closeCatalog}
+  />
+{/if}
 
 <main data-pane={pane}>
   <!-- Collapsed, a side panel is gone: not a column, not an overlay, not a
@@ -1564,27 +1806,6 @@
           onclick={() => setPanelCollapsed("cabinet", !cabinetCollapsed)}
         >{cabinetCollapsed ? "›" : "‹"}</button>
       </div>
-      <!-- One rail, not two rows. GUI-102's pair (this pane, and the door
-           to the one cupboard) and Story's scope chips answer the same
-           question — what the cabinet is showing — and stacked they cost
-           the shelf two rows of chrome before a single bottle. They scroll
-           sideways rather than wrap, so the longest German word costs room
-           inside the rail and never a second line of it. The group and the
-           radiogroup stay separate elements: they are different questions
-           to a screen reader even when they share a row. -->
-      <div class="cabinet-rail">
-        <div class="cabinet-tabs" role="group" aria-label={t("supply cabinet")}>
-          <button class="active" onclick={() => setPanelCollapsed("cabinet", false)}>{t("reagents")}</button>
-          <button title={t("Open the equipment cabinet")} onclick={() => (instrumentSurface.open = true)}>{t("equipment")}</button>
-        </div>
-        {#if labMode === "story"}
-          <div class="catalog-scope" role="radiogroup" aria-label={t("cabinet contents")}>
-            <button role="radio" aria-checked={catalogScope === "mission"} class:active={catalogScope === "mission"} disabled={!session.lesson} onclick={() => (catalogScope = "mission")}>{t("mission set")}</button>
-            <button role="radio" aria-checked={catalogScope === "unlocked"} class:active={catalogScope === "unlocked"} onclick={() => (catalogScope = "unlocked")}>{t("unlocked")}</button>
-            <button role="radio" aria-checked={catalogScope === "all"} class:active={catalogScope === "all"} onclick={() => (catalogScope = "all")}>{t("catalog all")}</button>
-          </div>
-        {/if}
-      </div>
       {#if kidsSandboxBrief}
         <section class="kids-bench-brief" aria-label={t("experiment bench guide")}>
           <span>{kidsSandboxBrief.id}</span><strong>{t(kidsSandboxBrief.title)}</strong>
@@ -1612,19 +1833,28 @@
         bottles={shelfBottles}
         focusRequest={shelfFocusRequest}
         onadd={addReagent}
-      />
+      >
+        {#snippet cabinetActions()}
+          <div class="cabinet-tabs" role="group" aria-label={t("supply cabinet")}>
+            <button type="button" class="active" aria-current="true" onclick={() => setPanelCollapsed("cabinet", false)}>{t("reagents")}</button>
+            <button type="button" onclick={() => (instrumentSurface.open = true)}>{t("equipment")}</button>
+          </div>
+        {/snippet}
+        {#snippet cabinetFilter()}
+          <label>
+            {t("cabinet contents")}
+            <select bind:value={catalogScope}>
+              <option value="mission" disabled={!session.lesson}>{t("mission set")}</option>
+              <option value="unlocked">{t("unlocked")}</option>
+              <option value="all">{t("catalog all")}</option>
+            </select>
+          </label>
+        {/snippet}
+      </Shelf>
     </div>
   </nav>
   <div class="bench-pane">
-    {#if apparatusOut === "react"}
-      <ReactPicker
-        vessel={session.selected}
-        options={session.reactOptions}
-        busy={session.busy}
-        onrun={(line) => void session.submit(line)}
-        onclose={closeApparatus}
-      />
-    {:else if apparatusOut === "transport"}
+    {#if apparatusOut === "transport"}
       <TransportBuilder
         vessels={session.scene?.vessels ?? []}
         busy={session.busy}
@@ -1679,12 +1909,12 @@
         if (session.busy) return;
         if (journalCollapsed) setPanelCollapsed("journal", false);
         pane = "notes";
+        journalSectionsCollapsed.details = false;
         void session.inspect(id, species);
       }}
-      pristine={session.commandLog.length === 0 && !session.lesson && !apparatusOut && !buretteOut}
+
       effects={session.vesselEffects}
       titrationPlayback={session.titrationPlayback}
-      onnewvessel={(kind) => void addVessel(kind)}
       onbadge={(vessel, reading) => (inset = { vessel, reading })}
       fluidLookup={(key) => {
         const item = session.shelf.find((s) => s.key === key);
@@ -1707,7 +1937,6 @@
       )}
       apparatusValues={apparatusPreview}
       layout={benchLayout}
-      showZones={workGuides}
       onopenperiodic={() => (tableOpen = true)}
       onopensafety={() => (safetyOpen = true)}
       onopenutilities={() => (utilityStationOpen = true)}
@@ -1721,20 +1950,14 @@
       missionEvidence={Boolean(session.missionOutcome)}
       onopenmission={session.lesson ? () => (missionJournalOpen = true) : undefined}
       onopencabinet={() => (instrumentSurface.open = true)}
-      ontogglezones={() => {
-        workGuides = !workGuides;
-        try {
-          modeStorage?.setItem(MODE_GUIDES_KEY, workGuides ? "shown" : "hidden");
-        } catch {
-          // The visible choice still works when persistence is unavailable.
-        }
-      }}
       onremove={(vessel) => (removeRequest = vessel)}
       onmove={saveBenchLayout}
-      ondropspecies={(id, p) =>
-        void dispense(
-          `add v${id + 1} ${p.key} ${defaultAmount(session.register, p.phase)}`,
-        )}
+      ondropspecies={(id, payload) => {
+        const item = session.shelf.find((entry) => entry.key === payload.key) ?? payload;
+        const vessel = session.scene?.vessels.find((entry) => entry.id === id);
+        const capacityMl = KINDS[vessel?.label ?? "beaker"]?.capacity_ml ?? 400;
+        void dispense(reagentDoseCommand(id, item, capacityMl, session.register));
+      }}
     />
     {#if apparatusSpec}
       {#key `${apparatusSpec.verb}:${apparatusTarget}`}
@@ -1787,6 +2010,7 @@
         }}
         onpour={() => (transfer = { verb: "decant", fraction: 0.5, from: selectedVessel!.id })}
         ondetails={() => {
+          journalSectionsCollapsed.details = false;
           void session.inspect(selectedVessel!.id);
           setPanelCollapsed("journal", false);
           pane = "notes";
@@ -1810,57 +2034,89 @@
            heading carries the journal's own controls now — the view toggle
            and the note chevron used to sit in a second row inside the feed
            below it. -->
+      {#key journalGeneration}
       <JournalHeader
         entryCount={session.feed.length}
         hiddenCommands={journalCommands}
         collapsed={journalCollapsed}
         canCompose={true}
+        canExport={notebookHasContents}
+        onreport={openLabReport}
+        oncopy={() => copyDocumentText(journalText())}
+        onsave={() => runBenchMenu("save-notebook")}
+        onshare={() => runBenchMenu("share-notebook")}
+        onprint={() => runBenchMenu("print")}
         bind:showTrace={journalTrace}
         bind:composing={journalComposing}
         oncollapse={() => setPanelCollapsed("journal", !journalCollapsed)}
       />
-      {#if session.inspector}
-        <Inspector
-          vessel={session.inspector.vessel}
-          lines={session.inspector.lines}
-          particles={session.inspector.particles}
-          microscope={session.inspector.microscope}
-          reaction={session.microscopeReaction}
-          position={session.position}
-          total={session.commandLog.length}
-          onjump={(position) => void session.jumpTo(position)}
-          boundary={session.scene?.vessels.find((v) => v.id === session.inspector?.vessel)
-            ?.boundary ?? "open"}
-          busy={session.busy}
-          onparticles={() => void session.particles()}
-          onclose={() => session.closeInspector()}
-          onaction={(line) => void session.submit(line)}
+      {/key}
+      {#snippet detailsSection()}
+        {#if session.inspector}
+          {@const detail = session.inspector}
+          <Inspector
+            vessel={session.inspector.vessel}
+            lines={session.inspector.lines}
+            particles={session.inspector.particles}
+            particleLines={session.inspector.particleLines}
+            microscope={detail.microscope}
+            microscopeName={session.scene?.vessels.find((vessel) => vessel.id === detail.vessel)
+              ?.solids.find((solid) => solid.species === detail.microscope)?.name}
+            reaction={session.microscopeReaction}
+            position={session.position}
+            total={session.commandLog.length}
+            onjump={(position) => void session.jumpTo(position)}
+            boundary={session.scene?.vessels.find((v) => v.id === session.inspector?.vessel)
+              ?.boundary ?? "open"}
+            busy={session.busy}
+            onparticles={() => void session.particles()}
+            onclose={() => session.closeInspector()}
+            onaction={(line) => void session.submit(line)}
+          />
+        {/if}
+      {/snippet}
+      {#snippet resultSection()}
+        {#if session.latestResult}
+          {@const report = session.latestResultProvenance}
+          <LatestResultCard
+            result={session.latestResult}
+            onexpanded={(open) => (resultBodyOpen = open)}
+            onclose={() => { session.latestResult = null; session.latestResultProvenance = null; }}
+            onprovenance={report && !report.empty ? () => (journalProvenance = report) : undefined}
+            onreplay={session.canReplayAnimation ? replayBenchAnimation : undefined}
+          />
+        {/if}
+      {/snippet}
+      {#snippet reportSection()}
+        {#if labReportOpen}
+          <LabReport work={labWork} observation={pinnedStep} onchange={(report) => saveLabWork({ ...labWork, report })}
+            onclose={() => (labReportOpen = false)} />
+        {/if}
+      {/snippet}
+      {#snippet entriesSection()}
+        {#key journalGeneration}
+        <Feed
+          entries={session.feed}
+          selectedVessel={session.selected}
+          bind:showTrace={journalTrace}
+          bind:composing={journalComposing}
+          onaddnote={(text) => session.addUserNote(text)}
+          oneditnote={(createdAt, text) => session.editUserNote(createdAt, text)}
+          onremovenote={(createdAt) => session.removeUserNote(createdAt)}
+          onprovenance={(report) => (journalProvenance = report)}
         />
-      {/if}
-      <!-- GUI-090's register rule: lv3 is the machine view, where the feed IS
-           the answer and a summary above it is a second, softer telling of
-           what the transcript already says exactly. The card is dropped
-           rather than shrunk — the feed underneath is complete on its own,
-           which is the same reason the card degrades away with JavaScript. -->
-      {#if session.latestResult && session.register !== "lv3"}
-        <LatestResultCard
-          result={session.latestResult}
-          onclose={() => (session.latestResult = null)}
-          onprovenance={provenance.empty ? undefined : () => (provenanceOpen = true)}
-        />
-      {/if}
-      <Feed
-        entries={session.feed}
-        selectedVessel={session.selected}
-        bind:showTrace={journalTrace}
-        bind:composing={journalComposing}
-        onaddnote={(text) => session.addUserNote(text)}
-        oneditnote={(createdAt, text) => session.editUserNote(createdAt, text)}
-        onremovenote={(createdAt) => session.removeUserNote(createdAt)}
-      />
+        {/key}
+      {/snippet}
+      <LabReportPrint work={labWork} />
+      <JournalSections storage={appStorage} bind:collapsed={journalSectionsCollapsed} resultOpen={resultBodyOpen}
+        details={session.inspector ? detailsSection : undefined}
+        result={session.latestResult ? resultSection : undefined}
+        report={labReportOpen ? reportSection : undefined}
+        entries={entriesSection} />
     </div>
   </aside>
 </main>
+</div>
 
 {#if consoleOpen}
   <CommandBar
@@ -1895,64 +2151,14 @@
     missions={lessons.length}
     experiments={codexEntries.length + kidsExperiments.length}
     questions={capabilityPrompts.length}
-    kidsExperiments={kidsExperiments.length}
     {persistenceNotice}
     canclone={labMode === "story" && appSaveRepository !== null}
     {sandboxHasBench}
     onclone={copyStoryBenchToSandbox}
     onenter={enterLab}
-    onmissions={() => {
-      homeOpen = false;
-      missionOpen = true;
-    }}
-    onresearch={() => {
-      homeOpen = false;
-      catalogOpen = true;
-    }}
-    onkids={() => {
-      homeOpen = false;
-      kidsOpen = true;
-    }}
+    onresearch={() => openResearchLibrary()}
     onrename={renameLab}
     onclose={() => (homeOpen = false)}
-  />
-{/if}
-
-{#if missionOpen}
-  <StoryMap
-    missions={lessons}
-    completed={session.completedMissions}
-    active={session.lesson?.lesson.name ?? null}
-    caseBriefed={contaminatedSampleBriefed}
-    oncasebriefed={() => {
-      contaminatedSampleBriefed = true;
-      try {
-        modeStorage?.setItem(CONTAMINATED_SAMPLE_BRIEFED_KEY, "yes");
-      } catch {
-        // The briefing still opens for this visit when storage is blocked.
-      }
-    }}
-    onstart={(file) => void startLesson(file)}
-    onabandon={() => {
-      // Ending it leaves the map open: abandoning a mission is how a
-      // learner gets to choose another one, so it must not close the
-      // place they choose from.
-      session.exitLesson();
-      missionJournalOpen = false;
-    }}
-    onsandbox={() => {
-      missionOpen = false;
-      enterLab("sandbox");
-    }}
-    onexperiments={() => {
-      missionOpen = false;
-      catalogOpen = true;
-    }}
-    onmap={() => {
-      missionOpen = false;
-      mapOpen = true;
-    }}
-    onclose={() => (missionOpen = false)}
   />
 {/if}
 
@@ -1972,7 +2178,7 @@
     }}
     onmap={() => {
       session.closeMissionDebrief();
-      missionOpen = true;
+      openResearchLibrary(true);
     }}
   />
 {/if}
@@ -2000,12 +2206,12 @@
     mode={labMode}
     scope={catalogScope}
     missionVerbs={missionEquipmentVerbs}
-    reactAvailable={session.reactOptions.length > 0}
     {apparatusOut}
     {buretteOut}
     transferVerb={transfer?.verb ?? null}
     mixActive={mix !== null}
     busy={session.busy}
+    onvessel={(kind) => void addVessel(kind)}
     onmeasure={(line) => {
       void session.submit(line);
       pane = "bench";
@@ -2032,54 +2238,6 @@
   <BalanceDrill {session} entries={codexEntries} onclose={() => (drillOpen = false)} />
 {/if}
 
-<!-- ONE index, one surface (GUI-105). `kidsOpen`, `catalogOpen` and
-     `capabilityOpen` survive only as three doors into the SAME list: one
-     opens it whole, one pre-filtered to the first level, one pre-filtered
-     to the reviewed questions. Every existing entry point — the home
-     screen, the story map, the periodic table, the concept map, the tools
-     menu — lands on the same cards, so "can this bench do X?" is asked
-     once and answered over all three populations. -->
-{#if kidsOpen || catalogOpen || capabilityOpen}
-  <Catalog
-    initialLevel={kidsOpen && kidsInitial === null ? "starter" : null}
-    initialSource={capabilityOpen && !kidsOpen && !catalogOpen ? "capability" : null}
-    initialQuestion={capabilityInitial}
-    entries={codexEntries}
-    models={codexModels}
-    kidsEntries={kidsExperiments}
-    prompts={capabilityPrompts}
-    {stepProse}
-    {session}
-    kidsInitial={kidsInitial}
-    {capabilityIds}
-    {codexIds}
-    initial={catalogInitial}
-    onlesson={(file) => {
-      closeCatalog();
-      void startLesson(file);
-    }}
-    onquest={(id) => {
-      const quest = quests.find((item) => item.id === id);
-      if (!quest) return;
-      closeCatalog();
-      void session.startQuest(quest as Parameters<typeof session.startQuest>[0]);
-    }}
-    onsandbox={(entry) => {
-      const brief = briefFor(entry);
-      closeCatalog();
-      if (labMode === "sandbox") {
-        kidsSandboxBrief = brief;
-        catalogScope = "mission";
-        pane = "shelf";
-        homeOpen = false;
-      } else {
-        try { storePendingKidsSandbox(appStorage, brief); } catch { /* sandbox still opens without persisted guidance */ }
-        enterLab("sandbox");
-      }
-    }}
-    onclose={closeCatalog}
-  />
-{/if}
 
 {#if mapOpen}
   <ConceptMap
@@ -2096,7 +2254,7 @@
     onopenkids={(id) => {
       mapOpen = false;
       kidsInitial = id;
-      kidsOpen = true;
+      catalogOpen = true;
     }}
     onopenmission={(file) => {
       mapOpen = false;
@@ -2113,11 +2271,9 @@
     coverage={session.elementCoverage}
     {lessons}
     experiments={codexEntries}
-    onadd={(item) => {
+    onchoose={(item) => {
       tableOpen = false;
-      addReagent(
-        `add v${session.selected + 1} ${item.key} ${defaultAmount(session.register, item.phase)}`,
-      );
+      chooseShelfReagent(item.key);
     }}
     onlesson={(file) => {
       tableOpen = false;
@@ -2144,11 +2300,12 @@
 <!-- GUI-052: which solver answered, on what data, within what bounds, and
      what it declined. Opened from the result card's header and from the
      overflow menu, so it is reachable whether or not a card is showing. -->
-{#if provenanceOpen}
+{#if provenanceOpen || journalProvenance}
   <ProvenanceDrawer
-    report={provenance}
+    report={journalProvenance ?? provenance}
     register={session.register}
-    onclose={() => (provenanceOpen = false)}
+    showFullDetails={journalProvenance !== null}
+    onclose={() => { provenanceOpen = false; journalProvenance = null; }}
   />
 {/if}
 
@@ -2162,10 +2319,7 @@
     onwater={() => {
       const water = session.shelf.find((item) => item.formula === "H2O" && item.phase === "liquid");
       utilityStationOpen = false;
-      setPanelCollapsed("cabinet", false);
-      catalogScope = labMode === "story" ? "unlocked" : "all";
-      if (water) shelfFocusRequest = { key: water.key, nonce: Date.now() };
-      pane = "shelf";
+      if (water) chooseShelfReagent(water.key);
     }}
     onequipment={() => {
       utilityStationOpen = false;
@@ -2306,9 +2460,25 @@
   .console-link:hover {
     text-decoration: underline;
   }
+  .work-area {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    reading-flow: flex-visual;
+  }
+  .work-area[data-guide="left"],
+  .work-area[data-guide="right"] { flex-direction: row; }
+  .work-area[data-guide="bottom"] > main,
+  .work-area[data-guide="right"] > main { order: -1; }
+  @media print {
+    .work-area { display: block; }
+  }
   main {
     display: flex;
     flex: 1;
+    min-width: 0;
     min-height: 0;
   }
   .shelf-pane {
@@ -2335,10 +2505,6 @@
     background: var(--panel);
     display: flex;
     flex-direction: column;
-    min-height: 0;
-  }
-  .pane-body > :global(.feed) {
-    flex: 1;
     min-height: 0;
   }
   .bench-pane {
@@ -2434,6 +2600,7 @@
      the migration remains reviewable while every child component retains its
      semantic token aliases. */
   .topbar {
+    --toolbar-control-height: 40px;
     /* Every row of chrome is a row the bench does not get. The tagline
        moved to the brand's title, which took the header from two lines of
        type to one and 68 px to 52. */
@@ -2511,7 +2678,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    min-height: 40px;
+    min-height: var(--toolbar-control-height);
     padding: 0.35rem 0.45rem 0.35rem 0.55rem;
     border: 1px solid color-mix(in srgb, var(--discovery) 38%, var(--edge));
     border-radius: 999px;
@@ -2573,6 +2740,32 @@
     justify-content: flex-end;
     gap: 0.45rem;
     min-width: 0;
+    font-size: 0.78rem;
+  }
+  .top-controls > :global(.dial),
+  .top-controls > :global(.locale) {
+    position: relative;
+    display: inline-flex;
+  }
+  .top-controls :global(.dial select),
+  .top-controls :global(.locale select) {
+    appearance: none;
+    block-size: var(--toolbar-control-height);
+    padding-inline: 0.55rem 1.5rem;
+    border-radius: var(--radius-sm);
+  }
+  .top-controls > :global(.dial)::after,
+  .top-controls > :global(.locale)::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 0.6rem;
+    top: 50%;
+    width: 0.35rem;
+    height: 0.35rem;
+    border: solid var(--dim);
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
   }
   .tool {
     background: var(--surface-raised);
@@ -2599,7 +2792,7 @@
   }
   .clear-toggle,
   .clear-confirm button {
-    min-height: 40px;
+    min-height: var(--toolbar-control-height);
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
@@ -2631,7 +2824,7 @@
     background: var(--danger);
   }
   .utility-toggle {
-    min-height: 40px;
+    min-height: var(--toolbar-control-height);
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
@@ -2641,10 +2834,10 @@
     color: var(--ink);
     background: var(--surface-raised);
     cursor: pointer;
+    font: inherit;
     font-weight: 650;
   }
   .utility-toggle.file-toggle { min-width: max-content; padding-inline: 0.55rem; }
-  .file-drawer { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
   .document-error { grid-column: 1 / -1; margin: 0; color: var(--danger); }
   .replace-document { max-width: min(24rem, 90vw); color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: .6rem; }
   .replace-document::backdrop { background: rgb(10 18 26 / 60%); }
@@ -2659,9 +2852,11 @@
     position: fixed;
     top: calc(env(safe-area-inset-top) + 58px);
     right: calc(env(safe-area-inset-right) + 1rem);
-    width: min(52rem, calc(100vw - 2rem));
+    width: min(44rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 72px);
+    overflow-y: auto;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
     padding: 0.85rem;
     z-index: 40;
@@ -2669,6 +2864,10 @@
     border-radius: var(--radius-lg);
     background: color-mix(in srgb, var(--surface) 97%, transparent);
     box-shadow: 0 18px 55px var(--shadow-strong);
+  }
+  .menu-about {
+    grid-column: 1 / -1;
+    justify-self: end;
   }
   .utility-group {
     display: flex;
@@ -2855,21 +3054,6 @@
     background: var(--surface);
     box-shadow: 0 10px 32px var(--shadow);
   }
-  /* GUI-130. While a catalogue run is in progress the caption sits over
-     the foot of this pane — 201 px at 1440x900, 288 px at a 32 px root —
-     so the pane reserves exactly that much at its own foot. Its content
-     then ENDS above the caption instead of running under it, and
-     `scroll-padding-bottom` makes every `scrollIntoView` inside the pane
-     respect the same edge.
-
-     The height is a custom property set by `Catalog.svelte` from the
-     caption it measures, because a constant would be right in one regime
-     and wrong in the other. `0px` when no run is in progress, which is
-     every other moment of the session. */
-  :global(html[data-bench-run]) .bench-pane {
-    padding-bottom: var(--run-caption, 0px);
-    scroll-padding-bottom: var(--run-caption, 0px);
-  }
   /* One line. The second was a restatement — "choose what goes on the
      bench" under a cabinet full of bottles, and "observations and
      evidence" under a journal of observations — and it cost 18 px of
@@ -2920,37 +3104,18 @@
     cursor: pointer;
   }
   .panel-collapse:hover { color: var(--primary); border-color: var(--primary); }
-  /* Scroll, do not wrap. Wrapping is how one long word turns a control
-     row into two, which is the thing being removed. */
-  .cabinet-rail {
+  .cabinet-tabs {
     display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 0.4rem;
+    flex: 0 1 auto;
     min-width: 0;
-    margin: 0.45rem 0.55rem 0;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: thin;
-  }
-  .cabinet-tabs,
-  .catalog-scope {
-    display: flex;
-    flex: none;
     overflow: hidden;
     border: 1px solid var(--edge);
-    border-radius: 999px;
+    border-radius: 8px;
     background: var(--surface);
   }
-  .cabinet-tabs button,
-  .catalog-scope button {
-    flex: none;
-    white-space: nowrap;
-    /* 34px and 0.62rem (~10px) put three German words across a 370px
-       panel and the report could not read them. 44px is the touch
-       minimum; the larger type is what makes the words legible. */
-    min-height: 2.75rem;
-    padding: 0.3rem 0.7rem;
+  .cabinet-tabs button {
+    min-height: 34px;
+    padding: 0.18rem 0.42rem;
     border: 0;
     color: var(--dim);
     background: transparent;
@@ -2960,12 +3125,11 @@
     line-height: 1.15;
     cursor: pointer;
   }
+  .cabinet-tabs button { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
   .cabinet-tabs button.active {
     color: var(--primary);
     background: color-mix(in srgb, var(--primary) 10%, var(--surface-raised));
   }
-  .catalog-scope button.active { color: var(--primary); background: color-mix(in srgb, var(--primary) 11%, var(--surface-raised)); }
-  .catalog-scope button:disabled { opacity: .38; cursor: not-allowed; }
   .kids-bench-brief {
     display: grid;
     gap: .35rem;
@@ -3098,8 +3262,7 @@
       height: 32px;
       border-radius: 10px;
     }
-    .mode-pill,
-    .utility-label {
+    .mode-pill {
       display: none;
     }
     .top-controls {

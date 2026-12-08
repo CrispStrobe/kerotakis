@@ -199,7 +199,7 @@ title = "Le dentifrice d'éléphant : la dose de catalyseur change la vitesse d'
 intro = "Activité simulée. Une vraie activité destinée aux enfants n'utilise que du peroxyde d'hydrogène domestique à 3 %, sous la surveillance d'un adulte, avec des lunettes adaptées et des gants. Les démonstrations à l'iodure de potassium ont leur place sur une paillasse scolaire surveillée ; un peroxyde plus concentré est ici une exploration virtuelle, pas une instruction pour la maison."
 part.1 = "Une comparaison équitable : même peroxyde, même savon, mêmes récipients, même temps écoulé. Seule la dose d'iodure de potassium change. Le catalyseur est conservé dans les deux récipients."
 part.2 = "Une horloge commune laisse la dépendance de premier ordre à l'iodure atteindre le modèle visible de gaz et de mousse sans donner à l'un ou l'autre récipient de temps de réaction supplémentaire."
-boundary = "Prédiction : v2 devrait produire plus d'oxygène, bâtir une colonne de mousse plus haute et déborder plus loin dans les mêmes dix secondes. Aucun des deux récipients ne consomme son stock de KI."
+boundary = "Avec la dose la plus élevée, davantage d’oxygène se dégage et la mousse monte plus haut en dix secondes. Dans les deux récipients, la mousse reste sous le bord pendant cet intervalle. L’iodure de potassium est conservé dans les deux récipients."
 
 ["elephant-toothpaste"]
 title = "Le dentifrice d'éléphant : le savon capte l'oxygène, il ne le fabrique pas"

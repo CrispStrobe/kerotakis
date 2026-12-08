@@ -51,10 +51,8 @@ function scrimDepth(): Map<string, number> {
 const DISMISS_ORDER: ReadonlyArray<readonly [flag: string, component: string]> = [
   ["removeRequest", "RemoveVesselDialog.svelte"],
   ["homeOpen", "WorldHome.svelte"],
-  // GUI-105 (#638) retired `CapabilityExplorer.svelte`; `capabilityOpen`
-  // is now a third door onto `Catalog.svelte`, which paints at 50.
-  ["capabilityOpen", "Catalog.svelte"],
-  ["mapOpen", "StoryMap.svelte"],
+  ["catalogOpen", "Catalog.svelte"],
+  ["mapOpen", "ConceptMap.svelte"],
   ["roomOpen", "RoomPicker.svelte"],
   ["utilityStationOpen", "UtilityStation.svelte"],
 ];
@@ -72,24 +70,20 @@ const RECORDED: ReadonlyMap<string, string> = new Map([
       "bench, so a reader in it should not have a vessel dialog underneath.",
   ],
   [
-    "capabilityOpen>mapOpen",
-    "the catalogue surface is dismissed before the map and paints below it (50 < 80).",
-  ],
-  [
-    "capabilityOpen>roomOpen",
+    "catalogOpen>roomOpen",
     "the catalogue surface is dismissed before the room picker and paints below it (50 < 82).",
   ],
   [
-    "capabilityOpen>utilityStationOpen",
+    "catalogOpen>utilityStationOpen",
     "the catalogue surface is dismissed before the station and paints below it (50 < 82).",
   ],
   [
     "mapOpen>roomOpen",
-    "the map is dismissed before the room picker and paints below it (80 < 82).",
+    "the concept map is dismissed before the room picker and paints below it (50 < 82).",
   ],
   [
     "mapOpen>utilityStationOpen",
-    "the map is dismissed before the station and paints below it (80 < 82).",
+    "the concept map is dismissed before the station and paints below it (50 < 82).",
   ],
 ]);
 

@@ -43,7 +43,7 @@ describe("how long an instrument reading stays up", () => {
     const vesselSource = readSource("./Vessel.svelte");
     for (const instrument of [
       "thermometer", "ph_probe", "balance", "pressure_gauge",
-      "volume_meter", "conductivity_meter", "uvvis", "calorimeter",
+      "volume_meter", "conductivity_meter", "uvvis", "calorimeter", "geiger_counter",
     ]) {
       expect([instrument, vesselSource.includes(`latestEffect("${instrument}", INSTRUMENT_READING_MS)`)])
         .toEqual([instrument, true]);
@@ -53,6 +53,23 @@ describe("how long an instrument reading stays up", () => {
 });
 
 describe("the reading a phone can actually read", () => {
+  it("lays out the animated liquid canvas beside the glass SVG", () => {
+    const drawn = draw([], {
+      fluidLookup: (key) => ({ key, srgb: [245, 250, 252], density: 1 }),
+    }).replace(/<!--[\s\S]*?-->/g, "");
+    expect(drawn).toMatch(/<button class="glassbtn[^>]*>\s*<svg[\s\S]*?<\/svg>\s*<canvas[^>]*aria-hidden="true"/);
+    expect(drawn).not.toContain("<foreignObject");
+  });
+
+  it("renders a bounded liquid shape for an inspection instead of a clipped rectangle", () => {
+    const drawn = draw([{
+      kind: "inspect", at: Date.now(), magnitude: 0.5,
+      appearance: { liquidRgb: [250, 250, 250], cloudiness: 0.2, bubbling: false },
+    }]);
+    expect(drawn).toMatch(/<path class="inspection-liquid\b[^"]*" d="[^"]+ A18 18 /);
+    expect(drawn).not.toMatch(/<rect class="inspection-liquid\b/);
+  });
+
   it("prints the number in the page's own type, not in viewBox units", () => {
     const drawn = draw([reading("thermometer", 21.81, "°C")]);
     expect(drawn).toContain('class="instrument-readout');
@@ -82,6 +99,7 @@ describe("the reading a phone can actually read", () => {
       ["conductivity_meter", reading("conductivity_meter", 1280, "µS/cm"), "1,280.0"],
       ["calorimeter", reading("calorimeter", -1.42, "kJ"), "-1.42"],
       ["uvvis", reading("uvvis", 0.482, "AU"), "0.482"],
+      ["geiger_counter", reading("geiger_counter", 35.1, "Bq"), "35.10"],
     ];
     for (const [kind, effect, expected] of cases) {
       const drawn = draw([effect]);
@@ -97,6 +115,13 @@ describe("the reading a phone can actually read", () => {
     expect(drawn).toContain('data-instrument="ph_probe"');
     expect(drawn).not.toContain('data-instrument="thermometer"');
     expect(drawn.match(/class="instrument-readout/g)?.length ?? 0).toBe(1);
+  });
+
+  it("draws the volume meter as a graduated syringe with a plunger and readout", () => {
+    const drawn = draw([reading("volume_meter", 245, "mL")]);
+    for (const part of ["barrel", "piston", "handle", "tick", "value"]) {
+      expect(drawn).toContain(`class="syringe-${part}`);
+    }
   });
 
   it("does not print a unit that is already the instrument's glyph", () => {

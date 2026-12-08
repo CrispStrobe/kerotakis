@@ -1,11 +1,11 @@
 <script lang="ts">
+  import { tick, type Snippet } from "svelte";
   import { typesetFormulaTokens } from "../formula";
   import type { ShelfItem } from "../session.svelte";
-  import { amountUnits, suggestedAmount, type AmountUnit } from "../amounts";
+  import { amountUnits, suggestedReagentDose, type AmountUnit } from "../amounts";
   import {
     SOLUTION_UNITS,
     concentrationOptions,
-    defaultConcentration,
     normaliseConcentration,
     shelfVisibleAt,
     solutionCommand,
@@ -39,6 +39,8 @@
     stockUsed = {},
     bottles = {},
     focusRequest = null,
+    cabinetActions,
+    cabinetFilter,
   }: {
     items: ShelfItem[];
     register: string;
@@ -62,6 +64,8 @@
      * that is absent here is an unlimited supply, in every mode. */
     bottles?: StockLevels;
     focusRequest?: { key: string; nonce: number } | null;
+    cabinetActions?: Snippet;
+    cabinetFilter?: Snippet;
   } = $props();
 
   /**
@@ -94,8 +98,7 @@
    */
   let info = $state<string | null>(null);
   const infoPanelId = (key: string) => `shelf-info-${key}`;
-  // Placeholders only: `toggle` and the focus request both reset these from
-  // `suggestedAmount(…, register)` before the form is shown.
+  // Placeholders only: the reagent's suggested dose is applied when opened.
   let amountValue = $state(0.1);
   let amountUnit = $state<AmountUnit>("mol");
   // E1: "" is the pure compound; "custom" reveals a typed field.
@@ -104,46 +107,61 @@
   function chosenConcentration(): string {
     return concentration === "custom" ? customConcentration : concentration;
   }
-  function resetConcentration(item: ShelfItem) {
-    concentration = defaultConcentration(register, item.key);
-    customConcentration = "";
-    if (concentration && item.phase !== "liquid") amountUnit = "mL";
-    // A stock bottle is measured as a solution: never a drop or a pinch.
-    if (item.stock && !(SOLUTION_UNITS as readonly string[]).includes(amountUnit)) amountUnit = "mL";
+  function doseUnits(item: ShelfItem, token: string): readonly AmountUnit[] {
+    return token || item.stock ? SOLUTION_UNITS : amountUnits(register, item.phase);
   }
 
-  /** One tap narrows to a phase; the chips only exist when useful. */
-  let phase = $state<string | null>(null);
-  // The chips are sorted as they are shown. `phase` itself stays the
-  // English wire value — it is a key, and `filtered` compares it below.
+  function openDose(item: ShelfItem) {
+    open = item.key;
+    const suggested = suggestedReagentDose(item, targetCapacityMl, register);
+    amountValue = suggested.value;
+    amountUnit = suggested.unit;
+    concentration = suggested.concentration;
+    customConcentration = "";
+  }
+
+  function chooseConcentration(item: ShelfItem, token: string) {
+    const previous = suggestedReagentDose(item, targetCapacityMl, register, concentration);
+    const isSuggested = amountValue === previous.value && amountUnit === previous.unit;
+    concentration = token;
+    if (isSuggested || !doseUnits(item, token).includes(amountUnit)) {
+      const suggested = suggestedReagentDose(item, targetCapacityMl, register, token);
+      amountValue = suggested.value;
+      amountUnit = suggested.unit;
+    }
+  }
+
+  /** The filter values keep the engine IDs, independent of display language. */
+  let phase = $state("");
+  let filtersOpen = $state(false);
   const phases = $derived(
     [...new Set(visible.map((s) => s.phase))].sort((a, b) =>
       t(a).localeCompare(t(b), i18n.locale),
     ),
   );
   $effect(() => {
-    if (phase && !phases.includes(phase)) phase = null;
+    if (phase && !phases.includes(phase)) phase = "";
   });
 
   /**
    * GUI-093: the chemistry axis beside the phase one. Roles are derived
    * from engine data (see reagentRoles.ts) over the whole catalogue, so a
-   * material can be classified by the components it names, and the chips
-   * then offer only the roles the visible shelf actually contains.
+   * material can be classified by the components it names. The filter
+   * offers the roles available in the current cabinet scope.
    */
-  let role = $state<ReagentRole | null>(null);
+  let role = $state<ReagentRole | "">("");
   const roleIndex = $derived(deriveShelfRoles(items));
   const rolesOf = (key: string): readonly ReagentRole[] => roleIndex.get(key) ?? [];
   const roles = $derived(
     REAGENT_ROLES.filter((candidate) =>
       // i18n-ok: `candidate` is a role key, not a rendered string, and the
-      // chips keep REAGENT_ROLES' pedagogical order in every language
+      // options keep REAGENT_ROLES' pedagogical order in every language
       // rather than re-sorting acid/base/salt alphabetically per locale.
       visible.some((item) => rolesOf(item.key).includes(candidate)),
     ),
   );
   $effect(() => {
-    if (role && !roles.includes(role)) role = null;
+    if (role && !roles.includes(role)) role = "";
   });
 
   const filtered = $derived(
@@ -158,7 +176,7 @@
 
   /**
    * GUI-093, second half: the shelf is LAID OUT by role, not merely
-   * filterable by one. The chips answer "show me only the acids"; the
+   * filterable by one. The filters answer "show me only the acids"; the
    * headings answer the question a learner asks before they know what to
    * ask for, which is "what kinds of thing are on this shelf".
    *
@@ -168,7 +186,7 @@
    * it a lie. The first role in `REAGENT_ROLES` order is the primary one,
    * and that order is pedagogical rather than alphabetical (see
    * `reagentRoles.ts`), so a substance lands under the most useful thing
-   * it is. The other roles are not lost: the chips still find it, and the
+   * it is. The other roles are not lost: the filters still find it, and the
    * (i) panel names every one of them under "chemical family".
    */
   const primaryRole = (key: string): ReagentRole => rolesOf(key)[0] ?? "unsorted";
@@ -191,11 +209,12 @@
   });
   /**
    * Headings only while they are telling the reader something. A shelf
-   * narrowed to one role already carries its heading in the pressed chip,
+   * narrowed to one role already carries its heading in the filter,
    * and a shelf with a single group would spend a whole row saying what
    * every bottle underneath it already says.
    */
-  const grouping = $derived(role === null && grouped.length > 1);
+  const grouping = $derived(!role && grouped.length > 1);
+  const hasFilters = $derived(phases.length > 1 || roles.length > 1 || (mode === "story" && cabinetFilter !== undefined));
 
   const stockLabel = (count: number) => count === 1 ? t("one use left") : t("{count} uses left", { count });
   const capabilityLabel = (capability: ShelfItem["capability"]) => capability === "modeled_reaction"
@@ -216,28 +235,44 @@
     mole_fraction: t("by amount of substance"),
     volume_fraction: t("by volume"),
   })[basis];
-  /**
-   * What the species chip has always said in a `title`, in text a finger
-   * can reach. Silence is not a clearance: an unassessed species says so.
-   * Returns null only where the safety matrix has a row and it is empty,
-   * which is the one case with nothing to report.
-   */
-  const hazardLine = (item: ShelfItem): string | null => {
-    if (item.hazard_assessed === false) return t("hazards unassessed");
-    const hazards = item.hazards ?? [];
-    return hazards.length > 0 ? hazards.map((hazard) => t(hazard)).join(" · ") : null;
-  };
+  const hazardLabels = (item: ShelfItem) => [...new Set(item.hazards ?? [])];
+  const hazardLine = (item: ShelfItem) => [
+    ...hazardLabels(item).map((label) => t(label).replaceAll("_", " ")),
+    item.hazard_assessed === false ? t("hazards unassessed") : "",
+  ].filter(Boolean).join(" · ");
 
-  /**
-   * Everything the row no longer says, as `<dl>` rows.
-   *
-   * A fact with no answer is left out rather than shown empty: an
-   * appearance nobody recorded and a hazard row that is genuinely blank are
-   * both silence, and a panel of "—" teaches a learner to stop reading it.
-   */
+  function hazardMeaning(label: string): string {
+    switch (label) {
+      // OSHA Hazard Communication, Appendix B (physical hazards).
+      case "oxidiser": return t("Oxidisers can make other materials catch fire more easily or burn more intensely.");
+      case "reducing_agent": return t("A reducing agent donates electrons and can react strongly with an oxidiser.");
+      case "flammable":
+      case "flammable_solid": return t("This material can catch fire and burn.");
+      case "water_reactive": return t("Contact with water can cause a hazardous reaction.");
+      case "corrosive": return t("A corrosive material can damage skin or eyes on contact.");
+      case "irritant": return t("An irritant can inflame skin, eyes or airways.");
+      case "toxic": return t("Exposure to this material can harm health.");
+      case "carcinogen": return t("Exposure can increase the risk of cancer.");
+      case "cryogen": return t("This very cold material can cause cold burns.");
+      case "asphyxiant": return t("It can make the surrounding air unsafe to breathe by reducing available oxygen.");
+      default: return t("The lab registry flags this material for safety review.");
+    }
+  }
+
+  function phaseMeaning(phase: string): string | undefined {
+    switch (phase) {
+      case "aqueous": return t("Aqueous means dissolved in water.");
+      case "liquid": return t("A liquid flows and takes the shape of its container.");
+      case "solid": return t("A solid holds its shape. A powder or crystals can be solid too.");
+      case "gas": return t("A gas expands to fill the space available to it.");
+    }
+  }
+
   function speciesRows(item: ShelfItem): InfoRow[] {
     const rows: InfoRow[] = [{ term: t("physical state"), detail: t(item.phase) }];
-    if (item.appearance) rows.push({ term: t("visual appearance"), detail: t(item.appearance) });
+    if (item.appearance && item.appearance !== item.material_details?.preparation) {
+      rows.push({ term: t("visual appearance"), detail: t(item.appearance) });
+    }
     const families = rolesOf(item.key);
     if (families.length > 0) {
       rows.push({
@@ -257,8 +292,34 @@
           : item.capability === "identity_only" ? "warn" : undefined,
       });
     }
-    const hazards = hazardLine(item);
-    if (hazards) rows.push({ term: t("safety labels"), detail: hazards, tone: "danger" });
+    const labels = hazardLabels(item);
+    const unassessed = item.hazard_assessed !== true;
+    rows.push({
+      term: t("safety labels"),
+      detail: unassessed ? t("hazards unassessed") : labels.length ? "" : t("no safety labels recorded"),
+      tone: unassessed && !labels.length ? "warn" : labels.length ? "danger" : undefined,
+      explanations: labels.map((label) => ({ label: t(label).replaceAll("_", " "), text: hazardMeaning(label) })),
+    });
+    const badge = stockBadge(bottles[item.key], t);
+    if (badge) rows.push({ term: t("in the bottle"), detail: badge });
+    const itemAccess = access_(item.key);
+    if (mode === "story" && itemAccess.available && !itemAccess.loaned) {
+      rows.push({ term: t("shelf stock"), detail: stockLabel(stockRemaining(item, stockUsed)) });
+    }
+    return rows;
+  }
+
+  function moreSpeciesRows(item: ShelfItem): InfoRow[] {
+    const rows: InfoRow[] = [];
+    const phaseDetails = phaseMeaning(item.phase);
+    if (phaseDetails) rows.push({ term: t("physical state"), detail: phaseDetails, block: true });
+    if (typeof item.charge === "number") rows.push({ term: t("charge"), detail: item.charge > 0 ? `+${item.charge}` : String(item.charge) });
+    if (typeof item.density === "number" && item.density > 0) rows.push({
+      term: t("density"),
+      detail: `${item.density.toLocaleString(i18n.locale, { maximumSignificantDigits: 5 })} g/mL`,
+    });
+    if (item.flame) rows.push({ term: t("flame test colour"), detail: t(item.flame) });
+    if (item.stock) rows.push({ term: t("concentration"), detail: item.stock.label });
     const recipe = item.material_details;
     if (recipe) {
       rows.push({
@@ -284,15 +345,12 @@
       }
       rows.push({ term: t("recipe source"), detail: recipe.source_id, block: true });
     }
-    // `stockBadge` answers null for a level it has nothing to say about,
-    // and a row whose value is empty is worse than no row: it teaches the
-    // reader that the panel sometimes has nothing in it.
-    const badge = stockBadge(bottles[item.key], t);
-    if (badge) rows.push({ term: t("in the bottle"), detail: badge });
-    const itemAccess = access_(item.key);
-    if (mode === "story" && itemAccess.available && !itemAccess.loaned) {
-      rows.push({ term: t("shelf stock"), detail: stockLabel(stockRemaining(item, stockUsed)) });
-    }
+    if (!recipe && item.components?.length) rows.push({
+      term: t("ingredients"),
+      detail: item.components.map((key) => t(items.find((candidate) => candidate.key === key)?.name ?? key.replaceAll("_", " "))).join(" · "),
+      block: true,
+    });
+    if (!recipe && item.provenance) rows.push({ term: t("provenance"), detail: item.provenance, block: true });
     return rows;
   }
 
@@ -301,27 +359,22 @@
       open = null;
       return;
     }
-    open = item.key;
-    const suggested = suggestedAmount(item.phase, targetCapacityMl, register);
-    amountValue = suggested.value;
-    amountUnit = suggested.unit;
-    resetConcentration(item);
+    openDose(item);
   }
 
   let handledFocus = -1;
+  let amountForm: HTMLFormElement | undefined = $state();
   $effect(() => {
     if (!focusRequest || focusRequest.nonce === handledFocus) return;
     const item = items.find((candidate) => candidate.key === focusRequest.key);
     if (!item) return;
     handledFocus = focusRequest.nonce;
     query = t(item.name);
-    phase = null;
-    role = null;
-    open = item.key;
-    const suggested = suggestedAmount(item.phase, targetCapacityMl, register);
-    amountValue = suggested.value;
-    amountUnit = suggested.unit;
-    resetConcentration(item);
+    phase = "";
+    role = "";
+    filtersOpen = false;
+    openDose(item);
+    void tick().then(() => amountForm?.querySelector("input")?.focus());
   });
 
   function add(item: ShelfItem, amount: string) {
@@ -335,60 +388,63 @@
 </script>
 
 <section class="shelf" aria-label={t("reagent shelf")}>
+  {#if cabinetActions || hasFilters}
+    <div class="shelf-toolbar">
+      {@render cabinetActions?.()}
+      {#if hasFilters}
+        <!-- Escape from either selector closes the shared disclosure. -->
+        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+        <details class="shelf-filters" bind:open={filtersOpen}
+          onfocusout={(event) => {
+            if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) filtersOpen = false;
+          }}
+          onkeydown={(event) => {
+            if (event.key === "Escape" && filtersOpen) {
+              event.stopPropagation();
+              filtersOpen = false;
+              event.currentTarget.querySelector("summary")?.focus();
+            }
+          }}>
+          <summary>{t("filters")}{#if phase || role}<span class="filter-count">{Number(Boolean(phase)) + Number(Boolean(role))}</span>{/if}</summary>
+          <div class="filter-fields">
+            {#if mode === "story"}{@render cabinetFilter?.()}{/if}
+            {#if phases.length > 1}
+              <label>
+                {t("phase filter")}
+                <select data-filter="phase" bind:value={phase}>
+                  <option value="">{t("all phases")}</option>
+                  {#each phases as p (p)}<option value={p}>{t(p)}</option>{/each}
+                </select>
+              </label>
+            {/if}
+            {#if roles.length > 1}
+              <label>
+                {t("role filter")}
+                <select data-filter="role" bind:value={role}>
+                  <option value="">{t("all families")}</option>
+                  {#each roles as r (r)}<option value={r}>{t(ROLE_LABELS[r])}</option>{/each}
+                </select>
+              </label>
+            {/if}
+          </div>
+        </details>
+      {/if}
+    </div>
+  {/if}
   <input
     type="search"
     placeholder={t("find a substance…")}
     aria-label={t("find a substance")}
+    onfocus={() => (filtersOpen = false)}
     bind:value={query}
   />
-  <!-- One rail, not a stack. The two axes wrapped to four rows of chips on
-       a phone and pushed the shelf itself below the fold, so the filter was
-       larger than the thing it filtered. They remain two radiogroups in
-       this order, so the DOM order — and therefore the tab order — is
-       exactly what it was; they are laid side by side in a single
-       horizontal scroller instead of each wrapping onto new lines. -->
-  {#if phases.length > 1 || roles.length > 1}
-    <div class="filter-rail">
-      {#if phases.length > 1}
-        <div class="phases" role="radiogroup" aria-label={t("phase filter")}>
-          {#each phases as p (p)}
-            <button
-              data-phase={p}
-              role="radio"
-              aria-checked={phase === p}
-              class:on={phase === p}
-              onclick={() => (phase = phase === p ? null : p)}
-            >
-              {t(p)}
-            </button>
-          {/each}
-        </div>
-      {/if}
-      {#if roles.length > 1}
-        <div class="roles" role="radiogroup" aria-label={t("role filter")}>
-          {#each roles as r (r)}
-            <button
-              data-role={r}
-              role="radio"
-              aria-checked={role === r}
-              class:on={role === r}
-              onclick={() => (role = role === r ? null : r)}
-            >
-              {t(ROLE_LABELS[r])}
-            </button>
-          {/each}
-        </div>
-      {/if}
-    </div>
-  {/if}
   <!-- One bottle. Rendered from two places — under a role heading and
        in the flat list — so the row itself can have exactly one
        definition. Duplicating ninety lines of markup to add headings is
        how the two copies drift. -->
   {#snippet shelfRow(item: ShelfItem)}
   {@const access = access_(item.key)}
-  {@const assessed = item.hazard_assessed !== false}
-  {@const hazards = hazardLine(item)}
+  {@const hazardMark = item.hazards?.length ? "warning" : item.hazard_assessed === false ? "unknown" : undefined}
   {@const remaining = mode === "story" ? stockRemaining(item, stockUsed) : Number.POSITIVE_INFINITY}
   {@const bottle = bottles[item.key]}
   {@const emptyBottle = isExhausted(bottle)}
@@ -397,11 +453,6 @@
   {@const depleted = emptyBottle || (access.available && !access.loaned && remaining === 0)}
   {@const usable = access.available && !depleted}
   <li data-phase={item.phase} data-role={primaryRole(item.key)}>
-    <!-- The row carries identity and nothing else: chip, name, formula,
-         and the two states that change what a tap will DO (a mission
-         loan, an empty bottle). Everything descriptive moved behind the
-         (i) — with all of it inline the row wrapped to three lines per
-         substance, and a shelf of ~90 of them was mostly badge. -->
     <div class="row">
       <button
         class="species"
@@ -419,48 +470,40 @@
         }}
         onclick={() => toggle(item)}
       >
-        <SpeciesChip {item} />
-        <span class="name">{t(item.name)}</span>
-        <span class="formula">{typesetFormulaTokens(item.formula)}</span>
-      <!-- GUI-093: the warning arrives at CHOOSING time rather than at
-           pouring time. It is a glyph and not a word because this row is
-           ninety rows long and was already "mostly badge" once; the
-           sentence it stands for is the label a screen reader hears and
-           the tooltip a pointer finds, and it is in full under the (i).
-
-           Three states, and the middle one is the whole point. An
-           assessed hazard wears the triangle. A species nobody has
-           assessed wears a question mark, in dim ink rather than
-           alarming ink, because "we have not looked" is not a warning.
-           A species assessed as carrying no hazard wears NOTHING —
-           silence has to mean "checked, clean" for either mark to mean
-           anything, which is exactly why unassessed may not be allowed
-           to look like it. -->
-      {#if hazards}
-        <span
-          class="hazard"
-          class:unassessed={!assessed}
-          aria-label={hazards}
-          title={hazards}
-        >{assessed ? "\u26a0" : "?"}</span>
-      {/if}
-        {#if access.loaned}<span class="loan">{t("mission kit")}</span>{/if}
-        {#if emptyBottle}<span class="bottle out">{t("empty")}</span>{/if}
-        {#if !access.available}<span class="lock" aria-hidden="true">⌁</span>{/if}
+        <SpeciesChip {item} showHazard={false} />
+        <span class="name" title={t(item.name)}>{t(item.name)}</span>
+        <span class="species-meta" class:with-status={access.loaned || depleted || !access.available}>
+          <span class="formula" title={typesetFormulaTokens(item.formula)}>{typesetFormulaTokens(item.formula)}</span>
+          {#if access.loaned && !depleted}<span class="stock-state loan">{t("mission kit")}</span>{/if}
+          {#if depleted}<span class="stock-state out">{t("empty")}</span>{/if}
+          {#if !access.available && !depleted}<span class="stock-state lock" title={lockNote(access, t, cabinet)}>⌁</span>{/if}
+        </span>
       </button>
       <InfoToggle
         expanded={info === item.key}
         controls={infoPanelId(item.key)}
-        label={t("about {name}", { name: t(item.name) })}
+        label={[t("about {name}", { name: t(item.name) }), hazardLine(item)].filter(Boolean).join(" · ")}
+        indicator={hazardMark}
         onclick={() => (info = info === item.key ? null : item.key)}
       />
     </div>
     {#if info === item.key}
-      <InfoPanel id={infoPanelId(item.key)} rows={speciesRows(item)} />
+      {@const moreRows = moreSpeciesRows(item)}
+      <section class="substance-info" id={infoPanelId(item.key)} aria-label={t("about {name}", { name: t(item.name) })}>
+        <header><strong>{t(item.name)}</strong> <span>{typesetFormulaTokens(item.formula)}</span></header>
+        <InfoPanel id={`${infoPanelId(item.key)}-facts`} rows={speciesRows(item)} />
+        {#if moreRows.length > 0}
+          <details class="substance-more">
+            <summary>{t("more about this substance")}</summary>
+            <InfoPanel id={`${infoPanelId(item.key)}-more`} rows={moreRows} />
+          </details>
+        {/if}
+      </section>
     {/if}
     {#if open === item.key}
       {#if usable}
         <form
+          bind:this={amountForm}
           class="amounts"
           aria-label={t("amount of {name}", { name: t(item.name) })}
           onsubmit={(e) => {
@@ -496,14 +539,15 @@
             >+</button>
           </div>
           <select aria-label={t("unit")} bind:value={amountUnit}>
-            {#each concentration || item.stock ? SOLUTION_UNITS : amountUnits(register, item.phase) as unit (unit)}
+            {#each doseUnits(item, concentration) as unit (unit)}
               <option value={unit}>{unit}</option>
             {/each}
           </select>
           {#if concentrationOptions(register, item.key).length}
-            <select aria-label={t("concentration")} bind:value={concentration}>
+            <select aria-label={t("concentration")} value={concentration}
+              onchange={(event) => chooseConcentration(item, event.currentTarget.value)}>
               {#each concentrationOptions(register, item.key) as option (option.token)}
-                <option value={option.token}>{option.token || t("pure substance")}</option>
+                <option value={option.token}>{option.token.replace(/([M%])$/, " $1") || t("pure substance")}</option>
               {/each}
               <option value="custom">{t("custom concentration")}</option>
             </select>
@@ -519,13 +563,9 @@
             {/if}
           {/if}
           <button class="add-amount" type="submit">{t("add")}</button>
-          {#if item.phase === "liquid"}
-            <!-- Short enough to share a line. The sentence it was is
-                 still here, as the tooltip. -->
-            <small title={t("selected vessel capacity: {capacity} mL", { capacity: targetCapacityMl })}>
-              {t("vessel: {capacity} mL", { capacity: targetCapacityMl })}
-            </small>
-          {/if}
+          <small title={t("selected vessel capacity: {capacity} mL", { capacity: targetCapacityMl })}>
+            {item.stock ? `${item.stock.label} · ` : ""}{t("vessel: {capacity} mL", { capacity: targetCapacityMl })}
+          </small>
         </form>
       {:else if !access.available}
         <p class="stock-lock">{lockNote(access, t, cabinet)}</p>
@@ -580,115 +620,51 @@
     flex-direction: column;
     min-height: 0;
   }
-  /* The rail scrolls; the groups inside it never wrap. `flex: none` on the
-     chips matters as much as `nowrap` — without it they shrink to fit and
-     "Oxidationsmittel" becomes an ellipsis instead of scrolling.
-
-     `flex: none` on the RAIL is not cosmetic either, and it is the fix for
-     the owner's report that "Feststoff", "Flüssigkeit" and "Gas" were
-     drawn over the bottles. A horizontal scroller is a scroll container in
-     both axes, so its automatic minimum HEIGHT is zero; as a flex item of
-     this column it was then shrunk in proportion with everything else. The
-     list below it has thousands of pixels of content, so the negative free
-     space was thousands of pixels, and the rail's share of it was more
-     than the rail: measured at 390 px and 320 px wide it stood 5 px tall
-     with 23 px chips inside, which is exactly a row of phase words clipped
-     to a sliver and sharing pixels with the first reagent row. The list is
-     the only thing here that may absorb the shrink. */
-  .filter-rail {
+  .shelf-toolbar {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: .25rem;
+    flex: none;
+    margin: .35rem .55rem 0;
+  }
+  .shelf-filters { flex: none; }
+  .shelf-filters summary {
+    height: 100%;
+    min-height: 36px;
     display: flex;
     align-items: center;
-    flex: none;
-    flex-wrap: nowrap;
-    /* Without this the scroller reports its content's min-content width up
-       to the pane and the 320px page gains a horizontal scrollbar — the
-       overflow has to happen HERE, which is the whole point of the rail. */
-    min-width: 0;
-    gap: 0.5rem;
-    margin: 0.4rem 0.65rem 0;
-    padding-bottom: 0.28rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: thin;
-  }
-  .phases {
-    display: flex;
-    flex: none;
-    flex-wrap: nowrap;
-    gap: 0.25rem;
-    margin: 0;
-  }
-  /* Both chip rows also carry the touch minimum the cabinet rail directly
-     above them already carries. They are the same kind of control — "what
-     is this cabinet showing" — and a 23 px chip beside a 44 px one was
-     both the harder target and the smaller word. */
-  .filter-rail button {
-    flex: none;
-    min-height: 2.75rem;
-    white-space: nowrap;
-  }
-  .phases button {
-    --phase-color: var(--primary);
-    background: color-mix(in srgb, var(--phase-color) 7%, var(--surface));
-    border: 1px solid color-mix(in srgb, var(--phase-color) 35%, var(--edge));
-    border-radius: 999px;
-    color: color-mix(in srgb, var(--phase-color) 76%, var(--ink));
-    font: inherit;
-    font-size: 0.74rem;
-    padding: 0.15rem 0.6rem;
-    cursor: pointer;
-  }
-  .phases button.on {
+    gap: .24rem;
+    padding: .18rem .38rem;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    background: var(--surface-raised);
     color: var(--ink);
-    border-color: var(--phase-color);
-    background: color-mix(in srgb, var(--phase-color) 18%, var(--surface));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--phase-color) 28%, transparent);
-  }
-  .phases button[data-phase="liquid"] { --phase-color: var(--instrument); }
-  .phases button[data-phase="gas"] { --phase-color: var(--discovery); }
-  .phases button[data-phase="solid"] { --phase-color: var(--action); }
-  /* The chemistry axis reads as a second row of the same chip, one step
-     quieter than the phase row above it: the phase filter is where the
-     eye lands first, and two equally loud rows would compete. */
-  .roles {
-    display: flex;
-    flex: none;
-    flex-wrap: nowrap;
-    gap: 0.25rem;
-    margin: 0;
-  }
-  /* A hairline where the axes meet, so one long row still reads as two
-     questions rather than eleven unrelated chips. */
-  .phases + .roles {
-    border-left: 1px solid var(--edge);
-    padding-left: 0.5rem;
-  }
-  .roles button {
-    --role-color: var(--dim);
-    background: transparent;
-    border: 1px dashed color-mix(in srgb, var(--role-color) 40%, var(--edge));
-    border-radius: 999px;
-    color: color-mix(in srgb, var(--role-color) 80%, var(--ink));
-    font: inherit;
-    font-size: 0.72rem;
-    padding: 0.12rem 0.55rem;
+    font-size: .72rem;
     cursor: pointer;
+    list-style: none;
   }
-  .roles button.on {
-    color: var(--ink);
-    border-style: solid;
-    border-color: var(--role-color);
-    background: color-mix(in srgb, var(--role-color) 16%, var(--surface));
+  .shelf-filters summary::-webkit-details-marker { display: none; }
+  .shelf-filters summary::after { content: "⌄"; }
+  .shelf-filters[open] summary { border-color: var(--primary); }
+  .filter-count { color: var(--primary); font-weight: 800; }
+  .filter-fields {
+    position: absolute;
+    inset-inline: 0;
+    top: calc(100% + .25rem);
+    display: grid;
+    gap: .4rem;
+    padding: .45rem;
+    border: 1px solid var(--edge);
+    border-radius: 9px;
+    background: var(--surface);
+    box-shadow: 0 8px 20px var(--overlay-shadow);
   }
-  .roles button[data-role="acid"] { --role-color: var(--warning); }
-  .roles button[data-role="base"] { --role-color: var(--instrument); }
-  .roles button[data-role="oxidiser"],
-  .roles button[data-role="reducer"] { --role-color: var(--discovery); }
-  .roles button[data-role="metal"] { --role-color: var(--action); }
-  .roles button[data-role="indicator"] { --role-color: var(--primary); }
-  /* "Unsorted" is a gap in the data, not a category — it stays grey so it
-     never reads as a chemical family of its own. */
-  .roles button[data-role="unsorted"] { --role-color: var(--dim); font-style: italic; }
+  .filter-fields :global(label) { display: grid; gap: .15rem; color: var(--dim); font-size: .7rem; }
+  .filter-fields :global(select) { width: 100%; min-height: 34px; font: inherit; }
+  .shelf-filters:not([open]) .filter-fields { display: none; }
   .none {
     hyphens: auto;
     overflow-wrap: anywhere;
@@ -713,15 +689,16 @@
     border-top: 1px solid var(--edge);
   }
   input[type="search"] {
-    margin: 0.65rem;
+    flex: none;
+    margin: .35rem .55rem;
     background: var(--panel-raised);
     border: 1px solid var(--edge);
-    border-radius: 11px;
+    border-radius: 8px;
     color: var(--ink);
     font: inherit;
-    font-size: 0.85rem;
-    padding: 0.55rem 0.7rem;
-    min-height: 44px;
+    font-size: .8rem;
+    padding: .25rem .5rem;
+    min-height: 36px;
   }
   input[type="search"]:focus {
     border-color: var(--primary);
@@ -734,9 +711,7 @@
     overflow-y: auto;
   }
   /* GUI-093. When the headings are drawn the SCROLLER moves out here, to
-     the one element that owns every group: the comment on `.filter-rail`
-     explains why the list must stay the only flex item that absorbs the
-     shrink, and with a `<ul>` per group that is no longer a `<ul>`. The
+     the one element that owns every group: the list stays the flexible part of the shelf. The
      inner lists give their overflow back so a group cannot grow a scrollbar
      of its own inside the one that already exists. */
   /* GUI-122 — a floor under the shrink, not a change to who absorbs it.
@@ -786,65 +761,34 @@
     letter-spacing: 0;
   }
   .group:first-child .group-head { padding-top: 0.2rem; }
-  /* The honest gap reads as one: same italic the `unsorted` chip wears. */
   .group[aria-labelledby$="unsorted"] .group-head { font-style: italic; }
-  /* The hazard mark. Two glyphs, three states — the third is no glyph at
-     all, and it is the reason the unassessed one may not borrow this
-     colour. `flex: none` so a long substance name cannot squeeze it away,
-     which would turn a warning into an ellipsis. */
-  .hazard {
-    flex: none;
-    min-width: 0.85rem;
-    padding: 0.04rem 0.16rem;
-    border-radius: 5px;
-    color: var(--warning);
-    background: color-mix(in srgb, var(--warning) 13%, transparent);
-    font-size: 0.6rem;
-    font-weight: 900;
-    line-height: 1.2;
-    text-align: center;
-  }
-  .hazard.unassessed {
-    color: var(--dim);
-    background: color-mix(in srgb, var(--dim) 12%, transparent);
-    font-weight: 800;
-  }
   .row {
-    display: flex;
-    align-items: stretch;
-    gap: 0.3rem;
-    margin-bottom: 0.32rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .25rem;
+    margin-bottom: .2rem;
   }
   .species {
     --phase-color: var(--primary);
-    width: 100%;
-    display: flex;
-    /* Still allowed to wrap, but it rarely has to now that the capability
-       badge and the stock counts sit behind the (i): chip + a German name
-       + a formula is one line for almost everything on the shelf. Wrapping
-       stays the fallback because truncating a chemical name — which is what
-       `nowrap` would do to "Natriumhydrogencarbonat" — hides the one word
-       the reader actually needs. */
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 19px minmax(0, 1.35fr) minmax(0, 1fr);
     align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.32rem;
-    background: color-mix(in srgb, var(--phase-color) 5%, var(--surface-raised));
+    gap: .3rem;
+    min-width: 0;
+    min-height: 40px;
+    padding: .21rem .36rem;
     border: 1px solid color-mix(in srgb, var(--phase-color) 13%, transparent);
-    border-left: 3px solid color-mix(in srgb, var(--phase-color) 72%, var(--edge));
-    border-radius: 11px;
+    border-inline-start: 3px solid color-mix(in srgb, var(--phase-color) 72%, var(--edge));
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--phase-color) 5%, var(--surface-raised));
     color: var(--ink);
     font: inherit;
-    font-size: 0.85rem;
-    text-align: left;
-    padding: 0.55rem 0.6rem;
+    font-size: .78rem;
+    line-height: 1.16;
+    text-align: start;
     cursor: pointer;
-    min-height: 40px;
-    /* The row is the flexible half of `.row`; the (i) beside it is fixed. */
-    flex: 1;
-    min-width: 0;
-    margin-bottom: 0;
   }
+  .species > :global(.chip) { width: 19px; height: 19px; }
   li[data-phase="liquid"] .species { --phase-color: var(--instrument); }
   li[data-phase="gas"] .species { --phase-color: var(--discovery); }
   li[data-phase="solid"] .species { --phase-color: var(--action); }
@@ -859,38 +803,30 @@
   .species.locked { opacity: .62; border-color: color-mix(in srgb, var(--edge) 75%, transparent); cursor: pointer; filter: saturate(.55); }
   .species.depleted { opacity: .72; border-color: color-mix(in srgb, var(--warning) 38%, var(--edge)); cursor: pointer; }
   .species.locked:hover .name { color: var(--ink); }
-  .lock { color: var(--dim); font-weight: 900; }
-  .loan { padding: .12rem .28rem; border-radius: 6px; color: var(--instrument); background: color-mix(in srgb, var(--instrument) 11%, var(--surface)); font-size: .48rem; font-weight: 850; text-transform: uppercase; }
-  /* Only the empty bottle stays on the row. A LEVEL is a quantity and
-     belongs behind the (i) with the other numbers; an empty one changes
-     what the next tap does, so it has to be visible without one. */
-  .bottle.out { margin-left: auto; flex: none; padding: .12rem .3rem; border-radius: 6px; color: var(--warning); background: color-mix(in srgb, var(--warning) 13%, transparent); font-size: .54rem; font-weight: 800; line-height: 1.15; white-space: nowrap; }
+  .stock-state { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .58rem; font-weight: 750; }
+  .loan { color: var(--instrument); }
+  .out { color: var(--warning); }
+  .lock { color: var(--dim); }
   .stock-lock { hyphens: auto; overflow-wrap: anywhere; margin: 0 .2rem .5rem; padding: .5rem; border-left: 3px solid var(--instrument); border-radius: 7px; color: var(--dim); background: color-mix(in srgb, var(--instrument) 7%, transparent); font-size: .68rem; line-height: 1.35; }
   .depleted-note { border-left-color: var(--warning); background: color-mix(in srgb, var(--warning) 7%, transparent); }
-  .name {
-    /* `flex: 1` means a zero basis, so the name took whatever the rest of
-       the line left it. For a mixture the registry writes out in full —
-       "H2O + NaCl + CH3COOH" beside a lock badge — that was TWO pixels at
-       320px: a row that said everything except the word the reader came
-       for, and a `.name` narrower than one character of it. A floor makes
-       the row wrap instead, which is what `flex-wrap` on it is for: the
-       name keeps a readable column and the formula moves underneath.
-       Measured on the built payload — the narrowest name on a 320px
-       cabinet goes from 2px to 70px, and no page gains a scrollbar.
-
-       "Wasserstoffperoxid" is still wider than the 240px pane it lives in.
-       The document carries `lang` (i18n.svelte.ts sets it on every locale
-       change), so `hyphens: auto` can break the compound where German
-       allows; `overflow-wrap: anywhere` is the fallback for the names no
-       hyphenation dictionary knows. */
-    flex: 1 1 8ch;
-    min-width: 8ch;
-    hyphens: auto;
+  .name, .formula {
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
     overflow-wrap: anywhere;
   }
-  .formula {
-    color: var(--dim);
-  }
+  .name { hyphens: auto; }
+  .species-meta { min-width: 0; text-align: end; }
+  .formula { color: var(--dim); font-size: .76rem; }
+  .with-status .formula { -webkit-line-clamp: 1; line-clamp: 1; }
+  .substance-info { margin: 0 0 .4rem; overflow-wrap: anywhere; }
+  .substance-info header { display: flex; flex-wrap: wrap; gap: .15rem .4rem; padding: .25rem .4rem; font-size: .73rem; }
+  .substance-info header span { color: var(--dim); }
+  .substance-more { font-size: .7rem; }
+  .substance-more summary { margin-inline: .35rem; padding: .22rem 0; color: var(--primary); cursor: pointer; }
   .amounts {
     /* At most two rows at every width this pane is ever given, and the
        wrapping does the deciding rather than a media query.
