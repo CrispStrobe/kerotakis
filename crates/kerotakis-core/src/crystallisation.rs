@@ -521,7 +521,7 @@ pub fn holds_solid(vessel: &Vessel, salt: &str) -> bool {
 /// and the dissolved amount rises with `x`, the root is unique.
 pub fn dissolvable_moles(vessel: &Vessel, salt: &str, solid_moles: f64) -> Option<f64> {
     let curve = curve_for(salt).filter(|c| c.runtime_admitted)?;
-    if !(solid_moles > 0.0) {
+    if solid_moles.is_nan() || solid_moles <= 0.0 {
         return None;
     }
     let dissolved0 = match binary_solution(vessel) {
