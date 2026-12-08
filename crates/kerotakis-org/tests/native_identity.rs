@@ -94,7 +94,11 @@ fn the_tranche_only_grows_deliberately() {
         // GRVFOGOEDUUMBP-UHFFFAOYSA-N fetched from PubChem (CID 14804).
         // Its booking ion `HS-` is an aqueous-basis row with no InChIKey,
         // as `SCN-` is, so it joins no tranche.
-        118,
+        //
+        // 118 -> 120 for `methyl_acetate` and `cyclohexene` (WS-E): bulk
+        // rows that reaction families must name; keys PubChem CID 6584
+        // and CID 8079, recomputed here.
+        120,
         "structures were added or removed — update this pin and say why \
          in the same commit"
     );
