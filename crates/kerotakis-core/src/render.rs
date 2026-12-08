@@ -134,6 +134,22 @@ fn grams_amount(locale: Locale, value: f64) -> String {
     si_amount(locale, value, "g")
 }
 
+/// Render a share without rounding partial extraction to absence or completion.
+fn extraction_percent(locale: Locale, fraction: f64) -> String {
+    let percent = if fraction == 0.0 {
+        "0".to_string()
+    } else if fraction == 1.0 {
+        "100".to_string()
+    } else if fraction > 0.0 && fraction < 0.0001 {
+        "<0.01".to_string()
+    } else if fraction < 1.0 && fraction > 0.9999 {
+        ">99.99".to_string()
+    } else {
+        format!("{:.2}", fraction * 100.0)
+    };
+    locale.number(percent)
+}
+
 // ── The tables a coverage gate can walk ──────────────────────────────
 //
 // Four vocabularies below were written inline as `match` arms, which is
@@ -2773,8 +2789,8 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                         "{species}: {staged}% extracted ({single}% in one equal-total-solvent stage), K={k}",
                         &[
                             ("species", species_name(locale, &split.species)),
-                            ("staged", &locale.number(format!("{:.1}", split.staged_efficiency * 100.0))),
-                            ("single", &locale.number(format!("{:.1}", split.single_stage_efficiency * 100.0))),
+                            ("staged", &extraction_percent(locale, split.staged_efficiency)),
+                            ("single", &extraction_percent(locale, split.single_stage_efficiency)),
                             ("k", &locale.number(format!("{:.3}", split.partition_k))),
                         ],
                     )
@@ -5809,6 +5825,28 @@ mod quantity_tests {
     use super::*;
     use crate::units::Moles;
     use crate::vessel::VesselId;
+
+    #[test]
+    fn extraction_percent_preserves_trace_and_residual_shares() {
+        for (fraction, expected) in [
+            (0.0, "0"),
+            (0.000_001, "<0.01"),
+            (0.0001, "0.01"),
+            (0.979_135, "97.91"),
+            (0.999_790, "99.98"),
+            (0.9999, "99.99"),
+            (0.999_999, ">99.99"),
+            (1.0, "100"),
+        ] {
+            assert_eq!(extraction_percent(Locale::EN, fraction), expected);
+            for locale in ["de", "fr"] {
+                assert_eq!(
+                    extraction_percent(Locale::parse(locale), fraction),
+                    expected.replace('.', ",")
+                );
+            }
+        }
+    }
 
     #[test]
     fn a_real_trace_amount_never_renders_as_zero() {

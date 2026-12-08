@@ -1,3 +1,5 @@
+import type { EmulsionPlayback } from "./emulsionMotion";
+
 /**
  * GUI-059: effect magnitudes — maps engine event amounts onto visual
  * scale factors for the vessel's transient effects. Every factor names
@@ -37,6 +39,7 @@ export interface FilterResidue {
 
 /** Engine-computed still cut used to configure the physical rig. */
 export interface DistillationRun {
+  cutMoles: number;
   waterMoles: number;
   ethanolMoles: number;
   startK: number;
@@ -52,6 +55,8 @@ export interface DrainRun {
   moles: number;
   lowerColour?: string;
   upperColour?: string;
+  lowerVolumeL?: number;
+  upperVolumeL?: number;
 }
 
 export interface MagneticSolid {
@@ -87,6 +92,7 @@ export interface SettlingRun {
 export interface CentrifugePopulation extends SettlingPopulation {
   particleSizeAssumed: boolean;
   particleDensityKgM3: number;
+  suspendedFraction?: number;
 }
 
 export interface CentrifugeRun {
@@ -108,6 +114,7 @@ export interface StirredSolid {
   name: string;
   moles: number;
   colour: string;
+  liftedFraction: number;
 }
 
 export interface StirRun {
@@ -151,6 +158,11 @@ export interface IrradiationRun {
   photolysisCoupled: boolean;
 }
 
+export interface ElectrodeGas {
+  species: string;
+  moles: number;
+}
+
 export interface ElectrolysisRun {
   species: string;
   amps: number;
@@ -172,6 +184,9 @@ export interface ElectrolysisRun {
   anodeMoles?: number;
   cathodeSpecies?: string;
   cathodeMoles?: number;
+  anodeGas?: ElectrodeGas;
+  cathodeGas?: ElectrodeGas;
+  deposit?: { name: string; moles: number; colour: string };
   /**
    * Fraction of the delivered charge that reached `species`.
    *
@@ -254,6 +269,12 @@ export interface PhaseChangeRun {
   atK: number;
   /** K away from the pure solvent's transition; negative when solutes lowered it. */
   shiftedByK: number;
+  /** Previous and final positions of this material in the drawn solid bed. */
+  bed?: {
+    before: { y: number; h: number };
+    after: { y: number; h: number };
+    colour: string;
+  };
   /** Vessel pressure that set the boiling point, kPa — routed boils only. */
   pressureKpa?: number;
   /** Which correlation answered, or why none did — routed boils only. */
@@ -280,6 +301,7 @@ export interface EmulsionRun {
   dispersedVolumeL: number;
   /** Seconds for half the dispersed phase to coalesce back out. */
   halfLifeSeconds: number;
+  playback?: EmulsionPlayback;
 }
 
 /** Engine-computed anaerobic run: what the yeast ate, made, and how long for. */
@@ -329,17 +351,16 @@ export interface ExtractionSolute {
   remaining: number;
   /** Fraction taken across all stages, 0-1. */
   stagedEfficiency: number;
+  singleStageEfficiency?: number;
 }
 
-/**
- * A solvent extraction, which moved solutes between two vessels and drew
- * no transfer at all before GUI-131.
- */
+/** The engine's final aqueous and solvent shares and equal-budget comparison. */
 export interface ExtractionRun {
   solvent: string;
-  /** How many times the solvent was used. The reason staging is taught. */
+  totalSolventMoles: number;
   stages: number;
   solutes: ExtractionSolute[];
+  retained: { species: string; moles: number }[];
 }
 
 /** Engine-computed persistence of a newly formed foam head. */
@@ -834,6 +855,8 @@ export interface Effect {
   target?: number;
   /** Computed endpoint, used by thermal presentation without duplicating state. */
   temperatureK?: number;
+  /** Starting point paired with temperatureK by a temperature_changed event. */
+  temperatureFromK?: number;
   /** Scalar emitted by an engine-owned measurement event. */
   reading?: number;
   /** Unit emitted with the measurement. */
@@ -848,7 +871,9 @@ export interface Effect {
   operation?: "pour" | "filter" | "drain" | "magnet" | "distil" | "cell" | "extract";
   /** Computed pre-transfer source-liquid colour, captured before scene replacement. */
   fluidColour?: string;
-  /** Engine-scene solids left on the paper during a filtration. */
+  /** Source liquid shown passing through the filter after an accepted transfer. */
+  filtrateVolumeL?: number;
+  /** Suspended solids separated from that source liquid. */
   filterResidue?: FilterResidue[];
   /** Boiling range, column and energy bill emitted by the VLE solver. */
   distillation?: DistillationRun;
@@ -1391,53 +1416,34 @@ export function liquidGasEffect(effects: readonly Effect[], now: number): Effect
  * uses the same 0.1 mL visibility threshold at 1 atm. The rest is an
  * illustrative logarithmic scale, not a count of physical bubbles.
  */
-export function effervescenceStrength(effect: Effect, liquidLitres: number, temperatureK: number): number {
+export function effervescenceStrength(effect: Effect, liquidLitres: number, temperatureK: number, pressurePa = 101325): number {
   const moles = effect.reading ?? 0;
-  const gasMillilitres = moles * 8.314462618 * temperatureK * 1e6 / 101325;
+  const pressure = Number.isFinite(pressurePa) && pressurePa > 0 ? pressurePa : 101325;
+  const gasMillilitres = moles * GAS_CONSTANT_J_PER_MOL_K * temperatureK * 1e6 / pressure;
   if (!Number.isFinite(gasMillilitres) || gasMillilitres < 0.1) return 0;
   const effectiveLiquidLitres = Math.max(0.005, liquidLitres);
   const volumeRatio = gasMillilitres / (1000 * effectiveLiquidLitres);
   const amount = Math.log1p(volumeRatio / 0.12) / Math.log1p(6 / 0.12);
   const rate = effect.gasProduction?.molesPerSecond;
   if (rate === undefined || rate <= 0) return Math.min(1, 0.02 + amount);
-  const ratePerLitre = rate / effectiveLiquidLitres;
+  // Compare volumetric flow to the same molar calibration at room conditions.
+  const ratePerLitre = rate / effectiveLiquidLitres * (temperatureK / 298.15) * (101325 / pressure);
   const flow = Math.log1p(ratePerLitre / 0.025) / Math.log1p(0.5 / 0.025);
   return Math.min(1, 0.02 + 0.78 * flow + 0.2 * amount);
 }
 
-/**
- * Bubbles drawn at ONE electrode from the charge that passed, 1–8. Charge is
- * the honest driver: the engine names the moles of only one product, and the
- * counter-electrode's half-reaction is not on the wire, so both electrodes
- * are sized by the coulombs they shared rather than by an invented ratio.
- */
-export function electrodeBubbles(coulombs: number): number {
-  if (!(coulombs > 0)) return 1;
-  return Math.max(1, Math.min(8, Math.round(1 + 7 * scale(Math.log10(coulombs), 0, 3))));
-}
-
-/**
- * Bubbles at each electrode, and what drove the split.
- *
- * With both half-reactions on the wire the COUNT IS THE RATIO: water
- * splitting evolves two moles of hydrogen at the cathode for every mole of
- * oxygen at the anode, so the cathode draws twice the bubbles — which is the
- * one observation the experiment is run to make. Without them, both fall
- * back to the charge the electrodes shared: equal by definition, therefore
- * never a guess, and equally never the ratio.
- */
+/** Split a bounded visible population by the two reported gas amounts. */
 export function electrodePairBubbles(
-  coulombs: number,
-  anodeMoles?: number,
-  cathodeMoles?: number,
-): { anode: number; cathode: number; source: "moles" | "charge" } {
-  const shared = electrodeBubbles(coulombs);
-  const a = Number(anodeMoles);
-  const c = Number(cathodeMoles);
-  if (!(a > 0) || !(c > 0)) return { anode: shared, cathode: shared, source: "charge" };
-  const larger = Math.max(a, c);
-  const scaled = (n: number) => Math.max(1, Math.min(8, Math.round(shared * (n / larger))));
-  return { anode: scaled(a), cathode: scaled(c), source: "moles" };
+  strength: number,
+  anodeMoles = 0,
+  cathodeMoles = 0,
+): { anode: number; cathode: number } {
+  const largest = Math.max(anodeMoles, cathodeMoles);
+  if (!(largest > 0)) return { anode: 0, cathode: 0 };
+  // An even maximum preserves the 2:1 water-splitting comparison in a small view.
+  const count = 2 * (1 + Math.round(5 * scale(strength, 0, 1)));
+  const scaled = (n: number) => n > 0 ? Math.max(1, Math.round(count * n / largest)) : 0;
+  return { anode: scaled(anodeMoles), cathode: scaled(cathodeMoles) };
 }
 
 /**
@@ -2130,20 +2136,25 @@ export function effectFromEvent(e: EngineEvent): Effect | null {
         extracted: Number(row.extracted ?? 0),
         remaining: Number(row.remaining ?? 0),
         stagedEfficiency: Number(row.staged_efficiency ?? 0),
+        singleStageEfficiency: typeof row.single_stage_efficiency === "number" ? row.single_stage_efficiency : undefined,
       }));
+      const retained = Array.isArray(e.retained) ? (e.retained as Record<string, unknown>[]) : [];
       const best = solutes.reduce((most, row) => Math.max(most, row.stagedEfficiency), 0);
+      const stages = Math.max(1, Number(e.stages ?? 1));
       return {
         kind: "extract",
         at: now,
-        durationMs: 4200,
+        durationMs: 2400 + 420 * Math.min(5, stages),
         magnitude: Math.max(0, Math.min(1, best)),
         source: Number(e.from ?? 0),
         target: Number(e.to ?? 0),
         operation: "extract",
         extraction: {
           solvent: String(e.solvent ?? ""),
-          stages: Math.max(1, Number(e.stages ?? 1)),
+          totalSolventMoles: Number(e.total_solvent ?? 0),
+          stages,
           solutes,
+          retained: retained.map((row) => ({ species: String(row.species ?? ""), moles: Number(row.moles ?? 0) })),
         },
       };
     }
@@ -2498,17 +2509,25 @@ export function effectFromEvent(e: EngineEvent): Effect | null {
         reading: Number(e.moles ?? 0),
         unit: "mol",
       };
-    case "distilled":
+    case "distilled": {
+      const waterMoles = Number(e.water ?? 0);
+      const ethanolMoles = Number(e.ethanol ?? 0);
+      const cutMoles = Array.isArray(e.components) && e.components.length
+        ? e.components.reduce((sum, component) => Array.isArray(component) ? sum + Number(component[1]) : sum, 0)
+        : waterMoles + ethanolMoles;
+      const magnitude = Math.min(1, Math.log1p(Math.max(0, cutMoles) / .02) / Math.log1p(5 / .02));
       return {
         kind: "evaporate",
         at: now,
-        magnitude: steamMag(e),
+        magnitude,
+        durationMs: 2600 + Math.round(1600 * magnitude),
         source: Number(e.from ?? 0),
         target: Number(e.to ?? 0),
         operation: "distil",
         distillation: {
-          waterMoles: Number(e.water ?? 0),
-          ethanolMoles: Number(e.ethanol ?? 0),
+          cutMoles,
+          waterMoles,
+          ethanolMoles,
           startK: Number(e.at ?? 0),
           endK: Number(e.ended ?? e.at ?? 0),
           stages: Math.max(1, Number(e.stages ?? 1)),
@@ -2516,6 +2535,7 @@ export function effectFromEvent(e: EngineEvent): Effect | null {
           azeotropic: Boolean(e.azeotropic),
         },
       };
+    }
     case "electrolysed":
       return {
         kind: "electrolyse",
@@ -2647,6 +2667,7 @@ export function effectFromEvent(e: EngineEvent): Effect | null {
       return {
         kind: "pour",
         at: now,
+        durationMs: effectWindowMs("pour"),
         magnitude: transferMag(e),
         acceptedTransferFraction:
           Number.isFinite(Number(e.fraction)) && Number(e.fraction) >= 0 && Number(e.fraction) <= 1
@@ -2756,12 +2777,14 @@ export function effectFromEvent(e: EngineEvent): Effect | null {
       };
     }
     case "temperature_changed": {
-      const to = Number(e.to ?? 0);
+      if (typeof e.from !== "number" || typeof e.to !== "number"
+        || !Number.isFinite(e.from) || !Number.isFinite(e.to)) return null;
       return {
-        kind: to >= Number(e.from ?? to) ? "heat" : "cool",
+        kind: e.to >= e.from ? "heat" : "cool",
         at: now,
         magnitude: thermalMag(e),
-        temperatureK: to,
+        temperatureFromK: e.from,
+        temperatureK: e.to,
       };
     }
     case "energy_transferred": {

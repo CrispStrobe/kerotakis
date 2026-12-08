@@ -1,3 +1,5 @@
+import type { SceneSolid } from "./host/EngineHost";
+
 /**
  * Per-kind glassware geometry inside the 100×140 viewBox Vessel.svelte draws.
  *
@@ -192,3 +194,27 @@ export function solidLayers(
     return layer;
   });
 }
+
+export function settledSolidVolume(solid: SceneSolid): number {
+  return (solid.volume_l ?? solid.moles * 0.01) * (solid.settled_fraction ?? 1);
+}
+
+/** Match the visible bed so a phase animation can start at its previous height. */
+export function solidBed(g: Glassware, solids: readonly SceneSolid[]) {
+  const visible = solids.filter((solid) => !solid.represented_by_bulk_object).slice(0, 3);
+  const volumes = visible.map(settledSolidVolume);
+  const height = depositDisplayHeight(g, volumes.reduce((sum, volume) => sum + volume, 0));
+  const layers = solidLayers(volumes, height, g.by);
+  return { visible, height, layers };
+}
+
+/** Place both rods through the opening and end them in the liquid. */
+export function electrodeLayout(g: Glassware, liquidHeight: number) {
+  const offset = Math.min(g.iw * .28, (50 - g.rimInset) * .64);
+  const top = Math.max(23, g.rimY + 1);
+  const surface = g.by - liquidHeight;
+  const tip = g.by - liquidHeight * .24;
+  return { anodeX: 50 - offset, cathodeX: 50 + offset, top, tip, surface, wetTop: Math.max(top, surface) };
+}
+
+export type ElectrodeLayout = ReturnType<typeof electrodeLayout>;

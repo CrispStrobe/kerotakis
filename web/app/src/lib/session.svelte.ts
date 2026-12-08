@@ -13,8 +13,10 @@
  * command log exactly, so the session never snapshots chemistry itself.
  */
 
-import type { EngineHost, ParticleCensus, Scene, ScriptResult } from "./host/EngineHost";
+import type { EngineHost, ParticleCensus, Scene, SceneVessel, ScriptResult } from "./host/EngineHost";
 import { EngineError } from "./host/EngineHost";
+import { KINDS, solidBed } from "./glassware";
+import { emulsionPlayback } from "./emulsionMotion";
 import { studyRange, type StudyVariable, type StudyRow } from "./labWork";
 import { buildTitrateLine, type TitrationSetup } from "./titration";
 import { isChartSpec, type ChartSpec } from "./chart";
@@ -40,6 +42,7 @@ import {
   vesselOf,
   type Effect,
   effectWindowMs,
+  modelledLifetimeMs,
 } from "./magnitudes";
 import { i18n, t } from "./i18n.svelte";
 import { registerText } from "./registerText";
@@ -466,9 +469,19 @@ export class Session {
    * intensity is pacing, not an event amount (GUI-059's scaling reads
    * amounts where they exist). */
   private pushEffect(vessel: number, kind: string, magnitude = 0.6): void {
+    this.showEffect(vessel, { kind, at: Date.now(), magnitude });
+  }
+
+  private showEffect(vessel: number, effect: Effect): void {
     const now = Date.now();
-    const list = (this.vesselEffects[vessel] ?? []).filter((e) => now - e.at < (e.durationMs ?? 4000));
-    const effect = { kind, at: now, magnitude };
+    const movesParticles = effect.kind === "settle" || effect.stir !== undefined;
+    const list = (this.vesselEffects[vessel] ?? []).filter((e) =>
+      now - e.at < (e.durationMs ?? 4000)
+      && !(movesParticles && (e.kind === "settle" || e.stir !== undefined))
+      && !(effect.temperatureFromK !== undefined && e.temperatureFromK !== undefined)
+      && !(effect.phase?.bed && e.phase?.bed && e.phase.species === effect.phase.species)
+      && !(effect.emulsion && e.emulsion?.material === effect.emulsion.material),
+    );
     list.push(effect);
     this.vesselEffects = { ...this.vesselEffects, [vessel]: list };
     this.expireEffect(vessel, effect);
@@ -741,6 +754,36 @@ export class Session {
   }
   /** Compact evidence digest for the latest accepted operation. */
   latestResult = $state<ResultSummary | null>(null);
+  private latestAnimation = $state.raw<{ position: number; effects: { vessel: number; effect: Effect }[] } | null>(null);
+
+  get canReplayAnimation(): boolean {
+    return !this.busy && this.latestResult !== null && this.latestAnimation?.position === this.position;
+  }
+
+  replayLatestAnimation(): number | null {
+    const recorded = this.latestAnimation;
+    if (!recorded || !this.canReplayAnimation) return null;
+
+    let focus = recorded.effects[0];
+    if (!focus) return null;
+    let greatestSpill = 0;
+    const at = Date.now();
+    for (const { vessel, effect } of recorded.effects) {
+      const spill = this.scene?.vessels.find((item) => item.id === vessel)?.foam?.overflow_liters ?? 0;
+      if (spill > greatestSpill || (spill === 0 && greatestSpill === 0 && effect.magnitude > focus.effect.magnitude)) {
+        focus = { vessel, effect };
+        greatestSpill = spill;
+      }
+    }
+    const remaining = { ...this.vesselEffects };
+    for (const vessel of new Set(recorded.effects.map((entry) => entry.vessel))) {
+      const kinds = new Set(recorded.effects.filter((entry) => entry.vessel === vessel).map((entry) => entry.effect.kind));
+      remaining[vessel] = (remaining[vessel] ?? []).filter((effect) => !kinds.has(effect.kind));
+    }
+    this.vesselEffects = remaining;
+    for (const { vessel, effect } of recorded.effects) this.showEffect(vessel, { ...effect, at });
+    return focus.vessel;
+  }
   /** Routing evidence captured at the card's own step, for its vessel. */
   latestResultProvenance = $state<ProvenanceReport | null>(null);
   /** The last step for the bench-wide provenance command. */
@@ -764,7 +807,8 @@ export class Session {
    * it. Entries age out; the canvas animates what is younger than its
    * animation.
    */
-  vesselEffects = $state<Record<number, Effect[]>>({});
+  // Effects are immutable records. Expiration uses the scheduled record's identity.
+  vesselEffects = $state.raw<Record<number, Effect[]>>({});
   /** Story-only material dispenses. The engine owns vessel amounts; this
    * ledger owns only what remains on the physical supply shelf. */
   storyStockUsed = $state<Record<string, number>>({});
@@ -1205,6 +1249,7 @@ export class Session {
       this.vesselEffects = {};
       this.closeInspector();
       this.latestResult = null;
+      this.latestAnimation = null;
       this.latestResultProvenance = null;
       this.latestStep = null;
       this.carriedRouting = {};
@@ -1289,11 +1334,33 @@ export class Session {
       const beforeScene = this.scene;
       const result = await this.host.runScript(trimmed);
       const singleStep = result.steps.length === 1;
+      const animation: { vessel: number; effect: Effect }[] = [];
       let latest: { summary: ResultSummary; step: ProvenanceStep; routing: CarriedRouting } | null = null;
       let routing = this.carriedRouting;
       for (const step of result.steps) {
-        for (const event of step.events as Array<Record<string, unknown>>) {
-          this.recordEffect(event);
+        const events = step.events as Array<Record<string, unknown>>;
+        for (const event of events) {
+          const visual = this.recordEffect(event, events, singleStep ? result.scene : null);
+          if (singleStep && visual && (
+            ["foam", "vent", "contain", "precipitate", "dissolve", "settle"].includes(visual.effect.kind)
+            || visual.effect.stir !== undefined
+            || visual.effect.electrolysis !== undefined
+            || (visual.effect.centrifuge !== undefined
+              && visual.effect.centrifuge.rpm > 0 && visual.effect.centrifuge.seconds > 0)
+            || visual.effect.emulsion?.playback !== undefined
+            || visual.effect.operation === "pour"
+            || visual.effect.operation === "distil"
+            || visual.effect.operation === "drain"
+            || visual.effect.operation === "extract"
+            || (visual.effect.operation === "filter" && (visual.effect.filtrateVolumeL ?? 0) > 0)
+            || visual.effect.phase?.bed !== undefined
+            || (["condense", "boil", "evaporate", "sublimate", "dehydrate"].includes(visual.effect.kind)
+              && (visual.effect.reading ?? 0) > 0)
+            || (visual.effect.temperatureFromK !== undefined
+              && visual.effect.temperatureK !== undefined
+              && Math.abs(visual.effect.temperatureK - visual.effect.temperatureFromK) >= .1
+              && result.scene?.vessels.some((vessel) => vessel.id === visual.vessel && (vessel.liquid?.volume_l ?? 0) > 0))
+          )) animation.push(visual);
           const incidentEvidence = incidentNotebookEvidence(event);
           if (incidentEvidence) this.feed.push({ kind: "note", text: incidentEvidence });
           if (this.eventCollector) {
@@ -1313,17 +1380,6 @@ export class Session {
                 String((portion as { species?: unknown }).species ?? "")),
               materials: (Array.isArray(event.materials) ? event.materials : []).map(String),
             };
-          }
-          if (event?.event === "distilled") {
-            // GUI-064b: distillation paced — steam leaves the source,
-            // drips land in the receiver, over the operation's own
-            // duration. Totals are the engine's; only pacing is ours.
-            const from = Number(event.from ?? 0);
-            const to = Number(event.to ?? 0);
-            this.playOperation(24, 110, (i) => {
-              this.pushEffect(from, "evaporate");
-              if (i % 2 === 0) this.pushEffect(to, "drip");
-            });
           }
           if (event?.event === "transported") {
             // A transport train: the flow visibly walks the chain, one
@@ -1451,6 +1507,13 @@ export class Session {
       if (canonical !== trimmed) this.feed[echo] = { kind: "command", text: canonical };
       this.commandLog.push(canonical);
       this.position = this.commandLog.length;
+      const visibleAnimation = animation.filter(({ vessel, effect }) => {
+        const sceneVessel = this.scene?.vessels.find((item) => item.id === vessel);
+        return sceneVessel && (effect.kind !== "foam" || (sceneVessel.foam?.volume_liters ?? 0) > 0);
+      });
+      this.latestAnimation = latest && visibleAnimation.length
+        ? { position: this.position, effects: visibleAnimation }
+        : null;
       const findings = precipitations(result.steps);
       if (findings.length) this.precipitationHistory[this.position] = findings;
       this.lastTick = collapseTick(this.feed, echo, canonical, this.lastTick, (count) => ({
@@ -1559,6 +1622,7 @@ export class Session {
       this.snapshots.clear();
       this.snapshots.set(position, active.snapshot);
       this.latestResult = null;
+      this.latestAnimation = null;
       this.latestResultProvenance = null;
       this.latestStep = null;
       this.carriedRouting = {};
@@ -1625,8 +1689,21 @@ export class Session {
    * kero1's magnitude pipeline (GUI-059) carries the intensity, with
    * #48's instrument probes grafted in (measured events are readings,
    * not amounts — they get a fixed moderate magnitude). */
-  private recordEffect(event: Record<string, unknown>): void {
+  private recordEffect(
+    event: Record<string, unknown>,
+    step: Record<string, unknown>[],
+    after?: Scene | null,
+  ): { vessel: number; effect: Effect } | undefined {
     let effect = effectFromEvent(event);
+    if (effect?.distillation && !(effect.distillation.cutMoles > 0)) return;
+    if (event.event === "gas_evolved" || event.event === "gas_contained") {
+      // These gases are drawn at their electrode rather than as an
+      // additional plume from the middle of the vessel.
+      if (step.some((candidate) => candidate.event === "electrolysed" && vesselOf(candidate) === vesselOf(event)
+        && (event.species === candidate.anode_species
+          || event.species === (candidate.cathode_species ?? candidate.species)
+          || event.species === "H2"))) return;
+    }
     if (!effect && event?.event === "measured") {
       const inst = String(event.instrument ?? "");
       const kind =
@@ -1764,8 +1841,10 @@ export class Session {
     }
     if (effect?.kind === "centrifuge" && effect.centrifuge) {
       const vessel = this.scene?.vessels.find((candidate) => candidate.id === Number(event.vessel ?? 0));
+      const liquid = vessel?.liquid;
       effect = {
         ...effect,
+        fluidColour: liquid ? `rgb(${liquid.srgb.join(" ")})` : undefined,
         centrifuge: {
           ...effect.centrifuge,
           populations: effect.centrifuge.populations.map((population) => {
@@ -1773,21 +1852,33 @@ export class Session {
             return {
               ...population,
               colour: solid ? `rgb(${solid.srgb[0]} ${solid.srgb[1]} ${solid.srgb[2]})` : undefined,
+              suspendedFraction: solid && Number.isFinite(solid.settled_fraction)
+                ? Math.max(0, Math.min(1, 1 - solid.settled_fraction))
+                : undefined,
             };
           }),
         },
       };
     }
     if (effect?.kind === "swirl" && effect.stir) {
-      const vessel = this.scene?.vessels.find((candidate) => candidate.id === Number(event.vessel ?? 0));
+      const id = Number(event.vessel ?? 0);
+      const vessel = this.scene?.vessels.find((candidate) => candidate.id === id);
+      const afterVessel = after?.vessels.find((candidate) => candidate.id === id);
+      const resuspended = effect.stir.resuspendedFraction;
       const solids = (vessel?.solids ?? [])
-        .filter((solid) => !solid.metallic)
-        .map((solid) => ({
-          species: solid.species,
-          name: solid.name,
-          moles: solid.moles,
-          colour: `rgb(${solid.srgb[0]} ${solid.srgb[1]} ${solid.srgb[2]})`,
-        }));
+        .filter((solid) => !solid.metallic && !solid.represented_by_bulk_object)
+        .map((solid) => {
+          const prior = solid.settled_fraction ?? 1;
+          const later = afterVessel?.solids.find((candidate) => candidate.species === solid.species)?.settled_fraction;
+          return {
+            species: solid.species,
+            name: solid.name,
+            moles: solid.moles,
+            colour: `rgb(${solid.srgb[0]} ${solid.srgb[1]} ${solid.srgb[2]})`,
+            liftedFraction: later === undefined ? Math.min(prior, resuspended) : Math.max(0, prior - later),
+          };
+        })
+        .filter((solid) => solid.liftedFraction > 0);
       effect = { ...effect, stir: { ...effect.stir, solids } };
     }
     if (effect?.kind === "evaporate" && event?.event === "evaporated") {
@@ -1800,10 +1891,7 @@ export class Session {
       ["pour", "filter", "drain", "magnet"].includes(effect.operation)
     ) {
       const source = this.scene?.vessels.find((vessel) => vessel.id === effect!.source);
-      const lowerLayer = effect.operation === "drain" ? source?.layers?.[0] : undefined;
-      const upperLayer = effect.operation === "drain" && (source?.layers?.length ?? 0) > 1
-        ? source?.layers?.at(-1)
-        : undefined;
+      const [lowerLayer, upperLayer] = effect.operation === "drain" ? source?.layers ?? [] : [];
       const srgb = lowerLayer?.srgb ?? source?.liquid?.srgb;
       if (srgb && effect.operation !== "magnet") effect = { ...effect, fluidColour: `rgb(${srgb[0]} ${srgb[1]} ${srgb[2]})` };
       if (effect.operation === "magnet" && effect.magnetic && source) {
@@ -1826,41 +1914,129 @@ export class Session {
         };
       }
       if (effect.operation === "drain" && effect.drain) {
+        if (!(effect.drain.moles > 0) || lowerLayer?.species !== effect.drain.solvent
+          || !(lowerLayer.volume_l > 0) || !upperLayer || !(upperLayer.volume_l > 0)) return;
+        const magnitude = Math.min(1, Math.log1p(lowerLayer.volume_l / .005) / Math.log1p(.5 / .005));
         effect = {
           ...effect,
+          magnitude,
+          durationMs: 2600 + Math.round(1300 * magnitude),
           drain: {
             ...effect.drain,
-            lowerColour: srgb ? `rgb(${srgb[0]} ${srgb[1]} ${srgb[2]})` : undefined,
-            upperColour: upperLayer
-              ? `rgb(${upperLayer.srgb[0]} ${upperLayer.srgb[1]} ${upperLayer.srgb[2]})`
-              : undefined,
+            lowerVolumeL: lowerLayer.volume_l,
+            upperVolumeL: upperLayer.volume_l,
+            lowerColour: `rgb(${lowerLayer.srgb.join(" ")})`,
+            upperColour: `rgb(${upperLayer.srgb.join(" ")})`,
           },
         };
       }
-      if (effect.operation === "filter" && source) {
-        const filterResidue = source.solids.map((solid) => ({
-          species: solid.species,
-          name: solid.name,
-          moles: solid.moles,
-          colour: `rgb(${solid.srgb[0]} ${solid.srgb[1]} ${solid.srgb[2]})`,
-        }));
-        const retainedMoles = filterResidue.reduce((sum, solid) => sum + solid.moles, 0);
+      if (effect.operation === "filter") {
+        const volume = source?.liquid?.volume_l ?? 0;
+        if (!source || !(volume > 0)) return;
+        const filterResidue = source.solids
+          .filter((solid) => !solid.represented_by_bulk_object)
+          .map((solid) => ({
+            species: solid.species,
+            name: solid.name,
+            moles: solid.moles * (1 - Math.max(0, Math.min(1, solid.settled_fraction ?? 0))),
+            colour: `rgb(${solid.srgb[0]} ${solid.srgb[1]} ${solid.srgb[2]})`,
+          }))
+          .filter((solid) => solid.moles > 0);
+        const amount = Math.min(1, Math.log1p(volume / .005) / Math.log1p(.5 / .005));
+        const previousReceiver = this.scene?.vessels.find((vessel) => vessel.id === effect!.target);
+        const nextReceiver = after?.vessels.find((vessel) => vessel.id === effect!.target);
+        const filtrateRgb = !previousReceiver?.liquid?.volume_l ? nextReceiver?.liquid?.srgb : undefined;
         effect = {
           ...effect,
           filterResidue,
-          magnitude: retainedMoles > 0
-            ? Math.max(0.15, Math.min(1, retainedMoles / 0.1))
-            : effect.magnitude,
+          filtrateVolumeL: volume,
+          fluidColour: filtrateRgb ? `rgb(${filtrateRgb.join(" ")})` : effect.fluidColour,
+          magnitude: amount,
+          durationMs: 2600 + Math.round(1300 * amount),
         };
       }
     }
     if (!effect) return;
     const vessel = vesselOf(event);
-    const now = Date.now();
-    const list = (this.vesselEffects[vessel] ?? []).filter((e) => now - e.at < (e.durationMs ?? 4000));
-    list.push(effect);
-    this.vesselEffects = { ...this.vesselEffects, [vessel]: list };
-    this.expireEffect(vessel, effect);
+    if (effect.emulsion) {
+      const run = effect.emulsion;
+      // One clock command can report many substeps. Play the complete
+      // before/after transfer once for its material and vessel.
+      const eventIndex = step.indexOf(event);
+      if (step.some((candidate, index) => index > eventIndex && candidate.event === "emulsion_changed"
+        && candidate.material === run.material && vesselOf(candidate) === vessel)) return;
+      const before = this.scene?.vessels.find((candidate) => candidate.id === vessel);
+      const final = after?.vessels.find((candidate) => candidate.id === vessel);
+      const playback = before && final ? emulsionPlayback(before, final, run.material) : undefined;
+      if (playback) {
+        effect = {
+          ...effect,
+          durationMs: Math.min(3800, modelledLifetimeMs(playback.elapsedSeconds, 2200)),
+          emulsion: { ...run, fromDispersedFraction: before?.emulsion?.dispersed_fraction ?? 0, playback },
+        };
+      }
+    }
+    if (effect.electrolysis) {
+      const run = effect.electrolysis;
+      const gases = new Map<string, number>();
+      for (const report of step) {
+        if ((report.event !== "gas_evolved" && report.event !== "gas_contained") || vesselOf(report) !== vessel) continue;
+        if (typeof report.species !== "string" || typeof report.moles !== "number"
+          || !Number.isFinite(report.moles) || report.moles <= 0) continue;
+        gases.set(report.species, (gases.get(report.species) ?? 0) + report.moles);
+      }
+      const gasAt = (species?: string, limit?: number) => {
+        if (!species) return undefined;
+        const moles = Math.min(gases.get(species) ?? 0, limit ?? Infinity);
+        return moles > 0 ? { species, moles } : undefined;
+      };
+      const cathode = run.cathodeSpecies ?? run.species;
+      const scene = after?.vessels.find((candidate) => candidate.id === vessel);
+      const solid = scene?.solids.find((item) => item.species === cathode && item.metallic);
+      effect = { ...effect, electrolysis: {
+        ...run,
+        anodeGas: gasAt(run.anodeSpecies, run.anodeMoles),
+        cathodeGas: gasAt(cathode, run.cathodeMoles ?? run.productMoles)
+          // A plating cell reports any additional hydrogen separately.
+          ?? (cathode !== "H2" ? gasAt("H2") : undefined),
+        deposit: solid && run.productMoles > 0
+          ? { name: solid.name, moles: run.productMoles, colour: `rgb(${solid.srgb.join(" ")})` }
+          : undefined,
+      } };
+    }
+    if (effect.phase && (effect.kind === "freeze" || effect.kind === "melt") && after) {
+      const beforeVessel = this.scene?.vessels.find((candidate) => candidate.id === vessel);
+      const afterVessel = after.vessels.find((candidate) => candidate.id === vessel);
+      const phase = effect.phase;
+      if (beforeVessel && afterVessel) {
+        const findBand = (scene: SceneVessel) => {
+          const geom = KINDS[scene.label] ?? KINDS.beaker!;
+          const { visible, layers } = solidBed(geom, scene.solids ?? []);
+          const index = visible.findIndex((solid) => solid.species === phase.species);
+          const layer = layers[index];
+          const solid = visible[index];
+          return layer && layer.h > 0 && solid ? { layer, solid } : undefined;
+        };
+        const start = findBand(beforeVessel);
+        const finish = findBand(afterVessel);
+        const change = (finish?.solid.moles ?? 0) - (start?.solid.moles ?? 0);
+        const band = finish ?? start;
+        if (band && (effect.kind === "freeze" ? change > 0 : change < 0)) {
+          const anchor = band.layer;
+          const collapsed = { y: anchor.y + anchor.h, h: 0 };
+          effect = {
+            ...effect,
+            phase: { ...phase, bed: {
+              before: start?.layer ?? collapsed,
+              after: finish?.layer ?? collapsed,
+              colour: `rgb(${band.solid.srgb.join(" ")})`,
+            } },
+          };
+        }
+      }
+    }
+    this.showEffect(vessel, effect);
+    return { vessel, effect };
   }
 
   async setRegister(level: string): Promise<void> {
@@ -1976,6 +2152,8 @@ export class Session {
       const was = this.position;
       this.position = target;
       this.latestResult = null;
+      this.latestAnimation = null;
+      this.vesselEffects = {};
       this.latestResultProvenance = null;
       // Stepping through history moves to a bench state no single step
       // routed to; a stale routing record read against it would be the

@@ -143,12 +143,73 @@ The browser reads typed event details and step measurements for those checks,
 including phase transitions, cell voltages, and conductivity.
 
 Vessels show computed gas release as bubbles, surface ripples and, for vigorous
-releases, droplets. The three-beaker peroxide run compares a calm control,
-gentle fizz and a strong burst. Its verdict checks peroxide remaining in each
-vessel. Foam uses the simulated height and overflow to draw a rising head and
-spill over the actual vessel rim. The Library gives the last animated step time
-on the bench before opening its verdict. Reduced-motion mode retains static
-reaction details.
+releases, droplets. Gas intensity uses the reported pressure and temperature.
+Ripples and droplets begin when their bubble reaches the surface.
+The three-beaker peroxide run gives each vessel the same
+amount of virtual foam stabilizer. The control barely changes, manganese dioxide
+produces a small head, and catalase produces a cascade sized by the engine's
+overflow result. Foam follows the sides and spreads where the cascade reaches
+the bench. The Library scrolls the overflowing vessel into view and gives
+the last animated step time before showing how much peroxide each vessel retained.
+Reduced-motion mode keeps the final foam and overflow visible. The pour arrow
+points from the source lip to the receiving mouth. A coloured stream follows the
+tilting lip and falls through the receiving mouth to the liquid surface, where
+it makes two ripples. Stream width follows the accepted transfer fraction.
+Reduced-motion mode keeps the directional arrow visible.
+The latest result card can replay bubbling, foam, precipitation, dissolution and transfer
+animations on the current bench. Replaying a visual effect leaves the engine,
+journal and timeline at the same step. Precipitate grains form at different
+depths, then settle to the base of the vessel. Their size and colour use the
+computed amount and the product's appearance when available.
+Dissolving grains shrink at different depths. Settling moves grains downward
+according to the reported travel and separated fraction. Stirring lifts grains
+from the bed into the liquid when the solid's settled fraction decreases. Both
+effects can be replayed. The bench blends between computed liquid colours, with
+immediate updates in reduced-motion mode.
+Warming and cooling play directional sweeps inside the liquid from the
+engine's before-and-after temperatures. The sweeps can be replayed. Reduced
+motion keeps the direction marker. Frost appears during freezing or below the
+liquid's modelled freezing point.
+Freezing and melting animate the affected layer from its previous height to
+the final solid bed shown by the engine. The result card names the phase change
+and lets you replay it. Reduced motion shows the final bed immediately.
+Dew beads and runoff scale with the estimated film on the outside of the glass.
+Inside the vessel, condensation droplets scale with reported moles and fall
+to the liquid surface. Boiling bubbles and open-vessel plumes scale with the
+reported vapour transfer. The result card can replay those transfers.
+Animation intensity uses the engine's reported amount, rate, or scene geometry
+as available. When an event supplies an amount without a rate, playback timing
+is illustrative.
+Electrolysis shows current on the leads and bubbles at the immersed electrode
+where each gas was reported. Relative bubble counts follow the amounts at the
+two poles. Deposited metal grows on the immersed cathode using the reported
+amount, including on runs that also produce gas.
+Emulsification shows oil dispersing from the upper layer. During a computed
+separation, droplets return to that layer as its boundary moves and the
+mixture clears. The display compresses the elapsed time using the model's
+half-life and the recorded endpoints. Both transitions can be replayed.
+A centrifuge cutaway shows particles moving along the radial tube by the
+distance and direction the model reports. The outward and inward ends collect
+different populations as applicable. Rotor playback follows the reported RPM
+on a slowed display, and replay leaves the sample state and journal unchanged.
+Distillation shows vapour entering the condenser, liquefied condensate
+leaving it, and drops landing in the receiving vessel. The displayed cut
+sets the number and size of the markers. The solver supplies the amount,
+temperature range and stage count. The playback is illustrative and replayable.
+Filtration shows suspended particles collecting on the paper and filtrate
+falling vertically into the receiver. The source liquid volume scales the
+drops, and the engine's suspended inventory sets the paper residue. The
+result can be replayed. A dry source produces no filtrate animation.
+The separatory funnel draws the two liquid layers from their computed
+volumes. The lower layer drains through the stopcock to the receiving
+surface while the upper layer descends and stays in the funnel. Playback
+uses schematic timing and can be replayed from the result card.
+Liquid–liquid extraction animates the final split of each displayed solute
+between water and the extracting solvent. A tick marks the engine's
+equal-solvent-budget one-stage comparison when it is available. Solutes the
+engine retains entirely in water show no solvent share. The animation and
+journal distinguish a nearly complete extraction from 100% transfer. Replay
+leaves the computed state and journal unchanged.
 
 The lesson guide can dock above, below, to the left or to the right of the
 workspace. The bench and guide occupy separate space, and the guide scrolls

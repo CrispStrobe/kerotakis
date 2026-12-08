@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { render } from "svelte/server";
 import type { SceneVessel } from "../host/EngineHost";
-import { effectFromEvent, type Effect } from "../magnitudes";
+import { effectFromEvent, effectWindowMs, type Effect } from "../magnitudes";
 import Vessel from "./Vessel.svelte";
 
 const vessel: SceneVessel = {
@@ -26,6 +26,58 @@ function draw(effects: Effect[]): string {
 }
 
 describe("computed gas and foam motion", () => {
+  it("scales exterior dew from the film estimate and keeps it distinct from condensed vapour", () => {
+    const cold = (temperature_k: number) => render(Vessel, { props: {
+      vessel: { ...vessel, temperature_k }, register: "lv1", effects: [],
+    } }).body;
+    const count = (html: string) => (html.match(/class="condensation-drop/g) ?? []).length;
+    expect(count(cold(295))).toBe(0);
+    expect(count(cold(280))).toBeGreaterThan(0);
+    expect(count(cold(274))).toBeGreaterThan(count(cold(280)));
+    expect(cold(274)).not.toContain('data-condensed-moles');
+    const condensation = (moles: number) => draw([effectFromEvent({
+      event: "state_changed", from: "gas", to: "liquid", at: 373.15, moles, species: "water_vapor",
+    })!]);
+    expect(condensation(0)).not.toContain('data-condensed-moles');
+    expect(condensation(.2)).toContain('data-condensed-moles="0.2"');
+    expect(count(condensation(.2))).toBeGreaterThan(count(condensation(.02)));
+  });
+
+  it("scales the boil with the reported vapour and keeps it inside sealed glass", () => {
+    const boil = effectFromEvent({
+      event: "state_changed", from: "liquid", to: "gas", at: 373.15, moles: .2, species: "water",
+    })!;
+    const boiling = (boundary: string, effects: Effect[]) => render(Vessel, { props: {
+      vessel: { ...vessel, temperature_k: 373.15, boiling_point_k: 373.15, boundary },
+      register: "lv1", effects,
+    } }).body;
+    const dryReading = boiling("open", [effectFromEvent({ event: "gas_evolved", moles: .3, species: "O2" })!]);
+    expect(dryReading).not.toContain('class="rolling-boil');
+    expect(dryReading).not.toContain('class="steam-plume');
+    const open = boiling("open", [boil]);
+    const sealed = boiling("sealed", [boil]);
+    expect(open).toContain('class="steam-plume');
+    expect(sealed).toContain('class="rolling-boil');
+    expect(sealed).toContain('data-vapour-moles="2.000e-1"');
+    expect(sealed).not.toContain('class="steam-plume');
+  });
+
+  it("draws the reported temperatures and sweeps in opposite directions without inventing phase changes", () => {
+    const heat = draw([effectFromEvent({ event: "temperature_changed", from: 294, to: 312 })!]);
+    const cool = draw([
+      effectFromEvent({ event: "temperature_changed", from: 312, to: 294 })!,
+      effectFromEvent({ event: "energy_transferred", heating: false, requested_j: 9000, delivered_j: 9000 })!,
+    ]);
+    expect(heat).toContain('data-from-k="294" data-to-k="312" data-delta-k="18"');
+    expect(heat).toMatch(/--thermal-travel:-[\d.]+px/);
+    expect(heat).not.toContain('class="heater"');
+    expect(cool).toContain('data-from-k="312" data-to-k="294" data-delta-k="-18"');
+    expect(cool).toMatch(/--thermal-travel:[\d.]+px/);
+    expect(cool).not.toContain('class="frost"');
+    expect(draw([effectFromEvent({ event: "temperature_changed", from: 300, to: 300.01 })!]))
+      .not.toContain('class="temperature-motion');
+  });
+
   it("exposes the engine gas rate alongside the illustrated bubbles", () => {
     const html = draw([{
       kind: "vent", at: Date.now(), magnitude: 0.5, reading: 4.1e-5,
@@ -72,6 +124,11 @@ describe("computed gas and foam motion", () => {
     expect(vigorous).toContain('id="v-gas-liquid-0"');
     expect(vigorous).not.toContain('class="foam-state');
     expect(vigorous).not.toContain('class="vent');
+    const track = (marker: string) => vigorous.match(new RegExp(
+      `transform="translate\\(([^ ]+) [^"]+\\)" data-${marker}-track="0" style="([^"]+)"`,
+    ))?.slice(1);
+    expect(track("bubble")).toHaveLength(2);
+    expect(track("surface")).toEqual(track("bubble"));
   });
 
   it("does not give a new unrated release another species' earlier rate", () => {
@@ -191,6 +248,62 @@ describe("computed gas and foam motion", () => {
       expect(overflow("open")).toMatch(/class="foam-overflow[^]*?cx="50" cy="7.5"/);
       expect(overflow("sealed")).not.toContain('class="foam-overflow');
     });
+
+    it("draws a longer animated cascade for a larger modelled overflow", () => {
+      const spill = (overflowLiters: number) => render(Vessel, { props: {
+        vessel: { ...vessel, foam: { ...vessel.foam!, overflow_liters: overflowLiters } },
+        register: "lv1",
+        effects: [{ kind: "foam", at: Date.now(), magnitude: 1 }],
+      } }).body;
+      const endY = (html: string) => {
+        const path = html.match(/class="foam-spill-flow[^"]*" d="([^"]+)" pathLength="1"/)?.[1];
+        if (!path) throw new Error("Missing foam spill path");
+        return Number(path.trim().split(/\s+/).at(-1));
+      };
+      const large = spill(1.015);
+      expect(large).toContain('data-foam-overflow-l="1.015"');
+      expect(large).toMatch(/class="foam-overflow[^"]*flowing/);
+      const small = spill(0.02);
+      expect(endY(large)).toBeGreaterThan(endY(small));
+      expect(large).toContain('data-foam-spill-reaches-bench="true"');
+      expect(large).toContain('class="foam-pool');
+      expect(large).toContain('<animateMotion');
+      expect(small).not.toContain('class="foam-pool');
+    });
+  });
+
+  it("draws dissolving grains at different depths and lets every grain finish", () => {
+    const dissolving = draw([{
+      kind: "dissolve", at: Date.now(), magnitude: 1, reading: 0.01,
+    }]);
+    expect(dissolving).toContain('class="dissolving-grains');
+    expect(dissolving).toContain('data-dissolve-moles="1.000e-2"');
+    const depths = [...dissolving.matchAll(/class="dissolving[^"]*" cx="[^"]+" cy="([^"]+)"/g)];
+    expect(new Set(depths.map((depth) => depth[1])).size).toBeGreaterThan(3);
+    const timings = [...dissolving.matchAll(/--dissolve-time:([\d.]+)s;--dissolve-delay:([\d.]+)s/g)];
+    expect(timings).toHaveLength(depths.length);
+    for (const [, duration, delay] of timings) {
+      expect((Number(duration) + Number(delay)) * 1000).toBeLessThan(effectWindowMs("dissolve"));
+    }
+  });
+
+  it("draws two settling lots of the same solid and finishes their motion inside the playback window", () => {
+    const html = draw([effectFromEvent({
+      event: "gravity_settled", seconds: 1,
+      separations: [
+        { species: "CuO", distance_m: .01, separated_fraction: .25, particle_diameter_um: 40 },
+        { species: "CuO", distance_m: .032, separated_fraction: .8, particle_diameter_um: 90 },
+      ],
+    })!]);
+    expect(html).toContain('data-settling-seconds="1"');
+    const depths = [...html.matchAll(/class="settling-grain[^"]*" cx="[^"]+" cy="([^"]+)"/g)];
+    expect(depths).toHaveLength(13);
+    expect(new Set(depths.map((depth) => depth[1])).size).toBeGreaterThan(8);
+    const timings = [...html.matchAll(/--settle-duration:([\d.]+)s;--settle-delay:([\d.]+)s/g)];
+    expect(timings).toHaveLength(depths.length);
+    for (const [, duration, delay] of timings) {
+      expect(Number(duration) + Number(delay)).toBeLessThan(1.2);
+    }
   });
 
   /**

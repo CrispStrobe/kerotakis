@@ -270,9 +270,23 @@
      passes. */
   let panelEl = $state<HTMLElement | null>(null);
   let cardsEl = $state<HTMLElement | null>(null);
+  const overflowingVessel = $derived.by(() => {
+    let mostOverflow = 0;
+    let id: number | undefined;
+    for (const vessel of session.scene?.vessels ?? []) {
+      const overflow = vessel.foam?.overflow_liters ?? 0;
+      if (overflow > mostOverflow) {
+        mostOverflow = overflow;
+        id = vessel.id;
+      }
+    }
+    return id;
+  });
 
   function alignVessel(): void {
-    const vessel = document.querySelector<HTMLElement>(".work-surface .vessel-position");
+    const vessel = overflowingVessel === undefined
+      ? document.querySelector<HTMLElement>(".work-surface .vessel-position")
+      : document.querySelector<HTMLElement>(`.work-surface [data-vessel-id="${overflowingVessel}"]`)?.closest(".vessel-position");
     const still = typeof matchMedia === "function"
       && matchMedia("(prefers-reduced-motion: reduce)").matches;
     vessel?.scrollIntoView({ block: "end", inline: "nearest", behavior: still ? "auto" : "smooth" });

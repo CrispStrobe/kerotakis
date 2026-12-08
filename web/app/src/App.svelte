@@ -1059,6 +1059,15 @@
   }
   /** Narrow screens show one pane at a time; wide screens show all three. */
   let pane = $state<"bench" | "shelf" | "notes">("bench");
+  async function replayBenchAnimation() {
+    if (!session.canReplayAnimation) return;
+    pane = "bench";
+    await tick();
+    const vessel = session.replayLatestAnimation();
+    if (vessel === null) return;
+    document.querySelector(`.work-surface [data-vessel-id="${vessel}"]`)?.closest(".vessel-position")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
   /** File/research actions live in one utility drawer instead of competing
    * with the bench in the permanent top rail. */
 
@@ -2074,6 +2083,7 @@
             onexpanded={(open) => (resultBodyOpen = open)}
             onclose={() => { session.latestResult = null; session.latestResultProvenance = null; }}
             onprovenance={report && !report.empty ? () => (journalProvenance = report) : undefined}
+            onreplay={session.canReplayAnimation ? replayBenchAnimation : undefined}
           />
         {/if}
       {/snippet}
