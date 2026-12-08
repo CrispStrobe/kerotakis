@@ -1985,6 +1985,75 @@ describe("Session", () => {
     expect(host.calls).toEqual(["parse:boom v9"]);
   });
 
+  it("keeps the active bench when Open encounters a safety veto", async () => {
+    const host = new FakeHost();
+    const prepareScript = vi.fn<NonNullable<EngineHost["prepareScript"]>>().mockResolvedValue({
+      scene: { scene: 1, vessels: [] }, snapshot: "temporary", register: "lv1",
+      steps: [
+        { operator: {}, canonical: "add v1 water 20mL", events: [], rendered: [] },
+        { operator: {}, source_line: 3, canonical: "add v1 NaCl 2g",
+          events: [{ event: "safety_veto", reason: "refused" }], rendered: [] },
+      ],
+    });
+    const s = new Session(Object.assign(host, { prepareScript }));
+    await s.submit("add v1 water 100mL");
+    s.addUserNote("Keep this note");
+    const feed = [...s.feed];
+    await expect(s.openLab("failed.lab", "add v1 water 20mL\n# note\nadd v1 NaCl 2g"))
+      .rejects.toThrow("failed.lab:3 — refused");
+    expect(host.calls.some((call) => call.startsWith("restore:"))).toBe(false);
+    expect(s.commandLog).toEqual(["add v1 water 100mL"]);
+    expect(s.position).toBe(1);
+    expect(s.feed).toEqual(feed);
+    expect(s.busy).toBe(false);
+  });
+
+  it("opens a portable cursor with its own notes and preserves the redo tail", async () => {
+    const host = new FakeHost();
+    const scene: Scene = { scene: 1, vessels: [] };
+    const prepareScript = vi.fn<NonNullable<EngineHost["prepareScript"]>>(async (script) => ({
+      scene, snapshot: script.includes("NaCl") ? "future" : "cursor", register: "lv2",
+      steps: script.split("\n").filter((line) => line.startsWith("add")).map((canonical) => ({
+        operator: {}, canonical, events: [], rendered: [canonical],
+      })),
+    }));
+    const s = new Session(Object.assign(host, { prepareScript }));
+    await s.submit("add v1 water 100mL");
+    s.addUserNote("Old note");
+    const note = { createdAt: "2026-12-06T10:00:00Z", text: "New note" };
+    await s.openLab("test.kerolab", "add v1 water 20mL\nadd v1 NaCl 1g", {
+      position: 1, register: "lv2", notes: [note],
+    });
+    expect(host.calls).toContain("restore:cursor");
+    expect(host.calls).not.toContain("restore:future");
+    expect(s.commandLog).toEqual(["add v1 water 20mL", "add v1 NaCl 1g"]);
+    expect(s.position).toBe(1);
+    expect(s.feed.filter(({ kind }) => kind === "user-note")).toEqual([{ kind: "user-note", ...note }]);
+    await s.redo();
+    expect(s.position).toBe(2);
+  });
+
+  it("uses only reported endpoints for the concentration sweep and holds the bench at its cursor", async () => {
+    const host = new FakeHost();
+    const previewTitration = vi.fn<NonNullable<EngineHost["previewTitration"]>>()
+      .mockResolvedValueOnce({ events: [{ event: "titrated", endpoint_reached: true, total_volume: 0.008 }], charts: [] })
+      .mockResolvedValueOnce({ events: [{ event: "titrated", endpoint_reached: false, total_volume: 0.1 }], charts: [] })
+      .mockResolvedValueOnce({ events: [], charts: [] });
+    const s = new Session(Object.assign(host, { previewTitration }));
+    await s.submit("add v1 water 100mL");
+    const feed = [...s.feed];
+    const scene = s.scene;
+    const study = await s.studyTitrantConcentration({ vessel: 0, titrant: "NaOH", incrementMl: 1, targetPh: 7 }, 0.25, 0.75, 3);
+    expect(study).toEqual({ position: 1, rows: [
+      { molarity: 0.25, endpointMl: 8, reached: true },
+      { molarity: 0.5, endpointMl: null, reached: false },
+      { molarity: 0.75, endpointMl: null, reached: null },
+    ] });
+    expect(s.feed).toEqual(feed);
+    expect(s.scene).toBe(scene);
+    expect(s.busy).toBe(false);
+  });
+
   it("importLab composes onto the bench, skips comments, stops at a bad line", async () => {
     const host = new FakeHost();
     const s = new Session(host);

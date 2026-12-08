@@ -398,6 +398,27 @@ impl Lab {
         .to_string())
     }
 
+    /// Solve a file on a fresh bench, leaving the active session untouched.
+    #[wasm_bindgen(js_name = prepareScript)]
+    pub fn prepare_script(&mut self, text: &str) -> Result<String, JsError> {
+        let previous = std::mem::take(&mut self.bench);
+        let register = self.register;
+        let routes = std::mem::take(&mut self.stack.last_routes);
+        let quest = self.quest.take();
+        let prepared = (|| {
+            let mut doc: serde_json::Value = serde_json::from_str(&self.run_script(text)?)
+                .map_err(|e| JsError::new(&e.to_string()))?;
+            doc["snapshot"] = serde_json::json!(self.snapshot()?);
+            doc["register"] = serde_json::json!(format!("lv{}", self.register.level()));
+            Ok(doc.to_string())
+        })();
+        self.bench = previous;
+        self.register = register;
+        self.stack.last_routes = routes;
+        self.quest = quest;
+        prepared
+    }
+
     /// Run a `.lab` lesson script — the same grammar the CLI reads, parsed
     /// by the same code in the core, so a lesson behaves identically in a
     /// browser and on a terminal (and its pre-warmed results match).
@@ -436,6 +457,7 @@ impl Lab {
                     );
                     let quest = self.quest_observe(&events);
                     steps.push(serde_json::json!({
+                        "source_line": lineno + 1,
                         "canonical": canonical,
                         "operator": op,
                         "events": events,
@@ -781,9 +803,15 @@ impl Lab {
     /// Replace the bench with a snapshot taken by `snapshot()`. The
     /// session (register, solver, caches) survives — this is bench state
     /// only, exactly like `reset`.
-    pub fn restore(&mut self, snapshot: &str) -> Result<(), JsError> {
-        self.bench = serde_json::from_str(snapshot)
+    pub fn restore(&mut self, snapshot: &str, register: Option<String>) -> Result<(), JsError> {
+        let bench = serde_json::from_str(snapshot)
             .map_err(|e| JsError::new(&format!("the snapshot did not parse: {e}")))?;
+        if let Some(register) = register {
+            self.set_register(&register)?;
+            self.quest_stop();
+            self.stack.last_routes.clear();
+        }
+        self.bench = bench;
         Ok(())
     }
 
