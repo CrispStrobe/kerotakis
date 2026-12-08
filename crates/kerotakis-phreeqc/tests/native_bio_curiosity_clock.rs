@@ -396,8 +396,17 @@ fn finite_owned_bio_gas_and_each_clock_sign_have_one_certified_boundary() {
     for plant in [false, true] {
         for sign in [-1.0, 1.0] {
             let mut vessel = opaque_clock_seed(plant);
-            vessel.deposit(SpeciesId::new("CO2"), Moles(0.001), Phase::Gas);
             let clock = sign * 2.0 * CO2_TRANSFER_FLOOR_MOL;
+            if clock < 0.0 {
+                // Outward transfer spends dissolved carbon that was already
+                // present, independently of the gas dose awaiting uptake.
+                vessel.deposit(
+                    SpeciesId::new("CO2(aq)"),
+                    Moles(-10.0 * clock),
+                    Phase::Aqueous,
+                );
+            }
+            vessel.deposit(SpeciesId::new("CO2"), Moles(0.001), Phase::Gas);
             vessel.pending_co2_transfer_mol = clock;
             let before = vessel.clone();
             let mut native = PhreeqcEquilibrator::new().expect("native adapter");
