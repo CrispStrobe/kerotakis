@@ -808,17 +808,6 @@ fn pin_uncoupled_fast_redox(
 /// It is what makes the round trip exact.
 const WATER_MOLAR_MASS: f64 = kerotakis_core::constants::WATER_MOLAR_MASS_G_PER_MOL;
 const TRACE: f64 = 1e-12;
-
-fn refuse_activity_extrapolation(vessel: &mut Vessel, reason: Phrase) -> Event {
-    vessel.invalidate_aqueous_diagnostics();
-    vessel.activity_range_refusal = Some(reason.clone());
-    Event::not_modeled(
-        vessel.id,
-        kerotakis_core::ops::NotModelledCause::ModelBoundary,
-        reason,
-    )
-}
-
 /// Dissolved particle molality below which asking a second dataset for the
 /// solvent's activity cannot buy anything.
 ///
@@ -1920,10 +1909,6 @@ impl PhreeqcEquilibrator {
                 hint: first_hint,
                 auxiliary_policy,
             })?;
-            if let Some(reason) = trial.activity_range_refusal.take() {
-                let event = refuse_activity_extrapolation(vessel, reason);
-                return Ok((vec![event], 0.0, false, 0.0));
-            }
             if first.has_pending_secondary()?
                 && (auxiliary_policy != AuxiliaryPolicy::DeferReservoir
                     || first.component_certificate != ComponentCertificate::ReservoirWithOpaque
@@ -2117,10 +2102,6 @@ impl PhreeqcEquilibrator {
                     hint: FirstPoseHint::default(),
                     auxiliary_policy,
                 })?;
-                if let Some(reason) = trial.activity_range_refusal.take() {
-                    let event = refuse_activity_extrapolation(vessel, reason);
-                    return Ok((vec![event], 0.0, false, 0.0));
-                }
                 if !pass.component_certificate.is_certified()
                     || pass.component_certificate != component_owner
                     || pass.clock_co2_applied_mol != 0.0
@@ -4940,9 +4921,6 @@ impl Equilibrator for PhreeqcEquilibrator {
                         self.resume_first_pose(&mut trial, seed)?
                     }
                 };
-            if let Some(reason) = trial.activity_range_refusal.take() {
-                return Ok(vec![refuse_activity_extrapolation(vessel, reason)]);
-            }
             // Enthalpy, not temperature, is what survives a solve.
             //
             // Dissolved matter carries no heat capacity in this model — the
@@ -5088,10 +5066,6 @@ impl Equilibrator for PhreeqcEquilibrator {
                     *vessel = start;
                     return Err(error);
                 }
-            }
-            if let Some(reason) = vessel.activity_range_refusal.take() {
-                *vessel = start;
-                return Ok(vec![refuse_activity_extrapolation(vessel, reason)]);
             }
         }
         events.extend(unspeciated_acid_notes(vessel));
@@ -5239,13 +5213,10 @@ impl Equilibrator for PhreeqcEquilibrator {
         if !kerotakis_core::aqueous_continuation::whole_step_heat_available(vessel) {
             return None;
         }
-        // A source can carry a dissolved inventory whose activity model
-        // refused. Let the ordinary route evaluate the new composition
-        // after mixing, including whether dilution brings it back in range.
+        // Neither source nor target may bypass the ordinary analytical
+        // component/basis reporting boundary through the MIX optimization.
         if [vessel as &Vessel, soln_a, soln_b].iter().any(|source| {
-            source.activity_range_refusal.is_some()
-                || has_solvent_only_basis(source)
-                || analytical_charge_note(source).is_some()
+            has_solvent_only_basis(source) || analytical_charge_note(source).is_some()
         }) {
             return None;
         }
@@ -5551,8 +5522,19 @@ impl Equilibrator for PhreeqcEquilibrator {
         // characterisation: the reader is told what happened, then where
         // the numbers for it came from.
         announce_routing(vessel, &provenance, &mut events);
-        // Native MIX only uses wateq4f and minteq.v4.
-        vessel.activity_range_refusal = None;
+        vessel.activity_range_refusal = if db_tag == "pitzer" {
+            crate::activity_range::breach(
+                &merged_problem.elements,
+                &value,
+                crate::activity_range::Conditions {
+                    temperature_c: vessel.temperature.0 - 273.15,
+                    saturation: &cached.saturation,
+                },
+            )
+            .map(|b| b.phrase())
+        } else {
+            None
+        };
         vessel.solution = Some(SolutionInfo {
             solvent_activity: None,
             scope: Default::default(),
@@ -5567,11 +5549,13 @@ impl Equilibrator for PhreeqcEquilibrator {
             provenance: Some(provenance),
         });
 
-        events.push(Event::SolutionCharacterized {
-            vessel: vessel.id,
-            ph,
-            ionic_strength: mu,
-        });
+        if vessel.activity_range_refusal.is_none() {
+            events.push(Event::SolutionCharacterized {
+                vessel: vessel.id,
+                ph,
+                ionic_strength: mu,
+            });
+        }
 
         Some(Ok(events))
     }
@@ -5796,22 +5780,6 @@ struct AqueousPass {
 }
 
 impl AqueousPass {
-    fn inactive(db_tag: &'static str) -> Self {
-        Self {
-            events: Vec::new(),
-            heat_quote_j: 0.0,
-            heat_mode: HeatMode::Inactive,
-            component_certificate: ComponentCertificate::Uncertified,
-            db_tag,
-            reservoirs: Vec::new(),
-            clock_co2_applied_mol: 0.0,
-            h2s_parcel_applied_mol: 0.0,
-            nh3_parcel_applied_mol: 0.0,
-            secondary_disposition: SecondaryDisposition::Declined(SecondaryDecline::Unsupported),
-            pending_secondary: None,
-        }
-    }
-
     fn has_pending_secondary(&self) -> Result<bool, SolveError> {
         let pending = self.secondary_disposition == SecondaryDisposition::Pending;
         if pending != self.pending_secondary.is_some() {
@@ -8691,20 +8659,6 @@ impl PhreeqcEquilibrator {
         else {
             return Ok(());
         };
-        if setup.db_tag == "pitzer" {
-            vessel.activity_range_refusal = crate::activity_range::breach(
-                &setup.problem.elements,
-                &value,
-                crate::activity_range::Conditions {
-                    temperature_c: vessel.temperature.0 - 273.15,
-                    saturation: &cached.saturation,
-                },
-            )
-            .map(|breach| breach.phrase());
-            if vessel.activity_range_refusal.is_some() {
-                return Ok(());
-            }
-        }
         // The auxiliary solvent diagnostics belong to the same pose as the
         // pH and ionic strength rewritten below. Left alone they keep the
         // value from the last `solve_once`, posed from "previous contents
@@ -8784,7 +8738,6 @@ impl PhreeqcEquilibrator {
     ) -> Result<AqueousPass, SolveError> {
         self.last_heat_unpriced = None;
         self.last_heat_paid_elsewhere = false;
-        vessel.activity_range_refusal = None;
         if hint.primary_route.is_some() {
             // A provisional answer on another database must not reuse an
             // electron-search guess from the abandoned model.
@@ -8799,7 +8752,21 @@ impl PhreeqcEquilibrator {
             key,
         }) = self.setup_problem(vessel, hint.primary_route)?
         else {
-            return Ok(AqueousPass::inactive(""));
+            return Ok(AqueousPass {
+                events: Vec::new(),
+                heat_quote_j: 0.0,
+                heat_mode: HeatMode::Inactive,
+                component_certificate: ComponentCertificate::Uncertified,
+                db_tag: "",
+                reservoirs: Vec::new(),
+                clock_co2_applied_mol: 0.0,
+                h2s_parcel_applied_mol: 0.0,
+                nh3_parcel_applied_mol: 0.0,
+                secondary_disposition: SecondaryDisposition::Declined(
+                    SecondaryDecline::Unsupported,
+                ),
+                pending_secondary: None,
+            });
         };
         // Only the ordinary native owner may opt this reviewed open-reservoir
         // subset into canonical closure. MIX cannot inherit that authority.
@@ -8838,25 +8805,6 @@ impl PhreeqcEquilibrator {
             let idx = cached.rows.first()?.iter().position(|h| h == column)?;
             cached.rows.last()?.get(idx)?.parse().ok()
         };
-        // The fit governs precipitation and dissolution as well as activities.
-        // Reject extrapolated native readback before projecting any inventory,
-        // gas, or heat. The owner retains this pass's unchanged input.
-        vessel.activity_range_refusal = if db_tag == "pitzer" {
-            crate::activity_range::breach(
-                &problem.elements,
-                &value,
-                crate::activity_range::Conditions {
-                    temperature_c: vessel.temperature.0 - 273.15,
-                    saturation: &cached.saturation,
-                },
-            )
-            .map(|breach| breach.phrase())
-        } else {
-            None
-        };
-        if vessel.activity_range_refusal.is_some() {
-            return Ok(AqueousPass::inactive(db_tag));
-        }
 
         let (
             solvent_kgw_out,
@@ -11746,6 +11694,23 @@ impl PhreeqcEquilibrator {
         // other paths write a provenance and had to obey it: see there for
         // what is compared and why it is held on the vessel.
         announce_routing(vessel, &provenance, events);
+        // The Pitzer parameters are fitted per electrolyte to a stated
+        // molality; past it the answer is an extrapolation and the honesty
+        // pass withdraws it (`activity_range`). Recorded on every
+        // characterisation, so a later dilute answer clears it.
+        vessel.activity_range_refusal = if db_tag == "pitzer" {
+            crate::activity_range::breach(
+                &problem.elements,
+                value,
+                crate::activity_range::Conditions {
+                    temperature_c: vessel.temperature.0 - 273.15,
+                    saturation,
+                },
+            )
+            .map(|b| b.phrase())
+        } else {
+            None
+        };
         let info = SolutionInfo {
             scope: Default::default(),
             solvent_kg: value("mass_H2O"),
@@ -11764,7 +11729,9 @@ impl PhreeqcEquilibrator {
             .map(|prev| (prev.ph - ph).abs() > 0.01 || (prev.ionic_strength - mu).abs() > 1e-4)
             .unwrap_or(true);
         vessel.solution = Some(info);
-        if changed {
+        // An answer outside the activity model's stated range is not put on
+        // the wire as a pH; the honesty pass states the refusal instead.
+        if changed && vessel.activity_range_refusal.is_none() {
             events.push(Event::SolutionCharacterized {
                 vessel: vessel.id,
                 ph,

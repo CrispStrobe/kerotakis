@@ -8,9 +8,9 @@
 //! pH -5.4 where the measured mean activity coefficient implies about
 //! -2.8. A model evaluated outside its stated domain refuses instead of
 //! answering (docs/model-domain-refusal-coverage-20261027.md), so this
-//! module states which electrolyte is outside its range. The solver
-//! rejects its candidate before projecting activities, phase changes,
-//! or reaction heat into the bench state.
+//! module states which electrolyte is outside its range and the solver
+//! withdraws the activity-derived outputs (pH, activities, saturation
+//! indices). The inventory is not touched.
 //!
 //! # Composition rule
 //!
@@ -136,7 +136,7 @@ impl Breach {
     pub fn phrase(&self) -> Phrase {
         Phrase::new(
             "not-modeled.activity-model-outside-range",
-            "the Pitzer parameters for {electrolyte} were fitted up to about {range} mol/kg water, and this solution holds {molality} mol/kg of it. The model withholds pH, activities, saturation, and its predictions for phase changes and reaction heat while keeping the added inventory",
+            "the activity model's stated range: the Pitzer parameters for {electrolyte} are fitted up to about {range} mol/kg water, and this solution holds {molality} mol/kg of it, so pH, activities and saturation indices are not reported (the inventory is unchanged)",
             vec![
                 (
                     "electrolyte".to_string(),
