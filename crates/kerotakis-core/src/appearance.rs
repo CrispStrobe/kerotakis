@@ -110,10 +110,10 @@ pub fn observe(vessel: &Vessel) -> Appearance {
         crate::vessel::path_cm_for(&vessel.label),
         &mut absorbance,
     );
-    let has_liquid = vessel
-        .contents
-        .iter()
-        .any(|p| matches!(p.phase, Phase::Liquid | Phase::Aqueous));
+    // A dry residue may still carry aqueous ions after the last water has
+    // evaporated; that is a solid, not a liquid. The observation needs an
+    // actual liquid solvent/phase to say "the liquid is ...".
+    let has_liquid = vessel.liquid_volume().0 > 1e-12;
     let pigment_layers = vessel
         .unresolved_materials
         .iter()
@@ -142,6 +142,38 @@ pub fn observe(vessel: &Vessel) -> Appearance {
             b: rgb.b,
             strength: 0.0,
         });
+    // Tannin + iron(III) gives the black iron-gall ink; citrate/lemon
+    // lightens it to a yellow-brown solution. A bounded classroom colour
+    // observable, never a molecular dye speciation claim.
+    match crate::tannin::colour(vessel) {
+        crate::tannin::TanninColour::BlackInk => {
+            liquid = Some(Colour {
+                r: 14,
+                g: 12,
+                b: 10,
+                strength: 0.0,
+            });
+        }
+        crate::tannin::TanninColour::Lightened => {
+            liquid = Some(Colour {
+                r: 220,
+                g: 190,
+                b: 70,
+                strength: 0.0,
+            });
+        }
+        crate::tannin::TanninColour::None => {}
+    }
+    if crate::reducing_sugar::complex_moles(vessel) > 0.0
+        && crate::biuret::complex_moles(vessel) <= 0.0
+    {
+        liquid = Some(Colour {
+            r: 15,
+            g: 80,
+            b: 45,
+            strength: 0.0,
+        });
+    }
     let colloid = crate::material::colloid_observation(vessel);
     if let (Some(colloid), Some(colour)) = (colloid, &mut liquid) {
         let opacity = colloid.cloudiness;
@@ -181,13 +213,28 @@ pub fn observe(vessel: &Vessel) -> Appearance {
     // mole-weighted solid colour, so the cloud takes the solid's colour.
     let mut suspended_tint = (0.0_f64, [0.0_f64; 3]);
     let liquid_density = crate::buoyancy::liquid_density_g_per_ml(vessel);
+    let oil_layer_present = !crate::material::immiscible_liquid_layers(vessel).is_empty();
+    let charcoal_in_oil = oil_layer_present
+        && vessel.contents.iter().any(|p| {
+            p.species.0 == "activated_charcoal"
+                && p.phase == Phase::Solid
+                && p.moles.0 > crate::OBSERVABLE_MOLES
+        });
     for p in &vessel.contents {
         if p.phase != Phase::Solid {
+            continue;
+        }
+        if charcoal_in_oil && p.species.0 == "activated_charcoal" {
             continue;
         }
         // Copper(II) hydroxide the biuret chelate has taken back into
         // solution is not at the bottom of the tube.
         if biuret_complex_moles > 0.0 && crate::biuret::covers_solid(vessel, &p.species) {
+            continue;
+        }
+        // A reducing sugar in alkali keeps Cu(OH)2 as a clear green/blue
+        // complex until the mixture is warmed.
+        if crate::reducing_sugar::covers_solid(vessel, &p.species) {
             continue;
         }
         let rises = liquid_density
@@ -520,7 +567,17 @@ pub(crate) fn colour_word(c: &Colour, solid: bool) -> &'static str {
                 "red"
             }
         }
-        h if h < 45.0 => "orange",
+        h if h < 45.0 => {
+            // A dark, red-leaning solid is the reddish-brown of copper(II)
+            // hexacyanoferrate or rust, not the bright orange of chromium(VI)
+            // or lead(II) oxide. The hue alone cannot separate them; the
+            // value (max) can.
+            if solid && max < 160.0 {
+                "reddish brown"
+            } else {
+                "orange"
+            }
+        }
         // A bright solid with only a trace of yellow is cream, not yellow:
         // silver bromide (#F2E6B0, saturation 0.27) is the "cream
         // precipitate" of the halide test, beside yellow silver iodide
@@ -741,6 +798,24 @@ fn describe(
             "bubbles of gas are rising through it",
         ));
     }
+    if !crate::material::immiscible_liquid_layers(vessel).is_empty()
+        && vessel.contents.iter().any(|p| {
+            p.species.0 == "activated_charcoal"
+                && p.phase == Phase::Solid
+                && p.moles.0 > crate::OBSERVABLE_MOLES
+        })
+    {
+        parts.push(Phrase::bare(
+            "look.charcoal-in-oil",
+            "the charcoal collects in the oil layer and the water below stays clear",
+        ));
+    }
+    if vessel.foam.volume_liters > 1e-4 {
+        parts.push(Phrase::bare(
+            "look.foam-layer",
+            "a layer of white foam stands above the liquid",
+        ));
+    }
     for protein in crate::protein::observe(vessel)
         .into_iter()
         .filter(|protein| protein.coagulated)
@@ -752,6 +827,26 @@ fn describe(
                 "material".to_string(),
                 Slot::term("material", protein.material),
             )],
+        ));
+    }
+    if vessel.contents.iter().any(|p| {
+        p.species.0 == "chalcanthite"
+            && p.phase == Phase::Solid
+            && p.moles.0 > crate::OBSERVABLE_MOLES
+    }) {
+        parts.push(Phrase::bare(
+            "look.crystal-parallelogram",
+            "the blue crystals are little parallelograms",
+        ));
+    }
+    if vessel.contents.iter().any(|p| {
+        p.species.0 == "stearic_acid"
+            && p.phase == Phase::Solid
+            && p.moles.0 > crate::OBSERVABLE_MOLES
+    }) {
+        parts.push(Phrase::bare(
+            "look.fatty-acid-precipitate",
+            "a light-coloured fatty-acid precipitate separates from the soap solution",
         ));
     }
     if !deposits.is_empty() {
@@ -778,6 +873,41 @@ fn describe(
                 vec![("what".to_string(), list)],
             )
         });
+        let has_dry_solid = |key: &str| {
+            vessel.contents.iter().any(|p| {
+                p.species.0 == key && p.phase == Phase::Solid && p.moles.0 > crate::OBSERVABLE_MOLES
+            })
+        };
+        if !has_liquid && has_dry_solid("NaCl") {
+            parts.push(Phrase::bare(
+                "look.crystal-cubic",
+                "the tiny crystals are cubes",
+            ));
+        }
+    }
+    // A shallow open dish of lime water exposed to air grows a matte
+    // calcium-carbonate skin from absorbed atmospheric CO2. This is a
+    // bounded surface observable: no channels are drawn, and rocking or
+    // stirring is not required to show the skin.
+    let atmospheric_chalk_moles: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == "CaCO3" && p.phase == Phase::Solid)
+        .map(|p| p.moles.0)
+        .sum();
+    if has_liquid
+        && matches!(vessel.headspace, crate::vessel::Headspace::Open)
+        && atmospheric_chalk_moles > 0.0
+        && atmospheric_chalk_moles <= 5.0e-6
+        && !vessel
+            .contents
+            .iter()
+            .any(|p| p.species.0 == "Ca(OH)2" && p.phase == Phase::Solid && p.moles.0 > 0.0)
+    {
+        parts.push(Phrase::bare(
+            "look.carbonate-skin",
+            "a matte skin of calcium carbonate covers the surface, with channels where it has broken",
+        ));
     }
     // A powder that sits ON the water is at the top of it too, and it is
     // named by its recipe rather than by a species: the grains are
@@ -798,6 +928,12 @@ fn describe(
                 vec![("material".to_string(), material)],
             )
         });
+    }
+    if crate::tannin::colour(vessel) == crate::tannin::TanninColour::Lightened {
+        parts.push(Phrase::bare(
+            "look.tannin-lightened",
+            "the black ink has lightened and a fine brownish precipitate hangs in the liquid",
+        ));
     }
     // KID-19b: and what is lighter than the liquid is at the top of it.
     if !floats.is_empty() && has_liquid {
@@ -834,6 +970,26 @@ fn describe(
             has_liquid,
             position,
             Slot::term("material", object.material),
+            place.as_ref(),
+        ));
+    }
+    // Whole coherent objects (a naked egg, etc.) live in material_objects
+    // rather than the unresolved-material list; a density comparison still
+    // tells whether the piece floats or sits at the bottom.
+    for object in &vessel.material_objects {
+        let Some(recipe) =
+            crate::material::lookup_versioned(&object.recipe_id, object.recipe_version)
+        else {
+            continue;
+        };
+        let Some(density) = recipe.bulk_density.map(|density| density.value) else {
+            continue;
+        };
+        let position = liquid_density.map(|liquid| density < liquid);
+        parts.push(piece_clause(
+            has_liquid,
+            position,
+            Slot::term("material", recipe.name),
             place.as_ref(),
         ));
     }

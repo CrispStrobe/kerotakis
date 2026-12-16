@@ -3,6 +3,40 @@
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## C1000 kit-audit engine fixes (2026-12-16)
+
+A private clean-room replay of the Kosmos Chem C1000 manual (126 numbered
+experiments, English 5th edition) drove a first engine/data tranche for
+common school-kit observables. The main changes are:
+
+- **Registry and materials:** added ammonium iron(III) sulfate dodecahydrate
+  and stearic acid to the bulk reagent set, added reviewed material recipes
+  for effervescent drink powder, effervescent calcium tablets, citrus cleaner,
+  wooden sticks and exhaled breath, and gave bar hand soap its declared fatty-soap
+  equivalent. `derived` now infers ferric iron from charge balance in ferric
+  sulfate/alum formulas and chooses overlapping organic-anion groups by atoms
+  consumed (so calcium acetate resolves to Ca²⁺ + 2 acetate).
+- **Bounded kitchen/bench observables:** dilute indicator amounts render
+  correctly; tea/apple tannin + iron(III) gives black iron-gall ink that
+  citrate/lemon lightens; tea tannin and iron(III) coagulate egg white;
+  reducing sugars hold Cu(II) in a clear green complex before heating;
+  acidified fatty soap precipitates stearic acid and collapses mechanically
+  entrained foam; `stir` entrains air into surfactant solutions, hard-water
+  scum suppresses foam, charcoal collects in an oil layer, table-salt brine
+  uses Na⁺/Cl⁻ partial molar volumes for buoyancy, and appearance reports
+  crystal habit, carbonate surface skin, foam and whole-object pieces.
+- **Docs for future audits:** added
+  [Kero scripting pitfalls](kero-scripting-pitfalls.md) and linked it from
+  [EXPERIMENT-PROTOCOL](EXPERIMENT-PROTOCOL.md) so fresh agents check shelf
+  aliases, indicator concentration, vessel creation, gas-test semantics,
+  titration verbs and existing lessons before recording a capability gap.
+
+Focused checks green: `cargo fmt --check`; clippy on `kerotakis-core`,
+`kerotakis-phreeqc` and `kerotakis-registry-export`; the focused core tests
+(`c1000_observables`, foam, material recipe, protein, buoyancy, i18n,
+scene/lessons goldens), data/registry-export tests and the engine/prose/Python
+lints. The private audit still tracks remaining device/physics gaps separately.
+
 ## Release v0.1.7 (2026-11-23)
 
 - GitHub release [v0.1.7](https://github.com/CrispStrobe/kerotakis/releases/tag/v0.1.7) published (latest): AppImage, deb, universal dmg, x64 setup.exe, msi (tag `0f4ebc1b`), plus signed Android `Kerotakis_0.1.7_universal.apk` / `.aab` built from main `52de0b69` (version 0.1.7). APK (v2) and AAB certificate SHA-256 `55940a57…d345` = `ANDROID_RELEASE_CERT_SHA256`, checked in the workflow and independently.

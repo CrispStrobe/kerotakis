@@ -95441,6 +95441,10 @@
           "gas_volume_fraction": 0.88,
           "half_life_seconds": 100.0,
           "saturation_amount": 1.0
+        },
+        {
+          "kind": "fatty_soap_equivalent",
+          "moles_per_gram": 0.002
         }
       ],
       "preparation": "a bar of ordinary hand soap: the free alkali resolved, the fatty-acid salt that IS the soap conserved",
@@ -105335,6 +105339,516 @@
         "SPF 30 with a UV-A protection factor of 10 is the label a broad-spectrum lotion carries, and those two factors are what this recipe fixes; no filter is named as a species because none is installed and the filters' identity is not what the row answers",
         "the transmitted fraction is read at the 2.0 mg/cm2 film the SPF test defines. A learner who applies less is less protected, and this bench does not model how much was applied",
         "NOTHING HERE IS A DERMATOLOGICAL MODEL: no skin, no erythema, no dose over time, and no claim about any product that can be bought"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "household/effervescent-drink-powder-surrogate",
+      "version": 1,
+      "canonical_key": "effervescent_powder",
+      "name": "effervescent drink powder",
+      "aliases": {
+        "de": [
+          "Brausepulver",
+          "Brausetablette"
+        ],
+        "en": [
+          "effervescent powder",
+          "fizzing drink powder",
+          "effervescent tablet"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 0.9,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [
+        {
+          "species_id": "NaHCO3",
+          "fraction": {
+            "lower": 0.45,
+            "upper": 0.45
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "citric_acid",
+          "fraction": {
+            "lower": 0.45,
+            "upper": 0.45
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "sucrose",
+          "fraction": {
+            "lower": 0.1,
+            "upper": 0.1
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        }
+      ],
+      "unresolved_fraction": {
+        "lower": 0.0,
+        "upper": 0.0
+      },
+      "physical_form": {
+        "kind": "powder"
+      },
+      "roles": [],
+      "preparation": "unbranded effervescent drink powder surrogate: baking soda, citric acid and sugar",
+      "lot_assumptions": [
+        "a commercial effervescent drink powder carries flavourings and colourings that are not modelled; the acid-carbonate fizz is the declared sodium bicarbonate + citric acid pair",
+        "the sugar share is fixed at 15% for a representative drink mix, not a particular product label"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "school/calcium-tablet-effervescent-surrogate",
+      "version": 1,
+      "canonical_key": "calcium_tablet",
+      "name": "effervescent calcium tablet",
+      "aliases": {
+        "de": [
+          "Calciumtablette",
+          "Brausetablette Calcium"
+        ],
+        "en": [
+          "calcium tablet",
+          "calcium preparation"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": null,
+      "components": [
+        {
+          "species_id": "CaCO3",
+          "fraction": {
+            "lower": 0.5,
+            "upper": 0.5
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "citric_acid",
+          "fraction": {
+            "lower": 0.3,
+            "upper": 0.3
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "sucrose",
+          "fraction": {
+            "lower": 0.2,
+            "upper": 0.2
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        }
+      ],
+      "unresolved_fraction": {
+        "lower": 0.0,
+        "upper": 0.0
+      },
+      "physical_form": {
+        "kind": "composite_object",
+        "geometry": {
+          "shape": "round tablet",
+          "surface_area_m2": null,
+          "characteristic_length_m": null
+        }
+      },
+      "roles": [],
+      "preparation": "unbranded effervescent calcium tablet surrogate: calcium carbonate, citric acid and sugar",
+      "lot_assumptions": [
+        "the active calcium salt is represented by calcium carbonate; calcium citrate, calcium lactate and vitamin D are not modelled",
+        "tablet binders, flavours, colours and the exact dose vary by product and are absent"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "household/citrus-all-purpose-cleaner-surrogate",
+      "version": 1,
+      "canonical_key": "citrus_cleaner",
+      "name": "citrus all-purpose cleaner",
+      "aliases": {
+        "de": [
+          "Zitronenreiniger",
+          "Allzweckreiniger Zitrus"
+        ],
+        "en": [
+          "citrus cleaner",
+          "all-purpose cleaner"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 1.02,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [
+        {
+          "species_id": "water",
+          "fraction": {
+            "lower": 0.95,
+            "upper": 0.95
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "citric_acid",
+          "fraction": {
+            "lower": 0.03,
+            "upper": 0.03
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        }
+      ],
+      "unresolved_fraction": {
+        "lower": 0.02,
+        "upper": 0.02
+      },
+      "physical_form": {
+        "kind": "homogeneous_liquid"
+      },
+      "roles": [
+        {
+          "kind": "surface_colourant",
+          "srgb": [
+            245,
+            190,
+            25
+          ]
+        }
+      ],
+      "preparation": "unbranded acidic yellow-dyed citrus all-purpose cleaner surrogate: water and citric acid with the dye and fragrance conserved unresolved",
+      "lot_assumptions": [
+        "surfactants, solvents, fragrances and other cleaning agents vary by product; the acidic yellow-dyed aqueous cleaner and its citric-acid acidity are the only claims",
+        "the yellow tint is a visible wash, not a quantified dye concentration"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "household/wooden-stick",
+      "version": 1,
+      "canonical_key": "wood_stick",
+      "name": "wooden stick",
+      "aliases": {
+        "de": [
+          "Holzstäbchen",
+          "Holzstab"
+        ],
+        "en": [
+          "wooden splint",
+          "wood stick"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 0.55,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [
+        {
+          "species_id": "cellulose",
+          "fraction": {
+            "lower": 0.5,
+            "upper": 0.5
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "water",
+          "fraction": {
+            "lower": 0.1,
+            "upper": 0.1
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        }
+      ],
+      "unresolved_fraction": {
+        "lower": 0.4,
+        "upper": 0.4
+      },
+      "physical_form": {
+        "kind": "composite_object",
+        "geometry": {
+          "shape": "thin wooden stick",
+          "surface_area_m2": null,
+          "characteristic_length_m": null
+        }
+      },
+      "roles": [],
+      "preparation": "unbranded wooden splint surrogate: half cellulose, a little moisture and the lignin/hemicellulose remainder conserved",
+      "lot_assumptions": [
+        "wood is a variable composite of cellulose, hemicellulose and lignin; only the cellulose half is resolved and the rest is conserved unresolved",
+        "this is a generic wooden splint, not a matchstick head or a particular timber"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "household/exhaled-breath",
+      "version": 1,
+      "canonical_key": "exhaled_breath",
+      "name": "exhaled breath",
+      "aliases": {
+        "de": [
+          "Atemluft",
+          "Ausatemluft"
+        ],
+        "en": [
+          "exhaled air",
+          "breath"
+        ]
+      },
+      "basis": "mole_fraction",
+      "bulk_density": null,
+      "components": [
+        {
+          "species_id": "CO2",
+          "fraction": {
+            "lower": 0.05,
+            "upper": 0.05
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "O2",
+          "fraction": {
+            "lower": 0.17,
+            "upper": 0.17
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "N2",
+          "fraction": {
+            "lower": 0.77,
+            "upper": 0.77
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "water",
+          "fraction": {
+            "lower": 0.01,
+            "upper": 0.01
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        }
+      ],
+      "unresolved_fraction": {
+        "lower": 0.0,
+        "upper": 0.0
+      },
+      "physical_form": {
+        "kind": "gas_mixture"
+      },
+      "roles": [],
+      "preparation": "exhaled alveolar air teaching surrogate: about 4-5% carbon dioxide, reduced oxygen and water vapour",
+      "lot_assumptions": [
+        "argon, trace gases and the person-to-person variation in breath composition are omitted; the carbon dioxide share is the classroom fact",
+        "the mixture is an inspired-air surrogate at room temperature, not a humidified 37 C breath sample"
       ],
       "substitutions": [],
       "confidence": "surrogate",

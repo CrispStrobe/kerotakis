@@ -48,7 +48,7 @@
       "v1: +20.000 g freshly cut apple (6 known ingredient(s))",
       "v1: freshly cut apple surface is 63% browned",
       "v1: freshly cut apple surface is 86% browned",
-      "v1: There is nothing to see in the beaker.",
+      "v1: A piece of freshly cut apple is in the beaker.",
       "v2: new vessel",
       "v2: +0.0100 mol ascorbic acid (vitamin C)",
       "v2: +20.000 g freshly cut apple (6 known ingredient(s))",
@@ -56,7 +56,7 @@
       "v1: freshly cut apple surface is 98% browned",
       "v2: freshly cut apple surface is 2% browned",
       "v2: freshly cut apple surface is 3% browned",
-      "v2: There is white ascorbic acid (vitamin C) in the beaker."
+      "v2: There is white ascorbic acid (vitamin C) in the beaker, a piece of freshly cut apple is in the beaker."
     ],
     "lesson": "apple-browning.lab",
     "vessels": [
@@ -5597,7 +5597,7 @@
       "v1: +50.000 g naked egg membrane surrogate (2 known ingredient(s))",
       "v1: naked egg membrane surrogate exchanged 0.005981 mol water (+0.108 g)",
       "v1: naked egg membrane surrogate exchanged 0.005995 mol water (+0.108 g)",
-      "v1: The liquid is colourless and clear.",
+      "v1: The liquid is colourless and clear, a piece of naked egg membrane surrogate is at the bottom.",
       "v2: new vessel",
       "v2: +5.5509 mol water",
       "v2: +1.0000 mol sucrose",
@@ -5610,7 +5610,7 @@
       "v2: naked egg membrane surrogate exchanged -0.039870 mol water (-0.718 g)",
       "v2: naked egg membrane surrogate exchanged -0.039220 mol water (-0.707 g)",
       "v2: 9.10 mmol sucrose dissolved",
-      "v2: The liquid is colourless and clear, there is white sucrose at the bottom."
+      "v2: The liquid is colourless and clear, there is white sucrose at the bottom, a piece of naked egg membrane surrogate floats on top."
     ],
     "lesson": "naked-egg-osmosis.lab",
     "vessels": [

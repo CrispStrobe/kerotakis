@@ -96,8 +96,23 @@ pub fn liquid_density_g_per_ml(vessel: &Vessel) -> Option<f64> {
         };
         let grams = portion.moles.0 * data.molar_mass;
         mass_g += grams;
-        if dissolved && data.density > 0.0 {
-            volume_ml += grams / data.density;
+        if dissolved {
+            // Conventional partial molar volumes of the two ions of table
+            // salt: Na+ -1.2 and Cl- +17.8 cm3/mol (sum 16.6 cm3/mol for
+            // NaCl, the standard room-temperature apparent molar volume).
+            // Without these, the registry's 1.0 g/mL ion placeholder adds
+            // the salt's mass and an equal volume of water, so saturated
+            // brine reads as 1.00 g/mL and an egg can never float in it.
+            let partial_ml = match portion.species.0.as_str() {
+                "Na+" => Some(-1.2),
+                "Cl-" => Some(17.8),
+                _ => None,
+            };
+            if let Some(vm) = partial_ml {
+                volume_ml += portion.moles.0 * vm;
+            } else if data.density > 0.0 {
+                volume_ml += grams / data.density;
+            }
         }
         // A melt with a sourced liquid density occupies THAT volume, not
         // the registry's (solid) one `liquid_volume` counted it at (th-004).
@@ -133,6 +148,7 @@ pub fn ionic_volume_unaccounted(vessel: &Vessel) -> bool {
         portion.phase == crate::species::Phase::Aqueous
             && portion.moles.0 > crate::OBSERVABLE_MOLES
             && crate::conductivity::ion_charge(&portion.species.0) != 0
+            && !matches!(portion.species.0.as_str(), "Na+" | "Cl-")
     })
 }
 

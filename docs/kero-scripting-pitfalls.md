@@ -1,0 +1,91 @@
+# Kero scripting pitfalls for experiment audits
+
+This checklist is for anyone translating a manual experiment into a `.lab`
+script and grading it. Most false "engine gap" reports in kit audits come from
+one of these usage errors, not from missing chemistry. Check this list before
+recording a gap.
+
+## 1. Start by checking the shelf and the existing library
+
+- `kero species` and `kero materials` list what is installed. `kero find <word>`
+  searches both. A missing bottle is a data gap only after confirming that no
+  alias or equivalent material exists (for example, an iron nail may be
+  installed as `iron_nail`, not `steel_nail`).
+- Search `lessons/*.lab`, `crates/*/tests/`, and `docs/` for an existing
+  command or mechanism before declaring a capability missing. `look` at the
+  shipped lessons for chromatography, foam, titrations, protein tests, paper
+  marks, foam/scum, crystal habit and gas tests.
+- `register lv1`, `register lv2` or `register lv3` selects the detail level;
+  most chemistry requires `register lv2`. The first command in a script is not
+  a place for bench actions.
+
+## 2. Quantities and concentrations are real numbers
+
+- `add` accepts `g`, `mL` or `mol` attached to the number (`0.5g`, `20mL`).
+  Convert manual spoonfuls, centimetres and drops to sensible bench amounts.
+- **Indicator dyes are used in milligram or smaller amounts.** Adding
+  `litmus 0.15mL` to a beaker is treated as 0.15 mL of pure dye, which is
+  nearly 200 mg, not three drops of a dilute indicator stock. It saturates
+  the Beer–Lambert model and renders black. Use a realistic dilute amount
+  (roughly 0.001 g of dye in 30 mL, or a prepared dilute solution), then
+  check the colour with `look` and `measure v ph`.
+- A saturated solution is not a pile of solid: `add v1 NaCl 10g` to 20 mL
+  water leaves undissolved solid; use `inspect` to see it. Similarly, a
+  quiet drop of acid may be neutralised by an excess of base before the
+  colour changes; follow the manual's qualitative words ("excess", "until
+  the colour persists", "a spoon tip").
+- `seal vN <volume>mL` is needed before `test v limewater`, `test v pop`
+  or `test v splint` can see a headspace. In an open vessel gas leaves as it
+  forms and the test refuses or reports negative.
+
+## 3. Tests, readouts and verbs that are easy to misuse
+
+- `test v litmus` is the **damp red litmus test for alkaline gas** (ammonia).
+  It is not a general "dip litmus" verb and returns negative for CO2. To show
+  an acidic solution turning blue litmus red, add the litmus to the vessel
+  and use `look`/`measure v ph`; to model gas delivery into a separate vessel,
+  record the missing gas-transfer device explicitly.
+- `test v splint` on an open vessel prints `not yet modelled — nothing to
+  test — an open vessel keeps no gas`; seal the vessel or collect the gas
+  first. A glowing-splint result describes the vessel headspace, not an
+  external apparatus.
+- `measure v pressure` reports **kPa** (`v1 pressure gauge: ... kPa`), while
+  headspace lines use bar. `measure v ph` prints both the pH summary and the
+  meter line. Quote the exact engine line in evidence.
+- `filter vA vB` creates/uses a receiver vessel; referencing `v2` in `add`
+  without creating it fails with `no vessel v2`. `new` creates the next free
+  vessel id. Prefer explicit `new beaker` / `new tube` when the script has
+  several vessels.
+- `titrate v1 <titrant> <conc>M <step>mL until ph 7` (or `until colour
+  persists`, `until pe > ...`) exists and counts steps. A bulk `add` cannot
+  stand in for a dropwise endpoint when the expectation is a drop count.
+- `chromatograph v1` separates dissolved neutral dyes by computed partition
+  coefficients; the peak/Rf output is the engine's paper/column analogue.
+- `stir v1 500rpm 10s` is the timed mechanical operation; it also entrains
+  air into surfactant solutions to show foam. `look` shows foam, precipitates,
+  gases, colour and pieces; `inspect` lists conserved phase inventory. Use
+  both when grading.
+
+## 4. Solver notices are not failures
+
+Messages beginning `not yet modelled —` (for example an unpriced reaction
+heat, an omitted absorption spectrum, or a supersaturation advisory) are
+non-fatal notes; the script still exits 0. Read the message: distinguish
+`reaction heat ... no reviewed enthalpy` from `no wired solver models this
+dissolution/reaction`, which is a real capability gap. A `solver ... failed`
+line is an engine failure and deserves a separate recorded follow-up.
+
+## 5. For gaps: test the actual mechanism first
+
+- Check whether a missing colour or precipitate is only a concentration or
+  amount mismatch by probing the script with a realistic amount before
+  writing a gap.
+- Confirm a missing species/material with `kero find` and `kero species`; if
+  a recipe exists, check its declared ingredients and roles rather than
+  assuming the bottle name.
+- For a proposed new engine capability, record whether the expectation is
+  spatial/device-level (paper spots, inverted tubes, air-pressure apparatus)
+  or chemistry-level (missing reaction, missing phase, wrong colour). These
+  need different acceptance checks and often a smaller first slice.
+- Preserve the first failing log, the script and the exact binary identity
+  (git head + SHA-256; debug builds may not support `--version`).

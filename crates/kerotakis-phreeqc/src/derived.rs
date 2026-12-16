@@ -1207,7 +1207,7 @@ impl Derived {
 
         // --- Roles from formulas.
         let mut roles: BTreeMap<&'static str, DerivedRole> = BTreeMap::new();
-        for s in species::REGISTRY {
+        for s in species::all_species() {
             if s.key == "water" {
                 roles.insert(s.key, DerivedRole::Solvent);
                 continue;
@@ -1914,26 +1914,78 @@ fn contribution_from_counts(
     // ONE unit carrying two chromium atoms).
     let mut fitted_units: Vec<f64> = contrib.iter().map(|(_, n)| *n).collect();
     let mut cationic_group = false;
-    for (group_formula, element) in oxyanion_groups() {
-        let sig = parse_formula(group_formula).expect("group formulas parse");
-        let fit = sig
-            .iter()
-            .map(|(el, n)| (counts.get(el).copied().unwrap_or(0.0) / n).floor())
-            .fold(f64::INFINITY, f64::min);
-        if fit >= 1.0 {
-            for (el, n) in &sig {
-                let c = counts.get_mut(el).unwrap();
-                *c -= n * fit;
+    // Net charge contributed by the fitted groups, when every fitted group
+    // has a known charge. Used to recognise a ferric salt whose iron is
+    // fixed by charge balance (Fe2(SO4)3, ferric ammonium alum) rather than
+    // by a halide stoichiometry. `None` means do not infer from charge.
+    let mut group_charge: Option<f64> = if contrib.is_empty() { Some(0.0) } else { None };
+    // Choose the group unit that consumes the most atoms first, rather than
+    // trusting a fixed list order. Lactate (C3H5O3) and acetate (C2H3O2)
+    // overlap arithmetically: two acetates (C4H6O4) in calcium acetate are
+    // also one lactate plus a stray CHO, and the greedy fixed-order pass
+    // took the lactate and then refused the formula. Comparing consumed
+    // atoms picks two acetates for Ca(CH3COO)2 and one lactate for lactic
+    // acid, and leaves every non-overlapping group unchanged.
+    let mut group_candidates: Vec<(&'static str, &'static str)> = oxyanion_groups().to_vec();
+    loop {
+        let mut best: Option<(usize, &'static str, &'static str, f64, f64, f64)> = None;
+        for (index, (group_formula, element)) in group_candidates.iter().enumerate() {
+            let sig = parse_formula(group_formula).expect("group formulas parse");
+            let fit = sig
+                .iter()
+                .map(|(el, n)| (counts.get(el).copied().unwrap_or(0.0) / n).floor())
+                .fold(f64::INFINITY, f64::min);
+            if fit < 1.0 {
+                continue;
             }
-            // An element-state total counts ATOMS: dichromate is two
-            // chromium(VI). A named master (`Acetate`) is not an element
-            // of the group and counts units, as before.
-            let base = element.split('(').next().unwrap_or(element);
-            let atoms = sig.get(base).copied().unwrap_or(1.0);
-            contrib.push((element.to_string(), fit * atoms));
-            fitted_units.push(fit);
-            cationic_group |= CATIONIC_GROUPS.contains(group_formula);
+            let atom_count: f64 = sig.values().sum();
+            let consumed = fit * atom_count;
+            let replace = match best {
+                None => true,
+                Some((_, _, _, _, best_consumed, best_atoms)) => {
+                    consumed > best_consumed + 1e-9
+                        || ((consumed - best_consumed).abs() <= 1e-9 && atom_count > best_atoms)
+                }
+            };
+            if replace {
+                best = Some((index, group_formula, element, fit, consumed, atom_count));
+            }
         }
+        let Some((index, group_formula, element, fit, _, _)) = best else {
+            break;
+        };
+        let sig = parse_formula(group_formula).expect("group formulas parse");
+        for (el, n) in &sig {
+            let c = counts.get_mut(el).unwrap();
+            *c -= n * fit;
+        }
+        let base = element.split('(').next().unwrap_or(element);
+        let atoms = sig.get(base).copied().unwrap_or(1.0);
+        contrib.push((element.to_string(), fit * atoms));
+        fitted_units.push(fit);
+        cationic_group |= CATIONIC_GROUPS.contains(&group_formula);
+        let unit_charge = match group_formula {
+            "NH4" => Some(1.0),
+            "NH3" => Some(0.0),
+            "C6H5O7" => Some(-3.0),
+            "C3H5O3" => Some(-1.0),
+            "C2H3O2" => Some(-1.0),
+            "HCO3" => Some(-1.0),
+            "CO3" => Some(-2.0),
+            "NO3" => Some(-1.0),
+            "NO2" => Some(-1.0),
+            "SO4" => Some(-2.0),
+            "PO4" => Some(-3.0),
+            "MnO4" => Some(-1.0),
+            "Cr2O7" => Some(-2.0),
+            "CrO4" => Some(-2.0),
+            _ => None,
+        };
+        group_charge = match (group_charge, unit_charge) {
+            (Some(total), Some(charge)) => Some(total + charge * fit),
+            _ => None,
+        };
+        group_candidates.remove(index);
     }
     counts.retain(|_, n| *n > 0.0);
 
@@ -2060,6 +2112,7 @@ fn contribution_from_counts(
         }
     }
 
+    let counts_len_after_groups = counts.len();
     for (el, n) in counts {
         if !RESIDUE_OK.contains(&el.as_str()) {
             return None;
@@ -2080,8 +2133,20 @@ fn contribution_from_counts(
         // "when we say iron, we mean iron(II)". A compound that contained
         // the element in another state would need its own entry.
         let redox_active = indexes.iter().any(|idx| idx.redox_elements.contains(&el));
+        // For a simple ferric salt of a known anion (Fe2(SO4)3, ammonium
+        // iron(III) sulfate) the cation charge balance fixes Fe as +3. Only
+        // a formula whose residue is a single iron count is accepted here;
+        // mixed residues keep the lab's default iron(II).
+        let oxyanion_state: Option<i32> = if el == "Fe" && counts_len_after_groups == 1 {
+            group_charge.and_then(|charge| {
+                let implied = -charge / n;
+                (implied > 0.0 && implied.fract() == 0.0).then_some(implied as i32)
+            })
+        } else {
+            None
+        };
         let tagged = if redox_active {
-            match hydroxide_state.or(halide_state) {
+            match hydroxide_state.or(halide_state).or(oxyanion_state) {
                 Some(state) => {
                     let key = format!("{el}({state})");
                     if indexes.iter().any(|idx| idx.has_element(&key)) {
@@ -2212,6 +2277,24 @@ mod tests {
         );
         // An oxide is not a hydroxide: zinc oxide keeps zincite.
         assert_eq!(fresh_precipitate_rank("ZnO", "ZnO(a)"), 0.0);
+    }
+
+    #[test]
+    fn c1000_ferric_sulfate_ammonium_alum_and_calcium_acetate_roles() {
+        let mut ferric = dissolves("Fe2(SO4)3");
+        ferric.sort_by(|a, b| a.0.cmp(&b.0));
+        assert!(ferric
+            .iter()
+            .any(|(el, n)| el == "Fe(3)" && (*n - 2.0).abs() < 1e-9));
+        let mut alum = dissolves("NH4Fe(SO4)2·12H2O");
+        alum.sort_by(|a, b| a.0.cmp(&b.0));
+        assert!(alum
+            .iter()
+            .any(|(el, n)| el == "Fe(3)" && (*n - 1.0).abs() < 1e-9));
+        assert!(matches!(
+            role("Ca(CH3COO)2"),
+            Some(DerivedRole::Dissolves(_))
+        ));
     }
 
     fn dissolves(key: &str) -> Vec<(String, f64)> {

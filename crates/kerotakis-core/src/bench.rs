@@ -1242,7 +1242,16 @@ impl Bench {
                 self.deliver_remaining_heat(id, solver, &mut events);
             }
             self.vessel_mut(id)?.co2_film_boundary = false;
-            crate::protein::record_heat_history(self.vessel_mut(id)?);
+            let vessel = self.vessel_mut(id)?;
+            crate::protein::record_heat_history(vessel);
+            if let Some(moles) = crate::soap::acidify_soap(vessel) {
+                events.push(Event::ReactionOccurred {
+                    vessel: id,
+                    equation: format!(
+                        "fatty-acid soap + H⁺ → insoluble fatty acid ({moles:.4} mol) precipitated"
+                    ),
+                });
+            }
             self.vent_if_burst(id, &mut events);
         }
 
@@ -3140,6 +3149,29 @@ impl Bench {
                             to_dispersed_fraction: emulsion.dispersed_fraction,
                             dispersed_volume_l: emulsion.dispersed_volume_l,
                             half_life_seconds: emulsion.half_life_seconds,
+                        });
+                    }
+                }
+                // Mechanical air entrainment is for shaking a surfactant
+                // solution with no reaction gas; when the same stir makes
+                // gas, the gas-driven foam model owns the dose response.
+                let gas_event_this_step = events.iter().any(|event| {
+                    matches!(
+                        event,
+                        Event::GasProduced { .. }
+                            | Event::GasEvolved { .. }
+                            | Event::GasContained { .. }
+                    )
+                });
+                if !gas_event_this_step {
+                    if let Some(foam) = crate::foam::agitate_air(vessel, *seconds) {
+                        events.push(Event::FoamChanged {
+                            vessel: vessel.id,
+                            trapped_gas_liters: foam.trapped_gas_liters,
+                            volume_liters: foam.volume_liters,
+                            height_cm: foam.height_cm,
+                            overflow_liters: foam.overflow_liters,
+                            half_life_seconds: foam.half_life_seconds,
                         });
                     }
                 }

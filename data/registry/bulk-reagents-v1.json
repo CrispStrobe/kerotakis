@@ -2314,6 +2314,41 @@
    }
   },
   {
+   "key": "NH4Fe(SO4)2·12H2O",
+   "name": "ammonium iron(III) sulfate dodecahydrate",
+   "name_de": "Ammoniumeisen(III)-sulfat-Dodecahydrat",
+   "name_fr": "sulfate de fer(III) et d'ammonium dodécahydraté",
+   "formula": "NH4Fe(SO4)2·12H2O",
+   "phase": "solid",
+   "molar_mass": 482.176,
+   "density": 1.71,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pale violet",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    }
+   }
+  },
+  {
    "key": "NH4SCN",
    "name": "ammonium thiocyanate",
    "name_de": "Ammoniumthiocyanat",
@@ -5944,48 +5979,6 @@
    }
   },
   {
-   "key": "stearic_acid",
-   "name": "stearic acid",
-   "name_de": "Stearinsäure",
-   "name_fr": "acide stéarique",
-   "formula": "C18H36O2",
-   "phase": "solid",
-   "molar_mass": 284.484,
-   "density": 0.94,
-   "heat_capacity": 501.5,
-   "formation_enthalpy_kj": -947.7,
-   "melting_k": 342.6,
-   "boiling_k": null,
-   "decomposition_k": null,
-   "flame_colour": null,
-   "appearance": "white",
-   "solubility_g_per_100g_20c": null,
-   "medium": null,
-   "tiers": {
-    "molar_mass": {
-     "tier": "primary",
-     "source": "iupac-ciaaw-2021",
-     "method": "computed from formula"
-    },
-    "density": {
-     "tier": "secondary_quoted",
-     "source": "crc-97"
-    },
-    "heat_capacity": {
-     "tier": "secondary_quoted",
-     "source": "nbs-1982-via-crc"
-    },
-    "formation_enthalpy": {
-     "tier": "secondary_quoted",
-     "source": "nbs-1982-via-crc"
-    },
-    "transitions": {
-     "tier": "secondary_quoted",
-     "source": "crc-97"
-    }
-   }
-  },
-  {
    "key": "palmitic_acid",
    "name": "palmitic acid",
    "name_de": "Palmitinsäure",
@@ -7668,6 +7661,41 @@
     "transitions": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    }
+   }
+  },
+  {
+   "key": "stearic_acid",
+   "name": "stearic acid",
+   "name_de": "Stearinsäure",
+   "name_fr": "acide stéarique",
+   "formula": "C18H36O2",
+   "phase": "solid",
+   "molar_mass": 284.484,
+   "density": 0.94,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
     }
    }
   }

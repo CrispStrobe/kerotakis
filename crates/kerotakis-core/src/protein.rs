@@ -117,12 +117,32 @@ const ETHANOL_PRECIPITATES: f64 = 0.25;
 
 /// Heavy-metal cations that denature and precipitate protein by binding to
 /// its side chains (the reason egg white is a first-aid antidote for them).
-const HEAVY_METAL_IONS: &[&str] = &["Cu+2", "Ag+", "Pb+2", "Zn+2"];
+const HEAVY_METAL_IONS: &[&str] = &["Cu+2", "Ag+", "Pb+2", "Zn+2", "Fe+3"];
 
 /// Protein denatured by the solution itself rather than by heat: a
 /// qualitative history like the heat envelope, not a rate law.
 fn chemical_fraction(vessel: &Vessel) -> f64 {
     use crate::species::Phase;
+    // Tea tannin coagulates egg-white protein (C1000 experiment 116).
+    let protein_mass: f64 = vessel
+        .unresolved_materials
+        .iter()
+        .filter_map(|portion| {
+            let profile = PROFILES
+                .iter()
+                .find(|profile| profile.recipe_id == portion.recipe_id)?;
+            let recipe = material::lookup_versioned(&portion.recipe_id, portion.recipe_version)?;
+            let grams = match portion.basis {
+                MaterialBasis::MassFraction => portion.amount,
+                MaterialBasis::VolumeFraction => portion.amount * recipe.bulk_density?.value,
+                MaterialBasis::MoleFraction => return None,
+            };
+            Some(grams * profile.protein_share_of_unresolved)
+        })
+        .sum();
+    if crate::tannin::coagulates_protein(vessel, protein_mass) {
+        return 1.0;
+    }
     let litres = vessel.liquid_volume().0;
     if litres <= 0.0 {
         return 0.0;

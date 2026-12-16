@@ -58,6 +58,7 @@ NH4H2PO4	ammonium dihydrogen phosphate	Ammoniumdihydrogenphosphat	dihydrogénoph
 (NH4)2HPO4	diammonium hydrogen phosphate	Diammoniumhydrogenphosphat	hydrogénophosphate de diammonium	(NH4)2HPO4	s	1.62	S					428		white	69
 (NH4)2C2O4·H2O	ammonium oxalate monohydrate	Ammoniumoxalat-Monohydrat	oxalate d'ammonium monohydraté	(NH4)2C2O4·H2O	s	1.5	S							white	4.4
 (NH4)2Fe(SO4)2·6H2O	ammonium iron(II) sulfate hexahydrate (Mohr's salt)	Ammoniumeisen(II)-sulfat-Hexahydrat (Mohrsches Salz)	sulfate de fer(II) et d'ammonium hexahydraté (sel de Mohr)	(NH4)2Fe(SO4)2·6H2O	s	1.86	S							pale green	26.9
+NH4Fe(SO4)2·12H2O	ammonium iron(III) sulfate dodecahydrate	Ammoniumeisen(III)-sulfat-Dodecahydrat	sulfate de fer(III) et d'ammonium dodécahydraté	NH4Fe(SO4)2·12H2O	s	1.71	S							pale violet	
 NH4SCN	ammonium thiocyanate	Ammoniumthiocyanat	thiocyanate d'ammonium	NH4SCN	s	1.3	S			422				colourless to white crystals	128
 NH4F	ammonium fluoride	Ammoniumfluorid	fluorure d'ammonium	NH4F	s	1.01	S		-464.0					white	83.5
 (NH4)2S2O8	ammonium persulfate	Ammoniumperoxodisulfat	persulfate d'ammonium	(NH4)2S2O8	s	1.98	S					393		white	58.2
@@ -144,7 +145,6 @@ caffeine	caffeine	Koffein	caféine	C8H10N4O2	s	1.23	S			511				white	2.2
 vanillin	vanillin	Vanillin	vanilline	C8H8O3	s	1.06	S			355				white	1.0
 menthol	menthol	Menthol	menthol	C10H20O	s	0.89	S			316				colourless to white crystals	
 camphor	camphor	Campher	camphre	C10H16O	s	0.99	S			452	480			white	
-stearic_acid	stearic acid	Stearinsäure	acide stéarique	C18H36O2	s	0.94	S	501.5	-947.7	342.6				white	
 palmitic_acid	palmitic acid	Palmitinsäure	acide palmitique	C16H32O2	s	0.85	S			336				white	
 cholesterol	cholesterol	Cholesterin	cholestérol	C27H46O	s	1.05	S			421				white	
 lactose_monohydrate	lactose monohydrate	Lactose-Monohydrat	lactose monohydraté	C12H22O11·H2O	s	1.53	S					475		white	
@@ -186,3 +186,4 @@ styrene	styrene	Styrol	styrène	C8H8	l	0.906	S	182.0	103.4	242.5	418.3			colourl
 methyl_methacrylate	methyl methacrylate	Methylmethacrylat	méthacrylate de méthyle	C5H8O2	l	0.94	S	191.2		225	373.5			colourless	
 ethyl_propanoate	ethyl propanoate	Ethylpropanoat	propanoate d'éthyle	C5H10O2	l	0.888	S	195.1E		200	372			colourless	
 isoamyl_acetate	isoamyl acetate	Isoamylacetat	acétate d'isoamyle	C7H14O2	l	0.876	S	252.8E		195	415			colourless	
+stearic_acid	stearic acid	Stearinsäure	acide stéarique	C18H36O2	s	0.94	S							white	

@@ -88,6 +88,10 @@ acceptance check and the list of affected ids; rank by count × teaching importa
 6. **Preserve evidence.** Script, binary identity and run log are kept for
    every verdict.
 
+## Scripting checklist
+
+Before writing or grading a kit script, read [Kero scripting pitfalls](kero-scripting-pitfalls.md). It records the recurring usage errors (indicator concentration, vessel creation, gas-test semantics, `test litmus` vs litmus solution, pressure units, titration verbs and available material recipes) that otherwise look like engine gaps. A capability gap is only recorded after checking existing lessons, ingredients and commands.
+
 ## Running scripts
 
 Build the CLI once (`cargo build --release -p kerotakis-cli`) and run each

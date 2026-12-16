@@ -136,6 +136,29 @@ fn withdraw_sugar(vessel: &mut Vessel, mut moles: f64) {
     }
 }
 
+/// Moles of copper(II) held as a clear, soluble sugar–copper(II) complex
+/// in alkaline solution before warming. Honey and fruit juices keep copper
+/// blue-green instead of throwing down pale-blue Cu(OH)2 immediately; this
+/// bounded observable hides that solid until the reducing-sugar route fires.
+/// It is a qualitative classroom surrogate, not a formation constant.
+pub fn complex_moles(vessel: &Vessel) -> f64 {
+    if !alkaline(vessel) || sugar_moles(vessel) <= 1e-4 {
+        return 0.0;
+    }
+    let hydroxide = phase_moles(vessel, "Cu(OH)2", Phase::Solid);
+    let copper = hydroxide + phase_moles(vessel, "Cu+2", Phase::Aqueous);
+    if copper <= TRACE {
+        return 0.0;
+    }
+    copper
+}
+
+/// Whether the soluble sugar–copper complex has taken the Cu(OH)2 solid
+/// back into solution for the visual observation.
+pub fn covers_solid(vessel: &Vessel, species: &crate::SpeciesId) -> bool {
+    species.0 == "Cu(OH)2" && complex_moles(vessel) > TRACE
+}
+
 /// Whether either test can fire in this vessel now.
 pub fn fires(vessel: &Vessel) -> bool {
     if vessel.temperature.0 < ONSET_K || !has_water(vessel) || sugar_moles(vessel) <= TRACE {
