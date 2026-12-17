@@ -45,10 +45,11 @@ recording a gap.
   an acidic solution turning blue litmus red, add the litmus to the vessel
   and use `look`/`measure v ph`; to model gas delivery into a separate vessel,
   record the missing gas-transfer device explicitly.
-- `test v splint` on an open vessel prints `not yet modelled — nothing to
-  test — an open vessel keeps no gas`; seal the vessel or collect the gas
-  first. A glowing-splint result describes the vessel headspace, not an
-  external apparatus.
+- `test v splint` on an open vessel with no captured gas prints `not yet
+  modelled — nothing to test — an open vessel keeps no gas`; seal the vessel
+  or collect the gas first (or pour a dense CO2 layer into the open vessel).
+  A glowing-splint result describes the vessel headspace/collected tube, not
+  an external apparatus.
 - `measure v pressure` reports **kPa** (`v1 pressure gauge: ... kPa`), while
   headspace lines use bar. `measure v ph` prints both the pH summary and the
   meter line. Quote the exact engine line in evidence.
@@ -65,6 +66,44 @@ recording a gap.
   air into surfactant solutions to show foam. `look` shows foam, precipitates,
   gases, colour and pieces; `inspect` lists conserved phase inventory. Use
   both when grading.
+
+## 3b. Kit devices, paper, gas transfer and surface vessels
+
+- `new` accepts the kit device kinds as well as glassware:
+  `paper_sheet`, `folded_paper`, `perforated_paper`, `filter_paper`,
+  `filter_paper_strip`, `writing_paper_strip`, `paper_towel`,
+  `collection_tube`, `gas_jar`, `inverted_tube`, `angled_tube`, `siphon`,
+  `liquid_column_thermometer`, `candle_jar` and `tea_light`. The implicit
+  `v1` beaker always exists first, so the first `new` creates `v2`; add to
+  the vessel id you actually created.
+- Gas handling has explicit verbs: `collect_gas <from> <to> [fraction]`
+  moves headspace gas into a receiver (a `collection_tube` fills over water
+  at atmospheric capacity; sealing a receiver lets the gas dissolve),
+  `pour_gas <from> <to> [fraction]` puts a dense gas layer into an open
+  receiver (a CO2 layer extinguishes a burning splint/match and a tea-light),
+  `stopper v1` fits a stopper (high pressure then reports stopper blow-off),
+  and `plug v1 cotton` fits a moist cotton wad (the hydrogen collection tube
+  keeps its gas for the 5–6 s soft-puff test).
+- Paper devices use normal chemistry and `look` for spot/ink/capillary
+  observations, e.g. `add v2 water 0.5mL`, `add v2 K4Fe(CN)6 0.02g`,
+  `chromatograph v2`. Read `look v2` — the paper clauses are on the paper
+  vessel, not the implicit `v1` beaker. `litmus_powder` carries a conserved
+  insoluble lichen residue; `blue_marker_ink`, `violet_ink`,
+  `black_marker_ink_a` and `black_marker_ink_b` are reviewed marker
+  surrogates for the paper-chromatography comparisons.
+- Surface-tension objects (`sewing_needle`, `razor_blade`, `paper_clip`,
+  `paper_matchsticks`, `soap_matchbox`) and `dish_soap` are material
+  recipes with declared support-length/role data. Put the object on water,
+  `look`, then add soap and `look` again. The overfilled pure-water dome is
+  shown by adding about 251 mL water to a beaker, then looking before and
+  after `dish_soap`.
+- `test v splint` still refuses an ordinary open vessel with no gas capture,
+  but an open vessel holding a poured dense CO2 layer gives the
+  extinguishing result. Use `register lv3` when you need the gas-test
+  `notes` line in the log; `lv2` prints only the positive/negative summary.
+- In review, run `kero find <word>` before concluding a material is missing:
+  recipes such as `wood_ash`, `knife_blade`, `coin`, `litmus_powder`,
+  `violet_ink` and the marker inks are on the shelf.
 
 ## 4. Solver notices are not failures
 

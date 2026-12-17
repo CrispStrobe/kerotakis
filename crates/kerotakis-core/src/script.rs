@@ -34,6 +34,10 @@ pub const VERBS: &[(&str, &str)] = &[
     ("ignite", "ignite v1"),
     ("stir", "stir v1 500rpm 10s"),
     ("seal", "seal v1 500mL"),
+    ("stopper", "stopper v1"),
+    ("plug", "plug v1 cotton"),
+    ("collect_gas", "collect_gas v1 v2"),
+    ("pour_gas", "pour_gas v1 v2 0.5"),
     ("regulate", "regulate v1 1.5bar 500mL"),
     ("sweep", "sweep v1 1bar"),
     ("open", "open v1"),
@@ -1160,8 +1164,9 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
         "new" | "ignite" | "open" | "look" | "observe" | "smell" | "waft" | "particles"
         | "zoom" | "chromatograph" => Some(2),
         "wait" | "react" | "stock" | "cool" | "filter" | "magnet" | "evaporate" | "drain"
-        | "measure" | "test" | "cell" | "voltmeter" | "dilute" => Some(3),
-        "decant" | "pour" | "electrolyse" | "electrolyze" | "grind" | "irradiate" => Some(4),
+        | "measure" | "test" | "cell" | "voltmeter" | "dilute" | "stopper" | "plug" => Some(3),
+        "decant" | "pour" | "electrolyse" | "electrolyze" | "grind" | "irradiate"
+        | "collect_gas" | "pour_gas" => Some(4),
         "centrifuge" => Some(6),
         _ => None,
     };
@@ -1461,6 +1466,55 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
             Operator::Seal {
                 vessel: parse_vessel(words[1])?,
                 headspace_volume: parse_volume(words[2])?,
+            }
+        }
+        "stopper" => {
+            if words.len() != 2 {
+                return Err(usage("stopper <vessel>"));
+            }
+            Operator::SetClosure {
+                vessel: parse_vessel(words[1])?,
+                closure: crate::vessel::MouthClosure::Stopper,
+            }
+        }
+        "plug" => {
+            if words.len() < 2 || words.len() > 3 {
+                return Err(usage("plug <vessel> [cotton|stopper]"));
+            }
+            let closure = match words.get(2).copied().unwrap_or("cotton") {
+                "cotton" | "cotton_plug" | "wool" => crate::vessel::MouthClosure::CottonPlug,
+                "stopper" | "stopper_plug" => crate::vessel::MouthClosure::Stopper,
+                other => {
+                    return Err(Refusal::new(
+                        "error.unknown-closure",
+                        "unknown closure '{other}' — options: cotton, stopper",
+                    )
+                    .with("closure", other));
+                }
+            };
+            Operator::SetClosure {
+                vessel: parse_vessel(words[1])?,
+                closure,
+            }
+        }
+        "collect_gas" | "pour_gas" => {
+            if words.len() < 3 || words.len() > 4 {
+                return Err(usage("collect_gas|pour_gas <from> <to> [fraction]"));
+            }
+            let fraction = if let Some(raw) = words.get(3) {
+                raw.parse::<f64>().map_err(|_| {
+                    Refusal::new("error.bad-quantity", "bad {what} '{raw}'")
+                        .with("what", "fraction")
+                        .with("raw", *raw)
+                })?
+            } else {
+                1.0
+            };
+            Operator::TransferGas {
+                from: parse_vessel(words[1])?,
+                to: parse_vessel(words[2])?,
+                fraction,
+                dense: words[0] == "pour_gas",
             }
         }
         "regulate" => {
@@ -2173,7 +2227,9 @@ fn finite_operator_quantities(op: &Operator) -> Result<(), Refusal> {
             ..
         } => [*fraction_a, *fraction_b, 0.0, 0.0],
         Operator::Transport { courant, .. } => [*courant, 0.0, 0.0, 0.0],
-        Operator::NewVessel { .. }
+        Operator::TransferGas { fraction, .. } => [*fraction, 0.0, 0.0, 0.0],
+        Operator::SetClosure { .. }
+        | Operator::NewVessel { .. }
         | Operator::RemoveVessel { .. }
         | Operator::Open { .. }
         | Operator::Discard { .. }

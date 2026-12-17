@@ -301,51 +301,35 @@ fn citric_acid_is_more_acidic_than_the_same_amount_of_acetic_acid() {
 }
 
 #[test]
-fn malic_acid_dissolves_but_says_its_acidity_is_not_modelled() {
-    // The failure mode this test exists for: a carboxylic acid that
-    // dissolves and leaves the solution reading pH 7.00 with no comment.
-    // Malate is in none of the vendored PHREEQC databases, so this lab
-    // cannot compute the acid's protons — and must say so rather than
-    // publish the neutral number as if it meant something.
+fn malic_acid_is_speciated_by_the_reviewed_malate_extension() {
+    // Malic acid now enters the reviewed malate route: both carboxyl
+    // protons are in the pH and the old unspeciated-acid refusal is gone.
     let (bench, events) = run(&[WATER, ("malic_acid", 0.05)]);
-
-    // It does dissolve: that part is real chemistry and is not withheld.
     assert!(
-        phase_moles(&bench, "malic_acid", Phase::Aqueous) > 0.049,
-        "0.05 mol of malic acid is well under its 55.8 g/100 mL limit"
+        solution(&bench).ph < 3.5,
+        "malic acid pH {}",
+        solution(&bench).ph
     );
-
-    // And the boundary is spoken, on the event stream, naming the gap.
-    let spoken = not_yet_modeled(&events);
     assert!(
-        spoken
+        !not_yet_modeled(&events)
             .iter()
-            .any(|w| w.contains("acidity is not modelled") && w.contains("malate")),
-        "the unmodelled acidity must be said out loud, got: {spoken:?}"
+            .any(|w| w.contains("acidity is not modelled")),
+        "malic acid acidity is modeled and must not carry the refusal"
     );
 }
 
 #[test]
-fn the_two_acids_are_not_treated_alike() {
-    // The whole point of the tranche: same functional group, same shelf,
-    // and the engine is honest that it can do one and not the other.
+fn citric_and_malic_acidity_are_both_modelled() {
     let (_, citric_events) = run(&[WATER, ("citric_acid", 0.05)]);
     let (_, malic_events) = run(&[WATER, ("malic_acid", 0.05)]);
-
-    let citric_refusals: Vec<&str> = not_yet_modeled(&citric_events)
-        .into_iter()
-        .filter(|w| w.contains("acidity is not modelled"))
-        .collect();
-    assert!(
-        citric_refusals.is_empty(),
-        "citric acid's acidity IS modelled and must not carry the refusal: {citric_refusals:?}"
-    );
-    assert!(
-        not_yet_modeled(&malic_events)
-            .iter()
-            .any(|w| w.contains("acidity is not modelled")),
-        "malic acid's acidity is not modelled and must carry the refusal"
-    );
+    for events in [&citric_events, &malic_events] {
+        assert!(
+            !not_yet_modeled(events)
+                .iter()
+                .any(|w| w.contains("acidity is not modelled")),
+            "both organic acids now speciate; no refusal expected"
+        );
+    }
 }
 
 // ── the polymer ──────────────────────────────────────────────────────

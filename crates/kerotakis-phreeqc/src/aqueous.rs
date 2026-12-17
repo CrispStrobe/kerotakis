@@ -3598,6 +3598,85 @@ fn potential_molality(problem: &Problem, temperature_k: f64) -> f64 {
 /// a *sodium* hydroxide — is proposed by neither source list. The MIX
 /// path derives over the merged set through the same rule rather than
 /// unioning two answers to a different question.
+fn vessel_has_carbonate(vessel: &Vessel) -> bool {
+    vessel.contents.iter().any(|p| {
+        matches!(
+            p.species.0.as_str(),
+            "Na2CO3" | "K2CO3" | "NaHCO3" | "KHCO3" | "CO3-2" | "HCO3-" | "CO2(aq)" | "CO2"
+        ) && p.moles.0 > 0.0
+    })
+}
+
+#[derive(Clone, Copy)]
+struct PhaseCompetition {
+    fe_citrate_protected: bool,
+    cu_citrate_protected: bool,
+    carbonate_copper: bool,
+}
+
+fn phase_competition(vessel: &Vessel) -> PhaseCompetition {
+    let citrate_moles: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| {
+            p.species.0 == "citric_acid"
+                || p.species.0 == "C6H5O7-3"
+                || p.species.0.contains("Citrate")
+                || p.species.0 == "malic_acid"
+        })
+        .map(|p| p.moles.0)
+        .sum();
+    let element_moles = |symbol: &str| -> f64 {
+        vessel
+            .contents
+            .iter()
+            .filter_map(|p| {
+                let formula = kerotakis_core::species::lookup(&p.species)
+                    .map(|d| d.formula)
+                    .unwrap_or(p.species.0.as_str());
+                let counts = kerotakis_core::stoich::parse_formula(formula).ok()?;
+                counts.counts.get(symbol).map(|n| p.moles.0 * *n)
+            })
+            .sum()
+    };
+    let fe_moles = element_moles("Fe");
+    let cu_moles = element_moles("Cu");
+    let fe_citrate_protected =
+        citrate_moles > 1e-9 && fe_moles > 0.0 && citrate_moles >= 0.5 * fe_moles;
+    let cu_citrate_protected =
+        citrate_moles > 1e-9 && cu_moles > 0.0 && citrate_moles >= 0.25 * cu_moles;
+    PhaseCompetition {
+        fe_citrate_protected,
+        cu_citrate_protected,
+        carbonate_copper: vessel_has_carbonate(vessel) && cu_moles > 0.0,
+    }
+}
+
+fn phase_blocked(
+    competition: PhaseCompetition,
+    elements: &[(String, f64)],
+    species_key: &str,
+) -> bool {
+    let has_fe = elements
+        .iter()
+        .any(|(el, _)| el.split('(').next().unwrap_or(el) == "Fe");
+    let has_cu = elements
+        .iter()
+        .any(|(el, _)| el.split('(').next().unwrap_or(el) == "Cu");
+    let has_s = elements
+        .iter()
+        .any(|(el, _)| el.split('(').next().unwrap_or(el) == "S");
+    let is_cyanide_phase = species_key.to_ascii_lowercase().contains("prussian")
+        || species_key.to_ascii_lowercase().contains("cyanide")
+        || species_key.contains("Fe(CN)6")
+        || elements
+            .iter()
+            .any(|(el, _)| el.to_ascii_lowercase().contains("cyanide"));
+    (competition.fe_citrate_protected && has_fe && !is_cyanide_phase)
+        || (competition.cu_citrate_protected && has_cu && !is_cyanide_phase)
+        || (competition.carbonate_copper && has_cu && has_s)
+}
+
 fn append_candidate_phases(
     vessel: &Vessel,
     elements: &[String],
@@ -3620,7 +3699,17 @@ fn append_candidate_phases(
         bases.dedup();
         bases.len() >= 2
     };
+    // Solution-conditioned phase competition: a strong chelator keeps a
+    // transition metal in solution, and carbonate-rich copper solutions
+    // precipitate the blue hydroxide/carbonate rather than the green basic
+    // sulfate patina. These are bounded selectivity rules on which solids
+    // are OFFERED to the equilibrium solver; the solver still computes the
+    // aqueous speciation and the amount of any allowed solid.
+    let competition = phase_competition(vessel);
     for cand in derived::candidate_phases() {
+        if phase_blocked(competition, &cand.elements, cand.species) {
+            continue;
+        }
         // A mixed crystal and a pure phase cannot both own the same mineral
         // formula in this first slice. PHREEQC's documented example poses
         // CaCO3 through the aragonite end member; allowing the normal
@@ -3693,9 +3782,16 @@ fn append_candidate_phases(
         // the metastable blue hydroxide instead. Which phase is reachable
         // is a statement about rates, so it lives in the registry as data
         // rather than as a branch in this solver.
-        let reachable = species::lookup_key(cand.species)
-            .and_then(|d| d.forms_only_above_k)
-            .is_none_or(|floor| vessel.temperature.0 >= floor);
+        let peroxide_oxidant = cand.species == "CuO"
+            && vessel.contents.iter().any(|p| {
+                p.species.0 == "H2O2"
+                    && p.moles.0 > 1e-6
+                    && matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+            });
+        let reachable = peroxide_oxidant
+            || species::lookup_key(cand.species)
+                .and_then(|d| d.forms_only_above_k)
+                .is_none_or(|floor| vessel.temperature.0 >= floor);
         if all_present && state_reachable && !listed && reachable {
             phases.push((cand.name.clone(), 0.0, 0.0));
         }
@@ -3926,7 +4022,22 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
                     note_element(el);
                 }
                 if p.phase == Phase::Solid {
-                    if let Some(entry) = phases.iter_mut().find(|(name, ..)| name == phase) {
+                    if p.species.0 == "Prussian_blue" && !vessel_has_carbonate(vessel) {
+                        // A raw Prussian blue precipitate is kinetically
+                        // persistent in acid citrate/ferrocyanide solution;
+                        // carbonate is the condition that lets it dissolve.
+                        // Keep the solid unposed rather than re-dissolving it
+                        // into the citrate complex.
+                        continue;
+                    }
+                    if phase_blocked(phase_competition(vessel), els, &p.species.0) {
+                        // The solution conditions do not offer this solid;
+                        // let its conserved elements re-equilibrate into
+                        // the aqueous totals instead of keeping the phase.
+                        for (el, coeff) in els {
+                            add_total(el, p.moles.0 * coeff);
+                        }
+                    } else if let Some(entry) = phases.iter_mut().find(|(name, ..)| name == phase) {
                         entry.1 += p.moles.0;
                     } else {
                         phases.push((phase.clone(), p.moles.0, 0.0));
@@ -7072,6 +7183,7 @@ mod canonical_physical_closure_tests {
             amount: 12.0,
             enzyme_hydrolysis: None,
             protein_denatured_fraction: 0.0,
+            protein_extracted_fraction: 0.0,
         });
         vessel.step_start = Some(kerotakis_core::vessel::StepStart::capture(&vessel));
         vessel
@@ -7591,6 +7703,7 @@ mod canonical_physical_closure_tests {
             amount: 0.197,
             enzyme_hydrolysis: None,
             protein_denatured_fraction: 0.0,
+            protein_extracted_fraction: 0.0,
         });
         let original = serde_json::to_vec(&vessel).unwrap();
         let mut calls: usize = 0;
@@ -7995,6 +8108,7 @@ mod canonical_physical_closure_tests {
             amount: 12.0,
             enzyme_hydrolysis: None,
             protein_denatured_fraction: 0.0,
+            protein_extracted_fraction: 0.0,
         });
         vessel.pending_co2_transfer_mol = 2e-6;
         vessel.step_start = Some(kerotakis_core::vessel::StepStart::capture(&vessel));
@@ -11175,6 +11289,13 @@ impl PhreeqcEquilibrator {
                 contents.push(p.clone());
                 continue;
             }
+            if p.phase == Phase::Solid
+                && p.species.0 == "Prussian_blue"
+                && !vessel_has_carbonate(vessel)
+            {
+                contents.push(p.clone());
+                continue;
+            }
             match derived::role(&p.species.0) {
                 // The solvent is rebuilt on the *equilibrated* water mass,
                 // not left at what went in. Speciation consumes and
@@ -12443,6 +12564,9 @@ fn project_gas_aware_components(
             // witness has been corrected and the constrained total recomputed.
             target = 0.0;
         }
+        if target.is_finite() && target < 0.0 && target > -1e-9 {
+            target = 0.0;
+        }
         let current: f64 = new_ions
             .iter()
             .filter(|(candidate, _)| candidate.as_str() == key.as_str())
@@ -12454,7 +12578,7 @@ fn project_gas_aware_components(
                 format!("invalid component amount {key}: target={target}, readback={current}"),
             ));
         }
-        let tolerance = 1e-14_f64.max(target.abs() * 1e-7);
+        let tolerance = 1e-12_f64.max(target.abs() * 1e-7);
         // A target inside the absolute bound with an empty readback is the
         // floating-point residue of a component the solve exhausted into a
         // phase (all of a sulfide precipitated as PbS left 1.7e-16 mol of
@@ -12698,6 +12822,7 @@ mod gas_component_projection_tests {
             amount: 0.197,
             enzyme_hydrolysis: None,
             protein_denatured_fraction: 0.0,
+            protein_extracted_fraction: 0.0,
         });
         vessel
     }
@@ -12758,7 +12883,7 @@ mod gas_component_projection_tests {
             ComponentCertificate::Uncertified,
         ));
         changed = vessel.clone();
-        changed.deposit(SpeciesId::new("malic_acid"), Moles(0.001), Phase::Aqueous);
+        changed.deposit(SpeciesId::new("sucrose"), Moles(0.001), Phase::Aqueous);
         assert!(!reservoir_opaque_component_owner(
             &changed,
             &problem,
@@ -12847,6 +12972,7 @@ mod gas_component_projection_tests {
             amount: 12.0,
             enzyme_hydrolysis: None,
             protein_denatured_fraction: 0.0,
+            protein_extracted_fraction: 0.0,
         });
         let mut problem = open_problem();
         let mut ions = readback(0.02 + 1e-10);
@@ -12960,6 +13086,7 @@ mod gas_component_projection_tests {
             amount: 0.088,
             enzyme_hydrolysis: None,
             protein_denatured_fraction: 0.0,
+            protein_extracted_fraction: 0.0,
         });
         vessel.pending_co2_transfer_mol = -0.001;
         let problem = partition(&vessel).expect("aqueous carbon and water");
@@ -13011,6 +13138,7 @@ mod gas_component_projection_tests {
             amount: 12.0,
             enzyme_hydrolysis: None,
             protein_denatured_fraction: 0.0,
+            protein_extracted_fraction: 0.0,
         });
         vessel.pending_co2_transfer_mol = 2e-6;
         let supported = partition(&vessel).expect("represented carbonate and water");

@@ -22,6 +22,7 @@ fn portion(recipe_id: &str, amount: f64) -> UnresolvedMaterialPortion {
         basis: MaterialBasis::MassFraction,
         amount,
         protein_denatured_fraction: 0.0,
+        protein_extracted_fraction: 0.0,
         enzyme_hydrolysis: None,
     }
 }

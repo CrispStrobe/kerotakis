@@ -917,6 +917,7 @@ mod reservoir_opaque_immutable_certificate_tests {
             amount: 0.197,
             enzyme_hydrolysis: None,
             protein_denatured_fraction: 0.0,
+            protein_extracted_fraction: 0.0,
         });
         vessel
     }
@@ -1016,6 +1017,7 @@ mod gas_aware_certificate_tests {
                 carried_enzyme_denatured: false,
             }),
             protein_denatured_fraction: 0.0,
+            protein_extracted_fraction: 0.0,
         });
         assert!(certify_opaque_clock_stock(&before, &before).is_ok());
         let mut changed = before.clone();
@@ -1092,6 +1094,7 @@ mod gas_aware_certificate_tests {
             amount: 1.8,
             enzyme_hydrolysis: None,
             protein_denatured_fraction: 0.0,
+            protein_extracted_fraction: 0.0,
         });
         before.deposit(SpeciesId::new("water"), Moles(5.0), Phase::Liquid);
         before.deposit(SpeciesId::new("glucose"), Moles(0.01), Phase::Aqueous);
@@ -1127,7 +1130,7 @@ mod gas_aware_certificate_tests {
         assert!(certify_opaque_clock_stock(&before, &changed).is_err());
         for (species, phase) in [
             ("KIO3", Phase::Aqueous),
-            ("malic_acid", Phase::Aqueous),
+            ("sucrose", Phase::Aqueous),
             ("unknown_clock_ion", Phase::Solid),
         ] {
             changed = before.clone();

@@ -443,10 +443,12 @@ pub fn bulk_solid_objects(vessel: &crate::Vessel) -> Vec<BulkSolidObservation> {
                 recipe.physical_form,
                 MaterialPhysicalForm::BulkSolid | MaterialPhysicalForm::CompositeObject { .. }
             )
-            || recipe
-                .roles
-                .iter()
-                .any(|role| matches!(role, MaterialRole::SurfaceFloater { .. }))
+            || recipe.roles.iter().any(|role| {
+                matches!(
+                    role,
+                    MaterialRole::SurfaceFloater { .. } | MaterialRole::SurfaceTensionObject { .. }
+                )
+            })
         {
             continue;
         }
@@ -480,7 +482,8 @@ pub fn conserved_unresolved_solids(vessel: &crate::Vessel) -> Vec<ConservedSolid
             continue;
         };
         let Some((srgb, colour_word)) = recipe.roles.iter().find_map(|role| match role {
-            MaterialRole::ConservedUnresolvedSolid { srgb, colour_word } => {
+            MaterialRole::ConservedUnresolvedSolid { srgb, colour_word }
+            | MaterialRole::UnresolvedResidueVisual { srgb, colour_word } => {
                 Some((*srgb, colour_word.clone()))
             }
             _ => None,
@@ -504,6 +507,54 @@ pub fn conserved_unresolved_solids(vessel: &crate::Vessel) -> Vec<ConservedSolid
         }
     }
     seen
+}
+
+/// Bounded ash/pyrolysis catalyst dose present in the vessel, if any:
+/// the largest carbon-retention fraction among named materials carrying
+/// `CharringCatalyst`.
+pub fn charring_catalyst_fraction(vessel: &crate::Vessel) -> Option<f64> {
+    vessel
+        .unresolved_materials
+        .iter()
+        .filter_map(|portion| {
+            let recipe = lookup_versioned(&portion.recipe_id, portion.recipe_version)?;
+            recipe.roles.iter().find_map(|role| match role {
+                MaterialRole::CharringCatalyst {
+                    carbon_retention_fraction,
+                } => Some(*carbon_retention_fraction),
+                _ => None,
+            })
+        })
+        .filter(|fraction| fraction.is_finite() && *fraction > 0.0)
+        .reduce(f64::max)
+}
+
+/// Whether a material recipe is a bounded surface-tension object.
+pub fn is_surface_tension_object(recipe_id: &str) -> bool {
+    lookup(recipe_id, None).is_some_and(|recipe| {
+        recipe
+            .roles
+            .iter()
+            .any(|role| matches!(role, MaterialRole::SurfaceTensionObject { .. }))
+    }) || lookup_versioned(recipe_id, 1).is_some_and(|recipe| {
+        recipe
+            .roles
+            .iter()
+            .any(|role| matches!(role, MaterialRole::SurfaceTensionObject { .. }))
+    })
+}
+
+/// Name of a cool surface material present in the vessel that can collect
+/// soot from a diffusion flame, if any.
+pub fn soot_collector(vessel: &crate::Vessel) -> Option<String> {
+    vessel.unresolved_materials.iter().find_map(|portion| {
+        let recipe = lookup_versioned(&portion.recipe_id, portion.recipe_version)?;
+        recipe
+            .roles
+            .iter()
+            .any(|role| matches!(role, MaterialRole::SootCollector))
+            .then(|| recipe.name.clone())
+    })
 }
 
 /// Whether this pinned unresolved portion follows a liquid pour/mix.

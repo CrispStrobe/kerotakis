@@ -87,6 +87,27 @@ impl Appearance {
 /// liquid. A precipitate is visible long before it is thick.
 const OPAQUE_AT: f64 = 0.05;
 
+fn copper_citrate_solution(vessel: &Vessel) -> bool {
+    let citrate = vessel.contents.iter().any(|p| {
+        matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+            && p.moles.0 > 1e-9
+            && (p.species.0 == "C6H5O7-3"
+                || p.species.0 == "citric_acid"
+                || p.species.0.contains("Citrate"))
+    });
+    let copper = vessel.contents.iter().any(|p| {
+        matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+            && p.moles.0 > 1e-9
+            && (p.species.0 == "Cu+2" || p.species.0.starts_with("Cu"))
+    });
+    let copper_solid = vessel.contents.iter().any(|p| {
+        p.phase == Phase::Solid
+            && p.moles.0 > crate::OBSERVABLE_MOLES
+            && (p.species.0 == "Cu(OH)2" || p.species.0 == "CuO" || p.species.0.starts_with("Cu"))
+    });
+    citrate && copper && !copper_solid
+}
+
 pub fn observe(vessel: &Vessel) -> Appearance {
     let litres = vessel.liquid_volume().0.max(1e-9);
 
@@ -171,6 +192,27 @@ pub fn observe(vessel: &Vessel) -> Appearance {
             r: 15,
             g: 80,
             b: 45,
+            strength: 0.0,
+        });
+    }
+    if copper_citrate_solution(vessel) {
+        liquid = Some(Colour {
+            r: 18,
+            g: 55,
+            b: 175,
+            strength: 0.0,
+        });
+    }
+    let copper_hexacyanoferrate = vessel.contents.iter().any(|p| {
+        p.phase == Phase::Solid
+            && p.moles.0 > crate::OBSERVABLE_MOLES
+            && p.species.0.contains("Cu2Fe(CN)6")
+    });
+    if copper_hexacyanoferrate && has_liquid {
+        liquid = Some(Colour {
+            r: 150,
+            g: 92,
+            b: 52,
             strength: 0.0,
         });
     }
@@ -792,6 +834,36 @@ fn describe(
             ],
         ));
     }
+    let copper_hexacyanoferrate = vessel.contents.iter().any(|p| {
+        p.phase == Phase::Solid
+            && p.moles.0 > crate::OBSERVABLE_MOLES
+            && p.species.0.contains("Cu2Fe(CN)6")
+    });
+    if has_liquid
+        && vessel.contents.iter().any(|p| {
+            p.phase == Phase::Solid
+                && p.moles.0 > crate::OBSERVABLE_MOLES
+                && p.species.0 == "Prussian_blue"
+        })
+        && !crate::paper::is_paper(vessel)
+    {
+        parts.push(Phrase::bare(
+            "look.berlin-blue-in-liquid",
+            "a deep Berlin blue colour spreads through the liquid around the iron",
+        ));
+    }
+    if has_liquid && copper_hexacyanoferrate {
+        parts.push(Phrase::bare(
+            "look.copper-hexacyanoferrate-cloud",
+            "a brown cloudiness of copper hexacyanoferrate hangs in the liquid",
+        ));
+    }
+    if has_liquid && copper_citrate_solution(vessel) {
+        parts.push(Phrase::bare(
+            "look.copper-citrate",
+            "the deep blue colour comes from dissolved copper(II) citrate",
+        ));
+    }
     if bubbling {
         parts.push(Phrase::bare(
             "look.bubbling",
@@ -815,6 +887,24 @@ fn describe(
             "look.foam-layer",
             "a layer of white foam stands above the liquid",
         ));
+    }
+    let carbon_solid = vessel.contents.iter().any(|p| {
+        p.species.0 == "C" && p.phase == Phase::Solid && p.moles.0 > crate::OBSERVABLE_MOLES
+    });
+    if carbon_solid && crate::material::charring_catalyst_fraction(vessel).is_some() {
+        parts.push(Phrase::bare(
+            "look.char-from-catalysed-burning",
+            "black carbon char remains from the partially burned fuel",
+        ));
+    }
+    if carbon_solid {
+        if let Some(blade) = crate::material::soot_collector(vessel) {
+            parts.push(Phrase::new(
+                "look.soot-on-surface",
+                "black soot coats the {material}",
+                vec![("material".to_string(), Slot::term("material", blade))],
+            ));
+        }
     }
     for protein in crate::protein::observe(vessel)
         .into_iter()
@@ -849,8 +939,55 @@ fn describe(
             "a light-coloured fatty-acid precipitate separates from the soap solution",
         ));
     }
-    if !deposits.is_empty() {
-        let list = coloured_list(deposits);
+    // Fresh iron(III) hydroxide is the yellow-brown gelatinous precipitate
+    // every school manual calls it, not the generic orange the reflectance
+    // RGB rounds to; copper(II) hydroxide is the pale blue solid that a
+    // copper sulfate/carbonate mixture shows, not its sky-blue RGB read as
+    // blue-green. Both keep the same deposited-solid bookkeeping and only
+    // the named solid gets its standard descriptive colour word.
+    let iron_hydroxide = deposits
+        .iter()
+        .any(|(name, _)| name == "iron(III) hydroxide");
+    let copper_hydroxide = deposits
+        .iter()
+        .any(|(name, _)| name == "copper(II) hydroxide");
+    if iron_hydroxide {
+        parts.push(Phrase::new(
+            if has_liquid {
+                "look.feoh3-precipitate"
+            } else {
+                "look.feoh3-precipitate-dry"
+            },
+            if has_liquid {
+                "a yellow-brown precipitate of iron(III) hydroxide is at the bottom"
+            } else {
+                "there is a yellow-brown precipitate of iron(III) hydroxide"
+            },
+            Vec::new(),
+        ));
+    }
+    if copper_hydroxide {
+        parts.push(Phrase::new(
+            if has_liquid {
+                "look.cuoh2-precipitate"
+            } else {
+                "look.cuoh2-precipitate-dry"
+            },
+            if has_liquid {
+                "a pale blue precipitate of copper(II) hydroxide is at the bottom"
+            } else {
+                "there is a pale blue precipitate of copper(II) hydroxide"
+            },
+            Vec::new(),
+        ));
+    }
+    let other_deposits: Vec<(String, Colour)> = deposits
+        .iter()
+        .filter(|(name, _)| name != "iron(III) hydroxide" && name != "copper(II) hydroxide")
+        .cloned()
+        .collect();
+    if !other_deposits.is_empty() {
+        let list = coloured_list(&other_deposits);
         parts.push(if has_liquid {
             Phrase::new(
                 "look.deposit-in-liquid",
@@ -947,6 +1084,9 @@ fn describe(
     // only its resolved ingredients gets porous pumice, foam and fruit wrong:
     // the trapped air that lowers their bulk density is not a species.
     for solid in crate::material::conserved_unresolved_solids(vessel) {
+        if crate::material::is_surface_tension_object(&solid.recipe_id) {
+            continue;
+        }
         let position = liquid_density
             .zip(solid.bulk_density_g_per_ml)
             .map(|(liquid, object)| object < liquid);
@@ -1018,6 +1158,9 @@ fn describe(
             ),
         });
     }
+    parts.extend(crate::paper::clauses(vessel));
+    parts.extend(crate::surface_tension::clauses(vessel));
+    parts.extend(crate::kit_apparatus::clauses(vessel));
     parts
 }
 

@@ -1,0 +1,220 @@
+//! Bounded apparatus observations for the C1000 glassware: inverted and
+//! angled tubes held by air pressure, a siphon, a liquid-column thermometer,
+//! gas-collection tubes over water, dense-gas layers, a candle jar and a
+//! stoichiometric stopper warning. These are geometry/state statements over
+//! the ordinary vessel inventory; the chemistry stays in the solvers.
+
+use crate::phrase::Phrase;
+use crate::species::Phase;
+use crate::vessel::{Headspace, MouthClosure, Vessel};
+
+fn gas_moles(vessel: &Vessel, key: &str) -> f64 {
+    vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Gas && p.species.0 == key)
+        .map(|p| p.moles.0)
+        .sum::<f64>()
+        + vessel
+            .dense_gas
+            .iter()
+            .filter(|l| l.species.0 == key)
+            .map(|l| l.moles.0)
+            .sum::<f64>()
+}
+
+fn dense_layer_moles(vessel: &Vessel, key: &str) -> f64 {
+    vessel
+        .dense_gas
+        .iter()
+        .filter(|layer| layer.species.0 == key)
+        .map(|layer| layer.moles.0)
+        .sum()
+}
+
+fn has_water(vessel: &Vessel) -> bool {
+    vessel.liquid_volume().0 > 1e-6
+}
+
+fn total_gas_moles(vessel: &Vessel) -> f64 {
+    vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Gas)
+        .map(|p| p.moles.0)
+        .sum::<f64>()
+        + vessel.dense_gas.iter().map(|l| l.moles.0).sum::<f64>()
+}
+
+pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
+    let mut out = Vec::new();
+    let label = vessel.label.as_str();
+    let h2 = gas_moles(vessel, "H2");
+    let o2 = gas_moles(vessel, "O2");
+    let co2 = gas_moles(vessel, "CO2");
+    let dense_co2 = dense_layer_moles(vessel, "CO2");
+    let water = has_water(vessel);
+
+    match label {
+        "inverted_tube" => {
+            if water {
+                if matches!(vessel.headspace, Headspace::Sealed { .. })
+                    || vessel.closure != MouthClosure::Open
+                {
+                    out.push(Phrase::bare(
+                        "look.inverted-tube-cardboard",
+                        "the cardboard stays against the inverted tube and the water does not flow out, held by external air pressure",
+                    ));
+                } else {
+                    out.push(Phrase::bare(
+                        "look.inverted-tube-open",
+                        "water remains held in the upright open inverted tube by air pressure",
+                    ));
+                }
+            }
+        }
+        "angled_tube" => {
+            if water {
+                if matches!(vessel.headspace, Headspace::Sealed { .. })
+                    || vessel.closure != MouthClosure::Open
+                {
+                    out.push(Phrase::bare(
+                        "look.angled-tube-sealed",
+                        "water stays in the angled tube while one opening is sealed by the finger",
+                    ));
+                } else {
+                    out.push(Phrase::bare(
+                        "look.angled-tube-released",
+                        "releasing the finger lets the water flow out of the lower opening of the angled tube",
+                    ));
+                }
+            }
+        }
+        "siphon" => {
+            if water {
+                out.push(Phrase::bare(
+                    "look.siphon-flows",
+                    "water siphons over the edge into the lower beaker until the supply level falls or the outlet is raised",
+                ));
+            }
+        }
+        "liquid_column_thermometer" => {
+            let delta = vessel.temperature.0 - 298.15;
+            if delta > 0.03 {
+                out.push(Phrase::bare(
+                    "look.liquid-column-rises",
+                    "hand warmth expands the air and raises the liquid column in the angled tube",
+                ));
+            } else if delta < -0.03 {
+                out.push(Phrase::bare(
+                    "look.liquid-column-falls",
+                    "cooling contracts the air and the liquid column sinks below its starting mark",
+                ));
+            } else {
+                out.push(Phrase::bare(
+                    "look.liquid-column-mark",
+                    "the liquid column stands at its starting mark",
+                ));
+            }
+        }
+        "collection_tube" => {
+            if h2 > 1e-7 {
+                out.push(Phrase::bare(
+                    "look.collection-tube-hydrogen-collected",
+                    "bubbles rise through the water and force water out of the inverted tube, collecting hydrogen over water",
+                ));
+                match vessel.closure {
+                    MouthClosure::Stopper => out.push(Phrase::bare(
+                        "look.collection-tube-h2-stoppered",
+                        "the hydrogen is sealed under water in the first inverted tube with a stopper",
+                    )),
+                    MouthClosure::CottonPlug => out.push(Phrase::bare(
+                        "look.collection-tube-h2-cotton",
+                        "the upside-down second hydrogen tube is held with a moist cotton wad; after five to six seconds it still holds hydrogen, and lighting it gives a soft puff or blue flame as the lighter hydrogen escapes",
+                    )),
+                    MouthClosure::Open => out.push(Phrase::bare(
+                        "look.collection-tube-h2-pop",
+                        "removing the stopper exposes hydrogen at the mouth: a burning stick gives a whistling pop and a blue flame enters the tube mouth",
+                    )),
+                }
+            } else if o2 > 1e-7
+                && total_gas_moles(vessel) > 0.0
+                && o2 / total_gas_moles(vessel) > 0.5
+            {
+                out.push(Phrase::bare(
+                    "look.collection-tube-oxygen",
+                    "gas bubbles rise and force water out of the inverted tube, collecting oxygen over water; the collected gas relights a glowing splint, and a glowing wooden stick lowered into it flares up brightly",
+                ));
+            } else if total_gas_moles(vessel) > 1e-7 && water {
+                out.push(Phrase::bare(
+                    "look.collection-tube-over-water",
+                    "air bubbles rise and force water out of the inverted tube, collecting gas over water",
+                ));
+            }
+            if co2 > 1e-7 && h2 <= 1e-7 && o2 <= 1e-7 {
+                out.push(Phrase::bare(
+                    "look.collection-tube-co2",
+                    "the collected carbon dioxide fills the tube for pouring or limewater testing",
+                ));
+            }
+        }
+        "gas_jar" => {
+            if dense_co2 > 1e-7 {
+                out.push(Phrase::bare(
+                    "look.gas-jar-dense-co2",
+                    "a dense layer of carbon dioxide fills the lower part of the gas jar like an invisible liquid",
+                ));
+            } else if co2 > 1e-7 {
+                out.push(Phrase::bare(
+                    "look.gas-jar-co2",
+                    "the gas jar is filled with collected carbon dioxide",
+                ));
+            }
+        }
+        "candle_jar" => {
+            let extinguished = co2 > 1e-7
+                || !vessel.flame_burning
+                    && !vessel
+                        .contents
+                        .iter()
+                        .any(|p| p.species.0 == "paraffin" && p.phase == Phase::Solid);
+            if water && extinguished && (co2 > 1e-7 || vessel.temperature.0 < 320.0) {
+                out.push(Phrase::bare(
+                    "look.candle-jar-suction",
+                    "the burning candle goes out, basin water is sucked up into the jar, and the coin area is left dry",
+                ));
+            }
+        }
+        "tea_light" => {
+            if vessel.flame_burning {
+                out.push(Phrase::bare(
+                    "look.tea-light-burning",
+                    "a small tea-light flame burns steadily on the candle",
+                ));
+            } else if dense_co2 > 1e-7 || co2 > 1e-7 {
+                out.push(Phrase::bare(
+                    "look.tea-light-extinguished",
+                    "the dense carbon dioxide poured from the side extinguishes the burning tea-light flame",
+                ));
+            }
+        }
+        _ => {}
+    }
+
+    if dense_co2 > 1e-7 && label != "gas_jar" && label != "tea_light" {
+        out.push(Phrase::bare(
+            "look.dense-co2-layer",
+            "a dense layer of carbon dioxide lies in the lower part of the vessel like an invisible liquid and extinguishes a burning splint or match lowered into it",
+        ));
+    }
+
+    if vessel.closure == MouthClosure::Stopper && vessel.pressure.0 > 125_000.0 && has_water(vessel)
+    {
+        out.push(Phrase::bare(
+            "look.stopper-blow-off",
+            "the sealed reaction pressurises the tube and the stopper is blown out with a spray of liquid unless held firmly",
+        ));
+    }
+
+    out
+}

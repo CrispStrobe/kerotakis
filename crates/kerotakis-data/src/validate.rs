@@ -639,6 +639,32 @@ impl<'a> Validator<'a> {
                             }
                         }
                     }
+                    MaterialRole::CharringCatalyst {
+                        carbon_retention_fraction,
+                    } => {
+                        if !carbon_retention_fraction.is_finite()
+                            || !(0.0..=1.0).contains(carbon_retention_fraction)
+                        {
+                            self.issue(
+                                format!("{role_path}.carbon_retention_fraction"),
+                                "must be finite and between 0 and 1",
+                            );
+                        }
+                    }
+                    MaterialRole::SootCollector => {}
+                    MaterialRole::SurfaceTensionObject {
+                        support_length_m_per_gram,
+                        ..
+                    } => {
+                        if !support_length_m_per_gram.is_finite()
+                            || *support_length_m_per_gram < 0.0
+                        {
+                            self.issue(
+                                format!("{role_path}.support_length_m_per_gram"),
+                                "must be finite and non-negative",
+                            );
+                        }
+                    }
                     MaterialRole::SurfaceFloater { saturation_amount } => {
                         if !saturation_amount.is_finite() || *saturation_amount <= 0.0 {
                             self.issue(
@@ -900,6 +926,15 @@ impl<'a> Validator<'a> {
                             self.issue(
                                 format!("{role_path}.physical_form"),
                                 "a bulk electrical resistivity role requires a solid physical form",
+                            );
+                        }
+                    }
+                    MaterialRole::UnresolvedResidueVisual { colour_word, .. } => {
+                        self.nonempty(&format!("{role_path}.colour_word"), colour_word);
+                        if recipe.unresolved_fraction.is_none_or(|f| f.upper <= 0.0) {
+                            self.issue(
+                                format!("{role_path}.unresolved_fraction"),
+                                "a residue-visual role requires a positive unresolved fraction",
                             );
                         }
                     }

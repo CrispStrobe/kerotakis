@@ -39,6 +39,10 @@ pub struct UnresolvedMaterialPortion {
     /// Stored per portion so mixing raw and cooked material preserves both.
     #[serde(default)]
     pub protein_denatured_fraction: f64,
+    /// Fraction of this portion's protein already leached into the vessel's
+    /// dissolved-protein pool by a liquid/solid separation step.
+    #[serde(default)]
+    pub protein_extracted_fraction: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -126,6 +130,32 @@ pub struct SurfaceParticleState {
     pub cleared_fraction: f64,
 }
 
+/// The mouth closure of a vessel when it is not simply open.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum MouthClosure {
+    #[default]
+    Open,
+    Stopper,
+    CottonPlug,
+}
+
+fn is_open_closure(closure: &MouthClosure) -> bool {
+    matches!(closure, MouthClosure::Open)
+}
+
+fn is_false_flag(flag: &bool) -> bool {
+    !*flag
+}
+
+/// A dense gas layer that sits in the lower part of an open vessel like a
+/// poured invisible liquid (the carbon-dioxide teaching demonstration).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DenseGasLayer {
+    pub species: SpeciesId,
+    pub moles: Moles,
+}
+
 /// Resolved dye temporarily localized at an opaque liquid surface. The dye
 /// moles remain in `contents`; this state records only their geometry and is
 /// therefore also the exact inventory excluded from the homogeneous optical
@@ -194,6 +224,25 @@ pub const VESSEL_KINDS: &[(&str, f64)] = &[
     ("tube", 1.2),
     ("cylinder", 2.2),
     ("crucible", 3.0),
+    // C1000 kit devices: paper substrates (spots, strips, radial flow,
+    // paper-towel cells), gas-collection glassware and air-pressure pieces.
+    // Their observable behaviour is owned by the named device modules; the
+    // optical path is the thin wet-paper layer rather than a beaker.
+    ("paper_sheet", 1.0),
+    ("folded_paper", 1.0),
+    ("perforated_paper", 1.0),
+    ("filter_paper", 1.0),
+    ("filter_paper_strip", 1.0),
+    ("writing_paper_strip", 1.0),
+    ("paper_towel", 1.0),
+    ("collection_tube", 1.2),
+    ("gas_jar", 3.0),
+    ("inverted_tube", 1.2),
+    ("angled_tube", 1.2),
+    ("siphon", 1.5),
+    ("liquid_column_thermometer", 1.2),
+    ("candle_jar", 4.0),
+    ("tea_light", 3.0),
 ];
 
 /// The Beer–Lambert path for a vessel label; unknown labels read as the
@@ -1420,6 +1469,23 @@ pub struct Vessel {
     pub soap_scum: Option<SoapScumState>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lemon_paper_mark: Option<LemonPaperMarkState>,
+    /// Recipe-level water-extractable protein carried in the liquid phase
+    /// after leaching from meat or other protein-bearing material.
+    #[serde(default, skip_serializing_if = "is_zero_g")]
+    pub dissolved_protein_g: f64,
+    /// Qualitative heat-denaturation history of the dissolved protein pool.
+    #[serde(default, skip_serializing_if = "is_zero_g")]
+    pub dissolved_protein_denatured_fraction: f64,
+    /// Mouth closure fitted to a vessel (stopper or moist cotton plug).
+    #[serde(default, skip_serializing_if = "is_open_closure")]
+    pub closure: MouthClosure,
+    /// Dense gas poured into an open vessel and sitting as a lower layer.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dense_gas: Vec<DenseGasLayer>,
+    /// A persistent small flame (tea-light/candle apparatus) that can be
+    /// extinguished by a poured dense gas layer.
+    #[serde(default, skip_serializing_if = "is_false_flag")]
+    pub flame_burning: bool,
     #[serde(default)]
     pub foam: FoamState,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1778,6 +1844,11 @@ impl Vessel {
             material_objects: Vec::new(),
             soap_scum: None,
             lemon_paper_mark: None,
+            dissolved_protein_g: 0.0,
+            dissolved_protein_denatured_fraction: 0.0,
+            closure: MouthClosure::Open,
+            dense_gas: Vec::new(),
+            flame_burning: false,
             foam: FoamState::default(),
             surface_particles: None,
             surface_colours: Vec::new(),
@@ -1814,6 +1885,7 @@ impl Vessel {
 
     pub fn is_empty(&self) -> bool {
         self.contents.is_empty()
+            && self.dense_gas.is_empty()
             && self.unresolved_materials.is_empty()
             && self.material_objects.is_empty()
             && self.surfaces.is_empty()
@@ -2310,6 +2382,14 @@ impl Vessel {
                 + solid_solutions
                 + unresolved_materials
                 + material_objects
+                + self.dissolved_protein_g
+                + self
+                    .dense_gas
+                    .iter()
+                    .filter_map(|layer| {
+                        species::lookup(&layer.species).map(|data| layer.moles.0 * data.molar_mass)
+                    })
+                    .sum::<f64>()
                 + self
                     .soap_scum
                     .as_ref()
@@ -2502,6 +2582,10 @@ impl Vessel {
 
 fn is_zero_mol(value: &f64) -> bool {
     *value == 0.0
+}
+
+fn is_zero_g(value: &f64) -> bool {
+    value.abs() <= 1e-15
 }
 
 /// The solvent whose absence makes a dissolved portion a dry residue.

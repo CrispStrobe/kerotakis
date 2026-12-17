@@ -8,7 +8,7 @@ use crate::authority::{ReplaySeed, SpillDestination};
 use crate::material::MaterialBasis;
 use crate::species::{Phase, SpeciesId};
 use crate::units::{Joules, Kelvin, Liters, Moles, Pascal};
-use crate::vessel::VesselId;
+use crate::vessel::{MouthClosure, VesselId};
 
 /// `skip_serializing_if` for a boolean whose `false` is the old shape of
 /// the record. Serde has no built-in for it and wants a `&bool`.
@@ -396,6 +396,22 @@ pub enum Operator {
     TestGas {
         vessel: VesselId,
         test: crate::gas_tests::GasTest,
+    },
+    /// Move a fraction of a vessel's gas phase into another vessel.
+    /// `dense = false` collects gas over water/into a closed receiver;
+    /// `dense = true` pours a dense gas layer into an open receiver.
+    TransferGas {
+        from: VesselId,
+        to: VesselId,
+        #[serde(default = "one_molar")]
+        fraction: f64,
+        #[serde(default)]
+        dense: bool,
+    },
+    /// Fit or remove a mouth closure (stopper or moist cotton plug).
+    SetClosure {
+        vessel: VesselId,
+        closure: MouthClosure,
     },
     /// Apply a named curated organic transformation on command:
     /// `react v1 esterification`. Deliberate, not automatic — the

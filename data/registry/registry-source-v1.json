@@ -105763,6 +105763,1233 @@
       }
     },
     {
+      "id": "household/sewing-needle",
+      "version": 1,
+      "canonical_key": "sewing_needle",
+      "name": "steel sewing needle",
+      "aliases": {
+        "de": [
+          "Nähnadel",
+          "Stahlnadel"
+        ],
+        "en": [
+          "sewing needle",
+          "needle"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 7.85,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [],
+      "unresolved_fraction": {
+        "lower": 1.0,
+        "upper": 1.0
+      },
+      "physical_form": {
+        "kind": "composite_object",
+        "geometry": {
+          "shape": "thin steel sewing needle",
+          "surface_area_m2": null,
+          "characteristic_length_m": 0.04
+        }
+      },
+      "roles": [
+        {
+          "kind": "surface_tension_object",
+          "support_length_m_per_gram": 0.13,
+          "surfactant_propelled": false,
+          "self_propelled": false
+        }
+      ],
+      "preparation": "unbranded steel sewing needle surrogate for the floating-needle surface-tension demonstration",
+      "lot_assumptions": [
+        "a steel needle has bulk density 7.85 g/mL and would sink by density alone; it floats only while surface tension supports its weight, and a detergent film lowers the surface tension enough to let it sink",
+        "the support length per gram, 0.13 m/g, is an editorial geometry; one 0.3 g needle sits below the clean-water support limit and above the soapy-water limit"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "household/razor-blade",
+      "version": 1,
+      "canonical_key": "razor_blade",
+      "name": "razor blade",
+      "aliases": {
+        "de": [
+          "Rasierklinge"
+        ],
+        "en": [
+          "blade"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 7.85,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [],
+      "unresolved_fraction": {
+        "lower": 1.0,
+        "upper": 1.0
+      },
+      "physical_form": {
+        "kind": "composite_object",
+        "geometry": {
+          "shape": "thin flat razor blade",
+          "surface_area_m2": null,
+          "characteristic_length_m": 0.04
+        }
+      },
+      "roles": [
+        {
+          "kind": "surface_tension_object",
+          "support_length_m_per_gram": 0.25,
+          "surfactant_propelled": false,
+          "self_propelled": false
+        }
+      ],
+      "preparation": "unbranded steel razor blade surrogate for floating with a paper-clip cargo and sinking after detergent is added",
+      "lot_assumptions": [
+        "the blade's high bulk density is paired with an editorial 0.25 m/g perimeter support so it floats cleanly in water, carries a paper clip as cargo, and sinks when detergent lowers surface tension"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "household/paper-clip",
+      "version": 1,
+      "canonical_key": "paper_clip",
+      "name": "paper clip",
+      "aliases": {
+        "de": [
+          "Büroklammer"
+        ],
+        "en": [
+          "paperclip"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 7.85,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [],
+      "unresolved_fraction": {
+        "lower": 1.0,
+        "upper": 1.0
+      },
+      "physical_form": {
+        "kind": "composite_object",
+        "geometry": {
+          "shape": "bent steel wire paper clip",
+          "surface_area_m2": null,
+          "characteristic_length_m": 0.03
+        }
+      },
+      "roles": [
+        {
+          "kind": "surface_tension_object",
+          "support_length_m_per_gram": 0.0,
+          "surfactant_propelled": false,
+          "self_propelled": false
+        }
+      ],
+      "preparation": "unbranded steel paper clip surrogate: cargo placed on a floating razor blade; it adds weight without adding surface-tension support",
+      "lot_assumptions": [
+        "a paper clip alone has no reviewed surface-tension support in this model and adds only its weight when placed on a floating blade"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "school/paper-matchsticks",
+      "version": 1,
+      "canonical_key": "paper_matchsticks",
+      "name": "paper matchsticks",
+      "aliases": {
+        "de": [
+          "Papiermatchhölzer",
+          "Matchhölzer"
+        ],
+        "en": [
+          "matchsticks",
+          "matchstick"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 0.55,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [],
+      "unresolved_fraction": {
+        "lower": 1.0,
+        "upper": 1.0
+      },
+      "physical_form": {
+        "kind": "composite_object",
+        "geometry": {
+          "shape": "small paper matchsticks",
+          "surface_area_m2": null,
+          "characteristic_length_m": 0.05
+        }
+      },
+      "roles": [
+        {
+          "kind": "surface_tension_object",
+          "support_length_m_per_gram": 0.5,
+          "surfactant_propelled": true,
+          "self_propelled": false
+        }
+      ],
+      "preparation": "small paper matchsticks floating as a loose fleet on a water basin",
+      "lot_assumptions": [
+        "each matchstick is light enough to float; touching the surface with detergent creates a surface-tension gradient that pushes the floating matchsticks away from the soap patch"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "school/soap-driven-matchbox",
+      "version": 1,
+      "canonical_key": "soap_matchbox",
+      "name": "soap-driven matchbox",
+      "aliases": {
+        "de": [
+          "Seifenstreichholzschachtel",
+          "Schachtel mit Seife"
+        ],
+        "en": [
+          "soap matchbox",
+          "notched matchbox"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 0.35,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [],
+      "unresolved_fraction": {
+        "lower": 1.0,
+        "upper": 1.0
+      },
+      "physical_form": {
+        "kind": "composite_object",
+        "geometry": {
+          "shape": "small notched matchbox carrying a piece of soap",
+          "surface_area_m2": null,
+          "characteristic_length_m": 0.05
+        }
+      },
+      "roles": [
+        {
+          "kind": "surface_tension_object",
+          "support_length_m_per_gram": 0.25,
+          "surfactant_propelled": false,
+          "self_propelled": true
+        }
+      ],
+      "preparation": "a notched matchbox with a piece of soap jammed into the notch, floated on a water basin",
+      "lot_assumptions": [
+        "the matchbox is conserved unresolved; dissolving soap at one end generates an asymmetric surface-tension gradient that propels the box forward until the soap is spent"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "school/felt-tip-ink-black-blue-yellow",
+      "version": 1,
+      "canonical_key": "black_marker_ink_a",
+      "name": "black felt-tip ink (blue-yellow)",
+      "aliases": {
+        "de": [
+          "schwarze Filzstifttinte blau-gelb"
+        ],
+        "en": [
+          "black marker A",
+          "blue-yellow black marker"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 1.0,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [
+        {
+          "species_id": "indigo_carmine",
+          "fraction": {
+            "lower": 0.0018,
+            "upper": 0.0018
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "curcumin",
+          "fraction": {
+            "lower": 0.001,
+            "upper": 0.001
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "water",
+          "fraction": {
+            "lower": 0.9972,
+            "upper": 0.9972
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        }
+      ],
+      "unresolved_fraction": {
+        "lower": 0.0,
+        "upper": 0.0
+      },
+      "physical_form": {
+        "kind": "homogeneous_liquid"
+      },
+      "roles": [
+        {
+          "kind": "surface_colourant",
+          "srgb": [
+            28,
+            32,
+            38
+          ]
+        }
+      ],
+      "preparation": "unbranded water-based black marker ink surrogate: blue indigo carmine plus yellow curcumin, no red component",
+      "lot_assumptions": [
+        "a teaching stand-in for one black marker formulation; retail inks vary"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "school/felt-tip-ink-black-red-yellow",
+      "version": 1,
+      "canonical_key": "black_marker_ink_b",
+      "name": "black felt-tip ink (red-yellow)",
+      "aliases": {
+        "de": [
+          "schwarze Filzstifttinte rot-gelb"
+        ],
+        "en": [
+          "black marker B",
+          "red-yellow black marker"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 1.0,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [
+        {
+          "species_id": "betanin",
+          "fraction": {
+            "lower": 0.0018,
+            "upper": 0.0018
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "curcumin",
+          "fraction": {
+            "lower": 0.0009,
+            "upper": 0.0009
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "water",
+          "fraction": {
+            "lower": 0.9973,
+            "upper": 0.9973
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        }
+      ],
+      "unresolved_fraction": {
+        "lower": 0.0,
+        "upper": 0.0
+      },
+      "physical_form": {
+        "kind": "homogeneous_liquid"
+      },
+      "roles": [
+        {
+          "kind": "surface_colourant",
+          "srgb": [
+            34,
+            29,
+            25
+          ]
+        }
+      ],
+      "preparation": "unbranded water-based black marker ink surrogate: red betanin plus yellow curcumin, no blue component",
+      "lot_assumptions": [
+        "a second teaching stand-in black marker formulation, deliberately different from black_marker_ink_a"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "school/felt-tip-ink-light-blue",
+      "version": 1,
+      "canonical_key": "blue_marker_ink",
+      "name": "light-blue felt-tip ink",
+      "aliases": {
+        "de": [
+          "hellblaue Filzstifttinte",
+          "blaue Filzstifttinte"
+        ],
+        "en": [
+          "light blue marker ink",
+          "blue marker ink"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 1.0,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [
+        {
+          "species_id": "litmus",
+          "fraction": {
+            "lower": 0.002,
+            "upper": 0.002
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "Na2CO3",
+          "fraction": {
+            "lower": 0.0002,
+            "upper": 0.0002
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "water",
+          "fraction": {
+            "lower": 0.9978,
+            "upper": 0.9978
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        }
+      ],
+      "unresolved_fraction": {
+        "lower": 0.0,
+        "upper": 0.0
+      },
+      "physical_form": {
+        "kind": "homogeneous_liquid"
+      },
+      "roles": [
+        {
+          "kind": "surface_colourant",
+          "srgb": [
+            55,
+            120,
+            205
+          ]
+        }
+      ],
+      "preparation": "unbranded water-based light-blue felt-tip ink surrogate: mildly alkaline litmus dye in water",
+      "lot_assumptions": [
+        "a teaching surrogate for the light-blue marker comparison; the indicator dye is a stand-in for the pen's blue colorant, not a retail ink formulation"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "school/felt-tip-ink-violet",
+      "version": 1,
+      "canonical_key": "violet_ink",
+      "name": "violet felt-tip ink",
+      "aliases": {
+        "de": [
+          "violette Filzstifttinte",
+          "violette Tinte"
+        ],
+        "en": [
+          "violet marker ink",
+          "purple_ink"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 1.0,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [
+        {
+          "species_id": "anthocyanin",
+          "fraction": {
+            "lower": 0.002,
+            "upper": 0.002
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "indigo_carmine",
+          "fraction": {
+            "lower": 0.001,
+            "upper": 0.001
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "water",
+          "fraction": {
+            "lower": 0.997,
+            "upper": 0.997
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        }
+      ],
+      "unresolved_fraction": {
+        "lower": 0.0,
+        "upper": 0.0
+      },
+      "physical_form": {
+        "kind": "homogeneous_liquid"
+      },
+      "roles": [
+        {
+          "kind": "surface_colourant",
+          "srgb": [
+            120,
+            45,
+            155
+          ]
+        }
+      ],
+      "preparation": "unbranded water-based violet felt-tip ink surrogate: a purple anthocyanin dye plus blue indigo carmine that separate on paper",
+      "lot_assumptions": [
+        "the two dyes are teaching stand-ins; a real purple marker formulation is not claimed"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "household/coin-surrogate",
+      "version": 1,
+      "canonical_key": "coin",
+      "name": "round metal coin",
+      "aliases": {
+        "de": [
+          "Münze",
+          "Geldmünze"
+        ],
+        "en": [
+          "metal token"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 8.0,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [],
+      "unresolved_fraction": {
+        "lower": 1.0,
+        "upper": 1.0
+      },
+      "physical_form": {
+        "kind": "composite_object",
+        "geometry": {
+          "shape": "small round coin",
+          "surface_area_m2": null,
+          "characteristic_length_m": 0.02
+        }
+      },
+      "roles": [
+        {
+          "kind": "conserved_unresolved_solid",
+          "srgb": [
+            190,
+            170,
+            95
+          ],
+          "colour_word": "gold-coloured"
+        }
+      ],
+      "preparation": "unbranded metal coin surrogate for the candle-jar basin demonstration",
+      "lot_assumptions": [
+        "the coin is conserved as an unresolved metal disk; its alloy and any reaction are not claimed"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "household/litmus-powder-surrogate",
+      "version": 1,
+      "canonical_key": "litmus_powder",
+      "name": "litmus powder",
+      "aliases": {
+        "de": [
+          "Lackmuspulver"
+        ],
+        "en": [
+          "powdered litmus"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 0.6,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [
+        {
+          "species_id": "litmus",
+          "fraction": {
+            "lower": 0.05,
+            "upper": 0.05
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        }
+      ],
+      "unresolved_fraction": {
+        "lower": 0.95,
+        "upper": 0.95
+      },
+      "physical_form": {
+        "kind": "powder"
+      },
+      "roles": [
+        {
+          "kind": "unresolved_residue_visual",
+          "srgb": [
+            62,
+            43,
+            79
+          ],
+          "colour_word": "dark violet-brown"
+        }
+      ],
+      "preparation": "unbranded litmus powder teaching surrogate: 5% soluble azolitmin-type dye and 95% insoluble lichen matrix",
+      "lot_assumptions": [
+        "a commercial litmus extract is a variable mixture of lichen dyes and plant matrix; 5% soluble dye is an editorial teaching fraction chosen so a spatula-tip dose gives a clearly blue solution and leaves visible residue on the filter",
+        "the insoluble residue is conserved unresolved matter, not a named molecular species"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "household/wood-ash-surrogate",
+      "version": 1,
+      "canonical_key": "wood_ash",
+      "name": "wood ash",
+      "aliases": {
+        "de": [
+          "Holzasche",
+          "Asche"
+        ],
+        "en": [
+          "ash",
+          "wood ash powder"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 0.45,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [
+        {
+          "species_id": "CaCO3",
+          "fraction": {
+            "lower": 0.5,
+            "upper": 0.5
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "SiO2",
+          "fraction": {
+            "lower": 0.2,
+            "upper": 0.2
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "KCl",
+          "fraction": {
+            "lower": 0.1,
+            "upper": 0.1
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        }
+      ],
+      "unresolved_fraction": {
+        "lower": 0.2,
+        "upper": 0.2
+      },
+      "physical_form": {
+        "kind": "powder"
+      },
+      "roles": [
+        {
+          "kind": "charring_catalyst",
+          "carbon_retention_fraction": 0.5
+        }
+      ],
+      "preparation": "unreviewed classroom wood ash surrogate: calcium carbonate, silica, potash salt and conserved carbonaceous/mineral remainder",
+      "lot_assumptions": [
+        "wood ash composition varies widely; the mineral components are teaching stand-ins and the carbon retention fraction 0.50 is an editorial bounded observable for ash-promoted sugar charring",
+        "ash is a catalyst/surface for the char demonstration; its own alkali/ash chemistry beyond the declared charring role is not modelled"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "household/steel-knife-blade-surrogate",
+      "version": 1,
+      "canonical_key": "knife_blade",
+      "name": "steel knife blade",
+      "aliases": {
+        "de": [
+          "Messerklinge",
+          "Stahlklinge"
+        ],
+        "en": [
+          "knife blade",
+          "steel blade"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 7.85,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [],
+      "unresolved_fraction": {
+        "lower": 1.0,
+        "upper": 1.0
+      },
+      "physical_form": {
+        "kind": "composite_object",
+        "geometry": {
+          "shape": "thin steel blade",
+          "surface_area_m2": null,
+          "characteristic_length_m": null
+        }
+      },
+      "roles": [
+        {
+          "kind": "conserved_unresolved_solid",
+          "srgb": [
+            155,
+            160,
+            166
+          ],
+          "colour_word": "grey"
+        },
+        {
+          "kind": "soot_collector"
+        }
+      ],
+      "preparation": "unbranded steel knife blade surrogate for collecting soot from a candle flame",
+      "lot_assumptions": [
+        "the blade is conserved as a grey steel object; its alloy composition and corrosion are not modelled",
+        "it is a cool surface held in the flame for soot collection, not a cutting tool or electrode"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
       "id": "household/exhaled-breath",
       "version": 1,
       "canonical_key": "exhaled_breath",

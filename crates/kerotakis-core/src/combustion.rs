@@ -542,14 +542,13 @@ fn air(vessel: &Vessel) -> Air {
 /// fraction. A vessel that is ALREADY below the limit returns zero or
 /// less: that is the carbon-dioxide extinguisher, and it needs no
 /// special case.
+
+#[cfg(test)]
 fn oxygen_limited_extent(fuel: &Fuel, oxygen: f64, total: f64) -> f64 {
     let f = LIMITING_OXYGEN_FRACTION;
     let swell = fuel.carbon_dioxide + fuel.water - fuel.oxygen;
     let denominator = fuel.oxygen + f * swell;
     if denominator <= 0.0 {
-        // No stoichiometry in the table has this shape, but a future one
-        // could: rather than divide by something non-positive, fall back
-        // to the oxygen inventory alone.
         return (oxygen / fuel.oxygen).max(0.0);
     }
     ((oxygen - f * total) / denominator).max(0.0)
@@ -571,7 +570,7 @@ fn has_liquid_water(vessel: &Vessel) -> bool {
 }
 
 fn burnable(vessel: &Vessel) -> Vec<(&'static Fuel, f64)> {
-    if has_liquid_water(vessel) {
+    if has_liquid_water(vessel) || vessel.label == "tea_light" || crate::paper::is_paper(vessel) {
         return Vec::new();
     }
     FUELS
@@ -658,12 +657,39 @@ fn burn_condensed(
     let mut events = Vec::new();
     let mut released_j = 0.0;
     let mut starved: Option<(SpeciesId, f64, f64)> = None;
+    let charring_catalyst = crate::material::charring_catalyst_fraction(vessel);
+    let soot_collector = crate::material::soot_collector(vessel).is_some();
 
     for &(fuel, present) in fuels {
+        let carbohydrate = matches!(
+            fuel.species,
+            "sucrose" | "glucose" | "fructose" | "cellulose"
+        );
+        let char_share = if carbohydrate {
+            charring_catalyst.unwrap_or(0.0)
+        } else if fuel.species == "paraffin" && soot_collector {
+            // A few percent of the carbon of a luminous paraffin diffusion
+            // flame deposits as soot on a cool surface held in it.
+            0.02
+        } else {
+            0.0
+        };
+        let oxygen_per_mol = (fuel.oxygen - char_share * fuel.carbon_dioxide).max(0.0);
+        let co2_per_mol = (1.0 - char_share) * fuel.carbon_dioxide;
         let extent = match air {
             Air::Room => present,
             Air::Inert => 0.0,
-            Air::Owned { oxygen, total } => oxygen_limited_extent(fuel, oxygen, total).min(present),
+            Air::Owned { oxygen, total } => {
+                let f = LIMITING_OXYGEN_FRACTION;
+                let swell = co2_per_mol + fuel.water - oxygen_per_mol;
+                let denominator = oxygen_per_mol + f * swell;
+                let limit = if denominator <= 0.0 {
+                    (oxygen / oxygen_per_mol.max(1e-12)).max(0.0)
+                } else {
+                    ((oxygen - f * total) / denominator).max(0.0)
+                };
+                limit.min(present)
+            }
         };
         if extent <= crate::OBSERVABLE_MOLES {
             // Nothing of this fuel burned, and the reason is the air.
@@ -684,9 +710,10 @@ fn burn_condensed(
         }
 
         let id = SpeciesId::new(fuel.species);
-        let oxygen_used = extent * fuel.oxygen;
-        let carbon_dioxide = extent * fuel.carbon_dioxide;
+        let oxygen_used = extent * oxygen_per_mol;
+        let carbon_dioxide = extent * co2_per_mol;
         let steam = extent * fuel.water;
+        let char_moles = extent * char_share * fuel.carbon_dioxide;
 
         // Whatever phase holds it: the three kitchen fuels are solids,
         // the two diesel surrogates are liquids, and a fuel that
@@ -695,9 +722,16 @@ fn burn_condensed(
         // consuming it, and the ledger would have carried it forever.
         vessel.withdraw(&id, Moles(extent));
         let remaining = vessel.moles_of(&id);
+        if char_moles > crate::OBSERVABLE_MOLES {
+            vessel.deposit(SpeciesId::new("C"), Moles(char_moles), Phase::Solid);
+        }
         events.push(Event::ReactionOccurred {
             vessel: vessel.id,
-            equation: fuel.equation.to_string(),
+            equation: if char_moles > crate::OBSERVABLE_MOLES {
+                format!("{} + solid carbon char", fuel.equation)
+            } else {
+                fuel.equation.to_string()
+            },
         });
         events.push(Event::Consumed {
             vessel: vessel.id,
@@ -763,7 +797,7 @@ fn burn_condensed(
             }
         }
 
-        released_j += crate::reaction_heat::fuel_heat_released_j(fuel, extent);
+        released_j += crate::reaction_heat::fuel_heat_released_j(fuel, extent) * (1.0 - char_share);
     }
 
     if let Some((fuel, burned, oxygen_fraction)) = starved {

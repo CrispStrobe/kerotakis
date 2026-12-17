@@ -58,6 +58,7 @@ pub fn advance(vessel: &mut Vessel, seconds: f64, gas_moles: f64) -> Option<Foam
                 | MaterialRole::AcidCurdlingColloid { .. }
                 | MaterialRole::SurfaceColourant { .. }
                 | MaterialRole::ConservedUnresolvedSolid { .. }
+                | MaterialRole::UnresolvedResidueVisual { .. }
                 | MaterialRole::ConservedUnresolvedLiquid
                 | MaterialRole::FermentationCulture { .. }
                 | MaterialRole::CoherentObject
@@ -68,6 +69,9 @@ pub fn advance(vessel: &mut Vessel, seconds: f64, gas_moles: f64) -> Option<Foam
                 | MaterialRole::BulkElectricalResistivity { .. }
                 | MaterialRole::PolymerHeatResponse { .. }
                 | MaterialRole::UvAttenuation { .. }
+                | MaterialRole::CharringCatalyst { .. }
+                | MaterialRole::SootCollector
+                | MaterialRole::SurfaceTensionObject { .. }
                 | MaterialRole::SealedCell { .. } => None,
             })
         })

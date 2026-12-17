@@ -687,6 +687,36 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
                 },
                 provenance: "Manganese dioxide on hydrogen peroxide, Ea ≈ 58 kJ/mol (standard physical chemistry texts); area follows spherical-particle geometry, while the finite external mixing correction is an explicit Kerotakis teaching correlation. Do et al., Chemosphere 2009 report 6.063 m²/g BET area and pseudo-first-order peroxide loss on pyrolusite",
             },
+            // Copper(II) oxide/hydroxide surfaces decompose hydrogen
+            // peroxide briskly; the C1000 copper-carbonate-peroxide
+            // demonstration turns brown-black as CuO forms and collects O2.
+            // The barrier is an editorial classroom value (the same order
+            // as MnO2); the finite-area activity uses the same bounded
+            // spherical-powder geometry as the MnO2 row. Cu(OH)2 is listed
+            // as the precursor surface before the equilibrium solver
+            // converts it to CuO in the presence of peroxide.
+            Catalyst {
+                species: "CuO",
+                activation_energy: 50_000.0,
+                activity: CatalystActivity::Surface {
+                    default_diameter_um: 100.0,
+                    reference_area_m2: 0.001,
+                    max_mixing_gain: 1.0,
+                    mixing_half_speed_m_s: 0.10,
+                },
+                provenance: "Copper oxide catalyzes hydrogen-peroxide disproportionation; editorial classroom barrier 50 kJ/mol and finite-area spherical-powder activity, bounded like the MnO2 entry. The oxidising peroxide condition also unlocks the otherwise metastable CuO phase in the aqueous solver",
+            },
+            Catalyst {
+                species: "Cu(OH)2",
+                activation_energy: 50_000.0,
+                activity: CatalystActivity::Surface {
+                    default_diameter_um: 100.0,
+                    reference_area_m2: 0.001,
+                    max_mixing_gain: 1.0,
+                    mixing_half_speed_m_s: 0.10,
+                },
+                provenance: "Copper(II) hydroxide is the freshly precipitated catalyst precursor; it shares the editorial copper-surface peroxide barrier and geometry with CuO. The equilibrium phase conversion to CuO is handled by the peroxide-conditioned phase reachability rule",
+            },
             Catalyst {
                 species: "catalase",
                 activation_energy: 23_000.0,
@@ -1557,6 +1587,150 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         },
         source_ids: &["kerotakis:kinetics:zinc-acid-dissolution"],
         provenance: "T. Pesha, V. L. Mulaudzi, P. P. Mkhonto, M. P. Mothapo, T. Mothlathlo, 'Inhibition of zinc corrosion by glycerol stearate in 1.0M hydrochloric acid medium with experimental, theoretical, and electrochemical techniques', J. Anal. Pharm. Res. 12(2) (2023) 60-66, doi:10.15406/japlr.2023.12.00424: blank 1.0 M HCl, weight-loss corrosion rate 15.56 × 10⁻³ g cm⁻² h⁻¹ at 318 K (Table 1) and Ea = 30.85 kJ/mol (Table 3). Proton activity of 1 m HCl from the mean activity coefficient 0.809 (Robinson & Stokes, Electrolyte Solutions, 2nd ed., Butterworths 1959). Stoichiometry Zn + 2 H+ -> Zn2+ + H2 is the standard non-oxidising-acid reaction. Editorial judgement (Kerotakis): the 100 µm particle geometry that turns flux per area into a rate per mole",
+    },
+    // C1000 E070/E072: ligand-assisted slow air oxidation of a metal.
+    // Citrate chelates the oxidized ion strongly enough to pull normally
+    // noble copper and passivated iron into solution at bench timescales;
+    // the rate is gated on dissolved citrate, and the product is the
+    // ordinary oxide/hydroxide that the aqueous solver then speciates in
+    // the citrate buffer. Parameters are editorial classroom timescales,
+    // not measured corrosion currents.
+    KineticReaction {
+        id: "iron-citrate-air-oxidation",
+        equation: "4 Fe + 3 O₂ + 3 Fe(CN)₆⁴⁻ + 6 H₂O → Fe₄[Fe(CN)₆]₃↓ + 12 OH⁻",
+        stoichiometry: &[
+            StoichiometricTerm { species: "Fe", coefficient: -4.0, phase: Phase::Solid },
+            StoichiometricTerm { species: "O2", coefficient: -3.0, phase: Phase::Gas },
+            StoichiometricTerm { species: "Fe(CN)6-4", coefficient: -3.0, phase: Phase::Aqueous },
+            StoichiometricTerm { species: "water", coefficient: -6.0, phase: Phase::Liquid },
+            StoichiometricTerm { species: "Prussian_blue", coefficient: 1.0, phase: Phase::Solid },
+            StoichiometricTerm { species: "OH-", coefficient: 12.0, phase: Phase::Aqueous },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        forward: RateExpression {
+            orders: &[
+                OrderTerm { species: "Fe", phase: Some(Phase::Solid), order: 1.0 },
+                OrderTerm { species: "O2", phase: None, order: 1.0 },
+            ],
+            arrhenius: RateLaw {
+                pre_exponential: 5.0e4,
+                temperature_exponent: 0.0,
+                activation_energy: 120_000.0,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[Catalyst {
+            species: "C6H5O7-3",
+            activation_energy: 60_000.0,
+            activity: CatalystActivity::Homogeneous {
+                order: 1.0,
+                reference_molar: 0.10,
+            },
+            provenance: "Citrate-assisted iron oxidation is gated by citrate concentration with an editorial 60 kJ/mol barrier and classroom timescale; it turns slowly blue with ferrocyanide over an hour in the C1000 experiment. This is a bounded teaching rate, not a measured corrosion measurement",
+        }],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "classroom rates for aerated citrate solutions; oxygen must be in the vessel (open-room oxygen is not drawn in automatically), and the rate is zero without dissolved citrate",
+        },
+        uncertainty: Uncertainty {
+            relative: None,
+            note: "editorial pre-exponential and barrier; the rate is first order in metal inventory and oxygen and linear in citrate. It does not resolve surface passivation, pH-dependent citrate speciation, mass transfer or the true Fe2+/Fe3+ ratio",
+        },
+        source_ids: &["kerotakis:kinetics:iron-citrate-air-oxidation"],
+        provenance: "C1000 E070: an iron nail in dilute citric acid slowly yields iron-citrate that gives a blue hexacyanoferrate colour. Written as the net air oxidation of iron to Fe(OH)3, with citrate as the enabling chelator catalyst; classroom kinetics only",
+    },
+    KineticReaction {
+        id: "copper-citrate-air-oxidation",
+        equation: "2 Cu + O₂ + 2 H₂O → 2 Cu(OH)₂↓",
+        stoichiometry: &[
+            StoichiometricTerm { species: "Cu", coefficient: -2.0, phase: Phase::Solid },
+            StoichiometricTerm { species: "O2", coefficient: -1.0, phase: Phase::Gas },
+            StoichiometricTerm { species: "water", coefficient: -2.0, phase: Phase::Liquid },
+            StoichiometricTerm { species: "Cu(OH)2", coefficient: 2.0, phase: Phase::Solid },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        forward: RateExpression {
+            orders: &[
+                OrderTerm { species: "Cu", phase: Some(Phase::Solid), order: 1.0 },
+                OrderTerm { species: "O2", phase: None, order: 1.0 },
+            ],
+            arrhenius: RateLaw {
+                pre_exponential: 800.0,
+                temperature_exponent: 0.0,
+                activation_energy: 120_000.0,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[Catalyst {
+            species: "C6H5O7-3",
+            activation_energy: 50_000.0,
+            activity: CatalystActivity::Homogeneous {
+                order: 1.0,
+                reference_molar: 0.10,
+            },
+            provenance: "Citrate-assisted copper air oxidation: editorial 50 kJ/mol barrier and pre-exponential set so an hour shows essentially no change and an overnight stand shows visible brown cloudiness of copper hexacyanoferrate in the C1000 experiment; oxygen must be present",
+        }],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "classroom rate for aerated citrate solution; oxygen must be in the vessel and citrate must be dissolved",
+        },
+        uncertainty: Uncertainty {
+            relative: None,
+            note: "editorial barrier and pre-exponential; first order in copper inventory and oxygen, first order in citrate. Real copper passivation, Cu2O film growth and oxygen transport are not resolved",
+        },
+        source_ids: &["kerotakis:kinetics:copper-citrate-air-oxidation"],
+        provenance: "C1000 E072: copper wire in dilute hexacyanoferrate and citric acid shows nothing after adding acid, then a brown cloudiness overnight caused by atmospheric oxygen. The bounded net oxidation is the classroom mechanism, not a measured corrosion rate",
+    },
+    KineticReaction {
+        id: "iron-two-air-oxidation",
+        equation: "4 Fe²⁺ + O₂ + 2 H₂O + 3 Fe(CN)₆⁴⁻ → Fe₄[Fe(CN)₆]₃↓ + 4 OH⁻",
+        stoichiometry: &[
+            StoichiometricTerm { species: "Fe+2", coefficient: -4.0, phase: Phase::Aqueous },
+            StoichiometricTerm { species: "O2", coefficient: -1.0, phase: Phase::Gas },
+            StoichiometricTerm { species: "water", coefficient: -2.0, phase: Phase::Liquid },
+            StoichiometricTerm { species: "Fe(CN)6-4", coefficient: -3.0, phase: Phase::Aqueous },
+            StoichiometricTerm { species: "Prussian_blue", coefficient: 1.0, phase: Phase::Solid },
+            StoichiometricTerm { species: "OH-", coefficient: 4.0, phase: Phase::Aqueous },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        forward: RateExpression {
+            orders: &[
+                OrderTerm { species: "Fe+2", phase: Some(Phase::Aqueous), order: 1.0 },
+                OrderTerm { species: "O2", phase: None, order: 1.0 },
+            ],
+            arrhenius: RateLaw {
+                pre_exponential: 3.0e4,
+                temperature_exponent: 0.0,
+                activation_energy: 50_000.0,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "classroom rate for aerated iron(II) solution containing hexacyanoferrate(II); oxygen must be present",
+        },
+        uncertainty: Uncertainty {
+            relative: None,
+            note: "editorial rate; no attempt is made to resolve homogeneous vs heterogeneous Fe(II) autoxidation, phosphate/chloride effects or the detailed mixed-valence precipitate sequence",
+        },
+        source_ids: &["kerotakis:kinetics:iron-two-air-oxidation"],
+        provenance: "C1000 E073: a saved iron(II) solution with hexacyanoferrate(II) turns blue on standing in air; the blue Prussian blue colour is the visible product of iron(II) oxidation. Bounded classroom detection kinetics, not a measured rate law",
     },
 ];
 
@@ -3593,6 +3767,15 @@ mod tests {
             v.deposit(SpeciesId::new("water"), Moles(5.5343), Phase::Liquid);
             for term in r.reactants() {
                 v.deposit(SpeciesId::new(term.species), Moles(0.02), term.phase);
+            }
+            for catalyst in r.catalysts {
+                if let Some(data) = species::lookup_key(catalyst.species) {
+                    v.deposit(
+                        SpeciesId::new(catalyst.species),
+                        Moles(0.02),
+                        data.standard_phase,
+                    );
+                }
             }
             // An acid-dissolution row is gated on acid beyond the room: a
             // dissolved strong acid shows as the negative solute charge of

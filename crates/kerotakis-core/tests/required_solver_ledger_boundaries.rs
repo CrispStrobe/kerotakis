@@ -135,6 +135,7 @@ fn unresolved() -> UnresolvedMaterialPortion {
         amount: 0.1,
         enzyme_hydrolysis: None,
         protein_denatured_fraction: 0.0,
+        protein_extracted_fraction: 0.0,
     }
 }
 fn object(mass_g: f64, components: Vec<ObjectComponent>) -> MaterialObject {

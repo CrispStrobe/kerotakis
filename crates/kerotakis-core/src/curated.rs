@@ -1334,3 +1334,64 @@ mod reaction_heat_tests {
         }
     }
 }
+
+/// A Prussian blue precipitate is discharged by alkaline carbonate:
+/// Fe4[Fe(CN)6]3 + 12 H2O -> 4 Fe(OH)3 + 3 Fe(CN)6^4- + 12 H+.
+/// The protons are neutralised by carbonate in the following solve. This is
+/// the classical alkaline decomposition of Berlin blue and is kept as a
+/// bounded core reaction so the paper/spot-test discharging step does not
+/// depend on a PHREEQC phase-projection edge case.
+pub fn dissolve_prussian_blue_with_carbonate(vessel: &mut Vessel) -> Option<Moles> {
+    let carbonate = vessel.contents.iter().any(|p| {
+        matches!(
+            p.species.0.as_str(),
+            "Na2CO3" | "K2CO3" | "NaHCO3" | "KHCO3" | "CO3-2" | "HCO3-" | "CO2(aq)" | "CO2"
+        ) && p.moles.0 > 0.0
+    });
+    if !carbonate {
+        return None;
+    }
+    let blue = SpeciesId::new("Prussian_blue");
+    let present: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.species == blue && p.phase == Phase::Solid)
+        .map(|p| p.moles.0)
+        .sum();
+    if present <= crate::OBSERVABLE_MOLES {
+        return None;
+    }
+    let removed = vessel.withdraw_phase(&blue, Moles(present), Phase::Solid);
+    if removed.0 <= 0.0 {
+        return None;
+    }
+    let n = removed.0;
+    // Existing ferrous hydroxide is re-posed as ions together with the
+    // discharging step; this avoids carrying a metastable Fe(OH)2 solid
+    // alongside the freshly precipitated ferric hydroxide into the same
+    // two-oxidation-state readback.
+    let ferrous = SpeciesId::new("Fe(OH)2");
+    let ferrous_present: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.species == ferrous && p.phase == Phase::Solid)
+        .map(|p| p.moles.0)
+        .sum();
+    if ferrous_present > 0.0 {
+        vessel.withdraw_phase(&ferrous, Moles(ferrous_present), Phase::Solid);
+        vessel.deposit(
+            SpeciesId::new("Fe+2"),
+            Moles(ferrous_present),
+            Phase::Aqueous,
+        );
+        vessel.deposit(
+            SpeciesId::new("OH-"),
+            Moles(2.0 * ferrous_present),
+            Phase::Aqueous,
+        );
+    }
+    vessel.deposit(SpeciesId::new("Fe(OH)3"), Moles(4.0 * n), Phase::Solid);
+    vessel.deposit(SpeciesId::new("Fe(CN)6-4"), Moles(3.0 * n), Phase::Aqueous);
+    vessel.deposit(SpeciesId::new("H+"), Moles(12.0 * n), Phase::Aqueous);
+    Some(removed)
+}

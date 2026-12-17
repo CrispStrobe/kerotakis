@@ -470,6 +470,11 @@ pub const CURATED_PARTITION_K: &[(&str, f64, &str)] = &[
         5.7,
         "a diarylheptanoid with no sugar and no charge: the one that runs with the front",
     ),
+    (
+        "litmus",
+        2.8,
+        "the blue lichen-dye component in a mildly alkaline marker-ink surrogate: a small neutral/zwitterionic dye fraction that runs between betanin and curcumin (editorial positioning for the classroom blue-marker comparison, not a measured Rf)",
+    ),
 ];
 
 /// The curated partition coefficient for a species, with the sentence that

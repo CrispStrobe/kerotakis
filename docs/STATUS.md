@@ -37,6 +37,48 @@ Focused checks green: `cargo fmt --check`; clippy on `kerotakis-core`,
 scene/lessons goldens), data/registry-export tests and the engine/prose/Python
 lints. The private audit still tracks remaining device/physics gaps separately.
 
+## C1000 kit-audit engine fixes — second tranche (2026-12-17)
+
+The remaining 25 C1000 gap ids were closed generically rather than with
+per-experiment branches:
+
+- **Paper-substrate devices and capillary/chromatography observations**:
+  new vessel kinds (`paper_sheet`, `folded_paper`, `perforated_paper`,
+  `filter_paper`, `filter_paper_strip`, `writing_paper_strip`, `paper_towel`)
+  with bounded spot/ink/char/flow/radial/cell observations and `chromatograph`
+  support; `litmus_powder` now carries an explicit conserved lichen residue.
+  A small set of reviewed marker-ink surrogates supplies the E027/E028/E029
+  comparisons.
+- **Generic gas handling and air-pressure apparatus**:
+  `collect_gas`, `pour_gas`, `stopper` and `plug` verbs; dense gas layers,
+  stopper blow-off reporting, cotton-plugged hydrogen collection, inverted and
+  angled tubes, siphon, liquid-column thermometer, gas jar/collection tube,
+  candle jar and tea-light apparatus kinds. Open-vessel dense-CO2 splint
+  extinction is handled through the same gas boundary.
+- **Surface-tension mechanics**: declared surface-tension object roles compare
+  `2 gamma L` with object weight, so needle/blade/cargo flotation, surfactant
+  sinking, matchstick Marangoni drift, soap-driven matchbox and the overfilled
+  pure-water dome are computed from state rather than narration.
+- **Generic aqueous/ligand/redox chemistry**: a reviewed malate extension on
+  minteq.v4 (malic acid now speciates and computes apple-juice pH); carbonate/
+  citrate phase competition suppresses competing basic copper sulfates and
+  keeps iron/copper citrate complexes in solution; citrate-catalysed bounded
+  air oxidation of Fe/Cu and ferrocyanide developmental Prussian-blue routes;
+  CuO/Cu(OH)2 peroxide catalysis and peroxide-conditioned CuO formation;
+  litmus/meat protein extraction and biuret, thermal char/soot roles, and
+  solver projection tolerance fixes for trace Fe/carbonate readback.
+- **Docs and audit**: `kero-scripting-pitfalls.md` now covers device kinds,
+  gas-transfer verbs and paper/collection vessel-id semantics. The private
+  clean-room audit is 126/126 scripts exit 0, 169/169 expectations MATCH,
+  0 open gaps, 253/253 evidence quotes verified, schema validation green.
+
+Focused checks green after formatting: data/registry-export validation, core
+lib (808), phreeqc lib (262), focused core integration tests (registry
+snapshot, i18n coverage, material recipe, C1000 observables, combustion,
+chromatography, surface/surface-spread, foam, lessons/scene goldens), and
+phreeqc food/complex-salt/displacement/milk tests. Full workspace gate was
+not rerun for this second tranche before commit.
+
 ## Release v0.1.7 (2026-11-23)
 
 - GitHub release [v0.1.7](https://github.com/CrispStrobe/kerotakis/releases/tag/v0.1.7) published (latest): AppImage, deb, universal dmg, x64 setup.exe, msi (tag `0f4ebc1b`), plus signed Android `Kerotakis_0.1.7_universal.apk` / `.aab` built from main `52de0b69` (version 0.1.7). APK (v2) and AAB certificate SHA-256 `55940a57…d345` = `ANDROID_RELEASE_CERT_SHA256`, checked in the workflow and independently.

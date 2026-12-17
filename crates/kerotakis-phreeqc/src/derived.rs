@@ -153,6 +153,11 @@ fn oxyanion_groups() -> &'static [(&'static str, &'static str)] {
         // simulating both tables over all 141 registry compositions on
         // 2026-09-03: exactly one formula changes, and it is this one.
         ("NH3", "N(-3)"),
+        // Malate before citrate/acetate: malic acid C4H6O5 is a
+        // dicarboxylate whose C4H4O5 unit would otherwise be split into
+        // two acetates by arithmetic. The reviewed minteq extension above
+        // carries both protonation constants.
+        ("C4H4O5", "Malate"),
         // Citrate before acetate, because "longest/most specific first" is
         // load-bearing here rather than cosmetic: citric acid's C6H8O7
         // admits two whole acetate units by pure arithmetic, and taking
@@ -283,12 +288,7 @@ const HALIDE_RESIDUE: &[&str] = &["Cl", "Br", "I", "F"];
 /// Each row is (registry key, what is missing). The message the solver
 /// builds from it names the substance, so a reader is told which bottle
 /// on the bench the caveat is about.
-pub const UNSPECIATED_ACIDS: &[(&str, &str)] = &[
-    (
-        "malic_acid",
-        "no shipped database defines a malate species, so its two carboxylic protons are not in this pH",
-    ),
-];
+pub const UNSPECIATED_ACIDS: &[(&str, &str)] = &[];
 
 /// Substances no shipped database can speciate AT ALL.
 ///
@@ -363,6 +363,12 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     // because `PROTONATION_SPLITS` below hard-codes the string and a later
     // rename would be a silent mis-book rather than a compile error.
     ("Lactate", "lactate"),
+    // Malate books its total under malic_acid; all three native protolytic
+    // states return to that one registry identity, while pH still comes
+    // from the native distribution. The registry has no separate malate
+    // salt row, and protonation-specific names would add no observation
+    // here. The split below keeps the native shares visible in the ledger.
+    ("Malate", "malic_acid"),
     // minteq.v4's citrate master species is `Citrate-3`, which is not a
     // registry key; the registry books the fully deprotonated ion under
     // its formula, exactly as acetate books as CH3COO-. Without this the
@@ -713,6 +719,17 @@ pub const PROTONATION_SPLITS: &[(&str, &[(&str, &str)])] = &[
     (
         "Lactate",
         &[("H(Lactate)", "lactic_acid"), ("Lactate-", "lactate")],
+    ),
+    // Malate: the two carboxyl protons are real in the bench range. All
+    // three native states book to malic_acid so the conserved inventory is
+    // one named acid; the fractions record the solve's protonation split.
+    (
+        "Malate",
+        &[
+            ("H2(Malate)", "malic_acid"),
+            ("H(Malate)-", "malic_acid"),
+            ("Malate-2", "malic_acid"),
+        ],
     ),
     // Hypochlorite, and here the split is not a convenience: pKa 7.57 sits
     // in the middle of the range a bench works in, so which member the
@@ -1305,12 +1322,31 @@ impl Derived {
             // The same holds for a bounded LIQUID (bromine, 2026-11-25): its
             // dissolved part is the molecule, and a `Dissolves` role would
             // book its element total as bromide, a silent reduction.
+            let contribution = derive_contribution(s.formula, indexes);
+            // A freely soluble organic acid whose single anion skeleton is
+            // now defined (malic acid -> Malate) must speciate rather than
+            // sit as a neutral unresolved solid; the old bounded-solid guard
+            // exists for sparingly soluble salts such as borax. Keep the
+            // guard for anything below 20 g/100 mL, and for any formula that
+            // does not yield exactly one reviewed organic anion skeleton.
+            let free_soluble_organic_acid = s
+                .aqueous_solubility_g_per_100_ml
+                .is_some_and(|solubility| solubility >= 20.0)
+                && contribution.as_ref().is_some_and(|parts| {
+                    parts.len() == 1
+                        && parts[0].1 == 1.0
+                        && matches!(
+                            parts[0].0.as_str(),
+                            "Malate" | "Lactate" | "Citrate" | "Acetate"
+                        )
+                });
             let bounded_solid = matches!(s.standard_phase, Phase::Solid | Phase::Liquid)
-                && s.aqueous_solubility_g_per_100_ml.is_some();
+                && s.aqueous_solubility_g_per_100_ml.is_some()
+                && !free_soluble_organic_acid;
             if bounded_solid {
                 continue;
             }
-            if let Some(contrib) = derive_contribution(s.formula, indexes) {
+            if let Some(contrib) = contribution {
                 roles.insert(s.key, DerivedRole::Dissolves(contrib));
             }
             // else: honestly unmappable — no role, the honesty pass speaks.
@@ -1929,6 +1965,11 @@ fn contribution_from_counts(
     let mut group_candidates: Vec<(&'static str, &'static str)> = oxyanion_groups().to_vec();
     loop {
         let mut best: Option<(usize, &'static str, &'static str, f64, f64, f64)> = None;
+        // A free acid leaves only its acidic protons after one anion
+        // skeleton is removed (malic acid -> one C4H4O5 + H2, citric acid
+        // -> one C6H5O7 + H3). Prefer that clean skeleton over two or more
+        // smaller units whose arithmetic happens to consume more atoms.
+        let mut best_clean = false;
         for (index, (group_formula, element)) in group_candidates.iter().enumerate() {
             let sig = parse_formula(group_formula).expect("group formulas parse");
             let fit = sig
@@ -1940,14 +1981,24 @@ fn contribution_from_counts(
             }
             let atom_count: f64 = sig.values().sum();
             let consumed = fit * atom_count;
+            let clean_free_acid = fit == 1.0
+                && counts.iter().all(|(el, n)| {
+                    let left = *n - sig.get(el).copied().unwrap_or(0.0);
+                    left <= 1e-9 || el == "H"
+                });
             let replace = match best {
                 None => true,
                 Some((_, _, _, _, best_consumed, best_atoms)) => {
-                    consumed > best_consumed + 1e-9
-                        || ((consumed - best_consumed).abs() <= 1e-9 && atom_count > best_atoms)
+                    if clean_free_acid != best_clean {
+                        clean_free_acid
+                    } else {
+                        consumed > best_consumed + 1e-9
+                            || ((consumed - best_consumed).abs() <= 1e-9 && atom_count > best_atoms)
+                    }
                 }
             };
             if replace {
+                best_clean = clean_free_acid;
                 best = Some((index, group_formula, element, fit, consumed, atom_count));
             }
         }
@@ -1968,6 +2019,7 @@ fn contribution_from_counts(
             "NH4" => Some(1.0),
             "NH3" => Some(0.0),
             "C6H5O7" => Some(-3.0),
+            "C4H4O5" => Some(-2.0),
             "C3H5O3" => Some(-1.0),
             "C2H3O2" => Some(-1.0),
             "HCO3" => Some(-1.0),
@@ -2652,13 +2704,14 @@ mod tests {
         // `databases::minteq_v4()` defines it, the honest answer is one
         // lactate, and `lactate_is_defined_in_exactly_one_loaded_database`
         // asserts it.
-        for key in ["glucose", "fructose", "malic_acid"] {
+        for key in ["glucose", "fructose"] {
             assert!(
                 role(key).is_none(),
                 "{key} must have no derived aqueous role, got {:?}",
                 role(key)
             );
         }
+        assert_eq!(dissolves("malic_acid"), vec![("Malate".into(), 1.0)]);
         // Cellulose has none either, but for the ordinary reason: its
         // residue simply is not derivable.
         assert!(role("cellulose").is_none());
@@ -2675,18 +2728,23 @@ mod tests {
     }
 
     #[test]
-    fn malate_is_in_none_of_the_shipped_databases() {
-        // The premise of the spoken refusal. If a database ever gains a
-        // malate species this test fails, and the refusal should be
-        // replaced by a computed pH rather than left standing.
-        for tag in DB_TAGS {
+    fn malate_is_defined_in_exactly_one_loaded_database() {
+        // Malic acid's two carboxyl protons are now modelled by the reviewed
+        // malate extension on minteq.v4, the same shape as lactate.
+        assert!(
+            index_for("minteq.v4").has_element("Malate"),
+            "the malate extension is not reaching the parsed minteq.v4 index"
+        );
+        for tag in ["wateq4f", "pitzer"] {
             assert!(
                 !index_for(tag).has_element("Malate"),
-                "{tag} now defines Malate — malic acid can be speciated, so \
-                 UNSPECIATED_ACIDS should lose its row"
+                "{tag} is not expected to define Malate"
             );
         }
-        assert!(UNSPECIATED_ACIDS.iter().any(|(k, _)| *k == "malic_acid"));
+        assert!(
+            !UNSPECIATED_ACIDS.iter().any(|(k, _)| *k == "malic_acid"),
+            "malic acid can be speciated; it must leave UNSPECIATED_ACIDS"
+        );
     }
 
     #[test]
@@ -2720,8 +2778,8 @@ mod tests {
             "lactic acid can be speciated; its UNSPECIATED_ACIDS row is a \
              false statement about what this bench cannot do"
         );
-        // Malate's row stays: nothing has been added for it.
-        assert!(UNSPECIATED_ACIDS.iter().any(|(k, _)| *k == "malic_acid"));
+        // Malate has also left UNSPECIATED_ACIDS.
+        assert!(!UNSPECIATED_ACIDS.iter().any(|(k, _)| *k == "malic_acid"));
     }
 
     /// EXP-57: the atmospheric CO2 pressure exists in two places now —

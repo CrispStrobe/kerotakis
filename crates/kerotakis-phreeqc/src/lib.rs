@@ -144,6 +144,30 @@ SOLUTION_SPECIES
         log_k 3.8629
 ";
 
+    /// One reviewed anion added to minteq.v4: malate, the hydroxy
+    /// dicarboxylate that carries apple juice's acidity.
+    ///
+    /// Malate is absent from every vendored PHREEQC database (the same
+    /// audit that found lactate absent). The two stepwise constants are
+    /// malic acid's standard aqueous pKa values at 25 °C: pKa1 3.40 and
+    /// pKa2 5.20 (Lide, CRC Handbook, 97th ed., dissociation constants of
+    /// organic acids). They are written in the association direction
+    /// minteq.v4 uses: H+ + Malate-2 = H(Malate)- at log K 5.20, and
+    /// 2 H+ + Malate-2 = H2(Malate) at log K 8.60. No enthalpy is carried,
+    /// for the same reason as lactate: no reviewed dissociation enthalpy
+    /// has been installed, so heat is declined by name.
+    const MALATE_EXTENSION: &[u8] = b"
+SOLUTION_MASTER_SPECIES
+    Malate   Malate-2  2   132.07   132.07
+SOLUTION_SPECIES
+    Malate-2 = Malate-2
+        log_k 0
+    H+ + Malate-2 = H(Malate)-
+        log_k 5.20
+    2 H+ + Malate-2 = H2(Malate)
+        log_k 8.60
+";
+
     /// One reviewed couple added to minteq.v4: hypochlorite / hypochlorous
     /// acid, which is what household bleach is.
     ///
@@ -459,6 +483,7 @@ SOLUTION_SPECIES
             let mut bytes = Vec::with_capacity(
                 text.len()
                     + LACTATE_EXTENSION.len()
+                    + MALATE_EXTENSION.len()
                     + HYPOCHLORITE_EXTENSION.len()
                     + THIOSULFATE_EXTENSION.len()
                     + SULFITE_EXTENSION.len()
@@ -466,6 +491,7 @@ SOLUTION_SPECIES
             );
             bytes.extend_from_slice(&text[..insert_at]);
             bytes.extend_from_slice(LACTATE_EXTENSION);
+            bytes.extend_from_slice(MALATE_EXTENSION);
             bytes.extend_from_slice(HYPOCHLORITE_EXTENSION);
             bytes.extend_from_slice(THIOSULFATE_EXTENSION);
             bytes.extend_from_slice(SULFITE_EXTENSION);

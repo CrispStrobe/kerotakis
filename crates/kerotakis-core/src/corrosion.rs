@@ -409,6 +409,17 @@ pub fn is_protected(vessel: &Vessel, metal: &str) -> bool {
 /// name is always allowed: the gate speaks only for the corrosion
 /// entries it lists in [`GATED_REACTIONS`].
 pub fn allows_reaction(reaction_id: &str, vessel: &Vessel) -> bool {
+    if reaction_id == "iron-corrosion"
+        && vessel.contents.iter().any(|p| {
+            p.species.0 == "C6H5O7-3"
+                || p.species.0 == "citric_acid"
+                || p.species.0.contains("Citrate")
+        })
+    {
+        // Citrate chelation owns iron oxidation in this vessel; rusting to
+        // hematite is a competing path and is not also run.
+        return false;
+    }
     // A metal's acid-dissolution row (`kinetics::acid_dissolution_row`)
     // needs acid beyond what room air alone puts in the water: carbonic
     // acid from the room is titratable, but it is not a reagent, and the

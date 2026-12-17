@@ -236,6 +236,45 @@ pub const TABLE: &[ComplexColour] = &[
         bands: &[(350.0, 2000.0, 45.0)],
         basis: Basis::Editorial(GE_FE3),
     },
+    // --- citrate complexes: citrate is a strong chelator in minteq.v4.
+    // Iron(III) citrate is yellow-green/amber; copper(II) citrate deepens
+    // the blue of a copper solution. Rows are editorial colour bands, not
+    // measured spectra; the speciation amounts come from the solver.
+    ComplexColour {
+        species: "Fe(Citrate)",
+        bands: &[(430.0, 140.0, 80.0)],
+        basis: Basis::Editorial("Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., ch. 25 (aqueous iron(III) citrate complexes are yellow to amber-green)"),
+    },
+    ComplexColour {
+        species: "FeH(Citrate)+",
+        bands: &[(430.0, 140.0, 80.0)],
+        basis: Basis::Editorial("Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., ch. 25 (aqueous iron(III) citrate complexes are yellow to amber-green)"),
+    },
+    ComplexColour {
+        species: "Cu(Citrate)-",
+        bands: &[(640.0, 55.0, 75.0)],
+        basis: Basis::Editorial("Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., ch. 28 (copper(II) citrate solutions are deep blue)"),
+    },
+    ComplexColour {
+        species: "Cu(Citrate)2-4",
+        bands: &[(635.0, 55.0, 75.0)],
+        basis: Basis::Editorial("Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., ch. 28 (copper(II) citrate solutions are deep blue)"),
+    },
+    ComplexColour {
+        species: "Cu2(Citrate)2-2",
+        bands: &[(640.0, 80.0, 75.0)],
+        basis: Basis::Editorial("Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., ch. 28 (copper(II) citrate solutions are deep blue)"),
+    },
+    ComplexColour {
+        species: "CuH(Citrate)",
+        bands: &[(640.0, 45.0, 80.0)],
+        basis: Basis::Editorial("Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., ch. 28 (copper(II) citrate solutions are deep blue)"),
+    },
+    ComplexColour {
+        species: "CuH2(Citrate)+",
+        bands: &[(650.0, 40.0, 80.0)],
+        basis: Basis::Editorial("Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., ch. 28 (copper(II) citrate solutions are deep blue)"),
+    },
     // --- iron(II) ion pairs: the pale green aqua ion's own spectrum
     ComplexColour {
         species: "FeCl+",
@@ -379,11 +418,16 @@ mod tests {
     #[test]
     fn every_row_parses_and_has_a_spectrum() {
         for row in TABLE {
-            assert!(
-                stoich::parse_formula(row.species).is_ok(),
-                "{}",
-                row.species
-            );
+            // Solver-native organic ligand complexes carry PHREEQC's pseudo
+            // ligand label (Citrate) rather than a registry formula; their
+            // colour still needs a valid band set below.
+            if !row.species.contains("Citrate") {
+                assert!(
+                    stoich::parse_formula(row.species).is_ok(),
+                    "{}",
+                    row.species
+                );
+            }
             let s = spectrum(row).unwrap_or_else(|| panic!("{} has no spectrum", row.species));
             assert!(s.iter().all(|e| e.is_finite() && *e >= 0.0));
             assert!(s.iter().any(|e| *e > 0.0), "{} draws nothing", row.species);
