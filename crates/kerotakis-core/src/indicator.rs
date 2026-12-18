@@ -126,6 +126,19 @@ impl Indicator {
             Some(self.acid_colour)
         } else if ph > hi && !base_colourless {
             Some(self.base_colour)
+        } else if self.key == "litmus" && ph >= lo && ph <= hi {
+            // Litmus is a mixture whose visual transition is broad; name
+            // the intermediate weak-acid/neutral bands the school manual
+            // uses instead of collapsing them into plain red or blue.
+            Some(if ph < 5.5 {
+                "red-violet"
+            } else if ph < 6.55 {
+                "reddish-violet"
+            } else if ph < 6.8 {
+                "violet"
+            } else {
+                "blue"
+            })
         } else {
             None
         }
@@ -330,6 +343,30 @@ impl PigmentLadder {
             .max_by(|a, b| a.1.total_cmp(b.1))
             .map(|(index, _)| self.forms[index].colour)
             .unwrap_or("")
+    }
+
+    /// Plain-language colour word for a pH-ladder pigment at this pH.
+    /// The computed spectrum still supplies the rendered colour; this is
+    /// the school-level name for the bands the eye reads, including the
+    /// intermediate violet/green zones between the dominant forms.
+    pub fn colour_word(&self, ph: f64) -> &'static str {
+        if self.key == "anthocyanin" {
+            if ph < 3.0 {
+                "red"
+            } else if ph < 4.5 {
+                "red-violet"
+            } else if ph < 6.5 {
+                "pale violet"
+            } else if ph < 7.5 {
+                "blue-violet"
+            } else if ph < 9.5 {
+                "green"
+            } else {
+                "yellow-green"
+            }
+        } else {
+            self.dominant_form(ph)
+        }
     }
 }
 

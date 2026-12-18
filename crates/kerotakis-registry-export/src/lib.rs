@@ -1994,20 +1994,26 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             ]),
             basis: MaterialBasis::MassFraction,
             bulk_density: None,
-            components: vec![component("NaHCO3", 0.30), component("starch", 0.25)],
+            components: vec![
+                component("NaHCO3", 0.25),
+                component("starch", 0.25),
+                // Baking powder carries an acid-reacting ingredient; citric
+                // acid is the reviewed teaching surrogate for that blend.
+                component("citric_acid", 0.20),
+            ],
             unresolved_fraction: Some(FractionRange {
-                lower: 0.45,
-                upper: 0.45,
+                lower: 0.30,
+                upper: 0.30,
             }),
             physical_form: MaterialPhysicalForm::Powder,
             roles: Vec::new(),
             preparation: Some(
-                "heat-activated baking-powder teaching surrogate with 30% sodium bicarbonate, 25% starch and 45% unresolved acid-salt blend"
+                "baking-powder teaching surrogate with 25% sodium bicarbonate, 25% starch, 20% citric-acid surrogate and 30% unresolved acid-salt blend"
                     .to_string(),
             ),
             lot_assumptions: vec![
-                "heating uses the installed bicarbonate decomposition route and does not require the unresolved acid salts".to_string(),
-                "wet or double-acting activation is not claimed until the acid salts and their dissolution kinetics are installed".to_string(),
+                "the acid-reacting ingredient is represented by citric acid so the powder can neutralise carbonate and acidify litmus; this is a surrogate for monocalcium phosphate, cream of tartar or SAPP, not their exact pKa or rate".to_string(),
+                "heating still uses the installed bicarbonate decomposition route".to_string(),
                 "this is not a formulation or substitution recommendation for food".to_string(),
             ],
             substitutions: Vec::new(),
@@ -2252,12 +2258,18 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                 upper: 0.25,
             }),
             physical_form: MaterialPhysicalForm::HomogeneousLiquid,
-            roles: vec![MaterialRole::FoamStabilizer {
-                trapping_efficiency: 0.75,
-                gas_volume_fraction: 0.88,
-                half_life_seconds: 120.0,
-                saturation_amount: 0.5,
-            }],
+            roles: vec![
+                MaterialRole::FoamStabilizer {
+                    trapping_efficiency: 0.75,
+                    gas_volume_fraction: 0.88,
+                    half_life_seconds: 120.0,
+                    saturation_amount: 0.5,
+                },
+                MaterialRole::SurfaceTensionReducer {
+                    saturation_amount: 0.25,
+                    max_cleared_fraction: 0.80,
+                },
+            ],
             preparation: Some(
                 "unbranded aqueous liquid-hand-soap teaching surrogate; surfactant blend unresolved"
                     .to_string(),
@@ -2412,6 +2424,10 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                 MaterialRole::FattySoapEquivalent {
                     moles_per_gram: 0.002,
                 },
+                MaterialRole::SurfaceTensionReducer {
+                    saturation_amount: 0.40,
+                    max_cleared_fraction: 0.80,
+                },
             ],
             preparation: Some(
                 "a bar of ordinary hand soap: the free alkali resolved, the fatty-acid salt that IS the soap conserved"
@@ -2444,12 +2460,18 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             components: vec![component("Na2CO3", 0.30)],
             unresolved_fraction: Some(FractionRange { lower: 0.70, upper: 0.70 }),
             physical_form: MaterialPhysicalForm::Powder,
-            roles: vec![MaterialRole::FoamStabilizer {
-                trapping_efficiency: 0.55,
-                gas_volume_fraction: 0.85,
-                half_life_seconds: 90.0,
-                saturation_amount: 2.0,
-            }],
+            roles: vec![
+                MaterialRole::FoamStabilizer {
+                    trapping_efficiency: 0.55,
+                    gas_volume_fraction: 0.85,
+                    half_life_seconds: 90.0,
+                    saturation_amount: 2.0,
+                },
+                MaterialRole::SurfaceTensionReducer {
+                    saturation_amount: 0.50,
+                    max_cleared_fraction: 0.85,
+                },
+            ],
             preparation: Some(
                 "a powdered laundry detergent as a builder plus an unresolved surfactant blend: the washing soda is resolved because it is the part that softens water"
                     .to_string(),
@@ -3723,7 +3745,8 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                 component("glucose", 0.024),
                 component("sucrose", 0.021),
                 component("cellulose", 0.024),
-                component("citric_acid", 0.005),
+                component("malic_acid", 0.004),
+                component("citric_acid", 0.001),
             ],
             unresolved_fraction: Some(FractionRange { lower: 0.013, upper: 0.013 }),
             physical_form: MaterialPhysicalForm::CompositeObject {
@@ -3844,8 +3867,9 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                 component("glucose", 0.019),
                 component("fructose", 0.016),
                 component("cellulose", 0.025),
+                component("anthocyanin", 0.0003),
             ],
-            unresolved_fraction: Some(FractionRange { lower: 0.018, upper: 0.018 }),
+            unresolved_fraction: Some(FractionRange { lower: 0.0177, upper: 0.0177 }),
             physical_form: MaterialPhysicalForm::CompositeObject {
                 geometry: Some(MaterialGeometry {
                     shape: Some("dense head of leaves".to_string()),
@@ -3856,8 +3880,8 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             roles: Vec::new(),
             preparation: Some("a raw cabbage head: water, sugars and cell-wall cellulose resolved; anthocyanin and glucosinolates conserved".to_string()),
             lot_assumptions: vec![
-                "this is the WHOLE VEGETABLE and not the indicator: the red-cabbage juice already on this shelf is a separate material with the anthocyanin resolved for its colour response. Adding a cabbage to acid will not turn anything pink, because the pigment is in this entry's conserved remainder".to_string(),
-                "that split is deliberate. The juice earns its resolved pigment by being an extract made for the purpose; the head has the pigment locked in cells the bench cannot break open".to_string(),
+                "this is the WHOLE VEGETABLE: a small anthocyanin fraction is resolved so chopping and steeping red cabbage releases its indicator colour; the separate red-cabbage juice remains the concentrated prepared extract".to_string(),
+                "the anthocyanin fraction is a bounded teaching fraction, not a cultivar assay".to_string(),
                 "the glucosinolates behind the smell of cooking cabbage are conserved and unmodelled".to_string(),
                 "the cellulose is resolved as the installed species and is the cell wall; it does not dissolve and is not digested here, which is right for water and wrong for a gut".to_string(),
                 "cooking is a reaction this bench does not have: this recipe is the raw material, and the cooked one is neither derivable from it nor present on this shelf".to_string(),
@@ -5626,7 +5650,8 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             components: vec![
                 component("water", 0.851), component("fructose", 0.062),
                 component("glucose", 0.024), component("sucrose", 0.021),
-                component("cellulose", 0.024), component("citric_acid", 0.005),
+                component("cellulose", 0.024), component("malic_acid", 0.004),
+                component("citric_acid", 0.001),
             ],
             unresolved_fraction: Some(FractionRange { lower: 0.013, upper: 0.013 }),
             physical_form: MaterialPhysicalForm::CompositeObject { geometry: None },
@@ -6310,8 +6335,13 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             ]),
             basis: MaterialBasis::MassFraction,
             bulk_density: Some(density(0.45)),
-            components: vec![component("CaCO3", 0.50), component("SiO2", 0.20), component("KCl", 0.10)],
-            unresolved_fraction: Some(FractionRange { lower: 0.20, upper: 0.20 }),
+            components: vec![
+                component("CaCO3", 0.50),
+                component("SiO2", 0.20),
+                component("KCl", 0.10),
+                component("Fe2O3", 0.002),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.198, upper: 0.198 }),
             physical_form: MaterialPhysicalForm::Powder,
             roles: vec![MaterialRole::CharringCatalyst {
                 carbon_retention_fraction: 0.50,
@@ -6382,6 +6412,87 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             lot_assumptions: vec![
                 "argon, trace gases and the person-to-person variation in breath composition are omitted; the carbon dioxide share is the classroom fact".to_string(),
                 "the mixture is an inspired-air surrogate at room temperature, not a humidified 37 C breath sample".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "food/fruit-syrup-surrogate".to_string(),
+            version: 1,
+            canonical_key: "fruit_syrup".to_string(),
+            name: "fruit syrup".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Fruchtsirup".to_string(), "Obstsirup".to_string()]),
+                ("en".to_string(), vec!["syrup".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(1.30)),
+            components: vec![
+                component("water", 0.30),
+                component("sucrose", 0.35),
+                component("glucose", 0.15),
+                component("fructose", 0.15),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.05, upper: 0.05 }),
+            physical_form: MaterialPhysicalForm::HomogeneousLiquid,
+            roles: Vec::new(),
+            preparation: Some("unbranded fruit-syrup teaching surrogate: concentrated fruit sugars in water".to_string()),
+            lot_assumptions: vec![
+                "the sugar split and 70% solids stand for a generic fruit syrup; fruit identity, acidity, pectin and flavour are not asserted".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "household/egg-shell-surrogate".to_string(),
+            version: 1,
+            canonical_key: "egg_shell".to_string(),
+            name: "egg shell".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Eierschale".to_string()]),
+                ("en".to_string(), vec!["eggshell".to_string(), "egg shells".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(2.30)),
+            components: vec![component("CaCO3", 0.95)],
+            unresolved_fraction: Some(FractionRange { lower: 0.05, upper: 0.05 }),
+            physical_form: MaterialPhysicalForm::Granules,
+            roles: Vec::new(),
+            preparation: Some("unbranded chicken egg-shell teaching surrogate: calcium carbonate with conserved organic matrix".to_string()),
+            lot_assumptions: vec![
+                "the shell is mostly calcium carbonate; the protein matrix and pore structure are the conserved 5%".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "household/colored-flower-petals-surrogate".to_string(),
+            version: 1,
+            canonical_key: "flower_petals".to_string(),
+            name: "colored flower petals".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Blütenblätter".to_string(), "Blumenblätter".to_string()]),
+                ("en".to_string(), vec!["flower petals".to_string(), "petals".to_string(), "red flower petals".to_string(), "colored petals".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(0.80)),
+            components: vec![
+                component("water", 0.80),
+                component("anthocyanin", 0.001),
+                component("cellulose", 0.15),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.049, upper: 0.049 }),
+            physical_form: MaterialPhysicalForm::Granules,
+            roles: Vec::new(),
+            preparation: Some("unbranded colored flower-petal teaching surrogate: anthocyanin pigment in moist cellulosic tissue".to_string()),
+            lot_assumptions: vec![
+                "the anthocyanin fraction is an editable teaching surrogate, not a flower species assay".to_string(),
             ],
             substitutions: Vec::new(),
             confidence: MaterialConfidence::Surrogate,

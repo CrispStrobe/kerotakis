@@ -36,6 +36,36 @@ fn has_water(vessel: &Vessel) -> bool {
     vessel.liquid_volume().0 > 1e-6
 }
 
+/// True only when the liquid actually contains H2O, not melted paraffin or
+/// another non-aqueous liquid that also contributes to `liquid_volume()`.
+fn has_actual_water(vessel: &Vessel) -> bool {
+    vessel
+        .contents
+        .iter()
+        .filter(|p| {
+            matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+                && matches!(p.species.0.as_str(), "H2O" | "water" | "H2O(aq)")
+        })
+        .map(|p| p.moles.0)
+        .sum::<f64>()
+        > 1e-6
+        || vessel
+            .solution
+            .as_ref()
+            .is_some_and(|solution| solution.solvent_kg.is_some_and(|kg| kg > 1e-6))
+}
+
+fn has_coin(vessel: &Vessel) -> bool {
+    vessel
+        .material_objects
+        .iter()
+        .any(|object| object.material == "coin" || object.recipe_id == "household/coin-surrogate")
+        || vessel
+            .unresolved_materials
+            .iter()
+            .any(|portion| portion.recipe_id == "household/coin-surrogate")
+}
+
 fn total_gas_moles(vessel: &Vessel) -> f64 {
     vessel
         .contents
@@ -54,6 +84,7 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
     let co2 = gas_moles(vessel, "CO2");
     let dense_co2 = dense_layer_moles(vessel, "CO2");
     let water = has_water(vessel);
+    let _ = &water;
 
     match label {
         "inverted_tube" => {
@@ -164,7 +195,7 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
                     "look.gas-jar-dense-co2",
                     "a dense layer of carbon dioxide fills the lower part of the gas jar like an invisible liquid",
                 ));
-            } else if co2 > 1e-7 {
+            } else if co2 > 1e-5 && co2 / total_gas_moles(vessel).max(1e-12) > 0.01 {
                 out.push(Phrase::bare(
                     "look.gas-jar-co2",
                     "the gas jar is filled with collected carbon dioxide",
@@ -178,11 +209,22 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
                         .contents
                         .iter()
                         .any(|p| p.species.0 == "paraffin" && p.phase == Phase::Solid);
-            if water && extinguished && (co2 > 1e-7 || vessel.temperature.0 < 320.0) {
-                out.push(Phrase::bare(
-                    "look.candle-jar-suction",
-                    "the burning candle goes out, basin water is sucked up into the jar, and the coin area is left dry",
-                ));
+            if has_actual_water(vessel)
+                && extinguished
+                && co2 > 1e-5
+                && co2 / total_gas_moles(vessel).max(1e-12) > 0.01
+            {
+                if has_coin(vessel) {
+                    out.push(Phrase::bare(
+                        "look.candle-jar-suction",
+                        "the burning candle goes out, basin water is sucked up into the jar, and the coin area is left dry",
+                    ));
+                } else {
+                    out.push(Phrase::bare(
+                        "look.candle-jar-suction",
+                        "the burning candle goes out and basin water is sucked up into the jar",
+                    ));
+                }
             }
         }
         "tea_light" => {
@@ -213,6 +255,21 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
         out.push(Phrase::bare(
             "look.stopper-blow-off",
             "the sealed reaction pressurises the tube and the stopper is blown out with a spray of liquid unless held firmly",
+        ));
+    }
+
+    // Water vapour in a closed headspace is visible on the cooler wall as
+    // droplets; the gas inventory remains whatever the solver reports.
+    let water_vapour: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Gas && matches!(p.species.0.as_str(), "water" | "H2O"))
+        .map(|p| p.moles.0)
+        .sum();
+    if water_vapour > 1e-7 && matches!(vessel.headspace, crate::vessel::Headspace::Sealed { .. }) {
+        out.push(Phrase::bare(
+            "look.condensation-droplets",
+            "water vapour condenses as fine droplets on the cooler walls of the vessel",
         ));
     }
 

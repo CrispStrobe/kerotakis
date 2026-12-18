@@ -69,20 +69,19 @@ fn has_ferri(vessel: &Vessel) -> bool {
 
 fn has_iron(vessel: &Vessel) -> bool {
     any_moles(vessel, |k| {
-        !k.contains("Fe(CN)6")
-            && (k == "Fe"
-                || k.starts_with("Fe+")
-                || k.starts_with("Fe(")
-                || k.contains("FeSO4")
-                || k.contains("NH4Fe")
-                || k.starts_with("FeOH")
-                || k == "Fe(OH)3")
+        !is_iron_metal_key(k) && is_dissolved_iron_key(k)
     }) > 1e-9
         || vessel.contents.iter().any(|p| {
             p.phase == Phase::Solid
                 && p.moles.0 > crate::OBSERVABLE_MOLES
                 && p.species.0 == "Prussian_blue"
         })
+}
+
+fn has_dissolved_copper(vessel: &Vessel) -> bool {
+    any_moles(vessel, |k| {
+        k != "Cu" && (k.starts_with("Cu+") || k.starts_with("Cu(") || k.starts_with("CuSO4"))
+    }) > 1e-9
 }
 
 fn has_copper(vessel: &Vessel) -> bool {
@@ -94,6 +93,20 @@ fn has_copper(vessel: &Vessel) -> bool {
             || k == "Cu(OH)2"
             || k == "CuO"
     }) > 1e-9
+}
+
+fn is_iron_metal_key(k: &str) -> bool {
+    k == "Fe"
+}
+
+fn is_dissolved_iron_key(k: &str) -> bool {
+    !k.contains("Fe(CN)6")
+        && (k.starts_with("Fe+")
+            || k.starts_with("Fe(")
+            || k.contains("FeSO4")
+            || k.contains("NH4Fe")
+            || k.starts_with("FeOH")
+            || k == "Fe(OH)3")
 }
 
 fn has_carbonate(vessel: &Vessel) -> bool {
@@ -182,6 +195,7 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
     let brown = has_brown_solid(vessel);
     let iron = has_iron(vessel);
     let copper = has_copper(vessel);
+    let dissolved_copper = has_dissolved_copper(vessel);
     let ferro = has_ferro(vessel) || has_ferri(vessel);
     let carbonate = has_carbonate(vessel);
     let salt = has_salt(vessel);
@@ -189,25 +203,115 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
     let dye = has_dye(vessel);
     let char = has_char(vessel);
     let label = vessel.label.as_str();
+    let litmus_dye = moles(vessel, "litmus") > 1e-9;
+    let anthocyanin_dye = moles(vessel, "anthocyanin") > 1e-9;
+    let paper_ph = vessel
+        .solution
+        .as_ref()
+        .map(|solution| solution.ph)
+        .filter(|ph| ph.is_finite());
+    let _ = &anthocyanin_dye;
+    if label != "paper_towel" {
+        if litmus_dye {
+            if let Some(ph) = paper_ph {
+                if ph <= 5.0 {
+                    out.push(Phrase::bare(
+                        "look.litmus-paper-red",
+                        "the moist blue litmus paper turns red in the acidic solution",
+                    ));
+                } else if ph >= 7.5 {
+                    out.push(Phrase::bare(
+                        "look.litmus-paper-blue",
+                        "the moist red litmus paper turns blue in the alkaline solution",
+                    ));
+                } else {
+                    out.push(Phrase::bare(
+                        "look.litmus-paper-neutral",
+                        "the moist litmus paper stays purple-blue in the neutral solution",
+                    ));
+                }
+            } else if !liquid {
+                out.push(Phrase::bare(
+                    "look.litmus-paper-dry",
+                    "the dried litmus-impregnated test paper is ready for dipping or moistening",
+                ));
+            }
+        }
+        if anthocyanin_dye {
+            if let Some(ph) = paper_ph {
+                let (key, text) = if ph < 3.0 {
+                    (
+                        "look.anthocyanin-paper-red",
+                        "the anthocyanin-impregnated paper turns red in the acidic solution",
+                    )
+                } else if ph < 5.5 {
+                    (
+                        "look.anthocyanin-paper-red-violet",
+                        "the anthocyanin-impregnated paper turns red-violet in the acidic solution",
+                    )
+                } else if ph < 7.5 {
+                    (
+                        "look.anthocyanin-paper-purple",
+                        "the anthocyanin-impregnated paper turns purple near neutral pH",
+                    )
+                } else if ph < 9.5 {
+                    (
+                        "look.anthocyanin-paper-blue-green",
+                        "the anthocyanin-impregnated paper turns blue-green in the alkaline solution",
+                    )
+                } else {
+                    (
+                        "look.anthocyanin-paper-yellow-green",
+                        "the anthocyanin-impregnated paper turns yellow-green in the strongly alkaline solution",
+                    )
+                };
+                out.push(Phrase::bare(key, text));
+            } else if !liquid {
+                out.push(Phrase::bare(
+                    "look.anthocyanin-paper-dry",
+                    "the dried anthocyanin-impregnated test paper is ready for dipping or moistening",
+                ));
+            }
+        }
+    }
 
     if label == "paper_towel" {
-        if copper && ferro {
+        let ferrous_hydroxide = vessel
+            .contents
+            .iter()
+            .any(|p| p.species.0 == "Fe(OH)2" && p.moles.0 > crate::OBSERVABLE_MOLES);
+        let ferric_hydroxide = vessel
+            .contents
+            .iter()
+            .any(|p| p.species.0 == "Fe(OH)3" && p.moles.0 > crate::OBSERVABLE_MOLES);
+        if ferric_hydroxide {
+            out.push(Phrase::bare(
+                "look.paper-cell-ferric-brown",
+                "the damp paper towel spot turns brown with iron(III) hydroxide",
+            ));
+        } else if ferrous_hydroxide {
+            out.push(Phrase::bare(
+                "look.paper-cell-ferrous-green",
+                "the damp paper towel turns greenish where iron(II) hydroxide forms at the iron contact",
+            ));
+        }
+        if dissolved_copper && ferro {
             out.push(Phrase::bare(
                 "look.paper-cell-copper-imprint",
                 "a greenish imprint of dissolved copper appears under the copper contact and turns brownish-red where hexacyanoferrate solution reaches it",
             ));
-        } else if copper && liquid {
+        } else if dissolved_copper && liquid {
             out.push(Phrase::bare(
                 "look.paper-cell-copper",
                 "a greenish copper imprint develops on the damp paper towel around the positive contact",
             ));
         }
-        if iron && !copper && ferro {
+        if iron && !dissolved_copper && ferro {
             out.push(Phrase::bare(
                 "look.paper-cell-iron-imprint",
                 "the iron dissolved at the positive pole gives a blue hexacyanoferrate colour on the paper towel",
             ));
-        } else if iron && !copper && liquid {
+        } else if iron && !dissolved_copper && liquid {
             out.push(Phrase::bare(
                 "look.paper-cell-iron",
                 "a pale imprint develops on the damp paper towel around the iron positive pole",
@@ -223,7 +327,7 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
                 "look.paper-cell-litmus-blue",
                 "the red litmus solution turns faint blue on the marked negative-pole spot, showing an alkaline substance formed there",
             ));
-        } else if litmus && cupric_or_iron_present(copper, iron) {
+        } else if litmus && cupric_or_iron_present(dissolved_copper, iron) {
             out.push(Phrase::bare(
                 "look.paper-cell-litmus-red",
                 "the litmus stays red away from the negative pole",

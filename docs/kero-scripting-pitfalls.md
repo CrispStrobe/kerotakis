@@ -105,6 +105,29 @@ recording a gap.
   recipes such as `wood_ash`, `knife_blade`, `coin`, `litmus_powder`,
   `violet_ink` and the marker inks are on the shelf.
 
+### C2000 shelf and readout additions
+
+- Paper strips and sheets carrying `litmus` or `anthocyanin` now print a
+  test-paper readout (acid red/red-violet, neutral blue, alkaline blue/green/
+  yellow-green, and dry impregnated paper after evaporation). A `paper_towel`
+  cell reports green iron(II) hydroxide / brown iron(III) hydroxide spots and
+  its metal imprint needs dissolved ions, not the untouched metal.
+- New shelf materials include `fruit_syrup`, `egg_shell`, `flower_petals`,
+  malic acid in apple/cut-apple recipes, a citric-acid baking-powder component,
+  wood-ash Fe2O3 and red-cabbage anthocyanin. Cut apple in contact with free
+  water releases part of its fruit acid even while remaining a coherent object.
+- Indicator hue words are graded: litmus runs red → red-violet → reddish-violet
+  → violet → blue across its range; anthocyanin runs red → red-violet → pale
+  violet → blue-violet → green → yellow-green. Read the word and pH; the
+  computed Beer–Lambert colour still supplies the rendered RGB.
+- Sealed vessels with water vapour report condensation droplets; gas jars with
+  ordinary room air do not report collected CO2 from trace air CO2; candle-jar
+  suction only fires when actual water and CO2 are present.
+- Curated hot reactions now include `NaCl + NaHSO4 -> HCl(g) + Na2SO4`,
+  `Fe2O3 + 6 NaHSO4 -> ...` hot extraction, peroxide oxidation of Fe(OH)2 and
+  `CuO + 2 NH4Cl -> CuCl2 + 2 NH3 + H2O`; check the log before claiming these
+  still need a batch-specific script.
+
 ## 4. Solver notices are not failures
 
 Messages beginning `not yet modelled —` (for example an unpriced reaction

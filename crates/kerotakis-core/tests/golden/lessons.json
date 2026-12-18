@@ -45,13 +45,13 @@
   "apple-browning": {
     "event_count": 12,
     "events_sample": [
-      "v1: +20.000 g freshly cut apple (6 known ingredient(s))",
+      "v1: +20.000 g freshly cut apple (7 known ingredient(s))",
       "v1: freshly cut apple surface is 63% browned",
       "v1: freshly cut apple surface is 86% browned",
       "v1: A piece of freshly cut apple is in the beaker.",
       "v2: new vessel",
       "v2: +0.0100 mol ascorbic acid (vitamin C)",
-      "v2: +20.000 g freshly cut apple (6 known ingredient(s))",
+      "v2: +20.000 g freshly cut apple (7 known ingredient(s))",
       "v1: freshly cut apple surface is 95% browned",
       "v1: freshly cut apple surface is 98% browned",
       "v2: freshly cut apple surface is 2% browned",
@@ -81,20 +81,21 @@
     ]
   },
   "baking-powder-or-soda": {
-    "event_count": 16,
+    "event_count": 17,
     "events_sample": [
       "v1: +2.7671 mol water",
       "v1: +5.000 g baking soda (1 known ingredient(s))",
       "v1: not yet modelled — baking soda (sodium bicarbonate) in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: new vessel",
       "v2: +2.7671 mol water",
-      "v2: +5.000 g heat-activated baking powder surrogate (2 known ingredient(s))",
+      "v2: +5.000 g heat-activated baking powder surrogate (3 known ingredient(s))",
       "v2: not yet modelled — baking soda (sodium bicarbonate) in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: starch does not react — starch does not dissolve in water: its reviewed solubility is 0 g per 100 mL, which is below anything a beaker would show. It is still all there",
+      "v2: not yet modelled — citric acid stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
       "v2 thermometer: 25.00 °C",
-      "v2: 25.0 °C → 72.4 °C",
+      "v2: 25.0 °C → 72.2 °C",
       "v2: 10.00 kJ requested; 10.00 kJ delivered — time model not yet coupled",
-      "v2 thermometer: 72.37 °C",
+      "v2 thermometer: 72.18 °C",
       "v3: new vessel",
       "v3: +50.300 g 5% white vinegar (2 known ingredient(s))",
       "v3: +5.000 g baking soda (1 known ingredient(s))",
@@ -122,9 +123,14 @@
       {
         "contents": [
           {
-            "moles": 0.01785565,
+            "moles": 0.01487971,
             "phase": "Solid",
             "species": "NaHCO3"
+          },
+          {
+            "moles": 0.005205,
+            "phase": "Solid",
+            "species": "citric_acid"
           },
           {
             "moles": 0.00770939,
@@ -139,7 +145,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 345.5248
+        "temperature_k": 345.3277
       },
       {
         "contents": [
@@ -1403,26 +1409,22 @@
     ]
   },
   "current-time-and-electrolysis-yield": {
-    "event_count": 19,
+    "event_count": 15,
     "events_sample": [
       "v1: +13.8357 mol water",
       "v1: +1.00 mmol sodium sulfate",
-      "v1: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v2: new vessel",
       "v2: +13.8357 mol water",
       "v2: +1.00 mmol sodium sulfate",
-      "v2: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v3: new vessel",
       "v3: +13.8357 mol water",
       "v3: +1.00 mmol sodium sulfate",
-      "v3: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v3: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v4: new vessel",
       "v4: +13.8357 mol water",
       "v4: +1.00 mmol sodium sulfate",
-      "v4: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v4: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled"
     ],
     "lesson": "current-time-and-electrolysis-yield.lab",
@@ -2161,26 +2163,22 @@
     ]
   },
   "electrolysis-products-follow-time": {
-    "event_count": 19,
+    "event_count": 15,
     "events_sample": [
       "v1: +13.8357 mol water",
       "v1: +1.00 mmol sodium sulfate",
-      "v1: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v2: new vessel",
       "v2: +13.8357 mol water",
       "v2: +1.00 mmol sodium sulfate",
-      "v2: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v3: new vessel",
       "v3: +13.8357 mol water",
       "v3: +1.00 mmol sodium sulfate",
-      "v3: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v3: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v4: new vessel",
       "v4: +13.8357 mol water",
       "v4: +1.00 mmol sodium sulfate",
-      "v4: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v4: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled"
     ],
     "lesson": "electrolysis-products-follow-time.lab",
@@ -7950,13 +7948,12 @@
     ]
   },
   "track-precipitate-and-filtrate-through-drying": {
-    "event_count": 16,
+    "event_count": 14,
     "events_sample": [
       "v1: +19.3700 mol water",
       "v1: +600 µmol barium chloride",
       "v1: not yet modelled — barium chloride in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: +600 µmol sodium sulfate",
-      "v1: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: new vessel",
       "v1 → v2: filtrate passed; residue retained",
       "v3: new vessel",
@@ -7964,7 +7961,6 @@
       "v3: +600 µmol barium chloride",
       "v3: not yet modelled — barium chloride in contact with liquid: no wired solver models this dissolution/reaction",
       "v3: +600 µmol sodium sulfate",
-      "v3: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v4: new vessel",
       "v3 → v4: filtrate passed; residue retained",
       "v4: 19.370 mol water evaporated"
@@ -8644,11 +8640,10 @@
     ]
   },
   "water-electrolysis": {
-    "event_count": 5,
+    "event_count": 4,
     "events_sample": [
       "v1: +11.0686 mol water",
       "v1: +7.04 mmol sodium sulfate",
-      "v1: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v1: The liquid is white and so cloudy you cannot see through it."
     ],
@@ -8719,13 +8714,14 @@
     ]
   },
   "whole-object-buoyancy": {
-    "event_count": 21,
+    "event_count": 22,
     "events_sample": [
       "v1: +13.8357 mol water",
-      "v1: +40.000 g apple (fresh fruit) (6 known ingredient(s))",
+      "v1: +40.000 g apple (fresh fruit) (7 known ingredient(s))",
       "v1: 0.0138 mol D-fructose (fruit sugar) dissolved",
       "v1: 5.33 mmol D-glucose (dextrose) dissolved",
       "v1: 2.45 mmol sucrose dissolved",
+      "v1: 1.19 mmol malic acid dissolved",
       "v1: not yet modelled — cellulose (anhydroglucose unit) stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
       "v1: not yet modelled — citric acid stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
       "v1: The liquid is colourless and cloudy, a piece of apple (fresh fruit) floats on top.",
@@ -8739,8 +8735,7 @@
       "v3: +13.8357 mol water",
       "v3: +40.000 g potato (tuber) (4 known ingredient(s))",
       "v3: 1.33 mmol D-glucose (dextrose) dissolved",
-      "v3: starch does not react — starch does not dissolve in water: its reviewed solubility is 0 g per 100 mL, which is below anything a beaker would show. It is still all there",
-      "v3: not yet modelled — cellulose (anhydroglucose unit) stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved"
+      "v3: starch does not react — starch does not dissolve in water: its reviewed solubility is 0 g per 100 mL, which is below anything a beaker would show. It is still all there"
     ],
     "lesson": "whole-object-buoyancy.lab",
     "vessels": [
@@ -8752,7 +8747,7 @@
             "species": "cellulose"
           },
           {
-            "moles": 0.001041,
+            "moles": 0.0002082,
             "phase": "Solid",
             "species": "citric_acid"
           },
@@ -8765,6 +8760,11 @@
             "moles": 0.00532872,
             "phase": "Aqueous",
             "species": "glucose"
+          },
+          {
+            "moles": 0.00119326,
+            "phase": "Aqueous",
+            "species": "malic_acid"
           },
           {
             "moles": 0.00245401,

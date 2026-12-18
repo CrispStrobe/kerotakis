@@ -688,6 +688,75 @@ pub const REACTIONS: &[CuratedReaction] = &[
         aqueous_overlap: None,
         reactant_phases: None,
     },
+    // C2000 E97/E98/E102: dry table salt and sodium hydrogen sulfate release
+    // hydrogen chloride on heating; the solid sodium sulfate residue dissolves
+    // only after cooling and adding water.  The row is thresholded so the
+    // room-temperature mixture of two dry salts remains unchanged.
+    CuratedReaction {
+        equation: "NaCl + NaHSO₄ → HCl↑ + Na₂SO₄",
+        reactants: &[("NaCl", 1.0), ("NaHSO4", 1.0)],
+        products: &[("HCl", 1.0, Phase::Gas), ("Na2SO4", 1.0, Phase::Solid)],
+        solvent: None,
+        min_temp_k: Some(373.15),
+        catalyst: None,
+        acid_protons: None,
+        post_aqueous: None,
+        aqueous_overlap: None,
+        reactant_phases: None,
+    },
+    // C2000 E168-E170: heating an iron(III) oxide/ash residue with sodium
+    // hydrogen sulfate extracts ferric iron and sulfate into solution.  The
+    // row uses ionic products so it composes with the ordinary aqueous solver
+    // instead of inventing a molecular ferric-sulfate species.
+    CuratedReaction {
+        equation: "Fe₂O₃ + 6 NaHSO₄ → 2 Fe³⁺ + 6 Na⁺ + 6 SO₄²⁻ + 3 H₂O",
+        reactants: &[("Fe2O3", 1.0), ("NaHSO4", 6.0)],
+        products: &[
+            ("Fe+3", 2.0, Phase::Aqueous),
+            ("Na+", 6.0, Phase::Aqueous),
+            ("SO4-2", 6.0, Phase::Aqueous),
+            ("water", 3.0, Phase::Liquid),
+        ],
+        solvent: None,
+        min_temp_k: Some(330.0),
+        catalyst: None,
+        acid_protons: None,
+        post_aqueous: None,
+        aqueous_overlap: None,
+        reactant_phases: None,
+    },
+    // C2000 E197: hydrogen peroxide oxidises solid iron(II) hydroxide to
+    // brown iron(III) hydroxide on the damp paper/electrode spot.
+    CuratedReaction {
+        equation: "2 Fe(OH)₂ + H₂O₂ → 2 Fe(OH)₃",
+        reactants: &[("Fe(OH)2", 2.0), ("H2O2", 1.0)],
+        products: &[("Fe(OH)3", 2.0, Phase::Solid)],
+        solvent: None,
+        min_temp_k: None,
+        catalyst: None,
+        acid_protons: None,
+        post_aqueous: None,
+        aqueous_overlap: None,
+        reactant_phases: None,
+    },
+    // C2000 E150: hot copper(II) oxide dissolves in ammonium chloride,
+    // giving volatile copper chloride (green flame) and ammonia.
+    CuratedReaction {
+        equation: "CuO + 2 NH₄Cl → CuCl₂ + 2 NH₃↑ + H₂O",
+        reactants: &[("CuO", 1.0), ("NH4Cl", 2.0)],
+        products: &[
+            ("CuCl2", 1.0, Phase::Solid),
+            ("NH3", 2.0, Phase::Gas),
+            ("water", 1.0, Phase::Liquid),
+        ],
+        solvent: None,
+        min_temp_k: Some(450.0),
+        catalyst: None,
+        acid_protons: None,
+        post_aqueous: None,
+        aqueous_overlap: None,
+        reactant_phases: None,
+    },
 ];
 
 /// A named organic transformation the `react` verb applies on command.

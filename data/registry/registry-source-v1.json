@@ -93430,8 +93430,8 @@
         {
           "species_id": "NaHCO3",
           "fraction": {
-            "lower": 0.3,
-            "upper": 0.3
+            "lower": 0.25,
+            "upper": 0.25
           },
           "evidence": {
             "source_id": "kerotakis/material-recipes-v1",
@@ -93454,20 +93454,34 @@
               "detail": "fixed teaching-surrogate composition"
             }
           }
+        },
+        {
+          "species_id": "citric_acid",
+          "fraction": {
+            "lower": 0.2,
+            "upper": 0.2
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
         }
       ],
       "unresolved_fraction": {
-        "lower": 0.45,
-        "upper": 0.45
+        "lower": 0.3,
+        "upper": 0.3
       },
       "physical_form": {
         "kind": "powder"
       },
       "roles": [],
-      "preparation": "heat-activated baking-powder teaching surrogate with 30% sodium bicarbonate, 25% starch and 45% unresolved acid-salt blend",
+      "preparation": "baking-powder teaching surrogate with 25% sodium bicarbonate, 25% starch, 20% citric-acid surrogate and 30% unresolved acid-salt blend",
       "lot_assumptions": [
-        "heating uses the installed bicarbonate decomposition route and does not require the unresolved acid salts",
-        "wet or double-acting activation is not claimed until the acid salts and their dissolution kinetics are installed",
+        "the acid-reacting ingredient is represented by citric acid so the powder can neutralise carbonate and acidify litmus; this is a surrogate for monocalcium phosphate, cream of tartar or SAPP, not their exact pKa or rate",
+        "heating still uses the installed bicarbonate decomposition route",
         "this is not a formulation or substitution recommendation for food"
       ],
       "substitutions": [],
@@ -94105,6 +94119,11 @@
           "gas_volume_fraction": 0.88,
           "half_life_seconds": 120.0,
           "saturation_amount": 0.5
+        },
+        {
+          "kind": "surface_tension_reducer",
+          "saturation_amount": 0.25,
+          "max_cleared_fraction": 0.8
         }
       ],
       "preparation": "unbranded aqueous liquid-hand-soap teaching surrogate; surfactant blend unresolved",
@@ -95445,6 +95464,11 @@
         {
           "kind": "fatty_soap_equivalent",
           "moles_per_gram": 0.002
+        },
+        {
+          "kind": "surface_tension_reducer",
+          "saturation_amount": 0.4,
+          "max_cleared_fraction": 0.8
         }
       ],
       "preparation": "a bar of ordinary hand soap: the free alkali resolved, the fatty-acid salt that IS the soap conserved",
@@ -95539,6 +95563,11 @@
           "gas_volume_fraction": 0.85,
           "half_life_seconds": 90.0,
           "saturation_amount": 2.0
+        },
+        {
+          "kind": "surface_tension_reducer",
+          "saturation_amount": 0.5,
+          "max_cleared_fraction": 0.85
         }
       ],
       "preparation": "a powdered laundry detergent as a builder plus an unresolved surfactant blend: the washing soda is resolved because it is the part that softens water",
@@ -98962,10 +98991,24 @@
           }
         },
         {
+          "species_id": "malic_acid",
+          "fraction": {
+            "lower": 0.004,
+            "upper": 0.004
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
           "species_id": "citric_acid",
           "fraction": {
-            "lower": 0.005,
-            "upper": 0.005
+            "lower": 0.001,
+            "upper": 0.001
           },
           "evidence": {
             "source_id": "kerotakis/material-recipes-v1",
@@ -99394,11 +99437,25 @@
               "detail": "fixed teaching-surrogate composition"
             }
           }
+        },
+        {
+          "species_id": "anthocyanin",
+          "fraction": {
+            "lower": 0.0003,
+            "upper": 0.0003
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
         }
       ],
       "unresolved_fraction": {
-        "lower": 0.018,
-        "upper": 0.018
+        "lower": 0.0177,
+        "upper": 0.0177
       },
       "physical_form": {
         "kind": "composite_object",
@@ -99411,8 +99468,8 @@
       "roles": [],
       "preparation": "a raw cabbage head: water, sugars and cell-wall cellulose resolved; anthocyanin and glucosinolates conserved",
       "lot_assumptions": [
-        "this is the WHOLE VEGETABLE and not the indicator: the red-cabbage juice already on this shelf is a separate material with the anthocyanin resolved for its colour response. Adding a cabbage to acid will not turn anything pink, because the pigment is in this entry's conserved remainder",
-        "that split is deliberate. The juice earns its resolved pigment by being an extract made for the purpose; the head has the pigment locked in cells the bench cannot break open",
+        "this is the WHOLE VEGETABLE: a small anthocyanin fraction is resolved so chopping and steeping red cabbage releases its indicator colour; the separate red-cabbage juice remains the concentrated prepared extract",
+        "the anthocyanin fraction is a bounded teaching fraction, not a cultivar assay",
         "the glucosinolates behind the smell of cooking cabbage are conserved and unmodelled",
         "the cellulose is resolved as the installed species and is the cell wall; it does not dissolve and is not digested here, which is right for water and wrong for a gut",
         "cooking is a reaction this bench does not have: this recipe is the raw material, and the cooked one is neither derivable from it nor present on this shelf"
@@ -104594,10 +104651,24 @@
           }
         },
         {
+          "species_id": "malic_acid",
+          "fraction": {
+            "lower": 0.004,
+            "upper": 0.004
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
           "species_id": "citric_acid",
           "fraction": {
-            "lower": 0.005,
-            "upper": 0.005
+            "lower": 0.001,
+            "upper": 0.001
           },
           "evidence": {
             "source_id": "kerotakis/material-recipes-v1",
@@ -106871,11 +106942,25 @@
               "detail": "fixed teaching-surrogate composition"
             }
           }
+        },
+        {
+          "species_id": "Fe2O3",
+          "fraction": {
+            "lower": 0.002,
+            "upper": 0.002
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
         }
       ],
       "unresolved_fraction": {
-        "lower": 0.2,
-        "upper": 0.2
+        "lower": 0.198,
+        "upper": 0.198
       },
       "physical_form": {
         "kind": "powder"
@@ -107076,6 +107161,319 @@
       "lot_assumptions": [
         "argon, trace gases and the person-to-person variation in breath composition are omitted; the carbon dioxide share is the classroom fact",
         "the mixture is an inspired-air surrogate at room temperature, not a humidified 37 C breath sample"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "food/fruit-syrup-surrogate",
+      "version": 1,
+      "canonical_key": "fruit_syrup",
+      "name": "fruit syrup",
+      "aliases": {
+        "de": [
+          "Fruchtsirup",
+          "Obstsirup"
+        ],
+        "en": [
+          "syrup"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 1.3,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [
+        {
+          "species_id": "water",
+          "fraction": {
+            "lower": 0.3,
+            "upper": 0.3
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "sucrose",
+          "fraction": {
+            "lower": 0.35,
+            "upper": 0.35
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "glucose",
+          "fraction": {
+            "lower": 0.15,
+            "upper": 0.15
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "fructose",
+          "fraction": {
+            "lower": 0.15,
+            "upper": 0.15
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        }
+      ],
+      "unresolved_fraction": {
+        "lower": 0.05,
+        "upper": 0.05
+      },
+      "physical_form": {
+        "kind": "homogeneous_liquid"
+      },
+      "roles": [],
+      "preparation": "unbranded fruit-syrup teaching surrogate: concentrated fruit sugars in water",
+      "lot_assumptions": [
+        "the sugar split and 70% solids stand for a generic fruit syrup; fruit identity, acidity, pectin and flavour are not asserted"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "household/egg-shell-surrogate",
+      "version": 1,
+      "canonical_key": "egg_shell",
+      "name": "egg shell",
+      "aliases": {
+        "de": [
+          "Eierschale"
+        ],
+        "en": [
+          "eggshell",
+          "egg shells"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 2.3,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [
+        {
+          "species_id": "CaCO3",
+          "fraction": {
+            "lower": 0.95,
+            "upper": 0.95
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        }
+      ],
+      "unresolved_fraction": {
+        "lower": 0.05,
+        "upper": 0.05
+      },
+      "physical_form": {
+        "kind": "granules"
+      },
+      "roles": [],
+      "preparation": "unbranded chicken egg-shell teaching surrogate: calcium carbonate with conserved organic matrix",
+      "lot_assumptions": [
+        "the shell is mostly calcium carbonate; the protein matrix and pore structure are the conserved 5%"
+      ],
+      "substitutions": [],
+      "confidence": "surrogate",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
+      "id": "household/colored-flower-petals-surrogate",
+      "version": 1,
+      "canonical_key": "flower_petals",
+      "name": "colored flower petals",
+      "aliases": {
+        "de": [
+          "Blütenblätter",
+          "Blumenblätter"
+        ],
+        "en": [
+          "flower petals",
+          "petals",
+          "red flower petals",
+          "colored petals"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": {
+        "value": 0.8,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "room-temperature teaching-surrogate density"
+        }
+      },
+      "components": [
+        {
+          "species_id": "water",
+          "fraction": {
+            "lower": 0.8,
+            "upper": 0.8
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "anthocyanin",
+          "fraction": {
+            "lower": 0.001,
+            "upper": 0.001
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        },
+        {
+          "species_id": "cellulose",
+          "fraction": {
+            "lower": 0.15,
+            "upper": 0.15
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        }
+      ],
+      "unresolved_fraction": {
+        "lower": 0.049,
+        "upper": 0.049
+      },
+      "physical_form": {
+        "kind": "granules"
+      },
+      "roles": [],
+      "preparation": "unbranded colored flower-petal teaching surrogate: anthocyanin pigment in moist cellulosic tissue",
+      "lot_assumptions": [
+        "the anthocyanin fraction is an editable teaching surrogate, not a flower species assay"
       ],
       "substitutions": [],
       "confidence": "surrogate",

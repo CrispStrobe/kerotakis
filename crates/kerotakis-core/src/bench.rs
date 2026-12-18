@@ -2608,6 +2608,55 @@ impl Bench {
                             .collect(),
                         state: MaterialObjectState::default(),
                     });
+                    // A freshly cut fruit surface in contact with water
+                    // releases part of its fruit acid into the liquid even
+                    // while the tissue remains a coherent object. This is a
+                    // bounded teaching extraction (half the acid moves to
+                    // the immediate liquid), not a transport solver.
+                    let has_free_water = v.contents.iter().any(|p| {
+                        matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+                            && matches!(p.species.0.as_str(), "water" | "H2O")
+                            && p.moles.0 > 1e-6
+                    });
+                    if has_free_water {
+                        let mut transfers: Vec<(SpeciesId, Moles)> = Vec::new();
+                        for object in &mut v.material_objects {
+                            let Some(object_recipe) = material::lookup_versioned(
+                                &object.recipe_id,
+                                object.recipe_version,
+                            ) else {
+                                continue;
+                            };
+                            if !object_recipe
+                                .roles
+                                .iter()
+                                .any(|role| matches!(role, MaterialRole::BrowningSurface))
+                            {
+                                continue;
+                            }
+                            for component in &mut object.components {
+                                if matches!(
+                                    component.species.0.as_str(),
+                                    "malic_acid" | "citric_acid"
+                                ) && component.moles.0 > 1e-9
+                                {
+                                    let release = component.moles.0 * 0.5;
+                                    component.moles = Moles(component.moles.0 - release);
+                                    if let Some(data) = species::lookup(&component.species) {
+                                        object.mass_g =
+                                            (object.mass_g - release * data.molar_mass).max(0.0);
+                                    }
+                                    transfers.push((component.species.clone(), Moles(release)));
+                                }
+                            }
+                        }
+                        for (sid, moles) in transfers {
+                            let phase = species::lookup(&sid)
+                                .map(|data| data.standard_phase)
+                                .unwrap_or(Phase::Liquid);
+                            v.deposit(sid, moles, phase);
+                        }
+                    }
                 } else {
                     for (sid, phase, _, moles) in &components {
                         v.deposit_lot(

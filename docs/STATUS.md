@@ -3,6 +3,46 @@
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## C2000 kit-audit engine fixes — first generic wave (2026-12-18)
+
+A private clean-room replay of the Kosmos Chem C2000 manual (Version 2.0,
+640125; 265 printed headings, with printed 142 twice and 146 absent) was
+scripted and graded against the engine. The first generic wave closed 18
+original gap ids and added 7 narrower new gaps after regrading, bringing the
+audit to 325 MATCH of 552 expectations (149 UNSUPPORTED, 77 ENGINE_DISCREPANCY,
+1 SCRIPT_DISCREPANCY; 166 distinct gap ids remain open for future waves):
+
+- **Paper and indicator readouts:** filter/writing paper strips now report
+  litmus-paper acid/base colours and anthocyanin-paper hues, dry anthocyanin
+  test paper is shown after soaking/evaporating, paper-towel iron(II)/iron(III)
+  hydroxide cells report green/brown spots, and metal imprints require
+  dissolved ions rather than the untouched metal contact.
+- **Indicator optics:** litmus and the red-cabbage anthocyanin ladder render
+  graded weak-acid/neutral/alkaline bands (red-violet, violet, pale violet,
+  green, yellow-green) instead of collapsing to red/black; pure neutral litmus
+  reads blue.
+- **Apparatus corrections:** a gas jar of ordinary room air no longer reports
+  collected carbon dioxide from its trace CO2; candle-jar suction requires real
+  water, not melted paraffin, and only mentions the coin area when a coin is
+  present; water vapour in a sealed headspace reports wall condensation.
+- **Shelf materials and extraction:** cut apples release malic/citric acid into
+  damp contact; apple recipes carry malic acid plus citric acid; baking powder
+  carries a reviewed citric-acid surrogate; wood ash carries a bounded Fe2O3
+  content; red cabbage carries an anthocyanin fraction; fruit syrup, egg shell
+  and colored flower petals recipes are installed; hand soap and laundry
+  detergent carry surface-tension-reducer roles.
+- **Curated chemistry:** heating NaCl + NaHSO4 releases HCl gas; hot
+  Fe2O3 + NaHSO4 extracts ferric sulfate; H2O2 oxidises Fe(OH)2 to Fe(OH)3;
+  hot CuO + NH4Cl gives CuCl2 + NH3 + H2O.
+
+The private clean-room audit validates 265 records, all scripts exit 0, and
+1100 evidence quotes verify against fresh logs on the current binary. Remaining
+C2000 gaps are tracked by stable IDs in the private `notes/GAP-LIST.md`; the
+largest clusters are spatial/geometry observations, unmodelled reaction
+kinetics/corrosion/electrolysis routes and additional missing household
+species/recipes. Focused public tests and the lessons golden passed; the full
+workspace gate was not rerun for this tranche.
+
 ## C1000 kit-audit engine fixes (2026-12-16)
 
 A private clean-room replay of the Kosmos Chem C1000 manual (126 numbered

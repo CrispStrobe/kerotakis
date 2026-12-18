@@ -355,7 +355,7 @@ pub fn indicator_colour_word(vessel: &Vessel) -> Option<&'static str> {
         return None;
     }
     let litres = vessel.liquid_volume().0.max(1e-9);
-    vessel
+    if let Some((_, indicator)) = vessel
         .contents
         .iter()
         .filter(|p| matches!(p.phase, Phase::Aqueous | Phase::Liquid) && p.moles.0 > 0.0)
@@ -365,7 +365,25 @@ pub fn indicator_colour_word(vessel: &Vessel) -> Option<&'static str> {
             let own: f64 = indicator.spectrum_at(ph).iter().sum::<f64>() * concentration * path_cm;
             own > 0.5 * total
         })
-        .and_then(|(_, indicator)| indicator.form_word(ph))
+    {
+        if let Some(word) = indicator.form_word(ph) {
+            return Some(word);
+        }
+    }
+    if let Some((_, ladder)) = vessel
+        .contents
+        .iter()
+        .filter(|p| matches!(p.phase, Phase::Aqueous | Phase::Liquid) && p.moles.0 > 0.0)
+        .filter_map(|p| crate::indicator::lookup_ladder(&p.species.0).map(|l| (p, l)))
+        .find(|(p, ladder)| {
+            let concentration = visible_moles(vessel, &p.species.0, p.moles.0) / litres;
+            let own: f64 = ladder.spectrum_at(ph).iter().sum::<f64>() * concentration * path_cm;
+            own > 0.5 * total
+        })
+    {
+        return Some(ladder.colour_word(ph));
+    }
+    None
 }
 
 pub fn absorbance(vessel: &Vessel, path_cm: f64) -> [f64; crate::spectrum::BANDS] {
