@@ -152,7 +152,78 @@ pub const ODORS: &[Odor] = &[
         // the sharp note of an over-chlorinated pool, noticed low.
         detect_molar: 1e-4,
     },
+    Odor {
+        species: "HCl",
+        description: "sharp, choking, pungent",
+        hazardous: true,
+        // hydrogen chloride fumes are sharp well below the harmful range.
+        detect_molar: 1e-4,
+    },
+    // Thermal-pyrolysis odours are keyed by a virtual species label that
+    // never appears in inventory: they read the vessel's bounded thermal
+    // state in `waft`. Descriptions are editorial qualitative words.
+    Odor {
+        species: "burnt_protein",
+        description: "strange burnt-hair smell, like scorched feathers",
+        hazardous: false,
+        detect_molar: 1e-3,
+    },
+    Odor {
+        species: "burning_carbohydrate",
+        description: "smell of burning flour and scorched starch",
+        hazardous: false,
+        detect_molar: 1e-3,
+    },
+    Odor {
+        species: "burning_sugar",
+        description: "smell of burning sugar and caramel",
+        hazardous: false,
+        detect_molar: 1e-3,
+    },
 ];
+
+/// A state-qualified sulfur dioxide row returned after shaking/opening when
+/// much of the gas has dissolved as sulfur(IV) in the water or left the vessel:
+/// the piercing odour is noticeably weaker than a fresh sharp SO2 headspace.
+/// A sealed jar whose headspace still holds SO2 gas is fresh and sharp; only
+/// the dissolved neutral share relative to bisulfite plus already-vented gas
+/// decides weakening. Kept out of `ODORS` so the hazard table still has one
+/// canonical row per species.
+const SO2_WEAKENED: Odor = Odor {
+    species: "SO2",
+    description: "a noticeably weaker trace of sulfur dioxide, still sharp but no longer piercing",
+    hazardous: true,
+    detect_molar: 1e-4,
+};
+
+fn weakened_so2(vessel: &Vessel) -> bool {
+    let neutral = vessel
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == "SO2" && matches!(p.phase, Phase::Aqueous | Phase::Liquid))
+        .map(|p| p.moles.0)
+        .sum::<f64>();
+    let bisulfite = vessel
+        .contents
+        .iter()
+        .filter(|p| {
+            matches!(p.species.0.as_str(), "HSO3-" | "SO3-2")
+                && matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+        })
+        .map(|p| p.moles.0)
+        .sum::<f64>();
+    // A fresh gas-filled jar smells piercingly sharp because the retained
+    // headspace gas is still present; only gas that actually left the vessel
+    // (recorded as evolved parcels) counts as lost from the fresh headspace.
+    let gas = vessel
+        .gas_evolution
+        .iter()
+        .filter(|g| g.species.0 == "SO2")
+        .map(|g| g.moles)
+        .sum::<f64>();
+    let total = neutral + bisulfite + gas;
+    total > 1e-9 && neutral / total < 0.55
+}
 
 pub fn odor_of(species: &SpeciesId) -> Option<&'static Odor> {
     ODORS.iter().find(|o| o.species == species.0)
@@ -180,12 +251,107 @@ pub fn waft(vessel: &Vessel) -> Vec<&'static Odor> {
         let detected = match p.phase {
             Phase::Gas => true,
             Phase::Liquid | Phase::Aqueous => {
-                litres > 0.0 && p.moles.0 / litres >= odor.detect_molar
+                // An acidic ammonium salt solution holds only a vanishing
+                // dissociation trace of free NH3; the manual contrast is that
+                // ammonium chloride gives no ammonia odour while hartshorn or
+                // an alkaline ammonia solution does. A characterised acidic
+                // solution is therefore below the nose's ammonia response.
+                let suppressed_ammonia = p.species.0 == "NH3"
+                    && vessel
+                        .solution
+                        .as_ref()
+                        .is_some_and(|s| s.ph.is_finite() && s.ph < 7.0);
+                !suppressed_ammonia && litres > 0.0 && p.moles.0 / litres >= odor.detect_molar
             }
             Phase::Solid => false,
         };
         if detected && seen.insert(odor.species) {
             out.push(odor);
+        }
+    }
+    // Gas that has just left an open or recently opened vessel is still
+    // streaming out of its mouth when the learner wafts; it should reach the
+    // nose even though the open vessel keeps no headspace inventory.
+    for parcel in &vessel.gas_evolution {
+        if parcel.moles <= 0.0 {
+            continue;
+        }
+        if let Some(odor) = odor_of(&parcel.species) {
+            if seen.insert(odor.species) {
+                out.push(odor);
+            }
+        }
+    }
+    // Gas held in a local mouth/wall region reaches a careful waft even
+    // when the bulk headspace has already cleared.
+    for region in &vessel.local_regions {
+        for portion in &region.products {
+            if portion.phase != Phase::Gas || portion.moles.0 <= 0.0 {
+                continue;
+            }
+            if let Some(odor) = odor_of(&portion.species) {
+                if seen.insert(odor.species) {
+                    out.push(odor);
+                }
+            }
+        }
+    }
+    // A chlorine/bleach zone at an electrode reaches the nose even when the
+    // open vessel has already vented the molecular chlorine headspace. This
+    // is the local-zone face of the same curated chlorine odour row.
+    let has_chlorinous = seen.contains("Cl2")
+        || seen.contains("ClO-")
+        || seen.contains("HClO")
+        || seen.contains("NH2Cl");
+    let chlorine_zone = vessel.electrode_zones.iter().any(|zone| {
+        zone.features
+            .contains(&crate::electrochem::ZoneFeature::ChlorineBleach)
+    });
+    if !has_chlorinous && chlorine_zone {
+        if let Some(odor) = ODORS.iter().find(|odor| odor.species == "Cl2") {
+            if seen.insert(odor.species) {
+                out.push(odor);
+            }
+        }
+    }
+    // Solid hartshorn (ammonium carbonate) gives off ammonia even before it
+    // is dissolved or heated; ammonium chloride beside it does not.
+    let solid_hartshorn = vessel.contents.iter().any(|p| {
+        p.species.0 == "(NH4)2CO3" && p.phase == Phase::Solid && p.moles.0 > crate::OBSERVABLE_MOLES
+    });
+    if solid_hartshorn && !seen.contains("NH3") {
+        if let Some(odor) = ODORS.iter().find(|odor| odor.species == "NH3") {
+            seen.insert("NH3");
+            out.push(odor);
+        }
+    }
+    let states = &[
+        (
+            crate::thermal_chemistry::protein_charred(vessel),
+            "burnt_protein",
+        ),
+        (
+            vessel.thermal_state.dry_residue_charred,
+            "burning_carbohydrate",
+        ),
+        (
+            vessel.thermal_state.sucrose_charred || vessel.thermal_state.sucrose_caramelized,
+            "burning_sugar",
+        ),
+    ];
+    for (present, key) in states {
+        if *present && !seen.contains(key) {
+            if let Some(odor) = ODORS.iter().find(|odor| odor.species == *key) {
+                seen.insert(odor.species);
+                out.push(odor);
+            }
+        }
+    }
+    if weakened_so2(vessel) {
+        for entry in out.iter_mut() {
+            if entry.species == "SO2" {
+                *entry = &SO2_WEAKENED;
+            }
         }
     }
     out

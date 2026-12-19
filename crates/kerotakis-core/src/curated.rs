@@ -739,15 +739,18 @@ pub const REACTIONS: &[CuratedReaction] = &[
         aqueous_overlap: None,
         reactant_phases: None,
     },
-    // C2000 E150: hot copper(II) oxide dissolves in ammonium chloride,
-    // giving volatile copper chloride (green flame) and ammonia.
+    // C2000 E150: hot copper(II) oxide with ammonium chloride is reduced to
+    // metallic copper; the small volatile copper(II) chloride fraction
+    // colours the flame green. Balanced:
+    // 4 CuO + 2 NH4Cl -> 3 Cu + CuCl2 + N2 + 4 H2O.
     CuratedReaction {
-        equation: "CuO + 2 NH₄Cl → CuCl₂ + 2 NH₃↑ + H₂O",
-        reactants: &[("CuO", 1.0), ("NH4Cl", 2.0)],
+        equation: "4 CuO + 2 NH₄Cl → 3 Cu + CuCl₂ + N₂↑ + 4 H₂O",
+        reactants: &[("CuO", 4.0), ("NH4Cl", 2.0)],
         products: &[
+            ("Cu", 3.0, Phase::Solid),
             ("CuCl2", 1.0, Phase::Solid),
-            ("NH3", 2.0, Phase::Gas),
-            ("water", 1.0, Phase::Liquid),
+            ("N2", 1.0, Phase::Gas),
+            ("water", 4.0, Phase::Liquid),
         ],
         solvent: None,
         min_temp_k: Some(450.0),
@@ -891,6 +894,20 @@ fn reactant_moles(vessel: &Vessel, key: &str, phases: Option<&[Phase]>) -> f64 {
 fn acid_reserve(vessel: &Vessel) -> f64 {
     crate::displacement::unspent_acidity(vessel)
         + crate::strong_reserve::certified_literal_acid_protons(vessel)
+}
+
+pub(crate) fn thermal_acid_reserve(vessel: &Vessel) -> f64 {
+    acid_reserve(vessel)
+}
+
+pub(crate) fn unspent_acidity_for_thermal(vessel: &Vessel) -> f64 {
+    acid_reserve(vessel)
+}
+
+pub(crate) fn thermal_consume_acid(vessel: &mut Vessel, moles: f64) {
+    let ledger = crate::displacement::unspent_acidity(vessel).min(moles);
+    crate::displacement::consume_acidity(vessel, ledger);
+    let _ = crate::strong_reserve::consume_literal_acid(vessel, (moles - ledger).max(0.0));
 }
 
 fn extent(vessel: &Vessel, reaction: &CuratedReaction) -> f64 {
@@ -1095,7 +1112,9 @@ impl Equilibrator for CuratedEquilibrator {
     fn applies_with_aqueous_owner(&self, vessel: &Vessel, owned: bool) -> bool {
         REACTIONS.iter().any(|r| {
             r.post_aqueous.is_none() && !(owned && r.aqueous_overlap.is_some()) && fires(vessel, r)
-        }) || crate::sulfur_iv::fires(vessel)
+        }) || ferric_ferrocyanide_fires(vessel)
+            || hematite_acid_dissolution_fires(vessel)
+            || crate::sulfur_iv::fires(vessel)
             || crate::chlorine::fires(vessel)
             || crate::potential_redox::fires(vessel)
             || crate::halogen_redox::fires(vessel)
@@ -1107,6 +1126,8 @@ impl Equilibrator for CuratedEquilibrator {
             || crate::nitrate_decomposition::fires(vessel)
             || crate::salt_decomposition::fires(vessel)
             || crate::sulfide_synthesis::fires(vessel)
+            || crate::food::solid_chemistry_fires(vessel)
+            || crate::thermal_chemistry::fires(vessel)
     }
 
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
@@ -1260,6 +1281,18 @@ impl Equilibrator for CuratedEquilibrator {
                     }
                 }
             }
+            if ferric_ferrocyanide_apply(vessel, &mut events) {
+                progressed = true;
+            }
+            if hematite_acid_dissolution_apply(vessel, &mut events) {
+                progressed = true;
+            }
+            if crate::food::apply_solid_chemistry(vessel, &mut events) {
+                progressed = true;
+            }
+            if crate::thermal_chemistry::apply(vessel, &mut events) {
+                progressed = true;
+            }
             // S(IV) (SO2, HSO3-, SO3-2) is shared between iodine and
             // hydrogen peroxide by their competing rate laws BEFORE the
             // halogen writers, whose iodine/sulfite rows would otherwise
@@ -1402,6 +1435,245 @@ mod reaction_heat_tests {
             );
         }
     }
+}
+
+/// Ferric iron with hexacyanoferrate(II) in an acidic aqueous beaker gives
+/// the classical Prussian blue precipitate: 4 Fe3+ + 3 Fe(CN)6^4- ->
+/// Fe4[Fe(CN)6]3(s). The equilibrium phase lives in the borrowed minteq.v4
+/// slice (Ksp 3.3e-41, PRUSSIAN_BLUE in potential_redox), but at the
+/// concentrated acidic ionic strengths of a bisulfate extract the native
+/// activity-model extrapolation can leave it undersaturated; this bounded
+/// curated precipitation runs only while the vessel's characterized aqueous
+/// state is acidic (pH at most 6), so carbonate/alkaline media still own
+/// their discharge chemistry. No heat or rate is claimed.
+fn aqueous_free_protons(vessel: &Vessel) -> f64 {
+    vessel
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == "H+" && p.phase == Phase::Aqueous)
+        .map(|p| p.moles.0)
+        .sum()
+}
+
+fn ferric_ferrocyanide_fires(vessel: &Vessel) -> bool {
+    let solution_ph = vessel
+        .solution
+        .as_ref()
+        .filter(|solution| {
+            solution.scope == crate::vessel::SolutionScope::Complete && solution.ph.is_finite()
+        })
+        .map(|solution| solution.ph);
+    let aqueous_fe3 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == "Fe+3" && matches!(p.phase, Phase::Aqueous | Phase::Liquid))
+        .map(|p| p.moles.0)
+        .sum::<f64>();
+    let basic_species = vessel.contents.iter().any(|p| {
+        p.phase == Phase::Aqueous
+            && p.moles.0 > TRACE
+            && matches!(
+                p.species.0.as_str(),
+                "CO3-2" | "HCO3-" | "OH-" | "base_equivalents"
+            )
+    });
+    let water_kg: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == "water" && p.phase == Phase::Liquid)
+        .map(|p| p.moles.0 * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL)
+        .sum();
+    let solute_molality = if water_kg > 0.0 {
+        vessel
+            .contents
+            .iter()
+            .filter(|p| matches!(p.phase, Phase::Aqueous | Phase::Liquid) && p.species.0 != "water")
+            .map(|p| p.moles.0)
+            .sum::<f64>()
+            / water_kg
+    } else {
+        0.0
+    };
+    // The segregated hexacyanoferrate phase is only posed in a genuinely
+    // acidic or concentrated ferric-salt medium (>= 0.5 mol/kg total
+    // dissolved solute): dilute neutral Turnbull's-blue mixtures are left
+    // to the aqueous equilibrium solver, which precipitates them itself.
+    let concentrated_ferric_medium =
+        aqueous_fe3 > crate::OBSERVABLE_MOLES && solute_molality >= 0.5 && !basic_species;
+    let acidic = match solution_ph {
+        Some(ph) => ph <= 6.0,
+        None => {
+            aqueous_free_protons(vessel) > crate::OBSERVABLE_MOLES
+                || (!basic_species
+                    && (acid_reserve(vessel) > crate::OBSERVABLE_MOLES
+                        || concentrated_ferric_medium))
+        }
+    };
+    if !acidic || !vessel.unresolved_materials.is_empty() {
+        return false;
+    }
+    let has = |keys: &[&str]| {
+        vessel.contents.iter().any(|p| {
+            keys.contains(&p.species.0.as_str())
+                && matches!(p.phase, Phase::Aqueous | Phase::Liquid | Phase::Solid)
+                && p.moles.0 > TRACE
+        })
+    };
+    has(&["Fe+3"]) && has(&["Fe(CN)6-4", "K4Fe(CN)6", "Na4Fe(CN)6"])
+}
+
+fn ferric_ferrocyanide_apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+    if !ferric_ferrocyanide_fires(vessel) {
+        return false;
+    }
+    // A weighed hexacyanoferrate salt may still be sitting as its formula
+    // unit before the solve; dissolve just enough of it into the conserved
+    // anion and alkali counterion for the precipitation stoichiometry.
+    let anion = {
+        let amount = |key: &str| -> f64 {
+            vessel
+                .contents
+                .iter()
+                .filter(|p| p.species.0 == key && matches!(p.phase, Phase::Aqueous | Phase::Liquid))
+                .map(|p| p.moles.0)
+                .sum()
+        };
+        amount("Fe(CN)6-4")
+    };
+    let fe = {
+        let amount = |key: &str| -> f64 {
+            vessel
+                .contents
+                .iter()
+                .filter(|p| p.species.0 == key && matches!(p.phase, Phase::Aqueous | Phase::Liquid))
+                .map(|p| p.moles.0)
+                .sum()
+        };
+        amount("Fe+3")
+    };
+    if anion <= TRACE {
+        for (salt, cation, count) in [("K4Fe(CN)6", "K+", 4.0), ("Na4Fe(CN)6", "Na+", 4.0)] {
+            let have: f64 = vessel
+                .contents
+                .iter()
+                .filter(|p| p.species.0 == salt)
+                .map(|p| p.moles.0)
+                .sum();
+            if have <= TRACE {
+                continue;
+            }
+            let take = have.min((fe / 4.0).max(0.0));
+            if take <= TRACE {
+                break;
+            }
+            let mut remaining = take;
+            for phase in [Phase::Aqueous, Phase::Liquid, Phase::Solid] {
+                if remaining <= 0.0 {
+                    break;
+                }
+                remaining -= vessel
+                    .withdraw_phase(&SpeciesId::new(salt), Moles(remaining), phase)
+                    .0;
+            }
+            vessel.deposit(SpeciesId::new("Fe(CN)6-4"), Moles(take), Phase::Aqueous);
+            vessel.deposit(SpeciesId::new(cation), Moles(count * take), Phase::Aqueous);
+            break;
+        }
+    }
+    let amount = |key: &str| -> f64 {
+        vessel
+            .contents
+            .iter()
+            .filter(|p| p.species.0 == key && matches!(p.phase, Phase::Aqueous | Phase::Liquid))
+            .map(|p| p.moles.0)
+            .sum()
+    };
+    let extent = (amount("Fe+3") / 4.0).min(amount("Fe(CN)6-4") / 3.0);
+    if extent <= TRACE {
+        return false;
+    }
+    let mut remaining = 4.0 * extent;
+    for phase in [Phase::Aqueous, Phase::Liquid] {
+        if remaining <= 0.0 {
+            break;
+        }
+        remaining -= vessel
+            .withdraw_phase(&SpeciesId::new("Fe+3"), Moles(remaining), phase)
+            .0;
+    }
+    let mut remaining = 3.0 * extent;
+    for phase in [Phase::Aqueous, Phase::Liquid] {
+        if remaining <= 0.0 {
+            break;
+        }
+        remaining -= vessel
+            .withdraw_phase(&SpeciesId::new("Fe(CN)6-4"), Moles(remaining), phase)
+            .0;
+    }
+    vessel.deposit(SpeciesId::new("Prussian_blue"), Moles(extent), Phase::Solid);
+    refresh_solute_charge(vessel);
+    events.push(Event::ReactionOccurred {
+        vessel: vessel.id,
+        equation: "4 Fe³⁺(aq) + 3 Fe(CN)₆⁴⁻(aq) → Fe₄[Fe(CN)₆]₃↓".to_string(),
+    });
+    true
+}
+
+/// Warm strong-acid dissolution of hematite: Fe2O3(s) + 6 H+ -> 2Fe3+ + 3H2O.
+/// The dry bisulfate fusion row cannot see an aqueous bisulfate salt (the
+/// solve books it as sodium, sulfate and free proton), so on warming in an
+/// acidic characterized solution the oxide is extracted by the same ionic
+/// stoichiometry. Neutral/alkaline and carbonate-buffered media are outside
+/// this bounded route.
+fn hematite_acid_dissolution_fires(vessel: &Vessel) -> bool {
+    let acidic = vessel.solution.as_ref().is_some_and(|solution| {
+        solution.scope == crate::vessel::SolutionScope::Complete
+            && solution.ph.is_finite()
+            && solution.ph <= 3.0
+    }) || aqueous_free_protons(vessel) > crate::OBSERVABLE_MOLES;
+    // Unresolved mineral/ash matrix beside the oxide is not an acid sink by
+    // itself: the solved pH already reflects any carbonate or alkali in the
+    // vessel, so warm strong acid can still extract hematite from ash once
+    // residual acidity survives the ash's carbonate.
+    if !acidic || vessel.temperature.0 < 305.0 {
+        return false;
+    }
+    let oxide: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == "Fe2O3" && p.phase == Phase::Solid)
+        .map(|p| p.moles.0)
+        .sum();
+    oxide > TRACE && acid_reserve(vessel) > TRACE
+}
+
+fn hematite_acid_dissolution_apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+    if !hematite_acid_dissolution_fires(vessel) {
+        return false;
+    }
+    let oxide: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == "Fe2O3" && p.phase == Phase::Solid)
+        .map(|p| p.moles.0)
+        .sum();
+    let extent = oxide.min(acid_reserve(vessel) / 6.0);
+    if extent <= TRACE {
+        return false;
+    }
+    let need = 6.0 * extent;
+    let ledger = crate::displacement::unspent_acidity(vessel).min(need);
+    crate::displacement::consume_acidity(vessel, ledger);
+    let _ = crate::strong_reserve::consume_literal_acid(vessel, need - ledger);
+    vessel.withdraw_phase(&SpeciesId::new("Fe2O3"), Moles(extent), Phase::Solid);
+    vessel.deposit(SpeciesId::new("Fe+3"), Moles(2.0 * extent), Phase::Aqueous);
+    vessel.deposit(SpeciesId::new("water"), Moles(3.0 * extent), Phase::Liquid);
+    refresh_solute_charge(vessel);
+    events.push(Event::ReactionOccurred {
+        vessel: vessel.id,
+        equation: "Fe₂O₃ + 6 H⁺ → 2 Fe³⁺ + 3 H₂O".to_string(),
+    });
+    true
 }
 
 /// A Prussian blue precipitate is discharged by alkaline carbonate:

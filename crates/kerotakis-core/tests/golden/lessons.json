@@ -1082,7 +1082,7 @@
     ]
   },
   "copper-concentration-lifts-cell-voltage": {
-    "event_count": 51,
+    "event_count": 47,
     "events_sample": [
       "v1: +11.0686 mol water",
       "v1: +0.0100 mol zinc sulfate",
@@ -1094,7 +1094,6 @@
       "v2: +500 µmol copper sulfate",
       "v2: not yet modelled — copper sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: +0.0500 mol copper",
-      "v2: not yet modelled — copper in contact with liquid: no wired solver models this dissolution/reaction",
       "v1–v2: no cell — v1 has Zn but none of its ion in solution: a metal in water that does not contain its own ion has no defined potential here",
       "v3: new vessel",
       "v3: +11.0686 mol water",
@@ -1103,7 +1102,8 @@
       "v3: +0.0500 mol zinc",
       "v3: not yet modelled — zinc in contact with liquid: no wired solver models this dissolution/reaction",
       "v4: new vessel",
-      "v4: +11.0686 mol water"
+      "v4: +11.0686 mol water",
+      "v4: +1.00 mmol copper sulfate"
     ],
     "lesson": "copper-concentration-lifts-cell-voltage.lab",
     "vessels": [
@@ -4143,7 +4143,7 @@
       "v2: +5.5343 mol water",
       "v2 thermometer: 25.00 °C",
       "v2: +0.3739 mol ammonium chloride",
-      "v2: not yet modelled — ammonium chloride in contact with liquid: no wired solver models this dissolution/reaction",
+      "v2: 0.3739 mol ammonium chloride dissolved",
       "v2 thermometer: 25.00 °C",
       "v3: new vessel",
       "v3: +5.5343 mol water",
@@ -4175,7 +4175,7 @@
         "contents": [
           {
             "moles": 0.37390865,
-            "phase": "Solid",
+            "phase": "Aqueous",
             "species": "NH4Cl"
           },
           {
@@ -4636,7 +4636,7 @@
     ]
   },
   "lemon-cell": {
-    "event_count": 16,
+    "event_count": 15,
     "events_sample": [
       "v1: +51.500 g lemon juice surrogate (5 known ingredient(s))",
       "v1: 2.86 mmol D-fructose (fruit sugar) dissolved",
@@ -4652,7 +4652,6 @@
       "v2: 752 µmol sucrose dissolved",
       "v2: not yet modelled — citric acid stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
       "v2: +0.0157 mol copper",
-      "v2: not yet modelled — copper in contact with liquid: no wired solver models this dissolution/reaction",
       "v1–v2: no cell — v1 has Zn but none of its ion in solution: a metal in water that does not contain its own ion has no defined potential here"
     ],
     "lesson": "lemon-cell.lab",
@@ -5375,7 +5374,7 @@
     ]
   },
   "metal-acid-race": {
-    "event_count": 20,
+    "event_count": 19,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +0.1000 mol hydrochloric acid",
@@ -5394,7 +5393,6 @@
       "v3: +5.5343 mol water",
       "v3: +0.1000 mol hydrochloric acid",
       "v3: +0.0100 mol copper",
-      "v3: not yet modelled — copper in contact with liquid: no wired solver models this dissolution/reaction",
       "v3 thermometer: 25.00 °C",
       "v3: The liquid is colourless and clear, there is orange copper at the bottom."
     ],
@@ -7296,7 +7294,7 @@
     ]
   },
   "spannungsreihe": {
-    "event_count": 41,
+    "event_count": 38,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +0.0100 mol copper sulfate",
@@ -7315,9 +7313,9 @@
       "v3: +5.5343 mol water",
       "v3: +0.1000 mol hydrochloric acid",
       "v3: +0.0200 mol copper",
-      "v3: not yet modelled — copper in contact with liquid: no wired solver models this dissolution/reaction",
       "v3: +0.0200 mol magnesium",
-      "v3: not yet modelled — magnesium in contact with liquid: no wired solver models this dissolution/reaction"
+      "v3: not yet modelled — magnesium in contact with liquid: no wired solver models this dissolution/reaction",
+      "v4: new vessel"
     ],
     "lesson": "spannungsreihe.lab",
     "vessels": [

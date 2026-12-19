@@ -1,0 +1,346 @@
+# Scientific models and data sources that materially ship in Kerotakis models
+# and data. This manifest drives the "Scientific models and data sources /
+# Wissenschaftliche Modelle und Datenquellen" section of the bundled
+# third-party-licences document and is cross-checked by the About tests.
+#
+# Only sources actually shipped in released apps or embedded runtime data
+# belong here. Non-distributed, quarantine, oracle-only and refused sources
+# are deliberately absent: ChEBI (quarantine fixture), PubChem PUG REST
+# snapshot (quarantine fixture), USDA FoodData Central release archive
+# (quarantine fixture; individual CC0 values cited by recipes are covered by
+# the usda-fooddata-central row below), IUPAC InChI native validation library
+# (released apps use chematic), SUNDIALS/CVODE (test oracle only), Han et al.
+# 2018 Q345R corrosion candidates (quarantined non-runtime candidates),
+# NIST Chemistry WebBook SRD 69 (permission-required), CAMEO Chemicals CRW4,
+# and other avoid/permission-required rows in provenance/upstreams.toml.
+#
+# ThermoChimie sit.dat is not listed here: it is embedded for one reviewed
+# cobalt-chloride activity route but its terms question is still open in
+# provenance/upstreams.toml (sit-dat, decision-required). See
+# docs/c2000-t1-t7-provenance.md for that recorded blocker.
+
+schema = 1
+policy = "about-scientific-sources-v1"
+scope = "Scientific models and data sources shipped in Kerotakis models and data"
+
+[[source]]
+id = "iphreeqc-phreeqc"
+name = "IPhreeqc / PHREEQC"
+kind = "model"
+attribution = "IPhreeqc by S.R. Charlton and D.L. Parkhurst; PHREEQC by D.L. Parkhurst and C.A.J. Appelo; U.S. Geological Survey"
+licence = "LicenseRef-USGS-User-Rights-Notice"
+terms_url = "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+source_url = "https://www.usgs.gov/software/phreeqc-version-3"
+version = "PHREEQC 3 / Kerotakis IPhreeqc fork at pinned vendor revision 47b459c4a5e3e20b9990fa304e207eca0dcc6ff1"
+usage_en = "Aqueous speciation, mineral saturation, gas partitioning, redox and activity models embedded in the native and web engines."
+usage_de = "Wässrige Speziation, Mineralsättigung, Gasverteilung, Redox- und Aktivitätsmodelle, eingebettet in die native und die Web-Engine."
+modifications_en = "Kerotakis modifies the build integration and BASIC runtime and appends reviewed database extensions; this is not an unmodified USGS distribution. The USGS User Rights Notice and all bundled notices are retained."
+modifications_de = "Kerotakis ändert die Build-Integration und die BASIC-Laufzeit und hängt geprüfte Datenbankerweiterungen an; dies ist keine unveränderte USGS-Distribution. Der USGS User Rights Notice und alle mitgelieferten Hinweise bleiben erhalten."
+evidence = [
+    "vendor/iphreeqc/phreeqc3-doc/NOTICE.TXT",
+    "crates/kerotakis-phreeqc/src/lib.rs",
+    "provenance/sources.toml",
+]
+
+[[source]]
+id = "usgs-phreeqc-databases"
+name = "USGS PHREEQC thermodynamic databases"
+kind = "data"
+attribution = "United States Geological Survey and the database contributors cited in the database headers and files"
+licence = "LicenseRef-USGS-User-Rights-Notice"
+terms_url = "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+source_url = "https://github.com/phreeqc-dev/iphreeqc"
+version = "Pinned vendored phreeqc.dat, wateq4f.dat, minteq.v4.dat and pitzer.dat"
+usage_en = "Thermodynamic databases for the PHREEQC routes, including the minteq.v4 Tartarate constants used by the T5 tartaric-acid teaching species."
+usage_de = "Thermodynamische Datenbanken für die PHREEQC-Routen, einschließlich der MINTEQ-v4-Tartrat-Konstanten der T5-Lehrstoffspezies Weinsäure."
+modifications_en = "The base databases are embedded as pinned vendored bytes; Kerotakis appends separately reviewed slices (USBM IC 9429, Sander HBr, Goldberg-Parker SO2, lactate, malate, hypochlorite, thiosulfate and tetrathionate) and routes selected species to them. Database comments and citations are preserved."
+modifications_de = "Die Basisdatenbanken werden als gepinnte vendor-Dateien eingebettet; Kerotakis hängt getrennt geprüfte Ausschnitte an (USBM IC 9429, Sander HBr, Goldberg-Parker SO2, Lactat, Malat, Hypochlorit, Thiosulfat und Tetrathionat) und leitet ausgewählte Spezies dorthin. Kommentare und Zitate der Datenbanken bleiben erhalten."
+evidence = [
+    "vendor/iphreeqc/database/phreeqc.dat",
+    "vendor/iphreeqc/database/wateq4f.dat",
+    "vendor/iphreeqc/database/minteq.v4.dat",
+    "vendor/iphreeqc/database/pitzer.dat",
+    "crates/kerotakis-phreeqc/src/derived.rs",
+]
+
+[[source]]
+id = "my-basic"
+name = "MY-BASIC"
+kind = "model"
+attribution = "Copyright (c) 2011-2026 Tony Wang"
+licence = "MIT"
+terms_url = "https://github.com/paladin-t/my_basic/blob/master/LICENSE"
+source_url = "https://github.com/paladin-t/my_basic"
+version = "Pinned vendored core at revision 38baab02ece70b650f5e687e485d879f80843256"
+usage_en = "Embedded language core for PHREEQC BASIC programs such as rate expressions, user punch/print and calculated values."
+usage_de = "Eingebetteter Sprachkern für PHREEQC-BASIC-Programme wie Ratenausdrücke, Benutzer-Punch/Print und berechnete Werte."
+modifications_en = "Vendored source files are byte-identical to the pinned revision; the Kerotakis adapter disables file I/O at compile time and supplies in-memory callbacks."
+modifications_de = "Die vendor-Quelldateien sind bytegleich mit der gepinnten Revision; der Kerotakis-Adapter deaktiviert Datei-E/A zur Compile-Zeit und liefert In-Memory-Callbacks."
+evidence = [
+    "vendor/my-basic/LICENSE",
+    "vendor/my-basic/PROVENANCE.toml",
+    "vendor/my-basic/my_basic.c",
+]
+
+[[source]]
+id = "nasa-cea"
+name = "NASA CEA thermodynamic data and code"
+kind = "model"
+attribution = "Copyright (c) 2025 United States Government as represented by the Administrator of the National Aeronautics and Space Administration"
+licence = "Apache-2.0"
+terms_url = "https://github.com/nasa/cea/blob/main/LICENSE"
+source_url = "https://github.com/nasa/cea"
+version = "Pinned vendored thermo.inp and licence/notice files"
+usage_en = "NASA-9 gas and condensed-phase thermochemistry for combustion, thermal equilibrium and registry heat-capacity polynomials."
+usage_de = "NASA-9-Gas- und Kondensat-Thermochemie für Verbrennung, thermisches Gleichgewicht und Wärmekapazitäts-Polynome der Registratur."
+modifications_en = "The vendored thermo.inp is embedded and a compiled runtime subset is derived from it; the Apache-2.0 licence and NOTICE are retained. Supplementary NASA-9 records fitted from the separately cited USGS Bulletin 2131 are additive Kerotakis data."
+modifications_de = "Die eingebundene thermo.inp wird eingebettet und eine kompilierte Laufzeit-Teilmenge daraus abgeleitet; Apache-2.0-Lizenz und NOTICE bleiben erhalten. Zusätzliche NASA-9-Datensätze aus dem getrennt zitierten USGS Bulletin 2131 sind additive Kerotakis-Daten."
+evidence = [
+    "vendor/nasa-cea/LICENSE.txt",
+    "vendor/nasa-cea/NOTICE.txt",
+    "vendor/nasa-cea/thermo.inp",
+    "crates/kerotakis-cea/src/nasa9.rs",
+]
+
+[[source]]
+id = "diffsol"
+name = "diffsol"
+kind = "model"
+attribution = "Copyright (c) Martin Robinson and diffsol contributors"
+licence = "MIT"
+terms_url = "https://github.com/martinjrobins/diffsol/blob/main/LICENSE.txt"
+source_url = "https://github.com/martinjrobins/diffsol"
+version = "0.16.2"
+usage_en = "Stiff ODE/DAE integration for reaction-kinetics networks in native and web builds."
+usage_de = "Steife ODE/DAE-Integration für Reaktionskinetik-Netzwerke in nativen und Web-Builds."
+modifications_en = "Used as an unmodified Cargo dependency with default features disabled and the nalgebra feature enabled; Kerotakis supplies the reaction-network right-hand side and Jacobian callbacks."
+modifications_de = "Als unveränderte Cargo-Abhängigkeit mit deaktivierten Standard-Features und aktiviertem nalgebra-Feature verwendet; Kerotakis liefert die Rechte-Seite und Jacobi-Callbacks des Reaktionsnetzwerks."
+evidence = [
+    "Cargo.toml",
+    "Cargo.lock",
+    "crates/kerotakis-core/src/kinetics_integrator.rs",
+]
+
+[[source]]
+id = "chematic"
+name = "chematic"
+kind = "model"
+attribution = "kent-tokyo <kent-tokyo@users.noreply.github.com> and chematic contributors"
+licence = "MIT OR Apache-2.0"
+terms_url = "https://github.com/kent-tokyo/chematic/blob/main/LICENSE-MIT"
+source_url = "https://github.com/kent-tokyo/chematic"
+version = "0.18.0"
+usage_en = "Pure-Rust SMILES/SMARTS parsing, canonicalisation, reaction templates and the wasm-compatible molecular identity path."
+usage_de = "Reines Rust für SMILES/SMARTS-Parsing, Kanonisierung, Reaktionsvorlagen und den wasm-kompatiblen Pfad der molekularen Identität."
+modifications_en = "Vendored crate sources are used at version 0.18.0; Kerotakis selects the MIT or Apache-2.0 branch as permitted by the dual licence and does not link an official InChI library in released apps."
+modifications_de = "Die vendor-Crate-Quellen werden in Version 0.18.0 verwendet; Kerotakis wählt wie durch die Doppellizenz erlaubt den MIT- oder Apache-2.0-Zweig und bindet in veröffentlichten Apps keine offizielle InChI-Bibliothek ein."
+evidence = [
+    "Cargo.toml",
+    "crates/kerotakis-org/Cargo.toml",
+    "vendor/chematic-0.18/chematic-0.18.0/Cargo.toml",
+]
+
+[[source]]
+id = "usbm-ic9429"
+name = "USBM IC 9429 copper-ammine and ferric-thiocyanate constants"
+kind = "data"
+attribution = "Charles M. Flynn, Jr. and Sandra M. Haslem, U.S. Bureau of Mines Information Circular 9429 (1995)"
+licence = "LicenseRef-US-Bureau-of-Mines-Public-Domain"
+terms_url = "https://stacks.cdc.gov/view/cdc/206360"
+source_url = "https://stacks.cdc.gov/view/cdc/206360"
+version = "USBM IC 9429 (1995), Tables D-7 p.149 and D-15 p.165"
+usage_en = "Six 25 C, zero-ionic-strength complex formation constants for copper-ammine and iron(III)-thiocyanate colour and ligand equilibria."
+usage_de = "Sechs Komplexbildungskonstanten bei 25 °C und Ionenstärke null für Kupfer-Ammin- und Eisen(III)-Thiocyanat-Farb- und Ligandengleichgewichte."
+modifications_en = "Only six manually checked log_k values were transcribed into PHREEQC syntax and appended to selected databases; no spectrum, enthalpy, rate or full report table is redistributed."
+modifications_de = "Nur sechs manuell geprüfte log_k-Werte wurden in PHREEQC-Syntax übertragen und ausgewählten Datenbanken angehängt; kein Spektrum, keine Enthalpie, keine Rate und keine vollständige Berichtstabelle wird weitergegeben."
+evidence = [
+    "data/thermo/usbm-ic9429-complexes.dat",
+    "provenance/usbm-ic9429-complexes-review.md",
+    "provenance/sources.toml",
+]
+
+[[source]]
+id = "sander-2023-hbr"
+name = "Sander 2023 hydrogen bromide gas-uptake constant"
+kind = "data"
+attribution = "Rolf Sander (2023), Compilation of Henry's law constants (version 5.0.0) for water as solvent, Atmospheric Chemistry and Physics 23, 10901-12440"
+licence = "CC-BY-4.0"
+terms_url = "https://creativecommons.org/licenses/by/4.0/"
+source_url = "https://doi.org/10.5194/acp-23-10901-2023"
+version = "Version 5.0.0 (2023), HBr note 146"
+usage_en = "Reference HBr dissociative Henry constant and temperature slope for the PHREEQC gas-uptake slice."
+usage_de = "Referenz der dissoziativen HBr-Henry-Konstante und Temperatursteigung für den PHREEQC-Gasaufnahme-Ausschnitt."
+modifications_en = "Concentration/Pa basis converted to molal/atm with the USGS pure-water density formulation and a local reaction enthalpy derived from the source slope; no endorsement by the author is implied."
+modifications_de = "Konzentrations-/Pa-Basis mit der USGS-Formel für reines Wasser in molal/atm umgerechnet und eine lokale Reaktionsenthalpie aus der Quellensteigung abgeleitet; keine Billigung durch den Autor wird impliziert."
+evidence = [
+    "data/thermo/sander-2023-hbr.dat",
+    "provenance/sander-2023-hbr-review.md",
+    "provenance/sources.toml",
+]
+
+[[source]]
+id = "goldberg-parker-1985-so2"
+name = "Goldberg and Parker 1985 aqueous sulfur dioxide equilibria"
+kind = "data"
+attribution = "R. N. Goldberg and V. B. Parker (1985), Thermodynamics of solution of SO2(g) in water and of aqueous sulfur dioxide solutions, J. Res. Natl. Bur. Stand. 90, 341-358"
+licence = "LicenseRef-NBS-Public-Domain"
+terms_url = "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications"
+source_url = "https://nvlpubs.nist.gov/nistpubs/jres/090/jresv90n5p341_A1b.pdf"
+version = "Journal of Research of the National Bureau of Standards 90 (1985), Table 9 p.353"
+usage_en = "Four thermodynamic fields for the first SO2 hydration/dissociation and SO2(g) solubility, appended to the minteq.v4 Sulfite route."
+usage_de = "Vier thermodynamische Felder für die erste SO2-Hydratisierung/Dissoziation und SO2(g)-Löslichkeit, an die MINTEQ-v4-Sulfit-Route angehängt."
+modifications_en = "Converted dG to log K, per-bar to per-atm, and expressed on the minteq.v4 Sulfite pseudo-element; no dCp, pyrosulfite or activity data are imported."
+modifications_de = "dG in log K, pro bar in pro atm umgerechnet und auf das MINTEQ-v4-Sulfit-Pseudoelement bezogen; keine dCp-, Pyrosulfit- oder Aktivitätsdaten übernommen."
+evidence = [
+    "data/thermo/goldberg-parker-1985-so2.dat",
+    "provenance/goldberg-parker-1985-so2-review.md",
+    "provenance/sources.toml",
+]
+
+[[source]]
+id = "uscg-chris"
+name = "USCG CHRIS methanol and isopropanol distillation fields"
+kind = "data"
+attribution = "U.S. Coast Guard, Chemical Hazards Response Information System (CHRIS), June 1999, MAL and IPA sections 9.2, 9.3 and 9.12"
+licence = "LicenseRef-US-Coast-Guard-Public-Domain"
+terms_url = "https://www.uscg.mil/disclaim/"
+source_url = "https://cameochemicals.noaa.gov/chris/MAL.pdf"
+version = "CHRIS manuals dated June 1999 (MAL and IPA)"
+usage_en = "Molar mass, normal boiling point and latent heat for the bounded methanol and isopropanol ideal-still reference slice."
+usage_de = "Molmasse, Normal-Siedepunkt und Verdampfungswärme für den begrenzten idealen Destillations-Referenzausschnitt für Methanol und Isopropanol."
+modifications_en = "Units converted to K, J/kg and g/mol as recorded in a narrow TSV; constant-latent ideal-mixture mixing is a Kerotakis approximation, not a government prediction or endorsement. Not a CAMEO database export."
+modifications_de = "Einheiten in K, J/kg und g/mol in einer schmalen TSV umgerechnet; die konstante ideale Mischung ist eine Kerotakis-Näherung, keine Regierungsvorhersage oder Billigung. Kein CAMEO-Datenbankexport."
+evidence = [
+    "data/thermo/uscg-chris-still.tsv",
+    "provenance/uscg-chris-still-review.md",
+    "provenance/sources.toml",
+]
+
+[[source]]
+id = "van-ede-2024"
+name = "van Ede and Angst 2024 stainless-steel hydrogen-evolution and oxygen-reduction parameters"
+kind = "data"
+attribution = "M. C. van Ede and U. Angst (2024), Tafel slopes and exchange current densities of oxygen reduction and hydrogen evolution on steel, Corrosion Engineering, Science and Technology"
+licence = "CC-BY-4.0"
+terms_url = "https://creativecommons.org/licenses/by/4.0/"
+source_url = "https://doi.org/10.1177/1478422X241227829"
+version = "2024 article and supplement, Supplementary Tables B1 and C1"
+usage_en = "Three same-condition cathodic HER rows and three ORR rows for the reviewed stainless-steel corrosion model."
+usage_de = "Drei kathodische HER-Zeilen und drei ORR-Zeilen unter gleichen Bedingungen für das geprüfte Edelstahl-Korrosionsmodell."
+modifications_en = "Arithmetic means and observed min/max computed in SI units; stored as directional Tafel laws without inventing an anodic counterpart or full Butler-Volmer couple."
+modifications_de = "Arithmetische Mittel und beobachtete Min/Max-Werte in SI-Einheiten berechnet; als gerichtete Tafel-Gesetze ohne erfundenes anodisches Gegenstück oder vollständiges Butler-Volmer-Paar gespeichert."
+evidence = [
+    "crates/kerotakis-core/src/electrochemistry.rs",
+    "provenance/van-ede-2024-her-review.md",
+]
+
+[[source]]
+id = "usda-fooddata-central"
+name = "USDA FoodData Central (Foundation Foods)"
+kind = "data"
+attribution = "U.S. Department of Agriculture, Agricultural Research Service. FoodData Central, 2019. fdc.nal.usda.gov. Foundation Foods entry FDC 746782 (published 2019-12-16) and other cited entries"
+licence = "CC0-1.0"
+terms_url = "https://fdc.nal.usda.gov/api-guide/"
+source_url = "https://fdc.nal.usda.gov/"
+version = "Individual cited entries, including Foundation Foods FDC 746782; retrieved 2026-09-05 where recorded"
+usage_en = "Selected food-composition values used by unbranded teaching-surrogate recipes (notably whole milk and the lactose share of milk solids) and by the T5 lactose/casein/whey route."
+usage_de = "Ausgewählte Lebensmittelzusammensetzungs-Werte für markenlose Lehr-Surrogatrezepte (insbesondere Vollmilch und der Lactoseanteil der Milchfeststoffe) und für die T5-Lactose/Casein/Molke-Route."
+modifications_en = "Only individual analytical values are transcribed into curated teaching recipes and arithmetic derivations; the full dataset and its quarantined source archive are not distributed. USDA FoodData Central is requested as the source of the data."
+modifications_de = "Nur einzelne analytische Werte werden in kuratierte Lehrrezepte und arithmetische Ableitungen übertragen; der vollständige Datensatz und sein Quarantäne-Snapshot werden nicht vertrieben. USDA FoodData Central wird als Datenquelle genannt."
+evidence = [
+    "data/registry/registry-source-v1.json",
+    "crates/kerotakis-core/src/biopolymer.rs",
+    "crates/kerotakis-registry-export/src/lib.rs",
+]
+
+[[source]]
+id = "sander-2015-henry"
+name = "Sander 2015 Henry's-law compilation"
+kind = "data"
+attribution = "R. Sander (2015), Compilation of Henry's law constants (version 4.0) for water as solvent, Atmospheric Chemistry and Physics 15, 4399-4981"
+licence = "CC-BY-3.0"
+terms_url = "https://creativecommons.org/licenses/by/3.0/"
+source_url = "https://doi.org/10.5194/acp-15-4399-2015"
+version = "Version 4.0 (2015)"
+usage_en = "Henry constants and temperature dependence for CO2, O2, N2, H2, Cl2 and NH3 in aqueous gas exchange and peroxide/chlorine gas-boundary models."
+usage_de = "Henry-Konstanten und Temperaturabhängigkeit für CO2, O2, N2, H2, Cl2 und NH3 in der wässrigen Gasaustausch- und der Peroxid-/Chlor-Gasgrenzmodellierung."
+modifications_en = "Six values converted to mol/(L atm) at 298.15 K with the temperature law H(T) = Hcp exp(-C(1/T - 1/T0)); only six gases are used and no endorsement is implied."
+modifications_de = "Sechs Werte in mol/(L atm) bei 298,15 K mit dem Temperaturgesetz H(T) = Hcp exp(-C(1/T - 1/T0)) umgerechnet; nur sechs Gase werden verwendet, keine Billigung impliziert."
+evidence = [
+    "crates/kerotakis-core/src/properties.rs",
+]
+
+[[source]]
+id = "mpi-mainz-uv-vis-atlas"
+name = "MPI-Mainz UV/VIS Spectral Atlas"
+kind = "data"
+attribution = "H. Keller-Rudek, G. K. Moortgat, R. Sander and R. Sörensen (2013), The MPI-Mainz UV/VIS Spectral Atlas of Gaseous Molecules of Atmospheric Interest, Earth System Science Data 5, 365-373, and the primary measurement authors cited per band"
+licence = "CC-BY-4.0"
+terms_url = "https://creativecommons.org/licenses/by/4.0/"
+source_url = "https://doi.org/10.5194/essd-5-365-2013"
+version = "Atlas data files for Cl2, Br2, I2, NO2 and O3 (retrieved 2026-11-12 where recorded)"
+usage_en = "Gas-phase UV/visible cross sections that give the headspace colours of Cl2, Br2, I2 vapour, NO2 and O3."
+usage_de = "UV-/sichtbare Gasphasen-Wirkungsquerschnitte für die Headspace-Farben von Cl2, Br2, I2-Dampf, NO2 und O3."
+modifications_en = "Cross sections converted to molar absorptivity (L mol-1 cm-1) and averaged over the 16 renderer bands at the cited temperatures; the atlas and primary-measurement provenance are retained in the source notes."
+modifications_de = "Wirkungsquerschnitte in molare Absorptivität (L mol-1 cm-1) umgerechnet und über die 16 Renderer-Bänder bei den genannten Temperaturen gemittelt; die Herkunft von Atlas und Primärmessungen bleibt in den Quellnotizen erhalten."
+evidence = [
+    "crates/kerotakis-core/src/gas_colour.rs",
+    "docs/gas-colour-coverage-20261112.md",
+]
+
+[[source]]
+id = "usgs-robie-hemingway-1995"
+name = "Robie and Hemingway 1995 USGS mineral thermodynamics"
+kind = "data"
+attribution = "R. A. Robie and B. S. Hemingway (1995), Thermodynamic properties of minerals and related substances at 298.15 K and 1 bar pressure and at higher temperatures, U.S. Geological Survey Bulletin 2131"
+licence = "LicenseRef-US-Public-Domain"
+terms_url = "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+source_url = "https://pubs.usgs.gov/bul/2131/report.pdf"
+version = "USGS Bulletin 2131 (1995)"
+usage_en = "Selected mineral density, molar volume, Cp(T), S and formation enthalpy values, including the supplementary NASA-9 records for zincite and smithsonite."
+usage_de = "Ausgewählte Mineral-Dichte-, Molvolumen-, Cp(T)-, S- und Bildungsenthalpie-Werte, einschließlich der ergänzenden NASA-9-Datensätze für Zinkit und Smithsonit."
+modifications_en = "Kerotakis fits the printed Cp(T) polynomials, S and formation enthalpies into supplementary NASA-9 records and converts molar volumes to densities; the original bulletin is not redistributed."
+modifications_de = "Kerotakis passt die gedruckten Cp(T)-Polynome, S und Bildungenthalpien in ergänzende NASA-9-Datensätze ein und rechnet Molvolumina in Dichten um; der Originalbericht wird nicht weitergegeben."
+evidence = [
+    "data/cea/robie-hemingway-1995-supplement.inp",
+    "crates/kerotakis-cea/src/nasa9.rs",
+    "data/registry/registry-source-v1.json",
+]
+
+[[source]]
+id = "nbs-thermochemical-tables"
+name = "NBS thermochemical tables (Circular 500 and Wagman et al. 1982)"
+kind = "data"
+attribution = "F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, NBS Circular 500 (1952); D. D. Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2; National Bureau of Standards"
+licence = "LicenseRef-US-Government-Work"
+terms_url = "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications"
+source_url = "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf"
+version = "NBS Circular 500 (1952); NBS Tables/Wagman et al. (1982)"
+usage_en = "Selected public-domain formation and reaction enthalpies, dissolution enthalpies and phase-transition points used by the registry and curated reaction heat balances."
+usage_de = "Ausgewählte gemeinfreie Bildungs- und Reaktionsenthalpien, Lösungsenthalpien und Phasenübergangspunkte für Registratur und kuratierte Reaktionswärmebilanzen."
+modifications_en = "Individual factual values are transcribed and converted to Kerotakis units and source rows; no source text or table is redistributed. NIST Standard Reference Data services are not used."
+modifications_de = "Einzelne Faktenwerte werden übertragen und in Kerotakis-Einheiten und Quellenzeilen umgerechnet; kein Quelltext und keine Tabelle wird weitergegeben. NIST Standard Reference Data wird nicht verwendet."
+evidence = [
+    "data/registry/transition-points-reviewed-20261111.json",
+    "data/registry/registry-source-v1.json",
+    "crates/kerotakis-registry-export/src/lib.rs",
+]
+
+[[source]]
+id = "kerotakis-editorial-data"
+name = "Kerotakis-authored chemistry data and bounded editorial teaching rules"
+kind = "project-data"
+attribution = "Kerotakis contributors; Copyright (C) 2026 Christian Ströbele and contributors"
+licence = "CC-BY-4.0"
+terms_url = "https://creativecommons.org/licenses/by/4.0/"
+source_url = "https://github.com/CrispStrobe/kerotakis"
+version = "Current source tree (including C2000 T1-T7 bounded editorial additions)"
+usage_en = "Project-authored curated reactions, material recipes, colour/property rows and bounded editorial teaching constants and rules. These are declared teaching models and are not third-party measured data."
+usage_de = "Projekt-eigene kuratierte Reaktionen, Materialrezepte, Farb-/Eigenschaftszeilen und begrenzte redaktionelle Lehrkonstanten und -regeln. Diese sind erklärte Lehrmodelle und keine gemessenen Daten Dritter."
+modifications_en = "Authored for Kerotakis and licensed separately from the AGPL-3.0-or-later code as CC BY 4.0 data; the C2000 T1-T7 additions are inventoried in docs/c2000-t1-t7-provenance.md with why no measured value is claimed."
+modifications_de = "Für Kerotakis erstellt und getrennt vom AGPL-3.0-or-later-Code als CC-BY-4.0-Daten lizenziert; die C2000-T1-T7-Zugänge sind in docs/c2000-t1-t7-provenance.md mit der Begründung aufgeführt, warum kein Messwert beansprucht wird."
+evidence = [
+    "NOTICE",
+    "docs/c2000-t1-t7-provenance.md",
+    "data/registry/registry-source-v1.json",
+]

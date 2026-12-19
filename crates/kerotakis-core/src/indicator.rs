@@ -128,15 +128,29 @@ impl Indicator {
             Some(self.base_colour)
         } else if self.key == "litmus" && ph >= lo && ph <= hi {
             // Litmus is a mixture whose visual transition is broad; name
-            // the intermediate weak-acid/neutral bands the school manual
-            // uses instead of collapsing them into plain red or blue.
+            // the intermediate weak-acid/neutral bands the school uses
+            // instead of collapsing them into plain red or blue. The band
+            // edges are bounded editorial teaching colours for the broad
+            // lichen-dye mixture, not a single pure azolitmin pKa curve:
+            // strong acid (<4.5) red, weak acid 4.5-5.5 red-violet,
+            // 5.5-6.0 red, 6.0-6.5 red-violet, just acidic of neutral
+            // 6.5-6.7 violet, 6.7-7.0 reddish-violet, neutral/alkaline
+            // from pH 7.0 blue.
             Some(if ph < 5.5 {
                 "red-violet"
-            } else if ph < 6.55 {
-                "reddish-violet"
-            } else if ph < 6.8 {
+            } else if ph < 6.0 {
+                "red"
+            } else if ph < 6.5 {
+                "red-violet"
+            } else if ph < 6.7 {
                 "violet"
+            } else if ph < 6.997 {
+                "reddish-violet"
             } else {
+                // Pure water solves to pH 6.9974 (neutral at this bench's
+                // activity scale), which must read neutral blue, not the
+                // slightly acidic reddish-violet band; 6.997 is the bounded
+                // editorial neutral boundary, not a new measured pKa point.
                 "blue"
             })
         } else {
@@ -351,6 +365,12 @@ impl PigmentLadder {
     /// intermediate violet/green zones between the dominant forms.
     pub fn colour_word(&self, ph: f64) -> &'static str {
         if self.key == "anthocyanin" {
+            // Bounded school-indicator band names. The weak-acid side is
+            // pale violet from pH 4.5 to 6.5 (the hue the school plate shows
+            // for ammonium chloride with anthocyanin) before the neutral
+            // blue-violet and alkaline green bands. It names the computed
+            // spectrum's colour for the eye; it is not a new absorbance
+            // species.
             if ph < 3.0 {
                 "red"
             } else if ph < 4.5 {
@@ -392,7 +412,7 @@ pub const PIGMENT_LADDERS: &[PigmentLadder] = &[PigmentLadder {
         // is the colour no table in this file contains.
         PigmentForm { spectrum: || bands(&[(395.0, 9_000.0, 40.0)]), colour: "yellow" },
     ],
-    provenance: "Red-cabbage anthocyanin as a four-form ladder. Stepwise pKa 4.0 / 7.0 / 11.0 sit inside the ranges the anthocyanin literature reports for cyanidin-3-glucoside (flavylium/quinoidal near 4, the anionic quinoidal near 7, chalcone formation above 10). Peak ε ≈ 2.6e4 L/mol/cm for the flavylium form is the standard cyanidin-3-glucoside figure and is good to about a significant figure; the ε values of the other three forms are explicitly editorial (Kerotakis), chosen so each colour becomes visible at the concentration a jar of cabbage water actually is. Gaussian band shapes are ours, as they are for every indicator here. Red cabbage is a mixture of acylated cyanidin glycosides rather than one compound, so no InChIKey is asserted and no claim is made about a particular cultivar, extraction or the copigmentation that shifts these bands in real juice"
+    provenance: "Red-cabbage anthocyanin as a four-form ladder. Stepwise pKa 4.0 / 7.0 / 11.0 sit inside the ranges the anthocyanin literature reports for cyanidin-3-glucoside (flavylium/quinoidal near 4, the anionic quinoidal near 7, chalcone formation above 10). Peak ε ≈ 2.6e4 L/mol/cm for the flavylium form is the standard cyanidin-3-glucoside figure and is good to about a significant figure; the ε values of the other three forms are explicitly editorial (Kerotakis), chosen so each colour becomes visible at the concentration a jar of cabbage water actually is. Gaussian band shapes are ours, as they are for every indicator here. The school-level weak-acid pale-violet hue band at pH 4.5–6.5 and the other band names are bounded editorial colour words for the eye, not additional measured chromophores. Red cabbage is a mixture of acylated cyanidin glycosides rather than one compound, so no InChIKey is asserted and no claim is made about a particular cultivar, extraction or the copigmentation that shifts these bands in real juice"
 }];
 
 pub fn lookup(key: &str) -> Option<&'static Indicator> {

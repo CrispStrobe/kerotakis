@@ -102,6 +102,7 @@ describe("the About dialog's third-party list", () => {
       ["npm-lock", "web/app/package-lock.json"],
       ["project-license", "LICENSE"],
       ["project-notice", "NOTICE"],
+      ["about-sources", "provenance/about-sources.toml"],
       // The USGS notice is hashed at its TRACKED location. The IPhreeqc
       // build copies the same bytes to vendor/iphreeqc/doc/NOTICE (see
       // vendor/iphreeqc/doc/CMakeLists.txt), so at the pinned submodule
@@ -138,6 +139,75 @@ describe("the About dialog's third-party list", () => {
       "Role in Kerotakis / Aufgabe in Kerotakis",
     ]) {
       expect(bundled).toContain(expected);
+    }
+  });
+
+
+  it("names every shipped scientific model and data source and marks editorial data", () => {
+    const bundled = readFileSync(
+      join(ROOT, "web/app/public/legal/third-party-licenses.html"),
+      "utf8",
+    );
+    const start = bundled.indexOf('<section id="scientific-sources">');
+    const end = bundled.indexOf("</section>", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const section = bundled.slice(start, end);
+    expect(section).toContain(
+      "Scientific models and data sources / Wissenschaftliche Modelle und Datenquellen",
+    );
+    expect(section).toContain("Bounded editorial teaching constants and rules are project-authored");
+    for (const expected of [
+      "Use in Kerotakis:",
+      "Verwendung in Kerotakis:",
+      "Changes and limits:",
+      "Änderungen und Grenzen:",
+      "Terms / Bedingungen:",
+      "Attribution / Urheber:",
+      "Licence / Lizenz:",
+      'data-scientific-source="iphreeqc-phreeqc"',
+      'data-scientific-source="usgs-phreeqc-databases"',
+      'data-scientific-source="my-basic"',
+      'data-scientific-source="nasa-cea"',
+      'data-scientific-source="diffsol"',
+      'data-scientific-source="chematic"',
+      'data-scientific-source="usbm-ic9429"',
+      'data-scientific-source="sander-2023-hbr"',
+      'data-scientific-source="goldberg-parker-1985-so2"',
+      'data-scientific-source="uscg-chris"',
+      'data-scientific-source="van-ede-2024"',
+      'data-scientific-source="usda-fooddata-central"',
+      'data-scientific-source="sander-2015-henry"',
+      'data-scientific-source="mpi-mainz-uv-vis-atlas"',
+      'data-scientific-source="usgs-robie-hemingway-1995"',
+      'data-scientific-source="nbs-thermochemical-tables"',
+      'data-scientific-source="kerotakis-editorial-data"',
+      "https://creativecommons.org/licenses/by/4.0/",
+      "https://creativecommons.org/licenses/by/3.0/",
+      "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "https://fdc.nal.usda.gov/api-guide/",
+    ]) {
+      expect(section).toContain(expected);
+    }
+    for (const excluded of ["ChEBI", "PubChem", "CAMEO Chemicals", "SUNDIALS", "Han et al."]) {
+      expect(section).not.toContain(excluded);
+    }
+  });
+
+  it("names the reviewed C2000 and public-domain sources in NOTICE", () => {
+    const all = NOTICE_SECTIONS.flatMap((s) => s.entries).join("\n");
+    for (const expected of [
+      "Goldberg and V. B. Parker",
+      "USDA FoodData Central",
+      "CC0 1.0",
+      "Sander (2015)",
+      "Creative Commons Attribution 3.0",
+      "MPI-Mainz UV/VIS Spectral Atlas",
+      "Robie and B. S. Hemingway",
+      "docs/c2000-t1-t7-provenance.md",
+      "project-authored Kerotakis data licensed CC BY 4.0",
+    ]) {
+      expect(all).toContain(expected);
     }
   });
 

@@ -1,0 +1,30 @@
+# C2000 T7 bounded-editorial provenance record (2026-12-19)
+
+This tranche adds paper-substrate state, ink/char corrections, gas-opening
+indicator paper reading, dried copper-sulfate writing, dye tracks/fronts and
+water-ethanol mobile-phase partition shifts without importing any external
+numerical data. No entry was added to `provenance/sources.toml` or
+`provenance/upstreams.toml`: every new relation is a declared bounded
+editorial teaching rule, not a measured Rf, handbook table row, solvent-system
+calibration or retail ink formulation. The water-only curated partition
+coefficients already shipped in `instrument.rs` are unchanged; no measured
+Rf is claimed for either mobile phase.
+
+Each table entry records where the rule lives, what it controls, and why no
+measured value is claimed.
+
+| Area | Bounded editorial rule | Location | Why no measured value is claimed |
+|---|---|---|---|
+| Dry indicator strips | Dry litmus/anthocyanin paper reports its original unchanged colour and no red/blue/green coloration in a dry acidic or alkaline residue, explicitly without heating or charring, until water is added. `missing_ph` is suppressed only while the paper has no liquid. | `paper.rs`, `solution_optics.rs` | Qualitative classroom observation of an unmet pH prerequisite on a dry strip, not a measured indicator response or detection limit. |
+| Organic-ink charring | A dried organic residue chars only when a heat operation has actually been recorded on the paper (or the paper is above 340 K) and the paper is dry; dryness alone no longer counts as heating. | `paper.rs` (`PaperState.heated`, `heated`), `bench.rs` hook | Boolean heat-history rule correcting the false dry-residue char; no char kinetics, temperature threshold or burn rate is claimed. |
+| Paper-cell and copper-spot readouts | Damp paper towels report green iron(II) hydroxide at the iron contact and brown iron(III) hydroxide after peroxide oxidation (from the owned Fe(OH)2/Fe(OH)3 solids); wiped copper deposit on folded paper shows dark copper spots and turns blue with ammonia from copper-ammonia state. | `paper.rs`, `appearance.rs`, `electrochem.rs`, `bench.rs` (`WipeSurface`) | Qualitative electrode-cell and spot-test readouts from tracked solid/ion inventory; no measured spot detection limit, paper transport rate or ammine formation constant is claimed. |
+| Local paper drop sites | Each non-water application is recorded as a local paper spot with a coarse acid/alkaline/oxidant/copper/developer/ammonia/ink/indicator role. A faded (oxidised-pigment) paper with separate acidic and alkaline spots reports both drops as applied to different colourless parts because the pigment is destroyed. | `paper.rs` (`PaperSpot`, `PaperState`, `after_step`, clauses) | Geometry/spatially addressed teaching stand-in; no capillary transport field, diffusion rate or local pH solver is claimed. Bulk chemistry stays in the ordinary vessel solver. |
+| Invisible copper-sulfate writing | Wet copper sulfate on writing paper reads as a faint hidden message; dried solid copper sulfate on paper is not painted as a visible white deposit and reads as invisible writing developable with ferrocyanide; ammonia on a copper-sulfate-bearing paper develops a clear deep blue copper-ammonia colour. | `paper.rs`, `appearance.rs` (`hides_solid_deposit`) | Bounded visual ink rule over existing copper/ammonia species; no crystal-habit, penetration-depth or ink-formulation measurement is claimed. |
+| Water-ethanol mobile phase | Ethanol mole fraction >= 0.05 among water+ethanol is the declared water-alcohol mobile phase. Paper-strip Rf uses the editorial table: indigo carmine 0.10, betanin 0.66, anthocyanin 0.78, litmus 0.62, curcumin 0.93; water-only Rf stays the existing curated values (0.15, 0.35, 0.45, 0.74, 0.85). Effective K is `Rf/(1-Rf)` so column retention and paper Rf rank consistently. Carrier ethanol/water on paper strips are mobile-phase solvents, not injected sample peaks. | `instrument.rs` (`MobilePhase`, `WATER_ETHANOL_EDITORIAL_RF`), `bench.rs`, `paper.rs` | Declared editorial ordering chosen to show a wider black-ink spread and changed runner speeds (including anthocyanin/litmus order change) for the school demonstration; no measured Rf in a particular paper/ethanol/water system is claimed and no external dataset is copied. |
+| Permanent-marker origin | The recipe `school/permanent-marker-ink` (`canonical_key = permanent_marker_ink`) is declared a resin-bound marker whose water-insoluble colorants stay at the origin in a water-only run (Rf 0.00) and are carried/separated into colour zones by the water-alcohol mobile phase. | `material.rs` (`is_permanent_marker_recipe`, `vessel_has_permanent_marker`), `bench.rs`, `paper.rs` | Material-role teaching rule expressing the recipe's own stated water-insoluble resin-bound class; no polymer chemistry, resin partition coefficient or retail marker formulation is claimed. |
+| Gas-opening test paper | A heated vessel carrying mouth-gas Cl2 and a moistened litmus/anthocyanin indicator reports a moistened indicator paper in the gas opening first showing a red spot from acidic chlorine vapour and then losing its colour as chlorine bleaches it. | `apparatus_geometry.rs` (`capture_evolved_gases`), `locality.rs` (MouthGas clauses) | Bounded gas-surface observation derived from state; chlorine is moved into the MouthGas region rather than duplicated so the ledger closes. No gas transport solver or bleaching rate is claimed. |
+| Local dark-streak front | A heated tube that retains a solid copper(II) hydroxide or basic copper carbonate precipitate above 300 K records a local dark-streak reaction front before bulk conversion to black copper(II) oxide. | `apparatus_geometry.rs`, `locality.rs` | Qualitative local-front observable; no measured nucleation/growth rate or spatial concentration field is claimed. |
+
+All new phrase keys carry explicit English text in the composing modules and
+full German/French translations in `crates/kerotakis-core/i18n/`; the
+provenance string is also exported as `paper::EDITORIAL_PROVENANCE`.

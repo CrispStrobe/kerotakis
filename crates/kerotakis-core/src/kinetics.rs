@@ -717,6 +717,30 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
                 },
                 provenance: "Copper(II) hydroxide is the freshly precipitated catalyst precursor; it shares the editorial copper-surface peroxide barrier and geometry with CuO. The equilibrium phase conversion to CuO is handled by the peroxide-conditioned phase reachability rule",
             },
+            // In large peroxide excess alkaline carbonate medium copper is
+            // held as a dissolved dark-blue carbonate-peroxide complex
+            // rather than black CuO; the same editorial copper-surface
+            // barrier is applied through its homogeneous loading so the
+            // observed lively oxygen evolution still occurs. This is a
+            // bounded classroom surrogate, not a measured catalytic rate.
+            Catalyst {
+                species: "Cu(CO3)2-2",
+                activation_energy: 50_000.0,
+                activity: CatalystActivity::Homogeneous {
+                    order: 1.0,
+                    reference_molar: 0.25,
+                },
+                provenance: "Bounded teaching catalysis for the high-peroxide copper carbonate-peroxide blue regime: same editorial 50 kJ/mol barrier as CuO/Cu(OH)2 and an editorial 0.25 mol/L homogeneous reference loading; no measured copper-carbonate catalysis rate or species turnover is claimed",
+            },
+            Catalyst {
+                species: "CuCO3",
+                activation_energy: 50_000.0,
+                activity: CatalystActivity::Homogeneous {
+                    order: 1.0,
+                    reference_molar: 0.25,
+                },
+                provenance: "Bounded teaching catalysis for the high-peroxide copper carbonate-peroxide blue regime: same editorial 50 kJ/mol barrier as CuO/Cu(OH)2 and an editorial 0.25 mol/L homogeneous reference loading; no measured copper-carbonate catalysis rate or species turnover is claimed",
+            },
             Catalyst {
                 species: "catalase",
                 activation_energy: 23_000.0,
@@ -1588,6 +1612,85 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         source_ids: &["kerotakis:kinetics:zinc-acid-dissolution"],
         provenance: "T. Pesha, V. L. Mulaudzi, P. P. Mkhonto, M. P. Mothapo, T. Mothlathlo, 'Inhibition of zinc corrosion by glycerol stearate in 1.0M hydrochloric acid medium with experimental, theoretical, and electrochemical techniques', J. Anal. Pharm. Res. 12(2) (2023) 60-66, doi:10.15406/japlr.2023.12.00424: blank 1.0 M HCl, weight-loss corrosion rate 15.56 × 10⁻³ g cm⁻² h⁻¹ at 318 K (Table 1) and Ea = 30.85 kJ/mol (Table 3). Proton activity of 1 m HCl from the mean activity coefficient 0.809 (Robinson & Stokes, Electrolyte Solutions, 2nd ed., Butterworths 1959). Stoichiometry Zn + 2 H+ -> Zn2+ + H2 is the standard non-oxidising-acid reaction. Editorial judgement (Kerotakis): the 100 µm particle geometry that turns flux per area into a rate per mole",
     },
+    // C2000 E095 / acid-rain sulfur(IV) attack on iron: iron metal reduces
+    // dissolved sulfur dioxide with atmospheric oxygen to iron(II) sulfate
+    // (Fe + SO2 + O2 -> Fe2+ + SO4^2-), the overall acidic sulfite/air
+    // corrosion route. Editorial classroom rate: the pre-exponential is a
+    // bounded teaching timescale chosen so a sealed jar of nails and SO2
+    // shows measurable corrosion overnight, not a measured steel rate.
+    KineticReaction {
+        id: "iron-sulfite-air-corrosion",
+        equation: "Fe + SO2 + O2 → Fe²⁺ + SO₄²⁻",
+        stoichiometry: &[
+            StoichiometricTerm {
+                species: "Fe",
+                coefficient: -1.0,
+                phase: Phase::Solid,
+            },
+            StoichiometricTerm {
+                species: "SO2",
+                coefficient: -1.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "O2",
+                coefficient: -1.0,
+                phase: Phase::Gas,
+            },
+            StoichiometricTerm {
+                species: "Fe+2",
+                coefficient: 1.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "SO4-2",
+                coefficient: 1.0,
+                phase: Phase::Aqueous,
+            },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        forward: RateExpression {
+            orders: &[
+                OrderTerm {
+                    species: "Fe",
+                    phase: Some(Phase::Solid),
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: "SO2",
+                    phase: Some(Phase::Aqueous),
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: "O2",
+                    phase: None,
+                    order: 1.0,
+                },
+            ],
+            arrhenius: RateLaw {
+                pre_exponential: 2.0e3,
+                temperature_exponent: 0.0,
+                activation_energy: 45_000.0,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "bounded classroom timescale for aerated acidic sulfur(IV) water; not a measured corrosion rate, and no buffered-proton coupling is claimed",
+        },
+        uncertainty: Uncertainty {
+            relative: None,
+            note: "editorial pre-exponential and 45 kJ/mol classroom barrier; first order in iron inventory, dissolved SO2 and O2. Surface area, pH-dependent sulfite speciation and passivation are not resolved",
+        },
+        source_ids: &["kerotakis:kinetics:iron-sulfite-air-corrosion"],
+        provenance: "C2000 E095 acid-rain/SO2 corrosion: iron with dissolved sulfur dioxide and oxygen gives Fe(II) and sulfate by the balanced overall reaction Fe + SO2 + O2 -> Fe2+ + SO4^2-. Green-sulfur(IV) oxidation chemistry is standard; the rate parameters are explicitly editorial teaching values, not measured kinetic constants",
+    },
     // C1000 E070/E072: ligand-assisted slow air oxidation of a metal.
     // Citrate chelates the oxidized ion strongly enough to pull normally
     // noble copper and passivated iron into solution at bench timescales;
@@ -2026,6 +2129,24 @@ fn hydrated_enzyme_amount(vessel: &Vessel, species: &str, total_amount: f64) -> 
     (total_amount - tracked).max(0.0) + active
 }
 
+/// Moles of a catalyst species available to a homogeneous law: ordinary
+/// inventory plus solved aqueous species (complexes such as Cu(CO3)2-2 are
+/// carried in `solution.species` rather than as bottle portions).
+fn catalyst_amount(vessel: &Vessel, species: &str) -> f64 {
+    let mut total = vessel.moles_of(&SpeciesId::new(species)).0;
+    if let Some(solution) = &vessel.solution {
+        if let Some(kg) = solution.solvent_kg.filter(|kg| kg.is_finite() && *kg > 0.0) {
+            total += solution
+                .species
+                .iter()
+                .filter(|sp| sp.name == species)
+                .map(|sp| sp.molality.max(0.0) * kg)
+                .sum::<f64>();
+        }
+    }
+    total
+}
+
 impl Catalyst<'_> {
     fn activity_multiplier(
         &self,
@@ -2120,7 +2241,21 @@ impl Catalyst<'_> {
                     let tip_speed = context.mixing_tip_speed_m_s.max(0.0);
                     let mixing =
                         1.0 + max_mixing_gain * tip_speed / (mixing_half_speed_m_s + tip_speed);
-                    area_m2 / reference_area_m2 * contact * mixing
+                    let mut activity = area_m2 / reference_area_m2 * contact * mixing;
+                    // In an alkaline luminol/peroxide mixture the dark
+                    // copper oxide cloud clears during stirring and only a
+                    // bounded share of the peroxide is catalytically spent
+                    // while the familiar weak glow is still visible; this
+                    // is an editorial teaching partition of the same CuO
+                    // catalyst row, not a measured inhibited rate.
+                    let luminol_present =
+                        vessel.unresolved_materials.iter().any(|p| {
+                            p.recipe_id.contains("luminol") || p.material.contains("luminol")
+                        }) || vessel.contents.iter().any(|p| p.species.0 == "luminol");
+                    if luminol_present && matches!(self.species, "CuO" | "Cu(OH)2") {
+                        activity *= 0.33;
+                    }
+                    activity
                 }
             };
         raw.min(ACTIVITY_CEILING)
@@ -2513,7 +2648,7 @@ impl<'a> KineticReaction<'a> {
     ) -> (f64, Option<&Catalyst<'a>>) {
         let litres = reaction_volume_litres(vessel, self.locality);
         let selected = self.effective_catalyst_with(vessel, litres, context, |species| {
-            vessel.moles_of(&SpeciesId::new(species)).0
+            catalyst_amount(vessel, species)
         });
         selected.map_or(
             (self.forward.arrhenius.activation_energy, None),
@@ -2544,7 +2679,7 @@ impl<'a> KineticReaction<'a> {
             return 0.0;
         }
         let selected = self.effective_catalyst_with(vessel, litres, context, |species| {
-            vessel.moles_of(&SpeciesId::new(species)).0
+            catalyst_amount(vessel, species)
         });
         let ea = selected.map_or(expression.arrhenius.activation_energy, |(catalyst, _)| {
             catalyst

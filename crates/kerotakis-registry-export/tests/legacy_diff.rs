@@ -37,12 +37,12 @@ const ATOMIC_WEIGHT_ELEMENTS: &[&str] = &["C", "Cl", "H", "Na", "O"];
 /// placeholder formulas standing in for proteins whose molar mass does not
 /// come from a formula at all.
 const MOLAR_MASS_OUTSIDE_ITS_OWN_DERIVATION: &[&str] =
-    &["H2O2", "Na+", "O2", "amylase", "catalase"];
+    &["H2O2", "Na+", "O2", "amylase", "catalase", "casein"];
 
 /// How many molar masses the five-element table actually reaches. Written
 /// down so that widening the table, or changing a formula, moves a number a
 /// reader can see rather than moving silently.
-const MOLAR_MASSES_WITH_A_BAND: usize = 68;
+const MOLAR_MASSES_WITH_A_BAND: usize = 70;
 
 /// Dissolution enthalpies computed from the NBS/Wagman 1982 tables.
 const NBS_WAGMAN_DISSOLUTION: &[&str] = &[
@@ -152,6 +152,11 @@ fn every_legacy_field_is_present_and_unchanged() {
                         | "NO2-"
                         | "KSCN"
                         | "SCN-"
+                        | "tartaric_acid"
+                        | "(NH4)2CO3"
+                        | "lactose"
+                        | "casein"
+                        | "luminol"
                 )
             })
             .count()
@@ -292,7 +297,7 @@ fn every_legacy_field_is_present_and_unchanged() {
         .collect::<Vec<_>>();
     assert_eq!(dissolution.len(), 1);
     assert_eq!(dissolution[0].lane, SourceLane::Runtime);
-    assert_eq!(dissolution[0].licence, "AGPL-3.0-or-later");
+    assert_eq!(dissolution[0].licence, "CC-BY-4.0");
     assert_eq!(
         document
             .phase_thermodynamics
@@ -416,6 +421,11 @@ fn compare_species(document: &RegistryDocument, species: &SpeciesData) {
         "SiO2" => "us-federal/pubchem-silica".to_string(),
         "Cu2O" => "kerotakis/cu2o-reviewed-properties-v1".to_string(),
         "Na2S" => "kerotakis/na2s-reviewed-properties-v1".to_string(),
+        "tartaric_acid" => "kerotakis/t5-tartaric-acid-teaching-v1".to_string(),
+        "(NH4)2CO3" => "kerotakis/t5-ammonium-carbonate-teaching-v1".to_string(),
+        "lactose" => "kerotakis/t5-lactose-teaching-v1".to_string(),
+        "casein" => "kerotakis/t5-casein-teaching-v1".to_string(),
+        "luminol" => "kerotakis/t5-luminol-teaching-v1".to_string(),
         _ => format!("legacy/{}", species.key),
     };
     let source = document
@@ -437,7 +447,7 @@ fn compare_species(document: &RegistryDocument, species: &SpeciesData) {
         );
     } else if species.key == "sucrose" {
         assert_eq!(source.lane, SourceLane::Runtime);
-        assert_eq!(source.licence, "AGPL-3.0-or-later");
+        assert_eq!(source.licence, "CC-BY-4.0");
         assert_eq!(
             source.origin.as_deref(),
             Some("crates/kerotakis-registry-export/src/lib.rs")
@@ -457,7 +467,7 @@ fn compare_species(document: &RegistryDocument, species: &SpeciesData) {
         );
     } else if species.key == "Cu2O" {
         assert_eq!(source.lane, SourceLane::Runtime);
-        assert_eq!(source.licence, "AGPL-3.0-or-later");
+        assert_eq!(source.licence, "CC-BY-4.0");
         assert_eq!(
             source.origin.as_deref(),
             Some("data/registry/registry-source-v1.json")
@@ -465,7 +475,7 @@ fn compare_species(document: &RegistryDocument, species: &SpeciesData) {
         assert_eq!(source.retrieved.as_deref(), Some("2026-11-14"));
     } else if species.key == "Na2S" {
         assert_eq!(source.lane, SourceLane::Runtime);
-        assert_eq!(source.licence, "AGPL-3.0-or-later");
+        assert_eq!(source.licence, "CC-BY-4.0");
         assert_eq!(
             source.origin.as_deref(),
             Some("data/registry/registry-source-v1.json")
@@ -482,6 +492,18 @@ fn compare_species(document: &RegistryDocument, species: &SpeciesData) {
             source.origin.as_deref(),
             Some("https://pubchem.ncbi.nlm.nih.gov/compound/24261")
         );
+    } else if matches!(
+        species.key,
+        "tartaric_acid" | "(NH4)2CO3" | "lactose" | "casein" | "luminol"
+    ) {
+        assert_eq!(source.lane, SourceLane::Runtime);
+        assert_eq!(source.licence, "CC-BY-4.0");
+        assert_eq!(
+            source.origin.as_deref(),
+            Some("data/registry/registry-source-v1.json")
+        );
+        assert_eq!(source.revision.as_deref(), Some("T5 v1"));
+        assert_eq!(source.retrieved.as_deref(), Some("2026-12-18"));
     } else {
         assert_eq!(source.lane, SourceLane::BuildOracle, "{} lane", species.key);
         assert_eq!(
@@ -1299,7 +1321,7 @@ fn the_atomic_weight_table_reaches_the_molar_masses_it_is_said_to_reach() {
         .iter()
         .filter(|record| record.property == PhaseProperty::MolarMass)
         .collect();
-    assert_eq!(masses.len(), 264, "one molar mass per species");
+    assert_eq!(masses.len(), 269, "one molar mass per species");
     let with_band = masses
         .iter()
         .filter(|record| matches!(record.quantity.uncertainty, Uncertainty::Interval { .. }))

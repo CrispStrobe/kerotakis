@@ -5500,53 +5500,6 @@
    }
   },
   {
-   "key": "tartaric_acid",
-   "name": "L-tartaric acid",
-   "name_de": "L-Weinsäure",
-   "name_fr": "acide L-tartrique",
-   "formula": "C4H6O6",
-   "phase": "solid",
-   "molar_mass": 150.086,
-   "density": 1.76,
-   "heat_capacity": 0.0,
-   "formation_enthalpy_kj": -1282.4,
-   "melting_k": 443.0,
-   "boiling_k": null,
-   "decomposition_k": null,
-   "flame_colour": null,
-   "appearance": "white",
-   "solubility_g_per_100g_20c": 139.0,
-   "medium": null,
-   "tiers": {
-    "molar_mass": {
-     "tier": "primary",
-     "source": "iupac-ciaaw-2021",
-     "method": "computed from formula"
-    },
-    "density": {
-     "tier": "secondary_quoted",
-     "source": "crc-97"
-    },
-    "heat_capacity": {
-     "tier": "estimated",
-     "source": "kopp-1865",
-     "method": "Kopp's rule from the formula, at runtime"
-    },
-    "formation_enthalpy": {
-     "tier": "secondary_quoted",
-     "source": "nbs-1982-via-crc"
-    },
-    "transitions": {
-     "tier": "secondary_quoted",
-     "source": "crc-97"
-    },
-    "solubility_20c": {
-     "tier": "secondary_quoted",
-     "source": "crc-97"
-    }
-   }
-  },
-  {
    "key": "sulfamic_acid",
    "name": "sulfamic acid",
    "name_de": "Amidosulfonsäure",

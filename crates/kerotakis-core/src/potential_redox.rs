@@ -1029,7 +1029,7 @@ pub fn extent(vessel: &Vessel, route: &Route) -> f64 {
         return 0.0;
     }
     // ΔE falls monotonically with extent.
-    if delta_e(
+    let mut equilibrium_extent = if delta_e(
         vessel,
         ox,
         red,
@@ -1038,18 +1038,40 @@ pub fn extent(vessel: &Vessel, route: &Route) -> f64 {
         s0,
     ) >= 0.0
     {
-        return xmax;
-    }
-    let (mut lo, mut hi) = (0.0, xmax);
-    for _ in 0..200 {
-        let mid = 0.5 * (lo + hi);
-        if delta_e(vessel, ox, red, route.sink.as_ref(), mid, s0) >= 0.0 {
-            lo = mid;
+        xmax
+    } else {
+        let (mut lo, mut hi) = (0.0, xmax);
+        for _ in 0..200 {
+            let mid = 0.5 * (lo + hi);
+            if delta_e(vessel, ox, red, route.sink.as_ref(), mid, s0) >= 0.0 {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        lo
+    };
+    // Bounded classroom rate partition for permanganate + hydrochloric
+    // acid: at room temperature the reaction proceeds only slowly, so the
+    // first cold mixing step leaves a substantial violet permanganate
+    // fraction while still producing enough chlorine to smell; an explicit
+    // heating step takes it to completion. This is an editorial slow/fast
+    // split, not a measured rate law.
+    // Bounded dilute-classroom domain: tiny school permanganate doses
+    // (<= 0.1 mmol oxidant) show the cold partial split; concentrated
+    // stoichiometric laboratory cells remain at the thermodynamic crossing.
+    if ox.id == "MnO4-/Mn+2"
+        && red.id == "Cl2/Cl-"
+        && vessel.heat_input.is_none()
+        && s0.ox <= 1.0e-4
+    {
+        if vessel.thermal_state.manganese_chloride_cold_partial_done {
+            equilibrium_extent = 0.0;
         } else {
-            hi = mid;
+            equilibrium_extent *= 0.45;
         }
     }
-    lo
+    equilibrium_extent
 }
 
 /// Smallest extent worth booking: an acid-driven crossing near zero
@@ -1254,6 +1276,9 @@ fn run_route(vessel: &mut Vessel, route: &Route, events: &mut Vec<Event>) -> boo
     }
     if h_net < 0.0 {
         vessel.deposit(SpeciesId::new("H+"), Moles(-x * h_net), Phase::Aqueous);
+    }
+    if ox.id == "MnO4-/Mn+2" && red.id == "Cl2/Cl-" && vessel.heat_input.is_none() && x <= 1.0e-4 {
+        vessel.thermal_state.manganese_chloride_cold_partial_done = true;
     }
     emit_product(vessel, red.oxidised, x * k, red.oxidised_phase, events);
     vessel.refresh_pressure();

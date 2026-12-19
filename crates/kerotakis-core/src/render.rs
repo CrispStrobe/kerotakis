@@ -1379,6 +1379,85 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                 ],
             ),
         },
+        Event::FoamRemoved {
+            vessel,
+            volume_liters,
+        } => match register.level() {
+            1 => locale.fill(
+                "event.foam-removed.lv1",
+                "The foam is removed from {vessel} with the spoon.",
+                &[("vessel", &vessel.to_string())],
+            ),
+            _ => locale.fill(
+                "event.foam-removed.lv3",
+                "{vessel}: spoon removed {volume} L of foam from the surface",
+                &[
+                    ("vessel", &vessel.to_string()),
+                    ("volume", &locale.number(format!("{volume_liters:.3}"))),
+                ],
+            ),
+        },
+        Event::Wiped {
+            from,
+            to,
+            species,
+            moles,
+        } => match register.level() {
+            1 => locale.fill(
+                "event.wiped.lv1",
+                "Wiping {from} onto {to} leaves dark {species} spots on the paper.",
+                &[
+                    ("from", &from.to_string()),
+                    ("to", &to.to_string()),
+                    ("species", crate::species::english_name(&species.0)),
+                ],
+            ),
+            _ => locale.fill(
+                "event.wiped.lv3",
+                "{from} → {to}: wiping transfers {moles} mol {species} deposit onto the paper",
+                &[
+                    ("from", &from.to_string()),
+                    ("to", &to.to_string()),
+                    ("moles", &locale.number(format!("{:.6}", moles.0))),
+                    ("species", crate::species::english_name(&species.0)),
+                ],
+            ),
+        },
+        Event::Dipped {
+            vessel,
+            water,
+            litres,
+            hiss,
+        } => match register.level() {
+            1 if *hiss => locale.fill(
+                "event.dipped.lv1-hiss",
+                "Water from {water} rises into {vessel} and hisses inside it!",
+                &[("vessel", &vessel.to_string()), ("water", &water.to_string())],
+            ),
+            1 => locale.fill(
+                "event.dipped.lv1",
+                "Water from {water} rises into {vessel}.",
+                &[("vessel", &vessel.to_string()), ("water", &water.to_string())],
+            ),
+            _ if *hiss => locale.fill(
+                "event.dipped.lv3-hiss",
+                "{vessel} dipped in {water}: {litres} L water driven up into the vessel with a sharp hiss; internal pressure is below the surrounding water pressure",
+                &[
+                    ("vessel", &vessel.to_string()),
+                    ("water", &water.to_string()),
+                    ("litres", &locale.number(format!("{litres:.3}"))),
+                ],
+            ),
+            _ => locale.fill(
+                "event.dipped.lv3",
+                "{vessel} dipped in {water}: {litres} L water driven up into the vessel; internal pressure is below the surrounding water pressure",
+                &[
+                    ("vessel", &vessel.to_string()),
+                    ("water", &water.to_string()),
+                    ("litres", &locale.number(format!("{litres:.3}"))),
+                ],
+            ),
+        },
         Event::SurfaceSpread {
             vessel,
             material,
@@ -2437,6 +2516,86 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                         "event.smelled.lv3",
                         "{vessel}: waft (taught technique — never a direct huff): {list}. Odour words are editorial curation in the qualitative-analysis register",
                         &[("vessel", &vessel.to_string()), ("list", &list.join("; ").to_string())],
+                    ),
+                }
+            }
+        }
+        Event::Tasted { vessel, notes } => {
+            let list: Vec<String> = notes
+                .iter()
+                .map(|key| crate::sensory::note_text(key, locale))
+                .filter(|text| !text.is_empty())
+                .collect();
+            if list.is_empty() {
+                match register.level() {
+                    1 => locale.fill(
+                        "event.tasted.lv1-none",
+                        "You cautiously taste {vessel} — nothing the taste channel can report.",
+                        &[("vessel", &vessel.to_string())],
+                    ),
+                    _ => locale.fill(
+                        "event.tasted.lv2-none",
+                        "{vessel}: no bounded taste reading for this mixture",
+                        &[("vessel", &vessel.to_string())],
+                    ),
+                }
+            } else {
+                let joined = list.join("; ");
+                match register.level() {
+                    1 => locale.fill(
+                        "event.tasted.lv1",
+                        "You cautiously taste {vessel} — {list}.",
+                        &[("vessel", &vessel.to_string()), ("list", &joined)],
+                    ),
+                    2 => locale.fill(
+                        "event.tasted.lv2",
+                        "{vessel}: tasted — {list}",
+                        &[("vessel", &vessel.to_string()), ("list", &joined)],
+                    ),
+                    _ => locale.fill(
+                        "event.tasted.lv3",
+                        "{vessel}: taste channel (bounded classroom teaching observation, not a flavour assay or human-safety claim): {list}.",
+                        &[("vessel", &vessel.to_string()), ("list", &joined)],
+                    ),
+                }
+            }
+        }
+        Event::Felt { vessel, notes } => {
+            let list: Vec<String> = notes
+                .iter()
+                .map(|key| crate::sensory::note_text(key, locale))
+                .filter(|text| !text.is_empty())
+                .collect();
+            if list.is_empty() {
+                match register.level() {
+                    1 => locale.fill(
+                        "event.felt.lv1-none",
+                        "You rub a drop of {vessel} between your fingers — no tactile reading.",
+                        &[("vessel", &vessel.to_string())],
+                    ),
+                    _ => locale.fill(
+                        "event.felt.lv2-none",
+                        "{vessel}: no bounded tactile reading for this liquid",
+                        &[("vessel", &vessel.to_string())],
+                    ),
+                }
+            } else {
+                let joined = list.join("; ");
+                match register.level() {
+                    1 => locale.fill(
+                        "event.felt.lv1",
+                        "You rub {vessel} between your fingers — {list}.",
+                        &[("vessel", &vessel.to_string()), ("list", &joined)],
+                    ),
+                    2 => locale.fill(
+                        "event.felt.lv2",
+                        "{vessel}: skin rub test — {list}",
+                        &[("vessel", &vessel.to_string()), ("list", &joined)],
+                    ),
+                    _ => locale.fill(
+                        "event.felt.lv3",
+                        "{vessel}: tactile rub-test channel (bounded classroom teaching observation over aqueous alkaline state, not a measured skin sensation): {list}.",
+                        &[("vessel", &vessel.to_string()), ("list", &joined)],
                     ),
                 }
             }

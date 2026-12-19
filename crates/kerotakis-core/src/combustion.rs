@@ -542,7 +542,6 @@ fn air(vessel: &Vessel) -> Air {
 /// fraction. A vessel that is ALREADY below the limit returns zero or
 /// less: that is the carbon-dioxide extinguisher, and it needs no
 /// special case.
-
 #[cfg(test)]
 fn oxygen_limited_extent(fuel: &Fuel, oxygen: f64, total: f64) -> f64 {
     let f = LIMITING_OXYGEN_FRACTION;
@@ -573,9 +572,13 @@ fn burnable(vessel: &Vessel) -> Vec<(&'static Fuel, f64)> {
     if has_liquid_water(vessel) || vessel.label == "tea_light" || crate::paper::is_paper(vessel) {
         return Vec::new();
     }
+    let sugar_barrier = vessel.ignition
+        && vessel.thermal_state.sugar_ignition_barrier
+        && crate::material::charring_catalyst_fraction(vessel).is_none();
     FUELS
         .iter()
         .filter(|fuel| vessel.temperature.0 >= fuel.autoignition_k)
+        .filter(|fuel| !(sugar_barrier && fuel.species == "sucrose"))
         .filter_map(|fuel| {
             let moles = vessel.moles_of(&SpeciesId::new(fuel.species)).0;
             (moles > crate::OBSERVABLE_MOLES).then_some((fuel, moles))
@@ -720,10 +723,17 @@ fn burn_condensed(
         // burned has left the vessel either way. Taking it from
         // `Phase::Solid` alone would have burned the diesel without
         // consuming it, and the ledger would have carried it forever.
-        vessel.withdraw(&id, Moles(extent));
+        vessel.withdraw_phases(
+            &id,
+            Moles(extent),
+            &[Phase::Solid, Phase::Liquid, Phase::Aqueous],
+        );
         let remaining = vessel.moles_of(&id);
         if char_moles > crate::OBSERVABLE_MOLES {
             vessel.deposit(SpeciesId::new("C"), Moles(char_moles), Phase::Solid);
+            if carbohydrate {
+                vessel.thermal_state.sucrose_charred = true;
+            }
         }
         events.push(Event::ReactionOccurred {
             vessel: vessel.id,
@@ -1431,6 +1441,17 @@ fn spark_flame(vessel: &mut Vessel) -> Option<Vec<Event>> {
         .as_ref()
         .and_then(crate::species::lookup)
         .and_then(|d| d.flame_colour)
+        .or_else(|| {
+            // Editorial bounded flame-appearance rows for volatile fuels
+            // whose small clean premixed flame is blue even though the
+            // registry optical table carries no measured emission colour.
+            // The class words are classroom observations, not measured
+            // spectra or flame temperatures.
+            burned
+                .as_ref()
+                .filter(|sp| matches!(sp.0.as_str(), "ethanol" | "methanol"))
+                .map(|_| "blue")
+        })
         .map(str::to_string);
     events.insert(
         0,

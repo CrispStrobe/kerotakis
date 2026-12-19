@@ -20,6 +20,38 @@ pub struct FoamObservation {
     pub half_life_seconds: f64,
 }
 
+/// Catalase-rich yeast suspension traps oxygen as a persistent foam layer
+/// even without a declared surfactant recipe. Bounded classroom foam
+/// parameters; no measured interfacial or drainage law is claimed.
+fn catalase_foam_stabilizer(vessel: &Vessel) -> Option<(f64, f64, f64, f64, f64)> {
+    let peroxide = vessel.contents.iter().any(|p| {
+        p.species.0 == "H2O2"
+            && matches!(
+                p.phase,
+                crate::species::Phase::Liquid | crate::species::Phase::Aqueous
+            )
+            && p.moles.0 > 1e-12
+    });
+    if !peroxide {
+        return None;
+    }
+    let catalase = vessel
+        .contents
+        .iter()
+        .any(|p| p.species.0 == "catalase" && p.moles.0 > 1e-12);
+    let yeast_amount = vessel
+        .unresolved_materials
+        .iter()
+        .filter(|portion| portion.recipe_id.contains("yeast"))
+        .map(|portion| portion.amount)
+        .sum::<f64>();
+    if yeast_amount <= 0.0 && !catalase {
+        return None;
+    }
+    let amount = yeast_amount.max(if catalase { 1.0 } else { 0.0 });
+    Some((0.35, 0.80, 90.0, 1.0, amount))
+}
+
 /// Decay existing foam over `seconds`, then trap a bounded fraction of the
 /// gas made in the vessel this step. Returns `None` for the no-soap control.
 ///
@@ -71,11 +103,19 @@ pub fn advance(vessel: &mut Vessel, seconds: f64, gas_moles: f64) -> Option<Foam
                 | MaterialRole::UvAttenuation { .. }
                 | MaterialRole::CharringCatalyst { .. }
                 | MaterialRole::SootCollector
+                | MaterialRole::PeroxideBleachEquivalent { .. }
+                | MaterialRole::LiquidColourTrace { .. }
+                | MaterialRole::AnthocyaninShelfLife { .. }
+                | MaterialRole::DoughMatrix { .. }
+                | MaterialRole::PeroxidaseSource { .. }
+                | MaterialRole::DissolvesInWater
+                | MaterialRole::HardWaterSequestrant { .. }
                 | MaterialRole::SurfaceTensionObject { .. }
                 | MaterialRole::SealedCell { .. } => None,
             })
         })
         .max_by(|a, b| a.0.total_cmp(&b.0));
+    let stabilizer = stabilizer.or_else(|| catalase_foam_stabilizer(vessel));
     let Some((efficiency, gas_fraction, half_life, saturation, amount)) = stabilizer else {
         vessel.foam = Default::default();
         return None;
@@ -84,6 +124,9 @@ pub fn advance(vessel: &mut Vessel, seconds: f64, gas_moles: f64) -> Option<Foam
     let decay = (-std::f64::consts::LN_2 * seconds.max(0.0) / half_life).exp();
     vessel.foam.trapped_gas_liters *= decay;
     let dose = (amount / saturation).clamp(0.0, 1.0);
+    if gas_moles > 0.0 && dose > 0.0 {
+        vessel.foam.removed_with_spoon = false;
+    }
     vessel.foam.trapped_gas_liters +=
         gas_moles.max(0.0) * ROOM_MOLAR_GAS_VOLUME_L * efficiency * dose;
     vessel.foam.volume_liters = vessel.foam.trapped_gas_liters / gas_fraction;

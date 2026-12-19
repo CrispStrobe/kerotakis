@@ -371,6 +371,27 @@ pub enum Operator {
     /// and volatile species; hazardous vapours come with the warning a
     /// real bench would enforce.
     Smell { vessel: VesselId },
+    /// Bounded taste channel over recognised food/drink mixtures. Refuses
+    /// laboratory mixtures with a localized note rather than tasting them.
+    Taste { vessel: VesselId },
+    /// Bounded tactile/skin-feel rub-test channel for aqueous solutions.
+    Feel { vessel: VesselId },
+    /// Remove the visible foam layer from a vessel with a spoon.
+    SkimFoam { vessel: VesselId },
+    /// Wipe loose surface deposits from one vessel onto a paper/substrate
+    /// receiver, transferring a bounded fraction of the solid deposit.
+    WipeSurface {
+        from: VesselId,
+        to: VesselId,
+        fraction: f64,
+    },
+    /// Dip a vessel mouth into a water vessel, releasing it underwater so
+    /// external pressure drives water up into a low-pressure or soluble-gas
+    /// filled vessel.
+    DipInWater { vessel: VesselId, water: VesselId },
+    /// Burn solid sulfur held in a suspended combustion spoon in the
+    /// covered jar over water, delivering sulfur dioxide to the jar.
+    BurnSpoon { vessel: VesselId },
     /// Draw the vessel's particle census — Johnstone's submicroscopic
     /// vertex, at whatever scale the contents earn.
     ///
@@ -1788,6 +1809,17 @@ pub enum Event {
         vessel: VesselId,
         notes: Vec<(SpeciesId, String)>,
     },
+    /// Bounded taste observation over a food/drink mixture, carrying note
+    /// keys rendered through the `[sense]` catalogue.
+    Tasted {
+        vessel: VesselId,
+        notes: Vec<String>,
+    },
+    /// Bounded tactile/skin-feel observation of an aqueous solution.
+    Felt {
+        vessel: VesselId,
+        notes: Vec<String>,
+    },
     /// The particle census of one vessel, as drawn.
     ///
     /// Carries the whole `Census` rather than a rendered string: the
@@ -2262,6 +2294,26 @@ pub enum Event {
         height_cm: f64,
         overflow_liters: f64,
         half_life_seconds: f64,
+    },
+    /// The visible foam layer was removed from the surface with a spoon.
+    FoamRemoved {
+        vessel: VesselId,
+        volume_liters: f64,
+    },
+    /// Wiping transferred loose solid deposit from one vessel to another.
+    Wiped {
+        from: VesselId,
+        to: VesselId,
+        species: SpeciesId,
+        moles: Moles,
+    },
+    /// Water was driven up into a vessel dipped underwater because its
+    /// internal pressure/headspace was below the surrounding water pressure.
+    Dipped {
+        vessel: VesselId,
+        water: VesselId,
+        litres: f64,
+        hiss: bool,
     },
     /// A recipe-declared surfactant dose pushed an existing floating powder
     /// layer away from the centre of a quiet liquid surface.

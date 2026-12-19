@@ -82,10 +82,13 @@ pub(crate) fn valid_opaque_clock_stock(vessel: &Vessel) -> bool {
 /// formula is explicitly a placeholder, not a molecule-count claim.
 pub(crate) fn clock_spectator(portion: &Portion) -> bool {
     let key = portion.species.0.as_str();
+    let elemental_metal = kerotakis_core::displacement::is_elemental_metal(key);
     let phase_ok = match key {
         "glucose" | "fructose" => matches!(portion.phase, Phase::Solid | Phase::Aqueous),
-        "cellulose" | "chlorophyll" => portion.phase == Phase::Solid,
+        "cellulose" | "chlorophyll" | "starch" => portion.phase == Phase::Solid,
         "pepsin" => portion.phase == Phase::Aqueous,
+        "H2O2" => matches!(portion.phase, Phase::Aqueous | Phase::Liquid),
+        _ if elemental_metal => portion.phase == Phase::Solid,
         _ => false,
     };
     if !phase_ok || !portion.moles.0.is_finite() || portion.moles.0 < 0.0 {
@@ -95,8 +98,18 @@ pub(crate) fn clock_spectator(portion: &Portion) -> bool {
         return kerotakis_core::enzyme::family_of(key).is_some()
             && species::lookup(&portion.species).is_some_and(|row| row.formula == "C");
     }
+    if key == "H2O2" {
+        return species::lookup(&portion.species).is_some_and(|row| row.formula == "H2O2");
+    }
+    if elemental_metal {
+        return species::lookup(&portion.species).is_some_and(|row| {
+            row.formula == key
+                && kerotakis_core::stoich::parse_formula(row.formula)
+                    .is_ok_and(|formula| formula.charge == 0.0)
+        });
+    }
     let expected = match key {
-        "cellulose" => "C6H10O5",
+        "cellulose" | "starch" => "C6H10O5",
         "chlorophyll" => "C55H72MgN4O5",
         _ => "C6H12O6",
     };

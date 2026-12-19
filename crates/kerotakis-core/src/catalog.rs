@@ -210,6 +210,8 @@ pub const NOT_CABINET: &[&str] = &[
     "ignite",
     "measure",
     "smell",
+    "taste",
+    "feel",
     "test",
     "titrate",
     "chromatograph",
@@ -221,6 +223,10 @@ pub const NOT_CABINET: &[&str] = &[
     "plug",
     "collect_gas",
     "pour_gas",
+    "skim",
+    "wipe",
+    "dip",
+    "burn_spoon",
 ];
 
 /// The last tier. Anything unclassified sits here rather than at zero.

@@ -146,6 +146,28 @@ const COMPOSERS: &[(&str, &str)] = &[
     ("states.rs", include_str!("../src/states.rs")),
     ("volatility.rs", include_str!("../src/volatility.rs")),
     ("kinetics.rs", include_str!("../src/kinetics.rs")),
+    ("locality.rs", include_str!("../src/locality.rs")),
+    (
+        "apparatus_geometry.rs",
+        include_str!("../src/apparatus_geometry.rs"),
+    ),
+    ("paper.rs", include_str!("../src/paper.rs")),
+    ("kit_apparatus.rs", include_str!("../src/kit_apparatus.rs")),
+    ("electrochem.rs", include_str!("../src/electrochem.rs")),
+    ("food.rs", include_str!("../src/food.rs")),
+    (
+        "surface_tension.rs",
+        include_str!("../src/surface_tension.rs"),
+    ),
+    (
+        "chemiluminescence.rs",
+        include_str!("../src/chemiluminescence.rs"),
+    ),
+    ("biopolymer.rs", include_str!("../src/biopolymer.rs")),
+    (
+        "thermal_chemistry.rs",
+        include_str!("../src/thermal_chemistry.rs"),
+    ),
     // `Provenance.routing` — why one engine answered and not another.
     // Not a refusal: this one is said BESIDE the numbers rather than
     // instead of them, and it was the third place a solver welded a

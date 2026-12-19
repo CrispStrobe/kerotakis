@@ -3509,6 +3509,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -3572,7 +3586,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           }
         ]
       }
@@ -3620,6 +3634,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -3683,7 +3711,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           }
         ]
       }
@@ -3731,6 +3759,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -3794,7 +3836,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           }
         ]
       }
@@ -3842,6 +3884,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -3905,7 +3961,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -3974,6 +4030,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -4037,7 +4107,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -4157,6 +4227,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -4220,7 +4304,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -4258,6 +4342,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -4321,7 +4419,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           }
         ]
       }
@@ -4369,6 +4467,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -4432,7 +4544,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -4470,6 +4582,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -4533,7 +4659,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           }
         ]
       }
@@ -4581,6 +4707,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -4644,7 +4784,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -4682,6 +4822,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -4745,7 +4899,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           }
         ]
       }
@@ -4793,6 +4947,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -4856,7 +5024,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -4894,6 +5062,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -4957,7 +5139,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -5026,6 +5208,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -5089,7 +5285,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -5127,6 +5323,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -5190,7 +5400,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -5307,6 +5517,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -5370,7 +5594,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -5408,6 +5632,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -5471,7 +5709,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -5603,6 +5841,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -5666,7 +5918,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -5704,6 +5956,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -5767,7 +6033,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -5797,6 +6063,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -5880,7 +6160,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           }
         ]
       }
@@ -5928,6 +6208,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -5991,7 +6285,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -6029,6 +6323,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -6092,7 +6400,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -6122,6 +6430,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -6205,7 +6527,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           }
         ]
       }
@@ -6253,6 +6575,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -6316,7 +6652,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -6354,6 +6690,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -6417,7 +6767,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -6447,6 +6797,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -6530,7 +6894,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           }
         ]
       }
@@ -6578,6 +6942,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -6641,7 +7019,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -6679,6 +7057,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -6742,7 +7134,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -6772,6 +7164,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -6855,7 +7261,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -6924,6 +7330,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -6987,7 +7407,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -7025,6 +7445,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -7088,7 +7522,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -7118,6 +7552,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -7201,7 +7649,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -7317,6 +7765,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -7380,7 +7842,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -7418,6 +7880,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -7481,7 +7957,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -7511,6 +7987,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -7594,7 +8084,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -7726,6 +8216,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -7789,7 +8293,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -7827,6 +8331,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -7890,7 +8408,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -7920,6 +8438,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -8003,7 +8535,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -8033,6 +8565,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -8116,7 +8662,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           }
         ]
       }
@@ -8164,6 +8710,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -8227,7 +8787,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -8265,6 +8825,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -8328,7 +8902,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -8358,6 +8932,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -8441,7 +9029,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -8471,6 +9059,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -8554,7 +9156,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           }
         ]
       }
@@ -8602,6 +9204,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -8665,7 +9281,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -8703,6 +9319,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -8766,7 +9396,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -8796,6 +9426,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -8879,7 +9523,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -8909,6 +9553,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -8992,7 +9650,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           }
         ]
       }
@@ -9040,6 +9698,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -9103,7 +9775,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -9141,6 +9813,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -9204,7 +9890,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -9234,6 +9920,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -9317,7 +10017,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -9347,6 +10047,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -9430,7 +10144,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -9499,6 +10213,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -9562,7 +10290,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -9600,6 +10328,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -9663,7 +10405,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -9693,6 +10435,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -9776,7 +10532,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -9806,6 +10562,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -9889,7 +10659,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -10006,6 +10776,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -10069,7 +10853,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -10107,6 +10891,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -10170,7 +10968,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -10200,6 +10998,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -10283,7 +11095,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -10313,6 +11125,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -10396,7 +11222,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -10528,6 +11354,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -10591,7 +11431,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -10629,6 +11469,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -10692,7 +11546,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -10722,6 +11576,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -10805,7 +11673,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -10835,6 +11703,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -10918,7 +11800,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -10948,6 +11830,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -11031,7 +11927,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           }
         ]
       }
@@ -11079,6 +11975,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -11142,7 +12052,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -11180,6 +12090,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -11243,7 +12167,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -11273,6 +12197,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -11356,7 +12294,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -11386,6 +12324,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -11469,7 +12421,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -11499,6 +12451,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -11582,7 +12548,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           }
         ]
       }
@@ -11630,6 +12596,20 @@
                     }
                   ]
                 ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -11693,7 +12673,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -11731,6 +12711,20 @@
               {
                 "en": "bubbles of gas are rising through it",
                 "key": "look.bubbling"
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
+                      }
+                    }
+                  ]
+                ]
               }
             ],
             "elapsed_s": 0.0,
@@ -11794,7 +12788,7 @@
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 298.15,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -11824,6 +12818,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -11907,7 +12915,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -11937,6 +12945,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -12020,7 +13042,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           },
           {
             "badges": [],
@@ -12050,6 +13072,20 @@
                           "en": "and so cloudy you cannot see through it",
                           "key": "look.clarity-opaque"
                         }
+                      }
+                    }
+                  ]
+                ]
+              },
+              {
+                "en": "without alcohol the anthocyanin indicator is fresh but will slowly fade over about {base} days",
+                "key": "look.anthocyanin-unstabilised",
+                "slots": [
+                  [
+                    "base",
+                    {
+                      "number": {
+                        "text": "7"
                       }
                     }
                   ]
@@ -12133,7 +13169,7 @@
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
+            "words": "The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment)."
           }
         ]
       }
@@ -13797,7 +14833,7 @@
             "badges": [],
             "boiling_point_k": 372.783185,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -13825,10 +14861,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -13982,7 +15014,7 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           }
         ]
       }
@@ -14138,7 +15170,7 @@
             "badges": [],
             "boiling_point_k": 372.783185,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -14166,10 +15198,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -14323,7 +15351,7 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
@@ -14500,7 +15528,7 @@
             "badges": [],
             "boiling_point_k": 372.783185,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -14528,10 +15556,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -14685,7 +15709,7 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
@@ -14910,7 +15934,7 @@
             "badges": [],
             "boiling_point_k": 372.783185,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -14938,10 +15962,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -15095,7 +16115,7 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
@@ -15435,7 +16455,7 @@
             "badges": [],
             "boiling_point_k": 372.783185,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -15463,10 +16483,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -15620,13 +16636,13 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
             "boiling_point_k": 373.15,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -15654,10 +16670,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -15811,7 +16823,7 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           }
         ]
       }
@@ -15967,7 +16979,7 @@
             "badges": [],
             "boiling_point_k": 372.783185,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -15995,10 +17007,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -16152,13 +17160,13 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
             "boiling_point_k": 373.15,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -16186,10 +17194,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -16343,7 +17347,7 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
@@ -16520,7 +17524,7 @@
             "badges": [],
             "boiling_point_k": 372.783185,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -16548,10 +17552,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -16705,13 +17705,13 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
             "boiling_point_k": 373.15,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -16739,10 +17739,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -16896,7 +17892,7 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
@@ -17121,7 +18117,7 @@
             "badges": [],
             "boiling_point_k": 372.783185,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -17149,10 +18145,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -17306,13 +18298,13 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
             "boiling_point_k": 373.15,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -17340,10 +18332,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -17497,7 +18485,7 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
@@ -17722,7 +18710,7 @@
             "badges": [],
             "boiling_point_k": 372.783185,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -17750,10 +18738,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -17907,13 +18891,13 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
             "boiling_point_k": 373.15,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -17941,10 +18925,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -18098,7 +19078,7 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
@@ -18438,7 +19418,7 @@
             "badges": [],
             "boiling_point_k": 372.783185,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -18466,10 +19446,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -18623,13 +19599,13 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
             "boiling_point_k": 373.15,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -18657,10 +19633,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -18814,13 +19786,13 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
             "boiling_point_k": 373.15,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -18848,10 +19820,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -19005,7 +19973,7 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           }
         ]
       }
@@ -19164,7 +20132,7 @@
             "badges": [],
             "boiling_point_k": 372.783185,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -19192,10 +20160,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -19349,13 +20313,13 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
-            "boiling_point_k": 369.715168,
+            "boiling_point_k": 369.715167,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -19366,7 +20330,7 @@
                     "colour",
                     {
                       "term": {
-                        "en": "colourless",
+                        "en": "brown",
                         "section": "appearance"
                       }
                     }
@@ -19385,8 +20349,8 @@
                 ]
               },
               {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
+                "en": "the iron turns reddish-brown in places where it rusts",
+                "key": "look.iron-rust-brown-coating"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -19464,7 +20428,7 @@
               {
                 "corroding": true,
                 "metal": "Fe",
-                "metal_in_oxide_fraction": 0.178007,
+                "metal_in_oxide_fraction": 0.178008,
                 "metal_in_oxide_moles": 0.003188,
                 "phrase": {
                   "en": "{percent}% of the tracked {metal} is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
@@ -19499,25 +20463,25 @@
             "label": "beaker",
             "layers": [
               {
-                "colour_word": "colourless",
+                "colour_word": "pink",
                 "name": "solution",
                 "species": "solution",
                 "srgb": [
-                  255,
-                  255,
-                  255
+                  236,
+                  223,
+                  219
                 ],
                 "volume_l": 0.1
               }
             ],
             "liquid": {
               "cloudiness": 0.318753,
-              "colour_word": "colourless",
+              "colour_word": "pink",
               "path_length_cm": 4.0,
               "srgb": [
-                255,
-                255,
-                255
+                236,
+                223,
+                219
               ],
               "volume_l": 0.1
             },
@@ -19548,7 +20512,7 @@
                 ]
               }
             ],
-            "pressure_pa": 89472.382892,
+            "pressure_pa": 89472.380902,
             "solids": [
               {
                 "colour_word": "grey",
@@ -19583,13 +20547,13 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and cloudy, bubbles of gas are rising through it, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is brown and cloudy, the iron turns reddish-brown in places where it rusts, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
-            "boiling_point_k": 369.715168,
+            "boiling_point_k": 369.715167,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -19600,7 +20564,7 @@
                     "colour",
                     {
                       "term": {
-                        "en": "colourless",
+                        "en": "brown",
                         "section": "appearance"
                       }
                     }
@@ -19619,8 +20583,8 @@
                 ]
               },
               {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
+                "en": "the iron turns reddish-brown in places where it rusts",
+                "key": "look.iron-rust-brown-coating"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -19698,7 +20662,7 @@
               {
                 "corroding": true,
                 "metal": "Fe",
-                "metal_in_oxide_fraction": 0.178007,
+                "metal_in_oxide_fraction": 0.178008,
                 "metal_in_oxide_moles": 0.003188,
                 "phrase": {
                   "en": "{percent}% of the tracked {metal} is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
@@ -19733,25 +20697,25 @@
             "label": "beaker",
             "layers": [
               {
-                "colour_word": "colourless",
+                "colour_word": "pink",
                 "name": "solution",
                 "species": "solution",
                 "srgb": [
-                  255,
-                  255,
-                  255
+                  236,
+                  223,
+                  219
                 ],
                 "volume_l": 0.1
               }
             ],
             "liquid": {
               "cloudiness": 0.318753,
-              "colour_word": "colourless",
+              "colour_word": "pink",
               "path_length_cm": 4.0,
               "srgb": [
-                255,
-                255,
-                255
+                236,
+                223,
+                219
               ],
               "volume_l": 0.1
             },
@@ -19782,7 +20746,7 @@
                 ]
               }
             ],
-            "pressure_pa": 89472.382892,
+            "pressure_pa": 89472.380902,
             "solids": [
               {
                 "colour_word": "grey",
@@ -19817,7 +20781,7 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and cloudy, bubbles of gas are rising through it, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is brown and cloudy, the iron turns reddish-brown in places where it rusts, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           }
         ]
       }
@@ -19973,7 +20937,7 @@
             "badges": [],
             "boiling_point_k": 372.783185,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -20001,10 +20965,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -20158,13 +21118,13 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
-            "boiling_point_k": 369.715168,
+            "boiling_point_k": 369.715167,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -20175,7 +21135,7 @@
                     "colour",
                     {
                       "term": {
-                        "en": "colourless",
+                        "en": "brown",
                         "section": "appearance"
                       }
                     }
@@ -20194,8 +21154,8 @@
                 ]
               },
               {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
+                "en": "the iron turns reddish-brown in places where it rusts",
+                "key": "look.iron-rust-brown-coating"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -20273,7 +21233,7 @@
               {
                 "corroding": true,
                 "metal": "Fe",
-                "metal_in_oxide_fraction": 0.178007,
+                "metal_in_oxide_fraction": 0.178008,
                 "metal_in_oxide_moles": 0.003188,
                 "phrase": {
                   "en": "{percent}% of the tracked {metal} is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
@@ -20308,25 +21268,25 @@
             "label": "beaker",
             "layers": [
               {
-                "colour_word": "colourless",
+                "colour_word": "pink",
                 "name": "solution",
                 "species": "solution",
                 "srgb": [
-                  255,
-                  255,
-                  255
+                  236,
+                  223,
+                  219
                 ],
                 "volume_l": 0.1
               }
             ],
             "liquid": {
               "cloudiness": 0.318753,
-              "colour_word": "colourless",
+              "colour_word": "pink",
               "path_length_cm": 4.0,
               "srgb": [
-                255,
-                255,
-                255
+                236,
+                223,
+                219
               ],
               "volume_l": 0.1
             },
@@ -20357,7 +21317,7 @@
                 ]
               }
             ],
-            "pressure_pa": 89472.382892,
+            "pressure_pa": 89472.380902,
             "solids": [
               {
                 "colour_word": "grey",
@@ -20392,13 +21352,13 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and cloudy, bubbles of gas are rising through it, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is brown and cloudy, the iron turns reddish-brown in places where it rusts, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
-            "boiling_point_k": 369.715168,
+            "boiling_point_k": 369.715167,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -20409,7 +21369,7 @@
                     "colour",
                     {
                       "term": {
-                        "en": "colourless",
+                        "en": "brown",
                         "section": "appearance"
                       }
                     }
@@ -20428,8 +21388,8 @@
                 ]
               },
               {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
+                "en": "the iron turns reddish-brown in places where it rusts",
+                "key": "look.iron-rust-brown-coating"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -20507,7 +21467,7 @@
               {
                 "corroding": true,
                 "metal": "Fe",
-                "metal_in_oxide_fraction": 0.178007,
+                "metal_in_oxide_fraction": 0.178008,
                 "metal_in_oxide_moles": 0.003188,
                 "phrase": {
                   "en": "{percent}% of the tracked {metal} is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
@@ -20542,25 +21502,25 @@
             "label": "beaker",
             "layers": [
               {
-                "colour_word": "colourless",
+                "colour_word": "pink",
                 "name": "solution",
                 "species": "solution",
                 "srgb": [
-                  255,
-                  255,
-                  255
+                  236,
+                  223,
+                  219
                 ],
                 "volume_l": 0.1
               }
             ],
             "liquid": {
               "cloudiness": 0.318753,
-              "colour_word": "colourless",
+              "colour_word": "pink",
               "path_length_cm": 4.0,
               "srgb": [
-                255,
-                255,
-                255
+                236,
+                223,
+                219
               ],
               "volume_l": 0.1
             },
@@ -20591,7 +21551,7 @@
                 ]
               }
             ],
-            "pressure_pa": 89472.382892,
+            "pressure_pa": 89472.380902,
             "solids": [
               {
                 "colour_word": "grey",
@@ -20626,7 +21586,7 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and cloudy, bubbles of gas are rising through it, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is brown and cloudy, the iron turns reddish-brown in places where it rusts, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           }
         ]
       }
@@ -20782,7 +21742,7 @@
             "badges": [],
             "boiling_point_k": 372.783185,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -20810,10 +21770,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -20967,13 +21923,13 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
-            "boiling_point_k": 369.715168,
+            "boiling_point_k": 369.715167,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -20984,7 +21940,7 @@
                     "colour",
                     {
                       "term": {
-                        "en": "colourless",
+                        "en": "brown",
                         "section": "appearance"
                       }
                     }
@@ -21003,8 +21959,8 @@
                 ]
               },
               {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
+                "en": "the iron turns reddish-brown in places where it rusts",
+                "key": "look.iron-rust-brown-coating"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -21082,7 +22038,7 @@
               {
                 "corroding": true,
                 "metal": "Fe",
-                "metal_in_oxide_fraction": 0.178007,
+                "metal_in_oxide_fraction": 0.178008,
                 "metal_in_oxide_moles": 0.003188,
                 "phrase": {
                   "en": "{percent}% of the tracked {metal} is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
@@ -21117,25 +22073,25 @@
             "label": "beaker",
             "layers": [
               {
-                "colour_word": "colourless",
+                "colour_word": "pink",
                 "name": "solution",
                 "species": "solution",
                 "srgb": [
-                  255,
-                  255,
-                  255
+                  236,
+                  223,
+                  219
                 ],
                 "volume_l": 0.1
               }
             ],
             "liquid": {
               "cloudiness": 0.318753,
-              "colour_word": "colourless",
+              "colour_word": "pink",
               "path_length_cm": 4.0,
               "srgb": [
-                255,
-                255,
-                255
+                236,
+                223,
+                219
               ],
               "volume_l": 0.1
             },
@@ -21166,7 +22122,7 @@
                 ]
               }
             ],
-            "pressure_pa": 89472.382892,
+            "pressure_pa": 89472.380902,
             "solids": [
               {
                 "colour_word": "grey",
@@ -21201,13 +22157,13 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and cloudy, bubbles of gas are rising through it, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is brown and cloudy, the iron turns reddish-brown in places where it rusts, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
-            "boiling_point_k": 369.715168,
+            "boiling_point_k": 369.715167,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -21218,7 +22174,7 @@
                     "colour",
                     {
                       "term": {
-                        "en": "colourless",
+                        "en": "brown",
                         "section": "appearance"
                       }
                     }
@@ -21237,8 +22193,8 @@
                 ]
               },
               {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
+                "en": "the iron turns reddish-brown in places where it rusts",
+                "key": "look.iron-rust-brown-coating"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -21316,7 +22272,7 @@
               {
                 "corroding": true,
                 "metal": "Fe",
-                "metal_in_oxide_fraction": 0.178007,
+                "metal_in_oxide_fraction": 0.178008,
                 "metal_in_oxide_moles": 0.003188,
                 "phrase": {
                   "en": "{percent}% of the tracked {metal} is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
@@ -21351,25 +22307,25 @@
             "label": "beaker",
             "layers": [
               {
-                "colour_word": "colourless",
+                "colour_word": "pink",
                 "name": "solution",
                 "species": "solution",
                 "srgb": [
-                  255,
-                  255,
-                  255
+                  236,
+                  223,
+                  219
                 ],
                 "volume_l": 0.1
               }
             ],
             "liquid": {
               "cloudiness": 0.318753,
-              "colour_word": "colourless",
+              "colour_word": "pink",
               "path_length_cm": 4.0,
               "srgb": [
-                255,
-                255,
-                255
+                236,
+                223,
+                219
               ],
               "volume_l": 0.1
             },
@@ -21400,7 +22356,7 @@
                 ]
               }
             ],
-            "pressure_pa": 89472.382892,
+            "pressure_pa": 89472.380902,
             "solids": [
               {
                 "colour_word": "grey",
@@ -21435,7 +22391,7 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and cloudy, bubbles of gas are rising through it, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is brown and cloudy, the iron turns reddish-brown in places where it rusts, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           }
         ]
       }
@@ -21591,7 +22547,7 @@
             "badges": [],
             "boiling_point_k": 372.783185,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -21619,10 +22575,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -21776,13 +22728,13 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
-            "boiling_point_k": 369.715168,
+            "boiling_point_k": 369.715167,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -21793,7 +22745,7 @@
                     "colour",
                     {
                       "term": {
-                        "en": "colourless",
+                        "en": "brown",
                         "section": "appearance"
                       }
                     }
@@ -21812,8 +22764,8 @@
                 ]
               },
               {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
+                "en": "the iron turns reddish-brown in places where it rusts",
+                "key": "look.iron-rust-brown-coating"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -21891,7 +22843,7 @@
               {
                 "corroding": true,
                 "metal": "Fe",
-                "metal_in_oxide_fraction": 0.178007,
+                "metal_in_oxide_fraction": 0.178008,
                 "metal_in_oxide_moles": 0.003188,
                 "phrase": {
                   "en": "{percent}% of the tracked {metal} is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
@@ -21926,25 +22878,25 @@
             "label": "beaker",
             "layers": [
               {
-                "colour_word": "colourless",
+                "colour_word": "pink",
                 "name": "solution",
                 "species": "solution",
                 "srgb": [
-                  255,
-                  255,
-                  255
+                  236,
+                  223,
+                  219
                 ],
                 "volume_l": 0.1
               }
             ],
             "liquid": {
               "cloudiness": 0.318753,
-              "colour_word": "colourless",
+              "colour_word": "pink",
               "path_length_cm": 4.0,
               "srgb": [
-                255,
-                255,
-                255
+                236,
+                223,
+                219
               ],
               "volume_l": 0.1
             },
@@ -21975,7 +22927,7 @@
                 ]
               }
             ],
-            "pressure_pa": 89472.382892,
+            "pressure_pa": 89472.380902,
             "solids": [
               {
                 "colour_word": "grey",
@@ -22010,13 +22962,13 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and cloudy, bubbles of gas are rising through it, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is brown and cloudy, the iron turns reddish-brown in places where it rusts, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
-            "boiling_point_k": 369.715168,
+            "boiling_point_k": 369.715167,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -22027,7 +22979,7 @@
                     "colour",
                     {
                       "term": {
-                        "en": "colourless",
+                        "en": "brown",
                         "section": "appearance"
                       }
                     }
@@ -22046,8 +22998,8 @@
                 ]
               },
               {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
+                "en": "the iron turns reddish-brown in places where it rusts",
+                "key": "look.iron-rust-brown-coating"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -22125,7 +23077,7 @@
               {
                 "corroding": true,
                 "metal": "Fe",
-                "metal_in_oxide_fraction": 0.178007,
+                "metal_in_oxide_fraction": 0.178008,
                 "metal_in_oxide_moles": 0.003188,
                 "phrase": {
                   "en": "{percent}% of the tracked {metal} is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
@@ -22160,25 +23112,25 @@
             "label": "beaker",
             "layers": [
               {
-                "colour_word": "colourless",
+                "colour_word": "pink",
                 "name": "solution",
                 "species": "solution",
                 "srgb": [
-                  255,
-                  255,
-                  255
+                  236,
+                  223,
+                  219
                 ],
                 "volume_l": 0.1
               }
             ],
             "liquid": {
               "cloudiness": 0.318753,
-              "colour_word": "colourless",
+              "colour_word": "pink",
               "path_length_cm": 4.0,
               "srgb": [
-                255,
-                255,
-                255
+                236,
+                223,
+                219
               ],
               "volume_l": 0.1
             },
@@ -22209,7 +23161,7 @@
                 ]
               }
             ],
-            "pressure_pa": 89472.382892,
+            "pressure_pa": 89472.380902,
             "solids": [
               {
                 "colour_word": "grey",
@@ -22244,7 +23196,7 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and cloudy, bubbles of gas are rising through it, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is brown and cloudy, the iron turns reddish-brown in places where it rusts, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           }
         ]
       }
@@ -22400,7 +23352,7 @@
             "badges": [],
             "boiling_point_k": 372.783185,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -22428,10 +23380,6 @@
                     }
                   ]
                 ]
-              },
-              {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -22585,13 +23533,13 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and clear, bubbles of gas are rising through it, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is colourless and clear, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
-            "boiling_point_k": 369.715168,
+            "boiling_point_k": 369.715167,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -22602,7 +23550,7 @@
                     "colour",
                     {
                       "term": {
-                        "en": "colourless",
+                        "en": "brown",
                         "section": "appearance"
                       }
                     }
@@ -22621,8 +23569,8 @@
                 ]
               },
               {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
+                "en": "the iron turns reddish-brown in places where it rusts",
+                "key": "look.iron-rust-brown-coating"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -22700,7 +23648,7 @@
               {
                 "corroding": true,
                 "metal": "Fe",
-                "metal_in_oxide_fraction": 0.178007,
+                "metal_in_oxide_fraction": 0.178008,
                 "metal_in_oxide_moles": 0.003188,
                 "phrase": {
                   "en": "{percent}% of the tracked {metal} is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
@@ -22735,25 +23683,25 @@
             "label": "beaker",
             "layers": [
               {
-                "colour_word": "colourless",
+                "colour_word": "pink",
                 "name": "solution",
                 "species": "solution",
                 "srgb": [
-                  255,
-                  255,
-                  255
+                  236,
+                  223,
+                  219
                 ],
                 "volume_l": 0.1
               }
             ],
             "liquid": {
               "cloudiness": 0.318753,
-              "colour_word": "colourless",
+              "colour_word": "pink",
               "path_length_cm": 4.0,
               "srgb": [
-                255,
-                255,
-                255
+                236,
+                223,
+                219
               ],
               "volume_l": 0.1
             },
@@ -22784,7 +23732,7 @@
                 ]
               }
             ],
-            "pressure_pa": 89472.382892,
+            "pressure_pa": 89472.380902,
             "solids": [
               {
                 "colour_word": "grey",
@@ -22819,13 +23767,13 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and cloudy, bubbles of gas are rising through it, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is brown and cloudy, the iron turns reddish-brown in places where it rusts, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           },
           {
             "badges": [],
-            "boiling_point_k": 369.715168,
+            "boiling_point_k": 369.715167,
             "boundary": "sealed",
-            "bubbling": true,
+            "bubbling": false,
             "bulk_objects": [],
             "clauses": [
               {
@@ -22836,7 +23784,7 @@
                     "colour",
                     {
                       "term": {
-                        "en": "colourless",
+                        "en": "brown",
                         "section": "appearance"
                       }
                     }
@@ -22855,8 +23803,8 @@
                 ]
               },
               {
-                "en": "bubbles of gas are rising through it",
-                "key": "look.bubbling"
+                "en": "the iron turns reddish-brown in places where it rusts",
+                "key": "look.iron-rust-brown-coating"
               },
               {
                 "en": "there is {what} at the bottom",
@@ -22934,7 +23882,7 @@
               {
                 "corroding": true,
                 "metal": "Fe",
-                "metal_in_oxide_fraction": 0.178007,
+                "metal_in_oxide_fraction": 0.178008,
                 "metal_in_oxide_moles": 0.003188,
                 "phrase": {
                   "en": "{percent}% of the tracked {metal} is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
@@ -22969,25 +23917,25 @@
             "label": "beaker",
             "layers": [
               {
-                "colour_word": "colourless",
+                "colour_word": "pink",
                 "name": "solution",
                 "species": "solution",
                 "srgb": [
-                  255,
-                  255,
-                  255
+                  236,
+                  223,
+                  219
                 ],
                 "volume_l": 0.1
               }
             ],
             "liquid": {
               "cloudiness": 0.318753,
-              "colour_word": "colourless",
+              "colour_word": "pink",
               "path_length_cm": 4.0,
               "srgb": [
-                255,
-                255,
-                255
+                236,
+                223,
+                219
               ],
               "volume_l": 0.1
             },
@@ -23018,7 +23966,7 @@
                 ]
               }
             ],
-            "pressure_pa": 89472.382892,
+            "pressure_pa": 89472.380902,
             "solids": [
               {
                 "colour_word": "grey",
@@ -23053,7 +24001,7 @@
             ],
             "temperature_k": 298.15,
             "volume": 0.5,
-            "words": "The liquid is colourless and cloudy, bubbles of gas are rising through it, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
+            "words": "The liquid is brown and cloudy, the iron turns reddish-brown in places where it rusts, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage."
           }
         ]
       }

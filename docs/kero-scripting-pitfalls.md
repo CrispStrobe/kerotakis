@@ -127,6 +127,40 @@ recording a gap.
   `Fe2O3 + 6 NaHSO4 -> ...` hot extraction, peroxide oxidation of Fe(OH)2 and
   `CuO + 2 NH4Cl -> CuCl2 + 2 NH3 + H2O`; check the log before claiming these
   still need a batch-specific script.
+- C2000 T6 readouts are state-driven: `taste vN` and `feel vN` are bounded
+  sensory verbs (lab mixtures/non-aqueous liquids refuse with a localized
+  note), dilute iodine names yellow/yellowish-brown, Mn(II) and dilute acidic
+  Fe(III) sulfate are practically colourless, Fe(III)-citrate is yellow,
+  copper-ammine is deep blue, and copper carbonate/peroxide excess is dark
+  blue. Luminol glow is gated by pH, oxidant, catalyst and dark copper clouds;
+  a sealed headspace of trapped room air is not described as bubbling unless
+  new gas is produced. Use the verb or state, not a label heuristic.
+- Closure-wave verbs and state reads: `skim vN` removes surface foam,
+  `wipe FROM TO fraction` moves an electrode-zone deposit to paper or another
+  surface, `dip TUBE WATER` dips a sealed inverted tube into a basin (drawing
+  water and absorbing HCl/NH3/SO2/H2S with a hiss), and `burn_spoon JAR`
+  burns solid sulfur in O2/air inside a covered jar to SO2 gas. Dense
+  `pour_gas` transfers only heavy gases (molar mass > 33), leaving N2/O2 in
+  the source; `seal` subtracts an existing dense layer from trapped room air.
+  `look` reports dissolution rate/ease clauses from addition temperature and
+  stirring (only for direct additions/pure solutes), foam/catalase and
+  soap-scum lather suppression, fresh sharp vs opened/vented weaker SO2 waft,
+  and indicator hue over weak trace colourant. Hot solids struck by liquid
+  hiss; NaHSO4 shows a yellow-brown melt above 455 K; over-burned anhydrite
+  stays a loose non-setting paste with water; sealed carbonate/weak-acid CO2
+  is released by a temperature-dependent clock and accelerates on warming.
+  Use the new verbs/state rather than dosing products directly; probe litmus
+  weak-acid bands with pH (pure water 7.00 is blue; pale violet anthocyanin
+  covers 4.5–6.5).
+
+- Luminol/luminescence readouts now track new `taste`/`feel` and closure-wave
+  verbs/states: carbonate addition after acid quenching restores glow, a fresh
+  weakly alkaline carbonate/ammonium buffer still glows faintly, dark copper
+  oxide clouds suppress then recover weakly on stirring, ferricyanide portions
+  show crystal trails, and electrolytic hypochlorite gives a blue flash/cloud.
+- `taste` and `feel` are bounded classroom channels for food/drink and
+  aqueous alkaline rubbing tests only; they refuse mixtures outside those
+  domains rather than inventing flavour or skin-corrosion numbers.
 
 ## 4. Solver notices are not failures
 

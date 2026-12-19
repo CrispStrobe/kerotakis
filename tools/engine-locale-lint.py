@@ -120,6 +120,7 @@ COMPOSERS = [
     # that blocks the ones it can, as a `Phrase` on its own events.
     ROOT / "crates/kerotakis-core/src/halogen_redox.rs",
     ROOT / "crates/kerotakis-core/src/sulfur_iv.rs",
+    ROOT / "crates/kerotakis-core/src/thermal_chemistry.rs",
     # `Provenance.routing` — why one dataset answered and not another —
     # was the third instance of the same defect, and it is composed in
     # four files rather than one: the aqueous router chooses the dataset,
@@ -146,6 +147,18 @@ COMPOSERS = [
     # the instrument that counts surfaces is the #505 shape once more, and
     # it is why the tail `", and {n} more"` outlived the I18N-10 sweep.
     ROOT / "crates/kerotakis-core/src/particles.rs",
+    # Electrode-local observations and hypochlorite luminol wording.
+    ROOT / "crates/kerotakis-core/src/electrochem.rs",
+    ROOT / "crates/kerotakis-core/src/chemiluminescence.rs",
+    ROOT / "crates/kerotakis-core/src/locality.rs",
+    ROOT / "crates/kerotakis-core/src/apparatus_geometry.rs",
+    ROOT / "crates/kerotakis-core/src/sensory.rs",
+    # C2000 shelf/food/biopolymer and paper/apparatus observations.
+    ROOT / "crates/kerotakis-core/src/food.rs",
+    ROOT / "crates/kerotakis-core/src/biopolymer.rs",
+    ROOT / "crates/kerotakis-core/src/surface_tension.rs",
+    ROOT / "crates/kerotakis-core/src/paper.rs",
+    ROOT / "crates/kerotakis-core/src/kit_apparatus.rs",
     # `kero explain` is a CLI command whose labels live in the ENGINE
     # catalogue under `[explain]`, because a CLI catalogue of its own would
     # make adding French three files per language instead of two. It is

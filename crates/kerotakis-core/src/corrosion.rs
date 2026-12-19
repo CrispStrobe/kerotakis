@@ -443,7 +443,10 @@ pub fn verdicts(vessel: &Vessel) -> Vec<Verdict> {
     if !has_liquid_water(vessel) || displacement_owns(vessel) {
         return Vec::new();
     }
-    let present = metals_present(vessel);
+    let present: Vec<&'static Couple> = metals_present(vessel)
+        .into_iter()
+        .filter(|couple| !crate::electrochem::owns_dissolved_metal(vessel, couple.reduced))
+        .collect();
     if present.is_empty() {
         return Vec::new();
     }

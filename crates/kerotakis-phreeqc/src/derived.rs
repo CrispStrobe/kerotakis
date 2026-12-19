@@ -153,6 +153,11 @@ fn oxyanion_groups() -> &'static [(&'static str, &'static str)] {
         // simulating both tables over all 141 registry compositions on
         // 2026-09-03: exactly one formula changes, and it is this one.
         ("NH3", "N(-3)"),
+        // Tartrate: tartaric acid C4H6O6 is a dicarboxylate whose C4H4O6
+        // unit is mastered by minteq.v4 as Tartarate-2 (with both reviewed
+        // protonation constants in the vendored USGS database). Try it
+        // before malate/acetate so the skeleton is never mis-split.
+        ("C4H4O6", "Tartarate"),
         // Malate before citrate/acetate: malic acid C4H6O5 is a
         // dicarboxylate whose C4H4O5 unit would otherwise be split into
         // two acetates by arithmetic. The reviewed minteq extension above
@@ -369,6 +374,10 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     // salt row, and protonation-specific names would add no observation
     // here. The split below keeps the native shares visible in the ledger.
     ("Malate", "malic_acid"),
+    // Tartrate's total books under the free acid identity; its three
+    // protolytic states share that registry row, matching the malate
+    // convention and the minteq.v4 protonation split below.
+    ("Tartarate", "tartaric_acid"),
     // minteq.v4's citrate master species is `Citrate-3`, which is not a
     // registry key; the registry books the fully deprotonated ion under
     // its formula, exactly as acetate books as CH3COO-. Without this the
@@ -729,6 +738,14 @@ pub const PROTONATION_SPLITS: &[(&str, &[(&str, &str)])] = &[
             ("H2(Malate)", "malic_acid"),
             ("H(Malate)-", "malic_acid"),
             ("Malate-2", "malic_acid"),
+        ],
+    ),
+    (
+        "Tartarate",
+        &[
+            ("H2(Tartarate)", "tartaric_acid"),
+            ("H(Tartarate)-", "tartaric_acid"),
+            ("Tartarate-2", "tartaric_acid"),
         ],
     ),
     // Hypochlorite, and here the split is not a convenience: pKa 7.57 sits
@@ -1136,7 +1153,7 @@ impl Derived {
                     info.elements.clone()
                 } else {
                     let Some(elements) =
-                        contribution_from_counts(info.composition.clone(), indexes)
+                        contribution_from_counts(info.composition.clone(), indexes, false)
                     else {
                         continue;
                     };
@@ -1337,7 +1354,7 @@ impl Derived {
                         && parts[0].1 == 1.0
                         && matches!(
                             parts[0].0.as_str(),
-                            "Malate" | "Lactate" | "Citrate" | "Acetate"
+                            "Malate" | "Tartarate" | "Lactate" | "Citrate" | "Acetate"
                         )
                 });
             let bounded_solid = matches!(s.standard_phase, Phase::Solid | Phase::Liquid)
@@ -1434,7 +1451,7 @@ fn extract_hexacyanoferrate(
     } else {
         return Some(None);
     };
-    let mut result = contribution_from_counts(rest, indexes)?;
+    let mut result = contribution_from_counts(rest, indexes, false)?;
     result.push((anion.to_string(), units));
     Some(Some(result))
 }
@@ -1503,6 +1520,8 @@ pub(crate) fn registry_solid_matching(
 /// protons; anything else unaccounted → unmappable).
 fn derive_contribution(formula: &str, indexes: [&DbIndex; 3]) -> Option<Vec<(String, f64)>> {
     let (base, _) = split_hydrate(formula);
+    let neutral_formula =
+        kerotakis_core::stoich::parse_formula(&base).is_ok_and(|formula| formula.charge == 0.0);
     let mut counts = parse_formula(&base)?;
     // Preserve the explicitly written ligand identity, not an empirical
     // C/N/S coincidence (thiourea, for example, is not ammonium thiocyanate).
@@ -1527,7 +1546,7 @@ fn derive_contribution(formula: &str, indexes: [&DbIndex; 3]) -> Option<Vec<(Str
             let mut result = if counts.is_empty() {
                 Vec::new()
             } else {
-                contribution_from_counts(counts, indexes)?
+                contribution_from_counts(counts, indexes, neutral_formula)?
             };
             result.push(("Thiocyanate".into(), ligands));
             return Some(result);
@@ -1539,7 +1558,7 @@ fn derive_contribution(formula: &str, indexes: [&DbIndex; 3]) -> Option<Vec<(Str
     if counts.len() == 2 && counts.get("C") == Some(&1.0) && counts.get("O") == Some(&2.0) {
         return Some(vec![("C".into(), 1.0)]);
     }
-    contribution_from_counts(counts, indexes)
+    contribution_from_counts(counts, indexes, neutral_formula)
 }
 
 /// The charge this element books into solution as, resolved without
@@ -1917,9 +1936,32 @@ fn extract_sulfide(counts: &mut BTreeMap<String, f64>, indexes: [&DbIndex; 3]) -
     Some(sulfur)
 }
 
+fn group_formula_charge(group_formula: &str) -> Option<f64> {
+    match group_formula {
+        "NH4" => Some(1.0),
+        "NH3" => Some(0.0),
+        "C6H5O7" => Some(-3.0),
+        "C4H4O6" => Some(-2.0),
+        "C4H4O5" => Some(-2.0),
+        "C3H5O3" => Some(-1.0),
+        "C2H3O2" => Some(-1.0),
+        "HCO3" => Some(-1.0),
+        "CO3" => Some(-2.0),
+        "NO3" => Some(-1.0),
+        "NO2" => Some(-1.0),
+        "SO4" => Some(-2.0),
+        "PO4" => Some(-3.0),
+        "MnO4" => Some(-1.0),
+        "Cr2O7" => Some(-2.0),
+        "CrO4" => Some(-2.0),
+        _ => None,
+    }
+}
+
 fn contribution_from_counts(
     mut counts: BTreeMap<String, f64>,
     indexes: [&DbIndex; 3],
+    neutral_formula: bool,
 ) -> Option<Vec<(String, f64)>> {
     let mut contrib: Vec<(String, f64)> = Vec::new();
 
@@ -1985,7 +2027,21 @@ fn contribution_from_counts(
                 && counts.iter().all(|(el, n)| {
                     let left = *n - sig.get(el).copied().unwrap_or(0.0);
                     left <= 1e-9 || el == "H"
-                });
+                })
+                && (!neutral_formula
+                    || group_formula_charge(group_formula).is_none_or(|charge| {
+                        let leftover_h = counts
+                            .iter()
+                            .map(|(el, n)| {
+                                if el == "H" {
+                                    (*n - sig.get(el).copied().unwrap_or(0.0)).max(0.0)
+                                } else {
+                                    0.0
+                                }
+                            })
+                            .sum::<f64>();
+                        charge >= 0.0 || (leftover_h + charge).abs() <= 1e-9
+                    }));
             let replace = match best {
                 None => true,
                 Some((_, _, _, _, best_consumed, best_atoms)) => {
@@ -2015,24 +2071,7 @@ fn contribution_from_counts(
         contrib.push((element.to_string(), fit * atoms));
         fitted_units.push(fit);
         cationic_group |= CATIONIC_GROUPS.contains(&group_formula);
-        let unit_charge = match group_formula {
-            "NH4" => Some(1.0),
-            "NH3" => Some(0.0),
-            "C6H5O7" => Some(-3.0),
-            "C4H4O5" => Some(-2.0),
-            "C3H5O3" => Some(-1.0),
-            "C2H3O2" => Some(-1.0),
-            "HCO3" => Some(-1.0),
-            "CO3" => Some(-2.0),
-            "NO3" => Some(-1.0),
-            "NO2" => Some(-1.0),
-            "SO4" => Some(-2.0),
-            "PO4" => Some(-3.0),
-            "MnO4" => Some(-1.0),
-            "Cr2O7" => Some(-2.0),
-            "CrO4" => Some(-2.0),
-            _ => None,
-        };
+        let unit_charge = group_formula_charge(group_formula);
         group_charge = match (group_charge, unit_charge) {
             (Some(total), Some(charge)) => Some(total + charge * fit),
             _ => None,

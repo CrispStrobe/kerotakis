@@ -103,6 +103,7 @@ step "experiment audit schema self-test"; gated python3 tools/experiment-audit.p
 step "lesson prose"; gated python3 tools/lesson-prose-lint.py --check
 step "lesson prose self-test"; gated python3 -m unittest tools.tests.test_lesson_prose_lint
 step "GPU release tools self-test"; gated bash tools/test-gpu-release-tools.sh
+step "about sources self-test"; gated python3 -m unittest tools/tests/test_about_sources.py
 
 if $LIGHT; then
   printf '\n\033[1;32mpreflight --light clean\033[0m\n'

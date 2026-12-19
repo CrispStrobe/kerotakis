@@ -1,0 +1,454 @@
+//! Focused controls for the generic electrochemistry module: active metal
+//! anodes, local electrode zones, paper-wick cells, concentrated-brine
+//! hypochlorite/odour, ferrocyanide oxidation, copper-ammonia/peroxide
+//! ambient chemistry, and conservation including local zone products.
+
+use kerotakis_core::electrochem::{self, AmbientPhase, ZoneFeature, ZoneTerminal};
+use kerotakis_core::{appearance, chemiluminescence, displacement, senses, Event, *};
+
+fn put(v: &mut Vessel, key: &str, n: f64, phase: Phase) {
+    v.deposit(SpeciesId::new(key), Moles(n), phase);
+}
+
+fn amount(v: &Vessel, key: &str) -> f64 {
+    v.contents
+        .iter()
+        .filter(|p| p.species.0 == key)
+        .map(|p| p.moles.0)
+        .sum()
+}
+
+fn evolved(events: &[Event], key: &str) -> f64 {
+    events
+        .iter()
+        .filter_map(|e| match e {
+            Event::GasEvolved { species, moles, .. } if species.0 == key => Some(moles.0),
+            _ => None,
+        })
+        .sum()
+}
+
+fn ledger_with_evolved(vessel: &Vessel, events: &[Event]) -> ledger::ConservedLedger {
+    let mut system = vessel.clone();
+    for event in events {
+        if let Event::GasEvolved { species, moles, .. } = event {
+            system.deposit(species.clone(), *moles, Phase::Gas);
+        }
+    }
+    ledger::ConservedLedger::from_vessel(&system)
+}
+
+fn close(a: f64, b: f64) {
+    let scale = a.abs().max(b.abs()).max(1.0);
+    assert!((a - b).abs() / scale < 1e-9, "{a} != {b}");
+}
+
+#[test]
+fn copper_anode_dissolves_locally_and_aluminium_cathode_plates_copper() {
+    let mut v = Vessel::new(VesselId(0), "beaker");
+    put(&mut v, "water", 4.15, Phase::Liquid);
+    put(&mut v, "Na+", 0.0167, Phase::Aqueous);
+    put(&mut v, "SO4-2", 0.0167, Phase::Aqueous);
+    put(&mut v, "H+", 0.0167, Phase::Aqueous);
+    put(&mut v, "Cu+2", 0.0006, Phase::Aqueous);
+    put(&mut v, "Cu", 0.0078, Phase::Solid);
+    put(&mut v, "Al", 0.0185, Phase::Solid);
+    v.solution = Some(vessel::SolutionInfo {
+        solvent_activity: None,
+        scope: Default::default(),
+        solvent_kg: Some(0.0748),
+        particle_molality: None,
+        redox: Vec::new(),
+        pe: None,
+        ph: 0.94,
+        ionic_strength: 0.2,
+        species: Vec::new(),
+        provenance: None,
+    });
+    v.solute_charge = displacement::solute_charge(&v);
+    let before = ledger::ConservedLedger::from_vessel(&v);
+    let mut events = Vec::new();
+    electrochem::electrolyse_bulk(&mut v, 0.5, 120.0, &mut events);
+    let after = ledger_with_evolved(&v, &events);
+    if let Some(violation) = before.check_against(&after, 1e-7, 1e-12).into_iter().next() {
+        panic!("{violation}");
+    }
+    assert!(amount(&v, "Cu+2") > 0.0005, "copper dissolved at the anode");
+    // 60 C / 2F = 311 µmol anodic copper dissolves and the same amount
+    // plates on the aluminium foil, so total copper metal is unchanged.
+    close(amount(&v, "Cu"), 0.0078);
+    assert!(
+        evolved(&events, "H2") > 0.001,
+        "aluminium in acid evolves hydrogen"
+    );
+    let words = appearance::observe(&v).words;
+    assert!(words.contains("positive copper electrode"));
+    assert!(words.contains("negative aluminium electrode"));
+    assert!(electrochem::zones(&v).iter().any(|z| {
+        z.terminal == ZoneTerminal::Cathode && z.features.contains(&ZoneFeature::CopperDeposit)
+    }));
+}
+
+#[test]
+fn iron_anode_produces_brown_ferric_local_zone_and_hydrogen() {
+    let mut v = Vessel::new(VesselId(0), "beaker");
+    put(&mut v, "water", 2.77, Phase::Liquid);
+    put(&mut v, "Na+", 0.034, Phase::Aqueous);
+    put(&mut v, "Cl-", 0.034, Phase::Aqueous);
+    put(&mut v, "Fe", 0.0179, Phase::Solid);
+    put(&mut v, "litmus", 2.6e-6, Phase::Aqueous);
+    v.solution = Some(vessel::SolutionInfo {
+        solvent_activity: None,
+        scope: Default::default(),
+        solvent_kg: Some(0.05),
+        particle_molality: None,
+        redox: Vec::new(),
+        pe: None,
+        ph: 4.8,
+        ionic_strength: 0.7,
+        species: Vec::new(),
+        provenance: None,
+    });
+    let mut events = Vec::new();
+    electrochem::electrolyse_bulk(&mut v, 0.5, 120.0, &mut events);
+    assert!(
+        amount(&v, "Fe+3") > 0.0,
+        "iron dissolves from the positive nail"
+    );
+    assert!(evolved(&events, "H2") > 0.0);
+    assert!(electrochem::zones(&v).iter().any(|z| {
+        z.terminal == ZoneTerminal::Anode && z.features.contains(&ZoneFeature::IronDissolved)
+    }));
+    assert!(electrochem::zones(&v).iter().any(|z| {
+        z.terminal == ZoneTerminal::Cathode
+            && z.features.contains(&ZoneFeature::Hydroxide)
+            && z.litmus_started_red == Some(true)
+    }));
+    let words = appearance::observe(&v).words;
+    assert!(words.contains("brown precipitate"), "{words}");
+    assert!(
+        words.contains("litmus turns blue at the terminal"),
+        "{words}"
+    );
+}
+
+#[test]
+fn paper_cell_bleaches_at_positive_contact_and_turns_red_then_blue_with_limewater() {
+    let mut v = Vessel::new(VesselId(0), "paper_towel");
+    put(&mut v, "water", 0.277, Phase::Liquid);
+    put(&mut v, "Na+", 0.00856, Phase::Aqueous);
+    put(&mut v, "Cl-", 0.00856, Phase::Aqueous);
+    put(&mut v, "litmus", 5.3e-6, Phase::Aqueous);
+    v.solution = Some(vessel::SolutionInfo {
+        solvent_activity: None,
+        scope: Default::default(),
+        solvent_kg: Some(0.005),
+        particle_molality: None,
+        redox: Vec::new(),
+        pe: None,
+        ph: 6.84,
+        ionic_strength: 1.7,
+        species: Vec::new(),
+        provenance: None,
+    });
+    let mut events = Vec::new();
+    electrochem::electrolyse_paper(&mut v, 0.5, 25.0, &mut events);
+    let words = appearance::observe(&v).words;
+    assert!(
+        words.contains("bleached pale at the positive carbon contact"),
+        "{words}"
+    );
+    assert!(words.contains("turns red in places"), "{words}");
+    // Limewater drop raises the bulk pH; the bleached spot stays pale and
+    // blue appears beside it, without the old hard-coded negative-pole line.
+    put(&mut v, "Ca(OH)2", 6.7e-6, Phase::Aqueous);
+    put(&mut v, "base_equivalents", 1.35e-5, Phase::Aqueous);
+    if let Some(sol) = v.solution.as_mut() {
+        sol.ph = 11.2;
+    }
+    let words = appearance::observe(&v).words;
+    assert!(
+        words.contains("bleached contact point remains pale"),
+        "{words}"
+    );
+    assert!(
+        words.contains("blue colour appears to the left and right"),
+        "{words}"
+    );
+    assert!(!words.contains("negative-pole spot"), "{words}");
+}
+
+#[test]
+fn an_alkaline_drop_without_electrolysis_never_claims_a_negative_pole_spot() {
+    let mut v = Vessel::new(VesselId(0), "paper_towel");
+    put(&mut v, "water", 0.277, Phase::Liquid);
+    put(&mut v, "litmus", 5.3e-6, Phase::Aqueous);
+    v.solution = Some(vessel::SolutionInfo {
+        solvent_activity: None,
+        scope: Default::default(),
+        solvent_kg: Some(0.005),
+        particle_molality: None,
+        redox: Vec::new(),
+        pe: None,
+        ph: 11.2,
+        ionic_strength: 0.01,
+        species: Vec::new(),
+        provenance: None,
+    });
+    let words = appearance::observe(&v).words;
+    assert!(words.contains("alkaline solution reaches it"), "{words}");
+    assert!(!words.contains("negative-pole spot"), "{words}");
+}
+
+#[test]
+fn paper_cell_detects_polarity_and_leaves_an_iodine_mark() {
+    let mut red = Vessel::new(VesselId(0), "paper_towel");
+    put(&mut red, "water", 0.277, Phase::Liquid);
+    put(&mut red, "Na+", 0.0085, Phase::Aqueous);
+    put(&mut red, "Cl-", 0.0085, Phase::Aqueous);
+    put(&mut red, "litmus", 5.3e-6, Phase::Aqueous);
+    put(&mut red, "CH3COOH", 1.6e-5, Phase::Aqueous);
+    put(&mut red, "H+", 9.3e-7, Phase::Aqueous);
+    red.solution = Some(vessel::SolutionInfo {
+        solvent_activity: None,
+        scope: Default::default(),
+        solvent_kg: Some(0.005),
+        particle_molality: None,
+        redox: Vec::new(),
+        pe: None,
+        ph: 3.49,
+        ionic_strength: 1.7,
+        species: Vec::new(),
+        provenance: None,
+    });
+    let before = ledger::ConservedLedger::from_vessel(&red);
+    let mut events = Vec::new();
+    electrochem::electrolyse_paper(&mut red, 0.5, 20.0, &mut events);
+    let after = ledger_with_evolved(&red, &events);
+    if let Some(violation) = before.check_against(&after, 1e-7, 1e-12).into_iter().next() {
+        panic!("{violation}");
+    }
+    assert!(appearance::observe(&red)
+        .words
+        .contains("blue spot forms at the negative terminal"));
+
+    let mut iodide = Vessel::new(VesselId(0), "paper_towel");
+    put(&mut iodide, "water", 0.248, Phase::Liquid);
+    put(&mut iodide, "I-", 8.13e-5, Phase::Aqueous);
+    put(&mut iodide, "K+", 4.92e-5, Phase::Aqueous);
+    put(&mut iodide, "H+", 3.22e-5, Phase::Aqueous);
+    iodide.solution = Some(vessel::SolutionInfo {
+        solvent_activity: None,
+        scope: Default::default(),
+        solvent_kg: Some(0.0045),
+        particle_molality: None,
+        redox: Vec::new(),
+        pe: None,
+        ph: 2.19,
+        ionic_strength: 0.018,
+        species: Vec::new(),
+        provenance: None,
+    });
+    let before = ledger::ConservedLedger::from_vessel(&iodide);
+    let mut events = Vec::new();
+    electrochem::electrolyse_paper(&mut iodide, 0.5, 10.0, &mut events);
+    let after = ledger_with_evolved(&iodide, &events);
+    if let Some(violation) = before.check_against(&after, 1e-7, 1e-12).into_iter().next() {
+        panic!("{violation}");
+    }
+    assert!(amount(&iodide, "I-") < 8.13e-5);
+    assert!(appearance::observe(&iodide)
+        .words
+        .contains("blackish-brown iodine impression"));
+    assert!(electrochem::paper_zone_has(
+        &iodide,
+        ZoneTerminal::Anode,
+        ZoneFeature::IodineBrown
+    ));
+}
+
+#[test]
+fn concentrated_brine_electrolysis_makes_hypochlorite_that_smells() {
+    let mut v = Vessel::new(VesselId(0), "beaker");
+    put(&mut v, "water", 2.767, Phase::Liquid);
+    put(&mut v, "Na+", 0.2224, Phase::Aqueous);
+    put(&mut v, "Cl-", 0.2224, Phase::Aqueous);
+    assert!(electrochem::wants_bulk_cell(&v));
+    let before = ledger::ConservedLedger::from_vessel(&v);
+    let mut events = Vec::new();
+    electrochem::electrolyse_bulk(&mut v, 0.5, 30.0, &mut events);
+    let after = ledger_with_evolved(&v, &events);
+    if let Some(violation) = before.check_against(&after, 1e-7, 1e-12).into_iter().next() {
+        panic!("{violation}");
+    }
+    assert!(
+        amount(&v, "ClO-") > 7e-5,
+        "hypochlorite forms in concentrated brine"
+    );
+    assert!(evolved(&events, "H2") > 7e-5);
+    let odours = senses::waft(&v);
+    assert!(
+        odours
+            .iter()
+            .any(|o| o.description.contains("swimming-pool chlorine")),
+        "odours: {:?}",
+        odours.iter().map(|o| o.description).collect::<Vec<_>>()
+    );
+    let words = appearance::observe(&v).words;
+    assert!(words.contains("positive carbon electrode"));
+    assert!(words.contains("negative aluminium terminal"));
+}
+
+#[test]
+fn dilute_chloride_keeps_the_existing_solvent_route() {
+    let mut v = Vessel::new(VesselId(0), "beaker");
+    put(&mut v, "water", 2.767, Phase::Liquid);
+    put(&mut v, "Na+", 0.05, Phase::Aqueous);
+    put(&mut v, "Cl-", 0.05, Phase::Aqueous);
+    assert!(!electrochem::wants_bulk_cell(&v));
+}
+
+#[test]
+fn ferrocyanide_is_oxidised_at_the_inert_anode_to_ferricyanide() {
+    let mut v = Vessel::new(VesselId(0), "beaker");
+    put(&mut v, "water", 2.767, Phase::Liquid);
+    put(&mut v, "Na+", 0.2224, Phase::Aqueous);
+    put(&mut v, "Cl-", 0.2224, Phase::Aqueous);
+    put(&mut v, "Fe(CN)6-4", 0.00118, Phase::Aqueous);
+    put(&mut v, "K+", 0.00473, Phase::Aqueous);
+    let before = ledger::ConservedLedger::from_vessel(&v);
+    let mut events = Vec::new();
+    electrochem::electrolyse_bulk(&mut v, 0.5, 30.0, &mut events);
+    let after = ledger_with_evolved(&v, &events);
+    if let Some(violation) = before.check_against(&after, 1e-7, 1e-12).into_iter().next() {
+        panic!("{violation}");
+    }
+    let oxidised = 0.5 * 30.0 / displacement::FARADAY;
+    assert!((amount(&v, "Fe(CN)6-3") - oxidised).abs() < 1e-9);
+    assert!((amount(&v, "Fe(CN)6-4") - (0.00118 - oxidised)).abs() < 1e-9);
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::ReactionOccurred { equation, .. } if equation.contains("Fe(CN)₆]⁴⁻")
+    )));
+    assert!(electrochem::zones(&v)
+        .iter()
+        .any(|z| z.features.contains(&ZoneFeature::FerricyanideOxidised)));
+}
+
+#[test]
+fn ammoniacal_peroxide_etches_copper_and_evolves_oxygen() {
+    let mut v = Vessel::new(VesselId(0), "tube");
+    put(&mut v, "water", 0.83, Phase::Liquid);
+    put(&mut v, "Na+", 0.028, Phase::Aqueous);
+    put(&mut v, "CO3-2", 0.003, Phase::Aqueous);
+    put(&mut v, "NH3", 0.006, Phase::Aqueous);
+    put(&mut v, "H2O2", 0.00178, Phase::Liquid);
+    put(&mut v, "Cu", 0.0157, Phase::Solid);
+    v.unresolved_materials
+        .push(vessel::UnresolvedMaterialPortion {
+            material: "luminol glow solution".into(),
+            recipe_id: chemiluminescence::RECIPE_ID.into(),
+            recipe_version: 1,
+            basis: material::MaterialBasis::MassFraction,
+            amount: 10.0,
+            protein_denatured_fraction: 0.0,
+            protein_extracted_fraction: 0.0,
+            enzyme_hydrolysis: None,
+        });
+    v.solution = Some(vessel::SolutionInfo {
+        solvent_activity: None,
+        scope: Default::default(),
+        solvent_kg: Some(0.015),
+        particle_molality: None,
+        redox: Vec::new(),
+        pe: None,
+        ph: 9.2,
+        ionic_strength: 1.8,
+        species: Vec::new(),
+        provenance: None,
+    });
+    let mut events = Vec::new();
+    electrochem::ambient_step(&mut v, AmbientPhase::Contact, &mut events);
+    assert!(
+        amount(&v, "Cu+2") > 0.0,
+        "copper enters the ammoniacal liquor"
+    );
+    assert!(amount(&v, "H2O2") < 0.00178);
+    assert!(evolved(&events, "O2") > 0.0);
+    let words = appearance::observe(&v).words;
+    assert!(words.contains("blue glow halo"), "{words}");
+    assert!(words.contains("turns blue as copper dissolves"), "{words}");
+}
+
+#[test]
+fn copper_ammonia_on_damp_folded_paper_turns_blue() {
+    let mut v = Vessel::new(VesselId(0), "folded_paper");
+    put(&mut v, "water", 0.00383, Phase::Liquid);
+    put(&mut v, "Cu", 1.57e-4, Phase::Solid);
+    put(&mut v, "NH3", 0.00128, Phase::Aqueous);
+    let mut events = Vec::new();
+    electrochem::ambient_step(&mut v, AmbientPhase::Contact, &mut events);
+    assert!(amount(&v, "Cu+2") > 0.0);
+    let words = appearance::observe(&v).words;
+    assert!(words.contains("dark spots of copper"), "{words}");
+    assert!(words.contains("turn blue with the ammonia"), "{words}");
+}
+
+#[test]
+fn hypochlorite_triggers_the_luminol_observable() {
+    let mut v = Vessel::new(VesselId(0), "beaker");
+    put(&mut v, "water", 2.77, Phase::Liquid);
+    put(&mut v, "CO3-2", 0.047, Phase::Aqueous);
+    put(&mut v, "Na+", 0.116, Phase::Aqueous);
+    v.unresolved_materials
+        .push(vessel::UnresolvedMaterialPortion {
+            material: "luminol glow solution".into(),
+            recipe_id: chemiluminescence::RECIPE_ID.into(),
+            recipe_version: 1,
+            basis: material::MaterialBasis::MassFraction,
+            amount: 5.0,
+            protein_denatured_fraction: 0.0,
+            protein_extracted_fraction: 0.0,
+            enzyme_hydrolysis: None,
+        });
+    put(&mut v, "ClO-", 7.77e-6, Phase::Aqueous);
+    let seen = chemiluminescence::observe(&v).expect("hypochlorite oxidises luminol");
+    assert!(seen.relative_intensity > 0.0);
+    assert!(appearance::observe(&v)
+        .words
+        .contains("blue flash or blue cloud"));
+}
+
+#[test]
+fn brine_salt_recovery_restores_dissolved_ions_conservatively() {
+    let mut v = Vessel::new(VesselId(0), "beaker");
+    put(&mut v, "water", 2.767, Phase::Liquid);
+    put(&mut v, "Na+", 0.20, Phase::Aqueous);
+    put(&mut v, "Cl-", 0.1999, Phase::Aqueous);
+    put(&mut v, "ClO-", 7.77e-5, Phase::Aqueous);
+    put(&mut v, "NaCl", 0.02, Phase::Solid);
+    v.electrode_zones.push(electrochem::ElectrodeZone {
+        terminal: ZoneTerminal::Anode,
+        material: "carbon".into(),
+        site: electrochem::ZoneSite::BulkLiquid,
+        features: vec![ZoneFeature::ChlorineBleach],
+        products: Vec::new(),
+        charge_mol: 0.0,
+        litmus_started_red: Some(false),
+    });
+    let before = ledger::ConservedLedger::from_vessel(&v);
+    let recovered = electrochem::recover_precipitated_brine_salt(&mut v).expect("salt recovered");
+    assert!((recovered - 0.02).abs() < 1e-12);
+    let after = ledger::ConservedLedger::from_vessel(&v);
+    if let Some(violation) = before
+        .check_against(&after, 1e-12, 1e-15)
+        .into_iter()
+        .next()
+    {
+        panic!("{violation}");
+    }
+    assert!(v
+        .contents
+        .iter()
+        .all(|p| !(p.species.0 == "NaCl" && p.phase == Phase::Solid)));
+}

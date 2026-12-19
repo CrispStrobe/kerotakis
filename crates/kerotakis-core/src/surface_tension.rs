@@ -129,8 +129,9 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
     // E041/E042); a salt or solvent load changes the volume and the lesson
     // beakers do not claim this observation.
     let only_water_solutes = vessel.contents.iter().all(|p| p.species.0 == "water");
+    let dome_allowed = only_water_solutes || reducer > 0.05;
     if let Some(capacity) = nominal_capacity_l(&vessel.label) {
-        if only_water_solutes && volume > capacity + 0.0005 && volume <= capacity + 0.015 {
+        if dome_allowed && volume > capacity + 0.0005 && volume <= capacity + 0.015 {
             if reducer > 0.05 {
                 out.push(Phrase::bare(
                     "look.surface-dome-collapsed",
@@ -145,6 +146,16 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
         }
     }
 
+    if let Some(name) = crate::food::dissolving_surfactant_present(vessel) {
+        out.push(Phrase::new(
+            "look.soap-dissolves-in-water",
+            "the {material} dissolves in the water, lowering the surface tension of the solution",
+            vec![(
+                "material".to_string(),
+                crate::phrase::Slot::term("material", name),
+            )],
+        ));
+    }
     let objects = object_states(vessel);
     if objects.is_empty() || vessel.liquid_volume().0 <= 1e-9 {
         return out;

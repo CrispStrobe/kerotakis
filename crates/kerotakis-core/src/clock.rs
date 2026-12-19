@@ -76,6 +76,7 @@ pub fn advance(
     for clock in standard_clocks() {
         clock.advance(vessel, seconds, &ctx, events)?;
     }
+    crate::thermal_chemistry::advance_time(vessel, seconds, events);
     Ok(())
 }
 

@@ -87,23 +87,7 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
     let _ = &water;
 
     match label {
-        "inverted_tube" => {
-            if water {
-                if matches!(vessel.headspace, Headspace::Sealed { .. })
-                    || vessel.closure != MouthClosure::Open
-                {
-                    out.push(Phrase::bare(
-                        "look.inverted-tube-cardboard",
-                        "the cardboard stays against the inverted tube and the water does not flow out, held by external air pressure",
-                    ));
-                } else {
-                    out.push(Phrase::bare(
-                        "look.inverted-tube-open",
-                        "water remains held in the upright open inverted tube by air pressure",
-                    ));
-                }
-            }
-        }
+        // Inverted/air-pressure geometry is owned by apparatus_geometry.
         "angled_tube" => {
             if water {
                 if matches!(vessel.headspace, Headspace::Sealed { .. })
@@ -221,7 +205,7 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
                     ));
                 } else {
                     out.push(Phrase::bare(
-                        "look.candle-jar-suction",
+                        "look.candle-jar-suction-no-coin",
                         "the burning candle goes out and basin water is sucked up into the jar",
                     ));
                 }
@@ -266,10 +250,10 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
         .filter(|p| p.phase == Phase::Gas && matches!(p.species.0.as_str(), "water" | "H2O"))
         .map(|p| p.moles.0)
         .sum();
-    if water_vapour > 1e-7 && matches!(vessel.headspace, crate::vessel::Headspace::Sealed { .. }) {
+    if water_vapour > 1e-7 && vessel.owns_headspace_gas() {
         out.push(Phrase::bare(
             "look.condensation-droplets",
-            "water vapour condenses as fine droplets on the cooler walls of the vessel",
+            "water vapour condenses as a coating of fine water droplets on the cooler walls of the vessel",
         ));
     }
 

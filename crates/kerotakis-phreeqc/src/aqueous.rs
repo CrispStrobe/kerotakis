@@ -1993,7 +1993,13 @@ impl PhreeqcEquilibrator {
             let route = first.db_tag;
             let component_owner = first.component_certificate;
             let clock_applied = first.clock_co2_applied_mol;
-            if component_owner == ComponentCertificate::ClockWithOpaque && clock_applied == 0.0 {
+            let h2s_applied = first.h2s_parcel_applied_mol;
+            let nh3_applied = first.nh3_parcel_applied_mol;
+            if component_owner == ComponentCertificate::ClockWithOpaque
+                && clock_applied == 0.0
+                && h2s_applied == 0.0
+                && nh3_applied == 0.0
+            {
                 return Err(canonical_closure_error(
                     AqueousReason::ClockBoundaryMissing,
                     "opaque aqueous owner has no spent clock boundary",
@@ -2010,7 +2016,6 @@ impl PhreeqcEquilibrator {
                     "clock CO2 parcel did not match its typed input",
                 ));
             }
-            let h2s_applied = first.h2s_parcel_applied_mol;
             if !h2s_applied.is_finite()
                 || (h2s_applied != 0.0 && owner_start.pending_h2s_transfer_mol != h2s_applied)
             {
@@ -2019,7 +2024,6 @@ impl PhreeqcEquilibrator {
                     "hydrogen sulfide parcel did not match its typed input",
                 ));
             }
-            let nh3_applied = first.nh3_parcel_applied_mol;
             if !nh3_applied.is_finite()
                 || (nh3_applied != 0.0 && owner_start.pending_nh3_transfer_mol != nh3_applied)
             {
@@ -3612,6 +3616,7 @@ struct PhaseCompetition {
     fe_citrate_protected: bool,
     cu_citrate_protected: bool,
     carbonate_copper: bool,
+    copper_peroxide_blue: bool,
 }
 
 fn phase_competition(vessel: &Vessel) -> PhaseCompetition {
@@ -3649,6 +3654,7 @@ fn phase_competition(vessel: &Vessel) -> PhaseCompetition {
         fe_citrate_protected,
         cu_citrate_protected,
         carbonate_copper: vessel_has_carbonate(vessel) && cu_moles > 0.0,
+        copper_peroxide_blue: kerotakis_core::solution_optics::copper_peroxide_blue(vessel),
     }
 }
 
@@ -3675,6 +3681,7 @@ fn phase_blocked(
     (competition.fe_citrate_protected && has_fe && !is_cyanide_phase)
         || (competition.cu_citrate_protected && has_cu && !is_cyanide_phase)
         || (competition.carbonate_copper && has_cu && has_s)
+        || (competition.copper_peroxide_blue && has_cu)
 }
 
 fn append_candidate_phases(
@@ -3707,6 +3714,66 @@ fn append_candidate_phases(
     // aqueous speciation and the amount of any allowed solid.
     let competition = phase_competition(vessel);
     for cand in derived::candidate_phases() {
+        // Basic copper(II) hydroxy-sulfates are slow-forming green patina
+        // solids (the registry's own antlerite/brochantite/langite row says
+        // they are the phases a cooling copper sulfate solution is
+        // supersaturated against). Equilibrium supersaturation alone does
+        // not nucleate the patina in a stirred bench-time copper sulfate
+        // solution; it is therefore not offered as an instantaneous
+        // precipitation candidate. An explicit solid portion still
+        // participates through its own Mineral role.
+        if matches!(cand.species, "antlerite" | "brochantite" | "langite") {
+            continue;
+        }
+        // A solid already present as an inert redox spectator must not be
+        // re-offered as a zero-amount precipitation candidate: its own
+        // valence pool is held out of the solve, and offering the phase
+        // again would let the conflicting dissolved pool precipitate onto
+        // it and destabilise the equilibrium problem.
+        if vessel.contents.iter().any(|p| {
+            p.phase == Phase::Solid
+                && p.moles.0 > TRACE
+                && p.species.0 == cand.species
+                && spectator_redox_solid(vessel, &p.species.0)
+        }) {
+            continue;
+        }
+        // Ferric hydroxide is not stable in strongly acidic solution; the
+        // aqueous solver already keeps iron(III) dissolved there, and
+        // offering the hydroxide as a zero-amount candidate in dilute
+        // iron(III) sulfate after hexacyanoferrate dosing precipitated a
+        // speck of Fe(OH)3 that no bench at that pH shows.
+        if cand.species == "Fe(OH)3" {
+            let acidic_ferric_sulfate = vessel.contents.iter().any(|p| {
+                p.species.0 == "Fe+3" && matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+            }) && vessel.contents.iter().any(|p| {
+                p.species.0 == "SO4-2" && matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+            });
+            let base_present = vessel.contents.iter().any(|p| {
+                matches!(p.phase, Phase::Aqueous | Phase::Liquid | Phase::Solid)
+                    && matches!(
+                        p.species.0.as_str(),
+                        "OH-"
+                            | "CO3-2"
+                            | "HCO3-"
+                            | "base_equivalents"
+                            | "NaOH"
+                            | "KOH"
+                            | "Ca(OH)2"
+                            | "Na2CO3"
+                            | "NaHCO3"
+                    )
+                    && p.moles.0 > 0.0
+            });
+            if acidic_ferric_sulfate && !base_present
+                || vessel
+                    .solution
+                    .as_ref()
+                    .is_some_and(|s| s.ph.is_finite() && s.ph < 3.5)
+            {
+                continue;
+            }
+        }
         if phase_blocked(competition, &cand.elements, cand.species) {
             continue;
         }
@@ -3867,6 +3934,63 @@ fn ligand_route_refusal(
     })
 }
 
+/// A solid whose mineral elements hold an uncoupled fast-redox element in an
+/// oxidation state different from the dissolved/aqueous state is kept as an
+/// inert spectator rather than posed to equilibrium. Posing it would let the
+/// fixed-pe solve transfer electrons between the solid and dissolved pools
+/// without a conserved electron/charge ledger, changing the beaker's charge.
+fn spectator_redox_solid(vessel: &Vessel, species_key: &str) -> bool {
+    let Some(DerivedRole::Mineral { elements, .. }) = derived::role(species_key) else {
+        return false;
+    };
+    let mut mineral_states: Vec<(&str, i32)> = Vec::new();
+    for (element, _) in elements {
+        let base = redox_base(element);
+        if FAST_REDOX.contains(&base) {
+            if let Some(state) = tagged_state(element) {
+                mineral_states.push((base, state));
+            }
+        }
+    }
+    if mineral_states.is_empty() {
+        return false;
+    }
+    let mut dissolved_states: BTreeMap<&str, BTreeSet<i32>> = BTreeMap::new();
+    for portion in &vessel.contents {
+        if portion.moles.0 <= TRACE || !matches!(portion.phase, Phase::Aqueous | Phase::Liquid) {
+            continue;
+        }
+        let Some(role) = derived::role(&portion.species.0) else {
+            continue;
+        };
+        let elements = match role {
+            DerivedRole::Dissolves(elements) => elements,
+            DerivedRole::Mineral { elements, .. } => elements,
+            DerivedRole::Solvent => continue,
+        };
+        for (element, _) in elements {
+            let base = redox_base(element);
+            if !FAST_REDOX.contains(&base) {
+                continue;
+            }
+            let state = tagged_state(element).or_else(|| {
+                derived::booking_ion(base)
+                    .and_then(|ion| kerotakis_core::stoich::parse_formula(ion).ok())
+                    .map(|formula| formula.charge as i32)
+            });
+            if let Some(state) = state {
+                dissolved_states.entry(base).or_default().insert(state);
+            }
+        }
+    }
+    let conflict = mineral_states.iter().any(|(base, state)| {
+        dissolved_states.get(base).is_some_and(|states| {
+            !states.is_empty() && (states.len() > 1 || !states.contains(state))
+        })
+    });
+    conflict
+}
+
 fn partition(vessel: &Vessel) -> Option<Problem> {
     let mut kgw = 0.0;
     let mut totals: Vec<(String, f64)> = Vec::new();
@@ -3909,6 +4033,53 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
         if p.phase == Phase::Gas {
             // Explicit gas boundaries are handled before analytical solutes.
             if let Some(volume) = vessel.headspace_volume() {
+                // A freshly sealed jar of ordinary room air is the control
+                // against which exhaled-breath CO2 is compared: its trace
+                // atmospheric CO2 fraction (~400 ppm) stays as inert
+                // headspace inventory at zero time rather than instantly
+                // acidifying an unbuffered neutral indicator. Added or
+                // biologically/chemically produced CO2 raises the fraction
+                // above this bounded editorial threshold and dissolves
+                // normally, as does CO2 in any vessel carrying a carbonate,
+                // bicarbonate or acid solute.
+                if p.species.0 == "CO2"
+                    && matches!(
+                        vessel.headspace,
+                        kerotakis_core::vessel::Headspace::Sealed { .. }
+                            | kerotakis_core::vessel::Headspace::PressureControlled { .. }
+                    )
+                {
+                    let total_gas: f64 = vessel
+                        .contents
+                        .iter()
+                        .filter(|q| q.phase == Phase::Gas)
+                        .map(|q| q.moles.0)
+                        .sum();
+                    let trace_room_air = total_gas > 0.0 && p.moles.0 / total_gas <= 0.001;
+                    let has_reactive_carbon = vessel.contents.iter().any(|q| {
+                        matches!(
+                            q.species.0.as_str(),
+                            "Na2CO3"
+                                | "K2CO3"
+                                | "NaHCO3"
+                                | "KHCO3"
+                                | "CaCO3"
+                                | "CO3-2"
+                                | "HCO3-"
+                                | "CO2(aq)"
+                                | "H2CO3"
+                                | "CH3COOH"
+                                | "CH3COO-"
+                        )
+                    });
+                    let has_solid = vessel
+                        .contents
+                        .iter()
+                        .any(|q| q.phase == Phase::Solid && q.moles.0 > 0.0);
+                    if trace_room_air && !has_reactive_carbon && !has_solid {
+                        continue;
+                    }
+                }
                 // Only gases whose liquid exchange this adapter explicitly
                 // supports enter PHREEQC. Nitrogen and oxygen are retained
                 // as inert pressure/mass inventory: unrestricted equilibrium
@@ -4018,18 +4189,27 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
                 elements: els,
             } => {
                 solutes += 1;
+                if p.phase == Phase::Solid && spectator_redox_solid(vessel, &p.species.0) {
+                    continue;
+                }
+                if p.phase == Phase::Solid
+                    && p.species.0 == "Prussian_blue"
+                    && !vessel_has_carbonate(vessel)
+                {
+                    // A raw Prussian blue precipitate is kinetically
+                    // persistent in acid citrate/ferrocyanide solution;
+                    // carbonate is the condition that lets it dissolve.
+                    // Keep the solid unposed rather than re-dissolving it
+                    // into the citrate complex, and do not note its
+                    // ferrocyanide element as an aqueous component (that
+                    // would route the remaining solution through minteq's
+                    // extended chemistry for no dissolved ferrocyanide).
+                    continue;
+                }
                 for (el, _) in els {
                     note_element(el);
                 }
                 if p.phase == Phase::Solid {
-                    if p.species.0 == "Prussian_blue" && !vessel_has_carbonate(vessel) {
-                        // A raw Prussian blue precipitate is kinetically
-                        // persistent in acid citrate/ferrocyanide solution;
-                        // carbonate is the condition that lets it dissolve.
-                        // Keep the solid unposed rather than re-dissolving it
-                        // into the citrate complex.
-                        continue;
-                    }
                     if phase_blocked(phase_competition(vessel), els, &p.species.0) {
                         // The solution conditions do not offer this solid;
                         // let its conserved elements re-equilibrate into
@@ -11296,6 +11476,10 @@ impl PhreeqcEquilibrator {
                 contents.push(p.clone());
                 continue;
             }
+            if p.phase == Phase::Solid && spectator_redox_solid(vessel, &p.species.0) {
+                contents.push(p.clone());
+                continue;
+            }
             match derived::role(&p.species.0) {
                 // The solvent is rebuilt on the *equilibrated* water mass,
                 // not left at what went in. Speciation consumes and
@@ -12316,7 +12500,10 @@ fn opaque_clock_component_owner(
     owner: ComponentCertificate,
 ) -> bool {
     !vessel.unresolved_materials.is_empty()
-        && (problem.clock_co2_applied_mol != 0.0 || owner == ComponentCertificate::ClockWithOpaque)
+        && (problem.clock_co2_applied_mol != 0.0
+            || problem.h2s_parcel_applied_mol != 0.0
+            || problem.nh3_parcel_applied_mol != 0.0
+            || owner == ComponentCertificate::ClockWithOpaque)
         && crate::inventory::valid_opaque_clock_stock(vessel)
         && crate::inventory::valid_clock_immutable_spectators(vessel)
         && !holds_unspeciated_acid(vessel)
@@ -12541,15 +12728,54 @@ fn project_gas_aware_components(
             return Ok(false);
         }
     }
+    // Fast-redox elements admitted in more than one oxidation state (either
+    // coupled to another fast couple or in equilibrium with a phase holding
+    // another state) exchange electrons inside the solve. Their conserved
+    // analytical owner is the element total across valence keys; the native
+    // readback still chooses the valence distribution that is booked.
+    let mut fast_states: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut note_fast_state = |key: &str| {
+        let base = redox_base(key);
+        if !FAST_REDOX.contains(&base) {
+            return;
+        }
+        let state = tagged_state(key)
+            .map(|state| state.to_string())
+            .unwrap_or_else(|| {
+                derived::booking_ion(base)
+                    .and_then(|ion| kerotakis_core::stoich::parse_formula(ion).ok())
+                    .map(|formula| (formula.charge as i32).to_string())
+                    .unwrap_or_default()
+            });
+        fast_states
+            .entry(base.to_string())
+            .or_default()
+            .insert(state);
+    };
+    for key in targets.keys() {
+        note_fast_state(key);
+    }
+    for (key, amount) in new_ions.iter() {
+        if *amount > 0.0 {
+            note_fast_state(key);
+        }
+    }
+    let grouped_bases: BTreeSet<String> = fast_states
+        .into_iter()
+        .filter(|(_, states)| states.len() > 1)
+        .map(|(base, _)| base)
+        .collect();
     // A new state key absent from both input and a physical phase transfer is
     // a new valence/component problem, not a rounding residual to erase.
-    if new_ions
-        .iter()
-        .any(|(key, amount)| !targets.contains_key(key) && *amount > 0.0)
-    {
+    if new_ions.iter().any(|(key, amount)| {
+        *amount > 0.0 && !targets.contains_key(key) && !grouped_bases.contains(redox_base(key))
+    }) {
         return Ok(false);
     }
-    for (key, mut target) in targets {
+    for (key, mut target) in targets.iter().map(|(key, amount)| (key.clone(), *amount)) {
+        if grouped_bases.contains(redox_base(&key)) {
+            continue;
+        }
         if exhausted_endpoint
             .as_ref()
             .is_some_and(|(_, endpoint_key, _)| endpoint_key == &key)
@@ -12596,6 +12822,57 @@ fn project_gas_aware_components(
             let scale = target / current;
             for (candidate, amount) in new_ions.iter_mut() {
                 if candidate.as_str() == key.as_str() {
+                    *amount *= scale;
+                }
+            }
+        }
+    }
+    for base in &grouped_bases {
+        let mut target_total = 0.0;
+        for (key, amount) in targets
+            .iter()
+            .filter(|(key, _)| redox_base(key) == base.as_str())
+        {
+            if !amount.is_finite() {
+                return Err(component_projection_error(
+                    ProjectionReason::ComponentTargetInvalid,
+                    format!("invalid component target {key}: {amount}"),
+                ));
+            }
+            target_total += amount;
+        }
+        if target_total.is_finite() && target_total < 0.0 && target_total > -1e-9 {
+            target_total = 0.0;
+        }
+        let current: f64 = new_ions
+            .iter()
+            .filter(|(key, _)| redox_base(key) == base.as_str())
+            .map(|(_, amount)| *amount)
+            .sum();
+        if !target_total.is_finite() || target_total < 0.0 || !current.is_finite() || current < 0.0
+        {
+            return Err(component_projection_error(
+                ProjectionReason::ComponentTargetInvalid,
+                format!(
+                    "invalid fast-redox component amount {base}: target={target_total}, readback={current}"
+                ),
+            ));
+        }
+        let tolerance = 1e-12_f64.max(target_total.abs() * 1e-7);
+        if (current - target_total).abs() > tolerance
+            || (target_total > tolerance && current == 0.0)
+        {
+            return Err(component_projection_error(
+                ProjectionReason::ComponentBoundExceeded,
+                format!(
+                    "fast-redox component {base} exceeds readback bound: target={target_total}, readback={current}, bound={tolerance}"
+                ),
+            ));
+        }
+        if current > 0.0 {
+            let scale = target_total / current;
+            for (key, amount) in new_ions.iter_mut() {
+                if redox_base(key) == base.as_str() {
                     *amount *= scale;
                 }
             }
@@ -13635,6 +13912,7 @@ fn unmapped_ionic_solutes(vessel: &Vessel) -> Vec<&str> {
             if portion.moles.0 <= TRACE
                 || species::is_acid_base_basis(&portion.species.0)
                 || derived::role(&portion.species.0).is_some()
+                || kerotakis_core::displacement::is_elemental_metal(&portion.species.0)
             {
                 return None;
             }
@@ -13854,7 +14132,7 @@ fn milk_buffer_notes(vessel: &Vessel, ph: Option<f64>) -> Vec<Event> {
     let Some(sentence) = recipe
         .lot_assumptions
         .iter()
-        .find(|a| a.contains("CASEIN IS STILL NOT MODELLED"))
+        .find(|a| a.contains("CASEIN'S OWN ACID-BASE BUFFERING IS STILL ABSENT"))
         .and_then(|a| a.split_once(", which").map(|(head, _)| head.to_string()))
     else {
         return Vec::new();
@@ -14389,6 +14667,10 @@ fn redox_coupling(problem: &Problem, db_tag: &str) -> Option<RedoxCoupling> {
 /// Oxidation-state inventory used for admission and pinning, not solution input.
 /// Supplied solids remain in EQUILIBRIUM_PHASES; adding them to SOLUTION would
 /// count their matter twice. Zero-amount precipitation candidates add no stock.
+fn redox_base(key: &str) -> &str {
+    key.split('(').next().unwrap_or(key)
+}
+
 fn phase_inclusive_totals(problem: &Problem) -> Vec<(String, f64)> {
     let mut totals = problem.totals.clone();
     for (name, moles, _) in &problem.phases {
@@ -14601,8 +14883,13 @@ const INITIAL_PH_ESTIMATE_LINE: &str = "    pH        7  charge\n";
 /// Starting estimates tried, in order, when the initial solution refuses
 /// to converge from pH 7 (see `run_raw`).
 #[cfg(feature = "engine")]
-const ALTERNATE_INITIAL_PH_LINES: [&str; 2] =
-    ["    pH        11  charge\n", "    pH        3  charge\n"];
+const ALTERNATE_INITIAL_PH_LINES: [&str; 5] = [
+    "    pH        11  charge\n",
+    "    pH        3  charge\n",
+    "    pH        1  charge\n",
+    "    pH        5  charge\n",
+    "    pH        9  charge\n",
+];
 
 fn build_input(vessel: &Vessel, problem: &Problem, db_tag: &str) -> String {
     build_input_at(vessel, problem, db_tag, None)
@@ -15164,16 +15451,15 @@ fn build_input_at(
         // one is an error, and it has no redox chemistry to get wrong
         // anyway.
         //
-        // Except where the ledger holds a fast element in two states with
-        // no partner to couple to (`held_redox_split`): there the held
-        // couple is the bench-timescale redox state, and an O2(g) pin would
-        // hand PHREEQC's reaction step dissolved oxygen the bench never
-        // booked to re-oxidise it with. PHREEQC's default pe 4 leaves
-        // negligible O(0)/H(0) in the initial solution, so the reaction
-        // step's electron balance is the held states' own.
+        // A held fast-redox split is written as explicit valence-tagged
+        // totals (`held_split_key`), so the atmospheric poise fixes the
+        // background pe of the slow couples without redistributing the
+        // held states. Without it PHREEQC's default pe lets carbonate drift
+        // toward methane at high pH against a trace Fe(II)/Fe(III) couple,
+        // which turns a normal alkaline carbonate solve into a non-convergent
+        // carbon redox problem.
         None if vessel.uses_atmospheric_reservoir()
-            && derived::index_for(db_tag).has_phase(ATMOSPHERIC_OXYGEN)
-            && held.posed.is_empty() =>
+            && derived::index_for(db_tag).has_phase(ATMOSPHERIC_OXYGEN) =>
         {
             writeln!(
                 input,

@@ -118,6 +118,10 @@ pub struct FoamState {
     pub trapped_gas_liters: f64,
     pub volume_liters: f64,
     pub peak_volume_liters: f64,
+    /// The last visible foam layer was skimmed off with a spoon; a new
+    /// foam-forming gas parcel clears this marker.
+    #[serde(default)]
+    pub removed_with_spoon: bool,
 }
 
 /// Persistent view of unresolved grains floating at a liquid surface. The
@@ -1492,6 +1496,22 @@ pub struct Vessel {
     pub surface_particles: Option<SurfaceParticleState>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub surface_colours: Vec<SurfaceColourSpot>,
+    /// Local electrode/anode/cathode zones and their own small product
+    /// inventories (paper-wick spots, local alkaline films, deposited spots).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub electrode_zones: Vec<crate::electrochem::ElectrodeZone>,
+    /// Bounded spatial regions/sites owned outside the bulk contents:
+    /// drop plumes, density layers, cool-wall condensate/coating, mouth gas,
+    /// mineral deposit zones, local reaction fronts and buoyant-rise records.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub local_regions: Vec<crate::locality::LocalRegion>,
+    /// Apparatus geometry state: orientation, basin submersion, porous cover,
+    /// thermal gradient, flame/coating history, mould/fabric/oil state.
+    #[serde(
+        default,
+        skip_serializing_if = "crate::apparatus_geometry::geometry_is_default"
+    )]
+    pub geometry: crate::apparatus_geometry::VesselGeometry,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub emulsion: Option<EmulsionState>,
     /// BRD-023: named polymer objects that have been taken past their
@@ -1823,10 +1843,33 @@ pub struct Vessel {
     /// serialise unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub starch_digestion: Option<crate::starch_amylase::StarchDigestionState>,
+    /// Bounded thermal/mechanical phase history (plaster/lime setting,
+    /// protein charring, caramelisation, heat-bleached starch-iodine).
+    #[serde(
+        default,
+        skip_serializing_if = "crate::thermal_chemistry::ThermalState::is_default"
+    )]
+    pub thermal_state: crate::thermal_chemistry::ThermalState,
+    /// Bounded food/biopolymer history (leavened dough rise, luminescence
+    /// activation clock, curd/whey separation state).
+    #[serde(default, skip_serializing_if = "crate::food::FoodState::is_default")]
+    pub food_state: crate::food::FoodState,
+    /// Bounded paper substrate history: local reagent/drop sites and
+    /// whether heat was actually applied (dryness alone is not heating).
+    #[serde(default, skip_serializing_if = "crate::paper::PaperState::is_default")]
+    pub paper_state: crate::paper::PaperState,
+    /// Last finite pH a completed aqueous solve reported for this vessel.
+    /// Used only to describe an indicator/reading during a brief open boil
+    /// after the settled solution reading is withdrawn; never a claim that a
+    /// boiling mixture has a settled pH.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_settled_ph: Option<f64>,
 }
 
 impl Vessel {
     pub fn new(id: VesselId, label: impl Into<String>) -> Self {
+        let label: String = label.into();
+        let label_for_geometry = label.clone();
         Vessel {
             aqueous_routing_said: None,
             honesty_said: Vec::new(),
@@ -1834,11 +1877,15 @@ impl Vessel {
             amylase_inactive_moles: None,
             starch_gelatinised_moles: None,
             starch_digestion: None,
+            thermal_state: Default::default(),
+            food_state: Default::default(),
+            paper_state: Default::default(),
+            last_settled_ph: None,
             elapsed_seconds: 0.0,
             nuclides: Default::default(),
             excess_enthalpy_j: 0.0,
             id,
-            label: label.into(),
+            label,
             contents: Vec::new(),
             unresolved_materials: Vec::new(),
             material_objects: Vec::new(),
@@ -1852,6 +1899,9 @@ impl Vessel {
             foam: FoamState::default(),
             surface_particles: None,
             surface_colours: Vec::new(),
+            electrode_zones: Vec::new(),
+            local_regions: Vec::new(),
+            geometry: crate::apparatus_geometry::VesselGeometry::for_kind(&label_for_geometry),
             emulsion: None,
             charred_materials: Vec::new(),
             temperature: Kelvin::STANDARD,
@@ -1890,6 +1940,11 @@ impl Vessel {
             && self.material_objects.is_empty()
             && self.surfaces.is_empty()
             && self.electrodes.is_empty()
+            && self.electrode_zones.is_empty()
+            && !self
+                .local_regions
+                .iter()
+                .any(|region| !region.products.is_empty())
             && self.exchanges.is_empty()
             && self.adsorbed.is_empty()
             && self.solid_solutions.is_empty()
@@ -2373,10 +2428,20 @@ impl Vessel {
             .iter()
             .map(|object| object.mass_g)
             .sum();
+        let local_zones: f64 = self
+            .electrode_zones
+            .iter()
+            .flat_map(|zone| &zone.products)
+            .chain(crate::locality::local_portions(self))
+            .filter_map(|portion| {
+                species::lookup(&portion.species).map(|data| portion.moles.0 * data.molar_mass)
+            })
+            .sum();
         Grams(
             contents
                 + interfaces
                 + electrode_inventory
+                + local_zones
                 + exchangers
                 + bound
                 + solid_solutions

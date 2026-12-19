@@ -486,6 +486,113 @@ pub fn curated_partition_k(species_key: &str) -> Option<(f64, &'static str)> {
         .map(|(_, k, why)| (*k, *why))
 }
 
+/// Declared editorial threshold for a water-ethanol mobile phase: ethanol
+/// mole fraction at or above 5% is treated as the alcohol-containing mobile
+/// phase; pure water or a trace carrier ethanol stays the water phase.
+/// Bounded teaching boundary, not a measured solvent-composition threshold.
+pub const WATER_ETHANOL_MIN_MOLE_FRACTION: f64 = 0.05;
+
+/// Declared editorial water-ethanol (4:3 water-alcohol) paper Rf table for
+/// the shipped teaching dyes. The water-only values are [`CURATED_PARTITION_K`];
+/// adding ethanol is an editorial classroom ordering that changes which
+/// runners move faster and can widen the separation. No measured Rf in a
+/// particular solvent system, paper or laboratory is claimed, and no
+/// external source data is used here.
+pub const WATER_ETHANOL_EDITORIAL_RF: &[(&str, f64, &str)] = &[
+    (
+        "indigo_carmine",
+        0.10,
+        "editorial water-ethanol shift: more strongly retained, moving more slowly than in water alone",
+    ),
+    (
+        "betanin",
+        0.66,
+        "editorial water-ethanol shift: moves faster than in water alone",
+    ),
+    (
+        "anthocyanin",
+        0.78,
+        "editorial water-ethanol shift: moves much faster than in water alone and overtakes litmus",
+    ),
+    (
+        "litmus",
+        0.62,
+        "editorial water-ethanol shift: moves more slowly than in water alone and falls behind anthocyanin",
+    ),
+    (
+        "curcumin",
+        0.93,
+        "editorial water-ethanol shift: runs closer to the solvent front",
+    ),
+];
+
+/// Mobile phase composition for a paper strip. Only water and a bounded
+/// ethanol co-solvent are recognised; the threshold is declared above.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum MobilePhase {
+    Water,
+    WaterEthanol { ethanol_mole_fraction: f64 },
+}
+
+impl MobilePhase {
+    pub fn from_ethanol_moles(ethanol: f64, water: f64) -> Self {
+        let total = ethanol + water;
+        if total <= 0.0 || !total.is_finite() {
+            return MobilePhase::Water;
+        }
+        let fraction = (ethanol / total).clamp(0.0, 1.0);
+        if fraction >= WATER_ETHANOL_MIN_MOLE_FRACTION {
+            MobilePhase::WaterEthanol {
+                ethanol_mole_fraction: fraction,
+            }
+        } else {
+            MobilePhase::Water
+        }
+    }
+
+    pub fn is_water(self) -> bool {
+        matches!(self, MobilePhase::Water)
+    }
+
+    pub fn ethanol_mole_fraction(self) -> f64 {
+        match self {
+            MobilePhase::Water => 0.0,
+            MobilePhase::WaterEthanol {
+                ethanol_mole_fraction,
+            } => ethanol_mole_fraction,
+        }
+    }
+
+    /// Rf on the school paper strip for one of the curated teaching dyes.
+    pub fn rf_for_curated_dye(self, species_key: &str) -> Option<f64> {
+        match self {
+            MobilePhase::Water => {
+                curated_partition_k(species_key).map(|(k, _)| PaperPlate::school().rf(k))
+            }
+            MobilePhase::WaterEthanol { .. } => WATER_ETHANOL_EDITORIAL_RF
+                .iter()
+                .find(|(key, _, _)| *key == species_key)
+                .map(|(_, rf, _)| *rf),
+        }
+    }
+
+    /// Effective partition coefficient read by the same paper relation as
+    /// the water-only column, keeping retention order and Rf order
+    /// consistent (`Rf = K/(1+K)` for the school plate's unit phase ratio).
+    pub fn curated_partition_k(self, species_key: &str) -> Option<(f64, &'static str)> {
+        match self {
+            MobilePhase::Water => curated_partition_k(species_key),
+            MobilePhase::WaterEthanol { .. } => WATER_ETHANOL_EDITORIAL_RF
+                .iter()
+                .find(|(key, _, _)| *key == species_key)
+                .map(|(_key, rf, why)| {
+                    let bounded = rf.clamp(1e-6, 0.999999);
+                    (bounded / (1.0 - bounded), *why)
+                }),
+        }
+    }
+}
+
 /// INST-008: Qualitative analysis — computed identification from tests.
 ///
 /// Instead of a scripted answer key, the system runs actual computed tests

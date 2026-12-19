@@ -62,6 +62,12 @@ pub const VERBS: &[(&str, &str)] = &[
     ("test", "test v1 pop"),
     ("particles", "particles v1"),
     ("smell", "smell v1"),
+    ("taste", "taste v1"),
+    ("feel", "feel v1"),
+    ("skim", "skim v1"),
+    ("wipe", "wipe v1 v2 1.0"),
+    ("dip", "dip v1 v2"),
+    ("burn_spoon", "burn_spoon v1"),
 ];
 
 /// The verbs the parser accepts that `VERBS` does not list, because the
@@ -1161,12 +1167,12 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
     // Fixed-arity commands must consume the whole line. A valid prefix is
     // not a valid command when extra instructions would be silently ignored.
     let max_words = match words[0] {
-        "new" | "ignite" | "open" | "look" | "observe" | "smell" | "waft" | "particles"
-        | "zoom" | "chromatograph" => Some(2),
+        "new" | "ignite" | "open" | "look" | "observe" | "smell" | "waft" | "taste" | "feel"
+        | "particles" | "zoom" | "chromatograph" | "skim" | "burn_spoon" => Some(2),
         "wait" | "react" | "stock" | "cool" | "filter" | "magnet" | "evaporate" | "drain"
         | "measure" | "test" | "cell" | "voltmeter" | "dilute" | "stopper" | "plug" => Some(3),
         "decant" | "pour" | "electrolyse" | "electrolyze" | "grind" | "irradiate"
-        | "collect_gas" | "pour_gas" => Some(4),
+        | "collect_gas" | "pour_gas" | "wipe" | "dip" => Some(4),
         "centrifuge" => Some(6),
         _ => None,
     };
@@ -1736,6 +1742,48 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
         "smell" | "waft" => Operator::Smell {
             vessel: parse_vessel(words.get(1).copied().unwrap_or("v1"))?,
         },
+        // `taste v1` and `feel v1`: bounded sensory teaching channels over
+        // recognised food/drink and aqueous alkaline state. They read state
+        // and refuse non-food or non-aqueous vessels locally.
+        "taste" => Operator::Taste {
+            vessel: parse_vessel(words.get(1).copied().unwrap_or("v1"))?,
+        },
+        "feel" => Operator::Feel {
+            vessel: parse_vessel(words.get(1).copied().unwrap_or("v1"))?,
+        },
+        "skim" => Operator::SkimFoam {
+            vessel: parse_vessel(words.get(1).copied().unwrap_or("v1"))?,
+        },
+        "wipe" => {
+            if words.len() < 3 {
+                return Err(usage("wipe <from> <to> [fraction]"));
+            }
+            let fraction = match words.get(3) {
+                None => 1.0,
+                Some(raw) => raw.parse::<f64>().map_err(|_| {
+                    Refusal::new("error.bad-quantity", "bad {what} '{raw}'")
+                        .with("what", "fraction")
+                        .with("raw", *raw)
+                })?,
+            };
+            Operator::WipeSurface {
+                from: parse_vessel(words[1])?,
+                to: parse_vessel(words[2])?,
+                fraction,
+            }
+        }
+        "dip" => {
+            if words.len() < 3 {
+                return Err(usage("dip <vessel> <water>"));
+            }
+            Operator::DipInWater {
+                vessel: parse_vessel(words[1])?,
+                water: parse_vessel(words[2])?,
+            }
+        }
+        "burn_spoon" => Operator::BurnSpoon {
+            vessel: parse_vessel(words.get(1).copied().unwrap_or("v1"))?,
+        },
         // `test v1 pop` — apply a classical gas test to the headspace.
         // BRD-001: `particles` is an operator so a SCRIPT can ask what a
         // learner can ask in the REPL. `zoom` is the long-standing alias.
@@ -2227,7 +2275,9 @@ fn finite_operator_quantities(op: &Operator) -> Result<(), Refusal> {
             ..
         } => [*fraction_a, *fraction_b, 0.0, 0.0],
         Operator::Transport { courant, .. } => [*courant, 0.0, 0.0, 0.0],
-        Operator::TransferGas { fraction, .. } => [*fraction, 0.0, 0.0, 0.0],
+        Operator::TransferGas { fraction, .. } | Operator::WipeSurface { fraction, .. } => {
+            [*fraction, 0.0, 0.0, 0.0]
+        }
         Operator::SetClosure { .. }
         | Operator::NewVessel { .. }
         | Operator::RemoveVessel { .. }
@@ -2239,6 +2289,11 @@ fn finite_operator_quantities(op: &Operator) -> Result<(), Refusal> {
         | Operator::Measure { .. }
         | Operator::Cell { .. }
         | Operator::Smell { .. }
+        | Operator::Taste { .. }
+        | Operator::Feel { .. }
+        | Operator::SkimFoam { .. }
+        | Operator::DipInWater { .. }
+        | Operator::BurnSpoon { .. }
         | Operator::Particles { .. }
         | Operator::TestGas { .. }
         | Operator::React { .. }

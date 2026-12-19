@@ -32,11 +32,6 @@ const ALLOWED: &[(&str, usize, &str)] = &[
         "extraction split (variable key) and the named-React forward/reverse writers (per-row phases needed)",
     ),
     (
-        "kerotakis-core/src/combustion.rs",
-        1,
-        "fuel is deliberately burnt from any condensed phase (documented at the call site)",
-    ),
-    (
         "kerotakis-core/src/curated.rs",
         1,
         "generic curated row writer; carries the ascorbic/I2 row owned by the halogen lane (#868)",

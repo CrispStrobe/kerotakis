@@ -390,7 +390,7 @@ fn dispatch_splint(vessel: &Vessel, id: VesselId, events: &mut Vec<Event>) {
             test: GasTest::GlowingSplint,
             positive: true,
             notes: format!(
-                "the glowing wooden stick or splint flares up brightly and bursts into flame in the oxygen — O₂ mole fraction {:.1}% (above the {:.0}% enrichment threshold)",
+                "the glowing wooden stick or splint relights and flares up brightly in the oxygen — O₂ mole fraction {:.1}% (above the {:.0}% enrichment threshold)",
                 frac * 100.0,
                 O2_RELIGHT_FLOOR * 100.0
             ),

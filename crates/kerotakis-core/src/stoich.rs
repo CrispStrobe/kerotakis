@@ -305,8 +305,14 @@ fn read_charge(spec: &str) -> f64 {
 }
 
 fn leading_number(s: &str) -> (f64, &str) {
-    let digits: String = s.chars().take_while(|c| c.is_ascii_digit()).collect();
-    if digits.is_empty() {
+    // A fractional hydrate multiplier is real chemistry even though this
+    // parser's element counts are usually integral: bassanite is
+    // CaSO4·0.5H2O. Read digits and a decimal point, not digits alone.
+    let digits: String = s
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == '.')
+        .collect();
+    if digits.is_empty() || digits == "." {
         (1.0, s)
     } else {
         (digits.parse().unwrap_or(1.0), &s[digits.len()..])

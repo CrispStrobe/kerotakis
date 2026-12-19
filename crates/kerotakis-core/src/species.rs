@@ -957,6 +957,11 @@ impl SpeciesData {
     /// takes the same dissolution route as every other solid instead of
     /// being declared unmodelled and then consumed undissolved.
     pub fn aqueous_solubility_at(&self, t_k: f64) -> Option<f64> {
+        if let Some(limit) =
+            crate::thermal_chemistry::teaching_solubility_g_per_100_ml(self.key, t_k)
+        {
+            return Some(limit);
+        }
         let Some(cold) = self.aqueous_solubility_g_per_100_ml else {
             return crate::organic_solid_solubility::g_per_100_ml(self.key, t_k);
         };
@@ -1110,6 +1115,7 @@ pub fn all_species() -> Vec<&'static SpeciesData> {
         .chain(crate::enzyme::ADDITIONAL_ENZYME_SPECIES.iter())
         .chain(crate::reducing_sugar::PRODUCT_SPECIES.iter())
         .chain(crate::haloform::PRODUCT_SPECIES.iter())
+        .chain(crate::thermal_chemistry::EXTRA_SPECIES.iter())
         .chain(map.values().copied())
         .collect()
 }
@@ -1244,6 +1250,9 @@ fn lookup_resolved_key(key: &str) -> Option<&'static SpeciesData> {
         return Some(s);
     }
     if let Some(s) = crate::haloform::species_data(key) {
+        return Some(s);
+    }
+    if let Some(s) = crate::thermal_chemistry::species_data(key) {
         return Some(s);
     }
     loaded_index()

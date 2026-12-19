@@ -1433,6 +1433,15 @@ impl PhaseRouteEquilibrator {
             if salt <= TRACE {
                 continue;
             }
+            // The stoichiometric rehydration proxy assumes bulk liquid water
+            // as the medium. In an organic-majority mixed solvent water is a
+            // minority guest whose activity is not modelled; do not let the
+            // proxy convert all of that trace water into a bulk crystal.
+            if crate::nonaqueous::water_fraction_among_solvents(vessel)
+                .is_some_and(|fraction| fraction < crate::nonaqueous::AQUEOUS_WATER_FRACTION_FLOOR)
+            {
+                continue;
+            }
             let free_water = moles_in_phase(vessel, &water, Phase::Liquid);
             if free_water <= TRACE {
                 continue;

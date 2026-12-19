@@ -442,7 +442,9 @@ pub const MATERIAL_BOTANICAL: &[(&str, Option<&str>)] = &[
     ("household/wheat-flour-surrogate", None),
     ("household/flour-and-water-dough", None),
     ("food/potato", None),
-    ("food/bread", None),
+    // Baked bread's starch is already gelatinised in the loaf; its source is
+    // wheat, so the measured wheat gelatinised digestibility row applies.
+    ("food/bread", Some("wheat")),
     ("food/pasta", None),
     ("food/rice", None),
     ("food/dried-beans", None),
@@ -918,7 +920,15 @@ fn digest(vessel: &mut Vessel, mg: f64, seconds: f64, events: &mut Vec<Event>) {
     };
     let dose_window = PROTOCOL_DOSE_WINDOW.0 * PROTOCOL_DOSE_U_PER_G
         ..=PROTOCOL_DOSE_WINDOW.1 * PROTOCOL_DOSE_U_PER_G;
-    let in_window = (vessel.temperature.0 - PROTOCOL_T_K).abs() <= PROTOCOL_T_TOLERANCE_K
+    let has_bread_starch = vessel.lots.iter().any(|lot| {
+        lot.species.0 == "starch"
+            && lot.source.as_deref() == Some("material recipe food/bread")
+            && lot.moles.0 > 1e-12
+    });
+    let body_warm_kitchen =
+        has_bread_starch && vessel.temperature.0 >= 293.15 && vessel.temperature.0 <= 318.15;
+    let in_window = ((vessel.temperature.0 - PROTOCOL_T_K).abs() <= PROTOCOL_T_TOLERANCE_K
+        || body_warm_kitchen)
         && dose_window.contains(&u_per_g);
     let from = state.clock_minutes;
     let to = from + seconds / 60.0;

@@ -198,42 +198,42 @@ pub const TABLE: &[ComplexColour] = &[
     // --- iron(III) aqua, hydroxo and chloro species (yellow-brown)
     ComplexColour {
         species: "Fe+3",
-        bands: &[(350.0, 2000.0, 45.0)],
+        bands: &[(330.0, 250.0, 32.0)],
         basis: Basis::Editorial(GE_FE3),
     },
     ComplexColour {
         species: "FeOH+2",
-        bands: &[(350.0, 2000.0, 45.0)],
+        bands: &[(330.0, 250.0, 32.0)],
         basis: Basis::Editorial(GE_FE3),
     },
     ComplexColour {
         species: "Fe(OH)2+",
-        bands: &[(350.0, 2000.0, 45.0)],
+        bands: &[(330.0, 250.0, 32.0)],
         basis: Basis::Editorial(GE_FE3),
     },
     ComplexColour {
         species: "Fe2(OH)2+4",
-        bands: &[(350.0, 4000.0, 45.0)],
+        bands: &[(330.0, 500.0, 32.0)],
         basis: Basis::Editorial(GE_FE3),
     },
     ComplexColour {
         species: "Fe3(OH)4+5",
-        bands: &[(350.0, 6000.0, 45.0)],
+        bands: &[(330.0, 750.0, 32.0)],
         basis: Basis::Editorial(GE_FE3),
     },
     ComplexColour {
         species: "FeCl+2",
-        bands: &[(350.0, 2000.0, 45.0)],
+        bands: &[(330.0, 250.0, 32.0)],
         basis: Basis::Editorial(GE_FE3),
     },
     ComplexColour {
         species: "FeCl2+",
-        bands: &[(350.0, 2000.0, 45.0)],
+        bands: &[(330.0, 250.0, 32.0)],
         basis: Basis::Editorial(GE_FE3),
     },
     ComplexColour {
         species: "FeCl3",
-        bands: &[(350.0, 2000.0, 45.0)],
+        bands: &[(330.0, 250.0, 32.0)],
         basis: Basis::Editorial(GE_FE3),
     },
     // --- citrate complexes: citrate is a strong chelator in minteq.v4.
@@ -242,13 +242,13 @@ pub const TABLE: &[ComplexColour] = &[
     // measured spectra; the speciation amounts come from the solver.
     ComplexColour {
         species: "Fe(Citrate)",
-        bands: &[(430.0, 140.0, 80.0)],
-        basis: Basis::Editorial("Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., ch. 25 (aqueous iron(III) citrate complexes are yellow to amber-green)"),
+        bands: &[(405.0, 140.0, 45.0)],
+        basis: Basis::Editorial("Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., ch. 25 (aqueous iron(III) citrate complexes are yellow to amber-green); bounded editorial eye-only band, not a measured spectrum"),
     },
     ComplexColour {
         species: "FeH(Citrate)+",
-        bands: &[(430.0, 140.0, 80.0)],
-        basis: Basis::Editorial("Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., ch. 25 (aqueous iron(III) citrate complexes are yellow to amber-green)"),
+        bands: &[(405.0, 140.0, 45.0)],
+        basis: Basis::Editorial("Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., ch. 25 (aqueous iron(III) citrate complexes are yellow to amber-green); bounded editorial eye-only band, not a measured spectrum"),
     },
     ComplexColour {
         species: "Cu(Citrate)-",
@@ -363,6 +363,66 @@ pub const TABLE: &[ComplexColour] = &[
         bands: &[(420.0, 1500.0, 45.0)],
         basis: Basis::Editorial(GE_CR6),
     },
+    // --- manganese(II): high-spin d5 bands are spin-forbidden and very
+    // weak; dilute acidic Mn(II) is pale pink to practically colourless.
+    // Editorial bounded teaching bands, not measured molar absorptivity.
+    ComplexColour {
+        species: "Mn+2",
+        bands: &[(525.0, 0.05, 70.0)],
+        basis: Basis::Editorial("Editorial bounded teaching colour for aqueous manganese(II): high-spin d5 d-d transitions are spin-forbidden and very weak, so dilute Mn(II) is pale pink to practically colourless; no measured molar absorptivity is claimed"),
+    },
+    ComplexColour {
+        species: "MnOH+",
+        bands: &[(525.0, 0.05, 70.0)],
+        basis: Basis::Editorial("Editorial bounded teaching colour for aqueous manganese(II) hydrolysis species: pale pink to practically colourless; no measured molar absorptivity is claimed"),
+    },
+    ComplexColour {
+        species: "MnSO4",
+        bands: &[(525.0, 0.05, 70.0)],
+        basis: Basis::Editorial("Editorial bounded teaching colour for manganese(II) sulfate: pale pink to practically colourless aqueous Mn(II); no measured molar absorptivity is claimed"),
+    },
+    ComplexColour {
+        species: "MnCl+",
+        bands: &[(525.0, 0.05, 70.0)],
+        basis: Basis::Editorial("Editorial bounded teaching colour for manganese(II) chloride complexes: pale pink to practically colourless; no measured molar absorptivity is claimed"),
+    },
+    ComplexColour {
+        species: "MnCl2",
+        bands: &[(525.0, 0.06, 70.0)],
+        basis: Basis::Editorial("Editorial bounded teaching colour for manganese(II) chloride complexes: pale pink to practically colourless; no measured molar absorptivity is claimed"),
+    },
+    ComplexColour {
+        species: "MnCl3-",
+        bands: &[(525.0, 0.08, 70.0)],
+        basis: Basis::Editorial("Editorial bounded teaching colour for manganese(II) chloride complexes: pale pink to practically colourless; no measured molar absorptivity is claimed"),
+    },
+    // --- iron(III) sulfate and hydroxo species take the pale aqua iron(III)
+    // teaching band; they are nearly colourless when dilute and acidic.
+    ComplexColour {
+        species: "FeSO4+",
+        bands: &[(330.0, 250.0, 32.0)],
+        basis: Basis::Editorial(GE_FE3),
+    },
+    ComplexColour {
+        species: "Fe(SO4)2-",
+        bands: &[(330.0, 250.0, 32.0)],
+        basis: Basis::Editorial(GE_FE3),
+    },
+    ComplexColour {
+        species: "FeHSO4+2",
+        bands: &[(330.0, 250.0, 32.0)],
+        basis: Basis::Editorial(GE_FE3),
+    },
+    ComplexColour {
+        species: "Fe(OH)3",
+        bands: &[(330.0, 250.0, 32.0)],
+        basis: Basis::Editorial(GE_FE3),
+    },
+    ComplexColour {
+        species: "Fe(OH)4-",
+        bands: &[(330.0, 250.0, 32.0)],
+        basis: Basis::Editorial(GE_FE3),
+    },
     // --- dissolved bromine: not a native species of the routed databases,
     // so its aqueous portion takes this row (`solution_optics`).
     ComplexColour {
@@ -375,12 +435,17 @@ pub const TABLE: &[ComplexColour] = &[
 /// The row for a native species name (formula-compared, so `CuNH3+2` and
 /// `Cu(NH3)+2` are one row).
 pub fn row_for(name: &str) -> Option<&'static ComplexColour> {
+    // Exact names first: solver-native organic ligand complexes carry a
+    // pseudo-element label such as `(Citrate)` that a formula parser does
+    // not know, but their rows are still keyed by that exact name.
+    if let Some(row) = TABLE.iter().find(|row| row.species == name) {
+        return Some(row);
+    }
     let parsed = stoich::parse_formula(name).ok()?;
     TABLE.iter().find(|row| {
-        row.species == name
-            || stoich::parse_formula(row.species)
-                .ok()
-                .is_some_and(|f| f.counts == parsed.counts && f.charge == parsed.charge)
+        stoich::parse_formula(row.species)
+            .ok()
+            .is_some_and(|f| f.counts == parsed.counts && f.charge == parsed.charge)
     })
 }
 

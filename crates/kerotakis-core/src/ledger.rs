@@ -64,6 +64,24 @@ impl ConservedLedger {
             }
         }
 
+        // Local electrode-zone products sit outside the bulk liquid but are
+        // still owned matter in this vessel.
+        for portion in vessel
+            .electrode_zones
+            .iter()
+            .flat_map(|zone| &zone.products)
+            .chain(crate::locality::local_portions(vessel))
+        {
+            if let Some(data) = species::lookup(&portion.species) {
+                if let Ok(formula) = stoich::parse_formula(data.formula) {
+                    for (el, count) in &formula.counts {
+                        *elements.entry(el.clone()).or_insert(0.0) += count * portion.moles.0;
+                    }
+                    charge += formula.charge * portion.moles.0;
+                }
+            }
+        }
+
         // Surface sites (sorbates)
         for surface in &vessel.surfaces {
             // Ligand exchange transfers this water from the neutral surface

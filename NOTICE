@@ -70,6 +70,10 @@ Curated data
   those are named with their own terms per record — and where an upstream's
   licence claim appears inconsistent with its own sources, Kerotakis honours
   the original source's terms.
+- Bounded editorial teaching constants and rules added in the C2000 tranches
+  are project-authored Kerotakis data licensed CC BY 4.0, not third-party
+  measured data. The T1-T7 inventory, exact scope and recorded residual
+  provenance blockers are in docs/c2000-t1-t7-provenance.md.
 
 Reactivity screening
 - The reactive-group compatibility screen is Kerotakis' own implementation of
@@ -130,6 +134,70 @@ Reviewed additional-solvent distillation reference fields
   Unit conversion and a bounded constant-latent ideal-mixture approximation
   are Kerotakis modifications, not government predictions or endorsement.
   See provenance/uscg-chris-still-review.md for the limits.
+
+Reviewed sulfur dioxide equilibria
+- R. N. Goldberg and V. B. Parker, "Thermodynamics of solution of SO2(g) in
+  water and of aqueous sulfur dioxide solutions", J. Res. Natl. Bur. Stand.
+  90 (1985) 341-358, https://doi.org/10.6028/jres.090.024 . A U.S. Government
+  work published by the National Bureau of Standards and not subject to
+  copyright in the United States; see the NIST technical-series statement
+  https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications .
+  Table 9 p. 353 processes (A) and (D) supply four first-SO2-dissociation and
+  SO2(g)-solubility fields, converted to log K and per-atm and appended to the
+  minteq.v4 Sulfite route. No dCp, pyrosulfite or activity data are imported.
+  See provenance/goldberg-parker-1985-so2-review.md.
+
+Reviewed Henry's-law coefficients
+- Rolf Sander (2015), Compilation of Henry's law constants (version 4.0) for
+  water as solvent, Atmospheric Chemistry and Physics 15, 4399-4981,
+  https://doi.org/10.5194/acp-15-4399-2015 . Copyright Author(s) 2015,
+  distributed under the Creative Commons Attribution 3.0 License:
+  https://creativecommons.org/licenses/by/3.0/ . Henry constants and
+  temperature dependence for CO2, O2, N2, H2, Cl2 and NH3 are used, converted
+  to mol/(L atm) at 298.15 K with the stated temperature law. No endorsement is
+  implied; only six gases are used.
+
+MPI-Mainz UV/VIS Spectral Atlas
+- H. Keller-Rudek, G. K. Moortgat, R. Sander and R. Sörensen (2013), The
+  MPI-Mainz UV/VIS Spectral Atlas of Gaseous Molecules of Atmospheric
+  Interest, Earth System Science Data 5, 365-373,
+  https://doi.org/10.5194/essd-5-365-2013 , data files licensed Creative
+  Commons Attribution 4.0 International:
+  https://creativecommons.org/licenses/by/4.0/ . Gas-phase cross sections for
+  Cl2, Br2, I2, NO2 and O3 are converted to molar absorptivity and averaged
+  over the renderer bands; each band retains its cited primary measurement in
+  crates/kerotakis-core/src/gas_colour.rs. No endorsement is implied.
+
+USDA FoodData Central
+- U.S. Department of Agriculture, Agricultural Research Service, FoodData
+  Central, 2019, https://fdc.nal.usda.gov/ , data published under CC0 1.0
+  Universal per the FoodData Central terms https://fdc.nal.usda.gov/api-guide/ .
+  Selected analytical values from cited entries (including Foundation Foods
+  entry FDC 746782, "Milk, whole, 3.25% milkfat, with added vitamin D",
+  published 2019-12-16, retrieved 2026-09-05) are used in unbranded teaching
+  recipes and the milk lactose derivation. The complete dataset and the
+  quarantined test snapshot are not distributed; USDA FoodData Central is
+  named as the source of the data.
+
+Public-domain thermochemical and mineral tables
+- NBS Circular 500 (F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and
+  I. Jaffe, Selected Values of Chemical Thermodynamic Properties, 1952) and
+  the NBS Tables of Chemical Thermodynamic Properties (D. D. Wagman et al.,
+  J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2) are U.S. Government works not
+  subject to copyright in the United States; see the NIST technical-series
+  statement https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications .
+  Individual factual formation, transition and dissolution values are
+  transcribed with source rows; no NIST Standard Reference Data service is
+  used.
+- R. A. Robie and B. S. Hemingway (1995), Thermodynamic properties of
+  minerals and related substances at 298.15 K and 1 bar pressure and at higher
+  temperatures, U.S. Geological Survey Bulletin 2131
+  (https://pubs.usgs.gov/bul/2131/report.pdf) is a U.S. Government work in the
+  public domain under the USGS copyright and credits statement
+  https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits .
+  Selected mineral values and supplementary NASA-9 fits derived from its
+  printed Cp(T), S and formation-enthalpy tables are used; the bulletin itself
+  is not redistributed.
 
 Development and build-time tools (not distributed with app binaries)
 - SUNDIALS/CVODE — BSD-3-Clause-style LLNL licence; Regents of the University

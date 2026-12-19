@@ -127,6 +127,23 @@ pub const CURVES: &[SolubilityCurve] = &[SolubilityCurve {
     // concentrated-load notice; the crystallised amount does not depend
     // on it.
     runtime_admitted: true,
+},
+SolubilityCurve {
+    salt: "NH4Cl",
+    cation: ("NH4+", 1.0),
+    anion: ("Cl-", 1.0),
+    // Kerotakis editorially bounded classroom solubility curve; control
+    // points are a teaching approximation, not a primary measurement.
+    points: &[
+        (0.0, 30.0),
+        (20.0, 39.0),
+        (40.0, 48.5),
+        (60.0, 62.5),
+        (80.0, 71.0),
+        (100.0, 79.0),
+    ],
+    source: "Kerotakis editorial classroom NH4Cl solubility curve (g per 100 g water),              piecewise-linear teaching control points chosen for school saturation/cooling              demonstrations; no primary measurement or edition-level claim is made",
+    runtime_admitted: true,
 }];
 
 /// The reviewed curve for a registry salt, if one is shipped.
@@ -273,6 +290,11 @@ pub struct Crystallised {
 const SOLVENT_TRACE_IONS: &[&str] = &["H+", "OH-"];
 /// Moles below which another solute does not break the binary domain.
 const BINARY_TRACE_MOLES: f64 = 1e-6;
+/// Fraction of the curve salt's own dissolved amount allowed for trace
+/// hydrolysis and spectator ions the aqueous solver produces from that same
+/// salt (NH4+ hydrolysis gives H+ and NH3 at the 1e-4 level). A genuinely
+/// added second salt is orders of magnitude larger and still refuses.
+const BINARY_RELATIVE_TRACE: f64 = 1e-3;
 
 fn aqueous(vessel: &Vessel, key: &str) -> f64 {
     vessel
@@ -307,6 +329,7 @@ pub fn binary_solution(
     let units_a = aqueous(vessel, curve.anion.0) / curve.anion.1;
     let paired = units_c.min(units_a);
     let unpaired = (units_c - units_a).abs();
+    let trace = BINARY_TRACE_MOLES.max(paired * BINARY_RELATIVE_TRACE);
     let others = vessel
         .contents
         .iter()
@@ -318,10 +341,58 @@ pub fn binary_solution(
         })
         .map(|p| p.moles.0)
         .sum::<f64>();
-    if others > BINARY_TRACE_MOLES || unpaired > BINARY_TRACE_MOLES.max(paired * 1e-9) {
+    if others > trace || unpaired > trace {
         return Some(Err(Refusal::NotBinary { salt: curve.salt }));
     }
     Some(Ok((curve, paired)))
+}
+
+/// Salt-equivalent moles of this curve salt in solution, counting both the
+/// undissociated aqueous molecule the saturation ledger books and the
+/// paired ions the aqueous solver returns after speciation.
+pub fn dissolved_moles(vessel: &Vessel, curve: &SolubilityCurve) -> f64 {
+    let molecular = aqueous(vessel, curve.salt);
+    let paired = (aqueous(vessel, curve.cation.0) / curve.cation.1)
+        .min(aqueous(vessel, curve.anion.0) / curve.anion.1);
+    molecular + paired
+}
+
+/// Species withdrawals that take `moles` of the salt out of solution,
+/// without mutating the vessel; returns the plan and salt-equivalent amount
+/// actually covered. Used by both the direct and delta solvers.
+pub fn withdrawal_plan(
+    vessel: &Vessel,
+    curve: &SolubilityCurve,
+    moles: f64,
+) -> (Vec<(SpeciesId, Phase, f64)>, f64) {
+    let mut left = moles.max(0.0);
+    let mut plan = Vec::new();
+    let molecular = aqueous(vessel, curve.salt);
+    if molecular > 0.0 && left > 0.0 {
+        let take = molecular.min(left);
+        plan.push((SpeciesId::new(curve.salt), Phase::Aqueous, take));
+        left -= take;
+    }
+    if left > 0.0 {
+        let units_c = aqueous(vessel, curve.cation.0) / curve.cation.1;
+        let units_a = aqueous(vessel, curve.anion.0) / curve.anion.1;
+        let take = left.min(units_c).min(units_a);
+        if take > 0.0 {
+            plan.push((
+                SpeciesId::new(curve.cation.0),
+                Phase::Aqueous,
+                take * curve.cation.1,
+            ));
+            plan.push((
+                SpeciesId::new(curve.anion.0),
+                Phase::Aqueous,
+                take * curve.anion.1,
+            ));
+            left -= take;
+        }
+    }
+    let withdrawn = moles.max(0.0) - left;
+    (plan, withdrawn)
 }
 
 /// Solve a cooling dose of `removed_j` from the vessel's current state.
@@ -476,10 +547,11 @@ fn solve(
 /// Move `moles` of a curve salt out of solution onto the solid, keeping
 /// every element and the charge balance.
 pub fn apply(vessel: &mut Vessel, curve: &SolubilityCurve, moles: f64) {
-    for (ion, count) in [curve.cation, curve.anion] {
-        vessel.withdraw_phase(&SpeciesId::new(ion), Moles(moles * count), Phase::Aqueous);
+    let (plan, withdrawn) = withdrawal_plan(vessel, curve, moles);
+    for (species, phase, amount) in plan {
+        vessel.withdraw_phase(&species, Moles(amount), phase);
     }
-    vessel.deposit(SpeciesId::new(curve.salt), Moles(moles), Phase::Solid);
+    vessel.deposit(SpeciesId::new(curve.salt), Moles(withdrawn), Phase::Solid);
 }
 
 /// Is a SOLID portion of this curve salt held by this ledger rather than
@@ -491,15 +563,54 @@ pub fn holds_solid(vessel: &Vessel, salt: &str) -> bool {
     let Some(curve) = curve_for(salt).filter(|c| c.runtime_admitted) else {
         return false;
     };
-    let Some(Ok((found, dissolved))) = binary_solution(vessel) else {
+    let dissolved = dissolved_moles(vessel, curve);
+    let water_g = liquid_water_g(vessel);
+    let capacity = curve
+        .capacity_mol(water_g, vessel.temperature.0)
+        .or_else(|| {
+            // Outside the curve's measured domain the solid already present
+            // is still the ledger's crystal rather than food for the aqueous
+            // engine: hold it when the solution is at least saturated at the
+            // nearest measured point (the eutectic physics is refused, not
+            // guessed).
+            let (lo, hi) = curve.domain_k();
+            curve.capacity_mol(water_g, vessel.temperature.0.clamp(lo, hi))
+        });
+    let Some(capacity) = capacity else {
         return false;
     };
-    if found.salt != curve.salt {
+    // Trace hydrolysis of the curve salt can leave the paired ion count a
+    // few parts in 10^5 below the curve capacity after a crystallisation
+    // solve; the crystals are still the saturated ledger's crystals, not
+    // food to re-dissolve on the next aqueous pass.
+    if dissolved < capacity * (1.0 - BINARY_RELATIVE_TRACE) {
         return false;
     }
-    curve
-        .capacity_mol(liquid_water_g(vessel), vessel.temperature.0)
-        .is_some_and(|capacity| dissolved >= capacity * (1.0 - 1e-9))
+    let ions_present = aqueous(vessel, curve.cation.0) > BINARY_TRACE_MOLES
+        && aqueous(vessel, curve.anion.0) > BINARY_TRACE_MOLES;
+    if ions_present {
+        return matches!(
+            binary_solution(vessel),
+            Some(Ok((found, _))) if found.salt == curve.salt
+        );
+    }
+    // Before speciation the saturation ledger books the dissolved part as
+    // the molecular aqueous species. It is still the same saturated
+    // solution, provided nothing else is dissolved alongside it.
+    let molecular = aqueous(vessel, curve.salt);
+    if molecular <= 0.0 {
+        return false;
+    }
+    let others = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous)
+        .filter(|p| {
+            p.species.0 != curve.salt && !SOLVENT_TRACE_IONS.contains(&p.species.0.as_str())
+        })
+        .map(|p| p.moles.0)
+        .sum::<f64>();
+    others <= BINARY_TRACE_MOLES.max(dissolved * BINARY_RELATIVE_TRACE)
 }
 
 #[cfg(test)]

@@ -1896,6 +1896,11 @@
       "source": "name:de"
     },
     {
+      "alias": "Weinsäure",
+      "canonical": "tartaric_acid",
+      "source": "name:de"
+    },
+    {
       "alias": "Zink",
       "canonical": "Zn",
       "source": "name:de"
@@ -2038,6 +2043,11 @@
     {
       "alias": "acide sulfurique",
       "canonical": "H2SO4",
+      "source": "name:fr"
+    },
+    {
+      "alias": "acide tartrique",
+      "canonical": "tartaric_acid",
       "source": "name:fr"
     },
     {
@@ -2451,6 +2461,11 @@
       "source": "ion-name:en"
     },
     {
+      "alias": "carbonate d'ammonium",
+      "canonical": "(NH4)2CO3",
+      "source": "name:fr"
+    },
+    {
       "alias": "carbonate d'argent",
       "canonical": "Ag2CO3",
       "source": "name:fr"
@@ -2513,6 +2528,11 @@
     {
       "alias": "carmin d'indigo oxydé (incolore)",
       "canonical": "indigo_carmine_ox",
+      "source": "name:fr"
+    },
+    {
+      "alias": "caséine",
+      "canonical": "casein",
       "source": "name:fr"
     },
     {
@@ -4746,6 +4766,11 @@
       "source": "name:en"
     },
     {
+      "alias": "tartaric acid",
+      "canonical": "tartaric_acid",
+      "source": "name:en"
+    },
+    {
       "alias": "tetrathionate",
       "canonical": "S4O6-2",
       "source": "ion-name:en"
@@ -4898,12 +4923,32 @@
       "reason": "material-name"
     },
     {
+      "alias": "ammonium carbonate",
+      "spellings": [
+        "ammonium carbonate"
+      ],
+      "candidates": [
+        "(NH4)2CO3"
+      ],
+      "reason": "material-name"
+    },
+    {
       "alias": "ammonium nitrate",
       "spellings": [
         "ammonium nitrate"
       ],
       "candidates": [
         "NH4NO3"
+      ],
+      "reason": "material-name"
+    },
+    {
+      "alias": "ammoniumcarbonat",
+      "spellings": [
+        "Ammoniumcarbonat"
+      ],
+      "candidates": [
+        "(NH4)2CO3"
       ],
       "reason": "material-name"
     },
@@ -4975,6 +5020,7 @@
       "candidates": [
         "activated_charcoal",
         "amylase",
+        "casein",
         "catalase",
         "diamond",
         "graphite"
@@ -5037,6 +5083,7 @@
         "C12H22O11"
       ],
       "candidates": [
+        "lactose",
         "maltose",
         "sucrose"
       ],
@@ -5274,6 +5321,16 @@
       "reason": "isomer-ambiguous-formula"
     },
     {
+      "alias": "c4h6o6",
+      "spellings": [
+        "C4H6O6"
+      ],
+      "candidates": [
+        "tartaric_acid"
+      ],
+      "reason": "isomer-ambiguous-formula"
+    },
+    {
       "alias": "c4h8",
       "spellings": [
         "C4H8"
@@ -5366,6 +5423,16 @@
       "reason": "isomer-ambiguous-formula"
     },
     {
+      "alias": "c8h7n3o2",
+      "spellings": [
+        "C8H7N3O2"
+      ],
+      "candidates": [
+        "luminol"
+      ],
+      "reason": "isomer-ambiguous-formula"
+    },
+    {
       "alias": "c8h7no2",
       "spellings": [
         "C8H7NO2"
@@ -5414,6 +5481,16 @@
         "C"
       ],
       "reason": "qualifier-required"
+    },
+    {
+      "alias": "casein",
+      "spellings": [
+        "Casein"
+      ],
+      "candidates": [
+        "casein"
+      ],
+      "reason": "registry-key"
     },
     {
       "alias": "cellulose",
@@ -5527,6 +5604,26 @@
         "C"
       ],
       "reason": "qualifier-required"
+    },
+    {
+      "alias": "lactose",
+      "spellings": [
+        "Lactose"
+      ],
+      "candidates": [
+        "lactose"
+      ],
+      "reason": "registry-key"
+    },
+    {
+      "alias": "luminol",
+      "spellings": [
+        "Luminol"
+      ],
+      "candidates": [
+        "luminol"
+      ],
+      "reason": "registry-key"
     },
     {
       "alias": "magnesium sulfate heptahydrate",
