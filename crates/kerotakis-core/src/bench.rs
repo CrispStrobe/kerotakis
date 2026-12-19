@@ -218,13 +218,37 @@ fn titrant_colour_persists(
     if titrant_elements.is_empty() {
         return false;
     }
-    let shown = liquid_colour_word_of(v);
-    let without = colour_word_without(v, |key, moles| {
+    let increased_titrant = |key: &LiquidKey, moles: f64| {
         let before = baseline.get(key).copied().unwrap_or(0.0);
         moles > before * (1.0 + COLOUR_ENDPOINT_MARGIN)
             && !elements_of_name(&key.1).is_disjoint(titrant_elements)
+    };
+    let shown = liquid_colour_word_of(v);
+    let without = colour_word_without(v, increased_titrant);
+    if shown == without {
+        return false;
+    }
+    // The titrant's own increased matter must itself be visibly coloured.
+    // A colourless reduced product such as Mn(II) can shift the hue of a
+    // strong iron(III) solution by a word without being the titrant's
+    // purple endpoint; removing all analyte colour must leave the
+    // titrant-derived species visible on their own.
+    let mut titrant_only = v.clone();
+    titrant_only.contents.retain(|p| {
+        !(matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+            && p.species.0 != "water"
+            && !increased_titrant(&(true, p.species.0.clone()), p.moles.0))
     });
-    shown != without
+    if let Some(solution) = &mut titrant_only.solution {
+        let kg = solution
+            .solvent_kg
+            .filter(|kg| kg.is_finite() && *kg > 0.0)
+            .unwrap_or(0.0);
+        solution
+            .species
+            .retain(|n| increased_titrant(&(false, n.name.clone()), n.molality.max(0.0) * kg));
+    }
+    liquid_colour_word_of(&titrant_only) != "colourless"
 }
 
 /// "Until colour disappears": the colour the flask started with is gone.

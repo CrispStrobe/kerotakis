@@ -148,6 +148,7 @@ fn indicator_hues_grade_anthocyanin_and_litmus_honestly() {
     assert_eq!(cabbage.colour_word(7.0), "blue-violet");
     assert_eq!(cabbage.colour_word(7.83), "green");
     assert_eq!(cabbage.colour_word(12.44), "yellow-green");
+    assert_eq!(cabbage.colour_word(13.0), "yellow");
 
     let litmus = indicator::lookup("litmus").expect("litmus");
     assert_eq!(litmus.form_word(3.17), Some("red"));
@@ -521,12 +522,22 @@ fn luminol_glow_is_ph_gated_attenuated_by_dark_clouds_and_revived_by_catalyst() 
         .any(|p| p.key == "look.luminol-blue-green-glow"));
 
     let mut acid = v.clone();
+    acid.thermal_state.luminol_acid_quenched = true;
     solved(&mut acid, 9.36);
     let quenched = chemiluminescence::observe(&acid).expect("state still bookkept");
     assert_eq!(quenched.relative_intensity, 0.0);
     assert!(chemiluminescence::clauses(&acid)
         .iter()
         .any(|p| p.key == "look.luminol-acid-quenched"));
+
+    let mut fresh_buffer = v.clone();
+    solved(&mut fresh_buffer, 9.17);
+    let weak =
+        chemiluminescence::observe(&fresh_buffer).expect("fresh alkaline buffer glows weakly");
+    assert!(weak.relative_intensity > 0.0 && weak.relative_intensity < bright.relative_intensity);
+    assert!(chemiluminescence::clauses(&fresh_buffer)
+        .iter()
+        .any(|p| p.key == "look.luminol-blue-green-glow"));
 
     let mut dark = v.clone();
     put(&mut dark, "CuO", 3e-3, Phase::Solid);

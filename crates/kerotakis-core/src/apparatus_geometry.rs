@@ -553,24 +553,40 @@ pub fn after_step(
         }
     }
     if let Some(target_vessel) = record_vessel {
-        for event in events.iter() {
-            if let Event::Dissolved {
-                vessel: id,
-                species,
-                moles,
-            } = event
-            {
-                if *id == target_vessel {
-                    if let Some(v) = vessels.iter_mut().find(|v| v.id == *id) {
-                        let temperature_k = before_of(before, *id)
-                            .map(|b| b.temperature.0)
-                            .unwrap_or(v.temperature.0);
-                        crate::thermal_chemistry::record_dissolution(
-                            v,
-                            &species.0,
-                            moles.0,
-                            temperature_k,
-                        );
+        // A reagent that dissolves while also reacting (for example copper
+        // sulfate added to magnesium) is observed by its reaction, not by a
+        // standalone dissolution-rate sentence; recording the rate only when
+        // the step had no reaction also keeps the two addition orders in
+        // corpus perturbation identical.
+        let reactive_step = events.iter().any(|event| {
+            matches!(
+                event,
+                Event::ReactionOccurred { vessel, .. }
+                    | Event::Plated { vessel, .. }
+                    | Event::Precipitated { vessel, .. }
+                    if *vessel == target_vessel
+            )
+        });
+        if !reactive_step {
+            for event in events.iter() {
+                if let Event::Dissolved {
+                    vessel: id,
+                    species,
+                    moles,
+                } = event
+                {
+                    if *id == target_vessel {
+                        if let Some(v) = vessels.iter_mut().find(|v| v.id == *id) {
+                            let temperature_k = before_of(before, *id)
+                                .map(|b| b.temperature.0)
+                                .unwrap_or(v.temperature.0);
+                            crate::thermal_chemistry::record_dissolution(
+                                v,
+                                &species.0,
+                                moles.0,
+                                temperature_k,
+                            );
+                        }
                     }
                 }
             }

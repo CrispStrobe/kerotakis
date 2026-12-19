@@ -210,7 +210,7 @@ both the About dialog and the offline licence bundle show it:
   `docs/c2000-t1-t7-provenance.md`. The full clean-room replay was not rerun
   for T8.
 
-## C2000 clean-room closure wave (2026-12-19, uncommitted)
+## C2000 clean-room closure wave (2026-12-19)
 
 The final generic closure wave closed all remaining C2000 clean-room gaps
 without adding experiment-id branches or external datasets:
@@ -264,18 +264,34 @@ stirred weak glow; catalyst crystal-trail and carbonate drop-impact glow
 regions; dynamic copper-wire halo fade/return with latest-peroxide fade
 clock; and hypochlorite oxidant flash/cloud handling for raw luminol powder.
 All rules are state-driven and editorial, with no new external dataset.
+The following final gate pass also restored the per-step dissolution clearing
+(recording a dissolution rate only for a non-reactive step so the CuSO4/Mg
+addition orders agree), kept sealed trace room-air CO2 inert only alongside a
+solute, moved the anthocyanin school plate to yellow at pH >= 12.8, refreshed
+affected lesson prose and coverage fixtures, updated the web German/French
+vocabulary and effect-visibility accounting, and added source-withdrawal
+closure tests for `TransferGas` and `WipeSurface`.
 
 Private clean-room validation: all 265 records exit 0; **552 of 552
 expectations MATCH** (**0 open gaps**, 0 UNSUPPORTED, 0 ENGINE_DISCREPANCY),
 all 1287 evidence quotes verify against fresh logs, schema validation passes;
 215 records full support / 50 partial / 0 none. Final binary:
-`kero debug @ ac7be54c6072852326d1f6134437c4229be2142c +sha256:ae07a547c34896eb6214d1d70941b6ab1a8cf8a5ed7bcd748be975043fa54b02`.
+`kero debug @ 18715ac0f9ea9d55db9bc405dcea841e450a7840 +sha256:9676f939e2806a45c1ccf22369fcdc0e9dea65fa1c006726e78204352503c0a9`.
 Bounded editorial rules are recorded in
 [c2000-t1-t7-provenance.md](c2000-t1-t7-provenance.md),
 [c2000-t6-editorial-provenance.md](c2000-t6-editorial-provenance.md) and
 [c2000-t7-editorial-provenance.md](c2000-t7-editorial-provenance.md).
-Focused Rust tests, locale/provenance lints and the full local gate are
-recorded below after final validation.
+Full local verification on this final working tree: `cargo fmt --check` clean;
+the full Rust workspace test run (`cargo test --workspace --no-fail-fast`) and
+changed-package clippy/focused suites green; 129 web Vitest files / 1729 tests
+green; locale, lesson-prose, vocabulary, provenance and coverage linters
+green (including regenerated chromophore, stocking-phase, organic-solid,
+starch/amylase, iodine-observables, transition-point, crystallisation-route,
+dissolution-enthalpy and source-withdrawal tables); and the private C2000
+clean-room replay 265/265 exit 0 with 552/552 MATCH and 0 open gaps. The
+shared external offload target went offline during the final run, so the
+final binary was rebuilt into the worktree-local `target/debug/kero` and the
+private audit tools were repointed to that local binary.
 
 ## C1000 kit-audit engine fixes (2026-12-16)
 

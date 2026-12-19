@@ -1,12 +1,19 @@
 {
   "lane": "2026-11-11 solid reagent",
   "counts": {
-    "refused": 5,
+    "refused": 7,
     "registry-solubility": 14,
-    "other-route": 2,
+    "other-route": 4,
     "reviewed-row": 2
   },
   "rows": [
+    {
+      "species": "(NH4)2CO3",
+      "cls": "refused",
+      "dissolves_by_route": false,
+      "g_per_100_ml": null,
+      "source": "no primary measurement read: not-modeled.organic-solid-no-solubility"
+    },
     {
       "species": "CHI3",
       "cls": "refused",
@@ -114,6 +121,20 @@
       "source": "registry model_parameters aqueous-solubility-g-per-100-ml"
     },
     {
+      "species": "lactose",
+      "cls": "other-route",
+      "dissolves_by_route": false,
+      "g_per_100_ml": null,
+      "source": "registry dissolves-without-speciation: honesty says not-modeled.dissolves-unspeciated"
+    },
+    {
+      "species": "luminol",
+      "cls": "other-route",
+      "dissolves_by_route": false,
+      "g_per_100_ml": null,
+      "source": "registry dissolves-without-speciation: honesty says not-modeled.dissolves-unspeciated"
+    },
+    {
       "species": "malic_acid",
       "cls": "registry-solubility",
       "dissolves_by_route": true,
@@ -162,6 +183,13 @@
       "dissolves_by_route": true,
       "g_per_100_ml": 200.0,
       "source": "registry model_parameters aqueous-solubility-g-per-100-ml"
+    },
+    {
+      "species": "tartaric_acid",
+      "cls": "refused",
+      "dissolves_by_route": false,
+      "g_per_100_ml": null,
+      "source": "no primary measurement read: not-modeled.organic-solid-no-solubility"
     },
     {
       "species": "urea",

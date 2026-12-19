@@ -86,6 +86,7 @@ pub(crate) fn clock_spectator(portion: &Portion) -> bool {
     let phase_ok = match key {
         "glucose" | "fructose" => matches!(portion.phase, Phase::Solid | Phase::Aqueous),
         "cellulose" | "chlorophyll" | "starch" => portion.phase == Phase::Solid,
+        "anthocyanin" => portion.phase == Phase::Aqueous,
         "pepsin" => portion.phase == Phase::Aqueous,
         "H2O2" => matches!(portion.phase, Phase::Aqueous | Phase::Liquid),
         _ if elemental_metal => portion.phase == Phase::Solid,
@@ -111,6 +112,7 @@ pub(crate) fn clock_spectator(portion: &Portion) -> bool {
     let expected = match key {
         "cellulose" | "starch" => "C6H10O5",
         "chlorophyll" => "C55H72MgN4O5",
+        "anthocyanin" => "C21H20O11",
         _ => "C6H12O6",
     };
     species::lookup(&portion.species).is_some_and(|row| {
@@ -936,7 +938,7 @@ mod reservoir_opaque_immutable_certificate_tests {
     }
 
     #[test]
-    fn passive_ladder_is_reservoir_only_and_every_spectator_bit_is_immutable() {
+    fn passive_ladder_is_immutable_for_clock_and_reservoir_and_every_spectator_bit_is_immutable() {
         let original = reporter();
         let pigment = original
             .contents
@@ -945,7 +947,10 @@ mod reservoir_opaque_immutable_certificate_tests {
             .unwrap();
         assert!(passive_ladder_reporter(pigment));
         assert!(valid_reservoir_immutable_spectators(&original));
-        assert!(!valid_clock_immutable_spectators(&original));
+        // Anthocyanin is a conserved, non-volatile pigment in the whole-cabbage
+        // recipe, so the open-room CO2 clock must carry it unchanged rather
+        // than refusing the period experiment that raises bio-072/bio-074.
+        assert!(valid_clock_immutable_spectators(&original));
         assert!(certify_reservoir_opaque_inventory(&original, &original, &[], &[]).is_ok());
 
         let mut changed = original.clone();

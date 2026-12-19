@@ -281,6 +281,36 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
             ));
         }
     }
+    let mut has_dough_matrix = false;
+    let mut has_fermentation_culture = false;
+    for portion in &vessel.unresolved_materials {
+        let Some(recipe) =
+            crate::material::lookup_versioned(&portion.recipe_id, portion.recipe_version)
+        else {
+            continue;
+        };
+        if recipe
+            .roles
+            .iter()
+            .any(|role| matches!(role, crate::material::MaterialRole::DoughMatrix { .. }))
+        {
+            has_dough_matrix = true;
+        }
+        if recipe.roles.iter().any(|role| {
+            matches!(
+                role,
+                crate::material::MaterialRole::FermentationCulture { .. }
+            )
+        }) {
+            has_fermentation_culture = true;
+        }
+    }
+    if has_dough_matrix && has_fermentation_culture {
+        out.push(Phrase::bare(
+            "look.dough-with-yeast",
+            "dry yeast is mixed into the moist dough and begins to hydrate in the flour matrix",
+        ));
+    }
     if let Some(dry) = casein_residue(vessel) {
         if dry {
             out.push(Phrase::bare(

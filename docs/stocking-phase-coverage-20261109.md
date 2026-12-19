@@ -15,7 +15,7 @@ and boiled, with its latent heat paid, by the vaporising route.
 After a non-burning `ignite`, whatever the flame melted is refrozen when the vessel is
 put back at its starting temperature (`phase_route::refreeze_flame_melts`).
 
-Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 108, not_condensed 93.
+Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 113, not_condensed 93.
 
 | basis | species | standard | mp / K | bp / K | fusion owner | 10 °C | 25 °C | 40 °C |
 |---|---|---|---|---|---|---|---|---|
@@ -82,6 +82,7 @@ Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 108, 
 | melting_point_without_latent_heat | malic_acid | solid | 400.75 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | tert_butyl_bromide | liquid | 256.95 | 346.4 | no | liquid | liquid | liquid |
 | melting_point_without_latent_heat | uranium | solid | 1405 | — | no | solid | solid | solid |
+| no_melting_point | (NH4)2CO3 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | (NH4)2SO4 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | Ag2CO3 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | Ag2CrO4 | solid | — | — | no | solid | solid | solid |
@@ -169,6 +170,7 @@ Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 108, 
 | no_melting_point | atacamite | solid | — | — | no | solid | solid | solid |
 | no_melting_point | bischofite | solid | — | — | no | solid | solid | solid |
 | no_melting_point | brochantite | solid | — | — | no | solid | solid | solid |
+| no_melting_point | casein | solid | — | — | no | solid | solid | solid |
 | no_melting_point | cellulose | solid | — | — | no | solid | solid | solid |
 | no_melting_point | chalcanthite | solid | — | — | no | solid | solid | solid |
 | no_melting_point | chlorophyll | solid | — | — | no | solid | solid | solid |
@@ -182,13 +184,16 @@ Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 108, 
 | no_melting_point | hair_pigment | solid | — | — | no | solid | solid | solid |
 | no_melting_point | hair_pigment_ox | solid | — | — | no | solid | solid | solid |
 | no_melting_point | hydroxylapatite | solid | — | — | no | solid | solid | solid |
+| no_melting_point | lactose | solid | — | — | no | solid | solid | solid |
 | no_melting_point | langite | solid | — | — | no | solid | solid | solid |
+| no_melting_point | luminol | solid | — | — | no | solid | solid | solid |
 | no_melting_point | maltose | solid | — | — | no | solid | solid | solid |
 | no_melting_point | nylon | solid | — | — | no | solid | solid | solid |
 | no_melting_point | octacalcium_phosphate | solid | — | — | no | solid | solid | solid |
 | no_melting_point | paraffin | solid | — | — | no | solid | solid | solid |
 | no_melting_point | starch | solid | — | — | no | solid | solid | solid |
 | no_melting_point | sucrose | solid | — | — | no | solid | solid | solid |
+| no_melting_point | tartaric_acid | solid | — | — | no | solid | solid | solid |
 | no_melting_point | urea | solid | — | — | no | solid | solid | solid |
 | not_condensed | Ag+ | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | Al+3 | aqueous | — | — | no | aqueous | aqueous | aqueous |

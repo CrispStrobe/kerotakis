@@ -1,4 +1,9 @@
 {
+  "(NH4)2CO3": {
+    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+  },
   "(NH4)2SO4": {
     "minteq.v4": "curated",
     "pitzer": "refused: a dissociation product the routed database does not define",
@@ -111,8 +116,8 @@
   },
   "Ca(CH3COO)2": {
     "minteq.v4": "curated",
-    "pitzer": "molecular:registry",
-    "wateq4f": "molecular:registry"
+    "pitzer": "refused: a dissociation product the routed database does not define",
+    "wateq4f": "refused: a dissociation product the routed database does not define"
   },
   "Ca(OH)2": {
     "minteq.v4": "curated",
@@ -614,6 +619,11 @@
     "pitzer": "refused: the reviewed phase states no 25 C dissolution enthalpy",
     "wateq4f": "reference:minteq.v4:Brochantite"
   },
+  "casein": {
+    "minteq.v4": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
+    "pitzer": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",
+    "wateq4f": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving"
+  },
   "cellulose": {
     "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
@@ -694,15 +704,25 @@
     "pitzer": "refused: a reaction species is not defined on the routed database",
     "wateq4f": "reference:wateq4f:Hydroxyapatite"
   },
+  "lactose": {
+    "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
+  },
   "langite": {
     "minteq.v4": "reference:minteq.v4:Langite",
     "pitzer": "refused: a reaction species is not defined on the routed database",
     "wateq4f": "reference:wateq4f:Langite"
   },
-  "malic_acid": {
+  "luminol": {
     "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
     "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
     "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
+  },
+  "malic_acid": {
+    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "maltose": {
     "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
@@ -738,6 +758,11 @@
     "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
     "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
     "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
+  },
+  "tartaric_acid": {
+    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "uranium": {
     "minteq.v4": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",

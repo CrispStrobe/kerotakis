@@ -87,12 +87,19 @@ pub fn alkaline_glow_factor(vessel: &Vessel) -> f64 {
     if vessel.thermal_state.luminol_acid_quenched {
         return 0.0;
     }
-    match vessel
+    let ph = vessel
         .solution
         .as_ref()
         .map(|s| s.ph)
-        .filter(|ph| ph.is_finite())
-    {
+        .filter(|ph| ph.is_finite());
+    // The legacy prepared formulation is explicitly alkaline by declaration
+    // but carries its alkali as unresolved matter; its neutral water solvent
+    // therefore reads pH 7 and must not be mistaken for an acid-quenched
+    // solution.
+    if legacy_solution_g(vessel) > 1e-9 && ph.is_none_or(|p| (6.9..=7.1).contains(&p)) {
+        return 1.0;
+    }
+    match ph {
         Some(ph) => ((ph - 9.0) / 0.6).clamp(0.0, 1.0),
         None => 1.0,
     }

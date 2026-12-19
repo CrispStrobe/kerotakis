@@ -78,10 +78,10 @@ title = "Tampons : pourquoi ton sang ne change pas de pH quand tu bois de la lim
 title = "L'arc-en-ciel du chou rouge : un pigment, cinq couleurs"
 intro = "L'eau de chou n'est pas cinq colorants. C'est un seul pigment qui perd des protons par étapes, et chaque étape absorbe la lumière différemment — sa couleur est donc une lecture du pH. La paillasse la calcule comme elle calcule toute autre couleur : ε(λ) via Beer-Lambert sur l'observateur CIE, et non une table du genre « vire au bleu en milieu alcalin »."
 part.1 = "Vinaigre : la forme flavylium, rouge."
-part.2 = "Eau gazeuse, légèrement acide : la forme intermédiaire, violette. C'est la couleur du bocal de jus avant qu'on ne lui fasse quoi que ce soit."
-part.3 = "Bicarbonate : la première étape alcaline."
-part.4 = "Cristaux de soude, plus fort — et voici celle sur laquelle il vaut la peine de s'arrêter."
-part.5 = "Alcali fort, tout en haut de l'échelle."
+part.2 = "Eau gazeuse, légèrement acide : le bord faiblement acide, rouge-violet. C'est la couleur au bord faiblement acide avant que le colorant ne change encore."
+part.3 = "Bicarbonate : la première étape alcaline, verte."
+part.4 = "Cristaux de soude, plus fort — vert jaune, et voici celle sur laquelle il vaut la peine de s'arrêter."
+part.5 = "Alcali fort, tout en haut de l'échelle, au jaune."
 part.6 = "Aucune forme de ce pigment n'est verte. Le vert apparaît là où une forme bleue et une forme jaune sont présentes ensemble : à elles deux, elles absorbent à chaque extrémité du domaine visible et laissent une fenêtre entre les deux. C'est une couleur qui ne figure dans aucune table de ce moteur, calculée à partir de deux qui y figurent — et c'est là tout l'argument pour calculer la couleur plutôt que de la stocker."
 boundary = "Ce que ceci ne modélise pas : le vrai jus de chou est légèrement acide et porte son propre pouvoir tampon, quelques gouttes dans de l'eau non tamponnée déplaceraient donc le pH en plus de le signaler ; ici, le jus ne fait que le signaler. Le pigment est un mélange de glycosides de cyanidine acylés plutôt qu'un seul composé, et aucun effet de variété, d'extraction ou de copigmentation n'est revendiqué."
 
@@ -250,7 +250,7 @@ part.2 = "2. Polystyrène, 1,05 g/mL. À peine plus lourd — mais plus lourd, c
 part.3 = "3. Le PET, 1,38 g/mL, le plastique des bouteilles de boisson. Encore plus lourd."
 part.4 = "Le tri a fonctionné : un flotte, deux coulent, et rien n'a été pesé. C'est toute la méthode industrielle — un bac de flottaison-décantation avec un liquide réglé à une masse volumique choisie."
 part.5 = "Ce que ceci ne modélise pas : la masse volumique appartient au MATÉRIAU, pas au morceau. Une bouteille creuse en PET flotte dans un vrai évier, et cette paillasse dirait quand même que le PET est plus lourd que l'eau, car elle n'a pas de forme sur laquelle raisonner — la même limite qu'énonce le densimètre. La tension superficielle, qui soutient vraiment de petits objets légers, n'est pas non plus modélisée."
-part.6 = "Et un avertissement que la paillasse s'adresse à elle-même : augmenter la masse volumique de l'eau avec du sel serait le moyen de séparer les deux qui coulent, et ce modèle ne peut pas le faire. Chaque ion du registre porte la masse volumique de l'eau comme valeur par défaut, l'eau salée se lit donc exactement 1,00 g/mL. Le densimètre le dit plutôt que de te laisser croire la saumure."
+part.6 = "Augmenter la masse volumique de l'eau avec du sel est le moyen dont un vrai bac de flottaison sépare les deux qui coulent. Pour le sel de table, les volumes molaires partiels vérifiés de Na+ et Cl- permettent au densimètre d'estimer la saumure à environ 1,20 g/mL ; les autres ions sans volumes partiels vérifiés gardent une valeur par défaut et affichent un avertissement plutôt que de faire semblant."
 
 ["follow-the-salt-through-staged-transfers"]
 title = "Suivre le sel à travers des transferts étagés"
@@ -337,11 +337,11 @@ part.3 = "Le sel ordinaire fournit une comparaison à l'échelle domestique plut
 boundary = "Les récipients sont des approximations adiabatiques. Une vraie tasse, un vrai sachet et une vraie pièce absorbent de la chaleur, et la vitesse de dissolution ainsi que la construction du sachet sont en dehors de ce résultat."
 
 ["kitchen-ph"]
-title = "Une carte du pH de la cuisine — et ce qu'un pH-mètre ne peut pas toujours dire"
-intro = "Cinq choses d'une cuisine, un appareil de mesure. Quatre d'entre elles répondent. La cinquième est la plus intéressante, et ce n'est pas la paillasse qui fait preuve de paresse."
+title = "Une carte du pH de la cuisine"
+intro = "Cinq choses d'une cuisine, un appareil de mesure. Toutes les cinq répondent grâce à la chimie acide vérifiée désormais chargée."
 part.1 = "Jus de citron. Acide, et cette acidité est l'acide citrique — pour lequel la base de données chargée définit un citrate, le pH-mètre peut donc le chiffrer."
-part.2 = "Jus de pomme. Acide aussi, un acide de fruit aussi, résolu lui aussi en tant que lui-même — et le pH-mètre ne peut pas le chiffrer. L'acide malique est dans le registre et dans le verre ; un malate n'est dans aucune base de données livrée, ses deux protons ne sont donc dans la spéciation de personne. La paillasse dit exactement cela plutôt que de renvoyer un nombre qui ressemblerait aux autres."
-boundary = "C'est toute la leçon. La différence entre v4 et v5 n'est ni la chimie, ni le fruit, ni le soin apporté à l'écriture de la recette. C'est de savoir si quelqu'un, quelque part, a publié un modèle thermodynamique pour cet anion particulier — et quand ce n'est pas le cas, la réponse honnête est une phrase plutôt qu'un nombre."
+part.2 = "Jus de pomme. Acide aussi, un acide de fruit aussi, résolu lui aussi en tant que lui-même. L'acide malique se spécie via l'extension malate vérifiée de minteq.v4, si bien que le pH-mètre chiffre aussi ses deux protons carboxyliques."
+boundary = "Les deux jus de fruits répondent maintenant, car les acides citrique et malique ont des modèles de protonation thermodynamiques vérifiés chargés sur la voie chimique étendue. Quand un acide n'a pas de modèle publié, la paillasse renvoie encore une phrase plutôt qu'un nombre."
 
 ["kitchen-starch-hunt"]
 title = "Chasse à l'amidon dans la cuisine : la farine et la pâte ne sont pas de simples poudres blanches"

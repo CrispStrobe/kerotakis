@@ -1168,11 +1168,11 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
     // not a valid command when extra instructions would be silently ignored.
     let max_words = match words[0] {
         "new" | "ignite" | "open" | "look" | "observe" | "smell" | "waft" | "taste" | "feel"
-        | "particles" | "zoom" | "chromatograph" | "skim" | "burn_spoon" => Some(2),
+        | "particles" | "zoom" | "chromatograph" | "skim" | "burn_spoon" | "stopper" => Some(2),
         "wait" | "react" | "stock" | "cool" | "filter" | "magnet" | "evaporate" | "drain"
-        | "measure" | "test" | "cell" | "voltmeter" | "dilute" | "stopper" | "plug" => Some(3),
+        | "measure" | "test" | "cell" | "voltmeter" | "dilute" | "plug" | "dip" => Some(3),
         "decant" | "pour" | "electrolyse" | "electrolyze" | "grind" | "irradiate"
-        | "collect_gas" | "pour_gas" | "wipe" | "dip" => Some(4),
+        | "collect_gas" | "pour_gas" | "wipe" => Some(4),
         "centrifuge" => Some(6),
         _ => None,
     };

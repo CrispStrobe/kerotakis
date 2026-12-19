@@ -969,9 +969,24 @@ fn calcium_sulfate_dehydration(vessel: &mut Vessel, events: &mut Vec<Event>) -> 
 ///
 /// Both are bounded teaching state transitions, not rate laws. Aqueous
 /// sucrose below the boiling range is untouched.
+fn strong_oxidizer_beside_sucrose(vessel: &Vessel) -> bool {
+    [
+        "KClO3", "KNO3", "NaNO3", "KNO2", "NaNO2", "NH4NO3", "KMnO4", "KIO3",
+    ]
+    .iter()
+    .any(|key| solid(vessel, key) + dissolved(vessel, key) > TRACE)
+}
+
 fn sucrose_pyrolysis(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     let t = vessel.temperature.0;
     if t < 450.0 {
+        return false;
+    }
+    // Beside a strong oxidiser salt (chlorate, nitrate, permanganate) the
+    // oxidiser/fuel combustion route owns the sugar; pyrolytic caramelisation
+    // must not consume the fuel before that route can release the oxidiser's
+    // oxygen and burn it.
+    if strong_oxidizer_beside_sucrose(vessel) {
         return false;
     }
     // A match held to plain crystalline sugar does not drive the melt; an
@@ -1700,6 +1715,7 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
         && !vessel.thermal_state.sugar_ignition_barrier
         && solid(vessel, "sucrose") > TRACE
         && crate::material::charring_catalyst_fraction(vessel).is_none()
+        && !strong_oxidizer_beside_sucrose(vessel)
         && solid(vessel, "caramel") <= TRACE
         && solid(vessel, "C") <= TRACE
     {

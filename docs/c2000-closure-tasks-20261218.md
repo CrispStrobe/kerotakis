@@ -164,7 +164,7 @@ never enters this repository.
 Final private audit: **265 records, 552/552 expectations MATCH, 0 open gap ids
 and 0 gap entries**, all 265 exit 0, 1287 evidence quotes verified, schema
 validation passes; support 215 full / 50 partial. Final local binary identity:
-`kero debug @ ac7be54c6072852326d1f6134437c4229be2142c +sha256:ae07a547c34896eb6214d1d70941b6ab1a8cf8a5ed7bcd748be975043fa54b02`.
+`kero debug @ 18715ac0f9ea9d55db9bc405dcea841e450a7840 +sha256:9676f939e2806a45c1ccf22369fcdc0e9dea65fa1c006726e78204352503c0a9`.
 
 ## Source-attribution candidates to evaluate during T8
 
@@ -176,3 +176,9 @@ reports, NIST/US Government public-domain physical data, open CC BY 4.0
 kinetic/spectroscopic/crystallographic papers, or CC0 datasets). Editorial
 bounded teaching constants are labelled as project-authored CC BY 4.0 data,
 not attributed to a third party.
+
+Final local validation also covers the complete Rust workspace test run,
+changed-package clippy, `cargo fmt --check`, 129 web Vitest files / 1729
+tests, regenerated coverage/provenance/locale/lesson-prose checks, and the
+final local clean-room replay (265/265 exit 0, 552/552 MATCH, 0 gaps, 1287
+verified quotes, schema valid).

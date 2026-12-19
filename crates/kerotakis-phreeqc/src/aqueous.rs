@@ -4076,7 +4076,11 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
                         .contents
                         .iter()
                         .any(|q| q.phase == Phase::Solid && q.moles.0 > 0.0);
-                    if trace_room_air && !has_reactive_carbon && !has_solid {
+                    let has_solute = vessel.contents.iter().any(|q| {
+                        q.phase != Phase::Gas && q.species.0 != "water" && q.moles.0 > 1e-12
+                    }) || !vessel.unresolved_materials.is_empty()
+                        || !vessel.material_objects.is_empty();
+                    if trace_room_air && !has_reactive_carbon && !has_solid && has_solute {
                         continue;
                     }
                 }

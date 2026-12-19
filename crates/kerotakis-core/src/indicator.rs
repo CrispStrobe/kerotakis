@@ -381,8 +381,13 @@ impl PigmentLadder {
                 "blue-violet"
             } else if ph < 9.5 {
                 "green"
-            } else {
+            } else if ph < 12.8 {
                 "yellow-green"
+            } else {
+                // Strong alkali (pH >= 12.8) moves the school plate from
+                // yellow-green to yellow; limewater at pH 12.4 stays
+                // yellow-green while 0.1 M NaOH at pH 13 reads yellow.
+                "yellow"
             }
         } else {
             self.dominant_form(ph)

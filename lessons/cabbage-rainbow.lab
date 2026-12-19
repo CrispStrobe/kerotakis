@@ -13,15 +13,15 @@ add v1 red_cabbage_juice 10mL
 measure v1 ph
 look v1
 
-#@part.2 Fizzy water, mildly acidic: the middle form, purple. This is the colour
-# the jar of juice is before anything is done to it.
+#@part.2 Fizzy water, mildly acidic: the weak-acid edge, red-violet. This is
+# the colour at the weak-acid end before the dye changes again.
 new beaker
 add v2 sparkling_water 100mL
 add v2 red_cabbage_juice 10mL
 measure v2 ph
 look v2
 
-#@part.3 Baking soda: the first alkaline step.
+#@part.3 Baking soda: the first alkaline step, green.
 new beaker
 add v3 water 100mL
 add v3 baking_soda 2g
@@ -29,7 +29,7 @@ add v3 red_cabbage_juice 10mL
 measure v3 ph
 look v3
 
-#@part.4 Washing soda, stronger — and here is the one worth stopping on.
+#@part.4 Washing soda, stronger — yellow-green and the one worth stopping on.
 new beaker
 add v4 water 100mL
 add v4 washing_soda 4g
@@ -37,7 +37,7 @@ add v4 red_cabbage_juice 10mL
 measure v4 ph
 look v4
 
-#@part.5 Strong alkali, at the top of the ladder.
+#@part.5 Strong alkali, at the top yellow end of the ladder.
 new beaker
 add v5 water 100mL
 add v5 NaOH 0.1mol

@@ -1,9 +1,9 @@
 {
   "schema": "kerotakis.transition-point-coverage.v2",
   "counts": {
-    "boiling.no_data": 196,
+    "boiling.no_data": 201,
     "boiling.reported": 68,
-    "melting.no_data": 163,
+    "melting.no_data": 168,
     "melting.range": 5,
     "melting.reported": 96
   },
@@ -475,6 +475,16 @@
     }
   ],
   "species": [
+    {
+      "species": "(NH4)2CO3",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
     {
       "species": "(NH4)2SO4",
       "standard_phase": "solid",
@@ -2904,6 +2914,16 @@
       }
     },
     {
+      "species": "casein",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "catalase",
       "standard_phase": "aqueous",
       "melting": {
@@ -3318,6 +3338,16 @@
       }
     },
     {
+      "species": "lactose",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "langite",
       "standard_phase": "solid",
       "melting": {
@@ -3356,6 +3386,16 @@
     {
       "species": "litmus_ox",
       "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "luminol",
+      "standard_phase": "solid",
       "melting": {
         "basis": "no_data"
       },
@@ -3544,6 +3584,16 @@
         "outcome": "decomposition",
         "kelvin": 461.0,
         "source": "literature/transition-points/sucrose"
+      }
+    },
+    {
+      "species": "tartaric_acid",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
       }
     },
     {

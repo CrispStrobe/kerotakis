@@ -266,8 +266,8 @@
       {
         "id": "food/bread",
         "starch_fraction": 0.45,
-        "botanical": null,
-        "outcome": "refused: not-modeled.amylase-starch-fraction-no-data"
+        "botanical": "wheat",
+        "outcome": "table (native, gelatinised, retrograded)"
       },
       {
         "id": "food/pasta",
@@ -315,8 +315,8 @@
     "counts": {
       "botanical_sources": 7,
       "starch_materials": 20,
-      "materials_with_row": 7,
-      "materials_refused": 13
+      "materials_with_row": 8,
+      "materials_refused": 12
     },
     "assumed_default": {
       "botanical": "maize",

@@ -18,7 +18,7 @@ not a measured zero coefficient. Partition rows and their sources are in
 `docs/separation-coverage-20261109.md` (I2: K = 85; aqueous solubility Hartley & Campbell,
 J. Chem. Soc. Trans. 93 (1908) 741-745, doi:10.1039/CT9089300741).
 
-Counts: ion-stays-aqueous 51, neutral-refused 204, partitions 9.
+Counts: ion-stays-aqueous 51, neutral-refused 209, partitions 9.
 
 | class | species | basis |
 |---|---|---|
@@ -73,6 +73,7 @@ Counts: ion-stays-aqueous 51, neutral-refused 204, partitions 9.
 | ion-stays-aqueous | SO4-2 | — |
 | ion-stays-aqueous | Sr+2 | — |
 | ion-stays-aqueous | Zn+2 | — |
+| neutral-refused | (NH4)2CO3 | — |
 | neutral-refused | (NH4)2SO4 | — |
 | neutral-refused | Ag | — |
 | neutral-refused | Ag2CO3 | — |
@@ -228,6 +229,7 @@ Counts: ion-stays-aqueous 51, neutral-refused 204, partitions 9.
 | neutral-refused | bromoethane | — |
 | neutral-refused | bromothymol_blue | — |
 | neutral-refused | butane | — |
+| neutral-refused | casein | — |
 | neutral-refused | catalase | — |
 | neutral-refused | cellulose | — |
 | neutral-refused | chalcanthite | — |
@@ -258,10 +260,12 @@ Counts: ion-stays-aqueous 51, neutral-refused 204, partitions 9.
 | neutral-refused | isobutylene | — |
 | neutral-refused | lactate | — |
 | neutral-refused | lactic_acid | — |
+| neutral-refused | lactose | — |
 | neutral-refused | langite | — |
 | neutral-refused | liquid_nitrogen | — |
 | neutral-refused | litmus | — |
 | neutral-refused | litmus_ox | — |
+| neutral-refused | luminol | — |
 | neutral-refused | malic_acid | — |
 | neutral-refused | maltose | — |
 | neutral-refused | methane | — |
@@ -273,6 +277,7 @@ Counts: ion-stays-aqueous 51, neutral-refused 204, partitions 9.
 | neutral-refused | propane | — |
 | neutral-refused | starch | — |
 | neutral-refused | sucrose | — |
+| neutral-refused | tartaric_acid | — |
 | neutral-refused | tert_butyl_bromide | — |
 | neutral-refused | uranium | — |
 | neutral-refused | urea | — |

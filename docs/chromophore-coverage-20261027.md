@@ -14,7 +14,7 @@ The refusal is the spectrophotometer's half of the shared instrument coverage di
 (`instrument_coverage::InstrumentCoverage`: supported / missing parameters / outside
 method); `instrument_coverage::disclosure_of` enumerates every instrument's status.
 
-Counts: missing_absorptivity 76, outside_method 136, parameterised 7, parameterised_ph 5, unclassified 40.
+Counts: missing_absorptivity 78, outside_method 139, parameterised 7, parameterised_ph 5, unclassified 40.
 
 | class | species | curated appearance |
 |---|---|---|
@@ -87,13 +87,16 @@ Counts: missing_absorptivity 76, outside_method 136, parameterised 7, parameteri
 | missing_absorptivity | antlerite | green |
 | missing_absorptivity | atacamite | green |
 | missing_absorptivity | brochantite | green |
+| missing_absorptivity | casein | pale yellow solid |
 | missing_absorptivity | chalcanthite | deep blue crystals |
 | missing_absorptivity | chlorophyll | green |
 | missing_absorptivity | cobalt_nitrate_hexahydrate | red |
 | missing_absorptivity | graphite | grey-black |
 | missing_absorptivity | hair_pigment | black |
 | missing_absorptivity | langite | blue-green |
+| missing_absorptivity | luminol | pale yellow crystalline powder |
 | missing_absorptivity | uranium | dull silvery grey |
+| outside_method | (NH4)2CO3 | white crystalline powder |
 | outside_method | (NH4)2SO4 | white |
 | outside_method | AgCl | white |
 | outside_method | AgNO3 | white |
@@ -214,6 +217,7 @@ Counts: missing_absorptivity 76, outside_method 136, parameterised 7, parameteri
 | outside_method | isobutylene | colourless |
 | outside_method | isopropanol | colourless |
 | outside_method | lactic_acid | colourless, syrupy |
+| outside_method | lactose | white crystalline powder |
 | outside_method | liquid_nitrogen | colourless |
 | outside_method | litmus_ox | colourless |
 | outside_method | malic_acid | white crystalline powder |
@@ -226,6 +230,7 @@ Counts: missing_absorptivity 76, outside_method 136, parameterised 7, parameteri
 | outside_method | propane | colourless |
 | outside_method | starch | white powder |
 | outside_method | sucrose | white |
+| outside_method | tartaric_acid | white crystalline powder |
 | outside_method | tert_butanol | colourless |
 | outside_method | tert_butyl_bromide | colourless |
 | outside_method | urea | white crystals |

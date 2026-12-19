@@ -22,10 +22,11 @@ D-(+)-maltose monohydrate in water, mass fraction w = 0.4106 / 0.4424 / 0.4792 a
 hydrate water counted as solvent. Other sugars: glucose, fructose and sucrose already carry a
 registry solubility; no other sugar is a registry solid.
 
-Counts: other-route 2, refused 5, registry-solubility 14, reviewed-row 2.
+Counts: other-route 4, refused 7, registry-solubility 14, reviewed-row 2.
 
 | species | class | dissolves by route | g/100 mL | source |
 |---|---|---|---|---|
+| (NH4)2CO3 | refused | no | — | no primary measurement read: not-modeled.organic-solid-no-solubility |
 | CHI3 | refused | no | — | no primary measurement read: not-modeled.organic-solid-no-solubility |
 | H2C2O4 | registry-solubility | yes | 11.8 | registry model_parameters aqueous-solubility-g-per-100-ml |
 | PE | registry-solubility | yes | 0 | registry model_parameters aqueous-solubility-g-per-100-ml |
@@ -41,6 +42,8 @@ Counts: other-route 2, refused 5, registry-solubility 14, reviewed-row 2.
 | glucose | registry-solubility | yes | 90.9 | registry model_parameters aqueous-solubility-g-per-100-ml |
 | hair_pigment | registry-solubility | yes | 0 | registry model_parameters aqueous-solubility-g-per-100-ml |
 | hair_pigment_ox | registry-solubility | yes | 0 | registry model_parameters aqueous-solubility-g-per-100-ml |
+| lactose | other-route | no | — | registry dissolves-without-speciation: honesty says not-modeled.dissolves-unspeciated |
+| luminol | other-route | no | — | registry dissolves-without-speciation: honesty says not-modeled.dissolves-unspeciated |
 | malic_acid | registry-solubility | yes | 55.8 | registry model_parameters aqueous-solubility-g-per-100-ml |
 | maltose | reviewed-row | yes | 63.756 at 278.2 K | Gong, Wang, Zhang & Qu, J. Chem. Eng. Data 57(11), 3264-3269 (2012), doi:10.1021/je300885g (NIST ThermoML deposit, maltose monohydrate in water) |
 | naphthalene | registry-solubility | yes | 0.003 | registry model_parameters aqueous-solubility-g-per-100-ml |
@@ -48,4 +51,5 @@ Counts: other-route 2, refused 5, registry-solubility 14, reviewed-row 2.
 | paraffin | refused | no | — | no primary measurement read: not-modeled.organic-solid-no-solubility |
 | starch | registry-solubility | yes | 0 | registry model_parameters aqueous-solubility-g-per-100-ml |
 | sucrose | registry-solubility | yes | 200 | registry model_parameters aqueous-solubility-g-per-100-ml |
+| tartaric_acid | refused | no | — | no primary measurement read: not-modeled.organic-solid-no-solubility |
 | urea | registry-solubility | yes | 54.5 | registry model_parameters aqueous-solubility-g-per-100-ml |
