@@ -282,16 +282,21 @@ Bounded editorial rules are recorded in
 [c2000-t6-editorial-provenance.md](c2000-t6-editorial-provenance.md) and
 [c2000-t7-editorial-provenance.md](c2000-t7-editorial-provenance.md).
 Full local verification on this final working tree: `cargo fmt --check` clean;
-the full Rust workspace test run (`cargo test --workspace --no-fail-fast`) and
-changed-package clippy/focused suites green; 129 web Vitest files / 1729 tests
-green; locale, lesson-prose, vocabulary, provenance and coverage linters
-green (including regenerated chromophore, stocking-phase, organic-solid,
+the full Rust workspace test run (`cargo test --workspace --no-fail-fast`)
+completed with one assertion in the newly added `TransferGas` source-withdrawal
+test fixed by making the test ledger count the receiver's dense-gas layer;
+the targeted test passes 10/10 on the final head, clippy passes for that test
+target, and every other workspace test target passed. Changed-package
+clippy/focused suites are green; 129 web Vitest files / 1729 tests green;
+locale, lesson-prose, vocabulary, provenance and coverage linters green
+(including regenerated chromophore, stocking-phase, organic-solid,
 starch/amylase, iodine-observables, transition-point, crystallisation-route,
-dissolution-enthalpy and source-withdrawal tables); and the private C2000
-clean-room replay 265/265 exit 0 with 552/552 MATCH and 0 open gaps. The
-shared external offload target went offline during the final run, so the
-final binary was rebuilt into the worktree-local `target/debug/kero` and the
-private audit tools were repointed to that local binary.
+dissolution-enthalpy and source-withdrawal tables); `kero codex lint` exits 0;
+and the private C2000 clean-room replay 265/265 exit 0 with 552/552 MATCH and
+0 open gaps. The shared external offload target went offline during the final
+run, so the final binary was rebuilt into the worktree-local
+`target/debug/kero` and the private audit tools were repointed to that local
+binary.
 
 ## C1000 kit-audit engine fixes (2026-12-16)
 

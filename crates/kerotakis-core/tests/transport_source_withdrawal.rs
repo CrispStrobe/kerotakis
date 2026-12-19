@@ -21,7 +21,8 @@ use std::collections::BTreeMap;
 use kerotakis_core::ledger::ConservedLedger;
 use kerotakis_core::ops::{Event, Operator};
 use kerotakis_core::script::parse_op;
-use kerotakis_core::species::{Phase, SpeciesId};
+use kerotakis_core::species::{self, Phase, SpeciesId};
+use kerotakis_core::stoich;
 use kerotakis_core::transport::TransportError;
 use kerotakis_core::units::{Kelvin, Liters, Moles};
 use kerotakis_core::vessel::{Vessel, VesselId};
@@ -85,6 +86,19 @@ fn ledger(vessels: &[&Vessel]) -> (BTreeMap<String, f64>, f64) {
             *elements.entry(element).or_insert(0.0) += moles;
         }
         charge += one.charge + vessel.solute_charge;
+        // A dense-gas pour holds its heavy fraction in the receiving vessel's
+        // dense layer rather than in bulk contents; include that owned matter
+        // so the source debit and destination credit are compared completely.
+        for layer in &vessel.dense_gas {
+            if let Some(data) = species::lookup(&layer.species) {
+                if let Ok(formula) = stoich::parse_formula(data.formula) {
+                    for (el, count) in &formula.counts {
+                        *elements.entry(el.clone()).or_insert(0.0) += count * layer.moles.0;
+                    }
+                    charge += formula.charge * layer.moles.0;
+                }
+            }
+        }
     }
     (elements, charge)
 }
@@ -366,12 +380,19 @@ fn transfer_gas_debits_source_gas_and_credits_destination() {
     assert_same(&whole(&before), &whole(&bench));
     assert_debit_equals_credit(&before, &bench, 0, &[1]);
     let co2 = |bench: &Bench, vessel: usize| {
-        bench.vessels[vessel]
+        let in_contents: f64 = bench.vessels[vessel]
             .contents
             .iter()
             .filter(|p| p.phase == Phase::Gas && p.species.0 == "CO2")
             .map(|p| p.moles.0)
-            .sum::<f64>()
+            .sum();
+        let in_dense: f64 = bench.vessels[vessel]
+            .dense_gas
+            .iter()
+            .filter(|layer| layer.species.0 == "CO2")
+            .map(|layer| layer.moles.0)
+            .sum();
+        in_contents + in_dense
     };
     assert!((co2(&before, 0) - co2(&bench, 0) - 0.005).abs() < 1e-12);
     assert!((co2(&bench, 1) - 0.005).abs() < 1e-12);

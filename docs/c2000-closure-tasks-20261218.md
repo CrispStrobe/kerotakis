@@ -177,8 +177,10 @@ kinetic/spectroscopic/crystallographic papers, or CC0 datasets). Editorial
 bounded teaching constants are labelled as project-authored CC BY 4.0 data,
 not attributed to a third party.
 
-Final local validation also covers the complete Rust workspace test run,
-changed-package clippy, `cargo fmt --check`, 129 web Vitest files / 1729
-tests, regenerated coverage/provenance/locale/lesson-prose checks, and the
-final local clean-room replay (265/265 exit 0, 552/552 MATCH, 0 gaps, 1287
-verified quotes, schema valid).
+Final local validation also covers the complete Rust workspace test run
+(one new `TransferGas` test-ledger assertion corrected to include the
+receiver's dense-gas layer; targeted rerun 10/10 green and clippy clean),
+changed-package clippy, `cargo fmt --check`, `kero codex lint` exit 0, 129
+web Vitest files / 1729 tests, regenerated coverage/provenance/locale/
+lesson-prose checks, and the final local clean-room replay (265/265 exit 0,
+552/552 MATCH, 0 gaps, 1287 verified quotes, schema valid).
