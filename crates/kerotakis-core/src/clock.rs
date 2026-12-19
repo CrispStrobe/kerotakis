@@ -76,6 +76,7 @@ pub fn advance(
     for clock in standard_clocks() {
         clock.advance(vessel, seconds, &ctx, events)?;
     }
+    crate::thermal_chemistry::advance_time(vessel, seconds, events);
     Ok(())
 }
 
@@ -1780,7 +1781,18 @@ pub(crate) fn settle_vessel_under_gravity(
             continue;
         }
         let particle_size_assumed = lot.particle_size_um.is_none();
-        let particle_diameter_um = lot.particle_size_um.unwrap_or(100.0);
+        // Slaked-lime particles are a fine sparingly-soluble suspension, not
+        // the 100 um default coarse powder: a 100 um default settles every
+        // particle out of lime milk in an hour, while the manual's lime milk
+        // keeps a slightly cloudy supernatant after settling. Four microns
+        // leaves a small suspended fraction and a visible deposit.
+        let particle_diameter_um = lot.particle_size_um.unwrap_or_else(|| {
+            if lot.species.0 == "Ca(OH)2" {
+                3.8
+            } else {
+                100.0
+            }
+        });
         let Ok(result) = crate::centrifuge::sediment(crate::centrifuge::SedimentationInput {
             seconds,
             path_m: 0.04,

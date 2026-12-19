@@ -349,6 +349,18 @@ fn bleach(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
         if have <= TRACE {
             continue;
         }
+        // An electrode-local chlorine/bleach zone owns the litmus bleaching
+        // at the electrode contact; bulk hypochlorite made in a concentrated
+        // brine cell must not globally bleach the litmus that is turning
+        // blue at the negative terminal.
+        if *dye == "litmus"
+            && vessel.electrode_zones.iter().any(|zone| {
+                zone.features
+                    .contains(&crate::electrochem::ZoneFeature::ChlorineBleach)
+            })
+        {
+            continue;
+        }
         if !in_registry(product) {
             note(
                 events,

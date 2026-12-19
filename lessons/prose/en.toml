@@ -80,10 +80,10 @@ title = "Buffers: why your blood does not change pH when you drink lemonade"
 title = "The red-cabbage rainbow: one pigment, five colours"
 intro = "Cabbage water is not five dyes. It is one pigment that loses protons in steps, and each step absorbs light differently — so its colour is a reading of the pH. The bench computes it the way it computes every other colour: ε(λ) through Beer–Lambert over the CIE observer, not a table of \"turns blue in alkali\"."
 part.1 = "Vinegar: the flavylium form, red."
-part.2 = "Fizzy water, mildly acidic: the middle form, purple. This is the colour the jar of juice is before anything is done to it."
-part.3 = "Baking soda: the first alkaline step."
-part.4 = "Washing soda, stronger — and here is the one worth stopping on."
-part.5 = "Strong alkali, at the top of the ladder."
+part.2 = "Fizzy water, mildly acidic: the weak-acid edge, red-violet. This is the colour at the weak-acid end before the dye changes again."
+part.3 = "Baking soda: the first alkaline step, green."
+part.4 = "Washing soda, stronger — yellow-green and the one worth stopping on."
+part.5 = "Strong alkali, at the top yellow end of the ladder."
 part.6 = "No form of this pigment is green. The green appears where a blue form and a yellow form are both present: together they absorb at each end of the visible range and leave a window between them. It is a colour that is in no table in this engine, computed from two that are — which is the whole argument for computing colour instead of storing it."
 boundary = "What this does not model: real cabbage juice is mildly acidic and carries its own buffering, so a few drops in unbuffered water would move the pH as well as report it; here the juice only reports. The pigment is a mixture of acylated cyanidin glycosides rather than one compound, and no cultivar, extraction or copigmentation shift is claimed."
 
@@ -252,7 +252,7 @@ part.2 = "2. Polystyrene, 1.05 g/mL. Barely heavier — but heavier is heavier. 
 part.3 = "3. PET, 1.38 g/mL, the drinks-bottle plastic. Heavier again."
 part.4 = "The sorting worked: one floats, two sink, and nothing was weighed. That is the whole of the industrial method — a float-sink tank with the liquid set to a chosen density."
 part.5 = "What this does not model: the density belongs to the MATERIAL, not to the piece. A hollow bottle of PET floats in a real sink and this bench would still call PET heavier than water, because it has no shape to reason about — the same boundary the density meter states. Surface tension, which really does hold small light objects up, is not modelled either."
-part.6 = "And a caution the bench prints for itself: raising the water's density with salt is how you would separate the two sinkers, and this model cannot do it. Every ion in the registry carries water's density as a placeholder, so salt water reads exactly 1.00 g/mL. The meter says so rather than letting you believe the brine."
+part.6 = "Raising the water's density with salt is how a real float-sink tank separates the two sinkers. For table salt the reviewed Na+ and Cl- partial molar volumes let this meter price the brine at about 1.20 g/mL; other ions without reviewed partial volumes still carry a placeholder and print a caveat rather than pretending."
 
 ["follow-the-salt-through-staged-transfers"]
 title = "Follow the salt through staged transfers"
@@ -339,11 +339,11 @@ part.3 = "Ordinary salt provides a household-scale comparison rather than anothe
 boundary = "The vessels are adiabatic approximations. A real cup, packet and room absorb heat, and dissolution rate and packet construction are outside this result."
 
 ["kitchen-ph"]
-title = "A pH map of the kitchen — and what a pH meter cannot always say"
-intro = "Five things from a kitchen, one meter. Four of them answer. The fifth is the interesting one, and it is not the bench being lazy."
+title = "A pH map of the kitchen"
+intro = "Five things from a kitchen, one meter. All five answer from the reviewed acid chemistry the loaded databases now carry."
 part.1 = "Lemon juice. Sour, and the sourness is citric acid — which the loaded database defines a citrate for, so the meter can price it."
-part.2 = "Apple juice. Also sour, also a fruit acid, also resolved as itself — and the meter cannot price it. Malic acid is in the registry and in the glass; a malate is in no shipped database, so its two protons are not in anybody's speciation. The bench says exactly that instead of returning a number that would look like the others."
-boundary = "That is the whole lesson. The difference between v4 and v5 is not the chemistry, the fruit, or how carefully the recipe was written. It is whether somebody, somewhere, has published a thermodynamic model for that particular anion — and when they have not, the honest answer is a sentence rather than a number."
+part.2 = "Apple juice. Also sour, also a fruit acid, also resolved as itself. Malic acid speciates through the reviewed minteq.v4 malate extension, so the meter prices its two carboxyl protons too."
+boundary = "Both fruit juices now answer because both citric and malic acid have reviewed thermodynamic protonation models loaded on the extended-chemistry route. When an acid has no published model, the bench still returns a sentence rather than a number."
 
 ["kitchen-starch-hunt"]
 title = "Kitchen starch hunt: flour and dough are not just white powders"

@@ -791,6 +791,9 @@ pub const REGISTRY_LIQUID_MEDIA: &[(&str, LiquidMedium)] = &[
     // Liquid bromine: a non-aqueous molecular liquid that competes with
     // water as the solvent exactly as the organic liquids do.
     ("Br2", LiquidMedium::Organic),
+    // Caramel is the molten sucrose intermediate; like any organic melt it
+    // competes with water as a solvent rather than counting as water.
+    ("caramel", LiquidMedium::Organic),
     ("NH3", LiquidMedium::AqueousReagentSolute),
     ("NaOCl", LiquidMedium::AqueousReagentSolute),
     ("liquid_nitrogen", LiquidMedium::NotAMatrix),

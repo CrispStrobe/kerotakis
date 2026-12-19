@@ -536,14 +536,18 @@ fn the_cabbage_rainbow_computes_five_colours_from_one_pigment() {
     assert_eq!(colour("v1"), "red", "vinegar holds the flavylium form");
     assert_eq!(
         colour("v2"),
-        "deep purple",
-        "mildly acidic is the middle form"
+        "red-violet",
+        "mildly acidic sparkling water sits at the weak-acid edge of the ladder"
     );
-    assert_eq!(colour("v3"), "blue", "baking soda takes the next proton");
+    assert_eq!(
+        colour("v3"),
+        "green",
+        "baking soda moves the pigment into the green alkaline band"
+    );
     assert_eq!(
         colour("v5"),
         "yellow",
-        "strong alkali is the top of the ladder"
+        "strong alkali reaches the top yellow end of the teaching ladder"
     );
     // The one nobody tabulated: a blue form and a yellow form present
     // together absorb at both ends and leave a window in the middle.
@@ -1007,11 +1011,12 @@ fn plastics_sort_themselves_by_density_in_water() {
         "exactly one of the three floats:\n{out}"
     );
 
-    // The lesson ends by trying the salt trick and the bench declining to
-    // pretend. Whoever reads it meets the limit before they rely on it.
+    // The lesson ends by checking the salt-water density: the reviewed Na+
+    // and Cl- partial molar volumes let the meter price table-salt brine as
+    // about 1.20 g/mL instead of reading it as pure water.
     assert!(
-        out.contains("dissolved ions' share of this density"),
-        "the brine caveat is the point of the last vessel:\n{out}"
+        out.contains("v4 density meter: 1.20 g/mL"),
+        "the brine density is now priced from ion partial volumes:\n{out}"
     );
 }
 
@@ -1244,18 +1249,12 @@ fn the_kitchen_ph_map_says_which_bottle_it_cannot_price() {
         // earlier 9.96 was the room-air endpoint reached instantly).
         "v2 pH meter: 7.82",
         "v4 pH meter: 1.86",
+        // Apple juice's malic acid now speciates through the reviewed
+        // minteq.v4 malate extension, so the fifth bottle answers too.
+        "v5 pH meter: 2.41",
     ] {
         assert!(out.contains(reading), "missing {reading}:\n{out}");
     }
-    // The fifth is a sentence, not a number, and names its own cause.
-    assert!(
-        out.contains("no shipped database defines a malate species"),
-        "the refusal must say why:\n{out}"
-    );
-    assert!(
-        !out.contains("v5 pH meter:"),
-        "and must not also produce a number that looks like the others:\n{out}"
-    );
 }
 
 /// KIDS household tranche: the guided activities must preserve the contrasts
@@ -1266,7 +1265,10 @@ fn household_food_lessons_keep_their_observable_contrasts() {
     let cases: &[(&str, &[&str])] = &[
         (
             "kitchen-starch-hunt.lab",
-            &["The liquid is brown and clear", "The liquid is blue-black"],
+            &[
+                "The liquid is yellowish-brown and clear",
+                "The liquid is blue-black",
+            ],
         ),
         (
             "kitchen-hot-and-cold-packs.lab",

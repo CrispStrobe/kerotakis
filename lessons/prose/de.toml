@@ -66,10 +66,10 @@ title = "Puffer: warum dein Blut den pH-Wert nicht ändert, wenn du Limonade tri
 title = "Der Rotkohl-Regenbogen: ein Farbstoff, fünf Farben"
 intro = "Rotkohlwasser besteht nicht aus fünf Farbstoffen. Es ist ein einziger Farbstoff, der in Stufen Protonen abgibt, und jede Stufe verschluckt Licht anders — seine Farbe ist also eine Ablesung des pH-Werts. Die Werkbank berechnet sie so wie jede andere Farbe: ε(λ) über Beer-Lambert und den CIE-Normalbeobachter, nicht über eine Tabelle mit „wird im Alkalischen blau“."
 part.1 = "Essig: die Flavylium-Form, rot."
-part.2 = "Sprudelwasser, leicht sauer: die mittlere Form, violett. Das ist die Farbe, die das Glas Saft hat, bevor irgendetwas mit ihm geschieht."
-part.3 = "Natron: die erste alkalische Stufe."
-part.4 = "Soda, stärker — und hier lohnt sich das Innehalten."
-part.5 = "Starkes Alkali, ganz oben auf der Leiter."
+part.2 = "Sprudelwasser, leicht sauer: der schwachsaure Rand, rotviolett. Das ist die Farbe am schwachsauren Ende, bevor der Farbstoff weiter umschlägt."
+part.3 = "Natron: die erste alkalische Stufe, grün."
+part.4 = "Soda, stärker — gelbgrün und die eine, bei der sich das Innehalten lohnt."
+part.5 = "Starkes Alkali, am gelben oberen Ende der Leiter."
 part.6 = "Keine Form dieses Farbstoffs ist grün. Das Grün erscheint dort, wo eine blaue und eine gelbe Form gleichzeitig vorliegen: Zusammen verschlucken sie an beiden Enden des sichtbaren Bereichs Licht und lassen dazwischen ein Fenster offen. Das ist eine Farbe, die in keiner Tabelle dieser Engine steht, berechnet aus zweien, die darin stehen — und genau das ist das ganze Argument dafür, Farbe zu berechnen statt sie zu speichern."
 boundary = "Was hier nicht abgebildet wird: Echter Rotkohlsaft ist leicht sauer und puffert selbst, ein paar Tropfen in ungepuffertes Wasser würden den pH-Wert also verschieben und nicht nur anzeigen; hier zeigt der Saft nur an. Der Farbstoff ist ein Gemisch acylierter Cyanidin-Glykoside und keine einzelne Verbindung, und weder Sorte noch Extraktion noch eine Verschiebung durch Copigmentierung werden behauptet."
 
@@ -238,7 +238,7 @@ part.2 = "2. Polystyrol, 1,05 g/mL. Nur knapp schwerer — aber schwerer ist sch
 part.3 = "3. PET, 1,38 g/mL, der Kunststoff der Getränkeflaschen. Noch einmal schwerer."
 part.4 = "Das Sortieren hat geklappt: Einer schwimmt, zwei sinken, und gewogen wurde nichts. Das ist das ganze industrielle Verfahren — ein Schwimm-Sink-Becken mit einer Flüssigkeit, deren Dichte man einstellt."
 part.5 = "Was hier nicht abgebildet wird: Die Dichte gehört dem MATERIAL und nicht dem Stück. Eine hohle PET-Flasche schwimmt in einem echten Spülbecken, und diese Werkbank würde PET trotzdem schwerer als Wasser nennen, weil sie keine Form hat, über die sie nachdenken könnte — dieselbe Grenze, die auch das Dichtemessgerät nennt. Auch die Oberflächenspannung, die kleine leichte Gegenstände wirklich trägt, ist nicht abgebildet."
-part.6 = "Und eine Warnung, die die Werkbank sich selbst ausstellt: Die Dichte des Wassers mit Salz zu erhöhen wäre der Weg, die beiden Sinker zu trennen, und dieses Modell kann das nicht. Jedes Ion im Verzeichnis trägt die Dichte von Wasser als Platzhalter, Salzwasser liest sich also als genau 1,00 g/mL. Das Messgerät sagt das, statt dich der Sole glauben zu lassen."
+part.6 = "Die Dichte des Wassers mit Salz zu erhöhen ist der Weg, mit dem ein echtes Schwimm-Sink-Becken die beiden Sinker trennt. Für Kochsalz erlauben die geprüften partiellen Molvolumina von Na+ und Cl- dem Messgerät, die Sole mit etwa 1,20 g/mL zu bewerten; andere Ionen ohne geprüfte Partialvolumina tragen weiterhin einen Platzhalter und geben einen Hinweis aus, statt es vorzutäuschen."
 
 ["follow-the-salt-through-staged-transfers"]
 title = "Verfolge das Salz durch mehrstufiges Umfüllen"
@@ -325,11 +325,11 @@ part.3 = "Gewöhnliches Kochsalz liefert einen Vergleich aus dem Haushalt statt 
 boundary = "Die Gefäße sind adiabatische Näherungen. Eine echte Tasse, ein echtes Beutelchen und der Raum nehmen Wärme auf, und weder die Lösegeschwindigkeit noch der Aufbau des Beutels stecken in diesem Ergebnis."
 
 ["kitchen-ph"]
-title = "Eine pH-Karte der Küche — und was ein pH-Meter nicht immer sagen kann"
-intro = "Fünf Dinge aus einer Küche, ein Messgerät. Vier davon antworten. Das fünfte ist das interessante, und es liegt nicht daran, dass die Werkbank faul wäre."
+title = "Eine pH-Karte der Küche"
+intro = "Fünf Dinge aus einer Küche, ein Messgerät. Alle fünf antworten aus der geprüften Säurechemie der geladenen Datenbanken."
 part.1 = "Zitronensaft. Sauer, und die Säure ist Citronensäure — für die die geladene Datenbank ein Citrat kennt, das Messgerät kann sie also bewerten."
-part.2 = "Apfelsaft. Ebenfalls sauer, ebenfalls eine Fruchtsäure, ebenfalls als sie selbst aufgelöst — und das Messgerät kann sie nicht bewerten. Äpfelsäure steht in der Datenbank und im Glas; ein Malat steht in keiner mitgelieferten Datenbank, ihre zwei Protonen tauchen also in niemandes Speziation auf. Die Werkbank sagt genau das, statt eine Zahl zu liefern, die aussähe wie die anderen."
-boundary = "Das ist die ganze Lektion. Der Unterschied zwischen v4 und v5 liegt nicht in der Chemie, nicht in der Frucht und nicht in der Sorgfalt, mit der das Rezept geschrieben wurde. Er liegt darin, ob irgendwer irgendwo für dieses eine Anion ein thermodynamisches Modell veröffentlicht hat — und wenn nicht, ist die ehrliche Antwort ein Satz und keine Zahl."
+part.2 = "Apfelsaft. Ebenfalls sauer, ebenfalls eine Fruchtsäure, ebenfalls als sie selbst aufgelöst. Äpfelsäure speziiert über die geprüfte Malat-Erweiterung von minteq.v4, sodass das Messgerät auch ihre zwei Carboxylprotonen bewertet."
+boundary = "Beide Fruchtsäfte antworten jetzt, weil Citronen- und Äpfelsäure geprüfte thermodynamische Protonierungsmodelle auf dem erweiterten Chemieweg geladen haben. Fehlt ein veröffentlichtes Modell, gibt die Werkbank weiterhin einen Satz statt einer Zahl."
 
 ["kitchen-starch-hunt"]
 title = "Stärkesuche in der Küche: Mehl und Teig sind nicht einfach weiße Pulver"

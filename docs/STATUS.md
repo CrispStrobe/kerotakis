@@ -3,6 +3,377 @@
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## C2000 kit-audit engine fixes — first generic wave (2026-12-18)
+
+A private clean-room replay of the Kosmos Chem C2000 manual (Version 2.0,
+640125; 265 printed headings, with printed 142 twice and 146 absent) was
+scripted and graded against the engine. The first generic wave closed 18
+original gap ids and added 7 narrower new gaps after regrading, bringing the
+audit to 325 MATCH of 552 expectations (149 UNSUPPORTED, 77 ENGINE_DISCREPANCY,
+1 SCRIPT_DISCREPANCY; 166 distinct gap ids remain open for future waves):
+
+- **Paper and indicator readouts:** filter/writing paper strips now report
+  litmus-paper acid/base colours and anthocyanin-paper hues, dry anthocyanin
+  test paper is shown after soaking/evaporating, paper-towel iron(II)/iron(III)
+  hydroxide cells report green/brown spots, and metal imprints require
+  dissolved ions rather than the untouched metal contact.
+- **Indicator optics:** litmus and the red-cabbage anthocyanin ladder render
+  graded weak-acid/neutral/alkaline bands (red-violet, violet, pale violet,
+  green, yellow-green) instead of collapsing to red/black; pure neutral litmus
+  reads blue.
+- **Apparatus corrections:** a gas jar of ordinary room air no longer reports
+  collected carbon dioxide from its trace CO2; candle-jar suction requires real
+  water, not melted paraffin, and only mentions the coin area when a coin is
+  present; water vapour in a sealed headspace reports wall condensation.
+- **Shelf materials and extraction:** cut apples release malic/citric acid into
+  damp contact; apple recipes carry malic acid plus citric acid; baking powder
+  carries a reviewed citric-acid surrogate; wood ash carries a bounded Fe2O3
+  content; red cabbage carries an anthocyanin fraction; fruit syrup, egg shell
+  and colored flower petals recipes are installed; hand soap and laundry
+  detergent carry surface-tension-reducer roles.
+- **Curated chemistry:** heating NaCl + NaHSO4 releases HCl gas; hot
+  Fe2O3 + NaHSO4 extracts ferric sulfate; H2O2 oxidises Fe(OH)2 to Fe(OH)3;
+  hot CuO + NH4Cl gives CuCl2 + NH3 + H2O.
+
+The private clean-room audit validates 265 records, all scripts exit 0, and
+1100 evidence quotes verify against fresh logs on the current binary. Remaining
+C2000 gaps are tracked by stable IDs in the private `notes/GAP-LIST.md`; the
+largest clusters are spatial/geometry observations, unmodelled reaction
+kinetics/corrosion/electrolysis routes and additional missing household
+species/recipes. Focused public tests and the lessons golden passed; the full
+workspace gate was not rerun for this tranche.
+
+## C2000 T5 shelf, food and biopolymer tranche (2026-12-18, uncommitted)
+
+The T5 scope extends the public shelf and state-driven functional chemistry
+without naming experiments or scripts:
+
+- **Shelf recipes and species:** unripe/ripe apple (whole and cut), grape and
+  grape juice, white wine with reviewed tartaric-acid acidity from the vendored
+  `minteq.v4.dat` tartrate constants, saliva, hartshorn/ammonium carbonate,
+  mild and regular peroxide laundry detergents, dry luminol powder and
+  alkaline carbonate-luminol mixture, blood/hemoglobin/heme, radish,
+  sugar cube, casein curd and whey recipes; added lactose and lactobionic acid
+  to the reducing-sugar route.
+- **Functional roles and state:** `LiquidColourTrace` for cola dilution,
+  `AnthocyaninShelfLife` for alcohol-stabilised red-cabbage indicator,
+  `DoughMatrix` for wheat dough/leavening, casein/lactose curd filtration,
+  `PeroxidaseSource` for biological luminescence catalysis,
+  `DissolvesInWater` for hand soaps, `HardWaterSequestrant` for
+  builder-softened hard water, and dry NH4Cl/Ca(OH)2 plus hartshorn thermal
+  decomposition with cool-wall water condensation and no salt residue.
+- **Observations:** raw/prepared state-driven luminol glow, catalyst revival,
+  dry-luminol starry-surface and rinse wording, casein-curd drying and whey
+  filtrate, dry-mixture reaction-water conservation, and builder-sequestered
+  hardness kept in the ledger without visible chalk haze or soap scum.
+
+Focused Rust tests (core, registry export, data validators, Phreeqc milk/order
+contracts) and kero probes for the T5 shelf names pass. The private audit has
+not been regraded for this tranche yet.
+
+## C2000 T6 optics, indicators, luminescence and sensory tranche (2026-12-18, uncommitted)
+
+The T6 scope adds state-driven optical and sensory readouts without naming
+experiments or scripts, and without importing external numerical data:
+
+- **Indicators and optics:** graded litmus and anthocyanin hue bands
+  (weak-acid red-violet/violet transitions, anthocyanin orange band, paper
+  pale-violet shimmer), optical-depth clause for added dye, dilute iodine
+  yellow/yellowish-brown names, weakened Mn(II) and Fe(III) sulfate bands,
+  exact-name matching for solver-native iron(III) citrate whose yellow band
+  now colours the liquid, trace-water copper sulfate surface blue, copper
+  carbonate-peroxide dark-blue regime with homogeneous catalyst rows, and
+  copper-ammine deep blue.
+- **Luminescence and senses:** luminol pH gate, dark copper-cloud
+  attenuation, stirred residual glow, ferricyanide catalyst revival,
+  crystal-trail/region wording and raw-powder catalyst gating; graded SO2
+  odour weakening; new explicit bounded `taste` and `feel` verbs with parser,
+  catalogue, localized de/fr wording and refusal outside food/drink or
+  aqueous alkaline states.
+- **State-driven corrections:** brown rust coating, black magnetite,
+  Fehling green-to-red sequence, gradual biuret deepening, carbonic-acid
+  thermal degassing with bounded pre-boil pH fallback, ethanol pale blue
+  flame, permanganate/HCl cold partial reaction versus heated reddish-brown
+  completion, charcoal-in-oil/dirty-emulsion wording, candle-soot coating
+  and rubbing observation, and sealed trapped air no longer reported as
+  effervescence.
+
+Bounded editorial teaching rules and why no measured value is claimed are
+recorded in
+[c2000-t6-editorial-provenance.md](c2000-t6-editorial-provenance.md).
+Focused Rust tests (including new `c2000_t6.rs`), engine locale lint and
+provenance lint pass; kero probes confirm the target experiments exit 0 and
+show the intended reads. Known residual limits: E089 strong-acid litmus at
+pH 1.52 stays honestly red rather than faked red-violet; E173 shows the
+removable soot layer while the ledger still books copper(II) oxide; private
+scripts for E047/E065/E117/E125/E126/E129/E130/E212/E219 do not yet invoke
+the new `feel`/`taste` verbs, and some luminol/blood/radish scripts still
+use the legacy prepared solution instead of the T5 raw shelf. The private
+audit has not been regraded for this tranche yet.
+
+## C2000 T7 paper, chromatography and ink tranche (2026-12-19, uncommitted)
+
+The T7 scope adds state-driven paper/ink/chromatography observables without
+naming experiments or scripts, building on the uncommitted T1-T6 work:
+
+- **Paper substrate state:** `Vessel.paper_state` records local reagent/drop
+  applications (`PaperSpot`) and actual heat history. Dry litmus and
+  anthocyanin strips report the unchanged dry colour with no red/blue/green
+  coloration and no heating/charring before water; dryness alone no longer
+  triggers organic-ink char; faded strips record separate acid/alkaline drop
+  sites as colourless because the pigment is destroyed.
+- **Copper-sulfate ink:** wet copper sulfate on writing paper shows a faint
+  hidden message, dried copper sulfate is suppressed from visible white solid
+  deposits and read as invisible writing developable with ferrocyanide, and
+  ammonia develops a clear deep blue copper-ammonia message.
+- **Gas-opening paper:** heated vessels move a bounded share of evolved Cl2
+  into the MouthGas region; a moistened indicator paper in the opening reports
+  the red spot from acidic chlorine vapour then chlorine bleaching.
+- **Chromatography and inks:** paper-strip `look` shows visible dye bands,
+  tracks and a solvent front; the 4:3 water-ethanol mobile phase uses a
+  declared editorial dye-Rf table (changing runner speeds and widening the
+  black-ink separation) and excludes mobile-phase/carrier ethanol and water
+  from injected peaks; permanent-marker colorants stay at the origin in water
+  and separate into colour zones in water-alcohol.
+- **Local reaction front:** heated copper(II) hydroxide/basic copper carbonate
+  precipitates report a local dark-streak front before bulk black oxide.
+
+Declared editorial rules and why no measured values are claimed are recorded
+in [c2000-t7-editorial-provenance.md](c2000-t7-editorial-provenance.md).
+Focused Rust tests including new `c2000_t7.rs`, locale coverage/lint and kero
+probes pass; the private clean-room audit has not been regraded for this
+tranche. Known script-level items: E058 needs more vinegar than the 9 mL
+scripted (probe: 20 mL total gives pH 4.68 orange, 30 mL total gives pH 4.37
+red-violet, acetate buffering keeps pH above the engine's strict red band
+below 3.0); E103's script still has no separate paper-strip object and reads
+the gas-opening paper clause from the heated tube state. Private audit defs
+were not edited.
+
+## C2000 T8 provenance, source register and About/licenses attribution (2026-12-19, uncommitted)
+
+The T8 tranche audits T1-T7 and puts the shipped scientific attribution where
+both the About dialog and the offline licence bundle show it:
+
+- **T1-T7 provenance audit:** the public
+  [C2000 model and data provenance record](c2000-t1-t7-provenance.md)
+  inventories every new species, recipe, model constant and bounded editorial
+  rule, linking the existing T6/T7 records and stating why no measured value is
+  claimed. T1-T7 imported no new external numerical/kinetic/spectral dataset:
+  T5 uses IUPAC/CIAAW 2021 arithmetic molar masses (existing `ciaaw` row and
+  pre-existing open commercial-use question), the vendored USGS `minteq.v4.dat`
+  Tartarate constants (existing `usgs-minteq-v4-database` /
+  `phreeqc-databases` rows), and the USDA FoodData Central FDC 746782 lactose
+  value (existing CC0 recipe citation). T5's `kerotakis/t5-*` species source
+  rows now explicitly say project-authored editorial teaching data licensed
+  CC BY 4.0; Kerotakis-authored runtime registry source licences were aligned
+  from AGPL-3.0-or-later to CC-BY-4.0 with NOTICE/CONTRIBUTING (`aqueous-basis`
+  stays CC0-1.0), and the registry export/golden were regenerated.
+- **Machine-readable About source manifest:** `provenance/about-sources.toml`
+  (17 shipped entries: IPhreeqc/PHREEQC and the four USGS databases, MY-BASIC,
+  NASA CEA, diffsol, chematic, USBM IC 9429, Sander 2023 HBr, Goldberg-Parker
+  1985 SO2, USCG CHRIS, van Ede & Angst 2024, USDA FoodData Central, Sander
+  2015 Henry, MPI-Mainz UV/VIS atlas, Robie & Hemingway USGS Bulletin 2131,
+  NBS thermochemical tables, and the Kerotakis-authored CC BY 4.0 editorial
+  data row). `tools/third-party-licenses.py` validates required fields,
+  permissive licences, URLs and shipped evidence, renders the bilingual
+  **Scientific models and data sources / Wissenschaftliche Modelle und
+  Datenquellen** section with attribution/version/licence/terms/source/usage/
+  changes, and pins the manifest hash in the generated HTML.
+- **NOTICE and About dialog:** NOTICE now names the newly surfaced principal
+  shipped data sources (Goldberg & Parker 1985, Sander 2015 under CC BY 3.0,
+  the MPI-Mainz atlas under CC BY 4.0, USDA FoodData Central CC0 1.0, Robie &
+  Hemingway USGS Bulletin 2131 and the public-domain NBS tables) and states
+  that bounded editorial constants are project-authored CC BY 4.0 data. The
+  About dialog stays verbatim from NOTICE through `NOTICE_SECTIONS`, with the
+  generated offline bundle carrying the complete source manifest. Quarantine,
+  build-only, oracle-only and avoid/permission-required entries (ChEBI/PubChem/
+  USDA quarantine fixtures, IUPAC InChI validation library, SUNDIALS, Han et
+  al. 2018 Q345R, NIST Chemistry WebBook SRD 69, CAMEO CRW4 and similar) are
+  deliberately excluded and named in the provenance record.
+- **Source-naming rationale:** NOTICE remains the authoritative dialogue
+  summary and names principal sources only; `provenance/about-sources.toml` is
+  the maintained machine-readable record for every shipped scientific model or
+  data source and is what the licence bundle renders, so no second hand-kept
+  list can drift. `provenance/sources.toml` still governs release-lane bytes,
+  and `provenance/upstreams.toml` remains the scientific terms/verdict audit.
+- **Verification:** `python3 -m unittest tools/tests/test_about_sources.py`,
+  `node tools/about-notice.mjs`, `python3 tools/third-party-licenses.py
+  --check`, `bash tools/provenance-lint.sh`, `kero provenance lint`,
+  `kerotakis-cli` `licence_consistency`, `kerotakis-registry-export` tests,
+  `registry_snapshot`/`c2000_t5`, and the web `aboutNotice` vitest pass.
+  `kero provenance upstreams` remains reporting-only (137 findings over 678
+  strings, including the pre-existing 231 `ciaaw` open-question count).
+  Recorded pre-existing blockers not introduced by T1-T7 and not silently
+  cleared here: embedded ThermoChimie `sit.dat` (`sit-dat` is
+  decision-required with no sources.toml row) and the borrowed-legacy
+  `data/thermo/shipped-complex-borrows*.dat` files; both are detailed in
+  `docs/c2000-t1-t7-provenance.md`. The full clean-room replay was not rerun
+  for T8.
+
+## C2000 clean-room closure wave (2026-12-19)
+
+The final generic closure wave closed all remaining C2000 clean-room gaps
+without adding experiment-id branches or external datasets:
+
+- **Generic bench verbs:** added parser/catalog/i18n/event support for
+  `skim` (remove surface foam), `wipe` (transfer a fraction of an electrode
+  deposit to paper or another surface), `dip` (inverted sealed tube drawing
+  water from a basin with absorption of soluble HCl/NH3/SO2/H2S gas) and
+  `burn_spoon` (sulfur burns in a suspended spoon over the water to SO2 gas).
+  German/French catalogues, the codex event matches and locale-lint composer
+  coverage include `thermal_chemistry.rs`.
+- **Dissolution and thermal state:** recorded classroom dissolution rate/ease
+  observations (editorial ease table, Q10 2 per 20 K, 2x mixing factor) now
+  give hot/cold, unshaken/mixed and readily/slowly/difficulty `look` wording;
+  dead-burned anhydrite above 1273.15 K stays an inert non-setting solid on
+  adding water; NaHSO4 shows its sourced 455 K melt without inventing fusion
+  enthalpy; sealed carbonate/weak-acid CO2 is staged (75% in a local gas
+  region) with a temperature-dependent release clock (tau 40 s, Q10 12 K);
+  hot solid/liquid contact records a bounded hissing observable; peroxide
+  deepens a trace ferric hexacyanoferrate green; and the neutral/basic
+  permanganate–peroxide route now recognises dissolved sulfate/carbonate
+  medium ions as well as solid salts.
+- **Foam, soap scum and senses:** catalase-rich yeast/peroxide suspensions
+  trap oxygen as persistent foam removable with `skim`; visible soap-scum
+  aggregation uses a 5 µmol divalent-hardness classroom floor and suppresses
+  lather; fresh sealed SO2 headspace gas keeps a sharp odour while vented or
+  absorbed gas weakens the waft.
+- **Optics, paper and electrochemistry:** litmus bands now resolve
+  red/red-violet/violet/reddish-violet/blue with pure water blue, and
+  anthocyanin has a pale-violet 4.5–6.5 weak-acid band (orange removed).
+  An active pH indicator hue takes priority over a weak trace food colourant
+  while the trace tint clause remains. Alkaline carbonate paper cells
+  dissolve iron as Fe(II) to green iron(II) hydroxide, peroxide oxidises it
+  to brown iron(III) hydroxide, copper deposit wiped onto folded paper shows
+  dark spots that turn blue with ammonia, and dense-gas pouring transfers
+  only heavy gases while sealing subtracts the dense layer from trapped room
+  air.
+- **Registry recipe correction:** the installed wood-ash surrogate composition
+  is now 20% CaCO3 / 30% SiO2 / 10% KCl / 0.2% Fe2O3 with a 0.398 unresolved
+  fraction (previously 50% / 20% / 10% / 0.2% with 0.198 unresolved), leaving
+  enough bisulfate acidity after ash neutralisation for its trace hematite to
+  dissolve and give the green hexacyanoferrate/deepened peroxide readout.
+  `data/registry/registry-source-v1.json` and generated registry fixtures
+  were regenerated; no new external data was imported.
+
+The final luminol/luminescence extension closes the last six ids
+(`KB2-B17-12`, `KB2-B18-02`, `KB2-B18-17`, `KB2-B18-18`, `KB2-B18-19`,
+`KB2-B18-20`): acid-quench history with carbonate revival; fresh-buffer
+weak-glow admission at pH 9.0–9.6; raw-luminol dark copper-oxide clouds and
+stirred weak glow; catalyst crystal-trail and carbonate drop-impact glow
+regions; dynamic copper-wire halo fade/return with latest-peroxide fade
+clock; and hypochlorite oxidant flash/cloud handling for raw luminol powder.
+All rules are state-driven and editorial, with no new external dataset.
+The following final gate pass also restored the per-step dissolution clearing
+(recording a dissolution rate only for a non-reactive step so the CuSO4/Mg
+addition orders agree), kept sealed trace room-air CO2 inert only alongside a
+solute, moved the anthocyanin school plate to yellow at pH >= 12.8, refreshed
+affected lesson prose and coverage fixtures, updated the web German/French
+vocabulary and effect-visibility accounting, and added source-withdrawal
+closure tests for `TransferGas` and `WipeSurface`.
+
+Private clean-room validation: all 265 records exit 0; **552 of 552
+expectations MATCH** (**0 open gaps**, 0 UNSUPPORTED, 0 ENGINE_DISCREPANCY),
+all 1287 evidence quotes verify against fresh logs, schema validation passes;
+215 records full support / 50 partial / 0 none. Final binary:
+`kero debug @ 18715ac0f9ea9d55db9bc405dcea841e450a7840 +sha256:9676f939e2806a45c1ccf22369fcdc0e9dea65fa1c006726e78204352503c0a9`.
+Bounded editorial rules are recorded in
+[c2000-t1-t7-provenance.md](c2000-t1-t7-provenance.md),
+[c2000-t6-editorial-provenance.md](c2000-t6-editorial-provenance.md) and
+[c2000-t7-editorial-provenance.md](c2000-t7-editorial-provenance.md).
+Full local verification on this final working tree: `cargo fmt --check` clean;
+the full Rust workspace test run (`cargo test --workspace --no-fail-fast`)
+completed with one assertion in the newly added `TransferGas` source-withdrawal
+test fixed by making the test ledger count the receiver's dense-gas layer;
+the targeted test passes 10/10 on the final head, clippy passes for that test
+target, and every other workspace test target passed. Changed-package
+clippy/focused suites are green; 129 web Vitest files / 1729 tests green;
+locale, lesson-prose, vocabulary, provenance and coverage linters green
+(including regenerated chromophore, stocking-phase, organic-solid,
+starch/amylase, iodine-observables, transition-point, crystallisation-route,
+dissolution-enthalpy and source-withdrawal tables); `kero codex lint` exits 0;
+and the private C2000 clean-room replay 265/265 exit 0 with 552/552 MATCH and
+0 open gaps. The shared external offload target went offline during the final
+run, so the final binary was rebuilt into the worktree-local
+`target/debug/kero` and the private audit tools were repointed to that local
+binary.
+
+## C1000 kit-audit engine fixes (2026-12-16)
+
+A private clean-room replay of the Kosmos Chem C1000 manual (126 numbered
+experiments, English 5th edition) drove a first engine/data tranche for
+common school-kit observables. The main changes are:
+
+- **Registry and materials:** added ammonium iron(III) sulfate dodecahydrate
+  and stearic acid to the bulk reagent set, added reviewed material recipes
+  for effervescent drink powder, effervescent calcium tablets, citrus cleaner,
+  wooden sticks and exhaled breath, and gave bar hand soap its declared fatty-soap
+  equivalent. `derived` now infers ferric iron from charge balance in ferric
+  sulfate/alum formulas and chooses overlapping organic-anion groups by atoms
+  consumed (so calcium acetate resolves to Ca²⁺ + 2 acetate).
+- **Bounded kitchen/bench observables:** dilute indicator amounts render
+  correctly; tea/apple tannin + iron(III) gives black iron-gall ink that
+  citrate/lemon lightens; tea tannin and iron(III) coagulate egg white;
+  reducing sugars hold Cu(II) in a clear green complex before heating;
+  acidified fatty soap precipitates stearic acid and collapses mechanically
+  entrained foam; `stir` entrains air into surfactant solutions, hard-water
+  scum suppresses foam, charcoal collects in an oil layer, table-salt brine
+  uses Na⁺/Cl⁻ partial molar volumes for buoyancy, and appearance reports
+  crystal habit, carbonate surface skin, foam and whole-object pieces.
+- **Docs for future audits:** added
+  [Kero scripting pitfalls](kero-scripting-pitfalls.md) and linked it from
+  [EXPERIMENT-PROTOCOL](EXPERIMENT-PROTOCOL.md) so fresh agents check shelf
+  aliases, indicator concentration, vessel creation, gas-test semantics,
+  titration verbs and existing lessons before recording a capability gap.
+
+Focused checks green: `cargo fmt --check`; clippy on `kerotakis-core`,
+`kerotakis-phreeqc` and `kerotakis-registry-export`; the focused core tests
+(`c1000_observables`, foam, material recipe, protein, buoyancy, i18n,
+scene/lessons goldens), data/registry-export tests and the engine/prose/Python
+lints. The private audit still tracks remaining device/physics gaps separately.
+
+## C1000 kit-audit engine fixes — second tranche (2026-12-17)
+
+The remaining 25 C1000 gap ids were closed generically rather than with
+per-experiment branches:
+
+- **Paper-substrate devices and capillary/chromatography observations**:
+  new vessel kinds (`paper_sheet`, `folded_paper`, `perforated_paper`,
+  `filter_paper`, `filter_paper_strip`, `writing_paper_strip`, `paper_towel`)
+  with bounded spot/ink/char/flow/radial/cell observations and `chromatograph`
+  support; `litmus_powder` now carries an explicit conserved lichen residue.
+  A small set of reviewed marker-ink surrogates supplies the E027/E028/E029
+  comparisons.
+- **Generic gas handling and air-pressure apparatus**:
+  `collect_gas`, `pour_gas`, `stopper` and `plug` verbs; dense gas layers,
+  stopper blow-off reporting, cotton-plugged hydrogen collection, inverted and
+  angled tubes, siphon, liquid-column thermometer, gas jar/collection tube,
+  candle jar and tea-light apparatus kinds. Open-vessel dense-CO2 splint
+  extinction is handled through the same gas boundary.
+- **Surface-tension mechanics**: declared surface-tension object roles compare
+  `2 gamma L` with object weight, so needle/blade/cargo flotation, surfactant
+  sinking, matchstick Marangoni drift, soap-driven matchbox and the overfilled
+  pure-water dome are computed from state rather than narration.
+- **Generic aqueous/ligand/redox chemistry**: a reviewed malate extension on
+  minteq.v4 (malic acid now speciates and computes apple-juice pH); carbonate/
+  citrate phase competition suppresses competing basic copper sulfates and
+  keeps iron/copper citrate complexes in solution; citrate-catalysed bounded
+  air oxidation of Fe/Cu and ferrocyanide developmental Prussian-blue routes;
+  CuO/Cu(OH)2 peroxide catalysis and peroxide-conditioned CuO formation;
+  litmus/meat protein extraction and biuret, thermal char/soot roles, and
+  solver projection tolerance fixes for trace Fe/carbonate readback.
+- **Docs and audit**: `kero-scripting-pitfalls.md` now covers device kinds,
+  gas-transfer verbs and paper/collection vessel-id semantics. The private
+  clean-room audit is 126/126 scripts exit 0, 169/169 expectations MATCH,
+  0 open gaps, 253/253 evidence quotes verified, schema validation green.
+
+Focused checks green after formatting: data/registry-export validation, core
+lib (808), phreeqc lib (262), focused core integration tests (registry
+snapshot, i18n coverage, material recipe, C1000 observables, combustion,
+chromatography, surface/surface-spread, foam, lessons/scene goldens), and
+phreeqc food/complex-salt/displacement/milk tests. Full workspace gate was
+not rerun for this second tranche before commit.
+
 ## Release v0.1.7 (2026-11-23)
 
 - GitHub release [v0.1.7](https://github.com/CrispStrobe/kerotakis/releases/tag/v0.1.7) published (latest): AppImage, deb, universal dmg, x64 setup.exe, msi (tag `0f4ebc1b`), plus signed Android `Kerotakis_0.1.7_universal.apk` / `.aab` built from main `52de0b69` (version 0.1.7). APK (v2) and AAB certificate SHA-256 `55940a57…d345` = `ANDROID_RELEASE_CERT_SHA256`, checked in the workflow and independently.

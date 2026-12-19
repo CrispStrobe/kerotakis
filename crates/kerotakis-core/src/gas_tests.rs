@@ -90,10 +90,52 @@ fn gas_moles_of(vessel: &Vessel, species_key: &str) -> f64 {
         .sum()
 }
 
+fn dense_gas_moles(vessel: &Vessel, key: &str) -> f64 {
+    vessel
+        .dense_gas
+        .iter()
+        .filter(|layer| layer.species.0 == key)
+        .map(|layer| layer.moles.0)
+        .sum()
+}
+
 pub fn dispatch(vessel: &mut Vessel, vessel_id: VesselId, test: GasTest) -> Vec<Event> {
     let mut events = Vec::new();
 
     if matches!(vessel.headspace, Headspace::Open) {
+        if dense_gas_moles(vessel, "CO2") > 1e-7 {
+            match test {
+                GasTest::GlowingSplint => {
+                    events.push(Event::GasTested {
+                        vessel: vessel_id,
+                        test,
+                        positive: false,
+                        notes: "a burning splint lowered into the dense carbon dioxide layer goes out — the gas does not support combustion and displaces the air".to_string(),
+                    });
+                    return events;
+                }
+                GasTest::Limewater => {
+                    events.push(Event::GasTested {
+                        vessel: vessel_id,
+                        test,
+                        positive: true,
+                        notes: "limewater turns milky — the poured dense carbon dioxide layer is detected; CO2 + Ca(OH)2 -> CaCO3 + H2O".to_string(),
+                    });
+                    return events;
+                }
+                GasTest::Pop => {
+                    events.push(Event::GasTested {
+                        vessel: vessel_id,
+                        test,
+                        positive: false,
+                        notes: "no pop — the dense layer is carbon dioxide, not hydrogen"
+                            .to_string(),
+                    });
+                    return events;
+                }
+                GasTest::DampLitmus => {}
+            }
+        }
         if let Some(event) = open_vessel_reading(vessel, vessel_id, test) {
             events.push(event);
             return events;
@@ -348,8 +390,7 @@ fn dispatch_splint(vessel: &Vessel, id: VesselId, events: &mut Vec<Event>) {
             test: GasTest::GlowingSplint,
             positive: true,
             notes: format!(
-                "the glowing splint relights — O₂ mole fraction {:.1}% \
-                 (above the {:.0}% enrichment threshold)",
+                "the glowing wooden stick or splint relights and flares up brightly in the oxygen — O₂ mole fraction {:.1}% (above the {:.0}% enrichment threshold)",
                 frac * 100.0,
                 O2_RELIGHT_FLOOR * 100.0
             ),

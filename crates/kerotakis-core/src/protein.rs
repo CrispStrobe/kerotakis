@@ -24,6 +24,10 @@ struct ProteinProfile {
     denaturation_onset_c: Option<f64>,
     denaturation_full_c: Option<f64>,
     coagulates: bool,
+    /// Share of this material's protein that water can leach out when the
+    /// material is shaken/filtered with liquid water. A recipe-level
+    /// extraction descriptor, not a kinetic solubility law.
+    water_extractable_fraction: f64,
 }
 
 const PROFILES: &[ProteinProfile] = &[
@@ -33,6 +37,7 @@ const PROFILES: &[ProteinProfile] = &[
         denaturation_onset_c: Some(62.0),
         denaturation_full_c: Some(70.0),
         coagulates: true,
+        water_extractable_fraction: 0.0,
     },
     ProteinProfile {
         recipe_id: "food/gelatin",
@@ -42,6 +47,7 @@ const PROFILES: &[ProteinProfile] = &[
         denaturation_onset_c: None,
         denaturation_full_c: None,
         coagulates: false,
+        water_extractable_fraction: 0.0,
     },
     ProteinProfile {
         recipe_id: "food/cream",
@@ -49,6 +55,7 @@ const PROFILES: &[ProteinProfile] = &[
         denaturation_onset_c: Some(70.0),
         denaturation_full_c: Some(85.0),
         coagulates: false,
+        water_extractable_fraction: 0.0,
     },
     // Whole milk: 3.15 g protein per 100 g (USDA FoodData Central, SR Legacy
     // NDB 01077, milk, whole, 3.25 % milkfat), out of the recipe's 12.20 %
@@ -61,6 +68,7 @@ const PROFILES: &[ProteinProfile] = &[
         denaturation_onset_c: Some(70.0),
         denaturation_full_c: Some(85.0),
         coagulates: false,
+        water_extractable_fraction: 0.0,
     },
     ProteinProfile {
         recipe_id: "food/albumin",
@@ -68,6 +76,21 @@ const PROFILES: &[ProteinProfile] = &[
         denaturation_onset_c: Some(60.0),
         denaturation_full_c: Some(75.0),
         coagulates: true,
+        water_extractable_fraction: 0.0,
+    },
+    // Raw lean muscle: about 21% of the wet mass is protein (28% unresolved
+    // remainder x three quarters protein), and water leaches a bounded share
+    // of it (sarcoplasmic proteins and myoglobin) when chopped meat is
+    // shaken and filtered. The extractable share is editorial: about a
+    // quarter of muscle protein is water-soluble, while the myofibrillar
+    // and connective-tissue majority stays with the meat.
+    ProteinProfile {
+        recipe_id: "food/meat",
+        protein_share_of_unresolved: 0.75,
+        denaturation_onset_c: Some(45.0),
+        denaturation_full_c: Some(70.0),
+        coagulates: true,
+        water_extractable_fraction: 0.25,
     },
 ];
 
@@ -96,6 +119,14 @@ pub fn record_heat_history(vessel: &mut Vessel) {
             lot.heat_denatured = true;
         }
     }
+    if vessel.dissolved_protein_g > 0.0 {
+        if let Some(profile) = PROFILES.iter().find(|p| p.recipe_id == "food/meat") {
+            vessel.dissolved_protein_denatured_fraction = vessel
+                .dissolved_protein_denatured_fraction
+                .max(temperature_fraction(profile, celsius))
+                .clamp(0.0, 1.0);
+        }
+    }
     let chemical = chemical_fraction(vessel);
     for portion in &mut vessel.unresolved_materials {
         if let Some(profile) = PROFILES.iter().find(|p| p.recipe_id == portion.recipe_id) {
@@ -117,12 +148,32 @@ const ETHANOL_PRECIPITATES: f64 = 0.25;
 
 /// Heavy-metal cations that denature and precipitate protein by binding to
 /// its side chains (the reason egg white is a first-aid antidote for them).
-const HEAVY_METAL_IONS: &[&str] = &["Cu+2", "Ag+", "Pb+2", "Zn+2"];
+const HEAVY_METAL_IONS: &[&str] = &["Cu+2", "Ag+", "Pb+2", "Zn+2", "Fe+3"];
 
 /// Protein denatured by the solution itself rather than by heat: a
 /// qualitative history like the heat envelope, not a rate law.
 fn chemical_fraction(vessel: &Vessel) -> f64 {
     use crate::species::Phase;
+    // Tea tannin coagulates egg-white protein (C1000 experiment 116).
+    let protein_mass: f64 = vessel
+        .unresolved_materials
+        .iter()
+        .filter_map(|portion| {
+            let profile = PROFILES
+                .iter()
+                .find(|profile| profile.recipe_id == portion.recipe_id)?;
+            let recipe = material::lookup_versioned(&portion.recipe_id, portion.recipe_version)?;
+            let grams = match portion.basis {
+                MaterialBasis::MassFraction => portion.amount,
+                MaterialBasis::VolumeFraction => portion.amount * recipe.bulk_density?.value,
+                MaterialBasis::MoleFraction => return None,
+            };
+            Some(grams * profile.protein_share_of_unresolved)
+        })
+        .sum();
+    if crate::tannin::coagulates_protein(vessel, protein_mass) {
+        return 1.0;
+    }
     let litres = vessel.liquid_volume().0;
     if litres <= 0.0 {
         return 0.0;
@@ -165,6 +216,60 @@ fn temperature_fraction(profile: &ProteinProfile, celsius: f64) -> f64 {
     }
 }
 
+/// Leach the water-extractable protein fraction from unresolved biological
+/// material into the vessel's dissolved-protein pool. Called by operations
+/// that separate liquid from solids (filtration) while liquid water is
+/// present; the conserved unresolved mass stays with the solid, and the
+/// extracted protein is tracked as a separate dissolved pool that carries
+/// through pours and filtrations. Idempotent per portion: a second filter
+/// of the same solid does not re-extract the same share.
+pub fn extract_into_liquid(vessel: &mut Vessel) {
+    use crate::species::Phase;
+    let has_liquid_water = vessel
+        .contents
+        .iter()
+        .any(|p| p.species.0 == "water" && p.phase == Phase::Liquid && p.moles.0 > 1e-9);
+    if !has_liquid_water {
+        return;
+    }
+    let mut extracted = 0.0;
+    for portion in &mut vessel.unresolved_materials {
+        let Some(profile) = PROFILES
+            .iter()
+            .find(|profile| profile.recipe_id == portion.recipe_id)
+        else {
+            continue;
+        };
+        if profile.water_extractable_fraction <= 0.0 {
+            continue;
+        }
+        let Some(recipe) = material::lookup_versioned(&portion.recipe_id, portion.recipe_version)
+        else {
+            continue;
+        };
+        let unresolved_mass_g = match portion.basis {
+            MaterialBasis::MassFraction => portion.amount,
+            MaterialBasis::VolumeFraction => {
+                let Some(density) = recipe.bulk_density.as_ref() else {
+                    continue;
+                };
+                portion.amount * density.value
+            }
+            MaterialBasis::MoleFraction => continue,
+        };
+        let already = portion.protein_extracted_fraction.clamp(0.0, 1.0);
+        let target = (already + profile.water_extractable_fraction * (1.0 - already)).min(1.0);
+        let newly = (target - already).max(0.0);
+        if newly > 0.0 {
+            extracted += unresolved_mass_g * profile.protein_share_of_unresolved * newly;
+            portion.protein_extracted_fraction = target;
+        }
+    }
+    if extracted > 0.0 {
+        vessel.dissolved_protein_g += extracted;
+    }
+}
+
 pub fn observe(vessel: &Vessel) -> Vec<ProteinObservation> {
     let celsius = vessel.temperature.to_celsius();
     vessel
@@ -187,11 +292,22 @@ pub fn observe(vessel: &Vessel) -> Vec<ProteinObservation> {
             Some(ProteinObservation {
                 material: recipe.name,
                 recipe_id: recipe.id,
-                protein_mass_g: unresolved_mass_g * profile.protein_share_of_unresolved,
+                protein_mass_g: unresolved_mass_g
+                    * profile.protein_share_of_unresolved
+                    * (1.0 - portion.protein_extracted_fraction.clamp(0.0, 1.0)),
                 denatured_fraction,
                 coagulated: profile.coagulates && denatured_fraction >= 0.5,
             })
         })
         .filter(|observation| observation.protein_mass_g > 1e-12)
+        .chain(
+            (vessel.dissolved_protein_g > 1e-12).then(|| ProteinObservation {
+                material: "dissolved protein".to_string(),
+                recipe_id: "dissolved/protein".to_string(),
+                protein_mass_g: vessel.dissolved_protein_g,
+                denatured_fraction: vessel.dissolved_protein_denatured_fraction.clamp(0.0, 1.0),
+                coagulated: vessel.dissolved_protein_denatured_fraction >= 0.5,
+            }),
+        )
         .collect()
 }

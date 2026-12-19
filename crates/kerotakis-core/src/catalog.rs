@@ -210,10 +210,23 @@ pub const NOT_CABINET: &[&str] = &[
     "ignite",
     "measure",
     "smell",
+    "taste",
+    "feel",
     "test",
     "titrate",
     "chromatograph",
     "particles",
+    // Kit device controls: fittings and gas transfers are bench handling,
+    // not cabinet instruments; the devices they act on are the paper,
+    // collection and pressure apparatus represented by vessel kinds.
+    "stopper",
+    "plug",
+    "collect_gas",
+    "pour_gas",
+    "skim",
+    "wipe",
+    "dip",
+    "burn_spoon",
 ];
 
 /// The last tier. Anything unclassified sits here rather than at zero.

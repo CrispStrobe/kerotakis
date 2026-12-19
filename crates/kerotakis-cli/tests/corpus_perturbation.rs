@@ -1672,22 +1672,11 @@ const SOLVENT_DEPARTURES: &[(&str, &str)] = &[
 ];
 
 const ABLATION_INERT: &[(&str, &str)] = &[
-    // THE FINDING THIS RULE EXISTS FOR. "Can a spoonful of sugar disappear
-    // into water?" — water, 10 g of sucrose, stir. Delete the sucrose and
-    // NOT ONE readout moves: not pH, not ionic strength, not pe, not the
-    // temperature, not the words the scene shows. The bench cannot tell
-    // sugar-water from water on any surface it exposes.
-    //
-    // The row is tagged `substance-gap`, so the gap is known. What was not
-    // known is that the row is green anyway: it is a SMOKE prompt with
-    // `expected = "computed"`, and it has passed for as long as the corpus
-    // has existed, because what the corpus checks is the route the answer
-    // came by and not whether the answer depends on the sugar.
-    (
-        "aq-018",
-        "10 g of sucrose in 100 mL of water is indistinguishable from the \
-         water on every surface the bench exposes (tagged substance-gap)",
-    ),
+    // FIXED 2026-12-19: `aq-018` (sucrose in water) used to be the finding
+    // this rule existed for, because deleting the sugar moved nothing the
+    // bench exposed. Dissolution-rate observation and the sucrose solubility
+    // route now make the sugar's presence change the look words, so the
+    // healed exception is removed from the recorded departures.
 ];
 
 const DOSE_INERT: &[(&str, &str)] = &[

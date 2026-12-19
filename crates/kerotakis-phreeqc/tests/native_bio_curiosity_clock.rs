@@ -228,9 +228,11 @@ fn clock_owner_refuses_unmapped_ion_acid_unknown_stock_and_finite_gas_dose_atomi
         .vessel(VesselId(0))
         .expect("valid protein beaker")
         .clone();
+    // Malic acid left this refusal list when the reviewed malate extension
+    // gave it real protolytic speciation; the remaining cases still lack a
+    // certified clock projection.
     for (species, phase) in [
         ("KIO3", Phase::Aqueous),
-        ("malic_acid", Phase::Aqueous),
         ("unknown_clock_stock", Phase::Solid),
         ("CO2", Phase::Gas), // a finite gas Dose is not the room's clock
     ] {

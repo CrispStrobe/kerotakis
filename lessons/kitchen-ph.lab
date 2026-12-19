@@ -1,7 +1,7 @@
-#@title A pH map of the kitchen — and what a pH meter cannot always say
+#@title A pH map of the kitchen
 #
-#@intro Five things from a kitchen, one meter. Four of them answer. The fifth is
-# the interesting one, and it is not the bench being lazy.
+#@intro Five things from a kitchen, one meter. All five answer from the
+# reviewed acid chemistry the loaded databases now carry.
 register lv2
 
 add v1 Haushaltsessig_5% 50mL
@@ -23,17 +23,14 @@ new beaker
 add v4 Zitronensaft 50mL
 measure v4 ph
 
-#@part.2 Apple juice. Also sour, also a fruit acid, also resolved as itself — and
-# the meter cannot price it. Malic acid is in the registry and in the
-# glass; a malate is in no shipped database, so its two protons are not in
-# anybody's speciation. The bench says exactly that instead of returning a
-# number that would look like the others.
+#@part.2 Apple juice. Also sour, also a fruit acid, also resolved as itself.
+# Malic acid speciates through the reviewed minteq.v4 malate extension, so the
+# meter prices its two carboxyl protons too.
 new beaker
 add v5 apple_juice 50mL
 measure v5 ph
 
-#@boundary That is the whole lesson. The difference between v4 and v5 is not the
-# chemistry, the fruit, or how carefully the recipe was written. It is
-# whether somebody, somewhere, has published a thermodynamic model for that
-# particular anion — and when they have not, the honest answer is a
+#@boundary Both fruit juices now answer because both citric and malic acid have
+# reviewed thermodynamic protonation models loaded on the extended-chemistry
+# route. When an acid has no published model, the bench still returns a
 # sentence rather than a number.

@@ -101,12 +101,14 @@ fn phase_conflict(property: &str) {
 fn same_runtime(doc: &Value) {
     let canonical = document();
     let expected = parse_document(&canonical).unwrap();
-    assert_eq!(expected.len(), 264);
+    assert_eq!(expected.len(), 269);
     assert_eq!(
         expected.iter().filter(|s| s.heat_capacity == 0.0).count(),
         // +3 (2026-11-26): the chromium(VI) ions carry the aqueous-ion
-        // zero-Cp convention; +1 (2026-11-27): Ni+2 likewise.
-        73
+        // zero-Cp convention; +1 (2026-11-27): Ni+2 likewise;
+        // +2 (2026-12-19): casein and luminol carry zero Cp and are
+        // Kopp-estimable solids.
+        75
     );
     let typed: RegistryDocument = serde_json::from_value(doc.clone()).unwrap();
     assert!(typed.validate().is_ok());

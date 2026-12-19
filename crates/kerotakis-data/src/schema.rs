@@ -155,6 +155,80 @@ pub enum MaterialRole {
         absorption: Vec<f64>,
         scattering: Vec<f64>,
     },
+    /// A named mineral ash or alkali carbonate that promotes charring of
+    /// carbohydrate fuels instead of complete combustion. The value is the
+    /// bounded fraction of fuel carbon retained as solid carbon char.
+    CharringCatalyst {
+        carbon_retention_fraction: f64,
+    },
+    /// A cool solid surface in a flame that collects black soot from an
+    /// otherwise clean-burning diffusion flame. Bounded observable role.
+    SootCollector,
+    /// Bounded peroxide-releasing oxygen-bleach equivalent in a powdered
+    /// detergent recipe: moles of H2O2 equivalents per gram of the material
+    /// as dispensed. A teaching surrogate, not a retail formulation assay.
+    PeroxideBleachEquivalent {
+        moles_h2o2_per_gram: f64,
+    },
+    /// A dilute, unresolved coloured liquid ingredient (for example cola's
+    /// caramel colour blend). The role carries the bounded visible tint and
+    /// the unresolved mass concentration at which it is fully developed; a
+    /// diluted material therefore fades proportionally instead of turning
+    /// colourless. Teaching observable, not a measured spectrum.
+    LiquidColourTrace {
+        srgb: [u8; 3],
+        saturation_g_per_litre: f64,
+    },
+    /// A prepared anthocyanin indicator whose shelf life is extended by
+    /// alcohol. Bounded teaching shelf-life model, not a measured stability
+    /// rate for a named cultivar.
+    AnthocyaninShelfLife {
+        shelf_life_days: f64,
+        alcohol_extension_factor: f64,
+    },
+    /// A wheat-flour or dough material that develops a gluten network and
+    /// retains leavening gas when mixed with water. Bounded teaching matrix
+    /// role; it does not claim viscoelastic rheology or baking chemistry.
+    DoughMatrix {
+        gluten_fraction_of_unresolved: f64,
+        gas_retention_efficiency: f64,
+    },
+    /// A biological material carrying peroxidase-like catalytic activity
+    /// towards luminol (blood/haem, radish, raw meat). Bounded relative
+    /// activity per gram of material, not an enzyme assay.
+    PeroxidaseSource {
+        relative_activity_per_gram: f64,
+    },
+    /// A solid surfactant object (bar soap) that dissolves in liquid water
+    /// and contributes its declared surface-tension lowering.
+    DissolvesInWater,
+    /// A synthetic builder that sequesters calcium hardness so it does not
+    /// leave visible soap scum or chalk haze. Bounded teaching capacity in
+    /// moles of divalent calcium per gram of material as dispensed.
+    HardWaterSequestrant {
+        moles_calcium_per_gram: f64,
+    },
+    /// A named object that can be supported on a quiet water surface by
+    /// surface tension rather than bulk buoyancy. The support length per
+    /// gram lets the bounded Young-Laplace force (`2 γ L`) be compared with
+    /// the object's weight; flags describe whether a surfactant gradient
+    /// drifts it outward or whether it carries its own dissolving soap
+    /// reservoir and self-propels.
+    SurfaceTensionObject {
+        support_length_m_per_gram: f64,
+        #[serde(default)]
+        surfactant_propelled: bool,
+        #[serde(default)]
+        self_propelled: bool,
+    },
+    /// Visual identity of the conserved unresolved residue of a partially
+    /// resolved material (for example the insoluble lichen matrix left when
+    /// litmus powder is filtered). Unlike `ConservedUnresolvedSolid`, this
+    /// role is allowed beside resolved ingredients.
+    UnresolvedResidueVisual {
+        srgb: [u8; 3],
+        colour_word: String,
+    },
     /// A named unresolved powder whose grains remain visibly afloat on a
     /// quiet water surface. This is a bounded classroom-observable role, not
     /// a molecular composition claim.

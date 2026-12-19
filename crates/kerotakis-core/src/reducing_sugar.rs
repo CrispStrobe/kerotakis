@@ -33,12 +33,16 @@ use crate::SpeciesId;
 /// only so that the copper and silver this route reduces have somewhere to
 /// put the electrons' partner atoms. See [`PRODUCT_SPECIES`].
 pub const GLUCONIC_ACID: &str = "gluconic_acid";
+/// Disaccharide acid product of maltose oxidation.
+pub const MALTOBIONIC_ACID: &str = "maltobionic_acid";
+/// Disaccharide acid product of lactose oxidation.
+pub const LACTOBIONIC_ACID: &str = "lactobionic_acid";
 
 /// Sugars with a free (or alkali-released) carbonyl that this route admits.
-/// Maltose and lactose are reducing too, but their oxidation products
-/// (maltobionic and lactobionic acid) are not booked by this lab, so they
-/// are left unreacted rather than misbooked as gluconic acid.
-const REDUCING_SUGARS: &[&str] = &["glucose", "fructose"];
+/// Maltose and lactose are reducing disaccharides booked to their own
+/// maltobionic and lactobionic acids; glucose and fructose go to gluconic
+/// acid.
+const REDUCING_SUGARS: &[&str] = &["glucose", "fructose", "maltose", "lactose"];
 
 /// Editorial onset: the test is run in a hot water bath. Not a rate law.
 pub const ONSET_K: f64 = 333.15;
@@ -72,6 +76,55 @@ pub static PRODUCT_SPECIES: &[SpeciesData] = &[SpeciesData {
     transitions: None,
     electrical_resistivity: None,
     provenance: "D-gluconic acid, C6H12O7 (PubChem CID 10690); molar mass from CIAAW 2021 atomic weights. Booked only as the representative product of the qualitative reducing-sugar route; held molecular, not speciated, with no heat capacity or pure-phase density claim",
+},
+SpeciesData {
+    key: MALTOBIONIC_ACID,
+    name: "maltobionic acid",
+    formula: "C12H22O12",
+    inchikey: "",
+    // C12H22O12 from CIAAW 2021 standard atomic weights (maltose + O).
+    molar_mass: 358.296,
+    heat_capacity: 0.0,
+    heat_capacity_polys: &[],
+    density: 1.40,
+    standard_phase: Phase::Aqueous,
+    appearance: Some("colourless"),
+    flame_colour: None,
+    colour: None,
+    spectrum: None,
+    dissolution_enthalpy_kj: None,
+    dissolves_without_speciation: true,
+    aqueous_solubility_g_per_100_ml: None,
+    aqueous_solubility_g_per_100_ml_at_100c: None,
+    forms_only_above_k: None,
+    magnetic: false,
+    transitions: None,
+    electrical_resistivity: None,
+    provenance: "maltobionic acid, C12H22O12: Kerotakis editorial representative two-electron oxidation product of maltose in the qualitative Fehling/Benedict reducing-sugar test; molar mass from IUPAC/CIAAW 2021 atomic weights. Booked molecular, not speciated or priced, with no heat capacity or pure-phase density claim; project-authored editorial bookkeeping, not a measured property dataset",
+},
+SpeciesData {
+    key: LACTOBIONIC_ACID,
+    name: "lactobionic acid",
+    formula: "C12H22O12",
+    inchikey: "",
+    molar_mass: 358.296,
+    heat_capacity: 0.0,
+    heat_capacity_polys: &[],
+    density: 1.40,
+    standard_phase: Phase::Aqueous,
+    appearance: Some("colourless"),
+    flame_colour: None,
+    colour: None,
+    spectrum: None,
+    dissolution_enthalpy_kj: None,
+    dissolves_without_speciation: true,
+    aqueous_solubility_g_per_100_ml: None,
+    aqueous_solubility_g_per_100_ml_at_100c: None,
+    forms_only_above_k: None,
+    magnetic: false,
+    transitions: None,
+    electrical_resistivity: None,
+    provenance: "lactobionic acid, C12H22O12: Kerotakis editorial representative two-electron oxidation product of lactose in the qualitative Fehling/Benedict reducing-sugar test; molar mass from IUPAC/CIAAW 2021 atomic weights. Booked molecular, not speciated or priced, with no heat capacity or pure-phase density claim; project-authored editorial bookkeeping, not a measured property dataset",
 }];
 
 pub(crate) fn species_data(key: &str) -> Option<&'static SpeciesData> {
@@ -80,6 +133,15 @@ pub(crate) fn species_data(key: &str) -> Option<&'static SpeciesData> {
 
 /// A solid this route put at the bottom of the tube: Cu₂O or silver in a
 /// vessel that holds its booked oxidation product.
+/// Whether the qualitative Fehling copper reduction has produced
+/// copper(I) oxide alongside its booked sugar acid product.
+pub fn copper_reduced_to_cuprous_oxide(vessel: &Vessel) -> bool {
+    phase_moles(vessel, "Cu2O", Phase::Solid) > TRACE
+        && (phase_moles(vessel, GLUCONIC_ACID, Phase::Aqueous) > TRACE
+            || phase_moles(vessel, MALTOBIONIC_ACID, Phase::Aqueous) > TRACE
+            || phase_moles(vessel, LACTOBIONIC_ACID, Phase::Aqueous) > TRACE)
+}
+
 pub fn produced_solid(vessel: &Vessel, species: &SpeciesId) -> bool {
     matches!(species.0.as_str(), "Cu2O" | "Ag")
         && vessel
@@ -109,10 +171,40 @@ fn has_water(vessel: &Vessel) -> bool {
 /// needs. Booked as the analytical basis term after a solve, or as the
 /// literal strong base before one.
 pub(crate) fn alkaline(vessel: &Vessel) -> bool {
-    crate::displacement::unspent_acidity(vessel) <= TRACE
+    if crate::displacement::unspent_acidity(vessel) <= TRACE
         && ["base_equivalents", "OH-", "NaOH", "KOH"]
             .iter()
             .any(|key| dissolved(vessel, key) > TRACE)
+    {
+        return true;
+    }
+    // A citrate-complexed copper(II) Fehling/Benedict medium buffered by
+    // carbonate/bicarbonate still reduces a reducing sugar on heating even
+    // when the sugar hydrolysate carried enough weak organic acid to leave
+    // the measured pH mildly acidic (about 5.5-6): the bicarbonate/citrate
+    // buffer supplies the acid neutralisation as reduction proceeds. This
+    // is a bounded teaching allowance for the qualitative test, not a
+    // claim that acidic copper(II) citrate is a calibrated redox couple.
+    buffered_citrate_copper(vessel)
+}
+
+fn buffered_citrate_copper(vessel: &Vessel) -> bool {
+    if !has_water(vessel) || sugar_moles(vessel) <= TRACE {
+        return false;
+    }
+    let has_copper = dissolved(vessel, "Cu+2") > TRACE
+        || phase_moles(vessel, "Cu(OH)2", Phase::Solid) > TRACE
+        || phase_moles(vessel, "CuO", Phase::Solid) > TRACE;
+    let has_citrate = vessel.contents.iter().any(|p| {
+        matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+            && p.moles.0 > TRACE
+            && (p.species.0 == "C6H5O7-3"
+                || p.species.0 == "citrate"
+                || p.species.0 == "citric_acid"
+                || p.species.0.contains("Citrate"))
+    });
+    let has_carbonate_buffer = dissolved(vessel, "HCO3-") + dissolved(vessel, "CO3-2") > TRACE;
+    has_copper && has_citrate && has_carbonate_buffer
 }
 
 fn base_moles(vessel: &Vessel) -> f64 {
@@ -123,17 +215,72 @@ fn sugar_moles(vessel: &Vessel) -> f64 {
     REDUCING_SUGARS.iter().map(|s| dissolved(vessel, s)).sum()
 }
 
-/// Withdraw `moles` of reducing sugar, glucose first.
-fn withdraw_sugar(vessel: &mut Vessel, mut moles: f64) {
+/// Withdraw `moles` of reducing sugar, glucose/fructose first, and return
+/// the split as (monosaccharide, maltose, lactose) oxidised.
+fn withdraw_sugar_split(vessel: &mut Vessel, mut moles: f64) -> (f64, f64, f64) {
+    let mut mono = 0.0;
+    let mut maltose = 0.0;
+    let mut lactose = 0.0;
     for sugar in REDUCING_SUGARS {
         if moles <= 0.0 {
             break;
         }
         let id = SpeciesId::new(sugar);
         for phase in [Phase::Aqueous, Phase::Liquid] {
-            moles -= vessel.withdraw_phase(&id, Moles(moles), phase).0;
+            let take = vessel.withdraw_phase(&id, Moles(moles), phase).0;
+            match *sugar {
+                "maltose" => maltose += take,
+                "lactose" => lactose += take,
+                _ => mono += take,
+            }
+            moles -= take;
         }
     }
+    (mono, maltose, lactose)
+}
+
+/// Deposit the booked oxidation product(s) for the sugar actually consumed.
+fn deposit_oxidised(vessel: &mut Vessel, mono: f64, maltose: f64, lactose: f64) {
+    if mono > TRACE {
+        vessel.deposit(SpeciesId::new(GLUCONIC_ACID), Moles(mono), Phase::Aqueous);
+    }
+    if maltose > TRACE {
+        vessel.deposit(
+            SpeciesId::new(MALTOBIONIC_ACID),
+            Moles(maltose),
+            Phase::Aqueous,
+        );
+    }
+    if lactose > TRACE {
+        vessel.deposit(
+            SpeciesId::new(LACTOBIONIC_ACID),
+            Moles(lactose),
+            Phase::Aqueous,
+        );
+    }
+}
+
+/// Moles of copper(II) held as a clear, soluble sugar–copper(II) complex
+/// in alkaline solution before warming. Honey and fruit juices keep copper
+/// blue-green instead of throwing down pale-blue Cu(OH)2 immediately; this
+/// bounded observable hides that solid until the reducing-sugar route fires.
+/// It is a qualitative classroom surrogate, not a formation constant.
+pub fn complex_moles(vessel: &Vessel) -> f64 {
+    if !alkaline(vessel) || sugar_moles(vessel) <= 1e-4 {
+        return 0.0;
+    }
+    let hydroxide = phase_moles(vessel, "Cu(OH)2", Phase::Solid);
+    let copper = hydroxide + phase_moles(vessel, "Cu+2", Phase::Aqueous);
+    if copper <= TRACE {
+        return 0.0;
+    }
+    copper
+}
+
+/// Whether the soluble sugar–copper complex has taken the Cu(OH)2 solid
+/// back into solution for the visual observation.
+pub fn covers_solid(vessel: &Vessel, species: &crate::SpeciesId) -> bool {
+    species.0 == "Cu(OH)2" && complex_moles(vessel) > TRACE
 }
 
 /// Whether either test can fire in this vessel now.
@@ -150,7 +297,12 @@ fn copper_extent(vessel: &Vessel) -> f64 {
     }
     let solid =
         phase_moles(vessel, "Cu(OH)2", Phase::Solid) + phase_moles(vessel, "CuO", Phase::Solid);
-    let ion = phase_moles(vessel, "Cu+2", Phase::Aqueous).min(base_moles(vessel) / 2.0);
+    let base_limit = if buffered_citrate_copper(vessel) && base_moles(vessel) <= TRACE {
+        f64::INFINITY
+    } else {
+        base_moles(vessel) / 2.0
+    };
+    let ion = phase_moles(vessel, "Cu+2", Phase::Aqueous).min(base_limit);
     sugar_moles(vessel).min((solid + ion) / 2.0)
 }
 
@@ -196,9 +348,9 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
             if x <= TRACE {
                 continue;
             }
-            withdraw_sugar(vessel, x);
+            let (mono, maltose, lactose) = withdraw_sugar_split(vessel, x);
             vessel.withdraw_phase(&SpeciesId::new(source), Moles(2.0 * x), Phase::Solid);
-            vessel.deposit(SpeciesId::new(GLUCONIC_ACID), Moles(x), Phase::Aqueous);
+            deposit_oxidised(vessel, mono, maltose, lactose);
             vessel.deposit(SpeciesId::new("Cu2O"), Moles(x), Phase::Solid);
             if water_out > 0.0 {
                 vessel.deposit(SpeciesId::new("water"), Moles(water_out * x), Phase::Liquid);
@@ -209,25 +361,56 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
             });
             left -= x;
         }
+        let buffered = buffered_citrate_copper(vessel);
+        let base_limit = if buffered && base_moles(vessel) <= TRACE {
+            f64::INFINITY
+        } else {
+            base_moles(vessel) / 4.0
+        };
         let x = left
             .min(phase_moles(vessel, "Cu+2", Phase::Aqueous) / 2.0)
-            .min(base_moles(vessel) / 4.0);
+            .min(base_limit);
         if x > TRACE {
-            withdraw_sugar(vessel, x);
+            let (mono, maltose, lactose) = withdraw_sugar_split(vessel, x);
             vessel.withdraw_phase(&SpeciesId::new("Cu+2"), Moles(2.0 * x), Phase::Aqueous);
-            let mut base = 4.0 * x;
+            let mut missing_base = 4.0 * x;
             for key in [BASE_EQUIVALENTS, "OH-"] {
-                base -= vessel
-                    .withdraw_phase(&SpeciesId::new(key), Moles(base), Phase::Aqueous)
-                    .0;
+                if missing_base <= TRACE {
+                    break;
+                }
+                for phase in [Phase::Aqueous, Phase::Liquid] {
+                    missing_base -= vessel
+                        .withdraw_phase(&SpeciesId::new(key), Moles(missing_base), phase)
+                        .0;
+                }
             }
-            vessel.deposit(SpeciesId::new(GLUCONIC_ACID), Moles(x), Phase::Aqueous);
+            deposit_oxidised(vessel, mono, maltose, lactose);
             vessel.deposit(SpeciesId::new("Cu2O"), Moles(x), Phase::Solid);
-            vessel.deposit(SpeciesId::new("water"), Moles(2.0 * x), Phase::Liquid);
-            events.push(Event::ReactionOccurred {
-                vessel: vessel.id,
-                equation: "C₆H₁₂O₆ + 2 Cu²⁺ + 4 OH⁻ → C₆H₁₂O₇ + Cu₂O↓ + 2 H₂O".to_string(),
-            });
+            if missing_base > TRACE {
+                // The buffered acidic form releases protons instead of
+                // consuming hydroxide: S + 2 Cu2+ + 2 H2O -> P + Cu2O + 4 H+.
+                vessel.deposit(SpeciesId::new("H+"), Moles(missing_base), Phase::Aqueous);
+                let net_water = 2.0 * x - missing_base;
+                if net_water >= 0.0 {
+                    vessel.deposit(SpeciesId::new("water"), Moles(net_water), Phase::Liquid);
+                } else {
+                    vessel.withdraw_phase(
+                        &SpeciesId::new("water"),
+                        Moles(-net_water),
+                        Phase::Liquid,
+                    );
+                }
+                events.push(Event::ReactionOccurred {
+                    vessel: vessel.id,
+                    equation: "C₆H₁₂O₆ + 2 Cu²⁺ + 2 H₂O → C₆H₁₂O₇ + Cu₂O↓ + 4 H⁺".to_string(),
+                });
+            } else {
+                vessel.deposit(SpeciesId::new("water"), Moles(2.0 * x), Phase::Liquid);
+                events.push(Event::ReactionOccurred {
+                    vessel: vessel.id,
+                    equation: "C₆H₁₂O₆ + 2 Cu²⁺ + 4 OH⁻ → C₆H₁₂O₇ + Cu₂O↓ + 2 H₂O".to_string(),
+                });
+            }
         }
     }
 
@@ -236,7 +419,7 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     let x = silver_extent(vessel);
     if x > TRACE {
         reacted = true;
-        withdraw_sugar(vessel, x);
+        let (mono, maltose, lactose) = withdraw_sugar_split(vessel, x);
         vessel.withdraw_phase(&SpeciesId::new("Ag+"), Moles(2.0 * x), Phase::Aqueous);
         let mut nh3 = 2.0 * x;
         for phase in [Phase::Aqueous, Phase::Liquid] {
@@ -245,7 +428,7 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
                 .0;
         }
         vessel.withdraw_phase(&SpeciesId::new("water"), Moles(x), Phase::Liquid);
-        vessel.deposit(SpeciesId::new(GLUCONIC_ACID), Moles(x), Phase::Aqueous);
+        deposit_oxidised(vessel, mono, maltose, lactose);
         vessel.deposit(SpeciesId::new("Ag"), Moles(2.0 * x), Phase::Solid);
         vessel.deposit(SpeciesId::new("NH4+"), Moles(2.0 * x), Phase::Aqueous);
         events.push(Event::ReactionOccurred {
@@ -300,8 +483,8 @@ mod tests {
     }
 
     #[test]
-    fn sucrose_and_starch_are_negative() {
-        for sugar in ["sucrose", "starch", "maltose"] {
+    fn sucrose_and_starch_are_negative_but_maltose_is_reducing() {
+        for sugar in ["sucrose", "starch"] {
             let mut v = fehling("glucose");
             v.contents.retain(|p| p.species.0 != "glucose");
             v.deposit(SpeciesId::new(sugar), Moles(0.001), Phase::Aqueous);
@@ -309,6 +492,13 @@ mod tests {
             assert!(!apply(&mut v, &mut events), "{sugar}");
             assert_eq!(phase_moles(&v, "Cu2O", Phase::Solid), 0.0);
         }
+        let mut v = fehling("glucose");
+        v.contents.retain(|p| p.species.0 != "glucose");
+        v.deposit(SpeciesId::new("maltose"), Moles(0.0005), Phase::Aqueous);
+        let mut events = Vec::new();
+        assert!(apply(&mut v, &mut events), "maltose must reduce Fehling");
+        assert!(phase_moles(&v, MALTOBIONIC_ACID, Phase::Aqueous) > 0.0);
+        assert!(phase_moles(&v, "Cu2O", Phase::Solid) > 0.0);
     }
 
     #[test]

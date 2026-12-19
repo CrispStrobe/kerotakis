@@ -117,14 +117,17 @@ use kerotakis_phreeqc::derived::{self, mineral_crosswalk, solubility_gap, Solubi
 /// +1, unmatched names -1 (as the gate printed).
 #[test]
 fn the_gap_is_counted_from_both_datasets() {
+    // 2026-12-19: five teaching solids (tartaric_acid, ammonium carbonate,
+    // lactose, casein, luminol) joined the registry without changing the
+    // database-phase side of the crosswalk.
     assert_eq!(
         solubility_gap(),
         SolubilityGap {
-            registry_solids: 150,
+            registry_solids: 155,
             database_phases: 72,
             with_reviewed_solubility: 14,
             without_reviewed_solubility: 58,
-            not_a_database_phase: 78,
+            not_a_database_phase: 83,
             phases_without_a_registry_solid: 581,
             several_phase_names: 17,
             not_posable: 13,

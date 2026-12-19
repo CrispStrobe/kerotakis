@@ -82,10 +82,14 @@ pub(crate) fn valid_opaque_clock_stock(vessel: &Vessel) -> bool {
 /// formula is explicitly a placeholder, not a molecule-count claim.
 pub(crate) fn clock_spectator(portion: &Portion) -> bool {
     let key = portion.species.0.as_str();
+    let elemental_metal = kerotakis_core::displacement::is_elemental_metal(key);
     let phase_ok = match key {
         "glucose" | "fructose" => matches!(portion.phase, Phase::Solid | Phase::Aqueous),
-        "cellulose" | "chlorophyll" => portion.phase == Phase::Solid,
+        "cellulose" | "chlorophyll" | "starch" => portion.phase == Phase::Solid,
+        "anthocyanin" => portion.phase == Phase::Aqueous,
         "pepsin" => portion.phase == Phase::Aqueous,
+        "H2O2" => matches!(portion.phase, Phase::Aqueous | Phase::Liquid),
+        _ if elemental_metal => portion.phase == Phase::Solid,
         _ => false,
     };
     if !phase_ok || !portion.moles.0.is_finite() || portion.moles.0 < 0.0 {
@@ -95,9 +99,20 @@ pub(crate) fn clock_spectator(portion: &Portion) -> bool {
         return kerotakis_core::enzyme::family_of(key).is_some()
             && species::lookup(&portion.species).is_some_and(|row| row.formula == "C");
     }
+    if key == "H2O2" {
+        return species::lookup(&portion.species).is_some_and(|row| row.formula == "H2O2");
+    }
+    if elemental_metal {
+        return species::lookup(&portion.species).is_some_and(|row| {
+            row.formula == key
+                && kerotakis_core::stoich::parse_formula(row.formula)
+                    .is_ok_and(|formula| formula.charge == 0.0)
+        });
+    }
     let expected = match key {
-        "cellulose" => "C6H10O5",
+        "cellulose" | "starch" => "C6H10O5",
         "chlorophyll" => "C55H72MgN4O5",
+        "anthocyanin" => "C21H20O11",
         _ => "C6H12O6",
     };
     species::lookup(&portion.species).is_some_and(|row| {
@@ -917,12 +932,13 @@ mod reservoir_opaque_immutable_certificate_tests {
             amount: 0.197,
             enzyme_hydrolysis: None,
             protein_denatured_fraction: 0.0,
+            protein_extracted_fraction: 0.0,
         });
         vessel
     }
 
     #[test]
-    fn passive_ladder_is_reservoir_only_and_every_spectator_bit_is_immutable() {
+    fn passive_ladder_is_immutable_for_clock_and_reservoir_and_every_spectator_bit_is_immutable() {
         let original = reporter();
         let pigment = original
             .contents
@@ -931,7 +947,10 @@ mod reservoir_opaque_immutable_certificate_tests {
             .unwrap();
         assert!(passive_ladder_reporter(pigment));
         assert!(valid_reservoir_immutable_spectators(&original));
-        assert!(!valid_clock_immutable_spectators(&original));
+        // Anthocyanin is a conserved, non-volatile pigment in the whole-cabbage
+        // recipe, so the open-room CO2 clock must carry it unchanged rather
+        // than refusing the period experiment that raises bio-072/bio-074.
+        assert!(valid_clock_immutable_spectators(&original));
         assert!(certify_reservoir_opaque_inventory(&original, &original, &[], &[]).is_ok());
 
         let mut changed = original.clone();
@@ -1016,6 +1035,7 @@ mod gas_aware_certificate_tests {
                 carried_enzyme_denatured: false,
             }),
             protein_denatured_fraction: 0.0,
+            protein_extracted_fraction: 0.0,
         });
         assert!(certify_opaque_clock_stock(&before, &before).is_ok());
         let mut changed = before.clone();
@@ -1092,6 +1112,7 @@ mod gas_aware_certificate_tests {
             amount: 1.8,
             enzyme_hydrolysis: None,
             protein_denatured_fraction: 0.0,
+            protein_extracted_fraction: 0.0,
         });
         before.deposit(SpeciesId::new("water"), Moles(5.0), Phase::Liquid);
         before.deposit(SpeciesId::new("glucose"), Moles(0.01), Phase::Aqueous);
@@ -1127,7 +1148,7 @@ mod gas_aware_certificate_tests {
         assert!(certify_opaque_clock_stock(&before, &changed).is_err());
         for (species, phase) in [
             ("KIO3", Phase::Aqueous),
-            ("malic_acid", Phase::Aqueous),
+            ("sucrose", Phase::Aqueous),
             ("unknown_clock_ion", Phase::Solid),
         ] {
             changed = before.clone();

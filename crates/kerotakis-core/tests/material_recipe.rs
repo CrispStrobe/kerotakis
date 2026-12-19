@@ -509,7 +509,20 @@ fn hand_soap_and_dish_soap_are_distinct_localized_materials() {
     let expansion = hand.expand(20.0, 0).expect("fixed expansion");
     assert!((expansion.components[0].amount - 15.0).abs() < 1e-12);
     assert!((expansion.unresolved_amount - 5.0).abs() < 1e-12);
-    assert_eq!(hand.roles.len(), 1, "hand soap retains gas as foam");
+    assert!(
+        hand.roles.iter().any(|r| matches!(
+            r,
+            kerotakis_core::material::MaterialRole::FoamStabilizer { .. }
+        )),
+        "hand soap retains gas as foam"
+    );
+    assert!(
+        hand.roles.iter().any(|r| matches!(
+            r,
+            kerotakis_core::material::MaterialRole::SurfaceTensionReducer { .. }
+        )),
+        "hand soap lowers water surface tension"
+    );
 }
 
 #[test]

@@ -50,7 +50,7 @@ Products: maltose equivalents; alpha-amylase gives maltose, maltotriose (minor m
 Iodine: the starch-iodine complex reads remaining ledger starch (starch_iodine::complex_moles).
 Plain `starch` default: maize (native 20-min range across rows 1.7-19.6 %; typed note `not-modeled.amylase-starch-source-assumed-maize`).
 
-Rows: 18 (7 botanical sources); starch-bearing registry materials: 20, with a row: 7, refused typed: 13.
+Rows: 18 (7 botanical sources); starch-bearing registry materials: 20, with a row: 8, refused typed: 12.
 
 | botanical | state | RDS % (used) | digested by 120 min % (used) | reported RDS / SDS / RS | source |
 |---|---|---|---|---|---|
@@ -87,7 +87,7 @@ Rows: 18 (7 botanical sources); starch-bearing registry materials: 20, with a ro
 | household/wheat-flour-surrogate | 0.7 | — | refused: not-modeled.amylase-starch-fraction-no-data |
 | household/flour-and-water-dough | 0.42 | — | refused: not-modeled.amylase-starch-fraction-no-data |
 | food/potato | 0.165 | — | refused: not-modeled.amylase-starch-fraction-no-data |
-| food/bread | 0.45 | — | refused: not-modeled.amylase-starch-fraction-no-data |
+| food/bread | 0.45 | wheat | table (native, gelatinised, retrograded) |
 | food/pasta | 0.628 | — | refused: not-modeled.amylase-starch-fraction-no-data |
 | food/rice | 0.72 | — | refused: not-modeled.amylase-starch-fraction-no-data |
 | food/dried-beans | 0.5 | — | refused: not-modeled.amylase-starch-fraction-no-data |

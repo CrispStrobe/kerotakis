@@ -1015,6 +1015,13 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
                 continue;
             }
             if driving <= eta {
+                // Electrolysis may already have dissolved this metal from
+                // the electrode; do not contradict it with a no-reaction
+                // overpotential sentence.
+                if crate::electrochem::owns_dissolved_metal(vessel, red.reduced) {
+                    settled.push((red.reduced, ox.oxidised));
+                    continue;
+                }
                 // Blocked by rate, not by thermodynamics — a different
                 // sentence, because a learner needs to know which. (The
                 // codex entry `charging-fights-the-series` once quoted it;
@@ -1270,6 +1277,9 @@ pub fn bystanders(vessel: &Vessel, just_plated: &[&str]) -> Vec<Event> {
         // whole story; saying it also does nothing would be true and
         // bewildering.
         if just_plated.contains(&c.reduced) {
+            continue;
+        }
+        if crate::electrochem::owns_dissolved_metal(vessel, c.reduced) {
             continue;
         }
         let name = species::lookup_key(c.reduced)

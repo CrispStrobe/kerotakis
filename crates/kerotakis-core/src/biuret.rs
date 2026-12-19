@@ -57,8 +57,14 @@ pub(crate) fn peptide_sites(vessel: &Vessel) -> f64 {
     grams / MEAN_RESIDUE_G_PER_MOL / RESIDUES_PER_COPPER
 }
 
-/// Moles of copper held in the violet peptide chelate.
-pub fn complex_moles(vessel: &Vessel) -> f64 {
+/// Editorial bounded time constant (s) for the biuret violet to develop
+/// after the copper-bearing alkaline solution first meets the peptide. The
+/// colour is a slow chelation/optical development on the lesson timescale,
+/// not a measured rate law.
+pub const BIURET_DEVELOPMENT_TAU_S: f64 = 25.0;
+
+/// Moles of copper the peptide chelate can hold at equilibrium.
+pub(crate) fn complex_capacity(vessel: &Vessel) -> f64 {
     if moles(vessel, "water", &[Phase::Liquid]) <= TRACE || !crate::reducing_sugar::alkaline(vessel)
     {
         return 0.0;
@@ -66,11 +72,36 @@ pub fn complex_moles(vessel: &Vessel) -> f64 {
     copper_ii(vessel).min(peptide_sites(vessel)).max(0.0)
 }
 
+/// Fraction of the biuret violet developed at the vessel's elapsed time
+/// since the complex was first observed. Direct constructed vessels with no
+/// recorded start timestamp read as fully developed.
+pub fn development_fraction(vessel: &Vessel) -> f64 {
+    match vessel.food_state.biuret_started_at {
+        Some(start) => {
+            let dt = (vessel.elapsed_seconds - start).max(0.0);
+            0.60 + 0.40 * (1.0 - (-dt / BIURET_DEVELOPMENT_TAU_S).exp())
+        }
+        None => 1.0,
+    }
+}
+
+/// Whether the peptide-alkali-copper state exists chemically (so the food
+/// state clock can record when it began), independent of optical depth.
+pub fn has_complex_state(vessel: &Vessel) -> bool {
+    complex_capacity(vessel) > TRACE
+}
+
+/// Moles of copper held in the violet peptide chelate, including the bounded
+/// gradual optical deepening with elapsed time.
+pub fn complex_moles(vessel: &Vessel) -> f64 {
+    complex_capacity(vessel) * development_fraction(vessel)
+}
+
 /// Whether the chelate has taken up all the copper(II) hydroxide, so no
 /// blue precipitate is to be seen.
 pub fn covers_solid(vessel: &Vessel, species: &crate::SpeciesId) -> bool {
     species.0 == "Cu(OH)2" && {
-        let complex = complex_moles(vessel);
+        let complex = complex_capacity(vessel);
         complex > TRACE && complex >= copper_ii(vessel) - TRACE
     }
 }

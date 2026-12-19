@@ -161,7 +161,7 @@ fn named_baking_powder_surrogate_reaches_computed_heat_activation() {
         .expect("add baking powder");
     assert!(added.iter().any(|event| matches!(event,
         Event::MaterialAdded { unresolved_amount, .. }
-            if (*unresolved_amount - 4.5).abs() < 1e-12
+            if (*unresolved_amount - 3.0).abs() < 1e-12
     )));
     assert!(!added
         .iter()

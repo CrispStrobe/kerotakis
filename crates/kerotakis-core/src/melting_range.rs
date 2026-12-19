@@ -532,6 +532,11 @@ pub fn unpaid_melts(vessel: &Vessel) -> Vec<UnpaidMelt> {
         if key == "water"
             || crate::phase_route::fusion_enthalpy(key).is_some()
             || fusion_j_per_mol(key).is_some()
+            || vessel
+                .thermal_state
+                .unpriced_melts
+                .iter()
+                .any(|melted| melted == key)
         {
             continue;
         }

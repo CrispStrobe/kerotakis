@@ -8,7 +8,7 @@
   "counts": {
     "derived": 25,
     "melting_point_without_latent_heat": 38,
-    "no_melting_point": 108,
+    "no_melting_point": 113,
     "not_condensed": 93
   },
   "species": [
@@ -825,6 +825,19 @@
       "boiling_k": null,
       "fusion_owner": false,
       "basis": "melting_point_without_latent_heat",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "(NH4)2CO3",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
       "stocked": {
         "10C": "solid",
         "25C": "solid",
@@ -1963,6 +1976,19 @@
       }
     },
     {
+      "species": "casein",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "cellulose",
       "standard_phase": "solid",
       "melting_k": null,
@@ -2132,7 +2158,33 @@
       }
     },
     {
+      "species": "lactose",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "langite",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "luminol",
       "standard_phase": "solid",
       "melting_k": null,
       "boiling_k": null,
@@ -2211,6 +2263,19 @@
     },
     {
       "species": "sucrose",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "tartaric_acid",
       "standard_phase": "solid",
       "melting_k": null,
       "boiling_k": null,

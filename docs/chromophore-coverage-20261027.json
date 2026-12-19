@@ -23,8 +23,8 @@
     "brown"
   ],
   "counts": {
-    "missing_absorptivity": 76,
-    "outside_method": 136,
+    "missing_absorptivity": 78,
+    "outside_method": 139,
     "parameterised": 7,
     "parameterised_ph": 5,
     "unclassified": 40
@@ -376,6 +376,11 @@
       "class": "missing_absorptivity"
     },
     {
+      "species": "casein",
+      "appearance": "pale yellow solid",
+      "class": "missing_absorptivity"
+    },
+    {
       "species": "chalcanthite",
       "appearance": "deep blue crystals",
       "class": "missing_absorptivity"
@@ -406,9 +411,19 @@
       "class": "missing_absorptivity"
     },
     {
+      "species": "luminol",
+      "appearance": "pale yellow crystalline powder",
+      "class": "missing_absorptivity"
+    },
+    {
       "species": "uranium",
       "appearance": "dull silvery grey",
       "class": "missing_absorptivity"
+    },
+    {
+      "species": "(NH4)2CO3",
+      "appearance": "white crystalline powder",
+      "class": "outside_method"
     },
     {
       "species": "(NH4)2SO4",
@@ -1011,6 +1026,11 @@
       "class": "outside_method"
     },
     {
+      "species": "lactose",
+      "appearance": "white crystalline powder",
+      "class": "outside_method"
+    },
+    {
       "species": "liquid_nitrogen",
       "appearance": "colourless",
       "class": "outside_method"
@@ -1068,6 +1088,11 @@
     {
       "species": "sucrose",
       "appearance": "white",
+      "class": "outside_method"
+    },
+    {
+      "species": "tartaric_acid",
+      "appearance": "white crystalline powder",
       "class": "outside_method"
     },
     {

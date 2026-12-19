@@ -21,9 +21,10 @@ use std::collections::BTreeMap;
 use kerotakis_core::ledger::ConservedLedger;
 use kerotakis_core::ops::{Event, Operator};
 use kerotakis_core::script::parse_op;
-use kerotakis_core::species::{Phase, SpeciesId};
+use kerotakis_core::species::{self, Phase, SpeciesId};
+use kerotakis_core::stoich;
 use kerotakis_core::transport::TransportError;
-use kerotakis_core::units::{Kelvin, Moles};
+use kerotakis_core::units::{Kelvin, Liters, Moles};
 use kerotakis_core::vessel::{Vessel, VesselId};
 use kerotakis_core::{Bench, BenchError, Equilibrator, Locale, Refuses, SolveError};
 
@@ -85,6 +86,19 @@ fn ledger(vessels: &[&Vessel]) -> (BTreeMap<String, f64>, f64) {
             *elements.entry(element).or_insert(0.0) += moles;
         }
         charge += one.charge + vessel.solute_charge;
+        // A dense-gas pour holds its heavy fraction in the receiving vessel's
+        // dense layer rather than in bulk contents; include that owned matter
+        // so the source debit and destination credit are compared completely.
+        for layer in &vessel.dense_gas {
+            if let Some(data) = species::lookup(&layer.species) {
+                if let Ok(formula) = stoich::parse_formula(data.formula) {
+                    for (el, count) in &formula.counts {
+                        *elements.entry(el.clone()).or_insert(0.0) += count * layer.moles.0;
+                    }
+                    charge += formula.charge * layer.moles.0;
+                }
+            }
+        }
     }
     (elements, charge)
 }
@@ -348,4 +362,77 @@ fn mix_debits_both_sources_by_exactly_the_receiver_credit() {
     let lost = cl(&before, 0) - cl(&bench, 0);
     let gained = cl(&bench, 2) - cl(&before, 2);
     assert!(lost > 0.0 && (lost - gained).abs() <= 1e-12 * lost);
+}
+
+#[test]
+fn transfer_gas_debits_source_gas_and_credits_destination() {
+    let mut bench = bench_of(2);
+    for vessel in &mut bench.vessels {
+        vessel.headspace = kerotakis_core::vessel::Headspace::Sealed {
+            volume: Liters(0.5),
+        };
+        vessel.refresh_pressure();
+    }
+    bench.vessels[0].deposit(SpeciesId::new("CO2"), Moles(0.01), Phase::Gas);
+    bench.vessels[0].refresh_pressure();
+    let before = bench.clone();
+    step(&mut bench, "pour_gas v1 v2 0.5").unwrap();
+    assert_same(&whole(&before), &whole(&bench));
+    assert_debit_equals_credit(&before, &bench, 0, &[1]);
+    let co2 = |bench: &Bench, vessel: usize| {
+        let in_contents: f64 = bench.vessels[vessel]
+            .contents
+            .iter()
+            .filter(|p| p.phase == Phase::Gas && p.species.0 == "CO2")
+            .map(|p| p.moles.0)
+            .sum();
+        let in_dense: f64 = bench.vessels[vessel]
+            .dense_gas
+            .iter()
+            .filter(|layer| layer.species.0 == "CO2")
+            .map(|layer| layer.moles.0)
+            .sum();
+        in_contents + in_dense
+    };
+    assert!((co2(&before, 0) - co2(&bench, 0) - 0.005).abs() < 1e-12);
+    assert!((co2(&bench, 1) - 0.005).abs() < 1e-12);
+}
+
+#[test]
+fn wipe_surface_debits_source_deposit_and_credits_destination() {
+    let mut bench = bench_of(2);
+    bench.vessels[0]
+        .electrode_zones
+        .push(kerotakis_core::electrochem::ElectrodeZone {
+            terminal: kerotakis_core::electrochem::ZoneTerminal::Anode,
+            material: "carbon".into(),
+            site: kerotakis_core::electrochem::ZoneSite::BulkLiquid,
+            features: vec![kerotakis_core::electrochem::ZoneFeature::CopperDeposit],
+            products: vec![kerotakis_core::vessel::Portion {
+                species: SpeciesId::new("Cu"),
+                moles: Moles(1e-4),
+                phase: Phase::Solid,
+            }],
+            charge_mol: 0.0,
+            litmus_started_red: None,
+        });
+    let before = bench.clone();
+    step(&mut bench, "wipe v1 v2 0.5").unwrap();
+    assert_same(&whole(&before), &whole(&bench));
+    assert_debit_equals_credit(&before, &bench, 0, &[1]);
+    let remaining: f64 = bench.vessels[0]
+        .electrode_zones
+        .iter()
+        .flat_map(|zone| zone.products.iter())
+        .filter(|p| p.species.0 == "Cu")
+        .map(|p| p.moles.0)
+        .sum();
+    let wiped: f64 = bench.vessels[1]
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Solid && p.species.0 == "Cu")
+        .map(|p| p.moles.0)
+        .sum();
+    assert!((remaining - 5e-5).abs() < 1e-12);
+    assert!((wiped - 5e-5).abs() < 1e-12);
 }

@@ -3170,12 +3170,14 @@ fn repl() {
                 "put things in    add <v> <name> <amount><mol|g|mL> [@ <T>C] · stock <name> <amount>\n\
                  energy           heat/cool <v> <E><J|kJ> · ignite <v> · irradiate <v> <nm> <W/m2>\n\
                  time and mixing  wait <t><s|min|h> · stir <v> [<rpm> <s>] · grind <v> <name> <um>\n\
-                 gas boundary     seal <v> <vol> · regulate <v> <bar> <vol> · sweep <v> <bar> · open <v>\n\
+                 gas boundary     seal <v> <vol> · stopper <v> · plug <v> [cotton] · collect_gas <from> <to>\n\
+                 \x20                pour_gas <from> <to> <frac> · regulate <v> <bar> <vol> · sweep <v> <bar> · open <v>\n\
                  move things      decant/filter/drain <from> <to> · dilute <v> <vol> · evaporate <v> <frac>\n\
                  \x20                extract <from> <to> <solvent> <amount> [stages <n>]\n\
                  \x20                distil <from> <to> <frac|energy> [stages <n>] · magnet <from> <to>\n\
                  \x20                centrifuge <v> <g> <s> · transport <v..> from <in> to <out> steps <n>\n\
-                 look and measure look <v> · smell <v> · measure <v> <thermometer|balance|ph|…>\n\
+                 \x20                skim <v> · wipe <from> <to> [frac] · dip <v> <water> · burn_spoon <v>\n\
+                 look and measure look <v> · smell <v> · taste <v> · feel <v> · measure <v> <thermometer|balance|ph|…>\n\
                  \x20                test <v> <splint|limewater|…> · chromatograph <v> · particles [v]\n\
                  electrochemistry cell <v> <v> · electrolyse <v> <A> <t>   (each half-cell wants its metal)\n\
                  analysis         titrate <v> <name> [<c>M] <step><mL|L> until <ph <t>|pe <op> <v>|colour persists|colour disappears>\n\

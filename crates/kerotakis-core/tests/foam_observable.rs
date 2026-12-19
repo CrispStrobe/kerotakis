@@ -59,6 +59,7 @@ fn declared_dish_soap_role_maps_gas_to_bounded_foam_and_decay() {
         basis: MaterialBasis::MassFraction,
         amount: 0.4,
         protein_denatured_fraction: 0.0,
+        protein_extracted_fraction: 0.0,
         enzyme_hydrolysis: None,
     });
     let first = foam::advance(&mut vessel, 0.0, 0.01).expect("foam target");

@@ -3,7 +3,7 @@
   "solvent": "hexane",
   "counts": {
     "ion-stays-aqueous": 51,
-    "neutral-refused": 204,
+    "neutral-refused": 209,
     "partitions": 9
   },
   "cases": [
@@ -289,6 +289,11 @@
     {
       "species": "Zn+2",
       "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
+      "species": "(NH4)2CO3",
+      "class": "neutral-refused",
       "basis": null
     },
     {
@@ -1067,6 +1072,11 @@
       "basis": null
     },
     {
+      "species": "casein",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "catalase",
       "class": "neutral-refused",
       "basis": null
@@ -1217,6 +1227,11 @@
       "basis": null
     },
     {
+      "species": "lactose",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "langite",
       "class": "neutral-refused",
       "basis": null
@@ -1233,6 +1248,11 @@
     },
     {
       "species": "litmus_ox",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "luminol",
       "class": "neutral-refused",
       "basis": null
     },
@@ -1288,6 +1308,11 @@
     },
     {
       "species": "sucrose",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "tartaric_acid",
       "class": "neutral-refused",
       "basis": null
     },

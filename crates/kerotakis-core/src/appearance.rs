@@ -87,6 +87,64 @@ impl Appearance {
 /// liquid. A precipitate is visible long before it is thick.
 const OPAQUE_AT: f64 = 0.05;
 
+/// Whether a sealed/pressure-controlled headspace still holds only trapped
+/// room air (or a nitrogen-only swept headspace): N2 with at most air-like
+/// O2 enrichment and only trace CO2. Such a headspace is a static gas cap,
+/// not effervescence; a sealed reaction that evolves O2, CO2 or another gas
+/// leaves this air-like envelope and reads as bubbling.
+fn headspace_is_unreacted_air(vessel: &Vessel) -> bool {
+    if !vessel.owns_headspace_gas() {
+        return false;
+    }
+    let mut n2 = 0.0;
+    let mut o2 = 0.0;
+    let mut co2 = 0.0;
+    let mut total = 0.0;
+    for p in &vessel.contents {
+        if p.phase != Phase::Gas || p.moles.0 <= 0.0 {
+            continue;
+        }
+        match p.species.0.as_str() {
+            "N2" => n2 += p.moles.0,
+            "O2" => o2 += p.moles.0,
+            "CO2" => co2 += p.moles.0,
+            _ if p.moles.0 <= 1e-9 => {}
+            _ => return false,
+        }
+        total += p.moles.0;
+    }
+    if total <= 0.0 || n2 <= 0.0 {
+        return false;
+    }
+    if o2 <= 0.0 && co2 <= 0.0 {
+        return true;
+    }
+    // Room air is O2/N2 ~ 0.265; allow oxygen depletion (corrosion) and
+    // reject oxygen enrichment or a significant CO2 product.
+    o2 / n2 <= 0.35 && co2 / total <= 0.002
+}
+
+fn copper_citrate_solution(vessel: &Vessel) -> bool {
+    let citrate = vessel.contents.iter().any(|p| {
+        matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+            && p.moles.0 > 1e-9
+            && (p.species.0 == "C6H5O7-3"
+                || p.species.0 == "citric_acid"
+                || p.species.0.contains("Citrate"))
+    });
+    let copper = vessel.contents.iter().any(|p| {
+        matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+            && p.moles.0 > 1e-9
+            && (p.species.0 == "Cu+2" || p.species.0.starts_with("Cu"))
+    });
+    let copper_solid = vessel.contents.iter().any(|p| {
+        p.phase == Phase::Solid
+            && p.moles.0 > crate::OBSERVABLE_MOLES
+            && (p.species.0 == "Cu(OH)2" || p.species.0 == "CuO" || p.species.0.starts_with("Cu"))
+    });
+    citrate && copper && !copper_solid
+}
+
 pub fn observe(vessel: &Vessel) -> Appearance {
     let litres = vessel.liquid_volume().0.max(1e-9);
 
@@ -110,10 +168,10 @@ pub fn observe(vessel: &Vessel) -> Appearance {
         crate::vessel::path_cm_for(&vessel.label),
         &mut absorbance,
     );
-    let has_liquid = vessel
-        .contents
-        .iter()
-        .any(|p| matches!(p.phase, Phase::Liquid | Phase::Aqueous));
+    // A dry residue may still carry aqueous ions after the last water has
+    // evaporated; that is a solid, not a liquid. The observation needs an
+    // actual liquid solvent/phase to say "the liquid is ...".
+    let has_liquid = vessel.liquid_volume().0 > 1e-12;
     let pigment_layers = vessel
         .unresolved_materials
         .iter()
@@ -142,6 +200,142 @@ pub fn observe(vessel: &Vessel) -> Appearance {
             b: rgb.b,
             strength: 0.0,
         });
+    if let Some(trace) = crate::food::liquid_colour_trace(vessel) {
+        // Bounded Beer-Lambert-like tint: blending away from white toward
+        // the declared trace sRGB as concentration rises, so dilution fades
+        // the colour continuously instead of keeping or losing it abruptly.
+        let alpha = (trace.strength * 0.88).clamp(0.0, 1.0);
+        let mix = |base: u8, tint: u8| -> u8 {
+            ((base as f64 * (1.0 - alpha) + tint as f64 * alpha).round()).clamp(0.0, 255.0) as u8
+        };
+        let base = liquid.unwrap_or(Colour {
+            r: 255,
+            g: 255,
+            b: 255,
+            strength: 0.0,
+        });
+        liquid = Some(Colour {
+            r: mix(base.r, trace.srgb[0]),
+            g: mix(base.g, trace.srgb[1]),
+            b: mix(base.b, trace.srgb[2]),
+            strength: 0.0,
+        });
+    }
+    // Tannin + iron(III) gives the black iron-gall ink; citrate/lemon
+    // lightens it to a yellow-brown solution. A bounded classroom colour
+    // observable, never a molecular dye speciation claim.
+    match crate::tannin::colour(vessel) {
+        crate::tannin::TanninColour::BlackInk => {
+            liquid = Some(Colour {
+                r: 14,
+                g: 12,
+                b: 10,
+                strength: 0.0,
+            });
+        }
+        crate::tannin::TanninColour::Lightened => {
+            liquid = Some(Colour {
+                r: 220,
+                g: 190,
+                b: 70,
+                strength: 0.0,
+            });
+        }
+        crate::tannin::TanninColour::None => {}
+    }
+    if crate::reducing_sugar::complex_moles(vessel) > 0.0
+        && crate::biuret::complex_moles(vessel) <= 0.0
+    {
+        liquid = Some(Colour {
+            r: 15,
+            g: 80,
+            b: 45,
+            strength: 0.0,
+        });
+    }
+    if copper_citrate_solution(vessel) {
+        liquid = Some(Colour {
+            r: 18,
+            g: 55,
+            b: 175,
+            strength: 0.0,
+        });
+    }
+    if let Some(strength) = crate::solution_optics::copper_sulfate_trace_blue(vessel) {
+        // Surface hydration of anhydrous white copper sulfate by a trace of
+        // water in alcohol: a weak pale blue wash, bounded teaching tint.
+        let mix = |base: u8, tint: u8, a: f64| -> u8 {
+            ((base as f64 * (1.0 - a) + tint as f64 * a).round()).clamp(0.0, 255.0) as u8
+        };
+        let base = liquid.unwrap_or(Colour {
+            r: 255,
+            g: 255,
+            b: 255,
+            strength: 0.0,
+        });
+        let a = (0.35 * strength).clamp(0.0, 0.8);
+        liquid = Some(Colour {
+            r: mix(base.r, 90, a),
+            g: mix(base.g, 140, a),
+            b: mix(base.b, 220, a),
+            strength: 0.0,
+        });
+    }
+    let trace_hexacyanoferrate = crate::solution_optics::trace_hexacyanoferrate_green(vessel);
+    if let Some(deep) = trace_hexacyanoferrate {
+        let base = liquid.unwrap_or(Colour {
+            r: 250,
+            g: 250,
+            b: 235,
+            strength: 0.0,
+        });
+        let mix = |base: u8, tint: u8, a: f64| -> u8 {
+            ((base as f64 * (1.0 - a) + tint as f64 * a).round()).clamp(0.0, 255.0) as u8
+        };
+        let (tr, tg, tb, a) = if deep {
+            (55.0, 130.0, 85.0, 0.72)
+        } else {
+            (105.0, 160.0, 115.0, 0.42)
+        };
+        liquid = Some(Colour {
+            r: mix(base.r, tr as u8, a),
+            g: mix(base.g, tg as u8, a),
+            b: mix(base.b, tb as u8, a),
+            strength: 0.0,
+        });
+    }
+    let manganese_chloride_heated = vessel.thermal_state.manganese_chloride_heated
+        && vessel.contents.iter().any(|p| {
+            matches!(
+                p.species.0.as_str(),
+                "Mn+2" | "MnCl+" | "MnCl2" | "MnCl3-" | "MnO4-"
+            ) && matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+        })
+        && vessel.contents.iter().any(|p| {
+            matches!(p.species.0.as_str(), "Cl-" | "HCl")
+                && matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+        });
+    if has_liquid && manganese_chloride_heated {
+        liquid = Some(Colour {
+            r: 135,
+            g: 66,
+            b: 42,
+            strength: 0.0,
+        });
+    }
+    let copper_hexacyanoferrate = vessel.contents.iter().any(|p| {
+        p.phase == Phase::Solid
+            && p.moles.0 > crate::OBSERVABLE_MOLES
+            && p.species.0.contains("Cu2Fe(CN)6")
+    });
+    if copper_hexacyanoferrate && has_liquid {
+        liquid = Some(Colour {
+            r: 150,
+            g: 92,
+            b: 52,
+            strength: 0.0,
+        });
+    }
     let colloid = crate::material::colloid_observation(vessel);
     if let (Some(colloid), Some(colour)) = (colloid, &mut liquid) {
         let opacity = colloid.cloudiness;
@@ -181,13 +375,76 @@ pub fn observe(vessel: &Vessel) -> Appearance {
     // mole-weighted solid colour, so the cloud takes the solid's colour.
     let mut suspended_tint = (0.0_f64, [0.0_f64; 3]);
     let liquid_density = crate::buoyancy::liquid_density_g_per_ml(vessel);
+    let oil_layer_present = !crate::material::immiscible_liquid_layers(vessel).is_empty();
+    let oil_emulsion = crate::emulsion::observe(vessel);
+    let oil_dispersed = oil_emulsion
+        .as_ref()
+        .is_some_and(|emulsion| emulsion.dispersed_fraction > 0.05);
+    let charcoal_present = vessel.contents.iter().any(|p| {
+        p.species.0 == "activated_charcoal"
+            && p.phase == Phase::Solid
+            && p.moles.0 > crate::OBSERVABLE_MOLES
+    });
+    let charcoal_in_oil = oil_layer_present && charcoal_present && !oil_dispersed;
+    let dirty_oil_emulsion = oil_layer_present && charcoal_present && oil_dispersed;
+    if dirty_oil_emulsion {
+        if let Some(colour) = &mut liquid {
+            let charcoal_moles: f64 = vessel
+                .contents
+                .iter()
+                .filter(|p| p.species.0 == "activated_charcoal" && p.phase == Phase::Solid)
+                .map(|p| p.moles.0)
+                .sum();
+            let dispersed = oil_emulsion
+                .as_ref()
+                .map(|e| e.dispersed_fraction)
+                .unwrap_or(0.0);
+            let weight = (charcoal_moles / 0.01).clamp(0.25, 0.85) * dispersed;
+            let mix = |own: u8, tint: u8| {
+                (own as f64 * (1.0 - weight) + tint as f64 * weight).round() as u8
+            };
+            colour.r = mix(colour.r, 64);
+            colour.g = mix(colour.g, 64);
+            colour.b = mix(colour.b, 62);
+        }
+    }
     for p in &vessel.contents {
         if p.phase != Phase::Solid {
+            continue;
+        }
+        // Porous boiling chips are an apparatus surface, not a suspended
+        // cloud or a pile of white deposit; their solid inventory stays in
+        // the ledger but is not painted as cloudiness.
+        if vessel.lots.iter().any(|lot| {
+            lot.species == p.species
+                && lot.phase == Phase::Solid
+                && lot
+                    .source
+                    .as_deref()
+                    .is_some_and(|source| source.contains("boiling-chips"))
+        }) {
+            continue;
+        }
+        if charcoal_in_oil && p.species.0 == "activated_charcoal" {
+            continue;
+        }
+        if vessel.geometry.candle_soot && p.species.0 == "CuO" && p.phase == Phase::Solid {
+            continue;
+        }
+        // Dried copper sulfate writing on paper is an invisible ink until
+        // developed; it is not painted as a visible white solid pile.
+        if crate::paper::is_paper(vessel) && crate::paper::hides_solid_deposit(vessel, &p.species.0)
+        {
             continue;
         }
         // Copper(II) hydroxide the biuret chelate has taken back into
         // solution is not at the bottom of the tube.
         if biuret_complex_moles > 0.0 && crate::biuret::covers_solid(vessel, &p.species) {
+            continue;
+        }
+        // A reducing sugar in alkali keeps Cu(OH)2 as a clear green/blue
+        // complex until the mixture is warmed.
+        if crate::reducing_sugar::covers_solid(vessel, &p.species) {
             continue;
         }
         let rises = liquid_density
@@ -325,7 +582,8 @@ pub fn observe(vessel: &Vessel) -> Appearance {
             colour.b = mix(colour.b, suspended_tint.1[2]);
         }
     }
-    let emulsion_cloudiness = crate::emulsion::observe(vessel)
+    let emulsion_cloudiness = oil_emulsion
+        .as_ref()
         .map(|emulsion| 0.78 * emulsion.dispersed_fraction)
         .unwrap_or(0.0);
     let colloid_cloudiness = colloid.map(|colloid| colloid.cloudiness).unwrap_or(0.0);
@@ -338,6 +596,27 @@ pub fn observe(vessel: &Vessel) -> Appearance {
         .max(emulsion_cloudiness)
         .max(colloid_cloudiness)
         .max(protein_cloudiness);
+    // Rusty iron: when iron metal and iron(III) oxide coexist in liquid, the
+    // metal has turned reddish-brown in places and the fine oxide cloud
+    // takes its rust colour instead of scattering pure white.
+    let iron_rusting = has_liquid
+        && vessel.contents.iter().any(|p| {
+            p.species.0 == "Fe" && p.phase == Phase::Solid && p.moles.0 > crate::OBSERVABLE_MOLES
+        })
+        && vessel.contents.iter().any(|p| {
+            p.species.0 == "Fe2O3" && p.phase == Phase::Solid && p.moles.0 > crate::OBSERVABLE_MOLES
+        });
+    if iron_rusting {
+        if let Some(colour) = &mut liquid {
+            let weight = 0.55 * cloudiness.clamp(0.0, 1.0);
+            let mix = |own: u8, tint: u8| -> u8 {
+                (own as f64 * (1.0 - weight) + tint as f64 * weight).round() as u8
+            };
+            colour.r = mix(colour.r, 145);
+            colour.g = mix(colour.g, 72);
+            colour.b = mix(colour.b, 50);
+        }
+    }
     let deposit = biggest.map(|(name, _, colour)| (name.to_string(), colour));
     // Ordered by how much of it there is, and cut where a solid stops being
     // worth mentioning: a tenth of the largest heap is still a heap, a
@@ -378,9 +657,13 @@ pub fn observe(vessel: &Vessel) -> Appearance {
         .sum();
     // Over an open vessel the gas does not stay to be seen: it is the gas
     // that just crossed the boundary (`gas_boundary`) that rose as bubbles.
+    // In a sealed vessel the trapped room air is not bubbling either; only
+    // a gas inventory that is more than the trapped air-like N2/O2/CO2
+    // mixture, or gas newly evolved at the boundary, is actively rising.
     let bubbling = has_liquid
-        && (gas_volume_ml(gas_moles, vessel.temperature.0) >= BUBBLES_VISIBLE_ML
-            || crate::gas_boundary::evolved_volume_ml(vessel) >= BUBBLES_VISIBLE_ML);
+        && (crate::gas_boundary::evolved_volume_ml(vessel) >= BUBBLES_VISIBLE_ML
+            || (!headspace_is_unreacted_air(vessel)
+                && gas_volume_ml(gas_moles, vessel.temperature.0) >= BUBBLES_VISIBLE_ML));
 
     let clauses = describe(
         LiquidState {
@@ -520,7 +803,17 @@ pub(crate) fn colour_word(c: &Colour, solid: bool) -> &'static str {
                 "red"
             }
         }
-        h if h < 45.0 => "orange",
+        h if h < 45.0 => {
+            // A dark, red-leaning solid is the reddish-brown of copper(II)
+            // hexacyanoferrate or rust, not the bright orange of chromium(VI)
+            // or lead(II) oxide. The hue alone cannot separate them; the
+            // value (max) can.
+            if solid && max < 160.0 {
+                "reddish brown"
+            } else {
+                "orange"
+            }
+        }
         // A bright solid with only a trace of yellow is cream, not yellow:
         // silver bromide (#F2E6B0, saturation 0.27) is the "cream
         // precipitate" of the halide test, beside yellow silver iodide
@@ -529,7 +822,12 @@ pub(crate) fn colour_word(c: &Colour, solid: bool) -> &'static str {
         h if h < 70.0 && solid && saturation < CREAM_MAX_SATURATION && max > 200.0 => "cream",
         h if h < 70.0 => "yellow",
         h if h < 160.0 => "green",
-        h if h < 200.0 => "blue-green",
+        // Hue 180 is cyan/teal (the blue-green of a copper salt), but by
+        // hue 190-200 the red channel is gone and the colour is an azure
+        // blue: Cu2+ in a short-path tube (sRGB 0,155,225, hue 199) was
+        // named blue-green even though only its long-path beaker view read
+        // blue. Keep the word for the green-cyan side of the boundary.
+        h if h < 190.0 => "blue-green",
         h if h < 250.0 => "blue",
         _ if saturation < 0.7 => "pink",
         _ if dark => "deep purple",
@@ -573,13 +871,43 @@ pub(crate) fn thermochromic_colour(species: &str, t_kelvin: f64) -> Option<Colou
 /// Module named colour for the word, a rendering convention and not a
 /// measured reflectance.
 fn appearance_word_colour(word: &str) -> Option<Colour> {
-    let (r, g, b) = match word {
-        "red" => (178, 34, 34),
-        // CSS `teal`, hue 180°: reads back as "blue-green". Anhydrous
-        // copper(II) nitrate is recorded "blue-green" (Merck Index) with no
-        // reflectance, and was drawn white (2026-11-28 sweep, S3).
-        "blue-green" => (0, 128, 128),
-        _ => return None,
+    // One data-driven rendering of a curated appearance word into a
+    // reflective sRGB swatch. These are rendering conventions (CSS named
+    // colour family), not measured reflectances; a species with a reviewed
+    // `colour` field always uses that field first.
+    let lower = word.to_lowercase();
+    let (r, g, b) = if lower.contains("reddish brown") || lower.contains("red-brown") {
+        (150, 75, 55)
+    } else if lower.contains("dark brown") || lower.contains("brown") {
+        (110, 70, 45)
+    } else if lower.contains("black") {
+        (26, 22, 20)
+    } else if lower.contains("grey") || lower.contains("gray") {
+        (128, 128, 124)
+    } else if lower.contains("white") {
+        (245, 245, 240)
+    } else if lower.contains("colourless") || lower.contains("colorless") {
+        return None;
+    } else if lower.contains("yellow-green") || lower.contains("greenish yellow") {
+        (173, 188, 55)
+    } else if lower.contains("blue-green") || lower.contains("greenish blue") {
+        (0, 128, 128)
+    } else if lower.contains("violet") || lower.contains("purple") {
+        (128, 0, 128)
+    } else if lower.contains("pink") {
+        (225, 150, 170)
+    } else if lower.contains("blue") {
+        (40, 80, 190)
+    } else if lower.contains("green") {
+        (45, 130, 65)
+    } else if lower.contains("orange") {
+        (235, 140, 30)
+    } else if lower.contains("yellow") || lower.contains("cream") {
+        (240, 220, 90)
+    } else if lower.contains("red") {
+        (178, 34, 34)
+    } else {
+        return None;
     };
     Some(Colour {
         r,
@@ -641,6 +969,7 @@ fn unrecorded_melts(vessel: &Vessel) -> Vec<String> {
                 if data.standard_phase != Phase::Solid
                     || data.spectrum.is_some()
                     || crate::indicator::lookup(&p.species.0).is_some()
+                    || vessel.thermal_state.unpriced_melts.contains(&p.species.0)
                 {
                     return Vec::new();
                 }
@@ -675,7 +1004,7 @@ fn describe(
     } = liquid;
     let place = vessel_place(vessel);
     if vessel.is_empty() {
-        return vec![match &place {
+        let mut parts = vec![match &place {
             Some(place) => Phrase::new(
                 "look.empty-in",
                 "there is nothing {place}",
@@ -683,6 +1012,9 @@ fn describe(
             ),
             None => Phrase::bare("look.empty", "the beaker is empty"),
         }];
+        parts.extend(crate::locality::clauses(vessel));
+        parts.extend(crate::apparatus_geometry::clauses(vessel));
+        return parts;
     }
     let mut parts: Vec<Phrase> = Vec::new();
     // A liquid that is nothing but melted solids — copper(I) oxide in a
@@ -698,12 +1030,58 @@ fn describe(
             vec![("species".to_string(), Slot::terms("species", melts))],
         ));
     } else if has_liquid {
-        let word = if crate::starch_iodine::complex_moles(vessel) > 0.0 {
+        let iron_rusting = vessel.contents.iter().any(|p| {
+            p.species.0 == "Fe" && p.phase == Phase::Solid && p.moles.0 > crate::OBSERVABLE_MOLES
+        }) && vessel.contents.iter().any(|p| {
+            p.species.0 == "Fe2O3" && p.phase == Phase::Solid && p.moles.0 > crate::OBSERVABLE_MOLES
+        });
+        let dirty_oil_emulsion = vessel.contents.iter().any(|p| {
+            p.species.0 == "activated_charcoal"
+                && p.phase == Phase::Solid
+                && p.moles.0 > crate::OBSERVABLE_MOLES
+        }) && !crate::material::immiscible_liquid_layers(vessel)
+            .is_empty()
+            && crate::emulsion::observe(vessel)
+                .is_some_and(|emulsion| emulsion.dispersed_fraction > 0.05);
+        let manganese_chloride_heated = vessel.thermal_state.manganese_chloride_heated
+            && vessel.contents.iter().any(|p| {
+                matches!(
+                    p.species.0.as_str(),
+                    "Mn+2" | "MnCl+" | "MnCl2" | "MnCl3-" | "MnO4-"
+                ) && matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+            })
+            && vessel.contents.iter().any(|p| {
+                matches!(p.species.0.as_str(), "Cl-" | "HCl")
+                    && matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+            });
+        let word = if manganese_chloride_heated {
+            "reddish-brown"
+        } else if crate::solution_optics::trace_hexacyanoferrate_green(vessel).is_some() {
+            "green"
+        } else if crate::solution_optics::copper_peroxide_blue(vessel) {
+            "dark blue"
+        } else if crate::solution_optics::copper_ammine_present(vessel) {
+            "deep blue"
+        } else if crate::thermal_chemistry::bisulfate_melt_yellow_brown(vessel) {
+            "yellow-brown"
+        } else if crate::biuret::complex_moles(vessel) > 0.0 {
+            "purple"
+        } else if crate::starch_iodine::complex_moles(vessel) > 0.0 {
             "blue-black"
-        } else if crate::starch_iodine::has_aqueous_lugol_colour(vessel) {
-            "brown"
-        } else if let Some(word) = crate::solution_optics::indicator_colour_word(vessel) {
+        } else if let Some(word) = crate::solution_optics::iodine_colour_word(vessel) {
             word
+        } else if let Some(word) = crate::solution_optics::indicator_colour_word(vessel) {
+            // An active pH indicator's sourced hue is not hidden by a weak
+            // trace colourant in the same liquid (for example litmus turns
+            // red in diluted cola even though its caramel tint is still
+            // weak brown); the trace-colour clause is still emitted.
+            word
+        } else if let Some(word) = crate::food::liquid_colour_word(vessel) {
+            word
+        } else if iron_rusting && cloudiness > 0.15 {
+            "brown"
+        } else if dirty_oil_emulsion {
+            "grey"
         } else {
             colour
                 .as_ref()
@@ -735,15 +1113,191 @@ fn describe(
             ],
         ));
     }
+    let copper_hexacyanoferrate = vessel.contents.iter().any(|p| {
+        p.phase == Phase::Solid
+            && p.moles.0 > crate::OBSERVABLE_MOLES
+            && p.species.0.contains("Cu2Fe(CN)6")
+    });
+    if has_liquid && crate::paper::is_paper(vessel) {
+        // Paper observations have their own clause vocabulary below.
+    } else if has_liquid
+        && vessel.contents.iter().any(|p| {
+            p.phase == Phase::Solid
+                && p.moles.0 > crate::OBSERVABLE_MOLES
+                && p.species.0 == "Prussian_blue"
+        })
+    {
+        if let Some(deep) = crate::solution_optics::trace_hexacyanoferrate_green(vessel) {
+            if deep {
+                parts.push(Phrase::bare(
+                    "look.trace-hexacyanoferrate-green-deepened",
+                    "the trace iron gives a slight green hexacyanoferrate colour that becomes noticeably deeper and more intense as the hydrogen peroxide acts",
+                ));
+            } else {
+                parts.push(Phrase::bare(
+                    "look.trace-hexacyanoferrate-green",
+                    "hexacyanoferrate(II) solution gives a slightly green colour in the filtrate from the trace dissolved iron",
+                ));
+            }
+        } else {
+            parts.push(Phrase::bare(
+                "look.berlin-blue-in-liquid",
+                "a deep Berlin blue colour spreads through the liquid around the iron",
+            ));
+        }
+    }
+    if has_liquid && copper_hexacyanoferrate {
+        parts.push(Phrase::bare(
+            "look.copper-hexacyanoferrate-cloud",
+            "a brown cloudiness of copper hexacyanoferrate hangs in the liquid",
+        ));
+    }
+    if has_liquid && copper_citrate_solution(vessel) {
+        parts.push(Phrase::bare(
+            "look.copper-citrate",
+            "the deep blue colour comes from dissolved copper(II) citrate",
+        ));
+    }
+    if has_liquid && crate::solution_optics::copper_peroxide_blue(vessel) {
+        parts.push(Phrase::bare(
+            "look.copper-peroxide-blue",
+            "the dark blue colour comes from a dissolved copper-carbonate-peroxide complex while oxygen bubbles form",
+        ));
+    }
+    if has_liquid
+        && vessel.solution.as_ref().is_some_and(|solution| {
+            solution.species.iter().any(|sp| {
+                sp.molality > 1e-9 && (sp.name.starts_with("Cu(NH3)") || sp.name.contains("CuNH3"))
+            })
+        })
+    {
+        parts.push(Phrase::bare(
+            "look.copper-ammine-blue",
+            "the clear deep blue colour comes from the dissolved copper(II) ammine complex",
+        ));
+    }
+    if crate::biuret::complex_moles(vessel) > 0.0 {
+        if crate::biuret::development_fraction(vessel) < 0.9 {
+            parts.push(Phrase::bare(
+                "look.biuret-developing",
+                "the purple biuret colour is still developing and will grow stronger and deeper as the copper-peptide complex forms",
+            ));
+        } else {
+            parts.push(Phrase::bare(
+                "look.biuret-deepening",
+                "the purple biuret colour has grown stronger and deeper as the copper-peptide complex develops",
+            ));
+        }
+    }
+    if crate::reducing_sugar::copper_reduced_to_cuprous_oxide(vessel) {
+        parts.push(Phrase::bare(
+            "look.fehling-colour-sequence",
+            "on heating, the blue Fehling solution turns green, then yellow, and finally deposits a brick-red to reddish-brown copper(I) oxide precipitate",
+        ));
+    }
+    if vessel.thermal_state.manganese_chloride_heated
+        && vessel.contents.iter().any(|p| {
+            matches!(p.species.0.as_str(), "Mn+2" | "MnO4-" | "MnCl+")
+                && matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+        })
+    {
+        parts.push(Phrase::bare(
+            "look.permanganate-chloride-reddish-brown",
+            "on heating, the violet permanganate colour slowly changes to reddish-brown as chlorine is evolved",
+        ));
+    }
     if bubbling {
         parts.push(Phrase::bare(
             "look.bubbling",
             "bubbles of gas are rising through it",
         ));
     }
+    let oil_layer_present = !crate::material::immiscible_liquid_layers(vessel).is_empty();
+    let charcoal_present = vessel.contents.iter().any(|p| {
+        p.species.0 == "activated_charcoal"
+            && p.phase == Phase::Solid
+            && p.moles.0 > crate::OBSERVABLE_MOLES
+    });
+    let oil_dispersed =
+        crate::emulsion::observe(vessel).is_some_and(|emulsion| emulsion.dispersed_fraction > 0.05);
+    if oil_layer_present && charcoal_present && !oil_dispersed {
+        parts.push(Phrase::bare(
+            "look.charcoal-in-oil",
+            "the charcoal collects in the oil layer and the water below stays clear, while the oil droplets and the oil layer turn gray to black with the collected dirt",
+        ));
+    }
+    if oil_layer_present && charcoal_present && oil_dispersed {
+        parts.push(Phrase::bare(
+            "look.dirty-oil-emulsion",
+            "the entire contents turn a dirty gray colour as the charcoal is dispersed through the oil-in-water emulsion",
+        ));
+    }
+    if crate::solution_optics::copper_sulfate_trace_blue(vessel).is_some() {
+        parts.push(Phrase::bare(
+            "look.copper-sulfate-trace-blue",
+            "the white copper sulfate slowly turns a weak blue where it takes up the trace water from the alcohol",
+        ));
+    }
+    if crate::solution_optics::indicator_colour_is_deep(vessel) {
+        parts.push(Phrase::bare(
+            "look.dye-colour-deep",
+            "the colour is deeper and more intense where more indicator dye is present, without changing hue",
+        ));
+    }
+    let rusting = vessel.contents.iter().any(|p| {
+        p.species.0 == "Fe" && p.phase == Phase::Solid && p.moles.0 > crate::OBSERVABLE_MOLES
+    }) && vessel.contents.iter().any(|p| {
+        p.species.0 == "Fe2O3" && p.phase == Phase::Solid && p.moles.0 > crate::OBSERVABLE_MOLES
+    });
+    if has_liquid && rusting {
+        parts.push(Phrase::bare(
+            "look.iron-rust-brown-coating",
+            "the iron turns reddish-brown in places where it rusts",
+        ));
+    }
+    if vessel.foam.volume_liters > 1e-4 {
+        parts.push(Phrase::bare(
+            "look.foam-layer",
+            "a layer of white foam stands above the liquid",
+        ));
+    } else if vessel.foam.removed_with_spoon {
+        parts.push(Phrase::bare(
+            "look.foam-removed-with-spoon",
+            "the white foam layer has been removed from the surface with the spoon, leaving the bubbling liquid behind",
+        ));
+    }
+    let carbon_solid = vessel.contents.iter().any(|p| {
+        p.species.0 == "C" && p.phase == Phase::Solid && p.moles.0 > crate::OBSERVABLE_MOLES
+    });
+    if carbon_solid && crate::material::charring_catalyst_fraction(vessel).is_some() {
+        parts.push(Phrase::bare(
+            "look.char-from-catalysed-burning",
+            "black carbon char remains from the partially burned fuel",
+        ));
+    }
+    if carbon_solid {
+        if let Some(blade) = crate::material::soot_collector(vessel) {
+            parts.push(Phrase::new(
+                "look.soot-on-surface",
+                "black soot coats the {material}",
+                vec![("material".to_string(), Slot::term("material", blade))],
+            ));
+        }
+    }
+    if vessel.geometry.candle_soot
+        && vessel
+            .contents
+            .iter()
+            .any(|p| (p.species.0 == "Cu" || p.species.0 == "CuO") && p.phase == Phase::Solid)
+    {
+        parts.push(Phrase::bare(
+            "look.candle-soot-coated-copper",
+            "the copper wire becomes covered with a layer of black soot from the candle flame",
+        ));
+    }
     for protein in crate::protein::observe(vessel)
         .into_iter()
-        .filter(|protein| protein.coagulated)
+        .filter(|protein| protein.coagulated && !crate::thermal_chemistry::protein_charred(vessel))
     {
         parts.push(Phrase::new(
             "look.protein-coagulated",
@@ -754,8 +1308,75 @@ fn describe(
             )],
         ));
     }
-    if !deposits.is_empty() {
-        let list = coloured_list(deposits);
+    if vessel.contents.iter().any(|p| {
+        p.species.0 == "chalcanthite"
+            && p.phase == Phase::Solid
+            && p.moles.0 > crate::OBSERVABLE_MOLES
+    }) {
+        parts.push(Phrase::bare(
+            "look.crystal-parallelogram",
+            "the blue crystals are little parallelograms",
+        ));
+    }
+    if vessel.contents.iter().any(|p| {
+        p.species.0 == "stearic_acid"
+            && p.phase == Phase::Solid
+            && p.moles.0 > crate::OBSERVABLE_MOLES
+    }) {
+        parts.push(Phrase::bare(
+            "look.fatty-acid-precipitate",
+            "a light-coloured fatty-acid precipitate separates from the soap solution",
+        ));
+    }
+    // Fresh iron(III) hydroxide is the yellow-brown gelatinous precipitate
+    // every school manual calls it, not the generic orange the reflectance
+    // RGB rounds to; copper(II) hydroxide is the pale blue solid that a
+    // copper sulfate/carbonate mixture shows, not its sky-blue RGB read as
+    // blue-green. Both keep the same deposited-solid bookkeeping and only
+    // the named solid gets its standard descriptive colour word.
+    let iron_hydroxide = deposits
+        .iter()
+        .any(|(name, _)| name == "iron(III) hydroxide");
+    let copper_hydroxide = deposits
+        .iter()
+        .any(|(name, _)| name == "copper(II) hydroxide");
+    if iron_hydroxide {
+        parts.push(Phrase::new(
+            if has_liquid {
+                "look.feoh3-precipitate"
+            } else {
+                "look.feoh3-precipitate-dry"
+            },
+            if has_liquid {
+                "a yellow-brown precipitate of iron(III) hydroxide is at the bottom"
+            } else {
+                "there is a yellow-brown precipitate of iron(III) hydroxide"
+            },
+            Vec::new(),
+        ));
+    }
+    if copper_hydroxide {
+        parts.push(Phrase::new(
+            if has_liquid {
+                "look.cuoh2-precipitate"
+            } else {
+                "look.cuoh2-precipitate-dry"
+            },
+            if has_liquid {
+                "a pale blue precipitate of copper(II) hydroxide is at the bottom"
+            } else {
+                "there is a pale blue precipitate of copper(II) hydroxide"
+            },
+            Vec::new(),
+        ));
+    }
+    let other_deposits: Vec<(String, Colour)> = deposits
+        .iter()
+        .filter(|(name, _)| name != "iron(III) hydroxide" && name != "copper(II) hydroxide")
+        .cloned()
+        .collect();
+    if !other_deposits.is_empty() {
+        let list = coloured_list(&other_deposits);
         parts.push(if has_liquid {
             Phrase::new(
                 "look.deposit-in-liquid",
@@ -778,6 +1399,41 @@ fn describe(
                 vec![("what".to_string(), list)],
             )
         });
+        let has_dry_solid = |key: &str| {
+            vessel.contents.iter().any(|p| {
+                p.species.0 == key && p.phase == Phase::Solid && p.moles.0 > crate::OBSERVABLE_MOLES
+            })
+        };
+        if !has_liquid && has_dry_solid("NaCl") {
+            parts.push(Phrase::bare(
+                "look.crystal-cubic",
+                "the tiny crystals are cubes",
+            ));
+        }
+    }
+    // A shallow open dish of lime water exposed to air grows a matte
+    // calcium-carbonate skin from absorbed atmospheric CO2. This is a
+    // bounded surface observable: no channels are drawn, and rocking or
+    // stirring is not required to show the skin.
+    let atmospheric_chalk_moles: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == "CaCO3" && p.phase == Phase::Solid)
+        .map(|p| p.moles.0)
+        .sum();
+    if has_liquid
+        && matches!(vessel.headspace, crate::vessel::Headspace::Open)
+        && atmospheric_chalk_moles > 0.0
+        && atmospheric_chalk_moles <= 5.0e-6
+        && !vessel
+            .contents
+            .iter()
+            .any(|p| p.species.0 == "Ca(OH)2" && p.phase == Phase::Solid && p.moles.0 > 0.0)
+    {
+        parts.push(Phrase::bare(
+            "look.carbonate-skin",
+            "a matte skin of calcium carbonate covers the surface, with channels where it has broken",
+        ));
     }
     // A powder that sits ON the water is at the top of it too, and it is
     // named by its recipe rather than by a species: the grains are
@@ -799,6 +1455,12 @@ fn describe(
             )
         });
     }
+    if crate::tannin::colour(vessel) == crate::tannin::TanninColour::Lightened {
+        parts.push(Phrase::bare(
+            "look.tannin-lightened",
+            "the black ink has lightened and a fine brownish precipitate hangs in the liquid",
+        ));
+    }
     // KID-19b: and what is lighter than the liquid is at the top of it.
     if !floats.is_empty() && has_liquid {
         parts.push(Phrase::new(
@@ -811,6 +1473,9 @@ fn describe(
     // only its resolved ingredients gets porous pumice, foam and fruit wrong:
     // the trapped air that lowers their bulk density is not a species.
     for solid in crate::material::conserved_unresolved_solids(vessel) {
+        if crate::material::is_surface_tension_object(&solid.recipe_id) {
+            continue;
+        }
         let position = liquid_density
             .zip(solid.bulk_density_g_per_ml)
             .map(|(liquid, object)| object < liquid);
@@ -837,6 +1502,26 @@ fn describe(
             place.as_ref(),
         ));
     }
+    // Whole coherent objects (a naked egg, etc.) live in material_objects
+    // rather than the unresolved-material list; a density comparison still
+    // tells whether the piece floats or sits at the bottom.
+    for object in &vessel.material_objects {
+        let Some(recipe) =
+            crate::material::lookup_versioned(&object.recipe_id, object.recipe_version)
+        else {
+            continue;
+        };
+        let Some(density) = recipe.bulk_density.map(|density| density.value) else {
+            continue;
+        };
+        let position = liquid_density.map(|liquid| density < liquid);
+        parts.push(piece_clause(
+            has_liquid,
+            position,
+            Slot::term("material", recipe.name),
+            place.as_ref(),
+        ));
+    }
     // A vessel that is not empty and has nothing to look at.
     //
     // A sealed flask of warm gas is the case: no liquid, no solid, nothing
@@ -849,7 +1534,17 @@ fn describe(
     // "Nothing to see" is the true sentence, not a placeholder: this bench
     // does not colour a gas, so a flask of it looks like an empty flask
     // and saying so is the honest answer rather than the absent one.
-    if parts.is_empty() {
+    parts.extend(thermal_clauses(vessel));
+    parts.extend(crate::food::clauses(vessel));
+    let base_empty = parts.is_empty();
+    parts.extend(crate::electrochem::clauses(vessel));
+    parts.extend(crate::chemiluminescence::clauses(vessel));
+    parts.extend(crate::paper::clauses(vessel));
+    parts.extend(crate::surface_tension::clauses(vessel));
+    parts.extend(crate::kit_apparatus::clauses(vessel));
+    parts.extend(crate::locality::clauses(vessel));
+    parts.extend(crate::apparatus_geometry::clauses(vessel));
+    if base_empty && parts.is_empty() {
         parts.push(match &place {
             Some(place) => Phrase::new(
                 "look.nothing-visible-in",
@@ -863,6 +1558,196 @@ fn describe(
         });
     }
     parts
+}
+
+/// State-driven observations from the generic thermal/phase models.
+fn thermal_clauses(vessel: &Vessel) -> Vec<Phrase> {
+    let mut out = Vec::new();
+    out.extend(crate::thermal_chemistry::dissolution_clauses(vessel));
+    if vessel
+        .thermal_state
+        .unpriced_melts
+        .iter()
+        .any(|key| key == "NaHSO4")
+    {
+        if crate::thermal_chemistry::bisulfate_melt_yellow_brown(vessel) {
+            out.push(Phrase::bare(
+                "look.bisulfate-iron-melt-yellow-brown",
+                "the sodium bisulfate and iron oxide mixture has melted to a yellow-brown melt giving off pungent sulfur dioxide vapour",
+            ));
+        } else {
+            out.push(Phrase::bare(
+                "look.bisulfate-melt-clear",
+                "the sodium bisulfate has melted to a clear molten salt",
+            ));
+        }
+    }
+    let overburned =
+        crate::thermal_chemistry::overburned_anhydrite_moles(vessel) > crate::OBSERVABLE_MOLES;
+    if overburned && vessel.liquid_volume().0 > 1e-9 {
+        out.push(Phrase::bare(
+            "look.overburned-anhydrite-non-setting-paste",
+            "the over-burned anhydrite mixed with water forms a loose non-setting paste that does not harden again into a solid",
+        ));
+    }
+    if vessel.thermal_state.hot_contact_hiss {
+        if vessel.thermal_state.copper_reduced_from_oxide {
+            out.push(Phrase::bare(
+                "look.hot-copper-oxide-hiss",
+                "the hot black copper(II) oxide hisses sharply as the alcohol strikes it, and gas bubbles hiss away from the shiny copper",
+            ));
+        } else {
+            out.push(Phrase::bare(
+                "look.hot-solid-hiss",
+                "the hot solid hisses sharply as the liquid strikes it",
+            ));
+        }
+    }
+    let solid_moles = |key: &str| -> f64 {
+        vessel
+            .contents
+            .iter()
+            .filter(|p| p.species.0 == key && p.phase == Phase::Solid)
+            .map(|p| p.moles.0)
+            .sum()
+    };
+    let liquid_present = vessel
+        .contents
+        .iter()
+        .any(|p| matches!(p.phase, Phase::Liquid | Phase::Aqueous) && p.moles.0 > 0.0);
+    if solid_moles("Cu2(OH)2CO3") > crate::OBSERVABLE_MOLES {
+        out.push(Phrase::new(
+            if liquid_present {
+                "look.basic-copper-carbonate-wet"
+            } else {
+                "look.basic-copper-carbonate-dry"
+            },
+            if liquid_present {
+                "a sky-blue precipitate of alkaline copper(II) carbonate is at the bottom"
+            } else {
+                "there is a sky-blue precipitate of alkaline copper(II) carbonate"
+            },
+            Vec::new(),
+        ));
+    }
+    if crate::thermal_chemistry::gypsum_paste_hardened(vessel) {
+        out.push(Phrase::bare(
+            "look.plaster-set-hard",
+            "the plaster paste has set into a completely hard solid",
+        ));
+    } else if crate::thermal_chemistry::gypsum_paste_thick(vessel) {
+        out.push(Phrase::bare(
+            "look.plaster-thick-paste",
+            "the plaster mixed with a little water forms a thick white paste",
+        ));
+    }
+    if crate::thermal_chemistry::lime_paste_hardened(vessel) {
+        out.push(Phrase::bare(
+            "look.lime-paste-hard",
+            "the white lime paste has set hard into shaped solid balls of mortar",
+        ));
+    }
+    if crate::thermal_chemistry::protein_charred(vessel) {
+        out.push(Phrase::bare(
+            "look.protein-charred",
+            "the coagulated protein has fried to a crisp and turned black in the flame",
+        ));
+    }
+    if crate::thermal_chemistry::starch_iodine_cooling_front(vessel) {
+        out.push(Phrase::bare(
+            "look.starch-iodine-cooling-front",
+            "the blue-black starch-iodine colour returns in the lower part of the tube with a clear boundary above it",
+        ));
+    } else if crate::thermal_chemistry::starch_iodine_hot_bleached(vessel) {
+        out.push(Phrase::bare(
+            "look.starch-iodine-hot-bleached",
+            "heating has bleached the blue-black starch-iodine colour away",
+        ));
+    }
+    if vessel.thermal_state.sugar_ignition_barrier
+        && solid_moles("sucrose") > crate::OBSERVABLE_MOLES
+    {
+        out.push(Phrase::bare(
+            "look.sugar-ignition-barrier",
+            "the plain crystalline sugar does not catch from the burning match and stays white; a sugar piece held to a match is difficult or impossible to light",
+        ));
+    }
+    if vessel.thermal_state.sucrose_charred {
+        out.push(Phrase::bare(
+            "look.sugar-charred",
+            "the sugar melts into a foaming yellow mass that turns brown and darker to a black porous carbon residue, giving off vapour",
+        ));
+        if solid_moles("Na2CO3") > crate::OBSERVABLE_MOLES
+            || solid_moles("NaHCO3") > crate::OBSERVABLE_MOLES
+        {
+            out.push(Phrase::bare(
+                "look.sugar-soda-carbon-snake",
+                "the burning sugar-baking soda mixture puffs up into black carbon balls and a growing crumbly black carbon mass",
+            ));
+        }
+    } else if vessel.thermal_state.sucrose_caramelized
+        && solid_moles("caramel") <= crate::OBSERVABLE_MOLES
+    {
+        out.push(Phrase::bare(
+            "look.sugar-caramelized",
+            "the sugar has melted into a foaming yellow-brown caramel that darkens and gives off vapour",
+        ));
+    }
+    if vessel.thermal_state.dry_residue_charred {
+        out.push(Phrase::bare(
+            "look.dry-residue-charred",
+            "the heated residue has turned brown to black and gives off a burning smell",
+        ));
+    }
+    if vessel.thermal_state.bisulfate_fusion {
+        if vessel.temperature.0 >= 455.0 {
+            out.push(Phrase::bare(
+                "look.bisulfate-fusion-melt",
+                "the fused salt is a gray to bluish-green melt, giving off pungent sulfur dioxide vapour",
+            ));
+        } else {
+            out.push(Phrase::bare(
+                "look.bisulfate-fusion-solid",
+                "after cooling the gray to bluish-green fused salt has hardened into a solid mass",
+            ));
+        }
+    }
+    if vessel.thermal_state.copper_reduced_from_oxide
+        && solid_moles("Cu") > crate::OBSERVABLE_MOLES
+        && solid_moles("CuO") <= crate::OBSERVABLE_MOLES
+    {
+        out.push(Phrase::bare(
+            "look.copper-oxide-reduced-shiny",
+            "the black copper(II) oxide has been reduced back to shiny metallic copper with gas bubbles",
+        ));
+    }
+    let aqueous = |key: &str| -> f64 {
+        vessel
+            .contents
+            .iter()
+            .filter(|p| p.species.0 == key && matches!(p.phase, Phase::Aqueous | Phase::Liquid))
+            .map(|p| p.moles.0)
+            .sum()
+    };
+    if solid_moles("Cu") > crate::OBSERVABLE_MOLES
+        && solid_moles("Fe") > crate::OBSERVABLE_MOLES
+        && aqueous("Fe+2") > crate::OBSERVABLE_MOLES
+    {
+        out.push(Phrase::bare(
+            "look.copper-plated-on-iron",
+            "a reddish-brown coating of copper plates out onto the iron, which is partly eaten away",
+        ));
+    }
+    if solid_moles("CuCl2") > crate::OBSERVABLE_MOLES
+        && solid_moles("Cu") > crate::OBSERVABLE_MOLES
+        && vessel.temperature.0 >= 373.0
+    {
+        out.push(Phrase::bare(
+            "look.copper-chloride-green-flame",
+            "the black copper(II) oxide is gone, shiny copper is revealed and the flame burns green where copper(II) chloride volatilises",
+        ));
+    }
+    out
 }
 
 /// Where "in the beaker" is, said with the vessel's own noun (D9,
@@ -1062,6 +1947,21 @@ mod tests {
         let c = a.liquid.expect("a colour");
         assert!(c.b > c.r, "blue channel dominates: {c:?}");
         assert!(a.words.contains("blue"), "{}", a.words);
+    }
+
+    #[test]
+    fn a_short_path_azure_copper_solution_is_not_blue_green() {
+        let mut v = Vessel::new(VesselId(1), "tube");
+        v.deposit(SpeciesId::new("water"), Moles(0.5534), Phase::Liquid);
+        v.deposit(SpeciesId::new("Cu+2"), Moles(0.00313), Phase::Aqueous);
+        v.deposit(SpeciesId::new("SO4-2"), Moles(0.00313), Phase::Aqueous);
+        let a = observe(&v);
+        assert_eq!(
+            colour_word(&a.liquid.expect("a colour"), false),
+            "blue",
+            "{}",
+            a.words
+        );
     }
 
     #[test]

@@ -71,6 +71,13 @@ ROWS = {
                [(CORE + "spill_breakage.rs", "breaking_moves_contents_once_and_recovery_cannot_duplicate_stock")]),
     "RecoverSpill": ("debited", "fraction withdrawn from the spill surface",
                      [(CORE + "spill_breakage.rs", "breaking_moves_contents_once_and_recovery_cannot_duplicate_stock")]),
+    "TransferGas": ("debited", "gas fraction withdrawn from source headspace/dense layer/mouth "
+                    "region and credited to the destination vessel (dense pouring keeps light "
+                    "room-air gases in the source)",
+                    [(NEW, "transfer_gas_debits_source_gas_and_credits_destination")]),
+    "WipeSurface": ("debited", "solid electrode-zone deposit fraction removed from source and "
+                    "credited to the destination paper surface",
+                    [(NEW, "wipe_surface_debits_source_deposit_and_credits_destination")]),
     "Cell": ("no-transfer", "open-circuit voltmeter: nothing moves", []),
 }
 

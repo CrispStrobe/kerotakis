@@ -70,6 +70,7 @@ mod tests {
             basis: MaterialBasis::MassFraction,
             amount: 1.0,
             protein_denatured_fraction: 0.0,
+            protein_extracted_fraction: 0.0,
             enzyme_hydrolysis: None,
         });
         vessel.deposit(

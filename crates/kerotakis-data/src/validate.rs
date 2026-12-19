@@ -639,6 +639,115 @@ impl<'a> Validator<'a> {
                             }
                         }
                     }
+                    MaterialRole::CharringCatalyst {
+                        carbon_retention_fraction,
+                    } => {
+                        if !carbon_retention_fraction.is_finite()
+                            || !(0.0..=1.0).contains(carbon_retention_fraction)
+                        {
+                            self.issue(
+                                format!("{role_path}.carbon_retention_fraction"),
+                                "must be finite and between 0 and 1",
+                            );
+                        }
+                    }
+                    MaterialRole::SootCollector => {}
+                    MaterialRole::PeroxideBleachEquivalent {
+                        moles_h2o2_per_gram,
+                    } => {
+                        if !moles_h2o2_per_gram.is_finite() || *moles_h2o2_per_gram <= 0.0 {
+                            self.issue(
+                                format!("{role_path}.moles_h2o2_per_gram"),
+                                "must be finite and positive",
+                            );
+                        }
+                    }
+                    MaterialRole::LiquidColourTrace {
+                        saturation_g_per_litre,
+                        ..
+                    } => {
+                        if !saturation_g_per_litre.is_finite() || *saturation_g_per_litre <= 0.0 {
+                            self.issue(
+                                format!("{role_path}.saturation_g_per_litre"),
+                                "must be finite and positive",
+                            );
+                        }
+                    }
+                    MaterialRole::AnthocyaninShelfLife {
+                        shelf_life_days,
+                        alcohol_extension_factor,
+                    } => {
+                        if !shelf_life_days.is_finite() || *shelf_life_days <= 0.0 {
+                            self.issue(
+                                format!("{role_path}.shelf_life_days"),
+                                "must be finite and positive",
+                            );
+                        }
+                        if !alcohol_extension_factor.is_finite() || *alcohol_extension_factor < 1.0
+                        {
+                            self.issue(
+                                format!("{role_path}.alcohol_extension_factor"),
+                                "must be finite and at least one",
+                            );
+                        }
+                    }
+                    MaterialRole::DoughMatrix {
+                        gluten_fraction_of_unresolved,
+                        gas_retention_efficiency,
+                    } => {
+                        if !gluten_fraction_of_unresolved.is_finite()
+                            || !(0.0..=1.0).contains(gluten_fraction_of_unresolved)
+                        {
+                            self.issue(
+                                format!("{role_path}.gluten_fraction_of_unresolved"),
+                                "must be finite and within 0..=1",
+                            );
+                        }
+                        if !gas_retention_efficiency.is_finite()
+                            || !(0.0..=1.0).contains(gas_retention_efficiency)
+                        {
+                            self.issue(
+                                format!("{role_path}.gas_retention_efficiency"),
+                                "must be finite and within 0..=1",
+                            );
+                        }
+                    }
+                    MaterialRole::PeroxidaseSource {
+                        relative_activity_per_gram,
+                    } => {
+                        if !relative_activity_per_gram.is_finite()
+                            || *relative_activity_per_gram < 0.0
+                        {
+                            self.issue(
+                                format!("{role_path}.relative_activity_per_gram"),
+                                "must be finite and non-negative",
+                            );
+                        }
+                    }
+                    MaterialRole::DissolvesInWater => {}
+                    MaterialRole::HardWaterSequestrant {
+                        moles_calcium_per_gram,
+                    } => {
+                        if !moles_calcium_per_gram.is_finite() || *moles_calcium_per_gram <= 0.0 {
+                            self.issue(
+                                format!("{role_path}.moles_calcium_per_gram"),
+                                "must be finite and positive",
+                            );
+                        }
+                    }
+                    MaterialRole::SurfaceTensionObject {
+                        support_length_m_per_gram,
+                        ..
+                    } => {
+                        if !support_length_m_per_gram.is_finite()
+                            || *support_length_m_per_gram < 0.0
+                        {
+                            self.issue(
+                                format!("{role_path}.support_length_m_per_gram"),
+                                "must be finite and non-negative",
+                            );
+                        }
+                    }
                     MaterialRole::SurfaceFloater { saturation_amount } => {
                         if !saturation_amount.is_finite() || *saturation_amount <= 0.0 {
                             self.issue(
@@ -900,6 +1009,15 @@ impl<'a> Validator<'a> {
                             self.issue(
                                 format!("{role_path}.physical_form"),
                                 "a bulk electrical resistivity role requires a solid physical form",
+                            );
+                        }
+                    }
+                    MaterialRole::UnresolvedResidueVisual { colour_word, .. } => {
+                        self.nonempty(&format!("{role_path}.colour_word"), colour_word);
+                        if recipe.unresolved_fraction.is_none_or(|f| f.upper <= 0.0) {
+                            self.issue(
+                                format!("{role_path}.unresolved_fraction"),
+                                "a residue-visual role requires a positive unresolved fraction",
                             );
                         }
                     }

@@ -138,6 +138,18 @@
       ]
     },
     {
+      "operator": "TransferGas",
+      "vessel_fields": [
+        "from",
+        "to"
+      ],
+      "status": "debited",
+      "debit": "gas fraction withdrawn from source headspace/dense layer/mouth region and credited to the destination vessel (dense pouring keeps light room-air gases in the source)",
+      "tests": [
+        "crates/kerotakis-core/tests/transport_source_withdrawal.rs::transfer_gas_debits_source_gas_and_credits_destination"
+      ]
+    },
+    {
       "operator": "Transport",
       "vessel_fields": [
         "chain",
@@ -153,6 +165,18 @@
         "crates/kerotakis-core/tests/transport_source_withdrawal.rs::transport_script_default_is_a_finite_feed_and_reservoir_is_explicit",
         "crates/kerotakis-phreeqc/tests/transport_feed_triggers.rs::tr006_verbatim_inlet_is_debited_by_what_entered_the_column",
         "crates/kerotakis-phreeqc/tests/transport_feed_triggers.rs::tr006_declared_reservoir_is_not_debited_and_states_its_source_term"
+      ]
+    },
+    {
+      "operator": "WipeSurface",
+      "vessel_fields": [
+        "from",
+        "to"
+      ],
+      "status": "debited",
+      "debit": "solid electrode-zone deposit fraction removed from source and credited to the destination paper surface",
+      "tests": [
+        "crates/kerotakis-core/tests/transport_source_withdrawal.rs::wipe_surface_debits_source_deposit_and_credits_destination"
       ]
     }
   ]

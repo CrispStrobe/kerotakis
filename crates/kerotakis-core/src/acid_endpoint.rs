@@ -50,6 +50,7 @@ pub(crate) fn supported_input(vessel: &Vessel) -> bool {
             "water" if p.phase == Phase::Liquid => water += p.moles.0,
             "SO4-2" | "H2SO4" => sulfate += p.moles.0,
             "K+" | "KMnO4" => potassium += p.moles.0,
+            "Na+" => {}
             "MnO4-" | "Mn+2" | "H2O2" | "H+" | "O2" | "N2" => {}
             _ => return false,
         }
@@ -90,7 +91,7 @@ pub(crate) fn admitted_extent(vessel: &Vessel, reaction: &CuratedReaction) -> Op
         }
         let allowed = match p.species.0.as_str() {
             "water" => p.phase == Phase::Liquid,
-            "H+" | "K+" | "MnO4-" | "Mn+2" | "SO4-2" => p.phase == Phase::Aqueous,
+            "H+" | "K+" | "Na+" | "MnO4-" | "Mn+2" | "SO4-2" => p.phase == Phase::Aqueous,
             "H2O2" => matches!(p.phase, Phase::Aqueous | Phase::Liquid),
             "O2" => matches!(p.phase, Phase::Aqueous | Phase::Gas),
             "N2" => p.phase == Phase::Gas,

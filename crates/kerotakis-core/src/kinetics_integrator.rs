@@ -119,6 +119,24 @@ fn intermediate_keys<'a>(reactions: &'a [KineticReaction<'a>]) -> BTreeSet<(&'a 
     produced.intersection(&consumed).copied().collect()
 }
 
+/// Moles of a catalyst species carried in the solved aqueous speciation
+/// (for example a dissolved copper-carbonate complex) rather than as a
+/// separate bottle portion.
+fn solution_species_moles(vessel: &Vessel, species: &str) -> f64 {
+    let Some(solution) = &vessel.solution else {
+        return 0.0;
+    };
+    let Some(kg) = solution.solvent_kg.filter(|kg| kg.is_finite() && *kg > 0.0) else {
+        return 0.0;
+    };
+    solution
+        .species
+        .iter()
+        .filter(|sp| sp.name == species)
+        .map(|sp| sp.molality.max(0.0) * kg)
+        .sum()
+}
+
 impl<'a> ExtentSystem<'a> {
     fn amount<X>(&self, extents: &X, species: &str, phase: Phase) -> f64
     where
@@ -213,7 +231,12 @@ impl<'a> ExtentSystem<'a> {
         }
         let selected =
             reaction.effective_catalyst_with(self.vessel, litres, self.context, |species| {
-                self.total_amount(extents, species)
+                let base = self.total_amount(extents, species);
+                if reaction.catalysts.iter().any(|c| c.species == species) {
+                    base + solution_species_moles(self.vessel, species)
+                } else {
+                    base
+                }
             });
         let activation_energy =
             selected.map_or(expression.arrhenius.activation_energy, |(catalyst, _)| {

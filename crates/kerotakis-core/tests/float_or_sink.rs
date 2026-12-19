@@ -115,12 +115,12 @@ fn a_salt_solution_says_what_its_density_reading_omits() {
     let vessel = &bench.vessels[0];
     let density = liquid_density_g_per_ml(vessel).expect("a liquid");
     assert!(
-        (density - 1.0).abs() < 0.02,
-        "the placeholder densities make brine read as water: {density}"
+        (density - 1.20).abs() < 0.06,
+        "table-salt brine should read about 1.20 g/mL: {density}"
     );
     assert!(
-        ionic_volume_unaccounted(vessel),
-        "and the bench must know that it cannot account for the ions"
+        !ionic_volume_unaccounted(vessel),
+        "Na+ and Cl- now have reviewed partial molar volumes"
     );
     // Sucrose has a real measured density, so a sugar solution is not
     // subject to the caveat — which is exactly why the density meter's own
@@ -131,4 +131,11 @@ fn a_salt_solution_says_what_its_density_reading_omits() {
         sweet.step(op).expect("step");
     }
     assert!(!ionic_volume_unaccounted(&sweet.vessels[0]));
+    // An unreviewed ion still cannot be claimed as a volume account.
+    let mut other = Bench::new();
+    other
+        .step(parse_op("add v1 water 100mL").unwrap().unwrap())
+        .unwrap();
+    other.vessels[0].deposit(SpeciesId::new("Mg+2"), Moles(0.05), Phase::Aqueous);
+    assert!(ionic_volume_unaccounted(&other.vessels[0]));
 }

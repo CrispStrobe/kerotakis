@@ -20,7 +20,182 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "web/app/public/legal/third-party-licenses.html"
+ABOUT_SOURCES = ROOT / "provenance/about-sources.toml"
 NOTICE_NAMES = ("license", "licence", "copying", "notice", "unlicense")
+
+ABOUT_POLICY = "about-scientific-sources-v1"
+ABOUT_KINDS = {"model", "data", "project-data"}
+ABOUT_LICENCES = {
+    "MIT",
+    "MIT OR Apache-2.0",
+    "Apache-2.0",
+    "CC0-1.0",
+    "CC-BY-4.0",
+    "CC-BY-3.0",
+    "LicenseRef-USGS-User-Rights-Notice",
+    "LicenseRef-US-Bureau-of-Mines-Public-Domain",
+    "LicenseRef-NBS-Public-Domain",
+    "LicenseRef-US-Coast-Guard-Public-Domain",
+    "LicenseRef-US-Public-Domain",
+    "LicenseRef-US-Government-Work",
+}
+ABOUT_REQUIRED_FIELDS = (
+    "id",
+    "name",
+    "kind",
+    "attribution",
+    "licence",
+    "terms_url",
+    "source_url",
+    "version",
+    "usage_en",
+    "usage_de",
+    "modifications_en",
+    "modifications_de",
+)
+ABOUT_REQUIRED_IDS = (
+    "iphreeqc-phreeqc",
+    "usgs-phreeqc-databases",
+    "my-basic",
+    "nasa-cea",
+    "diffsol",
+    "chematic",
+    "usbm-ic9429",
+    "sander-2023-hbr",
+    "goldberg-parker-1985-so2",
+    "uscg-chris",
+    "van-ede-2024",
+    "usda-fooddata-central",
+    "sander-2015-henry",
+    "mpi-mainz-uv-vis-atlas",
+    "usgs-robie-hemingway-1995",
+    "nbs-thermochemical-tables",
+    "kerotakis-editorial-data",
+)
+
+
+def load_about_sources(path: Path = ABOUT_SOURCES) -> dict:
+    """Parse the maintained scientific source manifest for the About bundle."""
+    try:
+        return tomllib.loads(readable(path).replace("\r\n", "\n"))
+    except FileNotFoundError:
+        raise SystemExit(f"scientific source manifest is missing: {path.relative_to(ROOT)}")
+    except tomllib.TOMLDecodeError as error:
+        raise SystemExit(f"scientific source manifest is not valid TOML: {error}")
+
+
+def validate_about_sources(document: dict, root: Path = ROOT) -> list[str]:
+    """Return every structural or licensing problem in the About source manifest."""
+    problems: list[str] = []
+    if document.get("schema") != 1:
+        problems.append("about-sources: schema must be 1")
+    if document.get("policy") != ABOUT_POLICY:
+        problems.append(f"about-sources: policy must be '{ABOUT_POLICY}'")
+    if not str(document.get("scope", "")).strip():
+        problems.append("about-sources: scope is empty")
+    sources = document.get("source")
+    if not isinstance(sources, list) or not sources:
+        return problems + ["about-sources: contains no source records"]
+
+    seen: set[str] = set()
+    for index, source in enumerate(sources, 1):
+        if not isinstance(source, dict):
+            problems.append(f"about-sources: source {index} is not a table")
+            continue
+        sid = str(source.get("id", "")).strip()
+        label = sid or f"source {index}"
+        for field in ABOUT_REQUIRED_FIELDS:
+            value = source.get(field)
+            if not isinstance(value, str) or not value.strip():
+                problems.append(f"about-sources: {label}: field '{field}' is missing or empty")
+        if sid:
+            if not all(c.islower() or c.isdigit() or c == "-" for c in sid):
+                problems.append(f"about-sources: {label}: id must be lowercase slug characters")
+            if sid in seen:
+                problems.append(f"about-sources: {label}: duplicate source id")
+            seen.add(sid)
+        kind = source.get("kind")
+        if isinstance(kind, str) and kind not in ABOUT_KINDS:
+            problems.append(f"about-sources: {label}: unknown kind '{kind}'")
+        licence = source.get("licence")
+        if isinstance(licence, str) and licence not in ABOUT_LICENCES:
+            problems.append(
+                f"about-sources: {label}: licence '{licence}' is not an allowed permissive licence"
+            )
+        for field in ("terms_url", "source_url"):
+            value = source.get(field)
+            if isinstance(value, str) and value.strip() and not value.startswith("https://"):
+                problems.append(f"about-sources: {label}: {field} must be an https:// URL")
+        evidence = source.get("evidence")
+        if not isinstance(evidence, list) or not evidence:
+            problems.append(f"about-sources: {label}: evidence must list shipped repository files")
+        else:
+            for entry in evidence:
+                if not isinstance(entry, str) or not entry.strip():
+                    problems.append(f"about-sources: {label}: evidence entry must be a path")
+                    continue
+                candidate = Path(entry)
+                if candidate.is_absolute() or ".." in candidate.parts:
+                    problems.append(f"about-sources: {label}: evidence '{entry}' is not repository-relative")
+                elif not (root / candidate).exists():
+                    problems.append(f"about-sources: {label}: evidence '{entry}' does not exist")
+
+    missing = [sid for sid in ABOUT_REQUIRED_IDS if sid not in seen]
+    if missing:
+        problems.append(
+            "about-sources: required shipped source(s) missing: " + ", ".join(missing)
+        )
+    return problems
+
+
+def scientific_source_block(source: dict) -> str:
+    evidence = "; ".join(
+        f'<code>{esc(path)}</code>' for path in source.get("evidence", []) if isinstance(path, str)
+    )
+    return (
+        f'<details data-scientific-source="{esc(source["id"])}" '
+        f'data-source-kind="{esc(source["kind"])}">'
+        f'<summary>{esc(source["name"])} — {esc(source["licence"])}</summary>'
+        f'<p><strong>Attribution / Urheber:</strong> {esc(source["attribution"])}<br>'
+        f'<strong>Version / Version:</strong> {esc(source["version"])}<br>'
+        f'<strong>Licence / Lizenz:</strong> {esc(source["licence"])}<br>'
+        f'<strong>Terms / Bedingungen:</strong> '
+        f'<a href="{esc(source["terms_url"])}">{esc(source["terms_url"])}</a><br>'
+        f'<strong>Source / Quelle:</strong> '
+        f'<a href="{esc(source["source_url"])}">{esc(source["source_url"])}</a>'
+        f'{"<br><strong>Evidence / Nachweis:</strong> " + evidence if evidence else ""}</p>'
+        f'<p lang="en"><strong>Use in Kerotakis:</strong> {esc(source["usage_en"])}</p>'
+        f'<p lang="de"><strong>Verwendung in Kerotakis:</strong> {esc(source["usage_de"])}</p>'
+        f'<p lang="en"><strong>Changes and limits:</strong> {esc(source["modifications_en"])}</p>'
+        f'<p lang="de"><strong>Änderungen und Grenzen:</strong> {esc(source["modifications_de"])}</p>'
+        "</details>"
+    )
+
+
+def scientific_sources_section(document: dict) -> str:
+    blocks = "".join(scientific_source_block(source) for source in document["source"])
+    return (
+        '<section id="scientific-sources">'
+        '<h2>Scientific models and data sources / Wissenschaftliche Modelle und Datenquellen</h2>'
+        '<p lang="en">The following scientific models and data sources materially supply '
+        'shipped Kerotakis models or data. Each entry names attribution, licence, terms, '
+        'usage and Kerotakis changes. Build-time-only tools, optional validation libraries '
+        'and quarantined or refused sources are listed separately and are not part of this '
+        'shipped-source attribution.</p>'
+        '<p lang="de">Die folgenden wissenschaftlichen Modelle und Datenquellen liefern '
+        'wesentlich die mit Kerotakis ausgelieferten Modelle oder Daten. Jeder Eintrag nennt '
+        'Urheber, Lizenz, Bedingungen, Verwendung und Kerotakis-Änderungen. Reine '
+        'Build-Werkzeuge, optionale Validierungsbibliotheken sowie unter Quarantäne '
+        'stehende oder abgelehnte Quellen sind getrennt aufgeführt und nicht Teil dieser '
+        'Attribution ausgelieferter Quellen.</p>'
+        '<p lang="en" class="editorial-note">Bounded editorial teaching constants and rules '
+        'are project-authored Kerotakis data licensed CC BY 4.0; they are not attributed to a '
+        'third-party measurement. See <code>docs/c2000-t1-t7-provenance.md</code>.</p>'
+        '<p lang="de" class="editorial-note">Begrenzte redaktionelle Lehrkonstanten und '
+        '-regeln sind projekt-eigene Kerotakis-Daten unter CC BY 4.0; sie werden nicht als '
+        'Messung Dritter attributiert. Siehe <code>docs/c2000-t1-t7-provenance.md</code>.</p>'
+        f"{blocks}</section>"
+    )
 
 
 def esc(value: object) -> str:
@@ -243,6 +418,10 @@ def manual_block(
 
 
 def generate(registry_root: Path, node_modules: Path, iphreeqc_notice: Path) -> str:
+    about_sources = load_about_sources()
+    about_problems = validate_about_sources(about_sources)
+    if about_problems:
+        raise SystemExit("scientific source manifest is invalid:\n" + "\n".join(about_problems))
     catalogue: dict[str, tuple[str, str]] = {}
     project = manual_block(
         "Kerotakis",
@@ -321,6 +500,7 @@ def generate(registry_root: Path, node_modules: Path, iphreeqc_notice: Path) -> 
     manual_inputs = {
         "project-license": ROOT / "LICENSE",
         "project-notice": ROOT / "NOTICE",
+        "about-sources": ABOUT_SOURCES,
         "iphreeqc-notice": iphreeqc_notice,
         "my-basic-license": ROOT / "vendor/my-basic/LICENSE",
         "nasa-cea-notice": ROOT / "vendor/nasa-cea/NOTICE.txt",
@@ -354,6 +534,7 @@ summary{{cursor:pointer;font-weight:700}}pre{{white-space:pre-wrap;overflow-wrap
 <p lang="de">Dieses Dokument ist in der App enthalten. Es nennt die im geprüften Quellbaum verwendeten Paketversionen und gibt jede dort verfügbare Lizenz- oder Hinweisedatei wieder. Wenn ein Upstream-Paket keine separate Lizenzdatei enthält, wird die Angabe aus seinem Manifest ausdrücklich angezeigt.</p>
 <section id="kerotakis-license"><h2>Kerotakis licence and notice / Kerotakis-Lizenz und Hinweise</h2>{project}</section>
 <h2>Vendored runtime components / Eingebundene Laufzeitkomponenten</h2>{''.join(shipped)}
+{scientific_sources_section(about_sources)}
 <h2>Rust dependency inventory / Rust-Abhängigkeiten ({len(rust)})</h2>{''.join(rust)}
 <h2>Web runtime dependency inventory / Web-Laufzeitabhängigkeiten ({len(npm)})</h2>{''.join(npm)}
 <h2>Licence and notice texts / Lizenz- und Hinweistexte ({len(catalogue)})</h2>{notice_texts}

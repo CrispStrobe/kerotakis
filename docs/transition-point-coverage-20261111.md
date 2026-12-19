@@ -26,7 +26,7 @@ melt on their plateau.
 | batch3-diverse:th-004 | paraffin wax melting range; warning above it |
 | batch3-diverse:po-009 | PE / PP melting ranges; blend warning above them |
 
-Counts: boiling.no_data 196, boiling.reported 68, melting.no_data 163, melting.range 5, melting.reported 96.
+Counts: boiling.no_data 201, boiling.reported 68, melting.no_data 168, melting.range 5, melting.reported 96.
 
 ## Melting ranges
 
@@ -42,6 +42,7 @@ Counts: boiling.no_data 196, boiling.reported 68, melting.no_data 163, melting.r
 
 | species | standard phase | melting apparatus | boiling apparatus | source |
 |---|---|---|---|---|
+| (NH4)2CO3 | solid | no_data | no_data | — |
 | (NH4)2SO4 | solid | no_data | no_data | — |
 | Ag | solid | melting 1234.93 K | boiling 2483 K | literature/transition-points/Ag |
 | Ag+ | aqueous | no_data | no_data | — |
@@ -250,6 +251,7 @@ Counts: boiling.no_data 196, boiling.reported 68, melting.no_data 163, melting.r
 | bromoethane | liquid | melting 155 K | boiling 311.5 K | literature/transition-points/bromoethane |
 | bromothymol_blue | aqueous | no_data | no_data | — |
 | butane | gas | melting 134.6 K | boiling 273 K | literature/transition-points/butane |
+| casein | solid | no_data | no_data | — |
 | catalase | aqueous | no_data | no_data | — |
 | cellulose | solid | no_data | no_data | — |
 | chalcanthite | solid | dehydration 473.15 K | no_data | literature/transition-points/chalcanthite |
@@ -283,10 +285,12 @@ Counts: boiling.no_data 196, boiling.reported 68, melting.no_data 163, melting.r
 | isopropanol | liquid | melting 184.67 K | boiling 355.4 K | literature/transition-points/isopropanol |
 | lactate | aqueous | no_data | no_data | — |
 | lactic_acid | liquid | melting 290 K | no_data | literature/transition-points/lactic_acid |
+| lactose | solid | no_data | no_data | — |
 | langite | solid | no_data | no_data | — |
 | liquid_nitrogen | liquid | melting 63.14 K | boiling 77.34 K | literature/transition-points/liquid_nitrogen |
 | litmus | aqueous | no_data | no_data | — |
 | litmus_ox | aqueous | no_data | no_data | — |
+| luminol | solid | no_data | no_data | — |
 | malic_acid | solid | melting 400.75 K | no_data | literature/transition-points/malic_acid |
 | maltose | solid | no_data | no_data | — |
 | methane | gas | melting 90.68 K | boiling 111.67 K | literature/transition-points/methane |
@@ -301,6 +305,7 @@ Counts: boiling.no_data 196, boiling.reported 68, melting.no_data 163, melting.r
 | propanone | liquid | melting 177.6 K | boiling 329.23 K | literature/transition-points/propanone |
 | starch | solid | no_data | no_data | — |
 | sucrose | solid | decomposition 461 K | decomposition 461 K | literature/transition-points/sucrose |
+| tartaric_acid | solid | no_data | no_data | — |
 | tert_butanol | liquid | melting 298.97 K | boiling 355.47 K | literature/transition-points/tert_butanol |
 | tert_butyl_bromide | liquid | melting 256.95 K | boiling 346.4 K | literature/transition-points/tert_butyl_bromide |
 | uranium | solid | melting 1405 K | no_data | literature/transition-points/uranium |

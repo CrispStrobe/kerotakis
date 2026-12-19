@@ -188,6 +188,31 @@ pub fn surface_floaters(vessel: &crate::Vessel) -> Vec<SurfaceFloatObservation> 
     seen
 }
 
+/// Whether a recipe is the resin-bound permanent marker whose colorants are
+/// held at the paper origin in water. This is a declared bounded material
+/// role inferred from the reviewed recipe identity, not an experiment rule;
+/// it expresses the difference the recipe's own lot assumption names between
+/// a water-soluble felt-tip dye and a resin-bound marker pigment.
+pub fn is_permanent_marker_recipe(recipe: &MaterialRecipe) -> bool {
+    recipe.canonical_key == "permanent_marker_ink"
+}
+
+/// Whether this vessel currently holds the resin-bound permanent marker
+/// material (in any of its conserved/object/lot traces).
+pub fn vessel_has_permanent_marker(vessel: &crate::Vessel) -> bool {
+    vessel.unresolved_materials.iter().any(|portion| {
+        lookup_versioned(&portion.recipe_id, portion.recipe_version)
+            .is_some_and(|recipe| is_permanent_marker_recipe(&recipe))
+    }) || vessel.material_objects.iter().any(|object| {
+        lookup_versioned(&object.recipe_id, object.recipe_version)
+            .is_some_and(|recipe| is_permanent_marker_recipe(&recipe))
+    }) || vessel.lots.iter().any(|lot| {
+        lot.source.as_deref().is_some_and(|source| {
+            source.contains("permanent-marker-ink") || source.contains("permanent_marker_ink")
+        })
+    })
+}
+
 /// Recover the exact recipe pinned by an unresolved material portion.
 pub fn lookup_versioned(id: &str, version: u32) -> Option<MaterialRecipe> {
     builtins()
@@ -443,10 +468,14 @@ pub fn bulk_solid_objects(vessel: &crate::Vessel) -> Vec<BulkSolidObservation> {
                 recipe.physical_form,
                 MaterialPhysicalForm::BulkSolid | MaterialPhysicalForm::CompositeObject { .. }
             )
-            || recipe
-                .roles
-                .iter()
-                .any(|role| matches!(role, MaterialRole::SurfaceFloater { .. }))
+            || recipe.roles.iter().any(|role| {
+                matches!(
+                    role,
+                    MaterialRole::SurfaceFloater { .. }
+                        | MaterialRole::SurfaceTensionObject { .. }
+                        | MaterialRole::DissolvesInWater
+                )
+            })
         {
             continue;
         }
@@ -480,7 +509,8 @@ pub fn conserved_unresolved_solids(vessel: &crate::Vessel) -> Vec<ConservedSolid
             continue;
         };
         let Some((srgb, colour_word)) = recipe.roles.iter().find_map(|role| match role {
-            MaterialRole::ConservedUnresolvedSolid { srgb, colour_word } => {
+            MaterialRole::ConservedUnresolvedSolid { srgb, colour_word }
+            | MaterialRole::UnresolvedResidueVisual { srgb, colour_word } => {
                 Some((*srgb, colour_word.clone()))
             }
             _ => None,
@@ -506,13 +536,88 @@ pub fn conserved_unresolved_solids(vessel: &crate::Vessel) -> Vec<ConservedSolid
     seen
 }
 
+/// Bounded ash/pyrolysis catalyst dose present in the vessel, if any:
+/// the largest carbon-retention fraction among named materials carrying
+/// `CharringCatalyst`.
+pub fn charring_catalyst_fraction(vessel: &crate::Vessel) -> Option<f64> {
+    let from_roles = vessel
+        .unresolved_materials
+        .iter()
+        .filter_map(|portion| {
+            let recipe = lookup_versioned(&portion.recipe_id, portion.recipe_version)?;
+            recipe.roles.iter().find_map(|role| match role {
+                MaterialRole::CharringCatalyst {
+                    carbon_retention_fraction,
+                } => Some(*carbon_retention_fraction),
+                _ => None,
+            })
+        })
+        .filter(|fraction| fraction.is_finite() && *fraction > 0.0)
+        .reduce(f64::max);
+    // Sodium/potassium carbonate or bicarbonate present as a resolved
+    // alkaline flux promotes carbohydrate charring (the sugar + baking-soda
+    // puffing demonstration). Bounded editorial teaching fraction 0.50,
+    // same order as the wood-ash role; no retail formulation claim.
+    let alkaline_carbonate = vessel.contents.iter().any(|p| {
+        matches!(
+            p.species.0.as_str(),
+            "Na2CO3" | "NaHCO3" | "K2CO3" | "KHCO3"
+        ) && p.moles.0 > crate::OBSERVABLE_MOLES
+    });
+    match (from_roles, alkaline_carbonate) {
+        (Some(role), true) => Some(role.max(0.50)),
+        (Some(role), false) => Some(role),
+        (None, true) => Some(0.50),
+        (None, false) => None,
+    }
+}
+
+/// Whether a material recipe is a bounded surface-tension object.
+pub fn is_surface_tension_object(recipe_id: &str) -> bool {
+    lookup(recipe_id, None).is_some_and(|recipe| {
+        recipe
+            .roles
+            .iter()
+            .any(|role| matches!(role, MaterialRole::SurfaceTensionObject { .. }))
+    }) || lookup_versioned(recipe_id, 1).is_some_and(|recipe| {
+        recipe
+            .roles
+            .iter()
+            .any(|role| matches!(role, MaterialRole::SurfaceTensionObject { .. }))
+    })
+}
+
+/// Name of a cool surface material present in the vessel that can collect
+/// soot from a diffusion flame, if any.
+pub fn soot_collector(vessel: &crate::Vessel) -> Option<String> {
+    vessel.unresolved_materials.iter().find_map(|portion| {
+        let recipe = lookup_versioned(&portion.recipe_id, portion.recipe_version)?;
+        recipe
+            .roles
+            .iter()
+            .any(|role| matches!(role, MaterialRole::SootCollector))
+            .then(|| recipe.name.clone())
+    })
+}
+
 /// Whether this pinned unresolved portion follows a liquid pour/mix.
+///
+/// Soluble surfactant/surfactant-solid roles also travel with the liquid
+/// fraction once the material is in the vessel: a washing powder or a
+/// dissolved bar soap is carried when part of the solution is poured off.
 pub fn unresolved_portion_is_liquid(portion: &crate::vessel::UnresolvedMaterialPortion) -> bool {
     lookup_versioned(&portion.recipe_id, portion.recipe_version).is_some_and(|recipe| {
         matches!(
             recipe.physical_form,
             kerotakis_data::MaterialPhysicalForm::HomogeneousLiquid
-        )
+        ) || recipe.roles.iter().any(|role| {
+            matches!(
+                role,
+                MaterialRole::SurfaceTensionReducer { .. }
+                    | MaterialRole::FoamStabilizer { .. }
+                    | MaterialRole::DissolvesInWater
+            )
+        })
     })
 }
 

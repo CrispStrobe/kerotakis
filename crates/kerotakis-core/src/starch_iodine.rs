@@ -80,18 +80,15 @@ pub(crate) fn iodine_to_dissolve(vessel: &Vessel) -> Moles {
 
 /// Effective iodine equivalents contributing the blue-black complex.
 pub(crate) fn complex_moles(vessel: &Vessel) -> f64 {
-    if phase_moles(vessel, "water", Phase::Liquid) <= 0.0 {
+    if phase_moles(vessel, "water", Phase::Liquid) <= 0.0
+        || crate::thermal_chemistry::starch_iodine_hot_bleached(vessel)
+    {
         return 0.0;
     }
     let iodine = phase_moles(vessel, IODINE, Phase::Aqueous);
     let iodide = iodide_moles(vessel, Some(Phase::Aqueous));
     let starch_sites = total_moles(vessel, STARCH) * STARCH_SITE_FRACTION;
     iodine.min(iodide).min(starch_sites).max(0.0)
-}
-
-pub(crate) fn has_aqueous_lugol_colour(vessel: &Vessel) -> bool {
-    phase_moles(vessel, IODINE, Phase::Aqueous) > 0.0
-        && iodide_moles(vessel, Some(Phase::Aqueous)) > 0.0
 }
 
 /// Add the starch–iodine complex band. Free I2 and I3⁻ are added by

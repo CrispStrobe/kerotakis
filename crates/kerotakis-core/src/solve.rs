@@ -1218,16 +1218,31 @@ impl Equilibrator for MixingEquilibrator {
                     vessel.resolved.invalidate();
                 }
                 SaturationMove::Crystallise(solute, moles) => {
-                    vessel.withdraw_phase(&solute, moles, Phase::Aqueous);
-                    vessel.deposit(solute.clone(), moles, Phase::Solid);
-                    events.push(Event::Precipitated {
-                        vessel: vessel.id,
-                        species: solute,
-                        moles,
-                        // A solubility limit is a property of a solution,
-                        // so this route is wet by construction.
-                        dry: false,
-                    });
+                    if let Some(curve) = crate::crystallisation::curve_for(&solute.0) {
+                        let (plan, withdrawn) =
+                            crate::crystallisation::withdrawal_plan(vessel, curve, moles.0);
+                        for (species, phase, amount) in plan {
+                            vessel.withdraw_phase(&species, Moles(amount), phase);
+                        }
+                        vessel.deposit(solute.clone(), Moles(withdrawn), Phase::Solid);
+                        events.push(Event::Precipitated {
+                            vessel: vessel.id,
+                            species: solute,
+                            moles: Moles(withdrawn),
+                            dry: false,
+                        });
+                    } else {
+                        vessel.withdraw_phase(&solute, moles, Phase::Aqueous);
+                        vessel.deposit(solute.clone(), moles, Phase::Solid);
+                        events.push(Event::Precipitated {
+                            vessel: vessel.id,
+                            species: solute,
+                            moles,
+                            // A solubility limit is a property of a solution,
+                            // so this route is wet by construction.
+                            dry: false,
+                        });
+                    }
                     vessel.resolved.invalidate();
                 }
                 SaturationMove::Supersaturated {
@@ -1323,17 +1338,32 @@ impl Equilibrator for MixingEquilibrator {
                         .with_moles(solute, Phase::Liquid, moles.0);
                 }
                 SaturationMove::Crystallise(solute, moles) => {
-                    delta = delta
-                        .with_moles(solute.clone(), Phase::Aqueous, -moles.0)
-                        .with_moles(solute.clone(), Phase::Solid, moles.0);
-                    events.push(Event::Precipitated {
-                        vessel: vessel.id,
-                        species: solute,
-                        moles,
-                        // A solubility limit is a property of a solution,
-                        // so this route is wet by construction.
-                        dry: false,
-                    });
+                    if let Some(curve) = crate::crystallisation::curve_for(&solute.0) {
+                        let (plan, withdrawn) =
+                            crate::crystallisation::withdrawal_plan(vessel, curve, moles.0);
+                        for (species, phase, amount) in plan {
+                            delta = delta.with_moles(species, phase, -amount);
+                        }
+                        delta = delta.with_moles(solute.clone(), Phase::Solid, withdrawn);
+                        events.push(Event::Precipitated {
+                            vessel: vessel.id,
+                            species: solute,
+                            moles: Moles(withdrawn),
+                            dry: false,
+                        });
+                    } else {
+                        delta = delta
+                            .with_moles(solute.clone(), Phase::Aqueous, -moles.0)
+                            .with_moles(solute.clone(), Phase::Solid, moles.0);
+                        events.push(Event::Precipitated {
+                            vessel: vessel.id,
+                            species: solute,
+                            moles,
+                            // A solubility limit is a property of a solution,
+                            // so this route is wet by construction.
+                            dry: false,
+                        });
+                    }
                 }
                 SaturationMove::Supersaturated {
                     species,
@@ -1691,6 +1721,12 @@ pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
         let Some(limit) = data.aqueous_solubility_at(vessel.temperature.0) else {
             continue;
         };
+        if limit <= 0.0 {
+            // A zero-solubility polymer or solid has no saturation claim to
+            // make about a dispersed aqueous portion (gelatinised starch);
+            // reporting it as supersaturated against 0 mol is false precision.
+            continue;
+        }
         let amount = |phase: Phase| {
             vessel
                 .contents
@@ -1700,8 +1736,27 @@ pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
                 .sum::<f64>()
         };
         let solid = amount(undissolved);
-        let aqueous = amount(Phase::Aqueous);
-        let pure_water_capacity = limit * water_ml / 100.0 / data.molar_mass;
+        let curve = crate::crystallisation::curve_for(&portion.species.0)
+            .filter(|curve| curve.runtime_admitted);
+        let aqueous = match curve {
+            Some(curve) => crate::crystallisation::dissolved_moles(vessel, curve),
+            None => amount(Phase::Aqueous),
+        };
+        let pure_water_capacity = if curve.is_some()
+            && crate::thermal_chemistry::teaching_solubility_g_per_100_ml(
+                &portion.species.0,
+                vessel.temperature.0,
+            )
+            .is_some()
+        {
+            // The teaching curve is stated per 100 g water like every
+            // solubility curve in `crystallisation`; use the same water mass
+            // so the saturation ledger and the cooling solver agree.
+            let water_g = water_moles * crate::constants::WATER_MOLAR_MASS_G_PER_MOL;
+            limit * water_g / 100.0 / data.molar_mass
+        } else {
+            limit * water_ml / 100.0 / data.molar_mass
+        };
         // The same reviewed figure, answered in THIS solution rather than
         // in the pure water it was measured in.
         let capacity =
@@ -2757,6 +2812,11 @@ impl Equilibrator for StateEquilibrator {
             ));
             // The solvent mass changed, so every molality and activity the
             // aqueous engine solved for describes water that has left.
+            if let Some(solution) = &vessel.solution {
+                if solution.ph.is_finite() {
+                    vessel.last_settled_ph = Some(solution.ph);
+                }
+            }
             vessel.solution = None;
 
             // Boiled DRY, not merely boiling. Said here and not in the
@@ -2889,6 +2949,9 @@ fn phase_certificate_domain(vessel: &Vessel) -> bool {
         && vessel.foam.volume_liters == 0.0
         && vessel.surfaces.is_empty()
         && vessel.electrodes.is_empty()
+        && vessel.electrode_zones.is_empty()
+        && vessel.local_regions.is_empty()
+        && vessel.geometry.is_default()
         && vessel.exchanges.is_empty()
         && vessel.adsorbed.is_empty()
         && vessel.solid_solutions.is_empty()
@@ -3919,6 +3982,11 @@ impl Equilibrator for HonestyEquilibrator {
         if let Some(boundary) = crate::nonaqueous::non_water_matrix_boundary(vessel) {
             events.push(boundary);
             return Ok(events);
+        }
+        if let Some(solution) = &vessel.solution {
+            if solution.ph.is_finite() {
+                vessel.last_settled_ph = Some(solution.ph);
+            }
         }
         let state = solvent_state(vessel);
         if let Some((reason, cause)) = state.boundary() {

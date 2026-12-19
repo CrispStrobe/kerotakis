@@ -218,13 +218,37 @@ fn titrant_colour_persists(
     if titrant_elements.is_empty() {
         return false;
     }
-    let shown = liquid_colour_word_of(v);
-    let without = colour_word_without(v, |key, moles| {
+    let increased_titrant = |key: &LiquidKey, moles: f64| {
         let before = baseline.get(key).copied().unwrap_or(0.0);
         moles > before * (1.0 + COLOUR_ENDPOINT_MARGIN)
             && !elements_of_name(&key.1).is_disjoint(titrant_elements)
+    };
+    let shown = liquid_colour_word_of(v);
+    let without = colour_word_without(v, increased_titrant);
+    if shown == without {
+        return false;
+    }
+    // The titrant's own increased matter must itself be visibly coloured.
+    // A colourless reduced product such as Mn(II) can shift the hue of a
+    // strong iron(III) solution by a word without being the titrant's
+    // purple endpoint; removing all analyte colour must leave the
+    // titrant-derived species visible on their own.
+    let mut titrant_only = v.clone();
+    titrant_only.contents.retain(|p| {
+        !(matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+            && p.species.0 != "water"
+            && !increased_titrant(&(true, p.species.0.clone()), p.moles.0))
     });
-    shown != without
+    if let Some(solution) = &mut titrant_only.solution {
+        let kg = solution
+            .solvent_kg
+            .filter(|kg| kg.is_finite() && *kg > 0.0)
+            .unwrap_or(0.0);
+        solution
+            .species
+            .retain(|n| increased_titrant(&(false, n.name.clone()), n.molality.max(0.0) * kg));
+    }
+    liquid_colour_word_of(&titrant_only) != "colourless"
 }
 
 /// "Until colour disappears": the colour the flask started with is gone.
@@ -1008,6 +1032,16 @@ impl Bench {
             Operator::Ignite { vessel } => self.vessel(*vessel)?.temperature,
             _ => Kelvin::STANDARD,
         };
+        // Pre-operator snapshots for bounded local/apparatus observations.
+        // `wait` touches the whole bench; other operators touch their own
+        // named vessels.
+        let local_before: Vec<(VesselId, Vessel)> = match &op {
+            Operator::Wait { .. } => self.vessels.iter().map(|v| (v.id, v.clone())).collect(),
+            _ => op_touches(&op)
+                .into_iter()
+                .filter_map(|id| self.vessel(id).ok().map(|v| (id, v.clone())))
+                .collect(),
+        };
         // Snapshot source vessels before apply for MIX routing.
         let mix_sources = match &op {
             Operator::Mix {
@@ -1134,6 +1168,33 @@ impl Bench {
             });
             return Ok((events, disposition));
         }
+        // Bounded ambient electrode chemistry (copper-ammonia on damp paper,
+        // ammoniacal peroxide copper etch/decomposition) runs on contact
+        // additions and elapsed steps, before the aqueous solve so the
+        // dissolved copper is speciated normally.
+        let ambient_phase = match &op {
+            Operator::Add { .. }
+            | Operator::AddSolution { .. }
+            | Operator::AddMaterial { .. }
+            | Operator::Dilute { .. } => Some(crate::electrochem::AmbientPhase::Contact),
+            Operator::Wait { seconds } if *seconds > 0.0 => {
+                Some(crate::electrochem::AmbientPhase::Elapsed { seconds: *seconds })
+            }
+            _ => None,
+        };
+        if let Some(phase) = ambient_phase {
+            let ids: Vec<VesselId> = match &op {
+                Operator::Wait { .. } => self.vessels.iter().map(|v| v.id).collect(),
+                _ => op_touches(&op),
+            };
+            for id in ids {
+                let mut local = Vec::new();
+                if let Ok(vessel) = self.vessel_mut(id) {
+                    crate::electrochem::ambient_step(vessel, phase, &mut local);
+                }
+                events.extend(local);
+            }
+        }
         self.validate_numeric_state()?;
         if matches!(&op, Operator::Wait { seconds } if *seconds > 0.0) {
             for vessel in &self.vessels {
@@ -1146,6 +1207,19 @@ impl Bench {
             _ => op_touches(&op),
         };
 
+        // Classical alkaline discharge of Prussian blue before the aqueous
+        // solve (paper spot tests and the iron-cyanide sequence).
+        for id in touched.iter().copied() {
+            if let Some(removed) =
+                crate::curated::dissolve_prussian_blue_with_carbonate(self.vessel_mut(id)?)
+            {
+                events.push(Event::Dissolved {
+                    vessel: id,
+                    species: SpeciesId::new("Prussian_blue"),
+                    moles: removed,
+                });
+            }
+        }
         // Re-equilibrate every vessel the operator touched (v0: mutating ops
         // touch at most two). A touched vessel's previous solution
         // characterisation is stale by definition; the solver stack either
@@ -1228,6 +1302,8 @@ impl Bench {
                     }),
                 }
             }
+            crate::food::precipitate_prussian_blue_from_solution(vessel, &mut events);
+            crate::food::sequester_hardness_after_solve(vessel, &mut events);
             vessel.zero_time_dose = false;
             vessel.step_start = None;
             vessel.heat_input = None;
@@ -1242,7 +1318,28 @@ impl Bench {
                 self.deliver_remaining_heat(id, solver, &mut events);
             }
             self.vessel_mut(id)?.co2_film_boundary = false;
-            crate::protein::record_heat_history(self.vessel_mut(id)?);
+            let vessel = self.vessel_mut(id)?;
+            crate::protein::record_heat_history(vessel);
+            if let Some(moles) = crate::soap::acidify_soap(vessel) {
+                events.push(Event::ReactionOccurred {
+                    vessel: id,
+                    equation: format!(
+                        "fatty-acid soap + H⁺ → insoluble fatty acid ({moles:.4} mol) precipitated"
+                    ),
+                });
+            }
+            if crate::electrochem::recover_precipitated_brine_salt(vessel).is_some() {
+                // The fallback expanded-activity model can deposit Halite
+                // outside its validated domain; undo both the solid and its
+                // spurious precipitation narration.
+                events.retain(|event| {
+                    !matches!(
+                        event,
+                        Event::Precipitated { vessel, species, .. }
+                            if *vessel == id && species.0 == "NaCl"
+                    )
+                });
+            }
             self.vent_if_burst(id, &mut events);
         }
 
@@ -1332,6 +1429,26 @@ impl Bench {
             }
         }
 
+        for event in &events {
+            if let Event::SolutionCharacterized { vessel: id, ph, .. } = event {
+                if ph.is_finite() {
+                    if let Ok(vessel) = self.vessel_mut(*id) {
+                        vessel.last_settled_ph = Some(*ph);
+                    }
+                }
+            }
+        }
+        for id in touched.iter().copied() {
+            if let Ok(vessel) = self.vessel_mut(id) {
+                crate::food::after_step(vessel, &events);
+            }
+        }
+
+        crate::apparatus_geometry::update_luminol_acid_quench(
+            &mut self.vessels,
+            &op,
+            &local_before,
+        );
         for id in touched.iter().copied() {
             let before = swelling_before
                 .iter()
@@ -1355,20 +1472,23 @@ impl Bench {
                 .find(|(candidate, _)| *candidate == id)
                 .map(|(_, value)| *value)
                 .unwrap_or(0.0);
-            if let Some(after) = self
-                .vessel(id)
-                .ok()
-                .and_then(crate::chemiluminescence::observe)
-            {
-                if (after.relative_intensity - before).abs() > 1e-9 {
-                    events.push(Event::ChemiluminescenceObserved {
-                        vessel: id,
-                        relative_intensity: after.relative_intensity,
-                        half_life_s: after.half_life_s,
-                        elapsed_s: after.elapsed_s,
-                        temperature: Kelvin(after.temperature_k),
-                        oxidant_moles: Moles(after.oxidant_moles),
-                    });
+            if let Ok(vessel) = self.vessel_mut(id) {
+                if vessel.food_state.glow_started_at.is_none()
+                    && crate::chemiluminescence::observe(vessel).is_some()
+                {
+                    vessel.food_state.glow_started_at = Some(vessel.elapsed_seconds);
+                }
+                if let Some(after) = crate::chemiluminescence::observe(vessel) {
+                    if (after.relative_intensity - before).abs() > 1e-9 {
+                        events.push(Event::ChemiluminescenceObserved {
+                            vessel: id,
+                            relative_intensity: after.relative_intensity,
+                            half_life_s: after.half_life_s,
+                            elapsed_s: after.elapsed_s,
+                            temperature: Kelvin(after.temperature_k),
+                            oxidant_moles: Moles(after.oxidant_moles),
+                        });
+                    }
                 }
             }
         }
@@ -1731,6 +1851,74 @@ impl Bench {
             }
         }
 
+        crate::apparatus_geometry::after_step(&mut self.vessels, &op, &local_before, &mut events);
+        crate::paper::after_step(&mut self.vessels, &op, &local_before);
+        // Local drop plumes and poured density streaks are recorded from the
+        // pre-step and final state; they are transient visual geometry only.
+        if matches!(
+            &op,
+            Operator::Add { .. }
+                | Operator::AddSolution { .. }
+                | Operator::AddMaterial { .. }
+                | Operator::Dilute { .. }
+                | Operator::Decant { .. }
+        ) {
+            let mut touched: Vec<(VesselId, Vessel)> = Vec::new();
+            for (id, pre) in &local_before {
+                let is_drop_target = match &op {
+                    Operator::Decant { to, .. } => *to == *id,
+                    _ => true,
+                };
+                if !is_drop_target {
+                    continue;
+                }
+                let Some(post) = self.vessels.iter().find(|v| v.id == *id) else {
+                    continue;
+                };
+                if pre.liquid_volume().0 > 1e-5 && post.liquid_volume().0 > 1e-5 {
+                    let pre_ph = pre.solution.as_ref().map(|s| s.ph);
+                    let post_ph = post.solution.as_ref().map(|s| s.ph);
+                    let indicator = pre.contents.iter().chain(post.contents.iter()).any(|p| {
+                        matches!(
+                            p.species.0.as_str(),
+                            "litmus" | "anthocyanin" | "universal_indicator" | "luminol"
+                        )
+                    });
+                    if let (Some(a), Some(b)) = (pre_ph, post_ph) {
+                        if indicator && (b - a).abs() > 0.08 {
+                            touched.push((*id, post.clone()));
+                            if let Some(v) = self.vessels.iter_mut().find(|v| v.id == *id) {
+                                crate::locality::add_drop_plume(v, b < a);
+                            }
+                        }
+                    }
+                }
+                if let Operator::Decant { from, fraction, .. } = &op {
+                    if *fraction < 0.1 {
+                        continue;
+                    }
+                    if let Some(src_pre) = local_before
+                        .iter()
+                        .find(|(candidate, _)| *candidate == *from)
+                        .map(|(_, v)| v)
+                    {
+                        if src_pre.liquid_volume().0 > 1e-6 && pre.liquid_volume().0 > 1e-6 {
+                            if let (Some(a), Some(b)) = (
+                                crate::buoyancy::liquid_density_g_per_ml(src_pre),
+                                crate::buoyancy::liquid_density_g_per_ml(pre),
+                            ) {
+                                if (a - b).abs() > 0.02 {
+                                    if let Some(v) = self.vessels.iter_mut().find(|v| v.id == *id) {
+                                        crate::locality::add_density_layer(v, a - b);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            let _ = touched;
+        }
         self.record_direct_model_route(&op, &events, solver);
 
         self.log.push(LogEntry {
@@ -2586,6 +2774,55 @@ impl Bench {
                             .collect(),
                         state: MaterialObjectState::default(),
                     });
+                    // A freshly cut fruit surface in contact with water
+                    // releases part of its fruit acid into the liquid even
+                    // while the tissue remains a coherent object. This is a
+                    // bounded teaching extraction (half the acid moves to
+                    // the immediate liquid), not a transport solver.
+                    let has_free_water = v.contents.iter().any(|p| {
+                        matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+                            && matches!(p.species.0.as_str(), "water" | "H2O")
+                            && p.moles.0 > 1e-6
+                    });
+                    if has_free_water {
+                        let mut transfers: Vec<(SpeciesId, Moles)> = Vec::new();
+                        for object in &mut v.material_objects {
+                            let Some(object_recipe) = material::lookup_versioned(
+                                &object.recipe_id,
+                                object.recipe_version,
+                            ) else {
+                                continue;
+                            };
+                            if !object_recipe
+                                .roles
+                                .iter()
+                                .any(|role| matches!(role, MaterialRole::BrowningSurface))
+                            {
+                                continue;
+                            }
+                            for component in &mut object.components {
+                                if matches!(
+                                    component.species.0.as_str(),
+                                    "malic_acid" | "citric_acid"
+                                ) && component.moles.0 > 1e-9
+                                {
+                                    let release = component.moles.0 * 0.5;
+                                    component.moles = Moles(component.moles.0 - release);
+                                    if let Some(data) = species::lookup(&component.species) {
+                                        object.mass_g =
+                                            (object.mass_g - release * data.molar_mass).max(0.0);
+                                    }
+                                    transfers.push((component.species.clone(), Moles(release)));
+                                }
+                            }
+                        }
+                        for (sid, moles) in transfers {
+                            let phase = species::lookup(&sid)
+                                .map(|data| data.standard_phase)
+                                .unwrap_or(Phase::Liquid);
+                            v.deposit(sid, moles, phase);
+                        }
+                    }
                 } else {
                     for (sid, phase, _, moles) in &components {
                         v.deposit_lot(
@@ -2605,6 +2842,7 @@ impl Bench {
                         basis: *basis,
                         amount: expansion.unresolved_amount,
                         protein_denatured_fraction: 0.0,
+                        protein_extracted_fraction: 0.0,
                         enzyme_hydrolysis: None,
                     });
                 }
@@ -3119,6 +3357,19 @@ impl Bench {
                 // into suspension. Gravity settling is deliberately disabled
                 // while the bar is turning.
                 let vessel = self.vessel_mut(*vessel)?;
+                let luminol = vessel
+                    .unresolved_materials
+                    .iter()
+                    .any(|p| p.recipe_id.contains("luminol") || p.material.contains("luminol"))
+                    || vessel.contents.iter().any(|p| p.species.0 == "luminol");
+                let dark_copper = vessel.contents.iter().any(|p| {
+                    p.phase == Phase::Solid
+                        && p.moles.0 > crate::OBSERVABLE_MOLES
+                        && matches!(p.species.0.as_str(), "CuO" | "Cu(OH)2")
+                });
+                if luminol && dark_copper && *rpm > 50.0 && *seconds > 0.0 {
+                    vessel.thermal_state.luminol_copper_stirred = true;
+                }
                 advance_vessel_time(
                     vessel,
                     *seconds,
@@ -3143,6 +3394,29 @@ impl Bench {
                         });
                     }
                 }
+                // Mechanical air entrainment is for shaking a surfactant
+                // solution with no reaction gas; when the same stir makes
+                // gas, the gas-driven foam model owns the dose response.
+                let gas_event_this_step = events.iter().any(|event| {
+                    matches!(
+                        event,
+                        Event::GasProduced { .. }
+                            | Event::GasEvolved { .. }
+                            | Event::GasContained { .. }
+                    )
+                });
+                if !gas_event_this_step {
+                    if let Some(foam) = crate::foam::agitate_air(vessel, *seconds) {
+                        events.push(Event::FoamChanged {
+                            vessel: vessel.id,
+                            trapped_gas_liters: foam.trapped_gas_liters,
+                            volume_liters: foam.volume_liters,
+                            height_cm: foam.height_cm,
+                            overflow_liters: foam.overflow_liters,
+                            half_life_seconds: foam.half_life_seconds,
+                        });
+                    }
+                }
             }
             Operator::Seal {
                 vessel,
@@ -3157,13 +3431,163 @@ impl Bench {
                 v.headspace = Headspace::Sealed {
                     volume: *headspace_volume,
                 };
-                let trapped = trap_boundary_gas(v, previous, *headspace_volume, source_pressure);
+                // A dense-gas layer already occupying part of the vessel
+                // displaces the room air that can enter when it is sealed:
+                // trap room air only in the free volume above the dense gas.
+                let dense_total: f64 = v.dense_gas.iter().map(|l| l.moles.0).sum();
+                let dense_volume_l = if dense_total > 0.0 {
+                    let r = 8_314.462_618;
+                    let t = v.temperature.0.max(1.0);
+                    dense_total * r * t / source_pressure.0.max(1.0)
+                } else {
+                    0.0
+                };
+                let free_volume = (headspace_volume.0 - dense_volume_l).max(0.0);
+                let trapped = trap_boundary_gas(v, previous, Liters(free_volume), source_pressure);
+                if !v.dense_gas.is_empty() {
+                    let dense = std::mem::take(&mut v.dense_gas);
+                    for layer in dense {
+                        v.deposit(layer.species, layer.moles, Phase::Gas);
+                    }
+                }
                 v.refresh_pressure();
                 events.push(Event::VesselSealed {
                     vessel: *vessel,
                     headspace_volume: *headspace_volume,
                     trapped_air: trapped,
                 });
+            }
+            Operator::SetClosure { vessel, closure } => {
+                let v = self.vessel_mut(*vessel)?;
+                v.closure = *closure;
+                events.push(Event::VesselSealed {
+                    vessel: *vessel,
+                    headspace_volume: v.headspace_volume().unwrap_or(Liters(0.0)),
+                    trapped_air: Moles(0.0),
+                });
+                // A closure is a physical state; the look/test report its
+                // effect. Replacing the event with no extra chemistry is
+                // deliberate: a stopper fitted to an open vessel has not
+                // sealed gas yet until `seal` is used.
+            }
+            Operator::TransferGas {
+                from,
+                to,
+                fraction,
+                dense,
+            } => {
+                if from == to {
+                    return Err(BenchError::SelfTransfer);
+                }
+                if !fraction.is_finite() || *fraction < 0.0 || *fraction > 1.0 {
+                    return Err(BenchError::NonPositiveAmount);
+                }
+                if *fraction > 0.0 {
+                    let receiver_is_collection_tube = self.vessel(*to)?.label == "collection_tube";
+                    let src = self.vessel_mut(*from)?;
+                    let mut moved: std::collections::BTreeMap<SpeciesId, f64> =
+                        std::collections::BTreeMap::new();
+                    for p in src.contents.iter_mut() {
+                        if p.phase == Phase::Gas {
+                            if *dense
+                                && !crate::species::lookup(&p.species)
+                                    .is_some_and(|d| d.molar_mass > 33.0)
+                            {
+                                // Pouring a dense gas transfers the heavy
+                                // fraction (CO2/SO2/Cl2/HCl), leaving room-air
+                                // nitrogen and oxygen behind in the source.
+                                continue;
+                            }
+                            let take = p.moles.0 * fraction;
+                            if take > 0.0 {
+                                *moved.entry(p.species.clone()).or_default() += take;
+                                p.moles = Moles(p.moles.0 - take);
+                            }
+                        }
+                    }
+                    src.contents.retain(|p| p.moles.0 > 1e-15);
+                    for layer in src.dense_gas.iter_mut() {
+                        let take = layer.moles.0 * fraction;
+                        if take > 0.0 {
+                            *moved.entry(layer.species.clone()).or_default() += take;
+                            layer.moles = Moles(layer.moles.0 - take);
+                        }
+                    }
+                    src.dense_gas.retain(|layer| layer.moles.0 > 1e-15);
+                    // Gas held locally at a heated delivery mouth is moved
+                    // with the ordinary headspace gas.
+                    for region in &mut src.local_regions {
+                        for portion in &mut region.products {
+                            if portion.phase == Phase::Gas {
+                                let take = portion.moles.0 * fraction;
+                                if take > 0.0 {
+                                    *moved.entry(portion.species.clone()).or_default() += take;
+                                    portion.moles = Moles(portion.moles.0 - take);
+                                }
+                            }
+                        }
+                        region.products.retain(|portion| portion.moles.0 > 1e-15);
+                    }
+                    src.local_regions.retain(|region| {
+                        !region.products.is_empty()
+                            || region.ttl_s > 0.0
+                            || region.kind != crate::locality::RegionKind::MouthGas
+                    });
+                    // A collection tube over water fills its headspace at
+                    // roughly atmospheric pressure; excess gas remains with
+                    // the source instead of being compressed into a burst.
+                    if !*dense && receiver_is_collection_tube {
+                        let total: f64 = moved.values().sum();
+                        let capacity = 101_325.0 * 0.030 / 1000.0 / (8.314 * 298.15);
+                        if total > capacity && total > 0.0 {
+                            let scale = capacity / total;
+                            for (species, moles) in moved.iter_mut() {
+                                let kept = *moles * scale;
+                                let excess = *moles - kept;
+                                *moles = kept;
+                                if excess > 0.0 {
+                                    src.deposit(species.clone(), Moles(excess), Phase::Gas);
+                                }
+                            }
+                        }
+                    }
+                    let dst = self.vessel_mut(*to)?;
+                    if moved.keys().any(|species| species.0 == "HCl") {
+                        dst.geometry.received_gas_fog = Some("HCl".to_string());
+                    }
+                    if *dense {
+                        for (species, moles) in moved {
+                            if let Some(existing) =
+                                dst.dense_gas.iter_mut().find(|l| l.species == species)
+                            {
+                                existing.moles = Moles(existing.moles.0 + moles);
+                            } else {
+                                dst.dense_gas.push(crate::vessel::DenseGasLayer {
+                                    species: species.clone(),
+                                    moles: Moles(moles),
+                                });
+                            }
+                            if dst.flame_burning && (species.0 == "CO2" || species.0 == "N2") {
+                                dst.flame_burning = false;
+                            }
+                        }
+                    } else {
+                        let volume = match dst.label.as_str() {
+                            "collection_tube" => 0.030,
+                            "gas_jar" => 0.150,
+                            _ => 0.100,
+                        };
+                        if matches!(dst.headspace, Headspace::Open) {
+                            dst.headspace = Headspace::Sealed {
+                                volume: Liters(volume),
+                            };
+                        }
+                        for (species, moles) in moved {
+                            dst.deposit(species, Moles(moles), Phase::Gas);
+                        }
+                        dst.refresh_pressure();
+                    }
+                }
             }
             Operator::Regulate {
                 vessel,
@@ -3212,16 +3636,27 @@ impl Bench {
             }
             Operator::Open { vessel } => {
                 let v = self.vessel_mut(*vessel)?;
-                let gases = vent_headspace(v);
-                v.headspace = Headspace::Open;
-                v.refresh_pressure();
-                events.push(Event::VesselOpened { vessel: *vessel });
-                for (species, moles) in gases {
-                    events.push(Event::GasEvolved {
-                        vessel: *vessel,
-                        species,
-                        moles,
-                    });
+                let release_to_flame =
+                    v.closure != crate::vessel::MouthClosure::Open && v.label == "collection_tube";
+                v.closure = crate::vessel::MouthClosure::Open;
+                if release_to_flame {
+                    // Removing the stopper from a water-sealed collection
+                    // tube exposes the mouth to a flame: the gas is still
+                    // there for the immediate pop/blue-flame test.
+                    v.refresh_pressure();
+                    events.push(Event::VesselOpened { vessel: *vessel });
+                } else {
+                    let gases = vent_headspace(v);
+                    v.headspace = Headspace::Open;
+                    v.refresh_pressure();
+                    events.push(Event::VesselOpened { vessel: *vessel });
+                    for (species, moles) in gases {
+                        events.push(Event::GasEvolved {
+                            vessel: *vessel,
+                            species,
+                            moles,
+                        });
+                    }
                 }
             }
             Operator::Discard { vessel } => {
@@ -3498,7 +3933,7 @@ impl Bench {
                 }
 
                 // Apply: take the liquid fraction out of `from`…
-                let (portions, aqueous_snapshot) = {
+                let (portions, aqueous_snapshot, moved_protein, moved_protein_denatured) = {
                     let src = self.vessel_mut(*from)?;
                     let aqueous_snapshot = AqueousTransferSnapshot::take(src, *fraction)?;
                     for p in src.contents.iter_mut() {
@@ -3514,10 +3949,26 @@ impl Bench {
                     }
                     src.unresolved_materials
                         .retain(|portion| portion.amount > 1e-15);
-                    (would_move, aqueous_snapshot)
+                    let moved_protein = src.dissolved_protein_g * fraction;
+                    let protein_denatured = src.dissolved_protein_denatured_fraction;
+                    src.dissolved_protein_g -= moved_protein;
+                    if src.dissolved_protein_g <= 1e-15 {
+                        src.dissolved_protein_g = 0.0;
+                        src.dissolved_protein_denatured_fraction = 0.0;
+                    }
+                    (
+                        would_move,
+                        aqueous_snapshot,
+                        moved_protein,
+                        protein_denatured,
+                    )
                 };
                 // …and mix it into `to` with the energy balance.
                 let dst = self.vessel_mut(*to)?;
+                dst.dissolved_protein_g += moved_protein;
+                if moved_protein > 0.0 {
+                    dst.dissolved_protein_denatured_fraction = moved_protein_denatured;
+                }
                 if matches!(dst.thermal_mode, ThermalMode::Adiabatic) {
                     let t_new = adiabatic_mix_into(dst, t_from, |t| {
                         portions_enthalpy(
@@ -3738,8 +4189,29 @@ impl Bench {
                 for (s, n, phase) in move_a.into_iter().chain(move_b) {
                     dst.deposit(s, n, phase);
                 }
+                let protein_from_a = self.vessel(*a)?.dissolved_protein_g * fraction_a;
+                let protein_from_b = self.vessel(*b)?.dissolved_protein_g * fraction_b;
+                let protein_denatured_a = self.vessel(*a)?.dissolved_protein_denatured_fraction;
+                let protein_denatured_b = self.vessel(*b)?.dissolved_protein_denatured_fraction;
+                for (id, fraction) in [(*a, *fraction_a), (*b, *fraction_b)] {
+                    let src = self.vessel_mut(id)?;
+                    src.dissolved_protein_g *= 1.0 - fraction;
+                    if src.dissolved_protein_g <= 1e-15 {
+                        src.dissolved_protein_g = 0.0;
+                        src.dissolved_protein_denatured_fraction = 0.0;
+                    }
+                }
+                let dst = self.vessel_mut(*into)?;
                 dst.unresolved_materials
                     .extend(unresolved_a.into_iter().chain(unresolved_b));
+                dst.dissolved_protein_g += protein_from_a + protein_from_b;
+                if protein_from_a + protein_from_b > 0.0 {
+                    dst.dissolved_protein_denatured_fraction = if protein_from_a >= protein_from_b {
+                        protein_denatured_a
+                    } else {
+                        protein_denatured_b
+                    };
+                }
                 for snapshot in [snapshot_a, snapshot_b].into_iter().flatten() {
                     snapshot.deposit(dst)?;
                 }
@@ -3757,6 +4229,19 @@ impl Bench {
             Operator::Filter { from, to } => {
                 if from == to {
                     return Err(BenchError::SelfTransfer);
+                }
+                let separated = self
+                    .vessel_mut(*from)
+                    .ok()
+                    .and_then(crate::biopolymer::separate_curds_and_whey);
+                if let Some(sep) = &separated {
+                    events.push(Event::ReactionOccurred {
+                        vessel: *from,
+                        equation: format!(
+                            "milk curds separate as retained casein ({:.3} g) and whey carrying dissolved lactose ({:.3} g)",
+                            sep.casein_mass_g, sep.lactose_mass_g
+                        ),
+                    });
                 }
                 // Everything liquid + dissolved would move; probe the target.
                 let (would_move, t_from) = {
@@ -3816,11 +4301,30 @@ impl Bench {
 
                 let src = self.vessel_mut(*from)?;
                 let aqueous_snapshot = AqueousTransferSnapshot::take(src, 1.0)?;
+                // Filtration is the bench's liquid/solid separation step:
+                // water-extractable protein in meat and similar materials
+                // leaches into the filtrate while the solid remains.
+                crate::protein::extract_into_liquid(src);
+                let dissolved_protein = src.dissolved_protein_g;
+                let dissolved_protein_denatured = src.dissolved_protein_denatured_fraction;
+                let dissolved_protein_share = if src.dissolved_protein_g > 0.0 {
+                    1.0
+                } else {
+                    0.0
+                };
+                src.dissolved_protein_g = 0.0;
+                src.dissolved_protein_denatured_fraction = 0.0;
                 // Filtering selects only liquid/aqueous matter. Gas is not
                 // a filtrate or an implicit exhaust; preserve its owner.
                 src.contents
                     .retain(|p| !matches!(p.phase, Phase::Liquid | Phase::Aqueous));
                 let dst = self.vessel_mut(*to)?;
+                if dissolved_protein_share > 0.0 {
+                    dst.dissolved_protein_g += dissolved_protein;
+                    if dissolved_protein > 0.0 {
+                        dst.dissolved_protein_denatured_fraction = dissolved_protein_denatured;
+                    }
+                }
                 if matches!(dst.thermal_mode, ThermalMode::Adiabatic) {
                     let settled = adiabatic_mix_into(dst, t_from, |t| {
                         portions_enthalpy(
@@ -3897,6 +4401,13 @@ impl Bench {
             }
             Operator::Ignite { vessel } => {
                 let v = self.vessel_mut(*vessel)?;
+                if v.label == "tea_light"
+                    && v.contents
+                        .iter()
+                        .any(|p| matches!(p.species.0.as_str(), "paraffin" | "candle_wax" | "wax"))
+                {
+                    v.flame_burning = true;
+                }
                 if v.is_empty() {
                     // Nothing there is nothing to describe: no candidate,
                     // no gas to take an oxygen fraction of, no gap to any
@@ -5109,6 +5620,25 @@ impl Bench {
                                     .expect("guard established a recorded refusal"),
                             ))
                         }
+                        None if matches!(
+                            crate::solve::solvent_state(v),
+                            crate::solve::SolventState::Boiling
+                        ) && v.last_settled_ph.is_some() =>
+                        {
+                            let value = v.last_settled_ph.expect("guard established a settled pH");
+                            let reason = Phrase::bare(
+                                "measured.boiling-last-settled-ph",
+                                "the last settled pH just before the open boil; the boiling mixture itself is still a changing composition, so this is a bounded pre-boil reading rather than a settled boiling pH",
+                            );
+                            events.push(Event::Measured {
+                                vessel: *vessel,
+                                instrument: *instrument,
+                                value,
+                                unit: "pH".to_string(),
+                                note: Some(reason.render(crate::Locale::EN)),
+                                note_reason: Some(reason),
+                            })
+                        }
                         None if crate::conductivity::neutral_aqueous_ph(v).is_some() => {
                             let reason = Phrase::bare(
                                 "measured.neutral-water-baseline",
@@ -5661,6 +6191,14 @@ impl Bench {
                                 crate::instrument::ChromatographyColumn::school();
                             let plate = crate::instrument::PaperPlate::school();
                             let t_k = v.temperature.0;
+                            let paper_vessel = crate::paper::is_paper(v);
+                            let mobile_phase = if paper_vessel {
+                                crate::paper::mobile_phase(v)
+                            } else {
+                                crate::instrument::MobilePhase::Water
+                            };
+                            let permanent_marker = paper_vessel
+                                && crate::material::vessel_has_permanent_marker(v);
                             let mut injectable: std::collections::BTreeMap<
                                 SpeciesId,
                                 (f64, f64),
@@ -5680,6 +6218,18 @@ impl Bench {
                                 if !dissolved || p.moles.0 <= 0.0 {
                                     continue;
                                 }
+                                // On a paper strip the carrier solvents are
+                                // the mobile phase, not injected analytes:
+                                // water and ethanol move the dyes rather
+                                // than appearing as sample peaks.
+                                if paper_vessel
+                                    && matches!(
+                                        p.species.0.as_str(),
+                                        "water" | "H2O" | "ethanol" | "methanol"
+                                    )
+                                {
+                                    continue;
+                                }
                                 // KID-9: a group decomposition where one is
                                 // honest, a reviewed coefficient where it
                                 // would not be. A food dye is a large
@@ -5688,7 +6238,22 @@ impl Bench {
                                 // calculation, and leaving it out meant the
                                 // ink experiment every child does had
                                 // nothing to separate.
-                                let coefficient = column_partition_k(&p.species, t_k);
+                                let coefficient = if paper_vessel
+                                    && crate::instrument::curated_partition_k(&p.species.0)
+                                        .is_some()
+                                {
+                                    if permanent_marker && mobile_phase.is_water() {
+                                        // Resin-bound permanent-marker dyes are
+                                        // held at the origin in water alone.
+                                        Ok(Some(1e-4))
+                                    } else {
+                                        Ok(mobile_phase
+                                            .curated_partition_k(&p.species.0)
+                                            .map(|(k, _)| k))
+                                    }
+                                } else {
+                                    column_partition_k(&p.species, t_k)
+                                };
                                 if let Ok(Some(k)) = coefficient {
                                     injectable.entry(p.species.clone()).or_insert((0.0, k)).0 += p.moles.0;
                                 } else if let Err(error) = coefficient {
@@ -5834,6 +6399,34 @@ impl Bench {
             } => {
                 if *amps <= 0.0 || *seconds <= 0.0 {
                     return Err(BenchError::NonPositiveAmount);
+                }
+                // Generic paper-wick cell and state-driven multi-electrode
+                // / sacrificial-anode bulk cell. Dilute solvent-only cases
+                // without those states keep the existing routes below.
+                {
+                    let v = self.vessel(*vessel)?;
+                    if crate::paper::is_paper(v) {
+                        let electrons = *amps * *seconds / crate::displacement::FARADAY;
+                        require_electrolysis_water(v, electrons)?;
+                        let mut local = Vec::new();
+                        let v = self.vessel_mut(*vessel)?;
+                        crate::electrochem::electrolyse_paper(v, *amps, *seconds, &mut local);
+                        events.extend(local);
+                        return Ok(events);
+                    }
+                    let old_half_cell =
+                        crate::displacement::electrolyse(v, *amps, *seconds).is_some();
+                    let generic_bulk = crate::electrochem::has_multiple_electrode_metals(v)
+                        || (!old_half_cell && crate::electrochem::wants_bulk_cell(v));
+                    if generic_bulk {
+                        let electrons = *amps * *seconds / crate::displacement::FARADAY;
+                        require_electrolysis_water(v, electrons)?;
+                        let mut local = Vec::new();
+                        let v = self.vessel_mut(*vessel)?;
+                        crate::electrochem::electrolyse_bulk(v, *amps, *seconds, &mut local);
+                        events.extend(local);
+                        return Ok(events);
+                    }
                 }
                 let v = self.vessel(*vessel)?;
                 match crate::displacement::electrolyse(v, *amps, *seconds) {
@@ -6406,6 +6999,215 @@ impl Bench {
                         .iter()
                         .map(|o| (SpeciesId::new(o.species), o.description.to_string()))
                         .collect(),
+                });
+            }
+            Operator::Taste { vessel } => {
+                let v = self.vessel(*vessel)?;
+                let notes = crate::sensory::taste(v)
+                    .into_iter()
+                    .map(str::to_string)
+                    .collect::<Vec<_>>();
+                events.push(Event::Tasted {
+                    vessel: *vessel,
+                    notes,
+                });
+            }
+            Operator::Feel { vessel } => {
+                let v = self.vessel(*vessel)?;
+                let notes = crate::sensory::feel(v)
+                    .into_iter()
+                    .map(str::to_string)
+                    .collect::<Vec<_>>();
+                events.push(Event::Felt {
+                    vessel: *vessel,
+                    notes,
+                });
+            }
+            Operator::SkimFoam { vessel } => {
+                let v = self.vessel_mut(*vessel)?;
+                let removed = v.foam.volume_liters;
+                v.foam.trapped_gas_liters = 0.0;
+                v.foam.volume_liters = 0.0;
+                v.foam.peak_volume_liters = 0.0;
+                v.foam.removed_with_spoon = true;
+                events.push(Event::FoamRemoved {
+                    vessel: *vessel,
+                    volume_liters: removed,
+                });
+            }
+            Operator::WipeSurface { from, to, fraction } => {
+                if from == to {
+                    return Err(BenchError::SelfTransfer);
+                }
+                if !fraction.is_finite() || *fraction < 0.0 || *fraction > 1.0 {
+                    return Err(BenchError::NonPositiveAmount);
+                }
+                let f = *fraction;
+                let mut moved: Vec<(SpeciesId, Moles)> = Vec::new();
+                {
+                    let src = self.vessel_mut(*from)?;
+                    for zone in &mut src.electrode_zones {
+                        for portion in &mut zone.products {
+                            if portion.phase != Phase::Solid || portion.moles.0 <= 0.0 {
+                                continue;
+                            }
+                            let take = portion.moles.0 * f;
+                            if take > 0.0 {
+                                portion.moles = Moles(portion.moles.0 - take);
+                                moved.push((portion.species.clone(), Moles(take)));
+                            }
+                        }
+                        zone.products.retain(|portion| portion.moles.0 > 1e-15);
+                    }
+                }
+                if !moved.is_empty() {
+                    let dst = self.vessel_mut(*to)?;
+                    for (species, moles) in moved {
+                        dst.deposit(species.clone(), moles, Phase::Solid);
+                        events.push(Event::Wiped {
+                            from: *from,
+                            to: *to,
+                            species,
+                            moles,
+                        });
+                    }
+                }
+            }
+            Operator::DipInWater { vessel, water } => {
+                if vessel == water {
+                    return Err(BenchError::SelfTransfer);
+                }
+                let atm = crate::units::Pascal::ATMOSPHERIC.0;
+                let water_liquid = self.vessel(*water)?.liquid_volume().0;
+                if water_liquid <= 1e-9 {
+                    return Err(BenchError::NonPositiveAmount);
+                }
+                let (headspace_volume, pressure_before, removable_gas, gas_total) = {
+                    let target = self.vessel(*vessel)?;
+                    let volume = match target.headspace {
+                        crate::vessel::Headspace::Sealed { volume } => volume.0,
+                        _ => return Err(BenchError::NonPositiveAmount),
+                    };
+                    let soluble = ["HCl", "NH3", "SO2", "H2S"];
+                    let mut removable = Vec::new();
+                    let mut total = 0.0;
+                    for p in &target.contents {
+                        if p.phase != Phase::Gas || p.moles.0 <= 0.0 {
+                            continue;
+                        }
+                        total += p.moles.0;
+                        if soluble.contains(&p.species.0.as_str()) {
+                            removable.push((p.species.clone(), p.moles.0));
+                        }
+                    }
+                    (volume, target.pressure.0, removable, total)
+                };
+                let absorbed: f64 = removable_gas.iter().map(|(_, n)| *n).sum();
+                let remaining_fraction = if gas_total > 0.0 {
+                    ((gas_total - absorbed) / gas_total).clamp(0.0, 1.0)
+                } else {
+                    1.0
+                };
+                let pressure_after = pressure_before * remaining_fraction;
+                let deficit = if pressure_after > 0.0 {
+                    (1.0 - pressure_after / atm).clamp(0.0, 1.0)
+                } else {
+                    1.0
+                };
+                let target_capacity = headspace_volume * 0.95;
+                let drawn_litres = (headspace_volume * deficit)
+                    .min(water_liquid * 0.90)
+                    .min(target_capacity)
+                    .max(0.0);
+                if drawn_litres <= 1e-9 && absorbed <= 1e-12 {
+                    return Ok(events);
+                }
+                // Move the proportionally mixed basin liquid into the tube.
+                let fraction = (drawn_litres / water_liquid).clamp(0.0, 1.0);
+                let src_portions = self.vessel(*water)?.contents.clone();
+                let mut moved_liquid: Vec<(SpeciesId, Moles, Phase)> = Vec::new();
+                {
+                    let src = self.vessel_mut(*water)?;
+                    for portion in src_portions {
+                        if !matches!(portion.phase, Phase::Liquid | Phase::Aqueous)
+                            || portion.moles.0 <= 0.0
+                        {
+                            continue;
+                        }
+                        let take = portion.moles.0 * fraction;
+                        if take > 0.0 {
+                            src.withdraw_phase(&portion.species, Moles(take), portion.phase);
+                            moved_liquid.push((portion.species, Moles(take), portion.phase));
+                        }
+                    }
+                }
+                let target = self.vessel_mut(*vessel)?;
+                for (species, moles, phase) in moved_liquid {
+                    target.deposit(species, moles, phase);
+                }
+                for (species, moles) in &removable_gas {
+                    target.withdraw_phase(species, Moles(*moles), Phase::Gas);
+                    target.deposit(species.clone(), Moles(*moles), Phase::Aqueous);
+                }
+                target.contents.retain(|p| p.moles.0 > 1e-15);
+                let new_volume = (headspace_volume - drawn_litres).max(1e-5);
+                target.headspace = crate::vessel::Headspace::Sealed {
+                    volume: crate::units::Liters(new_volume),
+                };
+                target.geometry.orientation = crate::apparatus_geometry::Orientation::Inverted;
+                target.geometry.submersion = Some(crate::apparatus_geometry::Submersion {
+                    basin: true,
+                    mouth_depth_m: 0.05,
+                    basin_water_liters: water_liquid - drawn_litres,
+                });
+                target.geometry.water_column_rises += 1.0;
+                target.geometry.water_column_has_risen = true;
+                target.refresh_pressure();
+                let hiss = absorbed > crate::OBSERVABLE_MOLES;
+                for (species, moles) in &removable_gas {
+                    events.push(Event::GasAbsorbed {
+                        vessel: *vessel,
+                        species: species.clone(),
+                        moles: Moles(*moles),
+                    });
+                }
+                events.push(Event::Dipped {
+                    vessel: *vessel,
+                    water: *water,
+                    litres: drawn_litres,
+                    hiss,
+                });
+            }
+            Operator::BurnSpoon { vessel } => {
+                let v = self.vessel_mut(*vessel)?;
+                let sulfur: f64 = v
+                    .contents
+                    .iter()
+                    .filter(|p| p.species.0 == "S" && p.phase == Phase::Solid)
+                    .map(|p| p.moles.0)
+                    .sum();
+                let oxygen: f64 = v
+                    .contents
+                    .iter()
+                    .filter(|p| p.species.0 == "O2" && p.phase == Phase::Gas)
+                    .map(|p| p.moles.0)
+                    .sum();
+                let extent = sulfur.min(oxygen);
+                if extent <= crate::OBSERVABLE_MOLES {
+                    return Err(BenchError::NonPositiveAmount);
+                }
+                v.withdraw_phase(&SpeciesId::new("S"), Moles(extent), Phase::Solid);
+                v.withdraw_phase(&SpeciesId::new("O2"), Moles(extent), Phase::Gas);
+                v.deposit(SpeciesId::new("SO2"), Moles(extent), Phase::Gas);
+                v.contents.retain(|p| p.moles.0 > 1e-15);
+                v.refresh_pressure();
+                v.geometry.last_ignition = Some(crate::apparatus_geometry::IgnitionRecord {
+                    fuel: "sulfur".to_string(),
+                    flame: crate::apparatus_geometry::FlameKind::SulfurAir,
+                });
+                events.push(Event::ReactionOccurred {
+                    vessel: *vessel,
+                    equation: "S + O₂ → SO₂↑ (sulfur burns in the suspended spoon inside the covered jar over the water)".to_string(),
                 });
             }
             Operator::TestGas { vessel, test } => {
@@ -7613,6 +8415,11 @@ fn precipitate_declared_soap(
         return;
     };
     let soap_g = vessel.unresolved_materials[index].amount;
+    // A visible soap-scum aggregate needs enough dissolved divalent
+    // hardness to balance the soap (not a nanomole trace left after a
+    // builder softened the water); editorial classroom visibility floor,
+    // not a measured scum threshold.
+    const SCUM_VISIBLE_MOL: f64 = 5.0e-6;
     let ca = vessel
         .contents
         .iter()
@@ -7628,7 +8435,7 @@ fn precipitate_declared_soap(
     let Some(scum) = crate::kitchen_biology::soap_scum(ca + mg, soap_g * eq_per_g) else {
         return;
     };
-    if scum.divalent_ion_bound_moles <= 0.0 {
+    if scum.divalent_ion_bound_moles < SCUM_VISIBLE_MOL {
         return;
     }
     let ca_take = scum.divalent_ion_bound_moles.min(ca);
@@ -8163,6 +8970,7 @@ fn op_touches(op: &Operator) -> Vec<VesselId> {
         | Operator::Cool { vessel, .. }
         | Operator::Stir { vessel, .. }
         | Operator::Seal { vessel, .. }
+        | Operator::SetClosure { vessel, .. }
         | Operator::Regulate { vessel, .. }
         | Operator::Sweep { vessel, .. }
         | Operator::Open { vessel } => vec![*vessel],
@@ -8173,7 +8981,8 @@ fn op_touches(op: &Operator) -> Vec<VesselId> {
         Operator::Discard { vessel } => vec![*vessel],
         Operator::Impact { vessel, .. } => vec![*vessel],
         Operator::RecoverSpill { to, .. } => vec![*to],
-        Operator::Decant { from, to, .. }
+        Operator::TransferGas { from, to, .. }
+        | Operator::Decant { from, to, .. }
         | Operator::Filter { from, to }
         | Operator::Magnet { from, to }
         | Operator::Distil { from, to, .. }
@@ -8187,9 +8996,16 @@ fn op_touches(op: &Operator) -> Vec<VesselId> {
         | Operator::React { vessel, .. }
         | Operator::SpikeNuclide { vessel, .. }
         | Operator::Smell { vessel }
+        | Operator::Taste { vessel }
+        | Operator::Feel { vessel }
+        | Operator::SkimFoam { vessel }
+        | Operator::BurnSpoon { vessel }
         | Operator::Particles { vessel }
         | Operator::TestGas { vessel, .. }
         | Operator::Titrate { vessel, .. } => vec![*vessel],
+        Operator::WipeSurface { from, to, .. } | Operator::DipInWater { vessel: from, water: to } => {
+            vec![*from, *to]
+        }
         Operator::Transport {
             chain,
             inlet,

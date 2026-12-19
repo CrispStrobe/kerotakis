@@ -1131,6 +1131,11 @@ pub const COVERED_KEYS: &[&str] = &[
     "hydroxylapatite",
     "Ca3(PO4)2",
     "octacalcium_phosphate",
+    "(NH4)2CO3",
+    "lactose",
+    "tartaric_acid",
+    "luminol",
+    "casein",
 ];
 
 /// The pH at or below which a solved vessel counts as strongly acidic.

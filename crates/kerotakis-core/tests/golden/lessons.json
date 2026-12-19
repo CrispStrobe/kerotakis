@@ -45,18 +45,18 @@
   "apple-browning": {
     "event_count": 12,
     "events_sample": [
-      "v1: +20.000 g freshly cut apple (6 known ingredient(s))",
+      "v1: +20.000 g freshly cut apple (7 known ingredient(s))",
       "v1: freshly cut apple surface is 63% browned",
       "v1: freshly cut apple surface is 86% browned",
-      "v1: There is nothing to see in the beaker.",
+      "v1: A piece of freshly cut apple is in the beaker.",
       "v2: new vessel",
       "v2: +0.0100 mol ascorbic acid (vitamin C)",
-      "v2: +20.000 g freshly cut apple (6 known ingredient(s))",
+      "v2: +20.000 g freshly cut apple (7 known ingredient(s))",
       "v1: freshly cut apple surface is 95% browned",
       "v1: freshly cut apple surface is 98% browned",
       "v2: freshly cut apple surface is 2% browned",
       "v2: freshly cut apple surface is 3% browned",
-      "v2: There is white ascorbic acid (vitamin C) in the beaker."
+      "v2: There is white ascorbic acid (vitamin C) in the beaker, a piece of freshly cut apple is in the beaker."
     ],
     "lesson": "apple-browning.lab",
     "vessels": [
@@ -81,20 +81,21 @@
     ]
   },
   "baking-powder-or-soda": {
-    "event_count": 16,
+    "event_count": 17,
     "events_sample": [
       "v1: +2.7671 mol water",
       "v1: +5.000 g baking soda (1 known ingredient(s))",
       "v1: not yet modelled — baking soda (sodium bicarbonate) in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: new vessel",
       "v2: +2.7671 mol water",
-      "v2: +5.000 g heat-activated baking powder surrogate (2 known ingredient(s))",
+      "v2: +5.000 g heat-activated baking powder surrogate (3 known ingredient(s))",
       "v2: not yet modelled — baking soda (sodium bicarbonate) in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: starch does not react — starch does not dissolve in water: its reviewed solubility is 0 g per 100 mL, which is below anything a beaker would show. It is still all there",
+      "v2: not yet modelled — citric acid stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
       "v2 thermometer: 25.00 °C",
-      "v2: 25.0 °C → 72.4 °C",
+      "v2: 25.0 °C → 72.2 °C",
       "v2: 10.00 kJ requested; 10.00 kJ delivered — time model not yet coupled",
-      "v2 thermometer: 72.37 °C",
+      "v2 thermometer: 72.18 °C",
       "v3: new vessel",
       "v3: +50.300 g 5% white vinegar (2 known ingredient(s))",
       "v3: +5.000 g baking soda (1 known ingredient(s))",
@@ -122,9 +123,14 @@
       {
         "contents": [
           {
-            "moles": 0.01785565,
+            "moles": 0.01487971,
             "phase": "Solid",
             "species": "NaHCO3"
+          },
+          {
+            "moles": 0.005205,
+            "phase": "Solid",
+            "species": "citric_acid"
           },
           {
             "moles": 0.00770939,
@@ -139,7 +145,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 345.5248
+        "temperature_k": 345.3277
       },
       {
         "contents": [
@@ -470,19 +476,19 @@
       "v1: +100.600 g 5% white vinegar (2 known ingredient(s))",
       "v1: +10.000 g red-cabbage indicator juice (2 known ingredient(s))",
       "v1: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel",
-      "v1: The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment).",
+      "v1: The liquid is colourless and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment).",
       "v2: new vessel",
       "v2: +100.000 g sparkling water (2 known ingredient(s))",
       "v2: +10.000 g red-cabbage indicator juice (2 known ingredient(s))",
       "v2: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel",
-      "v2: The liquid is colourless and clear, bubbles of gas are rising through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment).",
+      "v2: The liquid is colourless and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment).",
       "v3: new vessel",
       "v3: +5.5343 mol water",
       "v3: +2.000 g baking soda (1 known ingredient(s))",
       "v3: not yet modelled — baking soda (sodium bicarbonate) in contact with liquid: no wired solver models this dissolution/reaction",
       "v3: +10.000 g red-cabbage indicator juice (2 known ingredient(s))",
       "v3: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel",
-      "v3: The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment).",
+      "v3: The liquid is white and so cloudy you cannot see through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days. Colour is incomplete: a finite aqueous pH is required for anthocyanin (red-cabbage pigment).",
       "v4: new vessel",
       "v4: +5.5343 mol water",
       "v4: +4.000 g washing soda (1 known ingredient(s))",
@@ -833,7 +839,7 @@
       "v1: +2.000 g calcium-carbonate chalk stick (1 known ingredient(s))",
       "v1: 12.0 µmol chalk (calcium carbonate) dissolved",
       "v1: chalk (calcium carbonate) does not react — chalk (calcium carbonate) hardly dissolves in water: its reviewed solubility is 0.0013 g per 100 mL, which is below anything a beaker would show. A trace of it is in solution; the rest is still there",
-      "v1: The liquid is white and so cloudy you cannot see through it, bubbles of gas are rising through it.",
+      "v1: The liquid is brown and so cloudy you cannot see through it, bubbles of gas are rising through it, the cola is a dark brown colour.",
       "v1: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel",
       "v2: new vessel",
       "v2: +5.5343 mol water",
@@ -1076,7 +1082,7 @@
     ]
   },
   "copper-concentration-lifts-cell-voltage": {
-    "event_count": 51,
+    "event_count": 47,
     "events_sample": [
       "v1: +11.0686 mol water",
       "v1: +0.0100 mol zinc sulfate",
@@ -1088,7 +1094,6 @@
       "v2: +500 µmol copper sulfate",
       "v2: not yet modelled — copper sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: +0.0500 mol copper",
-      "v2: not yet modelled — copper in contact with liquid: no wired solver models this dissolution/reaction",
       "v1–v2: no cell — v1 has Zn but none of its ion in solution: a metal in water that does not contain its own ion has no defined potential here",
       "v3: new vessel",
       "v3: +11.0686 mol water",
@@ -1097,7 +1102,8 @@
       "v3: +0.0500 mol zinc",
       "v3: not yet modelled — zinc in contact with liquid: no wired solver models this dissolution/reaction",
       "v4: new vessel",
-      "v4: +11.0686 mol water"
+      "v4: +11.0686 mol water",
+      "v4: +1.00 mmol copper sulfate"
     ],
     "lesson": "copper-concentration-lifts-cell-voltage.lab",
     "vessels": [
@@ -1403,26 +1409,22 @@
     ]
   },
   "current-time-and-electrolysis-yield": {
-    "event_count": 19,
+    "event_count": 15,
     "events_sample": [
       "v1: +13.8357 mol water",
       "v1: +1.00 mmol sodium sulfate",
-      "v1: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v2: new vessel",
       "v2: +13.8357 mol water",
       "v2: +1.00 mmol sodium sulfate",
-      "v2: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v3: new vessel",
       "v3: +13.8357 mol water",
       "v3: +1.00 mmol sodium sulfate",
-      "v3: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v3: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v4: new vessel",
       "v4: +13.8357 mol water",
       "v4: +1.00 mmol sodium sulfate",
-      "v4: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v4: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled"
     ],
     "lesson": "current-time-and-electrolysis-yield.lab",
@@ -2161,26 +2163,22 @@
     ]
   },
   "electrolysis-products-follow-time": {
-    "event_count": 19,
+    "event_count": 15,
     "events_sample": [
       "v1: +13.8357 mol water",
       "v1: +1.00 mmol sodium sulfate",
-      "v1: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v2: new vessel",
       "v2: +13.8357 mol water",
       "v2: +1.00 mmol sodium sulfate",
-      "v2: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v3: new vessel",
       "v3: +13.8357 mol water",
       "v3: +1.00 mmol sodium sulfate",
-      "v3: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v3: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v4: new vessel",
       "v4: +13.8357 mol water",
       "v4: +1.00 mmol sodium sulfate",
-      "v4: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v4: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled"
     ],
     "lesson": "electrolysis-products-follow-time.lab",
@@ -2256,7 +2254,7 @@
     ]
   },
   "elephant-toothpaste": {
-    "event_count": 33,
+    "event_count": 36,
     "events_sample": [
       "v1: +101.000 g 3% hydrogen peroxide (2 known ingredient(s))",
       "v1: +10.300 g dish soap (1 known ingredient(s))",
@@ -4145,7 +4143,7 @@
       "v2: +5.5343 mol water",
       "v2 thermometer: 25.00 °C",
       "v2: +0.3739 mol ammonium chloride",
-      "v2: not yet modelled — ammonium chloride in contact with liquid: no wired solver models this dissolution/reaction",
+      "v2: 0.3739 mol ammonium chloride dissolved",
       "v2 thermometer: 25.00 °C",
       "v3: new vessel",
       "v3: +5.5343 mol water",
@@ -4177,7 +4175,7 @@
         "contents": [
           {
             "moles": 0.37390865,
-            "phase": "Solid",
+            "phase": "Aqueous",
             "species": "NH4Cl"
           },
           {
@@ -4361,7 +4359,7 @@
       "v1: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))",
       "v1: 246 µmol potassium iodide dissolved",
       "v1: 80.4 µmol iodine dissolved",
-      "v1: The liquid is brown and clear.",
+      "v1: The liquid is yellowish-brown and clear.",
       "v2: new vessel",
       "v2: +5.5343 mol water",
       "v2: +2.000 g wheat flour (1 known ingredient(s))",
@@ -4369,7 +4367,7 @@
       "v2: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))",
       "v2: 246 µmol potassium iodide dissolved",
       "v2: 80.4 µmol iodine dissolved",
-      "v2: The liquid is blue-black and so cloudy you cannot see through it.",
+      "v2: The liquid is blue-black and so cloudy you cannot see through it, the flour and water form a thick, sticky dough paste with a developed gluten network.",
       "v3: new vessel",
       "v3: +5.5343 mol water",
       "v3: +3.000 g flour-and-water dough (1 known ingredient(s))",
@@ -4638,7 +4636,7 @@
     ]
   },
   "lemon-cell": {
-    "event_count": 16,
+    "event_count": 15,
     "events_sample": [
       "v1: +51.500 g lemon juice surrogate (5 known ingredient(s))",
       "v1: 2.86 mmol D-fructose (fruit sugar) dissolved",
@@ -4654,7 +4652,6 @@
       "v2: 752 µmol sucrose dissolved",
       "v2: not yet modelled — citric acid stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
       "v2: +0.0157 mol copper",
-      "v2: not yet modelled — copper in contact with liquid: no wired solver models this dissolution/reaction",
       "v1–v2: no cell — v1 has Zn but none of its ion in solution: a metal in water that does not contain its own ion has no defined potential here"
     ],
     "lesson": "lemon-cell.lab",
@@ -5069,8 +5066,8 @@
       "v2: 25.0 °C → 121.4 °C",
       "v2: 2.00 kJ requested; 2.00 kJ delivered — time model not yet coupled",
       "v2: relative blue-light intensity 4.00; estimated half-life 10.7s at 333.1 K",
-      "v1: The liquid is colourless and clear.",
-      "v2: The liquid is colourless and clear.",
+      "v1: The liquid is colourless and clear, in the dark the mixture glows with a blue-green light that fades with time.",
+      "v2: The liquid is colourless and clear, in the dark the mixture glows with a blue-green light that fades with time.",
       "v1: 0.32 pmol reacted in 30 s  —  2 H₂O₂ → 2 H₂O + O₂↑",
       "v1: 0.32 pmol oxygen ↑ (gas escapes the open vessel)",
       "v1: water froze at 0.0 °C",
@@ -5377,7 +5374,7 @@
     ]
   },
   "metal-acid-race": {
-    "event_count": 20,
+    "event_count": 19,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +0.1000 mol hydrochloric acid",
@@ -5396,7 +5393,6 @@
       "v3: +5.5343 mol water",
       "v3: +0.1000 mol hydrochloric acid",
       "v3: +0.0100 mol copper",
-      "v3: not yet modelled — copper in contact with liquid: no wired solver models this dissolution/reaction",
       "v3 thermometer: 25.00 °C",
       "v3: The liquid is colourless and clear, there is orange copper at the bottom."
     ],
@@ -5597,7 +5593,7 @@
       "v1: +50.000 g naked egg membrane surrogate (2 known ingredient(s))",
       "v1: naked egg membrane surrogate exchanged 0.005981 mol water (+0.108 g)",
       "v1: naked egg membrane surrogate exchanged 0.005995 mol water (+0.108 g)",
-      "v1: The liquid is colourless and clear.",
+      "v1: The liquid is colourless and clear, a piece of naked egg membrane surrogate is at the bottom.",
       "v2: new vessel",
       "v2: +5.5509 mol water",
       "v2: +1.0000 mol sucrose",
@@ -5610,7 +5606,7 @@
       "v2: naked egg membrane surrogate exchanged -0.039870 mol water (-0.718 g)",
       "v2: naked egg membrane surrogate exchanged -0.039220 mol water (-0.707 g)",
       "v2: 9.10 mmol sucrose dissolved",
-      "v2: The liquid is colourless and clear, there is white sucrose at the bottom."
+      "v2: The liquid is colourless and clear, there is white sucrose at the bottom, a piece of naked egg membrane surrogate floats on top."
     ],
     "lesson": "naked-egg-osmosis.lab",
     "vessels": [
@@ -6978,7 +6974,7 @@
       "v2: +0.0584 mol sucrose",
       "v2: 0.0584 mol sucrose dissolved",
       "v2 thermometer: 1.57 °C",
-      "v2: The liquid is colourless and clear."
+      "v2: The liquid is colourless and clear, in the cold water sucrose dissolves very slowly, so it would dissolve noticeably faster in hot water."
     ],
     "lesson": "salt-or-sugar-ice.lab",
     "vessels": [
@@ -7298,7 +7294,7 @@
     ]
   },
   "spannungsreihe": {
-    "event_count": 41,
+    "event_count": 38,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +0.0100 mol copper sulfate",
@@ -7317,9 +7313,9 @@
       "v3: +5.5343 mol water",
       "v3: +0.1000 mol hydrochloric acid",
       "v3: +0.0200 mol copper",
-      "v3: not yet modelled — copper in contact with liquid: no wired solver models this dissolution/reaction",
       "v3: +0.0200 mol magnesium",
-      "v3: not yet modelled — magnesium in contact with liquid: no wired solver models this dissolution/reaction"
+      "v3: not yet modelled — magnesium in contact with liquid: no wired solver models this dissolution/reaction",
+      "v4: new vessel"
     ],
     "lesson": "spannungsreihe.lab",
     "vessels": [
@@ -7596,13 +7592,13 @@
       "v1: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))",
       "v1: 246 µmol potassium iodide dissolved",
       "v1: 80.4 µmol iodine dissolved",
-      "v1: The liquid is brown and clear.",
+      "v1: The liquid is yellowish-brown and clear.",
       "v2: new vessel",
       "v2: +5.5343 mol water",
       "v2: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))",
       "v2: 246 µmol potassium iodide dissolved",
       "v2: 80.4 µmol iodine dissolved",
-      "v2: The liquid is brown and clear.",
+      "v2: The liquid is yellowish-brown and clear.",
       "v2: +1.000 g cornstarch (1 known ingredient(s))",
       "v2: The liquid is blue-black and so cloudy you cannot see through it."
     ],
@@ -7950,13 +7946,12 @@
     ]
   },
   "track-precipitate-and-filtrate-through-drying": {
-    "event_count": 16,
+    "event_count": 14,
     "events_sample": [
       "v1: +19.3700 mol water",
       "v1: +600 µmol barium chloride",
       "v1: not yet modelled — barium chloride in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: +600 µmol sodium sulfate",
-      "v1: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: new vessel",
       "v1 → v2: filtrate passed; residue retained",
       "v3: new vessel",
@@ -7964,7 +7959,6 @@
       "v3: +600 µmol barium chloride",
       "v3: not yet modelled — barium chloride in contact with liquid: no wired solver models this dissolution/reaction",
       "v3: +600 µmol sodium sulfate",
-      "v3: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v4: new vessel",
       "v3 → v4: filtrate passed; residue retained",
       "v4: 19.370 mol water evaporated"
@@ -8644,11 +8638,10 @@
     ]
   },
   "water-electrolysis": {
-    "event_count": 5,
+    "event_count": 4,
     "events_sample": [
       "v1: +11.0686 mol water",
       "v1: +7.04 mmol sodium sulfate",
-      "v1: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v1: The liquid is white and so cloudy you cannot see through it."
     ],
@@ -8719,13 +8712,14 @@
     ]
   },
   "whole-object-buoyancy": {
-    "event_count": 21,
+    "event_count": 22,
     "events_sample": [
       "v1: +13.8357 mol water",
-      "v1: +40.000 g apple (fresh fruit) (6 known ingredient(s))",
+      "v1: +40.000 g apple (fresh fruit) (7 known ingredient(s))",
       "v1: 0.0138 mol D-fructose (fruit sugar) dissolved",
       "v1: 5.33 mmol D-glucose (dextrose) dissolved",
       "v1: 2.45 mmol sucrose dissolved",
+      "v1: 1.19 mmol malic acid dissolved",
       "v1: not yet modelled — cellulose (anhydroglucose unit) stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
       "v1: not yet modelled — citric acid stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
       "v1: The liquid is colourless and cloudy, a piece of apple (fresh fruit) floats on top.",
@@ -8739,8 +8733,7 @@
       "v3: +13.8357 mol water",
       "v3: +40.000 g potato (tuber) (4 known ingredient(s))",
       "v3: 1.33 mmol D-glucose (dextrose) dissolved",
-      "v3: starch does not react — starch does not dissolve in water: its reviewed solubility is 0 g per 100 mL, which is below anything a beaker would show. It is still all there",
-      "v3: not yet modelled — cellulose (anhydroglucose unit) stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved"
+      "v3: starch does not react — starch does not dissolve in water: its reviewed solubility is 0 g per 100 mL, which is below anything a beaker would show. It is still all there"
     ],
     "lesson": "whole-object-buoyancy.lab",
     "vessels": [
@@ -8752,7 +8745,7 @@
             "species": "cellulose"
           },
           {
-            "moles": 0.001041,
+            "moles": 0.0002082,
             "phase": "Solid",
             "species": "citric_acid"
           },
@@ -8765,6 +8758,11 @@
             "moles": 0.00532872,
             "phase": "Aqueous",
             "species": "glucose"
+          },
+          {
+            "moles": 0.00119326,
+            "phase": "Aqueous",
+            "species": "malic_acid"
           },
           {
             "moles": 0.00245401,

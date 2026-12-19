@@ -143,7 +143,9 @@ fn every_zero_heat_capacity_registry_solid_is_kopp_estimable() {
             "KHSO4",
             "Prussian_blue",
             "Zn2Fe(CN)6",
-            "cobalt_nitrate_hexahydrate"
+            "casein",
+            "cobalt_nitrate_hexahydrate",
+            "luminol"
         ]
     );
 }
