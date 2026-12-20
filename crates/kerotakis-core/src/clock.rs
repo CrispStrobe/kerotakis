@@ -391,11 +391,12 @@ impl Clock for CuratedKineticsClock {
         // narration branch can `continue`, and resolved at the open
         // boundary after the reactions are told.
         let mut gas_made: Vec<(SpeciesId, f64)> = Vec::new();
-        for (reaction, moles) in crate::kinetics::advance_with_context_excluding(
+        for (reaction, moles) in crate::kinetics::advance_with_context_thermally_coupled_excluding(
             vessel,
             seconds,
             ctx.kinetic,
             &ctx.excluded_kinetic_reactions,
+            events,
         )? {
             for gas in reaction
                 .products()
@@ -408,12 +409,6 @@ impl Clock for CuratedKineticsClock {
             // coefficient this integrator advanced (PR #850, generalised).
             if let Some(energy_j) = crate::reaction_heat::kinetic_heat_released_j(reaction, moles.0)
             {
-                let from = vessel.temperature;
-                if matches!(vessel.thermal_mode, ThermalMode::Adiabatic)
-                    && vessel.heat_capacity() > 0.0
-                {
-                    vessel.temperature = Kelvin(vessel.temperature_after(energy_j));
-                }
                 if moles.0 >= crate::OBSERVABLE_MOLES {
                     push_gas_produced(events, vessel.id, reaction, moles, seconds);
                     events.push(Event::ReactionHeatReleased {
@@ -421,13 +416,6 @@ impl Clock for CuratedKineticsClock {
                         reaction: reaction.id.to_string(),
                         energy_j,
                     });
-                    if (vessel.temperature.0 - from.0).abs() > 1e-9 {
-                        events.push(Event::TemperatureChanged {
-                            vessel: vessel.id,
-                            from,
-                            to: vessel.temperature,
-                        });
-                    }
                 }
             }
             // A rate law whose heat is not priced still makes its gas: the

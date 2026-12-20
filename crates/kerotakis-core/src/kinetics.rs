@@ -3033,6 +3033,8 @@ pub struct ThermalIntegrationOptions {
     pub ambient_temperature_k: f64,
     /// Maximum explicit thermal-coupling substep, s.
     pub max_substep_seconds: f64,
+    /// Mechanical context supplied to each kinetic substep.
+    pub context: KineticContext,
 }
 
 impl Default for ThermalIntegrationOptions {
@@ -3043,6 +3045,7 @@ impl Default for ThermalIntegrationOptions {
             wall_heat_transfer_w_per_k: 0.0,
             ambient_temperature_k: 298.15,
             max_substep_seconds: 1.0,
+            context: KineticContext::default(),
         }
     }
 }
@@ -3112,7 +3115,13 @@ pub fn advance_network_thermally_coupled<'a>(
     while remaining > 1e-15 {
         let dt = remaining.min(options.max_substep_seconds);
         let before = vessel.temperature;
-        let report = advance_network_with_options(vessel, dt, network, options.integration)?;
+        let report = advance_network_with_context_and_options(
+            vessel,
+            dt,
+            network,
+            options.integration,
+            options.context,
+        )?;
         thermal_substeps += 1;
         for (i, (_, extent)) in report.extents.iter().enumerate() {
             totals[i] += extent.0;
@@ -3154,6 +3163,65 @@ pub fn advance_network_thermally_coupled<'a>(
         thermal_substeps,
         final_temperature_k: vessel.temperature.0,
     })
+}
+
+/// Thermally coupled variant of `advance_with_context_excluding`, used by
+/// the clock `wait` path so reaction heat feeds back into rates during the
+/// interval. Reactions without a `reaction_heat::KINETIC_HEATS` row carry
+/// zero explicit heat here; their existing post-integration narration still
+/// reports an unpriced heat boundary where applicable.
+pub fn advance_with_context_thermally_coupled_excluding(
+    vessel: &mut Vessel,
+    seconds: f64,
+    context: KineticContext,
+    excluded_reaction_ids: &[String],
+    events: &mut Vec<crate::ops::Event>,
+) -> Result<Vec<(&'static KineticReaction<'static>, Moles)>, IntegrationError> {
+    let override_reactions = overridden_reactions();
+    let owned: Vec<KineticReaction<'static>>;
+    let network = if override_reactions.is_some() || !excluded_reaction_ids.is_empty() {
+        let source = override_reactions.as_deref().unwrap_or(REGISTRY);
+        owned = source
+            .iter()
+            .filter(|r| !excluded_reaction_ids.iter().any(|id| id == r.id))
+            .copied()
+            .collect();
+        ReactionNetwork {
+            id: NETWORK.id,
+            reactions: &owned,
+        }
+    } else {
+        NETWORK
+    };
+    let adiabatic = matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic);
+    let enthalpies = network
+        .reactions
+        .iter()
+        .map(|r| {
+            if adiabatic {
+                -crate::reaction_heat::kinetic_heat_released_j(r, 1.0).unwrap_or(0.0)
+            } else {
+                0.0
+            }
+        })
+        .collect();
+    let options = ThermalIntegrationOptions {
+        reaction_enthalpies_j_per_mol: enthalpies,
+        context,
+        max_substep_seconds: 1.0,
+        ..ThermalIntegrationOptions::default()
+    };
+    let report = advance_network_thermally_coupled(vessel, seconds, &network, &options, events)?;
+    Ok(report
+        .extents
+        .into_iter()
+        .map(|(reaction, amount)| {
+            (
+                lookup(reaction.id).expect("kinetic reaction resolved against registry"),
+                amount,
+            )
+        })
+        .collect())
 }
 
 // ──────────────────────────────────────────────────────────────────────
