@@ -137,7 +137,7 @@ passivation curve or external dataset.
 
 - fresh full private replay: 265/265 exit 0, 552/552 MATCH, 0 gaps, 1287
   quotes verified, schema valid, support 263 full / 2 partial / 0 none; the
-  latest follow-up replay used `kero debug @ 4749c961 + sha256:23d62d31…c3f`;
+  latest follow-up replay used `kero debug @ c1194c35 + sha256:e82a24df…8410`;
 - public follow-up: targeted core integration tests (dryness/phase, liquid
   contact, honesty, residue heat capacity, electrochemistry, nonaqueous,
   thermal, C2000 T5–T7, scene/paper golden suites), core library tests,
