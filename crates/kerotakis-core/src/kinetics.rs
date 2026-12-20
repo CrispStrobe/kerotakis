@@ -3251,7 +3251,12 @@ pub fn advance_with_context_thermally_coupled_excluding(
             }
         })
         .collect();
-    if enthalpies.iter().all(|h| *h == 0.0) {
+    let energetic_reaction_active = network
+        .reactions
+        .iter()
+        .zip(&enthalpies)
+        .any(|(reaction, enthalpy)| *enthalpy != 0.0 && reaction.can_run(vessel));
+    if !energetic_reaction_active {
         let report = advance_network_with_context_and_options(
             vessel,
             seconds,
