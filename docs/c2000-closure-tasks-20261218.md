@@ -3,7 +3,7 @@
 Status: **complete** — all T1–T8 scopes closed. Private clean-room audit on
 the final local binary: **265/265 scripts exit 0, 552/552 expectations MATCH,
 0 open gap ids, 0 gap entries, 1287 evidence quotes verified, schema
-validation passes** (215 full / 50 partial support). Each task is generic and
+validation passes** (258 full / 7 partial support). Each task is generic and
 state-driven; no experiment-id branches. The private clean-room audit is the
 acceptance harness and stays outside this repository. Raw manual text/PDF
 never enters this repository.
@@ -163,8 +163,9 @@ never enters this repository.
 
 Final private audit: **265 records, 552/552 expectations MATCH, 0 open gap ids
 and 0 gap entries**, all 265 exit 0, 1287 evidence quotes verified, schema
-validation passes; support 215 full / 50 partial. Final local binary identity:
-`kero debug @ 18715ac0f9ea9d55db9bc405dcea841e450a7840 +sha256:9676f939e2806a45c1ccf22369fcdc0e9dea65fa1c006726e78204352503c0a9`.
+validation passes; support 258 full / 7 partial (after the 2026-12-20 support re-audit). Final
+local binary identity:
+`kero debug @ 6a13d007e436dd4fa40dd4cee25358d522dc83c8 +sha256:e309496643e29a9f73bce1d2de37434a3645b78d933727716730cb8d9dc7e3bb`.
 
 ## Source-attribution candidates to evaluate during T8
 
@@ -184,3 +185,10 @@ changed-package clippy, `cargo fmt --check`, `kero codex lint` exit 0, 129
 web Vitest files / 1729 tests, regenerated coverage/provenance/locale/
 lesson-prose checks, and the final local clean-room replay (265/265 exit 0,
 552/552 MATCH, 0 gaps, 1287 verified quotes, schema valid).
+
+Support re-audit (2026-12-20): see [c2000-partial-support-20261220.md](c2000-partial-support-20261220.md)
+for the 43 promotions to full, the 7 remaining partial blockers and the
+sealed-boundary thermal disclosure wording fix. Follow-up validation: fresh
+265-script replay on `6a13d007 + sha256:e3094966…e3bb`, core library 813 tests,
+CEA `did_not_ignite` 2 tests, clippy for `kerotakis-cea`/`kerotakis-core`
+libraries, `cargo fmt --check`, and preflight light.

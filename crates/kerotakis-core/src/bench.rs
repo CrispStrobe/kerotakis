@@ -1697,9 +1697,9 @@ impl Bench {
             });
             // The spark route (`combustion::flame_at_spark`) committed the
             // burn itself. A later equilibrium solver that declines the
-            // closed boundary ("no thermal chemistry has been committed")
-            // is then describing its own abstention, and printed beside a
-            // committed burn it contradicts the ledger. Drop it.
+            // closed boundary is then describing its own abstention, and
+            // printed beside a committed burn it contradicts the ledger.
+            // Drop it.
             let spark_burned = events.iter().any(|e| {
                 matches!(
                     e,

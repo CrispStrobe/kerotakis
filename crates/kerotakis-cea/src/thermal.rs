@@ -1196,7 +1196,7 @@ impl Equilibrator for ThermalEquilibrator {
                 kerotakis_core::ops::NotModelledCause::BoundaryMismatch,
                 Phrase::bare(
                     "not-modeled.cea-open-atmosphere-required",
-                    "the open-air thermal equilibrium route does not model this sealed, pressure-controlled or swept boundary; its inventory is retained and no thermal chemistry has been committed",
+                    "the open-air thermal equilibrium route does not add further equilibrium for this sealed, pressure-controlled or swept boundary; independently represented reactions and phase changes already booked are retained",
                 ),
             )]);
         }

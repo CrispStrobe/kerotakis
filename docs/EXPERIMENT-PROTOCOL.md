@@ -50,6 +50,25 @@ schema is normative; summary:
 - `verdicts[]` — `expectation`, `verdict`, `evidence` (short quote of engine output).
 - `gaps[]` — `class`, `detail`, `gap_list_id`.
 
+### Support grading
+
+Support is the scripter's coverage grade for the experiment, not the
+expectation verdict:
+
+- `full` — every expectation is demonstrated by a generic state-, inventory-,
+  phase-, transport-, optics- or thermal mechanism (including a declared,
+  domain-bounded editorial teaching rule where no measured value or rate is
+  claimed), and no caveat marks the core observed result itself as
+  provisional, missing or stranded. Shared side caveats do not erase a
+  computed observed result.
+- `partial` — at least one core observation is matched while the governing
+  process, residue state, material yield or intermediate chemistry is still
+  provisional, missing or not represented.
+- `none` — no meaningful engine support for the experiment.
+
+Support may be re-reviewed only against fresh run logs and must never be
+raised to silence a discrepancy or to bend an expectation.
+
 ### Verdict vocabulary
 
 | verdict | meaning |
