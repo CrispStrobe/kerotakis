@@ -260,6 +260,37 @@ pub static EXTRA_SPECIES: &[SpeciesData] = &[
         electrical_resistivity: None,
         provenance: "Kerotakis editorial thermal-history phase state for over-burned plaster: the same CaSO4 formula and bounded physical values as the registry's anhydrite row, distinguished only by a strongly over-heated dead-burn history that leaves the solid non-reactive/non-setting with water. No solubility, enthalpy, setting rate or new material identity is claimed",
     },
+    SpeciesData {
+        key: "PVC",
+        name: "poly(vinyl chloride) repeat unit",
+        formula: "C2H3Cl",
+        inchikey: "",
+        // C2H3Cl from IUPAC/CIAAW 2021 standard atomic weights.
+        molar_mass: 62.498,
+        // Bounded editorial solid heat capacity for the repeat-unit model.
+        heat_capacity: 60.0,
+        heat_capacity_polys: &[],
+        density: 1.38,
+        standard_phase: Phase::Solid,
+        appearance: Some("white"),
+        flame_colour: None,
+        colour: Some(Colour {
+            r: 245,
+            g: 245,
+            b: 242,
+            strength: 0.0,
+        }),
+        spectrum: None,
+        dissolution_enthalpy_kj: None,
+        dissolves_without_speciation: false,
+        aqueous_solubility_g_per_100_ml: None,
+        aqueous_solubility_g_per_100_ml_at_100c: None,
+        forms_only_above_k: None,
+        magnetic: false,
+        transitions: None,
+        electrical_resistivity: None,
+        provenance: "Kerotakis editorial polymer surrogate for unplasticised poly(vinyl chloride), booked as one C2H3Cl repeat unit the same way PVA/PE/PS polymers are booked. Molar mass from IUPAC/CIAAW 2021 atomic weights; density 1.38 g/mL and Kopp-scale Cp 60 J/(mol.K) are bounded teaching values, not a grade specification or measured thermal analysis. Thermal dehydrochlorination uses a bounded classroom onset and atom-balanced char/HCl/H2 bookkeeping, not a measured rate law or product distribution",
+    },
 ];
 
 pub(crate) fn species_data(key: &str) -> Option<&'static SpeciesData> {
@@ -1693,6 +1724,84 @@ fn release_staged_carbonate_gas(vessel: &mut Vessel, seconds: f64, events: &mut 
     });
 }
 
+/// Bounded onset for halogenated-polymer dehydrohalogenation. The table is
+/// the extension point: any C/H/Cl polymer species with a known formula gets
+/// atom-balanced char + HCl + H2 bookkeeping; in the presence of Ca(OH)2 the
+/// HCl is captured as CaCl2 + water. This is an editorial classroom threshold,
+/// not a measured TGA onset or dehydrochlorination rate law.
+pub const DEHYDROHALOGENATION_ROWS: &[(&str, f64)] = &[("PVC", 423.15)];
+
+fn dehydrohalogenated_polymers(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+    let mut moved = false;
+    for &(polymer, onset_k) in DEHYDROHALOGENATION_ROWS {
+        if vessel.temperature.0 < onset_k {
+            continue;
+        }
+        let polymer_moles = solid(vessel, polymer);
+        if polymer_moles <= TRACE {
+            continue;
+        }
+        let Some(data) = crate::species::lookup_key(polymer) else {
+            continue;
+        };
+        let Ok(formula) = crate::stoich::parse_formula(data.formula) else {
+            continue;
+        };
+        let carbon_per_unit = formula.counts.get("C").copied().unwrap_or(0.0);
+        let hydrogen_per_unit = formula.counts.get("H").copied().unwrap_or(0.0);
+        let chlorine_per_unit = formula.counts.get("Cl").copied().unwrap_or(0.0);
+        if carbon_per_unit <= 0.0
+            || chlorine_per_unit <= 0.0
+            || hydrogen_per_unit < chlorine_per_unit
+        {
+            continue;
+        }
+        let hcl = polymer_moles * chlorine_per_unit;
+        let h2 = polymer_moles * (hydrogen_per_unit - chlorine_per_unit) / 2.0;
+        let carbon = polymer_moles * carbon_per_unit;
+        let caoh2 = moles(
+            vessel,
+            "Ca(OH)2",
+            &[Phase::Solid, Phase::Liquid, Phase::Aqueous],
+        );
+        let captured = (hcl / 2.0).min(caoh2);
+        withdraw_any(vessel, polymer, polymer_moles, &[Phase::Solid]);
+        vessel.deposit(SpeciesId::new("C"), Moles(carbon), Phase::Solid);
+        if captured > TRACE {
+            let got = withdraw_any(
+                vessel,
+                "Ca(OH)2",
+                captured,
+                &[Phase::Solid, Phase::Liquid, Phase::Aqueous],
+            );
+            vessel.deposit(SpeciesId::new("CaCl2"), Moles(got), Phase::Solid);
+            let water = 2.0 * got;
+            if vessel.temperature.0 >= 373.15 {
+                release_thermal_gas(vessel, "water", water, events);
+            } else {
+                vessel.deposit(SpeciesId::new("water"), Moles(water), Phase::Liquid);
+            }
+            event_reaction(
+                vessel,
+                events,
+                "2 (C2H3Cl)n + Ca(OH)2 → 4n C + CaCl2 + 2n H2O + 2n H2",
+            );
+        }
+        let remaining_hcl = (hcl - 2.0 * captured).max(0.0);
+        if remaining_hcl > TRACE {
+            release_thermal_gas(vessel, "HCl", remaining_hcl, events);
+            event_reaction(vessel, events, "(C2H3Cl)n → 2n C + n HCl + n H2");
+        } else if captured <= TRACE {
+            event_reaction(vessel, events, "(C2H3Cl)n → 2n C + n HCl + n H2");
+        }
+        if h2 > TRACE {
+            release_thermal_gas(vessel, "H2", h2, events);
+        }
+        moved = true;
+    }
+    moved
+}
+
 /// Main pre-aqueous transform pass. Returns true when anything moved so the
 /// curated solver can iterate to completion.
 pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
@@ -1717,6 +1826,7 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     moved |= calcium_sulfate_dehydration(vessel, events);
     moved |= sucrose_pyrolysis(vessel, events);
     moved |= dry_carbohydrate_char(vessel, events);
+    moved |= dehydrohalogenated_polymers(vessel, events);
     moved |= protein_thermal_and_alkali(vessel, events);
     moved |= boiling_temporary_hardness(vessel, events);
     moved |= carbonic_acid_thermal_degas(vessel, events);
@@ -1797,6 +1907,7 @@ pub fn fires(vessel: &Vessel) -> bool {
         || (t >= 373.15 && has("gypsum", &[Phase::Solid]))
         || (t >= 450.0 && has("sucrose", &[Phase::Solid]))
         || (t >= 650.0 && has("caramel", &[Phase::Liquid]))
+        || (t >= 423.15 && has("PVC", &[Phase::Solid]))
         || (t >= 473.15 && (has("starch", &[Phase::Solid]) || has("citric_acid", &[Phase::Solid])))
         || vessel
             .unresolved_materials
