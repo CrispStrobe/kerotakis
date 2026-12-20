@@ -333,7 +333,14 @@ known `PVC` material gap in ch19/exp273) and no blind regrade was performed.
 The follow-up adds a formula-driven halogenated-polymer dehydrohalogenation
 table, PVC repeat-unit species/material recipe and Ca(OH)2 HCl capture; the
 corrected C3000 exp273 script now exits 0 with 99.3 µmol white AgCl dissolving
-in thiosulfate. Full 333-script C3000 regrade remains pending.
+in thiosulfate. The routes were generalized further: reducing-sugar copper
+stoichiometry now derives from any solid Cu_a C_b H_h O_o basic formula, and
+alkaline sugar-bound Cu(OH)2 moves into the dissolved copper/base pool through
+a post-aqueous equilibrator (E110 inventory now matches its clear complex,
+not merely hidden appearance); C/H/Cl solid polymers are auto-discovered for
+dehydrohalogenation instead of only a PVC row. Final C1000 replay: 126/126 exit
+0, 253 verified quotes; C2000: 265/265 exit 0, 552/552 MATCH, 1287 quotes,
+263 full / 2 partial. Full 333-script C3000 regrade remains pending.
 
 ## C1000 kit-audit engine fixes (2026-12-16)
 

@@ -413,8 +413,8 @@ A bounded editorial PVC repeat-unit species (`PVC`, C2H3Cl) and material recipe
 were added to support the generic halogenated-polymer route. Heating any listed
 C/H/Cl polymer above its editorial dehydrohalogenation onset derives the
 stoichiometry from its formula and books carbon char, HCl and H2; Ca(OH)2
-present in the vessel captures HCl as CaCl2 and water. The extension table is
-`thermal_chemistry::DEHYDROHALOGENATION_ROWS`; the PVC thresholds (423.15 K)
+present in the vessel captures HCl as CaCl2 and water. The route auto-discovers any solid C/H/Cl polymer species by formula and uses
+`thermal_chemistry::DEHYDROHALOGENATION_ROWS` for explicit onset overrides; the PVC thresholds (423.15 K)
 and physical constants are project-authored classroom teaching values, not a
 measured TGA curve, grade specification or reaction rate law. This introduced
 no new third-party data or licence boundary.
