@@ -232,13 +232,6 @@ pub const ORGANIC_SOLUBILITY: &[OrganicSolubility] = &[
         source: "NO SOURCE IS CLAIMED; withdrawn 2026-09-13, see OrganicSolubility. The magnitude: Cu(OH)2 insoluble in ethanol ('i')",
     },
     OrganicSolubility {
-        solute: "CuO",
-        solvent: "ethanol",
-        g_per_100ml: 0.0,
-        provenance: SolubilityProvenance::Withdrawn,
-        source: "NO SOURCE IS CLAIMED; withdrawn 2026-09-13, see OrganicSolubility. The magnitude: CuO insoluble in ethanol ('i')",
-    },
-    OrganicSolubility {
         solute: "MgO",
         solvent: "ethanol",
         g_per_100ml: 0.0,
@@ -604,6 +597,13 @@ pub const INERT_IN_SOLVENT: &[(&str, &str, &str)] = &[
         "manganese dioxide is an insoluble oxide; it sits as a brown-black \
          precipitate in ethanol unchanged",
     ),
+    (
+        "CuO",
+        "ethanol",
+        "copper(II) oxide is an insoluble solid oxide at bench temperature; \
+         it sits unchanged in cold ethanol, while hot ethanol contact follows \
+         the separate explicit solid-contact reduction route",
+    ),
     // ── hexane ──────────────────────────────────────────────────────
     (
         "Zn",
@@ -959,7 +959,7 @@ pub(crate) fn solubility_boundaries(vessel: &Vessel, solvent: &str) -> Vec<Event
             let (key, english) = match row.provenance {
                 SolubilityProvenance::Withdrawn => (
                     "not-modeled.withdrawn-organic-solubility",
-                    "{solute} in {solvent}: the legacy solubility value has withdrawn provenance and no supported replacement. Reported dissolved amounts, phase partition and dependent reaction yields are provisional, not validated predictions; organic electrolyte speciation and activities are not modeled",
+                    "{solute} in {solvent}: the legacy solubility value has withdrawn provenance and no supported replacement. No dissolution is booked from that withdrawn value; quantities or yields that depend on that dissolution remain provisional and are not validated predictions. Independent heterogeneous routes that consume the solid directly are not made provisional by this row; organic electrolyte speciation and activities are not modeled",
                 ),
                 SolubilityProvenance::EditorialEstimate => (
                     "not-modeled.editorial-organic-solubility",
@@ -1150,13 +1150,13 @@ mod provenance_tests {
 
     #[test]
     fn every_unvalidated_pair_reports_one_boundary_for_split_phases() {
-        assert_eq!(ORGANIC_SOLUBILITY.len(), 66);
+        assert_eq!(ORGANIC_SOLUBILITY.len(), 65);
         assert_eq!(
             ORGANIC_SOLUBILITY
                 .iter()
                 .filter(|row| row.provenance == SolubilityProvenance::Withdrawn)
                 .count(),
-            65
+            64
         );
         assert_eq!(
             ORGANIC_SOLUBILITY

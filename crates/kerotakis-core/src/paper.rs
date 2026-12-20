@@ -102,7 +102,7 @@ pub fn mobile_phase(vessel: &Vessel) -> crate::instrument::MobilePhase {
 /// Whether this solid is deliberately not painted as a visible pile on paper.
 /// Dried copper sulfate writing is an invisible ink until developed.
 pub fn hides_solid_deposit(vessel: &Vessel, species: &str) -> bool {
-    is_paper(vessel) && matches!(species, "CuSO4")
+    is_paper(vessel) && matches!(species, "CuSO4" | "Fe2(SO4)3")
 }
 
 fn spot_role(reagent: &str, vessel: &Vessel) -> &'static str {
@@ -382,7 +382,10 @@ fn has_iron(vessel: &Vessel) -> bool {
         || vessel.contents.iter().any(|p| {
             p.phase == Phase::Solid
                 && p.moles.0 > crate::OBSERVABLE_MOLES
-                && p.species.0 == "Prussian_blue"
+                && matches!(
+                    p.species.0.as_str(),
+                    "Prussian_blue" | "Fe2(SO4)3" | "FeSO4"
+                )
         })
 }
 

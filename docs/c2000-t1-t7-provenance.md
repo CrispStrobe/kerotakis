@@ -392,3 +392,17 @@ and updated the shared CEA sealed-boundary disclosure (EN/DE/FR) so it no
 longer claims no thermal chemistry was committed when an explicit thermal
 route had already booked a phase change. See
 [c2000-partial-support-20261220.md](c2000-partial-support-20261220.md).
+
+### Generic-foundation support pass (2026-12-20)
+
+This pass imported no new external numerical data. It used existing bulk
+registry identities (including Fe2(SO4)3) in the dry-down salt lookup, vented
+dissolved gases/volatile mineral acids and neutralised acid-carbonate residues,
+added editorial LikeIon("Fe+2") optical rows for Fe(II) sulfate/hydroxo/
+carbonato complexes, declared a bounded carbonate-electrolyte passivation
+domain for iron anodes (pH 7.0–12.5 with carbonate/bicarbonate present), moved
+CuO/ethanol from the withdrawn organic-solubility table into the declared
+inert-solid teaching rules (64 withdrawn + 1 editorial rows remain), and
+clarified that withdrawn-solubility warnings apply only to values or yields
+depending on the withdrawn dissolution. See
+[c2000-partial-support-20261220.md](c2000-partial-support-20261220.md).

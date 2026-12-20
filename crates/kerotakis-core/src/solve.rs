@@ -2829,7 +2829,8 @@ impl Equilibrator for StateEquilibrator {
             let dry = !vessel
                 .contents
                 .iter()
-                .any(|p| p.species == solvent && p.phase == Phase::Liquid);
+                .any(|p| p.species == solvent && p.phase == Phase::Liquid)
+                && !vessel.contents.iter().any(|p| p.phase == Phase::Liquid);
             if dry {
                 // The decidable residue is booked first (`dryness`); only
                 // what remains is named stranded.

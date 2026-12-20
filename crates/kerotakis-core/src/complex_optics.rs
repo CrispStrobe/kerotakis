@@ -286,6 +286,36 @@ pub const TABLE: &[ComplexColour] = &[
         bands: &[],
         basis: Basis::LikeIon("Fe+2"),
     },
+    ComplexColour {
+        species: "FeSO4",
+        bands: &[],
+        basis: Basis::LikeIon("Fe+2"),
+    },
+    ComplexColour {
+        species: "FeHSO4+",
+        bands: &[],
+        basis: Basis::LikeIon("Fe+2"),
+    },
+    ComplexColour {
+        species: "FeHCO3+",
+        bands: &[],
+        basis: Basis::LikeIon("Fe+2"),
+    },
+    ComplexColour {
+        species: "FeCO3",
+        bands: &[],
+        basis: Basis::LikeIon("Fe+2"),
+    },
+    ComplexColour {
+        species: "Fe(OH)2",
+        bands: &[],
+        basis: Basis::LikeIon("Fe+2"),
+    },
+    ComplexColour {
+        species: "Fe(OH)3-",
+        bands: &[],
+        basis: Basis::LikeIon("Fe+2"),
+    },
     // --- cobalt(II) and nickel(II)
     ComplexColour {
         species: "Co+2",

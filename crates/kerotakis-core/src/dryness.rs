@@ -102,7 +102,7 @@ pub fn salt_of(cation: &str, anion: &str) -> Option<(&'static str, f64, f64)> {
     for (el, n) in &a.counts {
         *target.entry(el.clone()).or_default() += n * na;
     }
-    species::registry().iter().find_map(|candidate| {
+    species::all_species().iter().find_map(|candidate| {
         if candidate.standard_phase != Phase::Solid
             || crate::phase_route::split_hydrate(candidate.formula).is_some()
             || crate::phase_route::is_condensed_gas(candidate.key)
@@ -112,6 +112,150 @@ pub fn salt_of(cation: &str, anion: &str) -> Option<(&'static str, f64, f64)> {
         let f = parse_formula(candidate.formula).ok()?;
         (f.charge == 0.0 && same_counts(&f, &target)).then_some((candidate.key, nc, na))
     })
+}
+
+/// A gaseous neutral molecule with the exact element counts of `target`
+/// (charge zero). Used only for species the dry residue must release rather
+/// than book as a solid (dissolved CO2 and volatile mineral acids).
+fn gas_with_counts(target: &std::collections::BTreeMap<String, f64>) -> Option<&'static str> {
+    species::all_species().iter().find_map(|candidate| {
+        if crate::phase_route::is_condensed_gas(candidate.key) {
+            return None;
+        }
+        let f = parse_formula(candidate.formula).ok()?;
+        (f.charge == 0.0 && same_counts(&f, target)).then_some(candidate.key)
+    })
+}
+
+fn acid_gas_for(anion_key: &str) -> Option<&'static str> {
+    let a = formula_of(anion_key)?;
+    if a.charge >= 0.0 {
+        return None;
+    }
+    let mut target = a.counts.clone();
+    *target.entry("H".to_string()).or_default() += 1.0;
+    gas_with_counts(&target)
+}
+
+/// Remaining aqueous gas molecules (`CO2(aq)` etc.) leave to the gas
+/// boundary when the last water is removed instead of staying filed aqueous.
+fn vent_dissolved_gases(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+    let mut moved = false;
+    let vented: Vec<(String, f64)> = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.moles.0 > TRACE)
+        .filter_map(|p| {
+            let key = p.species.0.as_str();
+            let gas_key = key.strip_suffix("(aq)")?;
+            let data = species::lookup(&SpeciesId::new(gas_key))?;
+            (data.standard_phase == Phase::Gas).then(|| (gas_key.to_string(), p.moles.0))
+        })
+        .collect();
+    for (key, amount) in vented {
+        let sid = SpeciesId::new(key.as_str());
+        let aq_key = format!("{key}(aq)");
+        let removed = vessel
+            .withdraw_phase(&SpeciesId::new(&aq_key), Moles(amount), Phase::Aqueous)
+            .0;
+        if removed > TRACE {
+            crate::gas_boundary::release(vessel, sid, Moles(removed), events);
+            moved = true;
+        }
+    }
+    moved
+}
+
+fn carbonate_protons_needed(key: &str) -> Option<f64> {
+    let f = formula_of(key)?;
+    let c = *f.counts.get("C")?;
+    let o = *f.counts.get("O")?;
+    if (c - 1.0).abs() > 1e-9 || (o - 3.0).abs() > 1e-9 {
+        return None;
+    }
+    let h = f.counts.get("H").copied().unwrap_or(0.0);
+    if f.charge > -0.5 || f.charge < -2.5 || (h - (2.0 + f.charge)).abs() > 1e-9 {
+        return None;
+    }
+    Some(-f.charge)
+}
+
+/// A dry, hot residue cannot keep free protons paired with chloride or
+/// carbonate as aqueous ions. Phase-transfer simple volatile acid gases and
+/// neutralise acid/carbonate to CO2 + water vapour; only genuinely
+/// undecidable reciprocal salt mixtures remain stranded.
+fn neutralise_dry_acidity(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+    let mut moved = false;
+    let h_key = SpeciesId::new("H+");
+    let amount_of = |v: &Vessel, key: &str| -> f64 {
+        v.contents
+            .iter()
+            .filter(|p| p.phase == Phase::Aqueous && p.species.0 == key)
+            .map(|p| p.moles.0)
+            .sum()
+    };
+    // Simple volatile mineral acids first (HCl, HBr, HNO3...).
+    let acids: Vec<String> = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.moles.0 > TRACE)
+        .filter_map(|p| {
+            let key = p.species.0.as_str();
+            if species::is_acid_base_basis(key) || carbonate_protons_needed(key).is_some() {
+                return None;
+            }
+            acid_gas_for(key).map(|_| key.to_string())
+        })
+        .collect();
+    for anion in acids {
+        let Some(acid) = acid_gas_for(&anion) else {
+            continue;
+        };
+        let h = amount_of(vessel, "H+");
+        let a = amount_of(vessel, &anion);
+        let n = h.min(a);
+        if n <= TRACE {
+            continue;
+        }
+        vessel.withdraw_phase(&h_key, Moles(n), Phase::Aqueous);
+        vessel.withdraw_phase(&SpeciesId::new(&anion), Moles(n), Phase::Aqueous);
+        crate::gas_boundary::release(vessel, SpeciesId::new(acid), Moles(n), events);
+        moved = true;
+    }
+    // Acid + bicarbonate/carbonate -> CO2(g) + H2O(g).
+    let carbonates: Vec<(String, f64)> = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.moles.0 > TRACE)
+        .filter_map(|p| {
+            let needed = carbonate_protons_needed(&p.species.0)?;
+            (needed > 0.0).then(|| (p.species.0.clone(), needed))
+        })
+        .collect();
+    for (anion, needed) in carbonates {
+        let h = amount_of(vessel, "H+");
+        let a = amount_of(vessel, &anion);
+        let n = a.min(h / needed);
+        if n <= TRACE {
+            continue;
+        }
+        vessel.withdraw_phase(&h_key, Moles(n * needed), Phase::Aqueous);
+        vessel.withdraw_phase(&SpeciesId::new(&anion), Moles(n), Phase::Aqueous);
+        crate::gas_boundary::release(vessel, SpeciesId::new("CO2"), Moles(n), events);
+        crate::gas_boundary::release(vessel, SpeciesId::new("water"), Moles(n), events);
+        moved = true;
+    }
+    // Residual acid/base neutralisation (H+ + OH- -> water vapour).
+    let h = amount_of(vessel, "H+");
+    let oh = amount_of(vessel, "OH-");
+    let n = h.min(oh);
+    if n > TRACE {
+        vessel.withdraw_phase(&h_key, Moles(n), Phase::Aqueous);
+        vessel.withdraw_phase(&SpeciesId::new("OH-"), Moles(n), Phase::Aqueous);
+        crate::gas_boundary::release(vessel, SpeciesId::new("water"), Moles(n), events);
+        moved = true;
+    }
+    moved
 }
 
 /// What [`crystallise_to_dryness`] did.
@@ -233,6 +377,9 @@ pub fn crystallise_to_dryness(vessel: &mut Vessel) -> DryResidue {
             }
         }
     }
+
+    vent_dissolved_gases(vessel, &mut out.events);
+    neutralise_dry_acidity(vessel, &mut out.events);
 
     if !booked.is_empty() {
         out.events.push(Event::not_modeled(

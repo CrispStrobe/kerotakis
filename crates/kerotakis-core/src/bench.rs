@@ -4510,7 +4510,8 @@ impl Bench {
                     // beaker can dry to more than one set of salts, and
                     // guessing one would be inventing a result. So it says
                     // what it is holding and what it cannot decide.
-                    let dry = v.moles_of(&water).0 <= 0.0;
+                    let dry = v.moles_of(&water).0 <= 0.0
+                        && !v.contents.iter().any(|p| p.phase == Phase::Liquid);
                     if dry {
                         if let Some(mark) = v.lemon_paper_mark.as_mut() {
                             if !mark.dry {
