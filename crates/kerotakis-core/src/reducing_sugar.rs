@@ -163,6 +163,53 @@ fn dissolved(vessel: &Vessel, key: &str) -> f64 {
     phase_moles(vessel, key, Phase::Aqueous) + phase_moles(vessel, key, Phase::Liquid)
 }
 
+/// Aqueous copper(II) species, including carbonate/hydroxo/citrate complexes
+/// the aqueous solver may report instead of free Cu+2. The reducing-sugar
+/// route operates on the total dissolved copper(II) pool, not only on the
+/// free-ion alias.
+fn aqueous_copper_moles(vessel: &Vessel) -> f64 {
+    vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.species.0.starts_with("Cu"))
+        .map(|p| p.moles.0)
+        .sum()
+}
+
+/// Withdraw mol of copper atoms from the aqueous Cu(II) pool, taking each
+/// species in proportion only as needed until the requested amount is met.
+fn withdraw_aqueous_copper(vessel: &mut Vessel, mut moles: f64) -> f64 {
+    let mut keys: Vec<String> = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.species.0.starts_with("Cu"))
+        .map(|p| p.species.0.clone())
+        .collect();
+    keys.sort();
+    keys.dedup();
+    let requested = moles;
+    for key in keys {
+        if moles <= TRACE {
+            break;
+        }
+        let available: f64 = vessel
+            .contents
+            .iter()
+            .filter(|p| p.phase == Phase::Aqueous && p.species.0 == key)
+            .map(|p| p.moles.0)
+            .sum();
+        let take = available.min(moles);
+        if take <= TRACE {
+            continue;
+        }
+        let got = vessel
+            .withdraw_phase(&SpeciesId::new(key.as_str()), Moles(take), Phase::Aqueous)
+            .0;
+        moles -= got;
+    }
+    (requested - moles).max(0.0)
+}
+
 fn has_water(vessel: &Vessel) -> bool {
     phase_moles(vessel, "water", Phase::Liquid) > TRACE
 }
@@ -192,9 +239,11 @@ fn buffered_citrate_copper(vessel: &Vessel) -> bool {
     if !has_water(vessel) || sugar_moles(vessel) <= TRACE {
         return false;
     }
-    let has_copper = dissolved(vessel, "Cu+2") > TRACE
+    let has_copper = aqueous_copper_moles(vessel) > TRACE
         || phase_moles(vessel, "Cu(OH)2", Phase::Solid) > TRACE
-        || phase_moles(vessel, "CuO", Phase::Solid) > TRACE;
+        || phase_moles(vessel, "CuO", Phase::Solid) > TRACE
+        || phase_moles(vessel, "Cu2(OH)2CO3", Phase::Solid) > TRACE
+        || phase_moles(vessel, "azurite", Phase::Solid) > TRACE;
     let has_citrate = vessel.contents.iter().any(|p| {
         matches!(p.phase, Phase::Aqueous | Phase::Liquid)
             && p.moles.0 > TRACE
@@ -295,15 +344,17 @@ fn copper_extent(vessel: &Vessel) -> f64 {
     if !alkaline(vessel) {
         return 0.0;
     }
-    let solid =
-        phase_moles(vessel, "Cu(OH)2", Phase::Solid) + phase_moles(vessel, "CuO", Phase::Solid);
+    let solid = phase_moles(vessel, "Cu(OH)2", Phase::Solid)
+        + phase_moles(vessel, "CuO", Phase::Solid)
+        + 2.0 * phase_moles(vessel, "Cu2(OH)2CO3", Phase::Solid)
+        + 3.0 * phase_moles(vessel, "azurite", Phase::Solid);
     let base_limit = if buffered_citrate_copper(vessel) && base_moles(vessel) <= TRACE {
         f64::INFINITY
     } else {
         base_moles(vessel) / 2.0
     };
-    let ion = phase_moles(vessel, "Cu+2", Phase::Aqueous).min(base_limit);
-    sugar_moles(vessel).min((solid + ion) / 2.0)
+    let aqueous = aqueous_copper_moles(vessel).min(2.0 * base_limit);
+    sugar_moles(vessel).min((solid + aqueous) / 2.0)
 }
 
 fn silver_extent(vessel: &Vessel) -> f64 {
@@ -361,18 +412,63 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
             });
             left -= x;
         }
+        // Basic copper carbonate solids hold copper(II) that becomes
+        // available when a carbonate-buffered Fehling/Benedict mixture is
+        // heated: malachite and azurite reduce through the same two-electron
+        // sugar oxidation and release their carbonate as CO2.
+        for (source, copper_per_formula, co2_per_x, water_per_x, equation) in [
+            (
+                "Cu2(OH)2CO3",
+                2.0,
+                1.0,
+                1.0,
+                "Cu₂(OH)₂CO₃ + C₆H₁₂O₆ → C₆H₁₂O₇ + Cu₂O↓ + CO₂↑ + H₂O",
+            ),
+            (
+                "azurite",
+                3.0,
+                4.0 / 3.0,
+                2.0 / 3.0,
+                "2 Cu₃(OH)₂(CO₃)₂ + 3 C₆H₁₂O₆ → 3 C₆H₁₂O₇ + 3 Cu₂O↓ + 4 CO₂↑ + 2 H₂O",
+            ),
+        ] {
+            let available = phase_moles(vessel, source, Phase::Solid) * copper_per_formula / 2.0;
+            let x = left.min(available);
+            if x <= TRACE {
+                continue;
+            }
+            let (mono, maltose, lactose) = withdraw_sugar_split(vessel, x);
+            vessel.withdraw_phase(
+                &SpeciesId::new(source),
+                Moles(2.0 * x / copper_per_formula),
+                Phase::Solid,
+            );
+            deposit_oxidised(vessel, mono, maltose, lactose);
+            vessel.deposit(SpeciesId::new("Cu2O"), Moles(x), Phase::Solid);
+            let co2 = co2_per_x * x;
+            if co2 > TRACE {
+                crate::gas_boundary::release(vessel, SpeciesId::new("CO2"), Moles(co2), events);
+            }
+            let water_out = water_per_x * x;
+            if water_out > TRACE {
+                vessel.deposit(SpeciesId::new("water"), Moles(water_out), Phase::Liquid);
+            }
+            events.push(Event::ReactionOccurred {
+                vessel: vessel.id,
+                equation: equation.to_string(),
+            });
+            left -= x;
+        }
         let buffered = buffered_citrate_copper(vessel);
         let base_limit = if buffered && base_moles(vessel) <= TRACE {
             f64::INFINITY
         } else {
             base_moles(vessel) / 4.0
         };
-        let x = left
-            .min(phase_moles(vessel, "Cu+2", Phase::Aqueous) / 2.0)
-            .min(base_limit);
+        let x = left.min(aqueous_copper_moles(vessel) / 2.0).min(base_limit);
         if x > TRACE {
             let (mono, maltose, lactose) = withdraw_sugar_split(vessel, x);
-            vessel.withdraw_phase(&SpeciesId::new("Cu+2"), Moles(2.0 * x), Phase::Aqueous);
+            withdraw_aqueous_copper(vessel, 2.0 * x);
             let mut missing_base = 4.0 * x;
             for key in [BASE_EQUIVALENTS, "OH-"] {
                 if missing_base <= TRACE {
@@ -542,6 +638,22 @@ mod tests {
         assert!((phase_moles(&v, "NH4+", Phase::Aqueous) - 0.0003).abs() < 1e-12);
         assert!(!fires(&tollens("sucrose", 0.002)));
         assert!(!fires(&tollens("glucose", 0.0)));
+    }
+
+    #[test]
+    fn carbonate_held_copper_reduces_to_cuprous_oxide() {
+        // Malachite is the copper(II) reservoir left after carbonate addition
+        // to a copper(II) solution; it must still enter the reducing-sugar
+        // route rather than starving the test.
+        let mut v = fehling("glucose");
+        v.contents.retain(|p| p.species.0 != "Cu(OH)2");
+        v.deposit(SpeciesId::new("Cu2(OH)2CO3"), Moles(0.00025), Phase::Solid);
+        v.deposit(SpeciesId::new("Cu(CO3)2-2"), Moles(0.0005), Phase::Aqueous);
+        let mut events = Vec::new();
+        assert!(apply(&mut v, &mut events));
+        assert!(phase_moles(&v, "Cu2(OH)2CO3", Phase::Solid) < 1e-12);
+        assert!(aqueous_copper_moles(&v) < 1e-12);
+        assert!((phase_moles(&v, "Cu2O", Phase::Solid) - 0.0005).abs() < 1e-12);
     }
 
     #[test]

@@ -779,7 +779,7 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
                 "look.paper-cell-copper-ammine-blue",
                 "the greenish copper spot on the damp paper towel turns bright blue as the copper-ammonia compound forms around the contact, weak at first and then increasingly distinct",
             ));
-        } else if dissolved_copper && ferro {
+        } else if (dissolved_copper || paper_copper_contact) && ferro {
             out.push(Phrase::bare(
                 "look.paper-cell-copper-imprint",
                 "a greenish imprint of dissolved copper appears under the copper contact and turns brownish-red where hexacyanoferrate solution reaches it",

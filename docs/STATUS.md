@@ -318,6 +318,19 @@ license boundary was introduced. Public follow-up checks passed:
 integration suites, clippy for changed crates, and
 `tools/preflight.sh --light --no-clippy`.
 
+Post-closure clean-room follow-up (2026-12-20): after the C1000 rerun
+exposed a reducing-sugar regression, `reducing_sugar.rs` now includes aqueous
+Cu(II) complexes and basic copper carbonate solids (malachite/azurite) in the
+copper inventory and reduction equations; `appearance.rs` keeps the local deep
+Berlin blue zone visible around solid iron alongside a trace-green
+ferrocyanide filtrate; `paper.rs` treats the electrochemical paper-cell copper
+contact as a dissolved-copper source for the brownish-red hexacyanoferrate
+imprint. C1000 rerun: 126/126 exit 0, 254 evidence quotes verified (0 missing).
+C2000 replay on the resulting binary `kero debug @ 4749c961 + sha256:23d62d31…c3f`:
+265/265 exit 0, 552/552 MATCH, 1287 quotes verified, 0 gaps, 263 full / 2 partial.
+C3000 rerun on the earlier `747762eb` Linux build: 332/333 exit 0 (only the
+known `PVC` material gap in ch19/exp273) and no blind regrade was performed.
+
 ## C1000 kit-audit engine fixes (2026-12-16)
 
 A private clean-room replay of the Kosmos Chem C1000 manual (126 numbered

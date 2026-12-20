@@ -1139,6 +1139,18 @@ fn describe(
                     "hexacyanoferrate(II) solution gives a slightly green colour in the filtrate from the trace dissolved iron",
                 ));
             }
+            // A bulk trace-green filtrate can coexist with local deep Berlin
+            // blue where a solid iron piece supplies iron at its surface.
+            if vessel.contents.iter().any(|p| {
+                p.phase == Phase::Solid
+                    && p.moles.0 > crate::OBSERVABLE_MOLES
+                    && p.species.0 == "Fe"
+            }) {
+                parts.push(Phrase::bare(
+                    "look.berlin-blue-in-liquid",
+                    "a deep Berlin blue colour spreads through the liquid around the iron",
+                ));
+            }
         } else {
             parts.push(Phrase::bare(
                 "look.berlin-blue-in-liquid",
