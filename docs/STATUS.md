@@ -326,7 +326,7 @@ Berlin blue zone visible around solid iron alongside a trace-green
 ferrocyanide filtrate; `paper.rs` treats the electrochemical paper-cell copper
 contact as a dissolved-copper source for the brownish-red hexacyanoferrate
 imprint. C1000 rerun: 126/126 exit 0, 254 evidence quotes verified (0 missing).
-C2000 replay on the resulting binary `kero debug @ 4749c961 + sha256:23d62d31…c3f`:
+Final C2000 replay after the PVC/dehydrohalogenation merge uses `kero debug @ c1194c35 + sha256:e82a24df…8410`:
 265/265 exit 0, 552/552 MATCH, 1287 quotes verified, 0 gaps, 263 full / 2 partial.
 C3000 rerun on the earlier `747762eb` Linux build: 332/333 exit 0 (only the
 known `PVC` material gap in ch19/exp273) and no blind regrade was performed.
