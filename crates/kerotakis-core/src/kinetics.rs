@@ -1835,6 +1835,49 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         source_ids: &["kerotakis:kinetics:iron-two-air-oxidation"],
         provenance: "C1000 E073: a saved iron(II) solution with hexacyanoferrate(II) turns blue on standing in air; the blue Prussian blue colour is the visible product of iron(II) oxidation. Bounded classroom detection kinetics, not a measured rate law",
     },
+    KineticReaction {
+        id: "permanganate-sucrose",
+        equation: "5 C₁₂H₂₂O₁₁ + 48 KMnO₄ + 144 H⁺ → 60 CO₂↑ + 48 Mn²⁺ + 48 K⁺ + 127 H₂O",
+        stoichiometry: &[
+            StoichiometricTerm { species: "sucrose", coefficient: -5.0, phase: Phase::Aqueous },
+            StoichiometricTerm { species: "KMnO4", coefficient: -48.0, phase: Phase::Solid },
+            StoichiometricTerm { species: PROTON, coefficient: -144.0, phase: Phase::Aqueous },
+            StoichiometricTerm { species: "CO2", coefficient: 60.0, phase: Phase::Gas },
+            StoichiometricTerm { species: "Mn+2", coefficient: 48.0, phase: Phase::Aqueous },
+            StoichiometricTerm { species: "K+", coefficient: 48.0, phase: Phase::Aqueous },
+            StoichiometricTerm { species: "water", coefficient: 127.0, phase: Phase::Liquid },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        forward: RateExpression {
+            orders: &[OrderTerm {
+                species: "KMnO4",
+                phase: Some(Phase::Solid),
+                order: 0.0,
+            }],
+            arrhenius: RateLaw {
+                pre_exponential: 2.0e13,
+                temperature_exponent: 0.0,
+                activation_energy: 100_000.0,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "bounded classroom acid permanganate/sucrose rate; zero-order in solid permanganate until it is consumed, with temperature feedback from exothermic sugar oxidation",
+        },
+        uncertainty: Uncertainty {
+            relative: None,
+            note: "the lumped rate constant and zero-order approximation are editorial classroom values, not a measured kinetic mechanism; intermediate Mn(V)/Mn(IV) and autocatalytic MnO2 are not resolved",
+        },
+        source_ids: &["kerotakis:kinetics:permanganate-sucrose"],
+        provenance: "C2000 E084: balanced school redox stoichiometry and bounded exothermic teaching heat (5600 kJ per mol sucrose, same order as combustion). The rate is a declared classroom lumped rate/intake model, not a measured rate law; intermediate manganese species and heterogeneous autocatalysis are deliberately outside the claim",
+    },
 ];
 
 thread_local! {
