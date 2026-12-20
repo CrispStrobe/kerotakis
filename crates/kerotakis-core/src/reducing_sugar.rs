@@ -214,6 +214,65 @@ fn has_water(vessel: &Vessel) -> bool {
     phase_moles(vessel, "water", Phase::Liquid) > TRACE
 }
 
+/// One non-canonical copper(II) basic solid the route can reduce, described
+/// by its formula stoichiometry: Cu_a C_b H_h O_o with
+/// o = a + 2b + h/2 (hydroxide/oxide/carbonate/hydroxycarbonate family).
+/// Reducing one formula unit books a/2 Cu2O, b CO2 and h/2 H2O.
+struct CopperHydroxySolid {
+    key: String,
+    formula: String,
+    moles: f64,
+    copper: f64,
+    carbon: f64,
+    hydrogen: f64,
+}
+
+fn copper_hydroxy_solids(vessel: &Vessel) -> Vec<CopperHydroxySolid> {
+    let mut totals: std::collections::BTreeMap<String, f64> = std::collections::BTreeMap::new();
+    for p in &vessel.contents {
+        if p.phase != Phase::Solid || p.moles.0 <= TRACE {
+            continue;
+        }
+        let key = p.species.0.as_str();
+        if key == "Cu" || key == "Cu2O" || key == "Cu(OH)2" || key == "CuO" {
+            continue;
+        }
+        if !key.starts_with("Cu") {
+            continue;
+        }
+        *totals.entry(key.to_string()).or_default() += p.moles.0;
+    }
+    totals
+        .into_iter()
+        .filter_map(|(key, moles)| {
+            let data = crate::species::lookup_key(&key)?;
+            let f = crate::stoich::parse_formula(data.formula).ok()?;
+            if f.counts
+                .keys()
+                .any(|el| !matches!(el.as_str(), "Cu" | "C" | "H" | "O"))
+                || (f.charge != 0.0)
+            {
+                return None;
+            }
+            let cu = f.counts.get("Cu").copied().unwrap_or(0.0);
+            let c = f.counts.get("C").copied().unwrap_or(0.0);
+            let h = f.counts.get("H").copied().unwrap_or(0.0);
+            let o = f.counts.get("O").copied().unwrap_or(0.0);
+            if cu <= 0.0 || (o - (cu + 2.0 * c + h / 2.0)).abs() > 1e-9 {
+                return None;
+            }
+            Some(CopperHydroxySolid {
+                key,
+                formula: data.formula.to_string(),
+                moles,
+                copper: cu,
+                carbon: c,
+                hydrogen: h,
+            })
+        })
+        .collect()
+}
+
 /// Hydroxide-bearing medium with no unspent acid: the base the copper test
 /// needs. Booked as the analytical basis term after a solve, or as the
 /// literal strong base before one.
@@ -242,8 +301,7 @@ fn buffered_citrate_copper(vessel: &Vessel) -> bool {
     let has_copper = aqueous_copper_moles(vessel) > TRACE
         || phase_moles(vessel, "Cu(OH)2", Phase::Solid) > TRACE
         || phase_moles(vessel, "CuO", Phase::Solid) > TRACE
-        || phase_moles(vessel, "Cu2(OH)2CO3", Phase::Solid) > TRACE
-        || phase_moles(vessel, "azurite", Phase::Solid) > TRACE;
+        || !copper_hydroxy_solids(vessel).is_empty();
     let has_citrate = vessel.contents.iter().any(|p| {
         matches!(p.phase, Phase::Aqueous | Phase::Liquid)
             && p.moles.0 > TRACE
@@ -332,6 +390,59 @@ pub fn covers_solid(vessel: &Vessel, species: &crate::SpeciesId) -> bool {
     species.0 == "Cu(OH)2" && complex_moles(vessel) > TRACE
 }
 
+fn complexation_applies(vessel: &Vessel) -> bool {
+    alkaline(vessel)
+        && sugar_moles(vessel) > 1e-4
+        && phase_moles(vessel, "Cu(OH)2", Phase::Solid) > TRACE
+}
+
+/// Move alkaline sugar-complexed copper(II) out of the solid Cu(OH)2
+/// reservoir into the dissolved copper pool. The sugar ligand is held as a
+/// bounded classroom complexation rule: it does not claim a stability
+/// constant, but it keeps the inventory consistent with the observed clear
+/// green/blue solution and leaves the copper available to the reducing-sugar
+/// endpoint on warming.
+pub fn complex_alkaline_copper(vessel: &mut Vessel) -> Vec<Event> {
+    if !complexation_applies(vessel) {
+        return Vec::new();
+    }
+    let copper = phase_moles(vessel, "Cu(OH)2", Phase::Solid);
+    if copper <= TRACE {
+        return Vec::new();
+    }
+    vessel.withdraw_phase(&SpeciesId::new("Cu(OH)2"), Moles(copper), Phase::Solid);
+    vessel.deposit(SpeciesId::new("Cu+2"), Moles(copper), Phase::Aqueous);
+    vessel.deposit(SpeciesId::new("OH-"), Moles(2.0 * copper), Phase::Aqueous);
+    vec![Event::ReactionOccurred {
+        vessel: vessel.id,
+        equation: "Cu(OH)₂(s) + sugar ⇌ dissolved Cu(II)–sugar complex + 2 OH⁻".to_string(),
+    }]
+}
+
+/// Post-aqueous rung for the sugar complexation step. It runs after the
+/// aqueous readback, like adsorption, so the freshly formed dissolved Cu(II)
+/// complex is not immediately reprecipitated by a stale aqueous pass.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct SugarComplexEquilibrator;
+
+impl crate::solve::Equilibrator for SugarComplexEquilibrator {
+    fn name(&self) -> &'static str {
+        "sugar-copper-complex"
+    }
+
+    fn route_kind(&self) -> crate::solve::SolverRouteKind {
+        crate::solve::SolverRouteKind::Computed
+    }
+
+    fn applies(&self, vessel: &Vessel) -> bool {
+        complexation_applies(vessel)
+    }
+
+    fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, crate::solve::SolveError> {
+        Ok(complex_alkaline_copper(vessel))
+    }
+}
+
 /// Whether either test can fire in this vessel now.
 pub fn fires(vessel: &Vessel) -> bool {
     if vessel.temperature.0 < ONSET_K || !has_water(vessel) || sugar_moles(vessel) <= TRACE {
@@ -346,8 +457,10 @@ fn copper_extent(vessel: &Vessel) -> f64 {
     }
     let solid = phase_moles(vessel, "Cu(OH)2", Phase::Solid)
         + phase_moles(vessel, "CuO", Phase::Solid)
-        + 2.0 * phase_moles(vessel, "Cu2(OH)2CO3", Phase::Solid)
-        + 3.0 * phase_moles(vessel, "azurite", Phase::Solid);
+        + copper_hydroxy_solids(vessel)
+            .iter()
+            .map(|s| s.moles * s.copper)
+            .sum::<f64>();
     let base_limit = if buffered_citrate_copper(vessel) && base_moles(vessel) <= TRACE {
         f64::INFINITY
     } else {
@@ -412,50 +525,44 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
             });
             left -= x;
         }
-        // Basic copper carbonate solids hold copper(II) that becomes
-        // available when a carbonate-buffered Fehling/Benedict mixture is
-        // heated: malachite and azurite reduce through the same two-electron
-        // sugar oxidation and release their carbonate as CO2.
-        for (source, copper_per_formula, co2_per_x, water_per_x, equation) in [
-            (
-                "Cu2(OH)2CO3",
-                2.0,
-                1.0,
-                1.0,
-                "Cu₂(OH)₂CO₃ + C₆H₁₂O₆ → C₆H₁₂O₇ + Cu₂O↓ + CO₂↑ + H₂O",
-            ),
-            (
-                "azurite",
-                3.0,
-                4.0 / 3.0,
-                2.0 / 3.0,
-                "2 Cu₃(OH)₂(CO₃)₂ + 3 C₆H₁₂O₆ → 3 C₆H₁₂O₇ + 3 Cu₂O↓ + 4 CO₂↑ + 2 H₂O",
-            ),
-        ] {
-            let available = phase_moles(vessel, source, Phase::Solid) * copper_per_formula / 2.0;
+        // Any remaining basic copper(II) solid in the Cu_a C_b H_h O_o
+        // family (hydroxide/oxide/carbonate/hydroxycarbonate) is reduced by
+        // the same formula-derived two-electron sugar oxidation, releasing
+        // its carbonate as CO2 and its hydroxyl fraction as water.
+        for solid in copper_hydroxy_solids(vessel) {
+            let available = solid.moles * solid.copper / 2.0;
             let x = left.min(available);
             if x <= TRACE {
                 continue;
             }
+            let consumed = 2.0 * x / solid.copper;
             let (mono, maltose, lactose) = withdraw_sugar_split(vessel, x);
             vessel.withdraw_phase(
-                &SpeciesId::new(source),
-                Moles(2.0 * x / copper_per_formula),
+                &SpeciesId::new(solid.key.as_str()),
+                Moles(consumed),
                 Phase::Solid,
             );
             deposit_oxidised(vessel, mono, maltose, lactose);
             vessel.deposit(SpeciesId::new("Cu2O"), Moles(x), Phase::Solid);
-            let co2 = co2_per_x * x;
+            let co2 = consumed * solid.carbon;
             if co2 > TRACE {
                 crate::gas_boundary::release(vessel, SpeciesId::new("CO2"), Moles(co2), events);
             }
-            let water_out = water_per_x * x;
+            let water_out = consumed * solid.hydrogen / 2.0;
             if water_out > TRACE {
                 vessel.deposit(SpeciesId::new("water"), Moles(water_out), Phase::Liquid);
             }
+            let equation = if solid.key == "Cu2(OH)2CO3" {
+                "Cu₂(OH)₂CO₃ + C₆H₁₂O₆ → C₆H₁₂O₇ + Cu₂O↓ + CO₂↑ + H₂O".to_string()
+            } else {
+                format!(
+                    "basic copper(II) solid {} + C₆H₁₂O₆ → gluconic acid + Cu₂O↓ + CO₂↑ + H₂O",
+                    solid.formula
+                )
+            };
             events.push(Event::ReactionOccurred {
                 vessel: vessel.id,
-                equation: equation.to_string(),
+                equation,
             });
             left -= x;
         }
@@ -654,6 +761,17 @@ mod tests {
         assert!(phase_moles(&v, "Cu2(OH)2CO3", Phase::Solid) < 1e-12);
         assert!(aqueous_copper_moles(&v) < 1e-12);
         assert!((phase_moles(&v, "Cu2O", Phase::Solid) - 0.0005).abs() < 1e-12);
+    }
+
+    #[test]
+    fn alkaline_sugar_moves_cuoh2_to_dissolved_copper_and_base() {
+        let mut v = fehling("glucose");
+        v.temperature = crate::units::Kelvin(298.15);
+        let events = complex_alkaline_copper(&mut v);
+        assert!(!events.is_empty());
+        assert!(phase_moles(&v, "Cu(OH)2", Phase::Solid) < 1e-12);
+        assert!((aqueous_copper_moles(&v) - 0.0005).abs() < 1e-12);
+        assert!((phase_moles(&v, "OH-", Phase::Aqueous) - 0.001).abs() < 1e-12);
     }
 
     #[test]

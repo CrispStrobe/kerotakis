@@ -66,6 +66,12 @@ pub fn standard_solvers(aqueous_tail: Vec<Box<dyn Equilibrator>>) -> Vec<Box<dyn
         Box::new(kerotakis_core::combustion::CombustionEquilibrator),
     ];
     solvers.extend(aqueous_tail);
+    // Alkaline sugar complexation runs after the aqueous tail for the same
+    // data dependency as adsorption: it moves Cu(OH)2 into the dissolved
+    // copper pool once the aqueous solver has decided the initial solid split.
+    solvers.push(Box::new(
+        kerotakis_core::reducing_sugar::SugarComplexEquilibrator,
+    ));
     // BRD-023: corrosion runs AFTER the aqueous tail rather than beside
     // the other curated rungs, and the reason is a data dependency. Its
     // one quantitative claim — how much of the oxygen-diffusion ceiling

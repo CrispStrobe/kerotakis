@@ -1730,18 +1730,57 @@ fn release_staged_carbonate_gas(vessel: &mut Vessel, seconds: f64, events: &mut 
 /// HCl is captured as CaCl2 + water. This is an editorial classroom threshold,
 /// not a measured TGA onset or dehydrochlorination rate law.
 pub const DEHYDROHALOGENATION_ROWS: &[(&str, f64)] = &[("PVC", 423.15)];
+/// Default editorial onset for an automatically discovered solid C/H/Cl
+/// polymer species that has no explicit row override.
+pub const DEHYDROHALOGENATION_DEFAULT_ONSET_K: f64 = 423.15;
+
+/// Whether a solid species formula is a C/H/Cl polymer-like unit eligible
+/// for the generic dehydrohalogenation route. Any future chlorinated polymer
+/// added as a species is picked up without a per-reaction branch; rows in
+/// `DEHYDROHALOGENATION_ROWS` can override its onset.
+fn dehydrohalogenation_onset(key: &str) -> Option<f64> {
+    if let Some(&(_, onset)) = DEHYDROHALOGENATION_ROWS.iter().find(|(k, _)| *k == key) {
+        return Some(onset);
+    }
+    let data = crate::species::lookup_key(key)?;
+    if data.standard_phase != Phase::Solid {
+        return None;
+    }
+    let formula = crate::stoich::parse_formula(data.formula).ok()?;
+    let c = formula.counts.get("C").copied().unwrap_or(0.0);
+    let h = formula.counts.get("H").copied().unwrap_or(0.0);
+    let cl = formula.counts.get("Cl").copied().unwrap_or(0.0);
+    let only_polymer_elements = formula
+        .counts
+        .keys()
+        .all(|el| matches!(el.as_str(), "C" | "H" | "Cl"));
+    (only_polymer_elements && c >= 2.0 && cl >= 1.0 && h >= cl)
+        .then_some(DEHYDROHALOGENATION_DEFAULT_ONSET_K)
+}
 
 fn dehydrohalogenated_polymers(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     let mut moved = false;
-    for &(polymer, onset_k) in DEHYDROHALOGENATION_ROWS {
+    let mut keys: Vec<String> = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Solid && p.moles.0 > TRACE)
+        .map(|p| p.species.0.clone())
+        .filter(|key| dehydrohalogenation_onset(key).is_some())
+        .collect();
+    keys.sort();
+    keys.dedup();
+    for polymer in keys {
+        let Some(onset_k) = dehydrohalogenation_onset(&polymer) else {
+            continue;
+        };
         if vessel.temperature.0 < onset_k {
             continue;
         }
-        let polymer_moles = solid(vessel, polymer);
+        let polymer_moles = solid(vessel, &polymer);
         if polymer_moles <= TRACE {
             continue;
         }
-        let Some(data) = crate::species::lookup_key(polymer) else {
+        let Some(data) = crate::species::lookup_key(&polymer) else {
             continue;
         };
         let Ok(formula) = crate::stoich::parse_formula(data.formula) else {
@@ -1765,7 +1804,7 @@ fn dehydrohalogenated_polymers(vessel: &mut Vessel, events: &mut Vec<Event>) -> 
             &[Phase::Solid, Phase::Liquid, Phase::Aqueous],
         );
         let captured = (hcl / 2.0).min(caoh2);
-        withdraw_any(vessel, polymer, polymer_moles, &[Phase::Solid]);
+        withdraw_any(vessel, &polymer, polymer_moles, &[Phase::Solid]);
         vessel.deposit(SpeciesId::new("C"), Moles(carbon), Phase::Solid);
         if captured > TRACE {
             let got = withdraw_any(
@@ -1781,18 +1820,45 @@ fn dehydrohalogenated_polymers(vessel: &mut Vessel, events: &mut Vec<Event>) -> 
             } else {
                 vessel.deposit(SpeciesId::new("water"), Moles(water), Phase::Liquid);
             }
-            event_reaction(
-                vessel,
-                events,
-                "2 (C2H3Cl)n + Ca(OH)2 → 4n C + CaCl2 + 2n H2O + 2n H2",
-            );
+            if polymer == "PVC" {
+                event_reaction(
+                    vessel,
+                    events,
+                    "2 (C2H3Cl)n + Ca(OH)2 → 4n C + CaCl2 + 2n H2O + 2n H2",
+                );
+            } else {
+                event_reaction(
+                    vessel,
+                    events,
+                    &format!(
+                        "chlorinated polymer {}n + Ca(OH)2 → carbon char + CaCl2 + H2O + H2",
+                        data.formula
+                    ),
+                );
+            }
         }
         let remaining_hcl = (hcl - 2.0 * captured).max(0.0);
         if remaining_hcl > TRACE {
             release_thermal_gas(vessel, "HCl", remaining_hcl, events);
-            event_reaction(vessel, events, "(C2H3Cl)n → 2n C + n HCl + n H2");
+            if polymer == "PVC" {
+                event_reaction(vessel, events, "(C2H3Cl)n → 2n C + n HCl + n H2");
+            } else {
+                event_reaction(
+                    vessel,
+                    events,
+                    &format!("{}n → carbon char + HCl + H2", data.formula),
+                );
+            }
         } else if captured <= TRACE {
-            event_reaction(vessel, events, "(C2H3Cl)n → 2n C + n HCl + n H2");
+            if polymer == "PVC" {
+                event_reaction(vessel, events, "(C2H3Cl)n → 2n C + n HCl + n H2");
+            } else {
+                event_reaction(
+                    vessel,
+                    events,
+                    &format!("{}n → carbon char + HCl + H2", data.formula),
+                );
+            }
         }
         if h2 > TRACE {
             release_thermal_gas(vessel, "H2", h2, events);
