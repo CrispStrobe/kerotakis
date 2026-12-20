@@ -4475,3 +4475,136 @@ The active sequence is tracked in `ROADMAP-GUI.md` GUI-070…GUI-084:
 
 Existing experiment and mission content is deliberately not redesigned in this
 phase; it is fitted into the improved shared workflow.
+
+---
+
+# C1000/C2000/C3000 gap closure — thermodynamics, kinetics and audit (2026-12-20)
+
+This section is the execution plan for the remaining clean-room gaps. It is
+general engine work: no experiment IDs in reaction branches, no raw manual text
+in this repository, and every external datum must carry source, use, licence and
+revision/checksum provenance.
+
+## Remaining gap inventory
+
+| Audit | Record | What is missing | Closure criterion |
+|---|---|---|---|
+| C2000 | E042 disposal/residue | Script uses fresh KMnO4 instead of the heated residue; high-temperature K/Mn/O/Na/S phase assemblage and residue colours are missing | Real residue transfer; temperature-dependent phase model/table; peroxide disposal state; all expectations computed from phases |
+| C2000 | E084 | Instantaneous permanganate/sucrose rule; no time/temperature-coupled rate, gas-evolution history or limewater transport | Non-isothermal batch-reactor ODE with staged/autocatalytic rate, heat balance, gas transfer and time-resolved evidence |
+| C1000 | support audit | Old 9 full / 117 partial labels; evidence refreshed but not regraded under the current support rule | Complete rerun + two-pass blind regrade with mechanism/provenance references |
+| C3000 | full audit | Historical 333-script verdict table was not regraded after current engine changes; only PVC exp273 target-closed | Full final-binary rerun + blind regrade; frozen expectations unchanged; new historical rerun artifact |
+
+Existing strengths to reuse: `kerotakis-cea` NASA-9 Gibbs minimisation over ideal
+gas and pure condensed phases; `kinetics.rs`/`kinetics_integrator.rs` Arrhenius,
+PLOG, Troe, third-body, catalyst and reaction-network IR on `diffsol`; the
+existing IPhreeqc wrapper for aqueous speciation, Pitzer/Debye-Huckel phases,
+pH/redox and mineral saturation; `reducing_sugar` formula-driven copper solids
+and the post-aqueous sugar-complex equilibrator; formula-discovered halogenated
+polymer dehydrohalogenation.
+
+## What external systems have that we currently lack
+
+- **FactSage / HSC / Thermo-Calc**: assessed multi-component thermochemical
+  databases, Gibbs minimisation over nonideal solution phases (oxides, salts,
+  melts, solid solutions), CALPHAD sublattice models, phase diagrams and
+  coupled heat/phase balances. We have only pure condensed phases in CEA plus
+  curated reaction rules.
+- **Cantera / Chemkin**: rich gas-phase reaction mechanisms, reactor energy
+  balances, wall heat transfer, continuous reactors, sensitivity/ignition and
+  mechanism import. Our kinetics IR integrates extents at a fixed vessel
+  temperature; it lacks a coupled temperature/volume/headspace state and
+  mechanism import/validation.
+- **PHREEQC / Reaktoro / Geochemist's Workbench / CrunchFlow**: coupled aqueous
+  equilibrium and kinetic rates, mineral dissolution/precipitation rate laws,
+  reactive transport and activity corrections. We use PHREEQC for equilibrium
+  speciation but not as a general time-integrated kinetics/transport engine.
+- **Open CALPHAD tools** (`pycalphad`, `OpenCalphad`, `ESPEI`): TDB parsing,
+  Gibbs models for solution phases, multiphase minimization. We have no TDB or
+  solution-phase layer.
+- **NIST-JANAF / NIST WebBook / ThermoML / USGS thermochemical tables**:
+  broader pure-substance coverage and evaluated Cp/Gibbs/enthalpy polynomials.
+  Our CEA subset lacks the K-Mn-O phases needed for E042.
+
+Proprietary FactSage/HSC/Thermo-Calc databases must not be copied. We can adopt
+the modelling architecture and only import permissively licensed/public-domain
+data or project-authored bounded editorial rules. Candidate permissive sources
+to verify and record before import: NASA CEA `thermo.inp` (already vendored),
+NIST-JANAF and USGS/NBS public tables, NASA/USGS Robie-Hemingway, open CC-BY
+thermodynamic assessments, permissively licensed open TDBs, and CC-BY kinetic
+studies. NIST WebBook/ThermoML and any research database require explicit
+licence review before use.
+
+## Model and table additions
+
+1. **Thermodynamic phase table**
+   - species, phase, formula, temperature range, formation enthalpy, Cp/Gibbs
+     polynomial, transitions, dense-phase properties, colour/spectra, source and
+     uncertainty/editorial label;
+   - K-Mn-O/Na-S phases for E042: KMnO4, K2MnO4, manganate/oxide phases,
+     MnO2 polymorphs, Na2SO4 forms, K2O/MnOx products as supported;
+   - add missing NASA-9 records only from permitted sources; preserve the
+     original source citation per record.
+2. **Phase-equilibrium layer**
+   - extend `kerotakis-cea` pure-phase Gibbs minimisation with the new species
+     and finite heating/cooling path support;
+   - optional CALPHAD/regular-solution layer for solution phases from an open
+     TDB; if no open data exists, keep pure-phase + explicit editorial boundary
+     rather than inventing solution thermodynamics.
+3. **Kinetics/reactor layer**
+   - schema: reaction extent, stoich/components, rate law (mass action,
+     Arrhenius, autocatalytic/catalyst, surface area), validity domain,
+     enthalpy/heat source and provenance;
+   - extend `kinetics_integrator` to integrate `(extents, temperature, gas
+     moles, volume/headspace)` with heat capacity, reaction enthalpy, wall/bath
+     heat transfer, gas-liquid transfer and continuous event rates;
+   - permanganate-sucrose lumped mechanism (slow initiation + intermediate/
+     autocatalytic acceleration + CO2), with sourced constants or explicitly
+     bounded qualitative teaching parameters;
+   - connect limewater gas transfer continuously so slow-then-faster evolution
+     is observable, not only a final total.
+4. **Optics/phase colour**
+   - phase-fraction colour/reflectance mixing for residues (violet KMnO4,
+     green manganate, black MnO2, white Na2SO4); replace single-key colour
+     shortcuts and prove residue observations from state.
+5. **Reaction-family tables**
+   - retain formula-driven copper basic solids and auto-discovered
+     halogenated polymers; move other repeated reaction patterns into
+     declarative tables (substrate formula class, conditions, products,
+     thermochemical/kinetic references) rather than per-experiment branches.
+6. **Audit infrastructure**
+   - support-audit rows with expectation, mechanism class, state/table/model
+     reference, provisional/bounded-editorial flag and verdict;
+   - script-fidelity checks: actual residue vs fresh reagent, gas train and wait
+     ordering, missing cooling/dilution, unexplained unit/scaling changes;
+   - preserve frozen expectations and historical verdict files; each regrade
+     writes a new dated rerun record.
+
+## Ordered execution and acceptance
+
+1. **Foundation**: reactor/energy/gas-transfer extension in `kinetics_integrator`
+   with unit tests for energy conservation, Arrhenius temperature feedback,
+   finite-time completion and event rates.
+2. **E084**: register the permanganate-sucrose lumped rate mechanism, connect
+   limewater, correct script timing/connection, verify slow-then-faster evidence;
+   rerun C2000 and preserve prior logs.
+3. **E042**: source/audit K-Mn-O/Na-S thermodynamic rows; extend CEA/phase
+   selection; implement residue-faithful disposal script and peroxide/colour
+   state; verify actual residue, not fresh reagent.
+4. **Optics/reaction tables**: phase-mixture residue optics and declarative
+   family cleanup for any remaining hand-coded branches discovered in review.
+5. **C1000 audit**: rerun all 126 on final binary; refresh evidence; apply the
+   support rubric in two passes; update only labels whose core observations are
+   computed/state-derived, keeping E110/E042/E084 honest partials where a caveat
+   still marks the core observation provisional.
+6. **C3000 audit**: rerun all 333 on final binary; reconcile previous verdict
+   mapping/names; blind-regrade against frozen expectations; record per-record
+   gaps and support/missing status in a new historical `RERUN-*` artifact.
+7. **Validation/provenance**: `cargo fmt --check`, targeted and full relevant
+   tests, schema/evidence quote checks, clean-room replays; update `STATUS.md`,
+   provenance docs and private clean-room notes; merge through normal signed PR
+   with no forced pushes or weakened expectations.
+
+Acceptance for “full” support remains: every expectation demonstrated by a
+generic state/inventory/phase/transport/optics/thermal/kinetic mechanism
+(including declared bounded editorial rules with no measured-value claim), with
+no caveat marking the core observation as provisional, missing or stranded.
