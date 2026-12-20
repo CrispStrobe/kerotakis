@@ -42,14 +42,22 @@ pub struct KineticHeat {
 
 /// Every curated kinetic reaction that releases heat. A kinetic row with a
 /// reaction heat anywhere else is a bypass, and the audit test fails on it.
-pub const KINETIC_HEATS: &[KineticHeat] = &[KineticHeat {
-    reaction: "peroxide-decomposition",
-    released_j: 98_200.0,
-    basis: HeatBasis::PerMoleOf("H2O2"),
-    source: "Approximately 98.2 kJ released per mole of H2O2 consumed at 25 °C. \
-             NIST TN2126, Table 4-4(1), reports 98.48 ± 0.79 kJ/mol for liquid H2O2; \
-             solution mixing and temperature corrections remain absent (PR #850).",
-}];
+pub const KINETIC_HEATS: &[KineticHeat] = &[
+    KineticHeat {
+        reaction: "peroxide-decomposition",
+        released_j: 98_200.0,
+        basis: HeatBasis::PerMoleOf("H2O2"),
+        source: "Approximately 98.2 kJ released per mole of H2O2 consumed at 25 °C. \
+                 NIST TN2126, Table 4-4(1), reports 98.48 ± 0.79 kJ/mol for liquid H2O2; \
+                 solution mixing and temperature corrections remain absent (PR #850).",
+    },
+    KineticHeat {
+        reaction: "permanganate-sucrose",
+        released_j: 5_600_000.0,
+        basis: HeatBasis::PerMoleOf("sucrose"),
+        source: "Bounded classroom exothermic estimate 5600 kJ per mole of sucrose oxidised, same order as sucrose combustion; carried from the existing thermal_chemistry teaching route, not a measured calorimetric enthalpy for acidic permanganate oxidation",
+    },
+];
 
 /// `|coefficient|` of `species` in a stoichiometry, summed over its terms.
 pub fn coefficient_of(reaction: &KineticReaction<'_>, species: &str) -> Option<f64> {

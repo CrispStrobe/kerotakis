@@ -904,6 +904,7 @@ pub(crate) fn unspent_acidity_for_thermal(vessel: &Vessel) -> f64 {
     acid_reserve(vessel)
 }
 
+#[allow(dead_code)]
 pub(crate) fn thermal_consume_acid(vessel: &mut Vessel, moles: f64) {
     let ledger = crate::displacement::unspent_acidity(vessel).min(moles);
     crate::displacement::consume_acidity(vessel, ledger);

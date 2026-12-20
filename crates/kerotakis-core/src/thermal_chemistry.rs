@@ -526,6 +526,7 @@ fn event_reaction(vessel: &Vessel, events: &mut Vec<Event>, equation: &str) {
     });
 }
 
+#[allow(dead_code)]
 fn heat_release(vessel: &mut Vessel, events: &mut Vec<Event>, joules: f64) {
     if !joules.is_finite() || joules == 0.0 || vessel.heat_capacity() <= 0.0 {
         return;
@@ -663,84 +664,6 @@ fn peroxide_bleach_available(vessel: &Vessel) -> f64 {
 
 fn consume_peroxide_bleach(vessel: &mut Vessel, amount: f64) {
     vessel.thermal_state.peroxide_bleach_used_mol += amount;
-}
-
-/// Acidic permanganate oxidation of sucrose to carbon dioxide and Mn(II).
-/// 5 C12H22O11 + 48 MnO4- + 144 H+ -> 60 CO2 + 48 Mn2+ + 127 H2O.
-/// The balanced stoichiometry is standard redox bookkeeping; the bounded
-/// exothermic teaching estimate is 5600 kJ/mol sucrose (the same order as
-/// sucrose combustion), not a measured calorimetric enthalpy for this path.
-fn permanganate_sucrose(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
-    if !has_liquid_water(vessel) {
-        return false;
-    }
-    let ph = vessel
-        .solution
-        .as_ref()
-        .map(|s| s.ph)
-        .filter(|p| p.is_finite());
-    let acid = match ph {
-        Some(p) => p <= 3.0,
-        None => crate::curated::unspent_acidity_for_thermal(vessel) > crate::OBSERVABLE_MOLES,
-    };
-    if !acid {
-        return false;
-    }
-    let sugar = dissolved(vessel, "sucrose");
-    let mn = dissolved(vessel, "MnO4-") + solid(vessel, "KMnO4");
-    let acid_eq = crate::curated::thermal_acid_reserve(vessel);
-    if sugar <= TRACE || mn <= TRACE || acid_eq <= TRACE {
-        return false;
-    }
-    let extent = (sugar / 5.0).min(mn / 48.0).min(acid_eq / 144.0);
-    if extent <= TRACE {
-        return false;
-    }
-    withdraw_any(
-        vessel,
-        "sucrose",
-        5.0 * extent,
-        &[Phase::Aqueous, Phase::Liquid],
-    );
-    let mut need_mn = 48.0 * extent;
-    let mn_from_aq = withdraw_any(vessel, "MnO4-", need_mn, &[Phase::Aqueous, Phase::Liquid]);
-    need_mn -= mn_from_aq;
-    let mn_from_salt = withdraw_any(vessel, "KMnO4", need_mn, &[Phase::Solid, Phase::Liquid]);
-    crate::curated::thermal_consume_acid(vessel, 144.0 * extent);
-    if mn_from_salt > TRACE {
-        vessel.deposit(SpeciesId::new("K+"), Moles(mn_from_salt), Phase::Aqueous);
-    }
-    vessel.deposit(SpeciesId::new("Mn+2"), Moles(48.0 * extent), Phase::Aqueous);
-    vessel.deposit(
-        SpeciesId::new("water"),
-        Moles(127.0 * extent),
-        Phase::Liquid,
-    );
-    crate::gas_boundary::release(vessel, SpeciesId::new("CO2"), Moles(60.0 * extent), events);
-    event_reaction(
-        vessel,
-        events,
-        "5 C₁₂H₂₂O₁₁ + 48 MnO₄⁻ + 144 H⁺ → 60 CO₂↑ + 48 Mn²⁺ + 127 H₂O",
-    );
-    // Bounded exothermic teaching estimate: 5 mol sucrose per reaction x
-    // 5600 kJ/mol = 28 MJ per mole of reaction extent.
-    heat_release(vessel, events, extent * 28_000_000.0);
-    // The route has now priced these inventory changes. Tell the aqueous
-    // tail so it does not also report the same changed species as an
-    // unpriced heat decline.
-    if let Some(start) = vessel.step_start.as_mut() {
-        start.note_heat_paid(&SpeciesId::new("sucrose"), Phase::Aqueous, -5.0 * extent);
-        if mn_from_aq > TRACE {
-            start.note_heat_paid(&SpeciesId::new("MnO4-"), Phase::Aqueous, -mn_from_aq);
-        }
-        if mn_from_salt > TRACE {
-            start.note_heat_paid(&SpeciesId::new("KMnO4"), Phase::Solid, -mn_from_salt);
-            start.note_heat_paid(&SpeciesId::new("K+"), Phase::Aqueous, mn_from_salt);
-        }
-        start.note_heat_paid(&SpeciesId::new("Mn+2"), Phase::Aqueous, 48.0 * extent);
-        start.note_heat_paid(&SpeciesId::new("water"), Phase::Liquid, 127.0 * extent);
-    }
-    true
 }
 
 /// Dry thermal decomposition of KMnO4 above 250 °C:
@@ -1883,7 +1806,6 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
         vessel.thermal_state.manganese_chloride_heated = true;
     }
     moved |= permanganate_peroxide_neutral(vessel, events);
-    moved |= permanganate_sucrose(vessel, events);
     moved |= permanganate_decomposition(vessel, events);
     moved |= ammonium_chloride_open_sublimation(vessel, events);
     moved |= bisulfate_copper_fusion(vessel, events);
@@ -1954,9 +1876,6 @@ pub fn fires(vessel: &Vessel) -> bool {
         && has("MnO4-", &[Phase::Aqueous, Phase::Liquid])
         && (has("H2O2", &[Phase::Liquid, Phase::Aqueous])
             || peroxide_bleach_available(vessel) > TRACE))
-        || (liquid
-            && has("sucrose", &[Phase::Aqueous, Phase::Liquid])
-            && (has("MnO4-", &[Phase::Aqueous, Phase::Liquid]) || has("KMnO4", &[Phase::Solid])))
         || (t >= 523.15 && has("KMnO4", &[Phase::Solid]))
         || (450.0..610.95).contains(&t) && has("NH4Cl", &[Phase::Solid])
         || (t >= 455.0
