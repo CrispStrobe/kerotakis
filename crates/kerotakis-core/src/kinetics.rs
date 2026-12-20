@@ -1837,21 +1837,20 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
     },
     KineticReaction {
         id: "permanganate-sucrose",
-        equation: "5 C₁₂H₂₂O₁₁ + 48 KMnO₄ + 144 H⁺ → 60 CO₂↑ + 48 Mn²⁺ + 48 K⁺ + 127 H₂O",
+        equation: "5 C₁₂H₂₂O₁₁ + 48 MnO₄⁻ + 144 H⁺ → 60 CO₂↑ + 48 Mn²⁺ + 127 H₂O",
         stoichiometry: &[
             StoichiometricTerm { species: "sucrose", coefficient: -5.0, phase: Phase::Aqueous },
-            StoichiometricTerm { species: "KMnO4", coefficient: -48.0, phase: Phase::Solid },
+            StoichiometricTerm { species: "MnO4-", coefficient: -48.0, phase: Phase::Aqueous },
             StoichiometricTerm { species: PROTON, coefficient: -144.0, phase: Phase::Aqueous },
             StoichiometricTerm { species: "CO2", coefficient: 60.0, phase: Phase::Gas },
             StoichiometricTerm { species: "Mn+2", coefficient: 48.0, phase: Phase::Aqueous },
-            StoichiometricTerm { species: "K+", coefficient: 48.0, phase: Phase::Aqueous },
             StoichiometricTerm { species: "water", coefficient: 127.0, phase: Phase::Liquid },
         ],
         locality: Locality::Bulk(Phase::Aqueous),
         forward: RateExpression {
             orders: &[OrderTerm {
-                species: "KMnO4",
-                phase: Some(Phase::Solid),
+                species: "MnO4-",
+                phase: Some(Phase::Aqueous),
                 order: 0.0,
             }],
             arrhenius: RateLaw {
