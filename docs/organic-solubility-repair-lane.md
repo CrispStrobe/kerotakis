@@ -2,8 +2,8 @@
 
 Saved first120 case PR-016 exposes a shared limitation: legacy NaCl/ethanol
 solubility controls its reported 55.60973940% AgCl yield, while residual reactants
-are labelled liquid. The table contains65 rows with withdrawn provenance and one chlorophyll
-teaching estimate without a measured numerical limit.
+are labelled liquid. The table contains64 rows with withdrawn provenance and one chlorophyll
+teaching estimate without a measured numerical limit; the former CuO/ethanol entry is now a declared inert-solid teaching rule because it supplies no dissolution amount and hot ethanol contact is a separate explicit heterogeneous route.
 The original output and forecasts remain unchanged; this case is held from
 working selection. A successful process exit does not validate that yield.
 
@@ -23,7 +23,7 @@ silver reactions have table rows for every reactant; this fallback correction
 introduces no new solubility value or new reaction support.
 
 Acceptance: rustfmt, whitespace and engine locale lint; native regression groups
-for all66 pairs with split phases, liquid-only residues and inert controls,
+for all65 pairs with split phases, liquid-only residues and inert controls,
 complete reagent consumption, and missing-row finite availability. Both native
 platforms, applicable Wasm/browser/cache checks and the full own fleet must pass
 on the reviewed head before integration. No scientific pass is assigned by this

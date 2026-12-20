@@ -275,15 +275,16 @@ closure tests for `TransferGas` and `WipeSurface`.
 Private clean-room validation: all 265 records exit 0; **552 of 552
 expectations MATCH** (**0 open gaps**, 0 UNSUPPORTED, 0 ENGINE_DISCREPANCY),
 all 1287 evidence quotes verify against fresh logs, schema validation passes;
-258 records full support / 7 partial / 0 none. Final binary:
-`kero debug @ 6a13d007e436dd4fa40dd4cee25358d522dc83c8 +sha256:e309496643e29a9f73bce1d2de37434a3645b78d933727716730cb8d9dc7e3bb`.
+263 records full support / 2 partial / 0 none. Final binary:
+`kero debug @ 8d403472b415fcde820a4762e253722496954b63 +sha256:cee0a7f6decdd68fe949bbff432630db7417448a0f66ef534ca786340c06019f`.
 
 Support re-audit (2026-12-20): the 50 earlier partial records were reviewed
-against the declared support grading rule and rerun with all 265 scripts on
-the new binary; 43 were promoted to full and 7 remain honestly partial
-[record](c2000-partial-support-20261220.md). The same follow-up made the shared
-sealed-boundary thermal disclosure state that independently booked reactions
-and phase changes are retained, without importing external data..
+against the declared support grading rule and rerun with all 265 scripts;
+the first review promoted 43, and the generic-foundation pass promoted five
+more (E022, E101, E162, E167, E175). Only E042 and E084 remain honestly
+partial [record](c2000-partial-support-20261220.md). No external data was
+imported; the sealed-boundary thermal disclosure and the generic dry-down,
+passivation, iron-optics and solvent-interface mechanisms are recorded there.
 Bounded editorial rules are recorded in
 [c2000-t1-t7-provenance.md](c2000-t1-t7-provenance.md),
 [c2000-t6-editorial-provenance.md](c2000-t6-editorial-provenance.md) and
@@ -306,12 +307,16 @@ run, so the final binary was rebuilt into the worktree-local
 binary.
 
 Support re-audit follow-up validation (2026-12-20): all 265 clean-room scripts
-were rerun on the new local binary `6a13d007 + sha256:e3094966…e3bb`; 258
-records now grade full and 7 remain partial. Public follow-up checks passed:
-`cargo fmt --check`, core library tests (813 passed), CEA integration test
-`did_not_ignite` (2 passed), clippy for `kerotakis-cea`/`kerotakis-core`
-libraries with `-D warnings`, and `tools/preflight.sh --light --no-clippy`.
-No new external data or license boundary was introduced.
+were rerun on the new local binary `8d403472 + sha256:cee0a7f6…019f`; after
+the generic-foundation pass 263 records grade full and 2 remain partial
+(E042 and E084). The foundation pass added dry-residue volatile-acid/gas and
+all-registered-solid closure, iron(II) optical-like-ion rows, a declared
+carbonate-electrolyte iron-passivation domain, inert-solid CuO/ethanol
+handling, and the sealed-boundary CEA wording fix. No new external data or
+license boundary was introduced. Public follow-up checks passed:
+`cargo fmt --check`, core library tests (813 passed), CEA and targeted core
+integration suites, clippy for changed crates, and
+`tools/preflight.sh --light --no-clippy`.
 
 ## C1000 kit-audit engine fixes (2026-12-16)
 

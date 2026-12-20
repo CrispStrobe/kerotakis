@@ -672,7 +672,8 @@ fn permanganate_sucrose(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
         &[Phase::Aqueous, Phase::Liquid],
     );
     let mut need_mn = 48.0 * extent;
-    need_mn -= withdraw_any(vessel, "MnO4-", need_mn, &[Phase::Aqueous, Phase::Liquid]);
+    let mn_from_aq = withdraw_any(vessel, "MnO4-", need_mn, &[Phase::Aqueous, Phase::Liquid]);
+    need_mn -= mn_from_aq;
     let mn_from_salt = withdraw_any(vessel, "KMnO4", need_mn, &[Phase::Solid, Phase::Liquid]);
     crate::curated::thermal_consume_acid(vessel, 144.0 * extent);
     if mn_from_salt > TRACE {
@@ -693,6 +694,21 @@ fn permanganate_sucrose(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     // Bounded exothermic teaching estimate: 5 mol sucrose per reaction x
     // 5600 kJ/mol = 28 MJ per mole of reaction extent.
     heat_release(vessel, events, extent * 28_000_000.0);
+    // The route has now priced these inventory changes. Tell the aqueous
+    // tail so it does not also report the same changed species as an
+    // unpriced heat decline.
+    if let Some(start) = vessel.step_start.as_mut() {
+        start.note_heat_paid(&SpeciesId::new("sucrose"), Phase::Aqueous, -5.0 * extent);
+        if mn_from_aq > TRACE {
+            start.note_heat_paid(&SpeciesId::new("MnO4-"), Phase::Aqueous, -mn_from_aq);
+        }
+        if mn_from_salt > TRACE {
+            start.note_heat_paid(&SpeciesId::new("KMnO4"), Phase::Solid, -mn_from_salt);
+            start.note_heat_paid(&SpeciesId::new("K+"), Phase::Aqueous, mn_from_salt);
+        }
+        start.note_heat_paid(&SpeciesId::new("Mn+2"), Phase::Aqueous, 48.0 * extent);
+        start.note_heat_paid(&SpeciesId::new("water"), Phase::Liquid, 127.0 * extent);
+    }
     true
 }
 

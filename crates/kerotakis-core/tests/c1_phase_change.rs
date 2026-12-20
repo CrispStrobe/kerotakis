@@ -146,27 +146,44 @@ fn a_reciprocal_salt_system_is_not_guessed() {
 }
 
 #[test]
-fn an_ion_with_no_solid_partner_stays_stranded() {
-    // Excess hydrochloric acid beside brine: NaCl crystallises, H+ and its
-    // share of the chloride do not become an invented solid.
+fn an_ion_with_no_solid_partner_dries_as_volatile_acid() {
+    // Excess hydrochloric acid beside brine: NaCl crystallises and the
+    // remaining H+/Cl- leaves as volatile HCl gas rather than an invented
+    // solid or a stranded aqueous ion in a dry tube.
     let mut v = vessel_with(&[
         ("Na+", 0.01, Phase::Aqueous),
         ("H+", 0.005, Phase::Aqueous),
         ("Cl-", 0.015, Phase::Aqueous),
     ]);
-    let before = v.clone();
     let residue = crystallise_to_dryness(&mut v);
     assert!((amount(&v, "NaCl", Phase::Solid) - 0.01).abs() < 1e-12);
-    assert!((amount(&v, "H+", Phase::Aqueous) - 0.005).abs() < 1e-12);
-    assert!((amount(&v, "Cl-", Phase::Aqueous) - 0.005).abs() < 1e-12);
-    assert_eq!(residue.stranded.len(), 2, "{:?}", residue.stranded);
-    assert_conserved(&before, &v);
+    assert!(amount(&v, "H+", Phase::Aqueous) < 1e-12);
+    assert!(amount(&v, "Cl-", Phase::Aqueous) < 1e-12);
+    assert!(residue.stranded.is_empty(), "{:?}", residue.stranded);
+    assert!(
+        residue.events.iter().any(|e| matches!(
+            e,
+            Event::GasEvolved { species, moles, .. }
+                if species.0 == "HCl" && (moles.0 - 0.005).abs() < 1e-12
+        )),
+        "{:#?}",
+        residue.events
+    );
 
-    // Pure acid: nothing at all is booked, and no residue note is said.
+    // Pure acid: no solid is booked, HCl leaves as gas, nothing is stranded.
     let mut acid = vessel_with(&[("H+", 0.01, Phase::Aqueous), ("Cl-", 0.01, Phase::Aqueous)]);
     let residue = crystallise_to_dryness(&mut acid);
-    assert!(residue.events.is_empty());
-    assert_eq!(residue.stranded.len(), 2);
+    assert!(residue.stranded.is_empty(), "{:?}", residue.stranded);
+    assert!(!acid.contents.iter().any(|p| p.phase == Phase::Solid));
+    assert!(
+        residue.events.iter().any(|e| matches!(
+            e,
+            Event::GasEvolved { species, moles, .. }
+                if species.0 == "HCl" && (moles.0 - 0.01).abs() < 1e-12
+        )),
+        "{:#?}",
+        residue.events
+    );
 }
 
 #[test]

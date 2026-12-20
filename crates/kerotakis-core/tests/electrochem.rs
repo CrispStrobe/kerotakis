@@ -133,6 +133,37 @@ fn iron_anode_produces_brown_ferric_local_zone_and_hydrogen() {
 }
 
 #[test]
+fn passive_iron_anode_in_carbonate_splits_water_two_to_one() {
+    let mut v = Vessel::new(VesselId(0), "beaker");
+    put(&mut v, "water", 5.53, Phase::Liquid);
+    put(&mut v, "Na+", 0.0476, Phase::Aqueous);
+    put(&mut v, "HCO3-", 0.046, Phase::Aqueous);
+    put(&mut v, "CO3-2", 0.0004, Phase::Aqueous);
+    put(&mut v, "Fe", 0.0358, Phase::Solid);
+    v.solution = Some(vessel::SolutionInfo {
+        solvent_activity: None,
+        scope: Default::default(),
+        solvent_kg: Some(0.1),
+        particle_molality: None,
+        redox: Vec::new(),
+        pe: None,
+        ph: 7.81,
+        ionic_strength: 0.43,
+        species: Vec::new(),
+        provenance: None,
+    });
+    let before_iron = amount(&v, "Fe");
+    let mut events = Vec::new();
+    electrochem::electrolyse_bulk(&mut v, 0.1, 120.0, &mut events);
+    let h2 = evolved(&events, "H2");
+    let o2 = evolved(&events, "O2");
+    assert!(h2 > 0.0 && o2 > 0.0, "both gases evolve: {events:#?}");
+    close(h2 / o2, 2.0);
+    close(amount(&v, "Fe"), before_iron);
+    assert!(amount(&v, "Fe+3") < 1e-12, "passive iron does not dissolve");
+}
+
+#[test]
 fn paper_cell_bleaches_at_positive_contact_and_turns_red_then_blue_with_limewater() {
     let mut v = Vessel::new(VesselId(0), "paper_towel");
     put(&mut v, "water", 0.277, Phase::Liquid);

@@ -430,6 +430,30 @@ fn free_ph(vessel: &Vessel) -> Option<f64> {
         .filter(|ph| ph.is_finite())
 }
 
+/// A declared teaching passivation domain: an iron anode in a carbonate or
+/// bicarbonate electrolyte at neutral-to-alkaline pH develops its passive
+/// hydroxide/oxide skin, so the sacrificial iron dissolution route is blocked
+/// on the lesson timescale and water oxidation carries the anode current.
+/// This is a bounded classroom condition, not a measured passivation curve.
+fn iron_anode_passivated(vessel: &Vessel) -> bool {
+    let ph = free_ph(vessel).unwrap_or(7.0);
+    if !(7.0..=12.5).contains(&ph) {
+        return false;
+    }
+    let carbonate_present = vessel.contents.iter().any(|p| {
+        p.moles.0 > TRACE
+            && matches!(
+                p.species.0.as_str(),
+                "HCO3-" | "CO3-2" | "CO2(aq)" | "Na2CO3" | "NaHCO3"
+            )
+    }) || vessel.solution.as_ref().is_some_and(|s| {
+        s.species.iter().any(|n| {
+            n.molality > TRACE && matches!(n.name.as_str(), "HCO3-" | "CO3-2" | "NaHCO3" | "Na2CO3")
+        })
+    });
+    carbonate_present
+}
+
 fn platable_cation(vessel: &Vessel) -> Option<&'static crate::displacement::Couple> {
     let slope = crate::relations::nernst_slope(vessel.temperature);
     let ph = free_ph(vessel).unwrap_or(7.0);
@@ -577,7 +601,9 @@ pub fn electrolyse_bulk(vessel: &mut Vessel, amps: f64, seconds: f64, events: &m
         ZoneSite::BulkLiquid,
         litmus_red,
     );
-    if let Some(metal) = anode_metal {
+    let anode_passivated =
+        anode_metal.is_some_and(|metal| metal.key == "Fe" && iron_anode_passivated(vessel));
+    if let Some(metal) = anode_metal.filter(|_| !anode_passivated) {
         let available = moles_in(vessel, metal.key, Phase::Solid);
         let extent = (anode_electrons / metal.electrons).min(available).max(0.0);
         if extent > TRACE {
