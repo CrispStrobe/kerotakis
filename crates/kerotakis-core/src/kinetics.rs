@@ -1854,7 +1854,7 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
                 order: 0.0,
             }],
             arrhenius: RateLaw {
-                pre_exponential: 2.0e13,
+                pre_exponential: 8.0e14,
                 temperature_exponent: 0.0,
                 activation_energy: 100_000.0,
             },
@@ -3165,8 +3165,10 @@ pub fn advance_network_thermally_coupled<'a>(
             options.context,
         )?;
         thermal_substeps += 1;
-        for (i, (_, extent)) in report.extents.iter().enumerate() {
-            totals[i] += extent.0;
+        for (reaction, extent) in &report.extents {
+            if let Some(i) = network.reactions.iter().position(|r| r.id == reaction.id) {
+                totals[i] += extent.0;
+            }
         }
         statistics.accepted_steps += report.statistics.accepted_steps;
         statistics.rejected_steps += report.statistics.rejected_steps;
@@ -3176,8 +3178,10 @@ pub fn advance_network_thermally_coupled<'a>(
         statistics.constrained_commits += report.statistics.constrained_commits;
         statistics.solver_restarts += report.statistics.solver_restarts;
         let mut joules = 0.0;
-        for (i, (_, extent)) in report.extents.iter().enumerate() {
-            joules -= options.reaction_enthalpies_j_per_mol[i] * extent.0;
+        for (reaction, extent) in &report.extents {
+            if let Some(i) = network.reactions.iter().position(|r| r.id == reaction.id) {
+                joules -= options.reaction_enthalpies_j_per_mol[i] * extent.0;
+            }
         }
         let wall = options.wall_heat_transfer_w_per_k
             * (options.ambient_temperature_k - vessel.temperature.0)
