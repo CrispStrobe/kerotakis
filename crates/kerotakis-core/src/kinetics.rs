@@ -3020,6 +3020,142 @@ pub fn advance_with_context_excluding(
     .map(|report| report.extents)
 }
 
+/// Options for a thermally coupled batch-reactor integration.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThermalIntegrationOptions {
+    pub integration: IntegrationOptions,
+    /// Reaction enthalpy, J per mole of reaction extent, signed products minus
+    /// reactants (negative = exothermic). One entry per network reaction.
+    pub reaction_enthalpies_j_per_mol: Vec<f64>,
+    /// Constant wall/bath heat-transfer conductance, W/K.
+    pub wall_heat_transfer_w_per_k: f64,
+    /// Ambient/bath temperature, K.
+    pub ambient_temperature_k: f64,
+    /// Maximum explicit thermal-coupling substep, s.
+    pub max_substep_seconds: f64,
+}
+
+impl Default for ThermalIntegrationOptions {
+    fn default() -> Self {
+        Self {
+            integration: IntegrationOptions::default(),
+            reaction_enthalpies_j_per_mol: Vec::new(),
+            wall_heat_transfer_w_per_k: 0.0,
+            ambient_temperature_k: 298.15,
+            max_substep_seconds: 1.0,
+        }
+    }
+}
+
+/// Result of a thermally coupled batch integration.
+#[derive(Debug)]
+pub struct ThermalIntegrationReport<'a> {
+    pub extents: Vec<(&'a KineticReaction<'a>, Moles)>,
+    pub statistics: IntegrationStatistics,
+    pub thermal_substeps: usize,
+    pub final_temperature_k: f64,
+}
+
+/// Integrate a reaction network in short reaction-volume-preserving substeps while
+/// updating the vessel temperature from reaction enthalpy and wall heat transfer.
+/// This is an operator-split thermal coupling: every substep evaluates rates at
+/// the temperature at its start, then applies the integrated extent heat and
+/// finite wall conductance before the next substep. It gives non-isothermal
+/// feedback without pretending to be a simultaneous stiff DAE solver; choose a
+/// substep short compared with the thermal and reaction timescales of interest.
+pub fn advance_network_thermally_coupled<'a>(
+    vessel: &mut Vessel,
+    seconds: f64,
+    network: &'a ReactionNetwork<'a>,
+    options: &ThermalIntegrationOptions,
+    events: &mut Vec<crate::ops::Event>,
+) -> Result<ThermalIntegrationReport<'a>, IntegrationError> {
+    if !seconds.is_finite() || seconds < 0.0 {
+        return Err(IntegrationError::InvalidDuration(seconds));
+    }
+    let n = network.reactions.len();
+    if options.reaction_enthalpies_j_per_mol.len() != n {
+        return Err(IntegrationError::InvalidOption {
+            name: "reaction_enthalpies_j_per_mol length",
+            value: options.reaction_enthalpies_j_per_mol.len() as f64,
+        });
+    }
+    for (name, value) in [
+        ("max_substep_seconds", options.max_substep_seconds),
+        (
+            "wall_heat_transfer_w_per_k",
+            options.wall_heat_transfer_w_per_k,
+        ),
+        ("ambient_temperature_k", options.ambient_temperature_k),
+    ] {
+        if !value.is_finite()
+            || value < 0.0
+            || (name != "wall_heat_transfer_w_per_k" && value == 0.0)
+        {
+            return Err(IntegrationError::InvalidOption { name, value });
+        }
+    }
+    if options
+        .reaction_enthalpies_j_per_mol
+        .iter()
+        .any(|h| !h.is_finite())
+    {
+        return Err(IntegrationError::InvalidOption {
+            name: "reaction_enthalpies_j_per_mol",
+            value: f64::NAN,
+        });
+    }
+    let mut totals = vec![0.0; n];
+    let mut statistics = IntegrationStatistics::default();
+    let mut thermal_substeps = 0usize;
+    let mut remaining = seconds;
+    while remaining > 1e-15 {
+        let dt = remaining.min(options.max_substep_seconds);
+        let before = vessel.temperature;
+        let report = advance_network_with_options(vessel, dt, network, options.integration)?;
+        thermal_substeps += 1;
+        for (i, (_, extent)) in report.extents.iter().enumerate() {
+            totals[i] += extent.0;
+        }
+        statistics.accepted_steps += report.statistics.accepted_steps;
+        statistics.rejected_steps += report.statistics.rejected_steps;
+        statistics.nonlinear_iterations += report.statistics.nonlinear_iterations;
+        statistics.nonlinear_failures += report.statistics.nonlinear_failures;
+        statistics.depletion_events += report.statistics.depletion_events;
+        statistics.constrained_commits += report.statistics.constrained_commits;
+        statistics.solver_restarts += report.statistics.solver_restarts;
+        let mut joules = 0.0;
+        for (i, (_, extent)) in report.extents.iter().enumerate() {
+            joules -= options.reaction_enthalpies_j_per_mol[i] * extent.0;
+        }
+        let wall = options.wall_heat_transfer_w_per_k
+            * (options.ambient_temperature_k - vessel.temperature.0)
+            * dt;
+        let next = vessel.temperature_after(joules + wall);
+        if next.is_finite() && next > 0.0 && (next - before.0).abs() > 1e-9 {
+            vessel.temperature = crate::units::Kelvin(next);
+            events.push(crate::ops::Event::TemperatureChanged {
+                vessel: vessel.id,
+                from: before,
+                to: vessel.temperature,
+            });
+        }
+        remaining -= dt;
+    }
+    let extents = network
+        .reactions
+        .iter()
+        .enumerate()
+        .map(|(i, reaction)| (reaction, Moles(totals[i])))
+        .collect();
+    Ok(ThermalIntegrationReport {
+        extents,
+        statistics,
+        thermal_substeps,
+        final_temperature_k: vessel.temperature.0,
+    })
+}
+
 // ──────────────────────────────────────────────────────────────────────
 // KIN-006: Operator-split kinetics-equilibrium coupling
 // ──────────────────────────────────────────────────────────────────────
@@ -3238,6 +3374,33 @@ mod tests {
             provenance: None,
         });
         v
+    }
+
+    #[test]
+    fn thermally_coupled_network_uses_reaction_enthalpy() {
+        let reaction = lookup("thiosulfate-acid").unwrap();
+        let reactions = std::slice::from_ref(reaction);
+        let network = ReactionNetwork {
+            id: "thermal-test",
+            reactions,
+        };
+        let mut vessel = thiosulfate(25.0, 0.005);
+        let cold = vessel.clone();
+        let mut events = Vec::new();
+        let options = ThermalIntegrationOptions {
+            reaction_enthalpies_j_per_mol: vec![-200_000.0],
+            max_substep_seconds: 5.0,
+            ..Default::default()
+        };
+        let report =
+            advance_network_thermally_coupled(&mut vessel, 60.0, &network, &options, &mut events)
+                .unwrap();
+        assert!(report.thermal_substeps >= 1);
+        assert!(report.extents[0].1 .0 > 0.0);
+        assert!(report.final_temperature_k > cold.temperature.0);
+        assert!(events
+            .iter()
+            .any(|e| matches!(e, crate::ops::Event::TemperatureChanged { .. })));
     }
 
     #[test]
