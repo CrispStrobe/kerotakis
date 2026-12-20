@@ -3240,7 +3240,7 @@ pub fn advance_with_context_thermally_coupled_excluding(
         NETWORK
     };
     let adiabatic = matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic);
-    let enthalpies = network
+    let enthalpies: Vec<f64> = network
         .reactions
         .iter()
         .map(|r| {
@@ -3251,6 +3251,25 @@ pub fn advance_with_context_thermally_coupled_excluding(
             }
         })
         .collect();
+    if enthalpies.iter().all(|h| *h == 0.0) {
+        let report = advance_network_with_context_and_options(
+            vessel,
+            seconds,
+            &network,
+            IntegrationOptions::default(),
+            context,
+        )?;
+        return Ok(report
+            .extents
+            .into_iter()
+            .map(|(reaction, amount)| {
+                (
+                    lookup(reaction.id).expect("kinetic reaction resolved against registry"),
+                    amount,
+                )
+            })
+            .collect());
+    }
     let options = ThermalIntegrationOptions {
         reaction_enthalpies_j_per_mol: enthalpies,
         context,
