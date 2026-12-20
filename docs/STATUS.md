@@ -275,13 +275,20 @@ closure tests for `TransferGas` and `WipeSurface`.
 Private clean-room validation: all 265 records exit 0; **552 of 552
 expectations MATCH** (**0 open gaps**, 0 UNSUPPORTED, 0 ENGINE_DISCREPANCY),
 all 1287 evidence quotes verify against fresh logs, schema validation passes;
-215 records full support / 50 partial / 0 none. Final binary:
-`kero debug @ 18715ac0f9ea9d55db9bc405dcea841e450a7840 +sha256:9676f939e2806a45c1ccf22369fcdc0e9dea65fa1c006726e78204352503c0a9`.
+258 records full support / 7 partial / 0 none. Final binary:
+`kero debug @ 6a13d007e436dd4fa40dd4cee25358d522dc83c8 +sha256:e309496643e29a9f73bce1d2de37434a3645b78d933727716730cb8d9dc7e3bb`.
+
+Support re-audit (2026-12-20): the 50 earlier partial records were reviewed
+against the declared support grading rule and rerun with all 265 scripts on
+the new binary; 43 were promoted to full and 7 remain honestly partial
+[record](c2000-partial-support-20261220.md). The same follow-up made the shared
+sealed-boundary thermal disclosure state that independently booked reactions
+and phase changes are retained, without importing external data..
 Bounded editorial rules are recorded in
 [c2000-t1-t7-provenance.md](c2000-t1-t7-provenance.md),
 [c2000-t6-editorial-provenance.md](c2000-t6-editorial-provenance.md) and
 [c2000-t7-editorial-provenance.md](c2000-t7-editorial-provenance.md).
-Full local verification on this final working tree: `cargo fmt --check` clean;
+Full local verification on the 2026-12-19 validation tree: `cargo fmt --check` clean;
 the full Rust workspace test run (`cargo test --workspace --no-fail-fast`)
 completed with one assertion in the newly added `TransferGas` source-withdrawal
 test fixed by making the test ledger count the receiver's dense-gas layer;
@@ -297,6 +304,14 @@ and the private C2000 clean-room replay 265/265 exit 0 with 552/552 MATCH and
 run, so the final binary was rebuilt into the worktree-local
 `target/debug/kero` and the private audit tools were repointed to that local
 binary.
+
+Support re-audit follow-up validation (2026-12-20): all 265 clean-room scripts
+were rerun on the new local binary `6a13d007 + sha256:e3094966…e3bb`; 258
+records now grade full and 7 remain partial. Public follow-up checks passed:
+`cargo fmt --check`, core library tests (813 passed), CEA integration test
+`did_not_ignite` (2 passed), clippy for `kerotakis-cea`/`kerotakis-core`
+libraries with `-D warnings`, and `tools/preflight.sh --light --no-clippy`.
+No new external data or license boundary was introduced.
 
 ## C1000 kit-audit engine fixes (2026-12-16)
 
