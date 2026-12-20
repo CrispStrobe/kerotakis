@@ -165,7 +165,7 @@ Final private audit: **265 records, 552/552 expectations MATCH, 0 open gap ids
 and 0 gap entries**, all 265 exit 0, 1287 evidence quotes verified, schema
 validation passes; support 263 full / 2 partial (after the 2026-12-20 support re-audit). Final
 local binary identity:
-`kero debug @ 3f7e1f09520f17831c85b1d43e506a5cb809b2f2 +sha256:be1b80b62d70679acb3af1e37b3b53763eabc2639f4b244c631595164660fe7c`.
+`kero debug @ 8d403472b415fcde820a4762e253722496954b63 +sha256:cee0a7f6decdd68fe949bbff432630db7417448a0f66ef534ca786340c06019f`.
 
 ## Source-attribution candidates to evaluate during T8
 
@@ -190,5 +190,5 @@ Support re-audit (2026-12-20): see [c2000-partial-support-20261220.md](c2000-par
 for the 48 promotions to full, the 2 remaining partial blockers (E042/E084),
 and the sealed-boundary, dry-down, passivation, iron-optics and solvent-
 interface generic changes. Follow-up validation: fresh 265-script replay on
-`3f7e1f09 + sha256:be1b80b6…fe7c`, core library 813 tests, targeted core
+`8d403472 + sha256:cee0a7f6…019f`, core library 813 tests, targeted core
 integration suites, clippy, `cargo fmt --check`, and preflight light.

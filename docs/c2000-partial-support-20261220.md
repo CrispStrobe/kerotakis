@@ -28,7 +28,7 @@ E175). E022's script restores the two iron nails named by the manual, and
 evidence quotes were refreshed only where a generic model changed the wording
 of an already-matching log line. The
 fresh full 265-script replay used the final binary
-`kero debug @ 3f7e1f09520f17831c85b1d43e506a5cb809b2f2 +sha256:be1b80b62d70679acb3af1e37b3b53763eabc2639f4b244c631595164660fe7c`.
+`kero debug @ 8d403472b415fcde820a4762e253722496954b63 +sha256:cee0a7f6decdd68fe949bbff432630db7417448a0f66ef534ca786340c06019f`.
 
 ## Scoped follow-up tasks
 
@@ -135,7 +135,7 @@ passivation curve or external dataset.
 
 ## Validation
 
-- fresh full private replay on `3f7e1f09 + sha256:be1b80b6…fe7c`: 265/265
+- fresh full private replay on `8d403472 + sha256:cee0a7f6…019f`: 265/265
   exit 0, 552/552 MATCH, 0 gaps, 1287 quotes verified, schema valid, support
   263 full / 2 partial / 0 none;
 - public follow-up: targeted core integration tests (dryness/phase, liquid

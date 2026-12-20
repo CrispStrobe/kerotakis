@@ -276,7 +276,7 @@ Private clean-room validation: all 265 records exit 0; **552 of 552
 expectations MATCH** (**0 open gaps**, 0 UNSUPPORTED, 0 ENGINE_DISCREPANCY),
 all 1287 evidence quotes verify against fresh logs, schema validation passes;
 263 records full support / 2 partial / 0 none. Final binary:
-`kero debug @ 3f7e1f09520f17831c85b1d43e506a5cb809b2f2 +sha256:be1b80b62d70679acb3af1e37b3b53763eabc2639f4b244c631595164660fe7c`.
+`kero debug @ 8d403472b415fcde820a4762e253722496954b63 +sha256:cee0a7f6decdd68fe949bbff432630db7417448a0f66ef534ca786340c06019f`.
 
 Support re-audit (2026-12-20): the 50 earlier partial records were reviewed
 against the declared support grading rule and rerun with all 265 scripts;
@@ -307,7 +307,7 @@ run, so the final binary was rebuilt into the worktree-local
 binary.
 
 Support re-audit follow-up validation (2026-12-20): all 265 clean-room scripts
-were rerun on the new local binary `3f7e1f09 + sha256:be1b80b6…fe7c`; after
+were rerun on the new local binary `8d403472 + sha256:cee0a7f6…019f`; after
 the generic-foundation pass 263 records grade full and 2 remain partial
 (E042 and E084). The foundation pass added dry-residue volatile-acid/gas and
 all-registered-solid closure, iron(II) optical-like-ion rows, a declared
