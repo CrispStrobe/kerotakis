@@ -3155,6 +3155,37 @@ pub fn advance_network_thermally_coupled<'a>(
     let mut thermal_substeps = 0usize;
     let mut remaining = seconds;
     while remaining > 1e-15 {
+        // Once no heat-carrying reaction can run, finish the rest of the
+        // long wait in the ordinary network integrator instead of looping
+        // one thermal substep at a time.
+        let energetic_active = network
+            .reactions
+            .iter()
+            .zip(&options.reaction_enthalpies_j_per_mol)
+            .any(|(reaction, enthalpy)| *enthalpy != 0.0 && reaction.can_run(vessel));
+        if !energetic_active {
+            let report = advance_network_with_context_and_options(
+                vessel,
+                remaining,
+                network,
+                options.integration,
+                options.context,
+            )?;
+            for (reaction, extent) in &report.extents {
+                if let Some(i) = network.reactions.iter().position(|r| r.id == reaction.id) {
+                    totals[i] += extent.0;
+                }
+            }
+            statistics.accepted_steps += report.statistics.accepted_steps;
+            statistics.rejected_steps += report.statistics.rejected_steps;
+            statistics.nonlinear_iterations += report.statistics.nonlinear_iterations;
+            statistics.nonlinear_failures += report.statistics.nonlinear_failures;
+            statistics.depletion_events += report.statistics.depletion_events;
+            statistics.constrained_commits += report.statistics.constrained_commits;
+            statistics.solver_restarts += report.statistics.solver_restarts;
+            remaining = 0.0;
+            break;
+        }
         let dt = remaining.min(options.max_substep_seconds);
         let before = vessel.temperature;
         let report = advance_network_with_context_and_options(
@@ -3278,7 +3309,7 @@ pub fn advance_with_context_thermally_coupled_excluding(
     let options = ThermalIntegrationOptions {
         reaction_enthalpies_j_per_mol: enthalpies,
         context,
-        max_substep_seconds: 1.0,
+        max_substep_seconds: (seconds / 600.0).clamp(1.0, 60.0),
         ..ThermalIntegrationOptions::default()
     };
     let report = advance_network_thermally_coupled(vessel, seconds, &network, &options, events)?;
