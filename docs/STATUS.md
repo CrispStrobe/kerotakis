@@ -3,6 +3,32 @@
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## Generic dry-residue and long-wait kinetics foundations (2026-12-21)
+
+Two generic engine foundations from the C1000/C2000 audit waves:
+
+- **Dry-residue chemistry** (`crates/kerotakis-core/src/dryness.rs`):
+  exact-formula/charge protonation of neutral aqueous bases feeds the
+  existing common-ion salt pairing (e.g. ammonia + acid → ammonium salt);
+  fully protonated nonvolatile acid anions deposit their registry solid acid
+  (citrate → citric acid); volatile neutral molecular liquids with curated
+  vaporisation data and boiling point ≤ 400 K leave through the gas boundary
+  instead of staying dissolved in a dry vessel (paper substrates retain the
+  applied ink mark for later heating). All rules are formula/charge driven
+  with conservation and negative tests in `tests/c1_phase_change.rs`.
+- **Long-wait kinetic integration** (`crates/kerotakis-core/src/kinetics.rs`):
+  no-heat waits advance in bounded 1 h autonomous chunks so depletion roots
+  are not missed on multi-hour/day waits; thermal substeps are capped at
+  3600 s. This restores the 72 h iron-corrosion replay while keeping long
+  thermal waits tractable.
+
+C1000, C2000 and C3000 fresh Kaggle logs from main `abc4db72` have been
+imported; C3000 blind historical regrade is still pending. C1000 remains
+99 full / 27 partial on the previous support audit (new dry-residue replay
+awaits the next clean-room refresh); C2000 is 264 full / 1 partial (E042);
+C3000 is 333/333 scripts exit 0, with residual gap mechanism waves to be
+scheduled from the fresh regrade.
+
 ## C2000 kit-audit engine fixes — first generic wave (2026-12-18)
 
 A private clean-room replay of the Kosmos Chem C2000 manual (Version 2.0,

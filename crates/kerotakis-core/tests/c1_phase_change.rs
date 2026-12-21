@@ -131,6 +131,78 @@ fn a_molecular_solute_dries_to_its_own_solid() {
 }
 
 #[test]
+fn a_nonvolatile_acid_anion_dries_to_its_solid_acid() {
+    // Lemon juice / citrate residue: C6H5O7-3 + 3 H+ -> citric acid(s),
+    // matched by formula and charge, not by a user-facing name.
+    let mut v = vessel_with(&[
+        ("C6H5O7-3", 0.01, Phase::Aqueous),
+        ("H+", 0.03, Phase::Aqueous),
+    ]);
+    let before = v.clone();
+    let residue = crystallise_to_dryness(&mut v);
+    assert!((amount(&v, "citric_acid", Phase::Solid) - 0.01).abs() < 1e-12);
+    assert_eq!(amount(&v, "C6H5O7-3", Phase::Aqueous), 0.0);
+    assert_eq!(amount(&v, "H+", Phase::Aqueous), 0.0);
+    assert!(residue.stranded.is_empty(), "{:?}", residue.stranded);
+    assert_conserved(&before, &v);
+}
+
+#[test]
+fn a_volatile_neutral_liquid_leaves_rather_than_stranding() {
+    // Acetic acid left after vinegar dries is a volatile neutral liquid with
+    // curated vaporisation data, so it leaves through the gas boundary.
+    let mut v = vessel_with(&[("CH3COOH", 0.01, Phase::Aqueous)]);
+    let before = v.clone();
+    let residue = crystallise_to_dryness(&mut v);
+    assert_eq!(amount(&v, "CH3COOH", Phase::Aqueous), 0.0);
+    assert!(residue.stranded.is_empty(), "{:?}", residue.stranded);
+    assert!(
+        residue.events.iter().any(|e| matches!(
+            e,
+            Event::GasEvolved { species, moles, .. }
+                if species.0 == "CH3COOH" && (moles.0 - 0.01).abs() < 1e-12
+        )),
+        "{:#?}",
+        residue.events
+    );
+    // The escaped vapour is accounted by the GasEvolved event rather than
+    // remaining in the vessel; check the carbon moves there.
+    let evolved_carbon: f64 = residue
+        .events
+        .iter()
+        .filter_map(|e| match e {
+            Event::GasEvolved { species, moles, .. } if species.0 == "CH3COOH" => {
+                Some(moles.0 * 2.0)
+            }
+            _ => None,
+        })
+        .sum();
+    let before_c = *elements(&before).get("C").unwrap();
+    let after_c = *elements(&v).get("C").unwrap_or(&0.0) + evolved_carbon;
+    assert!((before_c - after_c).abs() < 1e-12);
+}
+
+#[test]
+fn neutral_base_protonates_then_pairs_to_its_solid_salt() {
+    // Total ammonia (NH3(aq)) beside sulfuric acid dries as ammonium
+    // sulfate: exact-formula protonation of NH3 -> NH4+ feeds the same
+    // common-ion salt pairing as any other cation.
+    let mut v = vessel_with(&[
+        ("NH3", 0.01, Phase::Aqueous),
+        ("H+", 0.01, Phase::Aqueous),
+        ("SO4-2", 0.005, Phase::Aqueous),
+    ]);
+    let before = v.clone();
+    let residue = crystallise_to_dryness(&mut v);
+    assert!((amount(&v, "(NH4)2SO4", Phase::Solid) - 0.005).abs() < 1e-12);
+    assert_eq!(amount(&v, "NH3", Phase::Aqueous), 0.0);
+    assert_eq!(amount(&v, "H+", Phase::Aqueous), 0.0);
+    assert_eq!(amount(&v, "SO4-2", Phase::Aqueous), 0.0);
+    assert!(residue.stranded.is_empty(), "{:?}", residue.stranded);
+    assert_conserved(&before, &v);
+}
+
+#[test]
 fn a_reciprocal_salt_system_is_not_guessed() {
     // Na+/K+/Cl-/NO3- can dry to NaCl + KNO3 or KCl + NaNO3.
     let mut v = vessel_with(&[

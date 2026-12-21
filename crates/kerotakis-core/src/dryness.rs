@@ -137,6 +137,157 @@ fn acid_gas_for(anion_key: &str) -> Option<&'static str> {
     gas_with_counts(&target)
 }
 
+/// A neutral solid with exactly these element counts, charge zero and no
+/// waters of crystallisation. This is the solid-acid counterpart of
+/// [`salt_of`]: an anion that has protonated fully to a registry solid (for
+/// example citrate to citric acid) dries to that solid rather than remaining
+/// a stranded aqueous ion.
+fn neutral_solid_with_counts(
+    target: &std::collections::BTreeMap<String, f64>,
+) -> Option<&'static str> {
+    species::all_species().iter().find_map(|candidate| {
+        if candidate.standard_phase != Phase::Solid
+            || crate::phase_route::split_hydrate(candidate.formula).is_some()
+            || crate::phase_route::is_condensed_gas(candidate.key)
+        {
+            return None;
+        }
+        let f = parse_formula(candidate.formula).ok()?;
+        (f.charge == 0.0 && same_counts(&f, target)).then_some(candidate.key)
+    })
+}
+
+/// The neutral solid formed by protonating an anion, with the number of
+/// protons needed per anion formula unit.
+fn solid_acid_for(anion_key: &str) -> Option<(&'static str, f64)> {
+    let a = formula_of(anion_key)?;
+    if a.charge >= 0.0 || (a.charge.round() - a.charge).abs() > 1e-9 {
+        return None;
+    }
+    let missing = -a.charge;
+    let mut target = a.counts.clone();
+    *target.entry("H".to_string()).or_default() += missing;
+    neutral_solid_with_counts(&target).map(|key| (key, missing))
+}
+
+/// A neutral aqueous molecule that can take up protons to a registry cation,
+/// with `(cation, protons consumed)`. Used only when the exact protonated
+/// cation formula is in the registry, so no pKa or heuristic guess enters:
+/// ammonia solution + H+ becomes ammonium, and the ordinary salt pairing
+/// then decides which solid that ammonium dries to.
+fn protonated_cation_for(neutral_key: &str) -> Option<(&'static str, f64)> {
+    let base = formula_of(neutral_key)?;
+    if base.charge.abs() > 1e-9 {
+        return None;
+    }
+    for k in 1..=4 {
+        let mut target = base.counts.clone();
+        *target.entry("H".to_string()).or_default() += k as f64;
+        if let Some(key) = species::all_species().iter().find_map(|candidate| {
+            if candidate.standard_phase != Phase::Aqueous {
+                return None;
+            }
+            let f = parse_formula(candidate.formula).ok()?;
+            ((f.charge - k as f64).abs() <= 1e-9 && same_counts(&f, &target))
+                .then_some(candidate.key)
+        }) {
+            return Some((key, k as f64));
+        }
+    }
+    None
+}
+
+/// Protonate neutral aqueous bases whose exact protonated cation is in the
+/// registry, transferring H+ into the cation inventory so the following
+/// common-ion salt pairing can book the ammonium/cation salt rather than
+/// stranding the neutral base beside acid and anion.
+fn protonate_neutral_bases(vessel: &mut Vessel) -> bool {
+    let mut moved = false;
+    let neutral: Vec<(String, f64)> = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.moles.0 > TRACE)
+        .filter_map(|p| {
+            let key = p.species.0.as_str();
+            if key == SOLVENT || species::is_acid_base_basis(key) {
+                return None;
+            }
+            let f = formula_of(key)?;
+            (f.charge.abs() <= 1e-9).then(|| (key.to_string(), p.moles.0))
+        })
+        .collect();
+    for (base, base_n) in neutral {
+        let Some((cation, protons)) = protonated_cation_for(&base) else {
+            continue;
+        };
+        let h_available: f64 = vessel
+            .contents
+            .iter()
+            .filter(|p| p.phase == Phase::Aqueous && p.species.0 == "H+")
+            .map(|p| p.moles.0)
+            .sum();
+        let n = base_n.min(h_available / protons);
+        if n <= TRACE {
+            continue;
+        }
+        vessel.withdraw_phase(&SpeciesId::new(base.as_str()), Moles(n), Phase::Aqueous);
+        vessel.withdraw_phase(&SpeciesId::new("H+"), Moles(n * protons), Phase::Aqueous);
+        vessel.deposit(SpeciesId::new(cation), Moles(n), Phase::Aqueous);
+        moved = true;
+    }
+    moved
+}
+
+/// Co-evaporating volatile neutral molecular liquids with curated
+/// vaporisation data and a normal boiling point no higher than about 127 C
+/// leave when the water is gone, rather than being reported as dissolved in
+/// a dry vessel. Sulfuric acid (bp 608.6 K) and naphthalene (bp 491 K) stay
+/// outside this window; acetic acid (bp 391 K), ethanol, methanol, acetone
+/// and hexane fall inside it.
+fn vent_volatile_molecular_liquids(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+    // A paper substrate retains the applied mark's organic residue for the
+    // later heating test; drying the sheet does not turn the ink into nothing.
+    if crate::paper::is_paper(vessel) {
+        return false;
+    }
+    let vented: Vec<(String, f64)> = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.moles.0 > TRACE)
+        .filter_map(|p| {
+            let key = p.species.0.as_str();
+            if key == SOLVENT || species::is_acid_base_basis(key) {
+                return None;
+            }
+            let data = species::lookup(&p.species)?;
+            let f = parse_formula(data.formula).ok()?;
+            if f.charge.abs() > 1e-9 || data.standard_phase != Phase::Liquid {
+                return None;
+            }
+            let boiling = data.transitions?.boiling_k?;
+            let volatile =
+                boiling <= 400.0 && crate::phase_route::vaporisation_enthalpy(key).is_some();
+            volatile.then(|| (key.to_string(), p.moles.0))
+        })
+        .collect();
+    let mut moved = false;
+    for (key, amount) in vented {
+        let removed = vessel
+            .withdraw_phase(&SpeciesId::new(key.as_str()), Moles(amount), Phase::Aqueous)
+            .0;
+        if removed > TRACE {
+            crate::gas_boundary::release(
+                vessel,
+                SpeciesId::new(key.as_str()),
+                Moles(removed),
+                events,
+            );
+            moved = true;
+        }
+    }
+    moved
+}
+
 /// Remaining aqueous gas molecules (`CO2(aq)` etc.) leave to the gas
 /// boundary when the last water is removed instead of staying filed aqueous.
 fn vent_dissolved_gases(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
@@ -184,7 +335,11 @@ fn carbonate_protons_needed(key: &str) -> Option<f64> {
 /// carbonate as aqueous ions. Phase-transfer simple volatile acid gases and
 /// neutralise acid/carbonate to CO2 + water vapour; only genuinely
 /// undecidable reciprocal salt mixtures remain stranded.
-fn neutralise_dry_acidity(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+fn neutralise_dry_acidity(
+    vessel: &mut Vessel,
+    events: &mut Vec<Event>,
+    booked: &mut Vec<&'static str>,
+) -> bool {
     let mut moved = false;
     let h_key = SpeciesId::new("H+");
     let amount_of = |v: &Vessel, key: &str| -> f64 {
@@ -220,6 +375,49 @@ fn neutralise_dry_acidity(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool 
         vessel.withdraw_phase(&h_key, Moles(n), Phase::Aqueous);
         vessel.withdraw_phase(&SpeciesId::new(&anion), Moles(n), Phase::Aqueous);
         crate::gas_boundary::release(vessel, SpeciesId::new(acid), Moles(n), events);
+        moved = true;
+    }
+    // Non-volatile acid anions whose fully protonated neutral acid is a
+    // registry solid (citrate -> citric acid, for example). This is the
+    // exact-formula counterpart of the volatile-acid path above and keeps
+    // the residue at the room-condition solid the registry names.
+    let acid_anions: Vec<String> = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.moles.0 > TRACE)
+        .filter_map(|p| {
+            let key = p.species.0.as_str();
+            if species::is_acid_base_basis(key) || carbonate_protons_needed(key).is_some() {
+                return None;
+            }
+            acid_gas_for(key).is_none().then(|| key.to_string())
+        })
+        .collect();
+    for anion in acid_anions {
+        let Some((acid_solid, protons)) = solid_acid_for(&anion) else {
+            continue;
+        };
+        let h = amount_of(vessel, "H+");
+        let a = amount_of(vessel, &anion);
+        let n = a.min(h / protons);
+        if n <= TRACE {
+            continue;
+        }
+        vessel.withdraw_phase(&h_key, Moles(n * protons), Phase::Aqueous);
+        vessel.withdraw_phase(&SpeciesId::new(anion.as_str()), Moles(n), Phase::Aqueous);
+        let sid = SpeciesId::new(acid_solid);
+        vessel.deposit(sid.clone(), Moles(n), Phase::Solid);
+        events.push(Event::Precipitated {
+            vessel: vessel.id,
+            species: sid,
+            moles: Moles(n),
+            dry: false,
+        });
+        if let Some(data) = species::lookup(&SpeciesId::new(acid_solid)) {
+            if !booked.contains(&data.name) {
+                booked.push(data.name);
+            }
+        }
         moved = true;
     }
     // Acid + bicarbonate/carbonate -> CO2(g) + H2O(g).
@@ -292,8 +490,6 @@ pub fn crystallise_to_dryness(vessel: &mut Vessel) -> DryResidue {
     }
 
     // 1. Neutral molecular solutes that are solids at room conditions.
-    let mut cations: Vec<(String, f64)> = Vec::new();
-    let mut anions: Vec<(String, f64)> = Vec::new();
     for (key, n) in &aqueous {
         // The acid/base basis (H+, OH-, base equivalents) is an analytical
         // coordinate, not an amount of free acid or base: pairing it would
@@ -302,27 +498,56 @@ pub fn crystallise_to_dryness(vessel: &mut Vessel) -> DryResidue {
             continue;
         }
         let Some(f) = formula_of(key) else { continue };
-        if f.charge > 0.0 {
-            cations.push((key.clone(), *n));
-        } else if f.charge < 0.0 {
-            anions.push((key.clone(), *n));
-        } else if let Some(data) = species::lookup(&SpeciesId::new(key)) {
-            if data.standard_phase == Phase::Solid && !crate::phase_route::is_condensed_gas(key) {
-                let sid = SpeciesId::new(key.as_str());
-                let moved = vessel.withdraw_phase(&sid, Moles(*n), Phase::Aqueous);
-                vessel.deposit(sid.clone(), moved, Phase::Solid);
-                out.events.push(Event::Precipitated {
-                    vessel: id,
-                    species: sid,
-                    moles: moved,
-                    dry: false,
-                });
-                booked.push(data.name);
+        if f.charge.abs() <= 1e-9 {
+            if let Some(data) = species::lookup(&SpeciesId::new(key)) {
+                if data.standard_phase == Phase::Solid && !crate::phase_route::is_condensed_gas(key)
+                {
+                    let sid = SpeciesId::new(key.as_str());
+                    let moved = vessel.withdraw_phase(&sid, Moles(*n), Phase::Aqueous);
+                    vessel.deposit(sid.clone(), moved, Phase::Solid);
+                    out.events.push(Event::Precipitated {
+                        vessel: id,
+                        species: sid,
+                        moles: moved,
+                        dry: false,
+                    });
+                    booked.push(data.name);
+                }
             }
         }
     }
 
-    // 2. Ions, across a common ion only.
+    // Neutral bases that have an exact protonated cation in the registry
+    // are converted before pairing, so acid + ammonia dries to ammonium
+    // sulfate rather than stranding neutral ammonia beside the acid.
+    protonate_neutral_bases(vessel);
+
+    // 2. Ions, across a common ion only (re-read after protonation).
+    let mut cations: Vec<(String, f64)> = Vec::new();
+    let mut anions: Vec<(String, f64)> = Vec::new();
+    for p in &vessel.contents {
+        if p.phase != Phase::Aqueous || p.species.0 == SOLVENT || p.moles.0 <= TRACE {
+            continue;
+        }
+        let key = p.species.0.as_str();
+        if species::is_acid_base_basis(key) {
+            continue;
+        }
+        let Some(f) = formula_of(key) else { continue };
+        if f.charge > 0.0 {
+            if let Some(row) = cations.iter_mut().find(|(k, _)| k == key) {
+                row.1 += p.moles.0;
+            } else {
+                cations.push((key.to_string(), p.moles.0));
+            }
+        } else if f.charge < 0.0 {
+            if let Some(row) = anions.iter_mut().find(|(k, _)| k == key) {
+                row.1 += p.moles.0;
+            } else {
+                anions.push((key.to_string(), p.moles.0));
+            }
+        }
+    }
     let (shared, partners, shared_is_cation) = match (cations.len(), anions.len()) {
         (1, n) if n >= 1 => (cations[0].clone(), anions.clone(), true),
         (n, 1) if n >= 1 => (anions[0].clone(), cations.clone(), false),
@@ -379,7 +604,8 @@ pub fn crystallise_to_dryness(vessel: &mut Vessel) -> DryResidue {
     }
 
     vent_dissolved_gases(vessel, &mut out.events);
-    neutralise_dry_acidity(vessel, &mut out.events);
+    vent_volatile_molecular_liquids(vessel, &mut out.events);
+    neutralise_dry_acidity(vessel, &mut out.events, &mut booked);
 
     if !booked.is_empty() {
         out.events.push(Event::not_modeled(

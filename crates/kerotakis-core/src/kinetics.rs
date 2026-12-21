@@ -3287,20 +3287,43 @@ pub fn advance_with_context_thermally_coupled_excluding(
         .zip(&enthalpies)
         .any(|(reaction, enthalpy)| *enthalpy != 0.0 && reaction.can_run(vessel));
     if !energetic_reaction_active {
-        let report = advance_network_with_context_and_options(
-            vessel,
-            seconds,
-            &network,
-            IntegrationOptions::default(),
-            context,
-        )?;
-        return Ok(report
-            .extents
-            .into_iter()
-            .map(|(reaction, amount)| {
+        // Standard integration is faster than thermal substeps, but a single
+        // ODE solve over a very long wait can miss a depletion root once the
+        // interval spans many hours (observed with a 72 h iron-corrosion
+        // wait returning no extent). Advance in bounded autonomous chunks so
+        // the same event restart and vessel update happen at every useful
+        // timescale without changing the rate law.
+        const MAX_CHUNK_SECONDS: f64 = 3_600.0;
+        let mut totals = vec![0.0; network.reactions.len()];
+        let mut remaining = seconds;
+        while remaining > 1e-15 {
+            let dt = remaining.min(MAX_CHUNK_SECONDS);
+            let report = advance_network_with_context_and_options(
+                vessel,
+                dt,
+                &network,
+                IntegrationOptions::default(),
+                context,
+            )?;
+            for (reaction, extent) in &report.extents {
+                if let Some(i) = network.reactions.iter().position(|r| r.id == reaction.id) {
+                    totals[i] += extent.0;
+                }
+            }
+            if report.extents.is_empty() {
+                break;
+            }
+            remaining -= dt;
+        }
+        return Ok(network
+            .reactions
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| totals[*i].abs() > 0.0)
+            .map(|(i, reaction)| {
                 (
                     lookup(reaction.id).expect("kinetic reaction resolved against registry"),
-                    amount,
+                    Moles(totals[i]),
                 )
             })
             .collect());
@@ -3308,7 +3331,7 @@ pub fn advance_with_context_thermally_coupled_excluding(
     let options = ThermalIntegrationOptions {
         reaction_enthalpies_j_per_mol: enthalpies,
         context,
-        max_substep_seconds: (seconds / 128.0).clamp(1.0, 86_400.0),
+        max_substep_seconds: (seconds / 128.0).clamp(1.0, 3_600.0),
         ..ThermalIntegrationOptions::default()
     };
     let report = advance_network_thermally_coupled(vessel, seconds, &network, &options, events)?;
