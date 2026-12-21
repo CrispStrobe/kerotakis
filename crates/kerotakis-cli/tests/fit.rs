@@ -59,7 +59,11 @@ fn stderr(output: &Output) -> String {
 #[test]
 fn refuses_finite_observations_whose_squared_residuals_overflow() {
     let case = Case::new();
-    let lab = case.write("peroxide.lab", "add v1 water 100mL\nadd v1 H2O2 0.01mol\n");
+    // Use a litre rather than 100 mL: the fixed-temperature analytic oracle
+    // ignores adiabatic reaction heat, and diluting the same 0.01 mol into
+    // 1 L keeps its temperature rise (~0.2 K) inside the 3% fit tolerance
+    // while first-order decay time stays independent of volume.
+    let lab = case.write("peroxide.lab", "add v1 water 1000mL\nadd v1 H2O2 0.01mol\n");
     let csv = case.write("measurements.csv", "t,observation\n0,1e308\n1,1e308\n");
     let output = case.fit(&lab, &csv, &["--loss", "sse"]);
     assert!(!output.status.success());
