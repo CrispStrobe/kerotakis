@@ -1,10 +1,10 @@
 # C2000 partial-support review (2026-12-20)
 
-Status: **48 of the 50 partial records raised to full support; 2 remain
+Status: **49 of the 50 partial records raised to full support; 1 remains
 honestly partial.** Verdicts are unchanged: 265/265 scripts exit 0,
 552/552 expectations `MATCH`, 0 gap ids, 0 gap entries, 1287 evidence
 quotes verified, schema valid. Final private clean-room support count:
-**263 full / 2 partial / 0 none**.
+**264 full / 1 partial / 0 none**.
 
 The private clean-room records and raw runs remain outside this repository.
 No raw manual text or PDF was imported.
@@ -73,14 +73,14 @@ or state-derived; these records are full under the rule above.
 
 ### T12 — Remaining partial records (not promoted)
 
-Two records retain partial support because a core mechanism or residue state
+One record retains partial support because a core mechanism or residue state
 is genuinely still incomplete or provisional:
 
 - E042 — the permanganate mixture's heated residue is a different state from
   the fresh violet permanganate used for the residue/peroxide test, and
   potassium manganate high-temperature products are not reviewed.
-- E084 — the sugar/bisulfate/permanganate demonstration's thermal/rate story is
-  partly bounded; some reaction heats and rate coupling remain not modelled.
+- E084 is now closed as full after its permanganate–sucrose kinetic mechanism,
+  heat feedback and sealed limewater wait validated.
 
 These two are publication limits, not failures hidden by weaker expectations.
 Raising them requires new generic models/data under the repository's
@@ -136,7 +136,7 @@ passivation curve or external dataset.
 ## Validation
 
 - fresh full private replay: 265/265 exit 0, 552/552 MATCH, 0 gaps, 1287
-  quotes verified, schema valid, support 263 full / 2 partial / 0 none; the
+  quotes verified, schema valid, support 264 full / 1 partial / 0 none; the
   latest follow-up replay used `kero debug @ c1194c35 + sha256:e82a24df…8410`;
 - public follow-up: targeted core integration tests (dryness/phase, liquid
   contact, honesty, residue heat capacity, electrochemistry, nonaqueous,

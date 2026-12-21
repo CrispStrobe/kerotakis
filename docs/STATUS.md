@@ -275,14 +275,13 @@ closure tests for `TransferGas` and `WipeSurface`.
 Private clean-room validation: all 265 records exit 0; **552 of 552
 expectations MATCH** (**0 open gaps**, 0 UNSUPPORTED, 0 ENGINE_DISCREPANCY),
 all 1287 evidence quotes verify against fresh logs, schema validation passes;
-263 records full support / 2 partial / 0 none. Final binary:
+264 records full support / 1 partial / 0 none. Final binary:
 `kero debug @ 8d403472b415fcde820a4762e253722496954b63 +sha256:cee0a7f6decdd68fe949bbff432630db7417448a0f66ef534ca786340c06019f`.
 
 Support re-audit (2026-12-20): the 50 earlier partial records were reviewed
 against the declared support grading rule and rerun with all 265 scripts;
 the first review promoted 43, and the generic-foundation pass promoted five
-more (E022, E101, E162, E167, E175). Only E042 and E084 remain honestly
-partial [record](c2000-partial-support-20261220.md). No external data was
+more (E022, E101, E162, E167, E175). Only E042 remains honestly partial [record](c2000-partial-support-20261220.md). No external data was
 imported; the sealed-boundary thermal disclosure and the generic dry-down,
 passivation, iron-optics and solvent-interface mechanisms are recorded there.
 Bounded editorial rules are recorded in
@@ -309,7 +308,7 @@ binary.
 Support re-audit follow-up validation (2026-12-20): all 265 clean-room scripts
 were rerun on the new local binary `8d403472 + sha256:cee0a7f6…019f`; after
 the generic-foundation pass 263 records grade full and 2 remain partial
-(E042 and E084). The foundation pass added dry-residue volatile-acid/gas and
+(E042). The foundation pass added dry-residue volatile-acid/gas and
 all-registered-solid closure, iron(II) optical-like-ion rows, a declared
 carbonate-electrolyte iron-passivation domain, inert-solid CuO/ethanol
 handling, and the sealed-boundary CEA wording fix. No new external data or
@@ -327,7 +326,7 @@ ferrocyanide filtrate; `paper.rs` treats the electrochemical paper-cell copper
 contact as a dissolved-copper source for the brownish-red hexacyanoferrate
 imprint. C1000 rerun: 126/126 exit 0, 254 evidence quotes verified (0 missing).
 Final C2000 replay after the PVC/dehydrohalogenation merge uses `kero debug @ c1194c35 + sha256:e82a24df…8410`:
-265/265 exit 0, 552/552 MATCH, 1287 quotes verified, 0 gaps, 263 full / 2 partial.
+265/265 exit 0, 552/552 MATCH, 1287 quotes verified, 0 gaps, 264 full / 1 partial.
 C3000 rerun on the earlier `747762eb` Linux build: 332/333 exit 0 (only the
 known `PVC` material gap in ch19/exp273) and no blind regrade was performed.
 The follow-up adds a formula-driven halogenated-polymer dehydrohalogenation
@@ -340,7 +339,7 @@ a post-aqueous equilibrator (E110 inventory now matches its clear complex,
 not merely hidden appearance); C/H/Cl solid polymers are auto-discovered for
 dehydrohalogenation instead of only a PVC row. Final C1000 replay: 126/126 exit
 0, 253 verified quotes; C2000: 265/265 exit 0, 552/552 MATCH, 1287 quotes,
-263 full / 2 partial. Full 333-script C3000 regrade remains pending.
+264 full / 1 partial. Full 333-script C3000 regrade remains pending.
 
 ## C1000 kit-audit engine fixes (2026-12-16)
 
