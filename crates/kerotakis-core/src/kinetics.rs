@@ -3183,7 +3183,6 @@ pub fn advance_network_thermally_coupled<'a>(
             statistics.depletion_events += report.statistics.depletion_events;
             statistics.constrained_commits += report.statistics.constrained_commits;
             statistics.solver_restarts += report.statistics.solver_restarts;
-            remaining = 0.0;
             break;
         }
         let dt = remaining.min(options.max_substep_seconds);
@@ -3309,7 +3308,7 @@ pub fn advance_with_context_thermally_coupled_excluding(
     let options = ThermalIntegrationOptions {
         reaction_enthalpies_j_per_mol: enthalpies,
         context,
-        max_substep_seconds: (seconds / 600.0).clamp(1.0, 60.0),
+        max_substep_seconds: (seconds / 128.0).clamp(1.0, 86_400.0),
         ..ThermalIntegrationOptions::default()
     };
     let report = advance_network_thermally_coupled(vessel, seconds, &network, &options, events)?;
