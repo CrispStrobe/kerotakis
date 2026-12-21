@@ -80,7 +80,9 @@ fn replay_recovers_a_known_rate_and_reports_residuals_and_curation() {
     // aqueous solver establishes its reference-temperature solution, and
     // Ea=75 kJ/mol.  The alternating sub-micromole offsets are deterministic
     // measurement noise rather than values copied from the optimiser.
-    let lab = case.write("peroxide.lab", "add v1 water 100mL\nadd v1 H2O2 0.01mol\n");
+    // Same 1 L dilution as the thermal-oracle control: first-order decay is
+    // volume-independent while the adiabatic temperature rise stays small.
+    let lab = case.write("peroxide.lab", "add v1 water 1000mL\nadd v1 H2O2 0.01mol\n");
     let csv = case.write(
         "measurements.csv",
         "t,observation\n\
