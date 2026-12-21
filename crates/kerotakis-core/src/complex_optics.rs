@@ -163,6 +163,27 @@ pub const TABLE: &[ComplexColour] = &[
         bands: &[(390.0, 700.0, 30.0)],
         basis: Basis::Editorial(GE_CU),
     },
+    // --- copper(II) sulfate/carbonate ion pairs: pale blue aqua-ion family
+    ComplexColour {
+        species: "CuSO4",
+        bands: &[],
+        basis: Basis::LikeIon("Cu+2"),
+    },
+    ComplexColour {
+        species: "CuCO3",
+        bands: &[],
+        basis: Basis::LikeIon("Cu+2"),
+    },
+    ComplexColour {
+        species: "Cu(CO3)2-2",
+        bands: &[],
+        basis: Basis::LikeIon("Cu+2"),
+    },
+    ComplexColour {
+        species: "CuHCO3+",
+        bands: &[],
+        basis: Basis::LikeIon("Cu+2"),
+    },
     // --- iron(III) thiocyanate
     ComplexColour {
         species: "Fe(SCN)+2",
