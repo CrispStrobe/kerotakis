@@ -245,6 +245,11 @@ fn protonate_neutral_bases(vessel: &mut Vessel) -> bool {
 /// outside this window; acetic acid (bp 391 K), ethanol, methanol, acetone
 /// and hexane fall inside it.
 fn vent_volatile_molecular_liquids(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+    // A paper substrate retains the applied mark's organic residue for the
+    // later heating test; drying the sheet does not turn the ink into nothing.
+    if crate::paper::is_paper(vessel) {
+        return false;
+    }
     let vented: Vec<(String, f64)> = vessel
         .contents
         .iter()
