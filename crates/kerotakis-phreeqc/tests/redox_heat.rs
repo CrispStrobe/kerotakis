@@ -64,3 +64,19 @@ fn iodine_and_thiosulfate_warm_whether_the_salt_is_dissolved_or_not() {
     // The solid costs or gives a little of its own on the way into water.
     assert!((0.1..0.9).contains(&rise), "{rise}");
 }
+
+/// Bleach is a solution already: pouring it is no reaction, on any scale the
+/// hypochlorite ion is counted on.
+#[test]
+fn pouring_bleach_does_not_change_the_temperature() {
+    let rise = last_rise("add v1 water 100mL\nadd v1 NaOCl 0.01mol");
+    assert!(rise.abs() < 0.3, "{rise}");
+}
+
+/// ClO- + 2 H+ + Cl- -> Cl2(aq) + H2O, -35 kJ/mol, partly undone by
+/// hydrolysis; a wrong zero for hypochlorite would show as 8 K.
+#[test]
+fn bleach_and_acid_warm_a_little() {
+    let rise = last_rise("add v1 water 100mL\nadd v1 NaOCl 0.01mol\nadd v1 HCl 0.02mol");
+    assert!((0.0..5.0).contains(&rise), "{rise}");
+}

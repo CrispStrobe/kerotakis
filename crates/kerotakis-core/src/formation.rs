@@ -147,6 +147,7 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row("Cu", Phase::Solid, 0.0, ELEMENT),
     row("Zn", Phase::Solid, 0.0, ELEMENT),
     row("O2", Phase::Gas, 0.0, ELEMENT),
+    row("Cl2", Phase::Gas, 0.0, ELEMENT),
     row("H2", Phase::Gas, 0.0, ELEMENT),
     // The dissolved sugars carry the value of the CRYSTAL: their enthalpy of
     // solution, a few kJ/mol against thousands, is neglected.

@@ -257,12 +257,7 @@ pub fn solid_route(key: &str, db_tag: &str) -> Result<PricedSolid, Unpriced> {
             enthalpy_kj: r.solid_kj,
         }),
         Err(refusal) => formation_solid(key, db_tag)
-            .or_else(|| {
-                // A molecule that dissolves whole, such as iodine.
-                let formed = |phase| kerotakis_core::formation::enthalpy_kj(key, phase);
-                let trip = formed(Phase::Aqueous)? - formed(Phase::Solid)?;
-                Some(formation_solute(key, db_tag)? - trip)
-            })
+            .or_else(|| formation_molecule(key, Phase::Solid, db_tag))
             .map(|enthalpy_kj| PricedSolid {
                 route: SolidRoute::Formation,
                 enthalpy_kj,
@@ -278,8 +273,22 @@ pub fn solid_route(key: &str, db_tag: &str) -> Result<PricedSolid, Unpriced> {
 /// its ions on that basis less the heat of this reaction. `None` where the
 /// solid, or an ion, has no value of the same evaluation.
 fn formation_solid(key: &str, db_tag: &str) -> Option<f64> {
-    use kerotakis_core::{formation, stoich};
+    use kerotakis_core::formation;
     let solid_kj = formation::enthalpy_kj(key, Phase::Solid)?;
+    let (ions, waters) = ions_of(key)?;
+    let (mut on_basis, mut formed) = (0.0, 0.0);
+    for (ion, n) in ions {
+        on_basis += n * aqueous_enthalpy(ion, db_tag)?;
+        formed += n * formation::enthalpy_kj(ion, Phase::Aqueous)?;
+    }
+    let water_kj = formation::enthalpy_kj("water", Phase::Liquid)?;
+    Some(on_basis - (formed + waters * water_kj - solid_kj))
+}
+
+/// The ions a salt goes into solution as, one per dissolved element, and the
+/// waters formed. `None` unless atoms and charge balance with protons alone.
+fn ions_of(key: &str) -> Option<(Vec<(&'static str, f64)>, f64)> {
+    use kerotakis_core::stoich;
     let (derived::DerivedRole::Dissolves(elements)
     | derived::DerivedRole::Mineral { elements, .. }) = derived::role(key)?
     else {
@@ -288,28 +297,39 @@ fn formation_solid(key: &str, db_tag: &str) -> Option<f64> {
     let mut open = stoich::parse_formula(species::lookup_key(key)?.formula)
         .ok()?
         .counts;
-    let (mut on_basis, mut formed, mut charge) = (0.0, 0.0, 0.0);
+    let (mut ions, mut charge) = (Vec::new(), 0.0);
     for (element, moles) in elements {
         let ion = derived::booking_ion(element)?;
-        let data = species::lookup_key(ion)?;
-        let ion_formula = stoich::parse_formula(data.formula).ok()?;
+        let ion_formula = stoich::parse_formula(species::lookup_key(ion)?.formula).ok()?;
         let symbol = element.split('(').next().unwrap_or(element);
         let n = moles / ion_formula.counts.get(symbol).copied().unwrap_or(1.0);
-        on_basis += n * aqueous_enthalpy(ion, db_tag)?;
-        formed += n * formation::enthalpy_kj(ion, Phase::Aqueous)?;
         charge += n * ion_formula.charge;
         for (atom, count) in &ion_formula.counts {
             *open.entry(atom.clone()).or_insert(0.0) -= n * count;
         }
+        ions.push((ion, n));
     }
     let waters = open.remove("O").unwrap_or(0.0);
     let protons = open.remove("H").unwrap_or(0.0) - 2.0 * waters;
     let closed = |x: f64| x.abs() < 1e-6;
-    if !closed(charge + protons) || !open.values().all(|x| closed(*x)) {
-        return None;
-    }
-    let water_kj = formation::enthalpy_kj("water", Phase::Liquid)?;
-    Some(on_basis - (formed + waters * water_kj - solid_kj))
+    (closed(charge + protons) && open.values().all(|x| closed(*x))).then_some((ions, waters))
+}
+
+/// A salt already in solution but named whole: the sum of its ions.
+fn dissolved_salt(key: &str, db_tag: &str) -> Option<f64> {
+    let (ions, _) = ions_of(key)?;
+    ions.iter()
+        .map(|(ion, n)| Some(n * aqueous_enthalpy(ion, db_tag)?))
+        .sum()
+}
+
+/// A molecule that goes into water whole, such as solid iodine or chlorine
+/// gas: its dissolved price less the heat of dissolving.
+fn formation_molecule(key: &str, phase: Phase, db_tag: &str) -> Option<f64> {
+    let formed = |phase| kerotakis_core::formation::enthalpy_kj(key, phase);
+    let trip = formed(Phase::Aqueous)? - formed(phase)?;
+    let dissolved = aqueous_enthalpy(key, db_tag).or_else(|| formation_solute(key, db_tag))?;
+    Some(dissolved - trip)
 }
 
 /// The basis ion each element is counted in when a dissolved species is priced
@@ -594,6 +614,11 @@ pub fn species_enthalpy(key: &str, phase: Phase, db_tag: &str) -> Result<f64, Un
         // on the other. The volcano then cooled by 1.70 K poured one way
         // and 1.28 K poured the other, and the 1.28 was the correct one.
         Phase::Gas => {
+            if !idx.phases.contains_key(&format!("{key}(g)")) {
+                if let Some(h) = formation_molecule(key, Phase::Gas, db_tag) {
+                    return Ok(h);
+                }
+            }
             let phase = idx.phases.get(&format!("{key}(g)")).ok_or(Unpriced {
                 species: key.to_string(),
                 why: "the routed database defines no gas phase of this name",
@@ -691,6 +716,9 @@ pub fn species_enthalpy(key: &str, phase: Phase, db_tag: &str) -> Result<f64, Un
                         .ok()
                         .and_then(|r| r.dissociative_kj)
                     {
+                        return Ok(h);
+                    }
+                    if let Some(h) = dissolved_salt(key, db_tag) {
                         return Ok(h);
                     }
                 }
@@ -839,7 +867,10 @@ fn unpriced_ceiling_kj(key: &str, db_tag: &str) -> f64 {
         .fold(None, |max: Option<f64>, h| {
             Some(max.map_or(h.abs(), |m| m.max(h.abs())))
         });
+    // Those are heats of dissolving, so what the ions themselves cost on the
+    // basis comes on top: 346 kJ/mol for a hypochlorite.
     family.unwrap_or_else(|| largest_phase_enthalpy_kj(db_tag))
+        + dissolved_salt(key, db_tag).map_or(0.0, f64::abs)
 }
 
 /// Does this registry solid dissolve as an intact molecule?

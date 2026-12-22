@@ -27,6 +27,9 @@ minteq.v4, its hydrosulfide enthalpy prints kilocalories as kilojoules, its
 chromium(III) lies 268 kJ/mol off chromate (against llnl.dat), and
 wateq4f's permanganate was 84 kJ/mol too low. The thiosulfate ion now has the
 tables' erratum value, -652.3 kJ/mol.
+A salt already in solution is priced as its ions, and the ceiling for an unpriced
+species includes them: it assumed no species costs more than a mineral dissolving,
+so bleach would have cooled 100 mL by 8 K unnoticed.
 
 **Three solver refusals that had an answer.** A few millilitres of alkali under a
 closed gas space never settled: the ledger books nothing under 1e-12 mol, which in
