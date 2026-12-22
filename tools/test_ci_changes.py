@@ -129,7 +129,7 @@ class ChangesTest(unittest.TestCase):
 
     def test_native_matrix_preserves_protected_names_and_guards_every_heavy_step(self):
         workflow=pathlib.Path(__file__).resolve().parents[1]/'.github/workflows/ci.yml'
-        native=workflow.read_text(encoding='utf-8').split('  test:\n',1)[1].split('  my-basic-preview:',1)[0]
+        native=workflow.read_text(encoding='utf-8').split('  test:\n',1)[1].split('  engine-msvc:',1)[0]
         self.assertIn('    if: ${{ always() }}',native)
         self.assertIn('    name: Test (native)',native)
         self.assertIn('os: [ubuntu-latest, macos-latest]',native)

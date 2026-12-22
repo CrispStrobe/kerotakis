@@ -1310,8 +1310,8 @@ impl Derived {
                 }
             }
             // A bulk row with no database phase gets a freely dissolving
-            // role only where its own data says it is freely soluble.
-            if kerotakis_core::precision::is_bulk(s.key) && !bulk_freely_soluble(s) {
+            // role only where its data or the solubility rules say so.
+            if kerotakis_core::precision::is_bulk(s.key) && !bulk_freely_soluble(s, indexes) {
                 continue;
             }
             // A species that *is* one of the database's master species
@@ -1567,38 +1567,94 @@ pub(crate) fn registry_solid_matching(
         .map(|s| s.key)
 }
 
+/// Whether an ionic compound is soluble in water by the common solubility
+/// rules, read off the ions its formula dissolves into. `None` when it is not
+/// a salt (no cation, or no anion: molecules, acids, oxides).
+///
+/// The rules are the general-chemistry ones, as tabulated for instance in
+/// Flowers et al., Chemistry 2e, section 4.2, Table 4.1 (read 2026-12-22):
+/// compounds of the alkali metals and ammonium dissolve; nitrates and
+/// acetates dissolve; chlorides, bromides and iodides except with Ag and Pb;
+/// fluorides except with Pb, Fe(III) and group 2; sulfates except with Ag, Pb,
+/// Ca, Sr and Ba; anything else (phosphate, chromate, sulfide, silicate, ...)
+/// only with an alkali metal or ammonium. A double salt needs every pair of
+/// its ions to pass.
+fn soluble_by_ion_rules(contribution: &[(String, f64)]) -> Option<bool> {
+    const ALKALI: &[&str] = &["Li", "Na", "K", "N(-3)"];
+    const OTHER_CATIONS: &[&str] = &[
+        "Mg", "Ca", "Sr", "Ba", "Al", "Zn", "Cu", "Fe", "Ni", "Co", "Mn", "Cr", "Pb", "Sn", "Ag",
+        "Cd", "Bi",
+    ];
+    let base = |element: &str| element.split('(').next().unwrap_or(element).to_string();
+    // Permanganate, manganate and chromate books are anions of those metals.
+    let oxyanion = |element: &str| {
+        matches!(
+            element,
+            "Mn(7)" | "Mn(6)" | "Cr(6)" | "Mn(+7)" | "Mn(+6)" | "Cr(+6)"
+        )
+    };
+    let (mut alkali, mut metals, mut anions) = (false, Vec::new(), Vec::new());
+    for (element, _) in contribution {
+        if ALKALI.contains(&element.as_str()) {
+            alkali = true;
+        } else if !oxyanion(element) && OTHER_CATIONS.contains(&base(element).as_str()) {
+            metals.push(element.as_str());
+        } else {
+            anions.push(element.as_str());
+        }
+    }
+    if anions.is_empty() || !(alkali || !metals.is_empty()) {
+        return None;
+    }
+    let pair_dissolves = |metal: &str, anion: &str| {
+        let m = base(metal);
+        match anion {
+            "N(5)" | "Acetate" => true,
+            "Cl" | "Br" | "I" => !matches!(m.as_str(), "Ag" | "Pb"),
+            "F" => !matches!(m.as_str(), "Pb" | "Fe" | "Mg" | "Ca" | "Sr" | "Ba"),
+            "S(6)" => !matches!(m.as_str(), "Ag" | "Pb" | "Ca" | "Sr" | "Ba"),
+            _ => false,
+        }
+    };
+    Some(
+        metals
+            .iter()
+            .all(|metal| anions.iter().all(|anion| pair_dissolves(metal, anion))),
+    )
+}
+
 /// Whether a bulk reagent row (WS-A) with no database phase may take a
 /// `Dissolves` role, which enters ALL of it into solution.
 ///
 /// `Dissolves` is phase-blind and unbounded, which is right only for a
-/// freely soluble inorganic salt. So a bulk row qualifies only when its own
-/// sourced room-temperature solubility (or that of its anhydrous form, for
-/// a hydrate) is at least 1 g per 100 g water, and its carbon, if any, is
-/// carbonate (every C with three O). Sparingly soluble solids with no
-/// database phase (CaF2, SrCO3, oxides) and organics stay inert solids the
-/// honesty pass names, instead of dissolving entirely.
-fn bulk_freely_soluble(s: &species::SpeciesData) -> bool {
+/// freely soluble salt. A row's own sourced room-temperature solubility (or
+/// that of its anhydrous form, for a hydrate) decides where there is one: at
+/// least 1 g per 100 g water. A row without a datum is a salt like any other
+/// and follows [`soluble_by_ion_rules`]; demanding a datum had left iron
+/// alum, iron(III) chloride hexahydrate and some thirty more lying in water
+/// as inert crystals. Molecules, oxides and sparingly soluble salts with no
+/// database phase stay solids the honesty pass names.
+fn bulk_freely_soluble(s: &species::SpeciesData, indexes: [&DbIndex; 3]) -> bool {
     const FREELY_SOLUBLE_G_PER_100G: f64 = 1.0;
     if s.standard_phase != Phase::Solid {
         return false;
     }
     let (base, _) = split_hydrate(s.formula);
-    let Some(counts) = parse_formula(&base) else {
-        return false;
-    };
-    let carbon = counts.get("C").copied().unwrap_or(0.0);
-    let oxygen = counts.get("O").copied().unwrap_or(0.0);
-    if carbon > 0.0 && oxygen < 3.0 * carbon {
-        return false;
-    }
-    let solubility = kerotakis_core::precision::solubility_g_per_100g_20c(s.key).or_else(|| {
+    let by_rule = derive_contribution(s.formula, indexes)
+        .as_deref()
+        .and_then(soluble_by_ion_rules);
+    let measured = kerotakis_core::precision::solubility_g_per_100g_20c(s.key).or_else(|| {
         kerotakis_core::precision::bulk_registry()
             .iter()
             .chain(species::REGISTRY.iter())
             .filter(|b| b.formula == base)
             .find_map(|b| kerotakis_core::precision::solubility_g_per_100g_20c(b.key))
     });
-    solubility.is_some_and(|g| g >= FREELY_SOLUBLE_G_PER_100G)
+    match measured {
+        // A measured solubility says nothing about ions: a sugar has one too.
+        Some(g) => by_rule.is_some() && g >= FREELY_SOLUBLE_G_PER_100G,
+        None => by_rule == Some(true),
+    }
 }
 
 /// A bulk solid's phase books a redox-active metal at the valence it holds
@@ -2485,7 +2541,12 @@ mod tests {
 
     #[test]
     fn c1000_ferric_sulfate_ammonium_alum_and_calcium_acetate_roles() {
-        let mut ferric = dissolves("Fe2(SO4)3");
+        // A database defines this solid, so it is posed as that phase with
+        // the same ions, not dissolved without limit.
+        let mut ferric = match role("Fe2(SO4)3") {
+            Some(DerivedRole::Mineral { elements, .. }) => elements.clone(),
+            other => panic!("expected the database phase, got {other:?}"),
+        };
         ferric.sort_by(|a, b| a.0.cmp(&b.0));
         assert!(ferric
             .iter()
@@ -2499,6 +2560,64 @@ mod tests {
             role("Ca(CH3COO)2"),
             Some(DerivedRole::Dissolves(_))
         ));
+    }
+
+    #[test]
+    fn a_bulk_salt_without_a_solubility_datum_follows_the_solubility_rules() {
+        for salt in [
+            "FeCl3·6H2O",
+            "FeCl2·4H2O",
+            "Fe(NO3)3·9H2O",
+            "Al(NO3)3·9H2O",
+            "AlCl3·6H2O",
+            "CuCl2·2H2O",
+            "Cu(NO3)2·3H2O",
+            "BaCl2·2H2O",
+            "SrCl2·6H2O",
+            "Mg(NO3)2·6H2O",
+            "Ca(NO3)2·4H2O",
+            "Na2S2O3·5H2O",
+            "Na3PO4·12H2O",
+            "NaCH3COO·3H2O",
+            "Pb(CH3COO)2·3H2O",
+            "Zn(CH3COO)2·2H2O",
+            "NH4Fe(SO4)2·12H2O",
+        ] {
+            assert!(
+                matches!(role(salt), Some(DerivedRole::Dissolves(_))),
+                "{salt}: {:?}",
+                role(salt)
+            );
+        }
+        // Insoluble salts, oxides and molecules must not dissolve entirely.
+        for solid in [
+            "CaF2",
+            "SrCO3",
+            "FeO",
+            "TiO2",
+            "Bi2O3",
+            "camphor",
+            "cholesterol",
+        ] {
+            assert!(
+                !matches!(role(solid), Some(DerivedRole::Dissolves(_))),
+                "{solid}: {:?}",
+                role(solid)
+            );
+        }
+        let books = |parts: &[(&str, f64)]| {
+            soluble_by_ion_rules(
+                &parts
+                    .iter()
+                    .map(|(e, n)| (e.to_string(), *n))
+                    .collect::<Vec<_>>(),
+            )
+        };
+        assert_eq!(books(&[("Ba", 1.0), ("S(6)", 1.0)]), Some(false));
+        assert_eq!(books(&[("Pb", 1.0), ("I", 2.0)]), Some(false));
+        assert_eq!(books(&[("K", 2.0), ("Cr(6)", 1.0)]), Some(true));
+        assert_eq!(books(&[("Pb", 1.0), ("Cr(6)", 1.0)]), Some(false));
+        assert_eq!(books(&[("C", 1.0)]), None);
     }
 
     fn dissolves(key: &str) -> Vec<(String, f64)> {

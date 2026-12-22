@@ -45,10 +45,14 @@ LIGHT=false
 # already runs the identical command on both platforms, so preflight's
 # run is a third pass that buys nothing.
 CLIPPY=true
+# Likewise --no-tests: CI's `Test (native)` runs the identical workspace suite
+# on this same runner image, and both jobs are required.
+TESTS=true
 for arg in "$@"; do
   case "$arg" in
     --light) LIGHT=true ;;
     --no-clippy) CLIPPY=false ;;
+    --no-tests) TESTS=false ;;
   esac
 done
 
@@ -110,7 +114,15 @@ if $LIGHT; then
   exit 0
 fi
 
-step "tests";         gated cargo test --workspace
+if $TESTS; then
+
+  step "tests";         gated cargo test --workspace
+
+else
+
+  step "tests (skipped: --no-tests)"
+
+fi
 step "wasm32";        gated cargo build -p kerotakis-wasm -p kerotakis-scene-physics --target wasm32-unknown-unknown
 step "BRD-071 evaluator"; python3 -m unittest tools.tests.test_brd071_evaluate
 step "BRD-072 evaluator"; python3 -m unittest tools.tests.test_brd072_evaluate

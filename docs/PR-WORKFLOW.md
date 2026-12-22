@@ -3,8 +3,12 @@
 ## Default since 2026-11-20: do not wait on hosted CI queues
 
 The account's hosted-runner pool is shared across many repositories. Kerotakis
-CI queued for hours (one PR push is about 28 CI jobs plus a 33-job chemistry
-fleet), which stalled every merge. The owner directed: validate locally (or on a
+CI queued for hours (one PR push was about 28 CI jobs plus a 33-job chemistry
+fleet), which stalled every merge. Since 2026-12-22 a full run is nine jobs, one
+of them on macOS, and the chemistry fleet is one job
+(`tools/chemistry-audit/run_fleets.py`, which also runs locally). A push to
+`main` whose tree a green pull request already tested only publishes the site
+(`tools/ci_validated_tree.py`). The owner directed: validate locally (or on a
 Kaggle CPU kernel when the host is busy) and merge to `main` once that passes.
 Hosted CI still runs on `main` after the merge.
 
