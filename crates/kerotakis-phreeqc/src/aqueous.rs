@@ -3996,7 +3996,9 @@ fn spectator_redox_solid(vessel: &Vessel, species_key: &str) -> bool {
     let isolated = !other_redox && dissolved_states.len() == 1;
     mineral_states.iter().any(|(base, state)| {
         dissolved_states.get(base).is_some_and(|states| {
-            !states.is_empty() && (!states.contains(state) || (states.len() > 1 && !isolated))
+            let complete = states.len() == posable_fast_redox_states("wateq4f", base).len();
+            !states.is_empty()
+                && (!states.contains(state) || (states.len() > 1 && !(isolated && complete)))
         })
     })
 }
@@ -14584,10 +14586,11 @@ fn water_oxidation_hold_block(db_tag: &str) -> String {
 /// and in a bicarbonate solution the charge ledger refused the solve. How
 /// fast air oxidises iron(II) is a rate, and belongs to the kinetic rows.
 ///
-/// `None` when the database's masters are not the ones this is written for;
-/// the split is then posed against the atmosphere as before.
+/// `None` when the split is not `complete`, or when the database's masters
+/// are not the ones this is written for; the split is then posed against the
+/// atmosphere as before.
 fn held_split_isolation_block(held: &HeldRedoxSplit, db_tag: &str) -> Option<String> {
-    if held.posed.is_empty() {
+    if held.posed.is_empty() || !held.complete {
         return None;
     }
     let mut block = water_oxidation_hold_block(db_tag);
@@ -15386,6 +15389,11 @@ pub fn respeciation_safe_partners() -> &'static [&'static str] {
 struct HeldRedoxSplit {
     posed: Vec<String>,
     refused: Vec<String>,
+    /// The ledger holds every oxidation state the database can put a posed
+    /// element in, so without an outside partner there is no state left for
+    /// it to move to. True of Fe(II)/Fe(III); not of Mn(II) beside
+    /// permanganate, which could still meet at Mn(III).
+    complete: bool,
 }
 
 fn held_state(key: &str, base: &str) -> Option<i32> {
@@ -15397,7 +15405,10 @@ fn held_state(key: &str, base: &str) -> Option<i32> {
 }
 
 fn held_redox_split(totals: &[(String, f64)], db_tag: &str) -> HeldRedoxSplit {
-    let mut split = HeldRedoxSplit::default();
+    let mut split = HeldRedoxSplit {
+        complete: true,
+        ..HeldRedoxSplit::default()
+    };
     // A coupled problem bisects pe over every fast element; nothing is held.
     if redox_coupling_totals(totals, db_tag).is_some() {
         return split;
@@ -15429,6 +15440,7 @@ fn held_redox_split(totals: &[(String, f64)], db_tag: &str) -> HeldRedoxSplit {
                 || RESPECIATION_SAFE_PARTNERS.contains(&b)
         });
         if every_state_posable && partners_safe {
+            split.complete &= states.len() == posable.len();
             split.posed.push(base.to_string());
         } else {
             split.refused.push(base.to_string());

@@ -57,6 +57,7 @@ const COMPOSERS: &[(&str, &str)] = &[
         "sulfide_synthesis.rs",
         include_str!("../src/sulfide_synthesis.rs"),
     ),
+    ("permanganate.rs", include_str!("../src/permanganate.rs")),
     (
         "potential_redox.rs",
         include_str!("../src/potential_redox.rs"),

@@ -131,3 +131,19 @@ fn iron_two_and_hexacyanoferrate_three_trade_exactly_the_electrons_they_hold() {
     assert!(blue > 1e-5, "{blue}");
     assert!((oxidised - reduced).abs() < 1e-8, "{oxidised} {reduced}");
 }
+
+#[test]
+fn manganese_two_beside_permanganate_is_not_treated_as_a_closed_couple() {
+    // The database also knows Mn(III) and Mn(VI), so holding oxygen out
+    // would not hold this split. It stays posed against the atmosphere.
+    let (bench, _) = run(&[
+        "add v1 water 100mL",
+        "add v1 H2SO4 0.002mol",
+        "add v1 MnSO4 0.00008mol",
+        "add v1 KMnO4 0.000001mol",
+    ]);
+    assert!((moles(&bench, "MnO4-") - 1e-6).abs() < 1e-10);
+    assert!((moles(&bench, "Mn+2") - 8e-5).abs() < 1e-9);
+    let solution = bench.vessel(VesselId(0)).unwrap().solution.clone();
+    assert!(solution.unwrap().pe.is_some_and(|pe| pe > 15.0));
+}
