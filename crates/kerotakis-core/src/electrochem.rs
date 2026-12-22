@@ -263,6 +263,24 @@ pub fn wants_bulk_cell(vessel: &Vessel) -> bool {
         || is_concentrated_brine(vessel)
 }
 
+/// Whether dissolved halide is present but diffusion cannot bring it to an
+/// inert anode fast enough to carry the current. `electrolyse_solvent` gives
+/// the whole charge to one anode product, so such a cell is not its.
+///
+/// The limit rests on an estimated electrode area and diffusion layer, so the
+/// shortfall must exceed [`TRANSPORT_ESTIMATE_MARGIN`] before it counts.
+pub fn halide_is_transport_starved(vessel: &Vessel, amps: f64) -> bool {
+    let present = ["I-", "Br-", "Cl-"]
+        .iter()
+        .any(|ion| aqueous_ion_moles(vessel, ion) > crate::OBSERVABLE_MOLES);
+    present
+        && vessel.liquid_volume().0 >= 1e-3
+        && crate::anode::halide_transport_limit_a(vessel) * TRANSPORT_ESTIMATE_MARGIN < amps
+}
+
+/// How far the estimated electrode geometry may be off: an order of magnitude.
+const TRANSPORT_ESTIMATE_MARGIN: f64 = 10.0;
+
 fn has_litmus(vessel: &Vessel) -> bool {
     condensed_moles(vessel, "litmus") > 1e-9
 }

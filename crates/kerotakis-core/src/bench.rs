@@ -6435,7 +6435,9 @@ impl Bench {
                     let old_half_cell =
                         crate::displacement::electrolyse(v, *amps, *seconds).is_some();
                     let generic_bulk = crate::electrochem::has_multiple_electrode_metals(v)
-                        || (!old_half_cell && crate::electrochem::wants_bulk_cell(v));
+                        || (!old_half_cell
+                            && (crate::electrochem::wants_bulk_cell(v)
+                                || crate::electrochem::halide_is_transport_starved(v, *amps)));
                     if generic_bulk {
                         let electrons = *amps * *seconds / crate::displacement::FARADAY;
                         require_electrolysis_water(v, electrons)?;

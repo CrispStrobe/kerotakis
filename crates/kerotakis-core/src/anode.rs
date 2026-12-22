@@ -651,6 +651,28 @@ fn partial_currents(
     )
 }
 
+/// The current, A, that diffusion can sustain by oxidising all dissolved
+/// halides at the estimated electrode.
+pub fn halide_transport_limit_a(vessel: &Vessel) -> f64 {
+    let kg = water_kg(vessel);
+    if kg <= 0.0 {
+        return 0.0;
+    }
+    SOLUTES
+        .iter()
+        .filter(|s| s.route != AnodeRoute::Ferrocyanide)
+        .map(|s| {
+            limiting_current_density_si(
+                1.0,
+                s.diffusivity_m2_per_s,
+                1000.0 * aqueous(vessel, s.ion) / kg,
+                DIFFUSION_LAYER_M,
+            )
+        })
+        .sum::<f64>()
+        * ELECTRODE_AREA_M2
+}
+
 /// Share `electrons` moles of charge, passed at `amps`, among everything
 /// the anode can oxidise.
 ///

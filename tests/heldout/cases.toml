@@ -59,7 +59,7 @@ absent = ["Fe → Fe"]
 
 [[case]]
 id = "inert-anode-trace-chloride"
-status = "known-gap"
+status = "holds"
 why = "At 0.3 mM chloride, diffusion carries only a small part of 0.1 A: most of the anode product is oxygen."
 script = """
 add v1 water 100mL
