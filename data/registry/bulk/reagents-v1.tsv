@@ -5,7 +5,8 @@
 #  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W = secondary-quoted (Wikipedia citing primary)
 #  cp J/(mol K) at 298.15 K and dhf kJ/mol: NBS/Wagman 1982 values as reproduced in the CRC Handbook (secondary-quoted).
 #     A solid with no cp is charged by Kopp's rule at runtime (estimated tier, learner note already shipped).
-#  mp/bp/dec in K (CRC). sol20 g per 100 g water near 20 C (CRC), report-only.
+#  mp/bp/dec in K (CRC; Na2CO3·10H2O: 32.017 C, decahydrate to heptahydrate, Richards & Fiske 1914, J. Am. Chem. Soc. 36, 485, doi:10.1021/ja02180a003).
+#     The mp of a hydrate is also the temperature above which it no longer crystallises from solution. sol20 g per 100 g water near 20 C (CRC), report-only.
 #  dbphase: the routed database phase(s) (comma separated) this solid IS, by exact composition and hydrate count.
 #     A bulk solid takes part in equilibrium only through a phase declared here; tests/bulk_database_phases.rs
 #     checks every declaration against the shipped databases and refuses undeclared composition matches.
@@ -36,7 +37,7 @@ Na2S2O8	sodium persulfate	Natriumperoxodisulfat	persulfate de sodium	Na2S2O8	s	2
 Na2S2O3·5H2O	sodium thiosulfate pentahydrate	Natriumthiosulfat-Pentahydrat	thiosulfate de sodium pentahydraté	Na2S2O3·5H2O	s	1.69	S			321			bright yellow	colourless to white crystals		
 Na2S·9H2O	sodium sulfide nonahydrate	Natriumsulfid-Nonahydrat	sulfure de sodium nonahydraté	Na2S·9H2O	s	1.43	S						bright yellow	colourless to white crystals		
 Na2B4O7·10H2O	borax	Borax	borax	Na2B4O7·10H2O	s	1.73	S						bright yellow	white crystals		
-Na2CO3·10H2O	sodium carbonate decahydrate	Natriumcarbonat-Decahydrat	carbonate de sodium décahydraté	Na2CO3·10H2O	s	1.46	S						bright yellow	colourless to white crystals		Natron
+Na2CO3·10H2O	sodium carbonate decahydrate	Natriumcarbonat-Decahydrat	carbonate de sodium décahydraté	Na2CO3·10H2O	s	1.46	S			305.17			bright yellow	colourless to white crystals		Natron
 Na2SO4·10H2O	sodium sulfate decahydrate (Glauber's salt)	Natriumsulfat-Decahydrat (Glaubersalz)	sulfate de sodium décahydraté (sel de Glauber)	Na2SO4·10H2O	s	1.46	S			305			bright yellow	colourless to white crystals		Mirabilite
 NaCH3COO·3H2O	sodium acetate trihydrate	Natriumacetat-Trihydrat	acétate de sodium trihydraté	NaCH3COO·3H2O	s	1.45	S			331			bright yellow	colourless to white crystals		
 Na3C6H5O7·2H2O	trisodium citrate dihydrate	Trinatriumcitrat-Dihydrat	citrate trisodique dihydraté	Na3C6H5O7·2H2O	s	1.76	S						bright yellow	white		

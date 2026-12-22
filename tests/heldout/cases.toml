@@ -271,3 +271,28 @@ max = 1e-9
 species = "Li+"
 min = 0.0099
 max = 0.0101
+
+[[case]]
+id = "washing-soda-in-little-water-stays-below-boiling"
+status = "holds"
+why = "The decahydrate cannot crystallise above 32 degC, so dissolving soda ash must not heat itself towards boiling."
+script = """
+add v1 water 3mL
+add v1 Na2CO3 1.2g
+"""
+[[case.amount]]
+species = "Na2CO3·10H2O"
+max = 1e-9
+
+[[case]]
+id = "saturated-sodium-sulfate-crystallises-glaubers-salt"
+status = "holds"
+why = "More sodium sulfate than cool water holds leaves the decahydrate, below its 32.4 degC limit."
+script = """
+add v1 water 3mL
+add v1 Na2SO4 1.2g
+"""
+[[case.amount]]
+species = "Na2SO4·10H2O"
+min = 1e-4
+max = 3e-3

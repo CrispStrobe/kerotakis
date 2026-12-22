@@ -1624,6 +1624,12 @@ pub struct Vessel {
     /// from persistence so a later operation cannot spend the same joules.
     #[serde(skip)]
     pub heat_input: Option<HeatInput>,
+    /// Solve-local: no salt hydrate with a known melting point may
+    /// crystallise. Set by the aqueous solver when forming the hydrate would
+    /// warm the vessel past that melting point and withholding it would not,
+    /// so neither answer stands at the limit; cleared before it returns.
+    #[serde(skip)]
+    pub hydrates_withheld: bool,
     /// Step-local: this solve belongs to an operation with NO elapsed time
     /// (including additions, separation and native mixing). An open boundary then releases only gas
     /// whose partial pressure exceeds the vessel's total pressure — the
@@ -1955,6 +1961,7 @@ impl Vessel {
             step_start: None,
             aqueous_heat: AqueousHeatOwnership::WholeStep,
             heat_input: None,
+            hydrates_withheld: false,
             zero_time_dose: false,
             co2_film_boundary: false,
             ignition: false,

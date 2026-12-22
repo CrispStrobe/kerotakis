@@ -70,9 +70,26 @@ const THERMAL_FIXED_POINT_QUANTIZATION_CYCLE_K: f64 = 5e-5;
 // enough room for every normally contracting state to meet the same strict
 // tolerance, while still refusing oscillation or divergence.
 const MAX_THERMAL_FIXED_POINT_PASSES: usize = 64;
+
+/// Plain substitution settles in a few passes when dissolution moves the
+/// temperature gently. A step that crystallises a hydrate can overshoot for
+/// ever, so after this many passes the root is bracketed instead.
+const PLAIN_THERMAL_PASSES: usize = 12;
+
+/// A bracket this narrow around a hydrate's melting point holds no root: the
+/// heat balance jumps there because the hydrate stops being offered.
+const HYDRATE_LIMIT_BRACKET_K: f64 = 0.02;
+
+/// Once the bracket is closed to the fixed-point tolerance, what residual is
+/// left is the native solver's own repeatability at that temperature (up to
+/// 7e-4 K seen beside saturated sodium sulfate). Above this it is a real jump.
+const BRACKETED_RESIDUAL_K: f64 = 2e-3;
 /// A physical aqueous/gas reentry must close before its thermal quote can
 /// become the accepted state. This is independent of the thermal ceiling.
-const MAX_CANONICAL_AQUEOUS_PASSES: usize = 8;
+/// Twelve, not eight: in a few millilitres of concentrated brine beside a
+/// crystallising hydrate each pass closes the gap about thirtyfold, and the
+/// 1e-10 mol/kg tolerance is then met on the ninth or tenth.
+const MAX_CANONICAL_AQUEOUS_PASSES: usize = 12;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct FirstPoseHint {
@@ -3685,6 +3702,11 @@ fn phase_blocked(
         || (competition.copper_peroxide_blue && has_cu)
 }
 
+/// The sourced melting point of a hydrate row, if it has one.
+fn hydrate_melting_k(species: &str) -> Option<f64> {
+    species::lookup_key(species)?.transitions?.melting_k
+}
+
 fn append_candidate_phases(
     vessel: &Vessel,
     elements: &[String],
@@ -3860,7 +3882,13 @@ fn append_candidate_phases(
             || species::lookup_key(cand.species)
                 .and_then(|d| d.forms_only_above_k)
                 .is_none_or(|floor| vessel.temperature.0 >= floor);
-        if all_present && state_reachable && !listed && reachable {
+        // Above its melting point a salt hydrate gives up its water rather
+        // than crystallise; the databases' van 't Hoff lines know nothing of
+        // that and precipitated washing soda decahydrate at 90 °C.
+        let below_melting = cand.waters <= 0.0
+            || hydrate_melting_k(cand.species)
+                .is_none_or(|limit| !vessel.hydrates_withheld && vessel.temperature.0 < limit);
+        if all_present && state_reachable && !listed && reachable && below_melting {
             phases.push((cand.name.clone(), 0.0, 0.0));
         }
     }
@@ -5212,10 +5240,15 @@ impl Equilibrator for PhreeqcEquilibrator {
         let mut previous_was_provisional = false;
         let mut full_strict_thermal = false;
         self.unpriced_bound_refused = false;
+        let mut hydrates_withheld = false;
+        let mut plain_passes = 0;
+        // Highest guess that wanted to be warmer, lowest that wanted cooler.
+        let mut bracket = (f64::NEG_INFINITY, f64::INFINITY);
 
         for _ in 0..MAX_THERMAL_FIXED_POINT_PASSES {
             let mut trial = start.clone();
             trial.temperature = Kelvin(guess);
+            trial.hydrates_withheld = hydrates_withheld;
             if let (Headspace::PressureControlled { pressure, .. }, Some(volume)) =
                 (trial.headspace, volume_guess)
             {
@@ -5357,8 +5390,60 @@ impl Equilibrator for PhreeqcEquilibrator {
                 Some(guess)
             };
             previous_was_provisional = provisional_thermal;
+            let posed = guess;
             guess = next;
+            // One hot first answer must not send the next pose out of the
+            // databases' temperature range before that range's end is tried.
+            let ceiling = kerotakis_core::solve::AQUEOUS_MODEL_CEILING_K;
+            if !converged && posed < ceiling && next > ceiling {
+                guess = ceiling;
+            }
+            let physical_volume_settled = aqueous_thermal_pose_converged(
+                &start,
+                posed,
+                posed,
+                volume_guess,
+                next_volume,
+                None,
+            );
             volume_guess = next_volume;
+            plain_passes += 1;
+            if next > posed {
+                bracket.0 = bracket.0.max(posed);
+            } else {
+                bracket.1 = bracket.1.min(posed);
+            }
+            let (low, high) = bracket;
+            if !converged
+                && plain_passes >= PLAIN_THERMAL_PASSES
+                && low.is_finite()
+                && high.is_finite()
+                && low < high
+            {
+                let at_hydrate_limit = !hydrates_withheld
+                    && high - low < HYDRATE_LIMIT_BRACKET_K
+                    && derived::candidate_phases().iter().any(|phase| {
+                        phase.waters > 0.0
+                            && hydrate_melting_k(phase.species)
+                                .is_some_and(|limit| low < limit && limit <= high)
+                    });
+                if high - low < THERMAL_FIXED_POINT_TOLERANCE_K
+                    && last_temperature_residual < BRACKETED_RESIDUAL_K
+                    && physical_volume_settled
+                {
+                    fixed_point_converged = true;
+                    break;
+                }
+                if at_hydrate_limit {
+                    hydrates_withheld = true;
+                    plain_passes = 0;
+                    bracket = (f64::NEG_INFINITY, f64::INFINITY);
+                    previous_guess = None;
+                    guess = low;
+                } else {
+                    guess = 0.5 * (low + high);
+                }
+            }
             if converged {
                 fixed_point_converged = true;
                 break;
@@ -5394,6 +5479,7 @@ impl Equilibrator for PhreeqcEquilibrator {
                 }
             }
         }
+        vessel.hydrates_withheld = false;
         events.extend(unspeciated_acid_notes(vessel));
         events.extend(unspeciated_solute_notes(vessel));
         events.extend(component_charge_note);
