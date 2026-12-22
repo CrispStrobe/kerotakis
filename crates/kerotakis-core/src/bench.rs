@@ -2415,6 +2415,9 @@ impl Bench {
         disposition: &mut ApplyDisposition,
     ) -> Result<Vec<Event>, BenchError> {
         let mut events = Vec::new();
+        for vessel in &mut self.vessels {
+            vessel.thermal_state.hot_contact = None;
+        }
         if !matches!(op, Operator::Impact { .. } | Operator::RemoveVessel { .. }) {
             if let Some(vessel) = op_touches(op).into_iter().find(|id| self.is_broken(*id)) {
                 return Err(BenchError::BrokenVessel(vessel));
@@ -2510,6 +2513,7 @@ impl Bench {
                 }
 
                 let v = self.vessel_mut(*vessel)?;
+                crate::dry_reactions::note_hot_contact(v);
                 if matches!(v.thermal_mode, ThermalMode::Adiabatic) {
                     let t_new = adiabatic_mix_into(v, t_in, |t| {
                         portions_enthalpy([(sid, moles.0, arriving)], t_in.0, t)
@@ -2620,6 +2624,7 @@ impl Bench {
 
                 let t_in = at.unwrap_or(Kelvin::STANDARD);
                 let v = self.vessel_mut(*vessel)?;
+                crate::dry_reactions::note_hot_contact(v);
                 if matches!(v.thermal_mode, ThermalMode::Adiabatic) {
                     let t_new = adiabatic_mix_into(v, t_in, |t| {
                         portions_enthalpy(
@@ -2765,6 +2770,7 @@ impl Bench {
 
                 let t_in = at.unwrap_or(Kelvin::STANDARD);
                 let v = self.vessel_mut(*vessel)?;
+                crate::dry_reactions::note_hot_contact(v);
                 if matches!(v.thermal_mode, ThermalMode::Adiabatic) {
                     let t_new = adiabatic_mix_into(v, t_in, |t| {
                         portions_enthalpy(
@@ -7473,6 +7479,7 @@ impl Bench {
                     return Err(BenchError::NonPositiveAmount);
                 }
                 let v = self.vessel_mut(*vessel)?;
+                crate::dry_reactions::note_hot_contact(v);
                 if matches!(v.thermal_mode, ThermalMode::Adiabatic) {
                     let t_new = adiabatic_mix_into(v, Kelvin::STANDARD, |t| {
                         portions_enthalpy([(&water, moles.0, Phase::Liquid)], Kelvin::STANDARD.0, t)

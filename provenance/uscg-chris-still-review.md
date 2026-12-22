@@ -87,3 +87,13 @@ as linear in 1/T.
 Glycerol and ethylene glycol are extrapolated below their first useful row
 (the lower rows are printed to one digit). Both stay far below the drying
 threshold there.
+
+## Boiling points of two aldehydes (2026-12-22)
+
+Section 9.3 only, for the aldehydes that primary alcohols leave over a hot
+oxide: [AAD](https://cameochemicals.noaa.gov/chris/AAD.pdf) acetaldehyde
+68.7 F = 293.6 K (PDF SHA-256
+`9059ae9fe50489645c979e690396503676fe02bc7f410cf54a0be5bdb04c400c`) and
+[PAD](https://cameochemicals.noaa.gov/chris/PAD.pdf) propionaldehyde
+118.4 F = 321.2 K (PDF SHA-256
+`84d56d1a2c1cc4d7aeb163a55e51e4ba5487cc21e610a25f15a8a1e1bb4efec4`).

@@ -62,6 +62,7 @@ COMPOSERS = [
     ROOT / "crates/kerotakis-core/src/nitrate_decomposition.rs",
     ROOT / "crates/kerotakis-core/src/sulfide_synthesis.rs",
     ROOT / "crates/kerotakis-core/src/haloform.rs",
+    ROOT / "crates/kerotakis-core/src/dry_reactions.rs",
     ROOT / "crates/kerotakis-core/src/permanganate.rs",
     ROOT / "crates/kerotakis-core/src/potential_redox.rs",
     ROOT / "crates/kerotakis-core/src/appearance.rs",

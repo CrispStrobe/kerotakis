@@ -51,6 +51,7 @@ pub mod curated;
 pub mod curdling;
 pub mod delta;
 pub mod displacement;
+pub mod dry_reactions;
 pub mod dryness;
 pub mod electrochem;
 pub mod electrochemistry;

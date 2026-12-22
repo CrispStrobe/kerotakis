@@ -142,7 +142,7 @@ min = 1e-3
 
 [[case]]
 id = "hot-copper-oxide-methanol"
-status = "known-gap"
+status = "holds"
 why = "Methanol reduces hot copper(II) oxide just as ethanol does."
 script = """
 add v1 CuO 1g
@@ -152,6 +152,81 @@ add v1 methanol 2mL
 [[case.amount]]
 species = "Cu"
 min = 1e-3
+
+[[case]]
+id = "hot-copper-oxide-isopropanol"
+status = "holds"
+why = "A secondary alcohol has a hydrogen on its carbinol carbon too: hot copper(II) oxide turns it into propanone and leaves copper."
+script = """
+add v1 CuO 1g
+heat v1 0.4kJ
+add v1 isopropanol 2mL
+"""
+[[case.amount]]
+species = "Cu"
+min = 1e-3
+
+[[case]]
+id = "hot-copper-oxide-tert-butanol"
+status = "holds"
+why = "A tertiary alcohol has no hydrogen on its carbinol carbon, so there is no aldehyde or ketone for it to become and the oxide stays black (1 g is 12.6 mmol)."
+script = """
+add v1 CuO 1g
+heat v1 0.4kJ
+add v1 tert_butanol 2mL
+"""
+[[case.amount]]
+species = "Cu"
+max = 1e-6
+[[case.amount]]
+species = "CuO"
+min = 0.0125
+
+[[case]]
+id = "hot-magnesium-oxide-ethanol"
+status = "holds"
+why = "Magnesium holds its oxygen far more tightly than hydrogen or carbon can take it at these temperatures: 1 g (24.8 mmol) of hot magnesia comes through alcohol vapour unchanged."
+script = """
+add v1 MgO 1g
+heat v1 0.4kJ
+add v1 ethanol 2mL
+"""
+[[case.amount]]
+species = "Mg"
+max = 1e-6
+[[case.amount]]
+species = "MgO"
+min = 0.0247
+
+[[case]]
+id = "cold-copper-oxide-ethanol"
+status = "holds"
+why = "Copper(II) oxide under alcohol at room temperature does nothing: the reduction needs a hot surface."
+script = """
+add v1 CuO 1g
+add v1 ethanol 2mL
+wait 10min
+"""
+[[case.amount]]
+species = "Cu"
+max = 1e-6
+[[case.amount]]
+species = "CuO"
+min = 0.0125
+
+[[case]]
+id = "hot-copper-oxide-hydrogen"
+status = "holds"
+why = "Hydrogen reduces hot copper(II) oxide to copper and water; 0.4 g is 5.03 mmol and the hydrogen is in excess."
+script = """
+add v1 CuO 0.4g
+seal v1 500mL
+add v1 H2 0.01mol
+heat v1 0.25kJ
+"""
+[[case.amount]]
+species = "Cu"
+min = 4.5e-3
 
 [[case]]
 id = "bisulfate-chloride"
@@ -166,7 +241,7 @@ text = ["hydrochloric acid ↑"]
 
 [[case]]
 id = "bisulfate-bromide"
-status = "known-gap"
+status = "holds"
 why = "The same displacement works on bromide: hydrogen bromide (and some bromine) leaves."
 script = """
 add v1 NaBr 1g
@@ -176,6 +251,59 @@ heat v1 3kJ
 [[case.amount]]
 species = "NaBr"
 max = 5e-3
+
+[[case]]
+id = "bisulfate-nitrate"
+status = "holds"
+why = "Nitric acid is volatile as well, so an acid sulfate heated dry with a nitrate drives it off (0.5 g is 5.9 mmol)."
+script = """
+add v1 NaNO3 0.5g
+add v1 NaHSO4 1.5g
+heat v1 1kJ
+"""
+[[case.amount]]
+species = "NaNO3"
+max = 1e-3
+
+[[case]]
+id = "potassium-bisulfate-potassium-bromide"
+status = "holds"
+why = "The displacement does not depend on which alkali metal is there."
+script = """
+add v1 KBr 1g
+add v1 KHSO4 2g
+heat v1 3kJ
+"""
+[[case.amount]]
+species = "KBr"
+max = 5e-3
+
+[[case]]
+id = "bisulfate-bromide-cold-mixed-dry"
+status = "holds"
+why = "Rubbed together in the cold the two dry salts stay as they are: 1 g of sodium bromide is 9.72 mmol."
+script = """
+add v1 NaBr 1g
+add v1 NaHSO4 2g
+wait 10min
+"""
+[[case.amount]]
+species = "NaBr"
+min = 9.6e-3
+
+[[case]]
+id = "bisulfate-bromide-cold-dilute"
+status = "holds"
+why = "In dilute cold solution both are only ions; no hydrogen bromide leaves (0.5 g is 4.86 mmol)."
+script = """
+add v1 water 100mL
+add v1 NaBr 0.5g
+add v1 NaHSO4 1g
+wait 10min
+"""
+[[case.amount]]
+species = "Br-"
+min = 4.8e-3
 
 [[case]]
 id = "dried-vinegar-on-glass"

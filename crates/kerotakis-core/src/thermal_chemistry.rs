@@ -114,6 +114,9 @@ pub struct ThermalState {
     /// thermal-contact hiss observable.
     #[serde(default)]
     pub hot_contact_hiss: bool,
+    /// Hot solid a cooler reagent has just been added to, for that step.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hot_contact: Option<crate::dry_reactions::HotContact>,
     /// Hydrogen peroxide slowly deepened a trace ferric-hexacyanoferrate
     /// green colour in acidic solution (bounded visual teaching state).
     #[serde(default)]
@@ -811,41 +814,9 @@ fn anthocyanin_so2_bleach(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool 
     true
 }
 
-/// Iron-acid dissolution in sulfurous acid with S(IV) oxidation to sulfate was
-/// handled by the kinetics/displacement lanes in T1; the non-oxidising acid
-/// path is left to those owners rather than double-booked here.
-///
-/// CuO + ethanol reduction at warm/hot temperature gives metallic copper,
-/// carbon dioxide and water: C2H5OH + 6 CuO -> 2 CO2 + 3 H2O + 6 Cu.
-/// The complete oxidation is the atom-balanced net route used by the school
-/// demonstration; acetaldehyde is a real intermediate but has no registry
-/// species here, and no heat is claimed.
-fn cuo_ethanol_reduction(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
-    if vessel.temperature.0 < 330.0 {
-        return false;
-    }
-    let cuo = solid(vessel, "CuO");
-    let ethanol = dissolved(vessel, "ethanol");
-    if cuo <= TRACE || ethanol <= TRACE {
-        return false;
-    }
-    let extent = (cuo / 6.0).min(ethanol);
-    if extent <= TRACE {
-        return false;
-    }
-    withdraw_any(vessel, "CuO", 6.0 * extent, &[Phase::Solid]);
-    withdraw_any(vessel, "ethanol", extent, &[Phase::Liquid, Phase::Aqueous]);
-    vessel.deposit(SpeciesId::new("Cu"), Moles(6.0 * extent), Phase::Solid);
-    vessel.deposit(SpeciesId::new("water"), Moles(3.0 * extent), Phase::Liquid);
-    release_thermal_gas(vessel, "CO2", 2.0 * extent, events);
-    vessel.thermal_state.copper_reduced_from_oxide = true;
-    event_reaction(
-        vessel,
-        events,
-        "C₂H₅OH + 6 CuO → 2 CO₂↑ + 3 H₂O + 6 Cu (shiny copper)",
-    );
-    true
-}
+// Iron-acid dissolution in sulfurous acid with S(IV) oxidation to sulfate was
+// handled by the kinetics/displacement lanes in T1; the non-oxidising acid
+// path is left to those owners rather than double-booked here.
 
 /// Gypsum dehydration: first to bassanite at ~100 °C, then to anhydrous
 /// CaSO4 at the registry's 180 °C dehydration point. The registry temperature
@@ -1810,7 +1781,7 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     moved |= ammonium_chloride_open_sublimation(vessel, events);
     moved |= bisulfate_copper_fusion(vessel, events);
     moved |= anthocyanin_so2_bleach(vessel, events);
-    moved |= cuo_ethanol_reduction(vessel, events);
+    moved |= crate::dry_reactions::apply(vessel, events);
     moved |= calcium_sulfate_dehydration(vessel, events);
     moved |= sucrose_pyrolysis(vessel, events);
     moved |= dry_carbohydrate_char(vessel, events);
@@ -1886,9 +1857,7 @@ pub fn fires(vessel: &Vessel) -> bool {
             && (has("SO2", &[Phase::Aqueous, Phase::Gas])
                 || has("HSO3-", &[Phase::Aqueous, Phase::Liquid])
                 || has("SO3-2", &[Phase::Aqueous, Phase::Liquid])))
-        || (t >= 330.0
-            && has("CuO", &[Phase::Solid])
-            && has("ethanol", &[Phase::Liquid, Phase::Aqueous]))
+        || crate::dry_reactions::fires(vessel)
         || (t >= 373.15 && has("gypsum", &[Phase::Solid]))
         || (t >= 450.0 && has("sucrose", &[Phase::Solid]))
         || (t >= 650.0 && has("caramel", &[Phase::Liquid]))

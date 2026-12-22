@@ -288,7 +288,9 @@ pub fn heat_of_vaporisation_j(key: &str) -> Option<f64> {
         return Some(kerotakis_thermo::vle::WATER_HVAP_KJ_PER_MOL * 1000.0);
     }
     crate::phase_route::vaporisation_enthalpy(key).or_else(|| {
-        let boiling = species::lookup(&SpeciesId::new(key))?.transitions?.boiling_k?;
+        let boiling = species::lookup(&SpeciesId::new(key))?
+            .transitions?
+            .boiling_k?;
         Some(TROUTON_J_PER_MOL_K * boiling)
     })
 }

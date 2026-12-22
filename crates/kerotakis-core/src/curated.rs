@@ -688,22 +688,6 @@ pub const REACTIONS: &[CuratedReaction] = &[
         aqueous_overlap: None,
         reactant_phases: None,
     },
-    // C2000 E97/E98/E102: dry table salt and sodium hydrogen sulfate release
-    // hydrogen chloride on heating; the solid sodium sulfate residue dissolves
-    // only after cooling and adding water.  The row is thresholded so the
-    // room-temperature mixture of two dry salts remains unchanged.
-    CuratedReaction {
-        equation: "NaCl + NaHSO₄ → HCl↑ + Na₂SO₄",
-        reactants: &[("NaCl", 1.0), ("NaHSO4", 1.0)],
-        products: &[("HCl", 1.0, Phase::Gas), ("Na2SO4", 1.0, Phase::Solid)],
-        solvent: None,
-        min_temp_k: Some(373.15),
-        catalyst: None,
-        acid_protons: None,
-        post_aqueous: None,
-        aqueous_overlap: None,
-        reactant_phases: None,
-    },
     // C2000 E168-E170: heating an iron(III) oxide/ash residue with sodium
     // hydrogen sulfate extracts ferric iron and sulfate into solution.  The
     // row uses ionic products so it composes with the ordinary aqueous solver
