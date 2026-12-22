@@ -67,3 +67,23 @@ existing water/ethanol UNIFAC route is retained rather than downgraded.
 Tests use pure-component boiling, Rayleigh's independent constant-relative-
 volatility identity, scale/permutation invariance, finite inventory and energy
 conservation, and atomic refusal of missing competing-solvent data.
+
+## Saturated vapour pressure for drying (2026-12-22)
+
+The same terms and the same field-by-field rule clear section 9.25 of four
+more manuals, used only to decide whether a dissolved substance leaves with
+the last of the water. Two printed rows per substance enter
+`data/thermo/uscg-chris-vapour-pressure.tsv`, in the printed units (degrees
+Fahrenheit, pounds per square inch); between and beyond them ln p is taken
+as linear in 1/T.
+
+| Manual | Rows used (F: psi) | SHA-256 of the PDF read |
+| --- | --- | --- |
+| [FMA](https://cameochemicals.noaa.gov/chris/FMA.pdf) | 70: 0.652, 210: 14.350 | `458ff3880397a7fbec35f6f4d33b793138c7d22f4a58ab9aaf307199da890300` |
+| [BRX](https://cameochemicals.noaa.gov/chris/BRX.pdf) | 20: 0.892, 100: 7.015 | `ca392b30904fadcbf42366baf12b63fa9cd9797300534e3f208c809c70f961a7` |
+| [EGL](https://cameochemicals.noaa.gov/chris/EGL.pdf) | 120: 0.012, 300: 3.029 | `88a758f23c84165d96a10b9c1cc8e5e07844a103ad4f6abea94634de523898a9` |
+| [GCR](https://cameochemicals.noaa.gov/chris/GCR.pdf) | 230: 0.013, 330: 0.308 | `80d2adf6800a305509d30314777c25021983b73a2a1078d5b4839eecd460796e` |
+
+Glycerol and ethylene glycol are extrapolated below their first useful row
+(the lower rows are printed to one digit). Both stay far below the drying
+threshold there.

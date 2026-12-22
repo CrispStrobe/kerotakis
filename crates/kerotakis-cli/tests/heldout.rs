@@ -77,8 +77,17 @@ fn left(json: &str, species: &str) -> f64 {
     let vessels = last["bench"]["vessels"].as_array().expect("vessels");
     let vessel = vessels.iter().find(|v| v["id"] == 0).expect("v1");
     let contents = vessel["contents"].as_array().expect("contents");
-    // An empty vessel would satisfy every upper bound without testing one.
-    assert!(!contents.is_empty(), "v1 is empty at the end of the script");
+    // A vessel that never held anything would satisfy every upper bound
+    // without testing one; one that has dried out has passed the test.
+    let ever_held = json.lines().any(|line| {
+        let row: serde_json::Value = serde_json::from_str(line).unwrap_or_default();
+        row["bench"]["vessels"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|v| v["id"] == 0 && v["contents"].as_array().is_some_and(|c| !c.is_empty()))
+    });
+    assert!(ever_held, "v1 never held anything in this script");
     contents
         .iter()
         .filter(|p| p["species"] == species)

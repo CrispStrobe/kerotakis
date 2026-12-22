@@ -191,7 +191,7 @@ max = 1e-6
 
 [[case]]
 id = "dried-formic-acid-on-glass"
-status = "known-gap"
+status = "holds"
 why = "Formic acid boils at 101 °C, below acetic acid, and must also leave with the water."
 script = """
 add v1 water 1mL
@@ -201,6 +201,70 @@ evaporate v1 1.0
 [[case.amount]]
 species = "formic_acid"
 max = 1e-6
+
+[[case]]
+id = "dried-formic-acid-from-salt-water"
+status = "holds"
+why = "A salt does not hold a volatile acid back: formic acid leaves with the water and the salt stays in the dish."
+script = """
+add v1 water 3mL
+add v1 NaCl 0.1g
+add v1 formic_acid 0.2g
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "formic_acid"
+max = 1e-6
+[[case.amount]]
+species = "NaCl"
+min = 0.0016
+max = 0.0018
+
+[[case]]
+id = "dried-citric-acid-on-glass"
+status = "holds"
+why = "Citric acid melts above 150 °C and has no measurable vapour pressure in the room: drying leaves all of it (0.1 g is 0.52 mmol) as the solid."
+script = """
+add v1 water 2mL
+add v1 citric_acid 0.1g
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "citric_acid"
+min = 5.1e-4
+max = 5.3e-4
+
+[[case]]
+id = "dried-lactic-acid-on-glass"
+status = "holds"
+why = "Lactic acid is a syrup that distils only in a vacuum; it stays in the dish (0.1 g is 1.11 mmol) when its water has gone."
+script = """
+add v1 water 2mL
+add v1 lactic_acid 0.1g
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "lactic_acid"
+min = 1.05e-3
+max = 1.15e-3
+
+[[case]]
+id = "dried-glycerol-and-alcohol-on-glass"
+status = "holds"
+why = "Of two liquids that mix with water, ethanol is more volatile than the water and goes, glycerol (boils at 290 °C) stays: 0.1 g is 1.09 mmol."
+script = """
+add v1 water 2mL
+add v1 ethanol 0.2g
+add v1 glycerol 0.1g
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "ethanol"
+max = 1e-6
+[[case.amount]]
+species = "glycerol"
+min = 1.05e-3
+max = 1.10e-3
 
 [[case]]
 id = "sealed-iron-three-days"

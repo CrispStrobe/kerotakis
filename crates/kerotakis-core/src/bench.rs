@@ -4539,6 +4539,11 @@ impl Bench {
                     // beaker can dry to more than one set of salts, and
                     // guessing one would be inventing a result. So it says
                     // what it is holding and what it cannot decide.
+                    // A liquid at least as ready to leave as the water has
+                    // gone with it; what is left liquid is involatile.
+                    if v.moles_of(&water).0 <= 0.0 {
+                        crate::dryness::release_volatile_liquids(v, &mut events);
+                    }
                     let dry = v.moles_of(&water).0 <= 0.0
                         && !v.contents.iter().any(|p| p.phase == Phase::Liquid);
                     if dry {
@@ -4592,15 +4597,17 @@ impl Bench {
                     // written up in PLAN's known gaps: the thermometer
                     // after this operator is not a claim.
                     //
-                    // Other volatile liquids would co-evaporate by relative
-                    // volatility — that is L3's job; say so.
+                    // While water is left, other liquids would co-evaporate
+                    // by relative volatility, which is `distil`'s job; say
+                    // so. Once it has gone the volatile ones went above, and
+                    // an involatile one is simply still there.
                     let other_liquids: Vec<&str> = v
                         .contents
                         .iter()
                         .filter(|p| p.phase == Phase::Liquid && p.species != water)
                         .filter_map(|p| species::lookup(&p.species).map(|d| d.name))
                         .collect();
-                    if !other_liquids.is_empty() {
+                    if v.moles_of(&water).0 > 0.0 && !other_liquids.is_empty() {
                         events.push(Event::not_modeled(
                                         *vessel,
                                         crate::ops::NotModelledCause::NoSolver,
