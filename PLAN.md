@@ -3302,6 +3302,12 @@ Ordered by how many graded scripts each would settle. "Closes" names cases in
 those hold without an edit to them, the other cases still hold, and no reaction is
 listed for one experiment.
 
+- [ ] **Concentrated ammonium brines.** Pitzer's table lacks ammonium, so ammonium
+      chloride with lime and a few drops of water is posed to the dilute model at
+      37 mol/kg, and it refuses. sit.dat solves it (pH 12, all the salt used up),
+      far above that model's 3.5 mol/kg range. First measure how many shipped
+      scripts a "concentrated and not in Pitzer" rule would move. Done: the paste
+      gives ammonia, the caveat names the range, and no dilute answer changes.
 - [ ] **Say it when the liquid changes colour.** The bench names a colour only
       after `look`: iodate and iodide turn the water brown and the step stays
       silent (`iodate-iodide-limiting-iodate`). `bench.rs` already compares the

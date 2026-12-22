@@ -17,6 +17,13 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-22
 
+**Three solver refusals that had an answer.** A few millilitres of alkali under a
+closed gas space never settled: the ledger books nothing under 1e-12 mol, which in
+5 mL is 2e-10 mol/kg, and the loop asked for 1e-10. The tolerance now follows the
+amount of water. Copper held by citrate needs PHREEQC's own small-step setting
+(`KNOBS`), tried in a fresh instance because failed attempts leave guesses behind
+that spoil the next one. The equations and the convergence tolerance are unchanged.
+
 **Redox pairs as data rows.** Iodate and copper(II) with iodide, iron(III) with
 metals and ascorbic acid, and permanganate with ascorbic acid are now couples and
 routes in `potential_redox.rs`. Dichromate reacts with sulfite because its two

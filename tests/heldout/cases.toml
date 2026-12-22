@@ -1119,3 +1119,21 @@ text = ["brown"]
 species = "I2"
 min = 0.0029
 max = 0.00301
+
+[[case]]
+id = "carbon-dioxide-into-little-alkali"
+status = "holds"
+why = "Two hydroxides take up each carbon dioxide as carbonate: 1.5 mmol becomes carbonate and base is left."
+script = """
+add v1 water 3mL
+add v1 KOH 0.008mol
+seal v1 40mL
+add v1 CO2 0.0015mol
+"""
+[[case.amount]]
+species = "CO2"
+max = 1e-05
+[[case.amount]]
+species = "CO3-2"
+min = 0.00145
+max = 0.00151
