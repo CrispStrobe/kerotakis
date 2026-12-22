@@ -40,6 +40,9 @@ pub fn advance_network_cvode<'a>(
         return Ok(IntegrationReport {
             extents: Vec::new(),
             statistics: IntegrationStatistics::default(),
+            temperature_range_k: (vessel.temperature.0, vessel.temperature.0),
+            room_seconds: 0.0,
+            room_joules: 0.0,
         });
     }
 
@@ -178,6 +181,9 @@ pub fn advance_network_cvode<'a>(
     Ok(IntegrationReport {
         extents,
         statistics,
+        temperature_range_k: (vessel.temperature.0, vessel.temperature.0),
+        room_seconds: 0.0,
+        room_joules: 0.0,
     })
 }
 

@@ -39,6 +39,10 @@ reaction heat for the whole wait and only then cooled, so 2 g of iron in 20 mL o
 water reached 63 °C. The room now takes its heat inside the same solve: the peak is
 28 °C, and one hour gives the same rust as six times ten minutes.
 
+Replaying old scripts on that build showed five new solver failures: rounding in
+the solve had put 4e-11 mol of iron(III) into beakers that never held iron. A
+reaction whose reagents are neither present nor made there now has no extent.
+
 `main` had drifted from its recorded coverage on 16 questions before this change.
 Four of those were noise: hot plain water announced the micromole of carbon dioxide
 it had taken from the air, up to six times. The rest are recorded as they are.

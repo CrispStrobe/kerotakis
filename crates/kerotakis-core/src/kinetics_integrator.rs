@@ -628,9 +628,19 @@ impl<'a> ExtentSystem<'a> {
 /// overdraft of an empty shelf: the bound was zero, and three days of rusting
 /// computed correctly beside it were thrown away. Whether that happened hung
 /// on the sign of the noise.
+///
+/// A reaction whose reagents are neither here nor made by another reaction
+/// here has no extent of any size. The solve's rounding can exceed the
+/// tolerance, and committing it put 4e-11 mol of iron(III) into a beaker that
+/// never held iron.
 fn drop_noise_extents(system: &ExtentSystem<'_>, tolerance: f64, extents: &mut [f64]) {
     let start = vec![0.0; extents.len()];
-    for (reaction, extent) in system.reactions.iter().zip(extents) {
+    let reachable = reachable_reactions(system.vessel, system.reactions);
+    for ((reaction, extent), reachable) in system.reactions.iter().zip(extents).zip(reachable) {
+        if !reachable {
+            *extent = 0.0;
+            continue;
+        }
         let could_run = if *extent > 0.0 {
             system.direction_available(reaction, &start, true)
         } else {
@@ -638,6 +648,41 @@ fn drop_noise_extents(system: &ExtentSystem<'_>, tolerance: f64, extents: &mut [
         };
         if extent.abs() <= tolerance && !could_run {
             *extent = 0.0;
+        }
+    }
+}
+
+/// Which reactions could run at all from what the vessel holds, alone or fed
+/// by the products of the others.
+fn reachable_reactions(vessel: &Vessel, reactions: &[KineticReaction<'_>]) -> Vec<bool> {
+    let mut made: BTreeSet<(&str, Phase)> = BTreeSet::new();
+    let mut reachable = vec![false; reactions.len()];
+    loop {
+        let mut grew = false;
+        for (reaction, reachable) in reactions.iter().zip(reachable.iter_mut()) {
+            for sign in [-1.0, 1.0] {
+                if sign > 0.0 && reaction.reverse.is_none() {
+                    continue;
+                }
+                let supplied = |term: &super::StoichiometricTerm| {
+                    term.coefficient * sign <= 0.0
+                        || made.contains(&(term.species, term.phase))
+                        || phase_moles(vessel, term.species, term.phase) > 0.0
+                        || is_oxygen_gas(term.species, term.phase)
+                };
+                if !reaction.stoichiometry.iter().all(supplied) {
+                    continue;
+                }
+                *reachable = true;
+                for term in reaction.stoichiometry {
+                    if term.coefficient * sign < 0.0 {
+                        grew |= made.insert((term.species, term.phase));
+                    }
+                }
+            }
+        }
+        if !grew {
+            return reachable;
         }
     }
 }
@@ -1057,6 +1102,26 @@ mod tests {
     use crate::species::SpeciesId;
 
     /// The product water is absent at the start, so the extent probe is tiny.
+    #[test]
+    fn an_unreachable_reaction_has_no_extent_of_any_size() {
+        let network = crate::kinetics::NETWORK;
+        let mut vessel = Vessel::new(crate::VesselId(0), "beaker");
+        for (species, moles, phase) in [
+            ("water", 0.28, Phase::Liquid),
+            ("H2O2", 0.005, Phase::Liquid),
+            ("Cu+2", 1e-4, Phase::Aqueous),
+        ] {
+            vessel.deposit(SpeciesId::new(species), Moles(moles), phase);
+        }
+        let reachable = |vessel: &Vessel, id: &str| {
+            let index = network.reactions.iter().position(|r| r.id == id).unwrap();
+            reachable_reactions(vessel, network.reactions)[index]
+        };
+        assert!(!reachable(&vessel, "iron-two-air-oxidation"));
+        vessel.deposit(SpeciesId::new("Fe+2"), Moles(1e-4), Phase::Aqueous);
+        assert!(reachable(&vessel, "iron-two-air-oxidation"));
+    }
+
     #[test]
     fn heat_enters_the_jacobian_without_rounding_noise() {
         let mut vessel = Vessel::new(crate::VesselId(0), "flask");
