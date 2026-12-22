@@ -24,8 +24,34 @@ overstated what the models predict. Changes:
 - **Gas reports** state each gas at its own coefficient, not the extent.
 - **Scene golden** is compared to the integrator's tolerance; platforms differ
   by 1e-8 in pressure.
-- **corpus C**: "333/333 exit 0" is not a grade. The last graded run
-  (2026-11-25) had 118 matches and 175 engine discrepancies.
+- **Independent regrade** (2026-12-22, by a grader who wrote none of the models;
+  full = every expected observation, split by basis):
+
+  | corpus | full | predicted | editorial | scripted | partial | none |
+  |---|---|---|---|---|---|---|
+  | A (126) | 121 | 65 | 32 | 24 | 5 | 0 |
+  | B (265) | 263 | 124 | 111 | 25 | 2 | 0 |
+  | C (333) | 185 | | | | 72 | 51 |
+
+  Three full grades in corpus B have no single basis. In corpus C, 17 scripts are
+  themselves faulty and 8 cannot be asked of the bench; the last grade before this
+  one had 118 full.
+- **The grader's variants** are `tests/heldout/independent.toml`: 240 cases, of
+  which 199 hold and 41 are known gaps. They replace impressions of coverage.
+- **Salts and minerals**: a salt without a solubility datum follows the ion rules;
+  32 sourced solubilities bound the rest between 10 and 35 °C; minerals dissolve at
+  published rates; hydrates form only below their melting point.
+- **Heats** come from formation enthalpies of the written equation. Two iron
+  oxidations have no datum and say so.
+- **Electrodes**: an iron anode gives iron(II), in a beaker and in damp paper.
+- **Dry reactions** of oxides with hydrogen, carbon monoxide and alcohols follow
+  the sign of ΔrG instead of a list of experiments.
+- **Acids**: formic, propanoic and butanoic acid speciate. Oxalic, ascorbic,
+  gluconic, maltobionic and lactobionic acid have no database species and say
+  that their acidity is missing; they used to read pH 7.00.
+- **Fast runaways**: undiluted peroxide on a catalyst stopped the clock with a
+  solver error. It now runs.
+- **Start-up** of an unoptimised build takes 1.4 s of processor time, not 3.3 s.
 
 ## Generic dry-residue and long-wait kinetics foundations (2026-12-21)
 
@@ -50,7 +76,7 @@ Two generic engine foundations from the corpus A/corpus B audit waves:
   superseded on 2026-12-22, see above.
 
 corpus A, corpus B and corpus C fresh replays on the resulting main have been
-imported; corpus C blind historical regrade is still pending. corpus A support
+imported. Superseded by the independent regrade above: corpus A support
 audit now reads **122 full / 4 partial** (253 quotes verified): the
 remaining partials are organics melting, hydrated
 hexacyanoferrate residue and the candle-combustion ownership note. Paper-applied vinegar marks now survive drying in paper state

@@ -3295,6 +3295,55 @@ are not repeated here. These four are not started.
       belonged (#630). The headline went 208 → 252, and GUI-105 (#638) then
       put the 500 answered questions in the same index.
 
+### Gaps the independent grader measured, 2026-12-22
+
+Ordered by how many graded scripts each would settle. "Closes" names cases in
+`tests/heldout/independent.toml` that are `known-gap` today. An item is done when
+those hold without an edit to them, the other cases still hold, and no reaction is
+listed for one experiment.
+
+- [ ] **Redox by potentials** (21 scripts). Extend `potential_redox.rs` to the
+      couples Cu2+/CuI, Fe3+/Fe2+ against metals, iodate/iodide,
+      dehydroascorbic/ascorbic acid, dichromate and permanganate against sulfite,
+      peroxide and ascorbic acid, with sourced potentials. This replaces the
+      permanganate–peroxide row that needs sulfate, carbonate or base beside it.
+      Closes: `copper-iodide-iodine`, `copper-iron-three`, `iron-iron-three`,
+      `iron-three-ascorbic`, `iodate-iodide-limiting-iodate`,
+      `permanganate-ascorbic`, `dichromate-sulfite`,
+      `permanganate-peroxide-plain-water`, `permanganate-peroxide-with-nitrate`.
+- [ ] **Indicators and damp paper** (13). One route from the solved pH, or the pH
+      of the film on paper, to every indicator's colour. Closes:
+      `anthocyanin-paper-sulfite`.
+- [ ] **Gas pressure and suck-back** (8), with steam condensation below.
+- [ ] **Protein by composition** (8): coagulation by strong acid, alcohol and
+      heavy metals from one criterion. Closes: `egg-white-nitric-acid`,
+      `egg-white-isopropanol`.
+- [ ] **Organic reactions by functional group** (8). Closes: `iodoform-acetone`,
+      `ester-propanol`, `ester-propanol-named`.
+- [ ] **Metal ammines and hydroxo complexes** (6) in the aqueous solve. Closes:
+      `copper-nitrate-ammine`, `zinc-hydroxide-excess-alkali`.
+- [ ] **Oxalate and ascorbate species**: sourced constants as a minteq.v4 extension,
+      like malate, with calcium and iron oxalate. Then both leave
+      `UNSPECIATED_ACIDS`. Closes: `calcium-oxalate`, `tea-ink-oxalic-acid`.
+- [ ] **Surface tension by composition**: domes and floating needles from the
+      tension and density of the actual liquid. Closes: `needle-on-ethanol-sinks`,
+      `heavy-needle-sinks`, `needle-then-ethanol-sinks`, `dome-with-salt-water`,
+      `dome-with-ethanol-collapses`.
+- [ ] **Flash point and flammability limits** (6). Closes:
+      `ethanol-diluted-does-not-burn`, `copper-does-not-burn`.
+- [ ] **A mineral must agree with its sourced solubility.** For a very soluble salt
+      the database constant lies outside its activity model: potassium dichromate
+      dissolves to 18 g/100 mL at 22 °C, and about 15 g is right. Scope: set the
+      phase's target from the sourced curve, evaluated in the same activity model.
+      Closes: `dichromate-saturated-after-warming`, `boric-acid-saturation-looked`.
+- [ ] **Splitting a wait must not change it.** Potassium chloride left for 24 h and
+      for 4 times 6 h differ. Done: equal within the integrator's tolerance.
+- [ ] **Changing database must not move the pH backwards.** Adding acid to
+      concentrated potassium carbonate raises the pH where the route changes from
+      pitzer to minteq.v4. Done: pH falls monotonically over the switch.
+- [ ] **Heat of iron(II) hydroxide and iron(II) ferrocyanide**: read formation
+      enthalpies in the original, then price both air oxidations.
+
 ### Bench situations other engines would fix, 2026-12-22
 
 Each entry names a script, what the bench prints for it today, and what done
@@ -4575,9 +4624,10 @@ revision/checksum provenance.
 | Audit | Record | What is missing | Closure criterion |
 |---|---|---|---|
 | corpus B | Permanganate disposal/residue | Script uses fresh KMnO4 instead of the heated residue; high-temperature K/Mn/O/Na/S phase assemblage and residue colours are missing | Real residue transfer; temperature-dependent phase model/table; peroxide disposal state; all expectations computed from phases |
-| corpus B | Permanganate–sucrose rate | Instantaneous permanganate/sucrose rule; no time/temperature-coupled rate, gas-evolution history or limewater transport | Non-isothermal batch-reactor ODE with staged/autocatalytic rate, heat balance, gas transfer and time-resolved evidence |
-| corpus A | support audit | Old 9 full / 117 partial labels; evidence refreshed but not regraded under the current support rule | Complete rerun + two-pass blind regrade with mechanism/provenance references |
-| corpus C | full audit | Historical 333-script verdict table was not regraded after current engine changes; only PVC target-closed | Full final-binary rerun + blind regrade; frozen expectations unchanged; new historical rerun artifact |
+
+Done 2026-12-22: the permanganate–sugar rate laws and the independent regrade of
+all three corpora (`docs/STATUS.md`). What the regrade found is listed under
+"Gaps the independent grader measured".
 
 Existing strengths to reuse: `kerotakis-cea` NASA-9 Gibbs minimisation over ideal
 gas and pure condensed phases; `kinetics.rs`/`kinetics_integrator.rs` Arrhenius,

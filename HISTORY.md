@@ -15,6 +15,20 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ---
 
+## 2026-12-22
+
+**Models instead of rows for single experiments** (#1001). An audit found support
+grades that rested on rows written for one script. The change replaces them where a
+sourced general model exists and measures the rest: solubility rules, mineral rates,
+formation-enthalpy heats, iron(II) anodes, dry reductions by ΔrG, volatile solutes,
+heat and rates in one solve.
+
+What it taught us. The author of a model is a poor judge of it. An independent
+grader's replay and 240 variants found a panic on fluoride, washing soda heating
+itself to over 50 °C, and five acids at pH 7.00. The full gate then found undiluted
+peroxide stopping the clock, which neither had tried. A test that scans every species for silence finds more than a list of the
+acids one remembers; it named three more on its first run.
+
 ## 2026-09-18
 
 **The welded prose really ends: the ionic drawer's source line (owner's
