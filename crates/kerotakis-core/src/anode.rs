@@ -16,8 +16,9 @@
 //!
 //! Every number is in one of the tables below with its [`Basis`]. The
 //! standard potentials are the ones this crate already ships. Chlorine and
-//! bromine on graphite and the diffusivities of chloride and bromide are
-//! sourced. The oxygen exchange currents, most metal exchange currents,
+//! bromine on graphite and iron's passivity limits are quoted from abstracts
+//! or secondary accounts whose originals are still to be checked. The
+//! diffusivities of chloride and bromide are sourced. The oxygen exchange currents, most metal exchange currents,
 //! the electrode area and the diffusion-layer thickness are ESTIMATES and
 //! say so; they are order-of-magnitude choices. Kinetically controlled currents
 //! below [`RESOLVED_SHARE`] of the total are therefore not reported.
@@ -42,8 +43,11 @@ const TRACE: f64 = 1e-12;
 /// Where a parameter comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Basis {
-    /// Taken from the named publication or dataset.
+    /// Read in the named dataset or publication itself.
     Sourced(&'static str),
+    /// A published value read only in an abstract, an excerpt or a secondary
+    /// account. The original has not been checked.
+    Quoted(&'static str),
     /// An order-of-magnitude choice of this model. The text says what it
     /// rests on; it is not a measurement.
     Estimate(&'static str),
@@ -81,7 +85,7 @@ const FOLLOW_UP_MARGIN_V: f64 = 0.2;
 
 /// E°(O₂,H⁺/H₂O), V.
 const E0_O2_WATER_V: f64 = 1.229;
-pub const E0_O2_WATER_BASIS: Basis = Basis::Sourced(
+pub const E0_O2_WATER_BASIS: Basis = Basis::Quoted(
     "O2 + 4 H+ + 4 e- = 2 H2O, 1.229 V: Saylor general chemistry, Appendix E (data attributed there to the CRC Handbook, 84th ed.), https://saylordotorg.github.io/text_general-chemistry-principles-patterns-and-applications-v1.0/s33-appendix-e-standard-reduction-.html",
 );
 
@@ -177,7 +181,7 @@ pub const KINETICS: &[KineticRow] = &[
         j0_a_per_m2: 1.2,
         reference_molal: 4.0,
         alpha: 0.5,
-        basis: Basis::Sourced(CHLORINE_ON_GRAPHITE),
+        basis: Basis::Quoted(CHLORINE_ON_GRAPHITE),
     },
     KineticRow {
         route: AnodeRoute::Bromide,
@@ -185,7 +189,7 @@ pub const KINETICS: &[KineticRow] = &[
         j0_a_per_m2: 2.0,
         reference_molal: 4.0,
         alpha: 0.5,
-        basis: Basis::Sourced(BROMINE_ON_GRAPHITE),
+        basis: Basis::Quoted(BROMINE_ON_GRAPHITE),
     },
     KineticRow {
         route: AnodeRoute::Iodide,
@@ -316,7 +320,7 @@ pub const PASSIVATION: &[PassivationRow] = &[PassivationRow {
     metal: "Fe",
     film: "iron(III) oxide",
     minimum_ph: 7.0,
-    ph_basis: Basis::Sourced(
+    ph_basis: Basis::Quoted(
         "iron passivates above pH 7 without added sulfate: A mechanistic study of iron passivation and transpassive behavior in sulfate solutions using thermo-kinetic diagrams, npj Mater. Degrad. 9 (2025) 119, doi:10.1038/s41529-025-00667-7",
     ),
     minimum_inhibitor_eq: 1.64e-3,
@@ -341,11 +345,11 @@ pub const BREAKDOWN: &[BreakdownRow] = &[
     BreakdownRow {
         aggressive: "Cl-",
         per_hydroxide: 0.6,
-        hydroxide_basis: Basis::Sourced(
+        hydroxide_basis: Basis::Quoted(
             "[Cl-]/[OH-] = 0.6 for steel, Hausmann (1967) as reported in Materials Transactions 62 (2021), https://www.jstage.jst.go.jp/article/matertrans/62/5/62_C-M2021801/_html/-char/en ; later work spans 0.9-2.4 in NaOH (https://eprints.whiterose.ac.uk/120819/1/1-s2.0-S0008884616308511-main.pdf)",
         ),
         per_alkalinity_eq: 1.0,
-        alkalinity_basis: Basis::Sourced(LARSON),
+        alkalinity_basis: Basis::Quoted(LARSON),
     },
     BreakdownRow {
         aggressive: "Br-",
@@ -361,7 +365,7 @@ pub const BREAKDOWN: &[BreakdownRow] = &[
             "derived from one reported point: 0.1 M Na2SO4 delays the passivation of iron to pH 12, i.e. 0.01 M OH- (npj Mater. Degrad. 9 (2025) 119, doi:10.1038/s41529-025-00667-7)",
         ),
         per_alkalinity_eq: 0.5,
-        alkalinity_basis: Basis::Sourced(LARSON),
+        alkalinity_basis: Basis::Quoted(LARSON),
     },
 ];
 
@@ -838,12 +842,12 @@ mod tests {
 
     fn basis_text(basis: Basis) -> &'static str {
         match basis {
-            Basis::Sourced(text) | Basis::Estimate(text) => text,
+            Basis::Sourced(text) | Basis::Quoted(text) | Basis::Estimate(text) => text,
         }
     }
 
     #[test]
-    fn every_sourced_row_names_where_it_can_be_read() {
+    fn every_published_value_names_where_it_can_be_read() {
         let mut all = vec![
             ELECTRODE_AREA_BASIS,
             DIFFUSION_LAYER_BASIS,
@@ -862,7 +866,7 @@ mod tests {
         for basis in all {
             let text = basis_text(basis);
             assert!(!text.is_empty());
-            if let Basis::Sourced(text) = basis {
+            if let Basis::Sourced(text) | Basis::Quoted(text) = basis {
                 assert!(
                     ["https://", "doi:", "vendor/"]
                         .iter()

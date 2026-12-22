@@ -32,7 +32,7 @@ absent = ["Cl₂", "carbon electrode"]
 
 [[case]]
 id = "iron-anode-brine-trace-bicarbonate"
-status = "known-gap"
+status = "holds"
 why = "About 300 chlorides per bicarbonate break any passive film: iron dissolves, and no carbon is present."
 script = """
 add v1 water 100mL
@@ -46,7 +46,7 @@ absent = ["Cl₂", "carbon electrode"]
 
 [[case]]
 id = "iron-anode-strong-alkali"
-status = "known-gap"
+status = "holds"
 why = "Iron is passive in chloride-free alkali near pH 13, so the anode evolves oxygen."
 script = """
 add v1 water 100mL
