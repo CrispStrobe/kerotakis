@@ -251,7 +251,7 @@ fn neutral_permanganate_peroxide_bleaches_to_manganese_dioxide() {
 fn neutral_permanganate_peroxide_reads_dissolved_sulfate_medium() {
     // After the salts have dissolved, the sodium-sulfate diluent exists as
     // ions rather than a molecular solid; the neutral/basic route must still
-    // read that declared medium (E042 disposal jar).
+    // read that declared medium (a disposal jar).
     let mut v = vessel("beaker");
     water(&mut v, 5.0);
     v.deposit(SpeciesId::new("MnO4-"), Moles(3.16e-3), Phase::Aqueous);

@@ -62,6 +62,8 @@ COMPOSERS = [
     ROOT / "crates/kerotakis-core/src/nitrate_decomposition.rs",
     ROOT / "crates/kerotakis-core/src/sulfide_synthesis.rs",
     ROOT / "crates/kerotakis-core/src/haloform.rs",
+    ROOT / "crates/kerotakis-core/src/dry_reactions.rs",
+    ROOT / "crates/kerotakis-core/src/permanganate.rs",
     ROOT / "crates/kerotakis-core/src/potential_redox.rs",
     ROOT / "crates/kerotakis-core/src/appearance.rs",
     ROOT / "crates/kerotakis-core/src/complex_optics.rs",
@@ -153,7 +155,7 @@ COMPOSERS = [
     ROOT / "crates/kerotakis-core/src/locality.rs",
     ROOT / "crates/kerotakis-core/src/apparatus_geometry.rs",
     ROOT / "crates/kerotakis-core/src/sensory.rs",
-    # C2000 shelf/food/biopolymer and paper/apparatus observations.
+    # corpus B shelf/food/biopolymer and paper/apparatus observations.
     ROOT / "crates/kerotakis-core/src/food.rs",
     ROOT / "crates/kerotakis-core/src/biopolymer.rs",
     ROOT / "crates/kerotakis-core/src/surface_tension.rs",

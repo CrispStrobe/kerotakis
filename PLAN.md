@@ -1326,6 +1326,13 @@ or a dead upstream *plus* an equally good maintained alternative. When we
 extend, we upstream patches where the project is alive and fork visibly
 where it is not.
 
+**Amended 2026-12-22 (owner ruling):** LGPL code may ship in native desktop
+and server builds, where the user can relink it. Strong copyleft (third-party
+GPL/AGPL) and non-commercial terms stay excluded. The two reasons below still
+hold for static wasm and app-store builds, so an LGPL dependency sits behind a
+feature those builds leave off. Where the text below says "LGPL included", read
+it as applying to those two targets.
+
 **The shipping bar, hardened 2026-08-23.** Code that ships — linked into
 any binary, wasm module or app-store build — must be MIT, Apache-2.0,
 BSD-2/3-Clause, Zlib, Unlicense/CC0 or public domain (USGS). **No GPL-family
@@ -1343,7 +1350,8 @@ memory.
 #### Shipping bar, hardened 2026-08-23
 
 Shipped code is **MIT / Apache-2.0 / BSD-2-Clause / BSD-3-Clause / Zlib /
-Unlicense / public-domain only**. No GPL family including LGPL.
+Unlicense / public-domain only**. No GPL family including LGPL (LGPL admitted
+for native builds since 2026-12-22, see the amendment above).
 
 Two reasons:
 
@@ -3287,6 +3295,137 @@ are not repeated here. These four are not started.
       belonged (#630). The headline went 208 → 252, and GUI-105 (#638) then
       put the 500 answered questions in the same index.
 
+### Gaps the independent grader measured, 2026-12-22
+
+Ordered by how many graded scripts each would settle. "Closes" names cases in
+`tests/heldout/independent.toml` that are `known-gap` today. An item is done when
+those hold without an edit to them, the other cases still hold, and no reaction is
+listed for one experiment.
+
+- [ ] **Redox by potentials** (21 scripts). Extend `potential_redox.rs` to the
+      couples Cu2+/CuI, Fe3+/Fe2+ against metals, iodate/iodide,
+      dehydroascorbic/ascorbic acid, dichromate and permanganate against sulfite,
+      peroxide and ascorbic acid, with sourced potentials. This replaces the
+      permanganate–peroxide row that needs sulfate, carbonate or base beside it.
+      Closes: `copper-iodide-iodine`, `copper-iron-three`, `iron-iron-three`,
+      `iron-three-ascorbic`, `iodate-iodide-limiting-iodate`,
+      `permanganate-ascorbic`, `dichromate-sulfite`,
+      `permanganate-peroxide-plain-water`, `permanganate-peroxide-with-nitrate`.
+- [ ] **Indicators and damp paper** (13). One route from the solved pH, or the pH
+      of the film on paper, to every indicator's colour. Closes:
+      `anthocyanin-paper-sulfite`.
+- [ ] **Gas pressure and suck-back** (8), with steam condensation below.
+- [ ] **Protein by composition** (8): coagulation by strong acid, alcohol and
+      heavy metals from one criterion. Closes: `egg-white-nitric-acid`,
+      `egg-white-isopropanol`.
+- [ ] **Organic reactions by functional group** (8). Closes: `iodoform-acetone`,
+      `ester-propanol`, `ester-propanol-named`.
+- [ ] **Metal ammines and hydroxo complexes** (6) in the aqueous solve. Closes:
+      `copper-nitrate-ammine`, `zinc-hydroxide-excess-alkali`.
+- [ ] **Oxalate and ascorbate species**: sourced constants as a minteq.v4 extension,
+      like malate, with calcium and iron oxalate. Then both leave
+      `UNSPECIATED_ACIDS`. Closes: `calcium-oxalate`, `tea-ink-oxalic-acid`.
+- [ ] **Surface tension by composition**: domes and floating needles from the
+      tension and density of the actual liquid. Closes: `needle-on-ethanol-sinks`,
+      `heavy-needle-sinks`, `needle-then-ethanol-sinks`, `dome-with-salt-water`,
+      `dome-with-ethanol-collapses`.
+- [ ] **Flash point and flammability limits** (6). Closes:
+      `ethanol-diluted-does-not-burn`, `copper-does-not-burn`.
+- [ ] **A mineral must agree with its sourced solubility.** For a very soluble salt
+      the database constant lies outside its activity model: potassium dichromate
+      dissolves to 18 g/100 mL at 22 °C, and about 15 g is right. Scope: set the
+      phase's target from the sourced curve, evaluated in the same activity model.
+      Closes: `dichromate-saturated-after-warming`, `boric-acid-saturation-looked`.
+- [ ] **Splitting a wait must not change it.** Reaction heat and cooling now share
+      one solve. Two cases are left. A mixture that boils on the way (0.3 mol of
+      peroxide on manganese dioxide in 20 mL) still releases all its heat first:
+      276 °C in one wait. And 5 g of potassium chloride in 50 mL left for 24 h
+      reads pH 6.95, but 5.75 in four waits of 6 h, because the carbon dioxide
+      taken from the air in the first interval is not booked. Done: equal within
+      the integrator's tolerance, and no open water above its boiling point.
+- [ ] **Changing database must not move the pH backwards.** Adding acid to
+      concentrated potassium carbonate raises the pH where the route changes from
+      pitzer to minteq.v4. Done: pH falls monotonically over the switch.
+- [ ] **Heat of iron(II) hydroxide and iron(II) ferrocyanide**: read formation
+      enthalpies in the original, then price both air oxidations.
+
+### Bench situations other engines would fix, 2026-12-22
+
+Each entry names a script, what the bench prints for it today, and what done
+means. Done in this pass: water under pressure (IAPWS SR1-86 behind an Antoine
+form, 100 to 200 °C) and the boil in a rigid closed vessel.
+
+- [ ] **Steam condenses when a closed vessel cools.** No new engine.
+      `add v1 water 100mL` / `seal v1 500mL` / `heat v1 38kJ` / `wait 24h` /
+      `measure v1 pressure` reads 224.93 kPa at 25 °C with 0.0249 mol of water
+      still counted as gas; about 104 kPa is right.
+      Scope: the same balance as `closed_boil_k` in `solve.rs`, run downward,
+      for a rigid closed vessel that holds steam, with the latent heat given
+      back. Done: the script reads 103 to 105 kPa, water and energy are
+      conserved, and dry steam above saturation stays gas. Builds: none added.
+      Same balance, same place: a vessel that bursts above 100 °C keeps its
+      water at that temperature in the open (`heat v1 130kJ` on 250 mL in 1 L
+      leaves 144 °C) where a share of it would flash off.
+- [ ] **Water expands when heated.** Source of truth: CoolProp (MIT) as a
+      native oracle, equation (2) of IAPWS SR1-86 for the shipped value.
+      `add v1 water 100mL` / `heat v1 28kJ` / `measure v1 density` reads
+      1.00 g/mL and 100.0 mL at 92.1 °C; about 0.964 g/mL and 103.6 mL is right.
+      Scope: a temperature argument for `SpeciesData::liters_from_moles`, water
+      first. `Vessel::liquid_volume` has callers in about 40 files, among them
+      every concentration, so the volume that molarity uses is decided first.
+      Done: density within 0.1 % of IAPWS from 0 to 100 °C, readings at 25 °C
+      unchanged, moles and mass conserved. Builds: a closed equation, so wasm
+      and app stores are unaffected.
+- [ ] **Mixed liquids do not add up.** FeOs (MIT or Apache-2.0), linked today
+      as an optional native query in `kerotakis-feos`.
+      `add v1 ethanol 50mL` / `add v1 water 50mL` / `measure v1 density` reads
+      100.0 mL and 0.89 g/mL; about 96.5 mL and 0.925 g/mL is right.
+      `add v1 ethanol 50mL` / `add v1 hexane 50mL` gives 100.0 mL and no word on
+      non-ideality. Scope: an excess volume for listed pairs from a permissible
+      measured source, with FeOs PC-SAFT as the check; other pairs stay additive
+      and say so. Done: ethanol and water within 0.3 mL of the source over the
+      whole range, both orders of pouring alike, a pair without data labelled.
+      Builds: a table in core for all targets; FeOs itself pulls in `nalgebra`
+      and stays off by default until its wasm size is measured.
+- [ ] **A salt mixture melts below either salt.** Thermochimica (BSD-3-Clause)
+      as a build-time oracle; it is Fortran with BLAS/LAPACK and does not build
+      for wasm or the app stores (BRD-093).
+      `add v1 NaCl 5g` / `add v1 KCl 5g` / `heat v1 12kJ` melts the salts one by
+      one at 800.6 and 770.9 °C; the mixture has a minimum near 657 °C.
+      Scope: a regular-solution melt and solid for listed pairs in Rust, with
+      parameters from a paper that permits it. Done: the NaCl-KCl minimum within
+      10 K, pure salts unchanged, latent heat conserved. The licence of each
+      thermodynamic database is settled separately from the program's.
+- [ ] **Sulfur boils.** `chemicals`/`thermo` (MIT code) may check the number
+      but not supply it, because their tables mix in restricted sources.
+      `add v1 S 2g` / `heat v1 20kJ` says that sulfur's enthalpy of vaporisation
+      is not sourced and passes 1500 °C as a liquid before it burns.
+      Scope: enthalpy and boiling point from the CEA records for liquid sulfur
+      and its vapour species, and the same for every liquid `unmodelled_boils`
+      names. Done: sulfur holds at 445 °C until it has boiled off or burned, and
+      mass is conserved. Builds: data only.
+- [ ] **A closed flame loses heat to the glass.** Cantera (BSD-3-Clause) as a
+      native oracle; its portable replacement stays the CEA and diffsol path.
+      `add v1 hydrogen 0.01mol` / `add v1 oxygen 0.005mol` / `seal v1 1L` /
+      `ignite v1` bursts at 869 kPa and says that this is an adiabatic upper
+      bound. Scope: a wall loss during the pressure rise from flame speed and
+      vessel size, checked against a Cantera reactor with a wall. Done: the
+      burst is decided by the computed peak and the upper-bound notice goes.
+      Licence: the mechanisms shipped with Cantera carry no redistribution
+      grant (BRD-040), so they stay out of the repository. Builds: none added.
+- [ ] **Dolomite is missing.** `add v1 CaMg(CO3)2 2g` answers "unknown species
+      or material". PHREEQC's database has the phase and the USGS rate report
+      has its acid and water constants, so ThermoFun (LGPL, native only) is not
+      needed. Scope: the registry species, its phase mapping, its rate and its
+      safety row. Done: dolomite fizzes far more slowly than calcite in the same
+      cold dilute acid. No situation was found that only ThermoFun would fix.
+- [ ] **Bubbles stir the acid at a carbonate surface.** No engine covers it. The
+      mineral rates apply the surface-reaction constant, so a strongly fizzing
+      stone in strong acid is limited by transport that is not modelled.
+      Scope: a sourced mass-transfer limit in series with the surface rate.
+      Done: marble in 0.1 to 2 mol/L acid within a factor of two of a published
+      series, and dilute acid unchanged.
+
 ## Open decisions
 
 ### Waiting on the owner, 2026-09-17
@@ -4478,7 +4617,7 @@ phase; it is fitted into the improved shared workflow.
 
 ---
 
-# C1000/C2000/C3000 gap closure — thermodynamics, kinetics and audit (2026-12-20)
+# corpus A/corpus B/corpus C gap closure — thermodynamics, kinetics and audit (2026-12-20)
 
 This section is the execution plan for the remaining clean-room gaps. It is
 general engine work: no experiment IDs in reaction branches, no raw manual text
@@ -4489,10 +4628,11 @@ revision/checksum provenance.
 
 | Audit | Record | What is missing | Closure criterion |
 |---|---|---|---|
-| C2000 | E042 disposal/residue | Script uses fresh KMnO4 instead of the heated residue; high-temperature K/Mn/O/Na/S phase assemblage and residue colours are missing | Real residue transfer; temperature-dependent phase model/table; peroxide disposal state; all expectations computed from phases |
-| C2000 | E084 | Instantaneous permanganate/sucrose rule; no time/temperature-coupled rate, gas-evolution history or limewater transport | Non-isothermal batch-reactor ODE with staged/autocatalytic rate, heat balance, gas transfer and time-resolved evidence |
-| C1000 | support audit | Old 9 full / 117 partial labels; evidence refreshed but not regraded under the current support rule | Complete rerun + two-pass blind regrade with mechanism/provenance references |
-| C3000 | full audit | Historical 333-script verdict table was not regraded after current engine changes; only PVC exp273 target-closed | Full final-binary rerun + blind regrade; frozen expectations unchanged; new historical rerun artifact |
+| corpus B | Permanganate disposal/residue | Script uses fresh KMnO4 instead of the heated residue; high-temperature K/Mn/O/Na/S phase assemblage and residue colours are missing | Real residue transfer; temperature-dependent phase model/table; peroxide disposal state; all expectations computed from phases |
+
+Done 2026-12-22: the permanganate–sugar rate laws and the independent regrade of
+all three corpora (`docs/STATUS.md`). What the regrade found is listed under
+"Gaps the independent grader measured".
 
 Existing strengths to reuse: `kerotakis-cea` NASA-9 Gibbs minimisation over ideal
 gas and pure condensed phases; `kinetics.rs`/`kinetics_integrator.rs` Arrhenius,
@@ -4523,7 +4663,7 @@ polymer dehydrohalogenation.
   solution-phase layer.
 - **NIST-JANAF / NIST WebBook / ThermoML / USGS thermochemical tables**:
   broader pure-substance coverage and evaluated Cp/Gibbs/enthalpy polynomials.
-  Our CEA subset lacks the K-Mn-O phases needed for E042.
+  Our CEA subset lacks the K-Mn-O phases needed for the permanganate-residue case.
 
 Proprietary FactSage/HSC/Thermo-Calc databases must not be copied. We can adopt
 the modelling architecture and only import permissively licensed/public-domain
@@ -4540,7 +4680,7 @@ licence review before use.
    - species, phase, formula, temperature range, formation enthalpy, Cp/Gibbs
      polynomial, transitions, dense-phase properties, colour/spectra, source and
      uncertainty/editorial label;
-   - K-Mn-O/Na-S phases for E042: KMnO4, K2MnO4, manganate/oxide phases,
+   - K-Mn-O/Na-S phases for the permanganate-residue case: KMnO4, K2MnO4, manganate/oxide phases,
      MnO2 polymorphs, Na2SO4 forms, K2O/MnOx products as supported;
    - add missing NASA-9 records only from permitted sources; preserve the
      original source citation per record.
@@ -4584,19 +4724,19 @@ licence review before use.
 1. **Foundation**: reactor/energy/gas-transfer extension in `kinetics_integrator`
    with unit tests for energy conservation, Arrhenius temperature feedback,
    finite-time completion and event rates.
-2. **E084**: register the permanganate-sucrose lumped rate mechanism, connect
+2. **Permanganate–sucrose**: register the permanganate-sucrose lumped rate mechanism, connect
    limewater, correct script timing/connection, verify slow-then-faster evidence;
-   rerun C2000 and preserve prior logs.
-3. **E042**: source/audit K-Mn-O/Na-S thermodynamic rows; extend CEA/phase
+   rerun corpus B and preserve prior logs.
+3. **Permanganate residue**: source/audit K-Mn-O/Na-S thermodynamic rows; extend CEA/phase
    selection; implement residue-faithful disposal script and peroxide/colour
    state; verify actual residue, not fresh reagent.
 4. **Optics/reaction tables**: phase-mixture residue optics and declarative
    family cleanup for any remaining hand-coded branches discovered in review.
-5. **C1000 audit**: rerun all 126 on final binary; refresh evidence; apply the
+5. **corpus A audit**: rerun all 126 on final binary; refresh evidence; apply the
    support rubric in two passes; update only labels whose core observations are
-   computed/state-derived, keeping E110/E042/E084 honest partials where a caveat
+   computed/state-derived, keeping the copper–sugar, permanganate-residue and permanganate–sucrose cases as honest partials where a caveat
    still marks the core observation provisional.
-6. **C3000 audit**: rerun all 333 on final binary; reconcile previous verdict
+6. **corpus C audit**: rerun all 333 on final binary; reconcile previous verdict
    mapping/names; blind-regrade against frozen expectations; record per-record
    gaps and support/missing status in a new historical `RERUN-*` artifact.
 7. **Validation/provenance**: `cargo fmt --check`, targeted and full relevant

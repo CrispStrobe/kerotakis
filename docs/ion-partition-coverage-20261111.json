@@ -6,8 +6,8 @@
     "hexane"
   ],
   "classes": {
-    "monatomic cation": 20,
-    "monatomic anion": 4,
+    "monatomic cation": 21,
+    "monatomic anion": 5,
     "small organic ion": 3,
     "polyatomic inorganic ion": 25
   },
@@ -109,6 +109,12 @@
       "hydrocarbon_rule": "retained in water"
     },
     {
+      "species": "F-",
+      "formula": "F-",
+      "ion_class": "monatomic anion",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
       "species": "Fe(CN)6-3",
       "formula": "Fe(CN)6-3",
       "ion_class": "polyatomic inorganic ion",
@@ -189,6 +195,12 @@
     {
       "species": "K+",
       "formula": "K+",
+      "ion_class": "monatomic cation",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
+      "species": "Li+",
+      "formula": "Li+",
       "ion_class": "monatomic cation",
       "hydrocarbon_rule": "retained in water"
     },

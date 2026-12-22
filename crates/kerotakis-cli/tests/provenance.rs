@@ -43,8 +43,10 @@ fn repository_source_manifest_passes_the_live_gate() {
     // manifest under test and accidentally approving lane changes.
     // Goldberg & Parker (1985, J. Res. NBS 90) adds the distributed S(IV)
     // aqueous/SO2(g) slice: 15 sources, 12 distributed.
-    assert!(stdout.contains("15 sources valid"), "{stdout}");
-    assert!(stdout.contains("12 distributed"), "{stdout}");
+    // The mineral rate parameters in USGS phreeqc_rates.dat and the CHRIS
+    // vapour pressures add two more distributed slices: 17 and 14.
+    assert!(stdout.contains("17 sources valid"), "{stdout}");
+    assert!(stdout.contains("14 distributed"), "{stdout}");
 }
 
 #[test]

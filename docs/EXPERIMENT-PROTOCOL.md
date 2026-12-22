@@ -34,7 +34,7 @@ The grader must not edit scripts or expectations.
 One JSON object per experiment; a file is a JSON array of records. The
 schema is normative; summary:
 
-- `id` — `<kit>-<edition>-<expno>`, e.g. `c1-6-E012`.
+- `id` — `<kit>-<edition>-<expno>`, e.g. `An audited script`.
 - `source` — `kit`, `edition`, optional `section`, `url`, `linked_files`
   (references only; never the text).
 - `title` — an own short paraphrase.
@@ -68,6 +68,23 @@ expectation verdict:
 
 Support may be re-reviewed only against fresh run logs and must never be
 raised to silence a discrepancy or to bend an expectation.
+
+### Basis: what a `full` rests on
+
+`support` says the script showed the expected observation. It does not say a
+model predicted it. `kero.basis` records that separately, and every summary
+reports the two together:
+
+- `predicted` — the core observation follows from a general model on sourced
+  data, **and** at least one held-out variant of it passes. `kero.heldout`
+  lists the ids from [`tests/heldout/cases.toml`](../tests/heldout/README.md).
+- `editorial` — a declared rule or an unsourced estimate decides the core
+  observation, within its stated domain.
+- `scripted` — it matches only because a name, label or amount from this
+  experiment is written into the engine. This is a defect to replace.
+
+Rewording a caveat never raises `support` or `basis`. The author of an engine
+fix does not grade the experiments it affects. "Exit 0" is not a verdict.
 
 ### Verdict vocabulary
 

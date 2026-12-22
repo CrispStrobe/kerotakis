@@ -969,6 +969,13 @@ pub trait SafetyScreen {
         SafetyVerdict::Allow
     }
 
+    /// Assess what only the solved liquid can show, once a step has settled:
+    /// a hazard decided by the pH is not visible while the pour is screened.
+    /// `warned` holds the rules this step has already announced.
+    fn assess_settled(&self, _before: &Vessel, _after: &Vessel, _warned: &[&str]) -> SafetyVerdict {
+        SafetyVerdict::Allow
+    }
+
     /// KID-3: assess a *pour* rather than a state.
     ///
     /// The reactivity screen warns about mixing, and mixing is something a
@@ -1735,7 +1742,9 @@ pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
                 .map(|p| p.moles.0)
                 .sum::<f64>()
         };
-        let solid = amount(undissolved);
+        // Lumps dissolve over time and take no part in an instant move.
+        let solid =
+            amount(undissolved) - crate::mineral_rate::held_moles(vessel, &portion.species.0);
         let curve = crate::crystallisation::curve_for(&portion.species.0)
             .filter(|curve| curve.runtime_admitted);
         let aqueous = match curve {
@@ -1866,11 +1875,11 @@ pub(crate) fn aqueous_room(vessel: &Vessel, species: &SpeciesId) -> f64 {
 fn rephase_lots(vessel: &mut Vessel, species: &SpeciesId, moles: Moles) {
     let mut remaining = moles.0;
     let mut split = Vec::new();
-    for lot in vessel
-        .lots
-        .iter_mut()
-        .filter(|lot| lot.species == *species && lot.phase == Phase::Solid)
-    {
+    for lot in vessel.lots.iter_mut().filter(|lot| {
+        // A lump gives up solid only through `mineral_rate`, which has
+        // already charged its lot for it.
+        lot.species == *species && lot.phase == Phase::Solid && !crate::mineral_rate::is_lump(lot)
+    }) {
         if remaining <= 1e-15 {
             break;
         }
@@ -2276,6 +2285,124 @@ fn dissolved_particles(vessel: &Vessel) -> (f64, f64) {
     (speciated, unspeciated)
 }
 
+fn water_saturation_kpa(t_k: f64) -> Option<f64> {
+    crate::states::solvent_row()?
+        .saturation_pressure_kpa(Kelvin(t_k).to_celsius())
+        .ok()
+}
+
+/// Where water heated in a rigid closed vessel comes to rest, K.
+///
+/// The steam cannot leave, so heat above the resting temperature makes just
+/// enough of it that its own pressure is the saturation pressure there:
+/// `(n + q(T)/ΔHvap)·R·T/V = p_sat(T)`. Trapped air adds to the gauge and
+/// changes nothing here. `now` comes back when the steam already holds the
+/// water. `None` when the vessel is not rigid and closed, is not above water's
+/// one-atmosphere boiling point, or would settle above the saturation fits.
+fn closed_boil_k(
+    vessel: &Vessel,
+    solvent: &SpeciesId,
+    liquid_moles: f64,
+    now: f64,
+    elevation_k: f64,
+) -> Option<f64> {
+    let crate::vessel::Headspace::Sealed { volume } = vessel.headspace else {
+        return None;
+    };
+    let normal = crate::states::WATER_BOILING_K + elevation_k;
+    if !(volume.0 > 0.0 && now > normal) {
+        return None;
+    }
+    let steam: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.species == *solvent && p.phase == Phase::Gas)
+        .map(|p| p.moles.0)
+        .sum();
+    // kPa of steam beyond what holds the water, falling with temperature.
+    let excess = |t: f64| {
+        let made = (vessel.energy_between(t, now) / crate::states::WATER_H_VAP).min(liquid_moles);
+        let pressure = (steam + made) * crate::constants::GAS_CONSTANT * t / volume.0;
+        water_saturation_kpa(t - elevation_k).map(|held| pressure - held)
+    };
+    let mut high = now;
+    match excess(high) {
+        Some(over) if over >= 0.0 => return Some(now),
+        Some(_) => {}
+        None => {
+            let (_, limit_c) = crate::states::solvent_row()?
+                .vapour_pressure
+                .as_ref()?
+                .correlation
+                .valid_range()?;
+            high = Kelvin::from_celsius(limit_c).0 + elevation_k - 1e-6;
+            if high >= now || excess(high)? >= 0.0 {
+                return None;
+            }
+        }
+    }
+    let mut low = normal;
+    if excess(low)? <= 0.0 {
+        return Some(low);
+    }
+    for _ in 0..60 {
+        let mid = 0.5 * (low + high);
+        if excess(mid)? > 0.0 {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    Some(0.5 * (low + high))
+}
+
+fn condensed_inventory(vessel: &Vessel) -> impl Iterator<Item = &crate::vessel::Portion> {
+    vessel
+        .contents
+        .iter()
+        .filter(|portion| portion.phase != Phase::Gas)
+}
+
+fn retained_brine_notice(vessel: &mut Vessel) -> Option<Event> {
+    let retained = vessel.retained_brine.as_ref()?;
+    if vessel.temperature <= retained.cap
+        && vessel.pressure == retained.pressure
+        && vessel.solute_charge == retained.solute_charge
+        && vessel.unresolved_materials == retained.unresolved
+        && condensed_inventory(vessel).eq(&retained.condensed)
+    {
+        return Some(Event::not_modeled(
+            vessel.id,
+            crate::ops::NotModelledCause::ModelBoundary,
+            retained.reason.clone(),
+        ));
+    }
+    vessel.retained_brine = None;
+    None
+}
+
+fn retain_brine(vessel: &mut Vessel, cap: Kelvin, boundary: Phrase) -> Event {
+    vessel.invalidate_aqueous_diagnostics();
+    let reason = Phrase::new(
+        BRINE_RETAINED_AT_BOUNDARY,
+        "pure ice was removed and the residual brine retained, but further cooling meets {boundary}",
+        vec![("boundary".to_string(), Slot::phrase(boundary))],
+    );
+    vessel.retained_brine = Some(crate::vessel::RetainedBrine {
+        cap,
+        pressure: vessel.pressure,
+        condensed: condensed_inventory(vessel).cloned().collect(),
+        unresolved: vessel.unresolved_materials.clone(),
+        solute_charge: vessel.solute_charge,
+        reason: reason.clone(),
+    });
+    Event::not_modeled(
+        vessel.id,
+        crate::ops::NotModelledCause::ModelBoundary,
+        reason,
+    )
+}
+
 impl Equilibrator for StateEquilibrator {
     fn name(&self) -> &'static str {
         "states"
@@ -2286,6 +2413,9 @@ impl Equilibrator for StateEquilibrator {
     }
 
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
+        if let Some(notice) = retained_brine_notice(vessel) {
+            return Ok(vec![notice]);
+        }
         let mut events = Vec::new();
         let solvent = SpeciesId::new(SOLVENT);
 
@@ -2377,7 +2507,13 @@ impl Equilibrator for StateEquilibrator {
             ));
             return Ok(events);
         }
-        let would_change_state = liquid_water && (now < t.freezing_k || now >= t.boiling_k);
+        let closed_boil = if liquid_water {
+            closed_boil_k(vessel, &solvent, liquid_moles, now, t.boiling_elevation())
+        } else {
+            None
+        };
+        let boils = liquid_water && closed_boil.map_or(now >= t.boiling_k, |settled| settled < now);
+        let would_change_state = liquid_water && (now < t.freezing_k || boils);
         if would_change_state && !t.within_model_range() {
             events.push(Event::not_modeled(
                 vessel.id,
@@ -2522,14 +2658,10 @@ impl Equilibrator for StateEquilibrator {
                         Moles(maximum_freezing),
                     ));
                     vessel.solution = None;
-                    events.push(Event::not_modeled(
-                        vessel.id,
-                        crate::ops::NotModelledCause::ModelBoundary,
-                        Phrase::new(
-                            "not-modeled.brine-retained-at-boundary",
-                            "pure ice was removed and the residual brine retained, but further cooling meets {boundary}",
-                            vec![("boundary".to_string(), Slot::phrase(boundary_reason.clone()))],
-                        ),
+                    events.push(retain_brine(
+                        vessel,
+                        Kelvin(cap_temperature),
+                        boundary_reason,
                     ));
                     return Ok(events);
                 }
@@ -2627,21 +2759,7 @@ impl Equilibrator for StateEquilibrator {
             // leave a stale one beside a frozen vessel.
             vessel.solution = None;
             if reached_boundary {
-                // The boundary sentence is NESTED, not interpolated: it is
-                // a clause of its own with its own holes, and a language
-                // that puts the subordinate clause first needs it whole.
-                events.push(Event::not_modeled(
-                    vessel.id,
-                    crate::ops::NotModelledCause::ModelBoundary,
-                    Phrase::new(
-                        "not-modeled.brine-retained-at-boundary",
-                        "pure ice was removed and the residual brine retained, but further cooling meets {boundary}",
-                        vec![(
-                            "boundary".to_string(),
-                            Slot::phrase(boundary_reason.clone()),
-                        )],
-                    ),
-                ));
+                events.push(retain_brine(vessel, settled, boundary_reason));
             }
         } else if frozen_water && now > t.freezing_k {
             // Melting, with the same plateau in reverse — and the same
@@ -2717,7 +2835,11 @@ impl Equilibrator for StateEquilibrator {
             // The solvent mass changed; molalities and activities describe
             // the old brine until the phase-coupled solver re-runs chemistry.
             vessel.solution = None;
-        } else if liquid_water && now >= t.boiling_k {
+        } else if boils {
+            // Open or held at one pressure, water boils at that pressure's
+            // boiling point. Shut in a fixed space, it boils until its own
+            // steam holds it, at the temperature `closed_boil_k` solves for.
+            let boiling_k = closed_boil.unwrap_or(t.boiling_k);
             // KID-6: the plateau at the top of the heating curve.
             //
             // Freezing and melting above have paid latent heat since they
@@ -2735,7 +2857,7 @@ impl Equilibrator for StateEquilibrator {
             // the energy above the boiling point buys vapour, and the
             // temperature holds at the boiling point until it has bought all
             // of it.
-            let available_j = vessel.energy_between(t.boiling_k, now);
+            let available_j = vessel.energy_between(boiling_k, now);
             let boiling = (available_j / crate::states::WATER_H_VAP).min(liquid_moles);
             let latent_total = liquid_moles * crate::states::WATER_H_VAP;
 
@@ -2776,24 +2898,34 @@ impl Equilibrator for StateEquilibrator {
             // temperature, and never the plateau itself, which is the
             // observation the curve is for.
             let settled = if available_j < latent_total {
-                Kelvin(t.boiling_k)
+                Kelvin(boiling_k)
             } else {
                 Kelvin(settle_from(
                     vessel,
-                    t.boiling_k,
+                    boiling_k,
                     available_j - latent_total,
                     cp,
                 ))
             };
             vessel.temperature = settled;
 
+            // The steam that holds a closed vessel's water sets its boiling
+            // point; the trapped air does not.
+            let (pressure_kpa, shifted_by, boiling_route) = match closed_boil {
+                Some(settled) => (
+                    water_saturation_kpa(settled - t.boiling_elevation()).unwrap_or(pressure_kpa),
+                    settled - t.boiling_elevation() - crate::states::WATER_BOILING_K,
+                    crate::states::BoilingRoute::ClearedCorrelation,
+                ),
+                None => (pressure_kpa, t.boiling_pressure_shift(), boiling_route),
+            };
             if boiling_route != crate::states::BoilingRoute::NormalBoilingPoint {
                 events.push(Event::BoilingPointRouted {
                     vessel: vessel.id,
                     species: solvent.clone(),
                     pressure_kpa,
-                    boiling: Kelvin(t.boiling_k),
-                    shifted_by: t.boiling_pressure_shift(),
+                    boiling: Kelvin(boiling_k),
+                    shifted_by,
                     route: boiling_route,
                     model: crate::states::solvent_row()
                         .and_then(|row| row.saturation_model())
@@ -2806,7 +2938,7 @@ impl Equilibrator for StateEquilibrator {
                 solvent.clone(),
                 Phase::Liquid,
                 Phase::Gas,
-                Kelvin(t.boiling_k),
+                Kelvin(boiling_k),
                 t.boiling_elevation(),
                 Moles(boiling),
             ));
@@ -3157,6 +3289,11 @@ fn annotate_last_water_boundary(events: &mut [Event], liquidus: f64) {
     }
 }
 
+/// Notice key for ice formed to the freezing model's boundary with the
+/// residual brine retained below it (a terminal state for one step).
+#[doc(hidden)]
+pub const BRINE_RETAINED_AT_BOUNDARY: &str = "not-modeled.brine-retained-at-boundary";
+
 /// Couples an aqueous/speciation solver to the solvent phase pass until the
 /// liquid composition and ice fraction describe the same state.
 ///
@@ -3169,6 +3306,11 @@ pub fn equilibrate_phase_coupled(
     chemistry: &mut dyn Equilibrator,
     vessel: &mut Vessel,
 ) -> Result<Vec<Event>, SolveError> {
+    // Re-reading activity after an admitted cap does not admit a second
+    // phase transfer. Heating past the cap or changing the feed reopens it.
+    if let Some(notice) = retained_brine_notice(vessel) {
+        return Ok(vec![notice]);
+    }
     const MAX_PASSES: usize = 32;
     let mut events = Vec::new();
     let mut states = StateEquilibrator;
@@ -3303,6 +3445,23 @@ pub fn equilibrate_phase_coupled(
                 } if species.0 == SOLVENT
             )
         });
+        // Ice formed down to the freezing model's boundary and the rest of
+        // the delivered cooling was spent sensibly below it. That state is
+        // terminal for this step: the brine below the boundary has no
+        // liquidus this model can read, so another chemistry + phase pass
+        // only re-freezes the same water against a re-read activity (e21:
+        // 1 mol/kg sucrose chased 5e-3 mol per pass for 32 passes, then the
+        // whole step was rolled back to an ice-free liquid at -81.6 C).
+        if phase_events.iter().any(|event| {
+            matches!(
+                event,
+                Event::NotYetModeled { reason: Some(reason), .. }
+                    if reason.key == BRINE_RETAINED_AT_BOUNDARY
+            )
+        }) {
+            events.append(&mut phase_events);
+            return Ok(events);
+        }
         if transferred_water {
             if let (Some(previous), Some(current)) = (previous_fresh.as_ref(), fresh.as_ref()) {
                 if let Some(liquidus) = certified_phase_residual(
@@ -4137,6 +4296,10 @@ impl Equilibrator for HonestyEquilibrator {
                 if crate::starch_iodine::covers_solid(vessel, &p.species) {
                     continue;
                 }
+                // Lumps wait for time to pass (`mineral_rate`).
+                if crate::mineral_rate::held_moles(vessel, &p.species.0) >= p.moles.0 {
+                    continue;
+                }
                 if crate::biuret::covers_solid(vessel, &p.species) {
                     continue;
                 }
@@ -4306,6 +4469,10 @@ impl Equilibrator for HonestyEquilibrator {
                     continue;
                 }
                 if crate::starch_iodine::covers_solid(vessel, &p.species) {
+                    continue;
+                }
+                // Lumps wait for time to pass (`mineral_rate`).
+                if crate::mineral_rate::held_moles(vessel, &p.species.0) >= p.moles.0 {
                     continue;
                 }
                 if crate::biuret::covers_solid(vessel, &p.species) {

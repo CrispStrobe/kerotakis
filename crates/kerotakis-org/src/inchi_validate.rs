@@ -45,6 +45,10 @@ pub const CURATED_STRUCTURES: &[(&str, &str)] = &[
     ("propanone", "CC(C)=O"),
     ("hexane", "CCCCCC"),
     ("ethyl_acetate", "CCOC(C)=O"),
+    // WS-E (2026-12-04): Fischer esterification of methanol names its
+    // ester; cyclohexene is the alkene of the bromine-water test.
+    ("methyl_acetate", "COC(C)=O"),
+    ("cyclohexene", "C1CCC=CC1"),
     // --- monatomic ions ---
     ("Na+", "[Na+]"),
     ("K+", "[K+]"),

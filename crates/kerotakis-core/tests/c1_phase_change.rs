@@ -84,7 +84,7 @@ fn salt_lookup_is_by_formula_and_charge_balance() {
 
 #[test]
 fn brine_dried_leaves_sodium_chloride_not_aqueous_ions() {
-    // c1-6-E090 / E189: 0.0183 mol of each ion and no water.
+    // An audited script: 0.0183 mol of each ion and no water.
     let mut v = vessel_with(&[
         ("Na+", 0.0183, Phase::Aqueous),
         ("Cl-", 0.0183, Phase::Aqueous),
@@ -122,7 +122,7 @@ fn a_common_cation_decides_every_salt() {
 
 #[test]
 fn a_molecular_solute_dries_to_its_own_solid() {
-    // c1-6-E004: sugar water evaporated.
+    // An audited script: sugar water evaporated.
     let mut v = vessel_with(&[("sucrose", 0.0146, Phase::Aqueous)]);
     let residue = crystallise_to_dryness(&mut v);
     assert!((amount(&v, "sucrose", Phase::Solid) - 0.0146).abs() < 1e-12);
@@ -350,7 +350,7 @@ fn total(bench: &Bench, key: &str, phase: Phase) -> f64 {
 
 #[test]
 fn sulfur_melts_on_its_plateau_and_pays_the_latent_heat() {
-    // c1-6-E134. 0.1 mol S: 25 -> 118.85 C is about 0.1 x 22.6 x 93.85 =
+    // An audited script. 0.1 mol S: 25 -> 118.85 C is about 0.1 x 22.6 x 93.85 =
     // 212 J; melting it all costs 0.1 x 1728 = 173 J. 300 J lands on the
     // plateau with both phases present.
     let mut bench = Bench::new();
@@ -391,7 +391,7 @@ fn sodium_hydroxide_and_borax_melt() {
 
 #[test]
 fn naphthalene_and_iodine_boil_instead_of_standing_as_liquids() {
-    // c1-6-E290 heated 1.56 mmol naphthalene to 1500 C and kept it liquid.
+    // An audited script heated 1.56 mmol naphthalene to 1500 C and kept it liquid.
     for key in ["naphthalene", "I2"] {
         let mut bench = Bench::new();
         let mut s = stack();
@@ -412,7 +412,7 @@ fn naphthalene_and_iodine_boil_instead_of_standing_as_liquids() {
 
 #[test]
 fn concentrated_sulfuric_acid_boils_at_its_janaf_point() {
-    // c1-6-E147 heated 0.05 mol H2SO4 (with copper) to 947 C and kept the
+    // An audited script heated 0.05 mol H2SO4 (with copper) to 947 C and kept the
     // acid liquid. NSRDS-NBS 37 gives Tb = 608.6 K, Delta-Hv = 13.39
     // kcal/mol: 0.05 mol from 25 C needs ~0.05 x 155 x 310 = 2.4 kJ of
     // sensible heat plus 0.05 x 56.02 = 2.8 kJ to boil it all.

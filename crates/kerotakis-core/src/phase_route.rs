@@ -1253,7 +1253,7 @@ impl PhaseRouteEquilibrator {
             settle(vessel, &l, l.moles, point, events);
         }
 
-        let boiling: Vec<(SpeciesId, f64, f64)> = vessel
+        let mut boiling: Vec<(SpeciesId, f64, f64)> = vessel
             .contents
             .iter()
             .filter(|p| p.phase == Phase::Liquid && p.moles.0 > TRACE)
@@ -1267,6 +1267,12 @@ impl PhaseRouteEquilibrator {
             // boiled off the dish (`Vessel::ignition`).
             .filter(|(species, ..)| !burns_on_ignition(vessel, &species.0))
             .collect();
+        // Lowest boiling point first. A vessel overshooting several
+        // boiling points (a heat booked at once, a strong exotherm) passes
+        // the lowest on its way up, and that liquid takes the heat first:
+        // in content order, a char's 0.1 mol of sulfuric acid boiled off
+        // at 335 °C while its own water still stood below it.
+        boiling.sort_by(|a, b| a.1.total_cmp(&b.1));
         for (species, point, latent) in boiling {
             let now = vessel.temperature.0;
             if now < point {

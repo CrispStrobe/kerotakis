@@ -5,8 +5,7 @@
 //! model rightly refuses the medium (`not-modeled.concentrated-acid-medium`,
 //! water a minority of the liquid), and nothing else claimed it. So sugar did
 //! not char, table salt gave no hydrogen chloride, and copper, carbon and
-//! sulfur sat unchanged in boiling acid (C1 E067, E084, E143, E144, E147,
-//! E148, E333, E364).
+//! sulfur sat unchanged in boiling acid.
 //!
 //! Every rule is a reaction CLASS driven by data rows, not a list of
 //! reactions (see `docs/reaction-routes.md`):
@@ -36,7 +35,10 @@
 //!   dormant and says so with a typed note.
 //! * H2S + H2O2 → S↓ + 2 H2O in water.
 //!
-//! WHAT IS NOT CLAIMED: no rate, no reaction heat and no measured yield.
+//! WHAT IS NOT CLAIMED: no rate and no measured yield. The one heat booked
+//! is a carbohydrate dehydration's own ΔrH° from NBS formation enthalpies
+//! ([`DEHYDRATION_FORMATION_KJ`]); the acid's heat of hydration by the
+//! product water is not counted, so the warming is a lower bound.
 //! "Concentrated" is the bench's own existing editorial admission boundary
 //! (water below half the liquid, [`crate::nonaqueous::AQUEOUS_WATER_FRACTION_FLOOR`]),
 //! and the dehydrating and oxidising rows stop where their own product
@@ -493,6 +495,22 @@ fn carbohydrates(vessel: &Vessel) -> Vec<(String, f64, f64)> {
 
 /// Concentrated acids that dehydrate carbohydrates.
 pub const DEHYDRATING_ACIDS: &[&str] = &["H2SO4"];
+
+/// ΔfH° (kJ/mol, 298.15 K, crystalline) of carbohydrates whose
+/// dehydration heat is booked, from D. D. Wagman et al., The NBS tables of
+/// chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11,
+/// Suppl. 2 (1982). C(graphite) is 0 by definition. A carbohydrate
+/// without a row chars with no heat, as before.
+pub const DEHYDRATION_FORMATION_KJ: &[(&str, f64)] = &[("sucrose", -2226.1), ("glucose", -1273.3)];
+/// ΔfH°(H2O, l, 298.15 K), kJ/mol (Wagman 1982).
+pub const WATER_LIQUID_FORMATION_KJ: f64 = -285.830;
+
+/// Heat released (J, positive out) by dehydrating `x` mol of `key` to
+/// carbon and `water` mol of liquid water per mole, or `None` without a row.
+pub fn dehydration_heat_j(key: &str, water: f64, x: f64) -> Option<f64> {
+    let (_, h) = DEHYDRATION_FORMATION_KJ.iter().find(|(k, _)| *k == key)?;
+    Some(-(water * WATER_LIQUID_FORMATION_KJ - h) * 1000.0 * x)
+}
 
 fn dehydrating_acid(vessel: &Vessel) -> Option<&'static str> {
     DEHYDRATING_ACIDS
@@ -985,7 +1003,7 @@ fn concentrated_note(vessel: &Vessel) -> Event {
         NotModelledCause::ModelBoundary,
         Phrase::bare(
             "not-modeled.concentrated-sulfuric-qualitative",
-            "this reaction of concentrated sulfuric acid is a qualitative curated route, not calibrated: the textbook stoichiometry is booked to the limiting reagent, the acid counts as concentrated only while water stays below half of the liquid (an editorial boundary, which also ends the dehydration once the product water has diluted it), \"hot\" is an editorial onset at the boiling point of water, and no rate, no reaction heat and no measured yield are claimed",
+            "this reaction of concentrated sulfuric acid is a qualitative curated route, not calibrated: the textbook stoichiometry is booked to the limiting reagent, the acid counts as concentrated only while water stays below half of the liquid (an editorial boundary, which also ends the dehydration once the product water has diluted it), \"hot\" is an editorial onset at the boiling point of water, and no rate and no measured yield are claimed; a carbohydrate's dehydration releases only its own formation-enthalpy difference (NBS) into the vessel, without the acid's heat of taking up the water",
         ),
     )
 }
@@ -1135,6 +1153,20 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
             withdraw(vessel, &key, x, DEHYDRATABLE_PHASES);
             vessel.deposit(SpeciesId::new("C"), Moles(carbon * x), Phase::Solid);
             vessel.deposit(SpeciesId::new("water"), Moles(water * x), Phase::Liquid);
+            if let Some(released) = dehydration_heat_j(&key, water, x) {
+                if matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic)
+                    && vessel.heat_capacity() > 0.0
+                {
+                    let from = vessel.temperature;
+                    let to = crate::units::Kelvin(vessel.temperature_after(released));
+                    vessel.temperature = to;
+                    events.push(Event::TemperatureChanged {
+                        vessel: vessel.id,
+                        from,
+                        to,
+                    });
+                }
+            }
             let formula = crate::species::lookup_key(&key)
                 .map(|d| d.formula)
                 .unwrap_or(key.as_str());

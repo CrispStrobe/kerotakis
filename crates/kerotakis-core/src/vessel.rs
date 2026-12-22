@@ -228,7 +228,7 @@ pub const VESSEL_KINDS: &[(&str, f64)] = &[
     ("tube", 1.2),
     ("cylinder", 2.2),
     ("crucible", 3.0),
-    // C1000 kit devices: paper substrates (spots, strips, radial flow,
+    // corpus A kit devices: paper substrates (spots, strips, radial flow,
     // paper-towel cells), gas-collection glassware and air-pressure pieces.
     // Their observable behaviour is owned by the named device modules; the
     // optical path is the thin wet-paper layer rather than a beaker.
@@ -248,6 +248,30 @@ pub const VESSEL_KINDS: &[(&str, f64)] = &[
     ("candle_jar", 4.0),
     ("tea_light", 3.0),
 ];
+
+/// Heat capacity of an empty porcelain crucible, J/K: a typical 30 mL
+/// school crucible of about 25 g (estimated: catalogue mass, not a weighed
+/// vessel) times technical porcelain's specific heat, 0.85 J/(g K)
+/// (secondary: midpoint of the IEC 60672 class C110 range 0.75-0.9).
+///
+/// A crucible holds a gram or two of dry charge, about 1 J/K, beside about
+/// 21 J/K of porcelain: the burner heats the crucible and the crucible the
+/// charge. Billing the charge alone sent 0.005 mol of malachite past CuO to
+/// molten Cu2O at the 1500 C flame ceiling on a 10 kJ dose (corpus n31-n34)
+/// instead of a few hundred degrees. Glassware holding a liquid carries a
+/// wall that is a small fraction of its contents and is not counted yet.
+pub const CRUCIBLE_WALL_HEAT_CAPACITY_J_PER_K: f64 = 25.0 * 0.85;
+
+/// The heat capacity of the vessel itself that warms and cools with its
+/// contents, J/K: the crucible's porcelain, zero for other kinds. Counted
+/// only while the vessel holds something, so an empty crucible carries no
+/// temperature of its own.
+pub fn wall_heat_capacity(label: &str) -> f64 {
+    match label {
+        "crucible" => CRUCIBLE_WALL_HEAT_CAPACITY_J_PER_K,
+        _ => 0.0,
+    }
+}
 
 /// The Beer–Lambert path for a vessel label; unknown labels read as the
 /// classic beaker rather than guessing.
@@ -1440,6 +1464,17 @@ pub struct HeatInput {
     pub delivered_j: f64,
 }
 
+/// The ice/brine inventory at the model's admitted cooling limit.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct RetainedBrine {
+    pub(crate) cap: Kelvin,
+    pub(crate) pressure: Pascal,
+    pub(crate) condensed: Vec<Portion>,
+    pub(crate) unresolved: Vec<UnresolvedMaterialPortion>,
+    pub(crate) solute_charge: f64,
+    pub(crate) reason: crate::phrase::Phrase,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Vessel {
     /// Seconds of bench time this vessel has experienced.
@@ -1461,6 +1496,8 @@ pub struct Vessel {
     /// state-function anchor for incremental heat-of-mixing.
     #[serde(default)]
     pub excess_enthalpy_j: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) retained_brine: Option<RetainedBrine>,
     pub id: VesselId,
     pub label: String,
     #[serde(serialize_with = "serialize_contents")]
@@ -1587,6 +1624,12 @@ pub struct Vessel {
     /// from persistence so a later operation cannot spend the same joules.
     #[serde(skip)]
     pub heat_input: Option<HeatInput>,
+    /// Solve-local: no salt hydrate with a known melting point may
+    /// crystallise. Set by the aqueous solver when forming the hydrate would
+    /// warm the vessel past that melting point and withholding it would not,
+    /// so neither answer stands at the limit; cleared before it returns.
+    #[serde(skip)]
+    pub hydrates_withheld: bool,
     /// Step-local: this solve belongs to an operation with NO elapsed time
     /// (including additions, separation and native mixing). An open boundary then releases only gas
     /// whose partial pressure exceeds the vessel's total pressure — the
@@ -1884,6 +1927,7 @@ impl Vessel {
             elapsed_seconds: 0.0,
             nuclides: Default::default(),
             excess_enthalpy_j: 0.0,
+            retained_brine: None,
             id,
             label,
             contents: Vec::new(),
@@ -1917,6 +1961,7 @@ impl Vessel {
             step_start: None,
             aqueous_heat: AqueousHeatOwnership::WholeStep,
             heat_input: None,
+            hydrates_withheld: false,
             zero_time_dose: false,
             co2_film_boundary: false,
             ignition: false,
@@ -2235,7 +2280,16 @@ impl Vessel {
                 Some(portion.moles.0 * molar)
             })
             .sum();
-        resolved + crate::plastics::unresolved_heat_capacity(self)
+        resolved + crate::plastics::unresolved_heat_capacity(self) + self.wall_heat_capacity()
+    }
+
+    /// The vessel's own wall heat capacity while it holds anything, J/K.
+    pub fn wall_heat_capacity(&self) -> f64 {
+        if self.contents.is_empty() && self.unresolved_materials.is_empty() {
+            0.0
+        } else {
+            wall_heat_capacity(&self.label)
+        }
     }
 
     /// The heat these contents absorb going from `t0` to `t1`, J - the
@@ -2270,7 +2324,9 @@ impl Vessel {
                 Some(portion.moles.0 * molar)
             })
             .sum();
-        resolved + crate::plastics::unresolved_heat_capacity(self) * (t1 - t0)
+        resolved
+            + (crate::plastics::unresolved_heat_capacity(self) + self.wall_heat_capacity())
+                * (t1 - t0)
     }
 
     /// The temperature this vessel reaches when `joules` are put into it -
@@ -2662,7 +2718,7 @@ const RESIDUE_SOLVENT: &str = "water";
 /// Dissolved species carry no heat capacity of their own on this bench —
 /// the solution's is its water's. With the water gone that convention left
 /// real grams of residue thermally weightless, and the leftover of a heat
-/// dose read as 1.65×10⁷ °C (C1 E292). Such a portion is charged as the
+/// dose read as 1.65×10⁷ °C. Such a portion is charged as the
 /// solid it is, by Kopp's rule ([`crate::heat_capacity::kopp_solid_heat_capacity`]);
 /// a species whose registry figure is already positive keeps it.
 pub fn residue_molar(data: &species::SpeciesData, phase: Phase, dry: bool) -> Option<f64> {

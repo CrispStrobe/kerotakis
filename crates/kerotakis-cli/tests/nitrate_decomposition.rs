@@ -95,7 +95,9 @@ fn heated_sodium_nitrate_books_oxygen_and_never_sodium_metal() {
 
 #[test]
 fn heated_potassium_nitrate_stops_at_the_nitrite() {
-    let steps = run("new crucible\nadd v2 KNO3 1g\nheat v2 15kJ\ninspect v2\n");
+    // This dose pays for warming the porcelain through the onset and for
+    // complete decomposition. The smaller dose is checked separately.
+    let steps = run("new crucible\nadd v2 KNO3 1g\nheat v2 16kJ\ninspect v2\n");
     let n = 1.0 / 101.1032;
     assert!(moles(&steps, "KNO3") < 1e-9, "{:#?}", contents(&steps));
     assert!(
@@ -166,19 +168,31 @@ fn potassium_nitrate_with_sugar_burns_and_releases_gas() {
 }
 
 #[test]
-fn potassium_nitrate_alone_still_gives_nitrite_and_oxygen() {
-    // The fuel gate leaves the salt heated on its own with the table route.
+fn potassium_nitrate_alone_spends_the_available_heat_and_keeps_the_rest() {
+    // The porcelain takes most of this dose. The endothermic route stops
+    // near the onset with nitrate still present and no fuel-derived gas.
     let steps = run("new crucible\nadd v2 KNO3 1g\nheat v2 15kJ\ninspect v2\n");
     let n = 1.0 / 101.1032;
+    let remaining = moles(&steps, "KNO3");
+    let nitrite = moles(&steps, "KNO2");
     assert!(
-        (moles(&steps, "KNO2") - n).abs() < 1e-6,
+        remaining > 0.0005 && nitrite > 0.008,
         "{:#?}",
         contents(&steps)
     );
     assert!(
-        (evolved(&steps, "O2") - n / 2.0).abs() < 1e-6,
+        (remaining + nitrite - n).abs() < 1e-6,
+        "{:#?}",
+        contents(&steps)
+    );
+    assert!(
+        (evolved(&steps, "O2") - nitrite / 2.0).abs() < 1e-6,
         "{:#?}",
         events(&steps)
     );
+    let vessel = &steps.last().unwrap()["bench"]["vessels"][0];
+    assert_eq!(vessel["id"], 1);
+    let temperature = vessel["temperature"].as_f64().unwrap();
+    assert!((temperature - 923.15).abs() < 1.0, "{temperature}");
     assert!(evolved(&steps, "CO2") < 1e-12);
 }

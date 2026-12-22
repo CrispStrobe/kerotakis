@@ -3,7 +3,7 @@
 //! The burner only ever offers what fits below its own flame, but the
 //! boiling pass spends that offer on steam and hands the leftover to
 //! whatever remains. A trace of residue has almost no heat capacity, and a
-//! few kilojoules over it read as 10^7 °C (C1 E292/E313). A flame cannot
+//! few kilojoules over it read as 10^7 °C. A flame cannot
 //! heat anything above its own temperature: the vessel stops at the
 //! ceiling and the rest of the dose is reported undelivered.
 

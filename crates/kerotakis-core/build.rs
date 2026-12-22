@@ -569,6 +569,10 @@ fn bulk_registry(manifest: &str, curated: &[String]) -> String {
         "/// (key, standard enthalpy of formation kJ/mol or NaN, solubility g/100 g water at 20 C or NaN, organic liquid medium)\n\
          pub static BULK_EXTRA: &[(&str, f64, f64, bool)] = &[\n",
     );
+    let mut db_phases = String::from(
+        "/// (key, routed database phase name) a bulk solid is declared to be.\n\
+         pub static BULK_DB_PHASES: &[(&str, &str)] = &[\n",
+    );
     for s in doc["species"].as_array().expect("bulk species") {
         let key = s["key"].as_str().expect("bulk key");
         assert!(
@@ -604,9 +608,12 @@ fn bulk_registry(manifest: &str, curated: &[String]) -> String {
         );
         writeln!(
             reg,
-            "    crate::species::SpeciesData {{ key: {key:?}, name: {:?}, formula: {:?}, inchikey: \"\", molar_mass: {}, heat_capacity: {}, heat_capacity_polys: &[], density: {}, standard_phase: {phase}, appearance: {}, flame_colour: {}, colour: None, spectrum: None, dissolution_enthalpy_kj: None, dissolves_without_speciation: false, aqueous_solubility_g_per_100_ml: None, aqueous_solubility_g_per_100_ml_at_100c: None, forms_only_above_k: None, magnetic: false, transitions: {transitions}, electrical_resistivity: None, provenance: {provenance:?} }},",
+            "    crate::species::SpeciesData {{ key: {key:?}, name: {:?}, formula: {:?}, inchikey: {:?}, molar_mass: {}, heat_capacity: {}, heat_capacity_polys: &[], density: {}, standard_phase: {phase}, appearance: {}, flame_colour: {}, colour: None, spectrum: None, dissolution_enthalpy_kj: None, dissolves_without_speciation: false, aqueous_solubility_g_per_100_ml: None, aqueous_solubility_g_per_100_ml_at_100c: None, forms_only_above_k: None, magnetic: false, transitions: {transitions}, electrical_resistivity: None, provenance: {provenance:?} }},",
             s["name"].as_str().unwrap(),
             s["formula"].as_str().unwrap(),
+            // A bulk row carries an InChIKey only where one was curated
+            // and is recomputed by `kerotakis-org`'s native identity gate.
+            s["inchikey"].as_str().unwrap_or(""),
             f(s["molar_mass"].as_f64().unwrap()),
             f(s["heat_capacity"].as_f64().unwrap()),
             f(s["density"].as_f64().unwrap()),
@@ -644,9 +651,22 @@ fn bulk_registry(manifest: &str, curated: &[String]) -> String {
             s["medium"].as_str() == Some("organic"),
         )
         .unwrap();
+        for phase in s["database_phases"]
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+        {
+            writeln!(
+                db_phases,
+                "    ({key:?}, {:?}),",
+                phase.as_str().expect("database phase name")
+            )
+            .unwrap();
+        }
     }
     reg.push_str("];\n");
     tiers.push_str("];\n");
     extra.push_str("];\n");
-    format!("{reg}{tiers}{extra}")
+    db_phases.push_str("];\n");
+    format!("{reg}{tiers}{extra}{db_phases}")
 }

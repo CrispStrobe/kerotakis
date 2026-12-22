@@ -1,0 +1,26 @@
+# Held-out variants
+
+Each case changes one thing about chemistry the bench already shows: another
+substrate, another electrolyte, a dilution, a different acid. A model carries
+over to the variant. A rule fitted to one experiment does not. These cases
+measure which of the two a feature is.
+
+`cases.toml` holds the scripts and what real chemistry does; `independent.toml`
+holds a larger set written by a grader who wrote none of the models. The expectation
+comes from the chemistry in `why`, never from the engine's output.
+
+- `status = "holds"`: must pass.
+- `status = "known-gap"`: must still **fail**. When a change makes it pass, the
+  test says so and the case is promoted to `holds` in the same change.
+
+Rules:
+
+1. Never edit an expectation or a script to fit the engine. Correct one only
+   from the chemistry, with the reason in the commit.
+2. Whoever writes a model does not choose its held-out variants. Add new ones
+   before the fix, or have someone else add them.
+3. A `known-gap` is a coverage limit, not a pass. Report both counts.
+4. Do not tune a parameter against these cases. If one was used for fitting,
+   replace it with a new variant.
+
+Run: `cargo test -p kerotakis-cli --test heldout -- --nocapture`

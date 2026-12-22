@@ -34,6 +34,8 @@ SOURCES = {
     "iupac-ciaaw-2021": "Molar mass: sum of the IUPAC/CIAAW 2021 standard atomic weights (abridged values) over the formula unit, computed by tools/registry_bulk.py.",
     "crc-97": "CRC Handbook of Chemistry and Physics, 97th ed. (2016), 'Physical Constants of Inorganic Compounds' / 'Physical Constants of Organic Compounds' and 'Aqueous Solubility of Inorganic Compounds at Various Temperatures'.",
     "nbs-1982-via-crc": "D. D. Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11, Suppl. 2 (1982), as reproduced in CRC Handbook 97th ed., 'Standard Thermodynamic Properties of Chemical Substances' (298.15 K, 1 bar).",
+    "nbs-1982": "D. D. Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11, Suppl. 2 (1982), doi:10.18434/M32124 (298.15 K, 1 bar). Single values read from the scanned pages: docs/constants-checked-20261222.md.",
+    "seidell-1919": "A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (Van Nostrand, New York, 1919), public domain, https://archive.org/details/2ndsolubilitieso00seiduoft . Temperatures of the single values: docs/constants-checked-20261222.md.",
     "kopp-1865": "Estimate: Kopp's rule (Neumann-Kopp additivity of tabulated atomic heat capacities, H. Kopp, Ann. Chem. Pharm. Suppl. 3 (1864-65) 1, 289), applied at runtime by heat_capacity::kopp_solid_heat_capacity.",
     "chueh-swanson-1973": "Estimate: C. F. Chueh, A. C. Swanson, 'Estimation of liquid heat capacity', Can. J. Chem. Eng. 51 (1973) 596, group contributions CH3 36.82, CH2 30.38, CH 20.92, -COO- 60.67 J/(mol K).",
     "wikipedia-pboh2": "Wikipedia, 'Lead(II) hydroxide' infobox (density 7.41 g/cm3), itself citing the CRC Handbook; secondary quotation.",
@@ -101,6 +103,15 @@ def rows():
         assert len(cells) == len(header), l
         yield dict(zip(header, cells))
 
+# Curated InChIKeys for bulk rows that a reaction family must be able to
+# name. Each is recomputed from its curated SMILES by the official IUPAC
+# InChI library in `crates/kerotakis-org/tests/native_identity.rs`, so a
+# wrong key fails the gate rather than misnaming a product.
+INCHIKEYS = {
+    "methyl_acetate": "KXKVLQRXCPHEJC-UHFFFAOYSA-N",
+    "cyclohexene": "HGCIXCUEYOPUTN-UHFFFAOYSA-N",
+}
+
 def build():
     cur = json.loads(CURATED.read_text(encoding="utf-8"))
     ckeys = {i["id"] for i in cur["identities"]}
@@ -119,6 +130,8 @@ def build():
         if f in cform and not is_organic(f):
             sys.exit(f"bulk row {key}: formula {f} is already curated as {cform[f]}")
         seen.add(key)
+        if r.get("dbphase") and not r["dbphase"].startswith("declined:") and r["phase"] != "s":
+            sys.exit(f"{key}: only a solid can be declared a database phase")
         phase = {"s": "solid", "l": "liquid", "g": "gas"}[r["phase"]]
         t = {"molar_mass": tier("primary", "iupac-ciaaw-2021", "computed from formula")}
         dt = r["dtier"]
@@ -141,17 +154,25 @@ def build():
             t["heat_capacity"] = tier("estimated", "kopp-1865", "Kopp's rule from the formula, at runtime")
         else:
             t["heat_capacity"] = tier("secondary_quoted", "nbs-1982-via-crc")
-        dhf = num(r["dhf"])
+        # `value@source` names a source other than the CRC default.
+        cell, _, source = r["dhf"].partition("@")
+        if source and source not in SOURCES:
+            sys.exit(f"{key}: unknown formation enthalpy source {source}")
+        dhf = num(cell)
         if dhf is not None:
-            t["formation_enthalpy"] = tier("secondary_quoted", "nbs-1982-via-crc")
+            t["formation_enthalpy"] = tier("primary" if source else "secondary_quoted", source or "nbs-1982-via-crc")
         mp, bp, dec = num(r["mp"]), num(r["bp"]), num(r["dec"])
         if any(v is not None for v in (mp, bp, dec)):
             t["transitions"] = tier("secondary_quoted", "crc-97")
         if r["flame"]:
             t["flame_colour"] = tier("secondary_quoted", "vogel-flame")
-        sol = num(r["sol20"])
+        # `5.9@seidell-1919` names a source other than the CRC default.
+        cell, _, source = r["sol20"].partition("@")
+        sol = num(cell)
+        if source and source not in SOURCES:
+            sys.exit(f"{key}: unknown solubility source {source}")
         if sol is not None:
-            t["solubility_20c"] = tier("secondary_quoted", "crc-97")
+            t["solubility_20c"] = tier("secondary_quoted", source or "crc-97")
         species.append({
             "key": key, "name": r["name"], "name_de": r["de"], "name_fr": r["fr"],
             "formula": f, "phase": phase, "molar_mass": molar_mass(f),
@@ -160,7 +181,10 @@ def build():
             "decomposition_k": dec, "flame_colour": r["flame"] or None,
             "appearance": r["appearance"] or None, "solubility_g_per_100g_20c": sol,
             "medium": "organic" if phase == "liquid" else None, "tiers": t,
+            "database_phases": [] if r.get("dbphase", "").startswith("declined:") else [x.strip() for x in r.get("dbphase", "").split(",") if x.strip()],
         })
+        if key in INCHIKEYS:
+            species[-1]["inchikey"] = INCHIKEYS[key]
     return {"schema": 1, "generator": "tools/registry_bulk.py", "sources": SOURCES, "species": species}
 
 BEGIN, END = "# BEGIN generated bulk reagent names (tools/registry_bulk.py)", "# END generated bulk reagent names"

@@ -1,0 +1,9 @@
+# USCG CHRIS Chemical Hazards Response Information System, June 1999.
+# Reviewed field only: section 9.25 saturated vapour pressure, two printed rows per substance.
+# LicenseRef-US-Coast-Guard-Public-Domain; retrieved 2026-12-22.
+# Review: provenance/uscg-chris-still-review.md. Not a CAMEO database export.
+# species_id t1_F p1_psi t2_F p2_psi source
+formic_acid 70 0.652 210 14.350 https://cameochemicals.noaa.gov/chris/FMA.pdf
+Br2 20 0.892 100 7.015 https://cameochemicals.noaa.gov/chris/BRX.pdf
+ethylene_glycol 120 0.012 300 3.029 https://cameochemicals.noaa.gov/chris/EGL.pdf
+glycerol 230 0.013 330 0.308 https://cameochemicals.noaa.gov/chris/GCR.pdf

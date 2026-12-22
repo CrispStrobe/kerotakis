@@ -66,6 +66,15 @@ fn molality(bench: &Bench, name: &str) -> f64 {
         .unwrap_or(0.0)
 }
 
+fn dissolved(bench: &Bench, key: &str) -> f64 {
+    vessel(bench)
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.species.0 == key)
+        .map(|p| p.moles.0)
+        .sum()
+}
+
 fn element(bench: &Bench, el: &str) -> f64 {
     kerotakis_core::ledger::ConservedLedger::from_vessel(vessel(bench))
         .elements
@@ -103,7 +112,32 @@ fn iron_two_with_hexacyanoferrate_three_gives_turnbulls_blue_which_is_prussian_b
         "wait 10s",
     ]);
     let pb = solid(&bench, "Prussian_blue");
-    assert!(pb > 0.5e-4, "Prussian blue {pb}: {steps:#?}");
+    // Every iron(III) here came from one ferricyanide. The former bound of
+    // 50 umol was met only because the solver oxidised further iron with
+    // oxygen nobody had booked (about 380 umol against 281 umol reduced).
+    let iron_oxidised = 4.0 * pb + solid(&bench, "Fe(OH)3") + dissolved(&bench, "Fe+3");
+    // The hexacyanoferrate(II) that the 4:3 blue leaves over is held by the
+    // spare iron(II) as its own pale solid.
+    let cyanide_reduced =
+        3.0 * pb + dissolved(&bench, "Fe(CN)6-4") + solid(&bench, "iron_ii_ferrocyanide");
+    // That solid starts to blue in air during the wait: three O2, four
+    // electrons each, per unit of the row. (The gas event itself stays below
+    // the bench's one-micromole bar.)
+    let oxygen: f64 = steps
+        .iter()
+        .flatten()
+        .filter_map(|event| match event {
+            Event::Reacted {
+                reaction, moles, ..
+            } if reaction == "iron-two-ferrocyanide-air-oxidation" => Some(3.0 * moles.0),
+            _ => None,
+        })
+        .sum();
+    assert!(
+        (iron_oxidised - cyanide_reduced - 4.0 * oxygen).abs() < 1e-9,
+        "{iron_oxidised} mol Fe(III) against {cyanide_reduced} mol ferrocyanide and {oxygen} mol O2"
+    );
+    assert!(pb > 0.45e-4, "Prussian blue {pb}: {steps:#?}");
     assert!((element(&bench, "Fe") - 0.0007).abs() < 1e-9);
     assert!((element(&bench, "N") - 0.0018).abs() < 1e-9);
     let look = kerotakis_core::appearance::observe(vessel(&bench));

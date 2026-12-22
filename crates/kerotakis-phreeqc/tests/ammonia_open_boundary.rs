@@ -177,7 +177,7 @@ fn ammonium_nitrate_and_sodium_hydroxide_vent_ammonia_and_keep_the_nitrate() {
     );
 }
 
-/// C3000 exp113: silver chloride dissolves in ammonia, the open beaker
+/// corpus C: silver chloride dissolves in ammonia, the open beaker
 /// vents some ammonia while stirred, and acetic acid then re-precipitates
 /// the silver chloride. Silver nitrate puts N(V) beside the N(-III).
 #[test]

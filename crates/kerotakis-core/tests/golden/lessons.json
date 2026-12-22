@@ -1409,22 +1409,26 @@
     ]
   },
   "current-time-and-electrolysis-yield": {
-    "event_count": 15,
+    "event_count": 19,
     "events_sample": [
       "v1: +13.8357 mol water",
       "v1: +1.00 mmol sodium sulfate",
+      "v1: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v2: new vessel",
       "v2: +13.8357 mol water",
       "v2: +1.00 mmol sodium sulfate",
+      "v2: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v3: new vessel",
       "v3: +13.8357 mol water",
       "v3: +1.00 mmol sodium sulfate",
+      "v3: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v3: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v4: new vessel",
       "v4: +13.8357 mol water",
       "v4: +1.00 mmol sodium sulfate",
+      "v4: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v4: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled"
     ],
     "lesson": "current-time-and-electrolysis-yield.lab",
@@ -2163,22 +2167,26 @@
     ]
   },
   "electrolysis-products-follow-time": {
-    "event_count": 15,
+    "event_count": 19,
     "events_sample": [
       "v1: +13.8357 mol water",
       "v1: +1.00 mmol sodium sulfate",
+      "v1: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v2: new vessel",
       "v2: +13.8357 mol water",
       "v2: +1.00 mmol sodium sulfate",
+      "v2: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v3: new vessel",
       "v3: +13.8357 mol water",
       "v3: +1.00 mmol sodium sulfate",
+      "v3: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v3: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v4: new vessel",
       "v4: +13.8357 mol water",
       "v4: +1.00 mmol sodium sulfate",
+      "v4: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v4: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled"
     ],
     "lesson": "electrolysis-products-follow-time.lab",
@@ -2326,7 +2334,7 @@
     ]
   },
   "elephant-toothpaste-catalyst-dose": {
-    "event_count": 38,
+    "event_count": 21,
     "events_sample": [
       "v1: +101.000 g 3% hydrogen peroxide (2 known ingredient(s))",
       "v1: +10.300 g dish soap (1 known ingredient(s))",
@@ -2337,24 +2345,24 @@
       "v2: +10.300 g dish soap (1 known ingredient(s))",
       "v2: +6.02 mmol potassium iodide",
       "v2: 6.02 mmol potassium iodide dissolved",
-      "v1: 25.0 °C → 25.0 °C",
-      "v1: 25.0 °C → 25.0 °C",
-      "v1: 25.0 °C → 25.0 °C",
-      "v1: 25.0 °C → 25.0 °C",
-      "v1: 25.0 °C → 25.0 °C",
-      "v1: 25.0 °C → 25.0 °C",
-      "v1: 25.0 °C → 25.0 °C",
-      "v1: 25.0 °C → 25.0 °C",
       "v1: 25.0 °C → 25.1 °C",
       "v1: 0.000141 mol O2 produced (1.413e-5 mol/s)",
-      "v1: peroxide-decomposition released 27.75 J"
+      "v1: peroxide-decomposition released 27.76 J",
+      "v1: 141 µmol reacted in 10 s, sped up by potassium iodide  —  2 H₂O₂ → 2 H₂O + O₂↑",
+      "v1: 141 µmol oxygen ↑ (gas escapes the open vessel)",
+      "v1: foam 0.003 L, 0.1 cm high, overflow 0.000 L",
+      "v2: 25.0 °C → 25.2 °C",
+      "v2: 0.000567 mol O2 produced (5.665e-5 mol/s)",
+      "v2: peroxide-decomposition released 111.27 J",
+      "v2: 567 µmol reacted in 10 s, sped up by potassium iodide  —  2 H₂O₂ → 2 H₂O + O₂↑",
+      "v2: 567 µmol oxygen ↑ (gas escapes the open vessel)"
     ],
     "lesson": "elephant-toothpaste-catalyst-dose.lab",
     "vessels": [
       {
         "contents": [
           {
-            "moles": 0.08880886,
+            "moles": 0.08880879,
             "phase": "Liquid",
             "species": "H2O2"
           },
@@ -2364,19 +2372,19 @@
             "species": "KI"
           },
           {
-            "moles": 5.89592511,
+            "moles": 5.89592517,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.2111
+        "temperature_k": 298.2113
       },
       {
         "contents": [
           {
-            "moles": 0.08795936,
+            "moles": 0.08795838,
             "phase": "Liquid",
             "species": "H2O2"
           },
@@ -2386,14 +2394,14 @@
             "species": "KI"
           },
           {
-            "moles": 5.89677461,
+            "moles": 5.89677558,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.3947
+        "temperature_k": 298.3954
       }
     ]
   },
@@ -4995,7 +5003,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.1543
+        "temperature_k": 298.1541
       },
       {
         "contents": [
@@ -5012,7 +5020,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.154
+        "temperature_k": 298.1538
       },
       {
         "contents": [
@@ -5029,7 +5037,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.1534
+        "temperature_k": 298.1533
       },
       {
         "contents": [
@@ -5046,12 +5054,12 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.1523
+        "temperature_k": 298.1522
       }
     ]
   },
   "luminol-temperature": {
-    "event_count": 60,
+    "event_count": 32,
     "events_sample": [
       "v1: +20.000 g prepared luminol glow solution (0 known ingredient(s))",
       "v1: +5.000 g 3% hydrogen peroxide (2 known ingredient(s))",
@@ -5068,11 +5076,11 @@
       "v2: relative blue-light intensity 4.00; estimated half-life 10.7s at 333.1 K",
       "v1: The liquid is colourless and clear, in the dark the mixture glows with a blue-green light that fades with time.",
       "v2: The liquid is colourless and clear, in the dark the mixture glows with a blue-green light that fades with time.",
+      "v1: -70.9 °C → -70.9 °C",
       "v1: 0.32 pmol reacted in 30 s  —  2 H₂O₂ → 2 H₂O + O₂↑",
       "v1: 0.32 pmol oxygen ↑ (gas escapes the open vessel)",
       "v1: water froze at 0.0 °C",
-      "v1: -70.9 °C → 0.0 °C",
-      "v2: 121.4 °C → 121.6 °C"
+      "v1: -70.9 °C → 0.0 °C"
     ],
     "lesson": "luminol-temperature.lab",
     "vessels": [
@@ -5101,12 +5109,12 @@
       {
         "contents": [
           {
-            "moles": 0.00267812,
+            "moles": 0.00266533,
             "phase": "Liquid",
             "species": "H2O2"
           },
           {
-            "moles": 0.26905465,
+            "moles": 0.26904447,
             "phase": "Liquid",
             "species": "water"
           }
@@ -6676,7 +6684,7 @@
     ]
   },
   "rusting": {
-    "event_count": 29,
+    "event_count": 33,
     "events_sample": [
       "v1: +0.0179 mol iron",
       "v1: sealed over 0.500 L of headspace, trapping 0.0204 mol of room air",
@@ -6758,12 +6766,12 @@
             "species": "CO2"
           },
           {
-            "moles": 0.01471918,
+            "moles": 0.01471032,
             "phase": "Solid",
             "species": "Fe"
           },
           {
-            "moles": 0.00159376,
+            "moles": 0.00159819,
             "phase": "Solid",
             "species": "Fe2O3"
           },
@@ -6773,7 +6781,7 @@
             "species": "N2"
           },
           {
-            "moles": 0.00189091,
+            "moles": 0.00188427,
             "phase": "Gas",
             "species": "O2"
           },
@@ -6785,7 +6793,7 @@
         ],
         "headspace": "Sealed { volume: Liters(0.5) }",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.2033
       },
       {
         "contents": [
@@ -6795,12 +6803,12 @@
             "species": "CO2"
           },
           {
-            "moles": 0.01471918,
+            "moles": 0.01471032,
             "phase": "Solid",
             "species": "Fe"
           },
           {
-            "moles": 0.00159376,
+            "moles": 0.00159819,
             "phase": "Solid",
             "species": "Fe2O3"
           },
@@ -6815,7 +6823,7 @@
             "species": "NaCl"
           },
           {
-            "moles": 0.00189091,
+            "moles": 0.00188427,
             "phase": "Gas",
             "species": "O2"
           },
@@ -6827,7 +6835,7 @@
         ],
         "headspace": "Sealed { volume: Liters(0.5) }",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.2033
       }
     ]
   },
@@ -7946,12 +7954,13 @@
     ]
   },
   "track-precipitate-and-filtrate-through-drying": {
-    "event_count": 14,
+    "event_count": 16,
     "events_sample": [
       "v1: +19.3700 mol water",
       "v1: +600 µmol barium chloride",
       "v1: not yet modelled — barium chloride in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: +600 µmol sodium sulfate",
+      "v1: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: new vessel",
       "v1 → v2: filtrate passed; residue retained",
       "v3: new vessel",
@@ -7959,6 +7968,7 @@
       "v3: +600 µmol barium chloride",
       "v3: not yet modelled — barium chloride in contact with liquid: no wired solver models this dissolution/reaction",
       "v3: +600 µmol sodium sulfate",
+      "v3: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v4: new vessel",
       "v3 → v4: filtrate passed; residue retained",
       "v4: 19.370 mol water evaporated"
@@ -8559,7 +8569,7 @@
       "v4: sealed over 0.500 L of headspace, trapping 0.0204 mol of room air",
       "v4: +4.20 mmol nitrogen — 0.0203 mol now in vessel",
       "v4: 25.0 °C → 742.5 °C",
-      "v4: 0.40 kJ requested; 0.40 kJ delivered, 0.00 kJ undelivered — Bunsen burner, ceiling 1500 °C; of what arrived, -0.00 kJ is warmth the vessel still holds and 0.40 kJ went into chemistry or a phase change (1 passes) — time model not yet coupled"
+      "v4: 0.40 kJ requested; 0.40 kJ delivered, 0.00 kJ undelivered — Bunsen burner, ceiling 1500 °C; of what arrived, 0.00 kJ is warmth the vessel still holds and 0.40 kJ went into chemistry or a phase change (1 passes) — time model not yet coupled"
     ],
     "lesson": "warm-the-gas-stop-before-burst.lab",
     "vessels": [
@@ -8638,10 +8648,11 @@
     ]
   },
   "water-electrolysis": {
-    "event_count": 4,
+    "event_count": 5,
     "events_sample": [
       "v1: +11.0686 mol water",
       "v1: +7.04 mmol sodium sulfate",
+      "v1: not yet modelled — sodium sulfate in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: not yet modelled — nothing here can be electrolysed: the solvent-electrolysis model requires a dissolved supporting electrolyte; pure water has finite but very low conductivity, and the voltage, electrode spacing and overpotentials needed to sustain the requested current are not modelled",
       "v1: The liquid is white and so cloudy you cannot see through it."
     ],

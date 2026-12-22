@@ -1,4 +1,4 @@
-//! Bounded acid-soap precipitation observable for C1000 experiments 103/104.
+//! Bounded acid-soap precipitation observable for corpus A.
 //!
 //! Fatty-acid soaps are recipe-level sodium soap equivalents. A mineral or
 //! organic acid converts a bounded portion of that equivalent into a white

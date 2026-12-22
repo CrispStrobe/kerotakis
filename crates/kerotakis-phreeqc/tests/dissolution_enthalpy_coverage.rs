@@ -109,6 +109,7 @@ fn status(key: &str, db: &str) -> String {
             }
             SolidRoute::RoutedMineral => "routed".to_string(),
             SolidRoute::Reference { source, phase } => format!("reference:{source}:{phase}"),
+            SolidRoute::Formation => "formation".to_string(),
         },
         Err(e) => match kerotakis_phreeqc::enthalpy::molecular_dissolution_route(key) {
             // Kept whole in solution, so the registry's enthalpy of

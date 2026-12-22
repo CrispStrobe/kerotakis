@@ -3,9 +3,59 @@
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## Foundation repair after the December audit (2026-12-22)
+
+An audit of #975–#999 found main red since 2026-12-08 and support grades that
+overstated what the models predict. Changes:
+
+- **Held-out variants** ([`tests/heldout`](../tests/heldout/README.md)): each case
+  varies one thing about chemistry the bench already shows. Known gaps must
+  keep failing until a general model closes them.
+- **Audit basis** ([EXPERIMENT-PROTOCOL](EXPERIMENT-PROTOCOL.md)): `full` now
+  states whether it was `predicted`, `editorial` or `scripted`. The corpus A and
+  corpus B counts below carry **no basis yet**: read them as "the script shows the
+  expected observation", not as predictions. The author of the engine changes
+  also graded them, which the protocol does not allow.
+- **Thermal kinetics**: temperature is solved together with the reaction
+  extents, replacing fixed substeps and one-hour chunks. A wait reports one
+  temperature change instead of one per internal step. The chunks had hidden a
+  separate fault: rounding on a reaction with no reagent could cancel a whole
+  long wait. That rounding is now cleared before the step is applied.
+- **Gas reports** state each gas at its own coefficient, not the extent.
+- **Scene golden** is compared to the integrator's tolerance; platforms differ
+  by 1e-8 in pressure.
+- **Independent regrade** (2026-12-22, by a grader who wrote none of the models;
+  full = every expected observation, split by basis):
+
+  | corpus | full | predicted | editorial | scripted | partial | none |
+  |---|---|---|---|---|---|---|
+  | A (126) | 121 | 65 | 32 | 24 | 5 | 0 |
+  | B (265) | 263 | 124 | 111 | 25 | 2 | 0 |
+  | C (333) | 185 | | | | 72 | 51 |
+
+  Three full grades in corpus B have no single basis. In corpus C, 17 scripts are
+  themselves faulty and 8 cannot be asked of the bench; the last grade before this
+  one had 118 full.
+- **The grader's variants** are `tests/heldout/independent.toml`: 240 cases, of
+  which 199 hold and 41 are known gaps. They replace impressions of coverage.
+- **Salts and minerals**: a salt without a solubility datum follows the ion rules;
+  32 sourced solubilities bound the rest between 10 and 35 °C; minerals dissolve at
+  published rates; hydrates form only below their melting point.
+- **Heats** come from formation enthalpies of the written equation. Two iron
+  oxidations have no datum and say so.
+- **Electrodes**: an iron anode gives iron(II), in a beaker and in damp paper.
+- **Dry reactions** of oxides with hydrogen, carbon monoxide and alcohols follow
+  the sign of ΔrG instead of a list of experiments.
+- **Acids**: formic, propanoic and butanoic acid speciate. Oxalic, ascorbic,
+  gluconic, maltobionic and lactobionic acid have no database species and say
+  that their acidity is missing; they used to read pH 7.00.
+- **Fast runaways**: undiluted peroxide on a catalyst stopped the clock with a
+  solver error. It now runs.
+- **Start-up** of an unoptimised build takes 1.4 s of processor time, not 3.3 s.
+
 ## Generic dry-residue and long-wait kinetics foundations (2026-12-21)
 
-Two generic engine foundations from the C1000/C2000 audit waves:
+Two generic engine foundations from the corpus A/corpus B audit waves:
 
 - **Dry-residue chemistry** (`crates/kerotakis-core/src/dryness.rs`):
   exact-formula/charge protonation of neutral aqueous bases feeds the
@@ -23,28 +73,23 @@ Two generic engine foundations from the C1000/C2000 audit waves:
   unparameterised sample components. Regression test in
   `tests/chromatograph.rs`.
 - **Long-wait kinetic integration** (`crates/kerotakis-core/src/kinetics.rs`):
-  no-heat waits advance in bounded 1 h autonomous chunks so depletion roots
-  are not missed on multi-hour/day waits; thermal substeps are capped at
-  3600 s. This restores the 72 h iron-corrosion replay while keeping long
-  thermal waits tractable.
+  superseded on 2026-12-22, see above.
 
-C1000, C2000 and C3000 fresh replays on the resulting main have been
-imported; C3000 blind historical regrade is still pending. C1000 support
+corpus A, corpus B and corpus C fresh replays on the resulting main have been
+imported. Superseded by the independent regrade above: corpus A support
 audit now reads **122 full / 4 partial** (253 quotes verified): the
-remaining partials are organics melting (E018/E020), hydrated
-hexacyanoferrate residue (E023) and the candle-combustion ownership note
-(E060). Paper-applied vinegar marks now survive drying in paper state
-while bulk volatile acetic acid co-evaporates (E019); indigo carmine
+remaining partials are organics melting, hydrated
+hexacyanoferrate residue and the candle-combustion ownership note. Paper-applied vinegar marks now survive drying in paper state
+while bulk volatile acetic acid co-evaporates; indigo carmine
 carries a scoped colourant/dye boundary rather than a missing-component
 warning.
-C2000 is **264 full / 1 partial (E042**, 1285 quotes verified);
-C3000 is **333/333 scripts exit 0** on main `4ccba675`, with residual gap
+corpus B is **264 full / 1 partial** (permanganate residue, 1285 quotes verified);
+corpus C is **333/333 scripts exit 0** on main `4ccba675`, with residual gap
 mechanism waves scheduled from the fresh regrade.
 
-## C2000 kit-audit engine fixes — first generic wave (2026-12-18)
+## corpus B kit-audit engine fixes — first generic wave (2026-12-18)
 
-A private clean-room replay of the Kosmos Chem C2000 manual (Version 2.0,
-640125; 265 printed headings, with printed 142 twice and 146 absent) was
+A private clean-room replay of audit set corpus B (265 experiments) was
 scripted and graded against the engine. The first generic wave closed 18
 original gap ids and added 7 narrower new gaps after regrading, bringing the
 audit to 325 MATCH of 552 expectations (149 UNSUPPORTED, 77 ENGINE_DISCREPANCY,
@@ -75,13 +120,13 @@ audit to 325 MATCH of 552 expectations (149 UNSUPPORTED, 77 ENGINE_DISCREPANCY,
 
 The private clean-room audit validates 265 records, all scripts exit 0, and
 1100 evidence quotes verify against fresh logs on the current binary. Remaining
-C2000 gaps are tracked by stable IDs in the private `notes/GAP-LIST.md`; the
+corpus B gaps are tracked by stable IDs in the private `notes/GAP-LIST.md`; the
 largest clusters are spatial/geometry observations, unmodelled reaction
 kinetics/corrosion/electrolysis routes and additional missing household
 species/recipes. Focused public tests and the lessons golden passed; the full
 workspace gate was not rerun for this tranche.
 
-## C2000 T5 shelf, food and biopolymer tranche (2026-12-18, uncommitted)
+## corpus B T5 shelf, food and biopolymer tranche (2026-12-18, uncommitted)
 
 The T5 scope extends the public shelf and state-driven functional chemistry
 without naming experiments or scripts:
@@ -109,7 +154,7 @@ Focused Rust tests (core, registry export, data validators, Phreeqc milk/order
 contracts) and kero probes for the T5 shelf names pass. The private audit has
 not been regraded for this tranche yet.
 
-## C2000 T6 optics, indicators, luminescence and sensory tranche (2026-12-18, uncommitted)
+## corpus B T6 optics, indicators, luminescence and sensory tranche (2026-12-18, uncommitted)
 
 The T6 scope adds state-driven optical and sensory readouts without naming
 experiments or scripts, and without importing external numerical data:
@@ -138,18 +183,18 @@ experiments or scripts, and without importing external numerical data:
 
 Bounded editorial teaching rules and why no measured value is claimed are
 recorded in
-[c2000-t6-editorial-provenance.md](c2000-t6-editorial-provenance.md).
-Focused Rust tests (including new `c2000_t6.rs`), engine locale lint and
+[corpus-b-t6-editorial-provenance.md](corpus-b-t6-editorial-provenance.md).
+Focused Rust tests (including new `corpus_b_t6.rs`), engine locale lint and
 provenance lint pass; kero probes confirm the target experiments exit 0 and
-show the intended reads. Known residual limits: E089 strong-acid litmus at
-pH 1.52 stays honestly red rather than faked red-violet; E173 shows the
+show the intended reads. Known residual limits: strong-acid litmus at
+pH 1.52 stays honestly red rather than faked red-violet; the sooted-copper case shows the
 removable soot layer while the ledger still books copper(II) oxide; private
-scripts for E047/E065/E117/E125/E126/E129/E130/E212/E219 do not yet invoke
+scripts for nine sensory cases do not yet invoke
 the new `feel`/`taste` verbs, and some luminol/blood/radish scripts still
 use the legacy prepared solution instead of the T5 raw shelf. The private
 audit has not been regraded for this tranche yet.
 
-## C2000 T7 paper, chromatography and ink tranche (2026-12-19, uncommitted)
+## corpus B T7 paper, chromatography and ink tranche (2026-12-19, uncommitted)
 
 The T7 scope adds state-driven paper/ink/chromatography observables without
 naming experiments or scripts, building on the uncommitted T1-T6 work:
@@ -177,23 +222,23 @@ naming experiments or scripts, building on the uncommitted T1-T6 work:
   precipitates report a local dark-streak front before bulk black oxide.
 
 Declared editorial rules and why no measured values are claimed are recorded
-in [c2000-t7-editorial-provenance.md](c2000-t7-editorial-provenance.md).
-Focused Rust tests including new `c2000_t7.rs`, locale coverage/lint and kero
+in [corpus-b-t7-editorial-provenance.md](corpus-b-t7-editorial-provenance.md).
+Focused Rust tests including new `corpus_b_t7.rs`, locale coverage/lint and kero
 probes pass; the private clean-room audit has not been regraded for this
-tranche. Known script-level items: E058 needs more vinegar than the 9 mL
+tranche. Known script-level items: the red-cabbage/vinegar case needs more vinegar than the 9 mL
 scripted (probe: 20 mL total gives pH 4.68 orange, 30 mL total gives pH 4.37
 red-violet, acetate buffering keeps pH above the engine's strict red band
-below 3.0); E103's script still has no separate paper-strip object and reads
+below 3.0); the paper-strip script still has no separate paper-strip object and reads
 the gas-opening paper clause from the heated tube state. Private audit defs
 were not edited.
 
-## C2000 T8 provenance, source register and About/licenses attribution (2026-12-19, uncommitted)
+## corpus B T8 provenance, source register and About/licenses attribution (2026-12-19, uncommitted)
 
 The T8 tranche audits T1-T7 and puts the shipped scientific attribution where
 both the About dialog and the offline licence bundle show it:
 
 - **T1-T7 provenance audit:** the public
-  [C2000 model and data provenance record](c2000-t1-t7-provenance.md)
+  [corpus B model and data provenance record](corpus-b-t1-t7-provenance.md)
   inventories every new species, recipe, model constant and bounded editorial
   rule, linking the existing T6/T7 records and stating why no measured value is
   claimed. T1-T7 imported no new external numerical/kinetic/spectral dataset:
@@ -238,19 +283,19 @@ both the About dialog and the offline licence bundle show it:
   `node tools/about-notice.mjs`, `python3 tools/third-party-licenses.py
   --check`, `bash tools/provenance-lint.sh`, `kero provenance lint`,
   `kerotakis-cli` `licence_consistency`, `kerotakis-registry-export` tests,
-  `registry_snapshot`/`c2000_t5`, and the web `aboutNotice` vitest pass.
+  `registry_snapshot`/`corpus_b_t5`, and the web `aboutNotice` vitest pass.
   `kero provenance upstreams` remains reporting-only (137 findings over 678
   strings, including the pre-existing 231 `ciaaw` open-question count).
   Recorded pre-existing blockers not introduced by T1-T7 and not silently
   cleared here: embedded ThermoChimie `sit.dat` (`sit-dat` is
   decision-required with no sources.toml row) and the borrowed-legacy
   `data/thermo/shipped-complex-borrows*.dat` files; both are detailed in
-  `docs/c2000-t1-t7-provenance.md`. The full clean-room replay was not rerun
+  `docs/corpus-b-t1-t7-provenance.md`. The full clean-room replay was not rerun
   for T8.
 
-## C2000 clean-room closure wave (2026-12-19)
+## corpus B clean-room closure wave (2026-12-19)
 
-The final generic closure wave closed all remaining C2000 clean-room gaps
+The final generic closure wave closed all remaining corpus B clean-room gaps
 without adding experiment-id branches or external datasets:
 
 - **Generic bench verbs:** added parser/catalog/i18n/event support for
@@ -319,13 +364,13 @@ all 1287 evidence quotes verify against fresh logs, schema validation passes;
 Support re-audit (2026-12-20): the 50 earlier partial records were reviewed
 against the declared support grading rule and rerun with all 265 scripts;
 the first review promoted 43, and the generic-foundation pass promoted five
-more (E022, E101, E162, E167, E175). Only E042 remains honestly partial [record](c2000-partial-support-20261220.md). No external data was
+more. Only the permanganate-residue case remains honestly partial [record](corpus-b-partial-support-20261220.md). No external data was
 imported; the sealed-boundary thermal disclosure and the generic dry-down,
 passivation, iron-optics and solvent-interface mechanisms are recorded there.
 Bounded editorial rules are recorded in
-[c2000-t1-t7-provenance.md](c2000-t1-t7-provenance.md),
-[c2000-t6-editorial-provenance.md](c2000-t6-editorial-provenance.md) and
-[c2000-t7-editorial-provenance.md](c2000-t7-editorial-provenance.md).
+[corpus-b-t1-t7-provenance.md](corpus-b-t1-t7-provenance.md),
+[corpus-b-t6-editorial-provenance.md](corpus-b-t6-editorial-provenance.md) and
+[corpus-b-t7-editorial-provenance.md](corpus-b-t7-editorial-provenance.md).
 Full local verification on the 2026-12-19 validation tree: `cargo fmt --check` clean;
 the full Rust workspace test run (`cargo test --workspace --no-fail-fast`)
 completed with one assertion in the newly added `TransferGas` source-withdrawal
@@ -337,7 +382,7 @@ locale, lesson-prose, vocabulary, provenance and coverage linters green
 (including regenerated chromophore, stocking-phase, organic-solid,
 starch/amylase, iodine-observables, transition-point, crystallisation-route,
 dissolution-enthalpy and source-withdrawal tables); `kero codex lint` exits 0;
-and the private C2000 clean-room replay 265/265 exit 0 with 552/552 MATCH and
+and the private corpus B clean-room replay 265/265 exit 0 with 552/552 MATCH and
 0 open gaps. The shared external offload target went offline during the final
 run, so the final binary was rebuilt into the worktree-local
 `target/debug/kero` and the private audit tools were repointed to that local
@@ -345,8 +390,7 @@ binary.
 
 Support re-audit follow-up validation (2026-12-20): all 265 clean-room scripts
 were rerun on the new local binary `8d403472 + sha256:cee0a7f6…019f`; after
-the generic-foundation pass 263 records grade full and 2 remain partial
-(E042). The foundation pass added dry-residue volatile-acid/gas and
+the generic-foundation pass 263 records grade full and 2 remain partial. The foundation pass added dry-residue volatile-acid/gas and
 all-registered-solid closure, iron(II) optical-like-ion rows, a declared
 carbonate-electrolyte iron-passivation domain, inert-solid CuO/ethanol
 handling, and the sealed-boundary CEA wording fix. No new external data or
@@ -355,33 +399,33 @@ license boundary was introduced. Public follow-up checks passed:
 integration suites, clippy for changed crates, and
 `tools/preflight.sh --light --no-clippy`.
 
-Post-closure clean-room follow-up (2026-12-20): after the C1000 rerun
+Post-closure clean-room follow-up (2026-12-20): after the corpus A rerun
 exposed a reducing-sugar regression, `reducing_sugar.rs` now includes aqueous
 Cu(II) complexes and basic copper carbonate solids (malachite/azurite) in the
 copper inventory and reduction equations; `appearance.rs` keeps the local deep
 Berlin blue zone visible around solid iron alongside a trace-green
 ferrocyanide filtrate; `paper.rs` treats the electrochemical paper-cell copper
 contact as a dissolved-copper source for the brownish-red hexacyanoferrate
-imprint. C1000 rerun: 126/126 exit 0, 254 evidence quotes verified (0 missing).
-Final C2000 replay after the PVC/dehydrohalogenation merge uses `kero debug @ c1194c35 + sha256:e82a24df…8410`:
+imprint. corpus A rerun: 126/126 exit 0, 254 evidence quotes verified (0 missing).
+Final corpus B replay after the PVC/dehydrohalogenation merge uses `kero debug @ c1194c35 + sha256:e82a24df…8410`:
 265/265 exit 0, 552/552 MATCH, 1287 quotes verified, 0 gaps, 264 full / 1 partial.
-C3000 rerun on the earlier `747762eb` Linux build: 332/333 exit 0 (only the
-known `PVC` material gap in ch19/exp273) and no blind regrade was performed.
+corpus C rerun on the earlier `747762eb` Linux build: 332/333 exit 0 (only the
+known `PVC` material gap in one script) and no blind regrade was performed.
 The follow-up adds a formula-driven halogenated-polymer dehydrohalogenation
 table, PVC repeat-unit species/material recipe and Ca(OH)2 HCl capture; the
-corrected C3000 exp273 script now exits 0 with 99.3 µmol white AgCl dissolving
+corrected corpus C script now exits 0 with 99.3 µmol white AgCl dissolving
 in thiosulfate. The routes were generalized further: reducing-sugar copper
 stoichiometry now derives from any solid Cu_a C_b H_h O_o basic formula, and
 alkaline sugar-bound Cu(OH)2 moves into the dissolved copper/base pool through
-a post-aqueous equilibrator (E110 inventory now matches its clear complex,
+a post-aqueous equilibrator (the copper–sugar inventory now matches its clear complex,
 not merely hidden appearance); C/H/Cl solid polymers are auto-discovered for
-dehydrohalogenation instead of only a PVC row. Final C1000 replay: 126/126 exit
-0, 253 verified quotes; C2000: 265/265 exit 0, 552/552 MATCH, 1287 quotes,
-264 full / 1 partial. Full 333-script C3000 regrade remains pending.
+dehydrohalogenation instead of only a PVC row. Final corpus A replay: 126/126 exit
+0, 253 verified quotes; corpus B: 265/265 exit 0, 552/552 MATCH, 1287 quotes,
+264 full / 1 partial. Full 333-script corpus C regrade remains pending.
 
-## C1000 kit-audit engine fixes (2026-12-16)
+## corpus A kit-audit engine fixes (2026-12-16)
 
-A private clean-room replay of the Kosmos Chem C1000 manual (126 numbered
+A private clean-room replay of audit set corpus A (126 numbered
 experiments, English 5th edition) drove a first engine/data tranche for
 common school-kit observables. The main changes are:
 
@@ -409,13 +453,13 @@ common school-kit observables. The main changes are:
 
 Focused checks green: `cargo fmt --check`; clippy on `kerotakis-core`,
 `kerotakis-phreeqc` and `kerotakis-registry-export`; the focused core tests
-(`c1000_observables`, foam, material recipe, protein, buoyancy, i18n,
+(`corpus_a_observables`, foam, material recipe, protein, buoyancy, i18n,
 scene/lessons goldens), data/registry-export tests and the engine/prose/Python
 lints. The private audit still tracks remaining device/physics gaps separately.
 
-## C1000 kit-audit engine fixes — second tranche (2026-12-17)
+## corpus A kit-audit engine fixes — second tranche (2026-12-17)
 
-The remaining 25 C1000 gap ids were closed generically rather than with
+The remaining 25 corpus A gap ids were closed generically rather than with
 per-experiment branches:
 
 - **Paper-substrate devices and capillary/chromatography observations**:
@@ -423,7 +467,7 @@ per-experiment branches:
   `filter_paper`, `filter_paper_strip`, `writing_paper_strip`, `paper_towel`)
   with bounded spot/ink/char/flow/radial/cell observations and `chromatograph`
   support; `litmus_powder` now carries an explicit conserved lichen residue.
-  A small set of reviewed marker-ink surrogates supplies the E027/E028/E029
+  A small set of reviewed marker-ink surrogates supplies the ink
   comparisons.
 - **Generic gas handling and air-pressure apparatus**:
   `collect_gas`, `pour_gas`, `stopper` and `plug` verbs; dense gas layers,
@@ -450,10 +494,81 @@ per-experiment branches:
 
 Focused checks green after formatting: data/registry-export validation, core
 lib (808), phreeqc lib (262), focused core integration tests (registry
-snapshot, i18n coverage, material recipe, C1000 observables, combustion,
+snapshot, i18n coverage, material recipe, corpus A observables, combustion,
 chromatography, surface/surface-spread, foam, lessons/scene goldens), and
 phreeqc food/complex-salt/displacement/milk tests. Full workspace gate was
 not rerun for this second tranche before commit.
+## iPad startup crash (2026-12-04)
+
+Kerotakis 0.1.9 build 9 crashed in `objc_retain` while UIKit connected its scene on an iPad Air
+(3rd generation) running iPadOS 26.3.1. The shell moves from Tao 0.35.3 to 0.37.3 via Tauri 2.12,
+which includes [Tao's scene configuration lifetime fix](https://github.com/tauri-apps/tao/pull/1245).
+
+## Integration validation for PR #968
+
+The first hosted preflight failed in a crucible corpus test. Its final named
+inspection returns a single vessel, so the test now identifies the crucible by
+its stable vessel ID. The bicarbonate unit test uses a starting temperature
+that leaves the decomposition heat-limited with the porcelain wall included.
+The locale gate resolves the production brine-boundary key, and the licence
+bundle was regenerated from the integration branch's Tauri lockfile.
+
+The archived kinetics-boundaries run recorded the oxygen that escaped the open
+peroxide sample. The analyzer now balances the inventory with the reported
+net exchange over the checked interval, counting escaped gas and absorbed gas
+with opposite signs. Reanalysis passed all 30 checks on the archived
+`18a696b9` run without changing its manifest or raw output. The first report
+remains available in the
+[hosted run](https://github.com/CrispStrobe/kerotakis/actions/runs/47409008764).
+
+The local CLI now passes both production-path tests. The original nitrate
+checks reproduced incomplete conversion with the porcelain wall included.
+The full-conversion check exercises a dose that funds the whole reaction.
+The original dose remains covered by a partial-conversion check for residue
+and gas balance, the thermal onset, and absence of fuel products.
+The regenerated LLNL dissolution table adds 25 phases and 10 aqueous
+species identified by the current solid registry. Its three source and
+ownership checks pass.
+Concentrated freezing now retains the ice and brine at the admitted model
+boundary across repeated solves and snapshot restore. Warming above the cap
+allows melting again. The five partial-freezing tests, both production-path
+tests, and the 18 composed-locale checks passed locally.
+
+The native permanganate report now resolves the species distribution from the
+electron budget of the existing manganese oxidation-state split. The swept
+flask still withholds pe. The seven titration controls passed, including the
+one-drop colour endpoint and the swept-flask conservation check.
+
+The lead carbonate reaction now leaves hypothetical pure solid Pb(OH)₂ out
+of aqueous phase selection. The database match remains visible in the mineral
+crosswalk, and aqueous Pb(OH)₂ remains available for speciation. All 15 registry
+solid tests and seven mineral crosswalk checks passed. The original failures
+are preserved in the first
+[hosted preflight](https://github.com/CrispStrobe/kerotakis/actions/runs/47408976624).
+[IUPAC phase review, §7.1](https://doi.org/10.1351/PAC-REP-09-03-05).
+
+### Classroom sweep (2026-12-06)
+
+A fresh local CLI at `ebbae598` met the frozen expectations for 14 of 15
+selected corpus cases (`c05,d01,d02,d10,d11,d12,e09,e11,e19,n15,n18,n19,n27,n42,n50`).
+The case verdicts retain their typed model-boundary notices. These are checks
+against the corpus expectations for the selected cases.
+
+In `e09`, zinc in dilute sulfuric acid evolved 0.1293 mmol H₂ in ten minutes
+against the original 0.5000 mmol minimum. The simulated gas identification
+was positive. A separate run with ten shorter waits gave 0.1249 mmol, leaving
+the quantitative mismatch unresolved. The current rate row uses an extrapolation
+from hydrochloric-acid coupon measurements and an assumed particle geometry.
+The classroom source supports the qualitative observation. Matching the yield
+requires independent rate data for dilute sulfuric acid and defined zinc
+geometry. The original forecast and raw output are preserved.
+[Rate study](https://doi.org/10.15406/japlr.2023.12.00424).
+[Classroom reference](https://www.ncert.nic.in/textbook/pdf/jesc102.pdf#page=3).
+
+The CLI binary SHA-256 was
+`310b19ce084116ca40dea2206862c3ff4a644a2d332e82652dddb937a2a4c8c8`.
+The generated Cargo lock SHA-256 was
+`3dbebedbd9375efe888248ef4ac30c538434e05543c2b8bc455887a4485960f2`.
 
 ## Release v0.1.7 (2026-11-23)
 

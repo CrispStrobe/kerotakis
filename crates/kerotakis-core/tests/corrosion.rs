@@ -312,6 +312,26 @@ fn a_complete_paint_film_stops_it() {
     assert!(why.contains("paint"), "and the reason is the film: {why}");
 }
 
+/// The room takes the heat while the iron rusts, not after: the beaker stays
+/// lukewarm, and one long wait is the same as several short ones.
+#[test]
+fn rusting_loses_its_heat_to_the_room_as_it_goes() {
+    let setup = ["add v1 Fe 2g", "add v1 water 20mL", "add v1 O2 0.01mol"];
+    let whole: Vec<&str> = setup.into_iter().chain(["wait 1h"]).collect();
+    let parts: Vec<&str> = setup.into_iter().chain(["wait 10min"; 6]).collect();
+    let ((one, events), (many, _)) = (run(&whole), run(&parts));
+    let hottest = events
+        .iter()
+        .filter_map(|event| match event {
+            Event::TemperatureChanged { to, .. } => Some(to.0),
+            _ => None,
+        })
+        .fold(0.0, f64::max);
+    assert!((299.0..306.0).contains(&hottest), "{hottest} K");
+    let rust = (amount(&one, "Fe2O3"), amount(&many, "Fe2O3"));
+    assert!((rust.0 / rust.1 - 1.0).abs() < 0.01, "{rust:?}");
+}
+
 #[test]
 fn one_bare_lot_withdraws_the_barrier_claim() {
     // A stainless spoon and a bare nail in one beaker are one pool of

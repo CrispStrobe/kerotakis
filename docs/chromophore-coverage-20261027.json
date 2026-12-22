@@ -24,7 +24,7 @@
   ],
   "counts": {
     "missing_absorptivity": 78,
-    "outside_method": 139,
+    "outside_method": 141,
     "parameterised": 7,
     "parameterised_ph": 5,
     "unclassified": 40
@@ -541,6 +541,11 @@
       "class": "outside_method"
     },
     {
+      "species": "F-",
+      "appearance": "colourless",
+      "class": "outside_method"
+    },
+    {
       "species": "H2",
       "appearance": "colourless",
       "class": "outside_method"
@@ -633,6 +638,11 @@
     {
       "species": "KOH",
       "appearance": "white",
+      "class": "outside_method"
+    },
+    {
+      "species": "Li+",
+      "appearance": "colourless",
       "class": "outside_method"
     },
     {

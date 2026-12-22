@@ -1,4 +1,4 @@
-//! Focused public contracts for the C2000 T6 optics, indicators,
+//! Focused public contracts for the corpus B T6 optics, indicators,
 //! luminescence and sensory observables tranche.
 
 use kerotakis_core::material::MaterialBasis;

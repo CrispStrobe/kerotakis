@@ -1,4 +1,4 @@
-# C2000 clean-room closure scopes (2026-12-18)
+# corpus B clean-room closure scopes (2026-12-18)
 
 Status: **complete** — all T1–T8 scopes closed. Private clean-room audit on
 the final local binary: **265/265 scripts exit 0, 552/552 expectations MATCH,
@@ -64,7 +64,7 @@ never enters this repository.
   nucleation / shock observations.
 - Acceptance: inverted-jar/air-pressure, drop-cloud, cooling-end, limescale
   and spatial electrode/flame gaps driven by generic state, not vessel-label
-  one-offs; apparatus tests and existing C1000 paper/apparatus observations
+  one-offs; apparatus tests and existing corpus A paper/apparatus observations
   stay green.
 
 ### T3 — Generic electrochemistry and local electrode chemistry
@@ -130,7 +130,7 @@ never enters this repository.
   local surface-glow patterns.
 - Acceptance: paper/chromatography/ink gaps close with generic substrate
   state/region rules and sourced bath parameters; paper/chromatography tests
-  and C1000 paper requirements stay green.
+  and corpus A paper requirements stay green.
 
 ### T8 — Provenance, source register and About/licenses attribution
 - Files: `NOTICE`, `provenance/sources.toml`, `provenance/upstreams.toml`,
@@ -186,8 +186,8 @@ web Vitest files / 1729 tests, regenerated coverage/provenance/locale/
 lesson-prose checks, and the final local clean-room replay (265/265 exit 0,
 552/552 MATCH, 0 gaps, 1287 verified quotes, schema valid).
 
-Support re-audit (2026-12-20): see [c2000-partial-support-20261220.md](c2000-partial-support-20261220.md)
-for the 48 promotions to full, the 2 remaining partial blockers (E042/E084),
+Support re-audit (2026-12-20): see [corpus-b-partial-support-20261220.md](corpus-b-partial-support-20261220.md)
+for the 48 promotions to full, the 2 remaining partial blockers,
 and the sealed-boundary, dry-down, passivation, iron-optics and solvent-
 interface generic changes. Follow-up validation: fresh 265-script replay on
 `8d403472 + sha256:cee0a7f6…019f`, core library 813 tests, targeted core

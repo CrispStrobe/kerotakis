@@ -2779,6 +2779,25 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             &["chalk stick", "calcium carbonate chalk"],
             &["represented as pure calcium carbonate; gypsum chalk and product binders are different materials and are not implied"],
         ),
+        MaterialRecipe {
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("broken chips".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: Some(0.005),
+                }),
+            },
+            ..familiar_solid(
+                "school/marble-chips",
+                "marble_chips",
+                "marble chips",
+                "CaCO3",
+                "broken chips",
+                &["Marmorstücke", "Marmorsplitter", "Kalksteinstücke"],
+                &["limestone chips"],
+                &["represented as pure calcite in 5 mm spheres; the size is an estimate for small laboratory chips, and `grind` sets another one"],
+            )
+        },
         familiar_solid(
             "school/magnesium-ribbon",
             "magnesium_ribbon",
@@ -5991,7 +6010,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             expansion_policy: MaterialExpansionPolicy::Fixed,
             evidence: evidence(),
         },
-        // C1000: commercial effervescent drink powder, a calcium tablet,
+        // corpus A: commercial effervescent drink powder, a calcium tablet,
         // citrus cleaner and wooden stick were named in the manual but had
         // no shelf entry. Each is an explicit teaching surrogate, never a
         // retail formulation claim.
@@ -6095,7 +6114,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             expansion_policy: MaterialExpansionPolicy::Fixed,
             evidence: evidence(),
         },
-        // C1000 surface-tension objects: a steel sewing needle, razor blade,
+        // corpus A surface-tension objects: a steel sewing needle, razor blade,
         // paper clip, paper matchsticks and a soap-loaded matchbox. The
         // support length per gram is an editorial geometry for the bounded
         // 2*gamma*L surface-tension balance, not a measured floatation test.
@@ -6336,7 +6355,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             expansion_policy: MaterialExpansionPolicy::Fixed,
             evidence: evidence(),
         },
-        // C1000 E002: litmus is a lichen extract sold as a powder with an
+        // corpus A: litmus is a lichen extract sold as a powder with an
         // insoluble plant matrix; only a small fraction is the soluble dye.
         // The observable is the filter retaining the dark plant residue
         // while the blue dye passes.

@@ -1,0 +1,976 @@
+# See README.md. The bench starts with an open beaker, v1. Amounts are the
+# final contents of v1, in moles.
+
+[[case]]
+id = "iron-anode-bicarbonate"
+status = "holds"
+why = "Without chloride, iron passivates in bicarbonate and the anode evolves oxygen."
+script = """
+add v1 water 100mL
+add v1 NaHCO3 4g
+add v1 iron_nail 2g
+electrolyse v1 0.1A 120s
+"""
+text = ["O₂↑"]
+absent = ["Fe → Fe", "carbon electrode"]
+[[case.amount]]
+species = "Fe"
+min = 0.03575
+
+[[case]]
+id = "iron-anode-sulfate"
+status = "holds"
+why = "Sulfate does not passivate iron at neutral pH: the anode dissolves."
+script = """
+add v1 water 100mL
+add v1 Na2SO4 4g
+add v1 iron_nail 2g
+electrolyse v1 0.1A 120s
+"""
+text = ["Fe → Fe"]
+absent = ["Cl₂", "carbon electrode"]
+
+[[case]]
+id = "iron-anode-brine-trace-bicarbonate"
+status = "holds"
+why = "About 300 chlorides per bicarbonate break any passive film: iron dissolves, and no carbon is present."
+script = """
+add v1 water 100mL
+add v1 NaCl 10g
+add v1 NaHCO3 0.05g
+add v1 iron_nail 2g
+electrolyse v1 0.1A 120s
+"""
+text = ["Fe → Fe"]
+absent = ["Cl₂", "carbon electrode"]
+
+[[case]]
+id = "iron-anode-strong-alkali"
+status = "holds"
+why = "Iron is passive in chloride-free alkali near pH 13, so the anode evolves oxygen."
+script = """
+add v1 water 100mL
+add v1 NaOH 1g
+add v1 iron_nail 2g
+electrolyse v1 0.1A 120s
+"""
+text = ["O₂"]
+absent = ["Fe → Fe"]
+
+[[case]]
+id = "inert-anode-trace-chloride"
+status = "holds"
+why = "At 0.3 mM chloride, diffusion carries only a small part of 0.1 A: most of the anode product is oxygen."
+script = """
+add v1 water 100mL
+add v1 Na2SO4 4g
+add v1 NaCl 0.002g
+electrolyse v1 0.1A 30s
+"""
+[[case.amount]]
+species = "Cl-"
+min = 1.7e-5
+
+[[case]]
+id = "permanganate-glucose"
+status = "holds"
+why = "Acidic permanganate oxidises glucose as it does sucrose; if no rate is known the bench must say so."
+script = """
+add v1 water 6mL
+add v1 glucose 0.5g
+add v1 NaHSO4 1g
+add v1 KMnO4 0.1g
+wait 60s
+"""
+reacts_or_says = { species = "glucose", max = 2.76e-3, text = "not yet modelled — permanganate" }
+
+[[case]]
+id = "permanganate-sucrose-dilute"
+status = "holds"
+why = "A hundredfold dilution slows a second-order oxidation far below completion in one minute."
+script = """
+add v1 water 600mL
+add v1 sucrose 0.5g
+add v1 NaHSO4 1g
+add v1 KMnO4 0.1g
+wait 60s
+"""
+[[case.amount]]
+species = "MnO4-"
+min = 3.2e-4
+
+[[case]]
+id = "iron-two-air-acid"
+status = "holds"
+why = "Air oxidation of iron(II) is slow at pH 3: nothing visible in an hour."
+script = """
+add v1 water 100mL
+add v1 FeSO4 0.5g
+add v1 H2SO4 0.01g
+wait 3600s
+"""
+[[case.amount]]
+species = "Fe+2"
+min = 3.2e-3
+
+[[case]]
+id = "iron-two-air-bicarbonate"
+status = "holds"
+why = "Near pH 8 dissolved iron(II) in an open beaker oxidises within minutes to brown iron(III) hydroxide."
+script = """
+add v1 water 100mL
+add v1 FeSO4 0.05g
+add v1 NaHCO3 0.5g
+wait 3600s
+"""
+[[case.amount]]
+species = "Fe+2"
+max = 1.65e-4
+
+[[case]]
+id = "hot-copper-oxide-ethanol"
+status = "holds"
+why = "Hot copper(II) oxide is reduced to copper by ethanol."
+script = """
+add v1 CuO 1g
+heat v1 0.4kJ
+add v1 ethanol 2mL
+"""
+[[case.amount]]
+species = "Cu"
+min = 1e-3
+
+[[case]]
+id = "hot-copper-oxide-methanol"
+status = "holds"
+why = "Methanol reduces hot copper(II) oxide just as ethanol does."
+script = """
+add v1 CuO 1g
+heat v1 0.4kJ
+add v1 methanol 2mL
+"""
+[[case.amount]]
+species = "Cu"
+min = 1e-3
+
+[[case]]
+id = "bisulfate-chloride"
+status = "holds"
+why = "Heating chloride with hydrogen sulfate drives off hydrogen chloride."
+script = """
+add v1 NaCl 1g
+add v1 NaHSO4 2g
+heat v1 3kJ
+"""
+text = ["hydrochloric acid ↑"]
+
+[[case]]
+id = "bisulfate-bromide"
+status = "holds"
+why = "The same displacement works on bromide: hydrogen bromide (and some bromine) leaves."
+script = """
+add v1 NaBr 1g
+add v1 NaHSO4 2g
+heat v1 3kJ
+"""
+[[case.amount]]
+species = "NaBr"
+max = 5e-3
+
+[[case]]
+id = "dried-vinegar-on-glass"
+status = "holds"
+why = "Acetic acid is volatile: a drop dried on glass leaves nothing."
+script = """
+add v1 white_vinegar_5_percent 1mL
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "CH3COOH"
+max = 1e-6
+
+[[case]]
+id = "dried-formic-acid-on-glass"
+status = "holds"
+why = "Formic acid boils at 101 °C, below acetic acid, and must also leave with the water."
+script = """
+add v1 water 1mL
+add v1 formic_acid 0.05g
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "formic_acid"
+max = 1e-6
+
+[[case]]
+id = "sealed-iron-three-days"
+status = "holds"
+why = "Rusting uses up the oxygen sealed over damp iron; a longer wait can never undo that."
+script = """
+add v1 steel_wool 10g
+add v1 water 5mL
+seal v1 60mL
+wait 72h
+"""
+[[case.amount]]
+species = "O2"
+max = 1e-6
+
+[[case]]
+id = "iron-alum-dissolves"
+status = "holds"
+why = "Ammonium iron(III) sulfate is freely soluble and its iron(III) hydrolyses to an acidic solution."
+script = """
+add v1 water 100mL
+add v1 NH4Fe(SO4)2·12H2O 0.6g
+"""
+[[case.amount]]
+species = "NH4Fe(SO4)2·12H2O"
+max = 1e-9
+
+[[case]]
+id = "copper-nitrate-hydrate-dissolves"
+status = "holds"
+why = "Hydrated copper(II) nitrate is a nitrate: it dissolves completely."
+script = """
+add v1 water 100mL
+add v1 Cu(NO3)2·3H2O 1g
+"""
+[[case.amount]]
+species = "Cu(NO3)2·3H2O"
+max = 1e-9
+
+[[case]]
+id = "sodium-fluoride-dissolves"
+status = "holds"
+why = "Sodium fluoride is freely soluble; the fluoride ion must have a name in the vessel."
+script = """
+add v1 water 100mL
+add v1 NaF 0.01mol
+"""
+[[case.amount]]
+species = "NaF"
+max = 1e-9
+[[case.amount]]
+species = "F-"
+min = 0.0099
+max = 0.0101
+
+[[case]]
+id = "lithium-chloride-dissolves"
+status = "holds"
+why = "Lithium chloride is freely soluble; the lithium ion must have a name in the vessel."
+script = """
+add v1 water 100mL
+add v1 LiCl 0.01mol
+"""
+[[case.amount]]
+species = "LiCl"
+max = 1e-9
+[[case.amount]]
+species = "Li+"
+min = 0.0099
+max = 0.0101
+
+[[case]]
+id = "washing-soda-in-little-water-stays-below-boiling"
+status = "holds"
+why = "The decahydrate cannot crystallise above 32 degC, so dissolving soda ash must not heat itself towards boiling."
+script = """
+add v1 water 3mL
+add v1 Na2CO3 1.2g
+"""
+[[case.amount]]
+species = "Na2CO3·10H2O"
+max = 1e-9
+
+[[case]]
+id = "saturated-sodium-sulfate-crystallises-glaubers-salt"
+status = "holds"
+why = "More sodium sulfate than cool water holds leaves the decahydrate, below its 32.4 degC limit."
+script = """
+add v1 water 3mL
+add v1 Na2SO4 1.2g
+"""
+[[case.amount]]
+species = "Na2SO4·10H2O"
+min = 1e-4
+max = 3e-3
+
+[[case]]
+id = "hot-copper-oxide-isopropanol"
+status = "holds"
+why = "A secondary alcohol has a hydrogen on its carbinol carbon too: hot copper(II) oxide turns it into propanone and leaves copper."
+script = """
+add v1 CuO 1g
+heat v1 0.4kJ
+add v1 isopropanol 2mL
+"""
+[[case.amount]]
+species = "Cu"
+min = 1e-3
+
+[[case]]
+id = "hot-copper-oxide-tert-butanol"
+status = "holds"
+why = "A tertiary alcohol has no hydrogen on its carbinol carbon, so there is no aldehyde or ketone for it to become and the oxide stays black (1 g is 12.6 mmol)."
+script = """
+add v1 CuO 1g
+heat v1 0.4kJ
+add v1 tert_butanol 2mL
+"""
+[[case.amount]]
+species = "Cu"
+max = 1e-6
+[[case.amount]]
+species = "CuO"
+min = 0.0125
+
+[[case]]
+id = "hot-magnesium-oxide-ethanol"
+status = "holds"
+why = "Magnesium holds its oxygen far more tightly than hydrogen or carbon can take it at these temperatures: 1 g (24.8 mmol) of hot magnesia comes through alcohol vapour unchanged."
+script = """
+add v1 MgO 1g
+heat v1 0.4kJ
+add v1 ethanol 2mL
+"""
+[[case.amount]]
+species = "Mg"
+max = 1e-6
+[[case.amount]]
+species = "MgO"
+min = 0.0247
+
+[[case]]
+id = "cold-copper-oxide-ethanol"
+status = "holds"
+why = "Copper(II) oxide under alcohol at room temperature does nothing: the reduction needs a hot surface."
+script = """
+add v1 CuO 1g
+add v1 ethanol 2mL
+wait 10min
+"""
+[[case.amount]]
+species = "Cu"
+max = 1e-6
+[[case.amount]]
+species = "CuO"
+min = 0.0125
+
+[[case]]
+id = "hot-copper-oxide-hydrogen"
+status = "holds"
+why = "Hydrogen reduces hot copper(II) oxide to copper and water; 0.4 g is 5.03 mmol and the hydrogen is in excess."
+script = """
+add v1 CuO 0.4g
+seal v1 500mL
+add v1 H2 0.01mol
+heat v1 0.25kJ
+"""
+[[case.amount]]
+species = "Cu"
+min = 4.5e-3
+
+[[case]]
+id = "bisulfate-nitrate"
+status = "holds"
+why = "Nitric acid is volatile as well, so an acid sulfate heated dry with a nitrate drives it off (0.5 g is 5.9 mmol)."
+script = """
+add v1 NaNO3 0.5g
+add v1 NaHSO4 1.5g
+heat v1 1kJ
+"""
+[[case.amount]]
+species = "NaNO3"
+max = 1e-3
+
+[[case]]
+id = "potassium-bisulfate-potassium-bromide"
+status = "holds"
+why = "The displacement does not depend on which alkali metal is there."
+script = """
+add v1 KBr 1g
+add v1 KHSO4 2g
+heat v1 3kJ
+"""
+[[case.amount]]
+species = "KBr"
+max = 5e-3
+
+[[case]]
+id = "bisulfate-bromide-cold-mixed-dry"
+status = "holds"
+why = "Rubbed together in the cold the two dry salts stay as they are: 1 g of sodium bromide is 9.72 mmol."
+script = """
+add v1 NaBr 1g
+add v1 NaHSO4 2g
+wait 10min
+"""
+[[case.amount]]
+species = "NaBr"
+min = 9.6e-3
+
+[[case]]
+id = "bisulfate-bromide-cold-dilute"
+status = "holds"
+why = "In dilute cold solution both are only ions; no hydrogen bromide leaves (0.5 g is 4.86 mmol)."
+script = """
+add v1 water 100mL
+add v1 NaBr 0.5g
+add v1 NaHSO4 1g
+wait 10min
+"""
+[[case.amount]]
+species = "Br-"
+min = 4.8e-3
+
+[[case]]
+id = "dried-formic-acid-from-salt-water"
+status = "holds"
+why = "A salt does not hold a volatile acid back: formic acid leaves with the water and the salt stays in the dish."
+script = """
+add v1 water 3mL
+add v1 NaCl 0.1g
+add v1 formic_acid 0.2g
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "formic_acid"
+max = 1e-6
+[[case.amount]]
+species = "NaCl"
+min = 0.0016
+max = 0.0018
+
+[[case]]
+id = "dried-citric-acid-on-glass"
+status = "holds"
+why = "Citric acid melts above 150 °C and has no measurable vapour pressure in the room: drying leaves all of it (0.1 g is 0.52 mmol) as the solid."
+script = """
+add v1 water 2mL
+add v1 citric_acid 0.1g
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "citric_acid"
+min = 5.1e-4
+max = 5.3e-4
+
+[[case]]
+id = "dried-lactic-acid-on-glass"
+status = "holds"
+why = "Lactic acid is a syrup that distils only in a vacuum; it stays in the dish (0.1 g is 1.11 mmol) when its water has gone."
+script = """
+add v1 water 2mL
+add v1 lactic_acid 0.1g
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "lactic_acid"
+min = 1.05e-3
+max = 1.15e-3
+
+[[case]]
+id = "dried-glycerol-and-alcohol-on-glass"
+status = "holds"
+why = "Of two liquids that mix with water, ethanol is more volatile than the water and goes, glycerol (boils at 290 °C) stays: 0.1 g is 1.09 mmol."
+script = """
+add v1 water 2mL
+add v1 ethanol 0.2g
+add v1 glycerol 0.1g
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "ethanol"
+max = 1e-6
+[[case.amount]]
+species = "glycerol"
+min = 1.05e-3
+max = 1.10e-3
+
+[[case]]
+id = "iron-anode-bromide-mass"
+status = "holds"
+why = "Iron dissolves as iron(II), two electrons per atom, whatever halide carries the current: 60 C take 0.311 mmol. No iron(III) forms at the metal, so thiocyanate would stay colourless."
+script = """
+add v1 water 100mL
+add v1 KBr 4g
+add v1 iron_nail 2g
+electrolyse v1 0.2A 300s
+"""
+text = ["Fe → Fe²⁺"]
+absent = ["Br₂", "Fe³⁺"]
+[[case.amount]]
+species = "Fe"
+min = 0.03549
+max = 0.03551
+
+[[case]]
+id = "iron-anode-twice-in-sulfate"
+status = "holds"
+why = "The iron(II) left by the first run does not swap the wires: the nail is still the anode and loses the same mass again."
+script = """
+add v1 water 100mL
+add v1 Na2SO4 4g
+add v1 iron_nail 2g
+electrolyse v1 0.2A 300s
+wait 300s
+electrolyse v1 0.2A 300s
+"""
+[[case.amount]]
+species = "Fe"
+max = 0.03524
+
+[[case]]
+id = "iron-anode-potassium-chloride-stands-in-air"
+status = "holds"
+why = "Iron(II) hydroxide from the two electrodes' products browns in air."
+script = """
+add v1 water 200mL
+add v1 KCl 5g
+add v1 iron_nail 2g
+electrolyse v1 0.05A 400s
+wait 1800s
+"""
+[[case.amount]]
+species = "Fe(OH)3"
+min = 9e-5
+
+[[case]]
+id = "iron-anode-swept-of-air"
+status = "holds"
+why = "Without oxygen the iron(II) hydroxide has nothing to brown it."
+script = """
+add v1 water 200mL
+add v1 KCl 5g
+add v1 iron_nail 2g
+electrolyse v1 0.05A 400s
+sweep v1 1atm
+wait 1800s
+"""
+absent = ["iron(III) hydroxide precipitated"]
+[[case.amount]]
+species = "Fe(OH)3"
+max = 1e-7
+
+[[case]]
+id = "paper-iron-in-salt-water"
+status = "holds"
+why = "On paper soaked in salt water an iron contact dissolves, as an iron nail in the same solution does."
+script = """
+new paper_towel
+add v2 water 5mL
+add v2 NaCl 0.5g
+add v2 iron_nail 1g
+electrolyse v2 0.05A 60s
+"""
+text = ["Fe → Fe²⁺"]
+absent = ["O₂↑", "Cl⁻ →"]
+
+[[case]]
+id = "paper-iron-in-washing-soda"
+status = "holds"
+why = "Chloride-free carbonate keeps iron passive on paper too: oxygen, and no green iron(II) hydroxide."
+script = """
+new paper_towel
+add v2 water 5mL
+add v2 Na2CO3 0.5g
+add v2 iron_nail 1g
+electrolyse v2 0.05A 60s
+"""
+text = ["O₂↑"]
+absent = ["Fe → Fe"]
+
+[[case]]
+id = "paper-carbon-in-sodium-sulfate"
+status = "holds"
+why = "Sulfate is not oxidised: the contact gives oxygen and acid, no halogen."
+script = """
+new paper_towel
+add v2 water 5mL
+add v2 Na2SO4 0.5g
+electrolyse v2 0.05A 60s
+"""
+text = ["O₂↑"]
+absent = ["Cl₂", "I₂", "Br₂"]
+
+[[case]]
+id = "iron-two-ferrocyanide-turns-blue-in-air"
+status = "holds"
+why = "Iron(II) and hexacyanoferrate(II) throw down a pale solid at once, and the air over an open beaker turns it into Prussian blue within minutes."
+script = """
+add v1 water 50mL
+add v1 FeSO4 0.001mol
+add v1 K4Fe(CN)6 0.001mol
+wait 30min
+"""
+[[case.amount]]
+species = "Prussian_blue"
+min = 1e-4
+[[case.amount]]
+species = "iron_ii_ferrocyanide"
+max = 1e-4
+
+[[case]]
+id = "iron-two-ferrocyanide-without-air"
+status = "holds"
+why = "Without oxygen nothing oxidises the iron: the precipitate stays pale and all of it stays iron(II). 1 mmol of iron(II) makes at most 0.5 mmol of Fe2[Fe(CN)6]."
+script = """
+sweep v1 1atm
+add v1 water 50mL
+add v1 FeSO4 0.001mol
+add v1 K4Fe(CN)6 0.001mol
+wait 30min
+"""
+[[case.amount]]
+species = "Prussian_blue"
+max = 1e-7
+[[case.amount]]
+species = "iron_ii_ferrocyanide"
+min = 4.5e-4
+max = 5.0e-4
+
+[[case]]
+id = "zinc-ferrocyanide-stays-white-in-air"
+status = "holds"
+why = "Zinc has no higher oxidation state to go to, so its hexacyanoferrate(II) stays white in air: no iron(II) solid and no blue."
+script = """
+add v1 water 50mL
+add v1 ZnSO4 0.001mol
+add v1 K4Fe(CN)6 0.001mol
+wait 30min
+"""
+[[case.amount]]
+species = "Prussian_blue"
+max = 1e-6
+[[case.amount]]
+species = "iron_ii_ferrocyanide"
+max = 1e-7
+
+[[case]]
+id = "marble-chips-first-seconds"
+status = "holds"
+why = "Chips have little surface: ten seconds in hydrochloric acid of about 0.8 mol/L leave nearly all of a 5 mm marble chip."
+script = """
+add v1 water 100mL
+add v1 HCl 3g
+add v1 marble_chips 5g
+wait 10s
+"""
+[[case.amount]]
+species = "CaCO3"
+min = 0.045
+
+[[case]]
+id = "marble-chips-one-day"
+status = "holds"
+why = "Given a day, 82 mmol of hydrochloric acid uses up about 41 of the 50 mmol of marble chips."
+script = """
+add v1 water 100mL
+add v1 HCl 3g
+add v1 marble_chips 5g
+wait 24h
+"""
+[[case.amount]]
+species = "CaCO3"
+min = 0.007
+max = 0.012
+
+[[case]]
+id = "magnesite-lumps-cold-acid"
+status = "holds"
+why = "Magnesite, unlike calcite, hardly reacts with cold dilute hydrochloric acid; geologists tell the two apart that way."
+script = """
+add v1 MgCO3 5g
+grind v1 MgCO3 3000um
+add v1 water 100mL
+add v1 HCl 3g
+wait 10min
+"""
+[[case.amount]]
+species = "MgCO3"
+min = 0.0585
+
+[[case]]
+id = "barite-lumps-acid"
+status = "holds"
+why = "Negative control: barium sulfate is insoluble in dilute hydrochloric acid, in lumps as in powder."
+script = """
+add v1 BaSO4 5g
+grind v1 BaSO4 2000um
+add v1 water 100mL
+add v1 HCl 3g
+wait 1h
+"""
+[[case.amount]]
+species = "BaSO4"
+min = 0.0213
+
+[[case]]
+id = "barium-chloride-saturated"
+status = "holds"
+why = "Water near room temperature takes up about 36 g of anhydrous barium chloride per 100 g; of 40 g of the dihydrate in 50 mL a good part stays solid."
+script = """
+add v1 water 50mL
+add v1 BaCl2·2H2O 40g
+wait 1h
+"""
+[[case.amount]]
+species = "BaCl2·2H2O"
+min = 0.06
+max = 0.085
+
+[[case]]
+id = "borax-second-portion"
+status = "holds"
+why = "Two portions of borax meet the same limit as one: about 2.8 g of anhydrous salt per 100 g of water near room temperature."
+script = """
+add v1 water 100mL
+add v1 Na2B4O7·10H2O 4g
+wait 10min
+add v1 Na2B4O7·10H2O 4g
+wait 10min
+"""
+[[case.amount]]
+species = "Na2B4O7·10H2O"
+min = 0.004
+max = 0.009
+
+[[case]]
+id = "thiosulfate-small-dose"
+status = "holds"
+why = "Negative control: 20 g of sodium thiosulfate pentahydrate is far below saturation in 100 mL of water and dissolves completely."
+script = """
+add v1 water 100mL
+add v1 Na2S2O3·5H2O 20g
+wait 10min
+"""
+[[case.amount]]
+species = "Na2S2O3·5H2O"
+max = 1e-9
+
+[[case]]
+id = "lithium-sulfate-dissolves"
+status = "holds"
+why = "Lithium salts are soluble: 5 g of lithium sulfate in 100 mL of water gives lithium ions and no solid."
+script = """
+add v1 water 100mL
+add v1 Li2SO4 5g
+wait 10min
+"""
+[[case.amount]]
+species = "Li+"
+min = 0.088
+max = 0.093
+
+[[case]]
+id = "ammonium-bromide-cools"
+status = "holds"
+why = "Ammonium bromide takes up 16.8 kJ/mol on dissolving: 10 g cool 100 mL of water by about 4 K."
+script = """
+add v1 water 100mL
+add v1 NH4Br 10g
+"""
+celsius = { min = 20.0, max = 22.0 }
+
+[[case]]
+id = "iron-chloride-hydrate-warms"
+status = "holds"
+why = "Iron(III) chloride hexahydrate gives off heat on dissolving, unlike most salts with six waters."
+script = """
+add v1 water 100mL
+add v1 FeCl3·6H2O 8g
+"""
+absent = ["reaction heat of this step is not modelled"]
+celsius = { min = 25.8, max = 29.0 }
+
+[[case]]
+id = "thiosulfate-hydrate-cools"
+status = "holds"
+why = "Sodium thiosulfate pentahydrate takes up about 47 kJ/mol: 10 g cool 100 mL of water by about 4.5 K."
+script = """
+add v1 water 100mL
+add v1 Na2S2O3·5H2O 10g
+"""
+celsius = { min = 19.8, max = 21.5 }
+
+[[case]]
+id = "sodium-iodide-hardly-warms"
+status = "holds"
+why = "Negative control: sodium iodide dissolves with only 7.5 kJ/mol given off; 5 g warm 100 mL by half a degree."
+script = """
+add v1 water 100mL
+add v1 NaI 5g
+"""
+celsius = { min = 25.3, max = 25.9 }
+
+[[case]]
+id = "thiosulfate-acid-takes-up-heat"
+status = "holds"
+why = "Thiosulfate and acid give sulfur and sulfur dioxide gas and take up about 66 kJ/mol; 8 mmol cool 100 mL by a little over one kelvin."
+script = """
+add v1 water 100mL
+add v1 Na2S2O3·5H2O 2g
+add v1 HCl 2g
+wait 3min
+"""
+text = ["thiosulfate-acid absorbed"]
+absent = ["thiosulfate-acid released"]
+
+[[case]]
+id = "iodide-peroxide-gives-off-heat"
+status = "holds"
+why = "Peroxide oxidises iodide in acid with about 248 kJ/mol given off, taken from formation enthalpies."
+script = """
+add v1 water 200mL
+add v1 KI 2g
+add v1 HCl 2g
+add v1 H2O2 0.3g
+wait 5min
+"""
+text = ["iodide-peroxide-clock released"]
+[[case.amount]]
+species = "H2O2"
+max = 0.0085
+
+[[case]]
+id = "iodide-acid-without-oxidiser"
+status = "holds"
+why = "Negative control: iodide in dilute acid without peroxide does not react, so no reaction heat is reported."
+script = """
+add v1 water 200mL
+add v1 KI 2g
+add v1 HCl 2g
+wait 5min
+"""
+absent = ["released", "absorbed"]
+celsius = { min = 23.5, max = 25.1 }
+
+[[case]]
+id = "closed-water-holds-its-own-steam"
+status = "holds"
+why = "Water shut in a flask boils only until its steam reaches the saturation pressure: 250 mL over a one-litre space with 100 kJ ends near 118 °C and the glass holds."
+script = """
+add v1 water 250mL
+seal v1 1L
+heat v1 100kJ
+"""
+absent = ["BURST"]
+celsius = { min = 112.0, max = 120.0 }
+[[case.amount]]
+species = "water"
+min = 13.7
+
+[[case]]
+id = "closed-water-overheated-bursts"
+status = "holds"
+why = "Heated well past 130 °C the same flask holds steam above the glass rating and gives way."
+script = """
+add v1 water 250mL
+seal v1 1L
+heat v1 130kJ
+"""
+text = ["BURST"]
+
+[[case]]
+id = "open-water-stays-at-its-boiling-point"
+status = "holds"
+why = "Negative control: the same heat in an open flask leaves the water at 100 °C and drives some of it off."
+script = """
+add v1 water 250mL
+heat v1 100kJ
+"""
+absent = ["BURST", "than at one atmosphere"]
+celsius = { min = 99.5, max = 100.5 }
+[[case.amount]]
+species = "water"
+max = 13.6
+
+[[case]]
+id = "dichromate-saturated-after-warming"
+status = "known-gap"
+why = "Potassium dichromate dissolves to about 15 g/100 mL near 22 C (13.2 at 20 C); 100 mL cannot hold 18 g of it."
+script = """
+add v1 water 100mL
+add v1 K2Cr2O7 0.1mol
+wait 12h
+"""
+[[case.amount]]
+species = "K2Cr2O7"
+min = 0.045
+
+[[case]]
+id = "formic-acid-neutralised"
+status = "holds"
+why = "Formic acid has pKa 3.75: at equivalence with sodium hydroxide the 0.1 M formate solution is weakly basic."
+script = """
+add v1 water 100mL
+add v1 formic_acid 0.01mol
+measure v1 ph
+add v1 NaOH 0.01mol
+measure v1 ph
+"""
+text = ["pH meter: 2.3", "pH meter: 8.2"]
+
+[[case]]
+id = "ascorbic-acid-is-not-neutral"
+status = "holds"
+why = "Ascorbic acid is an acid; without ascorbate data the bench must say so instead of reading 7."
+script = """
+add v1 water 100mL
+add v1 ascorbic_acid 0.01mol
+measure v1 ph
+"""
+text = ["acidity is not modelled"]
+absent = ["pH meter: 7"]
+
+[[case]]
+id = "neat-peroxide-with-catalase"
+status = "holds"
+why = "Undiluted peroxide on an enzyme runs away in microseconds; the reaction heat must not stop the clock."
+script = """
+add v1 H2O2 0.1mol
+add v1 catalase 0.000001mol
+wait 1min
+"""
+text = ["O₂↑"]
+[[case.amount]]
+species = "H2O2"
+max = 0.09
+
+[[case]]
+id = "damp-paper-splits-water-evenly"
+status = "holds"
+why = "Splitting water makes as much acid at one contact as base at the other, so the sheet between them stays near neutral."
+script = """
+new paper_towel
+add v2 water 5mL
+add v2 Na2SO4 0.5g
+electrolyse v2 0.5A 20s
+measure v2 ph
+"""
+text = ["v2 pH meter: 7."]
+absent = ["uncompensated ionic charge"]
+
+[[case]]
+id = "citric-acid-on-fluoride-warns"
+status = "holds"
+why = "Hydrogen fluoride forms at the pH of any fruit acid, not only with strong acids."
+script = """
+add v1 water 50mL
+add v1 NaF 0.5g
+add v1 citric_acid 1g
+"""
+text = ["hydrogen fluoride"]
+
+[[case]]
+id = "ammonium-fluoride-alone-does-not-warn"
+status = "holds"
+why = "Near neutral pH fluoride stays an ion; ammonium is too weak an acid to change that."
+script = """
+add v1 water 50mL
+add v1 NH4F 0.5g
+add v1 NaCl 1g
+"""
+absent = ["hydrogen fluoride"]

@@ -1,4 +1,4 @@
-//! Focused public contracts for the C2000 T5 shelf/food/biopolymer tranche.
+//! Focused public contracts for the corpus B T5 shelf/food/biopolymer tranche.
 
 use kerotakis_core::ops::Event;
 use kerotakis_core::script::parse_op;

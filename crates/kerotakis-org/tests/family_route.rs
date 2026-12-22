@@ -291,23 +291,29 @@ fn cold_saponification_runs_on_its_rate_row_and_dry_ester_is_not_asked() {
     );
 }
 
+/// Rewritten 2026-12-04 (WS-E): this asserted the refusal while methyl
+/// acetate had no curated structure. The registry now names it (curated
+/// SMILES + InChIKey recomputed by the native identity gate), so the
+/// family runs to its K = 4 equilibrium: two thirds of an equimolar pair.
 #[test]
-fn methyl_acetate_is_a_registry_task_not_a_silent_drop() {
+fn methyl_acetate_is_named_and_reaches_its_equilibrium() {
     let mut v = vessel(
         &[("CH3COOH", 0.1), ("methanol", 0.1), ("H2SO4", 0.001)],
         340.0,
     );
     let events = family_equilibrator().equilibrate(&mut v).unwrap();
     assert!(
-        events.iter().any(|e| matches!(
+        !events.iter().any(|e| matches!(
             e,
             Event::NotYetModeled { what, .. } if what.contains("cannot name")
         )),
         "{events:?}"
     );
+    let ester = moles(&v, "methyl_acetate");
+    assert!((ester - 0.1 * 2.0 / 3.0).abs() < 1e-6, "ester {ester}");
     assert!(
-        (moles(&v, "CH3COOH") - 0.1).abs() < 1e-12,
-        "nothing was consumed"
+        (moles(&v, "CH3COOH") + ester - 0.1).abs() < 1e-12,
+        "carbon conserved"
     );
 }
 

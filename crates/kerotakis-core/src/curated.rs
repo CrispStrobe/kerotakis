@@ -688,23 +688,7 @@ pub const REACTIONS: &[CuratedReaction] = &[
         aqueous_overlap: None,
         reactant_phases: None,
     },
-    // C2000 E97/E98/E102: dry table salt and sodium hydrogen sulfate release
-    // hydrogen chloride on heating; the solid sodium sulfate residue dissolves
-    // only after cooling and adding water.  The row is thresholded so the
-    // room-temperature mixture of two dry salts remains unchanged.
-    CuratedReaction {
-        equation: "NaCl + NaHSO₄ → HCl↑ + Na₂SO₄",
-        reactants: &[("NaCl", 1.0), ("NaHSO4", 1.0)],
-        products: &[("HCl", 1.0, Phase::Gas), ("Na2SO4", 1.0, Phase::Solid)],
-        solvent: None,
-        min_temp_k: Some(373.15),
-        catalyst: None,
-        acid_protons: None,
-        post_aqueous: None,
-        aqueous_overlap: None,
-        reactant_phases: None,
-    },
-    // C2000 E168-E170: heating an iron(III) oxide/ash residue with sodium
+    // corpus B: heating an iron(III) oxide/ash residue with sodium
     // hydrogen sulfate extracts ferric iron and sulfate into solution.  The
     // row uses ionic products so it composes with the ordinary aqueous solver
     // instead of inventing a molecular ferric-sulfate species.
@@ -725,7 +709,7 @@ pub const REACTIONS: &[CuratedReaction] = &[
         aqueous_overlap: None,
         reactant_phases: None,
     },
-    // C2000 E197: hydrogen peroxide oxidises solid iron(II) hydroxide to
+    // corpus B: hydrogen peroxide oxidises solid iron(II) hydroxide to
     // brown iron(III) hydroxide on the damp paper/electrode spot.
     CuratedReaction {
         equation: "2 Fe(OH)₂ + H₂O₂ → 2 Fe(OH)₃",
@@ -739,7 +723,7 @@ pub const REACTIONS: &[CuratedReaction] = &[
         aqueous_overlap: None,
         reactant_phases: None,
     },
-    // C2000 E150: hot copper(II) oxide with ammonium chloride is reduced to
+    // corpus B: hot copper(II) oxide with ammonium chloride is reduced to
     // metallic copper; the small volatile copper(II) chloride fraction
     // colours the flame green. Balanced:
     // 4 CuO + 2 NH4Cl -> 3 Cu + CuCl2 + N2 + 4 H2O.
@@ -873,16 +857,24 @@ fn solid_moles(vessel: &Vessel, species: &SpeciesId) -> f64 {
 
 fn reactant_moles(vessel: &Vessel, key: &str, phases: Option<&[Phase]>) -> f64 {
     let id = SpeciesId::new(key);
+    // Lumps react over time (`mineral_rate`), not in this instant step.
+    let lumps = crate::mineral_rate::held_moles(vessel, key);
     match phases {
-        None => vessel.moles_of(&id).0,
+        None => vessel.moles_of(&id).0 - lumps,
         Some(phases) => {
             let id = id.canonical();
-            vessel
+            let present: f64 = vessel
                 .contents
                 .iter()
                 .filter(|p| &p.species == id.as_ref() && phases.contains(&p.phase))
                 .map(|p| p.moles.0)
-                .sum()
+                .sum();
+            present
+                - if phases.contains(&Phase::Solid) {
+                    lumps
+                } else {
+                    0.0
+                }
         }
     }
 }
@@ -1404,15 +1396,17 @@ mod reaction_heat_tests {
     /// much decomposes as the heat above the threshold pays for (S7).
     #[test]
     fn heated_bicarbonate_pays_its_reaction_heat() {
-        let mut v = hot_soda(540.0);
-        let above = v.energy_between(353.0, 540.0);
+        // With the porcelain included, the old 540 K start carried more
+        // than enough energy to consume the sample. Here it is heat-limited.
+        let mut v = hot_soda(380.0);
+        let above = v.energy_between(353.0, v.temperature.0);
         CuratedEquilibrator.equilibrate(&mut v).unwrap();
         let left = v.moles_of(&SpeciesId::new("NaHCO3")).0;
         let reacted = (0.0238 - left) / 2.0;
         assert!(reacted > 1e-4, "some decomposes: {reacted}");
         assert!(left > 1e-4, "heat-limited, not complete: {left}");
         assert!((reacted * 91_600.0 - above).abs() < 0.02 * above);
-        assert!(v.temperature.0 < 540.0 && v.temperature.0 > 340.0);
+        assert!(v.temperature.0 < 380.0 && v.temperature.0 > 340.0);
     }
 
     /// A row with no cited heat, and the bicarbonate row below its

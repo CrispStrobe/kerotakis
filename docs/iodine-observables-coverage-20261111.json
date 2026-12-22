@@ -2,7 +2,7 @@
   "schema": "kerotakis/iodine-observables-coverage-v1",
   "solvent": "hexane",
   "counts": {
-    "ion-stays-aqueous": 51,
+    "ion-stays-aqueous": 53,
     "neutral-refused": 209,
     "partitions": 9
   },
@@ -117,6 +117,11 @@
       "basis": null
     },
     {
+      "species": "F-",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
       "species": "Fe(CN)6-3",
       "class": "ion-stays-aqueous",
       "basis": null
@@ -183,6 +188,11 @@
     },
     {
       "species": "K+",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
+      "species": "Li+",
       "class": "ion-stays-aqueous",
       "basis": null
     },

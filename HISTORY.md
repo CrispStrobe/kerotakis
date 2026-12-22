@@ -15,6 +15,38 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ---
 
+## 2026-12-22
+
+**Models instead of rows for single experiments** (#1001). An audit found support
+grades that rested on rows written for one script. The change replaces them where a
+sourced general model exists and measures the rest: solubility rules, mineral rates,
+formation-enthalpy heats, iron(II) anodes, dry reductions by ΔrG, volatile solutes,
+heat and rates in one solve.
+
+What it taught us. The author of a model is a poor judge of it. An independent
+grader's replay and 240 variants found a panic on fluoride, washing soda heating
+itself to over 50 °C, and five acids at pH 7.00. The full gate then found undiluted
+peroxide stopping the clock, which neither had tried. A test that scans every species for silence finds more than a list of the
+acids one remembers; it named three more on its first run.
+
+Replaying whole scripts still finds what neither did. Splitting water on damp paper
+left the sheet at pH 2, and acid on a fluoride gave no warning. The fluoride rule
+asks the solved pH how much hydrogen fluoride there is: our first version, a list of
+acids, warned about ammonium fluoride and missed citric acid.
+
+The gate's rusting test then failed for a good reason. The beaker kept all its
+reaction heat for the whole wait and only then cooled, so 2 g of iron in 20 mL of
+water reached 63 °C. The room now takes its heat inside the same solve: the peak is
+28 °C, and one hour gives the same rust as six times ten minutes.
+
+Replaying old scripts on that build showed five new solver failures: rounding in
+the solve had put 4e-11 mol of iron(III) into beakers that never held iron. A
+reaction whose reagents are neither present nor made there now has no extent.
+
+`main` had drifted from its recorded coverage on 16 questions before this change.
+Four of those were noise: hot plain water announced the micromole of carbon dioxide
+it had taken from the air, up to six times. The rest are recorded as they are.
+
 ## 2026-09-18
 
 **The welded prose really ends: the ionic drawer's source line (owner's

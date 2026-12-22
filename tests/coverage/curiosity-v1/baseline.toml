@@ -779,20 +779,20 @@ reason_code = "curated-route"
 [[observation]]
 id = "bio-005"
 owning_task = "BRD-014"
-outcome = "computed"
-reason_code = "computed-route"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "bio-006"
 owning_task = "BRD-052"
-outcome = "qualitative"
-reason_code = "typed-observation"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "bio-007"
 owning_task = "BRD-023"
-outcome = "qualitative"
-reason_code = "typed-observation"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "bio-008"
@@ -869,26 +869,26 @@ reason_code = "computed-route"
 [[observation]]
 id = "bio-020"
 owning_task = "BRD-052"
-outcome = "qualitative"
-reason_code = "typed-observation"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "bio-021"
 owning_task = "BRD-052"
-outcome = "qualitative"
-reason_code = "typed-observation"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "bio-022"
 owning_task = "BRD-073"
-outcome = "qualitative"
-reason_code = "typed-observation"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "bio-023"
 owning_task = "BRD-052"
-outcome = "qualitative"
-reason_code = "typed-observation"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "bio-024"
@@ -899,8 +899,8 @@ reason_code = "computed-route"
 [[observation]]
 id = "bio-025"
 owning_task = "BRD-052"
-outcome = "qualitative"
-reason_code = "typed-observation"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "bio-026"
@@ -929,8 +929,8 @@ reason_code = "typed-observation"
 [[observation]]
 id = "bio-030"
 owning_task = "BRD-050"
-outcome = "qualitative"
-reason_code = "typed-observation"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "bio-031"
@@ -1067,8 +1067,8 @@ reason_code = "computed-route"
 [[observation]]
 id = "bio-053"
 owning_task = "BRD-052"
-outcome = "computed"
-reason_code = "computed-route"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "bio-054"
@@ -1968,8 +1968,8 @@ reason_code = "curated-route"
 [[observation]]
 id = "mat-077"
 owning_task = "BRD-060"
-outcome = "missing"
-reason_code = "not-yet-modeled"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "mat-078"
@@ -2604,8 +2604,8 @@ reason_code = "curated-route"
 [[observation]]
 id = "th-058"
 owning_task = "BRD-012"
-outcome = "curated"
-reason_code = "curated-route"
+outcome = "qualitative"
+reason_code = "typed-observation"
 
 [[observation]]
 id = "th-059"

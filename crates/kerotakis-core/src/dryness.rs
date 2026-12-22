@@ -25,7 +25,12 @@
 //!    whose formula is exactly the charge-balanced combination, anhydrous
 //!    and not a condensed gas. The formula is matched by element counts
 //!    parsed from the registry, never by name.
-//! 3. Everything else — a reciprocal system, an ion with no solid in the
+//! 3. A neutral solute that is a liquid or a gas leaves with the water when
+//!    its vapour pressure is a fair fraction of the water's
+//!    ([`leaves_with_the_water`]); one that is known to be involatile stays
+//!    in the dish as its own liquid. The same decision is taken for an acid
+//!    re-formed from its anion and free H⁺, on glass and on paper alike.
+//! 4. Everything else — a reciprocal system, an ion with no solid in the
 //!    registry, the acid/base basis (H⁺, OH⁻ and base equivalents, which
 //!    are analytical coordinates and not free acid or hydroxide), a
 //!    dissolved liquid or gas — stays where it was and is named by the
@@ -238,49 +243,148 @@ fn protonate_neutral_bases(vessel: &mut Vessel) -> bool {
     moved
 }
 
-/// Co-evaporating volatile neutral molecular liquids with curated
-/// vaporisation data and a normal boiling point no higher than about 127 C
-/// leave when the water is gone, rather than being reported as dissolved in
-/// a dry vessel. Sulfuric acid (bp 608.6 K) and naphthalene (bp 491 K) stay
-/// outside this window; acetic acid (bp 391 K), ethanol, methanol, acetone
-/// and hexane fall inside it.
-fn vent_volatile_molecular_liquids(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
-    let vented: Vec<(String, f64)> = vessel
+/// Saturated vapour pressures read from USCG CHRIS manuals, two rows each.
+const CHRIS_VAPOUR_PRESSURE: &str =
+    include_str!("../../../data/thermo/uscg-chris-vapour-pressure.tsv");
+
+/// Entropy of vaporisation taken for a liquid whose boiling point is known
+/// and whose heat of vaporisation is not: Trouton's rule, 88 J/(mol·K).
+/// Estimate. It overstates the volatility of a hydrogen-bonded liquid well
+/// below its boiling point, so glycerol and glycol carry measured rows.
+const TROUTON_J_PER_MOL_K: f64 = 88.0;
+
+/// A solute leaves with the water when its own vapour pressure is at least
+/// this fraction of water's at the same temperature: once the water is gone
+/// it then needs no more than about a hundred times as long as an equal
+/// amount of water did. Estimate; no real liquid here sits near it.
+const LEAVES_WITH_WATER_RATIO: f64 = 0.01;
+
+const GAS_CONSTANT_J: f64 = 8.314_462_618;
+const ATMOSPHERE_KPA: f64 = 101.325;
+
+fn chris_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
+    CHRIS_VAPOUR_PRESSURE
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .find_map(|line| {
+            let mut fields = line.split_whitespace();
+            if fields.next() != Some(key) {
+                return None;
+            }
+            let mut number = || fields.next()?.parse::<f64>().ok();
+            let kelvin = |f: f64| (f - 32.0) / 1.8 + 273.15;
+            let kpa = |psi: f64| psi * 6.894_757;
+            let (t1, p1) = (kelvin(number()?), kpa(number()?));
+            let (t2, p2) = (kelvin(number()?), kpa(number()?));
+            let slope = (p2 / p1).ln() / (1.0 / t1 - 1.0 / t2);
+            Some(p1 * (slope * (1.0 / t1 - 1.0 / t_kelvin)).exp())
+        })
+}
+
+/// Heat of vaporisation, J/mol: the reviewed row, or Trouton's rule from the
+/// registry's boiling point.
+pub fn heat_of_vaporisation_j(key: &str) -> Option<f64> {
+    if key == SOLVENT {
+        return Some(kerotakis_thermo::vle::WATER_HVAP_KJ_PER_MOL * 1000.0);
+    }
+    crate::phase_route::vaporisation_enthalpy(key).or_else(|| {
+        let boiling = species::lookup(&SpeciesId::new(key))?
+            .transitions?
+            .boiling_k?;
+        Some(TROUTON_J_PER_MOL_K * boiling)
+    })
+}
+
+/// Vapour pressure of the pure liquid `key`, kPa: a measured row where the
+/// bench holds one, otherwise Clausius–Clapeyron from the boiling point with
+/// the reviewed heat of vaporisation, or Trouton's rule without one. `None`
+/// when no boiling point is known.
+pub fn pure_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
+    if let Some(p) = chris_vapour_pressure_kpa(key, t_kelvin) {
+        return Some(p);
+    }
+    let boiling = species::lookup(&SpeciesId::new(key))
+        .and_then(|data| data.transitions)
+        .and_then(|t| t.boiling_k)
+        .or_else(|| {
+            crate::concentrated_sulfuric::VOLATILE_ACIDS
+                .iter()
+                .find(|row| row.acid == key)
+                .map(|row| row.boiling_k)
+        })?;
+    let latent = heat_of_vaporisation_j(key).unwrap_or(TROUTON_J_PER_MOL_K * boiling);
+    Some(ATMOSPHERE_KPA * (latent / GAS_CONSTANT_J * (1.0 / boiling - 1.0 / t_kelvin)).exp())
+}
+
+/// Whether a neutral solute goes off with the last of its water. `None` when
+/// the bench holds nothing that decides it.
+pub fn leaves_with_the_water(key: &str, t_kelvin: f64) -> Option<bool> {
+    let data = species::lookup(&SpeciesId::new(key))?;
+    match data.standard_phase {
+        Phase::Gas => return Some(true),
+        Phase::Solid => return Some(false),
+        _ => {}
+    }
+    // A dissolved gas the registry keeps as its solution (ammonia).
+    if crate::properties::henry_lookup(key).is_some() {
+        return Some(true);
+    }
+    let water = pure_vapour_pressure_kpa(SOLVENT, t_kelvin)?;
+    match pure_vapour_pressure_kpa(key, t_kelvin) {
+        Some(p) => Some(p >= LEAVES_WITH_WATER_RATIO * water),
+        // A liquid with no boiling point on record (lactic and phosphoric
+        // acid): nothing says it can leave, so it is kept, as its liquid.
+        None if data.standard_phase == Phase::Liquid && !data.formula.ends_with("(aq)") => {
+            Some(false)
+        }
+        None => None,
+    }
+}
+
+/// Neutral solutes that are not solids either leave with the water or stay
+/// in the dish as their own liquid; none is left dissolved in nothing.
+fn settle_molecular_liquids(vessel: &mut Vessel, events: &mut Vec<Event>) {
+    let t = vessel.temperature.0;
+    let settled: Vec<(SpeciesId, f64, bool)> = vessel
         .contents
         .iter()
         .filter(|p| p.phase == Phase::Aqueous && p.moles.0 > TRACE)
         .filter_map(|p| {
             let key = p.species.0.as_str();
-            if key == SOLVENT || species::is_acid_base_basis(key) {
+            if key == SOLVENT || key.ends_with("(aq)") || species::is_acid_base_basis(key) {
                 return None;
             }
-            let data = species::lookup(&p.species)?;
-            let f = parse_formula(data.formula).ok()?;
-            if f.charge.abs() > 1e-9 || data.standard_phase != Phase::Liquid {
+            if formula_of(key)?.charge.abs() > 1e-9 {
                 return None;
             }
-            let boiling = data.transitions?.boiling_k?;
-            let volatile =
-                boiling <= 400.0 && crate::phase_route::vaporisation_enthalpy(key).is_some();
-            volatile.then(|| (key.to_string(), p.moles.0))
+            Some((p.species.clone(), p.moles.0, leaves_with_the_water(key, t)?))
         })
         .collect();
-    let mut moved = false;
-    for (key, amount) in vented {
-        let removed = vessel
-            .withdraw_phase(&SpeciesId::new(key.as_str()), Moles(amount), Phase::Aqueous)
-            .0;
-        if removed > TRACE {
-            crate::gas_boundary::release(
-                vessel,
-                SpeciesId::new(key.as_str()),
-                Moles(removed),
-                events,
-            );
-            moved = true;
+    for (species, amount, leaves) in settled {
+        let removed = vessel.withdraw_phase(&species, Moles(amount), Phase::Aqueous);
+        if leaves {
+            crate::gas_boundary::release(vessel, species, removed, events);
+        } else {
+            vessel.deposit(species, removed, Phase::Liquid);
         }
     }
-    moved
+}
+
+/// Liquids mixed with or lying on the water that is now gone, and that are
+/// volatile enough to have gone with it ([`leaves_with_the_water`]).
+pub fn release_volatile_liquids(vessel: &mut Vessel, events: &mut Vec<Event>) {
+    let t = vessel.temperature.0;
+    let leaving: Vec<(SpeciesId, f64)> = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Liquid && p.moles.0 > TRACE && p.species.0 != SOLVENT)
+        .filter(|p| leaves_with_the_water(&p.species.0, t) == Some(true))
+        .map(|p| (p.species.clone(), p.moles.0))
+        .collect();
+    for (species, amount) in leaving {
+        let removed = vessel.withdraw_phase(&species, Moles(amount), Phase::Liquid);
+        crate::gas_boundary::release(vessel, species, removed, events);
+    }
 }
 
 /// Remaining aqueous gas molecules (`CO2(aq)` etc.) leave to the gas
@@ -327,7 +431,7 @@ fn carbonate_protons_needed(key: &str) -> Option<f64> {
 }
 
 /// A dry, hot residue cannot keep free protons paired with chloride or
-/// carbonate as aqueous ions. Phase-transfer simple volatile acid gases and
+/// carbonate as aqueous ions. Re-form the acids that hold one proton and
 /// neutralise acid/carbonate to CO2 + water vapour; only genuinely
 /// undecidable reciprocal salt mixtures remain stranded.
 fn neutralise_dry_acidity(
@@ -344,7 +448,7 @@ fn neutralise_dry_acidity(
             .map(|p| p.moles.0)
             .sum()
     };
-    // Simple volatile mineral acids first (HCl, HBr, HNO3...).
+    // Acids of one proton first (HCl, HBr, HNO3, acetic, lactic...).
     let acids: Vec<String> = vessel
         .contents
         .iter()
@@ -369,7 +473,9 @@ fn neutralise_dry_acidity(
         }
         vessel.withdraw_phase(&h_key, Moles(n), Phase::Aqueous);
         vessel.withdraw_phase(&SpeciesId::new(&anion), Moles(n), Phase::Aqueous);
-        crate::gas_boundary::release(vessel, SpeciesId::new(acid), Moles(n), events);
+        // The re-formed acid is an ordinary neutral solute: the pass that
+        // follows lets it leave or keeps it as its liquid.
+        vessel.deposit(SpeciesId::new(acid), Moles(n), Phase::Aqueous);
         moved = true;
     }
     // Non-volatile acid anions whose fully protonated neutral acid is a
@@ -599,8 +705,8 @@ pub fn crystallise_to_dryness(vessel: &mut Vessel) -> DryResidue {
     }
 
     vent_dissolved_gases(vessel, &mut out.events);
-    vent_volatile_molecular_liquids(vessel, &mut out.events);
     neutralise_dry_acidity(vessel, &mut out.events, &mut booked);
+    settle_molecular_liquids(vessel, &mut out.events);
 
     if !booked.is_empty() {
         out.events.push(Event::not_modeled(
@@ -708,4 +814,104 @@ pub fn dry_residue_note(names: &[&str]) -> Phrase {
             Slot::terms("species", names.iter().copied()),
         )],
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::units::Kelvin;
+    use crate::VesselId;
+
+    const ROOM: f64 = 298.15;
+
+    fn dish(solutes: &[(&str, f64)]) -> Vessel {
+        let mut v = Vessel::new(VesselId(0), "dish");
+        v.temperature = Kelvin(ROOM);
+        for (key, n) in solutes {
+            v.deposit(SpeciesId::new(key), Moles(*n), Phase::Aqueous);
+        }
+        v
+    }
+
+    fn held(v: &Vessel, key: &str, phase: Phase) -> f64 {
+        v.contents
+            .iter()
+            .filter(|p| p.species.0 == key && p.phase == phase)
+            .map(|p| p.moles.0)
+            .sum()
+    }
+
+    fn gone(events: &[Event], key: &str) -> f64 {
+        events
+            .iter()
+            .map(|e| match e {
+                Event::GasEvolved { species, moles, .. } if species.0 == key => moles.0,
+                _ => 0.0,
+            })
+            .sum()
+    }
+
+    #[test]
+    fn vapour_pressures_pass_through_the_rows_and_boiling_points_they_rest_on() {
+        // Formic acid, 100 °F row of the same manual, not one of the two used.
+        let p = pure_vapour_pressure_kpa("formic_acid", 310.93).unwrap();
+        assert!((p / (1.441 * 6.894_757) - 1.0).abs() < 0.05, "{p}");
+        for key in ["water", "ethanol", "butan_1_ol"] {
+            let boiling = species::lookup_key(key)
+                .and_then(|d| d.transitions)
+                .and_then(|t| t.boiling_k)
+                .unwrap();
+            let p = pure_vapour_pressure_kpa(key, boiling).unwrap();
+            assert!((p - ATMOSPHERE_KPA).abs() < 1e-9, "{key}: {p}");
+        }
+    }
+
+    #[test]
+    fn volatility_decides_who_leaves_a_drying_dish() {
+        for key in [
+            "formic_acid",
+            "CH3COOH",
+            "HCl",
+            "HNO3",
+            "NH3",
+            "ethanol",
+            "HBr",
+        ] {
+            assert_eq!(leaves_with_the_water(key, ROOM), Some(true), "{key}");
+        }
+        for key in [
+            "glycerol",
+            "ethylene_glycol",
+            "lactic_acid",
+            "H3PO4",
+            "H2SO4",
+            "citric_acid",
+        ] {
+            assert_eq!(leaves_with_the_water(key, ROOM), Some(false), "{key}");
+        }
+        assert_eq!(leaves_with_the_water("litmus", ROOM), None);
+    }
+
+    #[test]
+    fn an_acid_re_formed_from_its_ions_leaves_or_stays_by_the_same_rule() {
+        let mut v = dish(&[("CH3COO-", 2e-3), ("H+", 2e-3)]);
+        let out = crystallise_to_dryness(&mut v);
+        assert!((gone(&out.events, "CH3COOH") - 2e-3).abs() < 1e-12);
+        assert!(v.contents.iter().all(|p| p.moles.0 < 1e-12));
+
+        let mut v = dish(&[("lactate", 2e-3), ("H+", 2e-3)]);
+        let out = crystallise_to_dryness(&mut v);
+        assert_eq!(gone(&out.events, "lactic_acid"), 0.0);
+        assert!((held(&v, "lactic_acid", Phase::Liquid) - 2e-3).abs() < 1e-12);
+    }
+
+    #[test]
+    fn what_leaves_and_what_stays_add_up_to_what_was_dissolved() {
+        let mut v = dish(&[("formic_acid", 3e-3), ("glycerol", 1e-3), ("sucrose", 2e-3)]);
+        let out = crystallise_to_dryness(&mut v);
+        assert!((gone(&out.events, "formic_acid") - 3e-3).abs() < 1e-15);
+        assert!((held(&v, "glycerol", Phase::Liquid) - 1e-3).abs() < 1e-15);
+        assert!((held(&v, "sucrose", Phase::Solid) - 2e-3).abs() < 1e-15);
+        assert!(out.stranded.is_empty(), "{:?}", out.stranded);
+    }
 }

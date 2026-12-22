@@ -1120,6 +1120,14 @@ impl Bench {
                 .map(|vessel| (id, liquid_colour_word_of(vessel)))
         })
         .collect::<Vec<_>>();
+        // For the hazards that only the solved liquid can show.
+        let unsettled = match &op {
+            Operator::Wait { .. } => self.vessels.clone(),
+            _ => op_touches(&op)
+                .into_iter()
+                .filter_map(|id| self.vessel(id).ok().cloned())
+                .collect::<Vec<_>>(),
+        };
         let swelling_before = op_touches(&op)
             .into_iter()
             .filter_map(|id| {
@@ -1159,7 +1167,36 @@ impl Bench {
             _ => None,
         };
         let mut disposition = ApplyDisposition::Reequilibrate;
+        let mut mixed_in = Vec::new();
+        if let Operator::Wait { seconds } = &op {
+            // Mixing is over in minutes and its precipitation is instant; the
+            // rate laws of the wait then see the mixed liquid.
+            for vessel in &mut self.vessels {
+                if !crate::electrochem::mix_bulk_zones(vessel, *seconds) {
+                    continue;
+                }
+                if !solver.applies(vessel) {
+                    vessel.solution = None;
+                    continue;
+                }
+                match solver.equilibrate(vessel) {
+                    Ok(more) => mixed_in.extend(more),
+                    Err(e) => mixed_in.push(Event::SolverFailed {
+                        reason: e.owned_reason().cloned().map(Box::new),
+                        vessel: vessel.id,
+                        solver: solver.name().to_string(),
+                        detail: e.to_string(),
+                    }),
+                }
+                crate::food::precipitate_prussian_blue_from_solution(vessel, &mut mixed_in);
+                crate::iron_ferrocyanide::settle(vessel, &mut mixed_in);
+            }
+        }
         let mut events = self.apply(&op, solver, screen, &mut disposition)?;
+        if !mixed_in.is_empty() {
+            mixed_in.append(&mut events);
+            events = mixed_in;
+        }
         if disposition == ApplyDisposition::Unchanged {
             self.log.push(LogEntry {
                 step: self.log.len(),
@@ -1180,6 +1217,7 @@ impl Bench {
             Operator::Wait { seconds } if *seconds > 0.0 => {
                 Some(crate::electrochem::AmbientPhase::Elapsed { seconds: *seconds })
             }
+            Operator::Stir { .. } => Some(crate::electrochem::AmbientPhase::Stirred),
             _ => None,
         };
         if let Some(phase) = ambient_phase {
@@ -1195,6 +1233,7 @@ impl Bench {
                 events.extend(local);
             }
         }
+        self.dissolve_lumps(&op, solver, &mut events);
         self.validate_numeric_state()?;
         if matches!(&op, Operator::Wait { seconds } if *seconds > 0.0) {
             for vessel in &self.vessels {
@@ -1303,6 +1342,7 @@ impl Bench {
                 }
             }
             crate::food::precipitate_prussian_blue_from_solution(vessel, &mut events);
+            crate::iron_ferrocyanide::settle(vessel, &mut events);
             crate::food::sequester_hardness_after_solve(vessel, &mut events);
             vessel.zero_time_dose = false;
             vessel.step_start = None;
@@ -1403,6 +1443,33 @@ impl Bench {
                 })
             {
                 *temperature = final_temperature;
+            }
+        }
+
+        for before in &unsettled {
+            let Ok(after) = self.vessel(before.id) else {
+                continue;
+            };
+            let warned = events
+                .iter()
+                .filter_map(|event| match event {
+                    Event::HazardWarning { rule, .. } => Some(rule.as_str()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            if let SafetyVerdict::Warn {
+                severity,
+                rule,
+                hazard,
+                real_world,
+            } = screen.assess_settled(before, after, &warned)
+            {
+                events.push(Event::HazardWarning {
+                    severity,
+                    rule,
+                    hazard,
+                    real_world,
+                });
             }
         }
 
@@ -1929,6 +1996,67 @@ impl Bench {
         Ok((events, disposition))
     }
 
+    /// Mineral lumps give up what they lose over a timed step
+    /// ([`crate::mineral_rate`]); the solve that follows dissolves it.
+    fn dissolve_lumps(
+        &mut self,
+        op: &Operator,
+        solver: &mut dyn Equilibrator,
+        events: &mut Vec<Event>,
+    ) {
+        let (only, seconds, tip_speed) = match op {
+            Operator::Wait { seconds } => (None, *seconds, 0.0),
+            Operator::Stir {
+                vessel,
+                rpm,
+                seconds,
+            } => (Some(*vessel), *seconds, stir_bar_tip_speed_m_s(*rpm)),
+            _ => return,
+        };
+        for vessel in &mut self.vessels {
+            if only.is_some_and(|id| id != vessel.id) {
+                continue;
+            }
+            let mut settle = |trial: &mut Vessel| {
+                trial.solution = None;
+                trial.step_start = Some(crate::vessel::StepStart::capture(trial));
+                trial.zero_time_dose = false;
+                trial.co2_film_boundary = matches!(trial.headspace, Headspace::Open);
+                if solver.applies(trial) && solver.equilibrate(trial).is_err() {
+                    trial.solution = None;
+                }
+            };
+            match crate::mineral_rate::advance(vessel, seconds, tip_speed, &mut settle) {
+                Ok(dissolved) => {
+                    for solid in dissolved {
+                        if solid.moles < crate::OBSERVABLE_MOLES {
+                            continue;
+                        }
+                        events.push(Event::Reacted {
+                            vessel: vessel.id,
+                            reaction: format!("mineral-dissolution:{}", solid.species.0),
+                            equation: solid.equation,
+                            moles: Moles(solid.moles),
+                            seconds,
+                            catalyst: None,
+                            activation_energy: solid.activation_energy,
+                        });
+                    }
+                }
+                Err(crate::mineral_rate::MineralRateError::UncharacterisedSolution) => {
+                    events.push(Event::not_modeled(
+                        vessel.id,
+                        crate::ops::NotModelledCause::NoSolution,
+                        Phrase::bare(
+                            "not-modeled.lump-in-uncharacterised-solution",
+                            "how fast the lumps dissolve — no engine characterised the solution around them, so they are left whole",
+                        ),
+                    ))
+                }
+            }
+        }
+    }
+
     /// Direct bench operations can be model evaluations even though they do
     /// not pass through an [`Equilibrator`]. Keep their provenance in the same
     /// diagnostic stream as equilibrium routes, but only after a valid result
@@ -2079,7 +2207,7 @@ impl Bench {
         let gap = candidate.autoignition_k - v.temperature.0;
         // A vessel open to the room always has the room's air, so the
         // oxygen reading can only condemn a boundary that owns its gas.
-        let starved = oxygen < combustion::LIMITING_OXYGEN_FRACTION;
+        let starved = oxygen < combustion::limiting_oxygen_fraction(&candidate.fuel.0);
         let reason = if starved {
             Why::NoOxygen
         } else if gap > 0.0 {
@@ -2386,6 +2514,9 @@ impl Bench {
         disposition: &mut ApplyDisposition,
     ) -> Result<Vec<Event>, BenchError> {
         let mut events = Vec::new();
+        for vessel in &mut self.vessels {
+            vessel.thermal_state.hot_contact = None;
+        }
         if !matches!(op, Operator::Impact { .. } | Operator::RemoveVessel { .. }) {
             if let Some(vessel) = op_touches(op).into_iter().find(|id| self.is_broken(*id)) {
                 return Err(BenchError::BrokenVessel(vessel));
@@ -2481,6 +2612,7 @@ impl Bench {
                 }
 
                 let v = self.vessel_mut(*vessel)?;
+                crate::dry_reactions::note_hot_contact(v);
                 if matches!(v.thermal_mode, ThermalMode::Adiabatic) {
                     let t_new = adiabatic_mix_into(v, t_in, |t| {
                         portions_enthalpy([(sid, moles.0, arriving)], t_in.0, t)
@@ -2591,6 +2723,7 @@ impl Bench {
 
                 let t_in = at.unwrap_or(Kelvin::STANDARD);
                 let v = self.vessel_mut(*vessel)?;
+                crate::dry_reactions::note_hot_contact(v);
                 if matches!(v.thermal_mode, ThermalMode::Adiabatic) {
                     let t_new = adiabatic_mix_into(v, t_in, |t| {
                         portions_enthalpy(
@@ -2736,6 +2869,7 @@ impl Bench {
 
                 let t_in = at.unwrap_or(Kelvin::STANDARD);
                 let v = self.vessel_mut(*vessel)?;
+                crate::dry_reactions::note_hot_contact(v);
                 if matches!(v.thermal_mode, ThermalMode::Adiabatic) {
                     let t_new = adiabatic_mix_into(v, t_in, |t| {
                         portions_enthalpy(
@@ -2824,13 +2958,23 @@ impl Bench {
                         }
                     }
                 } else {
+                    let lump_um = match &recipe.physical_form {
+                        kerotakis_data::MaterialPhysicalForm::CompositeObject {
+                            geometry: Some(geometry),
+                        } => geometry.characteristic_length_m.map(|m| m * 1e6),
+                        _ => None,
+                    };
                     for (sid, phase, _, moles) in &components {
                         v.deposit_lot(
                             sid.clone(),
                             *moles,
                             *phase,
                             Some(format!("material recipe {recipe_id}")),
-                            None,
+                            // The rate models read a grain only of a mineral.
+                            (*phase == Phase::Solid
+                                && crate::mineral_rate::lookup(&sid.0).is_some())
+                            .then_some(lump_um)
+                            .flatten(),
                         );
                     }
                 }
@@ -3268,8 +3412,8 @@ impl Bench {
                 // A 25 mm bar is the default bench-scale stir bar. The
                 // delivered linear speed is physical state, not an animation
                 // preset: clients and future transport models consume it.
-                let bar_length_m = 0.025;
-                let tip_speed_m_s = std::f64::consts::PI * bar_length_m * rpm / 60.0;
+                let bar_length_m = STIR_BAR_LENGTH_M;
+                let tip_speed_m_s = stir_bar_tip_speed_m_s(*rpm);
                 let resuspended_fraction =
                     (1.0 - (-tip_speed_m_s * seconds / 0.3).exp()).clamp(0.0, 1.0);
                 let solid_portions = v
@@ -4510,6 +4654,11 @@ impl Bench {
                     // beaker can dry to more than one set of salts, and
                     // guessing one would be inventing a result. So it says
                     // what it is holding and what it cannot decide.
+                    // A liquid at least as ready to leave as the water has
+                    // gone with it; what is left liquid is involatile.
+                    if v.moles_of(&water).0 <= 0.0 {
+                        crate::dryness::release_volatile_liquids(v, &mut events);
+                    }
                     let dry = v.moles_of(&water).0 <= 0.0
                         && !v.contents.iter().any(|p| p.phase == Phase::Liquid);
                     if dry {
@@ -4563,15 +4712,17 @@ impl Bench {
                     // written up in PLAN's known gaps: the thermometer
                     // after this operator is not a claim.
                     //
-                    // Other volatile liquids would co-evaporate by relative
-                    // volatility — that is L3's job; say so.
+                    // While water is left, other liquids would co-evaporate
+                    // by relative volatility, which is `distil`'s job; say
+                    // so. Once it has gone the volatile ones went above, and
+                    // an involatile one is simply still there.
                     let other_liquids: Vec<&str> = v
                         .contents
                         .iter()
                         .filter(|p| p.phase == Phase::Liquid && p.species != water)
                         .filter_map(|p| species::lookup(&p.species).map(|d| d.name))
                         .collect();
-                    if !other_liquids.is_empty() {
+                    if v.moles_of(&water).0 > 0.0 && !other_liquids.is_empty() {
                         events.push(Event::not_modeled(
                                         *vessel,
                                         crate::ops::NotModelledCause::NoSolver,
@@ -6432,10 +6583,13 @@ impl Bench {
                         events.extend(local);
                         return Ok(events);
                     }
-                    let old_half_cell =
-                        crate::displacement::electrolyse(v, *amps, *seconds).is_some();
+                    let old_half_cell = crate::displacement::electrolyse(v, *amps, *seconds)
+                        .is_some()
+                        && !crate::electrochem::half_cell_metal_is_anode(v, *amps);
                     let generic_bulk = crate::electrochem::has_multiple_electrode_metals(v)
-                        || (!old_half_cell && crate::electrochem::wants_bulk_cell(v));
+                        || (!old_half_cell
+                            && (crate::electrochem::wants_bulk_cell(v)
+                                || crate::electrochem::halide_is_transport_starved(v, *amps)));
                     if generic_bulk {
                         let electrons = *amps * *seconds / crate::displacement::FARADAY;
                         require_electrolysis_water(v, electrons)?;
@@ -6831,7 +6985,9 @@ impl Bench {
                     diameter_um: *diameter_um,
                     solid_moles,
                     surface_area_m2,
-                    rate_coupled: crate::kinetics::is_surface_catalyst(species),
+                    rate_coupled: crate::kinetics::is_surface_catalyst(species)
+                        || (crate::mineral_rate::lookup(&species.0).is_some()
+                            && *diameter_um > crate::mineral_rate::FINE_POWDER_UM),
                 });
             }
             Operator::Centrifuge {
@@ -7434,6 +7590,7 @@ impl Bench {
                     return Err(BenchError::NonPositiveAmount);
                 }
                 let v = self.vessel_mut(*vessel)?;
+                crate::dry_reactions::note_hot_contact(v);
                 if matches!(v.thermal_mode, ThermalMode::Adiabatic) {
                     let t_new = adiabatic_mix_into(v, Kelvin::STANDARD, |t| {
                         portions_enthalpy([(&water, moles.0, Phase::Liquid)], Kelvin::STANDARD.0, t)
@@ -8502,6 +8659,7 @@ fn advance_vessel_time(
             settle_under_gravity,
             kinetic: kinetic_context,
             excluded_kinetic_reactions: Vec::new(),
+            ..Default::default()
         },
         events,
     )?;
@@ -8635,6 +8793,12 @@ fn stock_refusal_event(vessel: VesselId, key: &str, refusal: crate::stock::Stock
                     ("remaining".into(), Slot::number(remaining.to_string())),
                     ("unit".into(), Slot::text(unit.label())), ("key".into(), Slot::text(key))])),
     }
+}
+
+const STIR_BAR_LENGTH_M: f64 = 0.025;
+
+fn stir_bar_tip_speed_m_s(rpm: f64) -> f64 {
+    std::f64::consts::PI * STIR_BAR_LENGTH_M * rpm / 60.0
 }
 
 /// How many times a heat dose may be offered before the bench gives up.

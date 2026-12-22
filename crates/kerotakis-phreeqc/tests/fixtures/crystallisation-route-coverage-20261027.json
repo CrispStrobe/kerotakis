@@ -3003,6 +3003,27 @@
     "reason": "the routed database defines no phase for this solid"
   },
   {
+    "solid": "iron_ii_ferrocyanide",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "iron_ii_ferrocyanide",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "iron_ii_ferrocyanide",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
     "solid": "lactose",
     "route": "wateq4f",
     "class": "refused",

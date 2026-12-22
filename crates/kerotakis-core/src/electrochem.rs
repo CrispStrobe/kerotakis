@@ -17,10 +17,15 @@
 //! this tree; no new standard potential is imported here. Aluminium's
 //! sacrificial-anode half-reaction `Al -> Al³⁺ + 3 e⁻` is a bounded editorial
 //! teaching half-reaction placed below zinc in the activity order (the
-//! manual's own activity series), without a numeric E°. Iron's anodic product
-//! in aerated brine is represented as iron(III) (`Fe -> Fe³⁺ + 3 e⁻`), the
-//! brown hydroxide/Prussian-blue-producing form observed here; the Fe(II)
-//! intermediate is not claimed. The aluminium-in-acid hydrogen route, the
+//! manual's own activity series), without a numeric E°. Iron dissolves as
+//! iron(II) (`Fe -> Fe²⁺ + 2 e⁻`), two electrons per atom: the metal's
+//! potential lies more than a volt below Fe³⁺/Fe²⁺, so iron(III) is never the
+//! electrode product while metal is left. What the iron(II) becomes belongs to
+//! the solvers that own it: hydroxide precipitation, the air-oxidation rate
+//! law, anodic halogen, the complexes. Which oxidation the bulk cell's anode carries
+//! is not decided here: `crate::anode` shares the current among the electrode
+//! metal and the solutes by potential, kinetics and diffusion, with every
+//! parameter's source beside it. The aluminium-in-acid hydrogen route, the
 //! copper-ammonia air oxidation on damp paper, the ammoniacal peroxide
 //! copper etch/decomposition split, and the small anodic-copper cementation
 //! onto aluminium foil are bounded editorial teaching rules with the
@@ -33,6 +38,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::anode::{AnodeRoute, AnodeSurface, MetalStock, SurfaceState};
 use crate::ops::Event;
 use crate::phrase::Phrase;
 use crate::species::{Phase, SpeciesId};
@@ -140,8 +146,8 @@ const ACTIVE_METALS: &[MetalDef] = &[
     },
     MetalDef {
         key: "Fe",
-        ion: "Fe+3",
-        electrons: 3.0,
+        ion: "Fe+2",
+        electrons: 2.0,
         feature: ZoneFeature::IronDissolved,
     },
     MetalDef {
@@ -166,7 +172,7 @@ fn material_name(key: &str) -> &str {
         "Al" => "aluminium",
         "carbon" => "carbon",
         "inert" => "inert metal",
-        other => other,
+        other => crate::species::lookup_key(other).map_or(other, |d| d.name),
     }
 }
 
@@ -256,8 +262,152 @@ pub fn wants_bulk_cell(vessel: &Vessel) -> bool {
     }
     !solid_metals_present(vessel).is_empty()
         || aqueous_ion_moles(vessel, "Fe(CN)6-4") > crate::OBSERVABLE_MOLES
+        || aqueous_ion_moles(vessel, "Fe+2") > crate::OBSERVABLE_MOLES
         || is_concentrated_brine(vessel)
 }
+
+/// Whether dissolved halide is present but diffusion cannot bring it to an
+/// inert anode fast enough to carry the current. `electrolyse_solvent` gives
+/// the whole charge to one anode product, so such a cell is not its.
+///
+/// The limit rests on an estimated electrode area and diffusion layer, so the
+/// shortfall must exceed [`TRANSPORT_ESTIMATE_MARGIN`] before it counts.
+pub fn halide_is_transport_starved(vessel: &Vessel, amps: f64) -> bool {
+    let present = ["I-", "Br-", "Cl-"]
+        .iter()
+        .any(|ion| aqueous_ion_moles(vessel, ion) > crate::OBSERVABLE_MOLES);
+    present
+        && vessel.liquid_volume().0 >= 1e-3
+        && crate::anode::halide_transport_limit_a(vessel) * TRANSPORT_ESTIMATE_MARGIN < amps
+}
+
+/// Whether water is easier to reduce here than this couple's ion, both at
+/// their Nernst potentials, so that the metal plates only because hydrogen is
+/// slow on it.
+fn hydrogen_outranks(vessel: &Vessel, couple: &crate::displacement::Couple) -> bool {
+    let slope = crate::relations::nernst_slope(vessel.temperature);
+    let litres = vessel.liquid_volume().0;
+    if litres <= 0.0 {
+        return false;
+    }
+    // Molarity stands in for activity: a factor of two is 9 mV.
+    let ion = (aqueous_ion_moles(vessel, couple.oxidised) / litres).max(TRACE);
+    let metal = couple.e0_volts + slope / couple.electrons * ion.log10();
+    metal < -slope * free_ph(vessel).unwrap_or(7.0)
+}
+
+/// Moles of a dissolved ion that diffusion brings to the estimated electrode
+/// in `seconds`, its concentration falling as it is used up.
+fn diffusion_reach(vessel: &Vessel, ion: &str, seconds: f64) -> f64 {
+    let litres = vessel.liquid_volume().0;
+    if litres <= 0.0 {
+        return 0.0;
+    }
+    let per_second = METAL_ION_DIFFUSIVITY_M2_PER_S * crate::anode::ELECTRODE_AREA_M2
+        / (crate::anode::DIFFUSION_LAYER_M * litres * 1e-3);
+    aqueous_ion_moles(vessel, ion) * -(-per_second * seconds).exp_m1()
+}
+
+/// Tracer diffusion coefficient of a divalent metal ion. The `-dw` values of
+/// the vendored vendor/iphreeqc/database/phreeqc.dat are 0.719e-9 (Fe²⁺),
+/// 0.733e-9 (Cu²⁺) and 0.715e-9 (Zn²⁺) m²/s at 25 °C; one value serves all.
+const METAL_ION_DIFFUSIVITY_M2_PER_S: f64 = 0.72e-9;
+
+/// Whether the metal standing in a solution of its own ion is nevertheless
+/// the positive electrode of `electrolyse`.
+///
+/// A half-cell such as copper in copper sulfate is read as the plating
+/// cathode. That reading fails in two cases: this metal has already been the
+/// positive electrode in this vessel, and the wires have not been swapped; or
+/// the ion is only a trace of what the metal itself gave off, too little for
+/// diffusion to bring the current's worth of it to a cathode where hydrogen
+/// comes more easily anyway.
+pub fn half_cell_metal_is_anode(vessel: &Vessel, amps: f64) -> bool {
+    let Some(electrode) = crate::displacement::electrode(vessel) else {
+        return false;
+    };
+    let couple = electrode.couple;
+    if !ACTIVE_METALS.iter().any(|m| m.key == couple.reduced) {
+        return false;
+    }
+    let was_anode = vessel.electrode_zones.iter().any(|z| {
+        z.terminal == ZoneTerminal::Anode
+            && z.site == ZoneSite::BulkLiquid
+            && z.material == couple.reduced
+    });
+    let limit_a = diffusion_reach(vessel, couple.oxidised, 1.0)
+        * couple.electrons
+        * crate::displacement::FARADAY;
+    was_anode || (hydrogen_outranks(vessel, couple) && limit_a * TRANSPORT_ESTIMATE_MARGIN < amps)
+}
+
+/// Time in which the liquid around one electrode of an undivided, unstirred
+/// beaker mixes into the rest. ESTIMATE: a minute, for electrodes a few
+/// centimetres apart with gas rising at one of them; no geometry is known.
+/// It runs on waiting, not under current: while the cell runs, `contents` is
+/// the liquid the anode stands in and the cathode keeps its hydroxide.
+const ZONE_MIXING_TIME_S: f64 = 60.0;
+
+/// Mix the bulk electrode zones into the liquid for `seconds` of standing.
+/// `true` when dissolved matter moved, so the liquid must be solved again
+/// before a rate reads it.
+pub fn mix_bulk_zones(vessel: &mut Vessel, seconds: f64) -> bool {
+    let holds_solutes = vessel.electrode_zones.iter().any(|z| {
+        z.site == ZoneSite::BulkLiquid
+            && z.products
+                .iter()
+                .any(|p| p.phase == Phase::Aqueous && p.moles.0 > 0.0)
+    });
+    if holds_solutes {
+        disperse_bulk_zones(vessel, -(-seconds / ZONE_MIXING_TIME_S).exp_m1());
+    }
+    holds_solutes
+}
+
+/// Return `fraction` of every dissolved product held at a bulk electrode to
+/// the liquid. What was only drawn at the electrode while its hydroxide stood
+/// there goes with it.
+fn disperse_bulk_zones(vessel: &mut Vessel, fraction: f64) {
+    let mut returned = Vec::new();
+    for zone in &mut vessel.electrode_zones {
+        if zone.site != ZoneSite::BulkLiquid {
+            continue;
+        }
+        let dissolved = |p: &Portion| p.phase == Phase::Aqueous;
+        let most = zone
+            .products
+            .iter()
+            .filter(|p| dissolved(p))
+            .map(|p| p.moles.0)
+            .fold(0.0, f64::max);
+        let keep = 1.0 - fraction.clamp(0.0, 1.0);
+        // A remainder nobody could see is no zone.
+        let keep = if most * keep <= crate::OBSERVABLE_MOLES {
+            0.0
+        } else {
+            keep
+        };
+        for p in zone.products.iter_mut().filter(|p| dissolved(p)) {
+            returned.push((p.species.clone(), p.moles.0 * (1.0 - keep)));
+            p.moles = Moles(p.moles.0 * keep);
+        }
+        zone.products.retain(|p| p.moles.0 > 0.0);
+        zone.charge_mol *= keep;
+        if keep == 0.0 {
+            zone.features.retain(|f| *f != ZoneFeature::Hydroxide);
+        }
+    }
+    if returned.is_empty() {
+        return;
+    }
+    for (species, moles) in returned {
+        vessel.deposit(species, Moles(moles), Phase::Aqueous);
+    }
+    refresh_charge(vessel);
+}
+
+/// How far the estimated electrode geometry may be off: an order of magnitude.
+const TRANSPORT_ESTIMATE_MARGIN: f64 = 10.0;
 
 fn has_litmus(vessel: &Vessel) -> bool {
     condensed_moles(vessel, "litmus") > 1e-9
@@ -365,26 +515,45 @@ fn withdraw_from_contents(vessel: &mut Vessel, key: &str, moles: f64) -> f64 {
     (moles.max(0.0) - remaining).max(0.0)
 }
 
-/// Move spectator cations from the bulk into a local cathode zone so the
-/// bulk aqueous phase stays electroneutral while the local negative
-/// hydroxide film is paired with the cation that migrates toward the
-/// cathode. Alkali-spectator cations are preferred over H+ so a local
-/// alkaline spot does not silently titrate the bulk acid.
-fn move_spectator_cation_to_zone(vessel: &mut Vessel, zone: usize, equivalents: f64) {
+/// Move ions of one sign from the bulk into an electrode zone, so that what
+/// the electrode made there and what it left behind are both electroneutral:
+/// cations follow hydroxide to the cathode, anions follow acid to the anode.
+///
+/// The ion present in the largest amount goes first, as it carries most of the
+/// current. H+ and OH- go last, so that a local spot does not silently titrate
+/// the bulk.
+fn move_counter_ions_to_zone(vessel: &mut Vessel, zone: usize, equivalents: f64, sign: f64) {
+    let mut ions: Vec<(SpeciesId, f64, f64)> = Vec::new();
+    for portion in &vessel.contents {
+        if portion.phase != Phase::Aqueous || ions.iter().any(|(k, ..)| *k == portion.species) {
+            continue;
+        }
+        let Some(charge) = crate::species::lookup(&portion.species)
+            .and_then(|data| crate::stoich::parse_formula(data.formula).ok())
+            .map(|formula| formula.charge * sign)
+            .filter(|charge| *charge > 0.0)
+        else {
+            continue;
+        };
+        let moles = moles_in(vessel, &portion.species.0, Phase::Aqueous);
+        ions.push((portion.species.clone(), charge, moles));
+    }
+    let last = |key: &str| key == "H+" || key == "OH-";
+    ions.sort_by(|a, b| {
+        last(&a.0 .0)
+            .cmp(&last(&b.0 .0))
+            .then((b.1 * b.2).total_cmp(&(a.1 * a.2)))
+            .then(a.0 .0.cmp(&b.0 .0))
+    });
     let mut need = equivalents.max(0.0);
-    for (key, charge) in [("Na+", 1.0), ("K+", 1.0), ("Ca+2", 2.0), ("H+", 1.0)] {
+    for (species, charge, available) in ions {
         if need <= TRACE {
             break;
         }
-        let available = condensed_moles(vessel, key);
-        if available <= TRACE {
-            continue;
-        }
-        let take = (need / charge).min(available);
-        let got = withdraw_from_contents(vessel, key, take);
-        deposit_zone(vessel, zone, key, got, Phase::Aqueous);
+        let got = withdraw_from_contents(vessel, &species.0, (need / charge).min(available));
+        deposit_zone(vessel, zone, &species.0, got, Phase::Aqueous);
         if let Some(z) = vessel.electrode_zones.get_mut(zone) {
-            z.charge_mol += got * charge;
+            z.charge_mol += got * charge * sign;
         }
         need -= got * charge;
     }
@@ -430,30 +599,6 @@ fn free_ph(vessel: &Vessel) -> Option<f64> {
         .filter(|ph| ph.is_finite())
 }
 
-/// A declared teaching passivation domain: an iron anode in a carbonate or
-/// bicarbonate electrolyte at neutral-to-alkaline pH develops its passive
-/// hydroxide/oxide skin, so the sacrificial iron dissolution route is blocked
-/// on the lesson timescale and water oxidation carries the anode current.
-/// This is a bounded classroom condition, not a measured passivation curve.
-fn iron_anode_passivated(vessel: &Vessel) -> bool {
-    let ph = free_ph(vessel).unwrap_or(7.0);
-    if !(7.0..=12.5).contains(&ph) {
-        return false;
-    }
-    let carbonate_present = vessel.contents.iter().any(|p| {
-        p.moles.0 > TRACE
-            && matches!(
-                p.species.0.as_str(),
-                "HCO3-" | "CO3-2" | "CO2(aq)" | "Na2CO3" | "NaHCO3"
-            )
-    }) || vessel.solution.as_ref().is_some_and(|s| {
-        s.species.iter().any(|n| {
-            n.molality > TRACE && matches!(n.name.as_str(), "HCO3-" | "CO3-2" | "NaHCO3" | "Na2CO3")
-        })
-    });
-    carbonate_present
-}
-
 fn platable_cation(vessel: &Vessel) -> Option<&'static crate::displacement::Couple> {
     let slope = crate::relations::nernst_slope(vessel.temperature);
     let ph = free_ph(vessel).unwrap_or(7.0);
@@ -468,12 +613,23 @@ fn platable_cation(vessel: &Vessel) -> Option<&'static crate::displacement::Coup
         .max_by(|a, b| a.e0_volts.total_cmp(&b.e0_volts))
 }
 
+/// A solid metal of the activity series that has no row in [`ACTIVE_METALS`].
+fn unparameterised_electrode(vessel: &Vessel) -> Option<&'static str> {
+    crate::displacement::SERIES
+        .iter()
+        .filter(|c| c.reduced_phase == Phase::Solid)
+        .filter(|c| !ACTIVE_METALS.iter().any(|m| m.key == c.reduced))
+        .find(|c| moles_in(vessel, c.reduced, Phase::Solid) > crate::OBSERVABLE_MOLES)
+        .map(|c| c.reduced)
+}
+
 /// Resolve the electrode pair from the materials actually present.
 /// With two electrode metals the nobler one is the positive/sacrificial
 /// anode and the more active one the negative electrode; with one metal the
-/// metal is the sacrificial anode and the counter-electrode is inert; with
-/// no added metal the kit's carbon positive/inert counter-electrode pair is
-/// used.
+/// metal is the sacrificial anode and the counter-electrode is inert. A
+/// metal this module has no dissolution row for still is the electrode and
+/// is named as such. Only with no added metal is the kit's carbon
+/// positive/inert counter-electrode pair used.
 fn resolve_electrodes(
     vessel: &Vessel,
 ) -> (
@@ -484,7 +640,10 @@ fn resolve_electrodes(
 ) {
     let metals = solid_metals_present(vessel);
     match metals.as_slice() {
-        [] => (None, None, "carbon", "Al"),
+        [] => match unparameterised_electrode(vessel) {
+            Some(metal) => (None, None, metal, "inert"),
+            None => (None, None, "carbon", "Al"),
+        },
         [only] => (Some(only), None, only.key, "inert"),
         [first, second, ..] => (Some(first), Some(second), first.key, second.key),
     }
@@ -533,6 +692,215 @@ fn emit_electrolysed(
     });
 }
 
+/// What [`run_anode`] did, for the caller's cathode and event.
+struct AnodeRun {
+    /// Chlorine made, mol. Still to be placed in a beaker, already in the
+    /// contact zone on paper.
+    chlorine: f64,
+    /// The metal ion that went into solution.
+    dissolved: Option<(&'static str, f64)>,
+    /// The main product and its moles.
+    product: Option<(&'static str, f64)>,
+}
+
+/// The anode half of a cell, in a beaker or on damp paper: every oxidation
+/// this electrode and solution offer shares the current at one common
+/// potential (`crate::anode`), and the products are booked.
+///
+/// In a beaker they join the liquid. On paper they stay at the contact; only
+/// metal ions join the vessel's solution there, where a reagent dropped on the
+/// spot meets them.
+#[allow(clippy::too_many_arguments)]
+fn run_anode(
+    vessel: &mut Vessel,
+    site: ZoneSite,
+    anode_metal: Option<&'static MetalDef>,
+    anode_material: &'static str,
+    litmus_red: Option<bool>,
+    amps: f64,
+    electrons: f64,
+    events: &mut Vec<Event>,
+) -> AnodeRun {
+    let on_paper = site == ZoneSite::PaperContact;
+    let (geometry, place) = if on_paper {
+        (crate::anode::PAPER_CONTACT, "contact")
+    } else {
+        (crate::anode::IMMERSED, "electrode")
+    };
+    let surface = if anode_material == "carbon" {
+        AnodeSurface::Carbon
+    } else {
+        AnodeSurface::OxidisedMetal
+    };
+    let stock = anode_metal.map(|metal| MetalStock {
+        key: metal.key,
+        moles: moles_in(vessel, metal.key, Phase::Solid),
+        electrons: metal.electrons,
+    });
+    let anode = crate::anode::share_current(vessel, stock, surface, geometry, amps, electrons);
+    let anode_zone_index = ensure_zone(
+        vessel,
+        ZoneTerminal::Anode,
+        anode_material,
+        site,
+        litmus_red,
+    );
+    let electrode_name = material_name(anode_material);
+    let book = |vessel: &mut Vessel, key: &str, moles: f64| {
+        if on_paper {
+            deposit_zone(vessel, anode_zone_index, key, moles, Phase::Aqueous);
+        } else {
+            vessel.deposit(SpeciesId::new(key), Moles(moles), Phase::Aqueous);
+        }
+    };
+    let mut chlorine = 0.0;
+    let mut dissolved: Option<(&'static str, f64)> = None;
+    let mut anode_product: Option<(&'static str, f64, f64)> = None;
+    if anode_material != "carbon" && anode_metal.is_none() {
+        events.push(Event::not_modeled(
+            vessel.id,
+            crate::ops::NotModelledCause::NotParameterised,
+            Phrase::new(
+                "not-modeled.electrode-metal-dissolution",
+                "whether the positive {material} electrode itself dissolves: this lab has no reviewed anodic kinetics for {material}, so only the solution is oxidised on it here",
+                vec![(
+                    "material".to_string(),
+                    crate::phrase::Slot::term("species", electrode_name),
+                )],
+            ),
+        ));
+    }
+    for share in &anode.electrode {
+        let equation = match share.route {
+            AnodeRoute::Metal => match anode_material {
+                "Cu" => "Cu → Cu²⁺ + 2 e⁻",
+                "Fe" => "Fe → Fe²⁺ + 2 e⁻",
+                "Zn" => "Zn → Zn²⁺ + 2 e⁻",
+                "Al" => "Al → Al³⁺ + 3 e⁻",
+                _ => "metal → metal ion + electrons",
+            },
+            AnodeRoute::Ferrocyanide => "[Fe(CN)₆]⁴⁻ → [Fe(CN)₆]³⁻ + e⁻",
+            AnodeRoute::Iodide => "2 I⁻ → I₂ + 2 e⁻",
+            AnodeRoute::Ferrous => "Fe²⁺ → Fe³⁺ + e⁻",
+            AnodeRoute::Bromide => "2 Br⁻ → Br₂ + 2 e⁻",
+            AnodeRoute::Chloride => "2 Cl⁻ → Cl₂↑ + 2 e⁻",
+            AnodeRoute::Water => "2 H₂O → O₂↑ + 4 H⁺ + 4 e⁻",
+        };
+        let remark = match (share.route, anode.state) {
+            (_, SurfaceState::Passive { .. }) => " (a passive oxide film protects the metal)",
+            _ => "",
+        };
+        reaction(
+            events,
+            vessel,
+            &format!("{equation} at the positive {electrode_name} {place}{remark}"),
+        );
+    }
+    for step in &anode.follow_ups {
+        let equation = match (step.oxidant, step.reductant) {
+            (AnodeRoute::Chloride, AnodeRoute::Ferrocyanide) => {
+                "Cl₂ + 2 [Fe(CN)₆]⁴⁻ → 2 Cl⁻ + 2 [Fe(CN)₆]³⁻"
+            }
+            (AnodeRoute::Chloride, AnodeRoute::Iodide) => "Cl₂ + 2 I⁻ → 2 Cl⁻ + I₂",
+            (AnodeRoute::Chloride, AnodeRoute::Ferrous) => "Cl₂ + 2 Fe²⁺ → 2 Cl⁻ + 2 Fe³⁺",
+            (AnodeRoute::Bromide, AnodeRoute::Ferrous) => "Br₂ + 2 Fe²⁺ → 2 Br⁻ + 2 Fe³⁺",
+            (AnodeRoute::Chloride, AnodeRoute::Bromide) => "Cl₂ + 2 Br⁻ → 2 Cl⁻ + Br₂",
+            (AnodeRoute::Bromide, AnodeRoute::Ferrocyanide) => {
+                "Br₂ + 2 [Fe(CN)₆]⁴⁻ → 2 Br⁻ + 2 [Fe(CN)₆]³⁻"
+            }
+            (AnodeRoute::Bromide, AnodeRoute::Iodide) => "Br₂ + 2 I⁻ → 2 Br⁻ + I₂",
+            _ => continue,
+        };
+        reaction(events, vessel, equation);
+    }
+    for route in [
+        AnodeRoute::Metal,
+        AnodeRoute::Ferrocyanide,
+        AnodeRoute::Iodide,
+        AnodeRoute::Ferrous,
+        AnodeRoute::Bromide,
+        AnodeRoute::Chloride,
+        AnodeRoute::Water,
+    ] {
+        let taken = anode.net_electrons(route);
+        if taken <= TRACE {
+            continue;
+        }
+        let (product, extent) = match route {
+            AnodeRoute::Metal => {
+                let Some(metal) = anode_metal else { continue };
+                let extent = taken / metal.electrons;
+                withdraw_from_contents(vessel, metal.key, extent);
+                vessel.deposit(SpeciesId::new(metal.ion), Moles(extent), Phase::Aqueous);
+                add_feature(vessel, anode_zone_index, metal.feature);
+                dissolved = Some((metal.ion, extent));
+                (metal.ion, extent)
+            }
+            AnodeRoute::Ferrocyanide => {
+                withdraw_from_contents(vessel, "Fe(CN)6-4", taken);
+                book(vessel, "Fe(CN)6-3", taken);
+                if on_paper {
+                    move_counter_ions_to_zone(vessel, anode_zone_index, 3.0 * taken, 1.0);
+                }
+                add_feature(vessel, anode_zone_index, ZoneFeature::FerricyanideOxidised);
+                ("Fe(CN)6-3", taken)
+            }
+            AnodeRoute::Iodide => {
+                withdraw_from_contents(vessel, "I-", taken);
+                book(vessel, "I2", taken / 2.0);
+                add_feature(vessel, anode_zone_index, ZoneFeature::IodineBrown);
+                ("I2", taken / 2.0)
+            }
+            AnodeRoute::Ferrous => {
+                withdraw_from_contents(vessel, "Fe+2", taken);
+                vessel.deposit(SpeciesId::new("Fe+3"), Moles(taken), Phase::Aqueous);
+                ("Fe+3", taken)
+            }
+            AnodeRoute::Bromide => {
+                withdraw_from_contents(vessel, "Br-", taken);
+                book(vessel, "Br2", taken / 2.0);
+                ("Br2", taken / 2.0)
+            }
+            AnodeRoute::Chloride => {
+                // In a beaker the caller books the chlorine with the
+                // cathode's hydroxide: absorbed as hypochlorite or evolved.
+                withdraw_from_contents(vessel, "Cl-", taken);
+                chlorine = taken / 2.0;
+                if on_paper {
+                    book(vessel, "Cl2", chlorine);
+                    if has_litmus(vessel) && litmus_red == Some(false) {
+                        add_feature(vessel, anode_zone_index, ZoneFeature::BleachedLitmus);
+                    }
+                }
+                add_feature(vessel, anode_zone_index, ZoneFeature::ChlorineBleach);
+                add_feature(vessel, anode_zone_index, ZoneFeature::Acid);
+                ("Cl2", taken / 2.0)
+            }
+            AnodeRoute::Water => {
+                let oxygen = taken / 4.0;
+                withdraw_from_contents(vessel, "water", 2.0 * oxygen);
+                book(vessel, "H+", taken);
+                emit_gas(vessel, "O2", oxygen, events);
+                add_feature(vessel, anode_zone_index, ZoneFeature::OxygenBubbles);
+                if on_paper {
+                    move_counter_ions_to_zone(vessel, anode_zone_index, taken, -1.0);
+                    add_feature(vessel, anode_zone_index, ZoneFeature::Acid);
+                }
+                ("O2", oxygen)
+            }
+        };
+        // The run's event has room for one anode product: the main one.
+        if anode_product.is_none_or(|(_, _, most)| taken > most) {
+            anode_product = Some((product, extent, taken));
+        }
+    }
+    AnodeRun {
+        chlorine,
+        dissolved,
+        product: anode_product.map(|(species, moles, _)| (species, moles)),
+    }
+}
+
 /// Generic bulk-electrolyte cell with active/inert electrodes and local
 /// zones. The caller has already checked `wants_bulk_cell` and the water
 /// budget.
@@ -565,7 +933,12 @@ pub fn electrolyse_bulk(vessel: &mut Vessel, amps: f64, seconds: f64, events: &m
     if let Some(couple) = platable {
         let available = aqueous_ion_moles(vessel, couple.oxidised) / couple.oxidised_per_reduced;
         let demanded = electrons / couple.electrons;
-        let moles = demanded.min(available).max(0.0);
+        let reach = if hydrogen_outranks(vessel, couple) {
+            diffusion_reach(vessel, couple.oxidised, seconds) / couple.oxidised_per_reduced
+        } else {
+            available
+        };
+        let moles = demanded.min(available).min(reach).max(0.0);
         if moles > TRACE {
             let taken = moles * couple.oxidised_per_reduced;
             withdraw_from_contents(vessel, couple.oxidised, taken);
@@ -573,7 +946,9 @@ pub fn electrolyse_bulk(vessel: &mut Vessel, amps: f64, seconds: f64, events: &m
             plated_moles = moles;
             plated_electrons = moles * couple.electrons;
             plated_species = Some(couple.reduced);
-            add_feature(vessel, cathode_zone_index, ZoneFeature::CopperDeposit);
+            if couple.reduced == "Cu" {
+                add_feature(vessel, cathode_zone_index, ZoneFeature::CopperDeposit);
+            }
             reaction(
                 events,
                 vessel,
@@ -588,112 +963,19 @@ pub fn electrolyse_bulk(vessel: &mut Vessel, amps: f64, seconds: f64, events: &m
         }
     }
 
-    // Anode. Sacrificial metal first; otherwise oxidisable solutes by the
-    // existing standard-potential order, then water.
-    let mut anode_electrons = electrons;
-    let mut anode_species: Option<&'static str> = None;
-    let mut anode_moles_value: Option<f64> = None;
-    let mut chloride_oxidised = 0.0;
-    let anode_zone_index = ensure_zone(
+    let anode = run_anode(
         vessel,
-        ZoneTerminal::Anode,
-        anode_material,
         ZoneSite::BulkLiquid,
+        anode_metal,
+        anode_material,
         litmus_red,
+        amps,
+        electrons,
+        events,
     );
-    let anode_passivated =
-        anode_metal.is_some_and(|metal| metal.key == "Fe" && iron_anode_passivated(vessel));
-    if let Some(metal) = anode_metal.filter(|_| !anode_passivated) {
-        let available = moles_in(vessel, metal.key, Phase::Solid);
-        let extent = (anode_electrons / metal.electrons).min(available).max(0.0);
-        if extent > TRACE {
-            withdraw_from_contents(vessel, metal.key, extent);
-            vessel.deposit(SpeciesId::new(metal.ion), Moles(extent), Phase::Aqueous);
-            anode_species = Some(metal.ion);
-            anode_moles_value = Some(extent);
-            anode_electrons = (anode_electrons - extent * metal.electrons).max(0.0);
-            add_feature(vessel, anode_zone_index, metal.feature);
-            let equation = match metal.key {
-                "Cu" => "Cu → Cu²⁺ + 2 e⁻ at the positive copper electrode",
-                "Fe" => "Fe → Fe³⁺ + 3 e⁻ at the positive iron electrode (brown iron(III) hydroxide product)",
-                "Zn" => "Zn → Zn²⁺ + 2 e⁻ at the positive zinc electrode",
-                "Al" => "Al → Al³⁺ + 3 e⁻ at the positive aluminium electrode",
-                _ => "metal → metal ion + electrons at the positive electrode",
-            };
-            reaction(events, vessel, equation);
-        }
-    }
-    if anode_electrons > TRACE {
-        // Iodide, ferrocyanide, bromide, chloride, water — the halide and
-        // ferrocyanide potentials are the existing shipped constants.
-        let iodide = aqueous_ion_moles(vessel, "I-");
-        if iodide > TRACE {
-            let extent = (anode_electrons / 2.0).min(iodide / 2.0).max(0.0);
-            if extent > TRACE {
-                withdraw_from_contents(vessel, "I-", 2.0 * extent);
-                vessel.deposit(SpeciesId::new("I2"), Moles(extent), Phase::Aqueous);
-                anode_species = Some("I2");
-                anode_moles_value = Some(extent);
-                anode_electrons = (anode_electrons - 2.0 * extent).max(0.0);
-                add_feature(vessel, anode_zone_index, ZoneFeature::IodineBrown);
-                reaction(events, vessel, "2 I⁻ → I₂ + 2 e⁻ at the positive electrode");
-            }
-        }
-    }
-    if anode_electrons > TRACE {
-        let ferrocyanide = aqueous_ion_moles(vessel, "Fe(CN)6-4");
-        if ferrocyanide > TRACE {
-            let extent = anode_electrons.min(ferrocyanide).max(0.0);
-            if extent > TRACE {
-                withdraw_from_contents(vessel, "Fe(CN)6-4", extent);
-                vessel.deposit(SpeciesId::new("Fe(CN)6-3"), Moles(extent), Phase::Aqueous);
-                anode_species = Some("Fe(CN)6-3");
-                anode_moles_value = Some(extent);
-                anode_electrons = (anode_electrons - extent).max(0.0);
-                add_feature(vessel, anode_zone_index, ZoneFeature::FerricyanideOxidised);
-                reaction(
-                    events,
-                    vessel,
-                    "[Fe(CN)₆]⁴⁻ → [Fe(CN)₆]³⁻ + e⁻ at the positive carbon electrode",
-                );
-            }
-        }
-    }
-    if anode_electrons > TRACE {
-        let chloride = aqueous_ion_moles(vessel, "Cl-");
-        if chloride > TRACE {
-            let extent = (anode_electrons / 2.0).min(chloride / 2.0).max(0.0);
-            if extent > TRACE {
-                withdraw_from_contents(vessel, "Cl-", 2.0 * extent);
-                chloride_oxidised = extent;
-                anode_species = Some("Cl2");
-                anode_moles_value = Some(extent);
-                anode_electrons = (anode_electrons - 2.0 * extent).max(0.0);
-                add_feature(vessel, anode_zone_index, ZoneFeature::ChlorineBleach);
-                add_feature(vessel, anode_zone_index, ZoneFeature::Acid);
-                reaction(
-                    events,
-                    vessel,
-                    "2 Cl⁻ → Cl₂↑ + 2 e⁻ at the positive carbon electrode",
-                );
-            }
-        }
-    }
-    if anode_electrons > TRACE {
-        let extent = anode_electrons / 4.0;
-        let water = moles_in(vessel, "water", Phase::Liquid);
-        let extent = extent.min(water / 2.0).max(0.0);
-        if extent > TRACE {
-            withdraw_from_contents(vessel, "water", 2.0 * extent);
-            vessel.deposit(SpeciesId::new("H+"), Moles(4.0 * extent), Phase::Aqueous);
-            emit_gas(vessel, "O2", extent, events);
-            anode_species = Some("O2");
-            anode_moles_value = Some(extent);
-            let _ = (anode_electrons - 4.0 * extent).max(0.0);
-            add_feature(vessel, anode_zone_index, ZoneFeature::OxygenBubbles);
-            reaction(events, vessel, "2 H₂O → O₂↑ + 4 H⁺ + 4 e⁻ at the anode");
-        }
-    }
+    let (chloride_oxidised, dissolved) = (anode.chlorine, anode.dissolved);
+    let anode_species = anode.product.map(|(species, _)| species);
+    let anode_moles_value = anode.product.map(|(_, moles)| moles);
 
     // Cathode hydrogen remainder and the undivided-cell fate of the
     // cathodic hydroxide / anodic chlorine.
@@ -717,7 +999,6 @@ pub fn electrolyse_bulk(vessel: &mut Vessel, amps: f64, seconds: f64, events: &m
             if h2_electrons - 2.0 * absorb > TRACE {
                 let extra = h2_electrons - 2.0 * absorb;
                 vessel.deposit(SpeciesId::new("OH-"), Moles(extra), Phase::Aqueous);
-                add_feature(vessel, anode_zone_index, ZoneFeature::OxygenBubbles);
             }
         } else if active_metal_cell {
             withdraw_from_contents(vessel, "water", h2_electrons);
@@ -728,7 +1009,7 @@ pub fn electrolyse_bulk(vessel: &mut Vessel, amps: f64, seconds: f64, events: &m
                 h2_electrons,
                 Phase::Aqueous,
             );
-            move_spectator_cation_to_zone(vessel, cathode_zone_index, h2_electrons);
+            move_counter_ions_to_zone(vessel, cathode_zone_index, h2_electrons, 1.0);
             add_feature(vessel, cathode_zone_index, ZoneFeature::Hydroxide);
             add_feature(vessel, cathode_zone_index, ZoneFeature::HydrogenBubbles);
             reaction(
@@ -750,6 +1031,12 @@ pub fn electrolyse_bulk(vessel: &mut Vessel, amps: f64, seconds: f64, events: &m
         if h2_moles > crate::OBSERVABLE_MOLES {
             emit_gas(vessel, "H2", h2_moles, events);
         }
+    }
+
+    // Chlorine the cathode's hydroxide did not absorb leaves as gas.
+    let free_chlorine = chloride_oxidised - absorbed_hypochlorite;
+    if free_chlorine > TRACE {
+        emit_gas(vessel, "Cl2", free_chlorine, events);
     }
 
     // Aluminium foil at the negative electrode in acidic electrolyte also
@@ -779,8 +1066,8 @@ pub fn electrolyse_bulk(vessel: &mut Vessel, amps: f64, seconds: f64, events: &m
 
     // Bounded local copper spots on aluminium when anodic copper dissolves
     // and no cathodic plating ion was available at the start.
-    if plated_moles <= TRACE && anode_species == Some("Cu+2") {
-        if let (Some(extent), Some(cathode)) = (anode_moles_value, cathode_metal) {
+    if plated_moles <= TRACE {
+        if let (Some(("Cu+2", extent)), Some(cathode)) = (dissolved, cathode_metal) {
             if cathode.key == "Al" && extent > TRACE {
                 let cement = (extent * ALUMINIUM_COPPER_CEMENTATION_FRACTION).max(0.0);
                 let al_available = moles_in(vessel, "Al", Phase::Solid);
@@ -838,13 +1125,11 @@ pub fn electrolyse_bulk(vessel: &mut Vessel, amps: f64, seconds: f64, events: &m
             events,
         );
     }
-    let _ = absorbed_hypochlorite;
 }
 
-/// Electrolysis on a damp paper substrate. Reactions produce local zone
-/// products (chlorine, iodine, hydroxide paired with a migrated spectator
-/// cation) and bulk ions only where a later bulk reagent must see them
-/// (dissolved copper/nickel/iron ions from a sacrificial anode).
+/// Electrolysis on a damp paper substrate: the anode of [`run_anode`] with a
+/// contact's geometry, and water reduced at the cathode. Hydroxide stays at
+/// its contact, paired with a migrated spectator cation.
 pub fn electrolyse_paper(vessel: &mut Vessel, amps: f64, seconds: f64, events: &mut Vec<Event>) {
     let electrons = amps * seconds / crate::displacement::FARADAY;
     if electrons <= TRACE {
@@ -857,128 +1142,19 @@ pub fn electrolyse_paper(vessel: &mut Vessel, amps: f64, seconds: f64, events: &
     };
     let (anode_metal, _cathode_metal, anode_material, cathode_material) =
         resolve_electrodes(vessel);
-    let mut anode_electrons = electrons;
-    let mut anode_species: Option<&'static str> = None;
-    let mut anode_moles_value: Option<f64> = None;
-    let anode_zone = ensure_zone(
+    let anode = run_anode(
         vessel,
-        ZoneTerminal::Anode,
-        anode_material,
         ZoneSite::PaperContact,
+        anode_metal,
+        anode_material,
         litmus_red,
+        amps,
+        electrons,
+        events,
     );
-    if let Some(metal) = anode_metal {
-        // On a damp paper cell in alkaline carbonate/hydroxide medium iron
-        // dissolves as iron(II), the green iron(II) hydroxide-forming state
-        // the alkaline paper demonstration observes; acidic/neutral paper
-        // keeps the aerated-brine Fe(III) representation above. Bounded
-        // teaching ion choice, not a measured mixed potential.
-        let alkaline_paper = free_ph(vessel).is_some_and(|ph| ph >= 7.0)
-            || condensed_moles(vessel, "CO3-2") > crate::OBSERVABLE_MOLES
-            || condensed_moles(vessel, "HCO3-") > crate::OBSERVABLE_MOLES
-            || condensed_moles(vessel, "OH-") > crate::OBSERVABLE_MOLES;
-        let ferrous = metal.key == "Fe" && alkaline_paper;
-        let ion = if ferrous { "Fe+2" } else { metal.ion };
-        let electrons_per_metal = if ferrous { 2.0 } else { metal.electrons };
-        let available = moles_in(vessel, metal.key, Phase::Solid);
-        let extent = (anode_electrons / electrons_per_metal)
-            .min(available)
-            .max(0.0);
-        if extent > TRACE {
-            withdraw_from_contents(vessel, metal.key, extent);
-            vessel.deposit(SpeciesId::new(ion), Moles(extent), Phase::Aqueous);
-            anode_species = Some(ion);
-            anode_moles_value = Some(extent);
-            anode_electrons = (anode_electrons - extent * electrons_per_metal).max(0.0);
-            add_feature(vessel, anode_zone, metal.feature);
-            let equation = match (metal.key, ferrous) {
-                ("Cu", _) => "Cu → Cu²⁺ + 2 e⁻ at the positive paper-cell contact",
-                ("Fe", true) => "Fe → Fe²⁺ + 2 e⁻ at the positive paper-cell contact",
-                ("Fe", false) => "Fe → Fe³⁺ + 3 e⁻ at the positive paper-cell contact",
-                ("Zn", _) => "Zn → Zn²⁺ + 2 e⁻ at the positive paper-cell contact",
-                ("Al", _) => "Al → Al³⁺ + 3 e⁻ at the positive paper-cell contact",
-                _ => "metal → metal ion + electrons at the positive paper-cell contact",
-            };
-            reaction(events, vessel, equation);
-        }
-    }
-    if anode_electrons > TRACE {
-        let iodide = aqueous_ion_moles(vessel, "I-");
-        let extent = (anode_electrons / 2.0).min(iodide / 2.0).max(0.0);
-        if extent > TRACE {
-            withdraw_from_contents(vessel, "I-", 2.0 * extent);
-            deposit_zone(vessel, anode_zone, "I2", extent, Phase::Aqueous);
-            anode_species = Some("I2");
-            anode_moles_value = Some(extent);
-            anode_electrons = (anode_electrons - 2.0 * extent).max(0.0);
-            add_feature(vessel, anode_zone, ZoneFeature::IodineBrown);
-            reaction(
-                events,
-                vessel,
-                "2 I⁻ → I₂ + 2 e⁻ at the positive carbon contact",
-            );
-        }
-    }
-    if anode_electrons > TRACE {
-        let ferro = aqueous_ion_moles(vessel, "Fe(CN)6-4");
-        let extent = anode_electrons.min(ferro).max(0.0);
-        if extent > TRACE {
-            withdraw_from_contents(vessel, "Fe(CN)6-4", extent);
-            deposit_zone(vessel, anode_zone, "Fe(CN)6-3", extent, Phase::Aqueous);
-            anode_species = Some("Fe(CN)6-3");
-            anode_moles_value = Some(extent);
-            anode_electrons = (anode_electrons - extent).max(0.0);
-            add_feature(vessel, anode_zone, ZoneFeature::FerricyanideOxidised);
-            reaction(
-                events,
-                vessel,
-                "[Fe(CN)₆]⁴⁻ → [Fe(CN)₆]³⁻ + e⁻ at the positive carbon contact",
-            );
-        }
-    }
-    if anode_electrons > TRACE {
-        let chloride = aqueous_ion_moles(vessel, "Cl-");
-        let extent = (anode_electrons / 2.0).min(chloride / 2.0).max(0.0);
-        if extent > TRACE {
-            withdraw_from_contents(vessel, "Cl-", 2.0 * extent);
-            deposit_zone(vessel, anode_zone, "Cl2", extent, Phase::Aqueous);
-            anode_species = Some("Cl2");
-            anode_moles_value = Some(extent);
-            anode_electrons = (anode_electrons - 2.0 * extent).max(0.0);
-            add_feature(vessel, anode_zone, ZoneFeature::ChlorineBleach);
-            add_feature(vessel, anode_zone, ZoneFeature::Acid);
-            if has_litmus(vessel) && litmus_red == Some(false) {
-                add_feature(vessel, anode_zone, ZoneFeature::BleachedLitmus);
-            }
-            reaction(
-                events,
-                vessel,
-                "2 Cl⁻ → Cl₂ + 2 e⁻ at the positive carbon contact",
-            );
-        }
-    }
-    if anode_electrons > TRACE {
-        let extent = anode_electrons / 4.0;
-        let water = moles_in(vessel, "water", Phase::Liquid);
-        let extent = extent.min(water / 2.0).max(0.0);
-        if extent > TRACE {
-            withdraw_from_contents(vessel, "water", 2.0 * extent);
-            deposit_zone(vessel, anode_zone, "H+", 4.0 * extent, Phase::Aqueous);
-            emit_gas(vessel, "O2", extent, events);
-            anode_species = Some("O2");
-            anode_moles_value = Some(extent);
-            add_feature(vessel, anode_zone, ZoneFeature::OxygenBubbles);
-            add_feature(vessel, anode_zone, ZoneFeature::Acid);
-            reaction(
-                events,
-                vessel,
-                "2 H₂O → O₂ + 4 H⁺ + 4 e⁻ at the positive contact",
-            );
-        }
-    }
 
-    // Cathode: plating only if a platable ion was present before the anodic
-    // step; otherwise local water reduction gives H2 and an alkaline film.
+    // Cathode: local water reduction gives H2 and an alkaline film. Plating on
+    // paper is not modelled.
     let h2_electrons = electrons;
     let h2_moles = h2_electrons / 2.0;
     let cathode_zone = ensure_zone(
@@ -994,7 +1170,7 @@ pub fn electrolyse_paper(vessel: &mut Vessel, amps: f64, seconds: f64, events: &
         if electrons_here > TRACE {
             withdraw_from_contents(vessel, "water", electrons_here);
             deposit_zone(vessel, cathode_zone, "OH-", electrons_here, Phase::Aqueous);
-            move_spectator_cation_to_zone(vessel, cathode_zone, electrons_here);
+            move_counter_ions_to_zone(vessel, cathode_zone, electrons_here, 1.0);
             add_feature(vessel, cathode_zone, ZoneFeature::Hydroxide);
             add_feature(vessel, cathode_zone, ZoneFeature::HydrogenBubbles);
             reaction(
@@ -1016,8 +1192,8 @@ pub fn electrolyse_paper(vessel: &mut Vessel, amps: f64, seconds: f64, events: &
             electrons,
             "H2",
             h2_moles,
-            anode_species,
-            anode_moles_value,
+            anode.product.map(|(species, _)| species),
+            anode.product.map(|(_, moles)| moles),
             1.0,
             events,
         );
@@ -1036,10 +1212,23 @@ pub fn electrolyse_paper(vessel: &mut Vessel, amps: f64, seconds: f64, events: &
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AmbientPhase {
     Contact,
-    Elapsed { seconds: f64 },
+    Elapsed {
+        seconds: f64,
+    },
+    /// The liquid was stirred: electrode zones mix in, nothing else happens.
+    Stirred,
 }
 
 pub fn ambient_step(vessel: &mut Vessel, phase: AmbientPhase, events: &mut Vec<Event>) {
+    match phase {
+        // The bench has mixed the zones already, before the clock ran.
+        AmbientPhase::Contact | AmbientPhase::Elapsed { .. } => {}
+        AmbientPhase::Stirred => {
+            disperse_bulk_zones(vessel, 1.0);
+            return;
+        }
+    }
+
     // 1) Damp paper + copper metal + ammonia + air -> blue copper-ammine spot.
     if crate::paper::is_paper(vessel) {
         let cu_solid = moles_in(vessel, "Cu", Phase::Solid);
@@ -1107,7 +1296,9 @@ pub fn ambient_step(vessel: &mut Vessel, phase: AmbientPhase, events: &mut Vec<E
             }
             let remaining = condensed_moles(vessel, "H2O2");
             let fraction = match phase {
-                AmbientPhase::Contact => COPPER_PEROXIDE_CONTACT_DECOMP_FRACTION,
+                AmbientPhase::Contact | AmbientPhase::Stirred => {
+                    COPPER_PEROXIDE_CONTACT_DECOMP_FRACTION
+                }
                 AmbientPhase::Elapsed { .. } => COPPER_PEROXIDE_ELAPSED_DECOMP_FRACTION,
             };
             let decomp = (remaining * fraction).max(0.0);
@@ -1172,7 +1363,7 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
                 } else if zone.features.contains(&ZoneFeature::IronDissolved) {
                     out.push(Phrase::bare(
                         "look.electrode-positive-iron",
-                        "at the positive iron nail, iron dissolves locally and a foamy brown precipitate of iron(III) hydroxide spreads from the nail through the solution",
+                        "the positive iron electrode is eaten away as its iron goes into solution as iron(II)",
                     ));
                 } else if zone.features.contains(&ZoneFeature::MetalDissolved) {
                     out.push(Phrase::new(
@@ -1181,7 +1372,14 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
                         vec![("material".to_string(), crate::phrase::Slot::text(material))],
                     ));
                 }
-                if zone.features.contains(&ZoneFeature::ChlorineBleach) {
+                if zone.features.contains(&ZoneFeature::ChlorineBleach) && zone.material != "carbon"
+                {
+                    out.push(Phrase::new(
+                        "look.electrode-positive-chlorine-metal",
+                        "at the positive {material} electrode a local acidic chlorine/bleach zone forms: chlorine bubbles form at the surface, and damp litmus pressed there turns red in places before fading pale",
+                        vec![("material".to_string(), crate::phrase::Slot::term("species", material))],
+                    ));
+                } else if zone.features.contains(&ZoneFeature::ChlorineBleach) {
                     out.push(Phrase::bare(
                         "look.electrode-positive-chlorine",
                         "at the positive carbon electrode a local acidic chlorine/bleach zone forms: chlorine bubbles form at the surface, and damp litmus pressed there turns red in places before fading pale",
@@ -1193,7 +1391,15 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
                         "a brown elemental-iodine zone forms at the positive electrode",
                     ));
                 }
-                if zone.features.contains(&ZoneFeature::FerricyanideOxidised) {
+                if zone.features.contains(&ZoneFeature::FerricyanideOxidised)
+                    && zone.material != "carbon"
+                {
+                    out.push(Phrase::new(
+                        "look.electrode-positive-ferricyanide-metal",
+                        "a yellow-green tint spreads from the positive {material} electrode where hexacyanoferrate(II) is oxidised to hexacyanoferrate(III)",
+                        vec![("material".to_string(), crate::phrase::Slot::term("species", material))],
+                    ));
+                } else if zone.features.contains(&ZoneFeature::FerricyanideOxidised) {
                     out.push(Phrase::bare(
                         "look.electrode-positive-ferricyanide",
                         "a bluish shimmer appears around the positive carbon electrode where hexacyanoferrate(II) is oxidised to hexacyanoferrate(III), and the liquid glows softly",

@@ -1,0 +1,197 @@
+//! Standard enthalpies of formation, one lookup for every heat by Hess's law.
+//!
+//! [`FORMATION_ENTHALPIES`] holds dissolved species, gases and the elements;
+//! solids and liquids of the bulk registry bring their own value (column
+//! `dhf`). Each number is a single cited fact. Only values of one evaluation
+//! may be combined, since the evaluations differ by several kJ/mol for the
+//! same ion (Al3+: -531 in the NBS tables, -538.4 in CODATA), so the table
+//! and the `dhf` column both follow the NBS tables. The sugars are the one
+//! exception, and their combustion heat dwarfs the difference.
+
+use crate::species::{self, Phase};
+
+/// A standard enthalpy of formation at 298.15 K.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FormationEnthalpy {
+    pub species: &'static str,
+    pub phase: Phase,
+    pub kj_per_mol: f64,
+    pub source: &'static str,
+}
+
+const NBS: &str = "NBS Tables of Chemical Thermodynamic Properties, doi:10.18434/M32124";
+const ELEMENT: &str = "zero: the element in its reference state";
+
+const fn row(
+    species: &'static str,
+    phase: Phase,
+    kj_per_mol: f64,
+    source: &'static str,
+) -> FormationEnthalpy {
+    FormationEnthalpy {
+        species,
+        phase,
+        kj_per_mol,
+        source,
+    }
+}
+
+const fn aq(species: &'static str, kj_per_mol: f64) -> FormationEnthalpy {
+    row(species, Phase::Aqueous, kj_per_mol, NBS)
+}
+
+pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
+    row(
+        crate::kinetics::PROTON,
+        Phase::Aqueous,
+        0.0,
+        "zero by the aqueous-ion convention",
+    ),
+    row("water", Phase::Liquid, -285.830, NBS),
+    aq("OH-", -229.994),
+    aq("H2O2", -191.17),
+    // Cations.
+    aq("Li+", -278.49),
+    aq("Na+", -240.12),
+    aq("K+", -252.38),
+    aq("NH4+", -132.51),
+    aq("Mg+2", -466.85),
+    aq("Ca+2", -542.83),
+    aq("Sr+2", -545.80),
+    aq("Ba+2", -537.64),
+    aq("Al+3", -531.0),
+    aq("Mn+2", -220.75),
+    aq("Fe+2", -89.1),
+    aq("Fe+3", -48.5),
+    aq("Co+2", -58.2),
+    aq("Ni+2", -54.0),
+    aq("Cu+2", 64.77),
+    aq("Ag+", 105.579),
+    aq("Zn+2", -153.89),
+    aq("Pb+2", -1.7),
+    // Anions.
+    aq("F-", -332.63),
+    aq("Cl-", -167.159),
+    aq("Br-", -121.55),
+    aq("I-", -55.19),
+    aq("HS-", -17.6),
+    aq("SO3-2", -635.5),
+    aq("SO4-2", -909.27),
+    aq("S2O3-2", -648.5),
+    aq("NO2-", -104.6),
+    aq("NO3-", -205.0),
+    aq("PO4-3", -1277.4),
+    aq("HPO4-2", -1292.14),
+    aq("H2PO4-", -1296.29),
+    aq("CO3-2", -677.14),
+    aq("HCO3-", -691.99),
+    aq("CH3COO-", -486.01),
+    aq("SCN-", 76.44),
+    aq("H3BO3", -1072.32),
+    aq("CrO4-2", -881.15),
+    aq("Cr2O7-2", -1490.3),
+    aq("MnO4-", -541.4),
+    aq("HSO3-", -626.22),
+    aq("Fe(CN)6-4", 455.6),
+    // Molecules in water. The bench books peroxide as a liquid even where it
+    // is a few percent of a solution, so it carries the dissolved value; the
+    // neat liquid is at -187.78.
+    row("H2O2", Phase::Liquid, -191.17, NBS),
+    aq("SO2", -322.980),
+    aq("I2", 22.6),
+    // Salts the ledger names whole although they are dissolved: the sum of
+    // their ions.
+    aq("KI", -307.57),
+    aq("KIO3", -473.6),
+    aq("NaHSO4", -1127.46),
+    // Salts of the core registry that no vendored database prices.
+    row("KI", Phase::Solid, -327.9, NBS),
+    row("KIO3", Phase::Solid, -501.37, NBS),
+    row("KNO2", Phase::Solid, -369.82, NBS),
+    row("NaNO2", Phase::Solid, -358.65, NBS),
+    row("NaNO3", Phase::Solid, -467.85, NBS),
+    row("Na2S", Phase::Solid, -364.8, NBS),
+    row("Na2SO3", Phase::Solid, -1100.8, NBS),
+    row("Na2S2O3", Phase::Solid, -1123.0, NBS),
+    row("NaHSO4", Phase::Solid, -1125.5, NBS),
+    row("Ba(OH)2", Phase::Solid, -944.7, NBS),
+    row("Cu(NO3)2", Phase::Solid, -302.9, NBS),
+    row("cobalt_nitrate_hexahydrate", Phase::Solid, -2211.2, NBS),
+    // Solids that kinetic rows form.
+    row("Fe2O3", Phase::Solid, -824.2, NBS),
+    row("Zn(OH)2", Phase::Solid, -642.2, "NBS tables, precipitated zinc hydroxide, doi:10.18434/M32124"),
+    row("Cu(OH)2", Phase::Solid, -449.8, NBS),
+    row("Prussian_blue", Phase::Solid, 1184.0, NBS),
+    // Gases and elements.
+    row("CO2", Phase::Gas, -393.509, NBS),
+    row("SO2", Phase::Gas, -296.830, NBS),
+    row("S", Phase::Solid, 0.0, ELEMENT),
+    row("Fe", Phase::Solid, 0.0, ELEMENT),
+    row("Cu", Phase::Solid, 0.0, ELEMENT),
+    row("Zn", Phase::Solid, 0.0, ELEMENT),
+    row("O2", Phase::Gas, 0.0, ELEMENT),
+    row("H2", Phase::Gas, 0.0, ELEMENT),
+    // The dissolved sugars carry the value of the CRYSTAL: their enthalpy of
+    // solution, a few kJ/mol against thousands, is neglected.
+    row(
+        "sucrose",
+        Phase::Aqueous,
+        -2221.2,
+        "crystal; Clarke & Stegeman 1939, NIST WebBook, https://webbook.nist.gov/cgi/cbook.cgi?ID=C57501&Mask=2",
+    ),
+    row(
+        "fructose",
+        Phase::Aqueous,
+        -1265.6,
+        "crystal; Clarke & Stegeman 1939 as evaluated by Cox & Pilcher 1970, NIST WebBook, https://webbook.nist.gov/cgi/cbook.cgi?ID=C57487&Mask=2",
+    ),
+];
+
+/// Standard enthalpy of formation of a species in a phase, kJ/mol, or `None`
+/// where no value is sourced.
+pub fn enthalpy_kj(key: &str, phase: Phase) -> Option<f64> {
+    if let Some(found) = FORMATION_ENTHALPIES
+        .iter()
+        .find(|row| row.species == key && row.phase == phase)
+    {
+        return Some(found.kj_per_mol);
+    }
+    species::lookup_key(key)
+        .filter(|data| data.standard_phase == phase)
+        .and_then(|_| crate::precision::formation_enthalpy_kj(key))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_row_names_a_registry_species_once() {
+        for (i, row) in FORMATION_ENTHALPIES.iter().enumerate() {
+            assert!(
+                row.species == crate::kinetics::PROTON
+                    || species::lookup_key(row.species).is_some(),
+                "{}",
+                row.species
+            );
+            assert!(
+                !FORMATION_ENTHALPIES[..i]
+                    .iter()
+                    .any(|other| other.species == row.species && other.phase == row.phase),
+                "{} twice",
+                row.species
+            );
+        }
+    }
+
+    /// Neutralisation, -55.84 kJ/mol, and the hydration of a crystal's ions.
+    #[test]
+    fn differences_of_the_table_are_measured_heats() {
+        let water = enthalpy_kj("water", Phase::Liquid).unwrap();
+        let hydroxide = enthalpy_kj("OH-", Phase::Aqueous).unwrap();
+        assert!((water - hydroxide + 55.84).abs() < 0.01);
+        assert_eq!(enthalpy_kj("NaI", Phase::Solid), Some(-287.78));
+        // A solid's value is not lent to its dissolved form.
+        assert_eq!(enthalpy_kj("NaI", Phase::Aqueous), None);
+    }
+}

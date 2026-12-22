@@ -1,10 +1,10 @@
-# C2000 T1–T7 model and data provenance record (2026-12-19)
+# corpus B T1–T7 model and data provenance record (2026-12-19)
 
-This record audits the public C2000 tranches T1–T7 for source traceability and
+This record audits the public corpus B tranches T1–T7 for source traceability and
 licence discipline. It is the central public inventory; the T6 and T7 bounded
 editorial tables remain authoritative for their own tranches in
-[c2000-t6-editorial-provenance.md](c2000-t6-editorial-provenance.md) and
-[c2000-t7-editorial-provenance.md](c2000-t7-editorial-provenance.md).
+[corpus-b-t6-editorial-provenance.md](corpus-b-t6-editorial-provenance.md) and
+[corpus-b-t7-editorial-provenance.md](corpus-b-t7-editorial-provenance.md).
 
 ## Summary of external data used
 
@@ -277,7 +277,7 @@ Files: `crates/kerotakis-registry-export/src/lib.rs`, `material.rs`,
 
 ### T6 — optics, indicators, luminescence and sensory observables
 
-Fully recorded in [c2000-t6-editorial-provenance.md](c2000-t6-editorial-provenance.md).
+Fully recorded in [corpus-b-t6-editorial-provenance.md](corpus-b-t6-editorial-provenance.md).
 No new external numerical data. The record inventories indicator hue words,
 optical depth, dilute iodine names, trace-water copper sulfate, copper
 carbonate-peroxide blue regime and homogeneous catalyst, Mn(II)/Fe(III)
@@ -288,7 +288,7 @@ is claimed.
 
 ### T7 — paper, chromatography, surfaces and inks
 
-Fully recorded in [c2000-t7-editorial-provenance.md](c2000-t7-editorial-provenance.md).
+Fully recorded in [corpus-b-t7-editorial-provenance.md](corpus-b-t7-editorial-provenance.md).
 No new external numerical data. The record inventories dry indicator strips,
 organic-ink charring, local paper drop sites, invisible copper-sulfate
 writing, editorial water-ethanol mobile-phase Rf values
@@ -391,7 +391,7 @@ promoted 43 already-matched clean-room records under the support grading rule
 and updated the shared CEA sealed-boundary disclosure (EN/DE/FR) so it no
 longer claims no thermal chemistry was committed when an explicit thermal
 route had already booked a phase change. See
-[c2000-partial-support-20261220.md](c2000-partial-support-20261220.md).
+[corpus-b-partial-support-20261220.md](corpus-b-partial-support-20261220.md).
 
 ### Generic-foundation support pass (2026-12-20)
 
@@ -405,7 +405,7 @@ CuO/ethanol from the withdrawn organic-solubility table into the declared
 inert-solid teaching rules (64 withdrawn + 1 editorial rows remain), and
 clarified that withdrawn-solubility warnings apply only to values or yields
 depending on the withdrawn dissolution. See
-[c2000-partial-support-20261220.md](c2000-partial-support-20261220.md).
+[corpus-b-partial-support-20261220.md](corpus-b-partial-support-20261220.md).
 
 ### Halogenated-polymer extension (2026-12-20)
 

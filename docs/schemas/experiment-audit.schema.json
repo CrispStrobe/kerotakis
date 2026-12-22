@@ -57,6 +57,8 @@
       "type": "object", "required": ["support"], "additionalProperties": false,
       "properties": {
         "support": { "enum": ["full", "partial", "none"] },
+        "basis": { "enum": ["predicted", "editorial", "scripted", null] },
+        "heldout": { "type": ["array", "null"], "items": { "type": "string" } },
         "library_match": { "type": ["string", "null"] },
         "script": { "type": ["string", "null"] },
         "binary": { "type": ["string", "null"] },

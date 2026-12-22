@@ -75,9 +75,9 @@
     "wateq4f": "hydration:minteq.v4:Al(OH)3"
   },
   "Ba(OH)2": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+    "minteq.v4": "formation",
+    "pitzer": "formation",
+    "wateq4f": "formation"
   },
   "BaCO3": {
     "minteq.v4": "routed",
@@ -160,9 +160,9 @@
     "wateq4f": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving"
   },
   "Cu(NO3)2": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "minteq.v4": "formation",
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+    "wateq4f": "formation"
   },
   "Cu(OH)2": {
     "minteq.v4": "reference:minteq.v4:Cu(OH)2",
@@ -310,9 +310,9 @@
     "wateq4f": "refused: the reviewed phase states an exact-zero enthalpy placeholder"
   },
   "KI": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "minteq.v4": "formation",
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+    "wateq4f": "formation"
   },
   "KIO3": {
     "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
@@ -325,9 +325,9 @@
     "wateq4f": "curated"
   },
   "KNO2": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "minteq.v4": "formation",
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+    "wateq4f": "formation"
   },
   "KNO3": {
     "minteq.v4": "reference:llnl.dat:Niter",
@@ -400,17 +400,17 @@
     "wateq4f": "curated"
   },
   "Na2S": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "minteq.v4": "formation",
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+    "wateq4f": "formation"
   },
   "Na2S2O3": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "minteq.v4": "formation",
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "Na2SO3": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "minteq.v4": "formation",
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
@@ -445,19 +445,19 @@
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "NaHSO4": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+    "minteq.v4": "formation",
+    "pitzer": "formation",
+    "wateq4f": "formation"
   },
   "NaNO2": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "minteq.v4": "formation",
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+    "wateq4f": "formation"
   },
   "NaNO3": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "minteq.v4": "formation",
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
-    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+    "wateq4f": "formation"
   },
   "NaOAc": {
     "minteq.v4": "curated",
@@ -645,7 +645,7 @@
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "cobalt_nitrate_hexahydrate": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "minteq.v4": "formation",
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },

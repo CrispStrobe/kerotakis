@@ -26,7 +26,7 @@ melt on their plateau.
 | batch3-diverse:th-004 | paraffin wax melting range; warning above it |
 | batch3-diverse:po-009 | PE / PP melting ranges; blend warning above them |
 
-Counts: boiling.no_data 201, boiling.reported 68, melting.no_data 168, melting.range 5, melting.reported 96.
+Counts: boiling.no_data 203, boiling.reported 68, melting.no_data 170, melting.range 5, melting.reported 96.
 
 ## Melting ranges
 
@@ -106,6 +106,7 @@ Counts: boiling.no_data 201, boiling.reported 68, melting.no_data 168, melting.r
 | CuO | solid | no_data | no_data | — |
 | CuS | solid | no_data | no_data | — |
 | CuSO4 | solid | decomposition 873.15 K | decomposition 873.15 K | literature/transition-points/CuSO4 |
+| F- | aqueous | no_data | no_data | — |
 | Fe | solid | melting 1811 K | boiling 3273 K | literature/transition-points/Fe |
 | Fe(CN)6-3 | aqueous | no_data | no_data | — |
 | Fe(CN)6-4 | aqueous | no_data | no_data | — |
@@ -158,6 +159,7 @@ Counts: boiling.no_data 201, boiling.reported 68, melting.no_data 168, melting.r
 | KNO3 | solid | melting 610 K | no_data | literature/transition-points/KNO3 |
 | KOH | solid | melting 673 K | boiling 1600 K | literature/transition-points/KOH |
 | KSCN | aqueous | no_data | no_data | — |
+| Li+ | aqueous | no_data | no_data | — |
 | Mg | solid | melting 922 K | boiling 1383 K | literature/transition-points/Mg |
 | Mg(OH)2 | solid | no_data | no_data | — |
 | Mg+2 | aqueous | no_data | no_data | — |

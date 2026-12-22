@@ -49,6 +49,7 @@ const COMPOSERS: &[(&str, &str)] = &[
         include_str!("../src/nitrogen_oxides.rs"),
     ),
     ("haloform.rs", include_str!("../src/haloform.rs")),
+    ("dry_reactions.rs", include_str!("../src/dry_reactions.rs")),
     (
         "nitrate_decomposition.rs",
         include_str!("../src/nitrate_decomposition.rs"),
@@ -57,6 +58,7 @@ const COMPOSERS: &[(&str, &str)] = &[
         "sulfide_synthesis.rs",
         include_str!("../src/sulfide_synthesis.rs"),
     ),
+    ("permanganate.rs", include_str!("../src/permanganate.rs")),
     (
         "potential_redox.rs",
         include_str!("../src/potential_redox.rs"),
@@ -254,6 +256,10 @@ fn phrase_arguments(mut rest: &str) -> Option<(String, String)> {
             // its key or mistaking the next English literal for that key.
             "kerotakis_core::family::UNNAMEABLE_PRODUCT" | "UNNAMEABLE_PRODUCT" => (
                 kerotakis_core::family::UNNAMEABLE_PRODUCT.to_string(),
+                after,
+            ),
+            "BRINE_RETAINED_AT_BOUNDARY" => (
+                kerotakis_core::solve::BRINE_RETAINED_AT_BOUNDARY.to_string(),
                 after,
             ),
             _ if argument.contains('(')

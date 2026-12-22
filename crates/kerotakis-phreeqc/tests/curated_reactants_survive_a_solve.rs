@@ -191,17 +191,13 @@ const KNOWN_UNREACHABLE: &[(&str, &str)] = &[
         "indigo carmine + NaOCl → isatin sulfonate + NaCl",
         "covered: the `indigo carmine + ClO⁻` row fires in its place.",
     ),
-    // The three C2000 high-temperature/dry rows below name the shelf
+    // The two corpus B high-temperature/dry rows below name the shelf
     // reagents NaHSO4 and NH4Cl. The hot step fires them before the aqueous
     // tail books the salt as Na+/SO4-2 or NH3/NH4+/Cl-, which is why the
     // clean-room experiments work in their addition order. A fully
     // pre-dissolved order is not claimed: the readback has already renamed
     // the acidic reagent and no reviewed ionic sibling replaces the hot
     // dry-solid Harber-like extraction here.
-    (
-        "NaCl + NaHSO₄ → HCl↑ + Na₂SO₄",
-        "covered in the hot dry order: fires on the step where NaHSO4 is added; after a full aqueous solve the readback books it as Na+/SO4-2, and no ionic sibling is claimed for that order.",
-    ),
     (
         "Fe₂O₃ + 6 NaHSO₄ → 2 Fe³⁺ + 6 Na⁺ + 6 SO₄²⁻ + 3 H₂O",
         "covered in the hot dry/fusion order: fires on the NaHSO4 addition step; a pre-solved NaHSO4 solution is booked as Na+/SO4-2 before the oxide arrives, which is outside the dry ash extraction protocol.",

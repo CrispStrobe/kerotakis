@@ -183,12 +183,12 @@ fn legacy_e110_phase_failure_is_inside_the_ethanol_switch_gap() {
     );
     assert!((below / ATMOSPHERE_KPA - 1.0).abs() > 1e-8);
     assert!((above / ATMOSPHERE_KPA - 1.0).abs() > 1e-8);
-    eprintln!("E110 legacy first failed x={x:?}; switch pressures={below},{above} kPa");
+    eprintln!("still root legacy first failed x={x:?}; switch pressures={below},{above} kPa");
     let repaired = bubble_point_with(&[ETHANOL, WATER], &x, ATMOSPHERE_KPA, |tk| {
         let (ge, gw) = ethanol_water_activity_pair(x, tk);
         vec![ge, gw]
     })
-    .expect("joined correlation must supply the captured missing E110 root");
+    .expect("joined correlation must supply the captured missing still root");
     assert!((79.65..=80.0).contains(&repaired.t_celsius));
 }
 
@@ -200,20 +200,35 @@ fn ordinary_binary_cuts_cross_overlap_but_real_domain_exit_still_refuses() {
                 .expect("ordinary complete cut must cross the numerical join");
         assert!(((cut.water_over + cut.ethanol_over) / 0.1 - 1.0).abs() < 1e-8);
         assert!(cut.water_over > 0.0 && cut.ethanol_over > 0.0);
-        assert!(ethanol_water_bubble_point(0.5, 150.0).is_some());
+        // At 900 kPa the pot leaves ethanol's fitted range (152 °C) on its way
+        // to the boiling point of water (175 °C).
+        assert!(ethanol_water_bubble_point(0.5, 900.0).is_some());
         assert_eq!(
-            ethanol_water_still_checked(0.5, 0.5, StillTake::Fraction(0.99), stages, 150.0),
+            ethanol_water_still_checked(0.5, 0.5, StillTake::Fraction(0.99), stages, 900.0),
             Err(StillError::PhaseEvaluation)
         );
+        // At 150 kPa the whole pot stays inside both fits.
+        let pressed =
+            ethanol_water_still_checked(0.5, 0.5, StillTake::Fraction(0.5), stages, 150.0)
+                .expect("water boils at 111 °C, inside its fit");
+        assert!(((pressed.water_over + pressed.ethanol_over) / 0.5 - 1.0).abs() < 1e-8);
+        // A cut down to the last per cent fails the same way at both
+        // pressures: the ethanol left is too little to add to the condensate.
+        for pressure in [ATMOSPHERE_KPA, 150.0] {
+            assert_eq!(
+                ethanol_water_still_checked(0.5, 0.5, StillTake::Fraction(0.99), stages, pressure),
+                Err(StillError::UnrepresentableCondensate)
+            );
+        }
     }
-    let e110 = ethanol_water_still_checked(
+    let still = ethanol_water_still_checked(
         5.534276991396059,
         0.34252968373526665,
         StillTake::Fraction(0.1),
         4,
         ATMOSPHERE_KPA,
     );
-    eprintln!("E110 with joined correlation: {e110:?}");
+    eprintln!("still root with joined correlation: {still:?}");
     // Exploratory downstream owner; no complete-cut prediction is made here.
-    assert_ne!(e110, Err(StillError::PhaseEvaluation));
+    assert_ne!(still, Err(StillError::PhaseEvaluation));
 }

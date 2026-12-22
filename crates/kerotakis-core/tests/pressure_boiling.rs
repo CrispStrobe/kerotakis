@@ -132,10 +132,34 @@ fn lowering_the_pressure_makes_water_boil_sooner() {
 }
 
 #[test]
+fn water_boils_hotter_under_pressure() {
+    let mut bench = water_bench(5.55);
+    step(
+        &mut bench,
+        Operator::Regulate {
+            vessel: VesselId(0),
+            pressure: Pascal(200_000.0),
+            initial_volume: Liters(1.0),
+        },
+    );
+    let events = step(
+        &mut bench,
+        Operator::Heat {
+            vessel: VesselId(0),
+            energy: Joules(60_000.0),
+            source: None,
+        },
+    );
+    let celsius = boiled_at_k(&events).expect("60 kJ passes 120 °C") - 273.15;
+    // IAPWS SR1-86 puts water's boiling point at 200 kPa at 120.2 °C.
+    assert!((celsius - 120.2).abs() < 0.2, "{celsius:.3} °C");
+    let (route, _, _) = routing(&events).expect("a routing event");
+    assert_eq!(route, BoilingRoute::ClearedCorrelation);
+}
+
+#[test]
 fn a_pressure_above_the_cleared_window_is_named_and_not_extrapolated() {
-    // th-020's shape. Water's shipped Antoine fit stops at 100 °C, which is
-    // to say at one atmosphere, so a sealed vessel whose air has warmed past
-    // that is already outside it. The honest answer is the curated boiling
+    // Water's shipped fits stop at 200 °C, 1555 kPa. Above that the honest answer is the curated boiling
     // point plus a statement that the pressure was not modelled — and that
     // statement is exactly what makes this different from the silence the
     // bench used to keep.
@@ -144,7 +168,7 @@ fn a_pressure_above_the_cleared_window_is_named_and_not_extrapolated() {
         &mut bench,
         Operator::Regulate {
             vessel: VesselId(0),
-            pressure: Pascal(200_000.0),
+            pressure: Pascal(2_000_000.0),
             initial_volume: Liters(1.0),
         },
     );
@@ -276,4 +300,64 @@ fn the_solvent_reaches_its_parameters_through_the_registry_inchikey() {
     let data = species::lookup(&SpeciesId::new("water")).expect("registry water");
     assert_eq!(row.identity.inchikey, data.inchikey);
     assert!(row.saturation_model().is_some());
+}
+
+fn sealed_and_heated(volume_l: f64, joules: &[f64]) -> (kerotakis_core::Bench, Vec<Event>) {
+    let mut bench = water_bench(5.55);
+    step(
+        &mut bench,
+        Operator::Seal {
+            vessel: VesselId(0),
+            headspace_volume: Liters(volume_l),
+        },
+    );
+    let mut events = Vec::new();
+    for energy in joules {
+        events.extend(step(
+            &mut bench,
+            Operator::Heat {
+                vessel: VesselId(0),
+                energy: Joules(*energy),
+                source: None,
+            },
+        ));
+    }
+    (bench, events)
+}
+
+fn water_in(bench: &kerotakis_core::Bench, phase: Phase) -> f64 {
+    bench.vessels[0]
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == "water" && p.phase == phase)
+        .map(|p| p.moles.0)
+        .sum()
+}
+
+#[test]
+fn a_closed_vessel_boils_only_until_its_steam_holds_the_water() {
+    let (bench, _) = sealed_and_heated(0.5, &[36_000.0]);
+    let vessel = &bench.vessels[0];
+    let steam = water_in(&bench, Phase::Gas);
+    let celsius = vessel.temperature.0 - 273.15;
+    assert!(
+        steam > 0.0 && celsius > 100.0,
+        "{steam} mol at {celsius} °C"
+    );
+    let pressure = steam * 8.314_462_618 * vessel.temperature.0 / 0.5;
+    let held = kerotakis_core::states::solvent_row()
+        .unwrap()
+        .saturation_pressure_kpa(celsius)
+        .unwrap();
+    assert!((pressure / held - 1.0).abs() < 0.01, "{pressure} {held}");
+    let water = steam + water_in(&bench, Phase::Liquid);
+    assert!((water - 5.55).abs() < 1e-9, "water is conserved: {water}");
+}
+
+#[test]
+fn heating_a_closed_vessel_in_steps_ends_where_one_step_does() {
+    let (one, _) = sealed_and_heated(0.5, &[38_000.0]);
+    let (many, _) = sealed_and_heated(0.5, &[34_000.0, 2_000.0, 1_000.0, 1_000.0]);
+    let apart = one.vessels[0].temperature.0 - many.vessels[0].temperature.0;
+    assert!(apart.abs() < 0.2, "{apart} K apart");
 }

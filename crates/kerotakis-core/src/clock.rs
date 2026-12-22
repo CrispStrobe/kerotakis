@@ -32,6 +32,9 @@ pub struct ClockContext {
     /// Reactions owned by a configured higher-fidelity engine for this same
     /// interval. Curated kinetics must never mutate them a second time.
     pub excluded_kinetic_reactions: Vec<String>,
+    /// Set by the kinetics clock when it exchanged heat with the room itself.
+    /// The ambient clock then owns only the rest of the interval.
+    pub room_heat_booked: std::cell::Cell<Option<crate::kinetics::RoomHeat>>,
 }
 
 /// One slow engine. `advance` moves the vessel by `seconds` and appends
@@ -387,17 +390,41 @@ impl Clock for CuratedKineticsClock {
                 }
             }
         }
+        for reason in crate::permanganate::notices(vessel) {
+            events.push(Event::not_modeled(
+                vessel.id,
+                crate::ops::NotModelledCause::ModelBoundary,
+                reason,
+            ));
+        }
         // H6: every gas a rate law writes is collected here, before any
         // narration branch can `continue`, and resolved at the open
         // boundary after the reactions are told.
         let mut gas_made: Vec<(SpeciesId, f64)> = Vec::new();
-        for (reaction, moles) in crate::kinetics::advance_with_context_thermally_coupled_excluding(
-            vessel,
-            seconds,
-            ctx.kinetic,
-            &ctx.excluded_kinetic_reactions,
-            events,
-        )? {
+        let oxygen = SpeciesId::new("O2");
+        let oxygen_before = vessel.moles_of(&oxygen).0;
+        let mut oxygen_drawn = 0.0;
+        let mut oxygen_change = 0.0;
+        let (advanced, room_heat) =
+            crate::kinetics::advance_with_context_thermally_coupled_excluding(
+                vessel,
+                seconds,
+                ctx.kinetic,
+                &ctx.excluded_kinetic_reactions,
+                events,
+            )?;
+        ctx.room_heat_booked.set(room_heat);
+        for (reaction, moles) in advanced {
+            let oxygen_term: f64 = reaction
+                .stoichiometry
+                .iter()
+                .filter(|term| term.species == "O2")
+                .map(|term| term.coefficient * moles.0)
+                .sum();
+            oxygen_change += oxygen_term;
+            if crate::kinetics::room_supplies(vessel, reaction) {
+                oxygen_drawn -= oxygen_term;
+            }
             for gas in reaction
                 .products()
                 .filter(|term| term.phase == crate::species::Phase::Gas)
@@ -419,8 +446,7 @@ impl Clock for CuratedKineticsClock {
                 }
             }
             // A rate law whose heat is not priced still makes its gas: the
-            // narration of the gas must not hang on the heat (the iron and
-            // zinc acid-dissolution rows price no heat).
+            // narration of the gas must not hang on the heat.
             if moles.0 >= crate::OBSERVABLE_MOLES
                 && crate::reaction_heat::kinetic_heat_released_j(reaction, moles.0).is_none()
             {
@@ -506,6 +532,16 @@ impl Clock for CuratedKineticsClock {
                         .unwrap_or_else(|| c.species.to_string())
                 }),
                 activation_energy: ea,
+            });
+        }
+        // Oxygen the ledger did not hold came in from the room.
+        let from_room = (vessel.moles_of(&oxygen).0 - oxygen_before - oxygen_change)
+            .clamp(0.0, oxygen_drawn.max(0.0));
+        if from_room >= crate::OBSERVABLE_MOLES {
+            events.push(Event::GasAbsorbed {
+                vessel: vessel.id,
+                species: oxygen,
+                moles: Moles(from_room),
             });
         }
         events.extend(crate::volatility::settle_open_vessel_gas(vessel, &gas_made));
@@ -1048,7 +1084,7 @@ fn ambient_thermal_mass_between(vessel: &Vessel, to: f64) -> f64 {
 /// transition temperature takes every joule as latent heat and does not
 /// move the thermometer at all — which is the whole reason dry ice in a
 /// beaker is not simply a beaker that warms up.
-fn crosses_a_paid_transition(vessel: &Vessel, from: f64, room: f64) -> bool {
+pub(crate) fn crosses_a_paid_transition(vessel: &Vessel, from: f64, room: f64) -> bool {
     let (lo, hi) = if from <= room {
         (from, room)
     } else {
@@ -1617,9 +1653,15 @@ impl Clock for AmbientClock {
         &self,
         vessel: &mut Vessel,
         seconds: f64,
-        _ctx: &ClockContext,
+        ctx: &ClockContext,
         events: &mut Vec<Event>,
     ) -> Result<(), IntegrationError> {
+        // Another clock may have heated the vessel since (a flame, a decay);
+        // then the whole interval is the room's again.
+        let seconds = match ctx.room_heat_booked.get() {
+            Some(booked) if vessel.temperature.0 == booked.left_at_k => seconds - booked.seconds,
+            _ => seconds,
+        };
         if seconds <= 0.0 {
             return Ok(());
         }
@@ -1815,27 +1857,26 @@ pub(crate) fn settle_vessel_under_gravity(
 }
 
 /// One `GasProduced` per gaseous product of a rate law that advanced.
+/// `extent` counts turns of the written equation, so each gas is its own
+/// coefficient times that: sixty CO2 per turn is sixty times the extent.
 fn push_gas_produced(
     events: &mut Vec<Event>,
     vessel: crate::VesselId,
     reaction: &crate::kinetics::KineticReaction<'_>,
-    moles: crate::Moles,
+    extent: crate::Moles,
     seconds: f64,
 ) {
     for gas in reaction
         .products()
         .filter(|term| term.phase == crate::species::Phase::Gas)
     {
+        let made = crate::Moles(gas.coefficient * extent.0);
         events.push(Event::GasProduced {
             vessel,
             reaction: reaction.id.to_string(),
             species: SpeciesId::new(gas.species),
-            moles,
-            rate_moles_per_second: if seconds > 0.0 {
-                moles.0 / seconds
-            } else {
-                0.0
-            },
+            moles: made,
+            rate_moles_per_second: if seconds > 0.0 { made.0 / seconds } else { 0.0 },
         });
     }
 }
@@ -1843,6 +1884,43 @@ fn push_gas_produced(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every gas of every rate law is reported at its own coefficient, not at
+    /// the reaction extent.
+    #[test]
+    fn gas_reports_scale_with_the_coefficient() {
+        let mut seen_other_than_one = false;
+        for reaction in crate::kinetics::REGISTRY {
+            let mut events = Vec::new();
+            push_gas_produced(
+                &mut events,
+                crate::VesselId(1),
+                reaction,
+                crate::Moles(1e-3),
+                10.0,
+            );
+            for event in events {
+                let Event::GasProduced {
+                    species,
+                    moles,
+                    rate_moles_per_second,
+                    ..
+                } = event
+                else {
+                    panic!("only gas reports here");
+                };
+                let n: f64 = reaction
+                    .products()
+                    .filter(|t| t.phase == crate::species::Phase::Gas && t.species == species.0)
+                    .map(|t| t.coefficient)
+                    .sum();
+                assert!((moles.0 - n * 1e-3).abs() < 1e-15, "{}", reaction.id);
+                assert!((rate_moles_per_second - n * 1e-4).abs() < 1e-15);
+                seen_other_than_one |= n != 1.0;
+            }
+        }
+        assert!(seen_other_than_one, "no row exercises the coefficient");
+    }
 
     /// The order is physics, not history: pinned so that a new clock is
     /// placed on purpose and a reordering is a reviewed change.

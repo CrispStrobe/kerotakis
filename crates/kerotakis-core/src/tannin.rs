@@ -1,4 +1,4 @@
-//! Bounded tea/apple tannin observations for the C1000 experiments.
+//! Bounded tea/apple tannin observations for the corpus A experiments.
 //!
 //! This is a qualitative classroom observable, not a tannin speciation
 //! model. The unresolved remainder of the tea and apple-juice recipes is

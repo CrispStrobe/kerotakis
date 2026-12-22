@@ -181,6 +181,11 @@ CC BY 4.0 (Zenodo doi:10.5281/zenodo.6951) and may be used with attribution.
 5. **Typical-experiment sweep.** Run classroom reactions through `kero run` (neutralisation heat, hot/cold
    packs, metals in acid, displacement, AgCl/BaSO4/PbI2, limewater, vinegar + soda, chalk + acid,
    permanganate colour, ethanol burning, boiling) and fix what is off, generically.
+   The [2026-12-06 corpus replay](STATUS.md#classroom-sweep-2026-12-06) met 14 of
+   15 forecasts. For zinc in sulfuric acid (`e09`), seek a quantitative time
+   series with specified zinc surface or particle geometry and solution
+   conditions. Splitting the original wait into shorter steps preserved the
+   yield gap, so this is a rate-model coverage gap.
 6. **Typical-experiment sweep, findings 2026-11-12** (15 classroom reactions through `kero run`, Kaggle cx):
    neutralisation (+5.3 K, +6.6 K, pH 6.75), hot pack (+19.9 K), cold pack (-6.2 K), AgCl/BaSO4/PbI2,
    limewater, chalk + acid, permanganate (A525 = 0.334) and Zn/Mg + HCl H2 yields are right. Gaps:

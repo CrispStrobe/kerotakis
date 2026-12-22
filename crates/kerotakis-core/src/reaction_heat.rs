@@ -40,24 +40,27 @@ pub struct KineticHeat {
     pub source: &'static str,
 }
 
-/// Every curated kinetic reaction that releases heat. A kinetic row with a
-/// reaction heat anywhere else is a bypass, and the audit test fails on it.
-pub const KINETIC_HEATS: &[KineticHeat] = &[
-    KineticHeat {
-        reaction: "peroxide-decomposition",
-        released_j: 98_200.0,
-        basis: HeatBasis::PerMoleOf("H2O2"),
-        source: "Approximately 98.2 kJ released per mole of H2O2 consumed at 25 °C. \
+/// Reference heats entered by hand. Every other curated kinetic reaction
+/// takes its heat from [`crate::formation`]. A kinetic row with a reaction
+/// heat anywhere else is a bypass.
+pub const KINETIC_HEATS: &[KineticHeat] = &[KineticHeat {
+    reaction: "peroxide-decomposition",
+    released_j: 98_200.0,
+    basis: HeatBasis::PerMoleOf("H2O2"),
+    source: "Approximately 98.2 kJ released per mole of H2O2 consumed at 25 °C. \
                  NIST TN2126, Table 4-4(1), reports 98.48 ± 0.79 kJ/mol for liquid H2O2; \
                  solution mixing and temperature corrections remain absent (PR #850).",
-    },
-    KineticHeat {
-        reaction: "permanganate-sucrose",
-        released_j: 5_600_000.0,
-        basis: HeatBasis::PerMoleOf("sucrose"),
-        source: "Bounded classroom exothermic estimate 5600 kJ per mole of sucrose oxidised, same order as sucrose combustion; carried from the existing thermal_chemistry teaching route, not a measured calorimetric enthalpy for acidic permanganate oxidation",
-    },
-];
+}];
+
+/// Reaction enthalpy per extent of the written equation at 298.15 K, J, by
+/// Hess's law; `None` when any participant has no formation enthalpy here.
+/// Negative is exothermic, the opposite sign of this module's `released_j`.
+pub fn reaction_enthalpy_j(reaction: &KineticReaction<'_>) -> Option<f64> {
+    reaction.stoichiometry.iter().try_fold(0.0, |sum, term| {
+        let formation = crate::formation::enthalpy_kj(term.species, term.phase)?;
+        Some(sum + term.coefficient * formation * 1000.0)
+    })
+}
 
 /// `|coefficient|` of `species` in a stoichiometry, summed over its terms.
 pub fn coefficient_of(reaction: &KineticReaction<'_>, species: &str) -> Option<f64> {
@@ -83,13 +86,16 @@ pub fn released_per_extent_j(
     }
 }
 
-/// The heat a curated kinetic reaction released over `extent`, J, or `None`
-/// for a reaction that carries no reference heat.
+/// The heat a curated kinetic reaction released over `extent`, J: a
+/// reference heat of [`KINETIC_HEATS`] where one is entered, else Hess's law
+/// over the written equation. `None` when a participant has no formation
+/// enthalpy, so that the heat is reported as missing instead of as zero.
 pub fn kinetic_heat_released_j(reaction: &KineticReaction<'_>, extent: f64) -> Option<f64> {
-    let row = KINETIC_HEATS
-        .iter()
-        .find(|row| row.reaction == reaction.id)?;
-    Some(released_per_extent_j(reaction, row.released_j, row.basis)? * extent)
+    let per_extent = match KINETIC_HEATS.iter().find(|row| row.reaction == reaction.id) {
+        Some(row) => released_per_extent_j(reaction, row.released_j, row.basis)?,
+        None => -reaction_enthalpy_j(reaction)?,
+    };
+    Some(per_extent * extent)
 }
 
 /// Heat released by burning `fuel_moles` of a curated fuel, J. The fuel's
@@ -131,24 +137,30 @@ pub struct HeatRow {
 /// returned with a NaN per-extent heat, which the audit test rejects.
 pub fn audit() -> Vec<HeatRow> {
     let mut rows = Vec::new();
-    for heat in KINETIC_HEATS {
-        let reaction = kinetics::lookup(heat.reaction);
-        let (basis, coefficient) = match heat.basis {
-            HeatBasis::PerExtent => ("extent".to_string(), Some(1.0)),
-            HeatBasis::PerMoleOf(s) => (
-                format!("mol {s}"),
-                reaction.and_then(|r| coefficient_of(r, s)),
-            ),
+    for reaction in kinetics::REGISTRY {
+        let by_hand = KINETIC_HEATS.iter().find(|row| row.reaction == reaction.id);
+        let (basis, coefficient, reference_j) = match by_hand {
+            Some(heat) => match heat.basis {
+                HeatBasis::PerExtent => ("extent".to_string(), 1.0, heat.released_j),
+                HeatBasis::PerMoleOf(s) => (
+                    format!("mol {s}"),
+                    coefficient_of(reaction, s).unwrap_or(f64::NAN),
+                    heat.released_j,
+                ),
+            },
+            None => match reaction_enthalpy_j(reaction) {
+                Some(enthalpy) => ("extent".to_string(), 1.0, -enthalpy),
+                None => continue,
+            },
         };
-        let coefficient = coefficient.unwrap_or(f64::NAN);
         rows.push(HeatRow {
             family: "kinetics".to_string(),
-            id: heat.reaction.to_string(),
-            equation: reaction.map_or_else(String::new, |r| r.equation.to_string()),
+            id: reaction.id.to_string(),
+            equation: reaction.equation.to_string(),
             basis,
             coefficient,
-            reference_j: heat.released_j,
-            per_extent_j: heat.released_j * coefficient,
+            reference_j,
+            per_extent_j: reference_j * coefficient,
         });
     }
     for fuel in crate::combustion::FUELS {
@@ -204,6 +216,21 @@ mod tests {
         assert!((q - 0.01 * 98_200.0).abs() < 1e-6, "{q}");
     }
 
+    /// Hess's law against numbers worked out by hand from the same tables:
+    /// per mole of sugar, 6682.75 kJ and 3329.29 kJ released.
+    #[test]
+    fn formation_enthalpies_give_the_heat_of_the_written_equation() {
+        for (id, sugar, expected_kj) in [
+            ("permanganate-sucrose", "sucrose", 6682.75),
+            ("permanganate-fructose", "fructose", 3329.29),
+        ] {
+            let r = kinetics::lookup(id).expect("curated");
+            let moles = coefficient_of(r, sugar).unwrap();
+            let per_mole = kinetic_heat_released_j(r, 1.0 / moles).unwrap() / 1000.0;
+            assert!((per_mole - expected_kj).abs() < 0.01, "{id}: {per_mole}");
+        }
+    }
+
     /// Negative: a basis participant absent from the equation does not
     /// silently default to coefficient one.
     #[test]
@@ -216,20 +243,48 @@ mod tests {
         );
     }
 
-    /// Boundary: a curated kinetic reaction WITHOUT a reference heat releases
-    /// none rather than borrowing another row's.
+    /// A row is priced from its own equation when every participant is known,
+    /// and refuses the sum, instead of counting zero, when one is not.
     #[test]
-    fn a_kinetic_row_without_a_reference_heat_releases_none() {
-        for reaction in kinetics::REGISTRY {
-            if KINETIC_HEATS.iter().any(|h| h.reaction == reaction.id) {
-                continue;
-            }
-            assert!(
-                kinetic_heat_released_j(reaction, 1.0).is_none(),
-                "{}",
-                reaction.id
-            );
+    fn a_kinetic_row_is_priced_exactly_when_its_participants_are_known() {
+        let unpriced: Vec<&str> = kinetics::REGISTRY
+            .iter()
+            .filter(|r| kinetic_heat_released_j(r, 1.0).is_none())
+            .map(|r| r.id)
+            .collect();
+        // No formation enthalpy: melanin and its oxidation product, iron(II)
+        // hydroxide, and iron(II) ferrocyanide.
+        assert_eq!(
+            unpriced,
+            [
+                "peroxide-melanin-bleach",
+                "iron-two-hydroxide-air-oxidation",
+                "iron-two-ferrocyanide-air-oxidation",
+            ]
+        );
+        // kJ per extent, worked out by hand from the tables.
+        for (id, expected) in [
+            ("zinc-acid-dissolution", 153.89),
+            ("iron-acid-dissolution", 89.1),
+            ("iron-corrosion", 1648.4),
+            ("thiosulfate-acid", -65.84),
+            ("iodide-peroxide-clock", 247.51),
+        ] {
+            let r = kinetics::lookup(id).expect("curated");
+            let heat = kinetic_heat_released_j(r, 1.0).unwrap() / 1000.0;
+            assert!((heat - expected).abs() < 0.01, "{id}: {heat}");
         }
+    }
+
+    /// The heat entered by hand for peroxide belongs to the neat liquid. The
+    /// dissolved molecule gives 94.7 kJ/mol; the gap is kept visible here.
+    #[test]
+    fn the_hand_entered_peroxide_heat_differs_from_the_dissolved_one() {
+        let r = kinetics::lookup("peroxide-decomposition").expect("curated");
+        let derived = -reaction_enthalpy_j(r).unwrap() / 2000.0;
+        assert!((derived - 94.66).abs() < 0.01, "{derived}");
+        let entered = kinetic_heat_released_j(r, 0.5).unwrap() / 1000.0;
+        assert!((entered / derived - 1.037).abs() < 0.001, "{entered}");
     }
 
     /// Every heat-carrying row resolves its basis against its own equation

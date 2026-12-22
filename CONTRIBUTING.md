@@ -85,8 +85,9 @@ external data file must include:
       non-distributed by construction: putting a licence there is not a claim
       that it may ship.
 - [ ] **Licence on the allowlist**: MIT, Apache-2.0, BSD-2/3-Clause, CC0, ISC,
-      Zlib, or USGS User Rights Notice for runtime sources. LGPL and copyleft
-      sources are build-only.
+      Zlib, or USGS User Rights Notice for runtime sources. LGPL may
+      ship in native builds behind a feature that wasm and app-store builds
+      leave off. GPL, third-party AGPL and non-commercial sources are build-only.
 - [ ] **`cargo deny check` passes** after the addition.
 - [ ] **`tools/provenance-lint.sh` passes** with the new checksums.
 - [ ] **Attribution text** in NOTICE if the source ships in binaries.

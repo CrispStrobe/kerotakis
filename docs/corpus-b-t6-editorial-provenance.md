@@ -1,4 +1,4 @@
-# C2000 T6 bounded-editorial provenance record (2026-12-18)
+# corpus B T6 bounded-editorial provenance record (2026-12-18)
 
 This tranche adds optics, indicator, luminescence and sensory observables
 without importing any new external numerical data. No entry was added to

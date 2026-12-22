@@ -168,7 +168,7 @@ AUD-01/AUD-02/VAL-01 must not edit native reconstruction concurrently. NUM-02/NU
 
 ## DATA-02 — Calibrate one dissolved-density/volume domain
 
-**Start:** density/volume instruments, species property defaults and the E129 qualification.
+**Start:** density/volume instruments, species property defaults and the remaining density qualification.
 
 **Do:** choose one dilute aqueous salt and a bounded temperature/concentration range. Obtain reviewed solution density or partial-volume data; solid density and water defaults are not substitutes. Specify mixture law, uncertainty and refusal/extrapolation behavior before fitting. Keep calibration points separate from holdout data.
 

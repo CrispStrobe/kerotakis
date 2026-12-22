@@ -293,7 +293,39 @@ const HALIDE_RESIDUE: &[&str] = &["Cl", "Br", "I", "F"];
 /// Each row is (registry key, what is missing). The message the solver
 /// builds from it names the substance, so a reader is told which bottle
 /// on the bench the caveat is about.
-pub const UNSPECIATED_ACIDS: &[(&str, &str)] = &[];
+pub const UNSPECIATED_ACIDS: &[(&str, &str)] = &[
+    (
+        "H2C2O4",
+        "no shipped database defines an oxalate species, so its two acid protons are missing from this pH",
+    ),
+    (
+        "ascorbic_acid",
+        "no shipped database defines an ascorbate species, so its acid protons are missing from this pH",
+    ),
+    (
+        "gluconic_acid",
+        "no shipped database defines a gluconate species, so its acid proton is missing from this pH",
+    ),
+    (
+        "maltobionic_acid",
+        "no shipped database defines a maltobionate species, so its acid proton is missing from this pH",
+    ),
+    (
+        "lactobionic_acid",
+        "no shipped database defines a lactobionate species, so its acid proton is missing from this pH",
+    ),
+];
+
+/// Molecular carboxylic acids whose anion minteq.v4 masters, by registry
+/// key. A formula cannot say this: propanoic acid is C3H6O2 and so is methyl
+/// acetate. minteq.v4 carries `H+ + Formate- = H(Formate)` at log K 3.745,
+/// propionate at 4.874 and butyrate at 4.819, each with its enthalpy and each
+/// from NIST 46. The total books back under the acid, as malate's does.
+const MOLECULAR_ACIDS: &[(&str, &str)] = &[
+    ("formic_acid", "Formate"),
+    ("propanoic_acid", "Propionate"),
+    ("butanoic_acid", "Butyrate"),
+];
 
 /// Substances no shipped database can speciate AT ALL.
 ///
@@ -378,6 +410,10 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     // protolytic states share that registry row, matching the malate
     // convention and the minteq.v4 protonation split below.
     ("Tartarate", "tartaric_acid"),
+    // `MOLECULAR_ACIDS`, on the same convention.
+    ("Formate", "formic_acid"),
+    ("Propionate", "propanoic_acid"),
+    ("Butyrate", "butanoic_acid"),
     // minteq.v4's citrate master species is `Citrate-3`, which is not a
     // registry key; the registry books the fully deprotonated ion under
     // its formula, exactly as acetate books as CH3COO-. Without this the
@@ -443,6 +479,14 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     ("Fe", "Fe+2"),
     ("Cu", "Cu+2"),
 ];
+
+// Database presence alone does not establish a realizable solid. Powell
+// et al. (IUPAC, 2009), §7.1, find that nominal solid Pb(OH)2 preparations
+// are basic salts or oxide mixtures and cannot establish the pure phase.
+// Keep the database match visible in the crosswalk without posing it as
+// an aqueous equilibrium solid. Pb(OH)2(aq) is a separate native species.
+// https://doi.org/10.1351/PAC-REP-09-03-05
+const UNADMITTED_AQUEOUS_SOLIDS: &[&str] = &["Pb(OH)2"];
 
 pub struct Derived {
     pub wateq4f: DbIndex,
@@ -746,6 +790,24 @@ pub const PROTONATION_SPLITS: &[(&str, &[(&str, &str)])] = &[
             ("H2(Tartarate)", "tartaric_acid"),
             ("H(Tartarate)-", "tartaric_acid"),
             ("Tartarate-2", "tartaric_acid"),
+        ],
+    ),
+    (
+        "Formate",
+        &[("H(Formate)", "formic_acid"), ("Formate-", "formic_acid")],
+    ),
+    (
+        "Propionate",
+        &[
+            ("H(Propionate)", "propanoic_acid"),
+            ("Propionate-", "propanoic_acid"),
+        ],
+    ),
+    (
+        "Butyrate",
+        &[
+            ("H(Butyrate)", "butanoic_acid"),
+            ("Butyrate-", "butanoic_acid"),
         ],
     ),
     // Hypochlorite, and here the split is not a convenience: pKa 7.57 sits
@@ -1056,8 +1118,19 @@ pub fn solubility_gap() -> SolubilityGap {
                 .map(|(n, _)| n.as_str()),
         );
     }
+    // Curated solids plus the bulk solids that declare a database phase
+    // (the only bulk rows the crosswalk can pair).
     let registry_solids = species::REGISTRY
         .iter()
+        .chain(
+            kerotakis_core::precision::bulk_registry()
+                .iter()
+                .filter(|s| {
+                    kerotakis_core::precision::bulk_database_phases(s.key)
+                        .next()
+                        .is_some()
+                }),
+        )
         .filter(|s| s.standard_phase == Phase::Solid)
         .count();
     let with = rows.iter().filter(|r| r.reviewed_solubility).count();
@@ -1113,6 +1186,9 @@ impl Derived {
                 let Some(reg) = registry_solid_matching(&info.composition, info.waters) else {
                     continue;
                 };
+                if UNADMITTED_AQUEOUS_SOLIDS.contains(&reg) {
+                    continue;
+                }
                 // wateq4f defines AgMetal, CuMetal and ZnMetal, and the
                 // moment elemental silver entered the registry the matcher
                 // paired them — so PHREEQC began plating silver out of
@@ -1157,7 +1233,11 @@ impl Derived {
                     else {
                         continue;
                     };
-                    elements
+                    if kerotakis_core::precision::is_bulk(reg) {
+                        pin_bulk_phase_valences(elements, indexes)
+                    } else {
+                        elements
+                    }
                 };
                 // Sort key: a freshly precipitated sulfide ranks ahead of
                 // every crystalline polymorph (`fresh_precipitate_rank`),
@@ -1241,7 +1321,15 @@ impl Derived {
 
         // --- Roles from formulas.
         let mut roles: BTreeMap<&'static str, DerivedRole> = BTreeMap::new();
+        // Bulk reagent rows (WS-A) get roles by the same formula rules as
+        // curated ones. Without this a bulk salt (NiSO4, MnSO4, Na2C2O4,
+        // PbCl2) had no role at all and passed through every solve as an
+        // inert solid, and a bulk solid posed as a database phase became,
+        // once precipitated, an inert portion no later step could touch.
         for s in species::all_species() {
+            if UNADMITTED_AQUEOUS_SOLIDS.contains(&s.key) {
+                continue;
+            }
             if s.key == "water" {
                 roles.insert(s.key, DerivedRole::Solvent);
                 continue;
@@ -1274,6 +1362,28 @@ impl Derived {
                     );
                     continue;
                 }
+            }
+            // A bulk row with no database phase gets a freely dissolving
+            // role only where its data or the solubility rules say so.
+            if let Some((_, anion)) = MOLECULAR_ACIDS.iter().find(|(key, _)| *key == s.key) {
+                if indexes.iter().any(|idx| idx.has_element(anion)) {
+                    roles.insert(
+                        s.key,
+                        DerivedRole::Dissolves(vec![(anion.to_string(), 1.0)]),
+                    );
+                }
+                continue;
+            }
+            if kerotakis_core::precision::is_bulk(s.key) && !bulk_freely_soluble(s, indexes) {
+                continue;
+            }
+            // An element with no registry ion could go into solution and never
+            // be named again; such a salt stays a solid the bench reports.
+            if kerotakis_core::precision::is_bulk(s.key)
+                && derive_contribution(s.formula, indexes)
+                    .is_some_and(|c| c.iter().any(|(element, _)| !bookings.contains_key(element)))
+            {
+                continue;
             }
             // A species that *is* one of the database's master species
             // carries its oxidation state in its element name: Mn+2 is
@@ -1364,6 +1474,11 @@ impl Derived {
                 continue;
             }
             if let Some(contrib) = contribution {
+                let contrib = if kerotakis_core::precision::is_bulk(s.key) {
+                    pin_bulk_phase_valences(contrib, indexes)
+                } else {
+                    contrib
+                };
                 roles.insert(s.key, DerivedRole::Dissolves(contrib));
             }
             // else: honestly unmappable — no role, the honesty pass speaks.
@@ -1490,15 +1605,23 @@ pub(crate) fn registry_solid_matching(
     static SOLIDS: OnceLock<Vec<SolidIdentity>> = OnceLock::new();
     SOLIDS
         .get_or_init(|| {
-            // WS-A: the bulk reagent solids are deliberately NOT matched to
-            // database phases yet. Pairing them changed which solids the
-            // engine poses (PbCl2 as Cotunnite, Ag2SO4, MnCO3, ...), and the
-            // downstream conversions those new phases must take part in
-            // (PbCl2 -> PbS with H2S, oxalate/permanganate endpoints) were
-            // not all correct on the first CI run, so routing them is a
-            // reviewed follow-up rather than a side effect of the import.
+            // A bulk reagent solid (WS-A) is paired with a database phase
+            // only when its row DECLARES that phase (`dbphase` column of
+            // data/registry/bulk/reagents-v1.tsv). The pairing is still the
+            // exact-composition test below; the declaration makes each new
+            // posed phase a reviewed data row rather than a side effect of
+            // the import (tests/bulk_database_phases.rs checks both ways).
             species::REGISTRY
                 .iter()
+                .chain(
+                    kerotakis_core::precision::bulk_registry()
+                        .iter()
+                        .filter(|s| {
+                            kerotakis_core::precision::bulk_database_phases(s.key)
+                                .next()
+                                .is_some()
+                        }),
+                )
                 .filter(|s| s.standard_phase == Phase::Solid)
                 .filter_map(|s| {
                     let (base, waters) = split_hydrate(s.formula);
@@ -1513,6 +1636,178 @@ pub(crate) fn registry_solid_matching(
         .iter()
         .find(|s| s.waters == waters && &s.composition == composition)
         .map(|s| s.key)
+}
+
+/// Whether an ionic compound is soluble in water by the common solubility
+/// rules, read off the ions its formula dissolves into. `None` when it is not
+/// a salt (no cation, or no anion: molecules, acids, oxides).
+///
+/// The rules are the general-chemistry ones, as tabulated for instance in
+/// Flowers et al., Chemistry 2e, section 4.2, Table 4.1 (read 2026-12-22):
+/// compounds of the alkali metals and ammonium dissolve; nitrates and
+/// acetates dissolve; chlorides, bromides and iodides except with Ag and Pb;
+/// fluorides except with Pb, Fe(III) and group 2; sulfates except with Ag, Pb,
+/// Ca, Sr and Ba; anything else (phosphate, chromate, sulfide, silicate, ...)
+/// only with an alkali metal or ammonium. A double salt needs every pair of
+/// its ions to pass.
+fn soluble_by_ion_rules(contribution: &[(String, f64)]) -> Option<bool> {
+    const ALKALI: &[&str] = &["Li", "Na", "K", "N(-3)"];
+    const OTHER_CATIONS: &[&str] = &[
+        "Mg", "Ca", "Sr", "Ba", "Al", "Zn", "Cu", "Fe", "Ni", "Co", "Mn", "Cr", "Pb", "Sn", "Ag",
+        "Cd", "Bi",
+    ];
+    let base = |element: &str| element.split('(').next().unwrap_or(element).to_string();
+    // Permanganate, manganate and chromate books are anions of those metals.
+    let oxyanion = |element: &str| {
+        matches!(
+            element,
+            "Mn(7)" | "Mn(6)" | "Cr(6)" | "Mn(+7)" | "Mn(+6)" | "Cr(+6)"
+        )
+    };
+    let (mut alkali, mut metals, mut anions) = (false, Vec::new(), Vec::new());
+    for (element, _) in contribution {
+        if ALKALI.contains(&element.as_str()) {
+            alkali = true;
+        } else if !oxyanion(element) && OTHER_CATIONS.contains(&base(element).as_str()) {
+            metals.push(element.as_str());
+        } else {
+            anions.push(element.as_str());
+        }
+    }
+    if anions.is_empty() || !(alkali || !metals.is_empty()) {
+        return None;
+    }
+    let pair_dissolves = |metal: &str, anion: &str| {
+        let m = base(metal);
+        match anion {
+            "N(5)" | "Acetate" => true,
+            "Cl" | "Br" | "I" => !matches!(m.as_str(), "Ag" | "Pb"),
+            "F" => !matches!(m.as_str(), "Pb" | "Fe" | "Mg" | "Ca" | "Sr" | "Ba"),
+            "S(6)" => !matches!(m.as_str(), "Ag" | "Pb" | "Ca" | "Sr" | "Ba"),
+            _ => false,
+        }
+    };
+    Some(
+        metals
+            .iter()
+            .all(|metal| anions.iter().all(|anion| pair_dissolves(metal, anion))),
+    )
+}
+
+/// Temperatures at which a bulk row's room-temperature solubility bounds it.
+const ROOM_TEMPERATURE_K: (f64, f64) = (283.15, 308.15);
+
+/// Moles of a bulk salt that its solution has no room for.
+///
+/// A bulk salt without a database phase dissolves by formula, with nothing
+/// in the solver to stop it. Its sourced solubility near 20 °C (g of
+/// anhydrous salt per 100 g water) does, between 10 and 35 °C. Elsewhere
+/// there is no datum and the salt dissolves freely as before. What counts as
+/// already dissolved is the amount of the salt the solution's ions make up,
+/// so a common ion does not lower the bound. A hydrate brings its own water.
+pub(crate) fn undissolvable_moles(vessel: &kerotakis_core::vessel::Vessel, key: &str) -> f64 {
+    let (low, high) = ROOM_TEMPERATURE_K;
+    if !(low..=high).contains(&vessel.temperature.0) || !kerotakis_core::precision::is_bulk(key) {
+        return 0.0;
+    }
+    let (Some(grams), Some(DerivedRole::Dissolves(elements)), Some(data)) = (
+        kerotakis_core::precision::solubility_g_per_100g_20c(key),
+        role(key),
+        species::lookup_key(key),
+    ) else {
+        return 0.0;
+    };
+    let water_molar_mass = kerotakis_core::constants::WATER_MOLAR_MASS_G_PER_MOL;
+    let hydrate_water_g = split_hydrate(data.formula).1 * water_molar_mass;
+    let salt_g = data.molar_mass - hydrate_water_g;
+    let (mut water_g, mut solid) = (0.0, 0.0);
+    let mut dissolved = vec![0.0; elements.len()];
+    for p in &vessel.contents {
+        if p.species.0 == "water" && p.phase == Phase::Liquid {
+            water_g += p.moles.0 * water_molar_mass;
+        } else if p.species.0 == key && p.phase == Phase::Solid {
+            solid += p.moles.0;
+        } else if p.phase == Phase::Aqueous {
+            let Some(DerivedRole::Dissolves(found)) = role(&p.species.0) else {
+                continue;
+            };
+            for (total, (element, per_salt)) in dissolved.iter_mut().zip(elements) {
+                let here = found.iter().find(|(e, _)| e == element);
+                *total += here.map_or(0.0, |(_, n)| n * p.moles.0 / per_salt);
+            }
+        }
+    }
+    let dissolved = dissolved.into_iter().fold(f64::INFINITY, f64::min);
+    let fraction = grams / 100.0;
+    // Dissolving x moles needs (dissolved + x) salt_g <= fraction * water,
+    // and the water grows by x moles of hydrate water.
+    let per_mole = salt_g - fraction * hydrate_water_g;
+    if !dissolved.is_finite() || per_mole <= 0.0 {
+        return 0.0;
+    }
+    let room = ((fraction * water_g - dissolved * salt_g) / per_mole).max(0.0);
+    (solid - room).max(0.0)
+}
+
+/// Whether a bulk reagent row (WS-A) with no database phase may take a
+/// `Dissolves` role, which enters ALL of it into solution.
+///
+/// `Dissolves` is phase-blind and unbounded, which is right only for a
+/// freely soluble salt. A row's own sourced room-temperature solubility (or
+/// that of its anhydrous form, for a hydrate) decides where there is one: at
+/// least 1 g per 100 g water. A row without a datum is a salt like any other
+/// and follows [`soluble_by_ion_rules`]; demanding a datum had left iron
+/// alum, iron(III) chloride hexahydrate and some thirty more lying in water
+/// as inert crystals. Molecules, oxides and sparingly soluble salts with no
+/// database phase stay solids the honesty pass names.
+fn bulk_freely_soluble(s: &species::SpeciesData, indexes: [&DbIndex; 3]) -> bool {
+    const FREELY_SOLUBLE_G_PER_100G: f64 = 1.0;
+    if s.standard_phase != Phase::Solid {
+        return false;
+    }
+    let (base, _) = split_hydrate(s.formula);
+    let by_rule = derive_contribution(s.formula, indexes)
+        .as_deref()
+        .and_then(soluble_by_ion_rules);
+    let measured = kerotakis_core::precision::solubility_g_per_100g_20c(s.key).or_else(|| {
+        kerotakis_core::precision::bulk_registry()
+            .iter()
+            .chain(species::REGISTRY.iter())
+            .filter(|b| b.formula == base)
+            .find_map(|b| kerotakis_core::precision::solubility_g_per_100g_20c(b.key))
+    });
+    match measured {
+        // A measured solubility says nothing about ions: a sugar has one too.
+        Some(g) => by_rule.is_some() && g >= FREELY_SOLUBLE_G_PER_100G,
+        None => by_rule == Some(true),
+    }
+}
+
+/// A bulk solid's phase books a redox-active metal at the valence it holds
+/// in the solid (Pyrochroite and Rhodochrosite are Mn(2)), not as the bare
+/// element. A bare `Mn` total lets PHREEQC redistribute every manganese in
+/// the solution over all its states at the solution's pe, which turned the
+/// Mn2+ of a finished permanganate/oxalate titration back into purple
+/// MnO4- the moment a manganese(II) phase was posed. The valence is the
+/// charge of the element's booking ion; the bare element stays where the
+/// database defines no such state.
+fn pin_bulk_phase_valences(
+    elements: Vec<(String, f64)>,
+    indexes: [&DbIndex; 3],
+) -> Vec<(String, f64)> {
+    elements
+        .into_iter()
+        .map(|(element, k)| {
+            if element.contains('(') {
+                return (element, k);
+            }
+            let state = cation_charge(&element, indexes)
+                .filter(|c| *c > 0.0 && c.fract() == 0.0)
+                .map(|c| format!("{element}({})", c as i64))
+                .filter(|state| indexes.iter().any(|idx| idx.has_element(state)));
+            (state.unwrap_or(element), k)
+        })
+        .collect()
 }
 
 /// Decompose a formula into element contributions: greedy oxyanion-group
@@ -2371,8 +2666,13 @@ mod tests {
     }
 
     #[test]
-    fn c1000_ferric_sulfate_ammonium_alum_and_calcium_acetate_roles() {
-        let mut ferric = dissolves("Fe2(SO4)3");
+    fn corpus_a_ferric_sulfate_ammonium_alum_and_calcium_acetate_roles() {
+        // A database defines this solid, so it is posed as that phase with
+        // the same ions, not dissolved without limit.
+        let mut ferric = match role("Fe2(SO4)3") {
+            Some(DerivedRole::Mineral { elements, .. }) => elements.clone(),
+            other => panic!("expected the database phase, got {other:?}"),
+        };
         ferric.sort_by(|a, b| a.0.cmp(&b.0));
         assert!(ferric
             .iter()
@@ -2386,6 +2686,64 @@ mod tests {
             role("Ca(CH3COO)2"),
             Some(DerivedRole::Dissolves(_))
         ));
+    }
+
+    #[test]
+    fn a_bulk_salt_without_a_solubility_datum_follows_the_solubility_rules() {
+        for salt in [
+            "FeCl3·6H2O",
+            "FeCl2·4H2O",
+            "Fe(NO3)3·9H2O",
+            "Al(NO3)3·9H2O",
+            "AlCl3·6H2O",
+            "CuCl2·2H2O",
+            "Cu(NO3)2·3H2O",
+            "BaCl2·2H2O",
+            "SrCl2·6H2O",
+            "Mg(NO3)2·6H2O",
+            "Ca(NO3)2·4H2O",
+            "Na2S2O3·5H2O",
+            "Na3PO4·12H2O",
+            "NaCH3COO·3H2O",
+            "Pb(CH3COO)2·3H2O",
+            "Zn(CH3COO)2·2H2O",
+            "NH4Fe(SO4)2·12H2O",
+        ] {
+            assert!(
+                matches!(role(salt), Some(DerivedRole::Dissolves(_))),
+                "{salt}: {:?}",
+                role(salt)
+            );
+        }
+        // Insoluble salts, oxides and molecules must not dissolve entirely.
+        for solid in [
+            "CaF2",
+            "SrCO3",
+            "FeO",
+            "TiO2",
+            "Bi2O3",
+            "camphor",
+            "cholesterol",
+        ] {
+            assert!(
+                !matches!(role(solid), Some(DerivedRole::Dissolves(_))),
+                "{solid}: {:?}",
+                role(solid)
+            );
+        }
+        let books = |parts: &[(&str, f64)]| {
+            soluble_by_ion_rules(
+                &parts
+                    .iter()
+                    .map(|(e, n)| (e.to_string(), *n))
+                    .collect::<Vec<_>>(),
+            )
+        };
+        assert_eq!(books(&[("Ba", 1.0), ("S(6)", 1.0)]), Some(false));
+        assert_eq!(books(&[("Pb", 1.0), ("I", 2.0)]), Some(false));
+        assert_eq!(books(&[("K", 2.0), ("Cr(6)", 1.0)]), Some(true));
+        assert_eq!(books(&[("Pb", 1.0), ("Cr(6)", 1.0)]), Some(false));
+        assert_eq!(books(&[("C", 1.0)]), None);
     }
 
     fn dissolves(key: &str) -> Vec<(String, f64)> {
@@ -2606,7 +2964,9 @@ mod tests {
         // Every element any derived role can produce must have a booking ion
         // that exists in the registry.
         let mut elements: Vec<String> = Vec::new();
-        for s in species::REGISTRY {
+        // Bulk reagents count: checking only the curated rows let
+        // sodium fluoride and lithium chloride panic on dissolving.
+        for s in species::all_species() {
             match role(s.key) {
                 Some(DerivedRole::Dissolves(c))
                 | Some(DerivedRole::Mineral { elements: c, .. }) => {
@@ -2619,6 +2979,11 @@ mod tests {
                 _ => {}
             }
         }
+        let missing: Vec<_> = elements
+            .iter()
+            .filter(|el| booking_ion(el).is_none())
+            .collect();
+        assert!(missing.is_empty(), "no booking ion for {missing:?}");
         for el in &elements {
             let ion = booking_ion(el).unwrap_or_else(|| panic!("no booking ion for {el}"));
             assert!(
