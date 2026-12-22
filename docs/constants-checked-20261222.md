@@ -79,3 +79,24 @@ Source: A. Seidell, *Solubilities of Inorganic and Organic Compounds*, 2nd ed., 
 Limits of the model that uses them (`derived::undissolvable_moles`): one value per salt, applied between 10 and 35 °C without a temperature slope; outside that range these salts still dissolve without a limit. A common ion does not lower the limit, and a solution that cools or dries past it does not crystallise the salt again.
 
 Left empty, no value read that could be used: Rochelle salt (the book's data disagree), K3PO4, K2C2O4, Al(NO3)3, Cr(NO3)3, CrCl3, Fe(NO3)3, ammonium molybdate, copper(II) acetate, sodium citrate.
+
+## Electrode and corrosion constants (`crates/kerotakis-core/src/anode.rs`)
+
+| constant | value | what was opened | finding | label |
+|---|---|---|---|---|
+| E° of O2, H+ / H2O | 1.229 V | S. G. Bratsch, J. Phys. Chem. Ref. Data 18 (1989) 1, Table 1, p. 14, page image | 1.2291 V, -0.8456 mV/K | now Sourced |
+| chlorine on graphite, exchange current | 0.12 mA/cm² | abstract of Janssen & Hoogland 1970 as shown by a search engine; the repository refuses automated reading | the figure is per real, not geometric, electrode area; the bench uses it per geometric area and so is on the low side on rough graphite | stays Quoted, note added |
+| bromine on graphite, exchange current | 0.2 mA/cm² | abstract of Janssen & Hoogland 1970, likewise | agrees; per geometric area | stays Quoted |
+| pH from which iron passivates | 7 | nothing: the publisher's page leads to a cookie and login chain | not checked | stays Quoted |
+| Cl-/OH- at which steel loses its film | 0.6 | not the original (Hausmann 1967), nor the review that quotes it (host not reachable) | not checked; reviews doubt that one threshold exists | stays Quoted |
+| chloride and sulfate against alkalinity | 1.0 eq/eq | T. E. Larson, *Corrosion by Domestic Waters*, Illinois State Water Survey Bulletin 59 (1975), pp. 15 and 22 | disagrees: protection of steel begins to fall at 0.1 to 0.2, and sulfate is tolerated at about twice the ratio of chloride, where the bench weighs both alike. 1.0 is the "high tendency" limit of the later index, not in this source | stays Quoted, disagreement added |
+
+## Oxidation rate constants (`crates/kerotakis-core/src/kinetics.rs`)
+
+| constant | value | what was opened | finding | label |
+|---|---|---|---|---|
+| iron(II) + O2, k in -d[Fe(II)]/dt = k [Fe(II)] pO2 [OH-]² | 2.0e13 M^-2 atm^-1 min^-1 | Sung & Morgan 1980, Environ. Sci. Technol. 14, 561-568, EPA copy, pp. 561-564 | Table I: 1.7e13, 2.0e13, 2.1e13 and 1.8e13 at 25 °C, but 8.0e13 (Stumm & Lee, 20.5 °C) and 1.4e14 (Theis). Table II: 4.0e13 at I = 0.009 M to 1.2e13 at 0.11 M, log k = 13.76 - 2.06 sqrt(I) | value kept, provenance reworded |
+| the same, Davison & Seed 1983 | 2e13 | abstract only | agrees | |
+| the same, Millero 1987 | | abstract on OSTI | overall activation energy 29 ± 2 kJ/mol; no rate constant to compare | not used |
+| permanganate + sucrose, fructose | see the row | no original of an uncatalysed acid-medium study could be opened | not improved | unchanged |
+| permanganate + glucose, methanol, ethanol, oxalic acid | none | likewise; the open papers found treat catalysed or alkaline solutions, or their hosts refuse reading | no row added | |
