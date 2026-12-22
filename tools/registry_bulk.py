@@ -34,6 +34,8 @@ SOURCES = {
     "iupac-ciaaw-2021": "Molar mass: sum of the IUPAC/CIAAW 2021 standard atomic weights (abridged values) over the formula unit, computed by tools/registry_bulk.py.",
     "crc-97": "CRC Handbook of Chemistry and Physics, 97th ed. (2016), 'Physical Constants of Inorganic Compounds' / 'Physical Constants of Organic Compounds' and 'Aqueous Solubility of Inorganic Compounds at Various Temperatures'.",
     "nbs-1982-via-crc": "D. D. Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11, Suppl. 2 (1982), as reproduced in CRC Handbook 97th ed., 'Standard Thermodynamic Properties of Chemical Substances' (298.15 K, 1 bar).",
+    "nbs-1982": "D. D. Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11, Suppl. 2 (1982), doi:10.18434/M32124 (298.15 K, 1 bar). Single values read from the scanned pages: docs/constants-checked-20261222.md.",
+    "seidell-1919": "A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (Van Nostrand, New York, 1919), public domain, https://archive.org/details/2ndsolubilitieso00seiduoft . Temperatures of the single values: docs/constants-checked-20261222.md.",
     "kopp-1865": "Estimate: Kopp's rule (Neumann-Kopp additivity of tabulated atomic heat capacities, H. Kopp, Ann. Chem. Pharm. Suppl. 3 (1864-65) 1, 289), applied at runtime by heat_capacity::kopp_solid_heat_capacity.",
     "chueh-swanson-1973": "Estimate: C. F. Chueh, A. C. Swanson, 'Estimation of liquid heat capacity', Can. J. Chem. Eng. 51 (1973) 596, group contributions CH3 36.82, CH2 30.38, CH 20.92, -COO- 60.67 J/(mol K).",
     "wikipedia-pboh2": "Wikipedia, 'Lead(II) hydroxide' infobox (density 7.41 g/cm3), itself citing the CRC Handbook; secondary quotation.",
@@ -152,17 +154,25 @@ def build():
             t["heat_capacity"] = tier("estimated", "kopp-1865", "Kopp's rule from the formula, at runtime")
         else:
             t["heat_capacity"] = tier("secondary_quoted", "nbs-1982-via-crc")
-        dhf = num(r["dhf"])
+        # `value@source` names a source other than the CRC default.
+        cell, _, source = r["dhf"].partition("@")
+        if source and source not in SOURCES:
+            sys.exit(f"{key}: unknown formation enthalpy source {source}")
+        dhf = num(cell)
         if dhf is not None:
-            t["formation_enthalpy"] = tier("secondary_quoted", "nbs-1982-via-crc")
+            t["formation_enthalpy"] = tier("primary" if source else "secondary_quoted", source or "nbs-1982-via-crc")
         mp, bp, dec = num(r["mp"]), num(r["bp"]), num(r["dec"])
         if any(v is not None for v in (mp, bp, dec)):
             t["transitions"] = tier("secondary_quoted", "crc-97")
         if r["flame"]:
             t["flame_colour"] = tier("secondary_quoted", "vogel-flame")
-        sol = num(r["sol20"])
+        # `5.9@seidell-1919` names a source other than the CRC default.
+        cell, _, source = r["sol20"].partition("@")
+        sol = num(cell)
+        if source and source not in SOURCES:
+            sys.exit(f"{key}: unknown solubility source {source}")
         if sol is not None:
-            t["solubility_20c"] = tier("secondary_quoted", "crc-97")
+            t["solubility_20c"] = tier("secondary_quoted", source or "crc-97")
         species.append({
             "key": key, "name": r["name"], "name_de": r["de"], "name_fr": r["fr"],
             "formula": f, "phase": phase, "molar_mass": molar_mass(f),

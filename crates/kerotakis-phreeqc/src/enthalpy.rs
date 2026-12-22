@@ -185,6 +185,9 @@ pub enum SolidRoute {
     RoutedMineral,
     /// A reviewed vendored phase that passed every convention check.
     Reference { source: &'static str, phase: String },
+    /// Formation enthalpies of the solid and its ions
+    /// ([`kerotakis_core::formation`]), by Hess's law.
+    Formation,
 }
 
 /// A priced solid and the route that owns its price.
@@ -245,13 +248,62 @@ pub fn solid_route(key: &str, db_tag: &str) -> Result<PricedSolid, Unpriced> {
             enthalpy_kj: solid,
         });
     }
-    dissolution_reference::reference(key, db_tag).map(|r| PricedSolid {
-        route: SolidRoute::Reference {
-            source: r.source,
-            phase: r.phase,
-        },
-        enthalpy_kj: r.solid_kj,
-    })
+    match dissolution_reference::reference(key, db_tag) {
+        Ok(r) => Ok(PricedSolid {
+            route: SolidRoute::Reference {
+                source: r.source,
+                phase: r.phase,
+            },
+            enthalpy_kj: r.solid_kj,
+        }),
+        Err(refusal) => formation_solid(key, db_tag)
+            .map(|enthalpy_kj| PricedSolid {
+                route: SolidRoute::Formation,
+                enthalpy_kj,
+            })
+            .ok_or(refusal),
+    }
+}
+
+/// A solid priced from formation enthalpies: `solid + h H+ -> ions + w H2O`,
+/// one ion per dissolved element, the protons and waters following from the
+/// hydrogen and oxygen balance. The reaction must then close in charge too.
+/// Water and the proton are the zero of the database basis, so the solid is
+/// its ions on that basis less the heat of this reaction. `None` where the
+/// solid, or an ion, has no value of the same evaluation.
+fn formation_solid(key: &str, db_tag: &str) -> Option<f64> {
+    use kerotakis_core::{formation, stoich};
+    let solid_kj = formation::enthalpy_kj(key, Phase::Solid)?;
+    let (derived::DerivedRole::Dissolves(elements)
+    | derived::DerivedRole::Mineral { elements, .. }) = derived::role(key)?
+    else {
+        return None;
+    };
+    let mut open = stoich::parse_formula(species::lookup_key(key)?.formula)
+        .ok()?
+        .counts;
+    let (mut on_basis, mut formed, mut charge) = (0.0, 0.0, 0.0);
+    for (element, moles) in elements {
+        let ion = derived::booking_ion(element)?;
+        let data = species::lookup_key(ion)?;
+        let ion_formula = stoich::parse_formula(data.formula).ok()?;
+        let symbol = element.split('(').next().unwrap_or(element);
+        let n = moles / ion_formula.counts.get(symbol).copied().unwrap_or(1.0);
+        on_basis += n * aqueous_enthalpy(ion, db_tag)?;
+        formed += n * formation::enthalpy_kj(ion, Phase::Aqueous)?;
+        charge += n * ion_formula.charge;
+        for (atom, count) in &ion_formula.counts {
+            *open.entry(atom.clone()).or_insert(0.0) -= n * count;
+        }
+    }
+    let waters = open.remove("O").unwrap_or(0.0);
+    let protons = open.remove("H").unwrap_or(0.0) - 2.0 * waters;
+    let closed = |x: f64| x.abs() < 1e-6;
+    if !closed(charge + protons) || !open.values().all(|x| closed(*x)) {
+        return None;
+    }
+    let water_kj = formation::enthalpy_kj("water", Phase::Liquid)?;
+    Some(on_basis - (formed + waters * water_kj - solid_kj))
 }
 
 /// Moles of hydroxide one mole of this species supplies (or protons it
@@ -303,6 +355,7 @@ pub(crate) fn aqueous_enthalpy(key: &str, db_tag: &str) -> Option<f64> {
     // must not map metal complexes to the free ligand's zero enthalpy.
     let key = match key {
         "SCN-" => "Thiocyanate-",
+        "S2O3-2" => "Thiosulfate-2",
         other => other,
     };
     if key == "water" || key == "H2O" {
@@ -1745,5 +1798,30 @@ mod tests {
         );
         // Elemental solids are owned by displacement, never by this path.
         assert!(solid_route("Zn", "wateq4f").is_err());
+    }
+
+    /// A bulk salt without a database phase is priced by Hess's law, and only
+    /// where solid and ions all have a value.
+    #[test]
+    fn formation_enthalpies_price_a_bulk_salt() {
+        // Heat of dissolving to the ideal ions, kJ/mol, by hand from the
+        // same tables.
+        for (salt, ions, expected) in [
+            ("LiCl", vec![("Li+", 1.0), ("Cl-", 1.0)], -37.04),
+            ("BaCl2·2H2O", vec![("Ba+2", 1.0), ("Cl-", 2.0)], 16.51),
+            ("NH4Br", vec![("NH4+", 1.0), ("Br-", 1.0)], 16.77),
+            ("FeCl3·6H2O", vec![("Fe+3", 1.0), ("Cl-", 3.0)], -41.16),
+        ] {
+            let priced = solid_route(salt, "wateq4f").unwrap();
+            assert_eq!(priced.route, SolidRoute::Formation, "{salt}");
+            let dissolved: f64 = ions
+                .iter()
+                .map(|(ion, n)| n * aqueous_enthalpy(ion, "wateq4f").unwrap())
+                .sum();
+            let heat = dissolved - priced.enthalpy_kj;
+            assert!((heat - expected).abs() < 0.02, "{salt}: {heat}");
+        }
+        // No formation enthalpy, no price.
+        assert!(solid_route("K2MnO4", "wateq4f").is_err());
     }
 }

@@ -58,6 +58,27 @@ path = "vendor/iphreeqc/database/phreeqc.dat"
 sha256 = "5b80d45c989cd1db7aab485e198321ba550d5902be8097c8be26d85ba03da278"
 
 [[source]]
+id = "usgs-phreeqc-rates-database"
+name = "USGS PHREEQC mineral rate parameters"
+kind = "data"
+lane = "runtime-data"
+decision = "approved"
+licence = "LicenseRef-USGS-User-Rights-Notice"
+origin = "https://github.com/phreeqc-dev/iphreeqc"
+terms = "vendor/iphreeqc/phreeqc3-doc/NOTICE.TXT"
+copyright = "United States Geological Survey and cited database contributors"
+retrieved = "2026-08-20"
+attribution = "Palandri & Kharaka 2004, USGS Open-File Report 2004-1068, as RATE_PARAMETERS_PK in phreeqc_rates.dat"
+paths = ["vendor/iphreeqc/database/phreeqc_rates.dat", "tools/mineral_rates.py", "crates/kerotakis-core/src/mineral_rate/table.rs"]
+allowed_outputs = ["core-runtime-constants"]
+targets = ["native", "web", "ios", "android"]
+reviewer = "Kerotakis engineering policy audit"
+
+[[source.checksum]]
+path = "vendor/iphreeqc/database/phreeqc_rates.dat"
+sha256 = "0f722b1a99502c54e28b0c3e4fc2929d4a0147ff8837782271d7f4fe861246a2"
+
+[[source]]
 id = "usgs-wateq4f-database"
 name = "USGS WATEQ4F thermodynamic database"
 kind = "data"

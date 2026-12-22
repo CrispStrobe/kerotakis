@@ -647,3 +647,242 @@ max = 1e-6
 [[case.amount]]
 species = "iron_ii_ferrocyanide"
 max = 1e-7
+
+[[case]]
+id = "marble-chips-first-seconds"
+status = "holds"
+why = "Chips have little surface: ten seconds in hydrochloric acid of about 0.8 mol/L leave nearly all of a 5 mm marble chip."
+script = """
+add v1 water 100mL
+add v1 HCl 3g
+add v1 marble_chips 5g
+wait 10s
+"""
+[[case.amount]]
+species = "CaCO3"
+min = 0.045
+
+[[case]]
+id = "marble-chips-one-day"
+status = "holds"
+why = "Given a day, 82 mmol of hydrochloric acid uses up about 41 of the 50 mmol of marble chips."
+script = """
+add v1 water 100mL
+add v1 HCl 3g
+add v1 marble_chips 5g
+wait 24h
+"""
+[[case.amount]]
+species = "CaCO3"
+min = 0.007
+max = 0.012
+
+[[case]]
+id = "magnesite-lumps-cold-acid"
+status = "holds"
+why = "Magnesite, unlike calcite, hardly reacts with cold dilute hydrochloric acid; geologists tell the two apart that way."
+script = """
+add v1 MgCO3 5g
+grind v1 MgCO3 3000um
+add v1 water 100mL
+add v1 HCl 3g
+wait 10min
+"""
+[[case.amount]]
+species = "MgCO3"
+min = 0.0585
+
+[[case]]
+id = "barite-lumps-acid"
+status = "holds"
+why = "Negative control: barium sulfate is insoluble in dilute hydrochloric acid, in lumps as in powder."
+script = """
+add v1 BaSO4 5g
+grind v1 BaSO4 2000um
+add v1 water 100mL
+add v1 HCl 3g
+wait 1h
+"""
+[[case.amount]]
+species = "BaSO4"
+min = 0.0213
+
+[[case]]
+id = "barium-chloride-saturated"
+status = "holds"
+why = "Water near room temperature takes up about 36 g of anhydrous barium chloride per 100 g; of 40 g of the dihydrate in 50 mL a good part stays solid."
+script = """
+add v1 water 50mL
+add v1 BaCl2·2H2O 40g
+wait 1h
+"""
+[[case.amount]]
+species = "BaCl2·2H2O"
+min = 0.06
+max = 0.085
+
+[[case]]
+id = "borax-second-portion"
+status = "holds"
+why = "Two portions of borax meet the same limit as one: about 2.8 g of anhydrous salt per 100 g of water near room temperature."
+script = """
+add v1 water 100mL
+add v1 Na2B4O7·10H2O 4g
+wait 10min
+add v1 Na2B4O7·10H2O 4g
+wait 10min
+"""
+[[case.amount]]
+species = "Na2B4O7·10H2O"
+min = 0.004
+max = 0.009
+
+[[case]]
+id = "thiosulfate-small-dose"
+status = "holds"
+why = "Negative control: 20 g of sodium thiosulfate pentahydrate is far below saturation in 100 mL of water and dissolves completely."
+script = """
+add v1 water 100mL
+add v1 Na2S2O3·5H2O 20g
+wait 10min
+"""
+[[case.amount]]
+species = "Na2S2O3·5H2O"
+max = 1e-9
+
+[[case]]
+id = "lithium-sulfate-dissolves"
+status = "holds"
+why = "Lithium salts are soluble: 5 g of lithium sulfate in 100 mL of water gives lithium ions and no solid."
+script = """
+add v1 water 100mL
+add v1 Li2SO4 5g
+wait 10min
+"""
+[[case.amount]]
+species = "Li+"
+min = 0.088
+max = 0.093
+
+[[case]]
+id = "ammonium-bromide-cools"
+status = "holds"
+why = "Ammonium bromide takes up 16.8 kJ/mol on dissolving: 10 g cool 100 mL of water by about 4 K."
+script = """
+add v1 water 100mL
+add v1 NH4Br 10g
+"""
+celsius = { min = 20.0, max = 22.0 }
+
+[[case]]
+id = "iron-chloride-hydrate-warms"
+status = "holds"
+why = "Iron(III) chloride hexahydrate gives off heat on dissolving, unlike most salts with six waters."
+script = """
+add v1 water 100mL
+add v1 FeCl3·6H2O 8g
+"""
+absent = ["reaction heat of this step is not modelled"]
+celsius = { min = 25.8, max = 29.0 }
+
+[[case]]
+id = "thiosulfate-hydrate-cools"
+status = "holds"
+why = "Sodium thiosulfate pentahydrate takes up about 47 kJ/mol: 10 g cool 100 mL of water by about 4.5 K."
+script = """
+add v1 water 100mL
+add v1 Na2S2O3·5H2O 10g
+"""
+celsius = { min = 19.8, max = 21.5 }
+
+[[case]]
+id = "sodium-iodide-hardly-warms"
+status = "holds"
+why = "Negative control: sodium iodide dissolves with only 7.5 kJ/mol given off; 5 g warm 100 mL by half a degree."
+script = """
+add v1 water 100mL
+add v1 NaI 5g
+"""
+celsius = { min = 25.3, max = 25.9 }
+
+[[case]]
+id = "thiosulfate-acid-takes-up-heat"
+status = "holds"
+why = "Thiosulfate and acid give sulfur and sulfur dioxide gas and take up about 66 kJ/mol; 8 mmol cool 100 mL by a little over one kelvin."
+script = """
+add v1 water 100mL
+add v1 Na2S2O3·5H2O 2g
+add v1 HCl 2g
+wait 3min
+"""
+text = ["thiosulfate-acid absorbed"]
+absent = ["thiosulfate-acid released"]
+
+[[case]]
+id = "iodide-peroxide-gives-off-heat"
+status = "holds"
+why = "Peroxide oxidises iodide in acid with about 248 kJ/mol given off, taken from formation enthalpies."
+script = """
+add v1 water 200mL
+add v1 KI 2g
+add v1 HCl 2g
+add v1 H2O2 0.3g
+wait 5min
+"""
+text = ["iodide-peroxide-clock released"]
+[[case.amount]]
+species = "H2O2"
+max = 0.0085
+
+[[case]]
+id = "iodide-acid-without-oxidiser"
+status = "holds"
+why = "Negative control: iodide in dilute acid without peroxide does not react, so no reaction heat is reported."
+script = """
+add v1 water 200mL
+add v1 KI 2g
+add v1 HCl 2g
+wait 5min
+"""
+absent = ["released", "absorbed"]
+celsius = { min = 23.5, max = 25.1 }
+
+[[case]]
+id = "closed-water-holds-its-own-steam"
+status = "holds"
+why = "Water shut in a flask boils only until its steam reaches the saturation pressure: 250 mL over a one-litre space with 100 kJ ends near 118 °C and the glass holds."
+script = """
+add v1 water 250mL
+seal v1 1L
+heat v1 100kJ
+"""
+absent = ["BURST"]
+celsius = { min = 112.0, max = 120.0 }
+[[case.amount]]
+species = "water"
+min = 13.7
+
+[[case]]
+id = "closed-water-overheated-bursts"
+status = "holds"
+why = "Heated well past 130 °C the same flask holds steam above the glass rating and gives way."
+script = """
+add v1 water 250mL
+seal v1 1L
+heat v1 130kJ
+"""
+text = ["BURST"]
+
+[[case]]
+id = "open-water-stays-at-its-boiling-point"
+status = "holds"
+why = "Negative control: the same heat in an open flask leaves the water at 100 °C and drives some of it off."
+script = """
+add v1 water 250mL
+heat v1 100kJ
+"""
+absent = ["BURST", "than at one atmosphere"]
+celsius = { min = 99.5, max = 100.5 }
+[[case.amount]]
+species = "water"
+max = 13.6

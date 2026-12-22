@@ -338,17 +338,26 @@ fn at_one_atmosphere_the_apparatus_reads_exactly_what_it_always_did() {
 }
 
 #[test]
-fn outside_the_cleared_window_the_curated_value_stands_and_says_so() {
-    // A pressure cooker: above water's cleared fit. The curated point is
-    // read, and the reading says the pressure was not answered.
+fn water_in_a_pressure_cooker_is_read_from_its_saturation_curve() {
     let mut sample = vessel_with(&[("water", 1.0, species::Phase::Liquid)]);
     sample.pressure = Pascal(300_000.0);
+    let c = read(&sample, TransitionRead::Boiling).value_c.unwrap();
+    // IAPWS SR1-86: 300 kPa at 133.5 °C.
+    assert!((c - 133.5).abs() < 0.2, "{c}");
+}
+
+#[test]
+fn outside_the_cleared_window_the_curated_value_stands_and_says_so() {
+    // An industrial boiler: above water's cleared fits. The curated point is
+    // read, and the reading says the pressure was not answered.
+    let mut sample = vessel_with(&[("water", 1.0, species::Phase::Liquid)]);
+    sample.pressure = Pascal(2_000_000.0);
     let r = read(&sample, TransitionRead::Boiling);
     let c = r.value_c.unwrap();
     assert!((c + 273.15 - kerotakis_core::states::WATER_BOILING_K).abs() < 1e-9);
     let boundary = r.boundary.unwrap();
     assert!(
-        boundary.contains("300.00 kPa") && boundary.contains("pressure-outside-cleared-window"),
+        boundary.contains("2000.00 kPa") && boundary.contains("pressure-outside-cleared-window"),
         "{boundary}"
     );
 }

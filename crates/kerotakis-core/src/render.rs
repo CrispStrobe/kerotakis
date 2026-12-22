@@ -1334,6 +1334,26 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
             reaction,
             energy_j,
         } => match register.level() {
+            // The table gives endothermic rows a negative release.
+            1 if *energy_j < 0.0 => locale.fill(
+                "event.reaction-heat-absorbed.lv1",
+                "{vessel} grows cooler as the reaction runs.",
+                &[("vessel", &vessel.to_string())],
+            ),
+            _ if *energy_j < 0.0 => locale.fill(
+                "event.reaction-heat-absorbed.lv3",
+                "{vessel}: {reaction} absorbed {energy} J",
+                &[
+                    ("vessel", &vessel.to_string()),
+                    (
+                        "reaction",
+                        locale
+                            .lookup(&format!("kinetic-reaction.{reaction}"))
+                            .unwrap_or(reaction),
+                    ),
+                    ("energy", &locale.number(format!("{:.2}", -energy_j))),
+                ],
+            ),
             1 => locale.fill(
                 "event.reaction-heat-released.lv1",
                 "{vessel} grows warmer as the reaction runs.",

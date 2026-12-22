@@ -440,8 +440,7 @@ impl Clock for CuratedKineticsClock {
                 }
             }
             // A rate law whose heat is not priced still makes its gas: the
-            // narration of the gas must not hang on the heat (the iron and
-            // zinc acid-dissolution rows price no heat).
+            // narration of the gas must not hang on the heat.
             if moles.0 >= crate::OBSERVABLE_MOLES
                 && crate::reaction_heat::kinetic_heat_released_j(reaction, moles.0).is_none()
             {

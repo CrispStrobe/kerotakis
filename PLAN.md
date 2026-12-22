@@ -3295,6 +3295,83 @@ are not repeated here. These four are not started.
       belonged (#630). The headline went 208 → 252, and GUI-105 (#638) then
       put the 500 answered questions in the same index.
 
+### Bench situations other engines would fix, 2026-12-22
+
+Each entry names a script, what the bench prints for it today, and what done
+means. Done in this pass: water under pressure (IAPWS SR1-86 behind an Antoine
+form, 100 to 200 °C) and the boil in a rigid closed vessel.
+
+- [ ] **Steam condenses when a closed vessel cools.** No new engine.
+      `add v1 water 100mL` / `seal v1 500mL` / `heat v1 38kJ` / `wait 24h` /
+      `measure v1 pressure` reads 224.93 kPa at 25 °C with 0.0249 mol of water
+      still counted as gas; about 104 kPa is right.
+      Scope: the same balance as `closed_boil_k` in `solve.rs`, run downward,
+      for a rigid closed vessel that holds steam, with the latent heat given
+      back. Done: the script reads 103 to 105 kPa, water and energy are
+      conserved, and dry steam above saturation stays gas. Builds: none added.
+      Same balance, same place: a vessel that bursts above 100 °C keeps its
+      water at that temperature in the open (`heat v1 130kJ` on 250 mL in 1 L
+      leaves 144 °C) where a share of it would flash off.
+- [ ] **Water expands when heated.** Source of truth: CoolProp (MIT) as a
+      native oracle, equation (2) of IAPWS SR1-86 for the shipped value.
+      `add v1 water 100mL` / `heat v1 28kJ` / `measure v1 density` reads
+      1.00 g/mL and 100.0 mL at 92.1 °C; about 0.964 g/mL and 103.6 mL is right.
+      Scope: a temperature argument for `SpeciesData::liters_from_moles`, water
+      first. `Vessel::liquid_volume` has callers in about 40 files, among them
+      every concentration, so the volume that molarity uses is decided first.
+      Done: density within 0.1 % of IAPWS from 0 to 100 °C, readings at 25 °C
+      unchanged, moles and mass conserved. Builds: a closed equation, so wasm
+      and app stores are unaffected.
+- [ ] **Mixed liquids do not add up.** FeOs (MIT or Apache-2.0), linked today
+      as an optional native query in `kerotakis-feos`.
+      `add v1 ethanol 50mL` / `add v1 water 50mL` / `measure v1 density` reads
+      100.0 mL and 0.89 g/mL; about 96.5 mL and 0.925 g/mL is right.
+      `add v1 ethanol 50mL` / `add v1 hexane 50mL` gives 100.0 mL and no word on
+      non-ideality. Scope: an excess volume for listed pairs from a permissible
+      measured source, with FeOs PC-SAFT as the check; other pairs stay additive
+      and say so. Done: ethanol and water within 0.3 mL of the source over the
+      whole range, both orders of pouring alike, a pair without data labelled.
+      Builds: a table in core for all targets; FeOs itself pulls in `nalgebra`
+      and stays off by default until its wasm size is measured.
+- [ ] **A salt mixture melts below either salt.** Thermochimica (BSD-3-Clause)
+      as a build-time oracle; it is Fortran with BLAS/LAPACK and does not build
+      for wasm or the app stores (BRD-093).
+      `add v1 NaCl 5g` / `add v1 KCl 5g` / `heat v1 12kJ` melts the salts one by
+      one at 800.6 and 770.9 °C; the mixture has a minimum near 657 °C.
+      Scope: a regular-solution melt and solid for listed pairs in Rust, with
+      parameters from a paper that permits it. Done: the NaCl-KCl minimum within
+      10 K, pure salts unchanged, latent heat conserved. The licence of each
+      thermodynamic database is settled separately from the program's.
+- [ ] **Sulfur boils.** `chemicals`/`thermo` (MIT code) may check the number
+      but not supply it, because their tables mix in restricted sources.
+      `add v1 S 2g` / `heat v1 20kJ` says that sulfur's enthalpy of vaporisation
+      is not sourced and passes 1500 °C as a liquid before it burns.
+      Scope: enthalpy and boiling point from the CEA records for liquid sulfur
+      and its vapour species, and the same for every liquid `unmodelled_boils`
+      names. Done: sulfur holds at 445 °C until it has boiled off or burned, and
+      mass is conserved. Builds: data only.
+- [ ] **A closed flame loses heat to the glass.** Cantera (BSD-3-Clause) as a
+      native oracle; its portable replacement stays the CEA and diffsol path.
+      `add v1 hydrogen 0.01mol` / `add v1 oxygen 0.005mol` / `seal v1 1L` /
+      `ignite v1` bursts at 869 kPa and says that this is an adiabatic upper
+      bound. Scope: a wall loss during the pressure rise from flame speed and
+      vessel size, checked against a Cantera reactor with a wall. Done: the
+      burst is decided by the computed peak and the upper-bound notice goes.
+      Licence: the mechanisms shipped with Cantera carry no redistribution
+      grant (BRD-040), so they stay out of the repository. Builds: none added.
+- [ ] **Dolomite is missing.** `add v1 CaMg(CO3)2 2g` answers "unknown species
+      or material". PHREEQC's database has the phase and the USGS rate report
+      has its acid and water constants, so ThermoFun (LGPL, native only) is not
+      needed. Scope: the registry species, its phase mapping, its rate and its
+      safety row. Done: dolomite fizzes far more slowly than calcite in the same
+      cold dilute acid. No situation was found that only ThermoFun would fix.
+- [ ] **Bubbles stir the acid at a carbonate surface.** No engine covers it. The
+      mineral rates apply the surface-reaction constant, so a strongly fizzing
+      stone in strong acid is limited by transport that is not modelled.
+      Scope: a sourced mass-transfer limit in series with the surface rate.
+      Done: marble in 0.1 to 2 mol/L acid within a factor of two of a published
+      series, and dilute acid unchanged.
+
 ## Open decisions
 
 ### Waiting on the owner, 2026-09-17

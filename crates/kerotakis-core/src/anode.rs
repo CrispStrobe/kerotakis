@@ -108,8 +108,8 @@ const FOLLOW_UP_MARGIN_V: f64 = 0.2;
 
 /// E°(O₂,H⁺/H₂O), V.
 const E0_O2_WATER_V: f64 = 1.229;
-pub const E0_O2_WATER_BASIS: Basis = Basis::Quoted(
-    "O2 + 4 H+ + 4 e- = 2 H2O, 1.229 V: Saylor general chemistry, Appendix E (data attributed there to the CRC Handbook, 84th ed.), https://saylordotorg.github.io/text_general-chemistry-principles-patterns-and-applications-v1.0/s33-appendix-e-standard-reduction-.html",
+pub const E0_O2_WATER_BASIS: Basis = Basis::Sourced(
+    "O2(g) + 4 H+ + 4 e- = 2 H2O(l), 1.2291 V at 298.15 K: S. G. Bratsch, J. Phys. Chem. Ref. Data 18 (1989) 1, Table 1, p. 14, doi:10.1063/1.555839",
 );
 
 /// What conducts the current into the solution.
@@ -199,7 +199,7 @@ const SOLUTES: &[Solute] = &[
     },
 ];
 
-const CHLORINE_ON_GRAPHITE: &str = "0.12 mA/cm² (new graphite, 4 M NaCl + 1 M HCl, 25 °C), Heyrovsky transfer coefficient 0.5: L. J. J. Janssen and J. G. Hoogland, The electrolysis of an acidic NaCl solution with a graphite anode, Electrochim. Acta 15 (1970), abstract at https://research.tue.nl/en/publications/the-electrolysis-of-an-acidic-nacl-solution-with-a-graphite-anode-2/ ; first order in chloride: J. Electrochem. Soc. 121 (1974) 749, doi:10.1149/1.2401903 (abstract)";
+const CHLORINE_ON_GRAPHITE: &str = "0.12 mA/cm² of REAL surface, used here per geometric area (new graphite, 4 M NaCl + 1 M HCl, 25 °C), Heyrovsky transfer coefficient 0.5: L. J. J. Janssen and J. G. Hoogland, The electrolysis of an acidic NaCl solution with a graphite anode, Electrochim. Acta 15 (1970), abstract at https://research.tue.nl/en/publications/the-electrolysis-of-an-acidic-nacl-solution-with-a-graphite-anode-2/ ; first order in chloride: J. Electrochem. Soc. 121 (1974) 749, doi:10.1149/1.2401903 (abstract)";
 const BROMINE_ON_GRAPHITE: &str = "geometric 0.2 mA/cm² (4 M NaBr, 0.1 M Br2, 25 °C), Heyrovsky transfer coefficient 0.5: L. J. J. Janssen and J. G. Hoogland, Electrochim. Acta 15 (1970) 1677-1683, abstract at https://research.tue.nl/en/publications/mechanism-of-bromine-evolution-at-a-graphite-electrode/ ; first order in bromide is assumed";
 const FAST_COUPLE: &str = "a fast couple whose current is set by diffusion here; the outcome does not depend on this number within a factor of a hundred";
 const GRAPHITE_ON_METAL: &str =
@@ -387,7 +387,7 @@ pub struct BreakdownRow {
     pub alkalinity_basis: Basis,
 }
 
-const LARSON: &str = "Larson-Skold ratio (Cl- + SO4 2-)/(alkalinity) in equivalents, 'high tendency' to corrode steel from 1.0: https://www.corrosionpedia.com/definition/6667/larson-skold-index (secondary source; compilations differ)";
+const LARSON: &str = "Larson-Skold ratio (Cl- + SO4 2-)/(alkalinity) in equivalents, 'high tendency' to corrode steel from 1.0: https://www.corrosionpedia.com/definition/6667/larson-skold-index (secondary source; compilations differ). T. E. Larson, Illinois State Water Survey Bulletin 59 (1975), sees protection of steel begin to fall from a ratio of only 0.1 to 0.2 (p. 22) and sulfate tolerated at about twice the ratio of chloride (p. 15)";
 
 pub const BREAKDOWN: &[BreakdownRow] = &[
     BreakdownRow {

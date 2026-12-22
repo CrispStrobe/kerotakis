@@ -366,8 +366,7 @@ fn candidate_activity_matches(
 /// Standard atmospheric pressure, kPa.
 pub const ATMOSPHERE_KPA: f64 = 101.325;
 
-/// Water, from the classic two-range Antoine fit. This is the 1–100 °C
-/// range, which is the one a bench lives in.
+/// Water below its normal boiling point: the range an open bench lives in.
 const WATER_ANTOINE: Antoine = Antoine {
     a: 7.19621,
     b: 1730.63,
@@ -379,7 +378,23 @@ const WATER_ANTOINE: Antoine = Antoine {
              `a` carries the kPa conversion: 8.07131 - log10(760/101.325) = 7.19621. \
              Gives 101.34 kPa at 100 °C (lit. 100.0 °C at 1 atm)",
 };
-pub const WATER: VapourPressure = VapourPressure::Antoine(WATER_ANTOINE);
+
+/// Water under pressure. The Antoine form is fitted here, from 100 to 200 °C,
+/// to the IAPWS saturation equation, and tied to [`WATER_ANTOINE`] at 100 °C
+/// so that nothing jumps where the two meet. It stays within 0.08 % of the
+/// IAPWS pressure (`water_under_pressure_follows_the_iapws_equation`).
+const WATER_ANTOINE_HIGH: Antoine = Antoine {
+    a: 7.04058,
+    b: 1634.3,
+    c: 224.6,
+    valid_c: (100.0, 200.0),
+    source: "Antoine form fitted to equation (1) of IAPWS SR1-86(1992), Revised \
+             Supplementary Release on Saturation Properties of Ordinary Water \
+             Substance, https://iapws.org/technical-guidance/release/Supp-sat",
+};
+
+/// Water from 1 to 200 °C, 0.7 to 1555 kPa.
+pub const WATER: VapourPressure = VapourPressure::Piecewise(&[WATER_ANTOINE, WATER_ANTOINE_HIGH]);
 
 /// Ethanol, over the range that spans its boiling point.
 pub const ETHANOL_LOW: Antoine = Antoine {
@@ -1583,6 +1598,37 @@ mod tests {
         assert!(WATER.pressure_kpa(f64::INFINITY).is_none());
     }
 
+    /// Equation (1) of IAPWS SR1-86(1992), section 3, kPa.
+    fn iapws_saturation_kpa(t_celsius: f64) -> f64 {
+        const A: [(f64, f64); 6] = [
+            (-7.85951783, 1.0),
+            (1.84408259, 1.5),
+            (-11.7866497, 3.0),
+            (22.6807411, 3.5),
+            (-15.9618719, 4.0),
+            (1.80122502, 7.5),
+        ];
+        let (critical_k, critical_kpa) = (647.096, 22_064.0);
+        let t = t_celsius + 273.15;
+        let tau = 1.0 - t / critical_k;
+        let sum: f64 = A.iter().map(|(a, n)| a * tau.powf(*n)).sum();
+        critical_kpa * (critical_k / t * sum).exp()
+    }
+
+    #[test]
+    fn water_under_pressure_follows_the_iapws_equation() {
+        assert_eq!(WATER.valid_range(), Some((1.0, 200.0)));
+        for step in 0..=100 {
+            let t = 100.0 + f64::from(step);
+            let here = WATER.pressure_kpa(t).unwrap();
+            let there = iapws_saturation_kpa(t);
+            assert!((here / there - 1.0).abs() < 1e-3, "{t}: {here} {there}");
+        }
+        let below = WATER_ANTOINE.pressure_kpa(100.0).unwrap();
+        let above = WATER_ANTOINE_HIGH.pressure_kpa(100.0).unwrap();
+        assert!((above / below - 1.0).abs() < 2e-5);
+    }
+
     #[test]
     fn ethanol_piecewise_range_is_continuous_inclusive_and_bounded() {
         assert!(ETHANOL.pressure_kpa(ETHANOL_LOW.valid_c.0).is_some());
@@ -1715,7 +1761,9 @@ mod tests {
         assert!(tp_flash(&mix, ATMOSPHERE_KPA, 0.0).is_none());
         assert!(tp_flash(&mix, ATMOSPHERE_KPA, 80.0).is_some());
         assert!(tp_flash(&mix, ATMOSPHERE_KPA, 90.0).is_some());
-        let immediately_above = f64::from_bits(100.0f64.to_bits() + 1);
+        // The mixture's range ends where the first component's does: ethanol's.
+        let (_, end) = ETHANOL.valid_range().unwrap();
+        let immediately_above = f64::from_bits(end.to_bits() + 1);
         assert!(tp_flash(&mix, ATMOSPHERE_KPA, immediately_above).is_none());
         assert!(tp_flash(&mix, ATMOSPHERE_KPA, f64::NAN).is_none());
     }

@@ -51,10 +51,11 @@ Entries: 450 (271 curated, 179 bulk). Required-field tiers: estimated 269, prima
 | curated | `MgSO4` | magnesium sulfate | primary | primary | primary |  |
 | curated | `gypsum` | gypsum (calcium sulfate dihydrate) | primary | primary | primary |  |
 | curated | `K+` | potassium ion | primary | primary | primary |  |
-| curated | `Li+` | lithium ion | primary | primary | primary |  |
 | curated | `Ca+2` | calcium ion | primary | primary | primary |  |
 | curated | `Mg+2` | magnesium ion | primary | primary | primary |  |
 | curated | `Sr+2` | strontium ion | primary | primary | primary |  |
+| curated | `F-` | fluoride ion | primary | primary | primary |  |
+| curated | `Li+` | lithium ion | primary | primary | primary |  |
 | curated | `SO4-2` | sulfate ion | primary | primary | primary |  |
 | curated | `CaO` | quicklime (calcium oxide) | primary | primary | primary |  |
 | curated | `Mg` | magnesium | primary | primary | primary |  |
@@ -127,7 +128,6 @@ Entries: 450 (271 curated, 179 bulk). Required-field tiers: estimated 269, prima
 | curated | `Ni(OH)2` | nickel(II) hydroxide | estimated | estimated | estimated |  |
 | curated | `Al(OH)3` | aluminium hydroxide | estimated | estimated | estimated |  |
 | curated | `Br-` | bromide ion | primary | primary | primary |  |
-| curated | `F-` | fluoride ion | primary | primary | primary |  |
 | curated | `HBr` | hydrogen bromide | primary | primary | primary |  |
 | curated | `NaBr` | sodium bromide | primary | primary | primary |  |
 | curated | `bromoethane` | bromoethane | primary | primary | primary |  |
@@ -290,9 +290,9 @@ Entries: 450 (271 curated, 179 bulk). Required-field tiers: estimated 269, prima
 | bulk | `NaI` | sodium iodide | primary | secondary_quoted | secondary_quoted | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `NaH2PO4` | sodium dihydrogen phosphate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, solubility_20c: secondary_quoted |
 | bulk | `Na2HPO4` | disodium hydrogen phosphate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, solubility_20c: secondary_quoted |
-| bulk | `Na2HPO4·12H2O` | disodium hydrogen phosphate dodecahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted |
-| bulk | `Na3PO4·12H2O` | trisodium phosphate dodecahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted |
-| bulk | `Na4P2O7` | sodium pyrophosphate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted |
+| bulk | `Na2HPO4·12H2O` | disodium hydrogen phosphate dodecahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: primary |
+| bulk | `Na3PO4·12H2O` | trisodium phosphate dodecahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, solubility_20c: secondary_quoted |
+| bulk | `Na4P2O7` | sodium pyrophosphate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, solubility_20c: secondary_quoted |
 | bulk | `Na2C2O4` | sodium oxalate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Na2SiO3` | sodium metasilicate | primary | secondary_quoted | secondary_quoted | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Na2S2O5` | sodium metabisulfite | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
@@ -301,12 +301,12 @@ Entries: 450 (271 curated, 179 bulk). Required-field tiers: estimated 269, prima
 | bulk | `NaClO3` | sodium chlorate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Na2CrO4` | sodium chromate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Na2S2O8` | sodium persulfate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, solubility_20c: secondary_quoted |
-| bulk | `Na2S2O3·5H2O` | sodium thiosulfate pentahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, transitions: secondary_quoted |
-| bulk | `Na2S·9H2O` | sodium sulfide nonahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted |
-| bulk | `Na2B4O7·10H2O` | borax | primary | secondary_quoted | estimated | flame_colour: secondary_quoted |
+| bulk | `Na2S2O3·5H2O` | sodium thiosulfate pentahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: primary, solubility_20c: secondary_quoted, transitions: secondary_quoted |
+| bulk | `Na2S·9H2O` | sodium sulfide nonahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: primary, solubility_20c: secondary_quoted |
+| bulk | `Na2B4O7·10H2O` | borax | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: primary, solubility_20c: secondary_quoted |
 | bulk | `Na2CO3·10H2O` | sodium carbonate decahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, transitions: secondary_quoted |
-| bulk | `Na2SO4·10H2O` | sodium sulfate decahydrate (Glauber's salt) | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, transitions: secondary_quoted |
-| bulk | `NaCH3COO·3H2O` | sodium acetate trihydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, transitions: secondary_quoted |
+| bulk | `Na2SO4·10H2O` | sodium sulfate decahydrate (Glauber's salt) | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: primary, solubility_20c: secondary_quoted, transitions: secondary_quoted |
+| bulk | `NaCH3COO·3H2O` | sodium acetate trihydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: primary, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Na3C6H5O7·2H2O` | trisodium citrate dihydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted |
 | bulk | `sodium_benzoate` | sodium benzoate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, solubility_20c: secondary_quoted |
 | bulk | `KF` | potassium fluoride | primary | secondary_quoted | secondary_quoted | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
@@ -322,7 +322,7 @@ Entries: 450 (271 curated, 179 bulk). Required-field tiers: estimated 269, prima
 | bulk | `K2MnO4` | potassium manganate | primary | estimated | estimated | flame_colour: secondary_quoted, transitions: secondary_quoted |
 | bulk | `K2S2O8` | potassium persulfate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `KAl(SO4)2·12H2O` | potassium alum | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
-| bulk | `KCr(SO4)2·12H2O` | chrome alum | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, transitions: secondary_quoted |
+| bulk | `KCr(SO4)2·12H2O` | chrome alum | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `KNaC4H4O6·4H2O` | potassium sodium tartrate (Rochelle salt) | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, transitions: secondary_quoted |
 | bulk | `NH4Br` | ammonium bromide | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `NH4HCO3` | ammonium hydrogen carbonate | primary | secondary_quoted | estimated | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
@@ -330,62 +330,62 @@ Entries: 450 (271 curated, 179 bulk). Required-field tiers: estimated 269, prima
 | bulk | `(NH4)2HPO4` | diammonium hydrogen phosphate | primary | secondary_quoted | estimated | solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `(NH4)2C2O4·H2O` | ammonium oxalate monohydrate | primary | secondary_quoted | estimated | solubility_20c: secondary_quoted |
 | bulk | `(NH4)2Fe(SO4)2·6H2O` | ammonium iron(II) sulfate hexahydrate (Mohr's salt) | primary | secondary_quoted | estimated | solubility_20c: secondary_quoted |
-| bulk | `NH4Fe(SO4)2·12H2O` | ammonium iron(III) sulfate dodecahydrate | primary | secondary_quoted | estimated |  |
+| bulk | `NH4Fe(SO4)2·12H2O` | ammonium iron(III) sulfate dodecahydrate | primary | secondary_quoted | estimated | solubility_20c: secondary_quoted |
 | bulk | `NH4SCN` | ammonium thiocyanate | primary | secondary_quoted | estimated | solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `NH4F` | ammonium fluoride | primary | secondary_quoted | estimated | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted |
 | bulk | `(NH4)2S2O8` | ammonium persulfate | primary | secondary_quoted | estimated | solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `(NH4)6Mo7O24·4H2O` | ammonium heptamolybdate tetrahydrate | primary | secondary_quoted | estimated | transitions: secondary_quoted |
-| bulk | `Mg(NO3)2·6H2O` | magnesium nitrate hexahydrate | primary | secondary_quoted | estimated | transitions: secondary_quoted |
+| bulk | `Mg(NO3)2·6H2O` | magnesium nitrate hexahydrate | primary | secondary_quoted | estimated | formation_enthalpy: primary, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Mg(NO3)2` | magnesium nitrate | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted |
 | bulk | `CaF2` | calcium fluoride | primary | secondary_quoted | secondary_quoted | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Ca(NO3)2` | calcium nitrate | primary | secondary_quoted | secondary_quoted | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
-| bulk | `Ca(NO3)2·4H2O` | calcium nitrate tetrahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, transitions: secondary_quoted |
+| bulk | `Ca(NO3)2·4H2O` | calcium nitrate tetrahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: primary, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `CaC2O4·H2O` | calcium oxalate monohydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, solubility_20c: secondary_quoted |
 | bulk | `CaSO4` | calcium sulfate (anhydrite) | primary | secondary_quoted | secondary_quoted | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `CaC2` | calcium carbide | primary | secondary_quoted | secondary_quoted | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, transitions: secondary_quoted |
 | bulk | `SrCl2` | strontium chloride | primary | secondary_quoted | secondary_quoted | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
-| bulk | `SrCl2·6H2O` | strontium chloride hexahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted |
+| bulk | `SrCl2·6H2O` | strontium chloride hexahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: primary, solubility_20c: secondary_quoted |
 | bulk | `SrCO3` | strontium carbonate | primary | secondary_quoted | secondary_quoted | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Sr(NO3)2` | strontium nitrate | primary | secondary_quoted | secondary_quoted | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `SrSO4` | strontium sulfate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `BaO` | barium oxide | primary | secondary_quoted | secondary_quoted | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Ba(NO3)2` | barium nitrate | primary | secondary_quoted | secondary_quoted | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
-| bulk | `BaCl2·2H2O` | barium chloride dihydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted |
-| bulk | `Ba(OH)2·8H2O` | barium hydroxide octahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, transitions: secondary_quoted |
+| bulk | `BaCl2·2H2O` | barium chloride dihydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: primary, solubility_20c: secondary_quoted |
+| bulk | `Ba(OH)2·8H2O` | barium hydroxide octahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: primary, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Sr(OH)2·8H2O` | strontium hydroxide octahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted |
 | bulk | `AlCl3` | aluminium chloride | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted |
-| bulk | `AlCl3·6H2O` | aluminium chloride hexahydrate | primary | secondary_quoted | estimated |  |
-| bulk | `Al(NO3)3·9H2O` | aluminium nitrate nonahydrate | primary | secondary_quoted | estimated | transitions: secondary_quoted |
+| bulk | `AlCl3·6H2O` | aluminium chloride hexahydrate | primary | secondary_quoted | estimated | formation_enthalpy: primary, solubility_20c: secondary_quoted |
+| bulk | `Al(NO3)3·9H2O` | aluminium nitrate nonahydrate | primary | secondary_quoted | estimated | formation_enthalpy: primary, transitions: secondary_quoted |
 | bulk | `ZnCl2` | zinc chloride | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
-| bulk | `ZnSO4·7H2O` | zinc sulfate heptahydrate | primary | secondary_quoted | estimated |  |
-| bulk | `Zn(NO3)2·6H2O` | zinc nitrate hexahydrate | primary | secondary_quoted | estimated | transitions: secondary_quoted |
-| bulk | `Zn(CH3COO)2·2H2O` | zinc acetate dihydrate | primary | secondary_quoted | estimated |  |
+| bulk | `ZnSO4·7H2O` | zinc sulfate heptahydrate | primary | secondary_quoted | estimated | formation_enthalpy: primary, solubility_20c: secondary_quoted |
+| bulk | `Zn(NO3)2·6H2O` | zinc nitrate hexahydrate | primary | secondary_quoted | estimated | formation_enthalpy: primary, solubility_20c: secondary_quoted, transitions: secondary_quoted |
+| bulk | `Zn(CH3COO)2·2H2O` | zinc acetate dihydrate | primary | secondary_quoted | estimated | solubility_20c: secondary_quoted |
 | bulk | `CuCl` | copper(I) chloride | primary | secondary_quoted | secondary_quoted | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, transitions: secondary_quoted |
-| bulk | `CuCl2·2H2O` | copper(II) chloride dihydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted |
-| bulk | `Cu(NO3)2·3H2O` | copper(II) nitrate trihydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, transitions: secondary_quoted |
+| bulk | `CuCl2·2H2O` | copper(II) chloride dihydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: primary, solubility_20c: secondary_quoted |
+| bulk | `Cu(NO3)2·3H2O` | copper(II) nitrate trihydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: primary, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Cu(CH3COO)2·H2O` | copper(II) acetate monohydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted |
 | bulk | `CuI` | copper(I) iodide | primary | secondary_quoted | secondary_quoted | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, transitions: secondary_quoted |
 | bulk | `FeCl2` | iron(II) chloride | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
-| bulk | `FeCl2·4H2O` | iron(II) chloride tetrahydrate | primary | secondary_quoted | estimated |  |
-| bulk | `FeCl3·6H2O` | iron(III) chloride hexahydrate | primary | secondary_quoted | estimated | transitions: secondary_quoted |
-| bulk | `FeSO4·7H2O` | iron(II) sulfate heptahydrate | primary | secondary_quoted | estimated |  |
-| bulk | `Fe(NO3)3·9H2O` | iron(III) nitrate nonahydrate | primary | secondary_quoted | estimated | transitions: secondary_quoted |
+| bulk | `FeCl2·4H2O` | iron(II) chloride tetrahydrate | primary | secondary_quoted | estimated | formation_enthalpy: primary, solubility_20c: secondary_quoted |
+| bulk | `FeCl3·6H2O` | iron(III) chloride hexahydrate | primary | secondary_quoted | estimated | formation_enthalpy: primary, solubility_20c: secondary_quoted, transitions: secondary_quoted |
+| bulk | `FeSO4·7H2O` | iron(II) sulfate heptahydrate | primary | secondary_quoted | estimated | formation_enthalpy: primary, solubility_20c: secondary_quoted |
+| bulk | `Fe(NO3)3·9H2O` | iron(III) nitrate nonahydrate | primary | secondary_quoted | estimated | formation_enthalpy: primary, transitions: secondary_quoted |
 | bulk | `Fe2(SO4)3` | iron(III) sulfate | primary | secondary_quoted | estimated | formation_enthalpy: secondary_quoted |
 | bulk | `FeO` | iron(II) oxide | primary | secondary_quoted | estimated | formation_enthalpy: secondary_quoted, transitions: secondary_quoted |
 | bulk | `NiSO4` | nickel(II) sulfate | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
-| bulk | `NiSO4·6H2O` | nickel(II) sulfate hexahydrate | primary | secondary_quoted | estimated |  |
+| bulk | `NiSO4·6H2O` | nickel(II) sulfate hexahydrate | primary | secondary_quoted | estimated | formation_enthalpy: primary, solubility_20c: secondary_quoted |
 | bulk | `NiCl2` | nickel(II) chloride | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
-| bulk | `NiCl2·6H2O` | nickel(II) chloride hexahydrate | primary | secondary_quoted | estimated |  |
-| bulk | `Ni(NO3)2·6H2O` | nickel(II) nitrate hexahydrate | primary | secondary_quoted | estimated | transitions: secondary_quoted |
+| bulk | `NiCl2·6H2O` | nickel(II) chloride hexahydrate | primary | secondary_quoted | estimated | formation_enthalpy: primary, solubility_20c: secondary_quoted |
+| bulk | `Ni(NO3)2·6H2O` | nickel(II) nitrate hexahydrate | primary | secondary_quoted | estimated | formation_enthalpy: primary, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `NiO` | nickel(II) oxide | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted, transitions: secondary_quoted |
 | bulk | `CoSO4` | cobalt(II) sulfate | primary | secondary_quoted | estimated | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
-| bulk | `CoSO4·7H2O` | cobalt(II) sulfate heptahydrate | primary | secondary_quoted | estimated | transitions: secondary_quoted |
-| bulk | `CoCl2·6H2O` | cobalt(II) chloride hexahydrate | primary | secondary_quoted | estimated | transitions: secondary_quoted |
+| bulk | `CoSO4·7H2O` | cobalt(II) sulfate heptahydrate | primary | secondary_quoted | estimated | formation_enthalpy: primary, solubility_20c: secondary_quoted, transitions: secondary_quoted |
+| bulk | `CoCl2·6H2O` | cobalt(II) chloride hexahydrate | primary | secondary_quoted | estimated | formation_enthalpy: primary, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `CoO` | cobalt(II) oxide | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted, transitions: secondary_quoted |
 | bulk | `MnSO4` | manganese(II) sulfate | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `MnSO4·H2O` | manganese(II) sulfate monohydrate | primary | secondary_quoted | estimated |  |
 | bulk | `MnCl2` | manganese(II) chloride | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
-| bulk | `MnCl2·4H2O` | manganese(II) chloride tetrahydrate | primary | secondary_quoted | estimated | transitions: secondary_quoted |
+| bulk | `MnCl2·4H2O` | manganese(II) chloride tetrahydrate | primary | secondary_quoted | estimated | formation_enthalpy: primary, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `MnO` | manganese(II) oxide | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Mn(OH)2` | manganese(II) hydroxide | primary | secondary_quoted | estimated | formation_enthalpy: secondary_quoted |
 | bulk | `MnCO3` | manganese(II) carbonate | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted |
@@ -394,7 +394,7 @@ Entries: 450 (271 curated, 179 bulk). Required-field tiers: estimated 269, prima
 | bulk | `Cr(NO3)3·9H2O` | chromium(III) nitrate nonahydrate | primary | secondary_quoted | estimated | transitions: secondary_quoted |
 | bulk | `Pb(OH)2` | lead(II) hydroxide | primary | secondary_quoted | estimated | transitions: secondary_quoted |
 | bulk | `PbCl2` | lead(II) chloride | primary | secondary_quoted | estimated | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
-| bulk | `Pb(CH3COO)2·3H2O` | lead(II) acetate trihydrate | primary | secondary_quoted | estimated | transitions: secondary_quoted |
+| bulk | `Pb(CH3COO)2·3H2O` | lead(II) acetate trihydrate | primary | secondary_quoted | estimated | solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Ag2SO4` | silver sulfate | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `SnCl2` | tin(II) chloride | primary | secondary_quoted | estimated | formation_enthalpy: secondary_quoted, transitions: secondary_quoted |
 | bulk | `SnCl2·2H2O` | tin(II) chloride dihydrate | primary | secondary_quoted | estimated | transitions: secondary_quoted |
@@ -403,7 +403,7 @@ Entries: 450 (271 curated, 179 bulk). Required-field tiers: estimated 269, prima
 | bulk | `B2O3` | boron trioxide | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Bi(NO3)3·5H2O` | bismuth(III) nitrate pentahydrate | primary | secondary_quoted | estimated |  |
 | bulk | `Bi2O3` | bismuth(III) oxide | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted, transitions: secondary_quoted |
-| bulk | `oxalic_acid_dihydrate` | oxalic acid dihydrate | primary | secondary_quoted | estimated | transitions: secondary_quoted |
+| bulk | `oxalic_acid_dihydrate` | oxalic acid dihydrate | primary | secondary_quoted | estimated | solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `benzoic_acid` | benzoic acid | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `salicylic_acid` | salicylic acid | primary | secondary_quoted | estimated | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `sulfamic_acid` | sulfamic acid | primary | secondary_quoted | estimated | solubility_20c: secondary_quoted, transitions: secondary_quoted |

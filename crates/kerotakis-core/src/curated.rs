@@ -857,16 +857,24 @@ fn solid_moles(vessel: &Vessel, species: &SpeciesId) -> f64 {
 
 fn reactant_moles(vessel: &Vessel, key: &str, phases: Option<&[Phase]>) -> f64 {
     let id = SpeciesId::new(key);
+    // Lumps react over time (`mineral_rate`), not in this instant step.
+    let lumps = crate::mineral_rate::held_moles(vessel, key);
     match phases {
-        None => vessel.moles_of(&id).0,
+        None => vessel.moles_of(&id).0 - lumps,
         Some(phases) => {
             let id = id.canonical();
-            vessel
+            let present: f64 = vessel
                 .contents
                 .iter()
                 .filter(|p| &p.species == id.as_ref() && phases.contains(&p.phase))
                 .map(|p| p.moles.0)
-                .sum()
+                .sum();
+            present
+                - if phases.contains(&Phase::Solid) {
+                    lumps
+                } else {
+                    0.0
+                }
         }
     }
 }

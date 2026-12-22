@@ -1540,13 +1540,16 @@ fn the_starch_test_never_says_nothing_happened_to_the_vessel_that_changed() {
         "v2 went blue-black; no line may say it did nothing:\n{out}"
     );
 
-    // And the note is still SAID. This is the assertion that makes the
-    // one above mean something: an absence is satisfied just as well by a
-    // gap that stopped being reported, which would be the same defect
-    // wearing silence instead of a wrong sentence. The gap here is real —
-    // no wired solver speciates starch — and a learner is owed it.
+    // Until 2026-12-22 this run carried one gap note, and it was not about
+    // starch: the heat of dissolving iodine and iodide had no enthalpies to
+    // stand on. It is computed now, so the vessel reports its temperature, and
+    // the absence above is not a gap that merely stopped being reported.
     assert!(
-        out.contains("Something did change in v2"),
-        "the gap is still reported, in a sentence that is true:\n{out}"
+        out.contains("v2 stays about the same temperature"),
+        "the heat of dissolving the iodine is computed:\n{out}"
+    );
+    assert!(
+        !out.contains("isn't modelled yet"),
+        "nothing in this lesson is left unmodelled:\n{out}"
     );
 }
