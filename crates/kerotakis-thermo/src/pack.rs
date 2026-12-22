@@ -377,8 +377,8 @@ impl FluidRow {
     /// temperature range.
     ///
     /// This is the honest domain of [`Self::boiling_point_c_at`], and it is
-    /// narrower than a bench's reach: water's shipped fit stops at 100 °C,
-    /// so it covers a vacuum flask and refuses a pressure cooker.
+    /// narrower than a bench's reach: water's shipped fits stop at 200 °C,
+    /// so they cover a vacuum flask and a pressure cooker, not a power plant.
     pub fn cleared_pressure_window_kpa(&self) -> Result<(f64, f64), PackRefusal> {
         let cleared = self
             .vapour_pressure
@@ -529,10 +529,21 @@ const fn stull_1947(table: &'static str) -> ParameterProvenance {
     }
 }
 
-const WATER_PROVENANCE: &[ParameterProvenance] = &[stull_1947(
-    "Stull, D. R., Ind. Eng. Chem. 39(4), 517-540 (1947), Table I — water, \
+const WATER_PROVENANCE: &[ParameterProvenance] = &[
+    stull_1947(
+        "Stull, D. R., Ind. Eng. Chem. 39(4), 517-540 (1947), Table I — water, \
      log10(P/mmHg) = 8.07131 - 1730.63/(T/°C + 233.426), 1-100 °C",
-)];
+    ),
+    ParameterProvenance {
+        source: "IAPWS SR1-86(1992), Revised Supplementary Release on Saturation \
+                 Properties of Ordinary Water Substance, equation (1) — Antoine form \
+                 fitted to it over 100-200 °C, within 0.08 %",
+        locator: "https://iapws.org/technical-guidance/release/Supp-sat",
+        licence: "LicenseRef-IAPWS-Unrestricted-Publication",
+        lane: RightsLane::PrimaryLiteratureCoefficientsPendingReview,
+        recorded: RECORDED,
+    },
+];
 
 const ETHANOL_PROVENANCE: &[ParameterProvenance] = &[
     stull_1947(
@@ -758,7 +769,7 @@ pub const CLEARED_FLUIDS: &[FluidRow] = &[
         },
         vapour_pressure: Some(ClearedVapourPressure {
             correlation: crate::vle::WATER,
-            model: "Antoine (Stull 1947)",
+            model: "Antoine (Stull 1947; IAPWS SR1-86 above 100 °C)",
             provenance: WATER_PROVENANCE,
         }),
         gaps: CORRELATION_GAPS,
@@ -1036,8 +1047,8 @@ mod tests {
         let water = row_by_inchikey("XLYOFNOQVPJJNP-UHFFFAOYSA-N").expect("water row");
         assert!(water.saturation_pressure_kpa(50.0).is_ok());
         let refusal = water
-            .saturation_pressure_kpa(180.0)
-            .expect_err("water's fit stops at 100 °C");
+            .saturation_pressure_kpa(210.0)
+            .expect_err("water's fits stop at 200 °C");
         assert!(matches!(refusal, PackRefusal::OutsideValidity { .. }));
     }
 
@@ -1149,12 +1160,16 @@ mod tests {
         let water = row_by_inchikey("XLYOFNOQVPJJNP-UHFFFAOYSA-N").expect("water row");
         let (low, high) = water.cleared_pressure_window_kpa().expect("a window");
         assert!(low > 0.0 && high > low);
-        // A pressure cooker sits above the shipped fit, and saying so is the
-        // deliverable: the alternative is an extrapolated number that looks
-        // like a measurement.
-        let refusal = water
+        // A pressure cooker is inside the shipped fits.
+        let cooker = water
             .boiling_point_c_at(2.0 * crate::vle::ATMOSPHERE_KPA)
-            .expect_err("two atmospheres is above water's cleared window");
+            .expect("two atmospheres is inside water's cleared window");
+        assert!((cooker - 120.6).abs() < 0.1, "{cooker}");
+        // An industrial boiler is not, and saying so is the deliverable: the
+        // alternative is an extrapolated number that looks like a measurement.
+        let refusal = water
+            .boiling_point_c_at(20.0 * crate::vle::ATMOSPHERE_KPA)
+            .expect_err("twenty atmospheres is above water's cleared window");
         match refusal {
             PackRefusal::OutsidePressureWindow { valid_kpa, .. } => {
                 assert!((valid_kpa.1 - high).abs() < 1e-12);

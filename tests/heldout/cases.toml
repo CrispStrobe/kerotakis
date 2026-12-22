@@ -438,3 +438,43 @@ wait 5min
 """
 absent = ["released", "absorbed"]
 celsius = { min = 23.5, max = 25.1 }
+
+[[case]]
+id = "closed-water-holds-its-own-steam"
+status = "holds"
+why = "Water shut in a flask boils only until its steam reaches the saturation pressure: 250 mL over a one-litre space with 100 kJ ends near 118 °C and the glass holds."
+script = """
+add v1 water 250mL
+seal v1 1L
+heat v1 100kJ
+"""
+absent = ["BURST"]
+celsius = { min = 112.0, max = 120.0 }
+[[case.amount]]
+species = "water"
+min = 13.7
+
+[[case]]
+id = "closed-water-overheated-bursts"
+status = "holds"
+why = "Heated well past 130 °C the same flask holds steam above the glass rating and gives way."
+script = """
+add v1 water 250mL
+seal v1 1L
+heat v1 130kJ
+"""
+text = ["BURST"]
+
+[[case]]
+id = "open-water-stays-at-its-boiling-point"
+status = "holds"
+why = "Negative control: the same heat in an open flask leaves the water at 100 °C and drives some of it off."
+script = """
+add v1 water 250mL
+heat v1 100kJ
+"""
+absent = ["BURST", "than at one atmosphere"]
+celsius = { min = 99.5, max = 100.5 }
+[[case.amount]]
+species = "water"
+max = 13.6

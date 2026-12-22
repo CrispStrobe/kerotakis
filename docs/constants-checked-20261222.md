@@ -102,3 +102,10 @@ Left empty, no value read that could be used: Rochelle salt (the book's data dis
 | the same, Millero 1987 | | abstract on OSTI | overall activation energy 29 ± 2 kJ/mol; no rate constant to compare | not used |
 | permanganate + sucrose, fructose | see the row | no original of an uncatalysed acid-medium study could be opened | not improved | unchanged |
 | permanganate + glucose, methanol, ethanol, oxalic acid | none | likewise; the open papers found treat catalysed or alkaline solutions, or their hosts refuse reading | no row added | |
+
+## Water under pressure
+
+| Constant | Value | Source | How read |
+|---|---|---|---|
+| Saturation pressure of water, 0.01 to 374 °C | a1 to a6 = -7.85951783, 1.84408259, -11.7866497, 22.6807411, -15.9618719, 1.80122502; Tc 647.096 K; pc 22.064 MPa | IAPWS SR1-86(1992), section 3, equation (1), p. 3 | page image of the released PDF; the equation gives 101.42 kPa at 100 °C and 3.170 kPa at 25 °C |
+| Antoine form used above 100 °C | A 7.04058, B 1634.3, C 224.6 (kPa, °C), 100 to 200 °C | fitted here to that equation | within 0.08 %, checked by a unit test |

@@ -2278,6 +2278,77 @@ fn dissolved_particles(vessel: &Vessel) -> (f64, f64) {
     (speciated, unspeciated)
 }
 
+fn water_saturation_kpa(t_k: f64) -> Option<f64> {
+    crate::states::solvent_row()?
+        .saturation_pressure_kpa(Kelvin(t_k).to_celsius())
+        .ok()
+}
+
+/// Where water heated in a rigid closed vessel comes to rest, K.
+///
+/// The steam cannot leave, so heat above the resting temperature makes just
+/// enough of it that its own pressure is the saturation pressure there:
+/// `(n + q(T)/ΔHvap)·R·T/V = p_sat(T)`. Trapped air adds to the gauge and
+/// changes nothing here. `now` comes back when the steam already holds the
+/// water. `None` when the vessel is not rigid and closed, is not above water's
+/// one-atmosphere boiling point, or would settle above the saturation fits.
+fn closed_boil_k(
+    vessel: &Vessel,
+    solvent: &SpeciesId,
+    liquid_moles: f64,
+    now: f64,
+    elevation_k: f64,
+) -> Option<f64> {
+    let crate::vessel::Headspace::Sealed { volume } = vessel.headspace else {
+        return None;
+    };
+    let normal = crate::states::WATER_BOILING_K + elevation_k;
+    if !(volume.0 > 0.0 && now > normal) {
+        return None;
+    }
+    let steam: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.species == *solvent && p.phase == Phase::Gas)
+        .map(|p| p.moles.0)
+        .sum();
+    // kPa of steam beyond what holds the water, falling with temperature.
+    let excess = |t: f64| {
+        let made = (vessel.energy_between(t, now) / crate::states::WATER_H_VAP).min(liquid_moles);
+        let pressure = (steam + made) * crate::constants::GAS_CONSTANT * t / volume.0;
+        water_saturation_kpa(t - elevation_k).map(|held| pressure - held)
+    };
+    let mut high = now;
+    match excess(high) {
+        Some(over) if over >= 0.0 => return Some(now),
+        Some(_) => {}
+        None => {
+            let (_, limit_c) = crate::states::solvent_row()?
+                .vapour_pressure
+                .as_ref()?
+                .correlation
+                .valid_range()?;
+            high = Kelvin::from_celsius(limit_c).0 + elevation_k - 1e-6;
+            if high >= now || excess(high)? >= 0.0 {
+                return None;
+            }
+        }
+    }
+    let mut low = normal;
+    if excess(low)? <= 0.0 {
+        return Some(low);
+    }
+    for _ in 0..60 {
+        let mid = 0.5 * (low + high);
+        if excess(mid)? > 0.0 {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    Some(0.5 * (low + high))
+}
+
 fn condensed_inventory(vessel: &Vessel) -> impl Iterator<Item = &crate::vessel::Portion> {
     vessel
         .contents
@@ -2429,7 +2500,13 @@ impl Equilibrator for StateEquilibrator {
             ));
             return Ok(events);
         }
-        let would_change_state = liquid_water && (now < t.freezing_k || now >= t.boiling_k);
+        let closed_boil = if liquid_water {
+            closed_boil_k(vessel, &solvent, liquid_moles, now, t.boiling_elevation())
+        } else {
+            None
+        };
+        let boils = liquid_water && closed_boil.map_or(now >= t.boiling_k, |settled| settled < now);
+        let would_change_state = liquid_water && (now < t.freezing_k || boils);
         if would_change_state && !t.within_model_range() {
             events.push(Event::not_modeled(
                 vessel.id,
@@ -2751,7 +2828,11 @@ impl Equilibrator for StateEquilibrator {
             // The solvent mass changed; molalities and activities describe
             // the old brine until the phase-coupled solver re-runs chemistry.
             vessel.solution = None;
-        } else if liquid_water && now >= t.boiling_k {
+        } else if boils {
+            // Open or held at one pressure, water boils at that pressure's
+            // boiling point. Shut in a fixed space, it boils until its own
+            // steam holds it, at the temperature `closed_boil_k` solves for.
+            let boiling_k = closed_boil.unwrap_or(t.boiling_k);
             // KID-6: the plateau at the top of the heating curve.
             //
             // Freezing and melting above have paid latent heat since they
@@ -2769,7 +2850,7 @@ impl Equilibrator for StateEquilibrator {
             // the energy above the boiling point buys vapour, and the
             // temperature holds at the boiling point until it has bought all
             // of it.
-            let available_j = vessel.energy_between(t.boiling_k, now);
+            let available_j = vessel.energy_between(boiling_k, now);
             let boiling = (available_j / crate::states::WATER_H_VAP).min(liquid_moles);
             let latent_total = liquid_moles * crate::states::WATER_H_VAP;
 
@@ -2810,24 +2891,34 @@ impl Equilibrator for StateEquilibrator {
             // temperature, and never the plateau itself, which is the
             // observation the curve is for.
             let settled = if available_j < latent_total {
-                Kelvin(t.boiling_k)
+                Kelvin(boiling_k)
             } else {
                 Kelvin(settle_from(
                     vessel,
-                    t.boiling_k,
+                    boiling_k,
                     available_j - latent_total,
                     cp,
                 ))
             };
             vessel.temperature = settled;
 
+            // The steam that holds a closed vessel's water sets its boiling
+            // point; the trapped air does not.
+            let (pressure_kpa, shifted_by, boiling_route) = match closed_boil {
+                Some(settled) => (
+                    water_saturation_kpa(settled - t.boiling_elevation()).unwrap_or(pressure_kpa),
+                    settled - t.boiling_elevation() - crate::states::WATER_BOILING_K,
+                    crate::states::BoilingRoute::ClearedCorrelation,
+                ),
+                None => (pressure_kpa, t.boiling_pressure_shift(), boiling_route),
+            };
             if boiling_route != crate::states::BoilingRoute::NormalBoilingPoint {
                 events.push(Event::BoilingPointRouted {
                     vessel: vessel.id,
                     species: solvent.clone(),
                     pressure_kpa,
-                    boiling: Kelvin(t.boiling_k),
-                    shifted_by: t.boiling_pressure_shift(),
+                    boiling: Kelvin(boiling_k),
+                    shifted_by,
                     route: boiling_route,
                     model: crate::states::solvent_row()
                         .and_then(|row| row.saturation_model())
@@ -2840,7 +2931,7 @@ impl Equilibrator for StateEquilibrator {
                 solvent.clone(),
                 Phase::Liquid,
                 Phase::Gas,
-                Kelvin(t.boiling_k),
+                Kelvin(boiling_k),
                 t.boiling_elevation(),
                 Moles(boiling),
             ));
