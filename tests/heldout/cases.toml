@@ -73,7 +73,7 @@ min = 1.7e-5
 
 [[case]]
 id = "permanganate-glucose"
-status = "known-gap"
+status = "holds"
 why = "Acidic permanganate oxidises glucose as it does sucrose; if no rate is known the bench must say so."
 script = """
 add v1 water 6mL
@@ -86,7 +86,7 @@ reacts_or_says = { species = "glucose", max = 2.76e-3, text = "not yet modelled 
 
 [[case]]
 id = "permanganate-sucrose-dilute"
-status = "known-gap"
+status = "holds"
 why = "A hundredfold dilution slows a second-order oxidation far below completion in one minute."
 script = """
 add v1 water 600mL
@@ -115,7 +115,7 @@ min = 3.2e-3
 
 [[case]]
 id = "iron-two-air-bicarbonate"
-status = "known-gap"
+status = "holds"
 why = "Near pH 8 dissolved iron(II) in an open beaker oxidises within minutes to brown iron(III) hydroxide."
 script = """
 add v1 water 100mL

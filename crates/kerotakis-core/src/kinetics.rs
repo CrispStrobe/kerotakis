@@ -1698,7 +1698,10 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         source_ids: &["kerotakis:kinetics:iron-sulfite-air-corrosion"],
         provenance: "C2000 E095 acid-rain/SO2 corrosion: iron with dissolved sulfur dioxide and oxygen gives Fe(II) and sulfate by the balanced overall reaction Fe + SO2 + O2 -> Fe2+ + SO4^2-. Green-sulfur(IV) oxidation chemistry is standard; the rate parameters are explicitly editorial teaching values, not measured kinetic constants",
     },
-    // C1000 E070/E072: ligand-assisted slow air oxidation of a metal.
+    // Ligand-assisted slow air oxidation of a metal. UNSOURCED: no rate
+    // measured for metallic iron or copper in aerated citrate was found (the
+    // nearest, copper in citric acid with hydrogen peroxide, has a different
+    // oxidant), so every number in these two rows is an estimate.
     // Citrate chelates the oxidized ion strongly enough to pull normally
     // noble copper and passivated iron into solution at bench timescales;
     // the rate is gated on dissolved citrate, and the product is the
@@ -1738,21 +1741,21 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
                 order: 1.0,
                 reference_molar: 0.10,
             },
-            provenance: "Citrate-assisted iron oxidation is gated by citrate concentration with an editorial 60 kJ/mol barrier and classroom timescale; it turns slowly blue with ferrocyanide over an hour in the C1000 experiment. This is a bounded teaching rate, not a measured corrosion measurement",
+            provenance: "UNSOURCED ESTIMATE: the 60 kJ/mol barrier and the first order in citrate were chosen for a visible change in about an hour; neither was measured",
         }],
         sites: &[],
         electrons: 0.0,
         validity: Validity {
             temperature_k: None,
             pressure_pa: None,
-            note: "classroom rates for aerated citrate solutions; oxygen must be in the vessel (open-room oxygen is not drawn in automatically), and the rate is zero without dissolved citrate",
+            note: "unsourced estimate for aerated citrate solutions; oxygen must be in the vessel (open-room oxygen is not drawn in automatically), and the rate is zero without dissolved citrate",
         },
         uncertainty: Uncertainty {
             relative: None,
             note: "editorial pre-exponential and barrier; the rate is first order in metal inventory and oxygen and linear in citrate. It does not resolve surface passivation, pH-dependent citrate speciation, mass transfer or the true Fe2+/Fe3+ ratio",
         },
         source_ids: &["kerotakis:kinetics:iron-citrate-air-oxidation"],
-        provenance: "C1000 E070: an iron nail in dilute citric acid slowly yields iron-citrate that gives a blue hexacyanoferrate colour. Written as the net air oxidation of iron to Fe(OH)3, with citrate as the enabling chelator catalyst; classroom kinetics only",
+        provenance: "UNSOURCED ESTIMATE. Qualitative basis: aerated citrate dissolves iron, and the iron(III) formed gives Prussian blue with hexacyanoferrate(II); the row writes that as one net step and so runs only with hexacyanoferrate(II) present. Pre-exponential, both barriers and the orders are chosen, not measured",
     },
     KineticReaction {
         id: "copper-citrate-air-oxidation",
@@ -1785,41 +1788,247 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
                 order: 1.0,
                 reference_molar: 0.10,
             },
-            provenance: "Citrate-assisted copper air oxidation: editorial 50 kJ/mol barrier and pre-exponential set so an hour shows essentially no change and an overnight stand shows visible brown cloudiness of copper hexacyanoferrate in the C1000 experiment; oxygen must be present",
+            provenance: "UNSOURCED ESTIMATE: the 50 kJ/mol barrier and the first order in citrate were chosen so that an hour shows almost nothing and a night a visible change; neither was measured",
         }],
         sites: &[],
         electrons: 0.0,
         validity: Validity {
             temperature_k: None,
             pressure_pa: None,
-            note: "classroom rate for aerated citrate solution; oxygen must be in the vessel and citrate must be dissolved",
+            note: "unsourced estimate for aerated citrate solution; oxygen must be in the vessel and citrate must be dissolved",
         },
         uncertainty: Uncertainty {
             relative: None,
             note: "editorial barrier and pre-exponential; first order in copper inventory and oxygen, first order in citrate. Real copper passivation, Cu2O film growth and oxygen transport are not resolved",
         },
         source_ids: &["kerotakis:kinetics:copper-citrate-air-oxidation"],
-        provenance: "C1000 E072: copper wire in dilute hexacyanoferrate and citric acid shows nothing after adding acid, then a brown cloudiness overnight caused by atmospheric oxygen. The bounded net oxidation is the classroom mechanism, not a measured corrosion rate",
+        provenance: "UNSOURCED ESTIMATE. Qualitative basis: oxygen slowly oxidises copper that a chelator such as citrate keeps in solution. Pre-exponential, both barriers and the orders are chosen, not measured",
     },
+    // Homogeneous oxygenation of dissolved iron(II). The product is booked as
+    // Fe3+ and the four OH- of the oxygen reduction; what the iron(III) then
+    // becomes (hydroxide, a complex, Prussian blue) belongs to the solvers
+    // that already own iron(III). Its hydrolysis takes three OH- per iron, so
+    // the net step is acid-forming, and [`ph_after_acid`] carries that back
+    // into the [OH-]^2 term within an interval.
     KineticReaction {
         id: "iron-two-air-oxidation",
-        equation: "4 Fe²⁺ + O₂ + 2 H₂O + 3 Fe(CN)₆⁴⁻ → Fe₄[Fe(CN)₆]₃↓ + 4 OH⁻",
+        equation: "4 Fe²⁺ + O₂ + 2 H₂O → 4 Fe³⁺ + 4 OH⁻",
         stoichiometry: &[
-            StoichiometricTerm { species: "Fe+2", coefficient: -4.0, phase: Phase::Aqueous },
-            StoichiometricTerm { species: "O2", coefficient: -1.0, phase: Phase::Gas },
-            StoichiometricTerm { species: "water", coefficient: -2.0, phase: Phase::Liquid },
-            StoichiometricTerm { species: "Fe(CN)6-4", coefficient: -3.0, phase: Phase::Aqueous },
-            StoichiometricTerm { species: "Prussian_blue", coefficient: 1.0, phase: Phase::Solid },
-            StoichiometricTerm { species: "OH-", coefficient: 4.0, phase: Phase::Aqueous },
+            StoichiometricTerm {
+                species: "Fe+2",
+                coefficient: -4.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "O2",
+                coefficient: -1.0,
+                phase: Phase::Gas,
+            },
+            StoichiometricTerm {
+                species: "water",
+                coefficient: -2.0,
+                phase: Phase::Liquid,
+            },
+            StoichiometricTerm {
+                species: "Fe+3",
+                coefficient: 4.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "OH-",
+                coefficient: 4.0,
+                phase: Phase::Aqueous,
+            },
         ],
         locality: Locality::Bulk(Phase::Aqueous),
         forward: RateExpression {
             orders: &[
-                OrderTerm { species: "Fe+2", phase: Some(Phase::Aqueous), order: 1.0 },
-                OrderTerm { species: "O2", phase: None, order: 1.0 },
+                OrderTerm {
+                    species: "Fe+2",
+                    phase: Some(Phase::Aqueous),
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: DISSOLVED_OXYGEN,
+                    phase: None,
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: HYDROXIDE,
+                    phase: None,
+                    order: 2.0,
+                },
             ],
             arrhenius: RateLaw {
-                pre_exponential: 3.0e4,
+                // -d[Fe(II)]/dt = k [Fe(II)] pO2 [OH-]^2 with
+                // k = 2.0e13 M^-2 atm^-1 min^-1 (Davison & Seed 1983).
+                // Per second and per mol/L of dissolved O2, with the bench's
+                // own K_H(O2, 25 C) = 1.3e-3 mol/(L atm):
+                //   2.0e13 / 60 / 1.3e-3 = 2.564e14 M^-3 s^-1,
+                // and one extent of the equation oxidises four irons:
+                //   2.564e14 / 4 = 6.410e13.
+                pre_exponential: 6.410e13,
+                temperature_exponent: 0.0,
+                // Not an omission: see `uncertainty`.
+                activation_energy: 0.0,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "homogeneous law measured in bicarbonate-buffered freshwaters at pH 6.5-7.4, 5-30 °C and ionic strength up to about 0.1 M. Outside that pH range it is an extrapolation: the separate slow pH-independent branch of strongly acid solutions is left out, so acid solutions oxidise even more slowly here than in reality. An open vessel is taken as kept saturated with room air (21% oxygen), as in the stirred, aerated measurements; a deep still beaker is slower",
+        },
+        uncertainty: Uncertainty {
+            relative: Some(0.5),
+            note: "Davison & Seed give 1.5-3e13 about their 2e13. Sung & Morgan find k falling with ionic strength, log k = 13.76 - 2.06 sqrt(I) at 25 °C (4.0e13 at 0.009 M, 1.2e13 at 0.11 M), and lower again in chloride and sulfate; that dependence is not applied. Once the ion product of water and the oxygen solubility are corrected for temperature they find k nearly constant from 5 to 30 °C, with too much scatter for an activation energy, so none is given: the strong warming effect enters through Kw(T) and K_H(T). Catalysis by the iron(III) hydroxide formed, noticeable from about pH 7, is not included",
+        },
+        source_ids: &["kerotakis:kinetics:iron-two-air-oxidation"],
+        provenance: "Rate law: W. Stumm, G. F. Lee, Ind. Eng. Chem. 53 (1961) 143-146, doi:10.1021/ie50614a030; P. C. Singer, W. Stumm, Science 167 (1970) 1121-1123. Rate constant: W. Davison, G. Seed, Geochim. Cosmochim. Acta 47 (1983) 67-79 (2e13 M^-2 atm^-1 min^-1). Ionic strength, temperature and anion effects: W. Sung, J. J. Morgan, Environ. Sci. Technol. 14 (1980) 561-568 (Tables I-III). Oxygen solubility: the bench's Sander compilation value",
+    },
+    // Acidic permanganate and sugars: second order, one constant per sugar.
+    // Which substrates have a row is `permanganate::SUBSTRATES`. The sources
+    // follow the loss of permanganate and find sugar acids as products; the
+    // equations write the end point, carbon dioxide, so -d[MnO4-]/dt is the
+    // measured quantity and the carbon dioxide is an upper bound.
+    KineticReaction {
+        id: "permanganate-sucrose",
+        equation: "5 C₁₂H₂₂O₁₁ + 48 MnO₄⁻ + 144 H⁺ → 60 CO₂↑ + 48 Mn²⁺ + 127 H₂O",
+        stoichiometry: &[
+            StoichiometricTerm {
+                species: "sucrose",
+                coefficient: -5.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "MnO4-",
+                coefficient: -48.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: PROTON,
+                coefficient: -144.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "CO2",
+                coefficient: 60.0,
+                phase: Phase::Gas,
+            },
+            StoichiometricTerm {
+                species: "Mn+2",
+                coefficient: 48.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "water",
+                coefficient: 127.0,
+                phase: Phase::Liquid,
+            },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        forward: RateExpression {
+            orders: &[
+                OrderTerm {
+                    species: "MnO4-",
+                    phase: Some(Phase::Aqueous),
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: "sucrose",
+                    phase: Some(Phase::Aqueous),
+                    order: 1.0,
+                },
+            ],
+            arrhenius: RateLaw {
+                // ESTIMATE. -d[MnO4-]/dt = k2 [MnO4-][sucrose], k2 = 0.18
+                // M^-1 s^-1 from the slope over 1-5 mM sucrose, taken as
+                // 30 C because the source gives no temperature:
+                //   A = 0.18 exp(55810 / (R 303.15 K)) = 7.44e8 M^-1 s^-1,
+                // and one extent takes 48 permanganate: 7.44e8 / 48.
+                pre_exponential: 1.550e7,
+                temperature_exponent: 0.0,
+                activation_energy: 55_810.0,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "an estimate: the measurements used 0.1 mol/L sulfuric acid, 1-5 mmol/L sucrose and a mercury(II) chloride catalyst, which this bench does not have. The acidity is not in the rate; away from about 0.1 mol/L sulfuric acid the rate is an extrapolation",
+        },
+        uncertainty: Uncertainty {
+            relative: None,
+            note: "the source does not state its temperature, taken as 30 °C, and its 1e-4 mol/L HgCl2 makes the constant an upper estimate for the uncatalysed reaction. Manganese(IV) and (III) intermediates and autocatalysis by manganese(II) are not resolved",
+        },
+        source_ids: &["kerotakis:kinetics:permanganate-sucrose"],
+        provenance: "ESTIMATE from catalysed measurements. Order and k: Soni, Chatterjee, Bapat, Int. J. Sci. Eng. Manage. 2(5) (2017) 72-75, pseudo-first-order 2.2-8.1e-4 s^-1 at 1-5 mmol/L sucrose. Activation energy 55.81 kJ/mol (30-50 °C): companion paper, Indian J. Sci. Res. 8(1) (2017) 159-164",
+    },
+    KineticReaction {
+        id: "permanganate-fructose",
+        equation: "5 C₆H₁₂O₆ + 24 MnO₄⁻ + 72 H⁺ → 30 CO₂↑ + 24 Mn²⁺ + 66 H₂O",
+        stoichiometry: &[
+            StoichiometricTerm {
+                species: "fructose",
+                coefficient: -5.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "MnO4-",
+                coefficient: -24.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: PROTON,
+                coefficient: -72.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "CO2",
+                coefficient: 30.0,
+                phase: Phase::Gas,
+            },
+            StoichiometricTerm {
+                species: "Mn+2",
+                coefficient: 24.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "water",
+                coefficient: 66.0,
+                phase: Phase::Liquid,
+            },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        forward: RateExpression {
+            orders: &[
+                OrderTerm {
+                    species: "MnO4-",
+                    phase: Some(Phase::Aqueous),
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: "fructose",
+                    phase: Some(Phase::Aqueous),
+                    order: 1.0,
+                },
+            ],
+            arrhenius: RateLaw {
+                // -d[MnO4-]/dt = k2 [MnO4-][fructose], k2 = 0.20 M^-1 s^-1
+                // at 32 C from the 0.01-0.05 M series:
+                //   A = 0.20 exp(50000 / (R 305.15 K)) = 7.24e7 M^-1 s^-1,
+                // and one extent takes 24 permanganate: 7.24e7 / 24.
+                pre_exponential: 3.016e6,
                 temperature_exponent: 0.0,
                 activation_energy: 50_000.0,
             },
@@ -1833,56 +2042,14 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         validity: Validity {
             temperature_k: None,
             pressure_pa: None,
-            note: "classroom rate for aerated iron(II) solution containing hexacyanoferrate(II); oxygen must be present",
+            note: "measured at 30-50 °C in 0.1 mol/L sulfuric acid at ionic strength 0.3 mol/L with 0.01-0.05 mol/L fructose. The source's rate rises 1.56-fold from 0.1 to 0.5 mol/L sulfuric acid; that is not in the rate here, and less acidic solutions are an extrapolation",
         },
         uncertainty: Uncertainty {
-            relative: None,
-            note: "editorial rate; no attempt is made to resolve homogeneous vs heterogeneous Fe(II) autoxidation, phosphate/chloride effects or the detailed mixed-valence precipitate sequence",
+            relative: Some(0.5),
+            note: "k2 varies from 0.17 to 0.23 M^-1 s^-1 over the concentration series, and replicate runs elsewhere in the same paper scatter several-fold. Manganese(IV) and (III) intermediates and autocatalysis by manganese(II) are not resolved",
         },
-        source_ids: &["kerotakis:kinetics:iron-two-air-oxidation"],
-        provenance: "C1000 E073: a saved iron(II) solution with hexacyanoferrate(II) turns blue on standing in air; the blue Prussian blue colour is the visible product of iron(II) oxidation. Bounded classroom detection kinetics, not a measured rate law",
-    },
-    KineticReaction {
-        id: "permanganate-sucrose",
-        equation: "5 C₁₂H₂₂O₁₁ + 48 MnO₄⁻ + 144 H⁺ → 60 CO₂↑ + 48 Mn²⁺ + 127 H₂O",
-        stoichiometry: &[
-            StoichiometricTerm { species: "sucrose", coefficient: -5.0, phase: Phase::Aqueous },
-            StoichiometricTerm { species: "MnO4-", coefficient: -48.0, phase: Phase::Aqueous },
-            StoichiometricTerm { species: PROTON, coefficient: -144.0, phase: Phase::Aqueous },
-            StoichiometricTerm { species: "CO2", coefficient: 60.0, phase: Phase::Gas },
-            StoichiometricTerm { species: "Mn+2", coefficient: 48.0, phase: Phase::Aqueous },
-            StoichiometricTerm { species: "water", coefficient: 127.0, phase: Phase::Liquid },
-        ],
-        locality: Locality::Bulk(Phase::Aqueous),
-        forward: RateExpression {
-            orders: &[OrderTerm {
-                species: "MnO4-",
-                phase: Some(Phase::Aqueous),
-                order: 0.0,
-            }],
-            arrhenius: RateLaw {
-                pre_exponential: 8.0e14,
-                temperature_exponent: 0.0,
-                activation_energy: 100_000.0,
-            },
-        },
-        reverse: None,
-        equilibrium: None,
-        pressure_dependence: None,
-        catalysts: &[],
-        sites: &[],
-        electrons: 0.0,
-        validity: Validity {
-            temperature_k: None,
-            pressure_pa: None,
-            note: "bounded classroom acid permanganate/sucrose rate; zero-order in solid permanganate until it is consumed, with temperature feedback from exothermic sugar oxidation",
-        },
-        uncertainty: Uncertainty {
-            relative: None,
-            note: "the lumped rate constant and zero-order approximation are editorial classroom values, not a measured kinetic mechanism; intermediate Mn(V)/Mn(IV) and autocatalytic MnO2 are not resolved",
-        },
-        source_ids: &["kerotakis:kinetics:permanganate-sucrose"],
-        provenance: "C2000 E084: balanced school redox stoichiometry and bounded exothermic teaching heat (5600 kJ per mol sucrose, same order as combustion). The rate is a declared classroom lumped rate/intake model, not a measured rate law; intermediate manganese species and heterogeneous autocatalysis are deliberately outside the claim",
+        source_ids: &["kerotakis:kinetics:permanganate-fructose"],
+        provenance: "R. Azmat, R. Naz, N. Qamar, I. Malik, Natural Science 4(7) (2012) 466-478, doi:10.4236/ns.2012.47063: first order in permanganate and in fructose, pseudo-first-order 2.3-8.3e-3 s^-1 at 0.01-0.05 mol/L and 32 °C, activation energy 50.0 kJ/mol",
     },
 ];
 
@@ -2110,6 +2277,138 @@ pub fn lint_reaction(reaction: &KineticReaction<'_>) -> Vec<NetworkLintError> {
     errors
 }
 
+/// Order-term name for dissolved molecular oxygen, mol/L, in Henry
+/// equilibrium with the gas over the liquid. Used with `phase: None`.
+///
+/// A row that states its oxygen dependence this way takes oxygen from the
+/// room when the vessel is open ([`room_supplies`]). Rows ordered on plain
+/// `O2` were parameterised on the moles of oxygen gas booked into the vessel
+/// per litre of liquid, which is a different quantity, and are unaffected.
+pub const DISSOLVED_OXYGEN: &str = "O2(aq)";
+
+/// Order-term name for the hydroxide activity Kw(T)/a(H+). Used with
+/// `phase: None`; an `OH-` term with a phase is the booked ion.
+pub const HYDROXIDE: &str = "OH-";
+
+/// Oxygen mole fraction of dry air.
+pub const AIR_OXYGEN_FRACTION: f64 = 0.2095;
+
+/// Whether the room replaces the oxygen `reaction` consumes in this vessel.
+pub fn room_supplies(vessel: &Vessel, reaction: &KineticReaction<'_>) -> bool {
+    matches!(vessel.headspace, crate::vessel::Headspace::Open)
+        && reaction
+            .forward
+            .orders
+            .iter()
+            .any(|term| term.species == DISSOLVED_OXYGEN)
+}
+
+fn is_oxygen_gas(species: &str, phase: Phase) -> bool {
+    species == "O2" && phase == Phase::Gas
+}
+
+/// Dissolved O2 (mol/L) in equilibrium with the gas over the liquid: room
+/// air for an open vessel, otherwise `booked_moles` in its own headspace.
+fn dissolved_oxygen_molar(vessel: &Vessel, temperature_k: f64, booked_moles: f64) -> f64 {
+    const PA_PER_ATM: f64 = 101_325.0;
+    let pressure_pa = if matches!(vessel.headspace, crate::vessel::Headspace::Open) {
+        AIR_OXYGEN_FRACTION * vessel.pressure.0
+    } else {
+        let Some(volume) = vessel.headspace_volume().filter(|v| v.0 > 0.0) else {
+            return 0.0;
+        };
+        booked_moles * crate::constants::GAS_CONSTANT * temperature_k / (volume.0 * 1e-3)
+    };
+    crate::properties::henry_lookup("O2").map_or(0.0, |coefficient| {
+        crate::properties::henry_at_t(coefficient, temperature_k).value * pressure_pa / PA_PER_ATM
+    })
+}
+
+/// log10 Kw(T) from log K(25 C) = -14.000 and dH = 13.362 kcal/mol, the
+/// values phreeqc.dat (USGS, public domain) carries, by van 't Hoff.
+fn log_kw(temperature_k: f64) -> f64 {
+    const ENTHALPY_J: f64 = 13_362.0 * 4.184;
+    -14.0
+        - ENTHALPY_J / (crate::constants::GAS_CONSTANT * std::f64::consts::LN_10)
+            * (1.0 / temperature_k - 1.0 / 298.15)
+}
+
+/// pH after `acid_moles` of strong acid has been released into the solution
+/// the vessel was last solved to.
+///
+/// A step whose rate goes as [OH-]^2 and which releases acid stops itself in
+/// unbuffered water, so its starting pH cannot be held for a whole interval.
+/// The alkalinity balance of water, carbonate and phosphate is solved here
+/// with 25 C textbook constants (as in phreeqc.dat); only the CHANGE of pH is
+/// taken from it, the starting value being the aqueous solver's. Any other
+/// buffer is not seen until the solver re-equilibrates after the interval, so
+/// beside one the step is slowed too much rather than too little.
+fn ph_after_acid(
+    vessel: &Vessel,
+    temperature_k: f64,
+    start_ph: f64,
+    acid_moles: f64,
+    litres: f64,
+) -> f64 {
+    if !(acid_moles > 0.0 && litres > 0.0) {
+        return start_ph;
+    }
+    let pool = |keys: &[&str]| {
+        keys.iter()
+            .map(|key| phase_moles(vessel, key, Phase::Aqueous))
+            .sum::<f64>()
+            / litres
+    };
+    let carbonate = pool(&["CO2(aq)", "HCO3-", "CO3-2"]);
+    let phosphate = pool(&["H3PO4", "H2PO4-", "HPO4-2", "PO4-3"]);
+    let log_kw = log_kw(temperature_k);
+    // Mean charge carried by a polyprotic acid at this pH.
+    let charge = |ph: f64, pkas: &[f64]| {
+        let (mut weight, mut sum, mut charge) = (1.0, 1.0, 0.0);
+        for (index, pka) in pkas.iter().enumerate() {
+            weight *= 10f64.powf(ph - pka);
+            sum += weight;
+            charge += (index + 1) as f64 * weight;
+        }
+        charge / sum
+    };
+    let alkalinity = |ph: f64| {
+        carbonate * charge(ph, &[6.352, 10.329])
+            + phosphate * charge(ph, &[2.148, 7.207, 12.346])
+            + 10f64.powf(ph + log_kw)
+            - 10f64.powf(-ph)
+    };
+    let target = alkalinity(start_ph) - acid_moles / litres;
+    let (mut low, mut high) = (start_ph - 14.0, start_ph);
+    for _ in 0..60 {
+        let middle = 0.5 * (low + high);
+        if alkalinity(middle) < target {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    0.5 * (low + high)
+}
+
+/// Net strong acid released per extent, mol: protons written, less hydroxide
+/// written, plus the three hydroxides each new iron(III) takes in hydrolysis.
+fn acid_released_per_extent(reaction: &KineticReaction<'_>) -> f64 {
+    reaction
+        .stoichiometry
+        .iter()
+        .map(|term| {
+            term.coefficient
+                * match term.species {
+                    PROTON => 1.0,
+                    HYDROXIDE => -1.0,
+                    "Fe+3" => 3.0,
+                    _ => 0.0,
+                }
+        })
+        .sum()
+}
+
 /// Concentration to use for one order term, mol/L.
 fn phase_moles(vessel: &Vessel, key: &str, phase: Phase) -> f64 {
     vessel
@@ -2136,6 +2435,19 @@ fn term_concentration(vessel: &Vessel, term: &OrderTerm<'_>, litres: f64) -> Opt
         // unknown rather than zero, and the caller treats it as "cannot
         // proceed" rather than "does not react".
         return vessel.solution.as_ref().map(|s| 10f64.powf(-s.ph));
+    }
+    if term.phase.is_none() && term.species == HYDROXIDE {
+        return vessel
+            .solution
+            .as_ref()
+            .map(|s| 10f64.powf(s.ph + log_kw(vessel.temperature.0)));
+    }
+    if term.species == DISSOLVED_OXYGEN {
+        return Some(dissolved_oxygen_molar(
+            vessel,
+            vessel.temperature.0,
+            phase_moles(vessel, "O2", Phase::Gas),
+        ));
     }
     let moles = term
         .phase
@@ -2645,7 +2957,11 @@ impl<'a> KineticReaction<'a> {
             } else {
                 term.coefficient > 0.0
             };
-            !consumed || phase_moles(vessel, term.species, term.phase) > DEPLETED
+            !consumed
+                || phase_moles(vessel, term.species, term.phase) > DEPLETED
+                || (forward
+                    && is_oxygen_gas(term.species, term.phase)
+                    && room_supplies(vessel, self))
         })
     }
 
@@ -2931,9 +3247,17 @@ fn apply_coupled_extents<'a>(
 ) -> f64 {
     let proton_before = phase_moles(vessel, PROTON, Phase::Aqueous);
     deltas.clear();
+    // Oxygen drawn by rows the room supplies: booked gas goes first, the rest
+    // comes through the open mouth and so never limits the step.
+    let mut room_oxygen = 0.0;
     for (reaction, extent) in reactions.iter().zip(extents) {
+        let from_room = room_supplies(vessel, reaction);
         for term in reaction.stoichiometry {
             let change = term.coefficient * extent;
+            if from_room && change < 0.0 && is_oxygen_gas(term.species, term.phase) {
+                room_oxygen -= change;
+                continue;
+            }
             if let Some((_, _, total)) = deltas
                 .iter_mut()
                 .find(|(species, phase, _)| *species == term.species && *phase == term.phase)
@@ -2963,6 +3287,9 @@ fn apply_coupled_extents<'a>(
         if accepted < 0.0 {
             withdraw_phase(vessel, species, phase, -accepted);
         }
+    }
+    if room_oxygen > 0.0 {
+        withdraw_phase(vessel, "O2", Phase::Gas, room_oxygen * accepted_fraction);
     }
     for &(species, phase, change) in deltas.iter() {
         let accepted = change * accepted_fraction;
@@ -4248,6 +4575,193 @@ mod tests {
             assert!(!moved.is_empty(), "{} did not run at all", r.id);
             assert_conserved(&before, &v, r.id);
         }
+    }
+
+    /// Sugar and permanganate, mol, in `water` mol of 0.2 M strong acid.
+    fn sugared(sugar: &str, moles: f64, permanganate: f64, water: f64) -> Vessel {
+        let acid = 0.2 * water * 0.018;
+        let mut v = vessel_with(
+            &[
+                ("water", water, Phase::Liquid),
+                (sugar, moles, Phase::Aqueous),
+                ("MnO4-", permanganate, Phase::Aqueous),
+                ("K+", permanganate, Phase::Aqueous),
+                (PROTON, acid, Phase::Aqueous),
+                ("Cl-", acid, Phase::Aqueous),
+            ],
+            32.0,
+        );
+        v.solution = ferrous(0.8, 1e-6, 0.0).solution;
+        v
+    }
+
+    fn permanganate_left(mut v: Vessel, seconds: f64) -> f64 {
+        let key = SpeciesId::new("MnO4-");
+        let before = v.clone();
+        advance(&mut v, seconds).unwrap();
+        assert_conserved(&before, &v, "permanganate and sugar");
+        v.moles_of(&key).0 / before.moles_of(&key).0
+    }
+
+    #[test]
+    fn permanganate_fructose_reproduces_the_measured_series() {
+        // Pseudo-first-order constants at 32 C, s^-1, as published.
+        for (molar, published) in [(0.01, 2.3e-3), (0.02, 4.4e-3), (0.05, 8.3e-3)] {
+            let v = sugared("fructose", molar * 0.1, 1e-6, 5.5343);
+            let litres = v.liquid_volume().0;
+            let row = lookup("permanganate-fructose").unwrap();
+            let measured = 24.0 * row.rate_now(&v) / (1e-6 / litres);
+            let ratio = measured / published;
+            assert!((0.8..1.25).contains(&ratio), "{molar}: {ratio}");
+        }
+    }
+
+    #[test]
+    fn permanganate_and_sugar_slow_down_when_both_are_diluted() {
+        for sugar in ["fructose", "sucrose"] {
+            let half_life = |scale: f64| {
+                let v = sugared(sugar, 3e-3 * scale, 3e-5 * scale, 5.5343);
+                permanganate_left(v, 60.0)
+            };
+            let (strong, dilute) = (half_life(1.0), half_life(0.01));
+            assert!(strong < 0.9, "{sugar}: {strong}");
+            assert!(dilute > 0.99, "{sugar}: {dilute}");
+        }
+    }
+
+    #[test]
+    fn a_sugar_without_a_rate_constant_or_acid_does_not_react() {
+        assert_eq!(
+            permanganate_left(sugared("glucose", 3e-3, 3e-5, 5.5343), 3600.0),
+            1.0
+        );
+        let mut neutral = sugared("fructose", 3e-3, 3e-5, 5.5343);
+        neutral
+            .contents
+            .retain(|p| !matches!(p.species.0.as_str(), PROTON | "Cl-"));
+        neutral.solution = ferrous(7.0, 1e-6, 0.0).solution;
+        assert_eq!(permanganate_left(neutral, 3600.0), 1.0);
+    }
+
+    /// Iron(II) sulfate in water at a stated pH, with `bicarbonate` mol/L of
+    /// buffer, 100 mL, in an open beaker with no oxygen booked.
+    fn ferrous(ph: f64, iron: f64, bicarbonate: f64) -> Vessel {
+        let mut v = vessel_with(
+            &[
+                ("water", 5.5343, Phase::Liquid),
+                ("Fe+2", iron, Phase::Aqueous),
+                ("SO4-2", iron, Phase::Aqueous),
+                ("HCO3-", bicarbonate * 0.1, Phase::Aqueous),
+                ("Na+", bicarbonate * 0.1, Phase::Aqueous),
+            ],
+            25.0,
+        );
+        v.solution = Some(crate::vessel::SolutionInfo {
+            solvent_activity: None,
+            scope: Default::default(),
+            solvent_kg: None,
+            particle_molality: None,
+            redox: Vec::new(),
+            pe: None,
+            ph,
+            ionic_strength: 0.02,
+            species: Vec::new(),
+            provenance: None,
+        });
+        v
+    }
+
+    fn iron_left(mut v: Vessel, seconds: f64) -> f64 {
+        let before = v.moles_of(&SpeciesId::new("Fe+2")).0;
+        advance(&mut v, seconds).unwrap();
+        v.moles_of(&SpeciesId::new("Fe+2")).0 / before
+    }
+
+    #[test]
+    fn iron_oxygenation_reproduces_the_published_law() {
+        // -d[Fe(II)]/dt = 2.0e13 [Fe(II)] pO2 [OH-]^2, M and atm, per minute.
+        // The oracle is that sentence in its own units, not the row's.
+        let row = lookup("iron-two-air-oxidation").unwrap();
+        for ph in [6.5, 7.0, 7.4] {
+            let v = ferrous(ph, 1e-5, 0.01);
+            let litres = v.liquid_volume().0;
+            let hydroxide = 10f64.powf(ph - 14.0);
+            let published = 2.0e13 / 60.0 * (1e-5 / litres) * 0.2095 * hydroxide * hydroxide;
+            let modelled = 4.0 * row.rate_now(&v);
+            assert!(
+                (modelled / published - 1.0).abs() < 0.02,
+                "pH {ph}: {modelled} against {published}"
+            );
+        }
+    }
+
+    #[test]
+    fn iron_oxygenation_depends_on_ph_and_not_on_dilution() {
+        // First order in iron: a hundredfold dilution leaves the fraction
+        // converted alone (dilute enough here for the buffer to hold).
+        let strong = iron_left(ferrous(7.0, 1e-5, 0.05), 1200.0);
+        let weak = iron_left(ferrous(7.0, 1e-7, 0.05), 1200.0);
+        assert!((strong - weak).abs() < 0.02, "{strong} against {weak}");
+        // Half-life ln2/(2e13 * 0.2095 * 1e-14) = 16.5 min at pH 7.
+        assert!((weak - 0.432).abs() < 0.02, "{weak}");
+
+        assert!(iron_left(ferrous(8.0, 1e-5, 0.05), 600.0) < 0.01);
+        assert!(iron_left(ferrous(3.0, 1e-5, 0.0), 3600.0) > 0.999_999);
+    }
+
+    #[test]
+    fn iron_oxygenation_stops_itself_where_nothing_buffers_the_acid() {
+        let buffered = iron_left(ferrous(7.0, 3e-5, 0.05), 3600.0);
+        let bare = iron_left(ferrous(7.0, 3e-5, 0.0), 3600.0);
+        assert!(buffered < 0.15, "{buffered}");
+        assert!(bare > 0.95, "{bare}");
+    }
+
+    #[test]
+    fn only_an_open_vessel_draws_its_oxygen_from_the_room() {
+        let o2 = SpeciesId::new("O2");
+        let open = ferrous(7.5, 1e-5, 0.05);
+
+        let mut sealed = open.clone();
+        sealed.headspace = crate::vessel::Headspace::Sealed {
+            volume: crate::units::Liters(0.1),
+        };
+        assert_eq!(iron_left(sealed.clone(), 600.0), 1.0, "no oxygen, no rust");
+
+        // A sealed flask runs on the oxygen it holds, and out of it.
+        sealed.deposit(o2.clone(), Moles(1e-6), Phase::Gas);
+        let before = sealed.clone();
+        advance(&mut sealed, 86_400.0).unwrap();
+        assert_conserved(&before, &sealed, "sealed iron oxygenation");
+        let used = 1e-5 - sealed.moles_of(&SpeciesId::new("Fe+2")).0;
+        assert!(used > 1e-6 && used <= 4.0e-6 + 1e-12, "{used}");
+
+        // Open: every electron is still matched, by oxygen from the room.
+        let mut aired = open.clone();
+        let extent: f64 = advance(&mut aired, 600.0)
+            .unwrap()
+            .iter()
+            .map(|(_, extent)| extent.0)
+            .sum();
+        assert_eq!(aired.moles_of(&o2).0, 0.0);
+        let oxidised = aired.moles_of(&SpeciesId::new("Fe+3")).0;
+        assert!((oxidised - 4.0 * extent).abs() < 1e-12 && oxidised > 1e-6);
+        let mut supplied = open;
+        supplied.deposit(o2, Moles(extent), Phase::Gas);
+        assert_conserved(&supplied, &aired, "open iron oxygenation");
+    }
+
+    #[test]
+    fn acid_released_into_bicarbonate_follows_henderson_hasselbalch() {
+        let v = ferrous(7.352, 1e-6, 0.011);
+        // Bicarbonate alone at pH pKa + 1 is a 10:1 pool of 0.011 M; 4.5 mM
+        // of acid makes it 5.5:5.5, that is pH = pKa.
+        let ph = ph_after_acid(&v, 298.15, 7.352, 4.5e-3 * 0.1, 0.1);
+        assert!((ph - 6.352).abs() < 0.01, "{ph}");
+        assert_eq!(ph_after_acid(&v, 298.15, 7.352, 0.0, 0.1), 7.352);
+        // Unbuffered: 1 mM of acid is pH 3.
+        let bare = ph_after_acid(&ferrous(7.0, 1e-6, 0.0), 298.15, 7.0, 1e-4, 0.1);
+        assert!((bare - 3.0).abs() < 0.01, "{bare}");
     }
 
     #[test]

@@ -106,6 +106,7 @@ pub mod packs_manifest;
 pub mod paper;
 pub mod parallel;
 pub mod particles;
+pub mod permanganate;
 pub mod phase_density;
 pub mod phase_route;
 pub mod photochem;
