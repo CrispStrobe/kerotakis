@@ -128,6 +128,21 @@ pub fn solubility_g_per_100g_20c(key: &str) -> Option<f64> {
         .filter(|s| s.is_finite())
 }
 
+/// The routed database phases a bulk solid is declared to be (the
+/// `dbphase` column of the bulk TSV). Empty for an undeclared row: such a
+/// row is never paired with a database phase.
+pub fn bulk_database_phases(key: &str) -> impl Iterator<Item = &'static str> + '_ {
+    BULK_DB_PHASES
+        .iter()
+        .filter(move |(k, _)| *k == key)
+        .map(|(_, phase)| *phase)
+}
+
+/// Every (bulk key, declared database phase) pair.
+pub fn bulk_database_phase_declarations() -> &'static [(&'static str, &'static str)] {
+    BULK_DB_PHASES
+}
+
 /// Whether a bulk liquid is an organic liquid medium.
 pub fn bulk_organic_liquid(key: &str) -> bool {
     BULK_EXTRA

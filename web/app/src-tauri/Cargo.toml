@@ -31,7 +31,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+# Tauri 2.12 brings in the Tao fix for a crash during iOS scene connection.
+tauri = { version = "2.12", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 kerotakis-core = { path = "../../../crates/kerotakis-core" }

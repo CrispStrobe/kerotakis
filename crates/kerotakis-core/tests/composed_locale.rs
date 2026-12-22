@@ -256,6 +256,10 @@ fn phrase_arguments(mut rest: &str) -> Option<(String, String)> {
                 kerotakis_core::family::UNNAMEABLE_PRODUCT.to_string(),
                 after,
             ),
+            "BRINE_RETAINED_AT_BOUNDARY" => (
+                kerotakis_core::solve::BRINE_RETAINED_AT_BOUNDARY.to_string(),
+                after,
+            ),
             _ if argument.contains('(')
                 || argument
                     .rsplit("::")

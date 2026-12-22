@@ -1038,3 +1038,44 @@ script errors re-run once as `b` variants.
 **G-E15 — Concentrated sulfuric acid charring: carbon forms but there is no heat, and the look text is wrong (missing datum + misleading text).** In e22, 0.109 mol C formed and T stayed at 25 °C (no-datum notice). The look reported "liquid white and so cloudy" for a vessel holding 0.1 mol water and black carbon. Fix: price the step with ΔfH(sucrose, H2SO4 hydration) from existing rows. The turbidity text should not call black solids "white" when only 0.1 mol of liquid is left.
 
 **G-E16 — A 1 M CuSO4 half-cell precipitates chalcanthite at 42.8 °C (solver / data check).** In e13b, 8.4 mmol chalcanthite formed in 1.0 M CuSO4. Literature solubility is about 1.4 mol/kg at 25 °C and higher at 43 °C, so the solution should be undersaturated. The +17.8 K heat itself matches ΔsolH(anhydrous CuSO4) ≈ −73 kJ/mol. Fix: check the chalcanthite logK(T) and the activity route at I ≈ 4.
+
+## 2026-12-04 WS-A2 (bulk solids to database phases)
+
+- G-A2-1 (fixed): bulk reagent rows had no aqueous role at all, so NiSO4,
+  MnSO4, Na2C2O4 and PbCl2 from the bulk set sat in every beaker as inert
+  solids; a bulk solid posed as a database phase became, once precipitated,
+  an inert portion no later step could touch. This is what broke PbCl2 -> PbS
+  with H2S in the first #963 attempt. Bulk rows now take roles by the curated
+  formula rules, gated by data: a database phase only through the new
+  `dbphase` TSV column, a freely dissolving role only when the row's own
+  sourced solubility is >= 1 g/100 g (and carbon, if any, is carbonate).
+- G-A2-2 (fixed): an admitted-curve salt (KNO3) dosed past saturation now
+  holds the excess back at the dissolution step; only the dissolved amount
+  pays the dissolution enthalpy (0.5 mol in 50 mL: ~0.08 mol dissolves,
+  287 K, instead of all of it at 197 K).
+- G-A2-3 (open): the hold-back estimates the end temperature from the
+  vessel's heat capacity before the step and ignores a heat dose applied in
+  the same step, so after `heat` the held KNO3 can sit next to an
+  unsaturated solution until the next aqueous step (e29: 0.21 mol solid at
+  67 C). Needs the hold-back inside the coupled energy ledger.
+- G-A2-4 (open): `core::displacement` reads only dissolved oxidant ions, so a
+  sparingly soluble oxidant salt (Ag2SO4) drops out of the activity-series
+  order. Ag2SO4's phase is declined in the TSV until displacement can
+  redissolve it.
+- G-A2-5 (open, data): no routed database defines oxalate, so calcium oxalate
+  (e06) cannot precipitate; needs a sourced oxalate master species and
+  whewellite log K, not a phase mapping.
+- G-A2-6 (corpus review): n26 expects <=0.0002 mol Zn(OH)2 left after
+  0.001 mol Zn2+ + 0.008 mol NaOH in 50 mL. Baes & Mesmer (1976) constants
+  (ZnO: log*Ks 11.14; Zn(OH)4 2-: log*beta4 -40.5) give ZnO + 2 OH- + H2O =
+  Zn(OH)4 2-, log K about -1.4; at ~0.12 M OH- that dissolves only ~5e-5 mol
+  in 50 mL. Redissolution needs ~1-2 M NaOH; the expectation looks wrong for
+  this script, the engine's 0.00082 mol left is the physically plausible side.
+- G-A2-7 (fixed): the fast-redox pin wrote a flat log K of +/-50 per held
+  state. Posing the first manganese(II) phase showed it is too weak for
+  multi-electron oxyanions: at the atmospheric pe of an acid solution ~1 %
+  of the Mn2+ from a finished permanganate/oxalate titration came back as
+  purple MnO4- (c05). The pin is now 50 per electron moved.
+- Declined phases (TSV `dbphase` = `declined: <reason>`): SrCO3, SrSO4
+  (strontium solid-solution lane), Ag2SO4 (G-A2-4), MnSO4 (freely soluble,
+  never a bench precipitate).

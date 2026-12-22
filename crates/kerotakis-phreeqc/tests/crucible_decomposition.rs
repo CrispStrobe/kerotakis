@@ -24,7 +24,7 @@ fn run(lines: &[&str]) -> Vessel {
 fn solid(v: &Vessel, key: &str) -> f64 {
     v.contents
         .iter()
-        .filter(|p| p.species.0 == key && p.phase != Phase::Aqueous)
+        .filter(|p| p.species.0 == key && p.phase == Phase::Solid)
         .map(|p| p.moles.0)
         .sum()
 }
@@ -34,11 +34,11 @@ fn malachite_gives_black_copper_oxide_in_a_crucible() {
     let v = run(&[
         "new crucible",
         "add v2 Cu2(OH)2CO3 0.005mol",
-        // About 1 kJ: 0.2 kJ to reach the 290 C onset, 0.51 kJ for the
-        // decomposition, the rest warms the 0.42 J/K of oxide to about
-        // 1000 C. A larger dose into a charge this small (no crucible heat
-        // capacity is modelled yet) runs on to the flame and CuO -> Cu2O.
-        "heat v2 1kJ",
+        // The corpus dose (n31). The porcelain crucible (about 21 J/K) takes
+        // most of it, so the charge decomposes at a few hundred degrees and
+        // CuO stays CuO; billing the 0.42 J/K charge alone ran it on to the
+        // flame and to molten Cu2O. (Was 1 kJ, which hid exactly that.)
+        "heat v2 10kJ",
     ]);
     assert!(solid(&v, "Cu2(OH)2CO3") < 1e-9, "{:?}", v.contents);
     assert!((solid(&v, "CuO") - 0.01).abs() < 1e-6, "{:?}", v.contents);
