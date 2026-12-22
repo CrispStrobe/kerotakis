@@ -20,6 +20,14 @@ the code: verify the provenance of every imported parameter set before shipping 
 | xtb, tblite, Psi4 | LGPL-3.0 | Fortran/C++ | Semi-empirical / ab initio | Excluded by licence policy |
 | Open Babel | GPL-2.0 | C++ | Format conversion | Excluded by licence policy |
 
+**Update 2026-12-22.** The owner now admits LGPL for native builds, so the LGPL
+rows above are no longer excluded by licence: Reaktoro, xtb, tblite, Psi4, and
+also ThermoFun (LGPL-3.0, read from its repository on 2026-12-22). Wasm and
+app-store builds still cannot carry them. Also read that day: Thermochimica is
+BSD-3-Clause; RMG-database has no licence file in its repository, so its data
+must not be imported; the Open Reaction Database is CC BY-SA 4.0, which is not
+admitted for shipped data.
+
 ## Recommendation
 
 **Independent of the current gaps:**
