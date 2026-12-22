@@ -1,9 +1,9 @@
 {
   "schema": "kerotakis.transition-point-coverage.v2",
   "counts": {
-    "boiling.no_data": 201,
+    "boiling.no_data": 203,
     "boiling.reported": 68,
-    "melting.no_data": 168,
+    "melting.no_data": 170,
     "melting.range": 5,
     "melting.reported": 96
   },
@@ -1230,6 +1230,16 @@
       }
     },
     {
+      "species": "F-",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
       "species": "Fe",
       "standard_phase": "solid",
       "melting": {
@@ -1819,6 +1829,16 @@
     },
     {
       "species": "KSCN",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Li+",
       "standard_phase": "aqueous",
       "melting": {
         "basis": "no_data"

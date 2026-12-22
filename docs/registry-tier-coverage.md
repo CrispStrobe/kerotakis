@@ -304,7 +304,7 @@ Entries: 450 (271 curated, 179 bulk). Required-field tiers: estimated 269, prima
 | bulk | `Na2S2O3·5H2O` | sodium thiosulfate pentahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Na2S·9H2O` | sodium sulfide nonahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted |
 | bulk | `Na2B4O7·10H2O` | borax | primary | secondary_quoted | estimated | flame_colour: secondary_quoted |
-| bulk | `Na2CO3·10H2O` | sodium carbonate decahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted |
+| bulk | `Na2CO3·10H2O` | sodium carbonate decahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Na2SO4·10H2O` | sodium sulfate decahydrate (Glauber's salt) | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, transitions: secondary_quoted |
 | bulk | `NaCH3COO·3H2O` | sodium acetate trihydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Na3C6H5O7·2H2O` | trisodium citrate dihydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted |
