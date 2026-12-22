@@ -27,8 +27,10 @@ ignore = [
 [licenses]
 # Kerotakis' direct-inclusion policy: only code with these grants may
 # enter the official payload.
-# Shipping bar, hardened 2026-08-23 (see PLAN.md).
-# No GPL family including LGPL.
+# Shipping bar (see PLAN.md). Since 2026-12-22 the owner admits LGPL; strong
+# copyleft (GPL, AGPL from third parties) and non-commercial terms stay out.
+# LGPL needs a way for the user to relink, so an LGPL crate must be behind a
+# feature that the wasm and app-store builds do not enable.
 allow = [
     # Shipping bar (PLAN.md, hardened 2026-08-23)
     "MIT",
@@ -41,6 +43,10 @@ allow = [
     "Zlib",
     "0BSD",
     "Unlicense",
+    # Weak copyleft, owner ruling 2026-12-22 (native builds only, see above)
+    "LGPL-2.1-or-later",
+    "LGPL-3.0-only",
+    "LGPL-3.0-or-later",
     # Data licences
     "CC0-1.0",
     # Unicode

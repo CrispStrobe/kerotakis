@@ -81,6 +81,9 @@ struct ExtentSystem<'a> {
     context: KineticContext,
     /// Species the network both makes and consumes. See [`intermediate_keys`].
     intermediates: &'a BTreeSet<(&'a str, Phase)>,
+    /// Signed enthalpy per extent, J/mol, for each reaction; empty when the
+    /// temperature is held (a thermostat, or a caller that books heat itself).
+    enthalpies: &'a [f64],
 }
 
 /// The species a network both produces and consumes in its forward
@@ -138,6 +141,37 @@ fn solution_species_moles(vessel: &Vessel, species: &str) -> f64 {
 }
 
 impl<'a> ExtentSystem<'a> {
+    /// The temperature the contents reach once these extents have released
+    /// their heat into them.
+    fn temperature<X>(&self, extents: &X) -> f64
+    where
+        X: Index<usize, Output = f64>,
+    {
+        let start = self.vessel.temperature.0;
+        let joules: f64 = self
+            .enthalpies
+            .iter()
+            .enumerate()
+            .map(|(index, enthalpy)| -enthalpy * extents[index])
+            .sum();
+        if joules == 0.0 {
+            return start;
+        }
+        let capacity = self.vessel.heat_capacity_at(start);
+        if capacity <= 0.0 {
+            return start;
+        }
+        // One correction with the mean heat capacity over the interval. The
+        // committed temperature comes from the exact inversion.
+        let guess = (start + joules / capacity).max(1.0);
+        let mean = self.vessel.energy_between(start, guess) / (guess - start);
+        if mean.is_finite() && mean > 0.0 {
+            (start + joules / mean).max(1.0)
+        } else {
+            guess
+        }
+    }
+
     fn amount<X>(&self, extents: &X, species: &str, phase: Phase) -> f64
     where
         X: Index<usize, Output = f64>,
@@ -209,6 +243,7 @@ impl<'a> ExtentSystem<'a> {
         reaction: &KineticReaction<'a>,
         expression: RateExpression<'a>,
         extents: &X,
+        temperature_k: f64,
         reverse: bool,
     ) -> f64
     where
@@ -229,15 +264,20 @@ impl<'a> ExtentSystem<'a> {
         if litres <= 0.0 {
             return 0.0;
         }
-        let selected =
-            reaction.effective_catalyst_with(self.vessel, litres, self.context, |species| {
+        let selected = reaction.effective_catalyst_with(
+            self.vessel,
+            temperature_k,
+            litres,
+            self.context,
+            |species| {
                 let base = self.total_amount(extents, species);
                 if reaction.catalysts.iter().any(|c| c.species == species) {
                     base + solution_species_moles(self.vessel, species)
                 } else {
                     base
                 }
-            });
+            },
+        );
         let activation_energy =
             selected.map_or(expression.arrhenius.activation_energy, |(catalyst, _)| {
                 catalyst
@@ -250,7 +290,7 @@ impl<'a> ExtentSystem<'a> {
             activation_energy,
         };
         let mut rate = reaction.pressure_dependence.map_or_else(
-            || law.rate_constant(self.vessel.temperature.0),
+            || law.rate_constant(temperature_k),
             |dependence| {
                 let mut species = BTreeSet::new();
                 species.extend(
@@ -281,14 +321,14 @@ impl<'a> ExtentSystem<'a> {
                 });
                 let pressure_pa = gas_amounts.iter().map(|(_, amount)| amount).sum::<f64>()
                     * 8_314.462_618
-                    * self.vessel.temperature.0
+                    * temperature_k
                     / litres;
-                dependence.rate_constant(law, self.vessel.temperature.0, concentration, pressure_pa)
+                dependence.rate_constant(law, temperature_k, concentration, pressure_pa)
             },
         );
         if reverse {
             if let Some(equilibrium) = reaction.equilibrium {
-                rate /= equilibrium.concentration_equilibrium_constant(self.vessel.temperature.0);
+                rate /= equilibrium.concentration_equilibrium_constant(temperature_k);
             }
         }
 
@@ -342,20 +382,23 @@ impl<'a> ExtentSystem<'a> {
         X: Index<usize, Output = f64>,
         Y: IndexMut<usize, Output = f64>,
     {
+        let temperature_k = self.temperature(extents);
         for (index, reaction) in self.reactions.iter().enumerate() {
-            if !reaction.in_validity_domain(self.vessel) {
+            if !reaction.in_validity_domain(self.vessel, temperature_k) {
                 output[index] = 0.0;
                 continue;
             }
             let forward = if self.direction_available(reaction, extents, true) {
-                self.expression_rate(reaction, reaction.forward, extents, false)
+                self.expression_rate(reaction, reaction.forward, extents, temperature_k, false)
             } else {
                 0.0
             };
             let reverse = reaction
                 .reverse
                 .filter(|_| self.direction_available(reaction, extents, false))
-                .map(|expression| self.expression_rate(reaction, expression, extents, true))
+                .map(|expression| {
+                    self.expression_rate(reaction, expression, extents, temperature_k, true)
+                })
                 .unwrap_or(0.0);
             output[index] =
                 (forward - reverse) * reaction_volume_litres(self.vessel, reaction.locality);
@@ -451,6 +494,28 @@ impl<'a> ExtentSystem<'a> {
     }
 }
 
+/// Clear extents that are the linear solver's rounding, not chemistry: below
+/// the absolute tolerance, on a reaction whose reagents were not there.
+///
+/// The commit bounds the whole step by its most overdrawn reagent. Noise of
+/// 1e-27 mol on peroxide decomposition, in a vessel with no peroxide, is an
+/// overdraft of an empty shelf: the bound was zero, and three days of rusting
+/// computed correctly beside it were thrown away. Whether that happened hung
+/// on the sign of the noise.
+fn drop_noise_extents(system: &ExtentSystem<'_>, tolerance: f64, extents: &mut [f64]) {
+    let start = vec![0.0; extents.len()];
+    for (reaction, extent) in system.reactions.iter().zip(extents) {
+        let could_run = if *extent > 0.0 {
+            system.direction_available(reaction, &start, true)
+        } else {
+            reaction.reverse.is_some() && system.direction_available(reaction, &start, false)
+        };
+        if extent.abs() <= tolerance && !could_run {
+            *extent = 0.0;
+        }
+    }
+}
+
 fn consumed_keys<'a>(
     vessel: &Vessel,
     reactions: &'a [KineticReaction<'a>],
@@ -510,6 +575,19 @@ pub fn advance_network_with_context_and_options<'a>(
     options: IntegrationOptions,
     context: KineticContext,
 ) -> Result<IntegrationReport<'a>, IntegrationError> {
+    advance_network_with_heats(vessel, seconds, network, options, context, &[])
+}
+
+/// As [`advance_network_with_context_and_options`], with each reaction's
+/// enthalpy changing the temperature inside the solve and in the vessel.
+pub(super) fn advance_network_with_heats<'a>(
+    vessel: &mut Vessel,
+    seconds: f64,
+    network: &'a ReactionNetwork<'a>,
+    options: IntegrationOptions,
+    context: KineticContext,
+    enthalpies: &[f64],
+) -> Result<IntegrationReport<'a>, IntegrationError> {
     if !seconds.is_finite() || seconds < 0.0 {
         return Err(IntegrationError::InvalidDuration(seconds));
     }
@@ -547,6 +625,7 @@ pub fn advance_network_with_context_and_options<'a>(
             reactions: network.reactions,
             context,
             intermediates: &intermediates,
+            enthalpies,
         };
         if system
             .rhs_values(&zero)
@@ -646,6 +725,7 @@ pub fn advance_network_with_context_and_options<'a>(
                 detail: "solver returned a non-finite reaction extent".to_string(),
             });
         }
+        drop_noise_extents(&system, options.absolute_tolerance_moles, &mut proposed_buf);
         let advanced = match stop_reason {
             OdeSolverStopReason::RootFound(time, _) => time,
             OdeSolverStopReason::TstopReached => remaining,
@@ -668,6 +748,17 @@ pub fn advance_network_with_context_and_options<'a>(
         }
         for (total, extent) in totals.iter_mut().zip(proposed_buf.iter()) {
             *total += extent * accepted_fraction;
+        }
+        let joules: f64 = enthalpies
+            .iter()
+            .zip(proposed_buf.iter())
+            .map(|(enthalpy, extent)| -enthalpy * extent * accepted_fraction)
+            .sum();
+        if joules != 0.0 {
+            let next = vessel.temperature_after(joules);
+            if next.is_finite() && next > 0.0 {
+                vessel.temperature = crate::units::Kelvin(next);
+            }
         }
 
         if matches!(stop_reason, OdeSolverStopReason::RootFound(_, _)) {
@@ -737,6 +828,7 @@ pub fn extent_rhs(
         reactions: network.reactions,
         context: KineticContext::default(),
         intermediates: &intermediates,
+        enthalpies: &[],
     };
     let ext_vec: Vec<f64> = extents.to_vec();
     let mut out_vec = output.to_vec();
@@ -770,6 +862,7 @@ pub fn amount_at_extents(
         reactions: network.reactions,
         context: KineticContext::default(),
         intermediates: &intermediates,
+        enthalpies: &[],
     };
     let ext_vec: Vec<f64> = extents.to_vec();
     system.amount(&ext_vec, species, phase)
@@ -787,4 +880,44 @@ pub fn commit_extents(vessel: &mut Vessel, network: &ReactionNetwork<'_>, extent
         &mut deltas,
         &intermediates,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::species::SpeciesId;
+
+    #[test]
+    fn rounding_on_an_absent_reagent_does_not_cancel_the_step() {
+        let mut vessel = Vessel::new(crate::VesselId(0), "beaker");
+        for (key, moles, phase) in [
+            ("Fe", 0.1755, Phase::Solid),
+            ("water", 0.2767, Phase::Liquid),
+            ("O2", 5.0e-4, Phase::Gas),
+        ] {
+            vessel.deposit(SpeciesId::new(key), Moles(moles), phase);
+        }
+        let network = crate::kinetics::NETWORK;
+        let index = |id: &str| network.reactions.iter().position(|r| r.id == id).unwrap();
+        let (absent, rusting) = (index("peroxide-decomposition"), index("iron-corrosion"));
+        let intermediates = intermediate_keys(network.reactions);
+        for noise in [4.8e-27, -4.8e-27] {
+            let mut extents = vec![0.0; network.reactions.len()];
+            extents[absent] = noise;
+            extents[rusting] = 1.0e-4;
+            let system = ExtentSystem {
+                vessel: &vessel,
+                reactions: network.reactions,
+                context: KineticContext::default(),
+                intermediates: &intermediates,
+                enthalpies: &[],
+            };
+            drop_noise_extents(&system, 1e-12, &mut extents);
+            assert_eq!(extents[absent], 0.0);
+            assert_eq!(extents[rusting], 1.0e-4);
+            let mut after = vessel.clone();
+            assert_eq!(commit_extents(&mut after, &network, &extents), 1.0);
+            assert!((phase_moles(&after, "O2", Phase::Gas) - 2.0e-4).abs() < 1e-12);
+        }
+    }
 }

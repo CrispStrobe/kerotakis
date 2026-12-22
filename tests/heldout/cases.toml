@@ -1,0 +1,217 @@
+# See README.md. The bench starts with an open beaker, v1. Amounts are the
+# final contents of v1, in moles.
+
+[[case]]
+id = "iron-anode-bicarbonate"
+status = "holds"
+why = "Without chloride, iron passivates in bicarbonate and the anode evolves oxygen."
+script = """
+add v1 water 100mL
+add v1 NaHCO3 4g
+add v1 iron_nail 2g
+electrolyse v1 0.1A 120s
+"""
+text = ["O₂↑"]
+absent = ["Fe → Fe", "carbon electrode"]
+[[case.amount]]
+species = "Fe"
+min = 0.03575
+
+[[case]]
+id = "iron-anode-sulfate"
+status = "holds"
+why = "Sulfate does not passivate iron at neutral pH: the anode dissolves."
+script = """
+add v1 water 100mL
+add v1 Na2SO4 4g
+add v1 iron_nail 2g
+electrolyse v1 0.1A 120s
+"""
+text = ["Fe → Fe"]
+absent = ["Cl₂", "carbon electrode"]
+
+[[case]]
+id = "iron-anode-brine-trace-bicarbonate"
+status = "known-gap"
+why = "About 300 chlorides per bicarbonate break any passive film: iron dissolves, and no carbon is present."
+script = """
+add v1 water 100mL
+add v1 NaCl 10g
+add v1 NaHCO3 0.05g
+add v1 iron_nail 2g
+electrolyse v1 0.1A 120s
+"""
+text = ["Fe → Fe"]
+absent = ["Cl₂", "carbon electrode"]
+
+[[case]]
+id = "iron-anode-strong-alkali"
+status = "known-gap"
+why = "Iron is passive in chloride-free alkali near pH 13, so the anode evolves oxygen."
+script = """
+add v1 water 100mL
+add v1 NaOH 1g
+add v1 iron_nail 2g
+electrolyse v1 0.1A 120s
+"""
+text = ["O₂"]
+absent = ["Fe → Fe"]
+
+[[case]]
+id = "inert-anode-trace-chloride"
+status = "known-gap"
+why = "At 0.3 mM chloride, diffusion carries only a small part of 0.1 A: most of the anode product is oxygen."
+script = """
+add v1 water 100mL
+add v1 Na2SO4 4g
+add v1 NaCl 0.002g
+electrolyse v1 0.1A 30s
+"""
+[[case.amount]]
+species = "Cl-"
+min = 1.7e-5
+
+[[case]]
+id = "permanganate-glucose"
+status = "known-gap"
+why = "Acidic permanganate oxidises glucose as it does sucrose; if no rate is known the bench must say so."
+script = """
+add v1 water 6mL
+add v1 glucose 0.5g
+add v1 NaHSO4 1g
+add v1 KMnO4 0.1g
+wait 60s
+"""
+reacts_or_says = { species = "glucose", max = 2.76e-3, text = "not yet modelled — permanganate" }
+
+[[case]]
+id = "permanganate-sucrose-dilute"
+status = "known-gap"
+why = "A hundredfold dilution slows a second-order oxidation far below completion in one minute."
+script = """
+add v1 water 600mL
+add v1 sucrose 0.5g
+add v1 NaHSO4 1g
+add v1 KMnO4 0.1g
+wait 60s
+"""
+[[case.amount]]
+species = "MnO4-"
+min = 3.2e-4
+
+[[case]]
+id = "iron-two-air-acid"
+status = "holds"
+why = "Air oxidation of iron(II) is slow at pH 3: nothing visible in an hour."
+script = """
+add v1 water 100mL
+add v1 FeSO4 0.5g
+add v1 H2SO4 0.01g
+wait 3600s
+"""
+[[case.amount]]
+species = "Fe+2"
+min = 3.2e-3
+
+[[case]]
+id = "iron-two-air-bicarbonate"
+status = "known-gap"
+why = "Near pH 8 dissolved iron(II) in an open beaker oxidises within minutes to brown iron(III) hydroxide."
+script = """
+add v1 water 100mL
+add v1 FeSO4 0.05g
+add v1 NaHCO3 0.5g
+wait 3600s
+"""
+[[case.amount]]
+species = "Fe+2"
+max = 1.65e-4
+
+[[case]]
+id = "hot-copper-oxide-ethanol"
+status = "holds"
+why = "Hot copper(II) oxide is reduced to copper by ethanol."
+script = """
+add v1 CuO 1g
+heat v1 0.4kJ
+add v1 ethanol 2mL
+"""
+[[case.amount]]
+species = "Cu"
+min = 1e-3
+
+[[case]]
+id = "hot-copper-oxide-methanol"
+status = "known-gap"
+why = "Methanol reduces hot copper(II) oxide just as ethanol does."
+script = """
+add v1 CuO 1g
+heat v1 0.4kJ
+add v1 methanol 2mL
+"""
+[[case.amount]]
+species = "Cu"
+min = 1e-3
+
+[[case]]
+id = "bisulfate-chloride"
+status = "holds"
+why = "Heating chloride with hydrogen sulfate drives off hydrogen chloride."
+script = """
+add v1 NaCl 1g
+add v1 NaHSO4 2g
+heat v1 3kJ
+"""
+text = ["hydrochloric acid ↑"]
+
+[[case]]
+id = "bisulfate-bromide"
+status = "known-gap"
+why = "The same displacement works on bromide: hydrogen bromide (and some bromine) leaves."
+script = """
+add v1 NaBr 1g
+add v1 NaHSO4 2g
+heat v1 3kJ
+"""
+[[case.amount]]
+species = "NaBr"
+max = 5e-3
+
+[[case]]
+id = "dried-vinegar-on-glass"
+status = "holds"
+why = "Acetic acid is volatile: a drop dried on glass leaves nothing."
+script = """
+add v1 white_vinegar_5_percent 1mL
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "CH3COOH"
+max = 1e-6
+
+[[case]]
+id = "dried-formic-acid-on-glass"
+status = "known-gap"
+why = "Formic acid boils at 101 °C, below acetic acid, and must also leave with the water."
+script = """
+add v1 water 1mL
+add v1 formic_acid 0.05g
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "formic_acid"
+max = 1e-6
+
+[[case]]
+id = "sealed-iron-three-days"
+status = "holds"
+why = "Rusting uses up the oxygen sealed over damp iron; a longer wait can never undo that."
+script = """
+add v1 steel_wool 10g
+add v1 water 5mL
+seal v1 60mL
+wait 72h
+"""
+[[case.amount]]
+species = "O2"
+max = 1e-6

@@ -1,0 +1,186 @@
+//! Held-out variants (`tests/heldout/README.md`): does a behaviour carry
+//! over to a neighbouring experiment nobody fitted it to?
+
+use serde::Deserialize;
+use std::collections::BTreeSet;
+use std::process::Command;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Corpus {
+    case: Vec<Case>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Case {
+    id: String,
+    status: Status,
+    why: String,
+    script: String,
+    /// Every one of these must appear in the transcript.
+    #[serde(default)]
+    text: Vec<String>,
+    /// None of these may appear.
+    #[serde(default)]
+    absent: Vec<String>,
+    #[serde(default)]
+    amount: Vec<Amount>,
+    reacts_or_says: Option<ReactsOrSays>,
+}
+
+#[derive(Deserialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "kebab-case")]
+enum Status {
+    Holds,
+    KnownGap,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Amount {
+    species: String,
+    min: Option<f64>,
+    max: Option<f64>,
+}
+
+/// Silence is the failure: the species is used up to `max`, or `text` says
+/// why not.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReactsOrSays {
+    species: String,
+    max: f64,
+    text: String,
+}
+
+fn kero(script: &std::path::Path, json: bool) -> String {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_kero"));
+    command.arg("run").arg(script);
+    if json {
+        command.arg("--json");
+    }
+    let out = command.output().expect("kero runs");
+    assert!(
+        out.status.success(),
+        "{} did not run: {}",
+        script.display(),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8(out.stdout).expect("utf-8 output")
+}
+
+/// Moles of `species` left in v1 (JSON id 0), over all phases.
+fn left(json: &str, species: &str) -> f64 {
+    let last: serde_json::Value =
+        serde_json::from_str(json.lines().last().expect("a JSON row")).expect("JSON");
+    let vessels = last["bench"]["vessels"].as_array().expect("vessels");
+    let vessel = vessels.iter().find(|v| v["id"] == 0).expect("v1");
+    let contents = vessel["contents"].as_array().expect("contents");
+    // An empty vessel would satisfy every upper bound without testing one.
+    assert!(!contents.is_empty(), "v1 is empty at the end of the script");
+    contents
+        .iter()
+        .filter(|p| p["species"] == species)
+        .map(|p| p["moles"].as_f64().expect("moles"))
+        .sum()
+}
+
+fn failures(case: &Case) -> Vec<String> {
+    let path = std::env::temp_dir().join(format!(
+        "kero-heldout-{}-{}.lab",
+        std::process::id(),
+        case.id
+    ));
+    std::fs::write(&path, format!("register lv2\n{}", case.script)).expect("write script");
+    let (transcript, json) = std::thread::scope(|s| {
+        let text = s.spawn(|| kero(&path, false));
+        let json = kero(&path, true);
+        (text.join().expect("transcript run"), json)
+    });
+    let _ = std::fs::remove_file(&path);
+    let mut wrong = Vec::new();
+    for wanted in &case.text {
+        if !transcript.contains(wanted.as_str()) {
+            wrong.push(format!("never says {wanted:?}"));
+        }
+    }
+    for unwanted in &case.absent {
+        if transcript.contains(unwanted.as_str()) {
+            wrong.push(format!("says {unwanted:?}"));
+        }
+    }
+    for amount in &case.amount {
+        let n = left(&json, &amount.species);
+        if amount.min.is_some_and(|min| n < min) || amount.max.is_some_and(|max| n > max) {
+            wrong.push(format!(
+                "{n:.3e} mol {} left, wanted {:?}..{:?}",
+                amount.species, amount.min, amount.max
+            ));
+        }
+    }
+    if let Some(rule) = &case.reacts_or_says {
+        let n = left(&json, &rule.species);
+        if n > rule.max && !transcript.contains(&rule.text) {
+            wrong.push(format!(
+                "{n:.3e} mol {} left and nothing said",
+                rule.species
+            ));
+        }
+    }
+    wrong
+}
+
+#[test]
+fn held_out_variants_behave_like_the_chemistry_they_vary() {
+    let path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/heldout/cases.toml");
+    let corpus: Corpus =
+        toml::from_str(&std::fs::read_to_string(path).expect("corpus")).expect("valid corpus");
+    let mut ids = BTreeSet::new();
+    for case in &corpus.case {
+        assert!(ids.insert(case.id.as_str()), "duplicate id {}", case.id);
+        assert!(!case.why.trim().is_empty(), "{} gives no reason", case.id);
+        assert!(
+            !(case.text.is_empty()
+                && case.absent.is_empty()
+                && case.amount.is_empty()
+                && case.reacts_or_says.is_none()),
+            "{} checks nothing",
+            case.id
+        );
+    }
+    // Four at a time: each case is two short engine runs.
+    let mut results = Vec::new();
+    for batch in corpus.case.chunks(4) {
+        results.extend(std::thread::scope(|s| {
+            let runs: Vec<_> = batch
+                .iter()
+                .map(|c| s.spawn(move || (c, failures(c))))
+                .collect();
+            runs.into_iter()
+                .map(|r| r.join().expect("case ran"))
+                .collect::<Vec<_>>()
+        }));
+    }
+    let mut problems = Vec::new();
+    let (mut holds, mut gaps) = (0, 0);
+    for (case, wrong) in &results {
+        match (case.status, wrong.is_empty()) {
+            (Status::Holds, true) => holds += 1,
+            (Status::Holds, false) => {
+                problems.push(format!("{} ({}): {}", case.id, case.why, wrong.join("; ")));
+            }
+            (Status::KnownGap, false) => {
+                gaps += 1;
+                println!("known gap {}: {}", case.id, wrong.join("; "));
+            }
+            (Status::KnownGap, true) => problems.push(format!(
+                "{} now passes: promote it to status = \"holds\"",
+                case.id
+            )),
+        }
+    }
+    println!("held-out variants: {holds} hold, {gaps} known gaps");
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
