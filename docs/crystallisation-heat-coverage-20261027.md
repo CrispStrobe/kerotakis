@@ -69,9 +69,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 <!-- coverage:begin -->
 | route | crystallises-with-priced-heat | solubility-only | refused |
 |---|---|---|---|
-| wateq4f | 19 | 2 | 136 |
-| minteq.v4 | 25 | 5 | 127 |
-| pitzer | 10 | 3 | 144 |
+| wateq4f | 19 | 2 | 137 |
+| minteq.v4 | 25 | 5 | 128 |
+| pitzer | 10 | 3 | 145 |
 
 | solid | route | class | phase | reason |
 |---|---|---|---|---|
@@ -375,6 +375,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `PVA` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `PVA` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `PVA` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `PVC` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `PVC` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `PVC` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `Pb` | wateq4f | refused | PbMetal | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Pb` | minteq.v4 | refused | Pbmetal | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Pb` | pitzer | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
