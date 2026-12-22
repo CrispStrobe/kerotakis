@@ -1691,7 +1691,10 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         source_ids: &["kerotakis:kinetics:iron-sulfite-air-corrosion"],
         provenance: "C2000 E095 acid-rain/SO2 corrosion: iron with dissolved sulfur dioxide and oxygen gives Fe(II) and sulfate by the balanced overall reaction Fe + SO2 + O2 -> Fe2+ + SO4^2-. Green-sulfur(IV) oxidation chemistry is standard; the rate parameters are explicitly editorial teaching values, not measured kinetic constants",
     },
-    // C1000 E070/E072: ligand-assisted slow air oxidation of a metal.
+    // Ligand-assisted slow air oxidation of a metal. UNSOURCED: no rate
+    // measured for metallic iron or copper in aerated citrate was found (the
+    // nearest, copper in citric acid with hydrogen peroxide, has a different
+    // oxidant), so every number in these two rows is an estimate.
     // Citrate chelates the oxidized ion strongly enough to pull normally
     // noble copper and passivated iron into solution at bench timescales;
     // the rate is gated on dissolved citrate, and the product is the
@@ -1731,21 +1734,21 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
                 order: 1.0,
                 reference_molar: 0.10,
             },
-            provenance: "Citrate-assisted iron oxidation is gated by citrate concentration with an editorial 60 kJ/mol barrier and classroom timescale; it turns slowly blue with ferrocyanide over an hour in the C1000 experiment. This is a bounded teaching rate, not a measured corrosion measurement",
+            provenance: "UNSOURCED ESTIMATE: the 60 kJ/mol barrier and the first order in citrate were chosen for a visible change in about an hour; neither was measured",
         }],
         sites: &[],
         electrons: 0.0,
         validity: Validity {
             temperature_k: None,
             pressure_pa: None,
-            note: "classroom rates for aerated citrate solutions; oxygen must be in the vessel (open-room oxygen is not drawn in automatically), and the rate is zero without dissolved citrate",
+            note: "unsourced estimate for aerated citrate solutions; oxygen must be in the vessel (open-room oxygen is not drawn in automatically), and the rate is zero without dissolved citrate",
         },
         uncertainty: Uncertainty {
             relative: None,
             note: "editorial pre-exponential and barrier; the rate is first order in metal inventory and oxygen and linear in citrate. It does not resolve surface passivation, pH-dependent citrate speciation, mass transfer or the true Fe2+/Fe3+ ratio",
         },
         source_ids: &["kerotakis:kinetics:iron-citrate-air-oxidation"],
-        provenance: "C1000 E070: an iron nail in dilute citric acid slowly yields iron-citrate that gives a blue hexacyanoferrate colour. Written as the net air oxidation of iron to Fe(OH)3, with citrate as the enabling chelator catalyst; classroom kinetics only",
+        provenance: "UNSOURCED ESTIMATE. Qualitative basis: aerated citrate dissolves iron, and the iron(III) formed gives Prussian blue with hexacyanoferrate(II); the row writes that as one net step and so runs only with hexacyanoferrate(II) present. Pre-exponential, both barriers and the orders are chosen, not measured",
     },
     KineticReaction {
         id: "copper-citrate-air-oxidation",
@@ -1778,21 +1781,21 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
                 order: 1.0,
                 reference_molar: 0.10,
             },
-            provenance: "Citrate-assisted copper air oxidation: editorial 50 kJ/mol barrier and pre-exponential set so an hour shows essentially no change and an overnight stand shows visible brown cloudiness of copper hexacyanoferrate in the C1000 experiment; oxygen must be present",
+            provenance: "UNSOURCED ESTIMATE: the 50 kJ/mol barrier and the first order in citrate were chosen so that an hour shows almost nothing and a night a visible change; neither was measured",
         }],
         sites: &[],
         electrons: 0.0,
         validity: Validity {
             temperature_k: None,
             pressure_pa: None,
-            note: "classroom rate for aerated citrate solution; oxygen must be in the vessel and citrate must be dissolved",
+            note: "unsourced estimate for aerated citrate solution; oxygen must be in the vessel and citrate must be dissolved",
         },
         uncertainty: Uncertainty {
             relative: None,
             note: "editorial barrier and pre-exponential; first order in copper inventory and oxygen, first order in citrate. Real copper passivation, Cu2O film growth and oxygen transport are not resolved",
         },
         source_ids: &["kerotakis:kinetics:copper-citrate-air-oxidation"],
-        provenance: "C1000 E072: copper wire in dilute hexacyanoferrate and citric acid shows nothing after adding acid, then a brown cloudiness overnight caused by atmospheric oxygen. The bounded net oxidation is the classroom mechanism, not a measured corrosion rate",
+        provenance: "UNSOURCED ESTIMATE. Qualitative basis: oxygen slowly oxidises copper that a chelator such as citrate keeps in solution. Pre-exponential, both barriers and the orders are chosen, not measured",
     },
     // Homogeneous oxygenation of dissolved iron(II). The product is booked as
     // Fe3+ and the four OH- of the oxygen reduction; what the iron(III) then
