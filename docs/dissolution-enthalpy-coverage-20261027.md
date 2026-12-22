@@ -11,7 +11,7 @@ One chain, `kerotakis_phreeqc::enthalpy::solid_route`, in this order:
 3. `routed` - the routed database's own neutral dissociation phase.
 4. `reference:<source>:<phase>` - the stablest phase of the routed database, then wateq4f, minteq.v4, pitzer, phreeqc.dat, llnl.dat, that passes every check: stated finite non-zero 25 C `delta_h` (exact zero is a placeholder); no `e-` or elemental redox partner; atom and charge balance over every term including H+, H2O and hydrate water; every species defined on the routed database; and every species the routed database prices by a reaction (non-basis) written identically, in either direction, by the source with log K within 0.1 and delta_h within 2 kJ/mol.
 
-5. `formation` - Hess's law over the sourced formation enthalpies of the solid and its ions (`kerotakis_core::formation`), as `solid + h H+ -> ions + w H2O`, where every participant has a value and atoms and charge close. It prices bulk reagents; no registry solid in the table below needs it.
+5. `formation` - Hess's law over the sourced formation enthalpies of the solid and its ions (`kerotakis_core::formation`), as `solid + h H+ -> ions + w H2O`, where every participant has a value and atoms and charge close. It prices bulk reagents and the registry salts marked so below.
 
 Anything else is a whole-step refusal (`not-modeled.aqueous-heat-unpriced`) naming the solid. Domain: 25 C, 1 bar reference reaction enthalpies, as every other term of the balance; no heat-capacity extrapolation. llnl.dat (LLNL thermo.com.V8.R6.230 as converted for PHREEQC, public domain) is carried only as the extracted rows in `crates/kerotakis-phreeqc/data/llnl-dissolution-references-20261027.json`.
 
@@ -23,7 +23,7 @@ Anything else is a whole-step refusal (`not-modeled.aqueous-heat-unpriced`) nami
 | minteq.v4 | 22 | 42 |
 | pitzer | 13 | 22 |
 
-Priced after this change: wateq4f 72/155, minteq.v4 81/155, pitzer 28/155.
+Priced after this change: wateq4f 80/155, minteq.v4 92/155, pitzer 30/155.
 
 The "before" column counts the routes that were already owned at ef9e9632 (curated, the CaO hydration row, the routed neutral mineral); those paths are unchanged, so it is read off this table rather than recomputed.
 
@@ -46,7 +46,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `Al(OH)3` | reference:wateq4f:Gibbsite | reference:minteq.v4:Gibbsite | refused: a reaction species is not defined on the routed database |
 | `Al2(SO4)3` | curated | curated | refused: a dissociation product the routed database does not define |
 | `Al2O3` | hydration:minteq.v4:Al(OH)3 | hydration:minteq.v4:Al(OH)3 | refused: a reaction species is not defined on the routed database |
-| `Ba(OH)2` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
+| `Ba(OH)2` | formation | formation | formation |
 | `BaCO3` | routed | routed | reference:wateq4f:Witherite |
 | `BaCl2` | reference:llnl.dat:BaCl2 | reference:llnl.dat:BaCl2 | reference:llnl.dat:BaCl2 |
 | `BaCrO4` | refused: a reaction species is not defined on the routed database | routed | refused: a reaction species is not defined on the routed database |
@@ -63,7 +63,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `Co(NO3)2` | refused: a dissociation product the routed database does not define | curated | refused: a dissociation product the routed database does not define |
 | `CoCl2` | refused: a dissociation product the routed database does not define | curated | refused: a dissociation product the routed database does not define |
 | `Cu` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
-| `Cu(NO3)2` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
+| `Cu(NO3)2` | formation | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `Cu(OH)2` | reference:wateq4f:Cu(OH)2 | reference:minteq.v4:Cu(OH)2 | refused: a reaction species is not defined on the routed database |
 | `Cu2(OH)2CO3` | reference:wateq4f:Malachite | reference:minteq.v4:Malachite | refused: a reaction species is not defined on the routed database |
 | `Cu2Fe(CN)6` | refused: the reviewed phase states no 25 C dissolution enthalpy | refused: the reviewed phase states no 25 C dissolution enthalpy | refused: the reviewed phase states no 25 C dissolution enthalpy |
@@ -93,10 +93,10 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `KCl` | curated | curated | curated |
 | `KClO3` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `KHSO4` | refused: the reviewed phase states an exact-zero enthalpy placeholder | refused: the reviewed phase states an exact-zero enthalpy placeholder | refused: the reviewed phase states an exact-zero enthalpy placeholder |
-| `KI` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
+| `KI` | formation | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `KIO3` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `KMnO4` | curated | curated | refused: a dissociation product the routed database does not define |
-| `KNO2` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
+| `KNO2` | formation | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `KNO3` | reference:llnl.dat:Niter | reference:llnl.dat:Niter | refused: a reaction species is not defined on the routed database |
 | `KOH` | curated | curated | curated |
 | `Mg` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
@@ -111,18 +111,18 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `Na` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
 | `Na2B4O7` | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution |
 | `Na2CO3` | curated | curated | curated |
-| `Na2S` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
-| `Na2S2O3` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
-| `Na2SO3` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
+| `Na2S` | formation | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
+| `Na2S2O3` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
+| `Na2SO3` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `Na2SO4` | curated | curated | curated |
 | `Na3PO4` | curated | curated | refused: a dissociation product the routed database does not define |
 | `NaBr` | reference:llnl.dat:NaBr | reference:llnl.dat:NaBr | reference:llnl.dat:NaBr |
 | `NaCl` | curated | curated | curated |
 | `NaHCO3` | curated | curated | curated |
 | `NaHSO3` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
-| `NaHSO4` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
-| `NaNO2` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
-| `NaNO3` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
+| `NaHSO4` | formation | formation | formation |
+| `NaNO2` | formation | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
+| `NaNO3` | formation | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `NaOAc` | refused: a dissociation product the routed database does not define | curated | refused: a dissociation product the routed database does not define |
 | `NaOH` | curated | curated | curated |
 | `Ni(OH)2` | reference:wateq4f:Ni(OH)2 | reference:minteq.v4:Ni(OH)2 | refused: a reaction species is not defined on the routed database |
@@ -160,7 +160,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `chalcanthite` | reference:wateq4f:Chalcanthite | reference:minteq.v4:Chalcanthite | refused: a reaction species is not defined on the routed database |
 | `chlorophyll` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `citric_acid` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
-| `cobalt_nitrate_hexahydrate` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
+| `cobalt_nitrate_hexahydrate` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `dehydroascorbic_acid` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `diamond` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
 | `dry_ice` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
@@ -189,11 +189,25 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 
 ## Reaction heats per declared extent
 
-`kerotakis_core::reaction_heat` owns every heat-carrying reaction row: a reference heat is stated with its basis (per extent, or per mole of a named participant) and the heat per extent is derived as reference x |coefficient| in the equation the integrator advances. `reaction_heat::audit()` enumerates the rows; its tests fail on an unresolved basis, a non-finite per-extent heat, or a curated kinetic row that releases heat outside the table.
+`kerotakis_core::reaction_heat` owns every heat-carrying reaction row: a kinetic row takes the heat of its written equation from the formation enthalpies in `kerotakis_core::formation`; a reference heat entered by hand is stated with its basis (per extent, or per mole of a named participant) and the heat per extent is derived as reference x |coefficient| in the equation the integrator advances. A positive number is heat given off. `peroxide-melanin-bleach` has no heat, because the pigment has no formation enthalpy. `reaction_heat::audit()` enumerates the rows; its tests fail on an unresolved basis, a non-finite per-extent heat, or a kinetic row left without a heat although its participants are known.
+
+Hand-entered against derived: peroxide decomposition is entered as 98.2 kJ per mole, which belongs to neat liquid peroxide (NBS: 98.05). For the dissolved molecule, which is what the bench holds, the tables give 94.66, so the bench releases 3.7 % too much heat. The entry is kept until its calibrated lessons are reviewed. The two permanganate rows were already computed this way and are unchanged.
 
 | family | row | basis | coefficient | per extent |
 |---|---|---|---|---|
 | kinetics | `peroxide-decomposition` | 98.2 kJ per mol H2O2 (PR #850) | 2 | 196.4 kJ |
+| kinetics | `thiosulfate-acid` | formation enthalpies (NBS tables) | 1 | -65.84 kJ |
+| kinetics | `iodide-peroxide-clock` | formation enthalpies (NBS tables) | 1 | 247.51 kJ |
+| kinetics | `iodide-peroxide-clock-direct` | formation enthalpies (NBS tables) | 1 | 247.51 kJ |
+| kinetics | `iodate-bisulfite-clock` | formation enthalpies (NBS tables) | 1 | 617.33 kJ |
+| kinetics | `iron-corrosion` | formation enthalpies (NBS tables) | 1 | 1648.4 kJ |
+| kinetics | `zinc-corrosion` | formation enthalpies (NBS tables) | 1 | 712.74 kJ |
+| kinetics | `iron-acid-dissolution` | formation enthalpies (NBS tables) | 1 | 89.1 kJ |
+| kinetics | `zinc-acid-dissolution` | formation enthalpies (NBS tables) | 1 | 153.89 kJ |
+| kinetics | `iron-sulfite-air-corrosion` | formation enthalpies (NBS tables) | 1 | 675.39 kJ |
+| kinetics | `iron-citrate-air-oxidation` | formation enthalpies (NBS tables) | 1 | 1227.75 kJ |
+| kinetics | `copper-citrate-air-oxidation` | formation enthalpies (NBS tables) | 1 | 327.94 kJ |
+| kinetics | `iron-two-air-oxidation` | formation enthalpies (NBS tables) | 1 | 185.92 kJ |
 | kinetics | `permanganate-sucrose` | formation enthalpies (NBS tables, NIST WebBook) | 1 | 33413.75 kJ |
 | kinetics | `permanganate-fructose` | formation enthalpies (NBS tables, NIST WebBook) | 1 | 16646.45 kJ |
 | combustion | `paraffin` | -dHc per mol fuel | 1 | 16224 kJ |

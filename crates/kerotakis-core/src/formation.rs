@@ -78,6 +78,7 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("SO3-2", -635.5),
     aq("SO4-2", -909.27),
     aq("S2O3-2", -648.5),
+    aq("NO2-", -104.6),
     aq("NO3-", -205.0),
     aq("PO4-3", -1277.4),
     aq("HPO4-2", -1292.14),
@@ -90,8 +91,44 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("CrO4-2", -881.15),
     aq("Cr2O7-2", -1490.3),
     aq("MnO4-", -541.4),
+    aq("HSO3-", -626.22),
+    aq("Fe(CN)6-4", 455.6),
+    // Molecules in water. The bench books peroxide as a liquid even where it
+    // is a few percent of a solution, so it carries the dissolved value; the
+    // neat liquid is at -187.78.
+    row("H2O2", Phase::Liquid, -191.17, NBS),
+    aq("SO2", -322.980),
+    aq("I2", 22.6),
+    // Salts the ledger names whole although they are dissolved: the sum of
+    // their ions.
+    aq("KI", -307.57),
+    aq("KIO3", -473.6),
+    aq("NaHSO4", -1127.46),
+    // Salts of the core registry that no vendored database prices.
+    row("KI", Phase::Solid, -327.9, NBS),
+    row("KIO3", Phase::Solid, -501.37, NBS),
+    row("KNO2", Phase::Solid, -369.82, NBS),
+    row("NaNO2", Phase::Solid, -358.65, NBS),
+    row("NaNO3", Phase::Solid, -467.85, NBS),
+    row("Na2S", Phase::Solid, -364.8, NBS),
+    row("Na2SO3", Phase::Solid, -1100.8, NBS),
+    row("Na2S2O3", Phase::Solid, -1123.0, NBS),
+    row("NaHSO4", Phase::Solid, -1125.5, NBS),
+    row("Ba(OH)2", Phase::Solid, -944.7, NBS),
+    row("Cu(NO3)2", Phase::Solid, -302.9, NBS),
+    row("cobalt_nitrate_hexahydrate", Phase::Solid, -2211.2, NBS),
+    // Solids that kinetic rows form.
+    row("Fe2O3", Phase::Solid, -824.2, NBS),
+    row("Zn(OH)2", Phase::Solid, -642.2, "NBS tables, precipitated zinc hydroxide, doi:10.18434/M32124"),
+    row("Cu(OH)2", Phase::Solid, -449.8, NBS),
+    row("Prussian_blue", Phase::Solid, 1184.0, NBS),
     // Gases and elements.
     row("CO2", Phase::Gas, -393.509, NBS),
+    row("SO2", Phase::Gas, -296.830, NBS),
+    row("S", Phase::Solid, 0.0, ELEMENT),
+    row("Fe", Phase::Solid, 0.0, ELEMENT),
+    row("Cu", Phase::Solid, 0.0, ELEMENT),
+    row("Zn", Phase::Solid, 0.0, ELEMENT),
     row("O2", Phase::Gas, 0.0, ELEMENT),
     row("H2", Phase::Gas, 0.0, ELEMENT),
     // The dissolved sugars carry the value of the CRYSTAL: their enthalpy of

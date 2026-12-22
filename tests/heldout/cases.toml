@@ -396,3 +396,45 @@ add v1 water 100mL
 add v1 NaI 5g
 """
 celsius = { min = 25.3, max = 25.9 }
+
+[[case]]
+id = "thiosulfate-acid-takes-up-heat"
+status = "holds"
+why = "Thiosulfate and acid give sulfur and sulfur dioxide gas and take up about 66 kJ/mol; 8 mmol cool 100 mL by a little over one kelvin."
+script = """
+add v1 water 100mL
+add v1 Na2S2O3·5H2O 2g
+add v1 HCl 2g
+wait 3min
+"""
+text = ["thiosulfate-acid absorbed"]
+absent = ["thiosulfate-acid released"]
+
+[[case]]
+id = "iodide-peroxide-gives-off-heat"
+status = "holds"
+why = "Peroxide oxidises iodide in acid with about 248 kJ/mol given off, taken from formation enthalpies."
+script = """
+add v1 water 200mL
+add v1 KI 2g
+add v1 HCl 2g
+add v1 H2O2 0.3g
+wait 5min
+"""
+text = ["iodide-peroxide-clock released"]
+[[case.amount]]
+species = "H2O2"
+max = 0.0085
+
+[[case]]
+id = "iodide-acid-without-oxidiser"
+status = "holds"
+why = "Negative control: iodide in dilute acid without peroxide does not react, so no reaction heat is reported."
+script = """
+add v1 water 200mL
+add v1 KI 2g
+add v1 HCl 2g
+wait 5min
+"""
+absent = ["released", "absorbed"]
+celsius = { min = 23.5, max = 25.1 }

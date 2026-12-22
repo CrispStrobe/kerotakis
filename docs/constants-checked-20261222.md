@@ -4,7 +4,7 @@ One table per check. "Read" names what was actually opened: the original page, o
 
 ## Formation enthalpies (`crates/kerotakis-core/src/formation.rs`, and `dhf` cells marked `@nbs-1982`)
 
-Source: D. D. Wagman et al., *The NBS Tables of Chemical Thermodynamic Properties*, J. Phys. Chem. Ref. Data 11, Suppl. 2 (1982), doi:10.18434/M32124. Read: the scanned pages, as page images, except the four entries marked OCR, which were read from the recognised text only. The page is the printed one.
+Source: D. D. Wagman et al., *The NBS Tables of Chemical Thermodynamic Properties*, J. Phys. Chem. Ref. Data 11, Suppl. 2 (1982), doi:10.18434/M32124. Read: the scanned pages, as page images, except the entries marked OCR, which were read from the recognised text only. The page is the printed one.
 
 | page | entries (ΔfH°, 298.15 K, kJ/mol) |
 |---|---|
@@ -29,7 +29,9 @@ Source: D. D. Wagman et al., *The NBS Tables of Chemical Thermodynamic Propertie
 | 2-276 to 2-283 | Sr2+ -545.80; SrCl2·6H2O -2623.8; Ba2+ -537.64; BaCl2·2H2O -1460.13; Ba(OH)2·8H2O -3342.2 |
 | 2-290, 2-299 | Li+ -278.49; Na+ -240.12 |
 | 2-306 to 2-319 | Na2S·9H2O -3074.0; Na2S2O3·5H2O -2607.93; Na2HPO4·12H2O -5297.8; CH3COONa·3H2O -1603.3; Na2SO4·10H2O -4327.26; Na2B4O7·10H2O -6288.6 |
-| 2-328 | K+ -252.38 |
+| 2-306 to 2-310 | Na2S -364.8; Na2SO3 -1100.8; Na2S2O3 -1123.0; NaHSO4 -1125.5, dissolved -1127.46; NaNO3 -467.85; NaNO2 -358.65 |
+| 2-328 to 2-338 | K+ -252.38; KI -327.900, dissolved -307.57; KIO3 -501.37, dissolved -473.6; KNO2 -369.82 |
+| 2-64, 2-138, 2-154, 2-156, 2-171, 2-177, 2-282 | NO2- -104.6; Zn(OH)2 precipitated -642.2 (OCR); Cu(OH)2 -449.8 (OCR); Cu(NO3)2 -302.9; Co(NO3)2·6H2O -2211.20; Fe2O3 -824.2 (OCR); Ba(OH)2 -944.7 |
 
 Values of different evaluations are not mixed: CODATA and USGS Bulletin 2131 give Al3+ -538.4, the NBS tables -531, and a heat of dissolution is a small difference of such numbers.
 
