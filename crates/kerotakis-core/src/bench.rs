@@ -6219,6 +6219,23 @@ impl Bench {
                                 if !dissolved || p.moles.0 <= 0.0 {
                                     continue;
                                 }
+                                // Analytical acid/base basis coordinates and
+                                // dissolved gas carriers (CO2(aq) and similar)
+                                // are background/mobile-phase bookkeeping, not
+                                // sample analytes: a dye spot on damp
+                                // carbonate-bearing paper must not be reported
+                                // as an unparameterised chromatographic peak.
+                                let key = p.species.0.as_str();
+                                if species::is_acid_base_basis(key) {
+                                    continue;
+                                }
+                                if let Some(gas) = key.strip_suffix("(aq)") {
+                                    if species::lookup(&SpeciesId::new(gas))
+                                        .is_some_and(|data| data.standard_phase == Phase::Gas)
+                                    {
+                                        continue;
+                                    }
+                                }
                                 // On a paper strip the carrier solvents are
                                 // the mobile phase, not injected analytes:
                                 // water and ethanol move the dyes rather

@@ -95,6 +95,38 @@ fn solutes_elute_in_the_order_their_groups_dictate() {
 }
 
 #[test]
+fn basis_and_dissolved_gas_carriers_are_not_sample_peaks() {
+    let events = chromatogram_of(&[("water", 2.0), ("ethanol", 0.05), ("CO2(aq)", 0.001)]);
+    let (peaks, unmodelled): (Vec<_>, Vec<_>) = {
+        let peaks = events
+            .iter()
+            .find_map(|e| match e {
+                Event::Chromatographed { peaks, .. } => Some(peaks.clone()),
+                _ => None,
+            })
+            .expect("ethanol chromatogram");
+        let unmodelled = events
+            .iter()
+            .filter_map(|e| match e {
+                Event::NotYetModeled { what, .. } if what.contains("group decomposition") => {
+                    Some(what.clone())
+                }
+                _ => None,
+            })
+            .collect();
+        (peaks, unmodelled)
+    };
+    assert_eq!(
+        peaks
+            .iter()
+            .map(|p| p.species.0.as_str())
+            .collect::<Vec<_>>(),
+        vec!["ethanol"]
+    );
+    assert!(unmodelled.is_empty(), "{unmodelled:?}");
+}
+
+#[test]
 fn a_settled_solid_is_not_part_of_the_injection() {
     // Core-level NaCl is a solid (the aqueous engine is what dissolves
     // it — the engine-backed test in kerotakis-phreeqc is where the
