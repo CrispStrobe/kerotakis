@@ -352,8 +352,9 @@ fn a_buffer_resists_the_acid_that_flattens_plain_water() {
 /// which is the misconception the codex entry exists to correct, and it is
 /// checkable without knowing either barrier.
 ///
-/// Measured over 25 → 35 °C: peroxide 7.26e-4 → 1.91e-3 mol of O₂, a factor
-/// of 2.64; thiosulfate 4.43e-5 → 8.41e-5 mol of sulfur in two seconds, a
+/// Measured over 25 → 35 °C: peroxide 2.44e-5 → 6.44e-5 mol of O₂ in a minute,
+/// a factor of 2.64 (over half an hour the beaker cools to 30 °C and the factor
+/// falls to 2.05); thiosulfate 4.43e-5 → 8.41e-5 mol of sulfur in two seconds, a
 /// factor of 1.90.
 ///
 /// **The two-second wait is load-bearing and is the thing most likely to
@@ -388,7 +389,7 @@ fn a_steeper_barrier_is_the_more_temperature_sensitive_one() {
         let script = format!(
             "add v1 water 100mL @ {celsius}C\n\
              add v1 H2O2 0.1mol @ {celsius}C\n\
-             wait 30min\n"
+             wait 1min\n"
         );
         // Oxygen made in an open beaker leaves it (gas_boundary), so the
         // extent is read from the peroxide consumed: O2 = ΔH2O2 / 2.
