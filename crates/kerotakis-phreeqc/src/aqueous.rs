@@ -14041,6 +14041,18 @@ fn unspeciated_solute_notes(vessel: &Vessel) -> Vec<Event> {
             ));
             continue;
         }
+        if kerotakis_core::instrument::curated_partition_k(key).is_some() {
+            events.push(Event::not_modeled(
+                vessel.id,
+                kerotakis_core::ops::NotModelledCause::ModelBoundary,
+                Phrase::new(
+                    "not-modeled.colorant-dye-ions",
+                    "{name} is a colourant/dye: its colour and paper or column separation follow the curated optical and partition tables, but its own ions are not part of the charge balance, ionic strength or conductivity, which describe the other components",
+                    vec![("name".to_string(), Slot::term("species", key))],
+                ),
+            ));
+            continue;
+        }
         events.push(Event::not_modeled(
             vessel.id,
             kerotakis_core::ops::NotModelledCause::NotSpeciated,

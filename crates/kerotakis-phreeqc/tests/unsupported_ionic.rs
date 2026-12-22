@@ -149,6 +149,37 @@ fn unknown_ionic_feed_is_distinct_from_a_neutral_molecular_solute() {
 }
 
 #[test]
+fn colorant_dye_ions_use_the_scoped_dye_boundary_not_missing_mapping() {
+    let mut eq = PhreeqcEquilibrator::new().unwrap();
+    let mut v = Vessel::new(VesselId(0), "paper_sheet");
+    v.deposit(SpeciesId::new("water"), Moles(0.55), Phase::Liquid);
+    v.deposit(
+        SpeciesId::new("indigo_carmine"),
+        Moles(1e-5),
+        Phase::Aqueous,
+    );
+    let events = eq.equilibrate(&mut v).unwrap();
+    assert!(
+        events.iter().any(|event| matches!(
+            event,
+            Event::NotYetModeled {
+                reason: Some(reason),
+                ..
+            } if reason.key == "not-modeled.colorant-dye-ions"
+        )),
+        "the dye's colour/partition is curated even though its ions are not speciated: {events:?}"
+    );
+    assert!(
+        !events.iter().any(|event| matches!(
+            event,
+            Event::NotYetModeled { what, .. }
+                if what.contains("ionic solute without an aqueous component mapping")
+        )),
+        "a curated colourant must not be reported as having no optical/partition model: {events:?}"
+    );
+}
+
+#[test]
 fn solvent_autoionisation_tracks_temperature_without_native_calls() {
     let mut eq = PhreeqcEquilibrator::new().unwrap();
     let mut readings = Vec::new();
