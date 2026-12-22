@@ -45,6 +45,12 @@ pub enum ReactiveGroup {
     /// not a member: it is the product, not something acid releases a gas
     /// from.
     Sulfide,
+    /// A fluoride that acid turns into hydrogen fluoride. Hydrofluoric acid
+    /// is weak (pKa 3.2), so vinegar is enough: the group meets both acid
+    /// groups. The product is toxic and corrosive (ILO/WHO ICSC 0283,
+    /// hydrogen fluoride; ICSC 0951, sodium fluoride, for its reaction with
+    /// acids).
+    Fluoride,
     /// A salt whose solution is acidic by hydrolysis rather than by
     /// dissociation: iron(III) chloride reaches about pH 2 at 0.1 mol/L
     /// and etches metals, but it is not a strong acid and does not carry
@@ -128,6 +134,9 @@ pub fn handling_hazards(species_key: &str) -> &'static [HandlingHazard] {
         // classification is of the element's compounds, so the precipitate
         // and the dissolved ion a solved vessel books both carry it.
         "Ni(OH)2" | "Ni+2" => &[Carcinogen],
+        // IARC Monographs vol. 100F (2012): formaldehyde is carcinogenic to
+        // humans (Group 1). ICSC 0275: toxic by inhalation.
+        "formaldehyde" => &[Toxic, Carcinogen],
         _ => &[],
     }
 }
@@ -144,7 +153,11 @@ pub struct HazardInfo {
 }
 
 pub fn hazard_assessment(species_key: &str) -> (Vec<&'static str>, bool) {
-    let assessed = COVERED_KEYS.contains(&species_key);
+    // A bulk reagent or a reaction product outside the curated registry is
+    // assessed when somebody wrote it a row.
+    let assessed = COVERED_KEYS.contains(&species_key)
+        || !groups(species_key).is_empty()
+        || !handling_hazards(species_key).is_empty();
     let mut labels: Vec<&'static str> = groups(species_key)
         .iter()
         .map(|g| match g {
@@ -160,6 +173,7 @@ pub fn hazard_assessment(species_key: &str) -> (Vec<&'static str>, bool) {
             ReactiveGroup::AmmoniaAmines => "toxic",
             ReactiveGroup::Carbonate => "irritant",
             ReactiveGroup::Sulfide => "toxic",
+            ReactiveGroup::Fluoride => "toxic",
             ReactiveGroup::AcidicSalt => "irritant",
             // No species key carries this one — it is a property of a
             // vessel, not of a bottle on the shelf, so this arm exists to
@@ -493,10 +507,16 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // swallowed, skin sensitisers and carcinogens (IARC 100C, Group 1);
         // shown as toxic for the same reason as soluble cobalt(II).
         "Ni+2" => &[ToxicSoluble],
-        // Dissolved fluoride is toxic, and sodium fluoride reacts with acids
-        // to give toxic and corrosive fumes (ILO/WHO ICSC 0951, sodium
-        // fluoride). The acid reaction has no mixture rule yet.
-        "F-" => &[ToxicSoluble],
+        // Dissolved fluoride is toxic, and with acids it gives toxic and
+        // corrosive fumes (ILO/WHO ICSC 0951, sodium fluoride).
+        "F-" | "LiF" | "NaF" | "KF" | "NH4F" => &[ToxicSoluble, Fluoride],
+        // Fluorspar is nearly insoluble, so it is not `ToxicSoluble`, yet
+        // strong acid makes hydrogen fluoride from it.
+        "CaF2" => &[Fluoride],
+        // The aldehydes a hot oxide leaves from an alcohol, booked as vapour.
+        // Extremely flammable: ILO/WHO ICSC 0275 (formaldehyde), 0009
+        // (acetaldehyde), 0550 (propanal).
+        "formaldehyde" | "acetaldehyde" | "propanal" => &[FlammableGas],
         // Cobalt(II) nitrate and its hexahydrate: the same soluble cobalt(II)
         // hazard as cobalt(II) chloride (soluble cobalt(II) salts).
         "Co(NO3)2" => &[ToxicSoluble],
@@ -1285,6 +1305,34 @@ pub struct ExposureFinding {
 /// of chalk in acid fizzes however little acid there is.
 const GAS_RELEASING_GROUPS: &[(ReactiveGroup, &str)] = &[(ReactiveGroup::Carbonate, "CO2")];
 
+/// Hydrogen fluoride or fluoride below this (mol/L) raises no rule. Our own
+/// choice, not a published limit: fluorspar and drinking water stay below it
+/// (0.2 mmol/L or less), a spoonful of any soluble fluoride is far above.
+const FLUORIDE_FLOOR: f64 = 1e-3;
+
+/// log K of H⁺ + F⁻ = HF at 25 °C, the value in the shipped `wateq4f.dat`.
+const LOG_K_HF: f64 = 3.18;
+
+/// Dissolved fluoride, protonated or not (mol/L). The bench books both as `F-`.
+fn dissolved_fluoride(vessel: &Vessel) -> f64 {
+    let volume_l = vessel.liquid_volume().0;
+    if volume_l <= 0.0 {
+        return 0.0;
+    }
+    let moles = |p: &kerotakis_core::Portion| if p.species.0 == "F-" { p.moles.0 } else { 0.0 };
+    vessel.contents.iter().map(moles).sum::<f64>() / volume_l
+}
+
+/// Whether the solved liquid holds a harmful amount of hydrogen fluoride. The
+/// pH decides, not a list of acids: ammonium makes next to none, citric acid
+/// makes plenty.
+fn holds_hydrogen_fluoride(vessel: &Vessel) -> bool {
+    vessel.solution.as_ref().is_some_and(|solved| {
+        let share = 1.0 / (1.0 + 10f64.powf(solved.ph - LOG_K_HF));
+        dissolved_fluoride(vessel) * share >= FLUORIDE_FLOOR
+    })
+}
+
 /// The groups of [`GAS_RELEASING_GROUPS`] whose dissolved amount in this
 /// vessel is too small to leave solution as a gas.
 fn dissolved_groups_below_gas_floor(vessel: &Vessel) -> Vec<ReactiveGroup> {
@@ -1328,6 +1376,7 @@ pub fn assess_exposures<'a>(
     exposures: impl IntoIterator<Item = (&'a str, &'a Vessel)>,
 ) -> Vec<ExposureFinding> {
     let mut present = Vec::new();
+    let mut without_hydrogen_fluoride = Vec::new();
     for (location, vessel) in exposures {
         let below_gas_floor = dissolved_groups_below_gas_floor(vessel);
         for portion in &vessel.contents {
@@ -1341,11 +1390,21 @@ pub fn assess_exposures<'a>(
             {
                 continue;
             }
+            if portion.species.0 == "F-"
+                && vessel.liquid_volume().0 > 0.0
+                && dissolved_fluoride(vessel) < FLUORIDE_FLOOR
+            {
+                continue;
+            }
             present.push(PresentSpecies {
                 key: portion.species.0.as_str(),
                 location,
                 groups: groups(portion.species.0.as_str()),
             });
+        }
+        let hydrogen_fluoride = holds_hydrogen_fluoride(vessel);
+        if !hydrogen_fluoride {
+            without_hydrogen_fluoride.push(location);
         }
         // Acidity is a property of the vessel, not of a species in it.
         //
@@ -1365,7 +1424,7 @@ pub fn assess_exposures<'a>(
         // from the key list above.
         let titratable = kerotakis_core::displacement::unspent_acidity(vessel);
         let dissociated = (-vessel.solute_charge).max(0.0);
-        if titratable > 1e-9 {
+        if titratable > 1e-9 || hydrogen_fluoride {
             // Which group it is, decided by the chemistry rather than by a
             // list: a strong acid is one that has essentially all come
             // apart. Hydrochloric acid reads 1.0 here and vinegar reads
@@ -1447,6 +1506,14 @@ pub fn assess_exposures<'a>(
     for (index, a) in present.iter().enumerate() {
         for b in present.iter().skip(index + 1) {
             for inc in INCOMPATIBLE {
+                // Within one vessel the solved pH says whether a weak acid
+                // has made hydrogen fluoride; the final screen reports it.
+                if inc.rule == WEAK_ACID_FLUORIDE
+                    && a.location == b.location
+                    && without_hydrogen_fluoride.contains(&a.location)
+                {
+                    continue;
+                }
                 if a.groups.contains(&inc.a) && b.groups.contains(&inc.b)
                     || a.groups.contains(&inc.b) && b.groups.contains(&inc.a)
                 {
@@ -1485,6 +1552,9 @@ fn push_unique(findings: &mut Vec<ExposureFinding>, finding: ExposureFinding) {
         findings.push(finding);
     }
 }
+
+const WEAK_ACID_FLUORIDE: &str = "weak-acid-fluoride-hf";
+const HYDROGEN_FLUORIDE_REAL_WORLD: &str = "Hydrofluoric acid can burn the skin without hurting at first, and it poisons the body through the burn. Even a small splash needs medical help at once. Never mix fluorides with acids, not even with weak ones.";
 
 /// The incompatibility matrix. Symmetric; checked both ways.
 const INCOMPATIBLE: &[Incompatibility] = &[
@@ -1634,6 +1704,29 @@ const INCOMPATIBLE: &[Incompatibility] = &[
                      flammable.",
         final_screen: FinalScreen::Screened,
     },
+    // ── acid + fluoride → HF ──────────────────────────────────────
+    // The hazard outlives the gas: hydrogen fluoride stays in the liquid as
+    // hydrofluoric acid, whose burns can be painless at first and which
+    // lowers blood calcium (ILO/WHO ICSC 0283).
+    Incompatibility {
+        a: ReactiveGroup::AcidStrong,
+        b: ReactiveGroup::Fluoride,
+        severity: Severity::Danger,
+        rule: "acid-fluoride-hf",
+        hazard: "strong acid turns a fluoride into hydrogen fluoride, which is toxic and corrosive",
+        real_world: HYDROGEN_FLUORIDE_REAL_WORLD,
+        final_screen: FinalScreen::Screened,
+    },
+    Incompatibility {
+        a: ReactiveGroup::AcidTitratable,
+        b: ReactiveGroup::Fluoride,
+        severity: Severity::Danger,
+        rule: "weak-acid-fluoride-hf",
+        hazard:
+            "even a weak acid turns a fluoride into hydrogen fluoride, which is toxic and corrosive",
+        real_world: HYDROGEN_FLUORIDE_REAL_WORLD,
+        final_screen: FinalScreen::Screened,
+    },
     // ── water-reactive ────────────────────────────────────────────
     Incompatibility {
         a: ReactiveGroup::WaterReactive,
@@ -1657,6 +1750,7 @@ fn final_species_identity(key: &str) -> &str {
     match key {
         "ClO-" | "HClO" => "NaOCl",
         "MnO4-" => "KMnO4",
+        "LiF" | "NaF" | "KF" | "NH4F" | "CaF2" => "F-",
         _ => key,
     }
 }
@@ -1675,13 +1769,18 @@ fn same_final_finding(before: &ExposureFinding, after: &ExposureFinding) -> bool
                     | "acid-metal-hydrogen"
                     | "acid-carbonate-co2"
                     | "acid-sulfide-h2s"
+                    | "acid-fluoride-hf"
             );
         (final_species_identity(prior_species) == final_species_identity(final_species)
             || strong_acid_projection)
             && before.locations[before_index] == after.locations[after_index]
     };
-    before.rule == after.rule
-        && ((matches(0, 0) && matches(1, 1)) || (matches(0, 1) && matches(1, 0)))
+    // Fluoride takes up a strong acid's protons and leaves a weak one; that is
+    // still the mixture the strong-acid rule named.
+    let one_fluoride_hazard = before.rule == "acid-fluoride-hf" && after.rule == WEAK_ACID_FLUORIDE;
+    one_fluoride_hazard && before.locations == after.locations
+        || before.rule == after.rule
+            && ((matches(0, 0) && matches(1, 1)) || (matches(0, 1) && matches(1, 0)))
 }
 
 /// The L0 screen: warns (strongly, precisely) on states whose species carry
@@ -2219,6 +2318,20 @@ mod tests {
         assert!(raised(&["water", "Na2S", "HCl"]));
     }
 
+    #[test]
+    fn a_fluoride_warns_with_any_acid_and_with_nothing_else() {
+        let raised = |keys: &[&str]| {
+            assess_exposures([("vessel", &vessel_with(keys))])
+                .into_iter()
+                .any(|f| f.rule == "acid-fluoride-hf" && f.severity == Severity::Danger)
+        };
+        for salt in ["LiF", "NaF", "KF", "NH4F", "CaF2", "F-"] {
+            assert!(raised(&["water", salt, "HCl"]), "{salt}");
+            assert!(!raised(&["water", salt, "NaOH"]), "{salt}");
+        }
+        assert!(!raised(&["water", "NaCl", "HCl"]));
+    }
+
     /// D9 (2026-12-01 sweep): sodium in water is told about sodium, and
     /// quicklime keeps its own sentence.
     #[test]
@@ -2416,6 +2529,7 @@ mod tests {
             (&["HCl", "Mg"], "acid-metal-hydrogen"),
             (&["HCl", "CaCO3"], "acid-carbonate-co2"),
             (&["HCl", "Na2S"], "acid-sulfide-h2s"),
+            (&["HCl", "NaF"], "acid-fluoride-hf"),
             (&["CaO", "water"], "water-reactive-slaking"),
         ];
         for (keys, expected) in cases {

@@ -29,6 +29,11 @@ itself to over 50 °C, and five acids at pH 7.00. The full gate then found undil
 peroxide stopping the clock, which neither had tried. A test that scans every species for silence finds more than a list of the
 acids one remembers; it named three more on its first run.
 
+Replaying whole scripts still finds what neither did. Splitting water on damp paper
+left the sheet at pH 2, and acid on a fluoride gave no warning. The fluoride rule
+asks the solved pH how much hydrogen fluoride there is: our first version, a list of
+acids, warned about ammonium fluoride and missed citric acid.
+
 ## 2026-09-18
 
 **The welded prose really ends: the ionic drawer's source line (owner's

@@ -952,3 +952,25 @@ measure v2 ph
 """
 text = ["v2 pH meter: 7."]
 absent = ["uncompensated ionic charge"]
+
+[[case]]
+id = "citric-acid-on-fluoride-warns"
+status = "holds"
+why = "Hydrogen fluoride forms at the pH of any fruit acid, not only with strong acids."
+script = """
+add v1 water 50mL
+add v1 NaF 0.5g
+add v1 citric_acid 1g
+"""
+text = ["hydrogen fluoride"]
+
+[[case]]
+id = "ammonium-fluoride-alone-does-not-warn"
+status = "holds"
+why = "Near neutral pH fluoride stays an ion; ammonium is too weak an acid to change that."
+script = """
+add v1 water 50mL
+add v1 NH4F 0.5g
+add v1 NaCl 1g
+"""
+absent = ["hydrogen fluoride"]
