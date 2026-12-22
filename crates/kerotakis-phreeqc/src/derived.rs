@@ -293,7 +293,39 @@ const HALIDE_RESIDUE: &[&str] = &["Cl", "Br", "I", "F"];
 /// Each row is (registry key, what is missing). The message the solver
 /// builds from it names the substance, so a reader is told which bottle
 /// on the bench the caveat is about.
-pub const UNSPECIATED_ACIDS: &[(&str, &str)] = &[];
+pub const UNSPECIATED_ACIDS: &[(&str, &str)] = &[
+    (
+        "H2C2O4",
+        "no shipped database defines an oxalate species, so its two acid protons are missing from this pH",
+    ),
+    (
+        "ascorbic_acid",
+        "no shipped database defines an ascorbate species, so its acid protons are missing from this pH",
+    ),
+    (
+        "gluconic_acid",
+        "no shipped database defines a gluconate species, so its acid proton is missing from this pH",
+    ),
+    (
+        "maltobionic_acid",
+        "no shipped database defines a maltobionate species, so its acid proton is missing from this pH",
+    ),
+    (
+        "lactobionic_acid",
+        "no shipped database defines a lactobionate species, so its acid proton is missing from this pH",
+    ),
+];
+
+/// Molecular carboxylic acids whose anion minteq.v4 masters, by registry
+/// key. A formula cannot say this: propanoic acid is C3H6O2 and so is methyl
+/// acetate. minteq.v4 carries `H+ + Formate- = H(Formate)` at log K 3.745,
+/// propionate at 4.874 and butyrate at 4.819, each with its enthalpy and each
+/// from NIST 46. The total books back under the acid, as malate's does.
+const MOLECULAR_ACIDS: &[(&str, &str)] = &[
+    ("formic_acid", "Formate"),
+    ("propanoic_acid", "Propionate"),
+    ("butanoic_acid", "Butyrate"),
+];
 
 /// Substances no shipped database can speciate AT ALL.
 ///
@@ -378,6 +410,10 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     // protolytic states share that registry row, matching the malate
     // convention and the minteq.v4 protonation split below.
     ("Tartarate", "tartaric_acid"),
+    // `MOLECULAR_ACIDS`, on the same convention.
+    ("Formate", "formic_acid"),
+    ("Propionate", "propanoic_acid"),
+    ("Butyrate", "butanoic_acid"),
     // minteq.v4's citrate master species is `Citrate-3`, which is not a
     // registry key; the registry books the fully deprotonated ion under
     // its formula, exactly as acetate books as CH3COO-. Without this the
@@ -754,6 +790,24 @@ pub const PROTONATION_SPLITS: &[(&str, &[(&str, &str)])] = &[
             ("H2(Tartarate)", "tartaric_acid"),
             ("H(Tartarate)-", "tartaric_acid"),
             ("Tartarate-2", "tartaric_acid"),
+        ],
+    ),
+    (
+        "Formate",
+        &[("H(Formate)", "formic_acid"), ("Formate-", "formic_acid")],
+    ),
+    (
+        "Propionate",
+        &[
+            ("H(Propionate)", "propanoic_acid"),
+            ("Propionate-", "propanoic_acid"),
+        ],
+    ),
+    (
+        "Butyrate",
+        &[
+            ("H(Butyrate)", "butanoic_acid"),
+            ("Butyrate-", "butanoic_acid"),
         ],
     ),
     // Hypochlorite, and here the split is not a convenience: pKa 7.57 sits
@@ -1311,6 +1365,15 @@ impl Derived {
             }
             // A bulk row with no database phase gets a freely dissolving
             // role only where its data or the solubility rules say so.
+            if let Some((_, anion)) = MOLECULAR_ACIDS.iter().find(|(key, _)| *key == s.key) {
+                if indexes.iter().any(|idx| idx.has_element(anion)) {
+                    roles.insert(
+                        s.key,
+                        DerivedRole::Dissolves(vec![(anion.to_string(), 1.0)]),
+                    );
+                }
+                continue;
+            }
             if kerotakis_core::precision::is_bulk(s.key) && !bulk_freely_soluble(s, indexes) {
                 continue;
             }

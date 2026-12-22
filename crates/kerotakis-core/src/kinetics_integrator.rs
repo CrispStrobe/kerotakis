@@ -426,7 +426,15 @@ impl<'a> ExtentSystem<'a> {
         X: Index<usize, Output = f64>,
         Y: IndexMut<usize, Output = f64>,
     {
-        let temperature_k = self.temperature(extents);
+        self.rhs_at(extents, self.temperature(extents), output);
+    }
+
+    /// The rates at a temperature given separately from the extents.
+    fn rhs_at<X, Y>(&self, extents: &X, temperature_k: f64, output: &mut Y)
+    where
+        X: Index<usize, Output = f64>,
+        Y: IndexMut<usize, Output = f64>,
+    {
         for (index, reaction) in self.reactions.iter().enumerate() {
             if !reaction.in_validity_domain(self.vessel, temperature_k) {
                 output[index] = 0.0;
@@ -530,10 +538,36 @@ impl<'a> ExtentSystem<'a> {
         let perturbed = (0..n)
             .map(|i| extents[i] + epsilon * vector[i])
             .collect::<Vec<_>>();
-        let base = self.rhs_values(extents);
-        let shifted = self.rhs_values(&perturbed);
+        let temperature_k = self.temperature(extents);
+        let rates_at = |x: &Vec<f64>, t: f64| {
+            let mut values = vec![0.0; n];
+            self.rhs_at(x, t, &mut values);
+            values
+        };
+        let here: Vec<f64> = (0..n).map(|i| extents[i]).collect();
+        let base = rates_at(&here, temperature_k);
+        let shifted = rates_at(&perturbed, temperature_k);
         for i in 0..n {
             output[i] = (shifted[i] - base[i]) / epsilon;
+        }
+        // Reaction heat, by the chain rule and with a probe of its own. The
+        // extent probe can be 1e-19 mol, whose warming is lost in the
+        // rounding of a temperature near 300 K; differencing through it gave
+        // noise of any size, and neat peroxide on a catalyst could not take
+        // its first step.
+        let joules: f64 = self
+            .enthalpies
+            .iter()
+            .enumerate()
+            .map(|(i, enthalpy)| -enthalpy * vector[i])
+            .sum();
+        let capacity = self.vessel.heat_capacity_at(temperature_k);
+        if joules != 0.0 && capacity > 0.0 {
+            let probe_k = temperature_k * f64::EPSILON.sqrt();
+            let warmer = rates_at(&here, temperature_k + probe_k);
+            for i in 0..n {
+                output[i] += (warmer[i] - base[i]) / probe_k * joules / capacity;
+            }
         }
     }
 }
@@ -736,6 +770,10 @@ pub(super) fn advance_network_with_heats<'a>(
         // reaches; a stuck solve still ends, in the restart path below.
         let mut problem = problem;
         problem.ode_options.max_nonlinear_solver_failures = 100_000;
+        // An enzyme in neat peroxide starts at 5e6 mol/s. A first step that
+        // meets the tolerance is then about 1e-14 s, under diffsol's default
+        // floor of 1e-13 s, and self-heating leaves no slack above it.
+        problem.ode_options.min_timestep = 1e-20;
         let mut solver =
             problem
                 .bdf::<NalgebraLU<f64>>()
@@ -930,6 +968,48 @@ pub fn commit_extents(vessel: &mut Vessel, network: &ReactionNetwork<'_>, extent
 mod tests {
     use super::*;
     use crate::species::SpeciesId;
+
+    /// The product water is absent at the start, so the extent probe is tiny.
+    #[test]
+    fn heat_enters_the_jacobian_without_rounding_noise() {
+        let mut vessel = Vessel::new(crate::VesselId(0), "flask");
+        for (key, moles) in [("H2O2", 0.1), ("catalase", 1.0e-6)] {
+            vessel.deposit(SpeciesId::new(key), Moles(moles), Phase::Liquid);
+        }
+        let network = crate::kinetics::NETWORK;
+        let n = network.reactions.len();
+        let index = network
+            .reactions
+            .iter()
+            .position(|r| r.id == "peroxide-decomposition")
+            .unwrap();
+        let mut enthalpies = vec![0.0; n];
+        enthalpies[index] = -196_000.0;
+        let intermediates = intermediate_keys(network.reactions);
+        let system = ExtentSystem {
+            vessel: &vessel,
+            reactions: network.reactions,
+            context: KineticContext::default(),
+            intermediates: &intermediates,
+            enthalpies: &enthalpies,
+        };
+        let rate = |x: f64| {
+            let mut extents = vec![0.0; n];
+            extents[index] = x;
+            system.rhs_values(&extents)[index]
+        };
+        let secant = (rate(1.0e-7) - rate(0.0)) / 1.0e-7;
+        let mut direction = vec![0.0; n];
+        direction[index] = 1.0;
+        let mut product = vec![0.0; n];
+        system.jacobian_vector(&vec![0.0; n], &direction, &mut product);
+        assert!(secant > 0.0, "heat outruns the reagent it uses: {secant}");
+        assert!(
+            (product[index] / secant - 1.0).abs() < 0.02,
+            "{} against {secant}",
+            product[index]
+        );
+    }
 
     #[test]
     fn rounding_on_an_absent_reagent_does_not_cancel_the_step() {

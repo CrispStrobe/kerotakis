@@ -220,14 +220,17 @@ fn h3_the_new_salts_are_on_the_shelf_and_dissolve() {
 
 #[test]
 fn h3_a_dichromate_beyond_its_solubility_stays_partly_solid() {
-    // The two-point curve (13.2 g/100 mL at 20 C, 102 at 100 C) gives
-    // 13.2 + 5/80 x 88.8 = 18.75 g at 25 C: 0.0637 mol of the 0.1 mol
-    // (29.4 g) dissolves and about 0.036 mol stays on the bottom.
+    // Dissolving takes about 66 kJ/mol, so the beaker cools from 25 C to
+    // about 18 C (0.045 mol x 66 kJ/mol over 0.44 kJ/K) and holds what the
+    // curve gives there, 13.2 g/100 mL or 0.045 mol, not the 0.064 mol of a
+    // beaker kept at 25 C.
     let (bench, _) = run(&["add v1 water 100mL", "add v1 K2Cr2O7 0.1mol"]);
+    let celsius = vessel(&bench).temperature.0 - 273.15;
+    assert!((17.0..20.0).contains(&celsius), "{celsius}");
     let solid = phase_moles(&bench, "K2Cr2O7", Phase::Solid);
     assert!(
-        (solid - 0.0363).abs() < 0.002,
-        "{:#?}",
+        (solid - 0.055).abs() < 0.0045,
+        "{solid}: {:#?}",
         vessel(&bench).contents
     );
 }

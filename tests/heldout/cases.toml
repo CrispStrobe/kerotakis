@@ -886,3 +886,55 @@ celsius = { min = 99.5, max = 100.5 }
 [[case.amount]]
 species = "water"
 max = 13.6
+
+[[case]]
+id = "dichromate-saturated-after-warming"
+status = "known-gap"
+why = "Potassium dichromate dissolves to about 15 g/100 mL near 22 C (13.2 at 20 C); 100 mL cannot hold 18 g of it."
+script = """
+add v1 water 100mL
+add v1 K2Cr2O7 0.1mol
+wait 12h
+"""
+[[case.amount]]
+species = "K2Cr2O7"
+min = 0.045
+
+[[case]]
+id = "formic-acid-neutralised"
+status = "holds"
+why = "Formic acid has pKa 3.75: at equivalence with sodium hydroxide the 0.1 M formate solution is weakly basic."
+script = """
+add v1 water 100mL
+add v1 formic_acid 0.01mol
+measure v1 ph
+add v1 NaOH 0.01mol
+measure v1 ph
+"""
+text = ["pH meter: 2.3", "pH meter: 8.2"]
+
+[[case]]
+id = "ascorbic-acid-is-not-neutral"
+status = "holds"
+why = "Ascorbic acid is an acid; without ascorbate data the bench must say so instead of reading 7."
+script = """
+add v1 water 100mL
+add v1 ascorbic_acid 0.01mol
+measure v1 ph
+"""
+text = ["acidity is not modelled"]
+absent = ["pH meter: 7"]
+
+[[case]]
+id = "neat-peroxide-with-catalase"
+status = "holds"
+why = "Undiluted peroxide on an enzyme runs away in microseconds; the reaction heat must not stop the clock."
+script = """
+add v1 H2O2 0.1mol
+add v1 catalase 0.000001mol
+wait 1min
+"""
+text = ["O₂↑"]
+[[case.amount]]
+species = "H2O2"
+max = 0.09

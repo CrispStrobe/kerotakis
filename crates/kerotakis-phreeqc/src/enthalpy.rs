@@ -1665,18 +1665,35 @@ mod tests {
         }
     }
 
-    /// Negative: sodium nitrate has no reviewed dissolution reaction in any
-    /// vendored database, so a step that dissolves it declines whole.
+    /// Sodium nitrate has no dissolution reaction in any vendored database;
+    /// the NBS 1982 formation enthalpies of the solid (-467.85 kJ/mol), Na+
+    /// (-240.12) and NO3- (-205.0) give the 22.7 kJ/mol it takes up.
     #[test]
-    fn an_unsupported_solid_is_refused_whole() {
+    fn a_solid_without_a_database_reaction_is_priced_by_formation() {
         for db in ["wateq4f", "minteq.v4"] {
             let before = [portion("NaNO3", 0.1, Phase::Solid)];
             let after = [
                 portion("Na+", 0.1, Phase::Aqueous),
                 portion("NO3-", 0.1, Phase::Aqueous),
             ];
+            let q = heat_released_j(&before, 0.0, &after, 0.0, &[], db).expect("priced");
+            assert!((q + 2273.0).abs() < 10.0, "{db}: {q} J");
+        }
+    }
+
+    /// Negative: ammonium thiocyanate has neither a reviewed dissolution
+    /// reaction nor a formation enthalpy here, so a step that dissolves it
+    /// declines whole.
+    #[test]
+    fn an_unsupported_solid_is_refused_whole() {
+        for db in ["wateq4f", "minteq.v4"] {
+            let before = [portion("NH4SCN", 0.1, Phase::Solid)];
+            let after = [
+                portion("NH4+", 0.1, Phase::Aqueous),
+                portion("SCN-", 0.1, Phase::Aqueous),
+            ];
             let err = heat_released_j(&before, 0.0, &after, 0.0, &[], db).expect_err("refused");
-            assert_eq!(err.species, "NaNO3", "{db}");
+            assert_eq!(err.species, "NH4SCN", "{db}");
         }
     }
 

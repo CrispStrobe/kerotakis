@@ -831,6 +831,16 @@
       "source": "formula"
     },
     {
+      "alias": "Fluorid",
+      "canonical": "F-",
+      "source": "ion-name:de"
+    },
+    {
+      "alias": "Fluorid-Ion",
+      "canonical": "F-",
+      "source": "name:de"
+    },
+    {
       "alias": "Gips",
       "canonical": "gypsum",
       "source": "name-prefix:de"
@@ -1248,6 +1258,11 @@
     {
       "alias": "Langit (blaugrünes Kupfersulfat)",
       "canonical": "langite",
+      "source": "name:de"
+    },
+    {
+      "alias": "Lithium-Ion",
+      "canonical": "Li+",
       "source": "name:de"
     },
     {
@@ -3006,6 +3021,21 @@
       "source": "name:fr"
     },
     {
+      "alias": "fluoride",
+      "canonical": "F-",
+      "source": "ion-name:en"
+    },
+    {
+      "alias": "fluoride ion",
+      "canonical": "F-",
+      "source": "name:en"
+    },
+    {
+      "alias": "fluorure",
+      "canonical": "F-",
+      "source": "ion-name:fr"
+    },
+    {
       "alias": "flüssiger Stickstoff",
       "canonical": "liquid_nitrogen",
       "source": "name:de"
@@ -3451,6 +3481,11 @@
       "source": "name:fr"
     },
     {
+      "alias": "ion fluorure",
+      "canonical": "F-",
+      "source": "name:fr"
+    },
+    {
       "alias": "ion hexacyanoferrate(II)",
       "canonical": "Fe(CN)6-4",
       "source": "name:fr"
@@ -3508,6 +3543,11 @@
     {
       "alias": "ion lactate",
       "canonical": "lactate",
+      "source": "name:fr"
+    },
+    {
+      "alias": "ion lithium",
+      "canonical": "Li+",
       "source": "name:fr"
     },
     {
@@ -3738,6 +3778,11 @@
     {
       "alias": "liquid nitrogen",
       "canonical": "liquid_nitrogen",
+      "source": "name:en"
+    },
+    {
+      "alias": "lithium ion",
+      "canonical": "Li+",
       "source": "name:en"
     },
     {

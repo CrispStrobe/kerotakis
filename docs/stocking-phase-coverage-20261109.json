@@ -9,7 +9,7 @@
     "derived": 25,
     "melting_point_without_latent_heat": 38,
     "no_melting_point": 113,
-    "not_condensed": 93
+    "not_condensed": 95
   },
   "species": [
     {
@@ -2561,6 +2561,19 @@
       }
     },
     {
+      "species": "F-",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
       "species": "Fe(CN)6-3",
       "standard_phase": "aqueous",
       "melting_k": null,
@@ -2809,6 +2822,19 @@
     },
     {
       "species": "KSCN",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
+      "species": "Li+",
       "standard_phase": "aqueous",
       "melting_k": null,
       "boiling_k": null,

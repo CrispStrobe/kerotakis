@@ -2618,6 +2618,11 @@ weak = "schwach"
 
 # `derived::UNSPECIATED_ACIDS`, by the registry key of the acid.
 [unspeciated-acid]
+H2C2O4 = "keine mitgelieferte Datenbank definiert eine Oxalat-Spezies, deshalb stecken seine beiden sauren Protonen nicht in diesem pH-Wert"
+ascorbic_acid = "keine mitgelieferte Datenbank definiert eine Ascorbat-Spezies, deshalb stecken seine sauren Protonen nicht in diesem pH-Wert"
+gluconic_acid = "keine mitgelieferte Datenbank definiert eine Gluconat-Spezies, deshalb steckt sein saures Proton nicht in diesem pH-Wert"
+maltobionic_acid = "keine mitgelieferte Datenbank definiert eine Maltobionat-Spezies, deshalb steckt sein saures Proton nicht in diesem pH-Wert"
+lactobionic_acid = "keine mitgelieferte Datenbank definiert eine Lactobionat-Spezies, deshalb steckt sein saures Proton nicht in diesem pH-Wert"
 malic_acid = "keine mitgelieferte Datenbank definiert eine Malat-Spezies, deshalb stecken seine beiden Carboxyl-Protonen nicht in diesem pH-Wert"
 
 # `derived::UNSPECIATED_SOLUTES`, by the registry key. The table is empty

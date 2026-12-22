@@ -2384,6 +2384,11 @@ weak = "faible"
 "sodium acetate" = "le solide sous lequel il cristalliserait est l'acétate de sodium trihydraté, et aucune base de données PHREEQC livrée avec ce projet ne définit la moindre phase solide acétate — la machine de calcul aqueuse n'a donc rien à précipiter, et la cristallisation sur laquelle repose une chaufferette ne peut pas être calculée ici"
 
 [unspeciated-acid]
+H2C2O4 = "aucune base de données livrée ne définit d'espèce oxalate, ses deux protons acides ne sont donc pas comptés dans ce pH"
+ascorbic_acid = "aucune base de données livrée ne définit d'espèce ascorbate, ses protons acides ne sont donc pas comptés dans ce pH"
+gluconic_acid = "aucune base de données livrée ne définit d'espèce gluconate, son proton acide n'est donc pas compté dans ce pH"
+maltobionic_acid = "aucune base de données livrée ne définit d'espèce maltobionate, son proton acide n'est donc pas compté dans ce pH"
+lactobionic_acid = "aucune base de données livrée ne définit d'espèce lactobionate, son proton acide n'est donc pas compté dans ce pH"
 malic_acid = "aucune base de données livrée ne définit d'espèce malate, ses deux protons carboxyliques ne sont donc pas comptés dans ce pH"
 
 [material-assumption]
