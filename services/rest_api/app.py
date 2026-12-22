@@ -44,7 +44,9 @@ VERBS = frozenset("new add heat cool wait stir seal open "
                   "irradiate dilute magnet react test inspect particles sweep "
                   "register look observe explain evaporate regulate mix "
                   "extract distil distill titrate transport "
-                  "remove discard stock smell waft zoom voltmeter pour".split())
+                  "remove discard stock smell waft zoom voltmeter pour "
+                  "pour_gas collect_gas plug stopper wipe skim dip "
+                  "burn_spoon feel taste".split())
 # These shell words either emit plain text or are no-ops in `kero run --json`.
 # Admitting them as if they were observations would silently mislead clients.
 UNAVAILABLE_SESSION_WORDS = frozenset(
@@ -69,6 +71,7 @@ MULTIWORD_INGREDIENT_ALIASES = {
     ('acide', 'oxalique'): 'H2C2O4',
     ('acide', 'phosphorique'): 'H3PO4',
     ('acide', 'sulfurique'): 'H2SO4',
+    ('acide', 'tartrique'): 'tartaric_acid',
     ('activated', 'charcoal'): 'activated_charcoal',
     ('acétate', "d'éthyle"): 'ethyl_acetate',
     ('acétate', 'de', 'calcium'): 'Ca(CH3COO)2',
@@ -142,6 +145,7 @@ MULTIWORD_INGREDIENT_ALIASES = {
     ('carbon', '(charcoal)'): 'C',
     ('carbon', 'dioxide'): 'CO2',
     ('carbon', 'monoxide'): 'CO',
+    ('carbonate', "d'ammonium"): '(NH4)2CO3',
     ('carbonate', "d'argent"): 'Ag2CO3',
     ('carbonate', 'de', 'baryum'): 'BaCO3',
     ('carbonate', 'de', 'magnésium'): 'MgCO3',
@@ -236,6 +240,7 @@ MULTIWORD_INGREDIENT_ALIASES = {
     ('eau', 'de', 'javel', '(hypochlorite', 'de', 'sodium)'): 'NaOCl',
     ('eisen(ii,iii)-oxid', '(magnetit)'): 'Fe3O4',
     ('eisen(iii)-oxid', '(hämatit)'): 'Fe2O3',
+    ('fluoride', 'ion'): 'F-',
     ('flüssiger', 'stickstoff'): 'liquid_nitrogen',
     ('gebleichtes', 'haarpigment'): 'hair_pigment_ox',
     ('gebleichtes', 'haarpigment', '(oxidiert)'): 'hair_pigment_ox',
@@ -309,6 +314,7 @@ MULTIWORD_INGREDIENT_ALIASES = {
     ('ion', 'dihydrogénophosphate'): 'H2PO4-',
     ('ion', 'fer(ii)'): 'Fe+2',
     ('ion', 'fer(iii)'): 'Fe+3',
+    ('ion', 'fluorure'): 'F-',
     ('ion', 'hexacyanoferrate(ii)'): 'Fe(CN)6-4',
     ('ion', 'hexacyanoferrate(iii)'): 'Fe(CN)6-3',
     ('ion', 'hydrogène'): 'H+',
@@ -321,6 +327,7 @@ MULTIWORD_INGREDIENT_ALIASES = {
     ('ion', 'hypochlorite'): 'ClO-',
     ('ion', 'iodure'): 'I-',
     ('ion', 'lactate'): 'lactate',
+    ('ion', 'lithium'): 'Li+',
     ('ion', 'magnésium'): 'Mg+2',
     ('ion', 'manganate'): 'MnO4-2',
     ('ion', 'manganèse(ii)'): 'Mn+2',
@@ -370,6 +377,7 @@ MULTIWORD_INGREDIENT_ALIASES = {
     ('lead(ii)', 'sulfate'): 'PbSO4',
     ('lead(ii)', 'sulfide'): 'PbS',
     ('liquid', 'nitrogen'): 'liquid_nitrogen',
+    ('lithium', 'ion'): 'Li+',
     ('löschkalk', '(calciumhydroxid)'): 'Ca(OH)2',
     ('magnesium', 'carbonate'): 'MgCO3',
     ('magnesium', 'carbonate', '(magnesite)'): 'MgCO3',
@@ -550,6 +558,7 @@ MULTIWORD_INGREDIENT_ALIASES = {
     ('sulfure', 'de', 'sodium'): 'Na2S',
     ('sulfure', 'de', 'zinc'): 'ZnS',
     ('sulfuric', 'acid'): 'H2SO4',
+    ('tartaric', 'acid'): 'tartaric_acid',
     ('tetrathionate', 'ion'): 'S4O6-2',
     ('thiocyanate', 'de', 'potassium'): 'KSCN',
     ('thiocyanate', 'de', 'potassium', '(réactif', 'aqueux)'): 'KSCN',
