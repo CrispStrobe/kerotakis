@@ -3,6 +3,28 @@
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## Foundation repair after the December audit (2026-12-22)
+
+An audit of #975–#999 found main red since 2026-12-08 and support grades that
+overstated what the models predict. Changes:
+
+- **Held-out variants** ([`tests/heldout`](../tests/heldout/README.md)): each case
+  varies one thing about chemistry the bench already shows. Known gaps must
+  keep failing until a general model closes them.
+- **Audit basis** ([EXPERIMENT-PROTOCOL](EXPERIMENT-PROTOCOL.md)): `full` now
+  states whether it was `predicted`, `editorial` or `scripted`. The C1000 and
+  C2000 counts below carry **no basis yet**: read them as "the script shows the
+  expected observation", not as predictions. The author of the engine changes
+  also graded them, which the protocol does not allow.
+- **Thermal kinetics**: step length comes from an error estimate (one step
+  against two half steps), replacing fixed substeps and one-hour chunks. A
+  wait reports one temperature change instead of one per internal step.
+- **Gas reports** state each gas at its own coefficient, not the extent.
+- **Scene golden** is compared to the integrator's tolerance; platforms differ
+  by 1e-8 in pressure.
+- **C3000**: "333/333 exit 0" is not a grade. The last graded run
+  (2026-11-25) had 118 matches and 175 engine discrepancies.
+
 ## Generic dry-residue and long-wait kinetics foundations (2026-12-21)
 
 Two generic engine foundations from the C1000/C2000 audit waves:
@@ -23,10 +45,7 @@ Two generic engine foundations from the C1000/C2000 audit waves:
   unparameterised sample components. Regression test in
   `tests/chromatograph.rs`.
 - **Long-wait kinetic integration** (`crates/kerotakis-core/src/kinetics.rs`):
-  no-heat waits advance in bounded 1 h autonomous chunks so depletion roots
-  are not missed on multi-hour/day waits; thermal substeps are capped at
-  3600 s. This restores the 72 h iron-corrosion replay while keeping long
-  thermal waits tractable.
+  superseded on 2026-12-22, see above.
 
 C1000, C2000 and C3000 fresh replays on the resulting main have been
 imported; C3000 blind historical regrade is still pending. C1000 support
@@ -43,8 +62,7 @@ mechanism waves scheduled from the fresh regrade.
 
 ## C2000 kit-audit engine fixes — first generic wave (2026-12-18)
 
-A private clean-room replay of the Kosmos Chem C2000 manual (Version 2.0,
-640125; 265 printed headings, with printed 142 twice and 146 absent) was
+A private clean-room replay of audit set C2000 (265 experiments) was
 scripted and graded against the engine. The first generic wave closed 18
 original gap ids and added 7 narrower new gaps after regrading, bringing the
 audit to 325 MATCH of 552 expectations (149 UNSUPPORTED, 77 ENGINE_DISCREPANCY,
@@ -381,7 +399,7 @@ dehydrohalogenation instead of only a PVC row. Final C1000 replay: 126/126 exit
 
 ## C1000 kit-audit engine fixes (2026-12-16)
 
-A private clean-room replay of the Kosmos Chem C1000 manual (126 numbered
+A private clean-room replay of audit set C1000 (126 numbered
 experiments, English 5th edition) drove a first engine/data tranche for
 common school-kit observables. The main changes are:
 
