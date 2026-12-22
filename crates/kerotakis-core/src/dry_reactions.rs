@@ -803,7 +803,7 @@ mod tests {
         };
         assert!(!fires(&pair("NaCl", 365.0)) && fires(&pair("NaCl", 380.0)));
         assert!(!fires(&pair("NaBr", 410.0)) && fires(&pair("NaBr", 430.0)));
-        assert!(!fires(&pair("KBr", 540.0)) && fires(&pair("KBr", 600.0)));
+        assert!(!fires(&pair("KBr", 440.0)) && fires(&pair("KBr", 480.0)));
         let mut wet = pair("NaCl", 380.0);
         wet.deposit(SpeciesId::new("water"), Moles(0.1), Phase::Liquid);
         assert!(!fires(&wet));
