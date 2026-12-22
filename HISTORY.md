@@ -22,8 +22,9 @@ metals and ascorbic acid, and permanganate with ascorbic acid are now couples an
 routes in `potential_redox.rs`. Dichromate reacts with sulfite because its two
 dissolved forms no longer count as rival oxidants. Permanganate and peroxide
 without acid no longer need a sulfate or carbonate beside them once time passes.
-Nine of the grader's gaps closed, and eight new held-out cases cover shortages and
-the pairs that must not react.
+Eight of the grader's nine gaps closed. In the ninth the amounts are right, but the
+bench names the brown only when asked to look. Nine new held-out cases cover
+shortages and the pairs that must not react.
 
 **Models instead of rows for single experiments** (#1001). An audit found support
 grades that rested on rows written for one script. The change replaces them where a

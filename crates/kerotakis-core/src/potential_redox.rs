@@ -1458,10 +1458,18 @@ fn ideal_note(events: &mut Vec<Event>, vessel: &Vessel, route: &Route) {
     } else {
         Phrase::new(
             "not-modeled.potential-redox-ideal",
-            "{oxidant} oxidised {reductant} until the two electrode potentials met or a reagent ran out (CRC standard potentials, molality standing in for activity); activity coefficients, the rate and the heat of this reaction are not modelled",
+            "{oxidant} oxidised {reductant} to {product} until the two electrode potentials met or a reagent ran out (CRC standard potentials, molality standing in for activity); activity coefficients, the rate and the heat of this reaction are not modelled",
             vec![
                 ("oxidant".to_string(), Slot::text(pretty(ox.oxidised))),
                 ("reductant".to_string(), Slot::text(pretty(red.reduced))),
+                (
+                    "product".to_string(),
+                    Slot::term(
+                        "species",
+                        crate::species::lookup_key(red.oxidised)
+                            .map_or(red.oxidised, |data| data.name),
+                    ),
+                ),
             ],
         )
     };

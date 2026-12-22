@@ -807,7 +807,7 @@ max = 0.000501
 
 [[case]]
 id = "iodate-iodide-limiting-iodate"
-status = "holds"
+status = "known-gap"
 why = "Each iodate gives three iodine molecules with excess iodide and acid."
 script = """
 add v1 water 100mL

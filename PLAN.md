@@ -3302,7 +3302,12 @@ Ordered by how many graded scripts each would settle. "Closes" names cases in
 those hold without an edit to them, the other cases still hold, and no reaction is
 listed for one experiment.
 
-- [ ] **Redox by potentials, second part.** The nine gap cases hold since
+- [ ] **Say it when the liquid changes colour.** The bench names a colour only
+      after `look`: iodate and iodide turn the water brown and the step stays
+      silent (`iodate-iodide-limiting-iodate`). `bench.rs` already compares the
+      colour word before and after a step. Done: a changed word is said once, in
+      three languages, and that case holds.
+- [ ] **Redox by potentials, second part.** Eight of nine gap cases hold since
       2026-12-22 (`potential_redox.rs`, `sulfur_iv.rs`, `StandingClock`). Left:
       a rate for iron(III) on a metal, which now finishes on contact; the heat of
       every potential route, from formation enthalpies; and permanganate without

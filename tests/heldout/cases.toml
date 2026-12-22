@@ -1102,3 +1102,20 @@ max = 0.00105
 species = "MnO4-"
 min = 0.00095
 max = 0.00105
+
+[[case]]
+id = "iodate-iodide-looks-brown"
+status = "holds"
+why = "Three iodine molecules per iodate, held as triiodide by the spare iodide, make the water brown."
+script = """
+add v1 water 100mL
+add v1 KI 0.02mol
+add v1 H2SO4 0.01mol
+add v1 KIO3 0.001mol
+look v1
+"""
+text = ["brown"]
+[[case.amount]]
+species = "I2"
+min = 0.0029
+max = 0.00301
