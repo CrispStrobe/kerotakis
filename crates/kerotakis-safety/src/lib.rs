@@ -1820,6 +1820,24 @@ impl SafetyScreen for ReactiveGroupScreen {
         SafetyVerdict::Allow
     }
 
+    fn assess_settled(&self, before: &Vessel, after: &Vessel, warned: &[&str]) -> SafetyVerdict {
+        let told = [WEAK_ACID_FLUORIDE, "acid-fluoride-hf"]
+            .iter()
+            .any(|rule| warned.contains(rule));
+        if told || holds_hydrogen_fluoride(before) || !holds_hydrogen_fluoride(after) {
+            return SafetyVerdict::Allow;
+        }
+        assess_exposures([("vessel", after)])
+            .into_iter()
+            .find(|finding| finding.rule == WEAK_ACID_FLUORIDE)
+            .map_or(SafetyVerdict::Allow, |finding| SafetyVerdict::Warn {
+                severity: finding.severity,
+                rule: finding.rule,
+                hazard: finding.hazard,
+                real_world: finding.real_world,
+            })
+    }
+
     fn assess(&self, vessel: &Vessel) -> SafetyVerdict {
         if has_liquid_nitrogen(vessel) {
             return liquid_nitrogen_warning();

@@ -1120,6 +1120,14 @@ impl Bench {
                 .map(|vessel| (id, liquid_colour_word_of(vessel)))
         })
         .collect::<Vec<_>>();
+        // For the hazards that only the solved liquid can show.
+        let unsettled = match &op {
+            Operator::Wait { .. } => self.vessels.clone(),
+            _ => op_touches(&op)
+                .into_iter()
+                .filter_map(|id| self.vessel(id).ok().cloned())
+                .collect::<Vec<_>>(),
+        };
         let swelling_before = op_touches(&op)
             .into_iter()
             .filter_map(|id| {
@@ -1435,6 +1443,33 @@ impl Bench {
                 })
             {
                 *temperature = final_temperature;
+            }
+        }
+
+        for before in &unsettled {
+            let Ok(after) = self.vessel(before.id) else {
+                continue;
+            };
+            let warned = events
+                .iter()
+                .filter_map(|event| match event {
+                    Event::HazardWarning { rule, .. } => Some(rule.as_str()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            if let SafetyVerdict::Warn {
+                severity,
+                rule,
+                hazard,
+                real_world,
+            } = screen.assess_settled(before, after, &warned)
+            {
+                events.push(Event::HazardWarning {
+                    severity,
+                    rule,
+                    hazard,
+                    real_world,
+                });
             }
         }
 

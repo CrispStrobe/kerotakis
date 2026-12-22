@@ -969,6 +969,13 @@ pub trait SafetyScreen {
         SafetyVerdict::Allow
     }
 
+    /// Assess what only the solved liquid can show, once a step has settled:
+    /// a hazard decided by the pH is not visible while the pour is screened.
+    /// `warned` holds the rules this step has already announced.
+    fn assess_settled(&self, _before: &Vessel, _after: &Vessel, _warned: &[&str]) -> SafetyVerdict {
+        SafetyVerdict::Allow
+    }
+
     /// KID-3: assess a *pour* rather than a state.
     ///
     /// The reactivity screen warns about mixing, and mixing is something a
