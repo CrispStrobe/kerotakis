@@ -142,7 +142,7 @@ min = 1e-3
 
 [[case]]
 id = "hot-copper-oxide-methanol"
-status = "known-gap"
+status = "holds"
 why = "Methanol reduces hot copper(II) oxide just as ethanol does."
 script = """
 add v1 CuO 1g
@@ -166,7 +166,7 @@ text = ["hydrochloric acid ↑"]
 
 [[case]]
 id = "bisulfate-bromide"
-status = "known-gap"
+status = "holds"
 why = "The same displacement works on bromide: hydrogen bromide (and some bromine) leaves."
 script = """
 add v1 NaBr 1g
@@ -191,7 +191,7 @@ max = 1e-6
 
 [[case]]
 id = "dried-formic-acid-on-glass"
-status = "known-gap"
+status = "holds"
 why = "Formic acid boils at 101 °C, below acetic acid, and must also leave with the water."
 script = """
 add v1 water 1mL
@@ -296,3 +296,354 @@ add v1 Na2SO4 1.2g
 species = "Na2SO4·10H2O"
 min = 1e-4
 max = 3e-3
+
+[[case]]
+id = "hot-copper-oxide-isopropanol"
+status = "holds"
+why = "A secondary alcohol has a hydrogen on its carbinol carbon too: hot copper(II) oxide turns it into propanone and leaves copper."
+script = """
+add v1 CuO 1g
+heat v1 0.4kJ
+add v1 isopropanol 2mL
+"""
+[[case.amount]]
+species = "Cu"
+min = 1e-3
+
+[[case]]
+id = "hot-copper-oxide-tert-butanol"
+status = "holds"
+why = "A tertiary alcohol has no hydrogen on its carbinol carbon, so there is no aldehyde or ketone for it to become and the oxide stays black (1 g is 12.6 mmol)."
+script = """
+add v1 CuO 1g
+heat v1 0.4kJ
+add v1 tert_butanol 2mL
+"""
+[[case.amount]]
+species = "Cu"
+max = 1e-6
+[[case.amount]]
+species = "CuO"
+min = 0.0125
+
+[[case]]
+id = "hot-magnesium-oxide-ethanol"
+status = "holds"
+why = "Magnesium holds its oxygen far more tightly than hydrogen or carbon can take it at these temperatures: 1 g (24.8 mmol) of hot magnesia comes through alcohol vapour unchanged."
+script = """
+add v1 MgO 1g
+heat v1 0.4kJ
+add v1 ethanol 2mL
+"""
+[[case.amount]]
+species = "Mg"
+max = 1e-6
+[[case.amount]]
+species = "MgO"
+min = 0.0247
+
+[[case]]
+id = "cold-copper-oxide-ethanol"
+status = "holds"
+why = "Copper(II) oxide under alcohol at room temperature does nothing: the reduction needs a hot surface."
+script = """
+add v1 CuO 1g
+add v1 ethanol 2mL
+wait 10min
+"""
+[[case.amount]]
+species = "Cu"
+max = 1e-6
+[[case.amount]]
+species = "CuO"
+min = 0.0125
+
+[[case]]
+id = "hot-copper-oxide-hydrogen"
+status = "holds"
+why = "Hydrogen reduces hot copper(II) oxide to copper and water; 0.4 g is 5.03 mmol and the hydrogen is in excess."
+script = """
+add v1 CuO 0.4g
+seal v1 500mL
+add v1 H2 0.01mol
+heat v1 0.25kJ
+"""
+[[case.amount]]
+species = "Cu"
+min = 4.5e-3
+
+[[case]]
+id = "bisulfate-nitrate"
+status = "holds"
+why = "Nitric acid is volatile as well, so an acid sulfate heated dry with a nitrate drives it off (0.5 g is 5.9 mmol)."
+script = """
+add v1 NaNO3 0.5g
+add v1 NaHSO4 1.5g
+heat v1 1kJ
+"""
+[[case.amount]]
+species = "NaNO3"
+max = 1e-3
+
+[[case]]
+id = "potassium-bisulfate-potassium-bromide"
+status = "holds"
+why = "The displacement does not depend on which alkali metal is there."
+script = """
+add v1 KBr 1g
+add v1 KHSO4 2g
+heat v1 3kJ
+"""
+[[case.amount]]
+species = "KBr"
+max = 5e-3
+
+[[case]]
+id = "bisulfate-bromide-cold-mixed-dry"
+status = "holds"
+why = "Rubbed together in the cold the two dry salts stay as they are: 1 g of sodium bromide is 9.72 mmol."
+script = """
+add v1 NaBr 1g
+add v1 NaHSO4 2g
+wait 10min
+"""
+[[case.amount]]
+species = "NaBr"
+min = 9.6e-3
+
+[[case]]
+id = "bisulfate-bromide-cold-dilute"
+status = "holds"
+why = "In dilute cold solution both are only ions; no hydrogen bromide leaves (0.5 g is 4.86 mmol)."
+script = """
+add v1 water 100mL
+add v1 NaBr 0.5g
+add v1 NaHSO4 1g
+wait 10min
+"""
+[[case.amount]]
+species = "Br-"
+min = 4.8e-3
+
+[[case]]
+id = "dried-formic-acid-from-salt-water"
+status = "holds"
+why = "A salt does not hold a volatile acid back: formic acid leaves with the water and the salt stays in the dish."
+script = """
+add v1 water 3mL
+add v1 NaCl 0.1g
+add v1 formic_acid 0.2g
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "formic_acid"
+max = 1e-6
+[[case.amount]]
+species = "NaCl"
+min = 0.0016
+max = 0.0018
+
+[[case]]
+id = "dried-citric-acid-on-glass"
+status = "holds"
+why = "Citric acid melts above 150 °C and has no measurable vapour pressure in the room: drying leaves all of it (0.1 g is 0.52 mmol) as the solid."
+script = """
+add v1 water 2mL
+add v1 citric_acid 0.1g
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "citric_acid"
+min = 5.1e-4
+max = 5.3e-4
+
+[[case]]
+id = "dried-lactic-acid-on-glass"
+status = "holds"
+why = "Lactic acid is a syrup that distils only in a vacuum; it stays in the dish (0.1 g is 1.11 mmol) when its water has gone."
+script = """
+add v1 water 2mL
+add v1 lactic_acid 0.1g
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "lactic_acid"
+min = 1.05e-3
+max = 1.15e-3
+
+[[case]]
+id = "dried-glycerol-and-alcohol-on-glass"
+status = "holds"
+why = "Of two liquids that mix with water, ethanol is more volatile than the water and goes, glycerol (boils at 290 °C) stays: 0.1 g is 1.09 mmol."
+script = """
+add v1 water 2mL
+add v1 ethanol 0.2g
+add v1 glycerol 0.1g
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "ethanol"
+max = 1e-6
+[[case.amount]]
+species = "glycerol"
+min = 1.05e-3
+max = 1.10e-3
+
+[[case]]
+id = "iron-anode-bromide-mass"
+status = "holds"
+why = "Iron dissolves as iron(II), two electrons per atom, whatever halide carries the current: 60 C take 0.311 mmol. No iron(III) forms at the metal, so thiocyanate would stay colourless."
+script = """
+add v1 water 100mL
+add v1 KBr 4g
+add v1 iron_nail 2g
+electrolyse v1 0.2A 300s
+"""
+text = ["Fe → Fe²⁺"]
+absent = ["Br₂", "Fe³⁺"]
+[[case.amount]]
+species = "Fe"
+min = 0.03549
+max = 0.03551
+
+[[case]]
+id = "iron-anode-twice-in-sulfate"
+status = "holds"
+why = "The iron(II) left by the first run does not swap the wires: the nail is still the anode and loses the same mass again."
+script = """
+add v1 water 100mL
+add v1 Na2SO4 4g
+add v1 iron_nail 2g
+electrolyse v1 0.2A 300s
+wait 300s
+electrolyse v1 0.2A 300s
+"""
+[[case.amount]]
+species = "Fe"
+max = 0.03524
+
+[[case]]
+id = "iron-anode-potassium-chloride-stands-in-air"
+status = "holds"
+why = "Iron(II) hydroxide from the two electrodes' products browns in air."
+script = """
+add v1 water 200mL
+add v1 KCl 5g
+add v1 iron_nail 2g
+electrolyse v1 0.05A 400s
+wait 1800s
+"""
+[[case.amount]]
+species = "Fe(OH)3"
+min = 9e-5
+
+[[case]]
+id = "iron-anode-swept-of-air"
+status = "holds"
+why = "Without oxygen the iron(II) hydroxide has nothing to brown it."
+script = """
+add v1 water 200mL
+add v1 KCl 5g
+add v1 iron_nail 2g
+electrolyse v1 0.05A 400s
+sweep v1 1atm
+wait 1800s
+"""
+absent = ["iron(III) hydroxide precipitated"]
+[[case.amount]]
+species = "Fe(OH)3"
+max = 1e-7
+
+[[case]]
+id = "paper-iron-in-salt-water"
+status = "holds"
+why = "On paper soaked in salt water an iron contact dissolves, as an iron nail in the same solution does."
+script = """
+new paper_towel
+add v2 water 5mL
+add v2 NaCl 0.5g
+add v2 iron_nail 1g
+electrolyse v2 0.05A 60s
+"""
+text = ["Fe → Fe²⁺"]
+absent = ["O₂↑", "Cl⁻ →"]
+
+[[case]]
+id = "paper-iron-in-washing-soda"
+status = "holds"
+why = "Chloride-free carbonate keeps iron passive on paper too: oxygen, and no green iron(II) hydroxide."
+script = """
+new paper_towel
+add v2 water 5mL
+add v2 Na2CO3 0.5g
+add v2 iron_nail 1g
+electrolyse v2 0.05A 60s
+"""
+text = ["O₂↑"]
+absent = ["Fe → Fe"]
+
+[[case]]
+id = "paper-carbon-in-sodium-sulfate"
+status = "holds"
+why = "Sulfate is not oxidised: the contact gives oxygen and acid, no halogen."
+script = """
+new paper_towel
+add v2 water 5mL
+add v2 Na2SO4 0.5g
+electrolyse v2 0.05A 60s
+"""
+text = ["O₂↑"]
+absent = ["Cl₂", "I₂", "Br₂"]
+
+[[case]]
+id = "iron-two-ferrocyanide-turns-blue-in-air"
+status = "holds"
+why = "Iron(II) and hexacyanoferrate(II) throw down a pale solid at once, and the air over an open beaker turns it into Prussian blue within minutes."
+script = """
+add v1 water 50mL
+add v1 FeSO4 0.001mol
+add v1 K4Fe(CN)6 0.001mol
+wait 30min
+"""
+[[case.amount]]
+species = "Prussian_blue"
+min = 1e-4
+[[case.amount]]
+species = "iron_ii_ferrocyanide"
+max = 1e-4
+
+[[case]]
+id = "iron-two-ferrocyanide-without-air"
+status = "holds"
+why = "Without oxygen nothing oxidises the iron: the precipitate stays pale and all of it stays iron(II). 1 mmol of iron(II) makes at most 0.5 mmol of Fe2[Fe(CN)6]."
+script = """
+sweep v1 1atm
+add v1 water 50mL
+add v1 FeSO4 0.001mol
+add v1 K4Fe(CN)6 0.001mol
+wait 30min
+"""
+[[case.amount]]
+species = "Prussian_blue"
+max = 1e-7
+[[case.amount]]
+species = "iron_ii_ferrocyanide"
+min = 4.5e-4
+max = 5.0e-4
+
+[[case]]
+id = "zinc-ferrocyanide-stays-white-in-air"
+status = "holds"
+why = "Zinc has no higher oxidation state to go to, so its hexacyanoferrate(II) stays white in air: no iron(II) solid and no blue."
+script = """
+add v1 water 50mL
+add v1 ZnSO4 0.001mol
+add v1 K4Fe(CN)6 0.001mol
+wait 30min
+"""
+[[case.amount]]
+species = "Prussian_blue"
+max = 1e-6
+[[case.amount]]
+species = "iron_ii_ferrocyanide"
+max = 1e-7

@@ -127,7 +127,7 @@ impl IonTerm {
     fn new(species: &str, coefficient: u32, charge: i32, phase: Phase) -> IonTerm {
         IonTerm {
             species: species.to_string(),
-            label: typeset(species),
+            label: typeset(written_formula(species)),
             coefficient,
             charge,
             phase,
@@ -160,6 +160,16 @@ impl IonTerm {
             format!("{} ", self.coefficient)
         };
         format!("{coefficient}{}{}", self.label, phase_suffix(self.phase))
+    }
+}
+
+/// The formula a reader should see for a registry key that is a name
+/// (`Prussian_blue`), and the key itself where it already is a formula.
+fn written_formula(species: &str) -> &str {
+    if species.contains('_') {
+        crate::species::lookup_key(species).map_or(species, |data| data.formula)
+    } else {
+        species
     }
 }
 

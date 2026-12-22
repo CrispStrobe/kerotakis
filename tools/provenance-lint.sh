@@ -78,7 +78,8 @@ for block in blocks:
                         and fields.get('kind') == 'data'
                         and fields.get('decision') == 'approved'
                         and licence == 'CC-BY-4.0')
-        reviewed_chris = (sid == 'uscg-chris-still-reference'
+        reviewed_chris = (sid in ('uscg-chris-still-reference',
+                                  'uscg-chris-vapour-pressure-reference')
                           and lane == 'runtime-data'
                           and fields.get('kind') == 'data'
                           and fields.get('decision') == 'approved'

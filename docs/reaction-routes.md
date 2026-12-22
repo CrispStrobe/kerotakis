@@ -78,12 +78,26 @@ prices, and it carries the dormant-row notes of families 1 and 2.
 This is the metal activity series (`SERIES`, CRC E° with NBS ΔfH°): metal +
 dissolved cation, and metal + acid → H₂.
 
+## 5. Dry reactions decided by formation data — `crates/kerotakis-core/src/dry_reactions.rs`
+
+A vapour (hydrogen, carbon monoxide, a primary or secondary alcohol) takes the
+oxygen out of a hot metal oxide, and a dry hydrogen sulfate drives a volatile
+acid out of its salt. ΔrG(T) from the `FORMATION` table decides whether each
+pair runs; the scarcer reagent, the equilibrium in a closed vessel, or the
+heat in the solids limits it.
+
+**To add an oxide, a reductant or a salt:** add its `FORMATION` row (the CEA
+crate's `dry_reactions_are_the_vendored_file` test checks it against the
+vendored record) and its row in `OXIDES`, `REDUCTANTS`, `VOLATILE_ACID_SALTS`
+or `ACID_SALTS`.
+
 ## Named editorial constants (one per mechanism)
 
 | Constant | Value | Why not a datum |
 |---|---|---|
 | `concentrated_sulfuric::HOT_ONSET_K` | 373.15 K | Hot conc. H₂SO₄ oxidations are rate-limited, not switched at a temperature, and no reviewed onset exists. |
 | `chlorine::DRY_CHLORINATION_K` | 573.15 K | No reviewed ignition temperature of metals in chlorine. |
+| `dry_reactions::OTHER_OXIDE_ONSET_K` | 573.15 K | Surface temperature for oxides other than copper's; copper's 150 °C is quoted from a hydrogen study. |
 | `nonaqueous::AQUEOUS_WATER_FRACTION_FLOOR` | 0.5 | The bench's aqueous admission boundary. |
 
 Each constant is stated in the typed note of the rule that uses it.

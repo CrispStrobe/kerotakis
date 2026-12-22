@@ -90,7 +90,7 @@ fn copper_anode_dissolves_locally_and_aluminium_cathode_plates_copper() {
 }
 
 #[test]
-fn iron_anode_produces_brown_ferric_local_zone_and_hydrogen() {
+fn iron_anode_dissolves_as_iron_two_by_faradays_law_with_hydrogen() {
     let mut v = Vessel::new(VesselId(0), "beaker");
     put(&mut v, "water", 2.77, Phase::Liquid);
     put(&mut v, "Na+", 0.034, Phase::Aqueous);
@@ -109,13 +109,17 @@ fn iron_anode_produces_brown_ferric_local_zone_and_hydrogen() {
         species: Vec::new(),
         provenance: None,
     });
-    let mut events = Vec::new();
-    electrochem::electrolyse_bulk(&mut v, 0.5, 120.0, &mut events);
-    assert!(
-        amount(&v, "Fe+3") > 0.0,
-        "iron dissolves from the positive nail"
-    );
-    assert!(evolved(&events, "H2") > 0.0);
+    // Conservation and the anode's electron balance are checked inside.
+    let events = run_checked(&mut v, 0.5, 120.0);
+    // Two electrons per iron atom. Iron's own potential is more than a volt
+    // below Fe3+/Fe2+, so the ion leaving the metal is iron(II); a brown
+    // iron(III) hydroxide needs oxygen or a halogen afterwards.
+    let electrons = 0.5 * 120.0 / displacement::FARADAY;
+    let lost = 0.0179 - amount(&v, "Fe");
+    assert!((lost - electrons / 2.0).abs() < 1e-12, "{lost}");
+    assert!((amount(&v, "Fe+2") - electrons / 2.0).abs() < 1e-12);
+    assert_eq!(amount(&v, "Fe+3"), 0.0);
+    assert!((evolved(&events, "H2") - electrons / 2.0).abs() < 1e-12);
     assert!(electrochem::zones(&v).iter().any(|z| {
         z.terminal == ZoneTerminal::Anode && z.features.contains(&ZoneFeature::IronDissolved)
     }));
@@ -125,7 +129,8 @@ fn iron_anode_produces_brown_ferric_local_zone_and_hydrogen() {
             && z.litmus_started_red == Some(true)
     }));
     let words = appearance::observe(&v).words;
-    assert!(words.contains("brown precipitate"), "{words}");
+    assert!(words.contains("positive iron electrode"), "{words}");
+    assert!(!words.contains("brown"), "nothing oxidised it: {words}");
     assert!(
         words.contains("litmus turns blue at the terminal"),
         "{words}"
@@ -160,7 +165,10 @@ fn passive_iron_anode_in_carbonate_splits_water_two_to_one() {
     assert!(h2 > 0.0 && o2 > 0.0, "both gases evolve: {events:#?}");
     close(h2 / o2, 2.0);
     close(amount(&v, "Fe"), before_iron);
-    assert!(amount(&v, "Fe+3") < 1e-12, "passive iron does not dissolve");
+    assert!(
+        amount(&v, "Fe+2") + amount(&v, "Fe+3") < 1e-12,
+        "passive iron does not dissolve"
+    );
 }
 
 #[test]
@@ -523,8 +531,17 @@ fn run_checked(v: &mut Vessel, amps: f64, seconds: f64) -> Vec<Event> {
         panic!("{violation}");
     }
     let gained = |key: &str| amount(v, key) - amount(&start, key);
-    let taken: f64 = 3.0 * (gained("Fe+3") + gained("Al+3"))
-        + 2.0 * (gained("Cu+2") + gained("Zn+2") + gained("I2") + gained("Br2"))
+    // Ions the cathode plated out are not missing anode product.
+    let plated: f64 = events
+        .iter()
+        .filter_map(|e| match e {
+            Event::Electrolysed { species, moles, .. } if species.0 != "H2" => Some(moles.0),
+            _ => None,
+        })
+        .sum();
+    let taken: f64 = 2.0 * plated
+        + 3.0 * (gained("Fe+3") + gained("Al+3"))
+        + 2.0 * (gained("Fe+2") + gained("Cu+2") + gained("Zn+2") + gained("I2") + gained("Br2"))
         + gained("Fe(CN)6-3")
         + 2.0 * (gained("ClO-") + evolved(&events, "Cl2"))
         + 4.0 * evolved(&events, "O2");
@@ -553,7 +570,10 @@ fn chloride_breaks_iron_passivity_that_traces_of_bicarbonate_cannot_keep() {
     let ions = [("Na+", 1.717), ("Cl-", 1.711), ("HCO3-", 0.00595)];
     let mut v = cell(&ions, &[("Fe", 0.05)], 8.1);
     let events = run_checked(&mut v, 0.1, 120.0);
-    assert!(amount(&v, "Fe+3") > 4e-5, "iron carries the current");
+    close(
+        amount(&v, "Fe+2"),
+        0.1 * 120.0 / displacement::FARADAY / 2.0,
+    );
     assert_eq!(evolved(&events, "Cl2"), 0.0);
     assert_eq!(evolved(&events, "O2"), 0.0);
 }
@@ -563,25 +583,26 @@ fn iron_passivity_follows_the_ratio_of_chloride_to_inhibitor() {
     let dissolved = |ions: &[(&str, f64)], ph: f64| {
         let mut v = cell(ions, &[("Fe", 0.05)], ph);
         run_checked(&mut v, 0.1, 120.0);
-        amount(&v, "Fe+3")
+        assert_eq!(amount(&v, "Fe+3"), 0.0);
+        amount(&v, "Fe+2")
     };
     // Bicarbonate: a little chloride is held off, an excess is not.
     assert_eq!(
         dissolved(&[("Na+", 0.5), ("HCO3-", 0.48), ("Cl-", 0.02)], 8.2),
         0.0
     );
-    assert!(dissolved(&[("Na+", 1.48), ("HCO3-", 0.48), ("Cl-", 1.0)], 8.2) > 4e-5);
+    assert!(dissolved(&[("Na+", 1.48), ("HCO3-", 0.48), ("Cl-", 1.0)], 8.2) > 6e-5);
     // Hydroxide, 0.25 mol/kg: the same, with its own ratio.
     assert_eq!(dissolved(&[("Na+", 0.25), ("OH-", 0.25)], 13.3), 0.0);
     assert_eq!(
         dissolved(&[("Na+", 0.30), ("OH-", 0.25), ("Cl-", 0.05)], 13.3),
         0.0
     );
-    assert!(dissolved(&[("Na+", 0.75), ("OH-", 0.25), ("Cl-", 0.5)], 13.3) > 4e-5);
+    assert!(dissolved(&[("Na+", 0.75), ("OH-", 0.25), ("Cl-", 0.5)], 13.3) > 6e-5);
     // Neutral sulfate has nothing to build a film with.
-    assert!(dissolved(&[("Na+", 0.2), ("SO4-2", 0.1)], 7.0) > 4e-5);
+    assert!(dissolved(&[("Na+", 0.2), ("SO4-2", 0.1)], 7.0) > 6e-5);
     // Nor does acid, whatever the carbonate around it.
-    assert!(dissolved(&[("Na+", 0.1), ("HCO3-", 0.1)], 5.5) > 4e-5);
+    assert!(dissolved(&[("Na+", 0.1), ("HCO3-", 0.1)], 5.5) > 6e-5);
 }
 
 #[test]
@@ -670,4 +691,187 @@ fn a_metal_without_kinetics_is_named_and_its_gap_is_stated() {
     assert!(events
         .iter()
         .any(|e| matches!(e, Event::NotYetModeled { what, .. } if what.contains("silver"))));
+}
+
+// ── Iron(II) at the electrodes ─────────────────────────────────────
+
+fn passed(amps: f64, seconds: f64) -> f64 {
+    amps * seconds / displacement::FARADAY
+}
+
+#[test]
+fn iron_two_is_oxidised_at_carbon_before_water_and_diffusion_limits_a_trace() {
+    // Half molal iron(II) carries a small current alone.
+    let mut v = cell(&[("Fe+2", 0.5), ("SO4-2", 0.5)], &[], 3.0);
+    assert!(electrochem::wants_bulk_cell(&v));
+    let events = run_checked(&mut v, 0.1, 120.0);
+    assert!((amount(&v, "Fe+3") - passed(0.1, 120.0)).abs() < 1e-9);
+    assert_eq!(evolved(&events, "O2"), 0.0);
+    // One millimolal cannot; water takes the rest.
+    let ions = [("Fe+2", 0.001), ("Na+", 0.4), ("SO4-2", 0.201)];
+    let mut v = cell(&ions, &[], 3.0);
+    let events = run_checked(&mut v, 0.1, 120.0);
+    let limit = 0.719e-9 * 1.0 / 1e-4 * 1e-3 * 120.0;
+    let oxidised = amount(&v, "Fe+3");
+    assert!(oxidised > 0.5 * limit && oxidised <= limit, "{oxidised}");
+    assert!(4.0 * evolved(&events, "O2") > 0.9 * passed(0.1, 120.0));
+}
+
+#[test]
+fn anodic_chlorine_and_bromine_oxidise_iron_two_but_iodine_does_not() {
+    for (halide, expected) in [("Cl-", true), ("Br-", true), ("I-", false)] {
+        let mut v = cell(&[("Na+", 4.0), (halide, 4.04), ("Fe+2", 0.02)], &[], 4.0);
+        run_checked(&mut v, 0.5, 60.0);
+        let ferric = amount(&v, "Fe+3");
+        if expected {
+            assert!(
+                (ferric - passed(0.5, 60.0)).abs() < 1e-9,
+                "{halide}: {ferric}"
+            );
+        } else {
+            assert!(ferric < 0.05 * passed(0.5, 60.0), "{halide}: {ferric}");
+        }
+    }
+}
+
+#[test]
+fn a_trace_of_iron_two_is_not_plated_by_the_whole_current() {
+    // Hydrogen is easier to make than iron at pH 7; the ion reaches the
+    // cathode no faster than it diffuses.
+    let ions = [("Fe+2", 0.001), ("Na+", 1.0), ("Cl-", 1.002)];
+    let mut v = cell(&ions, &[("Fe", 0.05)], 7.0);
+    let events = run_checked(&mut v, 0.1, 120.0);
+    let hydrogen = evolved(&events, "H2");
+    let plated = passed(0.1, 120.0) / 2.0 - hydrogen;
+    assert!((0.0..2e-6).contains(&plated), "{plated}");
+    let lost = 0.05 - amount(&v, "Fe");
+    assert!((lost + plated - passed(0.1, 120.0) / 2.0).abs() < 1e-9);
+}
+
+#[test]
+fn cathodic_hydroxide_mixes_into_the_beaker_with_time_and_at_once_when_stirred() {
+    let mut v = cell(&[("Na+", 1.0), ("Cl-", 1.0)], &[("Fe", 0.05)], 7.0);
+    let before = ledger::ConservedLedger::from_vessel(&v);
+    let mut events = Vec::new();
+    electrochem::electrolyse_bulk(&mut v, 0.1, 120.0, &mut events);
+    let made = passed(0.1, 120.0);
+    let at_cathode = |v: &Vessel| -> f64 {
+        electrochem::zones(v)
+            .iter()
+            .flat_map(|z| &z.products)
+            .filter(|p| p.species.0 == "OH-")
+            .map(|p| p.moles.0)
+            .sum()
+    };
+    let start = at_cathode(&v);
+    assert!((start - made).abs() < 1e-12, "{start}");
+    // Two waits of 30 s are one of 60 s.
+    let mut twice = v.clone();
+    for _ in 0..2 {
+        assert!(electrochem::mix_bulk_zones(&mut twice, 30.0));
+    }
+    let mut once = v.clone();
+    assert!(electrochem::mix_bulk_zones(&mut once, 60.0));
+    assert!((at_cathode(&twice) - at_cathode(&once)).abs() < 1e-12);
+    let expected = made * (-1.0_f64).exp();
+    assert!((at_cathode(&once) - expected).abs() < 1e-12);
+    electrochem::ambient_step(&mut v, AmbientPhase::Stirred, &mut events);
+    assert_eq!(at_cathode(&v), 0.0);
+    assert!(!electrochem::mix_bulk_zones(&mut v, 60.0));
+    assert!(!electrochem::zones(&v)
+        .iter()
+        .any(|z| z.features.contains(&ZoneFeature::Hydroxide)));
+    for vessel in [&v, &once, &twice] {
+        let after = ledger_with_evolved(vessel, &events);
+        assert!(before.check_against(&after, 1e-7, 1e-12).is_empty());
+    }
+}
+
+// ── Damp paper: the same anode at a contact ────────────────────────
+
+/// Damp paper with 5 g of water, ions in mol/kg water.
+fn damp(ions: &[(&str, f64)], solids: &[(&str, f64)], ph: f64) -> Vessel {
+    let mut v = cell(&[], solids, ph);
+    v.label = "paper_towel".into();
+    v.contents.retain(|p| p.phase == Phase::Solid);
+    put(&mut v, "water", 5.0 / 18.015_28, Phase::Liquid);
+    for (key, molal) in ions {
+        put(&mut v, key, molal * 0.005, Phase::Aqueous);
+    }
+    v
+}
+
+fn at_contact(v: &Vessel, key: &str) -> f64 {
+    electrochem::zones(v)
+        .iter()
+        .flat_map(|z| &z.products)
+        .filter(|p| p.species.0 == key)
+        .map(|p| p.moles.0)
+        .sum()
+}
+
+/// Run on paper; atoms, charge and the anode's electrons must balance.
+fn run_paper(v: &mut Vessel, amps: f64, seconds: f64) -> Vec<Event> {
+    let start = v.clone();
+    let before = ledger::ConservedLedger::from_vessel(v);
+    let mut events = Vec::new();
+    electrochem::electrolyse_paper(v, amps, seconds, &mut events);
+    let after = ledger_with_evolved(v, &events);
+    if let Some(violation) = before.check_against(&after, 1e-7, 1e-12).into_iter().next() {
+        panic!("{violation}");
+    }
+    let gained = |key: &str| amount(v, key) + at_contact(v, key) - amount(&start, key);
+    let taken = 3.0 * (gained("Fe+3") + gained("Al+3"))
+        + 2.0 * (gained("Fe+2") + gained("Cu+2") + gained("Zn+2"))
+        + 2.0 * (gained("I2") + gained("Br2") + gained("Cl2"))
+        + gained("Fe(CN)6-3")
+        + 4.0 * evolved(&events, "O2");
+    let charge = passed(amps, seconds);
+    assert!(
+        (taken - charge).abs() < 1e-10,
+        "{taken} of {charge}: {events:#?}"
+    );
+    assert!((2.0 * evolved(&events, "H2") - charge).abs() < 1e-10);
+    events
+}
+
+#[test]
+fn iron_on_paper_dissolves_in_brine_and_is_passive_in_soda() {
+    let mut brine = damp(&[("Na+", 1.0), ("Cl-", 1.0)], &[("Fe", 0.01)], 7.0);
+    let events = run_paper(&mut brine, 0.01, 60.0);
+    assert!((amount(&brine, "Fe+2") - passed(0.01, 60.0) / 2.0).abs() < 1e-12);
+    assert_eq!(evolved(&events, "O2"), 0.0);
+    let mut soda = damp(&[("Na+", 1.0), ("CO3-2", 0.5)], &[("Fe", 0.01)], 11.3);
+    let events = run_paper(&mut soda, 0.01, 60.0);
+    close(amount(&soda, "Fe"), 0.01);
+    assert!((4.0 * evolved(&events, "O2") - passed(0.01, 60.0)).abs() < 1e-12);
+    // Salt in the soda breaks the film, on paper as in a beaker.
+    let ions = [("Na+", 3.0), ("CO3-2", 0.5), ("Cl-", 2.0)];
+    let mut both = damp(&ions, &[("Fe", 0.01)], 11.3);
+    run_paper(&mut both, 0.01, 60.0);
+    assert!(amount(&both, "Fe+2") > 0.0);
+}
+
+#[test]
+fn on_paper_the_easiest_solute_goes_first_and_a_trace_leaves_the_rest_to_water() {
+    // All four reductants, each able to carry this small current.
+    let ions = [
+        ("Na+", 3.9),
+        ("Cl-", 1.0),
+        ("Br-", 1.0),
+        ("I-", 1.0),
+        ("Fe(CN)6-4", 0.225),
+    ];
+    let mut v = damp(&ions, &[], 7.0);
+    run_paper(&mut v, 0.005, 60.0);
+    assert!((at_contact(&v, "Fe(CN)6-3") - passed(0.005, 60.0)).abs() < 1e-9);
+    // Bromide alone, then chloride too dilute for the current.
+    let mut v = damp(&[("K+", 1.0), ("Br-", 1.0)], &[], 7.0);
+    run_paper(&mut v, 0.005, 60.0);
+    assert!((at_contact(&v, "Br2") - passed(0.005, 60.0) / 2.0).abs() < 1e-9);
+    let ions = [("Na+", 0.401), ("SO4-2", 0.2), ("Cl-", 0.001)];
+    let mut v = damp(&ions, &[], 7.0);
+    let events = run_paper(&mut v, 0.01, 60.0);
+    assert!(4.0 * evolved(&events, "O2") > 0.95 * passed(0.01, 60.0));
+    assert!(at_contact(&v, "Cl2") < 0.05 * passed(0.01, 60.0));
 }

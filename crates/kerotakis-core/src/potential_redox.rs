@@ -599,7 +599,7 @@ fn unwritten_note(events: &mut Vec<Event>, vessel: &Vessel, row: &Unwritten) {
     let ox = couple(row.oxidant).expect("unwritten oxidant couple");
     let phrase = Phrase::new(
         "not-modeled.oxidation-product-unregistered",
-        "{oxidant} would oxidise {reductant} to {product} here, but the registry has no {product} (no species, potential or volatility), so they are left unreacted and no test that needs the {product}, such as a silver mirror, can be computed. That is a gap in the model, not evidence that nothing happens",
+        "{oxidant} would oxidise {reductant} to {product} here, but this bench holds no reviewed potential for that step, so they are left unreacted and no test that needs the {product}, such as a silver mirror, can be computed. That is a gap in the model, not evidence that nothing happens",
         vec![
             ("oxidant".to_string(), Slot::text(pretty(ox.oxidised))),
             ("reductant".to_string(), Slot::text(pretty(row.reductant))),

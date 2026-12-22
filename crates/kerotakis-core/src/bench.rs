@@ -1159,7 +1159,36 @@ impl Bench {
             _ => None,
         };
         let mut disposition = ApplyDisposition::Reequilibrate;
+        let mut mixed_in = Vec::new();
+        if let Operator::Wait { seconds } = &op {
+            // Mixing is over in minutes and its precipitation is instant; the
+            // rate laws of the wait then see the mixed liquid.
+            for vessel in &mut self.vessels {
+                if !crate::electrochem::mix_bulk_zones(vessel, *seconds) {
+                    continue;
+                }
+                if !solver.applies(vessel) {
+                    vessel.solution = None;
+                    continue;
+                }
+                match solver.equilibrate(vessel) {
+                    Ok(more) => mixed_in.extend(more),
+                    Err(e) => mixed_in.push(Event::SolverFailed {
+                        reason: e.owned_reason().cloned().map(Box::new),
+                        vessel: vessel.id,
+                        solver: solver.name().to_string(),
+                        detail: e.to_string(),
+                    }),
+                }
+                crate::food::precipitate_prussian_blue_from_solution(vessel, &mut mixed_in);
+                crate::iron_ferrocyanide::settle(vessel, &mut mixed_in);
+            }
+        }
         let mut events = self.apply(&op, solver, screen, &mut disposition)?;
+        if !mixed_in.is_empty() {
+            mixed_in.append(&mut events);
+            events = mixed_in;
+        }
         if disposition == ApplyDisposition::Unchanged {
             self.log.push(LogEntry {
                 step: self.log.len(),
@@ -1180,6 +1209,7 @@ impl Bench {
             Operator::Wait { seconds } if *seconds > 0.0 => {
                 Some(crate::electrochem::AmbientPhase::Elapsed { seconds: *seconds })
             }
+            Operator::Stir { .. } => Some(crate::electrochem::AmbientPhase::Stirred),
             _ => None,
         };
         if let Some(phase) = ambient_phase {
@@ -1303,6 +1333,7 @@ impl Bench {
                 }
             }
             crate::food::precipitate_prussian_blue_from_solution(vessel, &mut events);
+            crate::iron_ferrocyanide::settle(vessel, &mut events);
             crate::food::sequester_hardness_after_solve(vessel, &mut events);
             vessel.zero_time_dose = false;
             vessel.step_start = None;
@@ -2386,6 +2417,9 @@ impl Bench {
         disposition: &mut ApplyDisposition,
     ) -> Result<Vec<Event>, BenchError> {
         let mut events = Vec::new();
+        for vessel in &mut self.vessels {
+            vessel.thermal_state.hot_contact = None;
+        }
         if !matches!(op, Operator::Impact { .. } | Operator::RemoveVessel { .. }) {
             if let Some(vessel) = op_touches(op).into_iter().find(|id| self.is_broken(*id)) {
                 return Err(BenchError::BrokenVessel(vessel));
@@ -2481,6 +2515,7 @@ impl Bench {
                 }
 
                 let v = self.vessel_mut(*vessel)?;
+                crate::dry_reactions::note_hot_contact(v);
                 if matches!(v.thermal_mode, ThermalMode::Adiabatic) {
                     let t_new = adiabatic_mix_into(v, t_in, |t| {
                         portions_enthalpy([(sid, moles.0, arriving)], t_in.0, t)
@@ -2591,6 +2626,7 @@ impl Bench {
 
                 let t_in = at.unwrap_or(Kelvin::STANDARD);
                 let v = self.vessel_mut(*vessel)?;
+                crate::dry_reactions::note_hot_contact(v);
                 if matches!(v.thermal_mode, ThermalMode::Adiabatic) {
                     let t_new = adiabatic_mix_into(v, t_in, |t| {
                         portions_enthalpy(
@@ -2736,6 +2772,7 @@ impl Bench {
 
                 let t_in = at.unwrap_or(Kelvin::STANDARD);
                 let v = self.vessel_mut(*vessel)?;
+                crate::dry_reactions::note_hot_contact(v);
                 if matches!(v.thermal_mode, ThermalMode::Adiabatic) {
                     let t_new = adiabatic_mix_into(v, t_in, |t| {
                         portions_enthalpy(
@@ -4510,6 +4547,11 @@ impl Bench {
                     // beaker can dry to more than one set of salts, and
                     // guessing one would be inventing a result. So it says
                     // what it is holding and what it cannot decide.
+                    // A liquid at least as ready to leave as the water has
+                    // gone with it; what is left liquid is involatile.
+                    if v.moles_of(&water).0 <= 0.0 {
+                        crate::dryness::release_volatile_liquids(v, &mut events);
+                    }
                     let dry = v.moles_of(&water).0 <= 0.0
                         && !v.contents.iter().any(|p| p.phase == Phase::Liquid);
                     if dry {
@@ -4563,15 +4605,17 @@ impl Bench {
                     // written up in PLAN's known gaps: the thermometer
                     // after this operator is not a claim.
                     //
-                    // Other volatile liquids would co-evaporate by relative
-                    // volatility — that is L3's job; say so.
+                    // While water is left, other liquids would co-evaporate
+                    // by relative volatility, which is `distil`'s job; say
+                    // so. Once it has gone the volatile ones went above, and
+                    // an involatile one is simply still there.
                     let other_liquids: Vec<&str> = v
                         .contents
                         .iter()
                         .filter(|p| p.phase == Phase::Liquid && p.species != water)
                         .filter_map(|p| species::lookup(&p.species).map(|d| d.name))
                         .collect();
-                    if !other_liquids.is_empty() {
+                    if v.moles_of(&water).0 > 0.0 && !other_liquids.is_empty() {
                         events.push(Event::not_modeled(
                                         *vessel,
                                         crate::ops::NotModelledCause::NoSolver,
@@ -6432,8 +6476,9 @@ impl Bench {
                         events.extend(local);
                         return Ok(events);
                     }
-                    let old_half_cell =
-                        crate::displacement::electrolyse(v, *amps, *seconds).is_some();
+                    let old_half_cell = crate::displacement::electrolyse(v, *amps, *seconds)
+                        .is_some()
+                        && !crate::electrochem::half_cell_metal_is_anode(v, *amps);
                     let generic_bulk = crate::electrochem::has_multiple_electrode_metals(v)
                         || (!old_half_cell
                             && (crate::electrochem::wants_bulk_cell(v)
@@ -7436,6 +7481,7 @@ impl Bench {
                     return Err(BenchError::NonPositiveAmount);
                 }
                 let v = self.vessel_mut(*vessel)?;
+                crate::dry_reactions::note_hot_contact(v);
                 if matches!(v.thermal_mode, ThermalMode::Adiabatic) {
                     let t_new = adiabatic_mix_into(v, Kelvin::STANDARD, |t| {
                         portions_enthalpy([(&water, moles.0, Phase::Liquid)], Kelvin::STANDARD.0, t)
