@@ -192,6 +192,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | family | row | basis | coefficient | per extent |
 |---|---|---|---|---|
 | kinetics | `peroxide-decomposition` | 98.2 kJ per mol H2O2 (PR #850) | 2 | 196.4 kJ |
+| kinetics | `permanganate-sucrose` | 5600 kJ per mol sucrose (unsourced estimate, #985) | 5 | 28000 kJ |
 | combustion | `paraffin` | -dHc per mol fuel | 1 | 16224 kJ |
 | combustion | `cellulose` | -dHc per mol fuel | 1 | 2810 kJ |
 | combustion | `sucrose` | -dHc per mol fuel | 1 | 5640 kJ |
