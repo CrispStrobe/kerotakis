@@ -16,6 +16,12 @@ Two generic engine foundations from the C1000/C2000 audit waves:
   instead of staying dissolved in a dry vessel (paper substrates retain the
   applied ink mark for later heating). All rules are formula/charge driven
   with conservation and negative tests in `tests/c1_phase_change.rs`.
+- **Chromatography background carriers** (`crates/kerotakis-core/src/bench.rs`):
+  analytical acid/base basis species and dissolved-gas carriers such as
+  `CO2(aq)` are excluded from the injected sample, so paper/column dye
+  chromatograms no longer report carbonate/CO2 background as
+  unparameterised sample components. Regression test in
+  `tests/chromatograph.rs`.
 - **Long-wait kinetic integration** (`crates/kerotakis-core/src/kinetics.rs`):
   no-heat waits advance in bounded 1 h autonomous chunks so depletion roots
   are not missed on multi-hour/day waits; thermal substeps are capped at
