@@ -84,6 +84,7 @@ pub mod intern;
 pub mod iodine_chemistry;
 pub mod ion_partition;
 pub mod ionic;
+pub mod iron_ferrocyanide;
 pub mod kinetics;
 pub mod kit_apparatus;
 pub mod kitchen_biology;

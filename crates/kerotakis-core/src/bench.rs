@@ -1181,6 +1181,7 @@ impl Bench {
                     }),
                 }
                 crate::food::precipitate_prussian_blue_from_solution(vessel, &mut mixed_in);
+                crate::iron_ferrocyanide::settle(vessel, &mut mixed_in);
             }
         }
         let mut events = self.apply(&op, solver, screen, &mut disposition)?;
@@ -1332,6 +1333,7 @@ impl Bench {
                 }
             }
             crate::food::precipitate_prussian_blue_from_solution(vessel, &mut events);
+            crate::iron_ferrocyanide::settle(vessel, &mut events);
             crate::food::sequester_hardness_after_solve(vessel, &mut events);
             vessel.zero_time_dose = false;
             vessel.step_start = None;

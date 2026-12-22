@@ -537,3 +537,56 @@ electrolyse v2 0.05A 60s
 """
 text = ["O₂↑"]
 absent = ["Cl₂", "I₂", "Br₂"]
+
+[[case]]
+id = "iron-two-ferrocyanide-turns-blue-in-air"
+status = "holds"
+why = "Iron(II) and hexacyanoferrate(II) throw down a pale solid at once, and the air over an open beaker turns it into Prussian blue within minutes."
+script = """
+add v1 water 50mL
+add v1 FeSO4 0.001mol
+add v1 K4Fe(CN)6 0.001mol
+wait 30min
+"""
+[[case.amount]]
+species = "Prussian_blue"
+min = 1e-4
+[[case.amount]]
+species = "iron_ii_ferrocyanide"
+max = 1e-4
+
+[[case]]
+id = "iron-two-ferrocyanide-without-air"
+status = "holds"
+why = "Without oxygen nothing oxidises the iron: the precipitate stays pale and all of it stays iron(II). 1 mmol of iron(II) makes at most 0.5 mmol of Fe2[Fe(CN)6]."
+script = """
+sweep v1 1atm
+add v1 water 50mL
+add v1 FeSO4 0.001mol
+add v1 K4Fe(CN)6 0.001mol
+wait 30min
+"""
+[[case.amount]]
+species = "Prussian_blue"
+max = 1e-7
+[[case.amount]]
+species = "iron_ii_ferrocyanide"
+min = 4.5e-4
+max = 5.0e-4
+
+[[case]]
+id = "zinc-ferrocyanide-stays-white-in-air"
+status = "holds"
+why = "Zinc has no higher oxidation state to go to, so its hexacyanoferrate(II) stays white in air: no iron(II) solid and no blue."
+script = """
+add v1 water 50mL
+add v1 ZnSO4 0.001mol
+add v1 K4Fe(CN)6 0.001mol
+wait 30min
+"""
+[[case.amount]]
+species = "Prussian_blue"
+max = 1e-6
+[[case.amount]]
+species = "iron_ii_ferrocyanide"
+max = 1e-7

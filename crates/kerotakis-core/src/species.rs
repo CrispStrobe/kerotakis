@@ -320,6 +320,7 @@ fn build_input_alias_table() -> InputAliasTable {
         .chain(crate::reducing_sugar::PRODUCT_SPECIES.iter())
         .chain(crate::haloform::PRODUCT_SPECIES.iter())
         .chain(crate::dry_reactions::PRODUCT_SPECIES.iter())
+        .chain(crate::iron_ferrocyanide::SPECIES.iter())
         .map(|data| data.key.to_lowercase())
         .chain(std::iter::once(BASE_EQUIVALENTS.to_lowercase()))
         .collect();
@@ -1117,6 +1118,7 @@ pub fn all_species() -> Vec<&'static SpeciesData> {
         .chain(crate::reducing_sugar::PRODUCT_SPECIES.iter())
         .chain(crate::haloform::PRODUCT_SPECIES.iter())
         .chain(crate::dry_reactions::PRODUCT_SPECIES.iter())
+        .chain(crate::iron_ferrocyanide::SPECIES.iter())
         .chain(crate::thermal_chemistry::EXTRA_SPECIES.iter())
         .chain(map.values().copied())
         .collect()
@@ -1249,6 +1251,9 @@ fn lookup_resolved_key(key: &str) -> Option<&'static SpeciesData> {
         return Some(s);
     }
     if let Some(s) = crate::reducing_sugar::species_data(key) {
+        return Some(s);
+    }
+    if let Some(s) = crate::iron_ferrocyanide::species_data(key) {
         return Some(s);
     }
     if let Some(s) = crate::dry_reactions::species_data(key) {

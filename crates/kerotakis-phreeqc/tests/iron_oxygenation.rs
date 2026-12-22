@@ -127,7 +127,7 @@ fn iron_two_and_hexacyanoferrate_three_trade_exactly_the_electrons_they_hold() {
     ]);
     let blue = moles(&bench, "Prussian_blue");
     let oxidised = moles(&bench, "Fe+3") + moles(&bench, "Fe(OH)3") + 4.0 * blue;
-    let reduced = moles(&bench, "Fe(CN)6-4") + 3.0 * blue;
+    let reduced = moles(&bench, "Fe(CN)6-4") + moles(&bench, "iron_ii_ferrocyanide") + 3.0 * blue;
     assert!(blue > 1e-5, "{blue}");
     assert!((oxidised - reduced).abs() < 1e-8, "{oxidised} {reduced}");
 }
@@ -239,5 +239,83 @@ fn indicators_see_the_iron_two_an_anode_makes_as_they_see_it_from_a_salt() {
             let (a, s) = (moles(&a, key), moles(&s, key));
             assert!((a - s).abs() < 2e-7, "{indicator} {key}: {a} against {s}");
         }
+    }
+}
+
+/// All iron, in ions, hydroxide and both hexacyanoferrate solids.
+fn all_iron(bench: &Bench) -> f64 {
+    iron(bench)
+        + 3.0 * moles(bench, "iron_ii_ferrocyanide")
+        + 7.0 * moles(bench, "Prussian_blue")
+        + moles(bench, "Fe(CN)6-4")
+        + moles(bench, "Fe(CN)6-3")
+}
+
+#[test]
+fn iron_two_and_hexacyanoferrate_two_give_a_pale_solid_that_air_turns_blue() {
+    let mix = [
+        "add v1 water 50mL",
+        "add v1 FeSO4 0.001mol",
+        "add v1 K4Fe(CN)6 0.001mol",
+    ];
+    let (fresh, _) = run(&mix);
+    assert!((moles(&fresh, "iron_ii_ferrocyanide") - 5e-4).abs() < 1e-6);
+    assert!(moles(&fresh, "Prussian_blue") < 1e-9);
+    assert!((all_iron(&fresh) - 2e-3).abs() < 1e-8);
+
+    let (once, events) = run(&[&mix[..], &["wait 300s"]].concat());
+    let blue = moles(&once, "Prussian_blue");
+    assert!((5e-5..1.2e-4).contains(&blue), "{blue}");
+    assert!((all_iron(&once) - 2e-3).abs() < 1e-8);
+    // Every electron the iron gave up went to oxygen, four to a molecule:
+    // four iron(III) in each Prussian blue and one in each hydroxide.
+    let given = 4.0 * blue + moles(&once, "Fe(OH)3") + moles(&once, "Fe+3");
+    assert!((given - 4.0 * drawn(&events)).abs() < 1e-8);
+
+    let (steps, _) = run(&[&mix[..], &["wait 60s"; 5]].concat());
+    assert!((moles(&steps, "Prussian_blue") - blue).abs() < 0.02 * blue);
+}
+
+#[test]
+fn the_pale_solid_stays_pale_without_oxygen_and_needs_enough_of_both_ions() {
+    let (swept, _) = run(&[
+        "sweep v1 1atm",
+        "add v1 water 50mL",
+        "add v1 FeSO4 0.001mol",
+        "add v1 K4Fe(CN)6 0.001mol",
+        "wait 1h",
+    ]);
+    assert!(moles(&swept, "Prussian_blue") < 1e-9);
+    assert!(moles(&swept, "iron_ii_ferrocyanide") > 4.9e-4);
+
+    let (dilute, _) = run(&[
+        "sweep v1 1atm",
+        "add v1 water 1000mL",
+        "add v1 FeSO4 0.000001mol",
+        "add v1 K4Fe(CN)6 0.000001mol",
+    ]);
+    assert_eq!(moles(&dilute, "iron_ii_ferrocyanide"), 0.0);
+}
+
+#[test]
+fn iron_three_turns_the_pale_solid_blue_without_any_air() {
+    for (salt, amount) in [("FeCl3", 0.002), ("FeCl3", 0.0004)] {
+        let ferric = format!("add v1 {salt} {amount}mol");
+        let (bench, _) = run(&[
+            "sweep v1 1atm",
+            "add v1 water 50mL",
+            "add v1 FeSO4 0.001mol",
+            "add v1 K4Fe(CN)6 0.0005mol",
+            &ferric,
+            "wait 10s",
+        ]);
+        let blue = moles(&bench, "Prussian_blue");
+        // How far it goes rests on an estimated solubility product, so only
+        // that a visible amount forms is asked.
+        assert!(blue > 1e-6, "{blue}");
+        assert!((all_iron(&bench) - 1.5e-3 - amount).abs() < 1e-8);
+        // Nothing was oxidised: the iron(II) put in is all still there.
+        let two = moles(&bench, "Fe+2") + 2.0 * moles(&bench, "iron_ii_ferrocyanide");
+        assert!((two - 1e-3).abs() < 1e-8, "{two}");
     }
 }

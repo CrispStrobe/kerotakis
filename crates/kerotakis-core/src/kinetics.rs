@@ -1964,6 +1964,75 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         source_ids: &["kerotakis:kinetics:iron-two-air-oxidation"],
         provenance: "Rate law and constant of the iron-two-air-oxidation row (Stumm & Lee 1961; Davison & Seed 1983); its use over solid iron(II) hydroxide is an assumption of this model",
     },
+    // The pale solid of iron(II) with hexacyanoferrate(II) turning blue.
+    KineticReaction {
+        id: "iron-two-ferrocyanide-air-oxidation",
+        equation: "6 Fe₂[Fe(CN)₆] + 3 O₂ + 6 H₂O → 2 Fe₄[Fe(CN)₆]₃ + 4 Fe(OH)₃",
+        stoichiometry: &[
+            StoichiometricTerm {
+                species: "iron_ii_ferrocyanide",
+                coefficient: -6.0,
+                phase: Phase::Solid,
+            },
+            StoichiometricTerm {
+                species: "O2",
+                coefficient: -3.0,
+                phase: Phase::Gas,
+            },
+            StoichiometricTerm {
+                species: "water",
+                coefficient: -6.0,
+                phase: Phase::Liquid,
+            },
+            StoichiometricTerm {
+                species: "Prussian_blue",
+                coefficient: 2.0,
+                phase: Phase::Solid,
+            },
+            StoichiometricTerm {
+                species: "Fe(OH)3",
+                coefficient: 4.0,
+                phase: Phase::Solid,
+            },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        forward: RateExpression {
+            orders: &[
+                OrderTerm {
+                    species: "iron_ii_ferrocyanide",
+                    phase: Some(Phase::Solid),
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: DISSOLVED_OXYGEN,
+                    phase: None,
+                    order: 1.0,
+                },
+            ],
+            arrhenius: RateLaw {
+                pre_exponential: 1.5,
+                temperature_exponent: 0.0,
+                activation_energy: 0.0,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "an unsourced estimate for a stirred suspension kept saturated with room air. A thick still layer turns blue from its surface down and more slowly. No temperature dependence is claimed",
+        },
+        uncertainty: Uncertainty {
+            relative: None,
+            note: "read it as 'turns blue in air within minutes', not as a time",
+        },
+        source_ids: &["kerotakis:kinetics:iron-two-ferrocyanide-air-oxidation"],
+        provenance: "UNSOURCED ESTIMATE. No measured rate was found. The constant, 1.5 L/(mol s), gives a half-life of about five minutes in water saturated with room air, the everyday observation that the pale precipitate turns blue within minutes. First order in the solid and in dissolved oxygen is an assumption. The four iron(III) for three hexacyanoferrate(II) of Prussian blue leave a third of the iron over, booked as iron(III) hydroxide",
+    },
     // Acidic permanganate and sugars: second order, one constant per sugar.
     // Which substrates have a row is `permanganate::SUBSTRATES`. The sources
     // follow the loss of permanganate and find sugar acids as products; the
