@@ -1846,27 +1846,26 @@ pub(crate) fn settle_vessel_under_gravity(
 }
 
 /// One `GasProduced` per gaseous product of a rate law that advanced.
+/// `extent` counts turns of the written equation, so each gas is its own
+/// coefficient times that: sixty CO2 per turn is sixty times the extent.
 fn push_gas_produced(
     events: &mut Vec<Event>,
     vessel: crate::VesselId,
     reaction: &crate::kinetics::KineticReaction<'_>,
-    moles: crate::Moles,
+    extent: crate::Moles,
     seconds: f64,
 ) {
     for gas in reaction
         .products()
         .filter(|term| term.phase == crate::species::Phase::Gas)
     {
+        let made = crate::Moles(gas.coefficient * extent.0);
         events.push(Event::GasProduced {
             vessel,
             reaction: reaction.id.to_string(),
             species: SpeciesId::new(gas.species),
-            moles,
-            rate_moles_per_second: if seconds > 0.0 {
-                moles.0 / seconds
-            } else {
-                0.0
-            },
+            moles: made,
+            rate_moles_per_second: if seconds > 0.0 { made.0 / seconds } else { 0.0 },
         });
     }
 }
@@ -1874,6 +1873,43 @@ fn push_gas_produced(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every gas of every rate law is reported at its own coefficient, not at
+    /// the reaction extent.
+    #[test]
+    fn gas_reports_scale_with_the_coefficient() {
+        let mut seen_other_than_one = false;
+        for reaction in crate::kinetics::REGISTRY {
+            let mut events = Vec::new();
+            push_gas_produced(
+                &mut events,
+                crate::VesselId(1),
+                reaction,
+                crate::Moles(1e-3),
+                10.0,
+            );
+            for event in events {
+                let Event::GasProduced {
+                    species,
+                    moles,
+                    rate_moles_per_second,
+                    ..
+                } = event
+                else {
+                    panic!("only gas reports here");
+                };
+                let n: f64 = reaction
+                    .products()
+                    .filter(|t| t.phase == crate::species::Phase::Gas && t.species == species.0)
+                    .map(|t| t.coefficient)
+                    .sum();
+                assert!((moles.0 - n * 1e-3).abs() < 1e-15, "{}", reaction.id);
+                assert!((rate_moles_per_second - n * 1e-4).abs() < 1e-15);
+                seen_other_than_one |= n != 1.0;
+            }
+        }
+        assert!(seen_other_than_one, "no row exercises the coefficient");
+    }
 
     /// The order is physics, not history: pinned so that a new clock is
     /// placed on purpose and a reordering is a reviewed change.

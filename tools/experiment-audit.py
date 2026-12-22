@@ -73,6 +73,9 @@ def rules(records, errors):
         if rid in seen:
             errors.append(f"{rid}: duplicate id")
         seen.add(rid)
+        kero = rec.get("kero")
+        if isinstance(kero, dict) and kero.get("basis") == "predicted" and not kero.get("heldout"):
+            errors.append(f"{rid}: basis 'predicted' names no held-out variant that passed")
         declared = {e.get("id") for e in rec.get("expectations", []) if isinstance(e, dict)}
         gaps = [g for g in rec.get("gaps", []) if isinstance(g, dict)]
         for v in rec.get("verdicts", []):
@@ -96,6 +99,18 @@ def validate(records, schema):
     return errors
 
 
+def summary(records):
+    """Support alone says the script showed the expected thing. Report what it
+    rests on beside it, and count records that never said."""
+    counts: dict[str, int] = {}
+    for rec in records:
+        kero = rec.get("kero", {})
+        basis = kero.get("basis") or "basis not stated"
+        key = f"{kero.get('support')} / {basis}"
+        counts[key] = counts.get(key, 0) + 1
+    return ", ".join(f"{k}: {n}" for k, n in sorted(counts.items()))
+
+
 def self_test(schema):
     example = json.loads(EXAMPLE.read_text(encoding="utf-8"))
     assert validate(example, schema) == [], validate(example, schema)
@@ -108,6 +123,13 @@ def self_test(schema):
     bad = json.loads(json.dumps(example))
     bad[0]["verdicts"][0]["expectation"] = "X9"
     assert any("undeclared" in e for e in validate(bad, schema))
+    bad = json.loads(json.dumps(example))
+    bad[0]["kero"]["basis"] = "predicted"
+    bad[0]["kero"].pop("heldout", None)
+    assert any("no held-out variant" in e for e in validate(bad, schema))
+    bad[0]["kero"]["heldout"] = ["some-variant"]
+    assert validate(bad, schema) == []
+    assert "predicted: 1" in summary(bad)
     bad = json.loads(json.dumps(example))
     bad[0]["manual_text"] = "copied"
     assert any("unknown field" in e for e in validate(bad, schema))
@@ -126,10 +148,13 @@ def main(argv=None):
         self_test(schema)
     status = 0
     for path in args.files:
-        errors = validate(json.loads(path.read_text(encoding="utf-8")), schema)
+        records = json.loads(path.read_text(encoding="utf-8"))
+        errors = validate(records, schema)
         for e in errors:
             print(f"{path}: {e}")
         status |= bool(errors)
+        if not errors:
+            print(f"{path}: {summary(records)}")
     return status
 
 

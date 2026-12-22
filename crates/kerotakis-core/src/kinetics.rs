@@ -2302,7 +2302,7 @@ fn is_oxygen_gas(species: &str, phase: Phase) -> bool {
 
 /// Dissolved O2 (mol/L) in equilibrium with the gas over the liquid: room
 /// air for an open vessel, otherwise `booked_moles` in its own headspace.
-fn dissolved_oxygen_molar(vessel: &Vessel, booked_moles: f64) -> f64 {
+fn dissolved_oxygen_molar(vessel: &Vessel, temperature_k: f64, booked_moles: f64) -> f64 {
     const PA_PER_ATM: f64 = 101_325.0;
     let pressure_pa = if matches!(vessel.headspace, crate::vessel::Headspace::Open) {
         AIR_OXYGEN_FRACTION * vessel.pressure.0
@@ -2310,11 +2310,10 @@ fn dissolved_oxygen_molar(vessel: &Vessel, booked_moles: f64) -> f64 {
         let Some(volume) = vessel.headspace_volume().filter(|v| v.0 > 0.0) else {
             return 0.0;
         };
-        booked_moles * crate::constants::GAS_CONSTANT * vessel.temperature.0 / (volume.0 * 1e-3)
+        booked_moles * crate::constants::GAS_CONSTANT * temperature_k / (volume.0 * 1e-3)
     };
     crate::properties::henry_lookup("O2").map_or(0.0, |coefficient| {
-        crate::properties::henry_at_t(coefficient, vessel.temperature.0).value * pressure_pa
-            / PA_PER_ATM
+        crate::properties::henry_at_t(coefficient, temperature_k).value * pressure_pa / PA_PER_ATM
     })
 }
 
@@ -2337,7 +2336,13 @@ fn log_kw(temperature_k: f64) -> f64 {
 /// taken from it, the starting value being the aqueous solver's. Any other
 /// buffer is not seen until the solver re-equilibrates after the interval, so
 /// beside one the step is slowed too much rather than too little.
-fn ph_after_acid(vessel: &Vessel, start_ph: f64, acid_moles: f64, litres: f64) -> f64 {
+fn ph_after_acid(
+    vessel: &Vessel,
+    temperature_k: f64,
+    start_ph: f64,
+    acid_moles: f64,
+    litres: f64,
+) -> f64 {
     if !(acid_moles > 0.0 && litres > 0.0) {
         return start_ph;
     }
@@ -2349,7 +2354,7 @@ fn ph_after_acid(vessel: &Vessel, start_ph: f64, acid_moles: f64, litres: f64) -
     };
     let carbonate = pool(&["CO2(aq)", "HCO3-", "CO3-2"]);
     let phosphate = pool(&["H3PO4", "H2PO4-", "HPO4-2", "PO4-3"]);
-    let log_kw = log_kw(vessel.temperature.0);
+    let log_kw = log_kw(temperature_k);
     // Mean charge carried by a polyprotic acid at this pH.
     let charge = |ph: f64, pkas: &[f64]| {
         let (mut weight, mut sum, mut charge) = (1.0, 1.0, 0.0);
@@ -2433,6 +2438,7 @@ fn term_concentration(vessel: &Vessel, term: &OrderTerm<'_>, litres: f64) -> Opt
     if term.species == DISSOLVED_OXYGEN {
         return Some(dissolved_oxygen_molar(
             vessel,
+            vessel.temperature.0,
             phase_moles(vessel, "O2", Phase::Gas),
         ));
     }
@@ -2448,9 +2454,14 @@ fn term_concentration(vessel: &Vessel, term: &OrderTerm<'_>, litres: f64) -> Opt
 /// lots carrying the reviewed yeast recipe provenance receive this bounded
 /// teaching ramp. The temperature correlation is deliberately modest and is
 /// not a claim about a universal yeast brand.
-fn hydrated_enzyme_amount(vessel: &Vessel, species: &str, total_amount: f64) -> f64 {
+fn hydrated_enzyme_amount(
+    vessel: &Vessel,
+    temperature_k: f64,
+    species: &str,
+    total_amount: f64,
+) -> f64 {
     let hydration_tau_seconds =
-        (6.0 * 2_f64.powf((298.15 - vessel.temperature.0) / 10.0)).clamp(2.0, 30.0);
+        (6.0 * 2_f64.powf((298.15 - temperature_k) / 10.0)).clamp(2.0, 30.0);
     let mut tracked = 0.0;
     let mut active = 0.0;
     // A lot heated past its denaturation temperature is tracked and dead,
@@ -2499,6 +2510,7 @@ impl Catalyst<'_> {
     fn activity_multiplier(
         &self,
         vessel: &Vessel,
+        temperature_k: f64,
         litres: f64,
         context: KineticContext,
         amount_of: impl Fn(&str) -> f64,
@@ -2536,13 +2548,14 @@ impl Catalyst<'_> {
                     thermal_activity_midpoint_k,
                     thermal_activity_width_k,
                 } => {
-                    let active_amount = hydrated_enzyme_amount(vessel, self.species, amount);
+                    let active_amount =
+                        hydrated_enzyme_amount(vessel, temperature_k, self.species, amount);
                     let enzyme_loading = (active_amount / litres) / reference_molar;
                     let substrate_molar = amount_of(substrate).max(0.0) / litres;
                     let saturation = michaelis_molar / (michaelis_molar + substrate_molar);
                     let thermal_retention = 1.0
                         / (1.0
-                            + ((vessel.temperature.0 - thermal_activity_midpoint_k)
+                            + ((temperature_k - thermal_activity_midpoint_k)
                                 / thermal_activity_width_k.max(0.1))
                             .exp());
                     enzyme_loading * saturation * thermal_retention
@@ -2716,7 +2729,7 @@ pub fn catalyst_pathway_owned_elsewhere(reaction: &str, catalyst: &str, vessel: 
         .flat_map(|(_, _, owners)| owners.iter())
         .filter_map(|owner| lookup(owner))
         .any(|owner| {
-            owner.in_validity_domain(vessel)
+            owner.in_validity_domain(vessel, vessel.temperature.0)
                 && owner.direction_available(vessel, true)
                 && crate::corrosion::allows_reaction(owner.id, vessel)
         })
@@ -2918,12 +2931,12 @@ impl<'a> KineticReaction<'a> {
         self.reverse.is_some()
     }
 
-    fn in_validity_domain(&self, vessel: &Vessel) -> bool {
+    fn in_validity_domain(&self, vessel: &Vessel, temperature_k: f64) -> bool {
         self.proton_consumption_boundary(vessel).is_none()
             && self
                 .validity
                 .temperature_k
-                .is_none_or(|range| range.contains(vessel.temperature.0))
+                .is_none_or(|range| range.contains(temperature_k))
             && self
                 .validity
                 .pressure_pa
@@ -2954,7 +2967,7 @@ impl<'a> KineticReaction<'a> {
         // only for the corrosion entries it names; every other reaction
         // passes straight through.
         crate::corrosion::allows_reaction(self.id, vessel)
-            && self.in_validity_domain(vessel)
+            && self.in_validity_domain(vessel, vessel.temperature.0)
             && (self.direction_available(vessel, true)
                 || (self.reverse.is_some() && self.direction_available(vessel, false)))
     }
@@ -2962,6 +2975,7 @@ impl<'a> KineticReaction<'a> {
     fn effective_catalyst_with<F>(
         &self,
         vessel: &Vessel,
+        temperature_k: f64,
         litres: f64,
         context: KineticContext,
         amount_of: F,
@@ -2970,16 +2984,17 @@ impl<'a> KineticReaction<'a> {
         F: Fn(&str) -> f64 + Copy,
     {
         let uncatalysed = (-self.forward.arrhenius.activation_energy
-            / (crate::constants::GAS_CONSTANT * vessel.temperature.0))
+            / (crate::constants::GAS_CONSTANT * temperature_k))
             .exp();
         self.catalysts
             .iter()
             .filter(|catalyst| !catalyst_pathway_owned_elsewhere(self.id, catalyst.species, vessel))
             .filter_map(|catalyst| {
-                let activity = catalyst.activity_multiplier(vessel, litres, context, amount_of);
+                let activity =
+                    catalyst.activity_multiplier(vessel, temperature_k, litres, context, amount_of);
                 let strength = activity
                     * (-catalyst.activation_energy
-                        / (crate::constants::GAS_CONSTANT * vessel.temperature.0))
+                        / (crate::constants::GAS_CONSTANT * temperature_k))
                         .exp();
                 (strength > uncatalysed).then_some((catalyst, activity, strength))
             })
@@ -2999,9 +3014,13 @@ impl<'a> KineticReaction<'a> {
         context: KineticContext,
     ) -> (f64, Option<&Catalyst<'a>>) {
         let litres = reaction_volume_litres(vessel, self.locality);
-        let selected = self.effective_catalyst_with(vessel, litres, context, |species| {
-            catalyst_amount(vessel, species)
-        });
+        let selected = self.effective_catalyst_with(
+            vessel,
+            vessel.temperature.0,
+            litres,
+            context,
+            |species| catalyst_amount(vessel, species),
+        );
         selected.map_or(
             (self.forward.arrhenius.activation_energy, None),
             |(catalyst, _)| (catalyst.activation_energy, Some(catalyst)),
@@ -3030,9 +3049,13 @@ impl<'a> KineticReaction<'a> {
         if litres <= 0.0 {
             return 0.0;
         }
-        let selected = self.effective_catalyst_with(vessel, litres, context, |species| {
-            catalyst_amount(vessel, species)
-        });
+        let selected = self.effective_catalyst_with(
+            vessel,
+            vessel.temperature.0,
+            litres,
+            context,
+            |species| catalyst_amount(vessel, species),
+        );
         let ea = selected.map_or(expression.arrhenius.activation_energy, |(catalyst, _)| {
             catalyst
                 .activation_energy
@@ -3095,7 +3118,7 @@ impl<'a> KineticReaction<'a> {
         vessel: &Vessel,
         context: KineticContext,
     ) -> ReactionRates {
-        if !self.in_validity_domain(vessel) {
+        if !self.in_validity_domain(vessel, vessel.temperature.0) {
             return ReactionRates {
                 forward: 0.0,
                 reverse: 0.0,
@@ -3384,33 +3407,14 @@ pub fn advance_with_context_excluding(
 }
 
 /// Options for a thermally coupled batch-reactor integration.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct ThermalIntegrationOptions {
     pub integration: IntegrationOptions,
     /// Reaction enthalpy, J per mole of reaction extent, signed products minus
     /// reactants (negative = exothermic). One entry per network reaction.
     pub reaction_enthalpies_j_per_mol: Vec<f64>,
-    /// Constant wall/bath heat-transfer conductance, W/K.
-    pub wall_heat_transfer_w_per_k: f64,
-    /// Ambient/bath temperature, K.
-    pub ambient_temperature_k: f64,
-    /// Maximum explicit thermal-coupling substep, s.
-    pub max_substep_seconds: f64,
-    /// Mechanical context supplied to each kinetic substep.
+    /// Mechanical context supplied to the kinetic interval.
     pub context: KineticContext,
-}
-
-impl Default for ThermalIntegrationOptions {
-    fn default() -> Self {
-        Self {
-            integration: IntegrationOptions::default(),
-            reaction_enthalpies_j_per_mol: Vec::new(),
-            wall_heat_transfer_w_per_k: 0.0,
-            ambient_temperature_k: 298.15,
-            max_substep_seconds: 1.0,
-            context: KineticContext::default(),
-        }
-    }
 }
 
 /// Result of a thermally coupled batch integration.
@@ -3418,17 +3422,21 @@ impl Default for ThermalIntegrationOptions {
 pub struct ThermalIntegrationReport<'a> {
     pub extents: Vec<(&'a KineticReaction<'a>, Moles)>,
     pub statistics: IntegrationStatistics,
-    pub thermal_substeps: usize,
     pub final_temperature_k: f64,
 }
 
-/// Integrate a reaction network in short reaction-volume-preserving substeps while
-/// updating the vessel temperature from reaction enthalpy and wall heat transfer.
-/// This is an operator-split thermal coupling: every substep evaluates rates at
-/// the temperature at its start, then applies the integrated extent heat and
-/// finite wall conductance before the next substep. It gives non-isothermal
-/// feedback without pretending to be a simultaneous stiff DAE solver; choose a
-/// substep short compared with the thermal and reaction timescales of interest.
+/// Integrate a reaction network whose own heat changes the temperature its
+/// rates depend on.
+///
+/// No heat leaves the vessel during the interval, so its temperature is a
+/// function of the reaction extents: the reaction heat released so far, put
+/// into the contents. The implicit solver evaluates every rate at that
+/// temperature, which makes this one simultaneous solve under the solver's
+/// own error control. There is no thermal substep to choose.
+///
+/// Within one solve the heat capacity is that of the contents it started
+/// with; it is refreshed whenever a reagent runs out and the solve restarts.
+/// Heat exchange with the room is the ambient clock's business.
 pub fn advance_network_thermally_coupled<'a>(
     vessel: &mut Vessel,
     seconds: f64,
@@ -3436,128 +3444,38 @@ pub fn advance_network_thermally_coupled<'a>(
     options: &ThermalIntegrationOptions,
     events: &mut Vec<crate::ops::Event>,
 ) -> Result<ThermalIntegrationReport<'a>, IntegrationError> {
-    if !seconds.is_finite() || seconds < 0.0 {
-        return Err(IntegrationError::InvalidDuration(seconds));
-    }
-    let n = network.reactions.len();
-    if options.reaction_enthalpies_j_per_mol.len() != n {
+    let enthalpies = &options.reaction_enthalpies_j_per_mol;
+    if enthalpies.len() != network.reactions.len() {
         return Err(IntegrationError::InvalidOption {
             name: "reaction_enthalpies_j_per_mol length",
-            value: options.reaction_enthalpies_j_per_mol.len() as f64,
+            value: enthalpies.len() as f64,
         });
     }
-    for (name, value) in [
-        ("max_substep_seconds", options.max_substep_seconds),
-        (
-            "wall_heat_transfer_w_per_k",
-            options.wall_heat_transfer_w_per_k,
-        ),
-        ("ambient_temperature_k", options.ambient_temperature_k),
-    ] {
-        if !value.is_finite()
-            || value < 0.0
-            || (name != "wall_heat_transfer_w_per_k" && value == 0.0)
-        {
-            return Err(IntegrationError::InvalidOption { name, value });
-        }
-    }
-    if options
-        .reaction_enthalpies_j_per_mol
-        .iter()
-        .any(|h| !h.is_finite())
-    {
+    if enthalpies.iter().any(|h| !h.is_finite()) {
         return Err(IntegrationError::InvalidOption {
             name: "reaction_enthalpies_j_per_mol",
             value: f64::NAN,
         });
     }
-    let mut totals = vec![0.0; n];
-    let mut statistics = IntegrationStatistics::default();
-    let mut thermal_substeps = 0usize;
-    let mut remaining = seconds;
-    while remaining > 1e-15 {
-        // Once no heat-carrying reaction can run, finish the rest of the
-        // long wait in the ordinary network integrator instead of looping
-        // one thermal substep at a time.
-        let energetic_active = network
-            .reactions
-            .iter()
-            .zip(&options.reaction_enthalpies_j_per_mol)
-            .any(|(reaction, enthalpy)| *enthalpy != 0.0 && reaction.can_run(vessel));
-        if !energetic_active {
-            let report = advance_network_with_context_and_options(
-                vessel,
-                remaining,
-                network,
-                options.integration,
-                options.context,
-            )?;
-            for (reaction, extent) in &report.extents {
-                if let Some(i) = network.reactions.iter().position(|r| r.id == reaction.id) {
-                    totals[i] += extent.0;
-                }
-            }
-            statistics.accepted_steps += report.statistics.accepted_steps;
-            statistics.rejected_steps += report.statistics.rejected_steps;
-            statistics.nonlinear_iterations += report.statistics.nonlinear_iterations;
-            statistics.nonlinear_failures += report.statistics.nonlinear_failures;
-            statistics.depletion_events += report.statistics.depletion_events;
-            statistics.constrained_commits += report.statistics.constrained_commits;
-            statistics.solver_restarts += report.statistics.solver_restarts;
-            break;
-        }
-        let dt = remaining.min(options.max_substep_seconds);
-        let before = vessel.temperature;
-        let report = advance_network_with_context_and_options(
-            vessel,
-            dt,
-            network,
-            options.integration,
-            options.context,
-        )?;
-        thermal_substeps += 1;
-        for (reaction, extent) in &report.extents {
-            if let Some(i) = network.reactions.iter().position(|r| r.id == reaction.id) {
-                totals[i] += extent.0;
-            }
-        }
-        statistics.accepted_steps += report.statistics.accepted_steps;
-        statistics.rejected_steps += report.statistics.rejected_steps;
-        statistics.nonlinear_iterations += report.statistics.nonlinear_iterations;
-        statistics.nonlinear_failures += report.statistics.nonlinear_failures;
-        statistics.depletion_events += report.statistics.depletion_events;
-        statistics.constrained_commits += report.statistics.constrained_commits;
-        statistics.solver_restarts += report.statistics.solver_restarts;
-        let mut joules = 0.0;
-        for (reaction, extent) in &report.extents {
-            if let Some(i) = network.reactions.iter().position(|r| r.id == reaction.id) {
-                joules -= options.reaction_enthalpies_j_per_mol[i] * extent.0;
-            }
-        }
-        let wall = options.wall_heat_transfer_w_per_k
-            * (options.ambient_temperature_k - vessel.temperature.0)
-            * dt;
-        let next = vessel.temperature_after(joules + wall);
-        if next.is_finite() && next > 0.0 && (next - before.0).abs() > 1e-9 {
-            vessel.temperature = crate::units::Kelvin(next);
-            events.push(crate::ops::Event::TemperatureChanged {
-                vessel: vessel.id,
-                from: before,
-                to: vessel.temperature,
-            });
-        }
-        remaining -= dt;
+    let started_at = vessel.temperature;
+    let report = integrator::advance_network_with_heats(
+        vessel,
+        seconds,
+        network,
+        options.integration,
+        options.context,
+        enthalpies,
+    )?;
+    if (vessel.temperature.0 - started_at.0).abs() > 1e-9 {
+        events.push(crate::ops::Event::TemperatureChanged {
+            vessel: vessel.id,
+            from: started_at,
+            to: vessel.temperature,
+        });
     }
-    let extents = network
-        .reactions
-        .iter()
-        .enumerate()
-        .map(|(i, reaction)| (reaction, Moles(totals[i])))
-        .collect();
     Ok(ThermalIntegrationReport {
-        extents,
-        statistics,
-        thermal_substeps,
+        extents: report.extents,
+        statistics: report.statistics,
         final_temperature_k: vessel.temperature.0,
     })
 }
@@ -3602,58 +3520,10 @@ pub fn advance_with_context_thermally_coupled_excluding(
             }
         })
         .collect();
-    let energetic_reaction_active = network
-        .reactions
-        .iter()
-        .zip(&enthalpies)
-        .any(|(reaction, enthalpy)| *enthalpy != 0.0 && reaction.can_run(vessel));
-    if !energetic_reaction_active {
-        // Standard integration is faster than thermal substeps, but a single
-        // ODE solve over a very long wait can miss a depletion root once the
-        // interval spans many hours (observed with a 72 h iron-corrosion
-        // wait returning no extent). Advance in bounded autonomous chunks so
-        // the same event restart and vessel update happen at every useful
-        // timescale without changing the rate law.
-        const MAX_CHUNK_SECONDS: f64 = 3_600.0;
-        let mut totals = vec![0.0; network.reactions.len()];
-        let mut remaining = seconds;
-        while remaining > 1e-15 {
-            let dt = remaining.min(MAX_CHUNK_SECONDS);
-            let report = advance_network_with_context_and_options(
-                vessel,
-                dt,
-                &network,
-                IntegrationOptions::default(),
-                context,
-            )?;
-            for (reaction, extent) in &report.extents {
-                if let Some(i) = network.reactions.iter().position(|r| r.id == reaction.id) {
-                    totals[i] += extent.0;
-                }
-            }
-            if report.extents.is_empty() {
-                break;
-            }
-            remaining -= dt;
-        }
-        return Ok(network
-            .reactions
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| totals[*i].abs() > 0.0)
-            .map(|(i, reaction)| {
-                (
-                    lookup(reaction.id).expect("kinetic reaction resolved against registry"),
-                    Moles(totals[i]),
-                )
-            })
-            .collect());
-    }
     let options = ThermalIntegrationOptions {
         reaction_enthalpies_j_per_mol: enthalpies,
         context,
-        max_substep_seconds: (seconds / 128.0).clamp(1.0, 3_600.0),
-        ..ThermalIntegrationOptions::default()
+        integration: IntegrationOptions::default(),
     };
     let report = advance_network_thermally_coupled(vessel, seconds, &network, &options, events)?;
     Ok(report
@@ -3901,18 +3771,105 @@ mod tests {
         let mut events = Vec::new();
         let options = ThermalIntegrationOptions {
             reaction_enthalpies_j_per_mol: vec![-200_000.0],
-            max_substep_seconds: 5.0,
             ..Default::default()
         };
         let report =
             advance_network_thermally_coupled(&mut vessel, 60.0, &network, &options, &mut events)
                 .unwrap();
-        assert!(report.thermal_substeps >= 1);
         assert!(report.extents[0].1 .0 > 0.0);
         assert!(report.final_temperature_k > cold.temperature.0);
         assert!(events
             .iter()
             .any(|e| matches!(e, crate::ops::Event::TemperatureChanged { .. })));
+    }
+
+    /// A long wait must reach the same depletion as many short ones: the
+    /// integrator's own event handling, not the caller's chunking, has to
+    /// find the moment the limiting reagent runs out.
+    #[test]
+    fn one_long_wait_depletes_the_limiting_reagent_like_many_short_ones() {
+        let start = || {
+            let mut v = vessel_with(
+                &[
+                    ("Fe", 0.018, Phase::Solid),
+                    ("water", 5.5, Phase::Liquid),
+                    ("Cl-", 0.05, Phase::Aqueous),
+                    ("Na+", 0.05, Phase::Aqueous),
+                    ("O2", 0.003, Phase::Gas),
+                ],
+                25.0,
+            );
+            v.thermal_mode =
+                crate::vessel::ThermalMode::Thermostatted(crate::units::Kelvin(298.15));
+            v
+        };
+        for hours in [1.0, 24.0, 72.0, 720.0, 8760.0] {
+            let seconds = hours * 3600.0;
+            let mut whole = start();
+            let report = advance_network(&mut whole, seconds, &NETWORK).unwrap();
+            let mut pieces = start();
+            for _ in 0..200 {
+                advance_network(&mut pieces, seconds / 200.0, &NETWORK).unwrap();
+            }
+            let left = |v: &Vessel| phase_moles(v, "O2", Phase::Gas);
+            assert!(!report.is_empty(), "{hours} h returned no extent");
+            assert!(
+                (left(&whole) - left(&pieces)).abs() < 1e-7,
+                "{hours} h: {} in one wait, {} in 200",
+                left(&whole),
+                left(&pieces)
+            );
+        }
+    }
+
+    /// Feedback between heat and rate is resolved, not stepped over: cutting
+    /// the wait into pieces, which refreshes everything the solve holds
+    /// fixed, must not change the answer.
+    #[test]
+    fn self_heating_does_not_depend_on_how_the_wait_is_cut() {
+        let run = |pieces: usize| {
+            let mut v = vessel_with(
+                &[
+                    ("H2O2", 0.2, Phase::Liquid),
+                    ("water", 5.0, Phase::Liquid),
+                    ("MnO2", 0.002, Phase::Solid),
+                ],
+                25.0,
+            );
+            let network = NETWORK;
+            let options = ThermalIntegrationOptions {
+                reaction_enthalpies_j_per_mol: network
+                    .reactions
+                    .iter()
+                    .map(|r| -crate::reaction_heat::kinetic_heat_released_j(r, 1.0).unwrap_or(0.0))
+                    .collect(),
+                ..ThermalIntegrationOptions::default()
+            };
+            let mut events = Vec::new();
+            for _ in 0..pieces {
+                advance_network_thermally_coupled(
+                    &mut v,
+                    120.0 / pieces as f64,
+                    &network,
+                    &options,
+                    &mut events,
+                )
+                .unwrap();
+            }
+            assert!(events.len() <= pieces, "one wait, one temperature change");
+            (v.temperature.0, phase_moles(&v, "H2O2", Phase::Liquid))
+        };
+        let (whole_t, whole_n) = run(1);
+        let (cut_t, cut_n) = run(40);
+        assert!(whole_t > 299.0, "the case must heat itself: {whole_t}");
+        assert!(
+            (whole_t - cut_t).abs() < 0.05,
+            "{whole_t} K against {cut_t} K"
+        );
+        assert!(
+            (whole_n - cut_n).abs() < 1e-3 * 0.2,
+            "{whole_n} against {cut_n}"
+        );
     }
 
     #[test]
@@ -4289,10 +4246,11 @@ mod tests {
         let cold = yeast_catalase(15.0, 3.0);
         let warm = yeast_catalase(35.0, 3.0);
         let amount = 4e-12;
-        let fresh_active = hydrated_enzyme_amount(&fresh, "catalase", amount);
-        let hydrated_active = hydrated_enzyme_amount(&hydrated, "catalase", amount);
-        let cold_active = hydrated_enzyme_amount(&cold, "catalase", amount);
-        let warm_active = hydrated_enzyme_amount(&warm, "catalase", amount);
+        let fresh_active = hydrated_enzyme_amount(&fresh, fresh.temperature.0, "catalase", amount);
+        let hydrated_active =
+            hydrated_enzyme_amount(&hydrated, hydrated.temperature.0, "catalase", amount);
+        let cold_active = hydrated_enzyme_amount(&cold, cold.temperature.0, "catalase", amount);
+        let warm_active = hydrated_enzyme_amount(&warm, warm.temperature.0, "catalase", amount);
         assert!(fresh_active <= 1e-30, "dry yeast starts inactive");
         assert!(
             hydrated_active > amount * 0.8,
@@ -4791,11 +4749,11 @@ mod tests {
         let v = ferrous(7.352, 1e-6, 0.011);
         // Bicarbonate alone at pH pKa + 1 is a 10:1 pool of 0.011 M; 4.5 mM
         // of acid makes it 5.5:5.5, that is pH = pKa.
-        let ph = ph_after_acid(&v, 7.352, 4.5e-3 * 0.1, 0.1);
+        let ph = ph_after_acid(&v, 298.15, 7.352, 4.5e-3 * 0.1, 0.1);
         assert!((ph - 6.352).abs() < 0.01, "{ph}");
-        assert_eq!(ph_after_acid(&v, 7.352, 0.0, 0.1), 7.352);
+        assert_eq!(ph_after_acid(&v, 298.15, 7.352, 0.0, 0.1), 7.352);
         // Unbuffered: 1 mM of acid is pH 3.
-        let bare = ph_after_acid(&ferrous(7.0, 1e-6, 0.0), 7.0, 1e-4, 0.1);
+        let bare = ph_after_acid(&ferrous(7.0, 1e-6, 0.0), 298.15, 7.0, 1e-4, 0.1);
         assert!((bare - 3.0).abs() < 0.01, "{bare}");
     }
 

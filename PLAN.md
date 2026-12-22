@@ -1326,6 +1326,13 @@ or a dead upstream *plus* an equally good maintained alternative. When we
 extend, we upstream patches where the project is alive and fork visibly
 where it is not.
 
+**Amended 2026-12-22 (owner ruling):** LGPL code may ship in native desktop
+and server builds, where the user can relink it. Strong copyleft (third-party
+GPL/AGPL) and non-commercial terms stay excluded. The two reasons below still
+hold for static wasm and app-store builds, so an LGPL dependency sits behind a
+feature those builds leave off. Where the text below says "LGPL included", read
+it as applying to those two targets.
+
 **The shipping bar, hardened 2026-08-23.** Code that ships — linked into
 any binary, wasm module or app-store build — must be MIT, Apache-2.0,
 BSD-2/3-Clause, Zlib, Unlicense/CC0 or public domain (USGS). **No GPL-family
@@ -1343,7 +1350,8 @@ memory.
 #### Shipping bar, hardened 2026-08-23
 
 Shipped code is **MIT / Apache-2.0 / BSD-2-Clause / BSD-3-Clause / Zlib /
-Unlicense / public-domain only**. No GPL family including LGPL.
+Unlicense / public-domain only**. No GPL family including LGPL (LGPL admitted
+for native builds since 2026-12-22, see the amendment above).
 
 Two reasons:
 
