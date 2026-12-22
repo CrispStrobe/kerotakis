@@ -2379,12 +2379,12 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.2111
+        "temperature_k": 298.2113
       },
       {
         "contents": [
           {
-            "moles": 0.08795837,
+            "moles": 0.08795838,
             "phase": "Liquid",
             "species": "H2O2"
           },
@@ -2394,14 +2394,14 @@
             "species": "KI"
           },
           {
-            "moles": 5.8967756,
+            "moles": 5.89677558,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.395
+        "temperature_k": 298.3954
       }
     ]
   },
@@ -5003,7 +5003,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.1543
+        "temperature_k": 298.1541
       },
       {
         "contents": [
@@ -5020,7 +5020,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.154
+        "temperature_k": 298.1538
       },
       {
         "contents": [
@@ -5037,7 +5037,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.1534
+        "temperature_k": 298.1533
       },
       {
         "contents": [
@@ -5054,7 +5054,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.1523
+        "temperature_k": 298.1522
       }
     ]
   },
@@ -6684,7 +6684,7 @@
     ]
   },
   "rusting": {
-    "event_count": 35,
+    "event_count": 33,
     "events_sample": [
       "v1: +0.0179 mol iron",
       "v1: sealed over 0.500 L of headspace, trapping 0.0204 mol of room air",
@@ -6766,12 +6766,12 @@
             "species": "CO2"
           },
           {
-            "moles": 0.01452033,
+            "moles": 0.01471032,
             "phase": "Solid",
             "species": "Fe"
           },
           {
-            "moles": 0.00169319,
+            "moles": 0.00159819,
             "phase": "Solid",
             "species": "Fe2O3"
           },
@@ -6781,7 +6781,7 @@
             "species": "N2"
           },
           {
-            "moles": 0.00174177,
+            "moles": 0.00188427,
             "phase": "Gas",
             "species": "O2"
           },
@@ -6793,7 +6793,7 @@
         ],
         "headspace": "Sealed { volume: Liters(0.5) }",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.2033
       },
       {
         "contents": [
@@ -6803,12 +6803,12 @@
             "species": "CO2"
           },
           {
-            "moles": 0.01452162,
+            "moles": 0.01471032,
             "phase": "Solid",
             "species": "Fe"
           },
           {
-            "moles": 0.00169254,
+            "moles": 0.00159819,
             "phase": "Solid",
             "species": "Fe2O3"
           },
@@ -6823,7 +6823,7 @@
             "species": "NaCl"
           },
           {
-            "moles": 0.00174274,
+            "moles": 0.00188427,
             "phase": "Gas",
             "species": "O2"
           },
@@ -6835,7 +6835,7 @@
         ],
         "headspace": "Sealed { volume: Liters(0.5) }",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.2033
       }
     ]
   },

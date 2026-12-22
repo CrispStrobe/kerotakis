@@ -32,6 +32,9 @@ pub struct ClockContext {
     /// Reactions owned by a configured higher-fidelity engine for this same
     /// interval. Curated kinetics must never mutate them a second time.
     pub excluded_kinetic_reactions: Vec<String>,
+    /// Set by the kinetics clock when it exchanged heat with the room itself.
+    /// The ambient clock then owns only the rest of the interval.
+    pub room_heat_booked: std::cell::Cell<Option<crate::kinetics::RoomHeat>>,
 }
 
 /// One slow engine. `advance` moves the vessel by `seconds` and appends
@@ -402,13 +405,16 @@ impl Clock for CuratedKineticsClock {
         let oxygen_before = vessel.moles_of(&oxygen).0;
         let mut oxygen_drawn = 0.0;
         let mut oxygen_change = 0.0;
-        for (reaction, moles) in crate::kinetics::advance_with_context_thermally_coupled_excluding(
-            vessel,
-            seconds,
-            ctx.kinetic,
-            &ctx.excluded_kinetic_reactions,
-            events,
-        )? {
+        let (advanced, room_heat) =
+            crate::kinetics::advance_with_context_thermally_coupled_excluding(
+                vessel,
+                seconds,
+                ctx.kinetic,
+                &ctx.excluded_kinetic_reactions,
+                events,
+            )?;
+        ctx.room_heat_booked.set(room_heat);
+        for (reaction, moles) in advanced {
             let oxygen_term: f64 = reaction
                 .stoichiometry
                 .iter()
@@ -1078,7 +1084,7 @@ fn ambient_thermal_mass_between(vessel: &Vessel, to: f64) -> f64 {
 /// transition temperature takes every joule as latent heat and does not
 /// move the thermometer at all — which is the whole reason dry ice in a
 /// beaker is not simply a beaker that warms up.
-fn crosses_a_paid_transition(vessel: &Vessel, from: f64, room: f64) -> bool {
+pub(crate) fn crosses_a_paid_transition(vessel: &Vessel, from: f64, room: f64) -> bool {
     let (lo, hi) = if from <= room {
         (from, room)
     } else {
@@ -1647,9 +1653,15 @@ impl Clock for AmbientClock {
         &self,
         vessel: &mut Vessel,
         seconds: f64,
-        _ctx: &ClockContext,
+        ctx: &ClockContext,
         events: &mut Vec<Event>,
     ) -> Result<(), IntegrationError> {
+        // Another clock may have heated the vessel since (a flame, a decay);
+        // then the whole interval is the room's again.
+        let seconds = match ctx.room_heat_booked.get() {
+            Some(booked) if vessel.temperature.0 == booked.left_at_k => seconds - booked.seconds,
+            _ => seconds,
+        };
         if seconds <= 0.0 {
             return Ok(());
         }

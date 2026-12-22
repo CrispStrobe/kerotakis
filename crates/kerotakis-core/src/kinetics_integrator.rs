@@ -8,7 +8,10 @@
 use std::collections::BTreeSet;
 use std::ops::{Index, IndexMut};
 
-use diffsol::{NalgebraLU, NalgebraMat, OdeBuilder, OdeSolverMethod, OdeSolverStopReason};
+use diffsol::{
+    DenseMatrix, MatrixCommon, NalgebraLU, NalgebraMat, OdeBuilder, OdeSolverMethod,
+    OdeSolverStopReason,
+};
 
 use super::{
     acid_released_per_extent, apply_coupled_extents, dissolved_oxygen_molar, is_oxygen_gas, log_kw,
@@ -19,6 +22,9 @@ use super::{
 
 const DEPLETION_EVENT: f64 = DEPLETED * 10.0;
 const MAX_EVENT_RESTARTS: usize = 128;
+/// Absolute tolerance on the heat the room takes, J: a microkelvin or less in
+/// a millilitre of water.
+const ROOM_HEAT_TOLERANCE_J: f64 = 1e-6;
 
 /// Accuracy controls for the stiff reaction-network integrator.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -60,6 +66,12 @@ pub struct IntegrationStatistics {
 pub struct IntegrationReport<'a> {
     pub extents: Vec<(&'a KineticReaction<'a>, Moles)>,
     pub statistics: IntegrationStatistics,
+    /// Lowest and highest temperature of the contents on the way, K.
+    pub temperature_range_k: (f64, f64),
+    /// Seconds for which heat exchange with the room is already booked.
+    pub room_seconds: f64,
+    /// Heat the room took in those seconds, J.
+    pub room_joules: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -86,6 +98,9 @@ struct ExtentSystem<'a> {
     /// Signed enthalpy per extent, J/mol, for each reaction; empty when the
     /// temperature is held (a thermostat, or a caller that books heat itself).
     enthalpies: &'a [f64],
+    /// Heat conductance to the room, W/K. When positive, one state follows
+    /// the extents: the joules the room has taken so far.
+    room_w_per_k: f64,
 }
 
 /// The species a network both produces and consumes in its forward
@@ -143,6 +158,22 @@ fn solution_species_moles(vessel: &Vessel, species: &str) -> f64 {
 }
 
 impl<'a> ExtentSystem<'a> {
+    /// Number of states: the extents, and the room's heat if it takes any.
+    fn states(&self) -> usize {
+        self.reactions.len() + usize::from(self.room_w_per_k > 0.0)
+    }
+
+    fn taken_by_room<X>(&self, states: &X) -> f64
+    where
+        X: Index<usize, Output = f64>,
+    {
+        if self.room_w_per_k > 0.0 {
+            states[self.reactions.len()]
+        } else {
+            0.0
+        }
+    }
+
     /// The temperature the contents reach once these extents have released
     /// their heat into them.
     fn temperature<X>(&self, extents: &X) -> f64
@@ -155,7 +186,8 @@ impl<'a> ExtentSystem<'a> {
             .iter()
             .enumerate()
             .map(|(index, enthalpy)| -enthalpy * extents[index])
-            .sum();
+            .sum::<f64>()
+            - self.taken_by_room(extents);
         if joules == 0.0 {
             return start;
         }
@@ -426,7 +458,12 @@ impl<'a> ExtentSystem<'a> {
         X: Index<usize, Output = f64>,
         Y: IndexMut<usize, Output = f64>,
     {
-        self.rhs_at(extents, self.temperature(extents), output);
+        let temperature_k = self.temperature(extents);
+        self.rhs_at(extents, temperature_k, output);
+        if self.room_w_per_k > 0.0 {
+            output[self.reactions.len()] =
+                self.room_w_per_k * (temperature_k - crate::clock::ROOM_TEMPERATURE.0);
+        }
     }
 
     /// The rates at a temperature given separately from the extents.
@@ -461,8 +498,9 @@ impl<'a> ExtentSystem<'a> {
     where
         X: Index<usize, Output = f64>,
     {
-        let mut values = vec![0.0; self.reactions.len()];
+        let mut values = vec![0.0; self.states()];
         self.rhs(extents, &mut values);
+        values.truncate(self.reactions.len());
         values
     }
 
@@ -521,9 +559,11 @@ impl<'a> ExtentSystem<'a> {
         Y: IndexMut<usize, Output = f64>,
     {
         let n = self.reactions.len();
-        let v_norm = (0..n).map(|i| vector[i].abs()).fold(0.0, f64::max);
+        let v_norm = (0..self.states())
+            .map(|i| vector[i].abs())
+            .fold(0.0, f64::max);
         if v_norm == 0.0 || !v_norm.is_finite() {
-            for i in 0..n {
+            for i in 0..self.states() {
                 output[i] = 0.0;
             }
             return;
@@ -560,8 +600,16 @@ impl<'a> ExtentSystem<'a> {
             .iter()
             .enumerate()
             .map(|(i, enthalpy)| -enthalpy * vector[i])
-            .sum();
+            .sum::<f64>()
+            - self.taken_by_room(vector);
         let capacity = self.vessel.heat_capacity_at(temperature_k);
+        if self.room_w_per_k > 0.0 {
+            output[n] = if capacity > 0.0 {
+                self.room_w_per_k * joules / capacity
+            } else {
+                0.0
+            };
+        }
         if joules != 0.0 && capacity > 0.0 {
             let probe_k = temperature_k * f64::EPSILON.sqrt();
             let warmer = rates_at(&here, temperature_k + probe_k);
@@ -653,11 +701,15 @@ pub fn advance_network_with_context_and_options<'a>(
     options: IntegrationOptions,
     context: KineticContext,
 ) -> Result<IntegrationReport<'a>, IntegrationError> {
-    advance_network_with_heats(vessel, seconds, network, options, context, &[])
+    advance_network_with_heats(vessel, seconds, network, options, context, &[], 0.0)
 }
 
 /// As [`advance_network_with_context_and_options`], with each reaction's
-/// enthalpy changing the temperature inside the solve and in the vessel.
+/// enthalpy changing the temperature inside the solve and in the vessel, and
+/// the room exchanging heat with it at `room_w_per_k` (zero for none).
+///
+/// The exchange stops with the last reaction; `room_seconds` says when, and
+/// the rest of the interval is the caller's.
 pub(super) fn advance_network_with_heats<'a>(
     vessel: &mut Vessel,
     seconds: f64,
@@ -665,6 +717,7 @@ pub(super) fn advance_network_with_heats<'a>(
     options: IntegrationOptions,
     context: KineticContext,
     enthalpies: &[f64],
+    room_w_per_k: f64,
 ) -> Result<IntegrationReport<'a>, IntegrationError> {
     if !seconds.is_finite() || seconds < 0.0 {
         return Err(IntegrationError::InvalidDuration(seconds));
@@ -674,15 +727,21 @@ pub(super) fn advance_network_with_heats<'a>(
         return Ok(IntegrationReport {
             extents: Vec::new(),
             statistics: IntegrationStatistics::default(),
+            temperature_range_k: (vessel.temperature.0, vessel.temperature.0),
+            room_seconds: 0.0,
+            room_joules: 0.0,
         });
     }
 
+    let mut room_joules = 0.0;
+    let mut range = (vessel.temperature.0, vessel.temperature.0);
+    let states = network.reactions.len() + usize::from(room_w_per_k > 0.0);
     let mut elapsed = 0.0;
     let mut totals = vec![0.0; network.reactions.len()];
     let mut statistics = IntegrationStatistics::default();
     let intermediates = intermediate_keys(network.reactions);
     // OPT-5: hoist allocations outside the event-restart loop
-    let zero = vec![0.0; network.reactions.len()];
+    let zero = vec![0.0; states];
     let mut deltas_buf: Vec<(&str, Phase, f64)> = Vec::new();
     let mut proposed_buf = vec![0.0; network.reactions.len()];
 
@@ -704,6 +763,7 @@ pub(super) fn advance_network_with_heats<'a>(
             context,
             intermediates: &intermediates,
             enthalpies,
+            room_w_per_k,
         };
         if system
             .rhs_values(&zero)
@@ -725,10 +785,17 @@ pub(super) fn advance_network_with_heats<'a>(
         let problem = OdeBuilder::<NalgebraMat<f64>>::new()
             .h0(initial_step)
             .rtol(options.relative_tolerance)
-            .atol(vec![
-                options.absolute_tolerance_moles;
-                network.reactions.len()
-            ])
+            .atol(
+                (0..states)
+                    .map(|index| {
+                        if index < network.reactions.len() {
+                            options.absolute_tolerance_moles
+                        } else {
+                            ROOM_HEAT_TOLERANCE_J
+                        }
+                    })
+                    .collect::<Vec<_>>(),
+            )
             .rhs_implicit(
                 move |x, _parameters, _time, output| rhs_system.rhs(x, output),
                 move |x, _parameters, _time, vector, output| {
@@ -749,11 +816,11 @@ pub(super) fn advance_network_with_heats<'a>(
             )
             .init(
                 |_parameters, _time, output| {
-                    for index in 0..network.reactions.len() {
+                    for index in 0..states {
                         output[index] = 0.0;
                     }
                 },
-                network.reactions.len(),
+                states,
             )
             .build()
             .map_err(|error| IntegrationError::Solver {
@@ -789,7 +856,14 @@ pub(super) fn advance_network_with_heats<'a>(
         // it crosses in several. Only a solve that made no progress at all
         // is a real failure, and it is reported as one.
         let (stop_reason, failure) = match solver.solve(remaining) {
-            Ok((_, _, reason)) => (reason, None),
+            Ok((path, _, reason)) => {
+                for column in 0..path.ncols() {
+                    let state = path.column(column);
+                    let k = system.temperature(&state);
+                    range = (range.0.min(k), range.1.max(k));
+                }
+                (reason, None)
+            }
             Err(error) => (OdeSolverStopReason::InternalTimestep, Some(error)),
         };
         let solver_statistics = solver.get_statistics();
@@ -801,7 +875,12 @@ pub(super) fn advance_network_with_heats<'a>(
         for (slot, index) in proposed_buf.iter_mut().zip(0..) {
             *slot = solver.state().y[index];
         }
-        if proposed_buf.iter().any(|extent| !extent.is_finite()) {
+        let taken_by_room = if room_w_per_k > 0.0 {
+            solver.state().y[network.reactions.len()]
+        } else {
+            0.0
+        };
+        if !taken_by_room.is_finite() || proposed_buf.iter().any(|extent| !extent.is_finite()) {
             return Err(IntegrationError::Solver {
                 network: network.id.to_string(),
                 detail: "solver returned a non-finite reaction extent".to_string(),
@@ -835,11 +914,14 @@ pub(super) fn advance_network_with_heats<'a>(
             .iter()
             .zip(proposed_buf.iter())
             .map(|(enthalpy, extent)| -enthalpy * extent * accepted_fraction)
-            .sum();
+            .sum::<f64>()
+            - taken_by_room;
+        room_joules += taken_by_room;
         if joules != 0.0 {
             let next = vessel.temperature_after(joules);
             if next.is_finite() && next > 0.0 {
                 vessel.temperature = crate::units::Kelvin(next);
+                range = (range.0.min(next), range.1.max(next));
             }
         }
 
@@ -884,6 +966,9 @@ pub(super) fn advance_network_with_heats<'a>(
     Ok(IntegrationReport {
         extents,
         statistics,
+        temperature_range_k: range,
+        room_seconds: if room_w_per_k > 0.0 { elapsed } else { 0.0 },
+        room_joules,
     })
 }
 
@@ -911,6 +996,7 @@ pub fn extent_rhs(
         context: KineticContext::default(),
         intermediates: &intermediates,
         enthalpies: &[],
+        room_w_per_k: 0.0,
     };
     let ext_vec: Vec<f64> = extents.to_vec();
     let mut out_vec = output.to_vec();
@@ -945,6 +1031,7 @@ pub fn amount_at_extents(
         context: KineticContext::default(),
         intermediates: &intermediates,
         enthalpies: &[],
+        room_w_per_k: 0.0,
     };
     let ext_vec: Vec<f64> = extents.to_vec();
     system.amount(&ext_vec, species, phase)
@@ -992,6 +1079,7 @@ mod tests {
             context: KineticContext::default(),
             intermediates: &intermediates,
             enthalpies: &enthalpies,
+            room_w_per_k: 0.0,
         };
         let rate = |x: f64| {
             let mut extents = vec![0.0; n];
@@ -1037,6 +1125,7 @@ mod tests {
                 context: KineticContext::default(),
                 intermediates: &intermediates,
                 enthalpies: &[],
+                room_w_per_k: 0.0,
             };
             drop_noise_extents(&system, 1e-12, &mut extents);
             assert_eq!(extents[absent], 0.0);

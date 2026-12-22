@@ -3571,6 +3571,22 @@ pub struct ThermalIntegrationOptions {
     pub reaction_enthalpies_j_per_mol: Vec<f64>,
     /// Mechanical context supplied to the kinetic interval.
     pub context: KineticContext,
+    /// Heat conductance to the room, W/K; zero keeps all heat in the vessel.
+    pub room_w_per_k: f64,
+}
+
+/// What each curated reaction advanced by.
+pub type CuratedExtents = Vec<(&'static KineticReaction<'static>, Moles)>;
+
+/// Heat exchange with the room that a kinetic solve has already booked.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RoomHeat {
+    /// How much of the interval it covers.
+    pub seconds: f64,
+    /// Heat the room took, J; negative when it gave.
+    pub joules: f64,
+    /// The temperature the contents were left at, K.
+    pub left_at_k: f64,
 }
 
 /// Result of a thermally coupled batch integration.
@@ -3579,20 +3595,26 @@ pub struct ThermalIntegrationReport<'a> {
     pub extents: Vec<(&'a KineticReaction<'a>, Moles)>,
     pub statistics: IntegrationStatistics,
     pub final_temperature_k: f64,
+    /// Lowest and highest temperature on the way, K.
+    pub temperature_range_k: (f64, f64),
+    /// Seconds for which heat exchange with the room is already booked.
+    pub room_seconds: f64,
+    /// Heat the room took in those seconds, J.
+    pub room_joules: f64,
 }
 
 /// Integrate a reaction network whose own heat changes the temperature its
 /// rates depend on.
 ///
-/// No heat leaves the vessel during the interval, so its temperature is a
-/// function of the reaction extents: the reaction heat released so far, put
-/// into the contents. The implicit solver evaluates every rate at that
+/// The temperature follows from the reaction heat released so far and, with
+/// `room_w_per_k`, the heat the room has taken by then. The implicit solver evaluates every rate at that
 /// temperature, which makes this one simultaneous solve under the solver's
 /// own error control. There is no thermal substep to choose.
 ///
 /// Within one solve the heat capacity is that of the contents it started
 /// with; it is refreshed whenever a reagent runs out and the solve restarts.
-/// Heat exchange with the room is the ambient clock's business.
+/// Phase changes on the way are not part of it: see
+/// [`advance_with_context_thermally_coupled_excluding`].
 pub fn advance_network_thermally_coupled<'a>(
     vessel: &mut Vessel,
     seconds: f64,
@@ -3621,18 +3643,45 @@ pub fn advance_network_thermally_coupled<'a>(
         options.integration,
         options.context,
         enthalpies,
+        options.room_w_per_k,
     )?;
-    if (vessel.temperature.0 - started_at.0).abs() > 1e-9 {
-        events.push(crate::ops::Event::TemperatureChanged {
-            vessel: vessel.id,
-            from: started_at,
-            to: vessel.temperature,
-        });
+    // A beaker that warmed and cooled again within the interval says both.
+    let (low, high) = report.temperature_range_k;
+    let ends = (started_at.0, vessel.temperature.0);
+    // The solver's temperature uses a mean heat capacity, the committed one the
+    // exact integral; a smaller excursion than this may be that difference.
+    const TURN_K: f64 = 0.1;
+    let turn = if report.room_seconds == 0.0 {
+        None
+    } else if high > ends.0.max(ends.1) + TURN_K {
+        Some(high)
+    } else if low < ends.0.min(ends.1) - TURN_K {
+        Some(low)
+    } else {
+        None
+    };
+    let mut from = started_at;
+    for to in turn
+        .map(crate::units::Kelvin)
+        .into_iter()
+        .chain([vessel.temperature])
+    {
+        if (to.0 - from.0).abs() > 1e-9 {
+            events.push(crate::ops::Event::TemperatureChanged {
+                vessel: vessel.id,
+                from,
+                to,
+            });
+        }
+        from = to;
     }
     Ok(ThermalIntegrationReport {
         extents: report.extents,
         statistics: report.statistics,
         final_temperature_k: vessel.temperature.0,
+        temperature_range_k: report.temperature_range_k,
+        room_seconds: report.room_seconds,
+        room_joules: report.room_joules,
     })
 }
 
@@ -3641,13 +3690,19 @@ pub fn advance_network_thermally_coupled<'a>(
 /// interval. Reactions without a `reaction_heat::KINETIC_HEATS` row carry
 /// zero explicit heat here; their existing post-integration narration still
 /// reports an unpriced heat boundary where applicable.
+///
+/// The room takes heat inside the same solve, unless the vessel passes a
+/// melting or boiling point on the way: latent heat is the ambient clock's to
+/// pay, so then the interval is solved without the room, as a second attempt
+/// from the same start. The second value returned is what the room has already
+/// taken, if it took part.
 pub fn advance_with_context_thermally_coupled_excluding(
     vessel: &mut Vessel,
     seconds: f64,
     context: KineticContext,
     excluded_reaction_ids: &[String],
     events: &mut Vec<crate::ops::Event>,
-) -> Result<Vec<(&'static KineticReaction<'static>, Moles)>, IntegrationError> {
+) -> Result<(CuratedExtents, Option<RoomHeat>), IntegrationError> {
     let override_reactions = overridden_reactions();
     let owned: Vec<KineticReaction<'static>>;
     let network = if override_reactions.is_some() || !excluded_reaction_ids.is_empty() {
@@ -3676,13 +3731,45 @@ pub fn advance_with_context_thermally_coupled_excluding(
             }
         })
         .collect();
-    let options = ThermalIntegrationOptions {
+    let room = crate::clock::ROOM_TEMPERATURE.0;
+    let start = vessel.temperature.0;
+    let room_w_per_k = if adiabatic
+        && vessel.heat_capacity() > 0.0
+        && !crate::clock::crosses_a_paid_transition(vessel, start, room)
+    {
+        crate::clock::ambient_conductance_w_per_k(&vessel.label)
+    } else {
+        0.0
+    };
+    let mut options = ThermalIntegrationOptions {
         reaction_enthalpies_j_per_mol: enthalpies,
         context,
         integration: IntegrationOptions::default(),
+        room_w_per_k,
     };
-    let report = advance_network_thermally_coupled(vessel, seconds, &network, &options, events)?;
-    Ok(report
+    let mut trial = vessel.clone();
+    let mut told = Vec::new();
+    let mut report =
+        advance_network_thermally_coupled(&mut trial, seconds, &network, &options, &mut told)?;
+    let (low, high) = report.temperature_range_k;
+    if report.room_seconds > 0.0
+        && (crate::clock::crosses_a_paid_transition(vessel, low, high)
+            || crate::clock::crosses_a_paid_transition(&trial, low, high))
+    {
+        options.room_w_per_k = 0.0;
+        trial = vessel.clone();
+        told.clear();
+        report =
+            advance_network_thermally_coupled(&mut trial, seconds, &network, &options, &mut told)?;
+    }
+    *vessel = trial;
+    events.append(&mut told);
+    let booked = (report.room_seconds > 0.0).then_some(RoomHeat {
+        seconds: report.room_seconds,
+        joules: report.room_joules,
+        left_at_k: vessel.temperature.0,
+    });
+    let extents = report
         .extents
         .into_iter()
         .map(|(reaction, amount)| {
@@ -3691,7 +3778,8 @@ pub fn advance_with_context_thermally_coupled_excluding(
                 amount,
             )
         })
-        .collect())
+        .collect();
+    Ok((extents, booked))
 }
 
 // ──────────────────────────────────────────────────────────────────────

@@ -27,11 +27,17 @@ fn context(exclude_peroxide: bool) -> ClockContext {
     }
 }
 fn advance(v: &mut Vessel, seconds: f64, excluded: bool) -> Vec<Event> {
+    advance_with_room(v, seconds, excluded).0
+}
+/// The events, and the heat the room took meanwhile, J.
+fn advance_with_room(v: &mut Vessel, seconds: f64, excluded: bool) -> (Vec<Event>, f64) {
     let mut events = Vec::new();
+    let context = context(excluded);
     CuratedKineticsClock
-        .advance(v, seconds, &context(excluded), &mut events)
+        .advance(v, seconds, &context, &mut events)
         .unwrap();
-    events
+    let room = context.room_heat_booked.get().map_or(0.0, |h| h.joules);
+    (events, room)
 }
 fn heat(events: &[Event]) -> f64 {
     events
@@ -171,10 +177,11 @@ fn second_loading_preserves_the_reference_heat_basis() {
 fn adiabatic_peroxide_heat_matches_independent_sensible_energy() {
     let mut v = vessel(0.01, 0.001, ThermalMode::Adiabatic);
     let before = v.clone();
-    let events = advance(&mut v, 5.0, false);
+    let (events, room) = advance_with_room(&mut v, 5.0, false);
     let q = check_conversion(&before, &v, &events);
     assert!(v.temperature.0 > before.temperature.0);
-    assert!((independent_sensible(&v, before.temperature.0) - q).abs() < 1e-5);
+    assert!(room > 0.0 && room < 0.01 * q, "{room} J of {q} J");
+    assert!((independent_sensible(&v, before.temperature.0) + room - q).abs() < 1e-5);
 }
 #[test]
 fn excluded_peroxide_path_produces_no_material_or_heat() {

@@ -1345,6 +1345,11 @@ fn carbonic_acid_thermal_degas(vessel: &mut Vessel, events: &mut Vec<Event>) -> 
     if vessel.temperature.0 < 333.15 || !has_liquid_water(vessel) {
         return false;
     }
+    // Over a closed headspace the aqueous solver shares the gas between the
+    // liquid and the space above it.
+    if vessel.headspace != crate::vessel::Headspace::Open {
+        return false;
+    }
     let neutral = dissolved(vessel, "CO2(aq)") + dissolved(vessel, "H2CO3");
     let bicarbonate = dissolved(vessel, "HCO3-");
     let carbonate = dissolved(vessel, "CO3-2");
@@ -1370,7 +1375,9 @@ fn carbonic_acid_thermal_degas(vessel: &mut Vessel, events: &mut Vec<Event>) -> 
     }
     let heat_share = ((vessel.temperature.0 - 333.15) / 40.0).clamp(0.15, 0.90);
     let release = (carbon * heat_share).min(carbon * 0.90);
-    if release <= TRACE {
+    // The micromole or less that plain water takes from room air is the
+    // aqueous solver's to keep: nobody sees it leave.
+    if release < crate::OBSERVABLE_MOLES {
         return false;
     }
     // Release neutral carbon species as CO2; if the source is bicarbonate,

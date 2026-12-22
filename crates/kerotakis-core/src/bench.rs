@@ -8624,6 +8624,7 @@ fn advance_vessel_time(
             settle_under_gravity,
             kinetic: kinetic_context,
             excluded_kinetic_reactions: Vec::new(),
+            ..Default::default()
         },
         events,
     )?;

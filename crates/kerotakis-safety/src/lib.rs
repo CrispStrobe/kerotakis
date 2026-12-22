@@ -195,6 +195,9 @@ pub fn hazard_assessment(species_key: &str) -> (Vec<&'static str>, bool) {
                 HandlingHazard::Carcinogen => "carcinogen",
             }),
     );
+    // Two groups can carry the same label; the shelf shows it once.
+    let mut seen = std::collections::BTreeSet::new();
+    labels.retain(|label| seen.insert(*label));
     (labels, assessed)
 }
 

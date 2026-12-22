@@ -34,6 +34,15 @@ left the sheet at pH 2, and acid on a fluoride gave no warning. The fluoride rul
 asks the solved pH how much hydrogen fluoride there is: our first version, a list of
 acids, warned about ammonium fluoride and missed citric acid.
 
+The gate's rusting test then failed for a good reason. The beaker kept all its
+reaction heat for the whole wait and only then cooled, so 2 g of iron in 20 mL of
+water reached 63 °C. The room now takes its heat inside the same solve: the peak is
+28 °C, and one hour gives the same rust as six times ten minutes.
+
+`main` had drifted from its recorded coverage on 16 questions before this change.
+Four of those were noise: hot plain water announced the micromole of carbon dioxide
+it had taken from the air, up to six times. The rest are recorded as they are.
+
 ## 2026-09-18
 
 **The welded prose really ends: the ionic drawer's source line (owner's

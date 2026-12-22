@@ -3336,8 +3336,13 @@ listed for one experiment.
       dissolves to 18 g/100 mL at 22 °C, and about 15 g is right. Scope: set the
       phase's target from the sourced curve, evaluated in the same activity model.
       Closes: `dichromate-saturated-after-warming`, `boric-acid-saturation-looked`.
-- [ ] **Splitting a wait must not change it.** Potassium chloride left for 24 h and
-      for 4 times 6 h differ. Done: equal within the integrator's tolerance.
+- [ ] **Splitting a wait must not change it.** Reaction heat and cooling now share
+      one solve. Two cases are left. A mixture that boils on the way (0.3 mol of
+      peroxide on manganese dioxide in 20 mL) still releases all its heat first:
+      276 °C in one wait. And 5 g of potassium chloride in 50 mL left for 24 h
+      reads pH 6.95, but 5.75 in four waits of 6 h, because the carbon dioxide
+      taken from the air in the first interval is not booked. Done: equal within
+      the integrator's tolerance, and no open water above its boiling point.
 - [ ] **Changing database must not move the pH backwards.** Adding acid to
       concentrated potassium carbonate raises the pH where the route changes from
       pitzer to minteq.v4. Done: pH falls monotonically over the switch.
