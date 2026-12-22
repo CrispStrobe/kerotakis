@@ -286,7 +286,7 @@
       },
       {
         "boiling-k": "373.15",
-        "temperature-k": "298.15",
+        "temperature-k": "298.20",
         "vessel-id": "2",
         "label": "beaker v3: The liquid is brown and cloudy, the iron turns reddish-brown in places where it rusts, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
         "liquids": [
@@ -298,12 +298,12 @@
         ],
         "solids": [
           {
-            "moles": "0.014719",
+            "moles": "0.014710",
             "species": "Fe",
             "srgb": "120,120,125"
           },
           {
-            "moles": "0.001594",
+            "moles": "0.001598",
             "species": "Fe2O3",
             "srgb": "145,66,54"
           }
@@ -312,13 +312,13 @@
           {
             "kind": "corrosion-readout persistent-readout",
             "text": "Fe · metal in oxide 18%",
-            "corroded-fraction": "0.1780"
+            "corroded-fraction": "0.1785"
           }
         ]
       },
       {
         "boiling-k": "376.70",
-        "temperature-k": "298.15",
+        "temperature-k": "298.16",
         "vessel-id": "3",
         "label": "beaker v4: The liquid is brown and cloudy, the iron turns reddish-brown in places where it rusts, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 32% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
         "liquids": [
@@ -330,12 +330,12 @@
         ],
         "solids": [
           {
-            "moles": "0.012239",
+            "moles": "0.012232",
             "species": "Fe",
             "srgb": "120,120,125"
           },
           {
-            "moles": "0.002834",
+            "moles": "0.002837",
             "species": "Fe2O3",
             "srgb": "145,66,54"
           }
@@ -344,7 +344,7 @@
           {
             "kind": "corrosion-readout persistent-readout",
             "text": "Fe · metal in oxide 32%",
-            "corroded-fraction": "0.3165"
+            "corroded-fraction": "0.3169"
           }
         ]
       }
