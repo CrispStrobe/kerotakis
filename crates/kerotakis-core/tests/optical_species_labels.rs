@@ -162,12 +162,12 @@ fn scene_name_map_covers_both_gap_kinds_and_omits_unknown_native_ids() {
         ionic_strength: 0.0,
         species: vec![
             SpeciesDetail {
-                name: "CuSO4".into(),
+                name: "Fe3O4".into(),
                 molality: 0.001,
                 activity: 0.001,
             },
             SpeciesDetail {
-                name: "CuCO3".into(),
+                name: "Fe3(PO4)2".into(),
                 molality: 0.001,
                 activity: 0.001,
             },
@@ -183,14 +183,17 @@ fn scene_name_map_covers_both_gap_kinds_and_omits_unknown_native_ids() {
         serde_json::json!(["methyl_orange"])
     );
     let spectral = liquid["spectral_gaps"].as_array().unwrap();
-    assert!(spectral.contains(&serde_json::json!("CuSO4")));
-    assert!(spectral.contains(&serde_json::json!("CuCO3")));
-    assert_eq!(liquid["optical_species_names"]["CuSO4"], "copper sulfate");
+    assert!(spectral.contains(&serde_json::json!("Fe3O4")));
+    assert!(spectral.contains(&serde_json::json!("Fe3(PO4)2")));
+    assert_eq!(
+        liquid["optical_species_names"]["Fe3O4"],
+        "iron(II,III) oxide (magnetite)"
+    );
     assert_eq!(
         liquid["optical_species_names"]["methyl_orange"],
         "methyl orange"
     );
-    assert!(liquid["optical_species_names"].get("CuCO3").is_none());
+    assert!(liquid["optical_species_names"].get("Fe3(PO4)2").is_none());
     assert_eq!(
         liquid["optical_species_names"].as_object().unwrap().len(),
         2
