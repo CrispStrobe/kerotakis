@@ -1,4 +1,4 @@
-//! Bounded apparatus observations for the C1000 glassware: inverted and
+//! Bounded apparatus observations for the corpus A glassware: inverted and
 //! angled tubes held by air pressure, a siphon, a liquid-column thermometer,
 //! gas-collection tubes over water, dense-gas layers, a candle jar and a
 //! stoichiometric stopper warning. These are geometry/state statements over

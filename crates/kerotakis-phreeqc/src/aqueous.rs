@@ -13126,7 +13126,7 @@ mod gas_component_projection_tests {
         )
     }
 
-    /// Silver nitrate + ammonia in an open beaker (C3000 exp113): the
+    /// Silver nitrate + ammonia in an open beaker (corpus C): the
     /// ammonia film parcel is spent from N(-3) while nitrate's N(5) is an
     /// independent, unchanged owner. Two valences of one element must not
     /// by themselves refuse the certified projection (they did after the

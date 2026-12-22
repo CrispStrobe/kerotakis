@@ -125,8 +125,7 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
     let volume = vessel.liquid_volume().0;
     let reducer = reducer_fraction(vessel);
 
-    // Free-surface dome on an overfilled pure-water beaker (C1000
-    // E041/E042); a salt or solvent load changes the volume and the lesson
+    // Free-surface dome on an overfilled pure-water beaker (corpus A); a salt or solvent load changes the volume and the lesson
     // beakers do not claim this observation.
     let only_water_solutes = vessel.contents.iter().all(|p| p.species.0 == "water");
     let dome_allowed = only_water_solutes || reducer > 0.05;

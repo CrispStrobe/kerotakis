@@ -456,7 +456,7 @@ pub const KOPP_OTHER: f64 = 25.9;
 /// heat capacity of zero on this bench, because a solution's heat capacity
 /// is its water's; once the water has gone that convention leaves real
 /// grams of residue weighing nothing thermally, and any heat put into the
-/// vessel read as millions of degrees (C1 E292). Kopp's rule is additive,
+/// vessel read as millions of degrees. Kopp's rule is additive,
 /// so the estimate for a set of ions does not depend on which salts they
 /// would pair into — the one thing `dryness` declines to guess. The
 /// charge is ignored: an ion's atoms are the residue's atoms.

@@ -1,4 +1,4 @@
-//! Bounded C2000 household/food material chemistry and functional roles.
+//! Bounded corpus B household/food material chemistry and functional roles.
 //!
 //! Everything here reads vessel composition, phases, temperature and declared
 //! material roles. No rule names an experiment or a script, and no rule

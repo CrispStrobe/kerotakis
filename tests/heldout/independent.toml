@@ -1,0 +1,3572 @@
+# See README.md. Written and measured by a grader who wrote none of the models.
+# Expectations were fixed before the first run. Same schema as cases.toml.
+
+[[case]]
+id = "titrate-potash-into-nitric"
+status = "holds"
+why = "5 mmol of acid needs 50 mL of 0.1 M alkali, whatever the strong acid is."
+script = """
+add v1 water 100mL
+add v1 HNO3 0.005mol
+titrate v1 KOH 0.1M 1mL until ph 7 max 80
+"""
+[[case.amount]]
+species = "K+"
+min = 0.00485
+max = 0.00515
+
+[[case]]
+id = "titrate-vinegar-with-potash"
+status = "holds"
+why = "Equivalence depends on moles, not on acid strength: 5 mmol of weak acid needs 5 mmol of base to pass pH 8."
+script = """
+add v1 water 100mL
+add v1 CH3COOH 0.005mol
+titrate v1 KOH 0.1M 1mL until ph 8 max 80
+"""
+[[case.amount]]
+species = "K+"
+min = 0.00485
+max = 0.00515
+
+[[case]]
+id = "silver-bromide-from-potassium-bromide"
+status = "holds"
+why = "Silver bromide precipitates in full whichever soluble bromide supplies it."
+script = """
+add v1 water 100mL
+add v1 KBr 0.01mol
+add v1 AgNO3 0.004mol
+"""
+[[case.amount]]
+species = "AgBr"
+min = 0.00396
+max = 0.00404
+
+[[case]]
+id = "silver-iodide-from-potassium-iodide"
+status = "holds"
+why = "Silver iodide is far less soluble than silver chloride and precipitates in full."
+script = """
+add v1 water 100mL
+add v1 KI 0.01mol
+add v1 AgNO3 0.004mol
+"""
+[[case.amount]]
+species = "AgI"
+min = 0.00396
+max = 0.00404
+
+[[case]]
+id = "silver-chloride-limiting-chloride"
+status = "holds"
+why = "With chloride limiting, the precipitate equals the chloride and the excess silver stays dissolved."
+script = """
+add v1 water 100mL
+add v1 KCl 0.002mol
+add v1 AgNO3 0.005mol
+"""
+[[case.amount]]
+species = "AgCl"
+min = 0.00198
+max = 0.00202
+[[case.amount]]
+species = "Ag+"
+min = 0.0029
+max = 0.0031
+
+[[case]]
+id = "silver-chloride-from-calcium-chloride"
+status = "holds"
+why = "Calcium chloride brings two chlorides per formula unit."
+script = """
+add v1 water 100mL
+add v1 CaCl2 0.002mol
+add v1 AgNO3 0.01mol
+"""
+[[case.amount]]
+species = "AgCl"
+min = 0.00396
+max = 0.00404
+
+[[case]]
+id = "silver-nitrate-and-nitrate"
+status = "holds"
+why = "Nitrates give no precipitate with silver nitrate."
+script = """
+add v1 water 100mL
+add v1 KNO3 0.01mol
+add v1 AgNO3 0.005mol
+look v1
+"""
+absent = ["precipitated"]
+[[case.amount]]
+species = "Ag+"
+min = 0.0049
+max = 0.0051
+
+[[case]]
+id = "lead-chloride-cold"
+status = "holds"
+why = "Lead chloride dissolves to only about 0.04 M, so most of 0.1 M lead precipitates with chloride."
+script = """
+add v1 water 100mL
+add v1 Pb(NO3)2 0.01mol
+add v1 NaCl 0.02mol
+"""
+[[case.amount]]
+species = "PbCl2"
+min = 0.004
+max = 0.009
+
+[[case]]
+id = "lead-chloride-dilute"
+status = "holds"
+why = "At 1 mM lead and 2 mM chloride the ion product is thousands of times below saturation."
+script = """
+add v1 water 1000mL
+add v1 Pb(NO3)2 0.001mol
+add v1 NaCl 0.002mol
+"""
+[[case.amount]]
+species = "PbCl2"
+max = 1e-06
+
+[[case]]
+id = "lead-iodide-from-sodium-iodide"
+status = "holds"
+why = "Yellow lead iodide forms from any soluble iodide."
+script = """
+add v1 water 100mL
+add v1 Pb(NO3)2 0.005mol
+add v1 NaI 0.01mol
+look v1
+"""
+text = ["yellow"]
+[[case.amount]]
+species = "PbI2"
+min = 0.0044
+max = 0.0051
+
+[[case]]
+id = "lead-sulfate-from-potassium-sulfate"
+status = "holds"
+why = "Lead sulfate is sparingly soluble whatever sulfate is used."
+script = """
+add v1 water 100mL
+add v1 Pb(NO3)2 0.005mol
+add v1 K2SO4 0.005mol
+"""
+[[case.amount]]
+species = "PbSO4"
+min = 0.0048
+max = 0.0051
+
+[[case]]
+id = "barium-sulfate-from-potassium-sulfate"
+status = "holds"
+why = "Barium sulfate precipitates in full."
+script = """
+add v1 water 100mL
+add v1 Ba(NO3)2 0.005mol
+add v1 K2SO4 0.005mol
+"""
+[[case.amount]]
+species = "BaSO4"
+min = 0.00495
+max = 0.00501
+
+[[case]]
+id = "barium-sulfate-does-not-dissolve-in-acid"
+status = "holds"
+why = "Barium sulfate stays solid in nitric acid, unlike barium carbonate."
+script = """
+add v1 water 100mL
+add v1 BaCl2 0.005mol
+add v1 Na2SO4 0.005mol
+add v1 HNO3 0.02mol
+"""
+[[case.amount]]
+species = "BaSO4"
+min = 0.0048
+max = 0.00501
+
+[[case]]
+id = "barium-carbonate-dissolves-in-nitric"
+status = "holds"
+why = "Barium carbonate dissolves in nitric acid with loss of carbon dioxide."
+script = """
+add v1 water 100mL
+add v1 BaCO3 0.005mol
+add v1 HNO3 0.02mol
+wait 1h
+"""
+[[case.amount]]
+species = "BaCO3"
+max = 0.0001
+
+[[case]]
+id = "chalk-from-potassium-carbonate"
+status = "holds"
+why = "Calcium carbonate precipitates from calcium nitrate and potassium carbonate as from their sodium and chloride analogues."
+script = """
+add v1 water 100mL
+add v1 Ca(NO3)2 0.005mol
+add v1 K2CO3 0.005mol
+"""
+[[case.amount]]
+species = "CaCO3"
+min = 0.0045
+max = 0.00501
+
+[[case]]
+id = "strontium-carbonate"
+status = "known-gap"
+why = "Strontium carbonate is as insoluble as calcium carbonate."
+script = """
+add v1 water 100mL
+add v1 SrCl2 0.005mol
+add v1 Na2CO3 0.005mol
+"""
+[[case.amount]]
+species = "SrCO3"
+min = 0.0045
+max = 0.00501
+
+[[case]]
+id = "gypsum-saturated"
+status = "holds"
+why = "0.2 M calcium and sulfate exceed gypsum's solubility of about 0.015 to 0.04 M."
+script = """
+add v1 water 100mL
+add v1 CaCl2 0.02mol
+add v1 Na2SO4 0.02mol
+"""
+[[case.amount]]
+species = "gypsum"
+min = 0.013
+max = 0.0195
+
+[[case]]
+id = "gypsum-dilute"
+status = "holds"
+why = "At 0.01 M each, calcium sulfate stays dissolved."
+script = """
+add v1 water 1000mL
+add v1 CaCl2 0.01mol
+add v1 Na2SO4 0.01mol
+"""
+[[case.amount]]
+species = "gypsum"
+max = 1e-06
+
+[[case]]
+id = "magnesium-sulfate-no-precipitate"
+status = "holds"
+why = "Magnesium sulfate is freely soluble, unlike barium sulfate."
+script = """
+add v1 water 100mL
+add v1 MgCl2 0.01mol
+add v1 Na2SO4 0.01mol
+look v1
+"""
+absent = ["precipitated"]
+[[case.amount]]
+species = "Mg+2"
+min = 0.0099
+max = 0.0101
+
+[[case]]
+id = "copper-hydroxide-from-chloride"
+status = "holds"
+why = "Copper(II) and hydroxide give the blue hydroxide in a 1:2 ratio."
+script = """
+add v1 water 100mL
+add v1 CuCl2 0.005mol
+add v1 KOH 0.0105mol
+look v1
+"""
+text = ["blue"]
+[[case.amount]]
+species = "Cu+2"
+max = 0.0002
+
+[[case]]
+id = "iron-three-hydroxide-from-sulfate"
+status = "holds"
+why = "Iron(III) hydroxide is rust brown and precipitates completely in alkali."
+script = """
+add v1 water 100mL
+add v1 Fe2(SO4)3 0.0025mol
+add v1 KOH 0.02mol
+look v1
+"""
+text = ["brown"]
+[[case.amount]]
+species = "Fe(OH)3"
+min = 0.0049
+max = 0.00501
+
+[[case]]
+id = "iron-two-hydroxide-chloride"
+status = "holds"
+why = "Iron(II) chloride and alkali give green iron(II) hydroxide."
+script = """
+add v1 water 100mL
+add v1 FeCl2 0.005mol
+add v1 KOH 0.012mol
+look v1
+"""
+text = ["green"]
+[[case.amount]]
+species = "Fe(OH)2"
+min = 0.004
+max = 0.00501
+
+[[case]]
+id = "magnesium-hydroxide-excess-alkali"
+status = "holds"
+why = "Magnesium hydroxide is not amphoteric: excess alkali leaves it solid."
+script = """
+add v1 water 100mL
+add v1 MgCl2 0.005mol
+add v1 KOH 0.05mol
+"""
+[[case.amount]]
+species = "Mg(OH)2"
+min = 0.0049
+max = 0.00501
+
+[[case]]
+id = "aluminium-hydroxide-limited-alkali"
+status = "holds"
+why = "Three hydroxides per aluminium give the white gel."
+script = """
+add v1 water 100mL
+add v1 AlCl3 0.005mol
+add v1 NaOH 0.015mol
+"""
+[[case.amount]]
+species = "Al(OH)3"
+min = 0.0045
+max = 0.00501
+
+[[case]]
+id = "aluminium-hydroxide-excess-alkali"
+status = "holds"
+why = "Aluminium hydroxide is amphoteric and redissolves in excess alkali as aluminate."
+script = """
+add v1 water 100mL
+add v1 AlCl3 0.005mol
+add v1 KOH 0.06mol
+"""
+[[case.amount]]
+species = "Al(OH)3"
+max = 0.0002
+
+[[case]]
+id = "zinc-hydroxide-excess-alkali"
+status = "known-gap"
+why = "Zinc hydroxide redissolves in 2 M alkali as zincate."
+script = """
+add v1 water 100mL
+add v1 ZnCl2 0.001mol
+add v1 KOH 0.2mol
+"""
+[[case.amount]]
+species = "Zn(OH)2"
+max = 0.0001
+[[case.amount]]
+species = "ZnO"
+max = 0.0001
+
+[[case]]
+id = "zinc-hydroxide-ammonia"
+status = "holds"
+why = "Zinc hydroxide dissolves in excess ammonia as an ammine."
+script = """
+add v1 water 100mL
+add v1 ZnCl2 0.001mol
+add v1 NH3 0.2mol
+"""
+[[case.amount]]
+species = "Zn(OH)2"
+max = 0.0001
+[[case.amount]]
+species = "ZnO"
+max = 0.0001
+
+[[case]]
+id = "iron-three-ammonia"
+status = "holds"
+why = "Iron(III) forms no ammine: ammonia only precipitates the brown hydroxide."
+script = """
+add v1 water 100mL
+add v1 FeCl3 0.002mol
+add v1 NH3 0.2mol
+"""
+[[case.amount]]
+species = "Fe(OH)3"
+min = 0.0019
+max = 0.00201
+
+[[case]]
+id = "silver-chromate"
+status = "holds"
+why = "Two silver ions per chromate give brick-red silver chromate."
+script = """
+add v1 water 100mL
+add v1 K2CrO4 0.005mol
+add v1 AgNO3 0.01mol
+look v1
+"""
+[[case.amount]]
+species = "Ag2CrO4"
+min = 0.0047
+max = 0.00501
+
+[[case]]
+id = "lead-chromate"
+status = "holds"
+why = "Lead chromate is a very insoluble yellow pigment."
+script = """
+add v1 water 100mL
+add v1 K2CrO4 0.005mol
+add v1 Pb(NO3)2 0.005mol
+look v1
+"""
+text = ["yellow"]
+[[case.amount]]
+species = "PbCrO4"
+min = 0.0049
+max = 0.00501
+
+[[case]]
+id = "barium-chromate-dichromate"
+status = "holds"
+why = "Dichromate also precipitates barium chromate once acetate removes the acid set free."
+script = """
+add v1 water 100mL
+add v1 K2Cr2O7 0.0025mol
+add v1 NaOAc 0.02mol
+add v1 BaCl2 0.005mol
+"""
+[[case.amount]]
+species = "BaCrO4"
+min = 0.0045
+max = 0.00501
+
+[[case]]
+id = "copper-sulfide"
+status = "holds"
+why = "Black copper sulfide forms from any copper salt and sulfide."
+script = """
+add v1 water 100mL
+add v1 CuCl2 0.005mol
+add v1 Na2S 0.005mol
+look v1
+"""
+text = ["black"]
+[[case.amount]]
+species = "CuS"
+min = 0.0048
+max = 0.00501
+
+[[case]]
+id = "zinc-sulfide"
+status = "holds"
+why = "Zinc sulfide is white and insoluble in neutral solution."
+script = """
+add v1 water 100mL
+add v1 ZnCl2 0.005mol
+add v1 Na2S 0.005mol
+look v1
+"""
+text = ["white"]
+[[case.amount]]
+species = "ZnS"
+min = 0.0048
+max = 0.00501
+
+[[case]]
+id = "silver-phosphate"
+status = "holds"
+why = "Three silver ions per phosphate give yellow silver phosphate."
+script = """
+add v1 water 100mL
+add v1 Na3PO4 0.002mol
+add v1 AgNO3 0.006mol
+look v1
+"""
+text = ["yellow"]
+[[case.amount]]
+species = "Ag3PO4"
+min = 0.0018
+max = 0.00201
+
+[[case]]
+id = "calcium-oxalate"
+status = "known-gap"
+why = "Oxalate precipitates calcium quantitatively near neutral pH."
+script = """
+add v1 water 100mL
+add v1 CaCl2 0.005mol
+add v1 H2C2O4 0.005mol
+add v1 NaOH 0.01mol
+"""
+[[case.amount]]
+species = "Ca+2"
+max = 0.0005
+
+[[case]]
+id = "calcium-fluoride"
+status = "holds"
+why = "Calcium fluoride is sparingly soluble."
+script = """
+add v1 water 100mL
+add v1 CaCl2 0.005mol
+add v1 NaF 0.01mol
+"""
+[[case.amount]]
+species = "Ca+2"
+max = 0.0006
+
+[[case]]
+id = "prussian-blue-from-sulfate"
+status = "holds"
+why = "Prussian blue forms from any iron(III) salt with ferrocyanide."
+script = """
+add v1 water 100mL
+add v1 Fe2(SO4)3 0.0002mol
+add v1 K4Fe(CN)6 0.0003mol
+look v1
+"""
+text = ["blue"]
+[[case.amount]]
+species = "Prussian_blue"
+min = 9e-05
+max = 0.000101
+
+[[case]]
+id = "turnbull-blue-from-chloride"
+status = "holds"
+why = "Iron(II) chloride and ferricyanide give the same blue pigment."
+script = """
+add v1 water 100mL
+add v1 FeCl2 0.0004mol
+add v1 K3Fe(CN)6 0.0004mol
+look v1
+"""
+text = ["blue"]
+
+[[case]]
+id = "iron-three-ferricyanide-no-blue"
+status = "holds"
+why = "Iron(III) with ferricyanide gives a brown solution, not the blue pigment."
+script = """
+add v1 water 100mL
+add v1 FeCl3 0.0004mol
+add v1 K3Fe(CN)6 0.0004mol
+look v1
+"""
+[[case.amount]]
+species = "Prussian_blue"
+max = 1e-07
+
+[[case]]
+id = "zinc-ferrocyanide"
+status = "holds"
+why = "Zinc and ferrocyanide give a white precipitate."
+script = """
+add v1 water 100mL
+add v1 ZnCl2 0.002mol
+add v1 K4Fe(CN)6 0.001mol
+look v1
+"""
+text = ["white"]
+[[case.amount]]
+species = "Zn+2"
+max = 0.0004
+
+[[case]]
+id = "copper-ferrocyanide-chloride"
+status = "holds"
+why = "Copper(II) and ferrocyanide give a red-brown precipitate from any copper salt."
+script = """
+add v1 water 100mL
+add v1 CuCl2 0.002mol
+add v1 K4Fe(CN)6 0.001mol
+look v1
+"""
+text = ["brown"]
+[[case.amount]]
+species = "Cu2Fe(CN)6"
+min = 0.0008
+max = 0.00101
+
+[[case]]
+id = "silver-chloride-ammonia"
+status = "holds"
+why = "Silver chloride dissolves in 2 M ammonia as the diammine."
+script = """
+add v1 water 100mL
+add v1 AgCl 0.001mol
+add v1 NH3 0.2mol
+"""
+[[case.amount]]
+species = "AgCl"
+max = 1e-05
+
+[[case]]
+id = "silver-bromide-dilute-ammonia"
+status = "holds"
+why = "Silver bromide hardly dissolves in 0.5 M ammonia."
+script = """
+add v1 water 100mL
+add v1 AgBr 0.002mol
+add v1 NH3 0.05mol
+"""
+[[case.amount]]
+species = "AgBr"
+min = 0.0018
+max = 0.00201
+
+[[case]]
+id = "silver-iodide-ammonia"
+status = "holds"
+why = "Silver iodide is insoluble even in 2 M ammonia."
+script = """
+add v1 water 100mL
+add v1 AgI 0.002mol
+add v1 NH3 0.2mol
+"""
+[[case.amount]]
+species = "AgI"
+min = 0.00198
+max = 0.00201
+
+[[case]]
+id = "silver-bromide-thiosulfate"
+status = "holds"
+why = "Thiosulfate fixer dissolves silver bromide."
+script = """
+add v1 water 100mL
+add v1 AgBr 0.002mol
+add v1 Na2S2O3 0.05mol
+"""
+[[case.amount]]
+species = "AgBr"
+max = 0.0001
+
+[[case]]
+id = "copper-nitrate-ammine"
+status = "known-gap"
+why = "Excess ammonia turns any copper(II) salt into the deep-blue ammine with no hydroxide left."
+script = """
+add v1 water 100mL
+add v1 Cu(NO3)2 0.002mol
+add v1 NH3 0.1mol
+look v1
+"""
+text = ["blue"]
+[[case.amount]]
+species = "Cu(OH)2"
+max = 1e-05
+[[case.amount]]
+species = "CuO"
+max = 1e-05
+
+[[case]]
+id = "permanganate-iron-two-chloride-free"
+status = "holds"
+why = "One permanganate oxidises five iron(II) ions in acid."
+script = """
+add v1 water 100mL
+add v1 FeSO4 0.005mol
+add v1 H2SO4 0.01mol
+add v1 KMnO4 0.0005mol
+wait 10min
+"""
+[[case.amount]]
+species = "Fe+2"
+min = 0.0023
+max = 0.0027
+[[case.amount]]
+species = "MnO4-"
+max = 1e-06
+
+[[case]]
+id = "permanganate-excess-over-iron"
+status = "holds"
+why = "With iron limiting, 1 mmol of permanganate loses only a fifth of the iron amount."
+script = """
+add v1 water 100mL
+add v1 FeSO4 0.002mol
+add v1 H2SO4 0.01mol
+add v1 KMnO4 0.001mol
+wait 10min
+look v1
+"""
+[[case.amount]]
+species = "MnO4-"
+min = 0.00055
+max = 0.00062
+[[case.amount]]
+species = "Fe+2"
+max = 1e-05
+
+[[case]]
+id = "dichromate-iron-two"
+status = "holds"
+why = "One dichromate oxidises six iron(II) ions in acid."
+script = """
+add v1 water 100mL
+add v1 FeSO4 0.006mol
+add v1 H2SO4 0.02mol
+add v1 K2Cr2O7 0.0005mol
+wait 10min
+"""
+[[case.amount]]
+species = "Fe+2"
+min = 0.0028
+max = 0.0032
+[[case.amount]]
+species = "Cr+3"
+min = 0.0009
+max = 0.00102
+
+[[case]]
+id = "permanganate-peroxide"
+status = "holds"
+why = "Two permanganates oxidise five peroxides in acid and lose their colour."
+script = """
+add v1 water 100mL
+add v1 H2SO4 0.01mol
+add v1 H2O2 0.005mol
+add v1 KMnO4 0.0005mol
+wait 10min
+"""
+[[case.amount]]
+species = "MnO4-"
+max = 1e-05
+[[case.amount]]
+species = "Mn+2"
+min = 0.00045
+max = 0.00051
+
+[[case]]
+id = "permanganate-sulfite-acid"
+status = "holds"
+why = "Sulfite reduces acidic permanganate to nearly colourless manganese(II)."
+script = """
+add v1 water 100mL
+add v1 H2SO4 0.01mol
+add v1 Na2SO3 0.003mol
+add v1 KMnO4 0.0005mol
+wait 10min
+"""
+[[case.amount]]
+species = "MnO4-"
+max = 1e-06
+[[case.amount]]
+species = "Mn+2"
+min = 0.00045
+max = 0.00051
+
+[[case]]
+id = "permanganate-oxalate-hot"
+status = "holds"
+why = "Hot acidic permanganate is decolourised by excess oxalic acid."
+script = """
+add v1 water 100mL @ 70C
+add v1 H2SO4 0.01mol
+add v1 H2C2O4 0.005mol
+add v1 KMnO4 0.0005mol
+wait 30min
+"""
+[[case.amount]]
+species = "MnO4-"
+max = 1e-05
+
+[[case]]
+id = "permanganate-potassium-sulfate-inert"
+status = "holds"
+why = "Sulfate cannot be oxidised by permanganate: the colour stays."
+script = """
+add v1 water 100mL
+add v1 H2SO4 0.01mol
+add v1 K2SO4 0.005mol
+add v1 KMnO4 0.0005mol
+wait 1h
+look v1
+"""
+[[case.amount]]
+species = "MnO4-"
+min = 0.00049
+max = 0.000501
+
+[[case]]
+id = "iodate-iodide-limiting-iodate"
+status = "known-gap"
+why = "Each iodate gives three iodine molecules with excess iodide and acid."
+script = """
+add v1 water 100mL
+add v1 KI 0.02mol
+add v1 H2SO4 0.01mol
+add v1 KIO3 0.001mol
+"""
+text = ["brown"]
+[[case.amount]]
+species = "IO3-"
+max = 1e-05
+[[case.amount]]
+species = "I-"
+min = 0.0148
+max = 0.0181
+
+[[case]]
+id = "iodine-thiosulfate-half"
+status = "holds"
+why = "Two thiosulfates remove one iodine: with half the needed dose, half the iodine stays."
+script = """
+add v1 water 100mL
+add v1 KI 0.02mol
+add v1 I2 0.002mol
+add v1 Na2S2O3 0.002mol
+"""
+[[case.amount]]
+species = "I2"
+min = 0.0009
+max = 0.00102
+[[case.amount]]
+species = "S2O3-2"
+max = 2e-05
+
+[[case]]
+id = "iodine-thiosulfate-excess"
+status = "holds"
+why = "Excess thiosulfate removes all iodine and the solution turns colourless."
+script = """
+add v1 water 100mL
+add v1 KI 0.02mol
+add v1 I2 0.001mol
+add v1 Na2S2O3 0.004mol
+look v1
+"""
+[[case.amount]]
+species = "I2"
+max = 1e-06
+
+[[case]]
+id = "iodine-ascorbate-limiting"
+status = "holds"
+why = "Vitamin C reduces iodine one to one."
+script = """
+add v1 water 100mL
+add v1 KI 0.02mol
+add v1 I2 0.002mol
+add v1 ascorbic_acid 0.001mol
+wait 10min
+"""
+[[case.amount]]
+species = "I2"
+min = 0.0009
+max = 0.00102
+[[case.amount]]
+species = "ascorbic_acid"
+max = 2e-05
+
+[[case]]
+id = "iodine-sulfite"
+status = "holds"
+why = "Sulfite reduces iodine one to one."
+script = """
+add v1 water 100mL
+add v1 KI 0.02mol
+add v1 I2 0.001mol
+add v1 Na2SO3 0.003mol
+wait 1min
+"""
+[[case.amount]]
+species = "I2"
+max = 1e-06
+
+[[case]]
+id = "iron-three-iodide"
+status = "holds"
+why = "Iron(III) oxidises iodide to iodine."
+script = """
+add v1 water 100mL
+add v1 FeCl3 0.004mol
+add v1 KI 0.02mol
+wait 30min
+look v1
+"""
+[[case.amount]]
+species = "Fe+2"
+min = 0.002
+max = 0.0041
+
+[[case]]
+id = "iron-three-bromide-none"
+status = "holds"
+why = "Iron(III) cannot oxidise bromide."
+script = """
+add v1 water 100mL
+add v1 FeCl3 0.004mol
+add v1 KBr 0.02mol
+wait 30min
+"""
+[[case.amount]]
+species = "Fe+2"
+max = 0.0001
+[[case.amount]]
+species = "Br-"
+min = 0.0195
+max = 0.0201
+
+[[case]]
+id = "iron-three-ascorbic"
+status = "known-gap"
+why = "Ascorbic acid reduces two iron(III) ions per molecule."
+script = """
+add v1 water 100mL
+add v1 FeCl3 0.002mol
+add v1 ascorbic_acid 0.005mol
+wait 30min
+"""
+[[case.amount]]
+species = "Fe+2"
+min = 0.0018
+max = 0.00201
+
+[[case]]
+id = "copper-iodide-iodine"
+status = "known-gap"
+why = "Copper(II) oxidises iodide to iodine and precipitates copper(I) iodide."
+script = """
+add v1 water 100mL
+add v1 Cu(NO3)2 0.002mol
+add v1 KI 0.02mol
+wait 1min
+look v1
+"""
+text = ["iodine"]
+[[case.amount]]
+species = "Cu+2"
+max = 0.0002
+
+[[case]]
+id = "chlorine-bromide"
+status = "holds"
+why = "Chlorine displaces bromine from bromide."
+script = """
+add v1 water 100mL
+add v1 KBr 0.01mol
+add v1 Cl2 0.002mol
+wait 1min
+look v1
+"""
+[[case.amount]]
+species = "Br2"
+min = 0.0015
+max = 0.00202
+
+[[case]]
+id = "bromine-iodide"
+status = "holds"
+why = "Bromine displaces iodine from iodide."
+script = """
+add v1 water 100mL
+add v1 KI 0.01mol
+add v1 Br2 0.002mol
+wait 1min
+"""
+[[case.amount]]
+species = "Br2"
+max = 1e-05
+[[case.amount]]
+species = "I-"
+min = 0.0035
+max = 0.0062
+
+[[case]]
+id = "iodine-bromide-none"
+status = "holds"
+why = "Iodine cannot displace bromine."
+script = """
+add v1 water 100mL
+add v1 KBr 0.01mol
+add v1 I2 0.0002mol
+wait 10min
+"""
+[[case.amount]]
+species = "Br2"
+max = 1e-06
+[[case.amount]]
+species = "Br-"
+min = 0.0098
+max = 0.0101
+
+[[case]]
+id = "peroxide-iodide-acid"
+status = "holds"
+why = "Acidic peroxide oxidises iodide to iodine within minutes."
+script = """
+add v1 water 100mL
+add v1 KI 0.02mol
+add v1 H2SO4 0.01mol
+add v1 H2O2 0.002mol
+wait 1h
+look v1
+"""
+text = ["brown"]
+[[case.amount]]
+species = "H2O2"
+max = 0.0002
+
+[[case]]
+id = "bleach-iodide"
+status = "holds"
+why = "Hypochlorite oxidises excess iodide to iodine."
+script = """
+add v1 water 100mL
+add v1 KI 0.02mol
+add v1 CH3COOH 0.01mol
+add v1 NaOCl 0.002mol
+wait 1min
+look v1
+"""
+[[case.amount]]
+species = "ClO-"
+max = 1e-05
+[[case.amount]]
+species = "HClO"
+max = 1e-05
+
+[[case]]
+id = "starch-without-iodine"
+status = "holds"
+why = "Iodide alone does not turn starch blue."
+script = """
+add v1 water 100mL
+add v1 KI 0.001mol
+add v1 starch 0.1g
+look v1
+"""
+absent = ["blue-black"]
+
+[[case]]
+id = "chalk-nitric"
+status = "holds"
+why = "Nitric acid dissolves chalk as hydrochloric acid does."
+script = """
+add v1 water 100mL
+add v1 CaCO3 0.005mol
+add v1 HNO3 0.02mol
+wait 1h
+"""
+[[case.amount]]
+species = "CaCO3"
+max = 0.0001
+[[case.amount]]
+species = "Ca+2"
+min = 0.0049
+max = 0.0051
+
+[[case]]
+id = "chalk-limiting-acid"
+status = "holds"
+why = "Two moles of acid dissolve one mole of chalk, so 10 mmol of acid leaves half of 10 mmol chalk."
+script = """
+add v1 water 100mL
+add v1 CaCO3 0.01mol
+add v1 HNO3 0.01mol
+wait 3h
+"""
+[[case.amount]]
+species = "CaCO3"
+min = 0.0047
+max = 0.0053
+
+[[case]]
+id = "chalk-citric-acid"
+status = "holds"
+why = "Citric acid also drives carbon dioxide out of chalk."
+script = """
+add v1 water 100mL
+add v1 CaCO3 0.003mol
+add v1 citric_acid 0.02mol
+wait 1h
+"""
+[[case.amount]]
+species = "CaCO3"
+max = 0.0005
+
+[[case]]
+id = "malachite-nitric"
+status = "known-gap"
+why = "Malachite dissolves in acid to blue copper(II) with carbon dioxide."
+script = """
+add v1 water 100mL
+add v1 Cu2(OH)2CO3 0.002mol
+add v1 HNO3 0.02mol
+wait 1h
+look v1
+"""
+text = ["blue"]
+[[case.amount]]
+species = "Cu2(OH)2CO3"
+max = 0.0001
+[[case.amount]]
+species = "Cu+2"
+min = 0.0038
+max = 0.00402
+
+[[case]]
+id = "zinc-carbonate-hydrochloric"
+status = "holds"
+why = "Zinc carbonate dissolves in acid with carbon dioxide."
+script = """
+add v1 water 100mL
+add v1 ZnCO3 0.003mol
+add v1 HCl 0.02mol
+wait 1h
+"""
+[[case.amount]]
+species = "ZnCO3"
+max = 0.0001
+[[case.amount]]
+species = "Zn+2"
+min = 0.0029
+max = 0.0031
+
+[[case]]
+id = "bicarbonate-tartaric-sealed"
+status = "holds"
+why = "10 mmol of bicarbonate in excess acid gives about 10 mmol of carbon dioxide: roughly two bar extra in 100 mL."
+script = """
+add v1 water 100mL
+add v1 KHCO3 0.01mol
+seal v1 100mL
+add v1 tartaric_acid 0.02mol
+wait 10min
+test v1 limewater
+"""
+text = ["limewater"]
+
+[[case]]
+id = "sulfite-nitric-free-gas"
+status = "holds"
+why = "Acid drives sulfur dioxide out of sulfite."
+script = """
+add v1 water 100mL
+add v1 Na2SO3 0.01mol
+add v1 HCl 0.03mol
+smell v1
+"""
+text = ["sulfur dioxide"]
+
+[[case]]
+id = "ammonium-nitrate-potash"
+status = "holds"
+why = "Any ammonium salt gives ammonia with strong alkali."
+script = """
+add v1 water 100mL
+add v1 NH4NO3 0.02mol
+add v1 KOH 0.04mol
+seal v1 100mL
+test v1 litmus
+"""
+text = ["ammonia"]
+[[case.amount]]
+species = "NH4+"
+max = 0.002
+
+[[case]]
+id = "sodium-nitrate-alkali-no-ammonia"
+status = "holds"
+why = "Without an ammonium salt alkali releases no ammonia."
+script = """
+add v1 water 100mL
+add v1 NaNO3 0.02mol
+add v1 KOH 0.04mol
+seal v1 100mL
+test v1 litmus
+"""
+absent = ["turns blue", "ammonia gas"]
+[[case.amount]]
+species = "NH3"
+max = 1e-07
+
+[[case]]
+id = "thiosulfate-nitric-sulfur"
+status = "holds"
+why = "Thiosulfate disproportionates to sulfur in any strong acid."
+script = """
+add v1 water 100mL
+add v1 Na2S2O3 0.005mol
+add v1 HNO3 0.02mol
+wait 1h
+look v1
+"""
+[[case.amount]]
+species = "S"
+min = 0.003
+max = 0.0051
+
+[[case]]
+id = "thiosulfate-sulfuric-sulfur"
+status = "holds"
+why = "Thiosulfate disproportionates to sulfur in dilute sulfuric acid."
+script = """
+add v1 water 100mL
+add v1 Na2S2O3 0.005mol
+add v1 H2SO4 0.01mol
+wait 1h
+look v1
+"""
+[[case.amount]]
+species = "S"
+min = 0.003
+max = 0.0051
+
+[[case]]
+id = "thiosulfate-neutral-stable"
+status = "holds"
+why = "Without acid thiosulfate stays clear."
+script = """
+add v1 water 100mL
+add v1 Na2S2O3 0.005mol
+wait 1h
+look v1
+"""
+[[case.amount]]
+species = "S"
+max = 1e-07
+[[case.amount]]
+species = "S2O3-2"
+min = 0.0049
+max = 0.0051
+
+[[case]]
+id = "peroxide-uncatalysed"
+status = "holds"
+why = "Without a catalyst dilute peroxide hardly decomposes in ten minutes."
+script = """
+add v1 water 100mL
+add v1 H2O2 0.05mol
+wait 10min
+"""
+[[case.amount]]
+species = "H2O2"
+min = 0.049
+max = 0.0501
+
+[[case]]
+id = "peroxide-manganese-dioxide"
+status = "holds"
+why = "Manganese dioxide decomposes peroxide and is not used up."
+script = """
+add v1 water 100mL
+add v1 H2O2 0.02mol
+add v1 MnO2 0.01mol
+wait 1h
+"""
+[[case.amount]]
+species = "H2O2"
+max = 0.01
+[[case.amount]]
+species = "MnO2"
+min = 0.00999
+max = 0.01001
+
+[[case]]
+id = "potassium-chloride-saturation"
+status = "holds"
+why = "About 35 g of potassium chloride dissolves in 100 mL at 25 C; of 50 g some 15 g stays solid."
+script = """
+add v1 water 100mL
+add v1 KCl 50g
+wait 24h
+"""
+[[case.amount]]
+species = "KCl"
+min = 0.16
+max = 0.27
+
+[[case]]
+id = "potassium-sulfate-saturation"
+status = "holds"
+why = "About 12 g of potassium sulfate dissolves in 100 mL; of 20 g some 8 g stays solid."
+script = """
+add v1 water 100mL
+add v1 K2SO4 20g
+wait 24h
+"""
+[[case.amount]]
+species = "K2SO4"
+min = 0.037
+max = 0.06
+
+[[case]]
+id = "bicarbonate-saturation"
+status = "holds"
+why = "About 10 g of sodium bicarbonate dissolves in 100 mL; half of 20 g stays solid."
+script = """
+add v1 water 100mL
+add v1 NaHCO3 20g
+wait 60s
+"""
+[[case.amount]]
+species = "NaHCO3"
+min = 0.09
+max = 0.15
+
+[[case]]
+id = "salt-hot-then-cold"
+status = "holds"
+why = "Common salt is almost equally soluble hot and cold: 34 g in 100 mL gives no crystals on cooling."
+script = """
+add v1 water 100mL @ 75C
+add v1 NaCl 34g
+cool v1 20kJ
+look v1
+"""
+[[case.amount]]
+species = "NaCl"
+max = 0.01
+
+[[case]]
+id = "potassium-sulfate-evaporate"
+status = "holds"
+why = "Boiling a dissolved salt dry leaves all of the metal as a solid salt."
+script = """
+add v1 water 100mL
+add v1 K2SO4 0.02mol
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "K2SO4"
+min = 0.0199
+max = 0.0201
+
+[[case]]
+id = "sand-filter-potassium-nitrate"
+status = "holds"
+why = "A filter holds sand and passes dissolved saltpetre."
+script = """
+add v1 water 100mL
+add v1 KNO3 0.05mol
+add v1 SiO2 0.05mol
+new beaker
+filter v1 v2
+"""
+[[case.amount]]
+species = "SiO2"
+min = 0.0499
+max = 0.0501
+[[case.amount]]
+species = "K+"
+max = 0.005
+
+[[case]]
+id = "electrolysis-potassium-bromide"
+status = "holds"
+why = "At an inert anode concentrated bromide is oxidised to bromine, not water to oxygen."
+script = """
+add v1 water 100mL
+add v1 KBr 0.1mol
+electrolyse v1 0.5A 193s
+"""
+[[case.amount]]
+species = "Br2"
+min = 0.0004
+max = 0.00051
+
+[[case]]
+id = "electrolysis-sodium-iodide"
+status = "holds"
+why = "At an inert anode iodide is oxidised to iodine."
+script = """
+add v1 water 100mL
+add v1 NaI 0.1mol
+electrolyse v1 0.5A 193s
+look v1
+"""
+text = ["hydrogen"]
+
+[[case]]
+id = "electrolysis-potassium-sulfate"
+status = "holds"
+why = "Electrolysing potassium sulfate only splits water, so both ions stay."
+script = """
+add v1 water 100mL
+add v1 K2SO4 0.02mol
+electrolyse v1 0.5A 193s
+"""
+text = ["hydrogen", "oxygen"]
+[[case.amount]]
+species = "K+"
+min = 0.0399
+max = 0.0401
+
+[[case]]
+id = "electrolysis-copper-nitrate"
+status = "known-gap"
+why = "1 mmol of electrons plates 0.5 mmol of copper."
+script = """
+add v1 water 100mL
+add v1 Cu(NO3)2 0.05mol
+electrolyse v1 0.5A 193s
+"""
+[[case.amount]]
+species = "Cu"
+min = 0.00047
+max = 0.00051
+
+[[case]]
+id = "electrolysis-silver-nitrate"
+status = "holds"
+why = "1 mmol of electrons plates 1 mmol of silver."
+script = """
+add v1 water 100mL
+add v1 AgNO3 0.05mol
+electrolyse v1 0.5A 193s
+"""
+[[case.amount]]
+species = "Ag"
+min = 0.00095
+max = 0.00101
+
+[[case]]
+id = "electrolysis-triple-time"
+status = "holds"
+why = "Three times the charge plates three times the copper."
+script = """
+add v1 water 100mL
+add v1 CuSO4 0.05mol
+electrolyse v1 0.5A 579s
+"""
+[[case.amount]]
+species = "Cu"
+min = 0.00143
+max = 0.00151
+
+[[case]]
+id = "electrolysis-magnesium-sulfate"
+status = "holds"
+why = "Magnesium cannot be plated from water: hydrogen forms instead."
+script = """
+add v1 water 100mL
+add v1 MgSO4 0.05mol
+electrolyse v1 0.5A 193s
+"""
+text = ["hydrogen"]
+[[case.amount]]
+species = "Mg"
+max = 1e-09
+
+[[case]]
+id = "electrolysis-sugar-water"
+status = "holds"
+why = "Sugar water does not conduct, so no copper, chlorine or steady current appears."
+script = """
+add v1 water 100mL
+add v1 sucrose 0.05mol
+electrolyse v1 0.5A 193s
+"""
+absent = ["mmol hydrogen at the cathode", "µmol hydrogen at the cathode"]
+
+[[case]]
+id = "magnesium-sulfuric"
+status = "holds"
+why = "Magnesium dissolves in sulfuric acid one to one."
+script = """
+add v1 water 100mL
+add v1 Mg 0.005mol
+add v1 H2SO4 0.02mol
+wait 1h
+"""
+text = ["hydrogen"]
+[[case.amount]]
+species = "Mg"
+max = 1e-05
+[[case.amount]]
+species = "Mg+2"
+min = 0.0049
+max = 0.0051
+
+[[case]]
+id = "magnesium-limiting-acid"
+status = "holds"
+why = "Two moles of hydrogen ions dissolve one mole of magnesium; the rest reacts only slowly."
+script = """
+add v1 water 100mL
+add v1 Mg 0.01mol
+add v1 HCl 0.01mol
+wait 10min
+"""
+[[case.amount]]
+species = "Mg"
+min = 0.0045
+max = 0.0052
+
+[[case]]
+id = "zinc-hydrochloric"
+status = "holds"
+why = "Zinc dissolves in hydrochloric acid with hydrogen."
+script = """
+add v1 water 100mL
+add v1 Zn 0.002mol
+add v1 HCl 0.1mol
+wait 24h
+"""
+text = ["hydrogen"]
+[[case.amount]]
+species = "Zn"
+max = 0.0002
+
+[[case]]
+id = "iron-hydrochloric"
+status = "holds"
+why = "Iron dissolves in dilute hydrochloric acid to iron(II)."
+script = """
+add v1 water 100mL
+add v1 Fe 0.002mol
+add v1 HCl 0.1mol
+wait 48h
+"""
+text = ["hydrogen"]
+[[case.amount]]
+species = "Fe"
+max = 0.0004
+
+[[case]]
+id = "copper-hydrochloric-none"
+status = "holds"
+why = "Copper does not displace hydrogen from hydrochloric acid."
+script = """
+add v1 water 100mL
+add v1 Cu 0.005mol
+add v1 HCl 0.05mol
+wait 10min
+"""
+absent = ["hydrogen gas"]
+[[case.amount]]
+species = "Cu"
+min = 0.00495
+max = 0.00501
+
+[[case]]
+id = "silver-sulfuric-none"
+status = "holds"
+why = "Silver does not dissolve in dilute sulfuric acid."
+script = """
+add v1 water 100mL
+add v1 Ag 0.005mol
+add v1 H2SO4 0.05mol
+wait 1h
+"""
+[[case.amount]]
+species = "Ag"
+min = 0.00495
+max = 0.00501
+
+[[case]]
+id = "copper-nitric"
+status = "holds"
+why = "Nitric acid, unlike hydrochloric, oxidises copper to blue copper(II) and nitrogen oxides."
+script = """
+add v1 water 20mL
+add v1 HNO3 0.16mol
+add v1 Cu 0.005mol
+wait 1h
+look v1
+"""
+text = ["blue"]
+[[case.amount]]
+species = "Cu"
+max = 0.0005
+
+[[case]]
+id = "aluminium-potash"
+status = "holds"
+why = "Aluminium dissolves in potassium hydroxide with hydrogen as it does in sodium hydroxide."
+script = """
+add v1 water 100mL
+add v1 Al 0.002mol
+add v1 KOH 0.1mol
+wait 24h
+"""
+text = ["hydrogen"]
+[[case.amount]]
+species = "Al"
+max = 0.0002
+
+[[case]]
+id = "iron-potash-none"
+status = "holds"
+why = "Iron does not dissolve in alkali."
+script = """
+add v1 water 100mL
+add v1 Fe 0.002mol
+add v1 KOH 0.1mol
+wait 1h
+"""
+[[case.amount]]
+species = "Fe"
+min = 0.00195
+max = 0.00201
+
+[[case]]
+id = "potassium-water"
+status = "holds"
+why = "Potassium reacts at once with water to hydroxide and hydrogen."
+script = """
+add v1 water 100mL
+add v1 K 0.005mol
+measure v1 ph
+"""
+text = ["hydrogen"]
+[[case.amount]]
+species = "K"
+max = 1e-09
+
+[[case]]
+id = "calcium-water"
+status = "holds"
+why = "Calcium reacts with water to hydroxide and hydrogen."
+script = """
+add v1 water 100mL
+add v1 Ca 0.001mol
+wait 1h
+measure v1 ph
+"""
+text = ["hydrogen"]
+[[case.amount]]
+species = "Ca"
+max = 1e-05
+
+[[case]]
+id = "zinc-copper-chloride"
+status = "holds"
+why = "Zinc displaces copper from any copper(II) salt mole for mole."
+script = """
+add v1 water 100mL
+add v1 CuCl2 0.003mol
+add v1 Zn 0.01mol
+wait 24h
+"""
+[[case.amount]]
+species = "Cu"
+min = 0.0028
+max = 0.00301
+[[case.amount]]
+species = "Zn"
+min = 0.006
+max = 0.0072
+
+[[case]]
+id = "magnesium-zinc-sulfate"
+status = "holds"
+why = "Magnesium displaces zinc."
+script = """
+add v1 water 100mL
+add v1 ZnSO4 0.003mol
+add v1 Mg 0.003mol
+wait 24h
+"""
+[[case.amount]]
+species = "Zn"
+min = 0.0015
+max = 0.00301
+
+[[case]]
+id = "copper-silver-nitrate"
+status = "holds"
+why = "One copper displaces two silver ions."
+script = """
+add v1 water 100mL
+add v1 AgNO3 0.004mol
+add v1 Cu 0.005mol
+wait 24h
+"""
+[[case.amount]]
+species = "Ag"
+min = 0.0038
+max = 0.00401
+[[case.amount]]
+species = "Cu"
+min = 0.0029
+max = 0.0031
+
+[[case]]
+id = "iron-copper-nitrate"
+status = "holds"
+why = "Iron displaces copper from dilute copper nitrate as from the sulfate."
+script = """
+add v1 water 100mL
+add v1 Cu(NO3)2 0.003mol
+add v1 Fe 0.01mol
+wait 24h
+"""
+[[case.amount]]
+species = "Cu"
+min = 0.0027
+max = 0.00301
+
+[[case]]
+id = "copper-zinc-sulfate-none"
+status = "holds"
+why = "Copper cannot displace zinc."
+script = """
+add v1 water 100mL
+add v1 ZnSO4 0.005mol
+add v1 Cu 0.005mol
+wait 1h
+"""
+[[case.amount]]
+species = "Zn"
+max = 1e-09
+[[case.amount]]
+species = "Zn+2"
+min = 0.0049
+max = 0.0051
+
+[[case]]
+id = "silver-copper-nitrate-none"
+status = "holds"
+why = "Silver cannot displace copper."
+script = """
+add v1 water 100mL
+add v1 Cu(NO3)2 0.005mol
+add v1 Ag 0.005mol
+wait 1h
+"""
+[[case.amount]]
+species = "Cu"
+max = 1e-09
+[[case.amount]]
+species = "Ag"
+min = 0.00499
+max = 0.00501
+
+[[case]]
+id = "copper-iron-three"
+status = "known-gap"
+why = "Iron(III) chloride etches copper: two iron(III) per copper."
+script = """
+add v1 water 100mL
+add v1 FeCl3 0.004mol
+add v1 Cu 0.005mol
+wait 24h
+"""
+[[case.amount]]
+species = "Cu"
+min = 0.0028
+max = 0.0033
+[[case.amount]]
+species = "Fe+2"
+min = 0.0036
+max = 0.00401
+
+[[case]]
+id = "iron-iron-three"
+status = "known-gap"
+why = "Iron metal reduces two iron(III) ions per atom."
+script = """
+add v1 water 100mL
+add v1 FeCl3 0.004mol
+add v1 Fe 0.005mol
+wait 1h
+"""
+[[case.amount]]
+species = "Fe+2"
+min = 0.0035
+max = 0.0065
+
+[[case]]
+id = "zinc-lead-nitrate"
+status = "holds"
+why = "Zinc displaces lead."
+script = """
+add v1 water 100mL
+add v1 Pb(NO3)2 0.003mol
+add v1 Zn 0.005mol
+wait 24h
+"""
+[[case.amount]]
+species = "Pb"
+min = 0.0028
+max = 0.00301
+
+[[case]]
+id = "copper-hydroxide-heated"
+status = "holds"
+why = "Copper(II) hydroxide loses water below 200 C and turns to black oxide."
+script = """
+add v1 Cu(OH)2 0.01mol
+heat v1 1.1kJ
+look v1
+"""
+text = ["black"]
+[[case.amount]]
+species = "Cu(OH)2"
+max = 0.0005
+[[case.amount]]
+species = "CuO"
+min = 0.009
+max = 0.01001
+
+[[case]]
+id = "malachite-heated"
+status = "holds"
+why = "Malachite gives two copper oxides per formula unit."
+script = """
+add v1 Cu2(OH)2CO3 0.005mol
+heat v1 1.3kJ
+"""
+[[case.amount]]
+species = "CuO"
+min = 0.009
+max = 0.01001
+
+[[case]]
+id = "zinc-carbonate-heated"
+status = "holds"
+why = "Zinc carbonate decomposes near 300 C to zinc oxide."
+script = """
+add v1 ZnCO3 0.01mol
+heat v1 1.4kJ
+"""
+[[case.amount]]
+species = "ZnO"
+min = 0.009
+max = 0.01001
+
+[[case]]
+id = "magnesium-carbonate-heated"
+status = "holds"
+why = "Magnesium carbonate decomposes well below 1000 C."
+script = """
+add v1 MgCO3 0.01mol
+heat v1 2kJ
+"""
+[[case.amount]]
+species = "MgO"
+min = 0.009
+max = 0.01001
+
+[[case]]
+id = "potassium-bicarbonate-heated"
+status = "known-gap"
+why = "Potassium bicarbonate decomposes to the carbonate like its sodium analogue."
+script = """
+add v1 KHCO3 0.02mol
+heat v1 2.2kJ
+"""
+[[case.amount]]
+species = "K2CO3"
+min = 0.009
+max = 0.01001
+
+[[case]]
+id = "sodium-carbonate-heated"
+status = "holds"
+why = "Sodium carbonate only survives or melts at burner heat; it does not decompose."
+script = """
+add v1 Na2CO3 0.01mol
+heat v1 1kJ
+"""
+[[case.amount]]
+species = "Na2CO3"
+min = 0.0095
+max = 0.01001
+
+[[case]]
+id = "potassium-nitrate-heated"
+status = "holds"
+why = "Strongly heated potassium nitrate gives nitrite and half a mole of oxygen."
+script = """
+add v1 KNO3 0.01mol
+heat v1 3kJ
+"""
+[[case.amount]]
+species = "KNO2"
+min = 0.004
+max = 0.01001
+
+[[case]]
+id = "lead-nitrate-heated"
+status = "holds"
+why = "Lead nitrate decomposes to the oxide with brown fumes."
+script = """
+add v1 Pb(NO3)2 0.01mol
+heat v1 4.5kJ
+"""
+text = ["nitrogen dioxide"]
+[[case.amount]]
+species = "PbO"
+min = 0.009
+max = 0.01001
+
+[[case]]
+id = "silver-oxide-heated"
+status = "holds"
+why = "Silver oxide gives silver and oxygen above about 200 C."
+script = """
+add v1 Ag2O 0.005mol
+heat v1 0.6kJ
+"""
+[[case.amount]]
+species = "Ag"
+min = 0.009
+max = 0.01001
+
+[[case]]
+id = "potassium-chlorate-heated"
+status = "holds"
+why = "Two chlorates give two chlorides and three oxygen molecules."
+script = """
+add v1 KClO3 0.01mol
+heat v1 1.2kJ
+"""
+[[case.amount]]
+species = "KCl"
+min = 0.008
+max = 0.01001
+
+[[case]]
+id = "ammonium-chloride-heated"
+status = "holds"
+why = "Ammonium chloride leaves the hot vessel completely."
+script = """
+add v1 NH4Cl 0.01mol
+heat v1 3kJ
+add v1 SiO2 0.001mol
+"""
+[[case.amount]]
+species = "NH4Cl"
+max = 0.0005
+
+[[case]]
+id = "potassium-chloride-heated"
+status = "holds"
+why = "Salt survives a burner: it does not decompose."
+script = """
+add v1 KCl 0.01mol
+heat v1 0.6kJ
+"""
+[[case.amount]]
+species = "KCl"
+min = 0.0099
+max = 0.01001
+
+[[case]]
+id = "blue-vitriol-heated"
+status = "holds"
+why = "Blue vitriol loses its water near 200 to 250 C and turns white."
+script = """
+add v1 chalcanthite 0.01mol
+heat v1 3.6kJ
+look v1
+"""
+text = ["white"]
+[[case.amount]]
+species = "chalcanthite"
+max = 0.0001
+
+[[case]]
+id = "epsom-salt-heated"
+status = "holds"
+why = "Epsom salt loses its seven waters on strong heating."
+script = """
+add v1 epsomite 0.01mol
+heat v1 5.5kJ
+"""
+[[case.amount]]
+species = "epsomite"
+max = 0.0001
+
+[[case]]
+id = "methanol-burns"
+status = "holds"
+why = "Methanol burns completely in open air like ethanol."
+script = """
+add v1 methanol 1mL
+add v1 SiO2 0.001mol
+ignite v1
+"""
+text = ["carbon dioxide"]
+[[case.amount]]
+species = "methanol"
+max = 0.0001
+
+[[case]]
+id = "propanone-burns"
+status = "holds"
+why = "Acetone burns in open air."
+script = """
+add v1 propanone 1mL
+add v1 SiO2 0.001mol
+ignite v1
+"""
+text = ["carbon dioxide"]
+[[case.amount]]
+species = "propanone"
+max = 0.0001
+
+[[case]]
+id = "magnesium-burns-stoichiometry"
+status = "holds"
+why = "Magnesium burns to its white oxide mole for mole."
+script = """
+add v1 Mg 0.02mol
+ignite v1
+look v1
+"""
+text = ["white"]
+[[case.amount]]
+species = "MgO"
+min = 0.017
+max = 0.0201
+
+[[case]]
+id = "magnesium-sealed-oxygen-limited"
+status = "holds"
+why = "100 mL of trapped air holds about 0.86 mmol of oxygen, enough for 1.7 mmol of magnesium oxide."
+script = """
+add v1 Mg 0.02mol
+seal v1 100mL
+ignite v1
+"""
+[[case.amount]]
+species = "MgO"
+min = 0.001
+max = 0.0019
+[[case.amount]]
+species = "O2"
+max = 0.00015
+
+[[case]]
+id = "copper-does-not-burn"
+status = "known-gap"
+why = "A piece of copper does not burn when a flame is held to it."
+script = """
+add v1 Cu 0.02mol
+ignite v1
+"""
+[[case.amount]]
+species = "Cu"
+min = 0.015
+max = 0.02001
+
+[[case]]
+id = "salt-does-not-burn"
+status = "holds"
+why = "Salt does not burn."
+script = """
+add v1 NaCl 0.02mol
+ignite v1
+"""
+[[case.amount]]
+species = "NaCl"
+min = 0.0199
+max = 0.0201
+
+[[case]]
+id = "hydrogen-sealed-limits"
+status = "holds"
+why = "Two hydrogens per oxygen: hydrogen in excess leaves no oxygen."
+script = """
+add v1 water 10mL
+add v1 H2 0.004mol
+seal v1 100mL
+ignite v1
+"""
+[[case.amount]]
+species = "O2"
+max = 5e-05
+
+[[case]]
+id = "ethanol-diluted-does-not-burn"
+status = "known-gap"
+why = "Ten percent alcohol in water does not catch fire at room temperature."
+script = """
+add v1 water 90mL
+add v1 ethanol 10mL
+ignite v1
+"""
+[[case.amount]]
+species = "ethanol"
+min = 0.16
+max = 0.18
+
+[[case]]
+id = "plain-water-ink"
+status = "holds"
+why = "Water leaves no writing: gently warmed paper stays blank."
+script = """
+new paper_sheet
+add v2 water 0.5mL
+evaporate v2 1.0
+heat v2 0.05kJ
+look v2
+"""
+absent = ["writing appears", "the writing", "message appears"]
+
+[[case]]
+id = "salt-water-ink-gentle"
+status = "holds"
+why = "Salt does not char with gentle warmth."
+script = """
+new paper_sheet
+add v2 water 0.5mL
+add v2 NaCl 0.02g
+evaporate v2 1.0
+heat v2 0.05kJ
+look v2
+"""
+absent = ["char", "brown"]
+
+[[case]]
+id = "ferricyanide-iron-two-ink"
+status = "holds"
+why = "Iron(II) chloride writing developed with ferricyanide turns blue."
+script = """
+new paper_sheet
+add v2 water 0.5mL
+add v2 FeCl2 0.02g
+add v2 K3Fe(CN)6 0.02g
+look v2
+"""
+text = ["blue"]
+
+[[case]]
+id = "cobalt-ink-dried"
+status = "known-gap"
+why = "Pink cobalt chloride writing turns blue when dried and heated."
+script = """
+new paper_sheet
+add v2 water 0.5mL
+add v2 CoCl2 0.05g
+look v2
+evaporate v2 1.0
+heat v2 0.2kJ
+look v2
+"""
+text = ["pink", "blue"]
+
+[[case]]
+id = "formic-acid-ink-volatile"
+status = "holds"
+why = "Formic acid is as volatile as water and leaves no residue on glass."
+script = """
+add v1 SiO2 0.001mol
+add v1 water 5mL
+add v1 formic_acid 0.001mol
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "formic_acid"
+max = 1e-06
+
+[[case]]
+id = "ammonia-solution-dries-clean"
+status = "known-gap"
+why = "Ammonia solution leaves nothing behind on drying."
+script = """
+add v1 SiO2 0.001mol
+add v1 water 5mL
+add v1 NH3 0.002mol
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "NH3"
+max = 1e-06
+[[case.amount]]
+species = "NH4+"
+max = 1e-06
+
+[[case]]
+id = "hydrochloric-acid-dries-clean"
+status = "holds"
+why = "Hydrochloric acid leaves nothing behind on drying."
+script = """
+add v1 SiO2 0.001mol
+add v1 water 5mL
+add v1 HCl 0.002mol
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "HCl"
+max = 1e-06
+[[case.amount]]
+species = "Cl-"
+max = 1e-06
+
+[[case]]
+id = "oxalic-acid-dries-to-solid"
+status = "holds"
+why = "Oxalic acid is not volatile with water and stays as crystals."
+script = """
+add v1 water 5mL
+add v1 H2C2O4 0.002mol
+evaporate v1 1.0
+"""
+[[case.amount]]
+species = "H2C2O4"
+min = 0.0019
+max = 0.00201
+
+[[case]]
+id = "iodoform-acetone"
+status = "known-gap"
+why = "Acetone gives yellow iodoform with iodine and alkali."
+script = """
+add v1 water 100mL
+add v1 propanone 0.001mol
+add v1 KI 0.02mol
+add v1 I2 0.004mol
+add v1 KOH 0.02mol
+wait 30min
+look v1
+"""
+text = ["yellow"]
+[[case.amount]]
+species = "CHI3"
+min = 0.0005
+max = 0.00102
+
+[[case]]
+id = "iodoform-isopropanol"
+status = "holds"
+why = "Isopropanol is a methyl carbinol and gives iodoform."
+script = """
+add v1 water 100mL
+add v1 isopropanol 0.001mol
+add v1 I2 0.008mol
+add v1 KI 0.02mol
+add v1 KOH 0.03mol
+heat v1 15kJ
+wait 30min
+"""
+[[case.amount]]
+species = "CHI3"
+min = 0.0001
+max = 0.00102
+
+[[case]]
+id = "iodoform-methanol-none"
+status = "holds"
+why = "Methanol has no methyl carbinol group and gives no iodoform."
+script = """
+add v1 water 100mL
+add v1 methanol 0.001mol
+add v1 KI 0.02mol
+add v1 I2 0.004mol
+add v1 KOH 0.02mol
+heat v1 15kJ
+wait 30min
+"""
+[[case.amount]]
+species = "CHI3"
+max = 1e-09
+
+[[case]]
+id = "iodoform-no-alkali"
+status = "holds"
+why = "Without alkali acetone gives no iodoform precipitate."
+script = """
+add v1 water 100mL
+add v1 propanone 0.001mol
+add v1 KI 0.02mol
+add v1 I2 0.004mol
+wait 10min
+"""
+[[case.amount]]
+species = "CHI3"
+max = 1e-06
+
+[[case]]
+id = "copper-reduction-fructose"
+status = "holds"
+why = "Fructose is a reducing sugar and gives red copper(I) oxide with hot alkaline copper."
+script = """
+add v1 water 50mL
+add v1 CuSO4 0.001mol
+add v1 citric_acid 0.005mol
+add v1 Na2CO3 0.02mol
+add v1 fructose 0.005mol
+heat v1 14kJ
+wait 10min
+look v1
+"""
+[[case.amount]]
+species = "Cu2O"
+min = 0.0001
+max = 0.00051
+
+[[case]]
+id = "copper-reduction-maltose"
+status = "holds"
+why = "Maltose is a reducing sugar and gives red copper(I) oxide with hot alkaline copper."
+script = """
+add v1 water 50mL
+add v1 CuSO4 0.001mol
+add v1 citric_acid 0.005mol
+add v1 Na2CO3 0.02mol
+add v1 maltose 0.005mol
+heat v1 14kJ
+wait 10min
+look v1
+"""
+[[case.amount]]
+species = "Cu2O"
+min = 0.0001
+max = 0.00051
+
+[[case]]
+id = "copper-reduction-lactose"
+status = "holds"
+why = "Lactose is a reducing sugar and gives red copper(I) oxide with hot alkaline copper."
+script = """
+add v1 water 50mL
+add v1 CuSO4 0.001mol
+add v1 citric_acid 0.005mol
+add v1 Na2CO3 0.02mol
+add v1 lactose 0.005mol
+heat v1 14kJ
+wait 10min
+look v1
+"""
+[[case.amount]]
+species = "Cu2O"
+min = 0.0001
+max = 0.00051
+
+[[case]]
+id = "copper-reduction-sucrose"
+status = "holds"
+why = "Sucrose is not a reducing sugar and leaves alkaline copper blue."
+script = """
+add v1 water 50mL
+add v1 CuSO4 0.001mol
+add v1 citric_acid 0.005mol
+add v1 Na2CO3 0.02mol
+add v1 sucrose 0.005mol
+heat v1 14kJ
+wait 10min
+look v1
+"""
+[[case.amount]]
+species = "Cu2O"
+max = 1e-06
+
+[[case]]
+id = "copper-reduction-cold"
+status = "holds"
+why = "At room temperature the sugar test stays blue for the first minute."
+script = """
+add v1 water 50mL
+add v1 CuSO4 0.001mol
+add v1 citric_acid 0.005mol
+add v1 Na2CO3 0.02mol
+add v1 glucose 0.005mol
+wait 30s
+look v1
+"""
+text = ["blue"]
+[[case.amount]]
+species = "Cu2O"
+max = 2e-05
+
+[[case]]
+id = "ester-propanol"
+status = "known-gap"
+why = "Isopropanol and acetic acid also reach an ester equilibrium of roughly 60 to 70 percent."
+script = """
+add v1 isopropanol 0.1mol
+add v1 CH3COOH 0.1mol
+add v1 H2SO4 0.002mol
+heat v1 1kJ
+wait 2h
+smell v1
+"""
+[[case.amount]]
+species = "CH3COOH"
+min = 0.02
+max = 0.065
+
+[[case]]
+id = "ester-propanol-named"
+status = "known-gap"
+why = "Asked for the esterification by name, isopropanol gives its acetate as ethanol does."
+script = """
+add v1 isopropanol 0.1mol
+add v1 CH3COOH 0.1mol
+add v1 H2SO4 0.002mol
+heat v1 1kJ
+react v1 esterification
+wait 2h
+"""
+[[case.amount]]
+species = "CH3COOH"
+min = 0.02
+max = 0.065
+
+[[case]]
+id = "ester-ethanol-no-catalyst"
+status = "holds"
+why = "Without acid catalyst and heat ethanol and acetic acid hardly esterify in ten minutes."
+script = """
+add v1 ethanol 0.1mol
+add v1 CH3COOH 0.1mol
+wait 10min
+"""
+[[case.amount]]
+species = "CH3COOH"
+min = 0.095
+max = 0.1001
+
+[[case]]
+id = "saponify-ethyl-acetate-potash"
+status = "holds"
+why = "Potassium hydroxide hydrolyses ethyl acetate completely when in excess."
+script = """
+add v1 water 100mL
+add v1 ethyl_acetate 0.01mol
+add v1 KOH 0.03mol
+wait 24h
+"""
+[[case.amount]]
+species = "ethyl_acetate"
+max = 0.001
+[[case.amount]]
+species = "ethanol"
+min = 0.008
+max = 0.01001
+
+[[case]]
+id = "cellulose-iodine-no-blue"
+status = "holds"
+why = "Cellulose, unlike starch, is not turned blue-black by iodine."
+script = """
+add v1 water 100mL
+add v1 cellulose 0.5g
+add v1 KI 0.001mol
+add v1 I2 0.0001mol
+look v1
+"""
+absent = ["blue-black"]
+
+[[case]]
+id = "biuret-potash"
+status = "holds"
+why = "Protein gives the violet biuret colour in potassium hydroxide too."
+script = """
+add v1 water 30mL
+add v1 egg_white 3g
+add v1 KOH 0.02mol
+add v1 CuCl2 0.0002mol
+look v1
+"""
+text = ["violet"]
+
+[[case]]
+id = "iron-dry-air"
+status = "holds"
+why = "Dry iron in clean air does not rust visibly in a week."
+script = """
+add v1 Fe 0.02mol
+wait 168h
+look v1
+"""
+[[case.amount]]
+species = "Fe"
+min = 0.0199
+max = 0.02001
+
+[[case]]
+id = "iron-potassium-chloride-rust"
+status = "holds"
+why = "Any soluble chloride lets wet iron rust."
+script = """
+add v1 water 20mL
+add v1 KCl 1g
+add v1 steel_wool 1g
+wait 168h
+look v1
+"""
+text = ["rust"]
+[[case.amount]]
+species = "Fe"
+max = 0.0178
+
+[[case]]
+id = "iron-no-oxygen"
+status = "holds"
+why = "Neutral salt water without oxygen hardly attacks iron."
+script = """
+add v1 water 20mL
+add v1 NaCl 1g
+add v1 Fe 0.02mol
+seal v1 50mL
+sweep v1 1atm
+wait 24h
+"""
+[[case.amount]]
+species = "Fe"
+min = 0.0199
+max = 0.02001
+
+[[case]]
+id = "copper-damp-air-day"
+status = "holds"
+why = "Copper in plain water shows no visible change in an hour."
+script = """
+add v1 water 20mL
+add v1 Cu 0.01mol
+wait 1h
+"""
+[[case.amount]]
+species = "Cu"
+min = 0.00995
+max = 0.01001
+
+[[case]]
+id = "distil-potassium-nitrate"
+status = "holds"
+why = "Distillation leaves a dissolved salt behind whichever salt it is."
+script = """
+add v1 water 100mL
+add v1 KNO3 0.02mol
+new beaker
+distil v1 v2 0.5
+"""
+[[case.amount]]
+species = "K+"
+min = 0.0199
+max = 0.0201
+
+[[case]]
+id = "distil-methanol"
+status = "holds"
+why = "Methanol boils first, so the first quarter distilled is much richer in methanol than the pot."
+script = """
+add v1 water 2mol
+add v1 methanol 1mol
+new beaker
+distil v1 v2 0.2
+"""
+[[case.amount]]
+species = "methanol"
+min = 0.4
+max = 0.75
+
+[[case]]
+id = "decant-oil-salt-water"
+status = "holds"
+why = "Dissolved salt stays in the water layer, not in hexane."
+script = """
+add v1 water 50mL
+add v1 KBr 0.01mol
+add v1 hexane 20mL
+new beaker
+drain v1 v2
+"""
+[[case.amount]]
+species = "Br-"
+max = 0.0002
+[[case.amount]]
+species = "hexane"
+min = 0.13
+max = 0.16
+
+[[case]]
+id = "iodine-into-hexane"
+status = "holds"
+why = "Iodine prefers hexane to water by a factor of tens."
+script = """
+add v1 water 50mL
+add v1 I2 0.0001mol
+add v1 hexane 20mL
+stir v1
+new beaker
+drain v1 v2
+"""
+[[case.amount]]
+species = "I2"
+min = 8e-05
+max = 0.000101
+
+[[case]]
+id = "needle-on-ethanol-sinks"
+status = "known-gap"
+why = "Ethanol has a third of the surface tension of water, too little to carry a steel needle."
+script = """
+add v1 ethanol 20mL
+add v1 sewing_needle 0.3g
+look v1
+"""
+text = ["sink"]
+
+[[case]]
+id = "needle-on-salt-water-floats"
+status = "holds"
+why = "Salt raises the surface tension of water slightly, so the needle still floats."
+script = """
+add v1 water 20mL
+add v1 KCl 1g
+add v1 sewing_needle 0.3g
+look v1
+"""
+text = ["floats"]
+
+[[case]]
+id = "heavy-needle-sinks"
+status = "known-gap"
+why = "A needle ten times heavier than surface tension can carry sinks in clean water."
+script = """
+add v1 water 20mL
+add v1 sewing_needle 3g
+look v1
+"""
+text = ["sink"]
+
+[[case]]
+id = "needle-then-ethanol-sinks"
+status = "known-gap"
+why = "Adding much alcohol lowers the surface tension just as soap does, and the needle sinks."
+script = """
+add v1 water 20mL
+add v1 sewing_needle 0.3g
+add v1 ethanol 40mL
+look v1
+"""
+text = ["sink"]
+
+[[case]]
+id = "dome-with-salt-water"
+status = "known-gap"
+why = "Salt water domes above the rim like pure water does."
+script = """
+add v1 water 250mL
+add v1 KCl 2g
+look v1
+"""
+text = ["dome"]
+absent = ["collapses"]
+
+[[case]]
+id = "dome-with-ethanol-collapses"
+status = "known-gap"
+why = "Alcohol lowers the surface tension, so a brim-full dome collapses."
+script = """
+add v1 water 220mL
+add v1 ethanol 34mL
+look v1
+"""
+text = ["collapses"]
+absent = ["skin-like dome"]
+
+[[case]]
+id = "egg-floats-in-bromide-brine"
+status = "known-gap"
+why = "A strong potassium bromide solution is denser than an egg."
+script = """
+add v1 water 100mL
+add v1 KBr 45g
+add v1 naked_egg 60g
+look v1
+"""
+text = ["floats on top"]
+
+[[case]]
+id = "egg-floats-in-strong-sugar"
+status = "holds"
+why = "A strong sugar syrup is denser than an egg."
+script = """
+add v1 water 100mL
+add v1 sucrose 80g
+add v1 naked_egg 60g
+look v1
+"""
+text = ["floats on top"]
+
+[[case]]
+id = "egg-sinks-in-ethanol"
+status = "holds"
+why = "Ethanol is lighter than water, so an egg sinks in it."
+script = """
+add v1 ethanol 100mL
+add v1 naked_egg 60g
+look v1
+"""
+text = ["at the bottom"]
+absent = ["floats on top"]
+
+[[case]]
+id = "oil-sinks-in-ethanol"
+status = "holds"
+why = "Vegetable oil is denser than ethanol and lies below it."
+script = """
+add v1 ethanol 50mL
+add v1 vegetable_oil 10mL
+look v1
+"""
+absent = ["vegetable oil forms the upper layer"]
+
+[[case]]
+id = "candle-jar-without-water"
+status = "holds"
+why = "With no water in the basin nothing can be drawn up when the candle goes out."
+script = """
+new candle_jar
+add v2 candle_wax 1g
+seal v2 500mL
+ignite v2
+look v2
+"""
+absent = ["sucked up"]
+
+[[case]]
+id = "candle-jar-unlit"
+status = "holds"
+why = "A candle that was never lit draws no water up."
+script = """
+new candle_jar
+add v2 water 20mL
+add v2 candle_wax 1g
+seal v2 500mL
+look v2
+"""
+absent = ["sucked up", "goes out"]
+
+[[case]]
+id = "hydrogen-is-not-a-dense-layer"
+status = "known-gap"
+why = "Hydrogen is lighter than air and does not pool in an open beaker."
+script = """
+add v1 water 20mL
+add v1 Mg 0.004mol
+add v1 HCl 0.02mol
+seal v1 100mL
+wait 10min
+new beaker
+pour_gas v1 v2 0.8
+look v2
+"""
+absent = ["dense layer"]
+
+[[case]]
+id = "liquid-column-with-ethanol"
+status = "holds"
+why = "Air warmed over any liquid expands and pushes the column up."
+script = """
+new liquid_column_thermometer
+add v2 ethanol 20mL
+heat v2 20J
+look v2
+"""
+text = ["raises the liquid column"]
+
+[[case]]
+id = "collected-carbon-dioxide-no-flare"
+status = "holds"
+why = "Carbon dioxide collected over water does not relight a glowing splint."
+script = """
+add v1 water 30mL
+add v1 KHCO3 2g
+seal v1 100mL
+add v1 HCl 0.02mol
+new collection_tube
+add v2 water 20mL
+collect_gas v1 v2 1.0
+look v2
+test v2 splint
+"""
+absent = ["flares up", "splint — positive"]
+
+[[case]]
+id = "siphon-with-ethanol"
+status = "holds"
+why = "A siphon moves any liquid, not only water."
+script = """
+new siphon
+add v2 ethanol 60mL
+look v2
+"""
+text = ["siphons"]
+
+[[case]]
+id = "soap-foams-in-table-salt-water"
+status = "holds"
+why = "A little potassium chloride does not harden water, so soap still foams."
+script = """
+add v1 water 30mL
+add v1 KCl 0.05g
+add v1 hand_soap 1g
+stir v1 500rpm 10s
+look v1
+"""
+text = ["foam"]
+absent = ["scum"]
+
+[[case]]
+id = "soap-scum-with-magnesium"
+status = "holds"
+why = "Magnesium hardens water just as calcium does."
+script = """
+add v1 water 30mL
+add v1 MgSO4 0.0018mol
+add v1 hand_soap 1g
+stir v1 500rpm 10s
+look v1
+"""
+text = ["scum"]
+
+[[case]]
+id = "soap-acid-nitric"
+status = "holds"
+why = "Any stronger acid frees the fatty acid from soap."
+script = """
+add v1 water 30mL
+add v1 hand_soap 1g
+add v1 HNO3 0.002mol
+look v1
+"""
+text = ["fatty"]
+
+[[case]]
+id = "soap-alkali-no-fatty-acid"
+status = "holds"
+why = "Alkali does not free the fatty acid from soap."
+script = """
+add v1 water 30mL
+add v1 hand_soap 1g
+add v1 KOH 0.002mol
+look v1
+"""
+absent = ["fatty-acid precipitate"]
+
+[[case]]
+id = "egg-white-silver-nitrate"
+status = "holds"
+why = "Silver ions coagulate protein as copper ions do."
+script = """
+add v1 water 30mL
+add v1 egg_white 3g
+add v1 AgNO3 0.001mol
+look v1
+"""
+text = ["coagulated"]
+
+[[case]]
+id = "egg-white-lead-nitrate"
+status = "holds"
+why = "Lead ions coagulate protein."
+script = """
+add v1 water 30mL
+add v1 egg_white 3g
+add v1 Pb(NO3)2 0.001mol
+look v1
+"""
+text = ["coagulated"]
+
+[[case]]
+id = "egg-white-potassium-chloride"
+status = "holds"
+why = "A little potassium chloride does not coagulate protein."
+script = """
+add v1 water 30mL
+add v1 egg_white 3g
+add v1 KCl 0.001mol
+look v1
+"""
+absent = ["coagulated"]
+
+[[case]]
+id = "egg-white-nitric-acid"
+status = "known-gap"
+why = "Strong mineral acid coagulates protein."
+script = """
+add v1 water 30mL
+add v1 egg_white 3g
+add v1 HNO3 0.06mol
+look v1
+"""
+text = ["coagulated"]
+
+[[case]]
+id = "egg-white-isopropanol"
+status = "known-gap"
+why = "Plenty of alcohol coagulates protein, whichever alcohol it is."
+script = """
+add v1 water 10mL
+add v1 egg_white 3g
+add v1 isopropanol 20mL
+look v1
+"""
+text = ["coagulated"]
+
+[[case]]
+id = "egg-white-warm-not-hot"
+status = "holds"
+why = "At forty degrees egg white stays clear."
+script = """
+add v1 water 50mL @ 40C
+add v1 egg_white 3g
+look v1
+"""
+absent = ["coagulated"]
+
+[[case]]
+id = "tea-iron-three-chloride"
+status = "holds"
+why = "Any iron(III) salt blackens tea tannin."
+script = """
+add v1 water 30mL
+add v1 sweetened_tea 15mL
+add v1 FeCl3 0.0003mol
+look v1
+"""
+text = ["black"]
+
+[[case]]
+id = "tea-iron-three-sulfate"
+status = "holds"
+why = "Any iron(III) salt blackens tea tannin."
+script = """
+add v1 water 30mL
+add v1 sweetened_tea 15mL
+add v1 Fe2(SO4)3 0.00015mol
+look v1
+"""
+text = ["black"]
+
+[[case]]
+id = "tea-zinc-no-ink"
+status = "holds"
+why = "Zinc forms no black complex with tannin."
+script = """
+add v1 water 30mL
+add v1 sweetened_tea 15mL
+add v1 ZnSO4 0.0003mol
+look v1
+"""
+absent = ["liquid is black"]
+
+[[case]]
+id = "tea-ink-oxalic-acid"
+status = "known-gap"
+why = "Oxalic acid takes iron out of black ink, the classic ink stain remover."
+script = """
+add v1 water 30mL
+add v1 sweetened_tea 15mL
+add v1 FeCl3 0.0003mol
+add v1 H2C2O4 0.005mol
+look v1
+"""
+text = ["lightened"]
+
+[[case]]
+id = "folded-copper-ferrocyanide-copy"
+status = "known-gap"
+why = "A folded sheet prints a mirror copy of any wet stain, here brown copper hexacyanoferrate."
+script = """
+new folded_paper
+add v2 water 0.5mL
+add v2 CuCl2 0.03g
+add v2 K4Fe(CN)6 0.02g
+look v2
+"""
+text = ["mirror"]
+absent = ["Berlin blue copy"]
+
+[[case]]
+id = "folded-no-iron-no-blue"
+status = "holds"
+why = "Without iron(III) no blue copy can appear."
+script = """
+new folded_paper
+add v2 water 0.5mL
+add v2 KCl 0.03g
+add v2 K4Fe(CN)6 0.02g
+look v2
+"""
+absent = ["Berlin blue copy"]
+
+[[case]]
+id = "blue-writing-salt-does-nothing"
+status = "holds"
+why = "A neutral salt solution does not erase Prussian blue writing."
+script = """
+new paper_sheet
+add v2 water 0.5mL
+add v2 FeCl3 0.02g
+add v2 K4Fe(CN)6 0.02g
+add v2 KCl 0.05g
+look v2
+"""
+text = ["blue"]
+absent = ["disappears"]
+
+[[case]]
+id = "blue-writing-potash-erases"
+status = "holds"
+why = "Potassium carbonate decomposes Prussian blue just as sodium carbonate does."
+script = """
+new paper_sheet
+add v2 water 0.5mL
+add v2 FeCl3 0.02g
+add v2 K4Fe(CN)6 0.02g
+add v2 K2CO3 0.05g
+look v2
+"""
+text = ["disappears"]
+
+[[case]]
+id = "baryta-water-carbon-dioxide"
+status = "holds"
+why = "Carbon dioxide clouds barium hydroxide solution with barium carbonate."
+script = """
+add v1 water 100mL
+add v1 Ba(OH)2 0.002mol
+add v1 CO2 0.002mol
+look v1
+"""
+[[case.amount]]
+species = "BaCO3"
+min = 0.0015
+max = 0.00201
+
+[[case]]
+id = "limewater-nitrogen-stays-clear"
+status = "holds"
+why = "Nitrogen does not cloud limewater."
+script = """
+add v1 water 100mL
+add v1 Ca(OH)2 0.001mol
+seal v1 100mL
+add v1 N2 0.002mol
+look v1
+"""
+[[case.amount]]
+species = "CaCO3"
+max = 1e-05
+
+[[case]]
+id = "limewater-sulfur-dioxide"
+status = "known-gap"
+why = "A little sulfur dioxide clouds limewater with calcium sulfite."
+script = """
+add v1 water 100mL
+add v1 Ca(OH)2 0.002mol
+seal v1 100mL
+add v1 SO2 0.0015mol
+look v1
+"""
+text = ["cloudy"]
+
+[[case]]
+id = "flame-potassium"
+status = "holds"
+why = "Potassium salts colour a flame lilac."
+script = """
+add v1 KCl 0.2g
+ignite v1
+look v1
+"""
+text = ["lilac"]
+
+[[case]]
+id = "flame-lithium"
+status = "holds"
+why = "Lithium salts colour a flame crimson."
+script = """
+add v1 LiCl 0.2g
+ignite v1
+look v1
+"""
+text = ["crimson"]
+
+[[case]]
+id = "flame-strontium"
+status = "holds"
+why = "Strontium salts colour a flame red."
+script = """
+add v1 SrCl2 0.2g
+ignite v1
+look v1
+"""
+text = ["red"]
+
+[[case]]
+id = "flame-barium"
+status = "holds"
+why = "Barium salts colour a flame green."
+script = """
+add v1 BaCl2 0.2g
+ignite v1
+look v1
+"""
+text = ["green"]
+
+[[case]]
+id = "flame-magnesium-none"
+status = "holds"
+why = "Magnesium chloride gives a flame no colour."
+script = """
+add v1 MgCl2 0.2g
+ignite v1
+look v1
+"""
+absent = ["flame green", "flame red", "flame lilac", "flame bright yellow"]
+
+[[case]]
+id = "luminol-potash"
+status = "holds"
+why = "Potassium carbonate serves as the alkali for luminol as well as sodium carbonate."
+script = """
+add v1 water 20mL
+add v1 K2CO3 0.3g
+add v1 luminol 0.01g
+add v1 K3Fe(CN)6 0.05g
+add v1 H2O2 0.001mol
+look v1
+"""
+text = ["glow"]
+
+[[case]]
+id = "luminol-in-acid-dark"
+status = "holds"
+why = "In acid luminol does not glow."
+script = """
+add v1 water 20mL
+add v1 HNO3 0.01mol
+add v1 luminol 0.01g
+add v1 K3Fe(CN)6 0.05g
+add v1 H2O2 0.001mol
+look v1
+"""
+absent = ["blue glow", "glows"]
+
+[[case]]
+id = "luminol-no-oxidant-dark"
+status = "holds"
+why = "Without an oxidant luminol does not glow."
+script = """
+add v1 water 20mL
+add v1 K2CO3 0.3g
+add v1 luminol 0.01g
+look v1
+"""
+absent = ["blue glow", "glows"]
+
+[[case]]
+id = "sulfide-acid-gas-metered"
+status = "holds"
+why = "Acid drives hydrogen sulfide out of a sulfide and the excess acid sets the pH."
+script = """
+add v1 water 100mL
+add v1 Na2S 0.01mol
+add v1 HCl 0.03mol
+measure v1 ph
+"""
+text = ["hydrogen sulfide"]
+
+[[case]]
+id = "boric-acid-saturation-looked"
+status = "known-gap"
+why = "About 5.7 g of boric acid dissolves in 100 mL at 25 C, so most of a further 4 g stays as solid at the bottom."
+script = """
+add v1 water 100mL
+add v1 H3BO3 10g
+wait 24h
+look v1
+"""
+text = ["bottom"]
+[[case.amount]]
+species = "H3BO3"
+min = 0.05
+max = 0.17
+
+[[case]]
+id = "saltpetre-hot-then-cold-settled"
+status = "holds"
+why = "Potassium nitrate is far less soluble cold than hot, so solid separates on cooling and settles."
+script = """
+add v1 water 100mL @ 90C
+add v1 KNO3 50g
+look v1
+cool v1 22kJ
+wait 1h
+look v1
+"""
+text = ["bottom"]
+[[case.amount]]
+species = "KNO3"
+min = 0.08
+max = 0.45
+
+[[case]]
+id = "copper-nitrate-heated-gently"
+status = "holds"
+why = "Copper(II) nitrate decomposes to black copper(II) oxide with brown nitrogen dioxide fumes."
+script = """
+add v1 Cu(NO3)2 0.01mol
+heat v1 2.4kJ
+"""
+text = ["nitrogen dioxide"]
+[[case.amount]]
+species = "CuO"
+min = 0.009
+max = 0.01001
+
+[[case]]
+id = "citric-acid-ink-gently"
+status = "known-gap"
+why = "Citric acid ink browns on gently heated paper as other acid inks do."
+script = """
+new paper_sheet
+add v2 water 0.5mL
+add v2 citric_acid 0.02g
+evaporate v2 1.0
+heat v2 0.05kJ
+look v2
+"""
+text = ["brown"]
+
+[[case]]
+id = "lithium-chloride-dissolves"
+status = "holds"
+why = "Lithium chloride is a freely soluble neutral salt."
+script = """
+add v1 water 100mL
+add v1 LiCl 0.01mol
+measure v1 ph
+"""
+[[case.amount]]
+species = "Cl-"
+min = 0.0099
+max = 0.01001
+
+[[case]]
+id = "sodium-fluoride-dissolves"
+status = "holds"
+why = "Sodium fluoride dissolves to a faintly alkaline solution."
+script = """
+add v1 water 100mL
+add v1 NaF 0.01mol
+measure v1 ph
+"""
+text = ["dissolved"]
+
+[[case]]
+id = "carbonate-vinegar-concentrated-fixed"
+status = "holds"
+why = "A concentrated soda solution takes up a little acetic acid as hydrogen carbonate: everything dissolves and the solution stays alkaline."
+script = """
+add v1 water 3mL
+add v1 Na2CO3 0.0094mol
+add v1 CH3COOH 0.0025mol
+seal v1 50mL
+measure v1 ph
+"""
+[[case.amount]]
+species = "Na2CO3"
+max = 0.0005
+
+[[case]]
+id = "potassium-carbonate-vinegar-concentrated-fixed"
+status = "holds"
+why = "Concentrated potash with a little acetic acid stays dissolved and alkaline."
+script = """
+add v1 water 3mL
+add v1 K2CO3 0.0094mol
+add v1 CH3COOH 0.0025mol
+seal v1 50mL
+measure v1 ph
+"""
+[[case.amount]]
+species = "K2CO3"
+max = 0.0005
+
+[[case]]
+id = "permanganate-peroxide-plain-water"
+status = "known-gap"
+why = "Near neutral permanganate oxidises hydrogen peroxide to oxygen and is reduced to brown manganese dioxide, whatever other salt is present."
+script = """
+add v1 water 50mL
+add v1 KMnO4 0.001mol
+add v1 H2O2 0.005mol
+wait 10min
+look v1
+"""
+[[case.amount]]
+species = "MnO2"
+min = 0.0008
+max = 0.00101
+[[case.amount]]
+species = "MnO4-"
+max = 0.0001
+
+[[case]]
+id = "permanganate-peroxide-with-nitrate"
+status = "known-gap"
+why = "Sodium nitrate is a spectator: neutral permanganate and peroxide still give manganese dioxide."
+script = """
+add v1 water 50mL
+add v1 NaNO3 0.005mol
+add v1 KMnO4 0.001mol
+add v1 H2O2 0.005mol
+wait 10min
+look v1
+"""
+[[case.amount]]
+species = "MnO2"
+min = 0.0008
+max = 0.00101
+
+[[case]]
+id = "permanganate-peroxide-with-sulfate"
+status = "holds"
+why = "Sodium sulfate is a spectator: neutral permanganate and peroxide give manganese dioxide."
+script = """
+add v1 water 50mL
+add v1 Na2SO4 0.005mol
+add v1 KMnO4 0.001mol
+add v1 H2O2 0.005mol
+wait 10min
+look v1
+"""
+[[case.amount]]
+species = "MnO2"
+min = 0.0008
+max = 0.00101
+
+[[case]]
+id = "potassium-chloride-bisulfate-heated"
+status = "known-gap"
+why = "Any dry chloride gives hydrogen chloride when heated with a hydrogen sulfate, potassium chloride as well as sodium chloride."
+script = """
+add v1 KCl 0.01mol
+add v1 NaHSO4 0.01mol
+heat v1 4kJ
+look v1
+"""
+text = ["hydrogen chloride"]
+[[case.amount]]
+species = "KCl"
+max = 0.005
+
+[[case]]
+id = "sodium-chloride-potassium-bisulfate-heated"
+status = "known-gap"
+why = "Potassium hydrogen sulfate is as good an acid melt as the sodium salt and drives hydrogen chloride out of a chloride."
+script = """
+add v1 NaCl 0.01mol
+add v1 KHSO4 0.01mol
+heat v1 4kJ
+look v1
+"""
+text = ["hydrogen chloride"]
+[[case.amount]]
+species = "NaCl"
+max = 0.005
+
+[[case]]
+id = "iron-oxide-sulfuric-warm"
+status = "holds"
+why = "Warm dilute sulfuric acid slowly dissolves iron(III) oxide to iron(III)."
+script = """
+add v1 water 50mL
+add v1 Fe2O3 0.001mol
+add v1 H2SO4 0.02mol
+heat v1 8kJ
+wait 1h
+"""
+[[case.amount]]
+species = "Fe2O3"
+max = 0.0005
+
+[[case]]
+id = "iron-two-hydroxide-bleach"
+status = "holds"
+why = "Hypochlorite oxidises iron(II) hydroxide to brown iron(III) hydroxide, as peroxide does."
+script = """
+add v1 water 50mL
+add v1 FeSO4 0.001mol
+add v1 NaOH 0.002mol
+add v1 NaOCl 0.001mol
+wait 10min
+look v1
+"""
+[[case.amount]]
+species = "Fe(OH)3"
+min = 0.0008
+max = 0.00101
+
+[[case]]
+id = "copper-oxide-warm-ethanol-inert"
+status = "holds"
+why = "Copper(II) oxide standing in warm ethanol below its boiling point is not reduced; that needs a glowing hot oxide."
+script = """
+add v1 ethanol 20mL
+add v1 CuO 0.005mol
+heat v1 1.6kJ
+wait 10min
+look v1
+"""
+[[case.amount]]
+species = "CuO"
+min = 0.0049
+max = 0.00501
+[[case.amount]]
+species = "Cu"
+max = 0.0001
+
+[[case]]
+id = "copper-oxide-hot-hydrogen"
+status = "holds"
+why = "Hydrogen reduces hot copper(II) oxide to red copper and water."
+script = """
+add v1 CuO 0.005mol
+seal v1 1000mL
+add v1 H2 0.01mol
+heat v1 3kJ
+look v1
+"""
+[[case.amount]]
+species = "Cu"
+min = 0.004
+max = 0.00501
+
+[[case]]
+id = "copper-oxide-carbon"
+status = "known-gap"
+why = "Carbon reduces strongly heated copper(II) oxide to copper."
+script = """
+add v1 CuO 0.01mol
+add v1 C 0.01mol
+heat v1 12kJ
+look v1
+"""
+[[case.amount]]
+species = "Cu"
+min = 0.005
+max = 0.01001
+
+[[case]]
+id = "zinc-bisulfate-solution"
+status = "holds"
+why = "Sodium hydrogen sulfate solution is acidic enough to dissolve zinc with hydrogen."
+script = """
+add v1 water 50mL
+add v1 NaHSO4 0.02mol
+add v1 Zn 0.005mol
+wait 24h
+look v1
+"""
+text = ["hydrogen"]
+[[case.amount]]
+species = "Zn"
+max = 0.0025
+
+[[case]]
+id = "magnesium-citric-acid"
+status = "holds"
+why = "Citric acid is a strong enough acid to dissolve magnesium with brisk hydrogen."
+script = """
+add v1 water 50mL
+add v1 citric_acid 0.02mol
+add v1 Mg 0.005mol
+wait 1h
+look v1
+"""
+[[case.amount]]
+species = "Mg"
+max = 0.0025
+
+[[case]]
+id = "permanganate-ascorbic"
+status = "known-gap"
+why = "Ascorbic acid decolourises acidified permanganate at once."
+script = """
+add v1 water 50mL
+add v1 H2SO4 0.005mol
+add v1 KMnO4 0.0002mol
+add v1 ascorbic_acid 0.001mol
+wait 5min
+look v1
+"""
+[[case.amount]]
+species = "MnO4-"
+max = 1e-05
+[[case.amount]]
+species = "Mn+2"
+min = 0.00018
+max = 0.00021
+
+[[case]]
+id = "permanganate-thiosulfate"
+status = "holds"
+why = "Thiosulfate decolourises acidified permanganate."
+script = """
+add v1 water 50mL
+add v1 H2SO4 0.005mol
+add v1 KMnO4 0.0002mol
+add v1 Na2S2O3 0.002mol
+wait 5min
+look v1
+"""
+[[case.amount]]
+species = "MnO4-"
+max = 1e-05
+
+[[case]]
+id = "permanganate-bromide-acid"
+status = "holds"
+why = "Acidified permanganate oxidises bromide to bromine."
+script = """
+add v1 water 50mL
+add v1 H2SO4 0.01mol
+add v1 KBr 0.005mol
+add v1 KMnO4 0.0005mol
+wait 1h
+look v1
+"""
+[[case.amount]]
+species = "Br2"
+min = 0.0006
+
+[[case]]
+id = "dichromate-sulfite"
+status = "known-gap"
+why = "Acidified dichromate is reduced by sulfite to green chromium(III)."
+script = """
+add v1 water 50mL
+add v1 H2SO4 0.01mol
+add v1 K2Cr2O7 0.0005mol
+add v1 Na2SO3 0.002mol
+wait 10min
+look v1
+"""
+[[case.amount]]
+species = "Cr2O7-2"
+max = 2e-05
+
+[[case]]
+id = "anthocyanin-paper-sulfite"
+status = "known-gap"
+why = "Sulfur dioxide bleaches anthocyanin on moist paper as it does in solution."
+script = """
+new paper_sheet
+add v2 water 0.5mL
+add v2 anthocyanin 0.00001mol
+add v2 SO2 0.0005mol
+look v2
+"""
+text = ["colourless"]

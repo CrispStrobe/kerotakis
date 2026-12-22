@@ -191,7 +191,7 @@ const KNOWN_UNREACHABLE: &[(&str, &str)] = &[
         "indigo carmine + NaOCl → isatin sulfonate + NaCl",
         "covered: the `indigo carmine + ClO⁻` row fires in its place.",
     ),
-    // The two C2000 high-temperature/dry rows below name the shelf
+    // The two corpus B high-temperature/dry rows below name the shelf
     // reagents NaHSO4 and NH4Cl. The hot step fires them before the aqueous
     // tail books the salt as Na+/SO4-2 or NH3/NH4+/Cl-, which is why the
     // clean-room experiments work in their addition order. A fully

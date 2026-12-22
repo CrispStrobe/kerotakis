@@ -1864,7 +1864,7 @@ sugar-soda-carbon-snake = "le mélange sucre-bicarbonate de soude en combustion 
 "casein-curd-residue" = "des grumeaux de caillé jaune pâle de caséine sont en suspension dans le liquide"
 "whey-lactose-filtrate" = "le filtrat est du lactosérum, contenant du lactose dissous (sucre du lait)"
 
-# C2000 T7 paper, ink and chromatography observations.
+# corpus B T7 paper, ink and chromatography observations.
 "litmus-paper-dry-acid" = "la bande de papier de tournesol sèche reste inchangée sans échauffement ni carbonisation : aucune coloration rouge n'apparaît tant que le papier et le solide acide sont secs, et il faut de l'eau pour humecter le papier et dissoudre l'acide"
 "litmus-paper-dry-alkali" = "la bande de papier de tournesol sèche reste inchangée sans échauffement ni carbonisation : aucune coloration bleue n'apparaît tant que le papier et le solide alcalin sont secs, et il faut de l'eau pour humecter le papier et dissoudre la base"
 "anthocyanin-paper-dry-acid" = "le papier test sec imprégné d'anthocyanine reste inchangé sans échauffement ni carbonisation : aucune coloration rouge ou violette n'apparaît tant que le papier et le solide acide sont secs, et il faut de l'eau pour humecter le papier et dissoudre l'acide"

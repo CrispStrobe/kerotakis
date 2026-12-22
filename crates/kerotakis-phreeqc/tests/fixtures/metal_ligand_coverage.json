@@ -4448,7 +4448,7 @@
     "metal": "Li",
     "ligand": "S(6)",
     "family": "background (S(6))",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [

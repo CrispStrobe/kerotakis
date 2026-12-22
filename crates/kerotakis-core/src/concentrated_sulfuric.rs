@@ -5,8 +5,7 @@
 //! model rightly refuses the medium (`not-modeled.concentrated-acid-medium`,
 //! water a minority of the liquid), and nothing else claimed it. So sugar did
 //! not char, table salt gave no hydrogen chloride, and copper, carbon and
-//! sulfur sat unchanged in boiling acid (C1 E067, E084, E143, E144, E147,
-//! E148, E333, E364).
+//! sulfur sat unchanged in boiling acid.
 //!
 //! Every rule is a reaction CLASS driven by data rows, not a list of
 //! reactions (see `docs/reaction-routes.md`):

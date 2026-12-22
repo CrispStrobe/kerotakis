@@ -1,5 +1,5 @@
 //! Focused controls for generic apparatus geometry, locality and
-//! phase-surface observations (C2000 T2).
+//! phase-surface observations (corpus B T2).
 
 use kerotakis_core::apparatus_geometry::{self, ApparatusKind, BoilingRegime, FlameKind};
 use kerotakis_core::locality::{self, RegionKind};

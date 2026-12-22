@@ -4,8 +4,8 @@
 //! water's. When the water boils or evaporates away, whatever `dryness`
 //! cannot book as a salt stays filed aqueous, and under that convention it
 //! weighed nothing thermally: the leftover of a heat dose read as
-//! 1.65×10⁷ °C over a sodium acetate residue (C1 E292), 5.2×10⁵ °C over
-//! the residue of hot concentrated sulfuric acid on carbon (C1 E148). Such
+//! 1.65×10⁷ °C over a sodium acetate residue, 5.2×10⁵ °C over
+//! the residue of hot concentrated sulfuric acid on carbon. Such
 //! a residue is now charged as the solid it is, by Kopp's rule, so heat
 //! lands on real mass; what it still cannot hold below the flame is
 //! reported undelivered (#915), never silently clamped.
@@ -161,7 +161,7 @@ fn a_solute_with_a_registry_heat_capacity_keeps_it() {
 
 #[test]
 fn heating_a_dry_residue_stops_at_the_flame_on_real_mass() {
-    // E292's second heat: nothing boils this step, so #915's boil-dry hold
+    // The second heat: nothing boils this step, so #915's boil-dry hold
     // does not fire. The burner offers only what fits below its flame, and
     // with a real heat capacity that is a finite, booked amount.
     let n = 0.01;

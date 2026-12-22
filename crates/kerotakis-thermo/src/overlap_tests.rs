@@ -183,12 +183,12 @@ fn legacy_e110_phase_failure_is_inside_the_ethanol_switch_gap() {
     );
     assert!((below / ATMOSPHERE_KPA - 1.0).abs() > 1e-8);
     assert!((above / ATMOSPHERE_KPA - 1.0).abs() > 1e-8);
-    eprintln!("E110 legacy first failed x={x:?}; switch pressures={below},{above} kPa");
+    eprintln!("still root legacy first failed x={x:?}; switch pressures={below},{above} kPa");
     let repaired = bubble_point_with(&[ETHANOL, WATER], &x, ATMOSPHERE_KPA, |tk| {
         let (ge, gw) = ethanol_water_activity_pair(x, tk);
         vec![ge, gw]
     })
-    .expect("joined correlation must supply the captured missing E110 root");
+    .expect("joined correlation must supply the captured missing still root");
     assert!((79.65..=80.0).contains(&repaired.t_celsius));
 }
 
@@ -221,14 +221,14 @@ fn ordinary_binary_cuts_cross_overlap_but_real_domain_exit_still_refuses() {
             );
         }
     }
-    let e110 = ethanol_water_still_checked(
+    let still = ethanol_water_still_checked(
         5.534276991396059,
         0.34252968373526665,
         StillTake::Fraction(0.1),
         4,
         ATMOSPHERE_KPA,
     );
-    eprintln!("E110 with joined correlation: {e110:?}");
+    eprintln!("still root with joined correlation: {still:?}");
     // Exploratory downstream owner; no complete-cut prediction is made here.
-    assert_ne!(e110, Err(StillError::PhaseEvaluation));
+    assert_ne!(still, Err(StillError::PhaseEvaluation));
 }

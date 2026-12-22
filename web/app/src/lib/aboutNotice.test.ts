@@ -194,7 +194,7 @@ describe("the About dialog's third-party list", () => {
     }
   });
 
-  it("names the reviewed C2000 and public-domain sources in NOTICE", () => {
+  it("names the reviewed corpus B and public-domain sources in NOTICE", () => {
     const all = NOTICE_SECTIONS.flatMap((s) => s.entries).join("\n");
     for (const expected of [
       "Goldberg and V. B. Parker",
@@ -204,7 +204,7 @@ describe("the About dialog's third-party list", () => {
       "Creative Commons Attribution 3.0",
       "MPI-Mainz UV/VIS Spectral Atlas",
       "Robie and B. S. Hemingway",
-      "docs/c2000-t1-t7-provenance.md",
+      "docs/corpus-b-t1-t7-provenance.md",
       "project-authored Kerotakis data licensed CC BY 4.0",
     ]) {
       expect(all).toContain(expected);

@@ -1,6 +1,6 @@
-//! Focused public contracts for the C2000 T7 paper, chromatography and ink
+//! Focused public contracts for the corpus B T7 paper, chromatography and ink
 //! tranche. All relations are bounded editorial rules documented in
-//! `docs/c2000-t7-editorial-provenance.md`.
+//! `docs/corpus-b-t7-editorial-provenance.md`.
 
 use kerotakis_core::instrument::MobilePhase;
 use kerotakis_core::locality::RegionKind;

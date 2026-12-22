@@ -146,7 +146,7 @@ fn a_metal_with_no_sulfide_phase_gives_no_precipitate() {
 
 #[test]
 fn lead_acetate_meets_hydrogen_sulfide_without_a_solver_failure() {
-    // C1 E228's tube: a sulfide fully precipitated as PbS once left a
+    // A sulfide fully precipitated as PbS once left a
     // 1.7e-16 mol S(-2) rounding target the readback check refused.
     let (bench, steps) = run(&[
         "add v1 water 0.5mL",

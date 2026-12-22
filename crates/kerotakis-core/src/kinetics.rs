@@ -695,7 +695,7 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
                 provenance: "Manganese dioxide on hydrogen peroxide, Ea ≈ 58 kJ/mol (standard physical chemistry texts); area follows spherical-particle geometry, while the finite external mixing correction is an explicit Kerotakis teaching correlation. Do et al., Chemosphere 2009 report 6.063 m²/g BET area and pseudo-first-order peroxide loss on pyrolusite",
             },
             // Copper(II) oxide/hydroxide surfaces decompose hydrogen
-            // peroxide briskly; the C1000 copper-carbonate-peroxide
+            // peroxide briskly; the corpus A copper-carbonate-peroxide
             // demonstration turns brown-black as CuO forms and collects O2.
             // The barrier is an editorial classroom value (the same order
             // as MnO2); the finite-area activity uses the same bounded
@@ -1619,7 +1619,7 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         source_ids: &["kerotakis:kinetics:zinc-acid-dissolution"],
         provenance: "T. Pesha, V. L. Mulaudzi, P. P. Mkhonto, M. P. Mothapo, T. Mothlathlo, 'Inhibition of zinc corrosion by glycerol stearate in 1.0M hydrochloric acid medium with experimental, theoretical, and electrochemical techniques', J. Anal. Pharm. Res. 12(2) (2023) 60-66, doi:10.15406/japlr.2023.12.00424: blank 1.0 M HCl, weight-loss corrosion rate 15.56 × 10⁻³ g cm⁻² h⁻¹ at 318 K (Table 1) and Ea = 30.85 kJ/mol (Table 3). Proton activity of 1 m HCl from the mean activity coefficient 0.809 (Robinson & Stokes, Electrolyte Solutions, 2nd ed., Butterworths 1959). Stoichiometry Zn + 2 H+ -> Zn2+ + H2 is the standard non-oxidising-acid reaction. Editorial judgement (Kerotakis): the 100 µm particle geometry that turns flux per area into a rate per mole",
     },
-    // C2000 E095 / acid-rain sulfur(IV) attack on iron: iron metal reduces
+    // corpus B / acid-rain sulfur(IV) attack on iron: iron metal reduces
     // dissolved sulfur dioxide with atmospheric oxygen to iron(II) sulfate
     // (Fe + SO2 + O2 -> Fe2+ + SO4^2-), the overall acidic sulfite/air
     // corrosion route. Editorial classroom rate: the pre-exponential is a
@@ -1696,7 +1696,7 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
             note: "editorial pre-exponential and 45 kJ/mol classroom barrier; first order in iron inventory, dissolved SO2 and O2. Surface area, pH-dependent sulfite speciation and passivation are not resolved",
         },
         source_ids: &["kerotakis:kinetics:iron-sulfite-air-corrosion"],
-        provenance: "C2000 E095 acid-rain/SO2 corrosion: iron with dissolved sulfur dioxide and oxygen gives Fe(II) and sulfate by the balanced overall reaction Fe + SO2 + O2 -> Fe2+ + SO4^2-. Green-sulfur(IV) oxidation chemistry is standard; the rate parameters are explicitly editorial teaching values, not measured kinetic constants",
+        provenance: "corpus B acid-rain/SO2 corrosion: iron with dissolved sulfur dioxide and oxygen gives Fe(II) and sulfate by the balanced overall reaction Fe + SO2 + O2 -> Fe2+ + SO4^2-. Green-sulfur(IV) oxidation chemistry is standard; the rate parameters are explicitly editorial teaching values, not measured kinetic constants",
     },
     // Ligand-assisted slow air oxidation of a metal. UNSOURCED: no rate
     // measured for metallic iron or copper in aerated citrate was found (the

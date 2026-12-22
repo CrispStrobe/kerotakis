@@ -105,7 +105,7 @@ recording a gap.
   recipes such as `wood_ash`, `knife_blade`, `coin`, `litmus_powder`,
   `violet_ink` and the marker inks are on the shelf.
 
-### C2000 shelf and readout additions
+### corpus B shelf and readout additions
 
 - Paper strips and sheets carrying `litmus` or `anthocyanin` now print a
   test-paper readout (acid red/red-violet, neutral blue, alkaline blue/green/
@@ -127,7 +127,7 @@ recording a gap.
   `Fe2O3 + 6 NaHSO4 -> ...` hot extraction, peroxide oxidation of Fe(OH)2 and
   `CuO + 2 NH4Cl -> CuCl2 + 2 NH3 + H2O`; check the log before claiming these
   still need a batch-specific script.
-- C2000 T6 readouts are state-driven: `taste vN` and `feel vN` are bounded
+- corpus B T6 readouts are state-driven: `taste vN` and `feel vN` are bounded
   sensory verbs (lab mixtures/non-aqueous liquids refuse with a localized
   note), dilute iodine names yellow/yellowish-brown, Mn(II) and dilute acidic
   Fe(III) sulfate are practically colourless, Fe(III)-citrate is yellow,

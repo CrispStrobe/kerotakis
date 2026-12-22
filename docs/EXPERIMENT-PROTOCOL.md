@@ -34,7 +34,7 @@ The grader must not edit scripts or expectations.
 One JSON object per experiment; a file is a JSON array of records. The
 schema is normative; summary:
 
-- `id` — `<kit>-<edition>-<expno>`, e.g. `c1-6-E012`.
+- `id` — `<kit>-<edition>-<expno>`, e.g. `An audited script`.
 - `source` — `kit`, `edition`, optional `section`, `url`, `linked_files`
   (references only; never the text).
 - `title` — an own short paraphrase.

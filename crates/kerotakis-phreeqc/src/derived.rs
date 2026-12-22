@@ -2603,7 +2603,7 @@ mod tests {
     }
 
     #[test]
-    fn c1000_ferric_sulfate_ammonium_alum_and_calcium_acetate_roles() {
+    fn corpus_a_ferric_sulfate_ammonium_alum_and_calcium_acetate_roles() {
         // A database defines this solid, so it is posed as that phase with
         // the same ions, not dissolved without limit.
         let mut ferric = match role("Fe2(SO4)3") {

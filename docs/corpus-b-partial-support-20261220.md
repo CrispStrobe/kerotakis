@@ -1,4 +1,4 @@
-# C2000 partial-support review (2026-12-20)
+# corpus B partial-support review (2026-12-20)
 
 Status: **49 of the 50 partial records raised to full support; 1 remains
 honestly partial.** Verdicts are unchanged: 265/265 scripts exit 0,
@@ -23,8 +23,7 @@ No raw manual text or PDF was imported.
 
 Promotion is a review against this rule; expectations and core script outcomes
 were not weakened. The first review raised 43 records (T9–T11); the
-generic-foundation pass (T13–T16) raised five more (E022, E101, E162, E167,
-E175). E022's script restores the two iron nails named by the manual, and
+generic-foundation pass (T13–T16) raised five more. The iron-nail script gets its two nails back, and
 evidence quotes were refreshed only where a generic model changed the wording
 of an already-matching log line. The
 fresh full 265-script replay used the final binary
@@ -59,7 +58,7 @@ reactions and phase changes already booked are retained. The sealed ammonium
 chloride sublimation/recombination result is computed by the explicit thermal
 route; it is no longer described as "no thermal chemistry committed".
 
-Closed: E147 (sealed ammonium chloride fog/coating) is promoted. No new data
+Closed: the sealed ammonium chloride fog/coating case is promoted. No new data
 source was introduced.
 
 ### T11 — Rechecked full-support candidates (closed)
@@ -76,10 +75,10 @@ or state-derived; these records are full under the rule above.
 One record retains partial support because a core mechanism or residue state
 is genuinely still incomplete or provisional:
 
-- E042 — the permanganate mixture's heated residue is a different state from
+- The permanganate mixture's heated residue is a different state from
   the fresh violet permanganate used for the residue/peroxide test, and
   potassium manganate high-temperature products are not reviewed.
-- E084 is now closed as full after its permanganate–sucrose kinetic mechanism,
+- Permanganate–sucrose is now closed as full after its permanganate–sucrose kinetic mechanism,
   heat feedback and sealed limewater wait validated.
 
 These two are publication limits, not failures hidden by weaker expectations.
@@ -102,7 +101,7 @@ Changes in `dryness.rs`, `solve.rs` and `bench.rs`:
 - a vessel with a non-water liquid (e.g. fused NaHSO4) is not treated as a dry
   residue; dissolved matter stays in the liquid phase.
 
-Closed: E101 and E167 are promoted. The bulk Fe2(SO4)3 identity already had a
+Closed: two cases are promoted. The bulk Fe2(SO4)3 identity already had a
 registry row; no new external data was imported.
 
 ### T14 — Iron(II) optical completeness and heterogeneous CuO/ethanol (closed)
@@ -119,7 +118,7 @@ Changes:
   dissolution-dependent quantities/yields provisional, not independent
   heterogeneous solid-contact routes.
 
-Closed: E162 and E175 are promoted. No new external data was added.
+Closed: two cases are promoted. No new external data was added.
 
 ### T15 — Carbonate-electrolyte iron passivation (closed)
 
@@ -127,10 +126,10 @@ Change in `electrochem.rs`: a declared classroom passivation domain for an
 iron anode in a neutral-to-alkaline carbonate/bicarbonate electrolyte blocks
 sacrificial Fe dissolution and lets water oxidation carry the anode current;
 the generic 2:1 H2/O2 electrolysis result is computed, with the iron nail
-objects restored in the E022 script. Existing acidic/chloride iron dissolution
+objects restored in the iron-nail script. Existing acidic/chloride iron dissolution
 and paper-cell controls remain unchanged.
 
-Closed: E022 is promoted. This is a bounded teaching rule, not a measured
+Closed: the iron-nail case is promoted. This is a bounded teaching rule, not a measured
 passivation curve or external dataset.
 
 ## Validation
@@ -140,5 +139,5 @@ passivation curve or external dataset.
   latest follow-up replay used `kero debug @ c1194c35 + sha256:e82a24df…8410`;
 - public follow-up: targeted core integration tests (dryness/phase, liquid
   contact, honesty, residue heat capacity, electrochemistry, nonaqueous,
-  thermal, C2000 T5–T7, scene/paper golden suites), core library tests,
+  thermal, corpus B T5–T7, scene/paper golden suites), core library tests,
   `cargo fmt --check`, clippy, and `tools/preflight.sh --light --no-clippy`.

@@ -17,7 +17,7 @@
 # ThermoChimie sit.dat is not listed here: it is embedded for one reviewed
 # cobalt-chloride activity route but its terms question is still open in
 # provenance/upstreams.toml (sit-dat, decision-required). See
-# docs/c2000-t1-t7-provenance.md for that recorded blocker.
+# docs/corpus-b-t1-t7-provenance.md for that recorded blocker.
 
 schema = 1
 policy = "about-scientific-sources-v1"
@@ -335,13 +335,13 @@ attribution = "Kerotakis contributors; Copyright (C) 2026 Christian Ströbele an
 licence = "CC-BY-4.0"
 terms_url = "https://creativecommons.org/licenses/by/4.0/"
 source_url = "https://github.com/CrispStrobe/kerotakis"
-version = "Current source tree (including C2000 T1-T7 bounded editorial additions)"
+version = "Current source tree (including corpus B T1-T7 bounded editorial additions)"
 usage_en = "Project-authored curated reactions, material recipes, colour/property rows and bounded editorial teaching constants and rules. These are declared teaching models and are not third-party measured data."
 usage_de = "Projekt-eigene kuratierte Reaktionen, Materialrezepte, Farb-/Eigenschaftszeilen und begrenzte redaktionelle Lehrkonstanten und -regeln. Diese sind erklärte Lehrmodelle und keine gemessenen Daten Dritter."
-modifications_en = "Authored for Kerotakis and licensed separately from the AGPL-3.0-or-later code as CC BY 4.0 data; the C2000 T1-T7 additions are inventoried in docs/c2000-t1-t7-provenance.md with why no measured value is claimed."
-modifications_de = "Für Kerotakis erstellt und getrennt vom AGPL-3.0-or-later-Code als CC-BY-4.0-Daten lizenziert; die C2000-T1-T7-Zugänge sind in docs/c2000-t1-t7-provenance.md mit der Begründung aufgeführt, warum kein Messwert beansprucht wird."
+modifications_en = "Authored for Kerotakis and licensed separately from the AGPL-3.0-or-later code as CC BY 4.0 data; the corpus B T1-T7 additions are inventoried in docs/corpus-b-t1-t7-provenance.md with why no measured value is claimed."
+modifications_de = "Für Kerotakis erstellt und getrennt vom AGPL-3.0-or-later-Code als CC-BY-4.0-Daten lizenziert; die corpus B-T1-T7-Zugänge sind in docs/corpus-b-t1-t7-provenance.md mit der Begründung aufgeführt, warum kein Messwert beansprucht wird."
 evidence = [
     "NOTICE",
-    "docs/c2000-t1-t7-provenance.md",
+    "docs/corpus-b-t1-t7-provenance.md",
     "data/registry/registry-source-v1.json",
 ]

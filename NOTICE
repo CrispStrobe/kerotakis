@@ -70,10 +70,10 @@ Curated data
   those are named with their own terms per record — and where an upstream's
   licence claim appears inconsistent with its own sources, Kerotakis honours
   the original source's terms.
-- Bounded editorial teaching constants and rules added in the C2000 tranches
+- Bounded editorial teaching constants and rules added in the corpus B tranches
   are project-authored Kerotakis data licensed CC BY 4.0, not third-party
   measured data. The T1-T7 inventory, exact scope and recorded residual
-  provenance blockers are in docs/c2000-t1-t7-provenance.md.
+  provenance blockers are in docs/corpus-b-t1-t7-provenance.md.
 
 Reactivity screening
 - The reactive-group compatibility screen is Kerotakis' own implementation of

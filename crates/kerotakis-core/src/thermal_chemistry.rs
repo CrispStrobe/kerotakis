@@ -1,4 +1,4 @@
-//! Generic thermal phase, rate and solid-state transformations for C2000.
+//! Generic thermal phase, rate and solid-state transformations for corpus B.
 //!
 //! This module is deliberately small in its vocabulary and broad in its
 //! applicability: every rule here reads the vessel's own temperature, phases,

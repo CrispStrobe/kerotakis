@@ -140,7 +140,7 @@ fn notice_names_principal_shipped_sources_and_editorial_data_licence() {
         "MPI-Mainz UV/VIS Spectral Atlas",
         "Robie and B. S. Hemingway",
         "project-authored Kerotakis data licensed CC BY 4.0",
-        "docs/c2000-t1-t7-provenance.md",
+        "docs/corpus-b-t1-t7-provenance.md",
     ] {
         assert!(notice.contains(expected), "NOTICE must name {expected}");
     }

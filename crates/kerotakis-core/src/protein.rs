@@ -154,7 +154,7 @@ const HEAVY_METAL_IONS: &[&str] = &["Cu+2", "Ag+", "Pb+2", "Zn+2", "Fe+3"];
 /// qualitative history like the heat envelope, not a rate law.
 fn chemical_fraction(vessel: &Vessel) -> f64 {
     use crate::species::Phase;
-    // Tea tannin coagulates egg-white protein (C1000 experiment 116).
+    // Tea tannin coagulates egg-white protein (corpus A).
     let protein_mass: f64 = vessel
         .unresolved_materials
         .iter()

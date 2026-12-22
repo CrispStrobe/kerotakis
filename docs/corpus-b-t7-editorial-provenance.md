@@ -1,4 +1,4 @@
-# C2000 T7 bounded-editorial provenance record (2026-12-19)
+# corpus B T7 bounded-editorial provenance record (2026-12-19)
 
 This tranche adds paper-substrate state, ink/char corrections, gas-opening
 indicator paper reading, dried copper-sulfate writing, dye tracks/fronts and

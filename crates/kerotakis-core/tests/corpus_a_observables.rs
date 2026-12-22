@@ -1,4 +1,4 @@
-//! Focused controls for the bounded observables added by the C1000 audit.
+//! Focused controls for the bounded observables added by the corpus A audit.
 
 use kerotakis_core::material::MaterialBasis;
 use kerotakis_core::vessel::{UnresolvedMaterialPortion, Vessel, VesselId};

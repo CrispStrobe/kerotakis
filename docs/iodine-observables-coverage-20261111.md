@@ -18,7 +18,7 @@ not a measured zero coefficient. Partition rows and their sources are in
 `docs/separation-coverage-20261109.md` (I2: K = 85; aqueous solubility Hartley & Campbell,
 J. Chem. Soc. Trans. 93 (1908) 741-745, doi:10.1039/CT9089300741).
 
-Counts: ion-stays-aqueous 51, neutral-refused 209, partitions 9.
+Counts: ion-stays-aqueous 53, neutral-refused 209, partitions 9.
 
 | class | species | basis |
 |---|---|---|
@@ -38,6 +38,7 @@ Counts: ion-stays-aqueous 51, neutral-refused 209, partitions 9.
 | ion-stays-aqueous | CrO4-2 | — |
 | ion-stays-aqueous | Cu+1 | — |
 | ion-stays-aqueous | Cu+2 | — |
+| ion-stays-aqueous | F- | — |
 | ion-stays-aqueous | Fe(CN)6-3 | — |
 | ion-stays-aqueous | Fe(CN)6-4 | — |
 | ion-stays-aqueous | Fe+2 | — |
@@ -52,6 +53,7 @@ Counts: ion-stays-aqueous 51, neutral-refused 209, partitions 9.
 | ion-stays-aqueous | HSO3- | — |
 | ion-stays-aqueous | I- | — |
 | ion-stays-aqueous | K+ | — |
+| ion-stays-aqueous | Li+ | — |
 | ion-stays-aqueous | Mg+2 | — |
 | ion-stays-aqueous | Mn+2 | — |
 | ion-stays-aqueous | Mn+3 | — |

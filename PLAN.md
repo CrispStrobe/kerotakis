@@ -4563,7 +4563,7 @@ phase; it is fitted into the improved shared workflow.
 
 ---
 
-# C1000/C2000/C3000 gap closure — thermodynamics, kinetics and audit (2026-12-20)
+# corpus A/corpus B/corpus C gap closure — thermodynamics, kinetics and audit (2026-12-20)
 
 This section is the execution plan for the remaining clean-room gaps. It is
 general engine work: no experiment IDs in reaction branches, no raw manual text
@@ -4574,10 +4574,10 @@ revision/checksum provenance.
 
 | Audit | Record | What is missing | Closure criterion |
 |---|---|---|---|
-| C2000 | E042 disposal/residue | Script uses fresh KMnO4 instead of the heated residue; high-temperature K/Mn/O/Na/S phase assemblage and residue colours are missing | Real residue transfer; temperature-dependent phase model/table; peroxide disposal state; all expectations computed from phases |
-| C2000 | E084 | Instantaneous permanganate/sucrose rule; no time/temperature-coupled rate, gas-evolution history or limewater transport | Non-isothermal batch-reactor ODE with staged/autocatalytic rate, heat balance, gas transfer and time-resolved evidence |
-| C1000 | support audit | Old 9 full / 117 partial labels; evidence refreshed but not regraded under the current support rule | Complete rerun + two-pass blind regrade with mechanism/provenance references |
-| C3000 | full audit | Historical 333-script verdict table was not regraded after current engine changes; only PVC exp273 target-closed | Full final-binary rerun + blind regrade; frozen expectations unchanged; new historical rerun artifact |
+| corpus B | Permanganate disposal/residue | Script uses fresh KMnO4 instead of the heated residue; high-temperature K/Mn/O/Na/S phase assemblage and residue colours are missing | Real residue transfer; temperature-dependent phase model/table; peroxide disposal state; all expectations computed from phases |
+| corpus B | Permanganate–sucrose rate | Instantaneous permanganate/sucrose rule; no time/temperature-coupled rate, gas-evolution history or limewater transport | Non-isothermal batch-reactor ODE with staged/autocatalytic rate, heat balance, gas transfer and time-resolved evidence |
+| corpus A | support audit | Old 9 full / 117 partial labels; evidence refreshed but not regraded under the current support rule | Complete rerun + two-pass blind regrade with mechanism/provenance references |
+| corpus C | full audit | Historical 333-script verdict table was not regraded after current engine changes; only PVC target-closed | Full final-binary rerun + blind regrade; frozen expectations unchanged; new historical rerun artifact |
 
 Existing strengths to reuse: `kerotakis-cea` NASA-9 Gibbs minimisation over ideal
 gas and pure condensed phases; `kinetics.rs`/`kinetics_integrator.rs` Arrhenius,
@@ -4608,7 +4608,7 @@ polymer dehydrohalogenation.
   solution-phase layer.
 - **NIST-JANAF / NIST WebBook / ThermoML / USGS thermochemical tables**:
   broader pure-substance coverage and evaluated Cp/Gibbs/enthalpy polynomials.
-  Our CEA subset lacks the K-Mn-O phases needed for E042.
+  Our CEA subset lacks the K-Mn-O phases needed for the permanganate-residue case.
 
 Proprietary FactSage/HSC/Thermo-Calc databases must not be copied. We can adopt
 the modelling architecture and only import permissively licensed/public-domain
@@ -4625,7 +4625,7 @@ licence review before use.
    - species, phase, formula, temperature range, formation enthalpy, Cp/Gibbs
      polynomial, transitions, dense-phase properties, colour/spectra, source and
      uncertainty/editorial label;
-   - K-Mn-O/Na-S phases for E042: KMnO4, K2MnO4, manganate/oxide phases,
+   - K-Mn-O/Na-S phases for the permanganate-residue case: KMnO4, K2MnO4, manganate/oxide phases,
      MnO2 polymorphs, Na2SO4 forms, K2O/MnOx products as supported;
    - add missing NASA-9 records only from permitted sources; preserve the
      original source citation per record.
@@ -4669,19 +4669,19 @@ licence review before use.
 1. **Foundation**: reactor/energy/gas-transfer extension in `kinetics_integrator`
    with unit tests for energy conservation, Arrhenius temperature feedback,
    finite-time completion and event rates.
-2. **E084**: register the permanganate-sucrose lumped rate mechanism, connect
+2. **Permanganate–sucrose**: register the permanganate-sucrose lumped rate mechanism, connect
    limewater, correct script timing/connection, verify slow-then-faster evidence;
-   rerun C2000 and preserve prior logs.
-3. **E042**: source/audit K-Mn-O/Na-S thermodynamic rows; extend CEA/phase
+   rerun corpus B and preserve prior logs.
+3. **Permanganate residue**: source/audit K-Mn-O/Na-S thermodynamic rows; extend CEA/phase
    selection; implement residue-faithful disposal script and peroxide/colour
    state; verify actual residue, not fresh reagent.
 4. **Optics/reaction tables**: phase-mixture residue optics and declarative
    family cleanup for any remaining hand-coded branches discovered in review.
-5. **C1000 audit**: rerun all 126 on final binary; refresh evidence; apply the
+5. **corpus A audit**: rerun all 126 on final binary; refresh evidence; apply the
    support rubric in two passes; update only labels whose core observations are
-   computed/state-derived, keeping E110/E042/E084 honest partials where a caveat
+   computed/state-derived, keeping the copper–sugar, permanganate-residue and permanganate–sucrose cases as honest partials where a caveat
    still marks the core observation provisional.
-6. **C3000 audit**: rerun all 333 on final binary; reconcile previous verdict
+6. **corpus C audit**: rerun all 333 on final binary; reconcile previous verdict
    mapping/names; blind-regrade against frozen expectations; record per-record
    gaps and support/missing status in a new historical `RERUN-*` artifact.
 7. **Validation/provenance**: `cargo fmt --check`, targeted and full relevant

@@ -603,6 +603,14 @@ impl MaterialRecipe {
             .any(|alias| normalize_material_name(alias) == query)
     }
 
+    /// Every name [`Self::matches`] accepts when no language is given.
+    pub fn normalized_names(&self) -> impl Iterator<Item = String> + '_ {
+        [&self.canonical_key, &self.name]
+            .into_iter()
+            .chain(self.aliases.values().flatten())
+            .map(|name| normalize_material_name(name))
+    }
+
     /// Expand a positive amount without discarding the unresolved balance.
     pub fn expand(&self, total_amount: f64, sample_seed: u64) -> Option<MaterialExpansion> {
         if !total_amount.is_finite() || total_amount <= 0.0 {
@@ -657,7 +665,7 @@ impl RegistryDocument {
 /// separator here, so the writable form of any alias reaches its recipe.
 /// Checked to introduce no collision across the shipped recipes, their
 /// aliases, or the species keys (`no_alias_collides_after_normalization`).
-fn normalize_material_name(value: &str) -> String {
+pub fn normalize_material_name(value: &str) -> String {
     value
         .split(|c: char| c.is_whitespace() || c == '_' || c == '-')
         .filter(|part| !part.is_empty())

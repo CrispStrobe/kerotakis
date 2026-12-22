@@ -85,10 +85,18 @@ pub(crate) fn name_is_reserved(query: &str) -> bool {
 /// species input aliases are checked against these; loaded packs are
 /// checked against the aliases instead, at registration.
 pub(crate) fn builtin_name_is_reserved(query: &str) -> bool {
-    builtins()
-        .iter()
-        .chain(historical())
-        .any(|recipe| recipe.matches(query, None))
+    // Every generated alias asks this at start-up. Scanning all recipes for
+    // each took most of the three seconds an unoptimised build needs to start.
+    static NAMES: OnceLock<std::collections::HashSet<String>> = OnceLock::new();
+    NAMES
+        .get_or_init(|| {
+            builtins()
+                .iter()
+                .chain(historical())
+                .flat_map(MaterialRecipe::normalized_names)
+                .collect()
+        })
+        .contains(&kerotakis_data::normalize_material_name(query))
 }
 
 pub fn lookup(query: &str, language: Option<&str>) -> Option<MaterialRecipe> {
@@ -727,6 +735,27 @@ fn recipe_names(recipe: &MaterialRecipe) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn reserved_names_agree_with_recipe_matching() {
+        let recipes = || super::builtins().iter().chain(super::historical());
+        for recipe in recipes() {
+            for name in recipe.normalized_names() {
+                assert!(recipe.matches(&name, None), "{name}");
+                assert!(
+                    super::builtin_name_is_reserved(&format!("  {name} ")),
+                    "{name}"
+                );
+            }
+        }
+        for query in ["NaCl", "  White   Vinegar ", "no such thing", ""] {
+            assert_eq!(
+                super::builtin_name_is_reserved(query),
+                recipes().any(|recipe| recipe.matches(query, None)),
+                "{query:?}"
+            );
+        }
+    }
+
     use super::*;
 
     #[test]

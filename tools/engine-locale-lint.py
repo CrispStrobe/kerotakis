@@ -155,7 +155,7 @@ COMPOSERS = [
     ROOT / "crates/kerotakis-core/src/locality.rs",
     ROOT / "crates/kerotakis-core/src/apparatus_geometry.rs",
     ROOT / "crates/kerotakis-core/src/sensory.rs",
-    # C2000 shelf/food/biopolymer and paper/apparatus observations.
+    # corpus B shelf/food/biopolymer and paper/apparatus observations.
     ROOT / "crates/kerotakis-core/src/food.rs",
     ROOT / "crates/kerotakis-core/src/biopolymer.rs",
     ROOT / "crates/kerotakis-core/src/surface_tension.rs",

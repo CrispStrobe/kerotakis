@@ -688,7 +688,7 @@ pub const REACTIONS: &[CuratedReaction] = &[
         aqueous_overlap: None,
         reactant_phases: None,
     },
-    // C2000 E168-E170: heating an iron(III) oxide/ash residue with sodium
+    // corpus B: heating an iron(III) oxide/ash residue with sodium
     // hydrogen sulfate extracts ferric iron and sulfate into solution.  The
     // row uses ionic products so it composes with the ordinary aqueous solver
     // instead of inventing a molecular ferric-sulfate species.
@@ -709,7 +709,7 @@ pub const REACTIONS: &[CuratedReaction] = &[
         aqueous_overlap: None,
         reactant_phases: None,
     },
-    // C2000 E197: hydrogen peroxide oxidises solid iron(II) hydroxide to
+    // corpus B: hydrogen peroxide oxidises solid iron(II) hydroxide to
     // brown iron(III) hydroxide on the damp paper/electrode spot.
     CuratedReaction {
         equation: "2 Fe(OH)₂ + H₂O₂ → 2 Fe(OH)₃",
@@ -723,7 +723,7 @@ pub const REACTIONS: &[CuratedReaction] = &[
         aqueous_overlap: None,
         reactant_phases: None,
     },
-    // C2000 E150: hot copper(II) oxide with ammonium chloride is reduced to
+    // corpus B: hot copper(II) oxide with ammonium chloride is reduced to
     // metallic copper; the small volatile copper(II) chloride fraction
     // colours the flame green. Balanced:
     // 4 CuO + 2 NH4Cl -> 3 Cu + CuCl2 + N2 + 4 H2O.

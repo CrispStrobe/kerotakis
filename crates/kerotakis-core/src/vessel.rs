@@ -228,7 +228,7 @@ pub const VESSEL_KINDS: &[(&str, f64)] = &[
     ("tube", 1.2),
     ("cylinder", 2.2),
     ("crucible", 3.0),
-    // C1000 kit devices: paper substrates (spots, strips, radial flow,
+    // corpus A kit devices: paper substrates (spots, strips, radial flow,
     // paper-towel cells), gas-collection glassware and air-pressure pieces.
     // Their observable behaviour is owned by the named device modules; the
     // optical path is the thin wet-paper layer rather than a beaker.
@@ -2718,7 +2718,7 @@ const RESIDUE_SOLVENT: &str = "water";
 /// Dissolved species carry no heat capacity of their own on this bench —
 /// the solution's is its water's. With the water gone that convention left
 /// real grams of residue thermally weightless, and the leftover of a heat
-/// dose read as 1.65×10⁷ °C (C1 E292). Such a portion is charged as the
+/// dose read as 1.65×10⁷ °C. Such a portion is charged as the
 /// solid it is, by Kopp's rule ([`crate::heat_capacity::kopp_solid_heat_capacity`]);
 /// a species whose registry figure is already positive keeps it.
 pub fn residue_molar(data: &species::SpeciesData, phase: Phase, dry: bool) -> Option<f64> {

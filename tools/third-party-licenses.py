@@ -190,10 +190,10 @@ def scientific_sources_section(document: dict) -> str:
         'Attribution ausgelieferter Quellen.</p>'
         '<p lang="en" class="editorial-note">Bounded editorial teaching constants and rules '
         'are project-authored Kerotakis data licensed CC BY 4.0; they are not attributed to a '
-        'third-party measurement. See <code>docs/c2000-t1-t7-provenance.md</code>.</p>'
+        'third-party measurement. See <code>docs/corpus-b-t1-t7-provenance.md</code>.</p>'
         '<p lang="de" class="editorial-note">Begrenzte redaktionelle Lehrkonstanten und '
         '-regeln sind projekt-eigene Kerotakis-Daten unter CC BY 4.0; sie werden nicht als '
-        'Messung Dritter attributiert. Siehe <code>docs/c2000-t1-t7-provenance.md</code>.</p>'
+        'Messung Dritter attributiert. Siehe <code>docs/corpus-b-t1-t7-provenance.md</code>.</p>'
         f"{blocks}</section>"
     )
 

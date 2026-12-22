@@ -5,7 +5,8 @@ substrate, another electrolyte, a dilution, a different acid. A model carries
 over to the variant. A rule fitted to one experiment does not. These cases
 measure which of the two a feature is.
 
-`cases.toml` holds the scripts and what real chemistry does. The expectation
+`cases.toml` holds the scripts and what real chemistry does; `independent.toml`
+holds a larger set written by a grader who wrote none of the models. The expectation
 comes from the chemistry in `why`, never from the engine's output.
 
 - `status = "holds"`: must pass.

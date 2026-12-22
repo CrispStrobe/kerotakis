@@ -162,8 +162,19 @@ fn failures(case: &Case) -> Vec<String> {
 
 #[test]
 fn held_out_variants_behave_like_the_chemistry_they_vary() {
-    let path =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/heldout/cases.toml");
+    check("cases.toml");
+}
+
+/// Variants by a grader who wrote none of the models they test.
+#[test]
+fn independent_variants_behave_like_the_chemistry_they_vary() {
+    check("independent.toml");
+}
+
+fn check(file: &str) {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/heldout")
+        .join(file);
     let corpus: Corpus =
         toml::from_str(&std::fs::read_to_string(path).expect("corpus")).expect("valid corpus");
     let mut ids = BTreeSet::new();
@@ -211,6 +222,6 @@ fn held_out_variants_behave_like_the_chemistry_they_vary() {
             )),
         }
     }
-    println!("held-out variants: {holds} hold, {gaps} known gaps");
+    println!("{file}: {holds} hold, {gaps} known gaps");
     assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
