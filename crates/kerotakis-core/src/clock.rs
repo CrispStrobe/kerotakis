@@ -387,6 +387,13 @@ impl Clock for CuratedKineticsClock {
                 }
             }
         }
+        for reason in crate::permanganate::notices(vessel) {
+            events.push(Event::not_modeled(
+                vessel.id,
+                crate::ops::NotModelledCause::ModelBoundary,
+                reason,
+            ));
+        }
         // H6: every gas a rate law writes is collected here, before any
         // narration branch can `continue`, and resolved at the open
         // boundary after the reactions are told.
