@@ -69,9 +69,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 <!-- coverage:begin -->
 | route | crystallises-with-priced-heat | solubility-only | refused |
 |---|---|---|---|
-| wateq4f | 19 | 2 | 137 |
-| minteq.v4 | 25 | 5 | 128 |
-| pitzer | 10 | 3 | 145 |
+| wateq4f | 19 | 2 | 138 |
+| minteq.v4 | 25 | 5 | 129 |
+| pitzer | 10 | 3 | 146 |
 
 | solid | route | class | phase | reason |
 |---|---|---|---|---|
@@ -504,6 +504,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `hydroxylapatite` | wateq4f | refused | Hydroxyapatite | the phase saturates at ionic strength >= 1.45 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `hydroxylapatite` | minteq.v4 | crystallises-with-priced-heat | Hydroxylapatite | PHREEQC phase saturation, delta_h -0.000 kJ/mol; solid priced |
 | `hydroxylapatite` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `iron_ii_ferrocyanide` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `iron_ii_ferrocyanide` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `iron_ii_ferrocyanide` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `lactose` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `lactose` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `lactose` | pitzer | refused | - | the routed database defines no phase for this solid |
