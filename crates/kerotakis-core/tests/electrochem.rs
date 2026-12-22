@@ -483,3 +483,191 @@ fn brine_salt_recovery_restores_dissolved_ions_conservatively() {
         .iter()
         .all(|p| !(p.species.0 == "NaCl" && p.phase == Phase::Solid)));
 }
+
+// ── Potential-ordered anode ────────────────────────────────────────
+
+/// 100 mL beaker with the given ions (mol/kg water), solids (mol) and pH.
+fn cell(ions: &[(&str, f64)], solids: &[(&str, f64)], ph: f64) -> Vessel {
+    let mut v = Vessel::new(VesselId(0), "beaker");
+    put(&mut v, "water", 100.0 / 18.015_28, Phase::Liquid);
+    for (key, molal) in ions {
+        put(&mut v, key, molal * 0.1, Phase::Aqueous);
+    }
+    for (key, moles) in solids {
+        put(&mut v, key, *moles, Phase::Solid);
+    }
+    v.solution = Some(vessel::SolutionInfo {
+        solvent_activity: None,
+        scope: Default::default(),
+        solvent_kg: Some(0.1),
+        particle_molality: None,
+        redox: Vec::new(),
+        pe: None,
+        ph,
+        ionic_strength: 0.1,
+        species: Vec::new(),
+        provenance: None,
+    });
+    v
+}
+
+/// Run the bulk cell; check atoms, charge and that the anode products add up
+/// to the electrons Faraday's law delivers.
+fn run_checked(v: &mut Vessel, amps: f64, seconds: f64) -> Vec<Event> {
+    let start = v.clone();
+    let before = ledger::ConservedLedger::from_vessel(v);
+    let mut events = Vec::new();
+    electrochem::electrolyse_bulk(v, amps, seconds, &mut events);
+    let after = ledger_with_evolved(v, &events);
+    if let Some(violation) = before.check_against(&after, 1e-7, 1e-12).into_iter().next() {
+        panic!("{violation}");
+    }
+    let gained = |key: &str| amount(v, key) - amount(&start, key);
+    let taken: f64 = 3.0 * (gained("Fe+3") + gained("Al+3"))
+        + 2.0 * (gained("Cu+2") + gained("Zn+2") + gained("I2") + gained("Br2"))
+        + gained("Fe(CN)6-3")
+        + 2.0 * (gained("ClO-") + evolved(&events, "Cl2"))
+        + 4.0 * evolved(&events, "O2");
+    let passed = amps * seconds / displacement::FARADAY;
+    assert!(
+        (taken - passed).abs() < 1e-9 * passed.max(1e-3),
+        "anode gave {taken} mol of electrons, the cell passed {passed}: {events:#?}"
+    );
+    events
+}
+
+fn equations(events: &[Event]) -> String {
+    events
+        .iter()
+        .filter_map(|e| match e {
+            Event::ReactionOccurred { equation, .. } => Some(equation.as_str()),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[test]
+fn chloride_breaks_iron_passivity_that_traces_of_bicarbonate_cannot_keep() {
+    // 10 g NaCl and 0.05 g NaHCO3 in 100 mL.
+    let ions = [("Na+", 1.717), ("Cl-", 1.711), ("HCO3-", 0.00595)];
+    let mut v = cell(&ions, &[("Fe", 0.05)], 8.1);
+    let events = run_checked(&mut v, 0.1, 120.0);
+    assert!(amount(&v, "Fe+3") > 4e-5, "iron carries the current");
+    assert_eq!(evolved(&events, "Cl2"), 0.0);
+    assert_eq!(evolved(&events, "O2"), 0.0);
+}
+
+#[test]
+fn iron_passivity_follows_the_ratio_of_chloride_to_inhibitor() {
+    let dissolved = |ions: &[(&str, f64)], ph: f64| {
+        let mut v = cell(ions, &[("Fe", 0.05)], ph);
+        run_checked(&mut v, 0.1, 120.0);
+        amount(&v, "Fe+3")
+    };
+    // Bicarbonate: a little chloride is held off, an excess is not.
+    assert_eq!(
+        dissolved(&[("Na+", 0.5), ("HCO3-", 0.48), ("Cl-", 0.02)], 8.2),
+        0.0
+    );
+    assert!(dissolved(&[("Na+", 1.48), ("HCO3-", 0.48), ("Cl-", 1.0)], 8.2) > 4e-5);
+    // Hydroxide, 0.25 mol/kg: the same, with its own ratio.
+    assert_eq!(dissolved(&[("Na+", 0.25), ("OH-", 0.25)], 13.3), 0.0);
+    assert_eq!(
+        dissolved(&[("Na+", 0.30), ("OH-", 0.25), ("Cl-", 0.05)], 13.3),
+        0.0
+    );
+    assert!(dissolved(&[("Na+", 0.75), ("OH-", 0.25), ("Cl-", 0.5)], 13.3) > 4e-5);
+    // Neutral sulfate has nothing to build a film with.
+    assert!(dissolved(&[("Na+", 0.2), ("SO4-2", 0.1)], 7.0) > 4e-5);
+    // Nor does acid, whatever the carbonate around it.
+    assert!(dissolved(&[("Na+", 0.1), ("HCO3-", 0.1)], 5.5) > 4e-5);
+}
+
+#[test]
+fn passive_iron_in_caustic_evolves_oxygen_and_is_called_iron() {
+    let mut v = cell(&[("Na+", 0.25), ("OH-", 0.25)], &[("Fe", 0.05)], 13.3);
+    let events = run_checked(&mut v, 0.1, 120.0);
+    close(evolved(&events, "H2") / evolved(&events, "O2"), 2.0);
+    close(amount(&v, "Fe"), 0.05);
+    let text = format!("{}\n{}", equations(&events), appearance::observe(&v).words);
+    assert!(text.contains("positive iron electrode"), "{text}");
+    assert!(!text.contains("carbon"), "{text}");
+}
+
+#[test]
+fn chlorine_share_rises_with_chloride_and_a_trace_leaves_water_the_current() {
+    let share = |chloride: f64| {
+        let mut v = cell(&[("Na+", chloride), ("Cl-", chloride)], &[], 7.0);
+        let events = run_checked(&mut v, 0.1, 120.0);
+        let chlorine = evolved(&events, "Cl2") + amount(&v, "ClO-");
+        2.0 * chlorine / (0.1 * 120.0 / displacement::FARADAY)
+    };
+    let shares: Vec<f64> = [0.002, 0.02, 0.2, 4.0].into_iter().map(share).collect();
+    assert!(shares.windows(2).all(|w| w[0] < w[1]), "{shares:?}");
+    assert!(shares[0] < 0.05, "a trace cannot carry it: {shares:?}");
+    assert!(shares[3] > 0.95, "brine gives chlorine: {shares:?}");
+}
+
+#[test]
+fn a_trace_of_ferrocyanide_is_limited_by_diffusion_without_a_halide() {
+    let mut v = cell(
+        &[
+            ("K+", 0.004),
+            ("Fe(CN)6-4", 0.001),
+            ("Na+", 0.4),
+            ("SO4-2", 0.2),
+        ],
+        &[],
+        7.0,
+    );
+    let events = run_checked(&mut v, 0.1, 600.0);
+    let passed = 0.1 * 600.0 / displacement::FARADAY;
+    assert!(4.0 * evolved(&events, "O2") > 0.9 * passed);
+    let oxidised = amount(&v, "Fe(CN)6-3");
+    // Never more than the diffusion limit of the starting solution carries.
+    let limit = displacement::FARADAY * 7.2e-10 * 1.0 / 1e-4 * 1e-3 * 600.0 / displacement::FARADAY;
+    assert!(oxidised > 0.5 * limit && oxidised <= limit, "{oxidised}");
+}
+
+#[test]
+fn anodic_chlorine_oxidises_the_iodide_still_dissolved() {
+    let mut v = cell(&[("Na+", 4.05), ("Cl-", 4.0), ("I-", 0.05)], &[], 7.0);
+    let events = run_checked(&mut v, 0.5, 60.0);
+    assert!(equations(&events).contains("Cl₂ + 2 I⁻ → 2 Cl⁻ + I₂"));
+    close(amount(&v, "I2"), 0.5 * 60.0 / displacement::FARADAY / 2.0);
+    assert_eq!(evolved(&events, "Cl2") + amount(&v, "ClO-"), 0.0);
+}
+
+#[test]
+fn active_metals_dissolve_before_chloride_and_hand_over_when_used_up() {
+    for (metal, ion, electrons) in [
+        ("Cu", "Cu+2", 2.0),
+        ("Zn", "Zn+2", 2.0),
+        ("Al", "Al+3", 3.0),
+    ] {
+        let mut v = cell(&[("Na+", 1.0), ("Cl-", 1.0)], &[(metal, 0.05)], 7.0);
+        let events = run_checked(&mut v, 0.1, 120.0);
+        close(
+            amount(&v, ion),
+            0.1 * 120.0 / displacement::FARADAY / electrons,
+        );
+        assert_eq!(evolved(&events, "Cl2"), 0.0);
+    }
+    let mut v = cell(&[("Na+", 0.4), ("SO4-2", 0.2)], &[("Cu", 2e-5)], 7.0);
+    let events = run_checked(&mut v, 0.1, 120.0);
+    assert!((amount(&v, "Cu+2") - 2e-5).abs() < 1e-11);
+    assert!(evolved(&events, "O2") > 0.0, "water finishes the charge");
+}
+
+#[test]
+fn a_metal_without_kinetics_is_named_and_its_gap_is_stated() {
+    let mut v = cell(&[("Na+", 4.0), ("Cl-", 4.0)], &[("Ag", 0.05)], 7.0);
+    let events = run_checked(&mut v, 0.1, 120.0);
+    let text = format!("{}\n{}", equations(&events), appearance::observe(&v).words);
+    assert!(text.contains("positive silver electrode"), "{text}");
+    assert!(!text.contains("carbon"), "{text}");
+    assert!(events
+        .iter()
+        .any(|e| matches!(e, Event::NotYetModeled { what, .. } if what.contains("silver"))));
+}
