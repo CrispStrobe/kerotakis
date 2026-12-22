@@ -1005,7 +1005,9 @@ mod tests {
         system.jacobian_vector(&vec![0.0; n], &direction, &mut product);
         assert!(secant > 0.0, "heat outruns the reagent it uses: {secant}");
         assert!(
-            (product[index] / secant - 1.0).abs() < 0.02,
+            // The extent probe is too small to see 0.1 mol of peroxide
+            // shrink, a 3 % term here.
+            (product[index] / secant - 1.0).abs() < 0.05,
             "{} against {secant}",
             product[index]
         );

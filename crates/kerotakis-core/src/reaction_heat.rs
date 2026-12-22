@@ -252,8 +252,16 @@ mod tests {
             .filter(|r| kinetic_heat_released_j(r, 1.0).is_none())
             .map(|r| r.id)
             .collect();
-        // Melanin and its oxidation product have no formation enthalpy.
-        assert_eq!(unpriced, ["peroxide-melanin-bleach"]);
+        // No formation enthalpy: melanin and its oxidation product, iron(II)
+        // hydroxide, and iron(II) ferrocyanide.
+        assert_eq!(
+            unpriced,
+            [
+                "peroxide-melanin-bleach",
+                "iron-two-hydroxide-air-oxidation",
+                "iron-two-ferrocyanide-air-oxidation",
+            ]
+        );
         // kJ per extent, worked out by hand from the tables.
         for (id, expected) in [
             ("zinc-acid-dissolution", 153.89),
