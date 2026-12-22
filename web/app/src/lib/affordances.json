@@ -34,5 +34,15 @@
   "react": "Curated-reaction picker (options from the grammar itself)",
   "test": "Inspector gas-test row (pop / splint / limewater / litmus on the headspace)",
   "smell": "Instrument tray: safe waft observation at the selected vessel",
-  "particles": "Inspector: the particle census (ParticleView), drawn for the selected vessel"
+  "particles": "Inspector: the particle census (ParticleView), drawn for the selected vessel",
+  "stopper": "planned:GUI-033 — mouth-closure control (stopper) in the apparatus form",
+  "plug": "planned:GUI-033 — mouth-closure control (cotton/stopper plug) in the apparatus form",
+  "collect_gas": "planned:GUI-033 — gas-transfer tool (collect gas into a receiver)",
+  "pour_gas": "planned:GUI-033 — gas-transfer tool (pour gas between vessels)",
+  "taste": "Inspector sensory observation: taste (food/drink and aqueous alkaline domain)",
+  "feel": "Inspector sensory observation: feel (slippery/alkaline or cool/warm touch domain)",
+  "skim": "Inspector quick-action: skim a surface layer",
+  "wipe": "Transfer tool: wipe a deposit onto paper or another surface",
+  "dip": "Transfer tool: dip a strip or object into a vessel",
+  "burn_spoon": "Apparatus form: combustion spoon"
 }

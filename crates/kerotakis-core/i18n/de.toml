@@ -2826,6 +2826,7 @@ numerical-range = "der Aktivitätskoeffizient für Komponente {component} lässt
 [kinetic-reaction]
 "thiosulfate-acid" = "Ansäuerung von Thiosulfat"
 "peroxide-decomposition" = "Peroxidzersetzung"
+"permanganate-sucrose" = "Permanganat-Saccharose-Oxidation"
 "iodide-peroxide-clock" = "Iodid-Peroxid-Uhrreaktion"
 "iodide-peroxide-clock-direct" = "Iodid-Peroxid-Uhrreaktion (säureunabhängiger Term)"
 "iodate-bisulfite-clock" = "Iodat-Bisulfit-Uhrreaktion"

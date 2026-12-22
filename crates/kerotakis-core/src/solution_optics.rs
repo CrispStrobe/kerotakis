@@ -771,7 +771,7 @@ mod tests {
                     activity: 0.0005,
                 },
                 SpeciesDetail {
-                    name: "CuCO3".into(),
+                    name: "Cu(NO3)2".into(),
                     molality: 0.099,
                     activity: 0.05,
                 },
@@ -781,7 +781,7 @@ mod tests {
         for (free, total) in free_spectrum.iter().zip(total_spectrum) {
             assert!((free - total * 0.01).abs() < 1e-12);
         }
-        assert_eq!(spectral_gaps(&v), vec!["CuCO3"]);
+        assert_eq!(spectral_gaps(&v), vec!["Cu(NO3)2"]);
         assert!(crate::appearance::observe(&v)
             .words
             .contains("Colour is incomplete"));

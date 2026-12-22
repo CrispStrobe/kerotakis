@@ -2266,9 +2266,9 @@
       "v1: +1.1069 mol water — 7.0025 mol now in vessel",
       "v1: +1.000 g dry yeast (1 known ingredient(s))",
       "v1: magnetic stirrer 500 rpm for 10 s — bar tip 0.654 m/s; 100% resuspension",
+      "v1: 26.6 °C → 42.9 °C",
       "v1: 0.044546 mol O2 produced (4.455e-3 mol/s)",
       "v1: peroxide-decomposition released 8748.78 J",
-      "v1: 26.6 °C → 42.9 °C",
       "v1: 0.0445 mol reacted in 10 s, sped up by catalase  —  2 H₂O₂ → 2 H₂O + O₂↑",
       "v1: 0.0445 mol oxygen ↑ (gas escapes the open vessel)",
       "v1: foam 1.029 L, 36.8 cm high, overflow 0.907 L",
@@ -2326,7 +2326,7 @@
     ]
   },
   "elephant-toothpaste-catalyst-dose": {
-    "event_count": 21,
+    "event_count": 38,
     "events_sample": [
       "v1: +101.000 g 3% hydrogen peroxide (2 known ingredient(s))",
       "v1: +10.300 g dish soap (1 known ingredient(s))",
@@ -2337,24 +2337,24 @@
       "v2: +10.300 g dish soap (1 known ingredient(s))",
       "v2: +6.02 mmol potassium iodide",
       "v2: 6.02 mmol potassium iodide dissolved",
-      "v1: 0.000141 mol O2 produced (1.410e-5 mol/s)",
-      "v1: peroxide-decomposition released 27.69 J",
+      "v1: 25.0 °C → 25.0 °C",
+      "v1: 25.0 °C → 25.0 °C",
+      "v1: 25.0 °C → 25.0 °C",
+      "v1: 25.0 °C → 25.0 °C",
+      "v1: 25.0 °C → 25.0 °C",
+      "v1: 25.0 °C → 25.0 °C",
+      "v1: 25.0 °C → 25.0 °C",
+      "v1: 25.0 °C → 25.0 °C",
       "v1: 25.0 °C → 25.1 °C",
-      "v1: 141 µmol reacted in 10 s, sped up by potassium iodide  —  2 H₂O₂ → 2 H₂O + O₂↑",
-      "v1: 141 µmol oxygen ↑ (gas escapes the open vessel)",
-      "v1: foam 0.003 L, 0.1 cm high, overflow 0.000 L",
-      "v2: 0.000561 mol O2 produced (5.613e-5 mol/s)",
-      "v2: peroxide-decomposition released 110.24 J",
-      "v2: 25.0 °C → 25.2 °C",
-      "v2: 561 µmol reacted in 10 s, sped up by potassium iodide  —  2 H₂O₂ → 2 H₂O + O₂↑",
-      "v2: 561 µmol oxygen ↑ (gas escapes the open vessel)"
+      "v1: 0.000141 mol O2 produced (1.413e-5 mol/s)",
+      "v1: peroxide-decomposition released 27.75 J"
     ],
     "lesson": "elephant-toothpaste-catalyst-dose.lab",
     "vessels": [
       {
         "contents": [
           {
-            "moles": 0.08880945,
+            "moles": 0.08880886,
             "phase": "Liquid",
             "species": "H2O2"
           },
@@ -2364,19 +2364,19 @@
             "species": "KI"
           },
           {
-            "moles": 5.89592451,
+            "moles": 5.89592511,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.211
+        "temperature_k": 298.2111
       },
       {
         "contents": [
           {
-            "moles": 0.08796881,
+            "moles": 0.08795936,
             "phase": "Liquid",
             "species": "H2O2"
           },
@@ -2386,14 +2386,14 @@
             "species": "KI"
           },
           {
-            "moles": 5.89676516,
+            "moles": 5.89677461,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.3927
+        "temperature_k": 298.3947
       }
     ]
   },
@@ -5051,7 +5051,7 @@
     ]
   },
   "luminol-temperature": {
-    "event_count": 31,
+    "event_count": 60,
     "events_sample": [
       "v1: +20.000 g prepared luminol glow solution (0 known ingredient(s))",
       "v1: +5.000 g 3% hydrogen peroxide (2 known ingredient(s))",
@@ -5072,7 +5072,7 @@
       "v1: 0.32 pmol oxygen ↑ (gas escapes the open vessel)",
       "v1: water froze at 0.0 °C",
       "v1: -70.9 °C → 0.0 °C",
-      "v2: 0.000719 mol O2 produced (2.398e-5 mol/s)"
+      "v2: 121.4 °C → 121.6 °C"
     ],
     "lesson": "luminol-temperature.lab",
     "vessels": [
@@ -5101,12 +5101,12 @@
       {
         "contents": [
           {
-            "moles": 0.00297156,
+            "moles": 0.00267812,
             "phase": "Liquid",
             "species": "H2O2"
           },
           {
-            "moles": 0.26929625,
+            "moles": 0.26905465,
             "phase": "Liquid",
             "species": "water"
           }

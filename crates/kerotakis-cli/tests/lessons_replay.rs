@@ -1209,20 +1209,24 @@ fn a_cooling_copper_sulfate_solution_grows_blue_crystals() {
         "and the crystals are described as blue, not white:\n{out}"
     );
 
-    // The native distribution includes copper complexes without reviewed
-    // spectra. Total dissolved copper must not be assigned the free-ion
-    // spectrum and asserted to be black. Preserve the independently known
-    // blue solid and require disclosure of the incomplete liquid spectrum.
+    // The copper(II) sulfate/carbonate/chloride complex optics now carry
+    // declared editorial bands, so the native distribution is complete for
+    // these complexes. The independently known blue solid and blue liquid
+    // both remain blue rather than collapsing to a black free-ion reading.
     let cooled_at = out
         .rfind("net ionic")
         .unwrap_or_else(|| panic!("the lesson cools the solution:\n{out}"));
     assert!(
-        out[..cooled_at].contains("Colour is incomplete: no absorption spectrum for"),
-        "missing complex spectra must be disclosed:\n{out}"
+        !out[..cooled_at].contains("Colour is incomplete: no absorption spectrum for"),
+        "covered copper-complex optics should not report an incomplete spectrum:\n{out}"
+    );
+    assert!(
+        out[..cooled_at].contains("editorial band"),
+        "the complex colour source is disclosed as editorial:\n{out}"
     );
     assert!(
         out[cooled_at..].contains("The liquid is blue"),
-        "the known free-ion contribution is still blue:\n{out}"
+        "the computed liquid contribution is still blue:\n{out}"
     );
 }
 

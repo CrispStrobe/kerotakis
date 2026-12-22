@@ -2553,6 +2553,7 @@ numerical-range = "le coefficient d’activité du composant {component} ne peut
 [kinetic-reaction]
 "thiosulfate-acid" = "Acidification du thiosulfate"
 "peroxide-decomposition" = "Décomposition du peroxyde"
+"permanganate-sucrose" = "Oxydation du saccharose par le permanganate"
 "iodide-peroxide-clock" = "Réaction horloge iodure-peroxyde"
 "iodide-peroxide-clock-direct" = "Réaction horloge iodure-peroxyde (terme indépendant de l’acide)"
 "iodate-bisulfite-clock" = "Réaction horloge iodate-bisulfite"
