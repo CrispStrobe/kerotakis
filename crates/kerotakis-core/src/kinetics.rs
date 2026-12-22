@@ -1891,6 +1891,79 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         source_ids: &["kerotakis:kinetics:iron-two-air-oxidation"],
         provenance: "Rate law: W. Stumm, G. F. Lee, Ind. Eng. Chem. 53 (1961) 143-146, doi:10.1021/ie50614a030; P. C. Singer, W. Stumm, Science 167 (1970) 1121-1123. Rate constant: W. Davison, G. Seed, Geochim. Cosmochim. Acta 47 (1983) 67-79 (2e13 M^-2 atm^-1 min^-1). Ionic strength, temperature and anion effects: W. Sung, J. J. Morgan, Environ. Sci. Technol. 14 (1980) 561-568 (Tables I-III). Oxygen solubility: the bench's Sander compilation value",
     },
+    // The same oxygenation while solid iron(II) hydroxide is present. The
+    // solid replaces the iron(II) and the hydroxide the reaction uses, so
+    // neither concentration falls and no acid builds up until it is gone;
+    // [`waits_for_solid`] hands over between the two rows.
+    KineticReaction {
+        id: "iron-two-hydroxide-air-oxidation",
+        equation: "4 Fe(OH)₂ + O₂ + 2 H₂O → 4 Fe(OH)₃",
+        stoichiometry: &[
+            StoichiometricTerm {
+                species: "Fe(OH)2",
+                coefficient: -4.0,
+                phase: Phase::Solid,
+            },
+            StoichiometricTerm {
+                species: "O2",
+                coefficient: -1.0,
+                phase: Phase::Gas,
+            },
+            StoichiometricTerm {
+                species: "water",
+                coefficient: -2.0,
+                phase: Phase::Liquid,
+            },
+            StoichiometricTerm {
+                species: "Fe(OH)3",
+                coefficient: 4.0,
+                phase: Phase::Solid,
+            },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        forward: RateExpression {
+            orders: &[
+                OrderTerm {
+                    species: "Fe+2",
+                    phase: Some(Phase::Aqueous),
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: DISSOLVED_OXYGEN,
+                    phase: None,
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: HYDROXIDE,
+                    phase: None,
+                    order: 2.0,
+                },
+            ],
+            // The constant of `iron-two-air-oxidation`: see there.
+            arrhenius: RateLaw {
+                pre_exponential: 6.410e13,
+                temperature_exponent: 0.0,
+                activation_energy: 0.0,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "the homogeneous law of iron-two-air-oxidation applied to the iron(II) that the solid keeps in solution. ASSUMPTIONS: the solid redissolves as fast as its iron is oxidised, and no reaction on its surface is counted. The law was measured at pH 6.5-7.4; over iron(II) hydroxide the pH is 8 or more, where it is extrapolated. An open vessel is taken as kept saturated with room air, so a still, deep beaker browns more slowly, from the surface down. The product is booked as iron(III) hydroxide; green rust, magnetite and lepidocrocite are not resolved",
+        },
+        uncertainty: Uncertainty {
+            relative: None,
+            note: "extrapolated in pH; it should be read as 'browns readily in air', not as a time",
+        },
+        source_ids: &["kerotakis:kinetics:iron-two-air-oxidation"],
+        provenance: "Rate law and constant of the iron-two-air-oxidation row (Stumm & Lee 1961; Davison & Seed 1983); its use over solid iron(II) hydroxide is an assumption of this model",
+    },
     // Acidic permanganate and sugars: second order, one constant per sugar.
     // Which substrates have a row is `permanganate::SUBSTRATES`. The sources
     // follow the loss of permanganate and find sugar acids as products; the
@@ -2393,6 +2466,13 @@ fn ph_after_acid(
 
 /// Net strong acid released per extent, mol: protons written, less hydroxide
 /// written, plus the three hydroxides each new iron(III) takes in hydrolysis.
+/// The solid whose dissolution holds this row's dissolved reactant and pH
+/// constant. While it lasts, the row written on the solid carries the
+/// reaction and this one waits; otherwise the same iron(II) counts twice.
+pub(super) fn waits_for_solid(reaction_id: &str) -> Option<&'static str> {
+    (reaction_id == "iron-two-air-oxidation").then_some("Fe(OH)2")
+}
+
 fn acid_released_per_extent(reaction: &KineticReaction<'_>) -> f64 {
     reaction
         .stoichiometry

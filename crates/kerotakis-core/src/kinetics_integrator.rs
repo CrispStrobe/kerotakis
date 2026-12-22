@@ -12,9 +12,9 @@ use diffsol::{NalgebraLU, NalgebraMat, OdeBuilder, OdeSolverMethod, OdeSolverSto
 
 use super::{
     acid_released_per_extent, apply_coupled_extents, dissolved_oxygen_molar, is_oxygen_gas, log_kw,
-    ph_after_acid, phase_moles, reaction_volume_litres, room_supplies, KineticContext,
-    KineticReaction, Moles, Phase, RateExpression, ReactionNetwork, Vessel, DEPLETED,
-    DISSOLVED_OXYGEN, HYDROXIDE, PROTON,
+    ph_after_acid, phase_moles, reaction_volume_litres, room_supplies, waits_for_solid,
+    KineticContext, KineticReaction, Moles, Phase, RateExpression, ReactionNetwork, Vessel,
+    DEPLETED, DISSOLVED_OXYGEN, HYDROXIDE, PROTON,
 };
 
 const DEPLETION_EVENT: f64 = DEPLETED * 10.0;
@@ -289,6 +289,11 @@ impl<'a> ExtentSystem<'a> {
         // until the anode is gone, and the next `wait` is where that is
         // noticed.
         if !crate::corrosion::allows_reaction(reaction.id, self.vessel) {
+            return 0.0;
+        }
+        if waits_for_solid(reaction.id)
+            .is_some_and(|solid| self.amount(extents, solid, Phase::Solid) > DEPLETION_EVENT)
+        {
             return 0.0;
         }
         let litres = reaction_volume_litres(self.vessel, reaction.locality);

@@ -1641,7 +1641,7 @@ spectral-gap = "La couleur est incomplète : aucun spectre d'absorption pour {sp
 complex-colour-editorial = "La couleur de {species} est dessinée d'après sa couleur rapportée, comme une bande éditoriale, et non d'après un spectre mesuré."
 biuret-surrogate = "Le violet est la couleur du biuret, le complexe cuivre–peptide, dessinée comme une bande de substitution pour l'œil seulement : ce n'est pas un dosage de protéines étalonné, et le cuivre reste comptabilisé dans l'inventaire tel que le solveur l'a laissé."
 electrode-positive-copper = "à l'électrode positive de cuivre, une zone locale bleu-vert de cuivre dissous se forme sous le fil, sans dégagement de bulles de gaz à cet endroit"
-electrode-positive-iron = "au clou de fer positif, le fer se dissout localement et un précipité brun mousseux d'hydroxyde de fer(III) se répand depuis le clou dans la solution"
+electrode-positive-iron = "l'électrode positive de fer est rongée : son fer passe en solution sous forme de fer(II)"
 electrode-positive-metal = "à l'électrode positive de {material}, le métal se dissout localement dans la solution environnante"
 electrode-positive-chlorine = "à l'électrode positive de carbone se forme une zone locale acide de chlore/eau de Javel : des bulles de chlore naissent à la surface, et le papier de tournesol humide pressé là devient rouge par endroits puis se décolore"
 electrode-positive-chlorine-metal = "à l'électrode positive ({material}) se forme une zone locale acide de chlore/eau de Javel : des bulles de chlore naissent à la surface, et le papier de tournesol humide pressé là devient rouge par endroits puis se décolore"
@@ -2575,6 +2575,7 @@ numerical-range = "le coefficient d’activité du composant {component} ne peut
 "iron-citrate-air-oxidation" = "Oxydation à l’air du fer accélérée par le citrate"
 "copper-citrate-air-oxidation" = "Oxydation à l’air du cuivre accélérée par le citrate"
 "iron-two-air-oxidation" = "Oxydation à l’air du fer(II)"
+"iron-two-hydroxide-air-oxidation" = "oxydation à l'air de l'hydroxyde de fer(II)"
 [family-gate]
 "rate-row-too-slow" = "à {actual} K, la vitesse documentée pour {species} donne ici un temps de demi-réaction de {seconds} s, plus long que les {window} s dans lesquelles cette famille se déroule"
 "temperature" = "le récipient est à {actual} K et la famille nécessite {window} K"

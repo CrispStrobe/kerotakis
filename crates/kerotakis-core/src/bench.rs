@@ -1159,7 +1159,35 @@ impl Bench {
             _ => None,
         };
         let mut disposition = ApplyDisposition::Reequilibrate;
+        let mut mixed_in = Vec::new();
+        if let Operator::Wait { seconds } = &op {
+            // Mixing is over in minutes and its precipitation is instant; the
+            // rate laws of the wait then see the mixed liquid.
+            for vessel in &mut self.vessels {
+                if !crate::electrochem::mix_bulk_zones(vessel, *seconds) {
+                    continue;
+                }
+                if !solver.applies(vessel) {
+                    vessel.solution = None;
+                    continue;
+                }
+                match solver.equilibrate(vessel) {
+                    Ok(more) => mixed_in.extend(more),
+                    Err(e) => mixed_in.push(Event::SolverFailed {
+                        reason: e.owned_reason().cloned().map(Box::new),
+                        vessel: vessel.id,
+                        solver: solver.name().to_string(),
+                        detail: e.to_string(),
+                    }),
+                }
+                crate::food::precipitate_prussian_blue_from_solution(vessel, &mut mixed_in);
+            }
+        }
         let mut events = self.apply(&op, solver, screen, &mut disposition)?;
+        if !mixed_in.is_empty() {
+            mixed_in.append(&mut events);
+            events = mixed_in;
+        }
         if disposition == ApplyDisposition::Unchanged {
             self.log.push(LogEntry {
                 step: self.log.len(),
@@ -1180,6 +1208,7 @@ impl Bench {
             Operator::Wait { seconds } if *seconds > 0.0 => {
                 Some(crate::electrochem::AmbientPhase::Elapsed { seconds: *seconds })
             }
+            Operator::Stir { .. } => Some(crate::electrochem::AmbientPhase::Stirred),
             _ => None,
         };
         if let Some(phase) = ambient_phase {
@@ -6432,8 +6461,9 @@ impl Bench {
                         events.extend(local);
                         return Ok(events);
                     }
-                    let old_half_cell =
-                        crate::displacement::electrolyse(v, *amps, *seconds).is_some();
+                    let old_half_cell = crate::displacement::electrolyse(v, *amps, *seconds)
+                        .is_some()
+                        && !crate::electrochem::half_cell_metal_is_anode(v, *amps);
                     let generic_bulk = crate::electrochem::has_multiple_electrode_metals(v)
                         || (!old_half_cell
                             && (crate::electrochem::wants_bulk_cell(v)

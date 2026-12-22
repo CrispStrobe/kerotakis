@@ -2,7 +2,7 @@
 //!
 //! The cell is driven at an imposed current. Every oxidation the electrode
 //! could carry — the electrode metal dissolving, iodide, bromide,
-//! hexacyanoferrate(II), chloride, water — is written as a
+//! iron(II), hexacyanoferrate(II), chloride, water — is written as a
 //! [`PartialReaction`]: a Nernst potential at the solution's activities and
 //! pH, a kinetic law on that surface, and for a dissolved reductant the
 //! current its diffusion can sustain. [`CurrentBalanceSolver`] then finds
@@ -117,6 +117,8 @@ pub enum AnodeRoute {
     Metal,
     Ferrocyanide,
     Iodide,
+    /// Dissolved iron(II), to iron(III).
+    Ferrous,
     Bromide,
     Chloride,
     Water,
@@ -150,6 +152,13 @@ const SOLUTES: &[Solute] = &[
         e0_v: crate::potential_redox::E0_I2,
         diffusivity_m2_per_s: 2.09e-9,
         diffusivity_basis: Basis::Estimate("set equal to bromide's"),
+    },
+    Solute {
+        route: AnodeRoute::Ferrous,
+        ion: "Fe+2",
+        e0_v: crate::potential_redox::E0_FE3,
+        diffusivity_m2_per_s: 0.719e-9,
+        diffusivity_basis: Basis::Sourced(PHREEQC_DW),
     },
     Solute {
         route: AnodeRoute::Bromide,
@@ -200,6 +209,14 @@ pub const KINETICS: &[KineticRow] = &[
         basis: Basis::Estimate(FAST_COUPLE),
     },
     KineticRow {
+        route: AnodeRoute::Ferrous,
+        surface: AnodeSurface::Carbon,
+        j0_a_per_m2: 100.0,
+        reference_molal: 1.0,
+        alpha: 0.5,
+        basis: Basis::Estimate(FAST_COUPLE),
+    },
+    KineticRow {
         route: AnodeRoute::Ferrocyanide,
         surface: AnodeSurface::Carbon,
         j0_a_per_m2: 1000.0,
@@ -235,6 +252,14 @@ pub const KINETICS: &[KineticRow] = &[
     },
     KineticRow {
         route: AnodeRoute::Iodide,
+        surface: AnodeSurface::OxidisedMetal,
+        j0_a_per_m2: 100.0,
+        reference_molal: 1.0,
+        alpha: 0.5,
+        basis: Basis::Estimate(FAST_COUPLE),
+    },
+    KineticRow {
+        route: AnodeRoute::Ferrous,
         surface: AnodeSurface::OxidisedMetal,
         j0_a_per_m2: 100.0,
         reference_molal: 1.0,
@@ -523,6 +548,12 @@ impl AnodeOutcome {
     }
 }
 
+/// Couples whose oxidised partner stays dissolved beside the electrode; the
+/// others make a halogen.
+fn one_electron_couple(route: AnodeRoute) -> bool {
+    matches!(route, AnodeRoute::Ferrocyanide | AnodeRoute::Ferrous)
+}
+
 struct Candidate {
     route: AnodeRoute,
     /// Moles of electrons still available from this route.
@@ -552,7 +583,7 @@ fn partial_currents(
     surface: AnodeSurface,
     candidates: &[Candidate],
     target: f64,
-    ferricyanide: f64,
+    oxidised_partner: impl Fn(AnodeRoute) -> f64,
 ) -> Option<Vec<(f64, f64)>> {
     let kg = water_kg(vessel);
     let temperature = vessel.temperature.0;
@@ -583,8 +614,9 @@ fn partial_currents(
                         let activity = molal * activity_coefficient(vessel, solute.ion);
                         // X₂ + 2 e⁻ = 2 X⁻ against X₂ at unit activity, or the
                         // one-electron couple against its dissolved partner.
-                        let oxidised = if solute.route == AnodeRoute::Ferrocyanide {
-                            ((ferricyanide + candidate.delivered) / kg).max(ION_ACTIVITY_FLOOR)
+                        let oxidised = if one_electron_couple(solute.route) {
+                            ((oxidised_partner(solute.route) + candidate.delivered) / kg)
+                                .max(ION_ACTIVITY_FLOOR)
                         } else {
                             1.0
                         };
@@ -660,7 +692,7 @@ pub fn halide_transport_limit_a(vessel: &Vessel) -> f64 {
     }
     SOLUTES
         .iter()
-        .filter(|s| s.route != AnodeRoute::Ferrocyanide)
+        .filter(|s| !one_electron_couple(s.route))
         .map(|s| {
             limiting_current_density_si(
                 1.0,
@@ -688,6 +720,12 @@ pub fn share_current(
 ) -> AnodeOutcome {
     let state = metal.map_or(SurfaceState::Active, |m| surface_state(vessel, m.key));
     let ferricyanide = aqueous(vessel, "Fe(CN)6-3");
+    let ferric = aqueous(vessel, "Fe+3");
+    let partner = |route| match route {
+        AnodeRoute::Ferrocyanide => ferricyanide,
+        AnodeRoute::Ferrous => ferric,
+        _ => 0.0,
+    };
     let mut candidates = Vec::new();
     if let Some(m) = metal.filter(|m| m.moles > TRACE && state == SurfaceState::Active) {
         candidates.push(Candidate {
@@ -733,19 +771,17 @@ pub fn share_current(
         let currents = if live.len() == 1 {
             vec![(1.0, f64::INFINITY)]
         } else {
-            partial_currents(vessel, metal, surface, &live, target, ferricyanide).unwrap_or_else(
-                || {
-                    debug_assert!(false, "the anode current balance did not solve");
-                    live.iter()
-                        .map(|c| {
-                            (
-                                f64::from(u8::from(c.route == AnodeRoute::Water)),
-                                f64::INFINITY,
-                            )
-                        })
-                        .collect()
-                },
-            )
+            partial_currents(vessel, metal, surface, &live, target, partner).unwrap_or_else(|| {
+                debug_assert!(false, "the anode current balance did not solve");
+                live.iter()
+                    .map(|c| {
+                        (
+                            f64::from(u8::from(c.route == AnodeRoute::Water)),
+                            f64::INFINITY,
+                        )
+                    })
+                    .collect()
+            })
         };
         let total: f64 = currents.iter().map(|(current, _)| current).sum();
         let mut step = if live.len() == 1 {
@@ -804,7 +840,7 @@ pub fn share_current(
 fn follow_up(live: &mut [Candidate]) -> Vec<FollowUp> {
     let mut steps = Vec::new();
     for oxidant in SOLUTES.iter().rev() {
-        if oxidant.route == AnodeRoute::Ferrocyanide {
+        if one_electron_couple(oxidant.route) {
             continue;
         }
         let Some(mut product) = live

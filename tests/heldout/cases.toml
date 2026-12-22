@@ -215,3 +215,68 @@ wait 72h
 [[case.amount]]
 species = "O2"
 max = 1e-6
+
+[[case]]
+id = "iron-anode-bromide-mass"
+status = "holds"
+why = "Iron dissolves as iron(II), two electrons per atom, whatever halide carries the current: 60 C take 0.311 mmol. No iron(III) forms at the metal, so thiocyanate would stay colourless."
+script = """
+add v1 water 100mL
+add v1 KBr 4g
+add v1 iron_nail 2g
+electrolyse v1 0.2A 300s
+"""
+text = ["Fe → Fe²⁺"]
+absent = ["Br₂", "Fe³⁺"]
+[[case.amount]]
+species = "Fe"
+min = 0.03549
+max = 0.03551
+
+[[case]]
+id = "iron-anode-twice-in-sulfate"
+status = "holds"
+why = "The iron(II) left by the first run does not swap the wires: the nail is still the anode and loses the same mass again."
+script = """
+add v1 water 100mL
+add v1 Na2SO4 4g
+add v1 iron_nail 2g
+electrolyse v1 0.2A 300s
+wait 300s
+electrolyse v1 0.2A 300s
+"""
+[[case.amount]]
+species = "Fe"
+max = 0.03524
+
+[[case]]
+id = "iron-anode-potassium-chloride-stands-in-air"
+status = "holds"
+why = "Iron(II) hydroxide from the two electrodes' products browns in air."
+script = """
+add v1 water 200mL
+add v1 KCl 5g
+add v1 iron_nail 2g
+electrolyse v1 0.05A 400s
+wait 1800s
+"""
+[[case.amount]]
+species = "Fe(OH)3"
+min = 9e-5
+
+[[case]]
+id = "iron-anode-swept-of-air"
+status = "holds"
+why = "Without oxygen the iron(II) hydroxide has nothing to brown it."
+script = """
+add v1 water 200mL
+add v1 KCl 5g
+add v1 iron_nail 2g
+electrolyse v1 0.05A 400s
+sweep v1 1atm
+wait 1800s
+"""
+absent = ["iron(III) hydroxide precipitated"]
+[[case.amount]]
+species = "Fe(OH)3"
+max = 1e-7

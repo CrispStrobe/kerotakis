@@ -1778,7 +1778,7 @@ spectral-gap = "Die Farbe ist unvollständig: für {species} liegt kein Absorpti
 complex-colour-editorial = "Die Farbe von {species} ist aus der berichteten Farbe als redaktionelle Bande gezeichnet, nicht aus einem gemessenen Spektrum."
 biuret-surrogate = "Das Violett ist die Biuret-Farbe des Kupfer-Peptid-Komplexes, als reine Augen-Ersatzbande gezeichnet: Es ist kein kalibrierter Proteinnachweis, und das Kupfer bleibt im Bestand so verbucht, wie der Löser es hinterlassen hat."
 electrode-positive-copper = "an der positiven Kupferelektrode bildet sich eine bläulich-grüne lokale Zone gelösten Kupfers unter dem Draht, während dort keine Gasbläschen entstehen"
-electrode-positive-iron = "am positiven Eisennagel löst sich lokal Eisen, und ein schaumiger brauner Niederschlag von Eisen(III)-hydroxid breitet sich vom Nagel in der Lösung aus"
+electrode-positive-iron = "die positive Eisenelektrode wird angegriffen: ihr Eisen geht als Eisen(II) in Lösung"
 electrode-positive-metal = "an der positiven {material}-Elektrode löst sich das Metall lokal in der umgebenden Lösung"
 electrode-positive-chlorine = "an der positiven Kohlenstoffelektrode bildet sich eine lokale saure Chlor-/Bleichzone: an der Oberfläche entstehen Chlorbläschen, und dort angefeuchtetes Lackmuspapier wird stellenweise rot und bleicht dann aus"
 electrode-positive-chlorine-metal = "an der positiven Elektrode ({material}) bildet sich eine lokale saure Chlor-/Bleichzone: an der Oberfläche entstehen Chlorbläschen, und dort angefeuchtetes Lackmuspapier wird stellenweise rot und bleicht dann aus"
@@ -2848,6 +2848,7 @@ numerical-range = "der Aktivitätskoeffizient für Komponente {component} lässt
 "iron-citrate-air-oxidation" = "Citratbeschleunigte Luftoxidation von Eisen"
 "copper-citrate-air-oxidation" = "Citratbeschleunigte Luftoxidation von Kupfer"
 "iron-two-air-oxidation" = "Luftoxidation von Eisen(II)"
+"iron-two-hydroxide-air-oxidation" = "Luftoxidation von Eisen(II)-hydroxid"
 [family-gate]
 "rate-row-too-slow" = "bei {actual} K ergibt die belegte Geschwindigkeit für {species} hier eine Halbwertszeit von {seconds} s, länger als die {window} s, innerhalb derer diese Familie abläuft"
 "temperature" = "das Gefäß steht bei {actual} K und die Familie benötigt {window} K"

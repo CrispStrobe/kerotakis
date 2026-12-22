@@ -17,10 +17,12 @@
 //! this tree; no new standard potential is imported here. Aluminium's
 //! sacrificial-anode half-reaction `Al -> Al³⁺ + 3 e⁻` is a bounded editorial
 //! teaching half-reaction placed below zinc in the activity order (the
-//! manual's own activity series), without a numeric E°. Iron's anodic product
-//! in aerated brine is represented as iron(III) (`Fe -> Fe³⁺ + 3 e⁻`), the
-//! brown hydroxide/Prussian-blue-producing form observed here; the Fe(II)
-//! intermediate is not claimed. Which oxidation the bulk cell's anode carries
+//! manual's own activity series), without a numeric E°. Iron dissolves as
+//! iron(II) (`Fe -> Fe²⁺ + 2 e⁻`), two electrons per atom: the metal's
+//! potential lies more than a volt below Fe³⁺/Fe²⁺, so iron(III) is never the
+//! electrode product while metal is left. What the iron(II) becomes belongs to
+//! the solvers that own it: hydroxide precipitation, the air-oxidation rate
+//! law, anodic halogen, the complexes. Which oxidation the bulk cell's anode carries
 //! is not decided here: `crate::anode` shares the current among the electrode
 //! metal and the solutes by potential, kinetics and diffusion, with every
 //! parameter's source beside it. The aluminium-in-acid hydrogen route, the
@@ -144,8 +146,8 @@ const ACTIVE_METALS: &[MetalDef] = &[
     },
     MetalDef {
         key: "Fe",
-        ion: "Fe+3",
-        electrons: 3.0,
+        ion: "Fe+2",
+        electrons: 2.0,
         feature: ZoneFeature::IronDissolved,
     },
     MetalDef {
@@ -260,6 +262,7 @@ pub fn wants_bulk_cell(vessel: &Vessel) -> bool {
     }
     !solid_metals_present(vessel).is_empty()
         || aqueous_ion_moles(vessel, "Fe(CN)6-4") > crate::OBSERVABLE_MOLES
+        || aqueous_ion_moles(vessel, "Fe+2") > crate::OBSERVABLE_MOLES
         || is_concentrated_brine(vessel)
 }
 
@@ -276,6 +279,131 @@ pub fn halide_is_transport_starved(vessel: &Vessel, amps: f64) -> bool {
     present
         && vessel.liquid_volume().0 >= 1e-3
         && crate::anode::halide_transport_limit_a(vessel) * TRANSPORT_ESTIMATE_MARGIN < amps
+}
+
+/// Whether water is easier to reduce here than this couple's ion, both at
+/// their Nernst potentials, so that the metal plates only because hydrogen is
+/// slow on it.
+fn hydrogen_outranks(vessel: &Vessel, couple: &crate::displacement::Couple) -> bool {
+    let slope = crate::relations::nernst_slope(vessel.temperature);
+    let litres = vessel.liquid_volume().0;
+    if litres <= 0.0 {
+        return false;
+    }
+    // Molarity stands in for activity: a factor of two is 9 mV.
+    let ion = (aqueous_ion_moles(vessel, couple.oxidised) / litres).max(TRACE);
+    let metal = couple.e0_volts + slope / couple.electrons * ion.log10();
+    metal < -slope * free_ph(vessel).unwrap_or(7.0)
+}
+
+/// Moles of a dissolved ion that diffusion brings to the estimated electrode
+/// in `seconds`, its concentration falling as it is used up.
+fn diffusion_reach(vessel: &Vessel, ion: &str, seconds: f64) -> f64 {
+    let litres = vessel.liquid_volume().0;
+    if litres <= 0.0 {
+        return 0.0;
+    }
+    let per_second = METAL_ION_DIFFUSIVITY_M2_PER_S * crate::anode::ELECTRODE_AREA_M2
+        / (crate::anode::DIFFUSION_LAYER_M * litres * 1e-3);
+    aqueous_ion_moles(vessel, ion) * -(-per_second * seconds).exp_m1()
+}
+
+/// Tracer diffusion coefficient of a divalent metal ion. The `-dw` values of
+/// the vendored vendor/iphreeqc/database/phreeqc.dat are 0.719e-9 (Fe²⁺),
+/// 0.733e-9 (Cu²⁺) and 0.715e-9 (Zn²⁺) m²/s at 25 °C; one value serves all.
+const METAL_ION_DIFFUSIVITY_M2_PER_S: f64 = 0.72e-9;
+
+/// Whether the metal standing in a solution of its own ion is nevertheless
+/// the positive electrode of `electrolyse`.
+///
+/// A half-cell such as copper in copper sulfate is read as the plating
+/// cathode. That reading fails in two cases: this metal has already been the
+/// positive electrode in this vessel, and the wires have not been swapped; or
+/// the ion is only a trace of what the metal itself gave off, too little for
+/// diffusion to bring the current's worth of it to a cathode where hydrogen
+/// comes more easily anyway.
+pub fn half_cell_metal_is_anode(vessel: &Vessel, amps: f64) -> bool {
+    let Some(electrode) = crate::displacement::electrode(vessel) else {
+        return false;
+    };
+    let couple = electrode.couple;
+    if !ACTIVE_METALS.iter().any(|m| m.key == couple.reduced) {
+        return false;
+    }
+    let was_anode = vessel.electrode_zones.iter().any(|z| {
+        z.terminal == ZoneTerminal::Anode
+            && z.site == ZoneSite::BulkLiquid
+            && z.material == couple.reduced
+    });
+    let limit_a = diffusion_reach(vessel, couple.oxidised, 1.0)
+        * couple.electrons
+        * crate::displacement::FARADAY;
+    was_anode || (hydrogen_outranks(vessel, couple) && limit_a * TRANSPORT_ESTIMATE_MARGIN < amps)
+}
+
+/// Time in which the liquid around one electrode of an undivided, unstirred
+/// beaker mixes into the rest. ESTIMATE: a minute, for electrodes a few
+/// centimetres apart with gas rising at one of them; no geometry is known.
+/// It runs on waiting, not under current: while the cell runs, `contents` is
+/// the liquid the anode stands in and the cathode keeps its hydroxide.
+const ZONE_MIXING_TIME_S: f64 = 60.0;
+
+/// Mix the bulk electrode zones into the liquid for `seconds` of standing.
+/// `true` when dissolved matter moved, so the liquid must be solved again
+/// before a rate reads it.
+pub fn mix_bulk_zones(vessel: &mut Vessel, seconds: f64) -> bool {
+    let holds_solutes = vessel.electrode_zones.iter().any(|z| {
+        z.site == ZoneSite::BulkLiquid
+            && z.products
+                .iter()
+                .any(|p| p.phase == Phase::Aqueous && p.moles.0 > 0.0)
+    });
+    if holds_solutes {
+        disperse_bulk_zones(vessel, -(-seconds / ZONE_MIXING_TIME_S).exp_m1());
+    }
+    holds_solutes
+}
+
+/// Return `fraction` of every dissolved product held at a bulk electrode to
+/// the liquid. What was only drawn at the electrode while its hydroxide stood
+/// there goes with it.
+fn disperse_bulk_zones(vessel: &mut Vessel, fraction: f64) {
+    let mut returned = Vec::new();
+    for zone in &mut vessel.electrode_zones {
+        if zone.site != ZoneSite::BulkLiquid {
+            continue;
+        }
+        let dissolved = |p: &Portion| p.phase == Phase::Aqueous;
+        let most = zone
+            .products
+            .iter()
+            .filter(|p| dissolved(p))
+            .map(|p| p.moles.0)
+            .fold(0.0, f64::max);
+        let keep = 1.0 - fraction.clamp(0.0, 1.0);
+        // A remainder nobody could see is no zone.
+        let keep = if most * keep <= crate::OBSERVABLE_MOLES {
+            0.0
+        } else {
+            keep
+        };
+        for p in zone.products.iter_mut().filter(|p| dissolved(p)) {
+            returned.push((p.species.clone(), p.moles.0 * (1.0 - keep)));
+            p.moles = Moles(p.moles.0 * keep);
+        }
+        zone.products.retain(|p| p.moles.0 > 0.0);
+        zone.charge_mol *= keep;
+        if keep == 0.0 {
+            zone.features.retain(|f| *f != ZoneFeature::Hydroxide);
+        }
+    }
+    if returned.is_empty() {
+        return;
+    }
+    for (species, moles) in returned {
+        vessel.deposit(species, Moles(moles), Phase::Aqueous);
+    }
+    refresh_charge(vessel);
 }
 
 /// How far the estimated electrode geometry may be off: an order of magnitude.
@@ -577,7 +705,12 @@ pub fn electrolyse_bulk(vessel: &mut Vessel, amps: f64, seconds: f64, events: &m
     if let Some(couple) = platable {
         let available = aqueous_ion_moles(vessel, couple.oxidised) / couple.oxidised_per_reduced;
         let demanded = electrons / couple.electrons;
-        let moles = demanded.min(available).max(0.0);
+        let reach = if hydrogen_outranks(vessel, couple) {
+            diffusion_reach(vessel, couple.oxidised, seconds) / couple.oxidised_per_reduced
+        } else {
+            available
+        };
+        let moles = demanded.min(available).min(reach).max(0.0);
         if moles > TRACE {
             let taken = moles * couple.oxidised_per_reduced;
             withdraw_from_contents(vessel, couple.oxidised, taken);
@@ -585,7 +718,9 @@ pub fn electrolyse_bulk(vessel: &mut Vessel, amps: f64, seconds: f64, events: &m
             plated_moles = moles;
             plated_electrons = moles * couple.electrons;
             plated_species = Some(couple.reduced);
-            add_feature(vessel, cathode_zone_index, ZoneFeature::CopperDeposit);
+            if couple.reduced == "Cu" {
+                add_feature(vessel, cathode_zone_index, ZoneFeature::CopperDeposit);
+            }
             reaction(
                 events,
                 vessel,
@@ -642,21 +777,19 @@ pub fn electrolyse_bulk(vessel: &mut Vessel, amps: f64, seconds: f64, events: &m
         let equation = match share.route {
             AnodeRoute::Metal => match anode_material {
                 "Cu" => "Cu → Cu²⁺ + 2 e⁻",
-                "Fe" => "Fe → Fe³⁺ + 3 e⁻",
+                "Fe" => "Fe → Fe²⁺ + 2 e⁻",
                 "Zn" => "Zn → Zn²⁺ + 2 e⁻",
                 "Al" => "Al → Al³⁺ + 3 e⁻",
                 _ => "metal → metal ion + electrons",
             },
             AnodeRoute::Ferrocyanide => "[Fe(CN)₆]⁴⁻ → [Fe(CN)₆]³⁻ + e⁻",
             AnodeRoute::Iodide => "2 I⁻ → I₂ + 2 e⁻",
+            AnodeRoute::Ferrous => "Fe²⁺ → Fe³⁺ + e⁻",
             AnodeRoute::Bromide => "2 Br⁻ → Br₂ + 2 e⁻",
             AnodeRoute::Chloride => "2 Cl⁻ → Cl₂↑ + 2 e⁻",
             AnodeRoute::Water => "2 H₂O → O₂↑ + 4 H⁺ + 4 e⁻",
         };
         let remark = match (share.route, anode.state) {
-            (AnodeRoute::Metal, _) if anode_material == "Fe" => {
-                " (brown iron(III) hydroxide product)"
-            }
             (_, SurfaceState::Passive { .. }) => " (a passive oxide film protects the metal)",
             _ => "",
         };
@@ -672,6 +805,8 @@ pub fn electrolyse_bulk(vessel: &mut Vessel, amps: f64, seconds: f64, events: &m
                 "Cl₂ + 2 [Fe(CN)₆]⁴⁻ → 2 Cl⁻ + 2 [Fe(CN)₆]³⁻"
             }
             (AnodeRoute::Chloride, AnodeRoute::Iodide) => "Cl₂ + 2 I⁻ → 2 Cl⁻ + I₂",
+            (AnodeRoute::Chloride, AnodeRoute::Ferrous) => "Cl₂ + 2 Fe²⁺ → 2 Cl⁻ + 2 Fe³⁺",
+            (AnodeRoute::Bromide, AnodeRoute::Ferrous) => "Br₂ + 2 Fe²⁺ → 2 Br⁻ + 2 Fe³⁺",
             (AnodeRoute::Chloride, AnodeRoute::Bromide) => "Cl₂ + 2 Br⁻ → 2 Cl⁻ + Br₂",
             (AnodeRoute::Bromide, AnodeRoute::Ferrocyanide) => {
                 "Br₂ + 2 [Fe(CN)₆]⁴⁻ → 2 Br⁻ + 2 [Fe(CN)₆]³⁻"
@@ -685,6 +820,7 @@ pub fn electrolyse_bulk(vessel: &mut Vessel, amps: f64, seconds: f64, events: &m
         AnodeRoute::Metal,
         AnodeRoute::Ferrocyanide,
         AnodeRoute::Iodide,
+        AnodeRoute::Ferrous,
         AnodeRoute::Bromide,
         AnodeRoute::Chloride,
         AnodeRoute::Water,
@@ -714,6 +850,11 @@ pub fn electrolyse_bulk(vessel: &mut Vessel, amps: f64, seconds: f64, events: &m
                 vessel.deposit(SpeciesId::new("I2"), Moles(taken / 2.0), Phase::Aqueous);
                 add_feature(vessel, anode_zone_index, ZoneFeature::IodineBrown);
                 ("I2", taken / 2.0)
+            }
+            AnodeRoute::Ferrous => {
+                withdraw_from_contents(vessel, "Fe+2", taken);
+                vessel.deposit(SpeciesId::new("Fe+3"), Moles(taken), Phase::Aqueous);
+                ("Fe+3", taken)
             }
             AnodeRoute::Bromide => {
                 withdraw_from_contents(vessel, "Br-", taken);
@@ -924,18 +1065,8 @@ pub fn electrolyse_paper(vessel: &mut Vessel, amps: f64, seconds: f64, events: &
         litmus_red,
     );
     if let Some(metal) = anode_metal {
-        // On a damp paper cell in alkaline carbonate/hydroxide medium iron
-        // dissolves as iron(II), the green iron(II) hydroxide-forming state
-        // the alkaline paper demonstration observes; acidic/neutral paper
-        // keeps the aerated-brine Fe(III) representation above. Bounded
-        // teaching ion choice, not a measured mixed potential.
-        let alkaline_paper = free_ph(vessel).is_some_and(|ph| ph >= 7.0)
-            || condensed_moles(vessel, "CO3-2") > crate::OBSERVABLE_MOLES
-            || condensed_moles(vessel, "HCO3-") > crate::OBSERVABLE_MOLES
-            || condensed_moles(vessel, "OH-") > crate::OBSERVABLE_MOLES;
-        let ferrous = metal.key == "Fe" && alkaline_paper;
-        let ion = if ferrous { "Fe+2" } else { metal.ion };
-        let electrons_per_metal = if ferrous { 2.0 } else { metal.electrons };
+        let ion = metal.ion;
+        let electrons_per_metal = metal.electrons;
         let available = moles_in(vessel, metal.key, Phase::Solid);
         let extent = (anode_electrons / electrons_per_metal)
             .min(available)
@@ -947,12 +1078,11 @@ pub fn electrolyse_paper(vessel: &mut Vessel, amps: f64, seconds: f64, events: &
             anode_moles_value = Some(extent);
             anode_electrons = (anode_electrons - extent * electrons_per_metal).max(0.0);
             add_feature(vessel, anode_zone, metal.feature);
-            let equation = match (metal.key, ferrous) {
-                ("Cu", _) => "Cu → Cu²⁺ + 2 e⁻ at the positive paper-cell contact",
-                ("Fe", true) => "Fe → Fe²⁺ + 2 e⁻ at the positive paper-cell contact",
-                ("Fe", false) => "Fe → Fe³⁺ + 3 e⁻ at the positive paper-cell contact",
-                ("Zn", _) => "Zn → Zn²⁺ + 2 e⁻ at the positive paper-cell contact",
-                ("Al", _) => "Al → Al³⁺ + 3 e⁻ at the positive paper-cell contact",
+            let equation = match metal.key {
+                "Cu" => "Cu → Cu²⁺ + 2 e⁻ at the positive paper-cell contact",
+                "Fe" => "Fe → Fe²⁺ + 2 e⁻ at the positive paper-cell contact",
+                "Zn" => "Zn → Zn²⁺ + 2 e⁻ at the positive paper-cell contact",
+                "Al" => "Al → Al³⁺ + 3 e⁻ at the positive paper-cell contact",
                 _ => "metal → metal ion + electrons at the positive paper-cell contact",
             };
             reaction(events, vessel, equation);
@@ -1092,10 +1222,23 @@ pub fn electrolyse_paper(vessel: &mut Vessel, amps: f64, seconds: f64, events: &
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AmbientPhase {
     Contact,
-    Elapsed { seconds: f64 },
+    Elapsed {
+        seconds: f64,
+    },
+    /// The liquid was stirred: electrode zones mix in, nothing else happens.
+    Stirred,
 }
 
 pub fn ambient_step(vessel: &mut Vessel, phase: AmbientPhase, events: &mut Vec<Event>) {
+    match phase {
+        // The bench has mixed the zones already, before the clock ran.
+        AmbientPhase::Contact | AmbientPhase::Elapsed { .. } => {}
+        AmbientPhase::Stirred => {
+            disperse_bulk_zones(vessel, 1.0);
+            return;
+        }
+    }
+
     // 1) Damp paper + copper metal + ammonia + air -> blue copper-ammine spot.
     if crate::paper::is_paper(vessel) {
         let cu_solid = moles_in(vessel, "Cu", Phase::Solid);
@@ -1163,7 +1306,9 @@ pub fn ambient_step(vessel: &mut Vessel, phase: AmbientPhase, events: &mut Vec<E
             }
             let remaining = condensed_moles(vessel, "H2O2");
             let fraction = match phase {
-                AmbientPhase::Contact => COPPER_PEROXIDE_CONTACT_DECOMP_FRACTION,
+                AmbientPhase::Contact | AmbientPhase::Stirred => {
+                    COPPER_PEROXIDE_CONTACT_DECOMP_FRACTION
+                }
                 AmbientPhase::Elapsed { .. } => COPPER_PEROXIDE_ELAPSED_DECOMP_FRACTION,
             };
             let decomp = (remaining * fraction).max(0.0);
@@ -1228,7 +1373,7 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
                 } else if zone.features.contains(&ZoneFeature::IronDissolved) {
                     out.push(Phrase::bare(
                         "look.electrode-positive-iron",
-                        "at the positive iron nail, iron dissolves locally and a foamy brown precipitate of iron(III) hydroxide spreads from the nail through the solution",
+                        "the positive iron electrode is eaten away as its iron goes into solution as iron(II)",
                     ));
                 } else if zone.features.contains(&ZoneFeature::MetalDissolved) {
                     out.push(Phrase::new(
