@@ -2779,6 +2779,25 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             &["chalk stick", "calcium carbonate chalk"],
             &["represented as pure calcium carbonate; gypsum chalk and product binders are different materials and are not implied"],
         ),
+        MaterialRecipe {
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("broken chips".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: Some(0.005),
+                }),
+            },
+            ..familiar_solid(
+                "school/marble-chips",
+                "marble_chips",
+                "marble chips",
+                "CaCO3",
+                "broken chips",
+                &["Marmorstücke", "Marmorsplitter", "Kalksteinstücke"],
+                &["limestone chips"],
+                &["represented as pure calcite in 5 mm spheres; the size is an estimate for small laboratory chips, and `grind` sets another one"],
+            )
+        },
         familiar_solid(
             "school/magnesium-ribbon",
             "magnesium_ribbon",

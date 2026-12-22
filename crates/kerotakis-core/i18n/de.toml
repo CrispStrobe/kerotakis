@@ -661,6 +661,7 @@ calcium = "Calcium"
 "lemon juice surrogate" = "Zitronensaft"
 "liquid hand soap" = "Flüssigseife"
 "magnesium ribbon" = "Magnesiumband"
+"marble chips" = "Marmorstücke"
 "mineralised tap-water surrogate" = "Leitungswasser"
 "muddy water" = "Schlammwasser"
 "naked egg membrane surrogate" = "Nacktes Ei"
@@ -2312,6 +2313,7 @@ PVA = "PVA"
 # falls back to `[refusal]`; `tools/engine-locale-lint.py` counts how many
 # of each there are, with the denominator read out of the Rust.
 [not-modeled]
+lump-in-uncharacterised-solution = "wie schnell sich die Stücke auflösen: Kein Modell hat die Lösung um sie herum beschrieben, daher bleiben sie ganz"
 closed-flame-wall-loss = "Der Wärmeverlust dieser geschlossenen Flamme an die Gefäßwand und den Raum ist nicht modelliert: Jedes Joule bleibt im Inhalt, daher sind Temperatur und Druck eine adiabatische Obergrenze; ein echtes Glas kühlt binnen Sekunden ab"
 sealed-flame-may-burst = "Dieses Bersten wird von der adiabatischen Obergrenze der geschlossenen Flamme ({upper} Pa) entschieden; dasselbe Gas hat bei Raumtemperatur nur {room} Pa, unter der Lehr-Berstgrenze ({rating} Pa), daher KANN ein echtes Gefäß mit Wärmeverlust an die Wand standhalten: Das Bersten wird als sichere Annahme gezeigt, nicht als sichere Vorhersage"
 gas-mixture-too-lean = "Das Brenngas macht {fraction} % des Gases aus, unter seiner unteren Zündgrenze von {limit} %: Ein Funke erzeugt höchstens ein kleines Aufblitzen, und durch ein so mageres Gemisch läuft keine Flamme"

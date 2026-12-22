@@ -97818,6 +97818,66 @@
       }
     },
     {
+      "id": "school/marble-chips",
+      "version": 1,
+      "canonical_key": "marble_chips",
+      "name": "marble chips",
+      "aliases": {
+        "de": [
+          "Marmorstücke",
+          "Marmorsplitter",
+          "Kalksteinstücke"
+        ],
+        "en": [
+          "limestone chips"
+        ]
+      },
+      "basis": "mass_fraction",
+      "bulk_density": null,
+      "components": [
+        {
+          "species_id": "CaCO3",
+          "fraction": {
+            "lower": 1.0,
+            "upper": 1.0
+          },
+          "evidence": {
+            "source_id": "kerotakis/material-recipes-v1",
+            "method": {
+              "kind": "curated",
+              "detail": "fixed teaching-surrogate composition"
+            }
+          }
+        }
+      ],
+      "unresolved_fraction": null,
+      "physical_form": {
+        "kind": "composite_object",
+        "geometry": {
+          "shape": "broken chips",
+          "surface_area_m2": null,
+          "characteristic_length_m": 0.005
+        }
+      },
+      "roles": [],
+      "preparation": "idealised marble chips represented by the installed CaCO3 species",
+      "lot_assumptions": [
+        "represented as pure calcite in 5 mm spheres; the size is an estimate for small laboratory chips, and `grind` sets another one"
+      ],
+      "substitutions": [],
+      "confidence": "curated",
+      "expansion_policy": {
+        "kind": "fixed"
+      },
+      "evidence": {
+        "source_id": "kerotakis/material-recipes-v1",
+        "method": {
+          "kind": "editorial",
+          "detail": "unbranded household teaching surrogate with an explicit concentration"
+        }
+      }
+    },
+    {
       "id": "school/magnesium-ribbon",
       "version": 1,
       "canonical_key": "magnesium_ribbon",

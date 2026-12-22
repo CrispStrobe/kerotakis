@@ -1735,7 +1735,9 @@ pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
                 .map(|p| p.moles.0)
                 .sum::<f64>()
         };
-        let solid = amount(undissolved);
+        // Lumps dissolve over time and take no part in an instant move.
+        let solid =
+            amount(undissolved) - crate::mineral_rate::held_moles(vessel, &portion.species.0);
         let curve = crate::crystallisation::curve_for(&portion.species.0)
             .filter(|curve| curve.runtime_admitted);
         let aqueous = match curve {
@@ -1866,11 +1868,11 @@ pub(crate) fn aqueous_room(vessel: &Vessel, species: &SpeciesId) -> f64 {
 fn rephase_lots(vessel: &mut Vessel, species: &SpeciesId, moles: Moles) {
     let mut remaining = moles.0;
     let mut split = Vec::new();
-    for lot in vessel
-        .lots
-        .iter_mut()
-        .filter(|lot| lot.species == *species && lot.phase == Phase::Solid)
-    {
+    for lot in vessel.lots.iter_mut().filter(|lot| {
+        // A lump gives up solid only through `mineral_rate`, which has
+        // already charged its lot for it.
+        lot.species == *species && lot.phase == Phase::Solid && !crate::mineral_rate::is_lump(lot)
+    }) {
         if remaining <= 1e-15 {
             break;
         }

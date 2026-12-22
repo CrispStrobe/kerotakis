@@ -4008,8 +4008,9 @@ fn spectator_redox_solid(vessel: &Vessel, species_key: &str) -> bool {
 /// all of it when the solution is already saturated with that curve salt
 /// (`crystallisation::holds_solid`), the undissolvable excess when its own
 /// dissolution chill caps how much goes in
-/// (`crystallisation::dissolvable_moles`), otherwise none.
-fn curve_held_moles(vessel: &Vessel, p: &Portion) -> f64 {
+/// (`crystallisation::dissolvable_moles`), and whatever lies there as lumps
+/// that dissolve over time (`mineral_rate::held_moles`), otherwise none.
+fn held_moles(vessel: &Vessel, p: &Portion) -> f64 {
     if p.phase != Phase::Solid {
         return 0.0;
     }
@@ -4018,6 +4019,10 @@ fn curve_held_moles(vessel: &Vessel, p: &Portion) -> f64 {
     }
     kerotakis_core::crystallisation::dissolvable_moles(vessel, &p.species.0, p.moles.0)
         .map_or(0.0, |x| (p.moles.0 - x).max(0.0))
+        .max(kerotakis_core::mineral_rate::held_moles(
+            vessel,
+            &p.species.0,
+        ))
 }
 
 fn partition(vessel: &Vessel) -> Option<Problem> {
@@ -4196,7 +4201,7 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
         // dissolving solid would undo the crystallisation on this step.
         // Crystals the cooling of their own dissolution leaves undissolved
         // stay on the bottom too: only the dissolvable amount is entered.
-        let held = curve_held_moles(vessel, p);
+        let held = held_moles(vessel, p);
         if held >= p.moles.0 {
             continue;
         }
@@ -4250,12 +4255,12 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
                         // let its conserved elements re-equilibrate into
                         // the aqueous totals instead of keeping the phase.
                         for (el, coeff) in els {
-                            add_total(el, p.moles.0 * coeff);
+                            add_total(el, entered * coeff);
                         }
                     } else if let Some(entry) = phases.iter_mut().find(|(name, ..)| name == phase) {
-                        entry.1 += p.moles.0;
+                        entry.1 += entered;
                     } else {
-                        phases.push((phase.clone(), p.moles.0, 0.0));
+                        phases.push((phase.clone(), entered, 0.0));
                     }
                 } else {
                     for (el, coeff) in els {
@@ -11506,7 +11511,7 @@ impl PhreeqcEquilibrator {
             }
             // Held crystals of a curve salt were never handed to the
             // solver (`partition`), so they pass through unchanged.
-            let held = curve_held_moles(vessel, p);
+            let held = held_moles(vessel, p);
             if held >= p.moles.0 {
                 contents.push(p.clone());
                 continue;
@@ -11846,7 +11851,7 @@ impl PhreeqcEquilibrator {
         }
         // Freely-soluble solids (no mineral phase) dissolved entirely.
         for p in &vessel.contents {
-            let dissolved = p.moles.0 - curve_held_moles(vessel, p);
+            let dissolved = p.moles.0 - held_moles(vessel, p);
             if p.phase == Phase::Solid
                 && matches!(derived::role(&p.species.0), Some(DerivedRole::Dissolves(_)))
                 && dissolved > 0.0

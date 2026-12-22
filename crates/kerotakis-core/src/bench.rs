@@ -1195,6 +1195,7 @@ impl Bench {
                 events.extend(local);
             }
         }
+        self.dissolve_lumps(&op, solver, &mut events);
         self.validate_numeric_state()?;
         if matches!(&op, Operator::Wait { seconds } if *seconds > 0.0) {
             for vessel in &self.vessels {
@@ -1927,6 +1928,67 @@ impl Bench {
             events: events.clone(),
         });
         Ok((events, disposition))
+    }
+
+    /// Mineral lumps give up what they lose over a timed step
+    /// ([`crate::mineral_rate`]); the solve that follows dissolves it.
+    fn dissolve_lumps(
+        &mut self,
+        op: &Operator,
+        solver: &mut dyn Equilibrator,
+        events: &mut Vec<Event>,
+    ) {
+        let (only, seconds, tip_speed) = match op {
+            Operator::Wait { seconds } => (None, *seconds, 0.0),
+            Operator::Stir {
+                vessel,
+                rpm,
+                seconds,
+            } => (Some(*vessel), *seconds, stir_bar_tip_speed_m_s(*rpm)),
+            _ => return,
+        };
+        for vessel in &mut self.vessels {
+            if only.is_some_and(|id| id != vessel.id) {
+                continue;
+            }
+            let mut settle = |trial: &mut Vessel| {
+                trial.solution = None;
+                trial.step_start = Some(crate::vessel::StepStart::capture(trial));
+                trial.zero_time_dose = false;
+                trial.co2_film_boundary = matches!(trial.headspace, Headspace::Open);
+                if solver.applies(trial) && solver.equilibrate(trial).is_err() {
+                    trial.solution = None;
+                }
+            };
+            match crate::mineral_rate::advance(vessel, seconds, tip_speed, &mut settle) {
+                Ok(dissolved) => {
+                    for solid in dissolved {
+                        if solid.moles < crate::OBSERVABLE_MOLES {
+                            continue;
+                        }
+                        events.push(Event::Reacted {
+                            vessel: vessel.id,
+                            reaction: format!("mineral-dissolution:{}", solid.species.0),
+                            equation: solid.equation,
+                            moles: Moles(solid.moles),
+                            seconds,
+                            catalyst: None,
+                            activation_energy: solid.activation_energy,
+                        });
+                    }
+                }
+                Err(crate::mineral_rate::MineralRateError::UncharacterisedSolution) => {
+                    events.push(Event::not_modeled(
+                        vessel.id,
+                        crate::ops::NotModelledCause::NoSolution,
+                        Phrase::bare(
+                            "not-modeled.lump-in-uncharacterised-solution",
+                            "how fast the lumps dissolve — no engine characterised the solution around them, so they are left whole",
+                        ),
+                    ))
+                }
+            }
+        }
     }
 
     /// Direct bench operations can be model evaluations even though they do
@@ -2824,13 +2886,23 @@ impl Bench {
                         }
                     }
                 } else {
+                    let lump_um = match &recipe.physical_form {
+                        kerotakis_data::MaterialPhysicalForm::CompositeObject {
+                            geometry: Some(geometry),
+                        } => geometry.characteristic_length_m.map(|m| m * 1e6),
+                        _ => None,
+                    };
                     for (sid, phase, _, moles) in &components {
                         v.deposit_lot(
                             sid.clone(),
                             *moles,
                             *phase,
                             Some(format!("material recipe {recipe_id}")),
-                            None,
+                            // The rate models read a grain only of a mineral.
+                            (*phase == Phase::Solid
+                                && crate::mineral_rate::lookup(&sid.0).is_some())
+                            .then_some(lump_um)
+                            .flatten(),
                         );
                     }
                 }
@@ -3268,8 +3340,8 @@ impl Bench {
                 // A 25 mm bar is the default bench-scale stir bar. The
                 // delivered linear speed is physical state, not an animation
                 // preset: clients and future transport models consume it.
-                let bar_length_m = 0.025;
-                let tip_speed_m_s = std::f64::consts::PI * bar_length_m * rpm / 60.0;
+                let bar_length_m = STIR_BAR_LENGTH_M;
+                let tip_speed_m_s = stir_bar_tip_speed_m_s(*rpm);
                 let resuspended_fraction =
                     (1.0 - (-tip_speed_m_s * seconds / 0.3).exp()).clamp(0.0, 1.0);
                 let solid_portions = v
@@ -6833,7 +6905,9 @@ impl Bench {
                     diameter_um: *diameter_um,
                     solid_moles,
                     surface_area_m2,
-                    rate_coupled: crate::kinetics::is_surface_catalyst(species),
+                    rate_coupled: crate::kinetics::is_surface_catalyst(species)
+                        || (crate::mineral_rate::lookup(&species.0).is_some()
+                            && *diameter_um > crate::mineral_rate::FINE_POWDER_UM),
                 });
             }
             Operator::Centrifuge {
@@ -8637,6 +8711,12 @@ fn stock_refusal_event(vessel: VesselId, key: &str, refusal: crate::stock::Stock
                     ("remaining".into(), Slot::number(remaining.to_string())),
                     ("unit".into(), Slot::text(unit.label())), ("key".into(), Slot::text(key))])),
     }
+}
+
+const STIR_BAR_LENGTH_M: f64 = 0.025;
+
+fn stir_bar_tip_speed_m_s(rpm: f64) -> f64 {
+    std::f64::consts::PI * STIR_BAR_LENGTH_M * rpm / 60.0
 }
 
 /// How many times a heat dose may be offered before the bench gives up.

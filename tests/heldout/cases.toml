@@ -215,3 +215,62 @@ wait 72h
 [[case.amount]]
 species = "O2"
 max = 1e-6
+
+[[case]]
+id = "marble-chips-first-seconds"
+status = "holds"
+why = "Chips have little surface: ten seconds in hydrochloric acid of about 0.8 mol/L leave nearly all of a 5 mm marble chip."
+script = """
+add v1 water 100mL
+add v1 HCl 3g
+add v1 marble_chips 5g
+wait 10s
+"""
+[[case.amount]]
+species = "CaCO3"
+min = 0.045
+
+[[case]]
+id = "marble-chips-one-day"
+status = "holds"
+why = "Given a day, 82 mmol of hydrochloric acid uses up about 41 of the 50 mmol of marble chips."
+script = """
+add v1 water 100mL
+add v1 HCl 3g
+add v1 marble_chips 5g
+wait 24h
+"""
+[[case.amount]]
+species = "CaCO3"
+min = 0.007
+max = 0.012
+
+[[case]]
+id = "magnesite-lumps-cold-acid"
+status = "holds"
+why = "Magnesite, unlike calcite, hardly reacts with cold dilute hydrochloric acid; geologists tell the two apart that way."
+script = """
+add v1 MgCO3 5g
+grind v1 MgCO3 3000um
+add v1 water 100mL
+add v1 HCl 3g
+wait 10min
+"""
+[[case.amount]]
+species = "MgCO3"
+min = 0.0585
+
+[[case]]
+id = "barite-lumps-acid"
+status = "holds"
+why = "Negative control: barium sulfate is insoluble in dilute hydrochloric acid, in lumps as in powder."
+script = """
+add v1 BaSO4 5g
+grind v1 BaSO4 2000um
+add v1 water 100mL
+add v1 HCl 3g
+wait 1h
+"""
+[[case.amount]]
+species = "BaSO4"
+min = 0.0213
