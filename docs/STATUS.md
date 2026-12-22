@@ -28,12 +28,13 @@ Two generic engine foundations from the C1000/C2000 audit waves:
   3600 s. This restores the 72 h iron-corrosion replay while keeping long
   thermal waits tractable.
 
-C1000, C2000 and C3000 fresh Kaggle logs from main `abc4db72` have been
-imported; C3000 blind historical regrade is still pending. C1000 remains
-99 full / 27 partial on the previous support audit (new dry-residue replay
-awaits the next clean-room refresh); C2000 is 264 full / 1 partial (E042);
-C3000 is 333/333 scripts exit 0, with residual gap mechanism waves to be
-scheduled from the fresh regrade.
+C1000, C2000 and C3000 fresh replays on the resulting main have been
+imported; C3000 blind historical regrade is still pending. C1000 is now
+100 full / 26 partial (E027 paper chromatography promoted after the
+chromatography background-carrier fix; 253 quotes verified); C2000 is
+264 full / 1 partial (E042; 1285 quotes verified); C3000 is 333/333 scripts
+exit 0 on main `4ccba675`, with residual gap mechanism waves to be scheduled
+from the fresh regrade.
 
 ## C2000 kit-audit engine fixes — first generic wave (2026-12-18)
 
