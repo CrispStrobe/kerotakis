@@ -77,7 +77,8 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("HS-", -17.6),
     aq("SO3-2", -635.5),
     aq("SO4-2", -909.27),
-    aq("S2O3-2", -648.5),
+    // The table's erratum; the first printing has -648.5.
+    aq("S2O3-2", -652.3),
     aq("NO2-", -104.6),
     aq("NO3-", -205.0),
     aq("PO4-3", -1277.4),
@@ -99,6 +100,13 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row("H2O2", Phase::Liquid, -191.17, NBS),
     aq("SO2", -322.980),
     aq("I2", 22.6),
+    aq("Br2", -2.59),
+    aq("Cl2", -23.4),
+    aq("HClO", -120.9),
+    aq("ClO-", -107.1),
+    aq("S4O6-2", -1224.2),
+    aq("Cu+1", 71.67),
+    aq("Fe(CN)6-3", 561.9),
     // Salts the ledger names whole although they are dissolved: the sum of
     // their ions.
     aq("KI", -307.57),
@@ -126,6 +134,7 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row("CO2", Phase::Gas, -393.509, NBS),
     row("SO2", Phase::Gas, -296.830, NBS),
     row("S", Phase::Solid, 0.0, ELEMENT),
+    row("I2", Phase::Solid, 0.0, ELEMENT),
     row("Fe", Phase::Solid, 0.0, ELEMENT),
     row("Cu", Phase::Solid, 0.0, ELEMENT),
     row("Zn", Phase::Solid, 0.0, ELEMENT),

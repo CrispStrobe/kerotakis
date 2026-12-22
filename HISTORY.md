@@ -17,6 +17,16 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-22
 
+**Redox in solution now warms the beaker.** Iodine, bromine, chlorine, peroxide,
+hypochlorite and tetrathionate had no price in the solution heat balance, so every
+step that moved them charged none. `formation_solute` prices them from the NBS
+formation enthalpies. Holding every redox species against the NBS tables
+(`redox_species_agree_with_the_nbs_tables`) found prices that were wrong before:
+hypochlorite (346 kJ/mol), thiosulfate and sulfite had a zero of their own in
+minteq.v4, its hydrosulfide enthalpy prints kilocalories as kilojoules, and
+wateq4f's permanganate was 84 kJ/mol too low. The thiosulfate ion now has the
+tables' erratum value, -652.3 kJ/mol.
+
 **Three solver refusals that had an answer.** A few millilitres of alkali under a
 closed gas space never settled: the ledger books nothing under 1e-12 mol, which in
 5 mL is 2e-10 mol/kg, and the loop asked for 1e-10. The tolerance now follows the

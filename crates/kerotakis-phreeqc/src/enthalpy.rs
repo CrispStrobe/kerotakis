@@ -257,6 +257,12 @@ pub fn solid_route(key: &str, db_tag: &str) -> Result<PricedSolid, Unpriced> {
             enthalpy_kj: r.solid_kj,
         }),
         Err(refusal) => formation_solid(key, db_tag)
+            .or_else(|| {
+                // A molecule that dissolves whole, such as iodine.
+                let formed = |phase| kerotakis_core::formation::enthalpy_kj(key, phase);
+                let trip = formed(Phase::Aqueous)? - formed(Phase::Solid)?;
+                Some(formation_solute(key, db_tag)? - trip)
+            })
             .map(|enthalpy_kj| PricedSolid {
                 route: SolidRoute::Formation,
                 enthalpy_kj,
@@ -304,6 +310,49 @@ fn formation_solid(key: &str, db_tag: &str) -> Option<f64> {
     }
     let water_kj = formation::enthalpy_kj("water", Phase::Liquid)?;
     Some(on_basis - (formed + waters * water_kj - solid_kj))
+}
+
+/// The basis ion each element is counted in when a dissolved species is priced
+/// from formation enthalpies.
+const REFERENCE_IONS: &[(&str, &str)] = &[
+    ("Cl", "Cl-"),
+    ("Br", "Br-"),
+    ("I", "I-"),
+    ("S", "SO4-2"),
+    ("Fe", "Fe+2"),
+    ("Cu", "Cu+2"),
+];
+
+/// A dissolved species the routed database does not price, from formation
+/// enthalpies: `n ion + p H+ + w H2O -> species + e e-`. The proton, the
+/// electron and water are the zero of both scales, so only the ion's own
+/// value on the database basis is added.
+fn formation_solute(key: &str, db_tag: &str) -> Option<f64> {
+    use kerotakis_core::{formation, stoich};
+    let solute_kj = formation::enthalpy_kj(key, Phase::Aqueous)?;
+    let mut open = stoich::parse_formula(species::lookup_key(key)?.formula)
+        .ok()?
+        .counts;
+    let mut ions = Vec::new();
+    for (element, ion) in REFERENCE_IONS {
+        if let Some(n) = open.remove(*element) {
+            let formula = stoich::parse_formula(species::lookup_key(ion)?.formula).ok()?;
+            let oxygens = formula.counts.get("O").copied().unwrap_or(0.0);
+            *open.entry("O".to_string()).or_insert(0.0) -= n * oxygens;
+            ions.push((*ion, n));
+        }
+    }
+    let waters = open.remove("O").unwrap_or(0.0);
+    open.remove("H");
+    if open.values().any(|n| n.abs() > 1e-9) {
+        return None;
+    }
+    let mut price = solute_kj - waters * formation::enthalpy_kj("water", Phase::Liquid)?;
+    for (ion, n) in ions {
+        price +=
+            n * (aqueous_enthalpy(ion, db_tag)? - formation::enthalpy_kj(ion, Phase::Aqueous)?);
+    }
+    Some(price)
 }
 
 /// Moles of hydroxide one mole of this species supplies (or protons it
@@ -367,6 +416,11 @@ pub(crate) fn aqueous_enthalpy(key: &str, db_tag: &str) -> Option<f64> {
     if idx.species_delta_h_kj.contains_key(key) {
         return basis_enthalpy(idx, key);
     }
+    // A master species is the basis, unless it is another oxidation state of
+    // an element whose basis is a different ion.
+    let master = |name: &str| {
+        crate::dbindex::anchored_enthalpy(name, |ion| aqueous_enthalpy(ion, db_tag)).unwrap_or(0.0)
+    };
     // The registry and the database do not always spell the same substance
     // the same way — `CH3COOH` is `H(Acetate)` in minteq.v4.
     for (_, pairs) in derived::PROTONATION_SPLITS {
@@ -376,13 +430,12 @@ pub(crate) fn aqueous_enthalpy(key: &str, db_tag: &str) -> Option<f64> {
                     return basis_enthalpy(idx, db_name);
                 }
                 if idx.species_element.contains_key(*db_name) {
-                    return Some(0.0);
+                    return Some(master(db_name));
                 }
             }
         }
     }
-    // A master species is the basis.
-    idx.species_element.contains_key(key).then_some(0.0)
+    idx.species_element.contains_key(key).then(|| master(key))
 }
 
 /// A product in a NEW mineral phase fallback needs its own database
@@ -398,7 +451,10 @@ fn mineral_product_reference(product: &str, idx: &dbindex::DbIndex) -> Option<(f
     } else if idx.species_delta_h_kj.contains_key(product) {
         basis_enthalpy(idx, product)?
     } else if genuine_master {
-        0.0
+        crate::dbindex::anchored_enthalpy(product, |ion| {
+            mineral_product_reference(ion, idx).map(|(price, _)| price)
+        })
+        .unwrap_or(0.0)
     } else {
         return None;
     };
@@ -615,7 +671,8 @@ pub fn species_enthalpy(key: &str, phase: Phase, db_tag: &str) -> Result<f64, Un
                     })
                 });
             }
-            if let Some(h) = aqueous_enthalpy(key, db_tag) {
+            if let Some(h) = aqueous_enthalpy(key, db_tag).or_else(|| formation_solute(key, db_tag))
+            {
                 return Ok(h);
             }
             // Already dissolved, and the database spells it only as its
@@ -1840,5 +1897,53 @@ mod tests {
         }
         // No formation enthalpy, no price.
         assert!(solid_route("K2MnO4", "wateq4f").is_err());
+    }
+
+    /// A database that keeps an oxidation state on a zero of its own, or
+    /// prints a wrong unit, would charge a wrong heat without a word. So
+    /// every redox species it prices is held against the NBS tables.
+    #[test]
+    fn redox_species_agree_with_the_nbs_tables() {
+        use kerotakis_core::{formation, stoich};
+        let oxygens = |key: &str| {
+            let formula = stoich::parse_formula(species::lookup_key(key).unwrap().formula).unwrap();
+            formula.counts.get("O").copied().unwrap_or(0.0)
+        };
+        let formed = |key: &str| formation::enthalpy_kj(key, Phase::Aqueous).unwrap();
+        let mut compared = 0;
+        for db in derived::DB_TAGS {
+            for (key, ion, n) in [
+                ("Fe+3", "Fe+2", 1.0),
+                ("Cu+1", "Cu+2", 1.0),
+                ("MnO4-", "Mn+2", 1.0),
+                ("Cr2O7-2", "CrO4-2", 2.0),
+                ("NO2-", "NO3-", 1.0),
+                ("HS-", "SO4-2", 1.0),
+                ("SO3-2", "SO4-2", 1.0),
+                ("HSO3-", "SO4-2", 1.0),
+                ("SO2", "SO4-2", 1.0),
+                ("S2O3-2", "SO4-2", 2.0),
+                ("S4O6-2", "SO4-2", 4.0),
+                ("ClO-", "Cl-", 1.0),
+                ("HClO", "Cl-", 1.0),
+                ("Cl2", "Cl-", 2.0),
+                ("Br2", "Br-", 2.0),
+                ("I2", "I-", 2.0),
+            ] {
+                let price = |k| species_enthalpy(k, Phase::Aqueous, db).ok();
+                let (Some(have), Some(base)) = (price(key), price(ion)) else {
+                    continue;
+                };
+                let waters = oxygens(key) - n * oxygens(ion);
+                let want = formed(key) - n * formed(ion) + waters * 285.83;
+                assert!(
+                    (have - n * base - want).abs() < 8.0,
+                    "{db} {key}: {:.1}, NBS {want:.1} kJ/mol",
+                    have - n * base
+                );
+                compared += 1;
+            }
+        }
+        assert!(compared > 25, "{compared}");
     }
 }

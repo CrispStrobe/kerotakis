@@ -3316,9 +3316,9 @@ listed for one experiment.
 - [ ] **Redox by potentials, second part.** Eight of nine gap cases hold since
       2026-12-22 (`potential_redox.rs`, `sulfur_iv.rs`, `StandingClock`). Left:
       a rate for iron(III) on a metal, which now finishes on contact; the heat of
-      every potential route, from formation enthalpies; and permanganate without
-      acid on ascorbic acid. Done: 5 g of copper sheet in iron(III) chloride takes
-      hours, and mixing reports a temperature change.
+      reactions with ascorbic acid, whose formation enthalpy in water is not yet
+      sourced. Done: 5 g of copper sheet in iron(III) chloride takes hours, and
+      iodine with ascorbic acid reports a temperature change.
 - [ ] **Indicators and damp paper** (13). One route from the solved pH, or the pH
       of the film on paper, to every indicator's colour. Closes:
       `anthocyanin-paper-sulfite`.

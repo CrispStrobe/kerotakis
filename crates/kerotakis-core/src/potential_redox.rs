@@ -1442,7 +1442,7 @@ fn ideal_note(events: &mut Vec<Event>, vessel: &Vessel, route: &Route) {
     let phrase = if let Some(sink) = route.sink {
         Phrase::new(
             "not-modeled.potential-redox-precipitate-driven",
-            "{oxidant} oxidised {reductant} although its standard potential is the lower: {solid} precipitates and holds the products out of solution (CRC standard potentials and the cited solubility product, molality standing in for activity); activity coefficients, the rate, the heat and the real hydrated, potassium-bearing solid are not modelled",
+            "{oxidant} oxidised {reductant} although its standard potential is the lower: {solid} precipitates and holds the products out of solution (CRC standard potentials and the cited solubility product, molality standing in for activity); activity coefficients, the rate and the real hydrated, potassium-bearing solid are not modelled",
             vec![
                 ("oxidant".to_string(), Slot::text(pretty(ox.oxidised))),
                 ("reductant".to_string(), Slot::text(pretty(red.reduced))),
@@ -1452,13 +1452,13 @@ fn ideal_note(events: &mut Vec<Event>, vessel: &Vessel, route: &Route) {
     } else if is_chlorine(red.oxidised) {
         Phrase::new(
             "not-modeled.chlorine-preparation-ideal",
-            "{oxidant} made chlorine from chloride in acid until the two electrode potentials met (CRC standard potentials, molality standing in for activity, chlorine at one atmosphere); activity coefficients in concentrated acid, the rate and the heat of this reaction are not modelled",
+            "{oxidant} made chlorine from chloride in acid until the two electrode potentials met (CRC standard potentials, molality standing in for activity, chlorine at one atmosphere); activity coefficients in concentrated acid and the rate of this reaction are not modelled",
             vec![("oxidant".to_string(), Slot::text(pretty(ox.oxidised)))],
         )
     } else {
         Phrase::new(
             "not-modeled.potential-redox-ideal",
-            "{oxidant} oxidised {reductant} to {product} until the two electrode potentials met or a reagent ran out (CRC standard potentials, molality standing in for activity); activity coefficients, the rate and the heat of this reaction are not modelled",
+            "{oxidant} oxidised {reductant} to {product} until the two electrode potentials met or a reagent ran out (CRC standard potentials, molality standing in for activity); activity coefficients and the rate of this reaction are not modelled",
             vec![
                 ("oxidant".to_string(), Slot::text(pretty(ox.oxidised))),
                 ("reductant".to_string(), Slot::text(pretty(red.reduced))),
