@@ -91,6 +91,14 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("H3BO3", -1072.32),
     aq("CrO4-2", -881.15),
     aq("Cr2O7-2", -1490.3),
+    // Not in the NBS tables: the chromate reaction of llnl.dat on their value
+    // for chromate.
+    row(
+        "Cr+3",
+        Phase::Aqueous,
+        -238.5,
+        "llnl.dat (PHREEQC): 5 H+ + CrO4-2 = Cr+3 + 2.5 H2O + 0.75 O2, -81.03 kJ, and 2 H2O = O2 + 4 H+ + 4 e-, 559.54 kJ",
+    ),
     aq("MnO4-", -541.4),
     aq("HSO3-", -626.22),
     aq("Fe(CN)6-4", 455.6),

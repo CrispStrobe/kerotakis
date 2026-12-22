@@ -23,7 +23,8 @@ step that moved them charged none. `formation_solute` prices them from the NBS
 formation enthalpies. Holding every redox species against the NBS tables
 (`redox_species_agree_with_the_nbs_tables`) found prices that were wrong before:
 hypochlorite (346 kJ/mol), thiosulfate and sulfite had a zero of their own in
-minteq.v4, its hydrosulfide enthalpy prints kilocalories as kilojoules, and
+minteq.v4, its hydrosulfide enthalpy prints kilocalories as kilojoules, its
+chromium(III) lies 268 kJ/mol off chromate (against llnl.dat), and
 wateq4f's permanganate was 84 kJ/mol too low. The thiosulfate ion now has the
 tables' erratum value, -652.3 kJ/mol.
 

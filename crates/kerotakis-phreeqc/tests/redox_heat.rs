@@ -45,6 +45,16 @@ fn iron_and_peroxide_warm_by_the_tabulated_heat() {
 }
 
 #[test]
+fn iron_and_dichromate_warm_by_the_tabulated_heat() {
+    // Cr2O7-2 + 14 H+ + 6 Fe+2 -> 2 Cr+3 + 6 Fe+3 + 7 H2O, -744 kJ; the solid
+    // takes 66 kJ/mol back on dissolving. 1.5 mmol: 1.0 kJ.
+    let rise = last_rise(
+        "add v1 water 100mL\nadd v1 FeSO4 0.01mol\nadd v1 H2SO4 0.02mol\nadd v1 K2Cr2O7 0.0015mol",
+    );
+    assert!((1.9..2.7).contains(&rise), "{rise}");
+}
+
+#[test]
 fn iodine_and_thiosulfate_warm_whether_the_salt_is_dissolved_or_not() {
     // Pouring the dissolved salt: I2 + 2 S2O3-2 -> 2 I- + S4O6-2, -52.6 kJ
     // per mole of iodine by the same table; 3 mmol in 150 mL is 0.25 K.
