@@ -21,6 +21,8 @@ pub enum Rate {
     Estimated(&'static str),
     /// Rows in `curated` react it on contact, with no rate claimed.
     OnContact,
+    /// A `potential_redox` route reacts it on contact when there is acid.
+    OnContactInAcid,
     /// Nothing on this bench does.
     Unknown,
 }
@@ -53,7 +55,7 @@ pub const SUBSTRATES: &[Substrate] = &[
     row("malic_acid", Rate::Unknown),
     row("citric_acid", Rate::Unknown),
     row("C6H5O7-3", Rate::Unknown),
-    row("ascorbic_acid", Rate::Unknown),
+    row("ascorbic_acid", Rate::OnContactInAcid),
     row("dehydroascorbic_acid", Rate::Unknown),
 ];
 
@@ -95,7 +97,8 @@ pub fn notices(vessel: &Vessel) -> Vec<Phrase> {
         };
         match substrate.rate {
             Rate::OnContact => continue,
-            Rate::Unknown => {
+            Rate::OnContactInAcid if ph.is_some_and(|ph| ph <= MEASURED_PH_CEILING) => continue,
+            Rate::Unknown | Rate::OnContactInAcid => {
                 notices.push(Phrase::new(
                     "not-modeled.permanganate-rate-unknown",
                     "permanganate and {substrate}: this lab has no measured rate constant for the pair, so they are left side by side. On a bench permanganate does oxidise many compounds with C-OH groups, and it would then lose its colour",
@@ -158,6 +161,13 @@ mod tests {
                     assert_eq!(said, ["not-modeled.permanganate-rate-estimated"])
                 }
                 Rate::Measured(_) | Rate::OnContact => assert!(said.is_empty(), "{said:?}"),
+                Rate::OnContactInAcid => {
+                    assert!(said.is_empty(), "{said:?}");
+                    assert_eq!(
+                        keys(substrate.species, Some(7.0)),
+                        ["not-modeled.permanganate-rate-unknown"]
+                    );
+                }
             }
         }
         assert!(keys("NaCl", Some(1.0)).is_empty());

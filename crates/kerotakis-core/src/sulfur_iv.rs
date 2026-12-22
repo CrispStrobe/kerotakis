@@ -813,8 +813,15 @@ pub fn other_plan(vessel: &Vessel) -> Option<OtherPlan> {
     if runnable.is_empty() {
         return (!gaps.is_empty()).then_some(OtherPlan { run: None, gaps });
     }
+    // Dichromate and hydrogen chromate are one oxidant in two forms
+    // (2 HCrO₄⁻ = Cr₂O₇²⁻ + H₂O), not rivals: whichever is left over after
+    // one pass runs in the next.
+    let both_chromates = ["Cr2O7-2", "HCrO4-"]
+        .iter()
+        .all(|key| present.iter().any(|(o, _)| o.key == *key));
     let competitors = present
         .iter()
+        .filter(|(o, _)| !(both_chromates && o.key == "HCrO4-"))
         .filter(|(o, _)| {
             matches!(
                 o.pricing,

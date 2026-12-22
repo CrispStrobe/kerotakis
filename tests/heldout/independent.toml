@@ -807,7 +807,7 @@ max = 0.000501
 
 [[case]]
 id = "iodate-iodide-limiting-iodate"
-status = "known-gap"
+status = "holds"
 why = "Each iodate gives three iodine molecules with excess iodide and acid."
 script = """
 add v1 water 100mL
@@ -927,7 +927,7 @@ max = 0.0201
 
 [[case]]
 id = "iron-three-ascorbic"
-status = "known-gap"
+status = "holds"
 why = "Ascorbic acid reduces two iron(III) ions per molecule."
 script = """
 add v1 water 100mL
@@ -942,7 +942,7 @@ max = 0.00201
 
 [[case]]
 id = "copper-iodide-iodine"
-status = "known-gap"
+status = "holds"
 why = "Copper(II) oxidises iodide to iodine and precipitates copper(I) iodide."
 script = """
 add v1 water 100mL
@@ -1754,7 +1754,7 @@ max = 0.00501
 
 [[case]]
 id = "copper-iron-three"
-status = "known-gap"
+status = "holds"
 why = "Iron(III) chloride etches copper: two iron(III) per copper."
 script = """
 add v1 water 100mL
@@ -1773,7 +1773,7 @@ max = 0.00401
 
 [[case]]
 id = "iron-iron-three"
-status = "known-gap"
+status = "holds"
 why = "Iron metal reduces two iron(III) ions per atom."
 script = """
 add v1 water 100mL
@@ -3296,7 +3296,7 @@ max = 0.0005
 
 [[case]]
 id = "permanganate-peroxide-plain-water"
-status = "known-gap"
+status = "holds"
 why = "Near neutral permanganate oxidises hydrogen peroxide to oxygen and is reduced to brown manganese dioxide, whatever other salt is present."
 script = """
 add v1 water 50mL
@@ -3315,7 +3315,7 @@ max = 0.0001
 
 [[case]]
 id = "permanganate-peroxide-with-nitrate"
-status = "known-gap"
+status = "holds"
 why = "Sodium nitrate is a spectator: neutral permanganate and peroxide still give manganese dioxide."
 script = """
 add v1 water 50mL
@@ -3492,7 +3492,7 @@ max = 0.0025
 
 [[case]]
 id = "permanganate-ascorbic"
-status = "known-gap"
+status = "holds"
 why = "Ascorbic acid decolourises acidified permanganate at once."
 script = """
 add v1 water 50mL
@@ -3544,7 +3544,7 @@ min = 0.0006
 
 [[case]]
 id = "dichromate-sulfite"
-status = "known-gap"
+status = "holds"
 why = "Acidified dichromate is reduced by sulfite to green chromium(III)."
 script = """
 add v1 water 50mL

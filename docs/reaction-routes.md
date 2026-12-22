@@ -21,12 +21,15 @@ reagent) is booked as complete. Protons come from the represented acidity.
 
 Current rows: halogen preparation (MnO₂, KMnO₄, K₂Cr₂O₇ + Cl⁻/Br⁻/I⁻ in acid),
 halogen displacement (Cl₂/Br⁻, Cl₂/I⁻, Br₂/I⁻), and iron(II) oxidation (Cl₂,
-Br₂, HClO, Cr₂O₇²⁻). Chlorine-making and chlorine-oxidant rows run inside
+Br₂, HClO, Cr₂O₇²⁻), iodate with iodide, copper(II) with iodide, ascorbic acid
+(Fe³⁺, MnO₄⁻), and iron(III) on the metals Cu, Pb, Fe, Zn and Mg. A couple whose
+reduced member takes up an ion (`binds`: iodide in CuI) draws that ion from the
+reductant. Chlorine-making and chlorine-oxidant rows run inside
 `chlorine.rs` at their old place in its rule order; the rest run in the curated
 pass right after it.
 
 Thermodynamics alone never admits a pair: a route needs a source saying the
-reaction is fast on the bench (chlorate and iodate are strong and slow).
+reaction happens on the bench (chlorate is strong and slow).
 Iron(II) + permanganate is not a row because the aqueous engine already
 equilibrates Mn/Fe redox.
 

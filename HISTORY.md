@@ -17,6 +17,14 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-22
 
+**Redox pairs as data rows.** Iodate and copper(II) with iodide, iron(III) with
+metals and ascorbic acid, and permanganate with ascorbic acid are now couples and
+routes in `potential_redox.rs`. Dichromate reacts with sulfite because its two
+dissolved forms no longer count as rival oxidants. Permanganate and peroxide
+without acid no longer need a sulfate or carbonate beside them once time passes.
+Nine of the grader's gaps closed, and eight new held-out cases cover shortages and
+the pairs that must not react.
+
 **Models instead of rows for single experiments** (#1001). An audit found support
 grades that rested on rows written for one script. The change replaces them where a
 sourced general model exists and measures the rest: solubility rules, mineral rates,

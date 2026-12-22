@@ -573,7 +573,13 @@ fn release_thermal_gas(vessel: &mut Vessel, species: &str, n: f64, events: &mut 
 /// Neutral/basic permanganate + peroxide disproportionation. This is the
 /// second, non-acidic product domain of the same couple: 2 MnO4- + 3 H2O2
 /// -> 2 MnO2↓ + 2 OH- + 3 O2↑ + 2 H2O. The acid endpoint owns pH <=3.
-fn permanganate_peroxide_neutral(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+///
+/// `waited` says that time has passed: then no medium need be declared.
+fn permanganate_peroxide_neutral(
+    vessel: &mut Vessel,
+    waited: bool,
+    events: &mut Vec<Event>,
+) -> bool {
     if !has_liquid_water(vessel) {
         return false;
     }
@@ -595,7 +601,8 @@ fn permanganate_peroxide_neutral(vessel: &mut Vessel, events: &mut Vec<Event>) -
         && ["SO4-2", "CO3-2", "HCO3-"]
             .iter()
             .any(|k| dissolved(vessel, k) > TRACE);
-    let neutral_medium = neutralizing_base
+    let neutral_medium = waited
+        || neutralizing_base
         || ionic_medium
         || ["Na2SO4", "K2SO4"]
             .iter()
@@ -645,6 +652,24 @@ fn permanganate_peroxide_neutral(vessel: &mut Vessel, events: &mut Vec<Event>) -
         "2 MnO₄⁻ + 3 H₂O₂ → 2 MnO₂↓ + 2 OH⁻ + 3 O₂↑ + 2 H₂O",
     );
     true
+}
+
+/// Permanganate and peroxide left standing without acid. On contact the pair
+/// is left alone in plain water, so that acid added next still finds it; it
+/// does not survive a wait.
+pub(crate) fn permanganate_peroxide_on_standing(vessel: &mut Vessel, events: &mut Vec<Event>) {
+    if permanganate_peroxide_neutral(vessel, true, events) {
+        vessel.solute_charge = crate::displacement::solute_charge(vessel);
+        events.push(Event::not_modeled(
+            vessel.id,
+            crate::ops::NotModelledCause::RateNotModelled,
+            crate::phrase::Phrase::new(
+                "not-modeled.neutral-permanganate-rate",
+                "permanganate and hydrogen peroxide without acid: the reaction is taken as finished within this wait, because no rate for it is held here",
+                Vec::new(),
+            ),
+        ));
+    }
 }
 
 fn peroxide_bleach_available(vessel: &Vessel) -> f64 {
@@ -1783,7 +1808,7 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     {
         vessel.thermal_state.manganese_chloride_heated = true;
     }
-    moved |= permanganate_peroxide_neutral(vessel, events);
+    moved |= permanganate_peroxide_neutral(vessel, false, events);
     moved |= permanganate_decomposition(vessel, events);
     moved |= ammonium_chloride_open_sublimation(vessel, events);
     moved |= bisulfate_copper_fusion(vessel, events);

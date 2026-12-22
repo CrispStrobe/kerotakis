@@ -3302,15 +3302,12 @@ Ordered by how many graded scripts each would settle. "Closes" names cases in
 those hold without an edit to them, the other cases still hold, and no reaction is
 listed for one experiment.
 
-- [ ] **Redox by potentials** (21 scripts). Extend `potential_redox.rs` to the
-      couples Cu2+/CuI, Fe3+/Fe2+ against metals, iodate/iodide,
-      dehydroascorbic/ascorbic acid, dichromate and permanganate against sulfite,
-      peroxide and ascorbic acid, with sourced potentials. This replaces the
-      permanganate–peroxide row that needs sulfate, carbonate or base beside it.
-      Closes: `copper-iodide-iodine`, `copper-iron-three`, `iron-iron-three`,
-      `iron-three-ascorbic`, `iodate-iodide-limiting-iodate`,
-      `permanganate-ascorbic`, `dichromate-sulfite`,
-      `permanganate-peroxide-plain-water`, `permanganate-peroxide-with-nitrate`.
+- [ ] **Redox by potentials, second part.** The nine gap cases hold since
+      2026-12-22 (`potential_redox.rs`, `sulfur_iv.rs`, `StandingClock`). Left:
+      a rate for iron(III) on a metal, which now finishes on contact; the heat of
+      every potential route, from formation enthalpies; and permanganate without
+      acid on ascorbic acid. Done: 5 g of copper sheet in iron(III) chloride takes
+      hours, and mixing reports a temperature change.
 - [ ] **Indicators and damp paper** (13). One route from the solved pH, or the pH
       of the film on paper, to every indicator's colour. Closes:
       `anthocyanin-paper-sulfite`.
