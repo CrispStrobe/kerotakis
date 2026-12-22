@@ -26,6 +26,8 @@ struct Case {
     absent: Vec<String>,
     #[serde(default)]
     amount: Vec<Amount>,
+    /// Final temperature of v1, °C.
+    celsius: Option<Range>,
     reacts_or_says: Option<ReactsOrSays>,
 }
 
@@ -42,6 +44,13 @@ struct Amount {
     species: String,
     min: Option<f64>,
     max: Option<f64>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Range {
+    min: f64,
+    max: f64,
 }
 
 /// Silence is the failure: the species is used up to `max`, or `text` says
@@ -70,12 +79,17 @@ fn kero(script: &std::path::Path, json: bool) -> String {
     String::from_utf8(out.stdout).expect("utf-8 output")
 }
 
-/// Moles of `species` left in v1 (JSON id 0), over all phases.
-fn left(json: &str, species: &str) -> f64 {
+/// v1 (JSON id 0) at the end of the script.
+fn v1(json: &str) -> serde_json::Value {
     let last: serde_json::Value =
         serde_json::from_str(json.lines().last().expect("a JSON row")).expect("JSON");
     let vessels = last["bench"]["vessels"].as_array().expect("vessels");
-    let vessel = vessels.iter().find(|v| v["id"] == 0).expect("v1");
+    vessels.iter().find(|v| v["id"] == 0).expect("v1").clone()
+}
+
+/// Moles of `species` left in v1, over all phases.
+fn left(json: &str, species: &str) -> f64 {
+    let vessel = v1(json);
     let contents = vessel["contents"].as_array().expect("contents");
     // An empty vessel would satisfy every upper bound without testing one.
     assert!(!contents.is_empty(), "v1 is empty at the end of the script");
@@ -119,6 +133,12 @@ fn failures(case: &Case) -> Vec<String> {
             ));
         }
     }
+    if let Some(range) = &case.celsius {
+        let t = v1(&json)["temperature"].as_f64().expect("temperature") - 273.15;
+        if !(range.min..=range.max).contains(&t) {
+            wrong.push(format!("{t:.2} °C, wanted {}..{}", range.min, range.max));
+        }
+    }
     if let Some(rule) = &case.reacts_or_says {
         let n = left(&json, &rule.species);
         if n > rule.max && !transcript.contains(&rule.text) {
@@ -145,6 +165,7 @@ fn held_out_variants_behave_like_the_chemistry_they_vary() {
             !(case.text.is_empty()
                 && case.absent.is_empty()
                 && case.amount.is_empty()
+                && case.celsius.is_none()
                 && case.reacts_or_says.is_none()),
             "{} checks nothing",
             case.id

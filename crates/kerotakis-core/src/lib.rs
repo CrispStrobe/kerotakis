@@ -65,6 +65,7 @@ pub mod fermentation;
 pub mod flame;
 pub mod foam;
 pub mod food;
+pub mod formation;
 pub mod gas_boundary;
 pub mod gas_colour;
 pub mod gas_tests;

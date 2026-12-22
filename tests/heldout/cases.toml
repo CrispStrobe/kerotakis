@@ -355,3 +355,44 @@ wait 10min
 species = "Li+"
 min = 0.088
 max = 0.093
+
+[[case]]
+id = "ammonium-bromide-cools"
+status = "holds"
+why = "Ammonium bromide takes up 16.8 kJ/mol on dissolving: 10 g cool 100 mL of water by about 4 K."
+script = """
+add v1 water 100mL
+add v1 NH4Br 10g
+"""
+celsius = { min = 20.0, max = 22.0 }
+
+[[case]]
+id = "iron-chloride-hydrate-warms"
+status = "holds"
+why = "Iron(III) chloride hexahydrate gives off heat on dissolving, unlike most salts with six waters."
+script = """
+add v1 water 100mL
+add v1 FeCl3·6H2O 8g
+"""
+absent = ["reaction heat of this step is not modelled"]
+celsius = { min = 25.8, max = 29.0 }
+
+[[case]]
+id = "thiosulfate-hydrate-cools"
+status = "holds"
+why = "Sodium thiosulfate pentahydrate takes up about 47 kJ/mol: 10 g cool 100 mL of water by about 4.5 K."
+script = """
+add v1 water 100mL
+add v1 Na2S2O3·5H2O 10g
+"""
+celsius = { min = 19.8, max = 21.5 }
+
+[[case]]
+id = "sodium-iodide-hardly-warms"
+status = "holds"
+why = "Negative control: sodium iodide dissolves with only 7.5 kJ/mol given off; 5 g warm 100 mL by half a degree."
+script = """
+add v1 water 100mL
+add v1 NaI 5g
+"""
+celsius = { min = 25.3, max = 25.9 }

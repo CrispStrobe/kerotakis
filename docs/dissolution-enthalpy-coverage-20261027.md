@@ -11,6 +11,8 @@ One chain, `kerotakis_phreeqc::enthalpy::solid_route`, in this order:
 3. `routed` - the routed database's own neutral dissociation phase.
 4. `reference:<source>:<phase>` - the stablest phase of the routed database, then wateq4f, minteq.v4, pitzer, phreeqc.dat, llnl.dat, that passes every check: stated finite non-zero 25 C `delta_h` (exact zero is a placeholder); no `e-` or elemental redox partner; atom and charge balance over every term including H+, H2O and hydrate water; every species defined on the routed database; and every species the routed database prices by a reaction (non-basis) written identically, in either direction, by the source with log K within 0.1 and delta_h within 2 kJ/mol.
 
+5. `formation` - Hess's law over the sourced formation enthalpies of the solid and its ions (`kerotakis_core::formation`), as `solid + h H+ -> ions + w H2O`, where every participant has a value and atoms and charge close. It prices bulk reagents; no registry solid in the table below needs it.
+
 Anything else is a whole-step refusal (`not-modeled.aqueous-heat-unpriced`) naming the solid. Domain: 25 C, 1 bar reference reaction enthalpies, as every other term of the balance; no heat-capacity extrapolation. llnl.dat (LLNL thermo.com.V8.R6.230 as converted for PHREEQC, public domain) is carried only as the extracted rows in `crates/kerotakis-phreeqc/data/llnl-dissolution-references-20261027.json`.
 
 ## Counts (registry solids, 93)

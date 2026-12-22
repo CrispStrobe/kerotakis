@@ -3,7 +3,8 @@
 # to regenerate data/registry/bulk-reagents-v1.json and the generated locale blocks.
 # Columns (tab separated). Empty cell = not curated.
 #  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W = secondary-quoted (Wikipedia citing primary)
-#  cp J/(mol K) at 298.15 K and dhf kJ/mol: NBS/Wagman 1982 values as reproduced in the CRC Handbook (secondary-quoted).
+#  cp J/(mol K) at 298.15 K and dhf kJ/mol: NBS/Wagman 1982 values as reproduced in the CRC Handbook (secondary-quoted),
+#     or value@nbs-1982 where the table itself was read.
 #     A solid with no cp is charged by Kopp's rule at runtime (estimated tier, learner note already shipped).
 #  mp/bp/dec in K (CRC). sol20 g of ANHYDROUS substance per 100 g water near 20 C (CRC, or value@source; an alum or
 #     other hydrate too). It bounds how much of a salt without a database phase dissolves near room temperature.
@@ -23,7 +24,7 @@ NaF	sodium fluoride	Natriumfluorid	fluorure de sodium	NaF	s	2.78	S	46.86	-573.65
 NaI	sodium iodide	Natriumiodid	iodure de sodium	NaI	s	3.67	S	52.09	-287.78	934			bright yellow	white	184	
 NaH2PO4	sodium dihydrogen phosphate	Natriumdihydrogenphosphat	dihydrogénophosphate de sodium	NaH2PO4	s	2.36	S						bright yellow	white	85	
 Na2HPO4	disodium hydrogen phosphate	Dinatriumhydrogenphosphat	hydrogénophosphate de disodium	Na2HPO4	s	1.7	S						bright yellow	white	7.7	
-Na2HPO4·12H2O	disodium hydrogen phosphate dodecahydrate	Dinatriumhydrogenphosphat-Dodecahydrat	hydrogénophosphate de disodium dodécahydraté	Na2HPO4·12H2O	s	1.52	S						bright yellow	colourless to white crystals		
+Na2HPO4·12H2O	disodium hydrogen phosphate dodecahydrate	Dinatriumhydrogenphosphat-Dodecahydrat	hydrogénophosphate de disodium dodécahydraté	Na2HPO4·12H2O	s	1.52	S		-5297.8@nbs-1982				bright yellow	colourless to white crystals		
 Na3PO4·12H2O	trisodium phosphate dodecahydrate	Trinatriumphosphat-Dodecahydrat	phosphate trisodique dodécahydraté	Na3PO4·12H2O	s	1.62	S						bright yellow	colourless to white crystals	11@seidell-1919	
 Na4P2O7	sodium pyrophosphate	Natriumdiphosphat	pyrophosphate de sodium	Na4P2O7	s	2.53	S						bright yellow	white	6.23@seidell-1919	
 Na2C2O4	sodium oxalate	Natriumoxalat	oxalate de sodium	Na2C2O4	s	2.34	S		-1318.0			523	bright yellow	white	3.7	
@@ -34,12 +35,12 @@ Na2O2	sodium peroxide	Natriumperoxid	peroxyde de sodium	Na2O2	s	2.81	S	89.24	-51
 NaClO3	sodium chlorate	Natriumchlorat	chlorate de sodium	NaClO3	s	2.5	S		-365.77	521			bright yellow	white	95.9	
 Na2CrO4	sodium chromate	Natriumchromat	chromate de sodium	Na2CrO4	s	2.72	S		-1342.2	1065			bright yellow	yellow crystals	87.6	Na2CrO4
 Na2S2O8	sodium persulfate	Natriumperoxodisulfat	persulfate de sodium	Na2S2O8	s	2.4	S						bright yellow	white	55.6	
-Na2S2O3·5H2O	sodium thiosulfate pentahydrate	Natriumthiosulfat-Pentahydrat	thiosulfate de sodium pentahydraté	Na2S2O3·5H2O	s	1.69	S			321			bright yellow	colourless to white crystals	70.07@seidell-1919	
-Na2S·9H2O	sodium sulfide nonahydrate	Natriumsulfid-Nonahydrat	sulfure de sodium nonahydraté	Na2S·9H2O	s	1.43	S						bright yellow	colourless to white crystals	18.1@seidell-1919	
-Na2B4O7·10H2O	borax	Borax	borax	Na2B4O7·10H2O	s	1.73	S						bright yellow	white crystals	2.8@seidell-1919	
+Na2S2O3·5H2O	sodium thiosulfate pentahydrate	Natriumthiosulfat-Pentahydrat	thiosulfate de sodium pentahydraté	Na2S2O3·5H2O	s	1.69	S		-2607.93@nbs-1982	321			bright yellow	colourless to white crystals	70.07@seidell-1919	
+Na2S·9H2O	sodium sulfide nonahydrate	Natriumsulfid-Nonahydrat	sulfure de sodium nonahydraté	Na2S·9H2O	s	1.43	S		-3074.0@nbs-1982				bright yellow	colourless to white crystals	18.1@seidell-1919	
+Na2B4O7·10H2O	borax	Borax	borax	Na2B4O7·10H2O	s	1.73	S		-6288.6@nbs-1982				bright yellow	white crystals	2.8@seidell-1919	
 Na2CO3·10H2O	sodium carbonate decahydrate	Natriumcarbonat-Decahydrat	carbonate de sodium décahydraté	Na2CO3·10H2O	s	1.46	S						bright yellow	colourless to white crystals		Natron
-Na2SO4·10H2O	sodium sulfate decahydrate (Glauber's salt)	Natriumsulfat-Decahydrat (Glaubersalz)	sulfate de sodium décahydraté (sel de Glauber)	Na2SO4·10H2O	s	1.46	S			305			bright yellow	colourless to white crystals	19.4@seidell-1919	Mirabilite
-NaCH3COO·3H2O	sodium acetate trihydrate	Natriumacetat-Trihydrat	acétate de sodium trihydraté	NaCH3COO·3H2O	s	1.45	S			331			bright yellow	colourless to white crystals	46.5@seidell-1919	
+Na2SO4·10H2O	sodium sulfate decahydrate (Glauber's salt)	Natriumsulfat-Decahydrat (Glaubersalz)	sulfate de sodium décahydraté (sel de Glauber)	Na2SO4·10H2O	s	1.46	S		-4327.26@nbs-1982	305			bright yellow	colourless to white crystals	19.4@seidell-1919	Mirabilite
+NaCH3COO·3H2O	sodium acetate trihydrate	Natriumacetat-Trihydrat	acétate de sodium trihydraté	NaCH3COO·3H2O	s	1.45	S		-1603.3@nbs-1982	331			bright yellow	colourless to white crystals	46.5@seidell-1919	
 Na3C6H5O7·2H2O	trisodium citrate dihydrate	Trinatriumcitrat-Dihydrat	citrate trisodique dihydraté	Na3C6H5O7·2H2O	s	1.76	S						bright yellow	white		
 sodium_benzoate	sodium benzoate	Natriumbenzoat	benzoate de sodium	NaC7H5O2	s	1.44	S						bright yellow	white	62.9	
 KF	potassium fluoride	Kaliumfluorid	fluorure de potassium	KF	s	2.48	S	49.04	-567.27	1131			lilac	white	94.9	
@@ -68,57 +69,57 @@ NH4SCN	ammonium thiocyanate	Ammoniumthiocyanat	thiocyanate d'ammonium	NH4SCN	s	1
 NH4F	ammonium fluoride	Ammoniumfluorid	fluorure d'ammonium	NH4F	s	1.01	S		-464.0					white	83.5	
 (NH4)2S2O8	ammonium persulfate	Ammoniumperoxodisulfat	persulfate d'ammonium	(NH4)2S2O8	s	1.98	S					393		white	58.2	
 (NH4)6Mo7O24·4H2O	ammonium heptamolybdate tetrahydrate	Ammoniumheptamolybdat-Tetrahydrat	heptamolybdate d'ammonium tétrahydraté	(NH4)6Mo7O24·4H2O	s	2.498	S					363		white		
-Mg(NO3)2·6H2O	magnesium nitrate hexahydrate	Magnesiumnitrat-Hexahydrat	nitrate de magnésium hexahydraté	Mg(NO3)2·6H2O	s	1.46	S			362				colourless to white crystals	73.4@seidell-1919	
+Mg(NO3)2·6H2O	magnesium nitrate hexahydrate	Magnesiumnitrat-Hexahydrat	nitrate de magnésium hexahydraté	Mg(NO3)2·6H2O	s	1.46	S		-2613.28@nbs-1982	362				colourless to white crystals	73.4@seidell-1919	
 Mg(NO3)2	magnesium nitrate	Magnesiumnitrat	nitrate de magnésium	Mg(NO3)2	s	2.3	S	141.92	-790.65					white	71.2	
 CaF2	calcium fluoride	Calciumfluorid	fluorure de calcium	CaF2	s	3.18	S	67.03	-1219.6	1691			brick red	white	0.0016	Fluorite
 Ca(NO3)2	calcium nitrate	Calciumnitrat	nitrate de calcium	Ca(NO3)2	s	2.5	S	149.37	-938.39	834			brick red	white	121	
-Ca(NO3)2·4H2O	calcium nitrate tetrahydrate	Calciumnitrat-Tetrahydrat	nitrate de calcium tétrahydraté	Ca(NO3)2·4H2O	s	1.82	S			316			brick red	colourless to white crystals	129.3@seidell-1919	
+Ca(NO3)2·4H2O	calcium nitrate tetrahydrate	Calciumnitrat-Tetrahydrat	nitrate de calcium tétrahydraté	Ca(NO3)2·4H2O	s	1.82	S		-2132.33@nbs-1982	316			brick red	colourless to white crystals	129.3@seidell-1919	
 CaC2O4·H2O	calcium oxalate monohydrate	Calciumoxalat-Monohydrat	oxalate de calcium monohydraté	CaC2O4·H2O	s	2.12	S						brick red	white	0.00067	
 CaSO4	calcium sulfate (anhydrite)	Calciumsulfat (Anhydrit)	sulfate de calcium (anhydrite)	CaSO4	s	2.96	S	99.66	-1434.11	1733			brick red	white	0.205	Anhydrite
 CaC2	calcium carbide	Calciumcarbid	carbure de calcium	CaC2	s	2.22	S	62.72	-59.8	2433			brick red	grey		
 SrCl2	strontium chloride	Strontiumchlorid	chlorure de strontium	SrCl2	s	3.05	S	75.6	-828.9	1147			crimson red	white	53.8	
-SrCl2·6H2O	strontium chloride hexahydrate	Strontiumchlorid-Hexahydrat	chlorure de strontium hexahydraté	SrCl2·6H2O	s	1.93	S						crimson red	colourless to white crystals	52.9@seidell-1919	
+SrCl2·6H2O	strontium chloride hexahydrate	Strontiumchlorid-Hexahydrat	chlorure de strontium hexahydraté	SrCl2·6H2O	s	1.93	S		-2623.8@nbs-1982				crimson red	colourless to white crystals	52.9@seidell-1919	
 SrCO3	strontium carbonate	Strontiumcarbonat	carbonate de strontium	SrCO3	s	3.5	S	81.42	-1220.1			1767	crimson red	white	0.00011	declined: owned by the aragonite-strontianite SOLID_SOLUTIONS lane (solid_solution.rs)
 Sr(NO3)2	strontium nitrate	Strontiumnitrat	nitrate de strontium	Sr(NO3)2	s	2.99	S	149.91	-978.22	843			crimson red	white	69.5	
 SrSO4	strontium sulfate	Strontiumsulfat	sulfate de strontium	SrSO4	s	3.96	S		-1453.1	1879			crimson red	white	0.0135	declined: owned by the aragonite-strontianite SOLID_SOLUTIONS lane (solid_solution.rs)
 BaO	barium oxide	Bariumoxid	oxyde de baryum	BaO	s	5.72	S	47.78	-553.5	2246			apple green	white		
 Ba(NO3)2	barium nitrate	Bariumnitrat	nitrate de baryum	Ba(NO3)2	s	3.24	S	151.38	-992.07	863			apple green	white	10.5	
-BaCl2·2H2O	barium chloride dihydrate	Bariumchlorid-Dihydrat	chlorure de baryum dihydraté	BaCl2·2H2O	s	3.1	S						apple green	colourless to white crystals	35.7@seidell-1919	
-Ba(OH)2·8H2O	barium hydroxide octahydrate	Bariumhydroxid-Octahydrat	hydroxyde de baryum octahydraté	Ba(OH)2·8H2O	s	2.18	S			351			apple green	white	3.89@seidell-1919	Ba(OH)2:8H2O
+BaCl2·2H2O	barium chloride dihydrate	Bariumchlorid-Dihydrat	chlorure de baryum dihydraté	BaCl2·2H2O	s	3.1	S		-1460.13@nbs-1982				apple green	colourless to white crystals	35.7@seidell-1919	
+Ba(OH)2·8H2O	barium hydroxide octahydrate	Bariumhydroxid-Octahydrat	hydroxyde de baryum octahydraté	Ba(OH)2·8H2O	s	2.18	S		-3342.2@nbs-1982	351			apple green	white	3.89@seidell-1919	Ba(OH)2:8H2O
 Sr(OH)2·8H2O	strontium hydroxide octahydrate	Strontiumhydroxid-Octahydrat	hydroxyde de strontium octahydraté	Sr(OH)2·8H2O	s	1.9	S						crimson red	white		
 AlCl3	aluminium chloride	Aluminiumchlorid	chlorure d'aluminium	AlCl3	s	2.48	S	91.84	-704.2					white	45.8	
-AlCl3·6H2O	aluminium chloride hexahydrate	Aluminiumchlorid-Hexahydrat	chlorure d'aluminium hexahydraté	AlCl3·6H2O	s	2.4	S							colourless to white crystals	69.9@seidell-1919	
-Al(NO3)3·9H2O	aluminium nitrate nonahydrate	Aluminiumnitrat-Nonahydrat	nitrate d'aluminium nonahydraté	Al(NO3)3·9H2O	s	1.72	S			346				colourless to white crystals		
+AlCl3·6H2O	aluminium chloride hexahydrate	Aluminiumchlorid-Hexahydrat	chlorure d'aluminium hexahydraté	AlCl3·6H2O	s	2.4	S		-2691.6@nbs-1982					colourless to white crystals	69.9@seidell-1919	
+Al(NO3)3·9H2O	aluminium nitrate nonahydrate	Aluminiumnitrat-Nonahydrat	nitrate d'aluminium nonahydraté	Al(NO3)3·9H2O	s	1.72	S		-3757.06@nbs-1982	346				colourless to white crystals		
 ZnCl2	zinc chloride	Zinkchlorid	chlorure de zinc	ZnCl2	s	2.91	S	71.34	-415.05	563				white	408	ZnCl2
-ZnSO4·7H2O	zinc sulfate heptahydrate	Zinksulfat-Heptahydrat	sulfate de zinc heptahydraté	ZnSO4·7H2O	s	1.97	S							colourless to white crystals	57.9@seidell-1919	Goslarite
-Zn(NO3)2·6H2O	zinc nitrate hexahydrate	Zinknitrat-Hexahydrat	nitrate de zinc hexahydraté	Zn(NO3)2·6H2O	s	2.07	S			309				colourless to white crystals	115.1@seidell-1919	Zn(NO3)2:6H2O
+ZnSO4·7H2O	zinc sulfate heptahydrate	Zinksulfat-Heptahydrat	sulfate de zinc heptahydraté	ZnSO4·7H2O	s	1.97	S		-3077.75@nbs-1982					colourless to white crystals	57.9@seidell-1919	Goslarite
+Zn(NO3)2·6H2O	zinc nitrate hexahydrate	Zinknitrat-Hexahydrat	nitrate de zinc hexahydraté	Zn(NO3)2·6H2O	s	2.07	S		-2306.64@nbs-1982	309				colourless to white crystals	115.1@seidell-1919	Zn(NO3)2:6H2O
 Zn(CH3COO)2·2H2O	zinc acetate dihydrate	Zinkacetat-Dihydrat	acétate de zinc dihydraté	Zn(CH3COO)2·2H2O	s	1.735	S							white	34.7@seidell-1919	
 CuCl	copper(I) chloride	Kupfer(I)-chlorid	chlorure de cuivre(I)	CuCl	s	4.14	S	48.5	-137.2	696			blue-green	white		Nantokite
-CuCl2·2H2O	copper(II) chloride dihydrate	Kupfer(II)-chlorid-Dihydrat	chlorure de cuivre(II) dihydraté	CuCl2·2H2O	s	2.51	S						blue-green	blue-green	75.6@seidell-1919	
-Cu(NO3)2·3H2O	copper(II) nitrate trihydrate	Kupfer(II)-nitrat-Trihydrat	nitrate de cuivre(II) trihydraté	Cu(NO3)2·3H2O	s	2.32	S			387			blue-green	deep blue crystals	127.4@seidell-1919	
+CuCl2·2H2O	copper(II) chloride dihydrate	Kupfer(II)-chlorid-Dihydrat	chlorure de cuivre(II) dihydraté	CuCl2·2H2O	s	2.51	S		-821.3@nbs-1982				blue-green	blue-green	75.6@seidell-1919	
+Cu(NO3)2·3H2O	copper(II) nitrate trihydrate	Kupfer(II)-nitrat-Trihydrat	nitrate de cuivre(II) trihydraté	Cu(NO3)2·3H2O	s	2.32	S		-1217.1@nbs-1982	387			blue-green	deep blue crystals	127.4@seidell-1919	
 Cu(CH3COO)2·H2O	copper(II) acetate monohydrate	Kupfer(II)-acetat-Monohydrat	acétate de cuivre(II) monohydraté	Cu(CH3COO)2·H2O	s	1.88	S						blue-green	dark blue powder		
 CuI	copper(I) iodide	Kupfer(I)-iodid	iodure de cuivre(I)	CuI	s	5.67	S	54.06	-67.8	879			blue-green	white		CuI
 FeCl2	iron(II) chloride	Eisen(II)-chlorid	chlorure de fer(II)	FeCl2	s	3.16	S	76.65	-341.79	950				pale green	68.5	
-FeCl2·4H2O	iron(II) chloride tetrahydrate	Eisen(II)-chlorid-Tetrahydrat	chlorure de fer(II) tétrahydraté	FeCl2·4H2O	s	1.93	S							pale green	66.2@seidell-1919	
-FeCl3·6H2O	iron(III) chloride hexahydrate	Eisen(III)-chlorid-Hexahydrat	chlorure de fer(III) hexahydraté	FeCl3·6H2O	s	1.82	S			310				yellow-brown powder	91.85@seidell-1919	
-FeSO4·7H2O	iron(II) sulfate heptahydrate	Eisen(II)-sulfat-Heptahydrat	sulfate de fer(II) heptahydraté	FeSO4·7H2O	s	1.895	S							pale green	26.56@seidell-1919	Melanterite
-Fe(NO3)3·9H2O	iron(III) nitrate nonahydrate	Eisen(III)-nitrat-Nonahydrat	nitrate de fer(III) nonahydraté	Fe(NO3)3·9H2O	s	1.68	S			320				very pale pink		
+FeCl2·4H2O	iron(II) chloride tetrahydrate	Eisen(II)-chlorid-Tetrahydrat	chlorure de fer(II) tétrahydraté	FeCl2·4H2O	s	1.93	S		-1549.3@nbs-1982					pale green	66.2@seidell-1919	
+FeCl3·6H2O	iron(III) chloride hexahydrate	Eisen(III)-chlorid-Hexahydrat	chlorure de fer(III) hexahydraté	FeCl3·6H2O	s	1.82	S		-2223.8@nbs-1982	310				yellow-brown powder	91.85@seidell-1919	
+FeSO4·7H2O	iron(II) sulfate heptahydrate	Eisen(II)-sulfat-Heptahydrat	sulfate de fer(II) heptahydraté	FeSO4·7H2O	s	1.895	S		-3014.57@nbs-1982					pale green	26.56@seidell-1919	Melanterite
+Fe(NO3)3·9H2O	iron(III) nitrate nonahydrate	Eisen(III)-nitrat-Nonahydrat	nitrate de fer(III) nonahydraté	Fe(NO3)3·9H2O	s	1.68	S		-3285.3@nbs-1982	320				very pale pink		
 Fe2(SO4)3	iron(III) sulfate	Eisen(III)-sulfat	sulfate de fer(III)	Fe2(SO4)3	s	3.1	S		-2581.5					pale yellow		Fe2(SO4)3
 FeO	iron(II) oxide	Eisen(II)-oxid	oxyde de fer(II)	FeO	s	5.7	S		-272.0	1650				black		
 NiSO4	nickel(II) sulfate	Nickel(II)-sulfat	sulfate de nickel(II)	NiSO4	s	4.01	S	138.0	-872.91			1113		green	44.4	
-NiSO4·6H2O	nickel(II) sulfate hexahydrate	Nickel(II)-sulfat-Hexahydrat	sulfate de nickel(II) hexahydraté	NiSO4·6H2O	s	2.07	S							green	37.9@seidell-1919	Retgersite
+NiSO4·6H2O	nickel(II) sulfate hexahydrate	Nickel(II)-sulfat-Hexahydrat	sulfate de nickel(II) hexahydraté	NiSO4·6H2O	s	2.07	S		-2682.82@nbs-1982					green	37.9@seidell-1919	Retgersite
 NiCl2	nickel(II) chloride	Nickel(II)-chlorid	chlorure de nickel(II)	NiCl2	s	3.51	S	71.67	-305.33	1304				yellow	67.5	
-NiCl2·6H2O	nickel(II) chloride hexahydrate	Nickel(II)-chlorid-Hexahydrat	chlorure de nickel(II) hexahydraté	NiCl2·6H2O	s	1.92	S							green	64.2@seidell-1919	
-Ni(NO3)2·6H2O	nickel(II) nitrate hexahydrate	Nickel(II)-nitrat-Hexahydrat	nitrate de nickel(II) hexahydraté	Ni(NO3)2·6H2O	s	2.05	S			329				green	94.5@seidell-1919	
+NiCl2·6H2O	nickel(II) chloride hexahydrate	Nickel(II)-chlorid-Hexahydrat	chlorure de nickel(II) hexahydraté	NiCl2·6H2O	s	1.92	S		-2103.17@nbs-1982					green	64.2@seidell-1919	
+Ni(NO3)2·6H2O	nickel(II) nitrate hexahydrate	Nickel(II)-nitrat-Hexahydrat	nitrate de nickel(II) hexahydraté	Ni(NO3)2·6H2O	s	2.05	S		-2211.7@nbs-1982	329				green	94.5@seidell-1919	
 NiO	nickel(II) oxide	Nickel(II)-oxid	oxyde de nickel(II)	NiO	s	6.67	S	44.3	-239.7	2228				green		Bunsenite
 CoSO4	cobalt(II) sulfate	Cobalt(II)-sulfat	sulfate de cobalt(II)	CoSO4	s	3.71	S		-888.3			1008		red	38.3	CoSO4
-CoSO4·7H2O	cobalt(II) sulfate heptahydrate	Cobalt(II)-sulfat-Heptahydrat	sulfate de cobalt(II) heptahydraté	CoSO4·7H2O	s	2.03	S			314				pink	36.21@seidell-1919	
-CoCl2·6H2O	cobalt(II) chloride hexahydrate	Cobalt(II)-chlorid-Hexahydrat	chlorure de cobalt(II) hexahydraté	CoCl2·6H2O	s	1.92	S			359				red crystals	50.4@seidell-1919	CoCl2:6H2O
+CoSO4·7H2O	cobalt(II) sulfate heptahydrate	Cobalt(II)-sulfat-Heptahydrat	sulfate de cobalt(II) heptahydraté	CoSO4·7H2O	s	2.03	S		-2979.93@nbs-1982	314				pink	36.21@seidell-1919	
+CoCl2·6H2O	cobalt(II) chloride hexahydrate	Cobalt(II)-chlorid-Hexahydrat	chlorure de cobalt(II) hexahydraté	CoCl2·6H2O	s	1.92	S		-2115.4@nbs-1982	359				red crystals	50.4@seidell-1919	CoCl2:6H2O
 CoO	cobalt(II) oxide	Cobalt(II)-oxid	oxyde de cobalt(II)	CoO	s	6.44	S	55.2	-237.94	2103				grey-black		CoO
 MnSO4	manganese(II) sulfate	Mangan(II)-sulfat	sulfate de manganèse(II)	MnSO4	s	3.25	S	100.5	-1065.25	983				very pale pink	52	declined: freely soluble (52 g/100 g), never a bench precipitate; posing the wateq4f MnSO4 phase only renamed dissolved manganese(II) sulfate and broke the colour readback of the permanganate/oxalate endpoint (corpus c05)
 MnSO4·H2O	manganese(II) sulfate monohydrate	Mangan(II)-sulfat-Monohydrat	sulfate de manganèse(II) monohydraté	MnSO4·H2O	s	2.95	S							very pale pink		
 MnCl2	manganese(II) chloride	Mangan(II)-chlorid	chlorure de manganèse(II)	MnCl2	s	2.98	S	72.93	-481.29	923				pink	73.9	
-MnCl2·4H2O	manganese(II) chloride tetrahydrate	Mangan(II)-chlorid-Tetrahydrat	chlorure de manganèse(II) tétrahydraté	MnCl2·4H2O	s	2.01	S			331				pink	73.9@seidell-1919	MnCl2:4H2O
+MnCl2·4H2O	manganese(II) chloride tetrahydrate	Mangan(II)-chlorid-Tetrahydrat	chlorure de manganèse(II) tétrahydraté	MnCl2·4H2O	s	2.01	S		-1687.4@nbs-1982	331				pink	73.9@seidell-1919	MnCl2:4H2O
 MnO	manganese(II) oxide	Mangan(II)-oxid	oxyde de manganèse(II)	MnO	s	5.37	S	45.44	-385.22	2115				green		
 Mn(OH)2	manganese(II) hydroxide	Mangan(II)-hydroxid	hydroxyde de manganèse(II)	Mn(OH)2	s	3.26	S		-695.4					white		Pyrochroite
 MnCO3	manganese(II) carbonate	Mangan(II)-carbonat	carbonate de manganèse(II)	MnCO3	s	3.7	S	81.5	-894.1					very pale pink		Rhodochrosite

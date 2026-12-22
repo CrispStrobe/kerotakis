@@ -2,6 +2,41 @@
 
 One table per check. "Read" names what was actually opened: the original page, or only an abstract or a secondary account. A constant that was not read in its original keeps the label Quoted or Estimate in the code.
 
+## Formation enthalpies (`crates/kerotakis-core/src/formation.rs`, and `dhf` cells marked `@nbs-1982`)
+
+Source: D. D. Wagman et al., *The NBS Tables of Chemical Thermodynamic Properties*, J. Phys. Chem. Ref. Data 11, Suppl. 2 (1982), doi:10.18434/M32124. Read: the scanned pages, as page images, except the four entries marked OCR, which were read from the recognised text only. The page is the printed one.
+
+| page | entries (ΔfH°, 298.15 K, kJ/mol) |
+|---|---|
+| 2-38 | OH- -229.994; H2O(l) -285.830; H2O2(l) -187.78, dissolved -191.17 |
+| 2-46, 2-47, 2-50 | F- -332.63 (HF at infinite dilution); Cl- -167.159; Br- -121.55 |
+| 2-52 | I- -55.19; I2 dissolved 22.6 |
+| 2-56, 2-57 | SO2(g) -296.830, dissolved -322.980; SO3 2- -635.5; SO4 2- -909.27; S2O3 2- -648.5; HS- -17.6; HSO3- -626.22; HSO4- -887.34 (OCR) |
+| 2-64, 2-65 | NO3- -205.0; NH4+ -132.51 |
+| 2-73 | PO4 3- -1277.4; HPO4 2- -1292.14; H2PO4- -1296.29 |
+| 2-83, 2-92, 2-93 | CO2(g) -393.509; CO3 2- -677.14; HCO3- -691.99; SCN- 76.44; CH3COO- -486.01 (OCR) |
+| 2-119, 2-160 | Pb2+ -1.7 (OCR); Ag+ 105.579 (OCR) |
+| 2-123 | H3BO3 dissolved -1072.32 |
+| 2-127 to 2-129 | Al3+ -531; AlCl3·6H2O -2691.6; Al(NO3)3·9H2O -3757.06 |
+| 2-138 to 2-141 | Zn2+ -153.89; ZnSO4·7H2O -3077.75; Zn(NO3)2·6H2O -2306.64 |
+| 2-154 to 2-156 | Cu2+ 64.77; CuCl2·2H2O -821.3; Cu(NO3)2·3H2O -1217.1 |
+| 2-166 to 2-168 | Ni2+ -54.0; NiCl2·6H2O -2103.17; NiSO4·6H2O -2682.82; Ni(NO3)2·6H2O -2211.7 |
+| 2-170, 2-171 | Co2+ -58.2; CoCl2·6H2O -2115.4; CoSO4·7H2O -2979.93 |
+| 2-177 to 2-181 | Fe2+ -89.1; Fe3+ -48.5; FeCl2·4H2O -1549.3; FeCl3·6H2O -2223.8; FeSO4·7H2O -3014.57; Fe2(SO4)3 -2581.5; Fe(NO3)3·9H2O -3285.3; Fe(CN)6 4- 455.6; Fe4(Fe(CN)6)3 1184 |
+| 2-191 | Mn2+ -220.75; MnCl2·4H2O -1687.4; MnO4- -541.4 |
+| 2-197 | CrO4 2- -881.15; Cr2O7 2- -1490.3 |
+| 2-260 to 2-271 | Mg2+ -466.85; Mg(NO3)2·6H2O -2613.28; Ca2+ -542.83; Ca(NO3)2·4H2O -2132.33 |
+| 2-276 to 2-283 | Sr2+ -545.80; SrCl2·6H2O -2623.8; Ba2+ -537.64; BaCl2·2H2O -1460.13; Ba(OH)2·8H2O -3342.2 |
+| 2-290, 2-299 | Li+ -278.49; Na+ -240.12 |
+| 2-306 to 2-319 | Na2S·9H2O -3074.0; Na2S2O3·5H2O -2607.93; Na2HPO4·12H2O -5297.8; CH3COONa·3H2O -1603.3; Na2SO4·10H2O -4327.26; Na2B4O7·10H2O -6288.6 |
+| 2-328 | K+ -252.38 |
+
+Values of different evaluations are not mixed: CODATA and USGS Bulletin 2131 give Al3+ -538.4, the NBS tables -531, and a heat of dissolution is a small difference of such numbers.
+
+What the heats leave out: they lead to the ideal dilute solution, and the routed database adds the ion pairs it knows. For iron(III) sulfate that is not enough. The NBS tables give -151 kJ/mol for dissolving it in 400 H2O and -243 to the ideal ions; the bench stays near the second figure and warms the water by about 7 K where some 4.5 K are to be expected for 5 g in 100 mL.
+
+**Licence.** NIST states that Standard Reference Data, which these tables are part of, may be under copyright (Standard Reference Data Act, 15 U.S.C. 290e; the works outside it fall under 17 U.S.C. 105). Single values with their citation are facts and are used here. Importing the whole table, or a large extract of it, is not covered and must not be done without permission. USGS Bulletin 2131 (Robie & Hemingway 1995) is a public-domain alternative where a whole table is wanted.
+
 ## Room-temperature solubilities (`data/registry/bulk/reagents-v1.tsv`, column `sol20`)
 
 Source: A. Seidell, *Solubilities of Inorganic and Organic Compounds*, 2nd ed., Van Nostrand, New York 1919 (public domain). Read: OCR text of the scan. Values are grams of anhydrous salt per 100 g of water; where the book gives grams per 100 g of saturated solution, the value is converted and the original is shown.
