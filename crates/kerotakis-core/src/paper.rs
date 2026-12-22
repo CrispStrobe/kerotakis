@@ -446,9 +446,20 @@ fn has_citrate(vessel: &Vessel) -> bool {
 }
 
 fn has_acid_ink(vessel: &Vessel) -> bool {
-    any_moles(vessel, |k| {
-        matches!(k, "CH3COOH" | "acetic_acid" | "HCH3COO" | "CH3COO-")
-    }) > 1e-9
+    // A volatile vinegar/acetic-acid mark applied to paper is retained as a
+    // substrate spot even after the bulk aqueous acetic acid co-evaporates
+    // during drying: the dry mark is what chars when the sheet is warmed.
+    let paper_acid_mark = vessel.paper_state.spots.iter().any(|spot| {
+        if spot.role != "acid" {
+            return false;
+        }
+        let r = spot.reagent.to_lowercase();
+        r.contains("vinegar") || r.contains("acetic") || r.contains("ch3cooh")
+    });
+    paper_acid_mark
+        || any_moles(vessel, |k| {
+            matches!(k, "CH3COOH" | "acetic_acid" | "HCH3COO" | "CH3COO-")
+        }) > 1e-9
 }
 
 fn has_organic_ink(vessel: &Vessel) -> bool {
