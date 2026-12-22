@@ -2838,7 +2838,9 @@ mod tests {
         // Every element any derived role can produce must have a booking ion
         // that exists in the registry.
         let mut elements: Vec<String> = Vec::new();
-        for s in species::REGISTRY {
+        // Bulk reagents count: checking only the curated rows let
+        // sodium fluoride and lithium chloride panic on dissolving.
+        for s in species::all_species() {
             match role(s.key) {
                 Some(DerivedRole::Dissolves(c))
                 | Some(DerivedRole::Mineral { elements: c, .. }) => {

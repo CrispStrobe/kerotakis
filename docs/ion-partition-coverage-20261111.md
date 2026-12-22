@@ -15,7 +15,7 @@ ion hydration, hundreds of kJ/mol, not repaid in an alkane).
 
 Hydrocarbon solvents in the registry: dodecane, hexadecane, hexane.
 
-Ion classes: monatomic anion 4, monatomic cation 20, polyatomic inorganic ion 25, small organic ion 3.
+Ion classes: monatomic anion 5, monatomic cation 21, polyatomic inorganic ion 25, small organic ion 3.
 
 | ion | formula | class | against a hydrocarbon |
 |---|---|---|---|
@@ -35,6 +35,7 @@ Ion classes: monatomic anion 4, monatomic cation 20, polyatomic inorganic ion 25
 | CrO4-2 | CrO4-2 | polyatomic inorganic ion | retained in water |
 | Cu+1 | Cu+1 | monatomic cation | retained in water |
 | Cu+2 | Cu+2 | monatomic cation | retained in water |
+| F- | F- | monatomic anion | retained in water |
 | Fe(CN)6-3 | Fe(CN)6-3 | polyatomic inorganic ion | retained in water |
 | Fe(CN)6-4 | Fe(CN)6-4 | polyatomic inorganic ion | retained in water |
 | Fe+2 | Fe+2 | monatomic cation | retained in water |
@@ -49,6 +50,7 @@ Ion classes: monatomic anion 4, monatomic cation 20, polyatomic inorganic ion 25
 | HSO3- | HSO3- | polyatomic inorganic ion | retained in water |
 | I- | I- | monatomic anion | retained in water |
 | K+ | K+ | monatomic cation | retained in water |
+| Li+ | Li+ | monatomic cation | retained in water |
 | Mg+2 | Mg+2 | monatomic cation | retained in water |
 | Mn+2 | Mn+2 | monatomic cation | retained in water |
 | Mn+3 | Mn+3 | monatomic cation | retained in water |

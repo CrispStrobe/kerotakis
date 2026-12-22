@@ -6,10 +6,10 @@
     "pitzer"
   ],
   "counts": {
-    "bookable-unclaimed": 161,
+    "bookable-unclaimed": 179,
     "declined": 8,
     "registry-solid": 101,
-    "unbookable": 318
+    "unbookable": 300
   },
   "registry_solids_matched": [
     "Ag",
@@ -2167,6 +2167,22 @@
       "class": "bookable-unclaimed"
     },
     {
+      "formula": "AgF:4H2O",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "AgF:4H2O"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "AgF:4H2O"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
       "formula": "Al4(OH)10SO4",
       "registry_species": null,
       "reason": null,
@@ -2235,6 +2251,22 @@
       "class": "bookable-unclaimed"
     },
     {
+      "formula": "BaF2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "BaF2"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "BaF2"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
       "formula": "BaHPO4",
       "registry_species": null,
       "reason": null,
@@ -2254,6 +2286,34 @@
         {
           "database": "minteq.v4",
           "phase": "BaS"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Ca5(PO4)3F",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "wateq4f",
+          "phase": "Fluorapatite"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Ca9.316Na0.36Mg0.144(PO4)4.8(CO3)1.2F2.48",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "FCO3Apatite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "FCO3Apatite"
         }
       ],
       "class": "bookable-unclaimed"
@@ -2387,6 +2447,30 @@
       "class": "bookable-unclaimed"
     },
     {
+      "formula": "CoF2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CoF2"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CoF3",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CoF3"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
       "formula": "CoFe2O4",
       "registry_species": null,
       "reason": null,
@@ -2510,6 +2594,18 @@
         {
           "database": "minteq.v4",
           "phase": "CrCl3"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CrF3",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CrF3"
         }
       ],
       "class": "bookable-unclaimed"
@@ -2734,6 +2830,54 @@
         {
           "database": "minteq.v4",
           "phase": "CuCrO4"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CuF",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CuF"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "CuF"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CuF2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CuF2"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "CuF2"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "CuF2:2H2O",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "CuF2:2H2O"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "CuF2:2H2O"
         }
       ],
       "class": "bookable-unclaimed"
@@ -3111,6 +3255,18 @@
       "class": "bookable-unclaimed"
     },
     {
+      "formula": "Li2CrO4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Li2CrO4"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
       "formula": "Mg2CO3(OH)2:3H2O",
       "registry_species": null,
       "reason": null,
@@ -3242,6 +3398,18 @@
         {
           "database": "minteq.v4",
           "phase": "MgCrO4"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "MgF2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "MgF2"
         }
       ],
       "class": "bookable-unclaimed"
@@ -3506,6 +3674,18 @@
         {
           "database": "pitzer",
           "phase": "Bloedite"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Na3AlF6",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Cryolite"
         }
       ],
       "class": "bookable-unclaimed"
@@ -3971,6 +4151,54 @@
       "class": "bookable-unclaimed"
     },
     {
+      "formula": "PbBrF",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "PbBrF"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "PbBrF"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "PbClF",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Matlockite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Matlockite"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "PbF2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "PbF2"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "PbF2"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
       "formula": "PbHPO4",
       "registry_species": null,
       "reason": null,
@@ -4026,6 +4254,22 @@
         {
           "database": "minteq.v4",
           "phase": "SrCrO4"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "SrF2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "SrF2"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "SrF2"
         }
       ],
       "class": "bookable-unclaimed"
@@ -4178,6 +4422,22 @@
         {
           "database": "wateq4f",
           "phase": "ZnCO3:H2O"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "ZnF2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "ZnF2"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "ZnF2"
         }
       ],
       "class": "bookable-unclaimed"
@@ -4422,22 +4682,6 @@
         {
           "database": "minteq.v4",
           "phase": "Ag3H2VO5"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "AgF:4H2O",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "AgF:4H2O"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "AgF:4H2O"
         }
       ],
       "class": "unbookable"
@@ -4694,22 +4938,6 @@
         {
           "database": "minteq.v4",
           "phase": "Ba3(VO4)2:4H2O"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "BaF2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "BaF2"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "BaF2"
         }
       ],
       "class": "unbookable"
@@ -4994,34 +5222,6 @@
         {
           "database": "minteq.v4",
           "phase": "Ca3Sb2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "Ca5(PO4)3F",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "wateq4f",
-          "phase": "Fluorapatite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "Ca9.316Na0.36Mg0.144(PO4)4.8(CO3)1.2F2.48",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "FCO3Apatite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "FCO3Apatite"
         }
       ],
       "class": "unbookable"
@@ -5563,30 +5763,6 @@
       "class": "unbookable"
     },
     {
-      "formula": "CoF2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CoF2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CoF3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CoF3"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "CoMoO4",
       "registry_species": null,
       "reason": null,
@@ -5630,18 +5806,6 @@
         {
           "database": "minteq.v4",
           "phase": "CoSeO4:6H2O"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CrF3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CrF3"
         }
       ],
       "class": "unbookable"
@@ -5742,54 +5906,6 @@
         {
           "database": "minteq.v4",
           "phase": "Cu3Se2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CuF",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CuF"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "CuF"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CuF2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CuF2"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "CuF2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "CuF2:2H2O",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "CuF2:2H2O"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "CuF2:2H2O"
         }
       ],
       "class": "unbookable"
@@ -6423,18 +6539,6 @@
       "class": "unbookable"
     },
     {
-      "formula": "Li2CrO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Li2CrO4"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "Li2MoO4",
       "registry_species": null,
       "reason": null,
@@ -6606,18 +6710,6 @@
         {
           "database": "pitzer",
           "phase": "Anthophyllite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "MgF2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "MgF2"
         }
       ],
       "class": "unbookable"
@@ -6887,18 +6979,6 @@
       "class": "unbookable"
     },
     {
-      "formula": "Na3AlF6",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Cryolite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "Na3Sb",
       "registry_species": null,
       "reason": null,
@@ -7158,54 +7238,6 @@
         {
           "database": "minteq.v4",
           "phase": "Pb3(VO4)2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "PbBrF",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "PbBrF"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "PbBrF"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "PbClF",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Matlockite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Matlockite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "PbF2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "PbF2"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "PbF2"
         }
       ],
       "class": "unbookable"
@@ -7626,22 +7658,6 @@
         {
           "database": "wateq4f",
           "phase": "Sr-Autunite"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "SrF2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "SrF2"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "SrF2"
         }
       ],
       "class": "unbookable"
@@ -8374,22 +8390,6 @@
         {
           "database": "wateq4f",
           "phase": "Zn3(AsO4)2:2.5w"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "ZnF2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "ZnF2"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "ZnF2"
         }
       ],
       "class": "unbookable"

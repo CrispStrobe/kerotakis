@@ -239,3 +239,35 @@ add v1 Cu(NO3)2·3H2O 1g
 [[case.amount]]
 species = "Cu(NO3)2·3H2O"
 max = 1e-9
+
+[[case]]
+id = "sodium-fluoride-dissolves"
+status = "holds"
+why = "Sodium fluoride is freely soluble; the fluoride ion must have a name in the vessel."
+script = """
+add v1 water 100mL
+add v1 NaF 0.01mol
+"""
+[[case.amount]]
+species = "NaF"
+max = 1e-9
+[[case.amount]]
+species = "F-"
+min = 0.0099
+max = 0.0101
+
+[[case]]
+id = "lithium-chloride-dissolves"
+status = "holds"
+why = "Lithium chloride is freely soluble; the lithium ion must have a name in the vessel."
+script = """
+add v1 water 100mL
+add v1 LiCl 0.01mol
+"""
+[[case.amount]]
+species = "LiCl"
+max = 1e-9
+[[case.amount]]
+species = "Li+"
+min = 0.0099
+max = 0.0101

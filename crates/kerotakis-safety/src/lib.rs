@@ -64,7 +64,7 @@ pub enum ReactiveGroup {
     /// on it, so the hypochlorite rule takes this group as well and nothing
     /// else does.
     AcidTitratable,
-    /// A soluble salt whose *dissolved cation* is an acute systemic
+    /// A soluble salt whose *dissolved ion* is an acute systemic
     /// toxicant. NOAA's methodology screens mixtures, not intrinsic
     /// toxicity, so this row is the same kind of extension
     /// `AmmoniaAmines`'s "toxic" label already is: our own encoding of a
@@ -493,6 +493,10 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // swallowed, skin sensitisers and carcinogens (IARC 100C, Group 1);
         // shown as toxic for the same reason as soluble cobalt(II).
         "Ni+2" => &[ToxicSoluble],
+        // Dissolved fluoride is toxic, and sodium fluoride reacts with acids
+        // to give toxic and corrosive fumes (ILO/WHO ICSC 0951, sodium
+        // fluoride). The acid reaction has no mixture rule yet.
+        "F-" => &[ToxicSoluble],
         // Cobalt(II) nitrate and its hexahydrate: the same soluble cobalt(II)
         // hazard as cobalt(II) chloride (soluble cobalt(II) salts).
         "Co(NO3)2" => &[ToxicSoluble],
@@ -551,6 +555,7 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         | "epsomite"
         | "gypsum"
         | "K+"
+        | "Li+"
         | "Ca+2"
         | "Mg+2"
         | "Sr+2"
@@ -919,6 +924,8 @@ pub const COVERED_KEYS: &[&str] = &[
     "BaSO4",
     "BaCO3",
     "Br-",
+    "F-",
+    "Li+",
     "C",
     "C6H5O7-3",
     "CO",

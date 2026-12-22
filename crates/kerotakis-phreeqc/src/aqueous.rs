@@ -11015,7 +11015,14 @@ impl PhreeqcEquilibrator {
             }
             let molality =
                 checked_component_readback(el, value(el).ok_or_else(|| missing(rows, el))?)?;
-            new_ions.push((el.clone(), molality * kgw_out));
+            // An element with no ion in the registry cannot be booked back:
+            // report it, so the caller refuses the solve and the vessel
+            // keeps what it held.
+            if derived::booking_ion(el).is_some() {
+                new_ions.push((el.clone(), molality * kgw_out));
+            } else {
+                unnameable.push((el.clone(), molality * kgw_out));
+            }
         }
         // Conservation by construction: the element's own total is
         // authoritative and its oxidation states only decide how to name
