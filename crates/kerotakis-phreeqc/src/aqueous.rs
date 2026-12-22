@@ -3939,6 +3939,11 @@ fn ligand_route_refusal(
 /// inert spectator rather than posed to equilibrium. Posing it would let the
 /// fixed-pe solve transfer electrons between the solid and dissolved pools
 /// without a conserved electron/charge ledger, changing the beaker's charge.
+///
+/// A split held in solution in several states INCLUDING the solid's own is
+/// posed with nothing to trade electrons with (`held_split_isolation_block`),
+/// so there the solid can only exchange its own state and does take part:
+/// iron(III) made beside iron(III) hydroxide goes on precipitating.
 fn spectator_redox_solid(vessel: &Vessel, species_key: &str) -> bool {
     let Some(DerivedRole::Mineral { elements, .. }) = derived::role(species_key) else {
         return false;
@@ -3956,6 +3961,8 @@ fn spectator_redox_solid(vessel: &Vessel, species_key: &str) -> bool {
         return false;
     }
     let mut dissolved_states: BTreeMap<&str, BTreeSet<i32>> = BTreeMap::new();
+    let redox_elements = &derived::index_for("wateq4f").redox_elements;
+    let mut other_redox = false;
     for portion in &vessel.contents {
         if portion.moles.0 <= TRACE || !matches!(portion.phase, Phase::Aqueous | Phase::Liquid) {
             continue;
@@ -3971,6 +3978,9 @@ fn spectator_redox_solid(vessel: &Vessel, species_key: &str) -> bool {
         for (element, _) in elements {
             let base = redox_base(element);
             if !FAST_REDOX.contains(&base) {
+                other_redox |= redox_elements.contains(base)
+                    && !matches!(base, "H" | "O")
+                    && !RESPECIATION_SAFE_PARTNERS.contains(&base);
                 continue;
             }
             let state = tagged_state(element).or_else(|| {
@@ -3983,12 +3993,12 @@ fn spectator_redox_solid(vessel: &Vessel, species_key: &str) -> bool {
             }
         }
     }
-    let conflict = mineral_states.iter().any(|(base, state)| {
+    let isolated = !other_redox && dissolved_states.len() == 1;
+    mineral_states.iter().any(|(base, state)| {
         dissolved_states.get(base).is_some_and(|states| {
-            !states.is_empty() && (states.len() > 1 || !states.contains(state))
+            !states.is_empty() && (!states.contains(state) || (states.len() > 1 && !isolated))
         })
-    });
-    conflict
+    })
 }
 
 fn partition(vessel: &Vessel) -> Option<Problem> {
@@ -10992,6 +11002,11 @@ impl PhreeqcEquilibrator {
         // arithmetic, and the error compounded on every step — nitrogen
         // drifted 0.25% each time the beaker was touched.
         let bases: std::collections::BTreeSet<&str> = coupled_bases.iter().copied().collect();
+        // A posed held split was solved state by state with nothing to trade
+        // electrons with, so its own columns are the answer. The posed
+        // proportion is not: a solid takes matter out of ONE of the states.
+        let held = held_redox_split(&problem.totals, db_tag);
+        let solved_split = held_split_isolation_block(&held, db_tag).is_some();
         for base in bases {
             let split: Vec<(&String, f64)> = coupled
                 .iter()
@@ -11016,7 +11031,10 @@ impl PhreeqcEquilibrator {
             // N/S are independently conserved by the native component
             // problem. Reassigning those totals here would erase legitimate
             // mixed-state feeds entering through a mineral or MIX.
-            if FAST_REDOX.contains(&base) && redox_coupling(problem, db_tag).is_none() {
+            if FAST_REDOX.contains(&base)
+                && redox_coupling(problem, db_tag).is_none()
+                && !(solved_split && held.posed.iter().any(|b| b == base))
+            {
                 let inputs: Vec<(&String, f64)> = problem
                     .totals
                     .iter()
@@ -14554,6 +14572,39 @@ fn water_oxidation_hold_block(db_tag: &str) -> String {
     }
 }
 
+/// The `SOLUTION_SPECIES` block for a posed held split: neither oxygen nor
+/// methane may form, so the two held states have nothing to trade electrons
+/// with and the phase step can only precipitate or dissolve each of them.
+///
+/// Posing the states valence-tagged fixes them in the INITIAL solution only.
+/// With oxygen present at the atmospheric pe, PHREEQC's phase step then
+/// oxidised iron(II) with it to feed an iron(III) solid: half a micromole of
+/// iron(III) chloride in an iron(II) sulfate solution precipitated 44
+/// micromoles of iron(III) hydroxide, with oxygen the ledger never booked,
+/// and in a bicarbonate solution the charge ledger refused the solve. How
+/// fast air oxidises iron(II) is a rate, and belongs to the kinetic rows.
+///
+/// `None` when the database's masters are not the ones this is written for;
+/// the split is then posed against the atmosphere as before.
+fn held_split_isolation_block(held: &HeldRedoxSplit, db_tag: &str) -> Option<String> {
+    if held.posed.is_empty() {
+        return None;
+    }
+    let mut block = water_oxidation_hold_block(db_tag);
+    if block.is_empty() {
+        return None;
+    }
+    let masters = &derived::index_for(db_tag).masters;
+    if masters.get("C").is_some_and(|m| m.species == "CO3-2")
+        && masters.get("C(-4)").is_some_and(|m| m.species == "CH4")
+    {
+        block.push_str(
+            "    CO3-2 + 10 H+ + 8 e- = CH4 + 3 H2O\n        log_k -300 # methane held\n",
+        );
+    }
+    Some(block)
+}
+
 /// The charge of a master species that is the bare cation of `base` —
 /// `None` for anything else (oxyanions, complexes): the couple synthesis
 /// in `build_input_at` must not touch those.
@@ -15019,6 +15070,9 @@ fn build_mix_input(
     // A fast element the merged ledger holds in two states is posed from
     // that split, not from an O2(g) pe — the same rule as `build_input_at`.
     let held = held_redox_split(&merged.totals, db_tag);
+    if let Some(block) = held_split_isolation_block(&held, db_tag) {
+        input.push_str(&block);
+    }
 
     // SELECTED_OUTPUT is stated *before* the first simulation, and that
     // placement is load-bearing rather than cosmetic.
@@ -15434,6 +15488,10 @@ fn build_input_at(
     } else {
         HeldRedoxSplit::default()
     };
+    let isolation = held_split_isolation_block(&held, db_tag);
+    if let Some(block) = &isolation {
+        input.push_str(block);
+    }
     let temp_c = vessel.temperature.to_celsius();
     writeln!(input, "SOLUTION 1").unwrap();
     writeln!(input, "    units     mol/kgw").unwrap();
@@ -15467,14 +15525,10 @@ fn build_input_at(
         // one is an error, and it has no redox chemistry to get wrong
         // anyway.
         //
-        // A held fast-redox split is written as explicit valence-tagged
-        // totals (`held_split_key`), so the atmospheric poise fixes the
-        // background pe of the slow couples without redistributing the
-        // held states. Without it PHREEQC's default pe lets carbonate drift
-        // toward methane at high pH against a trace Fe(II)/Fe(III) couple,
-        // which turns a normal alkaline carbonate solve into a non-convergent
-        // carbon redox problem.
-        None if vessel.uses_atmospheric_reservoir()
+        // A held fast-redox split sets its own pe and must not see oxygen:
+        // `held_split_isolation_block`.
+        None if isolation.is_none()
+            && vessel.uses_atmospheric_reservoir()
             && derived::index_for(db_tag).has_phase(ATMOSPHERIC_OXYGEN) =>
         {
             writeln!(

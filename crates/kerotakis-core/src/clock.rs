@@ -391,6 +391,10 @@ impl Clock for CuratedKineticsClock {
         // narration branch can `continue`, and resolved at the open
         // boundary after the reactions are told.
         let mut gas_made: Vec<(SpeciesId, f64)> = Vec::new();
+        let oxygen = SpeciesId::new("O2");
+        let oxygen_before = vessel.moles_of(&oxygen).0;
+        let mut oxygen_drawn = 0.0;
+        let mut oxygen_change = 0.0;
         for (reaction, moles) in crate::kinetics::advance_with_context_thermally_coupled_excluding(
             vessel,
             seconds,
@@ -398,6 +402,16 @@ impl Clock for CuratedKineticsClock {
             &ctx.excluded_kinetic_reactions,
             events,
         )? {
+            let oxygen_term: f64 = reaction
+                .stoichiometry
+                .iter()
+                .filter(|term| term.species == "O2")
+                .map(|term| term.coefficient * moles.0)
+                .sum();
+            oxygen_change += oxygen_term;
+            if crate::kinetics::room_supplies(vessel, reaction) {
+                oxygen_drawn -= oxygen_term;
+            }
             for gas in reaction
                 .products()
                 .filter(|term| term.phase == crate::species::Phase::Gas)
@@ -506,6 +520,16 @@ impl Clock for CuratedKineticsClock {
                         .unwrap_or_else(|| c.species.to_string())
                 }),
                 activation_energy: ea,
+            });
+        }
+        // Oxygen the ledger did not hold came in from the room.
+        let from_room = (vessel.moles_of(&oxygen).0 - oxygen_before - oxygen_change)
+            .clamp(0.0, oxygen_drawn.max(0.0));
+        if from_room >= crate::OBSERVABLE_MOLES {
+            events.push(Event::GasAbsorbed {
+                vessel: vessel.id,
+                species: oxygen,
+                moles: Moles(from_room),
             });
         }
         events.extend(crate::volatility::settle_open_vessel_gas(vessel, &gas_made));

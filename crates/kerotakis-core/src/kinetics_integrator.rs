@@ -11,8 +11,10 @@ use std::ops::{Index, IndexMut};
 use diffsol::{NalgebraLU, NalgebraMat, OdeBuilder, OdeSolverMethod, OdeSolverStopReason};
 
 use super::{
-    apply_coupled_extents, phase_moles, reaction_volume_litres, KineticContext, KineticReaction,
-    Moles, Phase, RateExpression, ReactionNetwork, Vessel, DEPLETED, PROTON,
+    acid_released_per_extent, apply_coupled_extents, dissolved_oxygen_molar, is_oxygen_gas, log_kw,
+    ph_after_acid, phase_moles, reaction_volume_litres, room_supplies, KineticContext,
+    KineticReaction, Moles, Phase, RateExpression, ReactionNetwork, Vessel, DEPLETED,
+    DISSOLVED_OXYGEN, HYDROXIDE, PROTON,
 };
 
 const DEPLETION_EVENT: f64 = DEPLETED * 10.0;
@@ -183,6 +185,32 @@ impl<'a> ExtentSystem<'a> {
         (initial + delta).max(0.0)
     }
 
+    /// Kw/a(H+), with the acid released by hydroxide-ordered rows since the
+    /// interval began taken into account. Zero for an unsolved solution.
+    fn hydroxide_activity<X>(&self, extents: &X, litres: f64) -> f64
+    where
+        X: Index<usize, Output = f64>,
+    {
+        let Some(solution) = self.vessel.solution.as_ref() else {
+            return 0.0;
+        };
+        let acid: f64 = self
+            .reactions
+            .iter()
+            .enumerate()
+            .filter(|(_, reaction)| {
+                reaction
+                    .forward
+                    .orders
+                    .iter()
+                    .any(|term| term.species == HYDROXIDE && term.phase.is_none())
+            })
+            .map(|(index, reaction)| acid_released_per_extent(reaction) * extents[index])
+            .sum();
+        let ph = ph_after_acid(self.vessel, solution.ph, acid, litres);
+        10f64.powf(ph + log_kw(self.vessel.temperature.0))
+    }
+
     fn direction_available<X>(
         &self,
         reaction: &KineticReaction<'a>,
@@ -201,6 +229,9 @@ impl<'a> ExtentSystem<'a> {
             !consumed
                 || self.intermediates.contains(&(term.species, term.phase))
                 || self.amount(extents, term.species, term.phase) > DEPLETION_EVENT
+                || (forward
+                    && is_oxygen_gas(term.species, term.phase)
+                    && room_supplies(self.vessel, reaction))
         })
     }
 
@@ -317,6 +348,10 @@ impl<'a> ExtentSystem<'a> {
                 } else {
                     initial_activity
                 }
+            } else if term.species == HYDROXIDE && term.phase.is_none() {
+                self.hydroxide_activity(extents, litres)
+            } else if term.species == DISSOLVED_OXYGEN {
+                dissolved_oxygen_molar(self.vessel, self.amount(extents, "O2", Phase::Gas))
             } else if let Some(phase) = term.phase {
                 self.amount(extents, term.species, phase) / litres
             } else {

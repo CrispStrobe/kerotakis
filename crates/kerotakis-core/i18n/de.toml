@@ -2840,7 +2840,7 @@ numerical-range = "der Aktivitätskoeffizient für Komponente {component} lässt
 "iron-sulfite-air-corrosion" = "Eisen-Sulfit-Luft-Korrosion"
 "iron-citrate-air-oxidation" = "Citratbeschleunigte Luftoxidation von Eisen"
 "copper-citrate-air-oxidation" = "Citratbeschleunigte Luftoxidation von Kupfer"
-"iron-two-air-oxidation" = "Luftoxidation von Eisen(II) zu Preußischblau"
+"iron-two-air-oxidation" = "Luftoxidation von Eisen(II)"
 [family-gate]
 "rate-row-too-slow" = "bei {actual} K ergibt die belegte Geschwindigkeit für {species} hier eine Halbwertszeit von {seconds} s, länger als die {window} s, innerhalb derer diese Familie abläuft"
 "temperature" = "das Gefäß steht bei {actual} K und die Familie benötigt {window} K"
