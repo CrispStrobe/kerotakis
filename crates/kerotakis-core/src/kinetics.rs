@@ -4623,6 +4623,17 @@ mod tests {
             for term in r.reactants() {
                 v.deposit(SpeciesId::new(term.species), Moles(0.02), term.phase);
             }
+            // A solute the rate depends on without consuming it.
+            for (species, phase) in r
+                .forward
+                .orders
+                .iter()
+                .filter_map(|term| Some((term.species, term.phase?)))
+            {
+                if v.moles_of(&SpeciesId::new(species)).0 == 0.0 {
+                    v.deposit(SpeciesId::new(species), Moles(0.02), phase);
+                }
+            }
             for catalyst in r.catalysts {
                 if let Some(data) = species::lookup_key(catalyst.species) {
                     v.deposit(

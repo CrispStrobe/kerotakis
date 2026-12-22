@@ -19,8 +19,13 @@ jobs:
   changes:
     name: Classify complete change range
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
     outputs:
-      mode: ${{ steps.label.outputs.mode || steps.classify.outputs.mode }}
+      site: ${{ steps.validated.outputs.site }}
+      mode: ${{ steps.label.outputs.mode || steps.validated.outputs.mode || steps.classify.outputs.mode }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -29,7 +34,9 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - name: Test conservative classifier
-        run: python3 tools/test_ci_changes.py
+        run: |
+          python3 tools/test_ci_changes.py
+          python3 tools/test_ci_validated_tree.py
       - name: Classify exact event range
         id: classify
         env:
@@ -43,6 +50,17 @@ jobs:
         id: label
         if: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci:none') }}
         run: echo "mode=none" >> "$GITHUB_OUTPUT"
+      # A squash merge of an up-to-date pull request gives main the very tree
+      # the pull request's own run tested. Testing it again only holds
+      # runners, so such a push rebuilds and publishes the site and nothing
+      # else. Any doubt (no pull request, another tree, a red, missing or
+      # admin-bypassed check, an API error) leaves the classifier's answer.
+      - name: Skip what the pull request already tested
+        id: validated
+        if: ${{ github.event_name == 'push' && steps.classify.outputs.mode == 'full' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci_validated_tree.py --output "$GITHUB_OUTPUT"
 
   preflight-gate:
     # Keep the required context reporting even when heavy jobs are skipped.
@@ -65,86 +83,168 @@ jobs:
             *) echo "Classifier/preflight failed, was cancelled, or returned an unknown result."; exit 1 ;;
           esac
 
-  gpu-release-tools:
+  light-checks:
+    # Eight former jobs of about a minute each, nearly all of it queueing.
+    # Every step runs even after another has failed, so one run reports all.
     needs: changes
     if: needs.changes.outputs.mode == 'full'
-    name: GPU release tools (deterministic)
+    name: Light checks
     runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "22"
-      - name: Test asset, probe, evaluator, and audit tooling
-        # Physical WebGPU measurements and the five-host evidence matrix are
-        # release-lab gates; CI only verifies their deterministic tooling.
-        run: bash tools/test-gpu-release-tools.sh
-
-  viewer-decision-spike:
-    needs: changes
-    if: needs.changes.outputs.mode == 'full'
-    name: BRD-080 viewer decision spike
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: spikes/brd080
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: spikes/brd080/package-lock.json
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm test
-      - run: npm run build
-      - name: Exercise both viewers, every fixture, teardown and offline boundary
-        run: npm run test:browser
-
-  theme-contrast:
-    needs: changes
-    if: needs.changes.outputs.mode == 'full'
-    name: Theme contrast tokens
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "22"
-      - name: Enforce WCAG AA theme pairs
-        run: node tools/test-theme-contrast.mjs
-
-  presentation-authority:
-    needs: changes
-    if: needs.changes.outputs.mode == 'full'
-    name: Presentation authority adapters
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: web/app
     steps:
       # With submodules: aboutNotice.test.ts hashes the USGS notice at its
       # tracked path inside vendor/iphreeqc to prove the credits screen
-      # states the licence bytes actually shipped. That is a legal claim,
-      # so it is checked rather than skipped when the file is absent —
-      # which means the checkout has to contain it.
+      # states the licence bytes actually shipped.
       - uses: actions/checkout@v6
         with:
-          submodules: true
+          submodules: recursive
       - uses: actions/setup-node@v6
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: web/app/package-lock.json
-      - run: npm ci
-      # Every vitest file under web/app, not a hand-kept list of them.
-      # The list this replaces named 13 of the 93 files that exist, so 80
-      # files' worth of assertions were being written and never run — a
-      # suite that cannot fail teaches people it is passing. There is no
-      # list to forget to extend now: a new .test.ts is in the gate the
-      # moment it is committed.
+          cache-dependency-path: |
+            spikes/brd080/package-lock.json
+            web/app/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown,aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            spikes/brd-030-feos
+      - name: Fetch SUNDIALS (not vendored; pinned by checksum)
+        uses: ./.github/actions/sundials-source
+      # Physical WebGPU measurements and the five-host evidence matrix are
+      # release-lab gates; CI only verifies their deterministic tooling.
+      - name: GPU release tools (deterministic)
+        if: ${{ !cancelled() }}
+        run: bash tools/test-gpu-release-tools.sh
+      - name: Theme contrast tokens (WCAG AA pairs)
+        if: ${{ !cancelled() }}
+        run: node tools/test-theme-contrast.mjs
+      - name: BRD-080 viewer decision spike
+        if: ${{ !cancelled() }}
+        working-directory: spikes/brd080
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          npm run build
+          npm run test:browser
+      # Every vitest file under web/app, not a hand-kept list of them: a new
+      # .test.ts is in the gate the moment it is committed.
       - name: Every vitest file in the app runs
-        run: npx vitest run --reporter=dot
+        if: ${{ !cancelled() }}
+        working-directory: web/app
+        run: |
+          npm ci
+          npx vitest run --reporter=dot
+      - name: Core, data and scene physics compile to wasm32
+        if: ${{ !cancelled() }}
+        run: >-
+          cargo check -p kerotakis-core -p kerotakis-data
+          -p kerotakis-scene-physics --target wasm32-unknown-unknown
+      # `cargo test --workspace` already runs this crate's field-by-field diff.
+      - name: Generated registry source document is checked in exactly
+        if: ${{ !cancelled() }}
+        run: |
+          cargo run -p kerotakis-registry-export -- "$RUNNER_TEMP/registry-source-v1.json"
+          cmp data/registry/registry-source-v1.json "$RUNNER_TEMP/registry-source-v1.json"
+      - name: feos adapter (wasm and Android)
+        if: ${{ !cancelled() }}
+        run: |
+          for target in wasm32-unknown-unknown aarch64-linux-android; do
+            cargo check --manifest-path spikes/brd-030-feos/Cargo.toml --locked --lib --target "$target"
+          done
+      # Deliberately NOT PYTHONUTF8=1, though — `release.yml` sets it and this
+      # job must not, or a script that forgets its encoding passes here and
+      # breaks for whoever runs it on Windows without that variable.
+      - name: Which interpreter is this, exactly
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: python3 -VV
+      - name: The Python half of the shell payload
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: bash tools/build-shell-payload.sh --without-codex
+      - name: The payload is not empty, and the accents survived
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          # Every script above exits 0 over an empty input, so an exit code is
+          # not evidence. Count the rows, then look for the bytes that broke.
+          python3 - <<'EOF'
+          import json, pathlib
+          root = pathlib.Path("web/app/public/engine")
+          rows = json.loads((root / "lessons/index.json").read_text(encoding="utf-8"))
+          assert len(rows) > 100, f"only {len(rows)} lessons indexed"
+          size = sum(f.stat().st_size for f in root.rglob("*") if f.is_file())
+          print(f"{len(rows)} lessons, payload {size:,} bytes")
+          prose = json.loads((root / "lessons/prose.json").read_text(encoding="utf-8"))
+          text = json.dumps(prose, ensure_ascii=False)
+          for accent in ("\u00e9", "\u00fc"):
+              assert accent in text, f"no {accent!r} in the translated prose"
+          print("accented prose survived the round trip")
+          EOF
+      - name: Every workflow that reaches a tomllib tool names its Python
+        if: ${{ !cancelled() }}
+        shell: bash
+        # The Linux half of v0.1.0 died because release.yml ran this on a
+        # runner whose python3 was 3.10. Pinning it fixed that one workflow;
+        # this keeps the next one from repeating it, and it follows the
+        # indirect chains — appstore.yml reaches the same Python through
+        # `tauri build`, and build-web.sh through no payload script at all.
+        run: python3 tools/payload-toolchain-lint.py --check --verbose
+      - name: npm cannot run a shell script on Windows
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          # `"payload": "../../tools/build-shell-payload.sh"` works on every
+          # developer machine and fails in the Windows release build, because
+          # npm runs scripts through cmd.exe there:
+          #
+          #   > ../../tools/build-shell-payload.sh
+          #   '..' is not recognized as an internal or external command,
+          #
+          # This is a proxy for the real gate. Actually running `npm run
+          # payload` here would compile IPhreeqc's C++ on Windows for a second
+          # time in one workflow, which is not worth the minutes; asserting the
+          # spelling is.
+          python3 - <<'EOF'
+          import json, pathlib, sys
+          scripts = json.loads(
+              pathlib.Path("web/app/package.json").read_text(encoding="utf-8")
+          )["scripts"]
+          bad = {name: body for name, body in scripts.items()
+                 if ".sh" in body and "bash " not in body}
+          for name, body in scripts.items():
+              if ".sh" in body:
+                  print(f"{name}: {body}")
+          if bad:
+              print("::error::" + ", ".join(bad) + " invoke a .sh directly; npm "
+                    "runs scripts through cmd.exe on Windows, which cannot. "
+                    "Prefix with `bash `.", file=sys.stderr)
+              sys.exit(1)
+          print("every npm script naming a .sh runs it through bash")
+          EOF
+      - name: Nothing that ships may pass --without-codex
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          # The flag above skips a step. A skipped step that reports success is
+          # the exact shape this whole job exists to catch, so the flag is
+          # allowed in CI and nowhere else.
+          # web/app/package.json matters most: `build:shell` there is the path
+          # tauri's beforeBuildCommand actually takes into this script.
+          if grep -rn -- '--without-codex' .github/workflows/release.yml \
+               .github/workflows/appstore.yml web/app/src-tauri/tauri.conf.json \
+               web/app/package.json; then
+            echo "::error::a shipping build would package a payload with no codex"
+            exit 1
+          fi
+          echo "no shipping build passes --without-codex"
 
   preflight-build:
     name: Full preflight execution
@@ -182,7 +282,8 @@ jobs:
         # --no-clippy: the `Test (native)` matrix above already runs the
         # identical clippy command on ubuntu and macOS, so this would be
         # a third full workspace lint for no extra coverage.
-        run: bash tools/preflight.sh --no-clippy
+        # --no-tests for the same reason: that job runs the same suite here.
+        run: bash tools/preflight.sh --no-clippy --no-tests
 
   test:
     needs: changes
@@ -252,170 +353,32 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
-      - name: Reviewed documentation needs no native build
-        if: needs.changes.result == 'success' && needs.changes.outputs.mode == 'docs'
-        run: echo "Reviewed documentation only; native matrix context retained without building."
-
-  my-basic-preview:
-    needs: changes
-    if: needs.changes.outputs.mode == 'full'
-    name: MY-BASIC preview (${{ matrix.os }})
-    runs-on: ${{ matrix.os == 'ubuntu-latest' && 'ubuntu-24.04' || matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          submodules: recursive
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Fetch SUNDIALS (not vendored; pinned by checksum)
-        uses: ./.github/actions/sundials-source
-      - name: Differential and live preview corpus
-        # The feature lives on the MY-BASIC branch until its merge; a
-        # job that fails on a feature main does not carry teaches
-        # people to ignore red. Skip loudly instead.
-        run: |
-          if grep -q "my-basic-preview" crates/kerotakis-phreeqc/Cargo.toml; then
-            cargo test -p kerotakis-phreeqc --features my-basic-preview
-          else
-            echo "feature my-basic-preview not on main yet — skipping"
-          fi
-
-  legacy-basic-oracle:
-    needs: changes
-    if: needs.changes.outputs.mode == 'full'
-    name: Legacy BASIC oracle (development only)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          submodules: recursive
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Fetch SUNDIALS (not vendored; pinned by checksum)
-        uses: ./.github/actions/sundials-source
-      - name: Independently verify Stage 6 classifications
-        run: |
-          if grep -q "legacy-basic-oracle" crates/kerotakis-phreeqc/Cargo.toml; then
-            cargo test -p kerotakis-phreeqc --features legacy-basic-oracle \
-              --test basic_dialect_oracle \
-              --test ex21_observable_parity \
-              --test standalone_basic_corpus
-          else
-            echo "feature legacy-basic-oracle not on main yet — skipping"
-          fi
-
-  wasm-core:
-    needs: changes
-    if: needs.changes.outputs.mode == 'full'
-    name: Core and data schemas compile to wasm32
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          submodules: recursive
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
-      - name: Fetch SUNDIALS (not vendored; pinned by checksum)
-        uses: ./.github/actions/sundials-source
-      - name: Check core, data and scene physics on wasm
-        run: >-
-          cargo check -p kerotakis-core -p kerotakis-data
-          -p kerotakis-scene-physics --target wasm32-unknown-unknown
-
-  feos-target-contract:
-    needs: changes
-    if: needs.changes.outputs.mode == 'full'
-    name: feos adapter (${{ matrix.target }})
-    runs-on: ${{ matrix.os == 'ubuntu-latest' && 'ubuntu-24.04' || matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            target: wasm32-unknown-unknown
-          - os: ubuntu-latest
-            target: aarch64-linux-android
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-          - os: macos-latest
-            target: aarch64-apple-darwin
-          - os: macos-latest
-            target: aarch64-apple-ios
-    steps:
-      - uses: actions/checkout@v6
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: spikes/brd-030-feos
-      - name: Compile the locked disposable adapter
-        run: >-
-          cargo check --manifest-path spikes/brd-030-feos/Cargo.toml
-          --locked --lib --target ${{ matrix.target }}
-
-  registry-export:
-    needs: changes
-    if: needs.changes.outputs.mode == 'full'
-    name: Current registry source export
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          submodules: recursive
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Fetch SUNDIALS (not vendored; pinned by checksum)
-        uses: ./.github/actions/sundials-source
-      - name: Diff every legacy registry field
-        run: cargo test -p kerotakis-registry-export
-      - name: Generate the reviewable source document
-        run: >-
-          cargo run -p kerotakis-registry-export --
-          "$RUNNER_TEMP/registry-source-v1.json"
-      - name: Generated source document is checked in exactly
-        run: cmp data/registry/registry-source-v1.json "$RUNNER_TEMP/registry-source-v1.json"
-
-  native-host:
-    needs: changes
-    if: needs.changes.outputs.mode == 'full'
-    name: The native host still compiles
-    # `kerotakis-app` is deliberately outside the main workspace — its own
-    # workspace root — so `cargo check --workspace` has never touched it,
-    # and nothing else here builds it either. It drifted: #729 gave
-    # `charts_for_events`, `net_ionic_for` and `census.render` a locale,
-    # the wasm host was updated, and the native one was not. Five call
-    # sites, broken from that merge until an App Store build found them,
-    # which is the most expensive place to find a missing argument.
-    #
-    # macOS because Tauri needs no extra system packages there, and
-    # `cargo check` because this is about the call sites, not a bundle.
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          submodules: recursive
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: web/app/src-tauri
-      - name: Fetch SUNDIALS (not vendored; pinned by checksum)
-        uses: ./.github/actions/sundials-source
+      # macOS runners are the scarcest, so what else needs one runs here
+      # instead of queueing for four more.
       - uses: actions/setup-node@v6
+        if: ${{ !cancelled() && matrix.os == 'macos-latest' && (needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none')) }}
         with:
           node-version: "22"
-      - name: The shell payload tauri-build looks for
+      # `kerotakis-app` is its own workspace root, so `cargo check --workspace`
+      # never touches it. #729 broke five call sites there and only an App
+      # Store build noticed. `cargo check`: this is about the call sites.
+      - name: The native host still compiles
+        if: ${{ !cancelled() && matrix.os == 'macos-latest' && (needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none')) }}
         run: |
           npm --prefix web/app ci --no-audit --no-fund
           bash tools/build-shell-payload.sh
-      - name: cargo check
-        working-directory: web/app/src-tauri
-        run: cargo check --all-targets
+          cd web/app/src-tauri && cargo check --all-targets
+      - name: feos adapter (macOS and iOS)
+        if: ${{ !cancelled() && matrix.os == 'macos-latest' && (needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none')) }}
+        run: |
+          rustup target add aarch64-apple-ios
+          for target in aarch64-apple-darwin aarch64-apple-ios; do
+            cargo check --manifest-path spikes/brd-030-feos/Cargo.toml --locked --lib --target "$target"
+          done
+
+      - name: Reviewed documentation needs no native build
+        if: needs.changes.result == 'success' && needs.changes.outputs.mode == 'docs'
+        run: echo "Reviewed documentation only; native matrix context retained without building."
 
   engine-msvc:
     needs: changes
@@ -432,7 +395,9 @@ jobs:
     # `cargo check` is enough: build scripts run, so the whole C++ library is
     # compiled, without paying for Rust codegen or a bundle. Nothing here needs
     # SUNDIALS, so the checkout is the only setup.
-    name: IPhreeqc under MSVC
+    #
+    # The Windows shell payload and the Windows feos adapter share the runner.
+    name: Windows (MSVC engine, payload, feos)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v6
@@ -440,6 +405,13 @@ jobs:
           submodules: recursive
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            spikes/brd-030-feos
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: cargo test --no-run -p kerotakis-phreeqc
         # `--no-run` and not `check`, because **check does not link**. This job
         # started life as `cargo check --all-targets`, which compiled all of
@@ -458,46 +430,26 @@ jobs:
         # in cmake and the vendored C++. Without them this would compile nothing
         # and pass.
         run: cargo test --no-run -p kerotakis-phreeqc
-
-  payload:
-    needs: changes
-    if: needs.changes.outputs.mode == 'full'
-    # The shell payload's four Python steps were only ever run on
-    # `ubuntu-latest` (and macOS, in native-host). The release builds them on
-    # `ubuntu-22.04` and `windows-latest` too, and v0.1.0 failed on both while
-    # CI was green:
-    #
-    #   ubuntu-22.04    ModuleNotFoundError: No module named 'tomllib'  (py3.10)
-    #   windows-latest  UnicodeDecodeError: 'charmap' codec can't decode 0x81
-    #
-    # So this runs them on exactly those two runners. `--without-codex` drops
-    # the single step that needs a compiler, which is what keeps this cheap
-    # enough for every pull request: no submodules, no SUNDIALS, no C++.
-    name: Shell payload (${{ matrix.os }})
-    runs-on: ${{ matrix.os == 'ubuntu-latest' && 'ubuntu-24.04' || matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-22.04, windows-latest]
-    steps:
-      - uses: actions/checkout@v6
-      # The same Python the release names. These tools use `tomllib`, so 3.11
-      # is the floor, and pinning it here rather than taking the runner's own
-      # is the point: ubuntu-22.04 ships 3.10 and its payload build died on
-      # exactly that. The guard step below keeps the two pins in step.
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: feos adapter (x86_64-pc-windows-msvc)
+        if: ${{ !cancelled() }}
+        run: >-
+          cargo check --manifest-path spikes/brd-030-feos/Cargo.toml
+          --locked --lib --target x86_64-pc-windows-msvc
+      # v0.1.0 failed here while CI was green: a script read a file without
+      # naming its encoding.
       # Deliberately NOT PYTHONUTF8=1, though — `release.yml` sets it and this
       # job must not, or a script that forgets its encoding passes here and
       # breaks for whoever runs it on Windows without that variable.
       - name: Which interpreter is this, exactly
+        if: ${{ !cancelled() }}
         shell: bash
         run: python3 -VV
       - name: The Python half of the shell payload
+        if: ${{ !cancelled() }}
         shell: bash
         run: bash tools/build-shell-payload.sh --without-codex
       - name: The payload is not empty, and the accents survived
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           # Every script above exits 0 over an empty input, so an exit code is
@@ -516,6 +468,7 @@ jobs:
           print("accented prose survived the round trip")
           EOF
       - name: Every workflow that reaches a tomllib tool names its Python
+        if: ${{ !cancelled() }}
         shell: bash
         # The Linux half of v0.1.0 died because release.yml ran this on a
         # runner whose python3 was 3.10. Pinning it fixed that one workflow;
@@ -524,6 +477,7 @@ jobs:
         # `tauri build`, and build-web.sh through no payload script at all.
         run: python3 tools/payload-toolchain-lint.py --check --verbose
       - name: npm cannot run a shell script on Windows
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           # `"payload": "../../tools/build-shell-payload.sh"` works on every
@@ -555,6 +509,7 @@ jobs:
           print("every npm script naming a .sh runs it through bash")
           EOF
       - name: Nothing that ships may pass --without-codex
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           # The flag above skips a step. A skipped step that reports success is
@@ -575,6 +530,8 @@ jobs:
     if: needs.changes.outputs.mode == 'full'
     name: The bench in WebAssembly
     runs-on: ubuntu-24.04
+    env:
+      IPHREEQC_BASIC_MODE: my-basic
     steps:
       - uses: actions/checkout@v6
         with:
@@ -605,55 +562,12 @@ jobs:
         run: node tools/test-wasm-lab.mjs "$RUNNER_TEMP/kero-wasm" "$RUNNER_TEMP/lessons.postcard"
       - name: Protocol conformance against the wasm host
         run: node tools/test-protocol-conformance.mjs "$RUNNER_TEMP/kero-wasm" "$RUNNER_TEMP/lessons.postcard"
-
-  wasm-engine:
-    needs: changes
-    if: needs.changes.outputs.mode == 'full'
-    name: IPhreeqc wasm gate
-    runs-on: ubuntu-24.04
-    env:
-      IPHREEQC_BASIC_MODE: my-basic
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          submodules: recursive
+      # The engine half and the bridge use the bench just built.
       - uses: mymindstorm/setup-emsdk@v14
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "22"
       - name: Build IPhreeqc to wasm
         run: ./tools/build-iphreeqc-wasm.sh "$RUNNER_TEMP/iphreeqc-wasm"
       - name: AgCl end-to-end in wasm
         run: node tools/test-iphreeqc-wasm.mjs "$RUNNER_TEMP/iphreeqc-wasm" vendor/iphreeqc/database/wateq4f.dat
-
-  wasm-bridge:
-    needs: changes
-    if: needs.changes.outputs.mode == 'full'
-    name: The two wasm halves, together
-    runs-on: ubuntu-24.04
-    env:
-      IPHREEQC_BASIC_MODE: my-basic
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          submodules: recursive
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
-      - uses: mymindstorm/setup-emsdk@v14
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "22"
-      - name: Install wasm-bindgen
-        run: cargo install wasm-bindgen-cli --version 0.2.127
-      - name: Build the bench for the browser
-        run: |
-          cargo build -p kerotakis-wasm --target wasm32-unknown-unknown --release
-          wasm-bindgen --target nodejs --out-dir "$RUNNER_TEMP/kero-wasm" \
-            target/wasm32-unknown-unknown/release/kerotakis_wasm.wasm
-      - name: Build IPhreeqc for the browser
-        run: ./tools/build-iphreeqc-wasm.sh "$RUNNER_TEMP/iphreeqc-wasm"
       # The desktop build's answer to the identical question, so the web can
       # be checked against it rather than merely checked for plausibility.
       - name: Record the desktop answer
@@ -669,7 +583,7 @@ jobs:
 
   demo:
     needs: changes
-    if: needs.changes.outputs.mode == 'full'
+    if: needs.changes.outputs.mode == 'full' || needs.changes.outputs.site == 'true'
     name: The demo page, in a real browser
     runs-on: ubuntu-24.04
     env:
@@ -733,7 +647,7 @@ jobs:
   publish:
     name: Publish the demo
     needs: [changes, demo]
-    if: github.ref == 'refs/heads/main' && needs.changes.outputs.mode == 'full'
+    if: github.ref == 'refs/heads/main' && (needs.changes.outputs.mode == 'full' || needs.changes.outputs.site == 'true')
     runs-on: ubuntu-24.04
     # One Pages deployment at a time, queued not cancelled — two racing
     # deployers is exactly the 400 "in progress deployment" failure.

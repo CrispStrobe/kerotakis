@@ -280,3 +280,27 @@ absent = ["iron(III) hydroxide precipitated"]
 [[case.amount]]
 species = "Fe(OH)3"
 max = 1e-7
+
+[[case]]
+id = "iron-alum-dissolves"
+status = "holds"
+why = "Ammonium iron(III) sulfate is freely soluble and its iron(III) hydrolyses to an acidic solution."
+script = """
+add v1 water 100mL
+add v1 NH4Fe(SO4)2·12H2O 0.6g
+"""
+[[case.amount]]
+species = "NH4Fe(SO4)2·12H2O"
+max = 1e-9
+
+[[case]]
+id = "copper-nitrate-hydrate-dissolves"
+status = "holds"
+why = "Hydrated copper(II) nitrate is a nitrate: it dissolves completely."
+script = """
+add v1 water 100mL
+add v1 Cu(NO3)2·3H2O 1g
+"""
+[[case.amount]]
+species = "Cu(NO3)2·3H2O"
+max = 1e-9
