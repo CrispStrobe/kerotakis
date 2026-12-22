@@ -298,3 +298,60 @@ wait 1h
 [[case.amount]]
 species = "BaSO4"
 min = 0.0213
+
+[[case]]
+id = "barium-chloride-saturated"
+status = "holds"
+why = "Water near room temperature takes up about 36 g of anhydrous barium chloride per 100 g; of 40 g of the dihydrate in 50 mL a good part stays solid."
+script = """
+add v1 water 50mL
+add v1 BaCl2·2H2O 40g
+wait 1h
+"""
+[[case.amount]]
+species = "BaCl2·2H2O"
+min = 0.06
+max = 0.085
+
+[[case]]
+id = "borax-second-portion"
+status = "holds"
+why = "Two portions of borax meet the same limit as one: about 2.8 g of anhydrous salt per 100 g of water near room temperature."
+script = """
+add v1 water 100mL
+add v1 Na2B4O7·10H2O 4g
+wait 10min
+add v1 Na2B4O7·10H2O 4g
+wait 10min
+"""
+[[case.amount]]
+species = "Na2B4O7·10H2O"
+min = 0.004
+max = 0.009
+
+[[case]]
+id = "thiosulfate-small-dose"
+status = "holds"
+why = "Negative control: 20 g of sodium thiosulfate pentahydrate is far below saturation in 100 mL of water and dissolves completely."
+script = """
+add v1 water 100mL
+add v1 Na2S2O3·5H2O 20g
+wait 10min
+"""
+[[case.amount]]
+species = "Na2S2O3·5H2O"
+max = 1e-9
+
+[[case]]
+id = "lithium-sulfate-dissolves"
+status = "holds"
+why = "Lithium salts are soluble: 5 g of lithium sulfate in 100 mL of water gives lithium ions and no solid."
+script = """
+add v1 water 100mL
+add v1 Li2SO4 5g
+wait 10min
+"""
+[[case.amount]]
+species = "Li+"
+min = 0.088
+max = 0.093

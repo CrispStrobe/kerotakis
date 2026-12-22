@@ -4008,8 +4008,9 @@ fn spectator_redox_solid(vessel: &Vessel, species_key: &str) -> bool {
 /// all of it when the solution is already saturated with that curve salt
 /// (`crystallisation::holds_solid`), the undissolvable excess when its own
 /// dissolution chill caps how much goes in
-/// (`crystallisation::dissolvable_moles`), and whatever lies there as lumps
-/// that dissolve over time (`mineral_rate::held_moles`), otherwise none.
+/// (`crystallisation::dissolvable_moles`), whatever lies there as lumps that
+/// dissolve over time (`mineral_rate::held_moles`), and what exceeds a bulk
+/// salt's sourced solubility (`derived::undissolvable_moles`).
 fn held_moles(vessel: &Vessel, p: &Portion) -> f64 {
     if p.phase != Phase::Solid {
         return 0.0;
@@ -4023,6 +4024,8 @@ fn held_moles(vessel: &Vessel, p: &Portion) -> f64 {
             vessel,
             &p.species.0,
         ))
+        .max(derived::undissolvable_moles(vessel, &p.species.0))
+        .min(p.moles.0)
 }
 
 fn partition(vessel: &Vessel) -> Option<Problem> {

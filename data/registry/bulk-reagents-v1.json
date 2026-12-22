@@ -5,6 +5,7 @@
   "iupac-ciaaw-2021": "Molar mass: sum of the IUPAC/CIAAW 2021 standard atomic weights (abridged values) over the formula unit, computed by tools/registry_bulk.py.",
   "crc-97": "CRC Handbook of Chemistry and Physics, 97th ed. (2016), 'Physical Constants of Inorganic Compounds' / 'Physical Constants of Organic Compounds' and 'Aqueous Solubility of Inorganic Compounds at Various Temperatures'.",
   "nbs-1982-via-crc": "D. D. Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11, Suppl. 2 (1982), as reproduced in CRC Handbook 97th ed., 'Standard Thermodynamic Properties of Chemical Substances' (298.15 K, 1 bar).",
+  "seidell-1919": "A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (Van Nostrand, New York, 1919), public domain, https://archive.org/details/2ndsolubilitieso00seiduoft . Temperatures of the single values: docs/constants-checked-20261222.md.",
   "kopp-1865": "Estimate: Kopp's rule (Neumann-Kopp additivity of tabulated atomic heat capacities, H. Kopp, Ann. Chem. Pharm. Suppl. 3 (1864-65) 1, 289), applied at runtime by heat_capacity::kopp_solid_heat_capacity.",
   "chueh-swanson-1973": "Estimate: C. F. Chueh, A. C. Swanson, 'Estimation of liquid heat capacity', Can. J. Chem. Eng. 51 (1973) 596, group contributions CH3 36.82, CH2 30.38, CH 20.92, -COO- 60.67 J/(mol K).",
   "wikipedia-pboh2": "Wikipedia, 'Lead(II) hydroxide' infobox (density 7.41 g/cm3), itself citing the CRC Handbook; secondary quotation.",
@@ -612,7 +613,7 @@
    "decomposition_k": null,
    "flame_colour": "bright yellow",
    "appearance": "colourless to white crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 11.0,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -632,6 +633,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -652,7 +657,7 @@
    "decomposition_k": null,
    "flame_colour": "bright yellow",
    "appearance": "white",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 6.23,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -672,6 +677,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -1079,7 +1088,7 @@
    "decomposition_k": null,
    "flame_colour": "bright yellow",
    "appearance": "colourless to white crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 70.07,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -1103,6 +1112,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -1123,7 +1136,7 @@
    "decomposition_k": null,
    "flame_colour": "bright yellow",
    "appearance": "colourless to white crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 18.1,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -1143,6 +1156,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -1163,7 +1180,7 @@
    "decomposition_k": null,
    "flame_colour": "bright yellow",
    "appearance": "white crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 2.8,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -1183,6 +1200,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -1245,7 +1266,7 @@
    "decomposition_k": null,
    "flame_colour": "bright yellow",
    "appearance": "colourless to white crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 19.4,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -1269,6 +1290,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": [
@@ -1291,7 +1316,7 @@
    "decomposition_k": null,
    "flame_colour": "bright yellow",
    "appearance": "colourless to white crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 46.5,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -1315,6 +1340,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -1986,7 +2015,7 @@
    "decomposition_k": null,
    "flame_colour": "lilac",
    "appearance": "colourless to white crystals",
-   "solubility_g_per_100g_20c": 11.4,
+   "solubility_g_per_100g_20c": 5.9,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -2013,7 +2042,7 @@
     },
     "solubility_20c": {
      "tier": "secondary_quoted",
-     "source": "crc-97"
+     "source": "seidell-1919"
     }
    },
    "database_phases": [
@@ -2036,7 +2065,7 @@
    "decomposition_k": null,
    "flame_colour": "lilac",
    "appearance": "dark purple crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 12.51,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -2060,6 +2089,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -2390,7 +2423,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "pale violet",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 44.15,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -2406,6 +2439,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -2598,7 +2635,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "colourless to white crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 73.4,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -2618,6 +2655,10 @@
     "transitions": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -2785,7 +2826,7 @@
    "decomposition_k": null,
    "flame_colour": "brick red",
    "appearance": "colourless to white crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 129.3,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -2809,6 +2850,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -3024,7 +3069,7 @@
    "decomposition_k": null,
    "flame_colour": "crimson red",
    "appearance": "colourless to white crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 52.9,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -3044,6 +3089,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -3316,7 +3365,7 @@
    "decomposition_k": null,
    "flame_colour": "apple green",
    "appearance": "colourless to white crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 35.7,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -3336,6 +3385,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -3356,7 +3409,7 @@
    "decomposition_k": null,
    "flame_colour": "apple green",
    "appearance": "white",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 3.89,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -3380,6 +3433,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": [
@@ -3485,7 +3542,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "colourless to white crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 69.9,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -3501,6 +3558,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -3610,7 +3671,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "colourless to white crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 57.9,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -3626,6 +3687,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": [
@@ -3648,7 +3713,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "colourless to white crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 115.1,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -3668,6 +3733,10 @@
     "transitions": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": [
@@ -3690,7 +3759,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "white",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 34.7,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -3706,6 +3775,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -3775,7 +3848,7 @@
    "decomposition_k": null,
    "flame_colour": "blue-green",
    "appearance": "blue-green",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 75.6,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -3795,6 +3868,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -3815,7 +3892,7 @@
    "decomposition_k": null,
    "flame_colour": "blue-green",
    "appearance": "deep blue crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 127.4,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -3839,6 +3916,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -3995,7 +4076,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "pale green",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 66.2,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -4011,6 +4092,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -4031,7 +4116,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "yellow-brown powder",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 91.85,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -4051,6 +4136,10 @@
     "transitions": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -4071,7 +4160,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "pale green",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 26.56,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -4087,6 +4176,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": [
@@ -4282,7 +4375,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "green",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 37.9,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -4298,6 +4391,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": [
@@ -4367,7 +4464,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "green",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 64.2,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -4383,6 +4480,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -4403,7 +4504,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "green",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 94.5,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -4423,6 +4524,10 @@
     "transitions": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -4538,7 +4643,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "pink",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 36.21,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -4558,6 +4663,10 @@
     "transitions": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -4578,7 +4687,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "red crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 50.4,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -4598,6 +4707,10 @@
     "transitions": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": [
@@ -4795,7 +4908,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "pink",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 73.9,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -4815,6 +4928,10 @@
     "transitions": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": [
@@ -5180,7 +5297,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "white",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 55.04,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -5200,6 +5317,10 @@
     "transitions": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -5563,7 +5684,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "white",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 9.52,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -5583,6 +5704,10 @@
     "transitions": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []

@@ -1314,6 +1314,14 @@ impl Derived {
             if kerotakis_core::precision::is_bulk(s.key) && !bulk_freely_soluble(s, indexes) {
                 continue;
             }
+            // An element with no registry ion could go into solution and never
+            // be named again; such a salt stays a solid the bench reports.
+            if kerotakis_core::precision::is_bulk(s.key)
+                && derive_contribution(s.formula, indexes)
+                    .is_some_and(|c| c.iter().any(|(element, _)| !bookings.contains_key(element)))
+            {
+                continue;
+            }
             // A species that *is* one of the database's master species
             // carries its oxidation state in its element name: Mn+2 is
             // "Mn(2)", not "Mn". Deriving the element from the formula
@@ -1621,6 +1629,61 @@ fn soluble_by_ion_rules(contribution: &[(String, f64)]) -> Option<bool> {
             .iter()
             .all(|metal| anions.iter().all(|anion| pair_dissolves(metal, anion))),
     )
+}
+
+/// Temperatures at which a bulk row's room-temperature solubility bounds it.
+const ROOM_TEMPERATURE_K: (f64, f64) = (283.15, 308.15);
+
+/// Moles of a bulk salt that its solution has no room for.
+///
+/// A bulk salt without a database phase dissolves by formula, with nothing
+/// in the solver to stop it. Its sourced solubility near 20 °C (g of
+/// anhydrous salt per 100 g water) does, between 10 and 35 °C. Elsewhere
+/// there is no datum and the salt dissolves freely as before. What counts as
+/// already dissolved is the amount of the salt the solution's ions make up,
+/// so a common ion does not lower the bound. A hydrate brings its own water.
+pub(crate) fn undissolvable_moles(vessel: &kerotakis_core::vessel::Vessel, key: &str) -> f64 {
+    let (low, high) = ROOM_TEMPERATURE_K;
+    if !(low..=high).contains(&vessel.temperature.0) || !kerotakis_core::precision::is_bulk(key) {
+        return 0.0;
+    }
+    let (Some(grams), Some(DerivedRole::Dissolves(elements)), Some(data)) = (
+        kerotakis_core::precision::solubility_g_per_100g_20c(key),
+        role(key),
+        species::lookup_key(key),
+    ) else {
+        return 0.0;
+    };
+    let water_molar_mass = kerotakis_core::constants::WATER_MOLAR_MASS_G_PER_MOL;
+    let hydrate_water_g = split_hydrate(data.formula).1 * water_molar_mass;
+    let salt_g = data.molar_mass - hydrate_water_g;
+    let (mut water_g, mut solid) = (0.0, 0.0);
+    let mut dissolved = vec![0.0; elements.len()];
+    for p in &vessel.contents {
+        if p.species.0 == "water" && p.phase == Phase::Liquid {
+            water_g += p.moles.0 * water_molar_mass;
+        } else if p.species.0 == key && p.phase == Phase::Solid {
+            solid += p.moles.0;
+        } else if p.phase == Phase::Aqueous {
+            let Some(DerivedRole::Dissolves(found)) = role(&p.species.0) else {
+                continue;
+            };
+            for (total, (element, per_salt)) in dissolved.iter_mut().zip(elements) {
+                let here = found.iter().find(|(e, _)| e == element);
+                *total += here.map_or(0.0, |(_, n)| n * p.moles.0 / per_salt);
+            }
+        }
+    }
+    let dissolved = dissolved.into_iter().fold(f64::INFINITY, f64::min);
+    let fraction = grams / 100.0;
+    // Dissolving x moles needs (dissolved + x) salt_g <= fraction * water,
+    // and the water grows by x moles of hydrate water.
+    let per_mole = salt_g - fraction * hydrate_water_g;
+    if !dissolved.is_finite() || per_mole <= 0.0 {
+        return 0.0;
+    }
+    let room = ((fraction * water_g - dissolved * salt_g) / per_mole).max(0.0);
+    (solid - room).max(0.0)
 }
 
 /// Whether a bulk reagent row (WS-A) with no database phase may take a
@@ -2838,7 +2901,7 @@ mod tests {
         // Every element any derived role can produce must have a booking ion
         // that exists in the registry.
         let mut elements: Vec<String> = Vec::new();
-        for s in species::REGISTRY {
+        for s in species::all_species() {
             match role(s.key) {
                 Some(DerivedRole::Dissolves(c))
                 | Some(DerivedRole::Mineral { elements: c, .. }) => {
@@ -2851,6 +2914,11 @@ mod tests {
                 _ => {}
             }
         }
+        let missing: Vec<_> = elements
+            .iter()
+            .filter(|el| booking_ion(el).is_none())
+            .collect();
+        assert!(missing.is_empty(), "no booking ion for {missing:?}");
         for el in &elements {
             let ion = booking_ion(el).unwrap_or_else(|| panic!("no booking ion for {el}"));
             assert!(

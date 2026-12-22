@@ -554,6 +554,8 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         | "Ca+2"
         | "Mg+2"
         | "Sr+2"
+        | "Li+"
+        | "F-"
         | "SO4-2"
         | "Cu"
         | "Ag"
@@ -1063,6 +1065,8 @@ pub const COVERED_KEYS: &[&str] = &[
     "SO2",
     "SO4-2",
     "Sr+2",
+    "Li+",
+    "F-",
     "Zn",
     "Zn(OH)2",
     "Zn+2",

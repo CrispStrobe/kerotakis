@@ -4198,6 +4198,10 @@ impl Equilibrator for HonestyEquilibrator {
                 if crate::starch_iodine::covers_solid(vessel, &p.species) {
                     continue;
                 }
+                // Lumps wait for time to pass (`mineral_rate`).
+                if crate::mineral_rate::held_moles(vessel, &p.species.0) >= p.moles.0 {
+                    continue;
+                }
                 if crate::biuret::covers_solid(vessel, &p.species) {
                     continue;
                 }
@@ -4367,6 +4371,10 @@ impl Equilibrator for HonestyEquilibrator {
                     continue;
                 }
                 if crate::starch_iodine::covers_solid(vessel, &p.species) {
+                    continue;
+                }
+                // Lumps wait for time to pass (`mineral_rate`).
+                if crate::mineral_rate::held_moles(vessel, &p.species.0) >= p.moles.0 {
                     continue;
                 }
                 if crate::biuret::covers_solid(vessel, &p.species) {
