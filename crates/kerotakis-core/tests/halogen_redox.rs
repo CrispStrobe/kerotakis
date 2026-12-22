@@ -394,6 +394,11 @@ fn permanganate_and_ascorbic_acid_are_named_not_silent() {
         .find(|p| p.oxidant == "MnO4-" && p.reductant == "DHA/ascorbic_acid")
         .unwrap();
     assert_eq!(pair.status, PairStatus::NoReviewedCouple);
+    // With acid the potential route runs it, so there is nothing to confess.
+    // Sulfuric acid booked the ledger way: anion, no cation.
+    aq(&mut v, "SO4-2", 0.005);
+    v.solute_charge = displacement::solute_charge(&v);
+    assert!(note_keys(&v).is_empty());
 }
 
 #[test]

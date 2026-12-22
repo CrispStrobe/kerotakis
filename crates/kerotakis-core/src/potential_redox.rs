@@ -904,6 +904,18 @@ pub fn covers(oxidant: &str, reductant: &str) -> bool {
     })
 }
 
+/// Pairs that also react without acid on the bench, by a path no route here
+/// writes. Their acid route does not price them once the acid is gone.
+const ALSO_WITHOUT_ACID: &[(&str, &str)] = &[("MnO4-", "ascorbic_acid")];
+
+/// Whether [`covers`] holds in this vessel. Mixing a pair whose acid route
+/// cannot run must still be said, or the beaker stays silently unchanged.
+pub fn covers_here(vessel: &Vessel, oxidant: &str, reductant: &str) -> bool {
+    covers(oxidant, reductant)
+        && (!ALSO_WITHOUT_ACID.contains(&(oxidant, reductant))
+            || reagent_acid(vessel) > crate::OBSERVABLE_MOLES)
+}
+
 fn in_registry(key: &str) -> bool {
     crate::species::lookup_key(key).is_some()
 }
@@ -1054,6 +1066,12 @@ fn acid_available(vessel: &Vessel) -> f64 {
         + crate::strong_reserve::certified_literal_acid_protons(vessel)
 }
 
+/// Acid someone added: what the carbon dioxide of the room makes is not a
+/// reagent.
+fn reagent_acid(vessel: &Vessel) -> f64 {
+    acid_available(vessel) - crate::displacement::room_air_acidity_mol(vessel)
+}
+
 fn spend_acid(vessel: &mut Vessel, n: f64) {
     refresh_charge(vessel);
     let ledger = crate::displacement::unspent_acidity(vessel).min(n);
@@ -1194,7 +1212,7 @@ fn start(vessel: &Vessel, ox: &Couple, red: &Couple) -> Start {
         } else {
             amount(vessel, red.oxidised, PHASES)
         },
-        protons: acid_available(vessel) - crate::displacement::room_air_acidity_mol(vessel),
+        protons: reagent_acid(vessel),
     }
 }
 
