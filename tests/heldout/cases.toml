@@ -938,3 +938,17 @@ text = ["O₂↑"]
 [[case.amount]]
 species = "H2O2"
 max = 0.09
+
+[[case]]
+id = "damp-paper-splits-water-evenly"
+status = "holds"
+why = "Splitting water makes as much acid at one contact as base at the other, so the sheet between them stays near neutral."
+script = """
+new paper_towel
+add v2 water 5mL
+add v2 Na2SO4 0.5g
+electrolyse v2 0.5A 20s
+measure v2 ph
+"""
+text = ["v2 pH meter: 7."]
+absent = ["uncompensated ionic charge"]

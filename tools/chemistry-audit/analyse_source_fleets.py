@@ -99,6 +99,12 @@ def _before_index(record, operator):
                 if row.get("operator", {}).get("op") == operator)
 
 
+def _before(record, operator):
+    """The last bench state recorded before the operator ran."""
+    return next(row["bench"] for row in reversed(record["rows"][:_before_index(record, operator)])
+                if isinstance(row.get("bench"), dict))
+
+
 def _net_gas_export(rows, composition, elements):
     totals = dict.fromkeys(elements, 0.0)
     directions = {"gas_evolved": 1.0, "gas_absorbed": -1.0}
@@ -204,8 +210,7 @@ def _relation(relation, records, composition):
             rows = record["rows"]
             if "before_op" in relation:
                 start = _before_index(record, relation["before_op"])
-                initial = next(row["bench"] for row in reversed(rows[:start])
-                               if isinstance(row.get("bench"), dict))
+                initial = _before(record, relation["before_op"])
             else:
                 start = next(index for index, row in enumerate(rows)
                              if isinstance(row.get("bench"), dict)) + 1

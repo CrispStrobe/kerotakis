@@ -820,6 +820,19 @@ fn run_paper(v: &mut Vessel, amps: f64, seconds: f64) -> Vec<Event> {
     if let Some(violation) = before.check_against(&after, 1e-7, 1e-12).into_iter().next() {
         panic!("{violation}");
     }
+    // What is left between the contacts carries no net charge either.
+    let bulk_charge = |vessel: &Vessel| -> f64 {
+        let charge = |p: &Portion| {
+            let formula = species::lookup(&p.species).map_or("", |d| d.formula);
+            stoich::parse_formula(formula).map_or(0.0, |f| f.charge) * p.moles.0
+        };
+        vessel.contents.iter().map(charge).sum()
+    };
+    let moved = bulk_charge(v) - bulk_charge(&start);
+    assert!(
+        moved.abs() < 1e-10,
+        "{moved} mol of charge left in the bulk"
+    );
     let gained = |key: &str| amount(v, key) + at_contact(v, key) - amount(&start, key);
     let taken = 3.0 * (gained("Fe+3") + gained("Al+3"))
         + 2.0 * (gained("Fe+2") + gained("Cu+2") + gained("Zn+2"))
@@ -833,6 +846,18 @@ fn run_paper(v: &mut Vessel, amps: f64, seconds: f64) -> Vec<Event> {
     );
     assert!((2.0 * evolved(&events, "H2") - charge).abs() < 1e-10);
     events
+}
+
+#[test]
+fn splitting_water_on_paper_leaves_the_bulk_neutral() {
+    for ions in [
+        [("Na+", 1.4), ("SO4-2", 0.7)],
+        [("K+", 1.0), ("NO3-", 1.0)],
+        [("NH4+", 1.0), ("Cl-", 1.0)],
+        [("Mg+2", 0.5), ("NO3-", 1.0)],
+    ] {
+        run_paper(&mut damp(&ions, &[], 7.0), 0.5, 20.0);
+    }
 }
 
 #[test]

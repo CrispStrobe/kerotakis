@@ -515,26 +515,45 @@ fn withdraw_from_contents(vessel: &mut Vessel, key: &str, moles: f64) -> f64 {
     (moles.max(0.0) - remaining).max(0.0)
 }
 
-/// Move spectator cations from the bulk into a local cathode zone so the
-/// bulk aqueous phase stays electroneutral while the local negative
-/// hydroxide film is paired with the cation that migrates toward the
-/// cathode. Alkali-spectator cations are preferred over H+ so a local
-/// alkaline spot does not silently titrate the bulk acid.
-fn move_spectator_cation_to_zone(vessel: &mut Vessel, zone: usize, equivalents: f64) {
+/// Move ions of one sign from the bulk into an electrode zone, so that what
+/// the electrode made there and what it left behind are both electroneutral:
+/// cations follow hydroxide to the cathode, anions follow acid to the anode.
+///
+/// The ion present in the largest amount goes first, as it carries most of the
+/// current. H+ and OH- go last, so that a local spot does not silently titrate
+/// the bulk.
+fn move_counter_ions_to_zone(vessel: &mut Vessel, zone: usize, equivalents: f64, sign: f64) {
+    let mut ions: Vec<(SpeciesId, f64, f64)> = Vec::new();
+    for portion in &vessel.contents {
+        if portion.phase != Phase::Aqueous || ions.iter().any(|(k, ..)| *k == portion.species) {
+            continue;
+        }
+        let Some(charge) = crate::species::lookup(&portion.species)
+            .and_then(|data| crate::stoich::parse_formula(data.formula).ok())
+            .map(|formula| formula.charge * sign)
+            .filter(|charge| *charge > 0.0)
+        else {
+            continue;
+        };
+        let moles = moles_in(vessel, &portion.species.0, Phase::Aqueous);
+        ions.push((portion.species.clone(), charge, moles));
+    }
+    let last = |key: &str| key == "H+" || key == "OH-";
+    ions.sort_by(|a, b| {
+        last(&a.0 .0)
+            .cmp(&last(&b.0 .0))
+            .then((b.1 * b.2).total_cmp(&(a.1 * a.2)))
+            .then(a.0 .0.cmp(&b.0 .0))
+    });
     let mut need = equivalents.max(0.0);
-    for (key, charge) in [("Na+", 1.0), ("K+", 1.0), ("Ca+2", 2.0), ("H+", 1.0)] {
+    for (species, charge, available) in ions {
         if need <= TRACE {
             break;
         }
-        let available = condensed_moles(vessel, key);
-        if available <= TRACE {
-            continue;
-        }
-        let take = (need / charge).min(available);
-        let got = withdraw_from_contents(vessel, key, take);
-        deposit_zone(vessel, zone, key, got, Phase::Aqueous);
+        let got = withdraw_from_contents(vessel, &species.0, (need / charge).min(available));
+        deposit_zone(vessel, zone, &species.0, got, Phase::Aqueous);
         if let Some(z) = vessel.electrode_zones.get_mut(zone) {
-            z.charge_mol += got * charge;
+            z.charge_mol += got * charge * sign;
         }
         need -= got * charge;
     }
@@ -820,6 +839,9 @@ fn run_anode(
             AnodeRoute::Ferrocyanide => {
                 withdraw_from_contents(vessel, "Fe(CN)6-4", taken);
                 book(vessel, "Fe(CN)6-3", taken);
+                if on_paper {
+                    move_counter_ions_to_zone(vessel, anode_zone_index, 3.0 * taken, 1.0);
+                }
                 add_feature(vessel, anode_zone_index, ZoneFeature::FerricyanideOxidised);
                 ("Fe(CN)6-3", taken)
             }
@@ -861,6 +883,7 @@ fn run_anode(
                 emit_gas(vessel, "O2", oxygen, events);
                 add_feature(vessel, anode_zone_index, ZoneFeature::OxygenBubbles);
                 if on_paper {
+                    move_counter_ions_to_zone(vessel, anode_zone_index, taken, -1.0);
                     add_feature(vessel, anode_zone_index, ZoneFeature::Acid);
                 }
                 ("O2", oxygen)
@@ -986,7 +1009,7 @@ pub fn electrolyse_bulk(vessel: &mut Vessel, amps: f64, seconds: f64, events: &m
                 h2_electrons,
                 Phase::Aqueous,
             );
-            move_spectator_cation_to_zone(vessel, cathode_zone_index, h2_electrons);
+            move_counter_ions_to_zone(vessel, cathode_zone_index, h2_electrons, 1.0);
             add_feature(vessel, cathode_zone_index, ZoneFeature::Hydroxide);
             add_feature(vessel, cathode_zone_index, ZoneFeature::HydrogenBubbles);
             reaction(
@@ -1147,7 +1170,7 @@ pub fn electrolyse_paper(vessel: &mut Vessel, amps: f64, seconds: f64, events: &
         if electrons_here > TRACE {
             withdraw_from_contents(vessel, "water", electrons_here);
             deposit_zone(vessel, cathode_zone, "OH-", electrons_here, Phase::Aqueous);
-            move_spectator_cation_to_zone(vessel, cathode_zone, electrons_here);
+            move_counter_ions_to_zone(vessel, cathode_zone, electrons_here, 1.0);
             add_feature(vessel, cathode_zone, ZoneFeature::Hydroxide);
             add_feature(vessel, cathode_zone, ZoneFeature::HydrogenBubbles);
             reaction(
