@@ -786,3 +786,92 @@ fn cathodic_hydroxide_mixes_into_the_beaker_with_time_and_at_once_when_stirred()
         assert!(before.check_against(&after, 1e-7, 1e-12).is_empty());
     }
 }
+
+// ── Damp paper: the same anode at a contact ────────────────────────
+
+/// Damp paper with 5 g of water, ions in mol/kg water.
+fn damp(ions: &[(&str, f64)], solids: &[(&str, f64)], ph: f64) -> Vessel {
+    let mut v = cell(&[], solids, ph);
+    v.label = "paper_towel".into();
+    v.contents.retain(|p| p.phase == Phase::Solid);
+    put(&mut v, "water", 5.0 / 18.015_28, Phase::Liquid);
+    for (key, molal) in ions {
+        put(&mut v, key, molal * 0.005, Phase::Aqueous);
+    }
+    v
+}
+
+fn at_contact(v: &Vessel, key: &str) -> f64 {
+    electrochem::zones(v)
+        .iter()
+        .flat_map(|z| &z.products)
+        .filter(|p| p.species.0 == key)
+        .map(|p| p.moles.0)
+        .sum()
+}
+
+/// Run on paper; atoms, charge and the anode's electrons must balance.
+fn run_paper(v: &mut Vessel, amps: f64, seconds: f64) -> Vec<Event> {
+    let start = v.clone();
+    let before = ledger::ConservedLedger::from_vessel(v);
+    let mut events = Vec::new();
+    electrochem::electrolyse_paper(v, amps, seconds, &mut events);
+    let after = ledger_with_evolved(v, &events);
+    if let Some(violation) = before.check_against(&after, 1e-7, 1e-12).into_iter().next() {
+        panic!("{violation}");
+    }
+    let gained = |key: &str| amount(v, key) + at_contact(v, key) - amount(&start, key);
+    let taken = 3.0 * (gained("Fe+3") + gained("Al+3"))
+        + 2.0 * (gained("Fe+2") + gained("Cu+2") + gained("Zn+2"))
+        + 2.0 * (gained("I2") + gained("Br2") + gained("Cl2"))
+        + gained("Fe(CN)6-3")
+        + 4.0 * evolved(&events, "O2");
+    let charge = passed(amps, seconds);
+    assert!(
+        (taken - charge).abs() < 1e-10,
+        "{taken} of {charge}: {events:#?}"
+    );
+    assert!((2.0 * evolved(&events, "H2") - charge).abs() < 1e-10);
+    events
+}
+
+#[test]
+fn iron_on_paper_dissolves_in_brine_and_is_passive_in_soda() {
+    let mut brine = damp(&[("Na+", 1.0), ("Cl-", 1.0)], &[("Fe", 0.01)], 7.0);
+    let events = run_paper(&mut brine, 0.01, 60.0);
+    assert!((amount(&brine, "Fe+2") - passed(0.01, 60.0) / 2.0).abs() < 1e-12);
+    assert_eq!(evolved(&events, "O2"), 0.0);
+    let mut soda = damp(&[("Na+", 1.0), ("CO3-2", 0.5)], &[("Fe", 0.01)], 11.3);
+    let events = run_paper(&mut soda, 0.01, 60.0);
+    close(amount(&soda, "Fe"), 0.01);
+    assert!((4.0 * evolved(&events, "O2") - passed(0.01, 60.0)).abs() < 1e-12);
+    // Salt in the soda breaks the film, on paper as in a beaker.
+    let ions = [("Na+", 3.0), ("CO3-2", 0.5), ("Cl-", 2.0)];
+    let mut both = damp(&ions, &[("Fe", 0.01)], 11.3);
+    run_paper(&mut both, 0.01, 60.0);
+    assert!(amount(&both, "Fe+2") > 0.0);
+}
+
+#[test]
+fn on_paper_the_easiest_solute_goes_first_and_a_trace_leaves_the_rest_to_water() {
+    // All four reductants, each able to carry this small current.
+    let ions = [
+        ("Na+", 3.9),
+        ("Cl-", 1.0),
+        ("Br-", 1.0),
+        ("I-", 1.0),
+        ("Fe(CN)6-4", 0.225),
+    ];
+    let mut v = damp(&ions, &[], 7.0);
+    run_paper(&mut v, 0.005, 60.0);
+    assert!((at_contact(&v, "Fe(CN)6-3") - passed(0.005, 60.0)).abs() < 1e-9);
+    // Bromide alone, then chloride too dilute for the current.
+    let mut v = damp(&[("K+", 1.0), ("Br-", 1.0)], &[], 7.0);
+    run_paper(&mut v, 0.005, 60.0);
+    assert!((at_contact(&v, "Br2") - passed(0.005, 60.0) / 2.0).abs() < 1e-9);
+    let ions = [("Na+", 0.401), ("SO4-2", 0.2), ("Cl-", 0.001)];
+    let mut v = damp(&ions, &[], 7.0);
+    let events = run_paper(&mut v, 0.01, 60.0);
+    assert!(4.0 * evolved(&events, "O2") > 0.95 * passed(0.01, 60.0));
+    assert!(at_contact(&v, "Cl2") < 0.05 * passed(0.01, 60.0));
+}

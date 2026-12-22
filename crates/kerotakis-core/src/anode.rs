@@ -65,6 +65,29 @@ pub const DIFFUSION_LAYER_BASIS: Basis = Basis::Estimate(
     "0.1 mm, the usual order of magnitude for a gassing or gently convecting beaker electrode",
 );
 
+/// The transport geometry of one anode. The bench asks for a current only, so
+/// every number in it is an estimate.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AnodeGeometry {
+    pub area_m2: f64,
+    pub diffusion_layer_m: f64,
+}
+
+/// An electrode standing in a beaker.
+pub const IMMERSED: AnodeGeometry = AnodeGeometry {
+    area_m2: ELECTRODE_AREA_M2,
+    diffusion_layer_m: DIFFUSION_LAYER_M,
+};
+
+/// A wire, coin or rod pressed on damp paper.
+pub const PAPER_CONTACT: AnodeGeometry = AnodeGeometry {
+    area_m2: 1.0e-4,
+    diffusion_layer_m: 1.0e-4,
+};
+pub const PAPER_CONTACT_BASIS: Basis = Basis::Estimate(
+    "1 cm² of contact and 0.1 mm of soaked paper beneath it to diffuse through; migration in the wick, which brings anions faster, is left out",
+);
+
 /// Least activity an absent product ion is given in the Nernst equation.
 const ION_ACTIVITY_FLOOR: f64 = 1.0e-6;
 pub const ION_ACTIVITY_FLOOR_BASIS: Basis = Basis::Estimate(
@@ -583,6 +606,7 @@ fn partial_currents(
     surface: AnodeSurface,
     candidates: &[Candidate],
     target: f64,
+    geometry: AnodeGeometry,
     oxidised_partner: impl Fn(AnodeRoute) -> f64,
 ) -> Option<Vec<(f64, f64)>> {
     let kg = water_kg(vessel);
@@ -628,7 +652,7 @@ fn partial_currents(
                                 1.0,
                                 solute.diffusivity_m2_per_s,
                                 1000.0 * molal,
-                                DIFFUSION_LAYER_M,
+                                geometry.diffusion_layer_m,
                             )),
                         )
                     }
@@ -715,6 +739,7 @@ pub fn share_current(
     vessel: &Vessel,
     metal: Option<MetalStock>,
     surface: AnodeSurface,
+    geometry: AnodeGeometry,
     amps: f64,
     electrons: f64,
 ) -> AnodeOutcome {
@@ -754,7 +779,7 @@ pub fn share_current(
         transportable: 0.0,
     });
 
-    let target = amps / ELECTRODE_AREA_M2;
+    let target = amps / geometry.area_m2;
     let mut remaining = electrons;
     let mut live: Vec<Candidate> = candidates;
     let mut spent: Vec<Candidate> = Vec::new();
@@ -771,17 +796,18 @@ pub fn share_current(
         let currents = if live.len() == 1 {
             vec![(1.0, f64::INFINITY)]
         } else {
-            partial_currents(vessel, metal, surface, &live, target, partner).unwrap_or_else(|| {
-                debug_assert!(false, "the anode current balance did not solve");
-                live.iter()
-                    .map(|c| {
-                        (
-                            f64::from(u8::from(c.route == AnodeRoute::Water)),
-                            f64::INFINITY,
-                        )
-                    })
-                    .collect()
-            })
+            partial_currents(vessel, metal, surface, &live, target, geometry, partner)
+                .unwrap_or_else(|| {
+                    debug_assert!(false, "the anode current balance did not solve");
+                    live.iter()
+                        .map(|c| {
+                            (
+                                f64::from(u8::from(c.route == AnodeRoute::Water)),
+                                f64::INFINITY,
+                            )
+                        })
+                        .collect()
+                })
         };
         let total: f64 = currents.iter().map(|(current, _)| current).sum();
         let mut step = if live.len() == 1 {
@@ -909,6 +935,7 @@ mod tests {
         let mut all = vec![
             ELECTRODE_AREA_BASIS,
             DIFFUSION_LAYER_BASIS,
+            PAPER_CONTACT_BASIS,
             ION_ACTIVITY_FLOOR_BASIS,
             E0_O2_WATER_BASIS,
         ];

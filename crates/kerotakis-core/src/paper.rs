@@ -811,7 +811,7 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
                 "pressing the positive carbon electrode on the damp paper leaves a blackish-brown iodine impression in the paper, elemental iodine rather than charcoal",
             ));
         }
-        if iron && !dissolved_copper && ferro {
+        if blue && !dissolved_copper && ferro {
             out.push(Phrase::bare(
                 "look.paper-cell-iron-imprint",
                 "the iron dissolved at the positive pole gives a blue hexacyanoferrate colour on the paper towel",

@@ -304,3 +304,44 @@ add v1 Cu(NO3)2·3H2O 1g
 [[case.amount]]
 species = "Cu(NO3)2·3H2O"
 max = 1e-9
+
+[[case]]
+id = "paper-iron-in-salt-water"
+status = "holds"
+why = "On paper soaked in salt water an iron contact dissolves, as an iron nail in the same solution does."
+script = """
+new paper_towel
+add v2 water 5mL
+add v2 NaCl 0.5g
+add v2 iron_nail 1g
+electrolyse v2 0.05A 60s
+"""
+text = ["Fe → Fe²⁺"]
+absent = ["O₂↑", "Cl⁻ →"]
+
+[[case]]
+id = "paper-iron-in-washing-soda"
+status = "holds"
+why = "Chloride-free carbonate keeps iron passive on paper too: oxygen, and no green iron(II) hydroxide."
+script = """
+new paper_towel
+add v2 water 5mL
+add v2 Na2CO3 0.5g
+add v2 iron_nail 1g
+electrolyse v2 0.05A 60s
+"""
+text = ["O₂↑"]
+absent = ["Fe → Fe"]
+
+[[case]]
+id = "paper-carbon-in-sodium-sulfate"
+status = "holds"
+why = "Sulfate is not oxidised: the contact gives oxygen and acid, no halogen."
+script = """
+new paper_towel
+add v2 water 5mL
+add v2 Na2SO4 0.5g
+electrolyse v2 0.05A 60s
+"""
+text = ["O₂↑"]
+absent = ["Cl₂", "I₂", "Br₂"]
