@@ -522,7 +522,7 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
         // The solid has now met the liquid and spent its heat on it.
         vessel.thermal_state.hot_contact = None;
         for (key, n, phase) in &plan.reaction.terms {
-            let id = SpeciesId::new(*key);
+            let id = SpeciesId::new(key);
             let moles = Moles(n.abs() * plan.extent);
             if *n < 0.0 {
                 let mut need = moles.0;
@@ -573,6 +573,7 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     moved
 }
 
+#[allow(clippy::too_many_arguments)]
 const fn vapour_species(
     key: &'static str,
     formula: &'static str,
@@ -670,7 +671,7 @@ mod tests {
         let mut v = Vessel::new(VesselId(0), "tube");
         v.temperature = Kelvin(t);
         for (key, n, phase) in contents {
-            v.deposit(SpeciesId::new(*key), Moles(*n), *phase);
+            v.deposit(SpeciesId::new(key), Moles(*n), *phase);
         }
         v
     }

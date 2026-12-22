@@ -828,7 +828,7 @@ mod tests {
         let mut v = Vessel::new(VesselId(0), "dish");
         v.temperature = Kelvin(ROOM);
         for (key, n) in solutes {
-            v.deposit(SpeciesId::new(*key), Moles(*n), Phase::Aqueous);
+            v.deposit(SpeciesId::new(key), Moles(*n), Phase::Aqueous);
         }
         v
     }
