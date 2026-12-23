@@ -1094,6 +1094,9 @@ mod delta_h_tests {
             assert!(!index.species_delta_h_kj.contains_key("CuNH3+2"));
         }
         let index = DbIndex::parse(crate::databases::minteq_v4());
-        assert!(!index.species_delta_h_kj.contains_key("CuNH3+2"));
+        // minteq.v4's own row is on NH4+; the NBS row that replaces it, on NH3
+        // with its own heat, is the one that must be read.
+        let heat = index.species_delta_h_kj["CuNH3+2"];
+        assert!((heat + 23.4).abs() < 1e-9, "{heat}");
     }
 }

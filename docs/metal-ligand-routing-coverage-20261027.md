@@ -41,7 +41,7 @@ A complex is any `SOLUTION_SPECIES` reaction whose left-hand master elements are
 | Cu | Citrate | citrate | yes | - | Cu(Citrate)-, Cu(Citrate)2-4, Cu2(Citrate)2-2, CuH(Citrate), CuH2(Citrate)+ | - | routes to minteq.v4 | - |
 | Cu | Cyanide | cyanide | yes | - | Cu(Cyanide)2-, Cu(Cyanide)3-2, Cu(Cyanide)4-3 | - | routes to minteq.v4 | - |
 | Cu | Edta | EDTA | yes | - | Cu(Edta)-2, CuH(Edta)-, CuH2(Edta), CuOH(Edta)-3 | - | routes to minteq.v4 | - |
-| Cu | N(-3) | ammine | yes | Cu(NH3)2+2, Cu(NH3)3+2, Cu(NH3)4+2, CuNH3+2 | Cu(NH3)2+2, Cu(NH3)3+2, Cu(NH3)4+2, CuNH3+2 | - | routes to wateq4f | - |
+| Cu | N(-3) | ammine | yes | Cu(NH3)2+2, Cu(NH3)3+2, Cu(NH3)4+2, Cu(NH3)5+2, CuNH3+2 | Cu(NH3)2+2, Cu(NH3)3+2, Cu(NH3)4+2, Cu(NH3)5+2, CuNH3+2 | - | routes to wateq4f | - |
 | Fe | Acetate | acetate | yes | - | Fe(Acetate)+, Fe(Acetate)+2, Fe(Acetate)2+, Fe(Acetate)3 | - | routes to minteq.v4 | - |
 | Fe | Citrate | citrate | yes | - | Fe(Citrate), Fe(Citrate)-, FeH(Citrate), FeH(Citrate)+ | - | routes to minteq.v4 | - |
 | Fe | Cyanide | cyanide | yes | - | Fe(Cyanide)6-3, Fe(Cyanide)6-4, Fe2(Cyanide)6, H2Fe(Cyanide)6-2, HFe(Cyanide)6-3 | - | routes to minteq.v4 | - |

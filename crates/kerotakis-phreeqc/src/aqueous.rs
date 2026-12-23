@@ -582,7 +582,7 @@ fn reference_complex_boundary(vessel: &Vessel, distribution: &[SpeciesDetail]) -
     let complex_note = complexes.then(|| {
         Phrase::new(
             "not-modeled.usbm-reference-complexes",
-            "Copper–ammine / iron–thiocyanate speciation uses public-domain USBM IC 9429 cumulative constants at 25 °C and zero ionic strength, with the selected database's activity corrections. {temperature} Complex-formation enthalpies, rate laws, and complex spectra are not supplied by this data slice; reaction heat and colour are incomplete where those contributions matter.",
+            "Iron–thiocyanate speciation uses public-domain USBM IC 9429 constants and copper–ammonia speciation those of the NBS tables; both hold at 25 °C and zero ionic strength, with the selected database's activity corrections. {temperature} Rate laws and complex spectra are not supplied by this data slice, and the heat of forming these complexes is not charged; reaction heat and colour are incomplete where those contributions matter.",
             vec![("temperature".to_string(), Slot::phrase(temperature_note))],
         )
     });

@@ -17,6 +17,16 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
+**Hydroxide complexes keep their heat, copper ammines get better constants.** The
+databases state many hydroxide complexes and some hydroxides without a reaction
+heat, and PHREEQC reads that as zero, which makes warm lye dissolve far too little:
+0.4 of 1 mmol zinc hydroxide stayed in 2 M potash that had heated itself to 53 °C.
+`hydroxide_heats` fills the gaps from the other routed database, the NBS tables or,
+for divalent metals and silver, an estimate that misses known heats by 26 kJ/mol
+(rms; taking none misses by 153). No 25 °C constant changes. The copper ammines now
+follow the NBS tables, with their heats and a fifth ammonia; the fourth constant was
+half a log unit too low.
+
 **Sulfur dioxide bleaches anthocyanin by its equilibrium.** Any trace of sulfite
 used to bleach all the dye in a beaker for good, and none on paper, by a rule made
 for one test. Now hydrogen sulfite and the red form share the dye by one constant,

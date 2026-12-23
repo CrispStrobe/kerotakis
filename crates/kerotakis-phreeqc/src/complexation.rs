@@ -4,7 +4,8 @@
 //! distribution for arbitrary totals. These are not scenario-specific yields.
 //! See data/thermo/usbm-ic9429-complexes.dat and its provenance review. The
 //! source supplies 25 C constants only: callers must disclose that temperature
-//! derivatives, reaction heat, rates and complex spectra remain unknown.
+//! derivatives, reaction heat, rates and complex spectra remain unknown. The
+//! copper ammines come from the NBS tables instead, which add a heat.
 
 pub const SOURCE_ID: &str = "usbm-ic9429-complexes-25c";
 pub const REFERENCE_TEMPERATURE_K: f64 = 298.15;
@@ -19,6 +20,10 @@ pub const BORROWED: &[u8] = include_bytes!("../../../data/thermo/shipped-complex
 /// hexacyanoferrate(II)/(III) anions and their salts).
 pub const BORROWED_MINTEQ: &[u8] =
     include_bytes!("../../../data/thermo/shipped-complex-borrows-minteq.dat");
+
+/// Copper(II) ammines with their heats, from the NBS tables; replaces the
+/// copper rows of [`EXTENSION`].
+pub const COPPER_AMMINES: &[u8] = include_bytes!("../../../data/thermo/nbs-copper-ammines.dat");
 
 pub const BORROWED_SOURCE_ID: &str = "shipped-complex-borrows";
 
@@ -47,13 +52,22 @@ pub fn native_to_physical(name: &str) -> &str {
 pub fn uses_reference_complexes(name: &str) -> bool {
     matches!(
         native_to_physical(name),
-        "CuNH3+2" | "Cu(NH3)2+2" | "Cu(NH3)3+2" | "Cu(NH3)4+2" | "Fe(SCN)+2" | "Fe(SCN)2+"
+        "CuNH3+2"
+            | "Cu(NH3)2+2"
+            | "Cu(NH3)3+2"
+            | "Cu(NH3)4+2"
+            | "Cu(NH3)5+2"
+            | "Fe(SCN)+2"
+            | "Fe(SCN)2+"
     )
 }
 
 /// Append before the final END; bytes after END are not read by PHREEQC.
 pub fn append_to(database: &[u8]) -> Vec<u8> {
-    insert_before_end(database, &[EXTENSION, BORROWED])
+    insert_before_end(
+        &super::hydroxide_heats::complete(database),
+        &[EXTENSION, COPPER_AMMINES, BORROWED],
+    )
 }
 
 /// The minteq.v4-only borrows (after [`append_to`]).
@@ -114,12 +128,17 @@ mod tests {
     }
 
     #[test]
-    fn extension_precedes_end_and_does_not_claim_temperature_derivatives() {
+    fn extension_precedes_end_and_claims_heats_only_for_the_copper_ammines() {
         for ending in ["END\n", "END", "  END\r\n"] {
             let source = format!("SOLUTION_SPECIES\nH+ = H+\n log_k 0\n{ending}");
             let text = String::from_utf8(append_to(source.as_bytes())).unwrap();
             assert!(text.find("Cu(NH3)4+2").unwrap() < text.rfind("END").unwrap());
-            assert!(!text.contains("delta_h"));
+            assert!(!String::from_utf8_lossy(EXTENSION).contains("delta_h"));
+            let copper = String::from_utf8_lossy(COPPER_AMMINES);
+            assert_eq!(
+                text.matches("delta_h").count(),
+                copper.matches("delta_h").count()
+            );
         }
         assert!(temperature_covered(298.15));
         for t in [298.0, 300.0, f64::NAN, f64::INFINITY] {

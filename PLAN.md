@@ -3326,8 +3326,16 @@ listed for one experiment.
       `egg-white-isopropanol`.
 - [ ] **Organic reactions by functional group** (8). Closes: `iodoform-acetone`,
       `ester-propanol`, `ester-propanol-named`.
-- [ ] **Metal ammines and hydroxo complexes** (6) in the aqueous solve. Closes:
-      `copper-nitrate-ammine`, `zinc-hydroxide-excess-alkali`.
+- [ ] **Metal ammines and hydroxo complexes** (6) in the aqueous solve. The heats
+      (`hydroxide_heats`) and the NBS copper ammines are in. Left:
+      `copper-nitrate-ammine`, where 5 % of the copper stays as hydroxide in
+      1 M ammonia; 0.04 in a log K decides it, less than the constants are known
+      to. Done when a measured solubility of Cu(OH)2 in ammonia settles it.
+- [ ] **Heat of forming complexes.** Dissolved complexes are booked as their metal
+      ion and ligand, so 0.01 mol copper sulfate in ammonia does not warm by the
+      2 °C the NBS heats give. The balance needs the speciation before and after a
+      step, also after pouring. Done when that mixture, and the same poured in the
+      other order, warm by the same amount, and hydroxide heats are not counted twice.
 - [ ] **Oxalate and ascorbate species**: sourced constants as a minteq.v4 extension,
       like malate, with calcium and iron oxalate. Then both leave
       `UNSPECIATED_ACIDS`. Closes: `calcium-oxalate`, `tea-ink-oxalic-acid`.

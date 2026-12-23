@@ -27,6 +27,7 @@ pub mod derived;
 pub mod dissolution_reference;
 pub mod enthalpy;
 pub mod gas_phases;
+pub mod hydroxide_heats;
 mod inventory;
 pub mod ligand_routing;
 mod native_namespace;

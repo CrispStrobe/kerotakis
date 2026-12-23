@@ -366,7 +366,7 @@ max = 0.0002
 
 [[case]]
 id = "zinc-hydroxide-excess-alkali"
-status = "known-gap"
+status = "holds"
 why = "Zinc hydroxide redissolves in 2 M alkali as zincate."
 script = """
 add v1 water 100mL
@@ -675,6 +675,50 @@ max = 1e-05
 [[case.amount]]
 species = "CuO"
 max = 1e-05
+
+[[case]]
+id = "copper-sulfate-more-ammonia"
+status = "holds"
+why = "With half as much ammonia again no hydroxide is left, whatever the copper salt."
+script = """
+add v1 water 100mL
+add v1 CuSO4 0.002mol
+add v1 NH3 0.16mol
+look v1
+"""
+text = ["deep blue"]
+[[case.amount]]
+species = "Cu(OH)2"
+max = 1e-05
+
+[[case]]
+id = "copper-sulfate-scant-ammonia"
+status = "holds"
+why = "A little ammonia only throws the pale blue hydroxide down."
+script = """
+add v1 water 100mL
+add v1 CuSO4 0.002mol
+add v1 NH3 0.003mol
+look v1
+"""
+[[case.amount]]
+species = "Cu(OH)2"
+min = 0.0008
+max = 0.002
+
+[[case]]
+id = "zinc-hydroxide-just-enough-alkali"
+status = "holds"
+why = "With two hydroxides per zinc the white hydroxide stays."
+script = """
+add v1 water 100mL
+add v1 ZnSO4 0.002mol
+add v1 NaOH 0.004mol
+"""
+[[case.amount]]
+species = "Zn(OH)2"
+min = 0.0018
+max = 0.00201
 
 [[case]]
 id = "permanganate-iron-two-chloride-free"

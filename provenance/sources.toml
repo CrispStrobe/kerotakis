@@ -418,6 +418,28 @@ path = "data/thermo/usbm-ic9429-complexes.dat"
 sha256 = "e54c011acc81b1be969073f55eeab1956ef9a9574958fce4a101fb6cd7d2a97c"
 
 [[source]]
+id = "nbs-copper-ammines"
+name = "NBS tables: formation constants and heats of the copper(II) ammines"
+kind = "data"
+lane = "runtime-data"
+decision = "approved"
+licence = "LicenseRef-US-Government-Work"
+origin = "https://doi.org/10.18434/M32124"
+terms = "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications"
+copyright = "National Bureau of Standards; work of the United States Government"
+retrieved = "2026-12-23"
+attribution = "D. D. Wagman et al., The NBS Tables of Chemical Thermodynamic Properties, corrected data file, doi:10.18434/M32124."
+paths = ["data/thermo/nbs-copper-ammines.dat"]
+allowed_outputs = ["embedded-runtime-database", "web-runtime-database"]
+targets = ["native", "web", "ios", "android"]
+reviewer = "Kerotakis chemistry audit; the formation values and the subtraction are stated in the file"
+notes = "Eleven formation values at 298.15 K give five log_k and four delta_h; the fifth complex has no enthalpy in the tables. Data file SHA-256 cb8a8b8b94a287e6e8c82eed8bad2cf9b611d574d1cfd95c8528d318dfef4b44."
+
+[[source.checksum]]
+path = "data/thermo/nbs-copper-ammines.dat"
+sha256 = "6dba795139e6ac1d92e0f27f4eb0df671da1debd89aa94628ce44f28215c8c77"
+
+[[source]]
 id = "sander-2023-hbr-reference"
 name = "Sander 2023 hydrogen bromide dissociative Henry constant and local slope"
 kind = "data"

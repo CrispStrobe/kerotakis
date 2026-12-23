@@ -1312,10 +1312,13 @@ mod tests {
                 "Fe(SCN)2+",
                 "Fe(Thiocyanate)+2",
                 "Fe(Thiocyanate)2+",
-                "Cu(NH3)4+2",
             ] {
                 assert!(species_enthalpy(complex, Phase::Aqueous, db).is_err());
             }
+            // The copper ammine has a stated heat: 4 NH3 taken up, -92.1 kJ.
+            let of = |key: &str| species_enthalpy(key, Phase::Aqueous, db).unwrap();
+            let taken_up = of("Cu(NH3)4+2") - 4.0 * of("NH3");
+            assert!((taken_up + 92.1).abs() < 0.05, "{db}: {taken_up}");
         }
         assert!(species_enthalpy("SCN-", Phase::Aqueous, "pitzer").is_err());
         assert!(species_enthalpy("KSCN", Phase::Aqueous, "pitzer").is_err());
