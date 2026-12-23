@@ -4457,8 +4457,13 @@ impl Equilibrator for HonestyEquilibrator {
                     }
                 }
                 let named = vec![("name".to_string(), Slot::term("species", name))];
-                let (reason, cause) = if species::lookup(&p.species)
-                    .is_some_and(|d| d.dissolves_without_speciation)
+                // The sentence is about water; a melt or a spirit is not it.
+                let in_water = vessel
+                    .contents
+                    .iter()
+                    .any(|q| q.species.0 == "water" && q.phase == Phase::Liquid);
+                let (reason, cause) = if in_water
+                    && species::lookup(&p.species).is_some_and(|d| d.dissolves_without_speciation)
                 {
                     (
                         Phrase::new(
@@ -4629,8 +4634,13 @@ impl Equilibrator for HonestyEquilibrator {
                     }
                 }
                 let named = vec![("name".to_string(), Slot::term("species", name))];
-                let (reason, cause) = if species::lookup(&p.species)
-                    .is_some_and(|d| d.dissolves_without_speciation)
+                // The sentence is about water; a melt or a spirit is not it.
+                let in_water = vessel
+                    .contents
+                    .iter()
+                    .any(|q| q.species.0 == "water" && q.phase == Phase::Liquid);
+                let (reason, cause) = if in_water
+                    && species::lookup(&p.species).is_some_and(|d| d.dissolves_without_speciation)
                 {
                     (
                         Phrase::new(

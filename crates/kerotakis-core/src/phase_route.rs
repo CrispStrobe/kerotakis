@@ -426,12 +426,14 @@ pub(crate) fn refreeze_flame_melts(vessel: &mut Vessel, step: &[Event]) -> Vec<E
 }
 
 /// Whether `ignite` lights this liquid rather than boiling it: the step is
-/// an ignition, the fuel has an autoignition row the vessel is at or above,
-/// and oxygen is to hand (room air over an open dish, or an O2 portion).
+/// an ignition, the liquid is a fuel, no colder than its autoignition
+/// temperature where one is on record, and oxygen is to hand (room air over an
+/// open dish, or an O2 portion).
 fn burns_on_ignition(vessel: &Vessel, key: &str) -> bool {
     vessel.ignition
+        && crate::combustion::is_fuel(key)
         && crate::combustion::gas_autoignition(key)
-            .is_some_and(|row| vessel.temperature.0 >= row.autoignition_k)
+            .is_none_or(|row| vessel.temperature.0 >= row.autoignition_k)
         && crate::combustion::oxygen_fraction(vessel) > 0.0
 }
 

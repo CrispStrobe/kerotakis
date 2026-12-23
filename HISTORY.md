@@ -53,6 +53,13 @@ hydrogen in a litre of air). If even the lower peak passes the burst limit the b
 is certain. Candles and metals, whose speed is unknown, and flames above
 2500 K, whose gases break up, keep a remark.
 
+**A fizzing carbonate stirs its own acid.** The lift of the released gas now drives
+the film at the surface, by the correlation Sepahi et al. (2024) found for
+gas-evolving electrodes. It sets in where the film would hold more carbon dioxide
+than dissolves, so dilute acid is unchanged. Marble in 1.5 and 3 mol/L acid follows a
+published school series (Queensland Studies Authority 2014) within a third for chips of
+3 and 6 mm; the report does not state its chip sizes.
+
 **A solubility curve is no heat of reaction.** The anchored constants had taken the
 slope between two solubilities as the heat, so dissolving potassium dichromate hardly
 cooled the water. The curve is now an analytic expression beside the measured heat.

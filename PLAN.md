@@ -3376,12 +3376,10 @@ form, 100 to 200 °C) and the boil in a rigid closed vessel.
       parameters from a paper that permits it. Done: the NaCl-KCl minimum within
       10 K, pure salts unchanged, latent heat conserved. The licence of each
       thermodynamic database is settled separately from the program's.
-- [ ] **Bubbles at a carbonate surface: check against measurements.** The lift
-      of the gas now stirs the film (`mineral_rate::bubble_transfer`, Sepahi et
-      al. 2024); strong acid is about three times faster, dilute acid unchanged.
-      Not yet compared with a measured series, and mineral tests and variants
-      need a full run. Done: marble in 0.1 to 2 mol/L acid within a factor of
-      two of a published series.
+- [ ] **A solution that sets solid.** 1.5 g soda in 2 mL of cold water that takes
+      up carbon dioxide turns wholly into decahydrate and hydrogen carbonate.
+      PHREEQC books 3 % more crystal water than there is, and the step is refused.
+      Done: the crystals stop at the water present, atoms conserved.
 
 ## Open decisions
 

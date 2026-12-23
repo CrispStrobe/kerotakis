@@ -1451,3 +1451,26 @@ ignite v1
 """
 text = ["BURST"]
 absent = ["MAY survive", "adiabatic upper bound"]
+
+[[case]]
+id = "sulfur-burns-when-lit"
+status = "holds"
+why = "A flame held to sulfur in air lights it; it does not simply boil away."
+script = """
+add v1 S 0.05g
+ignite v1
+"""
+text = ["sulfur dioxide"]
+absent = ["sulfur boiled"]
+
+[[case]]
+id = "sulfur-boils-without-air"
+status = "holds"
+why = "Under a sweep of inert gas there is nothing to burn with, and sulfur boils at 445 °C."
+script = """
+sweep v1 1bar
+add v1 S 0.05g
+heat v1 3kJ on burner
+"""
+text = ["sulfur boiled"]
+absent = ["sulfur dioxide"]
