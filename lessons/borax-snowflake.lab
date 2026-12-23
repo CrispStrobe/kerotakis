@@ -1,7 +1,7 @@
 #@title A borax snowflake: why some things crystallise on cooling and some do not
 #
 #@intro Borax is the reason this experiment is done with borax. Cold water holds
-# almost none of it; boiling water holds eleven times as much. Dissolve all
+# almost none of it; boiling water holds twenty times as much. Dissolve all
 # you can in hot water, let it cool, and the water has to give most of it
 # back — as crystals.
 register lv2
@@ -12,19 +12,19 @@ add v1 water 100mL
 add v1 Na2B4O7 25g
 inspect v1
 
-#@part.2 2. Heat it. Now the same water swallows almost all of it.
+#@part.2 2. Heat it. Now the same water swallows all of it.
 heat v1 25kJ
 inspect v1
 
 #@part.3 3. And cool it right down. What the water can no longer hold comes back
-#    out — 0.096 mol of it, which is most of what dissolved.
+#    out — 0.115 mol of it, which is most of what dissolved.
 cool v1 30kJ
 inspect v1
 
 #@part.4 4. The contrast that makes the point, and the bench draws it sharper than
 #    the numbers alone do. Sugar's solubility also rises with temperature —
 #    200 to 487 g per 100 mL, a bit over double, against borax's 2.5 to
-#    27.4, eleven times. But watch what the two do on the way down: the
+#    53, twenty-one times. But watch what the two do on the way down: the
 #    borax comes OUT, and the sugar syrup goes SUPERSATURATED and stays
 #    dissolved at 1.25 times what the water should hold. That is the same
 #    difference a kitchen sees. A borax snowflake grows overnight on its

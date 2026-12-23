@@ -910,8 +910,9 @@ fn execute_prompt(
             // temperature from heats of formation, or the vapour's limit.
             event,
             Event::DidNotIgnite {
-                reason: kerotakis_core::ops::DidNotIgniteReason::WillNotKeepBurning
-                    | kerotakis_core::ops::DidNotIgniteReason::BelowFlashPoint,
+                reason: kerotakis_core::ops::DidNotIgniteReason::SurfaceOnly
+                    | kerotakis_core::ops::DidNotIgniteReason::BelowFlashPoint
+                    | kerotakis_core::ops::DidNotIgniteReason::VapourTooThin,
                 ..
             }
         )
@@ -1613,6 +1614,18 @@ mod tests {
                 "{id}"
             );
         }
+    }
+
+    #[test]
+    fn only_the_worked_out_refusal_to_ignite_is_curated() {
+        let copper = original_prompt("th-042");
+        let result = execute_prompt(&copper, &mut crate::build_stack()).unwrap();
+        assert_eq!(result.observed, Disposition::Curated);
+        // Salt does not burn either, but no table says so.
+        let mut salt = copper;
+        salt.script[0] = "add v1 NaCl 1g".into();
+        let result = execute_prompt(&salt, &mut crate::build_stack()).unwrap();
+        assert_ne!(result.observed, Disposition::Curated);
     }
 
     #[test]

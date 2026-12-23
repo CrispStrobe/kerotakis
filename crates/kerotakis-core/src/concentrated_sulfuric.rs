@@ -177,6 +177,18 @@ pub struct OxidisingAcid {
     pub source: &'static str,
 }
 
+/// Weakest solution of an oxidising acid that attacks a metal within a
+/// lesson, mol/L of the acid.
+///
+/// The potentials alone would let 0.01 mol/L nitric acid dissolve copper, and
+/// then the copper plated out of a copper nitrate solution was eaten again by
+/// the acid the same electrolysis makes at the anode. Copper's attack by
+/// nitric acid is autocatalytic through nitrous acid and is not seen at such
+/// dilution; bench "dilute" nitric acid is 1 mol/L and more. This is an
+/// editorial floor on a rate this bench does not model, not a constant of
+/// the reaction.
+pub const AQUEOUS_ATTACK_MOLAR: f64 = 0.1;
+
 const TEXTBOOK: &str = "Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., §15.2.5 (sulfuric acid) and §11.3.7 (nitric acid); Holleman-Wiberg, Inorganic Chemistry, 101st ed.";
 
 pub const OXIDISING_ACIDS: &[OxidisingAcid] = &[
@@ -891,6 +903,14 @@ fn oxidation_extent(vessel: &Vessel, row: &AcidOxidation) -> f64 {
         .min(acid_amount(vessel, row.acid) / row.acid_per);
     if row.water_in > 0.0 {
         x = x.min(phase_moles(vessel, "water", &[Phase::Liquid]) / row.water_in);
+    }
+    if row.acid.medium == Medium::Aqueous {
+        // The attack dies out once the acid is spent down to the floor.
+        let litres = phase_moles(vessel, "water", &[Phase::Liquid])
+            * crate::constants::WATER_MOLAR_MASS_G_PER_MOL
+            / 1000.0;
+        let above = acid_amount(vessel, row.acid) - AQUEOUS_ATTACK_MOLAR * litres;
+        x = x.min(above.max(0.0) / row.acid_per);
     }
     if let Medium::Concentrated { .. } = row.acid.medium {
         let made = row

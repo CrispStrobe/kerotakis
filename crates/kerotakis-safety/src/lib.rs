@@ -706,10 +706,9 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         | "diamond"
         // Ammonium chloride and sodium sulfate are the school shelf's
         // neutral-to-mildly-acidic salts: no NOAA reactive group of their
-        // own. Ammonium salts DO liberate ammonia with a strong base and
-        // chloramines with bleach; neither rule is in the matrix yet, so
-        // neither is claimed here rather than approximated by filing them
-        // under `AmmoniaAmines`, whose rules describe ammonia itself.
+        // own. With bleach or a strong base an ammonium salt does have a
+        // hazard; those two rules ask [`is_ammonium`], so the salts are not
+        // filed under `AmmoniaAmines`, whose rules describe ammonia itself.
         | "NH4Cl"
         | "NH4+"
         // Ammonium sulfate (sweep-D, 2026-12-02): the same ammonium salt
@@ -1258,7 +1257,11 @@ pub fn rule_metadata() -> Vec<RuleMetadata> {
             rule: inc.rule,
             final_screen: inc.final_screen,
         })
-        .chain([WATER_REACTIVE_SLAKING, LIQUID_NITROGEN_HANDLING])
+        .chain([
+            WATER_REACTIVE_SLAKING,
+            LIQUID_NITROGEN_HANDLING,
+            AMMONIUM_BASE,
+        ])
         .collect()
 }
 
@@ -1525,9 +1528,32 @@ pub fn assess_exposures<'a>(
         }
     }
 
+    let ammonia = present
+        .iter()
+        .any(|p| p.groups.contains(&ReactiveGroup::AmmoniaAmines));
     for (index, a) in present.iter().enumerate() {
         for b in present.iter().skip(index + 1) {
+            if frees_ammonia(a, b) || frees_ammonia(b, a) {
+                push_unique(
+                    &mut findings,
+                    ExposureFinding {
+                        severity: Severity::Caution,
+                        rule: AMMONIUM_BASE.rule.to_string(),
+                        hazard: "a strong base drives ammonia gas out of an ammonium salt".to_string(),
+                        real_world: "Ammonia stings the eyes and the airways and makes you cough. In a school lab this is done with very small amounts, in a fume hood or by an open window, and the gas is only ever fanned towards the nose.".to_string(),
+                        species: [a.key.to_string(), b.key.to_string()],
+                        locations: [a.location.to_string(), b.location.to_string()],
+                    },
+                );
+            }
             for inc in INCOMPATIBLE {
+                // Ammonia solution holds ammonium too; one finding is enough.
+                let bleached_ammonium = |a: &PresentSpecies, b: &PresentSpecies| {
+                    inc.rule == BLEACH_AMMONIA
+                        && !ammonia
+                        && a.groups.contains(&ReactiveGroup::OxidizerHypochlorite)
+                        && is_ammonium(b.key)
+                };
                 // Within one vessel the solved pH says whether a weak acid
                 // has made hydrogen fluoride; the final screen reports it.
                 if inc.rule == WEAK_ACID_FLUORIDE
@@ -1538,6 +1564,8 @@ pub fn assess_exposures<'a>(
                 }
                 if a.groups.contains(&inc.a) && b.groups.contains(&inc.b)
                     || a.groups.contains(&inc.b) && b.groups.contains(&inc.a)
+                    || bleached_ammonium(a, b)
+                    || bleached_ammonium(b, a)
                 {
                     push_unique(
                         &mut findings,
@@ -1573,6 +1601,34 @@ fn push_unique(findings: &mut Vec<ExposureFinding>, finding: ExposureFinding) {
     if !duplicate {
         findings.push(finding);
     }
+}
+
+const BLEACH_AMMONIA: &str = "bleach-ammonia-chloramine";
+/// Ammonium in any bottle: an alkaline bleach frees ammonia from it, and
+/// from there on it is the bleach-and-ammonia accident.
+fn is_ammonium(key: &str) -> bool {
+    key.starts_with("NH4") || key.starts_with("(NH4)")
+}
+
+const AMMONIUM_BASE: RuleMetadata = RuleMetadata {
+    rule: "ammonium-strong-base-ammonia",
+    final_screen: FinalScreen::Exempt(
+        "every ammonia solution holds ammonium and hydroxide: only the bottles tell this mixing from a solution at rest",
+    ),
+};
+/// Is this a strong base out of a bottle, not the hydroxide any alkaline
+/// solution holds?
+fn is_bottled_base(p: &PresentSpecies) -> bool {
+    p.groups.contains(&ReactiveGroup::BaseStrong)
+        && p.key != "OH-"
+        && p.key != kerotakis_core::species::BASE_EQUIVALENTS
+}
+/// A strong base takes the proton off ammonium and ammonia leaves. One of
+/// the two must come out of its bottle; the other may already be dissolved.
+fn frees_ammonia(base: &PresentSpecies, salt: &PresentSpecies) -> bool {
+    base.groups.contains(&ReactiveGroup::BaseStrong)
+        && is_ammonium(salt.key)
+        && (is_bottled_base(base) || salt.key != "NH4+")
 }
 
 const WEAK_ACID_FLUORIDE: &str = "weak-acid-fluoride-hf";
@@ -2564,6 +2620,11 @@ mod tests {
     fn rule_ids_are_stable_contract_surface() {
         let cases: &[(&[&str], &str)] = &[
             (&["NaOCl", "NH3"], "bleach-ammonia-chloramine"),
+            (&["NaOCl", "NH4NO3"], "bleach-ammonia-chloramine"),
+            (&["(NH4)2SO4", "ClO-"], "bleach-ammonia-chloramine"),
+            (&["NaOH", "NH4Cl"], "ammonium-strong-base-ammonia"),
+            (&["Ca(OH)2", "NH4+"], "ammonium-strong-base-ammonia"),
+            (&["(NH4)2SO4", "OH-"], "ammonium-strong-base-ammonia"),
             (&["NaOCl", "HCl"], "bleach-acid-chlorine"),
             (&["KMnO4", "ethanol"], "oxidizer-flammable-liquid"),
             (&["HCl", "Mg"], "acid-metal-hydrogen"),

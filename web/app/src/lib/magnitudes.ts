@@ -537,7 +537,8 @@ export type DidNotIgniteReason =
   | "no_oxygen"
   | "below_autoignition"
   | "below_flash_point"
-  | "will_not_keep_burning"
+  | "vapour_too_thin"
+  | "surface_only"
   | "not_modelled";
 
 /**
@@ -1626,7 +1627,7 @@ export function autoignitionApproach(
  *   warm fuel giving off vapour; a smothered one is not warm and an
  *   unmodelled one is not known.
  *
- * That leaves `below_autoignition` and `below_flash_point`, where the wisp is a function of the
+ * That leaves `below_autoignition`, `below_flash_point` and `vapour_too_thin`, where the wisp is a function of the
  * fuel moles on a log ramp — a milligram of wax and a block of it are
  * not the same non-event — and is thinned by the gap, because something
  * 400 K short of catching is not visibly doing anything and something
@@ -1639,7 +1640,7 @@ export function unlitSmoke(
 ): { draw: boolean; wisp: number } {
   const moles = Number.isFinite(fuelMoles) ? Math.max(0, fuelMoles) : 0;
   const gap = Number.isFinite(gapK) ? Math.max(0, gapK) : 0;
-  const tooCool = reason === "below_autoignition" || reason === "below_flash_point";
+  const tooCool = ["below_autoignition", "below_flash_point", "vapour_too_thin"].includes(reason);
   if (!tooCool || moles <= 0) return { draw: false, wisp: 0 };
   // A milligram is barely there and a mole is a full wisp; below a
   // microgram-scale amount there is nothing to see and the ramp floors.

@@ -898,10 +898,8 @@ pub const PROTONATION_SPLITS: &[(&str, &[(&str, &str)])] = &[
     // Unlike hypochlorite, no spelling is borrowed here: `H3BO3` and
     // `H2BO3-` are the names both routed databases that carry the couple
     // already use, and they are the registry's keys unchanged. pitzer
-    // spells the same element `B(OH)3`/`B(OH)4-`, so neither column exists
-    // on the brine route — which the all-or-nothing rule in the readback
-    // handles by falling back to the single booking ion, exactly as it
-    // does for pitzer's missing nitrogen.
+    // spells the same pair `B(OH)3`/`B(OH)4-`; `OTHER_SPELLINGS` below
+    // carries that, so the brine route reports the same split.
     ("B", &[("H3BO3", "H3BO3"), ("H2BO3-", "H2BO3-")]),
     // Chromium(VI) (2026-11-26): chromate, hydrogen chromate and the
     // dimer, all minteq.v4's own species (`CrO4-2 + H+ = HCrO4-` log K
@@ -1748,20 +1746,21 @@ fn soluble_by_ion_rules(contribution: &[(String, f64)]) -> Option<bool> {
     )
 }
 
-/// Temperatures at which a bulk row's room-temperature solubility bounds it.
-const ROOM_TEMPERATURE_K: (f64, f64) = (283.15, 308.15);
+/// Up to here a bulk row's room-temperature solubility bounds it.
+const WARMEST_ROOM_K: f64 = 308.15;
 
 /// Moles of a bulk salt that its solution has no room for.
 ///
 /// A bulk salt without a database phase dissolves by formula, with nothing
 /// in the solver to stop it. Its sourced solubility near 20 °C (g of
-/// anhydrous salt per 100 g water) does, between 10 and 35 °C. Elsewhere
-/// there is no datum and the salt dissolves freely as before. What counts as
+/// anhydrous salt per 100 g water) does, up to 35 °C. Hotter there is no
+/// datum and the salt dissolves freely. Colder the same figure stands: a salt
+/// that chills its water holds less there, never more, and letting go of the
+/// bound sent such salts to -40 °C. What counts as
 /// already dissolved is the amount of the salt the solution's ions make up,
 /// so a common ion does not lower the bound. A hydrate brings its own water.
 pub(crate) fn undissolvable_moles(vessel: &kerotakis_core::vessel::Vessel, key: &str) -> f64 {
-    let (low, high) = ROOM_TEMPERATURE_K;
-    if !(low..=high).contains(&vessel.temperature.0) || !kerotakis_core::precision::is_bulk(key) {
+    if vessel.temperature.0 > WARMEST_ROOM_K || !kerotakis_core::precision::is_bulk(key) {
         return 0.0;
     }
     let (Some(grams), Some(DerivedRole::Dissolves(elements)), Some(data)) = (
@@ -1782,7 +1781,14 @@ pub(crate) fn undissolvable_moles(vessel: &kerotakis_core::vessel::Vessel, key: 
         } else if p.species.0 == key && p.phase == Phase::Solid {
             solid += p.moles.0;
         } else if p.phase == Phase::Aqueous {
-            let Some(DerivedRole::Dissolves(found)) = role(&p.species.0) else {
+            // Dissolved boric acid is booked under the key of its solid.
+            let Some(
+                DerivedRole::Dissolves(found)
+                | DerivedRole::Mineral {
+                    elements: found, ..
+                },
+            ) = role(&p.species.0)
+            else {
                 continue;
             };
             for (total, (element, per_salt)) in dissolved.iter_mut().zip(elements) {
@@ -1801,6 +1807,43 @@ pub(crate) fn undissolvable_moles(vessel: &kerotakis_core::vessel::Vessel, key: 
     }
     let room = ((fraction * water_g - dissolved * salt_g) / per_mole).max(0.0);
     (solid - room).max(0.0)
+}
+
+/// Saturated molality (20 °C) past which a routed database's solubility
+/// product is not used for a salt whose solubility has been reviewed.
+///
+/// The Davies activity expression of the wateq4f and minteq.v4 routes is good
+/// to an ionic strength of about 0.5 mol/kg. A saturated potassium dichromate
+/// solution stands well past that and the solubility product let 26 g into
+/// 100 mL at 25 °C, where 15 g goes in.
+const DAVIES_SATURATION_MOLAL: f64 = 0.25;
+
+/// A curated solid whose reviewed solubility, not the routed database, says
+/// how much gets into solution (`solve::saturation_moves`). What that ledger
+/// left on the bottom is not the aqueous engine's to dissolve.
+///
+/// It is a very soluble salt whose only phase stands on a route without a
+/// brine model ([`DAVIES_SATURATION_MOLAL`]).
+pub(crate) fn bounded_by_saturation_ledger(key: &str) -> bool {
+    if kerotakis_core::precision::is_bulk(key) {
+        return false;
+    }
+    let Some(data) = species::lookup_key(key) else {
+        return false;
+    };
+    let Some(solubility) = data.aqueous_solubility_g_per_100_ml else {
+        return false;
+    };
+    if data.standard_phase != Phase::Solid {
+        return false;
+    }
+    match role(key) {
+        Some(DerivedRole::Mineral { phase, .. }) => {
+            solubility * 10.0 / data.molar_mass > DAVIES_SATURATION_MOLAL
+                && !index_for("pitzer").phases.contains_key(phase.as_str())
+        }
+        _ => false,
+    }
 }
 
 /// Whether a bulk reagent row (WS-A) with no database phase may take a
@@ -3155,19 +3198,19 @@ mod tests {
     /// 703 with two sulfites, boric acid and fresh iron(II) carbonate.
     /// Thermonatrite joins pitzer and is then in all three. 705 with the
     /// crystals of ammonium chloride and sulfate on pitzer, 706 with ammonium
-    /// hydrogencarbonate on the other two.
+    /// hydrogencarbonate on the other two, 707 with calcium sulfite without water.
     #[test]
     fn phase_coverage_reports_how_little_the_datasets_share() {
         let c = phase_coverage();
-        assert_eq!(c.total, 706, "distinct minerals across all three datasets");
+        assert_eq!(c.total, 707, "distinct minerals across all three datasets");
         assert_eq!(c.shared, 23, "minerals every dataset defines");
         assert_eq!(
             c.per_database,
-            vec![("wateq4f", 299), ("minteq.v4", 568), ("pitzer", 68)]
+            vec![("wateq4f", 299), ("minteq.v4", 569), ("pitzer", 68)]
         );
         // Gases are excluded, and one of them would otherwise land in the
         // shared count: all three datasets define CO2(g). Counting phases
-        // rather than minerals reads as 23 of 711, which overstates both
+        // rather than minerals reads as 23 of 712, which overstates both
         // the agreement and the shelf it is agreement about.
         let idx: Vec<_> = DB_TAGS.iter().map(|t| index_for(t)).collect();
         let mut every: BTreeSet<&str> = BTreeSet::new();
@@ -3181,8 +3224,9 @@ mod tests {
         // hexacyanoferrate slice adds seven precipitates (709 -> 716), the
         // oxalate slice nine (716 -> 725); two sulfites, boric acid and
         // fresh iron(II) carbonate follow (725 -> 729), and
-        // the two ammonium salts (729 -> 731), then the hydrogencarbonate (732).
-        assert_eq!(every.len(), 732, "phases, gases included");
+        // the two ammonium salts (729 -> 731), then the hydrogencarbonate (732)
+        // and calcium sulfite without water (733).
+        assert_eq!(every.len(), 733, "phases, gases included");
         assert_eq!(every.iter().filter(|n| n.ends_with("(g)")).count(), 26);
         assert!(
             idx.iter().all(|i| i.has_phase("CO2(g)")),

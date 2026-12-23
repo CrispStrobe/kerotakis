@@ -1172,7 +1172,15 @@ impl Equilibrator for MixingEquilibrator {
                     portion.phase == Phase::Solid
                         && crate::kinetics::is_solution_catalyst(&portion.species)
                 })
-                .map(|portion| (portion.species.clone(), portion.moles))
+                .map(|portion| {
+                    let moles = crate::crystallisation::certainly_dissolvable_moles(
+                        vessel,
+                        &portion.species.0,
+                        portion.moles.0,
+                    );
+                    (portion.species.clone(), Moles(moles))
+                })
+                .filter(|(_, moles)| moles.0 > 0.0)
                 .collect::<Vec<_>>();
             for (species, moles) in dissolved {
                 vessel.withdraw_phase(&species, moles, Phase::Solid);
@@ -1313,13 +1321,21 @@ impl Equilibrator for MixingEquilibrator {
                 portion.phase == Phase::Solid
                     && crate::kinetics::is_solution_catalyst(&portion.species)
             }) {
+                let moles = crate::crystallisation::certainly_dissolvable_moles(
+                    vessel,
+                    &portion.species.0,
+                    portion.moles.0,
+                );
+                if moles <= 0.0 {
+                    continue;
+                }
                 delta = delta
-                    .with_moles(portion.species.clone(), Phase::Solid, -portion.moles.0)
-                    .with_moles(portion.species.clone(), Phase::Aqueous, portion.moles.0);
+                    .with_moles(portion.species.clone(), Phase::Solid, -moles)
+                    .with_moles(portion.species.clone(), Phase::Aqueous, moles);
                 events.push(Event::Dissolved {
                     vessel: vessel.id,
                     species: portion.species.clone(),
-                    moles: portion.moles,
+                    moles: Moles(moles),
                 });
             }
         }
@@ -1409,6 +1425,14 @@ impl Equilibrator for MixingEquilibrator {
         Ok((delta, events))
     }
 }
+
+/// Times saturation past which a solution crystallises in an ordinary
+/// beaker without a seed. An editorial bound, not a nucleation rate: hot
+/// sugar syrup cooled to room temperature stays below it (2.4) and waits
+/// for its string, while borax or benzoic acid cooled from the boil is far
+/// above it and comes out by itself, as it does in every kitchen and
+/// school laboratory.
+const UNSEEDED_LIMIT: f64 = 3.0;
 
 /// KID-7: which way a saturated solute is moving, and whether it is stuck.
 #[derive(Debug, Clone, PartialEq)]
@@ -1572,6 +1596,65 @@ pub fn unavailable_crystallisations(vessel: &Vessel) -> Vec<UnavailableCrystalli
         .collect()
 }
 
+/// Reviewed solubility, mol/L, above which what a salt of a metal and an
+/// oxyanion has already put into solution is counted against its capacity.
+const OXYSALT_LEDGER_MOLAR: f64 = 0.25;
+
+/// How much of a salt such as `K2Cr2O7` or `KMnO4` stands dissolved as its
+/// ions: the scarcer of its cation and of the central element of its anion,
+/// each per formula unit. The anion's element is counted in every dissolved
+/// oxyanion that holds it in the salt's own oxidation state, because the
+/// solution turns part of a dichromate into chromate and hydrogen chromate
+/// and that part still came from the salt. `None` where the formula is not
+/// one metal, one other element and oxygen, or where neither is dissolved.
+fn dissolved_oxysalt_moles(vessel: &Vessel, salt: &crate::stoich::Formula) -> Option<f64> {
+    if salt.charge != 0.0 || salt.counts.len() != 3 || !salt.counts.contains_key("O") {
+        return None;
+    }
+    let dissolved: Vec<(crate::stoich::Formula, f64)> = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.moles.0 > 0.0)
+        .filter_map(|p| {
+            let data = species::lookup(&p.species)?;
+            let ion = crate::stoich::parse_formula(data.formula).ok()?;
+            (ion.charge != 0.0).then_some((ion, p.moles.0))
+        })
+        .collect();
+    let (cation, charge) = salt.counts.keys().filter(|el| *el != "O").find_map(|el| {
+        dissolved
+            .iter()
+            .find(|(ion, _)| {
+                ion.charge > 0.0 && ion.counts.len() == 1 && ion.counts.get(el) == Some(&1.0)
+            })
+            .map(|(ion, _)| (el.clone(), ion.charge))
+    })?;
+    let central = salt
+        .counts
+        .keys()
+        .find(|el| *el != "O" && **el != cation)?
+        .clone();
+    let state = (2.0 * salt.counts["O"] - charge * salt.counts[&cation]) / salt.counts[&central];
+    let of =
+        |formula: &crate::stoich::Formula, el: &str| formula.counts.get(el).copied().unwrap_or(0.0);
+    let metal: f64 = dissolved
+        .iter()
+        .filter(|(ion, _)| ion.counts.len() == 1)
+        .map(|(ion, n)| of(ion, &cation) * n)
+        .sum();
+    let anion: f64 = dissolved
+        .iter()
+        .filter(|(ion, _)| {
+            let n = of(ion, &central);
+            n > 0.0
+                && of(ion, "O") > 0.0
+                && ((ion.charge + 2.0 * of(ion, "O") - of(ion, "H")) / n - state).abs() < 1e-9
+        })
+        .map(|(ion, n)| of(ion, &central) * n)
+        .sum();
+    (anion > 0.0).then(|| (metal / salt.counts[&cation]).min(anion / salt.counts[&central]))
+}
+
 /// The pure-water saturation point, re-read as a solubility product and
 /// answered in the solution the beaker actually holds.
 ///
@@ -1615,6 +1698,14 @@ fn common_ion_capacity(
         return None;
     }
     let parsed = crate::stoich::parse_formula(formula).ok()?;
+    if let Some(dissolved) = dissolved_oxysalt_moles(vessel, &parsed) {
+        // Only for a concentrated solution, where the salt's own ions are
+        // the bulk of what is dissolved. The sparingly soluble oxysalts are
+        // the aqueous engine's, by their solubility products.
+        if pure_water_moles / litres > OXYSALT_LEDGER_MOLAR {
+            return Some((pure_water_moles - dissolved).max(0.0));
+        }
+    }
     if parsed.charge != 0.0 || parsed.counts.len() != 2 {
         return None;
     }
@@ -1810,8 +1901,9 @@ pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
         if aqueous > capacity + 1e-12 {
             // A seed is a crystal of the same solute already in the vessel.
             // Without one the solution stays where it is and says so; with
-            // one it grows, which is the whole of rock candy.
-            if solid > 1e-12 {
+            // one it grows, which is the whole of rock candy. Far enough
+            // past its limit it needs no crystal: dust and glass will do.
+            if solid > 1e-12 || aqueous > UNSEEDED_LIMIT * capacity {
                 out.push(SaturationMove::Crystallise(
                     portion.species.clone(),
                     Moles(aqueous - capacity),
@@ -1825,7 +1917,13 @@ pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
             }
             continue;
         }
-        let dissolves = solid.min((capacity - aqueous).max(0.0));
+        let mut dissolves = solid.min((capacity - aqueous).max(0.0));
+        // What the salt's own chill would push out again never goes in.
+        if let Some(room) = curve.and_then(|curve| {
+            crate::crystallisation::dissolvable_moles_chilled(vessel, curve.salt, solid)
+        }) {
+            dissolves = dissolves.min(room);
+        }
         if dissolves > 1e-15 {
             out.push(SaturationMove::Dissolve(
                 portion.species.clone(),

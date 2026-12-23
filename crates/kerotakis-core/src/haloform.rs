@@ -18,7 +18,7 @@
 //!
 //! WHAT IS CLAIMED: the qualitative outcome and a limiting-reagent
 //! stoichiometry. WHAT IS NOT: no rate, no reaction heat and no yield; the
-//! onset is an editorial warm-water-bath threshold; the hypoiodite
+//! onset is an editorial threshold per row; the hypoiodite
 //! intermediate is not booked; the formate from ethanol is held as molecular
 //! formic acid (the lab has no formate ion), and the solid's solubility is not
 //! modelled. Every firing says so through a typed `NotYetModeled` event.
@@ -185,7 +185,7 @@ fn boundary_note(vessel: &Vessel) -> Event {
         NotModelledCause::ModelBoundary,
         Phrase::bare(
             "not-modeled.haloform-qualitative",
-            "this iodoform test is a qualitative curated route, not calibrated: the substrate is booked to completion of the limiting reagent as iodoform and its carboxylate (ethanol's formate held as molecular formic acid), the hypoiodite intermediate is not booked, the onset is an editorial warm-water-bath threshold, and no rate, no reaction heat and no measured yield are claimed",
+            "this iodoform test is a qualitative curated route, not calibrated: the substrate is booked to completion of the limiting reagent as iodoform and its carboxylate (ethanol's formate held as molecular formic acid), the hypoiodite intermediate is not booked, the onset is an editorial threshold (a warm water bath for an alcohol, any temperature for a methyl ketone), and no rate, no reaction heat and no measured yield are claimed",
         ),
     )
 }
@@ -325,6 +325,10 @@ mod tests {
     fn cold_or_base_free_ethanol_does_not_react() {
         assert!(!fires(&tube("ethanol", 298.15, 0.01)));
         assert!(!fires(&tube("ethanol", 333.15, 0.0)));
+        assert!(!fires(&tube("isopropanol", 298.15, 0.01)));
+        // A methyl ketone needs no oxidation first, only the alkali.
+        assert!(fires(&tube("propanone", 298.15, 0.01)));
+        assert!(!fires(&tube("propanone", 298.15, 0.0)));
     }
 
     #[test]

@@ -1035,21 +1035,18 @@ fn borax_crystallises_on_cooling_where_sugar_supersaturates() {
 
     // Cold water holds almost none of it; hot water swallows it.
     assert!(
-        out.contains("0.0202 mol sodium tetraborate (borax) dissolved"),
+        out.contains("0.0157 mol sodium tetraborate (borax) dissolved"),
         "25 g into cold water is mostly undissolved:\n{out}"
     );
-    // 0.0878 rather than 0.0879: water costs slightly more to warm on its
-    // own heat-capacity curve than at its 25 C constant, so the same 25 kJ
-    // reaches 81.78 C rather than a shade above it, and slightly less borax
-    // goes in. Hotter things hold more heat per kelvin; this is that, in
-    // the fourth figure.
+    // Measured, not fitted (`borax_solubility.rs`): 3.2 g of the anhydrous
+    // salt in 100 g of water at 25 C and 31 g at 80 C, so all 25 g goes in.
     assert!(
-        out.contains("0.0878 mol sodium tetraborate (borax) dissolved"),
+        out.contains("0.1086 mol sodium tetraborate (borax) dissolved"),
         "heating dissolves the rest:\n{out}"
     );
     // And cooling gives it back, which is the experiment.
     assert!(
-        out.contains("sodium tetraborate (borax) precipitated"),
+        out.contains("0.1146 mol sodium tetraborate (borax) precipitated"),
         "cooling must return the solid:\n{out}"
     );
 

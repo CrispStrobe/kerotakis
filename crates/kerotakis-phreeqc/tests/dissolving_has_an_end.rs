@@ -1,0 +1,107 @@
+//! A salt goes on dissolving until the water is full, and no further.
+//! Without that end a salt that cools its water took the beaker with it:
+//! 300 g of potassium bromide in 100 g of water stood at -94 °C.
+
+#![cfg(feature = "engine")]
+
+use kerotakis_core::crystallisation;
+use kerotakis_core::script::parse_op;
+use kerotakis_core::*;
+use kerotakis_phreeqc::PhreeqcEquilibrator;
+
+fn after(lines: &[&str]) -> Vessel {
+    let mut solvers = kerotakis_stack::standard_stack(vec![Box::new(PhaseEquilibrator::wrapping(
+        Box::new(PhreeqcEquilibrator::new().expect("engine")),
+    ))]);
+    let mut bench = Bench::new();
+    for line in lines {
+        let op = parse_op(line).unwrap().expect(line);
+        bench
+            .step_with(op, &mut solvers, &PermissiveScreen)
+            .unwrap_or_else(|e| panic!("{line}: {e:?}"));
+    }
+    bench.vessels[0].clone()
+}
+
+fn solid(v: &Vessel, key: &str) -> f64 {
+    v.contents
+        .iter()
+        .filter(|p| p.species.0 == key && p.phase == Phase::Solid)
+        .map(|p| p.moles.0)
+        .sum()
+}
+
+/// Dissolved amount over what the measured curve holds at the temperature
+/// the beaker came to rest at.
+fn fullness(v: &Vessel, salt: &str) -> f64 {
+    let curve = crystallisation::curve_for(salt).unwrap();
+    let (coldest, _) = curve.domain_k();
+    let water_g = v
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == "water" && p.phase == Phase::Liquid)
+        .map(|p| p.moles.0)
+        .sum::<f64>()
+        * constants::WATER_MOLAR_MASS_G_PER_MOL;
+    let room = curve
+        .capacity_mol(water_g, v.temperature.0.max(coldest))
+        .unwrap();
+    crystallisation::dissolved_moles(v, curve) / room
+}
+
+#[test]
+fn every_curve_salt_stops_at_its_curve() {
+    for salt in [
+        "KNO3", "NaNO3", "KBr", "KI", "KMnO4", "Pb(NO3)2", "AgNO3", "NH4Cl",
+    ] {
+        let v = after(&["add v1 water 100g", &format!("add v1 {salt} 300g")]);
+        let t = v.temperature.0 - 273.15;
+        assert!((-12.0..25.0).contains(&t), "{salt}: {t} °C");
+        assert!(solid(&v, salt) > 0.1, "{salt}: nothing left over");
+        let full = fullness(&v, salt);
+        assert!(
+            (full - 1.0).abs() < 0.03,
+            "{salt} at {t} °C: {full} of the curve"
+        );
+    }
+}
+
+/// 20 g of saltpetre in 100 g of water nearly all dissolves, and the beaker
+/// feels cold. The chill used to be counted twice, which left 5.6 g lying.
+#[test]
+fn saltpetre_dissolves_as_far_as_the_cold_lets_it() {
+    let v = after(&["add v1 water 100g", "add v1 KNO3 20g"]);
+    let t = v.temperature.0 - 273.15;
+    assert!((6.0..11.0).contains(&t), "{t}");
+    assert!(solid(&v, "KNO3") * 101.1 < 1.0, "{}", solid(&v, "KNO3"));
+}
+
+/// A little of a salt is not held back, alone or beside another.
+#[test]
+fn a_small_amount_dissolves_completely() {
+    let v = after(&[
+        "add v1 water 100g",
+        "add v1 KI 2g",
+        "add v1 KBr 5g",
+        "add v1 KMnO4 0.05g",
+    ]);
+    for salt in ["KI", "KBr", "KMnO4"] {
+        assert_eq!(solid(&v, salt), 0.0, "{salt}");
+    }
+}
+
+/// Beside another salt the measured figure still ends it.
+#[test]
+fn a_mixture_does_not_lift_the_limit() {
+    let v = after(&["add v1 water 100g", "add v1 KI 20g", "add v1 KBr 100g"]);
+    assert!(solid(&v, "KBr") > 0.1);
+    assert!(v.temperature.0 > 265.0, "{}", v.temperature.0);
+}
+
+/// Permanganate crystals grow back when a warm, full solution cools.
+#[test]
+fn permanganate_crystallises_on_cooling() {
+    let v = after(&["add v1 water 100g", "add v1 KMnO4 6g", "cool v1 7kJ"]);
+    assert!(solid(&v, "KMnO4") * 158.03 > 0.5, "{}", solid(&v, "KMnO4"));
+    assert!((fullness(&v, "KMnO4") - 1.0).abs() < 0.03);
+}

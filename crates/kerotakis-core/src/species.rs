@@ -948,11 +948,12 @@ pub fn same_bronsted_family(a: &str, b: &str) -> bool {
 impl SpeciesData {
     /// KID-7: how much of this solute 100 mL of water holds at `t_k`.
     ///
-    /// Linear between the reviewed 20 °C and 100 °C points and held flat
-    /// outside them: sucrose's real curve bends upward, so the midpoint is
-    /// about 5% low, which is inside what a school experiment can see and
-    /// far inside the difference this exists to show. A solute with only one
-    /// reviewed point is returned unchanged at every temperature.
+    /// Van 't Hoff between the reviewed 20 °C and 100 °C points (the
+    /// logarithm of the solubility is linear in 1/T) and held flat outside
+    /// them. A straight line in the solubility itself put 18.8 g of
+    /// potassium dichromate into 100 mL at 25 °C, where 15 g dissolves. A
+    /// solute with only one reviewed point is returned unchanged at every
+    /// temperature.
     ///
     /// A registry organic solid with no registry figure falls back to a
     /// cited measured series (`organic_solid_solubility::ROWS`), so it
@@ -964,6 +965,9 @@ impl SpeciesData {
         {
             return Some(limit);
         }
+        if let Some(limit) = crate::borax_solubility::g_per_100_g(self.key, t_k) {
+            return Some(limit);
+        }
         let Some(cold) = self.aqueous_solubility_g_per_100_ml else {
             return crate::organic_solid_solubility::g_per_100_ml(self.key, t_k);
         };
@@ -972,8 +976,12 @@ impl SpeciesData {
         };
         const COLD_K: f64 = 293.15;
         const HOT_K: f64 = 373.15;
-        let f = ((t_k - COLD_K) / (HOT_K - COLD_K)).clamp(0.0, 1.0);
-        Some(cold + f * (hot - cold))
+        let t = t_k.clamp(COLD_K, HOT_K);
+        let f = (1.0 / COLD_K - 1.0 / t) / (1.0 / COLD_K - 1.0 / HOT_K);
+        if cold <= 0.0 || hot <= 0.0 {
+            return Some(cold + f * (hot - cold));
+        }
+        Some(cold * (hot / cold).powf(f))
     }
 
     pub fn moles_from_grams(&self, g: Grams) -> Moles {

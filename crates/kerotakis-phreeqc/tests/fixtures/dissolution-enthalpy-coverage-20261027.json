@@ -254,6 +254,11 @@
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
+  "H3BO3": {
+    "minteq.v4": "routed",
+    "pitzer": "reference:pitzer:Boric_acid",
+    "wateq4f": "routed"
+  },
   "I2": {
     "minteq.v4": "formation",
     "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",

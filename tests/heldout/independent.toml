@@ -2749,7 +2749,7 @@ text = ["sink"]
 
 [[case]]
 id = "dome-with-salt-water"
-status = "known-gap"
+status = "holds"
 why = "Salt water domes above the rim like pure water does."
 script = """
 add v1 water 250mL

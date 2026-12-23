@@ -1540,7 +1540,8 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
-        "Ca(Oxalate)"
+        "Ca(Oxalate)",
+        "Ca(Oxalate)2-2"
       ]
     },
     "decision": "reported; s-block or background pair, not route-deciding",
@@ -3900,7 +3901,8 @@
         "Fe(Oxalate)+",
         "Fe(Oxalate)2-",
         "Fe(Oxalate)2-2",
-        "Fe(Oxalate)3-3"
+        "Fe(Oxalate)3-3",
+        "Fe(Oxalate)3-4"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -4783,6 +4785,7 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Mg(Oxalate)",
         "Mg(Oxalate)2-2"
       ]
     },
@@ -5762,7 +5765,8 @@
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
-        "Ni(Oxalate)"
+        "Ni(Oxalate)",
+        "Ni(Oxalate)2-2"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -6226,6 +6230,21 @@
   },
   {
     "metal": "Pb",
+    "ligand": "Oxalate",
+    "family": "oxalate",
+    "registry_supplies_metal": true,
+    "route_deciding": true,
+    "complexes": {
+      "minteq.v4": [
+        "Pb(Oxalate)",
+        "Pb(Oxalate)2-2"
+      ]
+    },
+    "decision": "routes to minteq.v4",
+    "source": null
+  },
+  {
+    "metal": "Pb",
     "ligand": "Phthalate",
     "family": "background (Phthalate)",
     "registry_supplies_metal": true,
@@ -6674,6 +6693,21 @@
       ],
       "wateq4f": [
         "SrOH+"
+      ]
+    },
+    "decision": "reported; s-block or background pair, not route-deciding",
+    "source": null
+  },
+  {
+    "metal": "Sr",
+    "ligand": "Oxalate",
+    "family": "oxalate",
+    "registry_supplies_metal": true,
+    "route_deciding": false,
+    "complexes": {
+      "minteq.v4": [
+        "Sr(Oxalate)",
+        "Sr(Oxalate)2-2"
       ]
     },
     "decision": "reported; s-block or background pair, not route-deciding",

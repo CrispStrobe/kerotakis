@@ -17,6 +17,13 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
+**Two lines of work joined.** Main and this branch had modelled the same gaps apart
+from each other. One model is kept per question: solubility curves, the borax table and
+the limit on dissolving from main; flash points, surface tension, ion volumes, oxalate
+and hydroxide heats from here. Eight oxalate complexes only main had are carried over
+(`sit.dat`). A salt's curve in pure water no longer caps it in a mixture that the brine
+database covers.
+
 **Cold packs stop where ice forms.** 5 g of ammonium nitrate in 5 mL of water went to
 -51 °C without any ice. A solution of one salt now has a lowest temperature, where ice
 and salt crystallise together, and stands there until it is solid: -16.8 °C for

@@ -718,7 +718,7 @@ the same question, asked of every dataset:
 A dataset that *cannot* express the question (pitzer.dat has no silver)
 says so and names what it lacks, rather than being skipped or answering
 wrongly. The comparison should also say how much the datasets even
-share: only 23 of 706 mineral phases exist in all three, so three
+share: only 23 of 707 mineral phases exist in all three, so three
 answers are partly answers about *different admissible solids*, not
 three opinions about one activity model — a sentence the `explain`
 rendering now carries, fed by `derived::phase_coverage()`, whose numbers
@@ -1548,7 +1548,7 @@ aarch64-apple-darwin from one source.
   `GetSelectedOutputValue` from the work list; carrying moles forward,
   worth 2.8e-10). The real chain: dissolution enthalpy rode on the
   Dissolved event, no event was recorded for a phase the routed database
-  cannot name — and that is not a corner: **683 of 706 mineral phases
+  cannot name — and that is not a corner: **684 of 707 mineral phases
   exist in only some of the three databases** (Sylvite is pitzer-only;
   the figures were themselves corrected once, when the word "mineral"
   in the rendered sentence exposed 24 gas phases hiding in the count) —
@@ -3293,6 +3293,29 @@ are not repeated here. These four are not started.
       belonged (#630). The headline went 208 → 252, and GUI-105 (#638) then
       put the 500 answered questions in the same index.
 
+### Who models what, 2026-12-23
+
+Two sessions work on the engine, and both solved some gaps twice. Until this section
+is removed, each stays out of the other's area and merges small and often.
+
+- **`claude/inspiring-galileo-t50eyw`:** strong solutions, boiling (with sugar syrup),
+  heat capacity of solutions, solubility, volumes, melts, slaking of quicklime, pH of
+  strong lye, the bicarbonate case. Until it lands, other work leaves `hmix.rs`,
+  `melting_range.rs`, the saturation code in `solve.rs`, and the thermal loop and ion
+  readback in `aqueous.rs` alone.
+- **Everything else:** metals in acid, open air and gases, missing species. Each item
+  is a general model in its own pull request, branched from main:
+  - [ ] **Metals in acid.** Done when `zinc-in-excess-acid-sets-the-gas`,
+        `ribbon-in-weak-acid-is-slower` and `foil-in-hydrochloric-acid`
+        (`foundations.toml`) hold, and foil in vinegar still keeps its skin.
+  - [ ] **Oxides that react with water.** Barium oxide does nothing in water. Done
+        when one rule decides for every such oxide in the registry.
+  - [ ] **Chlorate as an ion.** Done when potassium chlorate dissolves as ions; its
+        solubility curve belongs to the other session.
+  - [ ] **Copper in ammonia**: see "Metal ammines" below.
+  - [ ] **Ammonia out of a paste.** Ammonium chloride with slaked lime and little
+        water gives far too little gas. Done when the gas matches the balance.
+
 ### Gaps the independent grader measured, 2026-12-22
 
 Ordered by how many graded scripts each would settle. "Closes" names cases in
@@ -3342,7 +3365,7 @@ listed for one experiment.
       acid constants from a source that can be read.
 - [ ] **Beaker rims.** A 250 mL beaker counts as full to the brim at 250 mL; real
       ones hold about a fifth more. Done when capacity to the rim is sourced and
-      domes and overflow use it. Closes: `dome-with-salt-water`.
+      domes and overflow use it.
 - [ ] **Splitting a wait must not change it: closed vessels and other liquids.**
       Open water now boils inside the kinetic solve, and waits agree to 0.2 K. A
       sealed vessel, or a mixture with ethanol or another liquid that boils,

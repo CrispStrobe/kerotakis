@@ -64,6 +64,8 @@ pub const CURATED_STRUCTURES: &[(&str, &str)] = &[
     ("ethyl_formate", "CCOC=O"),
     ("ethyl_propanoate", "CCOC(=O)CC"),
     ("isopropanol", "CC(C)O"),
+    ("salicylic_acid", "OC(=O)c1ccccc1O"),
+    ("methyl_salicylate", "COC(=O)c1ccccc1O"),
     // --- monatomic ions ---
     ("Na+", "[Na+]"),
     ("K+", "[K+]"),

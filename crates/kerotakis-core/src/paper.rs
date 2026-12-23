@@ -661,7 +661,9 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
     let salt = has_salt(vessel);
     let sugar = has_sugar(vessel);
     let dye = has_dye(vessel);
-    let char = has_char(vessel);
+    // The mark is scorched into the sheet and outlasts the loose char, which
+    // may burn off while the paper is still hot.
+    let char = has_char(vessel) || vessel.thermal_state.dry_residue_charred;
     let label = vessel.label.as_str();
     let litmus_dye = moles(vessel, "litmus") > 1e-9;
     let anthocyanin_dye =

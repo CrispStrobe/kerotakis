@@ -10,6 +10,7 @@
   "kopp-1865": "Estimate: Kopp's rule (Neumann-Kopp additivity of tabulated atomic heat capacities, H. Kopp, Ann. Chem. Pharm. Suppl. 3 (1864-65) 1, 289), applied at runtime by heat_capacity::kopp_solid_heat_capacity.",
   "chueh-swanson-1973": "Estimate: C. F. Chueh, A. C. Swanson, 'Estimation of liquid heat capacity', Can. J. Chem. Eng. 51 (1973) 596, group contributions CH3 36.82, CH2 30.38, CH 20.92, -COO- 60.67 J/(mol K).",
   "wikipedia-pboh2": "Wikipedia, infobox of the substance's own article (lead(II) hydroxide 7.41 g/cm3, and likewise the others), mostly citing the CRC Handbook; secondary quotation.",
+  "nist-chris-acetates": "Isopropyl acetate. Liquid heat capacity 196.6 J/(mol K) at 298.15 K (Fuchs 1979): NIST Chemistry WebBook, SRD 69, https://webbook.nist.gov/cgi/cbook.cgi?ID=C108214 . Specific gravity 0.874 at 20 C and boiling point 361.7 K: USCG CHRIS manual, sheet IAC, https://cameochemicals.noaa.gov/chris/IAC.pdf . Read as search excerpts, 2026-12-23. The WebBook's melting point (241.85 K) contradicts other handbooks and is not carried.",
   "vogel-flame": "Characteristic flame colour of the cation: G. Svehla, Vogel's Qualitative Inorganic Analysis, 7th ed. (1996), flame tests."
  },
  "species": [
@@ -578,7 +579,7 @@
    "decomposition_k": null,
    "flame_colour": "bright yellow",
    "appearance": "colourless to white crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 7.7,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -602,6 +603,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
     }
    },
    "database_phases": []
@@ -3014,6 +3019,52 @@
    ]
   },
   {
+   "key": "CaSO3",
+   "name": "calcium sulfite",
+   "name_de": "Calciumsulfit",
+   "name_fr": "sulfite de calcium",
+   "formula": "CaSO3",
+   "phase": "solid",
+   "molar_mass": 120.135,
+   "density": 2.5,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "brick red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 0.0043,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   },
+   "database_phases": [
+    "Calcium_sulfite_anhydrous"
+   ]
+  },
+  {
    "key": "CaSO4",
    "name": "calcium sulfate (anhydrite)",
    "name_de": "Calciumsulfat (Anhydrit)",
@@ -3366,7 +3417,9 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [
+    "Celestite"
+   ]
   },
   {
    "key": "BaO",
@@ -6341,7 +6394,8 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "inchikey": "YGSDEFSMJLZEOE-UHFFFAOYSA-N"
   },
   {
    "key": "sulfamic_acid",
@@ -7106,6 +7160,46 @@
    "inchikey": "KXKVLQRXCPHEJC-UHFFFAOYSA-N"
   },
   {
+   "key": "isopropyl_acetate",
+   "name": "isopropyl acetate",
+   "name_de": "Isopropylacetat",
+   "name_fr": "acétate d'isopropyle",
+   "formula": "C5H10O2",
+   "phase": "liquid",
+   "molar_mass": 102.133,
+   "density": 0.874,
+   "heat_capacity": 196.6,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": 361.7,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "nist-chris-acetates"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nist-chris-acetates"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "nist-chris-acetates"
+    }
+   },
+   "database_phases": [],
+   "inchikey": "JMMWKPVZQRWMSS-UHFFFAOYSA-N"
+  },
+  {
    "key": "propyl_acetate",
    "name": "propyl acetate",
    "name_de": "Propylacetat",
@@ -7314,7 +7408,8 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "inchikey": "OSWPMRLSEDHDFF-UHFFFAOYSA-N"
   },
   {
    "key": "formic_acid",
@@ -9928,89 +10023,6 @@
    "database_phases": [
     "Silver_sulfite"
    ]
-  },
-  {
-   "key": "boric_acid_crystals",
-   "name": "boric acid crystals",
-   "name_de": "Borsäure-Kristalle",
-   "name_fr": "cristaux d'acide borique",
-   "formula": "B(OH)3",
-   "phase": "solid",
-   "molar_mass": 61.831,
-   "density": 1.435,
-   "heat_capacity": 0.0,
-   "formation_enthalpy_kj": -1094.33,
-   "melting_k": null,
-   "boiling_k": null,
-   "decomposition_k": null,
-   "flame_colour": null,
-   "appearance": "white",
-   "solubility_g_per_100g_20c": null,
-   "medium": null,
-   "tiers": {
-    "molar_mass": {
-     "tier": "primary",
-     "source": "iupac-ciaaw-2021",
-     "method": "computed from formula"
-    },
-    "density": {
-     "tier": "secondary_quoted",
-     "source": "wikipedia-pboh2"
-    },
-    "heat_capacity": {
-     "tier": "estimated",
-     "source": "kopp-1865",
-     "method": "Kopp's rule from the formula, at runtime"
-    },
-    "formation_enthalpy": {
-     "tier": "primary",
-     "source": "nbs-1982"
-    }
-   },
-   "database_phases": [
-    "Boric_acid"
-   ]
-  },
-  {
-   "key": "isopropyl_acetate",
-   "name": "isopropyl acetate",
-   "name_de": "Isopropylacetat",
-   "name_fr": "acétate d'isopropyle",
-   "formula": "C5H10O2",
-   "phase": "liquid",
-   "molar_mass": 102.133,
-   "density": 0.87,
-   "heat_capacity": 192.1,
-   "formation_enthalpy_kj": null,
-   "melting_k": 200.0,
-   "boiling_k": 362.0,
-   "decomposition_k": null,
-   "flame_colour": null,
-   "appearance": "colourless",
-   "solubility_g_per_100g_20c": null,
-   "medium": "organic",
-   "tiers": {
-    "molar_mass": {
-     "tier": "primary",
-     "source": "iupac-ciaaw-2021",
-     "method": "computed from formula"
-    },
-    "density": {
-     "tier": "secondary_quoted",
-     "source": "wikipedia-pboh2"
-    },
-    "heat_capacity": {
-     "tier": "estimated",
-     "source": "chueh-swanson-1973",
-     "method": "Chueh-Swanson liquid group additivity at 20 C"
-    },
-    "transitions": {
-     "tier": "secondary_quoted",
-     "source": "crc-97"
-    }
-   },
-   "database_phases": [],
-   "inchikey": "JMMWKPVZQRWMSS-UHFFFAOYSA-N"
   }
  ]
 }

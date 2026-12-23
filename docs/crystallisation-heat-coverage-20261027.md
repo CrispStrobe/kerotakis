@@ -69,9 +69,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 <!-- coverage:begin -->
 | route | crystallises-with-priced-heat | solubility-only | refused |
 |---|---|---|---|
-| wateq4f | 19 | 2 | 138 |
-| minteq.v4 | 26 | 5 | 128 |
-| pitzer | 12 | 3 | 144 |
+| wateq4f | 20 | 2 | 138 |
+| minteq.v4 | 27 | 5 | 128 |
+| pitzer | 13 | 3 | 144 |
 
 | solid | route | class | phase | reason |
 |---|---|---|---|---|
@@ -228,6 +228,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `H2C2O4` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `H2C2O4` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `H2C2O4` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `H3BO3` | wateq4f | crystallises-with-priced-heat | Boric_acid | PHREEQC phase saturation, delta_h 22.000 kJ/mol; solid priced |
+| `H3BO3` | minteq.v4 | crystallises-with-priced-heat | Boric_acid | PHREEQC phase saturation, delta_h 22.000 kJ/mol; solid priced |
+| `H3BO3` | pitzer | crystallises-with-priced-heat | Boric_acid | PHREEQC phase saturation, delta_h 22.000 kJ/mol; solid priced |
 | `I2` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `I2` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `I2` | pitzer | refused | - | the routed database defines no phase for this solid |

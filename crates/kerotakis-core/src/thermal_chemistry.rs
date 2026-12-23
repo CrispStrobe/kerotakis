@@ -1207,10 +1207,10 @@ fn basic_copper_carbonate(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool 
         .as_ref()
         .map(|s| s.ph)
         .filter(|p| p.is_finite());
-    let acidic = match ph {
-        Some(p) => p < 5.0,
-        None => crate::curated::thermal_acid_reserve(vessel) > crate::OBSERVABLE_MOLES,
-    };
+    // The pH is the last solve's: acid poured in since then is still booked
+    // as the neutral acid, and must stop this as well.
+    let acidic = ph.is_some_and(|p| p < 5.0)
+        || crate::curated::thermal_acid_reserve(vessel) > crate::OBSERVABLE_MOLES;
     if acidic {
         return false;
     }

@@ -1115,6 +1115,9 @@ pub fn metal_flame_k(metal: &str) -> Option<f64> {
         .map(|(_, kelvin)| kelvin)
 }
 
+/// Metals no oxide of which survives a flame, so that none is on the shelf.
+const NOBLE: &[&str] = &["Ag", "Au", "Pt"];
+
 /// The refusal of a flame held to nothing but metals that cannot keep
 /// burning in air, copper for example. A metal whose oxides have no heat here
 /// is left to the solvers.
@@ -1123,9 +1126,17 @@ pub fn metal_will_not_burn(vessel: &Vessel) -> Option<Event> {
         return None;
     }
     let mut largest: Option<(&SpeciesId, Moles)> = None;
-    for portion in vessel.contents.iter().filter(|p| p.phase != Phase::Gas) {
-        let metal = crate::displacement::is_elemental_metal(&portion.species.0)
-            && metal_flame_k(&portion.species.0).is_some_and(|kelvin| kelvin < SELF_SUSTAINING_K);
+    for portion in vessel.contents.iter().filter(|p| p.moles.0 > 0.0) {
+        let key = portion.species.0.as_str();
+        if portion.phase == Phase::Gas {
+            if matches!(key, "O2" | "N2" | "CO2" | "water" | "Ar") {
+                continue;
+            }
+            return None;
+        }
+        let metal = crate::displacement::is_elemental_metal(key)
+            && (NOBLE.contains(&key)
+                || metal_flame_k(key).is_some_and(|kelvin| kelvin < SELF_SUSTAINING_K));
         if !metal {
             return None;
         }
@@ -1136,7 +1147,7 @@ pub fn metal_will_not_burn(vessel: &Vessel) -> Option<Event> {
     let (fuel, moles) = largest?;
     Some(Event::DidNotIgnite {
         vessel: vessel.id,
-        reason: crate::ops::DidNotIgniteReason::WillNotKeepBurning,
+        reason: crate::ops::DidNotIgniteReason::SurfaceOnly,
         fuel: Some(fuel.clone()),
         fuel_moles: Some(moles),
         oxygen_fraction: None,
@@ -2037,6 +2048,21 @@ mod tests {
             flammability(&[(h2, 0.1)], 0.0, 1.0),
             Flammability::Rich { .. }
         ));
+    }
+
+    #[test]
+    fn a_metal_that_cannot_keep_burning_is_named_only_when_it_is_alone() {
+        for metal in ["Cu", "Ag"] {
+            let mut v = Vessel::new(crate::VesselId(0), "beaker");
+            v.deposit(SpeciesId::new(metal), Moles(0.02), Phase::Solid);
+            assert!(metal_will_not_burn(&v).is_some(), "{metal}");
+            // With sulfur beside it copper does react when lit.
+            v.deposit(SpeciesId::new("S"), Moles(0.02), Phase::Solid);
+            assert!(metal_will_not_burn(&v).is_none(), "{metal}");
+        }
+        let mut v = Vessel::new(crate::VesselId(0), "beaker");
+        v.deposit(SpeciesId::new("Mg"), Moles(0.02), Phase::Solid);
+        assert!(metal_will_not_burn(&v).is_none());
     }
 
     /// Le Chatelier: a methane/hydrogen fuel blend's lower limit lies

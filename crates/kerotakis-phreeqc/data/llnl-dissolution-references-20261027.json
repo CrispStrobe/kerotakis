@@ -468,6 +468,23 @@
       "delta_h_kj": 280.048
     },
     {
+      "phase": "Celestite",
+      "formula": "SrSO4",
+      "lhs": [],
+      "rhs": [
+        [
+          "SO4-2",
+          1.0
+        ],
+        [
+          "Sr+2",
+          1.0
+        ]
+      ],
+      "log_k": -5.6771,
+      "delta_h_kj": -7.40568
+    },
+    {
       "phase": "Cerussite",
       "formula": "PbCO3",
       "lhs": [

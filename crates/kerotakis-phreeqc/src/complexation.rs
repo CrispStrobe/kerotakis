@@ -40,6 +40,8 @@ pub const OXALATE: &[u8] = include_bytes!("../../../data/thermo/oxalate-minteq.d
 /// is written as the dihydrate, the form that comes out of water.
 /// Oxalic acid dihydrate: from the registry's solubility of the acid,
 /// 11.8 g in 100 mL (Apelblat and Manzurola 1987), solved on this route.
+/// The second calcium and nickel complexes, the third of iron(II) and those of
+/// magnesium (first), strontium and lead: the vendored sit.dat (ThermoChimie).
 pub const OXALATE_CITED: &[u8] = b"
 SOLUTION_SPECIES
     2 H+ + Oxalate-2 = H2(Oxalate)
@@ -63,6 +65,22 @@ SOLUTION_SPECIES
         log_k 17.09
     Ca+2 + Oxalate-2 = Ca(Oxalate)
         log_k 3.19
+    Ca+2 + 2 Oxalate-2 = Ca(Oxalate)2-2
+        log_k 4.02
+    Mg+2 + Oxalate-2 = Mg(Oxalate)
+        log_k 3.56
+    Sr+2 + Oxalate-2 = Sr(Oxalate)
+        log_k 2.54
+    Sr+2 + 2 Oxalate-2 = Sr(Oxalate)2-2
+        log_k 3.0
+    Pb+2 + Oxalate-2 = Pb(Oxalate)
+        log_k 5.85
+    Pb+2 + 2 Oxalate-2 = Pb(Oxalate)2-2
+        log_k 8.05
+    Fe+2 + 3 Oxalate-2 = Fe(Oxalate)3-4
+        log_k 5.22
+    Ni+2 + 2 Oxalate-2 = Ni(Oxalate)2-2
+        log_k 7.64
 PHASES
 Oxalic_acid_dihydrate
         H2(Oxalate):2H2O = Oxalate-2 + 2 H+ + 2 H2O
@@ -123,13 +141,17 @@ pub fn uses_reference_complexes(name: &str) -> bool {
 }
 
 /// Solids of sulfurous acid's salts, differences of the formation Gibbs
-/// energies and enthalpies in the NBS tables, doi:10.18434/M32124.
+/// energies and enthalpies in the NBS tables, doi:10.18434/M32124. Calcium
+/// sulfite without water: the vendored sit.dat, which states no heat.
 const SULFITE_SOLIDS: &[u8] = b"
 PHASES
 Calcium_sulfite
         Ca(Sulfite):0.5H2O = Ca+2 + Sulfite-2 + 0.5 H2O
         log_k -7.11
         delta_h -9.5 kJ
+Calcium_sulfite_anhydrous
+        Ca(Sulfite) = Ca+2 + Sulfite-2
+        log_k -6.5
 Silver_sulfite
         Ag2(Sulfite) = 2 Ag+ + Sulfite-2
         log_k -13.82

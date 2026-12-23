@@ -1477,7 +1477,7 @@
     },
     {
       "species": "H3BO3",
-      "standard_phase": "aqueous",
+      "standard_phase": "solid",
       "melting": {
         "basis": "no_data"
       },

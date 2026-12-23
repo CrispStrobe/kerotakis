@@ -1921,7 +1921,19 @@ impl Bench {
             let Ok(vessel) = self.vessel(id) else {
                 continue;
             };
-            if liquid_colour_word_of(vessel) == before {
+            // The colour is not the only thing to see: a cloud of solid, a
+            // fizz or a flame is reported in the same breath.
+            let seen_to_happen = events.iter().any(|event| {
+                event.is_observable()
+                    && match event {
+                        Event::Precipitated { vessel, .. }
+                        | Event::GasEvolved { vessel, .. }
+                        | Event::Plated { vessel, .. }
+                        | Event::Ignited { vessel, .. } => *vessel == id,
+                        _ => false,
+                    }
+            });
+            if liquid_colour_word_of(vessel) == before && !seen_to_happen {
                 continue;
             }
             for event in events.iter_mut() {
@@ -3736,7 +3748,10 @@ impl Bench {
                                     moles: Moles(moles),
                                 });
                             }
-                            if dst.flame_burning && (species.0 == "CO2" || species.0 == "N2") {
+                            if dst.flame_burning
+                                && (species.0 == "CO2" || species.0 == "N2")
+                                && moles > crate::kit_apparatus::DENSE_LAYER_MIN_MOLES
+                            {
                                 dst.flame_burning = false;
                             }
                         }

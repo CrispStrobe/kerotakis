@@ -848,7 +848,7 @@ impl PhaseTransition {
 
 /// Why an ignition source found nothing to take.
 ///
-/// Four different absences, and a learner is doing a different experiment
+/// Different absences, and a learner is doing a different experiment
 /// in each: a beaker of water was never going to burn, a candle in a
 /// nitrogen purge has fuel and no air, warm diesel is fuel and air and
 /// merely cool, and the fourth is the bench saying it does not know. They
@@ -872,9 +872,12 @@ pub enum DidNotIgniteReason {
     /// A liquid fuel whose vapour, at this temperature, is too thin to
     /// light (`flash_point`). `gap_k` says how far below its flash point.
     BelowFlashPoint,
-    /// A metal whose oxide gives too little heat to keep a flame going in
-    /// air (`combustion::metal_flame_k`).
-    WillNotKeepBurning,
+    /// The same of a fuel mixed with water, which is why its vapour is thin.
+    /// `gap_k` is absent when no temperature below the boil would do.
+    VapourTooThin,
+    /// The only thing here that oxidises is a metal whose oxide gives far
+    /// too little heat to keep it alight in air (`combustion::metal_flame_k`).
+    SurfaceOnly,
     /// A chemistry solver examined the vessel and found no reaction, and
     /// none of the three readings above explains it. The default,
     /// because it is the reading that claims least — an older event with
@@ -2561,7 +2564,15 @@ impl Event {
     /// floor belongs here, at the moment of *telling*, where it started as
     /// a question about what a learner should be shown.
     pub fn is_observable(&self) -> bool {
+        /// Half a millilitre of foam: a ring of bubbles at the glass. Below
+        /// it "foam rises" was said of peroxide standing with a little soap.
+        const OBSERVABLE_FOAM_LITERS: f64 = 5e-4;
         let amount = match self {
+            Event::FoamChanged {
+                volume_liters,
+                overflow_liters,
+                ..
+            } => return *volume_liters >= OBSERVABLE_FOAM_LITERS || *overflow_liters > 0.0,
             Event::Dissolved { moles, .. }
             | Event::Precipitated { moles, .. }
             | Event::GasEvolved { moles, .. }

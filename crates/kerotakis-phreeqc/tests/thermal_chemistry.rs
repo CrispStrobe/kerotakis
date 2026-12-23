@@ -92,7 +92,16 @@ fn nh4cl_saturates_cold_heats_clear_and_crystallises_on_cooling() {
             .any(|e| matches!(e, Event::SolverFailed { .. } | Event::NotYetModeled { .. })),
         "the saturated solution must not fall back to a refusal: {events:?}"
     );
-    let look = kerotakis_core::appearance::observe(cooled.vessel(VesselId(1)).unwrap());
+    // Fresh crystals cloud the tube; a few minutes later they lie in it.
+    let (settled, _) = run(&[
+        "new tube",
+        "add v2 water 5mL",
+        "add v2 NH4Cl 3g",
+        "heat v2 1.5kJ",
+        "cool v2 0.8kJ",
+        "wait 5min",
+    ]);
+    let look = kerotakis_core::appearance::observe(settled.vessel(VesselId(1)).unwrap());
     assert!(
         look.words.contains("white") && look.words.contains("ammonium chloride"),
         "{}",

@@ -155,19 +155,21 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
         crate::buoyancy::liquid_mass_and_volume(vessel),
     ) {
         let above = ml / 1000.0 - capacity;
-        // The mark stands for the rim here, though a real one lies higher. So
-        // only water poured past it counts as filling to the brim; a solution
-        // made up in the full beaker does not.
+        // The mark stands for the rim here, though a real one lies higher. A
+        // little salt lifts the liquid of a full beaker over it. A dome can
+        // only be too high where water was poured past the mark: a solution
+        // made up in the full beaker says nothing about its rim.
         let overfilled =
             crate::liquid_tension::water_ml(vessel) / 1000.0 > capacity + VISIBLE_DOME_L;
-        if overfilled && above <= WATER_DOME_L {
+        let holds = above <= dome_limit_l(gamma, grams / ml);
+        if above > VISIBLE_DOME_L && above <= WATER_DOME_L && (overfilled || holds) {
             // Soapy water also wets the rim and runs over it.
             if reducer > 0.05 {
                 out.push(Phrase::bare(
                     "look.surface-dome-collapsed",
                     "detergent lowers the surface tension and the water dome collapses, overflowing the beaker",
                 ));
-            } else if above > dome_limit_l(gamma, grams / ml) {
+            } else if !holds {
                 out.push(Phrase::bare(
                     "look.surface-dome-too-high",
                     "the surface tension of this liquid is too low for so high a dome, which collapses and overflows the beaker",

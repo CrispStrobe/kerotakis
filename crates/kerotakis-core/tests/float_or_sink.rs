@@ -90,10 +90,43 @@ fn named_objects_use_their_reviewed_bulk_density() {
     );
 }
 
-/// KID-19b's own finding: a salt solution reads exactly the density of the
-/// water it was made from, because every ion carries water's density as a
-/// structural default. The number is not corrected — it cannot be, without
-/// partial molar volumes — so the bench must say what it leaves out.
+/// Concentrated single-salt solutions at 20-25 degrees C against handbook
+/// densities (CRC Handbook, "Concentrative properties of aqueous solutions").
+/// Infinite-dilution ion volumes run a few percent high at these strengths.
+#[test]
+fn strong_salt_solutions_read_near_their_handbook_density() {
+    use kerotakis_core::buoyancy::liquid_density_g_per_ml;
+    use kerotakis_core::species::Phase;
+    use kerotakis_core::units::Moles;
+    use kerotakis_core::SpeciesId;
+    // (ions per formula unit, molality, density): 20 % by mass each.
+    for (ions, molality, handbook) in [
+        (vec![("K+", 1.0), ("Br-", 1.0)], 2.101, 1.158),
+        (vec![("K+", 1.0), ("Cl-", 1.0)], 3.353, 1.133),
+        (vec![("Ca+2", 1.0), ("Cl-", 2.0)], 2.253, 1.178),
+        (vec![("Mg+2", 1.0), ("SO4-2", 1.0)], 2.077, 1.220),
+    ] {
+        let mut bench = Bench::new();
+        let op = parse_op("add v1 water 100g").unwrap().unwrap();
+        bench.step(op).expect("step");
+        for (ion, n) in &ions {
+            bench.vessels[0].deposit(
+                SpeciesId::new(ion),
+                Moles(0.1 * molality * n),
+                Phase::Aqueous,
+            );
+        }
+        let density = liquid_density_g_per_ml(&bench.vessels[0]).expect("a liquid");
+        assert!(
+            (density - handbook).abs() < 0.03,
+            "{ions:?}: {density:.3} against {handbook}"
+        );
+    }
+}
+
+/// KID-19b's own finding: an ion without a measured partial molar volume
+/// carries water's density as a structural default, so the bench must say
+/// what the reading leaves out.
 #[test]
 fn a_salt_solution_says_what_its_density_reading_omits() {
     use kerotakis_core::buoyancy::{ionic_volume_unaccounted, liquid_density_g_per_ml};

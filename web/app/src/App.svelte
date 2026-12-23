@@ -53,6 +53,8 @@
   import { parseKidsCatalog, type KidsExperiment } from "./lib/kidsCatalog";
   import { NO_STEP_PROSE, parseStepProse, type StepProseIndex } from "./lib/stepProse";
   import { briefFor, kidsEquipmentVerbs, kidsShelfKeys, storePendingKidsSandbox, takePendingKidsSandbox, type KidsSandboxBrief } from "./lib/kidsSandbox";
+  import { startersFor, type Starter } from "./lib/starters";
+  import type { Suggestion } from "./lib/host/EngineHost";
   import { commandCount, completedCommandCount } from "./lib/lesson";
   import { loadLessonProse } from "./lib/lessonProse";
   import { missionTitle, type MissionSummary } from "./lib/storyProgress";
@@ -295,6 +297,9 @@
     pane = "bench";
   }
 
+  /** Growth a second of foam has to show before the clock runs on for it. */
+  const VISIBLE_FOAM_LITERS = 1e-4;
+
   /**
    * A shelf click or drop represents a physical pour, not zero-duration state
    * editing. Advance one explicit second, then keep ticking only while the
@@ -308,7 +313,7 @@
       0,
     );
     for (let second = 0; second < 10; second += 1) {
-      if (!(await session.submit("wait 1s"))) break;
+      if (!(await session.submit("wait 1s", { clock: true }))) break;
       await tick();
       const vessels = session.scene?.vessels ?? [];
       const nextFoam = vessels.reduce(
@@ -316,7 +321,7 @@
         0,
       );
       const visiblyReacting =
-        nextFoam > previousFoam + 1e-9 || vessels.some((vessel) => vessel.bubbling);
+        nextFoam > previousFoam + VISIBLE_FOAM_LITERS || vessels.some((vessel) => vessel.bubbling);
       if (!visiblyReacting) break;
       previousFoam = nextFoam;
       // Pace computed state changes so a child sees a rise rather than a
@@ -324,6 +329,43 @@
       await new Promise((resolve) => setTimeout(resolve, 90));
     }
   }
+
+  /** A starter plays bottle by bottle, and gives way to the learner: any
+   * other change to the bench ends it. */
+  let starting = $state(false);
+  async function runStarter(starter: Starter) {
+    if (starting) return;
+    starting = true;
+    try {
+      for (const [index, line] of starter.lines.entries()) {
+        const before = session.position;
+        if (index > 0) {
+          await new Promise((resolve) => setTimeout(resolve, STARTER_PAUSE_MS));
+          if (session.position !== before || session.busy) return;
+        }
+        await dispense(line);
+        if (session.position === before) return;
+      }
+    } finally {
+      starting = false;
+    }
+  }
+
+  const ideasFor = $derived.by(() => {
+    const vessel = session.scene?.vessels.find((v) => v.id === session.selected);
+    const holds = vessel && (vessel.liquid || vessel.solids.length > 0);
+    if (!holds || !session.canSuggest || session.labMode === "story" || session.lesson || transfer) return null;
+    return {
+      vessel: vessel.id,
+      revision: String(session.position),
+      busy: session.busy || starting,
+      shelf: session.shelf,
+      ask: (id: number, index: number) => session.suggest(id, index),
+      onpick: (idea: Suggestion) => void dispense(idea.line).then(async () => {
+        if (idea.slow) await session.submit("wait 1min");
+      }),
+    };
+  });
 
   let lessons = $state<MissionSummary[]>([]);
   /** Engine-evaluated free-form quests, shipped beside the lesson index. */
@@ -736,6 +778,8 @@
   let helpOpen = $state(false);
   let aboutOpen = $state(false);
   /** Set when the reader chose the story; read once, on arrival. */
+  /** Long enough to watch one bottle go in before the next. */
+  const STARTER_PAUSE_MS = 1600;
   const STORY_ENTRY_KEY = "kerotakis.story.just-entered.v1";
   let missionOpen = $state(
     (() => {
@@ -1474,6 +1518,11 @@
       register={session.register}
       selected={session.selected}
       onselect={(id) => vesselTapped(id)}
+      starters={startersFor(session.shelf)}
+      starterBusy={session.busy || !session.engineReady}
+      onstarter={session.labMode === "story" ? undefined : (starter) => void runStarter(starter)}
+      onlessons={() => (catalogOpen = true)}
+      nextIdeas={ideasFor}
       pristine={session.commandLog.length === 0 && !session.lesson && !apparatusOut && !buretteOut}
       effects={session.vesselEffects}
       titrationPlayback={session.titrationPlayback}

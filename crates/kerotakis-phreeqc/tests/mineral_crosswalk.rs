@@ -126,7 +126,8 @@ use kerotakis_phreeqc::derived::{self, mineral_crosswalk, solubility_gap, Solubi
 /// become posable. Then dolomite, and iron(II) carbonate's fresh form.
 /// 2026-12-23: tin(II) and tin(IV) have ions, so the five tin solids are posable.
 /// Soda's monohydrate joins, then ammonium chloride and sulfate
-/// and ammonium hydrogencarbonate. Totals as the test printed.
+/// and ammonium hydrogencarbonate, boric acid as its own crystal and calcium
+/// sulfite without water. Totals as the test printed.
 #[test]
 fn the_gap_is_counted_from_both_datasets() {
     // 2026-12-19: five teaching solids (tartaric_acid, ammonium carbonate,
@@ -137,12 +138,12 @@ fn the_gap_is_counted_from_both_datasets() {
     assert_eq!(
         solubility_gap(),
         SolubilityGap {
-            registry_solids: 228,
-            database_phases: 147,
+            registry_solids: 230,
+            database_phases: 149,
             with_reviewed_solubility: 14,
-            without_reviewed_solubility: 133,
+            without_reviewed_solubility: 135,
             not_a_database_phase: 81,
-            phases_without_a_registry_solid: 507,
+            phases_without_a_registry_solid: 506,
             several_phase_names: 27,
             not_posable: 16,
         },
@@ -221,6 +222,7 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "CaF2",
             "CaMg(CO3)2",
             "CaO",
+            "CaSO3",
             "CaSO3·0.5H2O",
             "CaSO4",
             "Co(OH)2",
@@ -257,6 +259,7 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "FePO4·2H2O",
             "FeS",
             "FeSO4·7H2O",
+            "H3BO3",
             "K2SO4",
             "KAl(SO4)2·12H2O",
             "KHCO3",
@@ -308,6 +311,7 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "SrCrO4",
             "SrF2",
             "SrHPO4",
+            "SrSO4",
             "Zn",
             "Zn(NO3)2·6H2O",
             "Zn(OH)2",
@@ -323,7 +327,6 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "antlerite",
             "atacamite",
             "bischofite",
-            "boric_acid_crystals",
             "brochantite",
             "chalcanthite",
             "epsomite",

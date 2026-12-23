@@ -19,6 +19,8 @@ use crate::vessel::Vessel;
 const CHRIS_FLAMMABILITY: &str = include_str!("../../../data/thermo/uscg-chris-flammability.tsv");
 
 const ATMOSPHERE_KPA: f64 = 101.325;
+/// Past here a watery mixture boils before it could light.
+const WATER_BOILS_K: f64 = 373.15;
 
 /// UNIFAC subgroup counts, by the ids of `kerotakis_thermo::unifac`.
 const GROUPS: &[(&str, &[(u32, u32)])] = &[
@@ -130,13 +132,20 @@ pub fn refusal(vessel: &Vessel) -> Option<Event> {
     }
     let id = SpeciesId::new(fuel.as_str());
     species::lookup(&id)?;
+    let watery = liquid.iter().any(|(key, _)| key == "water");
     Some(Event::DidNotIgnite {
         vessel: vessel.id,
-        reason: DidNotIgniteReason::BelowFlashPoint,
+        reason: if watery {
+            DidNotIgniteReason::VapourTooThin
+        } else {
+            DidNotIgniteReason::BelowFlashPoint
+        },
         fuel: Some(id),
         fuel_moles: Some(crate::units::Moles(*moles)),
         oxygen_fraction: None,
-        gap_k: flash_point_k(&liquid).map(|flash| flash - t),
+        gap_k: flash_point_k(&liquid)
+            .filter(|flash| !watery || *flash <= WATER_BOILS_K)
+            .map(|flash| flash - t),
     })
 }
 

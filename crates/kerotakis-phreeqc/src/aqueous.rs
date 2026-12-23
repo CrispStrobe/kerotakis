@@ -3828,7 +3828,15 @@ fn append_candidate_phases(
         // solution; it is therefore not offered as an instantaneous
         // precipitation candidate. An explicit solid portion still
         // participates through its own Mineral role.
-        if matches!(cand.species, "antlerite" | "brochantite" | "langite") {
+        // Malachite likewise: it is the stable copper(II) solid in contact
+        // with air, but fresh copper hydroxide does not turn into it in a
+        // lesson. Copper meeting dissolved carbonate has its own route
+        // (`kerotakis_core::thermal_chemistry`); a portion on the bottom
+        // dissolves in acid here.
+        if matches!(
+            cand.species,
+            "antlerite" | "brochantite" | "langite" | "Cu2(OH)2CO3"
+        ) {
             continue;
         }
         // Nor does a mineral that a bench only has as rock.
@@ -4119,10 +4127,34 @@ fn spectator_redox_solid(vessel: &Vessel, species_key: &str) -> bool {
     })
 }
 
+/// Whether the brine model decides how much of this salt a mixture holds: it
+/// has the salt's crystal and every element dissolved beside it. A curve
+/// measured in pure water would stop ammonium chloride that lime uses up.
+fn brine_model_owns(vessel: &Vessel, key: &str) -> bool {
+    let brine = derived::index_for("pitzer");
+    if kerotakis_core::crystallisation::alone_in_solution(vessel, key)
+        || !matches!(derived::role(key), Some(DerivedRole::Mineral { phase, .. }) if brine.has_phase(phase))
+    {
+        return false;
+    }
+    vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.moles.0 > kerotakis_core::OBSERVABLE_MOLES)
+        .all(|p| match derived::role(&p.species.0) {
+            Some(DerivedRole::Dissolves(elements) | DerivedRole::Mineral { elements, .. }) => {
+                elements
+                    .iter()
+                    .all(|(element, _)| brine.has_element(element))
+            }
+            _ => true,
+        })
+}
+
 /// Moles of a solid portion the aqueous engine must leave on the bottom:
 /// all of it when the solution is already saturated with that curve salt
-/// (`crystallisation::holds_solid`), the undissolvable excess when its own
-/// dissolution chill caps how much goes in
+/// (`crystallisation::holds_solid`), what exceeds its measured
+/// solubility at this trial temperature
 /// (`crystallisation::dissolvable_moles`), whatever lies there as lumps that
 /// dissolve over time (`mineral_rate::held_moles`), and what exceeds a bulk
 /// salt's sourced solubility (`derived::undissolvable_moles`).
@@ -4130,11 +4162,18 @@ fn held_moles(vessel: &Vessel, p: &Portion) -> f64 {
     if p.phase != Phase::Solid {
         return 0.0;
     }
-    if kerotakis_core::crystallisation::holds_solid(vessel, &p.species.0) {
+    if kerotakis_core::crystallisation::holds_solid(vessel, &p.species.0)
+        || derived::bounded_by_saturation_ledger(&p.species.0)
+    {
         return p.moles.0;
     }
-    kerotakis_core::crystallisation::dissolvable_moles(vessel, &p.species.0, p.moles.0)
-        .map_or(0.0, |x| (p.moles.0 - x).max(0.0))
+    let beyond_curve = if brine_model_owns(vessel, &p.species.0) {
+        0.0
+    } else {
+        kerotakis_core::crystallisation::dissolvable_moles(vessel, &p.species.0, p.moles.0)
+            .map_or(0.0, |x| (p.moles.0 - x).max(0.0))
+    };
+    beyond_curve
         .max(kerotakis_core::mineral_rate::held_moles(
             vessel,
             &p.species.0,

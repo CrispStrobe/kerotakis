@@ -1,4 +1,4 @@
-import type { ResultSummary } from "./resultSummary";
+import { legible, type ResultSummary } from "./resultSummary";
 
 export type ResultCardImageText = {
   title: string;
@@ -51,7 +51,7 @@ export function resultCardSvg(
 ): string {
   const equation = result.equation || text.emptyEquation;
   const observation = result.observation || text.emptyObservation;
-  const quantities = result.quantities.map((quantity) =>
+  const quantities = result.quantities.map(legible).map((quantity) =>
     `${text.results}: ${quantity.label} ${format(quantity.value)} ${quantity.unit}`,
   );
   if (result.temperatureDeltaK !== undefined) {

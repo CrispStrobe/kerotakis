@@ -127,7 +127,7 @@ Counts: boiling.no_data 205, boiling.reported 68, melting.no_data 172, melting.r
 | H2PO4- | aqueous | no_data | no_data | — |
 | H2S(aq) | aqueous | no_data | no_data | — |
 | H2SO4 | liquid | melting 283.51 K | boiling 608.6 K | literature/transition-points/H2SO4 |
-| H3BO3 | aqueous | no_data | no_data | — |
+| H3BO3 | solid | no_data | no_data | — |
 | H3PO4 | liquid | no_data | no_data | — |
 | HBr | gas | melting 186.28 K | boiling 206.43 K | literature/transition-points/HBr |
 | HCO3- | aqueous | no_data | no_data | — |

@@ -222,3 +222,53 @@ fn the_flag_belongs_to_the_vessel_and_not_to_the_step() {
         }
     }
 }
+
+/// Throws a solid down without touching the liquid's colour.
+struct Cloud;
+
+impl Equilibrator for Cloud {
+    fn name(&self) -> &'static str {
+        "cloud"
+    }
+
+    fn chemistry_applies(&self, _vessel: &Vessel) -> bool {
+        false
+    }
+
+    fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
+        Ok(vec![Event::Precipitated {
+            vessel: vessel.id,
+            species: SpeciesId::new("CaCO3"),
+            moles: Moles(0.01),
+            dry: false,
+        }])
+    }
+}
+
+/// A cloud of solid is as visible as a colour, and is said one line above.
+#[test]
+fn a_gap_beside_a_precipitate_stops_saying_nothing_happened() {
+    let mut bench = Bench::new();
+    let mut stack = SolverStack::new(vec![Box::new(Cloud), Box::new(AlwaysAGap)]);
+    let events = bench
+        .step_with(
+            Operator::Add {
+                vessel: VesselId(0),
+                species: SpeciesId::new("water"),
+                moles: Moles(5.55),
+                at: None,
+            },
+            &mut stack,
+            &PermissiveScreen,
+        )
+        .expect("add");
+    let lines = lv1(&events);
+    assert!(
+        lines.iter().any(|line| line.contains("cloudy")),
+        "the fixture's solid is narrated:\n{lines:#?}"
+    );
+    assert!(
+        !lines.iter().any(|line| line.contains("nothing visible")),
+        "and nothing denies it:\n{lines:#?}"
+    );
+}

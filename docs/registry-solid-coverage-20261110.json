@@ -7,8 +7,8 @@
   ],
   "counts": {
     "bookable-unclaimed": 162,
-    "declined": 4,
-    "registry-solid": 148,
+    "declined": 3,
+    "registry-solid": 150,
     "unbookable": 289
   },
   "registry_solids_matched": [
@@ -39,6 +39,7 @@
     "CaF2",
     "CaMg(CO3)2",
     "CaO",
+    "CaSO3",
     "CaSO3·0.5H2O",
     "CaSO4",
     "Co(OH)2",
@@ -77,6 +78,7 @@
     "FePO4·2H2O",
     "FeS",
     "FeSO4·7H2O",
+    "H3BO3",
     "K2Cr2O7",
     "K2CrO4",
     "K2SO4",
@@ -135,6 +137,7 @@
     "SrCrO4",
     "SrF2",
     "SrHPO4",
+    "SrSO4",
     "Zn",
     "Zn(NO3)2·6H2O",
     "Zn(OH)2",
@@ -150,7 +153,6 @@
     "antlerite",
     "atacamite",
     "bischofite",
-    "boric_acid_crystals",
     "brochantite",
     "chalcanthite",
     "epsomite",
@@ -589,6 +591,18 @@
         {
           "database": "minteq.v4",
           "phase": "Lime"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "Ca(Sulfite)",
+      "registry_species": "CaSO3",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Calcium_sulfite_anhydrous"
         }
       ],
       "class": "registry-solid"
@@ -1173,6 +1187,38 @@
         {
           "database": "wateq4f",
           "phase": "Melanterite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "B(OH)3",
+      "registry_species": "H3BO3",
+      "reason": null,
+      "phases": [
+        {
+          "database": "pitzer",
+          "phase": "Boric_acid"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Boric_acid,s"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "H3BO3",
+      "registry_species": "H3BO3",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Boric_acid"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Boric_acid"
         }
       ],
       "class": "registry-solid"
@@ -2138,6 +2184,26 @@
       "class": "registry-solid"
     },
     {
+      "formula": "SrSO4",
+      "registry_species": "SrSO4",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Celestite"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Celestite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Celestite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
       "formula": "Zn",
       "registry_species": "Zn",
       "reason": null,
@@ -2422,38 +2488,6 @@
       "class": "registry-solid"
     },
     {
-      "formula": "B(OH)3",
-      "registry_species": "boric_acid_crystals",
-      "reason": null,
-      "phases": [
-        {
-          "database": "pitzer",
-          "phase": "Boric_acid"
-        },
-        {
-          "database": "pitzer",
-          "phase": "Boric_acid,s"
-        }
-      ],
-      "class": "registry-solid"
-    },
-    {
-      "formula": "H3BO3",
-      "registry_species": "boric_acid_crystals",
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Boric_acid"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Boric_acid"
-        }
-      ],
-      "class": "registry-solid"
-    },
-    {
       "formula": "Cu4(OH)6SO4",
       "registry_species": "brochantite",
       "reason": null,
@@ -2621,26 +2655,6 @@
         {
           "database": "wateq4f",
           "phase": "MnSO4"
-        }
-      ],
-      "class": "declined"
-    },
-    {
-      "formula": "SrSO4",
-      "registry_species": null,
-      "reason": "strontium sulfate joins with the strontium solid-solution lane, not here",
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Celestite"
-        },
-        {
-          "database": "pitzer",
-          "phase": "Celestite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Celestite"
         }
       ],
       "class": "declined"
