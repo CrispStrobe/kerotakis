@@ -17,6 +17,16 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
+**Needles and domes follow the liquid they rest on.** Every liquid had the surface
+tension of water unless soap was in it, so a needle floated on alcohol. The tension
+now comes from the composition: Jasper's reviewed values for 19 pure liquids and the
+Tamura-Kurata-Odani rule for their mixtures with water, checked against measured
+solutions. A dome stands to the capillary height, and a piece ten times heavier is
+one bigger needle, not ten. One held-out case asked too much: 4 mL above the rim is
+a dome that some alcohol can still hold, so it now asks for 14 mL and the low dome
+has a case of its own. Four of the five gaps close; salt water made up to the
+beaker's mark needs the real rim. For a liquid without a recorded tension the bench says so.
+
 **Oxalate is solved.** Oxalic acid dissolved without its acidity and no oxalate
 ever precipitated. `oxalate-minteq.dat` adds the two acid steps, 21 metal complexes
 and nine sparingly soluble solids to the minteq.v4 route, so calcium, iron(II),

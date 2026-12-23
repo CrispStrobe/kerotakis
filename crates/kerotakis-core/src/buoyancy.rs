@@ -81,6 +81,11 @@ pub struct BubbleRide {
 /// the same additive-volume assumption the rest of the bench uses and
 /// gives 1.33 g/mL for that syrup — the number a hydrometer would read.
 pub fn liquid_density_g_per_ml(vessel: &Vessel) -> Option<f64> {
+    liquid_mass_and_volume(vessel).map(|(grams, ml)| grams / ml)
+}
+
+/// Mass (g) and volume (mL) of the liquid with what is dissolved in it.
+pub(crate) fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
     let mut volume_ml = vessel.liquid_volume().0 * 1000.0;
     if volume_ml <= 0.0 {
         return None;
@@ -122,7 +127,7 @@ pub fn liquid_density_g_per_ml(vessel: &Vessel) -> Option<f64> {
             }
         }
     }
-    (volume_ml > 0.0).then(|| mass_g / volume_ml)
+    (volume_ml > 0.0).then_some((mass_g, volume_ml))
 }
 
 /// KID-19b: whether this liquid holds dissolved ions whose VOLUME the

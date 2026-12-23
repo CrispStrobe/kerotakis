@@ -91,6 +91,7 @@ pub mod kinetics;
 pub mod kit_apparatus;
 pub mod kitchen_biology;
 pub mod ledger;
+pub mod liquid_tension;
 pub mod local_equilibrium;
 pub mod locality;
 pub mod material;

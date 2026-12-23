@@ -6,14 +6,14 @@ run that test with `KEROTAKIS_BLESS_ALIAS_COVERAGE=1` to regenerate.
 
 - Registry species: 271
 - Species reachable by at least one alias: 265
-- Accepted aliases: 991
+- Accepted aliases: 992
 - Refused alias spellings: 86
 
 ## Accepted aliases by source
 
 | source | count |
 |---|---|
-| curated | 15 |
+| curated | 16 |
 | name:en | 235 |
 | name-prefix:en | 26 |
 | ion-name:en | 29 |
@@ -530,6 +530,7 @@ run that test with `KEROTAKIS_BLESS_ALIAS_COVERAGE=1` to regenerate.
 | `acetate` | `CH3COO-` | curated |
 | `acetate ion` | `CH3COO-` | name:en |
 | `acetic acid` | `CH3COOH` | name:en |
+| `acetone` | `propanone` | curated |
 | `acide acétique` | `CH3COOH` | name:fr |
 | `acide ascorbique` | `ascorbic_acid` | name-prefix:fr |
 | `acide ascorbique (vitamine C)` | `ascorbic_acid` | name:fr |

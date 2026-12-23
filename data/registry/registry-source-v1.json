@@ -107903,6 +107903,7 @@
         {
           "kind": "surface_tension_object",
           "support_length_m_per_gram": 0.13,
+          "piece_g": 0.3,
           "surfactant_propelled": false,
           "self_propelled": false
         }

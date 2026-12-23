@@ -3343,10 +3343,12 @@ listed for one experiment.
       heats, the acid steps have theirs; the balance books every protonation state
       as the acid and so declines. Done when sodium oxalate, oxalic acid and
       calcium oxalate steps report a temperature change.
-- [ ] **Surface tension by composition**: domes and floating needles from the
-      tension and density of the actual liquid. Closes: `needle-on-ethanol-sinks`,
-      `heavy-needle-sinks`, `needle-then-ethanol-sinks`, `dome-with-salt-water`,
-      `dome-with-ethanol-collapses`.
+- [ ] **Pure formic acid.** `add v1 formic_acid 20mL` is booked as dissolved in no
+      water and `look` says there is nothing to see: it exists only as a product of
+      the haloform reaction. Done when it is a liquid of the shelf like acetic acid.
+- [ ] **Beaker rims.** A 250 mL beaker counts as full to the brim at 250 mL; real
+      ones hold about a fifth more. Done when capacity to the rim is sourced and
+      domes and overflow use it. Closes: `dome-with-salt-water`.
 - [ ] **Flash point and flammability limits** (6). Closes:
       `ethanol-diluted-does-not-burn`, `copper-does-not-burn`.
 - [ ] **A mineral must agree with its sourced solubility.** For a very soluble salt

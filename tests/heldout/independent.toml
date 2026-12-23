@@ -2703,7 +2703,7 @@ max = 0.000101
 
 [[case]]
 id = "needle-on-ethanol-sinks"
-status = "known-gap"
+status = "holds"
 why = "Ethanol has a third of the surface tension of water, too little to carry a steel needle."
 script = """
 add v1 ethanol 20mL
@@ -2726,7 +2726,7 @@ text = ["floats"]
 
 [[case]]
 id = "heavy-needle-sinks"
-status = "known-gap"
+status = "holds"
 why = "A needle ten times heavier than surface tension can carry sinks in clean water."
 script = """
 add v1 water 20mL
@@ -2737,7 +2737,7 @@ text = ["sink"]
 
 [[case]]
 id = "needle-then-ethanol-sinks"
-status = "known-gap"
+status = "holds"
 why = "Adding much alcohol lowers the surface tension just as soap does, and the needle sinks."
 script = """
 add v1 water 20mL
@@ -2761,15 +2761,91 @@ absent = ["collapses"]
 
 [[case]]
 id = "dome-with-ethanol-collapses"
-status = "known-gap"
-why = "Alcohol lowers the surface tension, so a brim-full dome collapses."
+status = "holds"
+why = "A dome stands to sqrt(2 sigma / rho g): about 15 mL of water on a 7 cm rim, 13 mL with this much alcohol. 14 mL collapses."
 script = """
-add v1 water 220mL
-add v1 ethanol 34mL
+add v1 water 251mL
+add v1 ethanol 13mL
 look v1
 """
 text = ["collapses"]
 absent = ["skin-like dome"]
+
+[[case]]
+id = "dome-with-salt-water-overfilled"
+status = "holds"
+why = "Salt raises the tension of water a little, so salt water domes like pure water."
+script = """
+add v1 water 253mL
+add v1 KCl 2g
+look v1
+"""
+text = ["dome"]
+absent = ["collapses"]
+
+[[case]]
+id = "low-dome-with-ethanol-holds"
+status = "holds"
+why = "A little alcohol still carries a low dome of 4 mL."
+script = """
+add v1 water 251mL
+add v1 ethanol 3mL
+look v1
+"""
+text = ["dome"]
+absent = ["collapses"]
+
+[[case]]
+id = "needle-on-acetone-sinks"
+status = "holds"
+why = "Acetone has a third of the surface tension of water."
+script = """
+add v1 acetone 20mL
+add v1 sewing_needle 0.3g
+look v1
+"""
+text = ["sink"]
+absent = ["floats"]
+
+[[case]]
+id = "needle-under-hexane-layer"
+status = "holds"
+why = "Hexane lies on the water, and its tension does not carry a needle."
+script = """
+add v1 water 20mL
+add v1 hexane 10mL
+add v1 sewing_needle 0.3g
+look v1
+"""
+text = ["sink"]
+absent = ["needle floats"]
+
+[[case]]
+id = "needle-on-weak-alcohol-floats"
+status = "holds"
+why = "A few per cent of alcohol leave enough tension for a light needle."
+script = """
+add v1 water 95mL
+add v1 ethanol 5mL
+add v1 sewing_needle 0.3g
+look v1
+"""
+text = ["floats"]
+absent = ["sink"]
+
+[[case]]
+id = "three-light-needles-float"
+status = "holds"
+why = "Three needles have three times the length of one, so all float."
+script = """
+add v1 water 50mL
+add v1 sewing_needle 0.3g
+add v1 sewing_needle 0.3g
+add v1 sewing_needle 0.3g
+look v1
+"""
+text = ["floats"]
+absent = ["sink"]
 
 [[case]]
 id = "egg-floats-in-bromide-brine"

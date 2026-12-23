@@ -1,18 +1,23 @@
 //! Bounded surface-tension mechanics: floating objects, surfactant collapse,
 //! Marangoni drift and a free-surface dome.
 //!
-//! The only physical law here is the textbook vertical support limit
-//! `2 γ L_perimeter` against weight `m g`. Water's clean surface tension is
-//! 0.072 N/m; a saturated dish-soap film lowers it by a bounded factor.
-//! The support length per gram and the dome volume are declared material/
-//! geometry parameters, not a measured capillary model.
+//! An object floats while `2 γ L` along its edge carries its weight `m g`. A
+//! dome stands up to `√(2 γ / ρ g)` above the rim, 3.8 mm for water. The tension
+//! `γ` is that of the actual liquid ([`crate::liquid_tension`]); a saturated
+//! dish-soap film lowers it to a bounded value. The support length per gram and
+//! the beaker's rim are declared geometry, not a measured capillary model.
 
 use crate::material::{self, MaterialRole};
 use crate::phrase::Phrase;
 use crate::vessel::Vessel;
 
 const WATER_GAMMA_N_PER_M: f64 = 0.072;
-const SOAPY_GAMMA_FRACTION: f64 = 0.35;
+/// Water saturated with dish soap, 0.35 of clean water.
+const SOAPY_GAMMA_N_PER_M: f64 = 0.0252;
+/// What the 250 mL beaker's rim, 7 cm across, holds as a dome of clean water.
+const WATER_DOME_L: f64 = 0.015;
+/// Below this much above the rim nobody would see a dome.
+const VISIBLE_DOME_L: f64 = 0.0005;
 const G: f64 = 9.80665;
 
 fn reducer_fraction(vessel: &Vessel) -> f64 {
@@ -33,9 +38,11 @@ fn reducer_fraction(vessel: &Vessel) -> f64 {
         .fold(0.0, f64::max)
 }
 
-fn surface_gamma(vessel: &Vessel) -> f64 {
-    let reducer = reducer_fraction(vessel);
-    WATER_GAMMA_N_PER_M * (1.0 - (1.0 - SOAPY_GAMMA_FRACTION) * reducer)
+/// N/m, or `None` for a liquid without data.
+fn surface_gamma(vessel: &Vessel) -> Option<f64> {
+    let clean = crate::liquid_tension::surface_tension_mn_m(vessel)? * 1e-3;
+    let soap = reducer_fraction(vessel);
+    Some(clean - (clean - SOAPY_GAMMA_N_PER_M).max(0.0) * soap)
 }
 
 #[derive(Debug, Clone)]
@@ -55,14 +62,16 @@ pub fn object_states(vessel: &Vessel) -> Vec<SurfaceObjectState> {
         else {
             continue;
         };
-        let Some((support_per_gram, surfactant_propelled, self_propelled)) =
+        let Some((support_per_gram, piece_g, surfactant_propelled, self_propelled)) =
             recipe.roles.iter().find_map(|role| match role {
                 MaterialRole::SurfaceTensionObject {
                     support_length_m_per_gram,
+                    piece_g,
                     surfactant_propelled,
                     self_propelled,
                 } => Some((
                     *support_length_m_per_gram,
+                    *piece_g,
                     *surfactant_propelled,
                     *self_propelled,
                 )),
@@ -75,14 +84,19 @@ pub fn object_states(vessel: &Vessel) -> Vec<SurfaceObjectState> {
         if grams <= 1e-12 {
             continue;
         }
+        // One addition is one piece: twice the needle is not twice as long.
+        let support_length_m = match piece_g {
+            Some(piece) if grams > piece => support_per_gram * piece * (grams / piece).cbrt(),
+            _ => support_per_gram * grams,
+        };
         if let Some(existing) = out.iter_mut().find(|item| item.recipe_id == recipe.id) {
-            existing.support_length_m += grams * support_per_gram;
+            existing.support_length_m += support_length_m;
             existing.weight_n += grams * 1e-3 * G;
         } else {
             out.push(SurfaceObjectState {
                 recipe_id: recipe.id.clone(),
                 name: recipe.name.clone(),
-                support_length_m: grams * support_per_gram,
+                support_length_m,
                 weight_n: grams * 1e-3 * G,
                 surfactant_propelled,
                 self_propelled,
@@ -92,16 +106,20 @@ pub fn object_states(vessel: &Vessel) -> Vec<SurfaceObjectState> {
     out
 }
 
+/// Whether a tension carries all the objects, a paper clip riding on a razor
+/// blade included.
+fn carries(gamma: f64, objects: &[SurfaceObjectState]) -> bool {
+    let weight: f64 = objects.iter().map(|o| o.weight_n).sum();
+    let length: f64 = objects.iter().map(|o| o.support_length_m).sum();
+    2.0 * gamma * length + 1e-12 >= weight
+}
+
 pub fn floating_recipe_ids(vessel: &Vessel) -> Vec<String> {
     let objects = object_states(vessel);
     if objects.is_empty() || vessel.liquid_volume().0 <= 1e-9 {
         return Vec::new();
     }
-    let gamma = surface_gamma(vessel);
-    let total_weight: f64 = objects.iter().map(|o| o.weight_n).sum();
-    let total_support_length: f64 = objects.iter().map(|o| o.support_length_m).sum();
-    let support = 2.0 * gamma * total_support_length;
-    if support + 1e-12 >= total_weight {
+    if surface_gamma(vessel).is_some_and(|gamma| carries(gamma, &objects)) {
         objects
             .iter()
             .filter(|o| o.support_length_m > 0.0)
@@ -110,6 +128,12 @@ pub fn floating_recipe_ids(vessel: &Vessel) -> Vec<String> {
     } else {
         Vec::new()
     }
+}
+
+/// What the rim can hold above itself, litres: the height of the dome goes
+/// with the square root of tension over density.
+fn dome_limit_l(gamma: f64, density_g_per_ml: f64) -> f64 {
+    WATER_DOME_L * (gamma / WATER_GAMMA_N_PER_M / density_g_per_ml).sqrt()
 }
 
 fn nominal_capacity_l(label: &str) -> Option<f64> {
@@ -122,19 +146,31 @@ fn nominal_capacity_l(label: &str) -> Option<f64> {
 
 pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
     let mut out = Vec::new();
-    let volume = vessel.liquid_volume().0;
     let reducer = reducer_fraction(vessel);
+    let gamma = surface_gamma(vessel);
 
-    // Free-surface dome on an overfilled pure-water beaker (corpus A); a salt or solvent load changes the volume and the lesson
-    // beakers do not claim this observation.
-    let only_water_solutes = vessel.contents.iter().all(|p| p.species.0 == "water");
-    let dome_allowed = only_water_solutes || reducer > 0.05;
-    if let Some(capacity) = nominal_capacity_l(&vessel.label) {
-        if dome_allowed && volume > capacity + 0.0005 && volume <= capacity + 0.015 {
+    if let (Some(capacity), Some(gamma), Some((grams, ml))) = (
+        nominal_capacity_l(&vessel.label),
+        gamma,
+        crate::buoyancy::liquid_mass_and_volume(vessel),
+    ) {
+        let above = ml / 1000.0 - capacity;
+        // The mark stands for the rim here, though a real one lies higher. So
+        // only water poured past it counts as filling to the brim; a solution
+        // made up in the full beaker does not.
+        let overfilled =
+            crate::liquid_tension::water_ml(vessel) / 1000.0 > capacity + VISIBLE_DOME_L;
+        if overfilled && above <= WATER_DOME_L {
+            // Soapy water also wets the rim and runs over it.
             if reducer > 0.05 {
                 out.push(Phrase::bare(
                     "look.surface-dome-collapsed",
                     "detergent lowers the surface tension and the water dome collapses, overflowing the beaker",
+                ));
+            } else if above > dome_limit_l(gamma, grams / ml) {
+                out.push(Phrase::bare(
+                    "look.surface-dome-too-high",
+                    "the surface tension of this liquid is too low for so high a dome, which collapses and overflows the beaker",
                 ));
             } else {
                 out.push(Phrase::bare(
@@ -159,11 +195,7 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
     if objects.is_empty() || vessel.liquid_volume().0 <= 1e-9 {
         return out;
     }
-    let gamma = surface_gamma(vessel);
-    let total_weight: f64 = objects.iter().map(|o| o.weight_n).sum();
-    let total_support_length: f64 = objects.iter().map(|o| o.support_length_m).sum();
-    let support = 2.0 * gamma * total_support_length;
-    let floats = support + 1e-12 >= total_weight;
+    let floats = gamma.is_some_and(|gamma| carries(gamma, &objects));
     let names: Vec<String> = objects.iter().map(|o| o.name.clone()).collect();
     let joined = if names.len() == 1 {
         names[0].clone()
@@ -227,6 +259,18 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
                 vec![("objects".to_string(), crate::phrase::Slot::text(joined))],
             ));
         }
+    } else if gamma.is_none() {
+        out.push(Phrase::new(
+            "look.surface-objects-unknown",
+            "whether the {objects} would float is not modelled, because the surface tension of this liquid is not recorded",
+            vec![("objects".to_string(), crate::phrase::Slot::text(joined))],
+        ));
+    } else if carries(WATER_GAMMA_N_PER_M, &objects) {
+        out.push(Phrase::new(
+            "look.surface-objects-sink-low-tension",
+            "the surface tension of this liquid is too low to carry the {objects}, so everything sinks",
+            vec![("objects".to_string(), crate::phrase::Slot::text(joined))],
+        ));
     } else {
         out.push(Phrase::new(
             "look.surface-objects-sink",
@@ -235,4 +279,20 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
         ));
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_declared_dome_of_water_is_what_the_capillary_height_gives() {
+        let height_m = (2.0 * WATER_GAMMA_N_PER_M / (997.0 * G)).sqrt();
+        let rim_m2 = std::f64::consts::PI * 0.035_f64.powi(2);
+        let litres = height_m * rim_m2 * 1000.0;
+        assert!((litres - WATER_DOME_L).abs() < 0.001, "{litres}");
+        // A tenth of alcohol by weight still holds a low dome, not a high one.
+        let alcohol = dome_limit_l(0.044, 0.98);
+        assert!(alcohol > 0.004 && alcohol < 0.013, "{alcohol}");
+    }
 }

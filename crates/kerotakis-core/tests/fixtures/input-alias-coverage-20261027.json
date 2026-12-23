@@ -1991,6 +1991,11 @@
       "source": "name:en"
     },
     {
+      "alias": "acetone",
+      "canonical": "propanone",
+      "source": "curated"
+    },
+    {
       "alias": "acide acétique",
       "canonical": "CH3COOH",
       "source": "name:fr"
