@@ -74,8 +74,22 @@ The model has one interaction energy per pair and phase, worked out from the mea
 
 Only salts are listed whose saturation the equilibrium databases have wrong or do not know. Potassium and sodium chlorate and sodium pyrophosphate are in the table and were left out, because the engine has no ion for them.
 
+A second set comes from Seidell, *Solubilities of Inorganic and Organic Substances*, 2nd ed. (1919), read from the page images because the scanned text garbles the columns. Where the crystals hold water that the shelf does not have, the row names the dry salt, and the comment beside it says so.
+
 ## Heats of dissolution for five solids of `pitzer.dat`
 
 The file gives slaked lime, baking soda, washing soda, potassium hydrogen carbonate and boric acid a solubility at 25 °C and no change with temperature. The heat of each reaction now stands beside it, as the difference of heats of formation from the NBS tables of 1982 (single values; the ions are the engine's own).
 
 In the two other databases slaked lime was written as dissolving in acid. The same constant is now written with hydroxide, because the heat of neutralising water, which the other form contains, changes by a fifth up to 90 °C. As a check that went into nothing: 0.085 g of slaked lime dissolve in 100 g of water at 90 °C, and the engine now gives 0.085, against 0.059 with the old form of the reaction.
+
+## Colour of copper(II) in water
+
+| constant | value | source |
+|---|---|---|
+| molar absorptivity of Cu²⁺, 405 to 705 nm | 0.0262 to 6.98 L/(mol·cm) in 16 bands | NBS Letter Circular LC 1017 (1967), Table 4, p. 14 |
+
+The table gives the absorbance of 20.000 g/L copper sulfate pentahydrate in dilute sulfuric acid every 10 nm. Each 20 nm band of the bench takes the mean of the two readings 5 nm to either side. The smooth curve it replaces had no source and was too strong at both ends. Where blue-green ends and blue begins for a solution is a choice of words, set so that this spectrum reads blue at every dilution.
+
+## Minerals the strong-solution database does not list
+
+`pitzer.dat` has no barium, strontium, manganese or iron carbonate, so in a strong solution they had nothing to stay solid as. Such a solid now keeps the reaction and constant that `wateq4f.dat`, or else `minteq.v4.dat`, gives it, but only when it dissolves to ions both files write the same way and has no measured solubility here. The constant was fitted beside another activity model, so it is a borrowed value and not a calibrated one.

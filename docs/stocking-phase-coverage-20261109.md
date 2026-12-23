@@ -15,7 +15,7 @@ and boiled, with its latent heat paid, by the vaporising route.
 After a non-burning `ignite`, whatever the flame melted is refrozen when the vessel is
 put back at its starting temperature (`phase_route::refreeze_flame_melts`).
 
-Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 114, not_condensed 96.
+Counts: derived 25, melting_point_without_latent_heat 39, no_melting_point 113, not_condensed 96.
 
 | basis | species | standard | mp / K | bp / K | fusion owner | 10 °C | 25 °C | 40 °C |
 |---|---|---|---|---|---|---|---|---|
@@ -52,6 +52,7 @@ Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 114, 
 | melting_point_without_latent_heat | Ba(OH)2 | solid | 681 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | BaCl2 | solid | 1235 | 1835.15 | no | solid | solid | solid |
 | melting_point_without_latent_heat | BaSO4 | solid | 1623 | — | no | solid | solid | solid |
+| melting_point_without_latent_heat | Br2 | liquid | 265.9 | 332.62 | no | liquid | liquid | liquid |
 | melting_point_without_latent_heat | Ca3(PO4)2 | solid | 2003 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | CaCl2 | solid | 1055 | 1873.15 | no | solid | solid | solid |
 | melting_point_without_latent_heat | CaO | solid | 2873 | — | no | solid | solid | solid |
@@ -92,7 +93,6 @@ Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 114, 
 | no_melting_point | Al2O3 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | BaCO3 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | BaCrO4 | solid | — | — | no | solid | solid | solid |
-| no_melting_point | Br2 | liquid | — | — | no | liquid | liquid | liquid |
 | no_melting_point | C | solid | — | — | no | solid | solid | solid |
 | no_melting_point | CHI3 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | Ca | solid | — | — | no | solid | solid | solid |

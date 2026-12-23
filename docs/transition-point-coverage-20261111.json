@@ -1,9 +1,9 @@
 {
   "schema": "kerotakis.transition-point-coverage.v2",
   "counts": {
-    "boiling.no_data": 205,
-    "boiling.reported": 68,
-    "melting.no_data": 172,
+    "boiling.no_data": 204,
+    "boiling.reported": 69,
+    "melting.no_data": 171,
     "melting.range": 5,
     "melting.reported": 97
   },

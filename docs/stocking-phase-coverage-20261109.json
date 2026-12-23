@@ -7,8 +7,8 @@
   ],
   "counts": {
     "derived": 25,
-    "melting_point_without_latent_heat": 38,
-    "no_melting_point": 114,
+    "melting_point_without_latent_heat": 39,
+    "no_melting_point": 113,
     "not_condensed": 96
   },
   "species": [
@@ -439,6 +439,19 @@
         "10C": "solid",
         "25C": "solid",
         "40C": "solid"
+      }
+    },
+    {
+      "species": "Br2",
+      "standard_phase": "liquid",
+      "melting_k": 265.9,
+      "boiling_k": 332.62,
+      "fusion_owner": false,
+      "basis": "melting_point_without_latent_heat",
+      "stocked": {
+        "10C": "liquid",
+        "25C": "liquid",
+        "40C": "liquid"
       }
     },
     {
@@ -959,19 +972,6 @@
         "10C": "solid",
         "25C": "solid",
         "40C": "solid"
-      }
-    },
-    {
-      "species": "Br2",
-      "standard_phase": "liquid",
-      "melting_k": null,
-      "boiling_k": null,
-      "fusion_owner": false,
-      "basis": "no_melting_point",
-      "stocked": {
-        "10C": "liquid",
-        "25C": "liquid",
-        "40C": "liquid"
       }
     },
     {

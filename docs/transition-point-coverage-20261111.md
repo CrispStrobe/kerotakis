@@ -26,7 +26,7 @@ melt on their plateau.
 | batch3-diverse:th-004 | paraffin wax melting range; warning above it |
 | batch3-diverse:po-009 | PE / PP melting ranges; blend warning above them |
 
-Counts: boiling.no_data 205, boiling.reported 68, melting.no_data 172, melting.range 5, melting.reported 96.
+Counts: boiling.no_data 204, boiling.reported 69, melting.no_data 171, melting.range 5, melting.reported 97.
 
 ## Melting ranges
 
