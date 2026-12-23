@@ -218,3 +218,58 @@ fn salts_with_a_measured_curve_come_back_out() {
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
+
+/// Ice and salt come down together in many small rounds of computing. What is
+/// said of it is said once, and adds up to what there is.
+#[test]
+fn a_cold_pack_freezes_once() {
+    let (bench, said) = run("add v1 water 100mL @ 10C\nadd v1 NH4NO3 100g @ 10C");
+    let ice: Vec<f64> = said
+        .iter()
+        .filter_map(|event| match event {
+            Event::StateChanged {
+                to: Phase::Solid,
+                moles: Some(moles),
+                ..
+            } => Some(moles.0),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(ice.len(), 1, "{ice:?}");
+    let there = moles(&bench, "water", Phase::Solid);
+    assert!((ice[0] - there).abs() < 1e-6, "{ice:?} of {there}");
+    let characterized = said
+        .iter()
+        .filter(|event| matches!(event, Event::SolutionCharacterized { .. }))
+        .count();
+    assert!(characterized <= 2, "{characterized}");
+}
+
+/// The hydroxides of the alkali metals dissolve as their salts do, up to the
+/// limit that was measured where there is one.
+#[test]
+fn lithium_hydroxide_dissolves_with_heat_and_makes_a_strong_base() {
+    let (bench, _) = run("add v1 water 100mL\nadd v1 LiOH 2g");
+    assert!(moles(&bench, "LiOH", Phase::Solid) < 1e-6);
+    assert!(celsius(&bench) > 27.0, "{}", celsius(&bench));
+    let ph = bench.vessels[0].solution.as_ref().expect("solved").ph;
+    assert!((13.0..14.0).contains(&ph), "{ph}");
+}
+
+/// The same salt in the same water is the same solution, whether the crystals
+/// or the bottle brought the water.
+#[test]
+fn crystals_bring_their_water() {
+    let (wet, _) = run("add v1 water 100g\nadd v1 Cu(NO3)2·3H2O 24.16g");
+    let water = moles(&wet, "water", Phase::Liquid);
+    assert!((water - 100.0 / 18.015 - 0.3).abs() < 2e-3, "{water}");
+    let strength = wet.vessels[0]
+        .solution
+        .as_ref()
+        .expect("solved")
+        .ionic_strength;
+    assert!(
+        (strength - 0.3 / (water * 0.018015)).abs() < 0.02,
+        "{strength}"
+    );
+}

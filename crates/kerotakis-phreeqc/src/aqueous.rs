@@ -5295,6 +5295,54 @@ impl kerotakis_core::aqueous_continuation::TrustedAqueousReadback for PhreeqcEqu
     }
 }
 
+/// The particles per kilogram of water at which the engine's water activity,
+/// 1 - 0.017 per mole of them, reaches nothing. Past it there is no answer.
+const NO_WATER_LEFT: f64 = 1.0 / 0.017;
+
+/// A salt goes on dissolving where the equations have ended: iron(III)
+/// chloride at 80 C, five times the mass of the water. How much is measured;
+/// what is in the solution and the heat of it are not known here, and said so.
+fn dissolve_past_the_equations(vessel: &mut Vessel) -> Option<Vec<Event>> {
+    let mut trial = vessel.clone();
+    let (species, moles, particles) = kerotakis_core::solubility::dissolve_by_table(&mut trial)?;
+    if particles < NO_WATER_LEFT {
+        return None;
+    }
+    trial.invalidate_aqueous_diagnostics();
+    let reason = Phrase::new(
+        "not-modeled.no-water-left-in-model",
+        "what is in this solution: it holds {particles} mol of dissolved particles per kilogram of water, and the model's equations end at about {limit}. How much dissolves is the measured solubility; the pH, the activities and the heat of dissolving are not reported",
+        vec![
+            (
+                "particles".to_string(),
+                Slot::number(format!("{particles:.0}")),
+            ),
+            (
+                "limit".to_string(),
+                Slot::number(format!("{NO_WATER_LEFT:.0}")),
+            ),
+        ],
+    );
+    let mut events = Vec::new();
+    if moles.0 > 1e-9 {
+        events.push(Event::Dissolved {
+            vessel: vessel.id,
+            species,
+            moles,
+        });
+    }
+    if vessel.activity_range_refusal.as_ref() != Some(&reason) {
+        events.push(Event::not_modeled(
+            vessel.id,
+            kerotakis_core::ops::NotModelledCause::ModelBoundary,
+            reason.clone(),
+        ));
+    }
+    trial.activity_range_refusal = Some(reason);
+    *vessel = trial;
+    Some(events)
+}
+
 /// The crystals in the vessel that melt in their own water.
 fn standing_hydrates(vessel: &Vessel) -> Vec<Portion> {
     vessel
@@ -5310,6 +5358,22 @@ fn standing_hydrates(vessel: &Vessel) -> Vec<Portion> {
 }
 
 impl PhreeqcEquilibrator {
+    fn settle_with_crystals(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
+        if standing_hydrates(vessel).is_empty() {
+            return self.settle(vessel);
+        }
+        let start = vessel.clone();
+        let refused = match self.settle(vessel) {
+            Err(refused) => refused,
+            answered => return answered,
+        };
+        *vessel = start.clone();
+        self.settle_beside_hydrates(vessel).map_err(|_| {
+            *vessel = start;
+            refused
+        })
+    }
+
     /// The solution beside a hydrate that is at its melting point. There the
     /// crystal and the solution keep each other's temperature: colder, the
     /// crystal would bind the water, warmer, it would melt, and no equilibrium
@@ -5992,19 +6056,13 @@ impl Equilibrator for PhreeqcEquilibrator {
     /// contracts: an endothermic salt that cools the beaker dissolves less,
     /// which cools it less. Two or three passes settle it.
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
-        if standing_hydrates(vessel).is_empty() {
-            return self.settle(vessel);
-        }
         let start = vessel.clone();
-        let refused = match self.settle(vessel) {
+        let refused = match self.settle_with_crystals(vessel) {
             Err(refused) => refused,
             answered => return answered,
         };
-        *vessel = start.clone();
-        self.settle_beside_hydrates(vessel).map_err(|_| {
-            *vessel = start;
-            refused
-        })
+        *vessel = start;
+        dissolve_past_the_equations(vessel).ok_or(refused)
     }
 
     fn mix(

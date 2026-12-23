@@ -6,7 +6,7 @@ A complex is any `SOLUTION_SPECIES` reaction whose left-hand master elements are
 
 ## Summary
 
-- enumerated (metal, ligand) families: 486
+- enumerated (metal, ligand) families: 487
 - route-deciding families: 66
 - route-deciding, defined on wateq4f: 4
 - route-deciding, defined only on minteq.v4: 61

@@ -3962,7 +3962,92 @@ fn overheated_ice(vessel: &Vessel) -> bool {
         })
 }
 
+/// Solution and ice are brought together in passes, each moving less than the
+/// one before. That is how it is computed and not what is seen: water freezes
+/// once, a salt comes down once, and the pH is the one it ends at.
+fn fold_passes(events: Vec<Event>) -> Vec<Event> {
+    let mut out: Vec<Event> = Vec::with_capacity(events.len());
+    for event in events {
+        let folded = out.iter_mut().any(|seen| match (seen, &event) {
+            (
+                Event::StateChanged {
+                    vessel: v,
+                    species: s,
+                    from: f,
+                    to: t,
+                    at: a,
+                    shifted_by: by,
+                    moles: Some(sum),
+                    ..
+                },
+                Event::StateChanged {
+                    vessel,
+                    species,
+                    from,
+                    to,
+                    at,
+                    shifted_by,
+                    moles: Some(moles),
+                    ..
+                },
+            ) if (&*v, &*s, &*f, &*t) == (vessel, species, from, to) => {
+                sum.0 += moles.0;
+                (*a, *by) = (*at, *shifted_by);
+                true
+            }
+            (
+                Event::Precipitated {
+                    vessel: v,
+                    species: s,
+                    moles: sum,
+                    dry: d,
+                },
+                Event::Precipitated {
+                    vessel,
+                    species,
+                    moles,
+                    dry,
+                },
+            ) if (&*v, &*s, &*d) == (vessel, species, dry) => {
+                sum.0 += moles.0;
+                true
+            }
+            (
+                Event::Dissolved {
+                    vessel: v,
+                    species: s,
+                    moles: sum,
+                },
+                Event::Dissolved {
+                    vessel,
+                    species,
+                    moles,
+                },
+            ) if (&*v, &*s) == (vessel, species) => {
+                sum.0 += moles.0;
+                true
+            }
+            _ => false,
+        });
+        if folded {
+            continue;
+        }
+        if matches!(event, Event::SolutionCharacterized { .. }) {
+            out.retain(|seen| !matches!(seen, Event::SolutionCharacterized { .. }));
+        }
+        out.push(event);
+    }
+    out
+}
+
 fn couple_phases(
+    chemistry: &mut dyn Equilibrator,
+    vessel: &mut Vessel,
+) -> Result<Vec<Event>, SolveError> {
+    couple_phases_in_passes(chemistry, vessel).map(fold_passes)
+}
+
+fn couple_phases_in_passes(
     chemistry: &mut dyn Equilibrator,
     vessel: &mut Vessel,
 ) -> Result<Vec<Event>, SolveError> {

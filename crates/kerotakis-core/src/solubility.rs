@@ -225,6 +225,59 @@ pub fn undissolvable_moles(vessel: &Vessel, solid: &str) -> Option<f64> {
     Some((there - room).max(0.0))
 }
 
+/// Dissolve what the water has room for in a solution of this one salt, by the
+/// table alone. Returns the salt, the moles that went in (none, where it is
+/// dissolved or saturated already) and the dissolved
+/// particles per kilogram of water there are then. `None`, with nothing
+/// changed, where the table does not know the salt or more is in the vessel.
+pub fn dissolve_by_table(vessel: &mut Vessel) -> Option<(SpeciesId, Moles, f64)> {
+    let row = rows().iter().find(|row| {
+        row.dissolved_moles(vessel) > TRACE
+            || vessel.contents.iter().any(|p| {
+                p.phase == Phase::Solid && p.moles.0 > TRACE && p.species.0 == row.dissolves
+            })
+    })?;
+    let own = |p: &crate::vessel::Portion| match p.phase {
+        Phase::Liquid => p.species.0 == "water",
+        Phase::Solid => p.species.0 == row.dissolves || p.species.0 == row.crystal,
+        Phase::Aqueous => row.ions.iter().any(|(ion, _)| *ion == p.species.0),
+        Phase::Gas => true,
+    };
+    let there: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Solid && p.species.0 == row.dissolves)
+        .map(|p| p.moles.0)
+        .sum();
+    let foreign: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| !own(p))
+        .map(|p| p.moles.0)
+        .sum();
+    // A solution of the salt has a little hydrolysed.
+    if foreign > 0.01 * (there + row.dissolved_moles(vessel)) {
+        return None;
+    }
+    let goes_in = there - undissolvable_moles(vessel, &row.dissolves)?;
+    let salt = SpeciesId::new(&row.dissolves);
+    vessel.withdraw_phase(&salt, Moles(goes_in), Phase::Solid);
+    for (ion, count) in &row.ions {
+        vessel.deposit(SpeciesId::new(ion), Moles(goes_in * count), Phase::Aqueous);
+    }
+    vessel.deposit(
+        SpeciesId::new("water"),
+        Moles(goes_in * crystal_water(&row.dissolves)),
+        Phase::Liquid,
+    );
+    let ions: f64 = row
+        .ions
+        .iter()
+        .map(|(ion, _)| in_solution(vessel, ion))
+        .sum();
+    Some((salt, Moles(goes_in), ions / (water_g(vessel) / 1000.0)))
+}
+
 /// Crystals that have come out of a solution: the solid and how much of it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Crystals {
@@ -449,6 +502,24 @@ mod tests {
     }
 
     /// 12 mol of water go with every mole of the crystals; there are 11.
+    /// More of the salt than any equations reach still dissolves as measured,
+    /// and only where nothing else is there to react.
+    #[test]
+    fn one_salt_dissolves_by_the_table_alone() {
+        let mut vessel = solution(&[], 80.0);
+        let dry = species::lookup_key("FeCl3").unwrap().molar_mass;
+        vessel.deposit(SpeciesId::new("FeCl3"), Moles(439.0 / dry), Phase::Solid);
+        let mut other = vessel.clone();
+        let (salt, moles, particles) = dissolve_by_table(&mut vessel).unwrap();
+        assert_eq!(salt.0, "FeCl3");
+        assert!((moles.0 - 439.0 / dry).abs() < 1e-9);
+        let water = water_g(&vessel) / 1000.0;
+        assert!((particles - 4.0 * moles.0 / water).abs() < 1e-6);
+        assert!((in_solution(&vessel, "Cl-") - 3.0 * moles.0).abs() < 1e-9);
+        other.deposit(SpeciesId::new("NaOH"), Moles(1.0), Phase::Solid);
+        assert!(dissolve_by_table(&mut other).is_none());
+    }
+
     #[test]
     fn crystals_that_need_more_water_than_there_is_leave_dry_salt() {
         let mut vessel = solution(&[("Na+", 1.0), ("HPO4-2", 0.5)], 20.0);
