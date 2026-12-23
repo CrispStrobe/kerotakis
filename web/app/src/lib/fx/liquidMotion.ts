@@ -129,6 +129,9 @@ export class LiquidMotion {
   private palettes: Palette[] = [];
   private last = 0;
   private debt = 0;
+  private owed = 0;
+  /** On a slow screen the dye moves on every other frame, twice as far. */
+  economy = false;
   private lag = 0;
   private lagSpeed = 0;
   private spin = 0;
@@ -344,7 +347,11 @@ export class LiquidMotion {
       this.tick(at, surfaceY, height, jets, stir, aloft);
     }
     // The flow is stable at any step, so a late frame takes one long one.
-    if (ran > 0) this.spread(Math.min(ran, 1 / 30), at, surfaceY, share, jets, stir);
+    this.owed = Math.min(1 / 30, this.owed + ran);
+    if (this.owed > (this.economy ? 1.5 * STEP : 0)) {
+      this.spread(this.owed, at, surfaceY, share, jets, stir);
+      this.owed = 0;
+    }
     if (this.wasAloft && !aloft) {
       // Set down: what was still swinging runs out as a wave.
       const half = (glass.right(surfaceY) - glass.left(surfaceY)) / 2;

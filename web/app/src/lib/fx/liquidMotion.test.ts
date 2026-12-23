@@ -382,6 +382,30 @@ describe("reading the scene", () => {
   });
 });
 
+describe("a slow screen", () => {
+  it("moves the dye half as often and still ends on the engine's colour", () => {
+    const steps = [false, true].map((economy) => {
+      const motion = new LiquidMotion(KINDS.beaker!, 1, wet(0.1));
+      motion.economy = economy;
+      const run = pourRunFor(transfer(wet(0.2, BLUE), wet(0.1)), beside, [], clock)!;
+      motion.pourIn([run]);
+      motion.setState(wet(0.2, BLUE), 0, [], false);
+      let [seen, before] = [0, -1];
+      for (let at = 0; at < 9000; at += 1000 / 60) {
+        const picture = motion.frame(at);
+        if (!picture) return { seen, height: 0 };
+        const sum = picture.mix ? picture.mix.c.reduce((a, b) => a + b, 0) : before;
+        if (sum !== before) seen += 1;
+        before = sum;
+        if (picture.layers[0] && at > 8000) throw new Error("never rested");
+      }
+      throw new Error("never rested");
+    });
+    expect(steps[1]!.seen).toBeLessThan(steps[0]!.seen * 0.62);
+    expect(steps[1]!.seen).toBeGreaterThan(20);
+  });
+});
+
 describe("one pour after another", () => {
   const place = (id: number) => ({ kind: "beaker", x: 0.1 + id * 0.2 });
   const at = (wall: number) => ({ wall, frame: wall - 1000 });

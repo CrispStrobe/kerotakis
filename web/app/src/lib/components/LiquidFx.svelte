@@ -115,7 +115,7 @@
     const gap = last === 0 ? 16 : at - last;
     last = at;
     slow = gap > 30 && gap < 250 ? slow + 1 : Math.max(0, slow - 0.25);
-    if (slow > 8 && relief < 3) { slow = 0; relief += 1; }
+    if (slow > 8 && relief < 3) { slow = 0; relief += 1; motion.economy = true; }
     schedule();
   }
 
@@ -129,6 +129,7 @@
     if (!motion || builtFor !== geometry) {
       motion = new LiquidMotion(geometry, vessel.id + 1, state);
       builtFor = geometry;
+      motion.economy = relief > 0;
     }
     return motion;
   }
