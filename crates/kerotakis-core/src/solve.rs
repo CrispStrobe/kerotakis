@@ -2764,6 +2764,11 @@ fn condense(vessel: &mut Vessel) -> Option<Event> {
     ))
 }
 
+/// Let water that has just lost its lid boil down to the boiling point.
+pub(crate) fn flash_after_burst(vessel: &mut Vessel) -> Vec<Event> {
+    StateEquilibrator.equilibrate(vessel).unwrap_or_default()
+}
+
 fn condensed_inventory(vessel: &Vessel) -> impl Iterator<Item = &crate::vessel::Portion> {
     vessel
         .contents

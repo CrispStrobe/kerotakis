@@ -1398,21 +1398,12 @@ impl Bench {
                 });
             }
             // Water that was held liquid by the pressure flashes the moment
-            // the glass is gone.
+            // the glass is gone. Only that: the room's air drifting in to
+            // what is hot takes time.
             if self.vent_if_burst(id, &mut events) {
                 let vessel = self.vessel_mut(id)?;
-                if solver.applies(vessel) {
-                    match solver.equilibrate(vessel) {
-                        Ok(mut more) => events.append(&mut more),
-                        Err(e) => events.push(Event::SolverFailed {
-                            reason: e.owned_reason().cloned().map(Box::new),
-                            vessel: id,
-                            solver: solver.name().to_string(),
-                            detail: e.to_string(),
-                        }),
-                    }
-                    vessel.refresh_pressure();
-                }
+                events.extend(crate::solve::flash_after_burst(vessel));
+                vessel.refresh_pressure();
             }
         }
 
