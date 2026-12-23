@@ -202,10 +202,6 @@ const KNOWN_UNREACHABLE: &[(&str, &str)] = &[
         "Fe₂O₃ + 6 NaHSO₄ → 2 Fe³⁺ + 6 Na⁺ + 6 SO₄²⁻ + 3 H₂O",
         "covered in the hot dry/fusion order: fires on the NaHSO4 addition step; a pre-solved NaHSO4 solution is booked as Na+/SO4-2 before the oxide arrives, which is outside the dry ash extraction protocol.",
     ),
-    (
-        "4 CuO + 2 NH₄Cl → 3 Cu + CuCl₂ + N₂↑ + 4 H₂O",
-        "covered in the hot dry order: fires on the NH4Cl addition step; a pre-solved NH4Cl solution is booked as NH3/NH4+/Cl-, which is not a claimed alternate route for the dry reduction.",
-    ),
 ];
 
 #[test]

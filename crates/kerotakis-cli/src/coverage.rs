@@ -510,6 +510,19 @@ fn increment_group<K: Ord>(
         .or_default() += 1;
 }
 
+/// Water left standing takes up the room's carbon dioxide and turns slightly
+/// acidic. That happens to every glass and answers no question about what else
+/// is in it.
+fn room_air_in_water(event: &Event) -> bool {
+    /// Water in equilibrium with air has an ionic strength of 2.3e-6 mol/kg.
+    const AIRED_WATER: f64 = 5e-6;
+    match event {
+        Event::GasAbsorbed { species, .. } => species.0 == "CO2",
+        Event::SolutionCharacterized { ionic_strength, .. } => *ionic_strength < AIRED_WATER,
+        _ => false,
+    }
+}
+
 /// Handling and a visual description beside an explicit model limitation
 /// do not become a calculation merely because their event list is nonempty.
 /// Other result events remain eligible for the existing computed fallback.
@@ -529,7 +542,7 @@ fn unsupported_observation(events: &[Event]) -> Option<(Disposition, &'static st
                     | Event::SolutionRouted { .. }
                     | Event::NotYetModeled { .. }
                     | Event::Observed { .. }
-            )
+            ) || room_air_in_water(event)
         })
     {
         return None;
@@ -832,6 +845,15 @@ fn execute_prompt(
             routes,
             &all_events,
         ));
+    }
+    // The solver ran only to give the water its carbon dioxide from the room.
+    if all_events
+        .iter()
+        .any(|event| matches!(event, Event::GasAbsorbed { .. }))
+    {
+        if let Some((observed, reason)) = unsupported_observation(&all_events) {
+            return Ok(result(prompt, observed, reason, routes, &all_events));
+        }
     }
     let succeeded = |kind| {
         routes.iter().any(|route| {

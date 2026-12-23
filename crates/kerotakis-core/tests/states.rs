@@ -247,6 +247,8 @@ fn exhausted_phase_coupling_fails_its_route_and_rolls_back_partial_phase_state()
     let mut vessel = census_vessel(0.5);
     vessel.deposit(SpeciesId::new("water"), Moles(1.0), Phase::Solid);
     vessel.deposit(SpeciesId::new("NaCl"), Moles(0.05), Phase::Aqueous);
+    // Ice cannot stand in warm water: it would melt before the first pass.
+    vessel.temperature = Kelvin(272.0);
     let before = vessel.clone();
     let calls = Rc::new(Cell::new(0));
     let chemistry = AlternatingThermalChemistry {

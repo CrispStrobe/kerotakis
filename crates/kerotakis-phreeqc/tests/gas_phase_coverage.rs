@@ -142,8 +142,8 @@ fn negatives_stay_refused_with_their_reason() {
         h2se.attempts[0].refusal,
         Some(GasRefusal::LinkingLogKOutsideTolerance)
     );
-    // Pitzer has no reduced nitrogen at all.
-    assert_eq!(row("NH3(g)", "pitzer").status, GasStatus::Refused);
+    // Pitzer has reduced nitrogen since the ammonium coefficients came in.
+    assert_eq!(row("NH3(g)", "pitzer").status, GasStatus::Native);
     // Bench gases no vendored database defines.
     // SO2(g) is native on minteq.v4 through the Goldberg-Parker slice
     // (2026-11-19) and refused on the routes without an S(IV) basis.

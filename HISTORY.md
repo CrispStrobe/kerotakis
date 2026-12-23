@@ -17,6 +17,23 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
+**Cold packs stop where ice forms.** 5 g of ammonium nitrate in 5 mL of water went to
+-51 °C without any ice. A solution of one salt now has a lowest temperature, where ice
+and salt crystallise together, and stands there until it is solid: -16.8 °C for
+ammonium nitrate, with rows for ammonium chloride and sulfate (Linke 1965, in Marion et
+al. 2012), potassium chloride, nitrate and chromate (Seidell 1919). It works from both
+sides, so ice with dry salt makes a freezing mixture, and heat taken out and put back
+ends at the starting temperature. How much of a salt dissolves follows from its
+solubility at the temperature the mixture really has; the cooling was counted twice.
+Ice melts before anything boils, sublimes or is speciated.
+
+**Room air reaches every open solution.** Carbon dioxide from the air is now also
+taken up beside recipe matter, as long as what is dissolved with it is known: any
+neutral molecule of carbon, hydrogen and oxygen and any enzyme, not a list of names.
+A mixture that gives off its own carbon dioxide takes up none from the room. What has no
+heat of reaction is treated alike in every pass of a step, so iron(II) with
+hexacyanoferrate(II) in air settles.
+
 **Ammonium in strong brines.** The brine database had no nitrogen, so strong
 ammonium solutions were given to the model for dilute water: ammonium chloride
 dissolved without limit and pastes with lime failed. It now holds ammonium and

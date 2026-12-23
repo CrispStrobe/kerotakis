@@ -1635,21 +1635,19 @@ const SCALE_DEPARTURES: &[(&str, &str)] = &[
          pressure and the bicarbonate species with it depart by 2.9e-2, \
          with no culture needed to produce it",
     ),
+    // Mayonnaise standing for an hour. The room's carbon dioxide comes in
+    // through the surface, which does not double with the amount, as for
+    // `bio-070`. In 8 mL it is nearly all in after an hour, so the difference
+    // is small; both hold about 1.4e-5 mol/kg.
+    (
+        "bio-016",
+        "mayonnaise in an open vessel: carbon dioxide from the room enters \
+         through a surface that does not double; the bicarbonate departs by \
+         7e-3",
+    ),
 ];
 
 const SOLVENT_DEPARTURES: &[(&str, &str)] = &[
-    // "Why do old copper contacts turn green?" — copper, 20 mL of water,
-    // oxygen, an hour. Nothing corrodes: the copper is 0.03147326 mol of
-    // solid before and after, the oxygen is 0.01 mol of gas before and
-    // after, and the ionic strength is 1.006e-7, which is water's own
-    // autoprotolysis. Twice the water therefore changes nothing, correctly
-    // — and the row cannot answer its own question, which is the same
-    // disease as `aq-018` in a different organ.
-    (
-        "mat-069",
-        "the copper never corrodes, so there is nothing dissolved to dilute \
-         and nothing undissolved to dissolve",
-    ),
     // Starch and amylase at 37 C. Named biological materials with no
     // characterised solution behind them: the ionic strength never rises
     // above the 1e-6 that separates a solution from wet nothing, and no

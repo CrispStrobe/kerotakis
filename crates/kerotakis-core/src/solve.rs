@@ -878,7 +878,15 @@ impl Equilibrator for SolverStack {
 
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
         self.begin_equilibration();
-        self.equilibrate_range(0..self.solvers.len(), vessel)
+        // No solid sublimes and no gas is given off at a temperature the ice
+        // beside them has not let the vessel reach.
+        let mut events = if overheated_ice(vessel) {
+            settle_states_first(&mut StateEquilibrator, vessel)?
+        } else {
+            Vec::new()
+        };
+        events.extend(self.equilibrate_range(0..self.solvers.len(), vessel)?);
+        Ok(events)
     }
 
     fn mix(
@@ -1928,6 +1936,10 @@ pub const PHASE_COUPLED_TEMPERATURE_TOLERANCE_K: f64 = 0.05;
 /// OBSERVABLE_MOLES is a display threshold; using it here suppresses real
 /// microtransfers and can leave coexistence several microkelvin off its root.
 const PHASE_TRANSFER_RESOLUTION_MOLES: f64 = 1e-12;
+/// The smallest transfer a pass proposes. The heat balance passes over changes
+/// of 1e-12 mol, and the heat of a salt freezes a few times as much water, so
+/// anything finer is that residue.
+const PHASE_PROPOSAL_MOLES: f64 = 1e-11;
 
 /// Where the vessel lands once a phase change has finished and there is
 /// energy left over, K.
@@ -1975,6 +1987,14 @@ fn liquidus_after_freezing(
     crate::states::transitions_with(activity, particle_moles / liquid_kg, pressure_kpa)
         .0
         .freezing_k
+}
+
+/// Ice melts into any solution above the lowest point of its salt, also into
+/// one too strong for the activity model.
+fn melting_floor(vessel: &Vessel, freezing: bool) -> f64 {
+    crate::cryohydrate::floor_k(vessel)
+        .filter(|_| !freezing)
+        .unwrap_or(f64::NEG_INFINITY)
 }
 
 /// All admitted phase transfers use the same fusion authority as the liquidus.
@@ -2078,6 +2098,7 @@ fn self_consistent_phase_transfer(
         return allowed.max(0.0);
     }
     let direction = if freezing { 1.0 } else { -1.0 };
+    let floor = melting_floor(vessel, freezing);
     let gap = |amount: f64| {
         let transfer = direction * amount;
         let temperature = liquidus_after_freezing(
@@ -2086,7 +2107,8 @@ fn self_consistent_phase_transfer(
             particle_moles,
             activity,
             pressure_kpa,
-        );
+        )
+        .max(floor);
         direction
             * (vessel.energy_between(vessel.temperature.0, temperature)
                 - transfer * water_fusion_enthalpy_at(temperature))
@@ -2522,6 +2544,9 @@ impl Equilibrator for StateEquilibrator {
         if let Some(notice) = retained_brine_notice(vessel) {
             return Ok(vec![notice]);
         }
+        if crate::cryohydrate::settled(vessel) {
+            return Ok(Vec::new());
+        }
         let mut events = Vec::new();
         let solvent = SpeciesId::new(SOLVENT);
 
@@ -2541,9 +2566,14 @@ impl Equilibrator for StateEquilibrator {
         // beaker reports exactly one atmosphere, takes the curated normal
         // boiling point, and is bit-for-bit what it was before this line.
         let pressure_kpa = vessel.pressure.0 / 1000.0;
-        let (t, boiling_route) =
+        let (mut t, boiling_route) =
             crate::states::transitions_with(activity, solute_molality, pressure_kpa);
         let now = vessel.temperature.0;
+        // No solution of one salt freezes below the point where that salt
+        // crystallises with the ice, whatever the activity model says of it.
+        if let Some(floor) = crate::cryohydrate::floor_k(vessel) {
+            t.freezing_k = t.freezing_k.max(floor);
+        }
 
         let liquid_water = vessel
             .contents
@@ -2577,6 +2607,48 @@ impl Equilibrator for StateEquilibrator {
             .map(|p| p.moles.0)
             .sum();
         let cp = vessel.heat_capacity().max(1e-9);
+
+        // Ice, salt and solution stand together at one temperature: below it
+        // ice and salt crystallise, above it they dissolve into each other.
+        let particles =
+            solute_molality * liquid_moles * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
+        let freezes_at = |ice: f64| {
+            liquidus_after_freezing(ice, liquid_moles, particles, activity, pressure_kpa)
+        };
+        if let Some(settled) = crate::cryohydrate::settle(vessel, freezes_at) {
+            if settled.salt_mol > crate::OBSERVABLE_MOLES {
+                events.push(Event::Precipitated {
+                    vessel: vessel.id,
+                    species: SpeciesId::new(settled.salt),
+                    moles: Moles(settled.salt_mol),
+                    dry: false,
+                });
+            } else if settled.salt_mol < -crate::OBSERVABLE_MOLES {
+                events.push(Event::Dissolved {
+                    vessel: vessel.id,
+                    species: SpeciesId::new(settled.salt),
+                    moles: Moles(-settled.salt_mol),
+                });
+            }
+            let (from, to) = if settled.ice_mol < 0.0 {
+                (Phase::Solid, Phase::Liquid)
+            } else {
+                (Phase::Liquid, Phase::Solid)
+            };
+            if settled.ice_mol != 0.0 {
+                events.push(Event::state_changed(
+                    vessel.id,
+                    solvent.clone(),
+                    from,
+                    to,
+                    Kelvin(settled.floor_k),
+                    settled.floor_k - crate::states::WATER_FREEZING_K,
+                    Moles(settled.ice_mol.abs()),
+                ));
+            }
+            vessel.solution = None;
+            return Ok(events);
+        }
 
         // Past the stated range of the model that supplied the activity,
         // no transition is claimed at all. A solution this concentrated
@@ -2638,7 +2710,11 @@ impl Equilibrator for StateEquilibrator {
             vessel.solution = None;
             return Ok(events);
         }
-        let boils = liquid_water && closed_boil.map_or(now >= t.boiling_k, |settled| settled < now);
+        // Ice in the vessel melts before anything boils.
+        let melts = frozen_water && now > t.freezing_k;
+        let boils = liquid_water
+            && !melts
+            && closed_boil.map_or(now >= t.boiling_k, |settled| settled < now);
         let would_change_state = liquid_water && (now < t.freezing_k || boils);
         if would_change_state && !t.within_model_range() {
             events.push(Event::not_modeled(
@@ -2755,7 +2831,7 @@ impl Equilibrator for StateEquilibrator {
                 // conserved exactly; the uncertain part is said to be
                 // uncertain rather than replaced by an impossible state.
                 if residual > 0.0 {
-                    if maximum_freezing <= PHASE_TRANSFER_RESOLUTION_MOLES {
+                    if maximum_freezing <= PHASE_PROPOSAL_MOLES {
                         events.push(Event::not_modeled(
                             vessel.id,
                             crate::ops::NotModelledCause::ModelBoundary,
@@ -2805,7 +2881,7 @@ impl Equilibrator for StateEquilibrator {
                 && maximum_freezing < liquid_moles - 1e-12
                 && freezing >= maximum_freezing - 1e-12;
 
-            if freezing <= PHASE_TRANSFER_RESOLUTION_MOLES {
+            if freezing <= PHASE_PROPOSAL_MOLES {
                 if reached_boundary {
                     events.push(Event::not_modeled(
                         vessel.id,
@@ -2904,6 +2980,7 @@ impl Equilibrator for StateEquilibrator {
             let available_j = vessel.energy_between(t.freezing_k, now);
             let liquid_kg = liquid_moles * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
             let particle_moles = solute_molality * liquid_kg;
+            let floor = melting_floor(vessel, false);
             let melting = self_consistent_phase_transfer(
                 vessel,
                 frozen_moles,
@@ -2914,7 +2991,7 @@ impl Equilibrator for StateEquilibrator {
                 pressure_kpa,
             );
 
-            if melting <= PHASE_TRANSFER_RESOLUTION_MOLES {
+            if melting <= PHASE_PROPOSAL_MOLES {
                 return Ok(events);
             }
             for p in vessel.contents.iter_mut() {
@@ -2930,13 +3007,16 @@ impl Equilibrator for StateEquilibrator {
             let settled = if melting < frozen_moles - 1e-12 {
                 // Coexistence again, and again the solve above chose
                 // `melting` so that the energy balance agrees with it.
-                Kelvin(liquidus_after_freezing(
-                    -melting,
-                    liquid_moles,
-                    particle_moles,
-                    activity,
-                    pressure_kpa,
-                ))
+                Kelvin(
+                    liquidus_after_freezing(
+                        -melting,
+                        liquid_moles,
+                        particle_moles,
+                        activity,
+                        pressure_kpa,
+                    )
+                    .max(floor),
+                )
             } else {
                 // The same correction as the freezing branch: what is left
                 // once the last of the ice has gone warms LIQUID water.
@@ -3440,6 +3520,63 @@ pub fn equilibrate_phase_coupled(
     chemistry: &mut dyn Equilibrator,
     vessel: &mut Vessel,
 ) -> Result<Vec<Event>, SolveError> {
+    // The passes count their heat from where the last one left off; what runs
+    // after them sees the start of the step again.
+    let start = vessel.step_start.clone();
+    let result = couple_phases(chemistry, vessel);
+    vessel.step_start = start;
+    result
+}
+
+/// Let water, and salt with it, change state before the chemistry is asked.
+/// The change has paid its own heat, so the step's heat balance starts with it
+/// already made.
+fn settle_states_first(
+    states: &mut StateEquilibrator,
+    vessel: &mut Vessel,
+) -> Result<Vec<Event>, SolveError> {
+    let before = vessel.contents.clone();
+    let events = states.equilibrate(vessel)?;
+    if let Some(start) = vessel.step_start.as_mut() {
+        let mut contents = start.contents.clone();
+        contents.extend(vessel.contents.iter().cloned());
+        let mut merged: Vec<crate::vessel::Portion> = Vec::new();
+        for portion in contents {
+            match merged
+                .iter_mut()
+                .find(|p| p.species == portion.species && p.phase == portion.phase)
+            {
+                Some(there) => there.moles.0 += portion.moles.0,
+                None => merged.push(portion),
+            }
+        }
+        for gone in before {
+            if let Some(there) = merged
+                .iter_mut()
+                .find(|p| p.species == gone.species && p.phase == gone.phase)
+            {
+                there.moles.0 -= gone.moles.0;
+            }
+        }
+        merged.retain(|p| p.moles.0 > 0.0);
+        start.contents = merged;
+    }
+    Ok(events)
+}
+
+/// Ice in contents above its melting point: it melts before anything
+/// dissolves, evaporates or is speciated at that temperature.
+fn overheated_ice(vessel: &Vessel) -> bool {
+    vessel.temperature.0 > crate::states::WATER_FREEZING_K
+        && vessel.contents.iter().any(|p| {
+            p.species.0 == SOLVENT && p.phase == Phase::Solid && p.moles.0 > crate::OBSERVABLE_MOLES
+        })
+}
+
+fn couple_phases(
+    chemistry: &mut dyn Equilibrator,
+    vessel: &mut Vessel,
+) -> Result<Vec<Event>, SolveError> {
     // Re-reading activity after an admitted cap does not admit a second
     // phase transfer. Heating past the cap or changing the feed reopens it.
     if let Some(notice) = retained_brine_notice(vessel) {
@@ -3497,6 +3634,15 @@ pub fn equilibrate_phase_coupled(
                 .all(|p| p.species.0 == SOLVENT || p.phase != Phase::Aqueous))
     {
         events.extend(states.equilibrate(vessel)?);
+    }
+
+    // The same for a solution cooled below any temperature at which it is
+    // liquid: ice and salt pay before the speciation is asked, whose
+    // constants say nothing of water at -170 C.
+    if overheated_ice(vessel)
+        || crate::cryohydrate::floor_k(vessel).is_some_and(|floor| vessel.temperature.0 < floor)
+    {
+        events.extend(settle_states_first(&mut states, vessel)?);
     }
 
     for pass in 0..MAX_PASSES {
@@ -3579,7 +3725,7 @@ pub fn equilibrate_phase_coupled(
                     to: Phase::Liquid,
                     ..
                 } if species.0 == SOLVENT
-            )
+            ) || matches!(event, Event::Precipitated { .. } | Event::Dissolved { .. })
         });
         // Ice formed down to the freezing model's boundary and the rest of
         // the delivered cooling was spent sensibly below it. That state is
@@ -3648,6 +3794,12 @@ pub fn equilibrate_phase_coupled(
                 }
             }
             return Ok(events);
+        }
+        // This pass has charged its heat and the ice has paid its own.
+        if let Some(charged) = vessel.step_start.as_ref().map(|start| start.heat_kept) {
+            let mut start = crate::vessel::StepStart::capture(vessel);
+            start.heat_kept = charged;
+            vessel.step_start = Some(start);
         }
         if pass + 1 == MAX_PASSES {
             return Err(SolveError::NotConverged {

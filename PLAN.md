@@ -718,7 +718,7 @@ the same question, asked of every dataset:
 A dataset that *cannot* express the question (pitzer.dat has no silver)
 says so and names what it lacks, rather than being skipped or answering
 wrongly. The comparison should also say how much the datasets even
-share: only 22 of 703 mineral phases exist in all three, so three
+share: only 23 of 705 mineral phases exist in all three, so three
 answers are partly answers about *different admissible solids*, not
 three opinions about one activity model — a sentence the `explain`
 rendering now carries, fed by `derived::phase_coverage()`, whose numbers
@@ -1548,7 +1548,7 @@ aarch64-apple-darwin from one source.
   `GetSelectedOutputValue` from the work list; carrying moles forward,
   worth 2.8e-10). The real chain: dissolution enthalpy rode on the
   Dissolved event, no event was recorded for a phase the routed database
-  cannot name — and that is not a corner: **681 of 703 mineral phases
+  cannot name — and that is not a corner: **682 of 705 mineral phases
   exist in only some of the three databases** (Sylvite is pitzer-only;
   the figures were themselves corrected once, when the word "mineral"
   in the rendered sentence exposed 24 gas phases hiding in the count) —
@@ -3300,14 +3300,17 @@ Ordered by how many graded scripts each would settle. "Closes" names cases in
 those hold without an edit to them, the other cases still hold, and no reaction is
 listed for one experiment.
 
-- [ ] **Cold packs.** 5 g of ammonium nitrate in 5 mL of water goes to -51 C with
-      no ice: below the partial-freezing limit of -21.1 C nothing freezes at all.
-      Measured: ice and salt together stop it at -16.8 C (256.35 K, 9.2 mol/kg,
-      Linke in Marion et al. 2012). That paper has the coefficients and the
-      solubility product of ammonium nitrate, 256 to 283 K; the E-AIM list has
-      nitrate with H, Na, K, Ca and Mg at 25 C. Needed: nitrate on the brine
-      database, and freezing that stops at the point where ice and salt coexist.
-      Done: the mixture stops within 2 K of the measured point.
+- [ ] **Lowest freezing points, second part.** Six salts stop where ice and salt
+      crystallise together (`cryohydrate.rs`); the rest keep the general limit of
+      -21.1 C. Sodium chloride needs its dihydrate in the registry, because that
+      is what forms at -21.1 C: until then a cooled brine stops there and takes up
+      less cold than asked. Potassium chloride's point (-11 C, Seidell 1919) is
+      read to the degree. Mixtures of salts have no row. Done: the dihydrate
+      forms, and 20 more salts have a point from a source, or say they have none.
+- [ ] **Nitrate on the brine database.** Marion et al. 2012 have the coefficients
+      of ammonium nitrate from 256 to 283 K; the E-AIM list has nitrate with H,
+      Na, K, Ca and Mg at 25 C. Done: ammonium nitrate saturates within 5 % of
+      measured solubilities.
 - [ ] **Salts whose gas escapes while they dissolve.** 1.5 g or more of ammonium
       hydrogencarbonate in 5 mL stops with "did not close within 12 passes". The
       passes do converge, each about a third of the last: carbon dioxide leaves,

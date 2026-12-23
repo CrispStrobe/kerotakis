@@ -488,11 +488,11 @@ const DISSOLVED: CrystalForm = CrystalForm {
 };
 
 /// The ions a salt leaves in water, read from what is dissolved.
-struct Solute {
+pub(crate) struct Solute {
     /// Formula units of the salt the solution holds.
-    units: f64,
+    pub(crate) units: f64,
     /// Ion and its count per formula unit; empty for clean water.
-    ions: Vec<(SpeciesId, f64)>,
+    pub(crate) ions: Vec<(SpeciesId, f64)>,
 }
 
 impl Solute {
@@ -506,7 +506,7 @@ impl Solute {
     /// `None` when the solution is not one of this salt. `solid` is what is not
     /// dissolved yet: a trace of sand or chalk in the water beside grams of dry
     /// salt is no other solution.
-    fn of(vessel: &Vessel, salt: &str, solid: f64) -> Option<Self> {
+    pub(crate) fn of(vessel: &Vessel, salt: &str, solid: f64) -> Option<Self> {
         let formula =
             |key: &str| crate::stoich::parse_formula(crate::species::lookup_key(key)?.formula).ok();
         let dissolved: Vec<_> = vessel

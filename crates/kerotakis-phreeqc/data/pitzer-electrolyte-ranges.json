@@ -64,10 +64,10 @@
   ],
   "absent_from_dataset": [
     {"electrolyte": "HI",     "missing": "I"},
-    {"electrolyte": "HNO3",   "missing": "N"},
+    {"electrolyte": "HNO3",   "missing": "N(5)"},
     {"electrolyte": "HClO4",  "missing": "Cl(7)"},
     {"electrolyte": "NaI",    "missing": "I"},
-    {"electrolyte": "NaNO3",  "missing": "N"},
-    {"electrolyte": "KNO3",   "missing": "N"}
+    {"electrolyte": "NaNO3",  "missing": "N(5)"},
+    {"electrolyte": "KNO3",   "missing": "N(5)"}
   ]
 }

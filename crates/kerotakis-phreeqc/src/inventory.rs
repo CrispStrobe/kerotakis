@@ -71,33 +71,32 @@ pub(crate) fn valid_opaque_clock_stock(vessel: &Vessel) -> bool {
     })
 }
 
-/// Only these reviewed, non-native formula units and the typed catalyst may
-/// accompany a clock-owned aqueous answer. The carbohydrates have exact
-/// registry compositions. Solid chlorophyll is the registry's neutral
-/// chlorophyll-a formula unit (ChEBI:18230, neutral C55H72MgN4O5,
+/// What may accompany a clock-owned aqueous answer without a native component:
+/// a neutral molecule of carbon, hydrogen and oxygen that is neither an acid
+/// nor an indicator, an uncorroded metal, and a catalyst. Solid chlorophyll is
+/// the registry's neutral chlorophyll-a formula unit (ChEBI:18230, neutral C55H72MgN4O5,
 /// https://www.ebi.ac.uk/chebi/CHEBI:18230), not a dissolved Mg/N owner;
 /// illumination supplies no pigment reaction in this model. Every admitted
 /// portion must still pass the exact before/after stock witness below.
-/// Pepsin is an immutable catalyst dose whose `C`
+/// An enzyme is an immutable catalyst dose whose `C`
 /// formula is explicitly a placeholder, not a molecule-count claim.
 pub(crate) fn clock_spectator(portion: &Portion) -> bool {
     let key = portion.species.0.as_str();
     let elemental_metal = kerotakis_core::displacement::is_elemental_metal(key);
+    let catalyst = kerotakis_core::enzyme::family_of(key).is_some();
     let phase_ok = match key {
-        "glucose" | "fructose" => matches!(portion.phase, Phase::Solid | Phase::Aqueous),
         "cellulose" | "chlorophyll" | "starch" => portion.phase == Phase::Solid,
         "anthocyanin" => portion.phase == Phase::Aqueous,
-        "pepsin" => portion.phase == Phase::Aqueous,
+        _ if catalyst => portion.phase == Phase::Aqueous,
         "H2O2" => matches!(portion.phase, Phase::Aqueous | Phase::Liquid),
         _ if elemental_metal => portion.phase == Phase::Solid,
-        _ => false,
+        _ => portion.phase != Phase::Gas && neutral_organic(key),
     };
     if !phase_ok || !portion.moles.0.is_finite() || portion.moles.0 < 0.0 {
         return false;
     }
-    if key == "pepsin" {
-        return kerotakis_core::enzyme::family_of(key).is_some()
-            && species::lookup(&portion.species).is_some_and(|row| row.formula == "C");
+    if catalyst {
+        return species::lookup(&portion.species).is_some_and(|row| row.formula == "C");
     }
     if key == "H2O2" {
         return species::lookup(&portion.species).is_some_and(|row| row.formula == "H2O2");
@@ -113,13 +112,35 @@ pub(crate) fn clock_spectator(portion: &Portion) -> bool {
         "cellulose" | "starch" => "C6H10O5",
         "chlorophyll" => "C55H72MgN4O5",
         "anthocyanin" => "C21H20O11",
-        _ => "C6H12O6",
+        _ => return true,
     };
     species::lookup(&portion.species).is_some_and(|row| {
         row.formula == expected
             && kerotakis_core::stoich::parse_formula(row.formula)
                 .is_ok_and(|formula| formula.charge == 0.0)
     })
+}
+
+/// A molecule of carbon, hydrogen and oxygen without charge that gives the
+/// water no protons and does not change colour with them.
+fn neutral_organic(key: &str) -> bool {
+    !derived::UNSPECIATED_ACIDS
+        .iter()
+        .any(|(acid, _)| *acid == key)
+        && kerotakis_core::indicator::lookup(key).is_none()
+        && kerotakis_core::indicator::lookup_ladder(key).is_none()
+        && species::lookup_key(key).is_some_and(|row| {
+            kerotakis_core::stoich::parse_formula(row.formula).is_ok_and(|formula| {
+                let holds = |el: &str| formula.counts.get(el).is_some_and(|n| *n > 0.0);
+                formula.charge == 0.0
+                    && holds("C")
+                    && holds("H")
+                    && formula
+                        .counts
+                        .keys()
+                        .all(|el| matches!(el.as_str(), "C" | "H" | "O"))
+            })
+        })
 }
 
 /// A named optical reporter is an immutable spectator of a narrowly owned
@@ -343,12 +364,14 @@ pub(crate) fn valid_reservoir_immutable_spectators(vessel: &Vessel) -> bool {
 /// The generic ledger parses the enzyme catalogue's placeholder `C` as a
 /// formula unit. For this narrowly admitted catalyst the exact dose is
 /// certified unchanged instead; subtract that placeholder from the physical
-/// component comparison. No carbon atom count for pepsin is claimed.
+/// component comparison. No carbon atom count for an enzyme is claimed.
 fn clock_known_component_ledger(vessel: &Vessel, exclude_opaque_catalyst: bool) -> ConservedLedger {
     let mut ledger = ConservedLedger::from_vessel(vessel);
     if exclude_opaque_catalyst {
         for portion in &vessel.contents {
-            if portion.species.0 == "pepsin" && clock_spectator(portion) {
+            if kerotakis_core::enzyme::family_of(&portion.species.0).is_some()
+                && clock_spectator(portion)
+            {
                 *ledger.elements.entry("C".into()).or_default() -= portion.moles.0;
             }
         }
@@ -1120,6 +1143,18 @@ mod gas_aware_certificate_tests {
         before.deposit(SpeciesId::new("cellulose"), Moles(0.01), Phase::Solid);
         before.deposit(SpeciesId::new("pepsin"), Moles(0.001), Phase::Aqueous);
         assert!(valid_clock_immutable_spectators(&before));
+        for (species, phase) in [
+            ("sucrose", Phase::Aqueous),
+            ("ethanol", Phase::Liquid),
+            ("ethanol", Phase::Aqueous),
+            ("catalase", Phase::Aqueous),
+        ] {
+            let mut more = before.clone();
+            more.deposit(SpeciesId::new(species), Moles(0.001), phase);
+            assert!(valid_clock_immutable_spectators(&more), "{species}");
+            assert!(certify_opaque_clock_stock(&more, &more).is_ok());
+            assert!(certify_opaque_clock_stock(&before, &more).is_err());
+        }
         assert!(certify_opaque_clock_stock(&before, &before).is_ok());
         // The catalyst's catalogue formula is a placeholder. Its amount is
         // proved unchanged; the component ledger must not claim its C atom.
@@ -1148,7 +1183,8 @@ mod gas_aware_certificate_tests {
         assert!(certify_opaque_clock_stock(&before, &changed).is_err());
         for (species, phase) in [
             ("KIO3", Phase::Aqueous),
-            ("sucrose", Phase::Aqueous),
+            ("ascorbic_acid", Phase::Aqueous),
+            ("phenolphthalein", Phase::Aqueous),
             ("unknown_clock_ion", Phase::Solid),
         ] {
             changed = before.clone();

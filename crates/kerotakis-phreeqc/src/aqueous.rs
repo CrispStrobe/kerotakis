@@ -1175,7 +1175,7 @@ pub struct PhreeqcEquilibrator {
     /// for every later pass of the same step: a threshold that flipped with
     /// the trial temperature (charge at 25 C, refuse at 33 C) made the fixed
     /// point oscillate by 8.8 K and fail the whole solve.
-    unpriced_bound_refused: bool,
+    unpriced_bound_refused: Option<enthalpy::Unpriced>,
     /// An outside solver, for builds that cannot link IPhreeqc themselves.
     ///
     /// `wasm32-unknown-unknown` cannot host PHREEQC's C++, so the browser
@@ -2033,8 +2033,7 @@ impl PhreeqcEquilibrator {
             }
             if !clock_applied.is_finite()
                 || (clock_applied != 0.0
-                    && (owner_start.pending_co2_transfer_mol.abs()
-                        <= kerotakis_core::clock::co2_spending_floor_mol(&owner_start)
+                    && (!clock_co2_bookable(&owner_start)
                         || owner_start.pending_co2_transfer_mol != clock_applied))
             {
                 return Err(canonical_closure_error(
@@ -2875,7 +2874,7 @@ impl PhreeqcEquilibrator {
             neutralisation,
             last_heat_unpriced: None,
             last_heat_paid_elsewhere: false,
-            unpriced_bound_refused: false,
+            unpriced_bound_refused: None,
         })
     }
 
@@ -2901,7 +2900,7 @@ impl PhreeqcEquilibrator {
             neutralisation: std::collections::HashMap::new(),
             last_heat_unpriced: None,
             last_heat_paid_elsewhere: false,
-            unpriced_bound_refused: false,
+            unpriced_bound_refused: None,
         })
     }
 
@@ -4449,8 +4448,7 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
     // Outward transfer is clamped to the carbon actually present: a
     // solution cannot give back more than it holds, and an element total
     // driven negative is not a small error underneath PHREEQC.
-    if vessel.pending_co2_transfer_mol.abs() > kerotakis_core::clock::co2_spending_floor_mol(vessel)
-    {
+    if clock_co2_bookable(vessel) {
         let carbon_now: f64 = totals
             .iter()
             .filter(|(el, _)| el == "C" || el.starts_with("C("))
@@ -5328,7 +5326,7 @@ impl PhreeqcEquilibrator {
         let mut previous_guess: Option<f64> = None;
         let mut previous_was_provisional = false;
         let mut full_strict_thermal = false;
-        self.unpriced_bound_refused = false;
+        self.unpriced_bound_refused = None;
         let mut hydrates_withheld = vessel.hydrates_withheld;
         let mut plain_passes = 0;
         // Highest guess that wanted to be warmer, lowest that wanted cooler.
@@ -5344,12 +5342,14 @@ impl PhreeqcEquilibrator {
                 trial.headspace = Headspace::PressureControlled { pressure, volume };
             }
             let mut deferred_seed = None;
+            let mut withhold = false;
             self.last_heat_unpriced = None;
             self.last_heat_paid_elsewhere = false;
-            let (mut events, q_joules, mut physical_canonical_closed, mut clock_applied) =
-                if full_strict_thermal {
-                    self.solve_at_temperature(&mut trial)?
-                } else {
+            let priced_so_far = self.unpriced_bound_refused.is_none();
+            let answer = if full_strict_thermal {
+                self.solve_at_temperature(&mut trial)
+            } else {
+                (|| {
                     let seed = match self.first_pose_at_temperature(&trial) {
                         // Where the hydrate would bind all the water there is
                         // no solution to solve for. If the heat of forming it
@@ -5360,11 +5360,11 @@ impl PhreeqcEquilibrator {
                                 && standing_hydrates(&start).is_empty()
                                 && offers_meltable_hydrate(&trial) =>
                         {
-                            hydrates_withheld = true;
-                            plain_passes = 0;
-                            bracket = (f64::NEG_INFINITY, f64::INFINITY);
-                            previous_guess = None;
-                            continue;
+                            withhold = true;
+                            return Err(canonical_closure_error(
+                                AqueousReason::PassCap,
+                                "solved again without the hydrate",
+                            ));
                         }
                         answer => answer?,
                     };
@@ -5381,11 +5381,29 @@ impl PhreeqcEquilibrator {
                             seed.pass.clock_co2_applied_mol,
                         );
                         deferred_seed = Some(seed);
-                        provisional
+                        Ok(provisional)
                     } else {
-                        self.resume_first_pose(&mut trial, seed)?
+                        self.resume_first_pose(&mut trial, seed)
                     }
-                };
+                })()
+            };
+            if withhold {
+                hydrates_withheld = true;
+                plain_passes = 0;
+                bracket = (f64::NEG_INFINITY, f64::INFINITY);
+                previous_guess = None;
+                continue;
+            }
+            // What has no price can be absent or small enough to pass over in
+            // one pose and too large in the next. One answer holds for the
+            // whole step, so the step is solved again without its heat.
+            if answer.is_err() && priced_so_far && self.unpriced_bound_refused.is_some() {
+                guess = t0;
+                bracket = (f64::NEG_INFINITY, f64::INFINITY);
+                previous_guess = None;
+                continue;
+            }
+            let (mut events, q_joules, mut physical_canonical_closed, mut clock_applied) = answer?;
             // Enthalpy, not temperature, is what survives a solve.
             //
             // Dissolved matter carries no heat capacity in this model — the
@@ -6415,6 +6433,29 @@ enum PrimaryProgress {
     ReadyForAuxiliary,
 }
 
+/// Whether the carbon dioxide a wait has parked is booked into this solution
+/// now. It has to be enough to matter, and the carbon has to be accounted for
+/// afterwards. That is not possible beside a surface, a whole object or an
+/// electrode: it then stays parked and the solution is solved without it.
+/// Where recipe matter shares the water with something the databases do not
+/// know, a trace stays parked, and more than that refuses the solve.
+fn clock_co2_bookable(vessel: &Vessel) -> bool {
+    let floor = if vessel.unresolved_materials.is_empty()
+        || opaque_clock_stock_known(vessel, |_| vessel.owns_headspace_gas())
+    {
+        kerotakis_core::clock::co2_spending_floor_mol(vessel)
+    } else {
+        kerotakis_core::clock::CO2_TRANSFER_FLOOR_MOL
+    };
+    vessel.pending_co2_transfer_mol.abs() > floor
+        && vessel.material_objects.is_empty()
+        && vessel.adsorbed.is_empty()
+        && vessel.electrodes.is_empty()
+        && vessel.surfaces.is_empty()
+        && vessel.exchanges.is_empty()
+        && vessel.solid_solutions.is_empty()
+}
+
 fn validate_clock_boundary(vessel: &Vessel, problem: Option<&Problem>) -> Result<(), SolveError> {
     let pending = vessel.pending_co2_transfer_mol;
     if !pending.is_finite() {
@@ -6423,7 +6464,7 @@ fn validate_clock_boundary(vessel: &Vessel, problem: Option<&Problem>) -> Result
             "nonfinite pending clock CO2 parcel",
         ));
     }
-    let spendable = pending.abs() > kerotakis_core::clock::co2_spending_floor_mol(vessel);
+    let spendable = clock_co2_bookable(vessel);
     let applied = problem.map_or(0.0, |problem| problem.clock_co2_applied_mol);
     if !applied.is_finite()
         || (spendable && (problem.is_none() || applied != pending))
@@ -9857,17 +9898,15 @@ impl PhreeqcEquilibrator {
                 &gas_out,
                 db_tag,
             )
-            .and_then(|quote| match quote.unpriced {
-                None => Ok(quote.released_j),
-                Some(declined) => {
-                    if quote.unpriced_bound_j > tolerance_j {
-                        self.unpriced_bound_refused = true;
+            .and_then(|quote| {
+                if quote.unpriced_bound_j > tolerance_j {
+                    if let Some(declined) = quote.unpriced {
+                        self.unpriced_bound_refused = Some(declined);
                     }
-                    if self.unpriced_bound_refused {
-                        Err(declined)
-                    } else {
-                        Ok(quote.released_j)
-                    }
+                }
+                match &self.unpriced_bound_refused {
+                    Some(declined) => Err(declined.clone()),
+                    None => Ok(quote.released_j),
                 }
             });
             match quoted {
@@ -12881,7 +12920,16 @@ fn opaque_clock_component_owner(
             || problem.h2s_parcel_applied_mol != 0.0
             || problem.nh3_parcel_applied_mol != 0.0
             || owner == ComponentCertificate::ClockWithOpaque)
-        && crate::inventory::valid_opaque_clock_stock(vessel)
+        && opaque_clock_stock_known(vessel, |gas| {
+            problem.gases.iter().any(|(_, species, _)| species == gas)
+        })
+}
+
+/// Whether every substance of a vessel with recipe matter is known well enough
+/// for a wait's gas to be booked into its solution. `solved` says which gases
+/// of the headspace the solution is solved with.
+fn opaque_clock_stock_known(vessel: &Vessel, solved: impl Fn(&str) -> bool) -> bool {
+    crate::inventory::valid_opaque_clock_stock(vessel)
         && crate::inventory::valid_clock_immutable_spectators(vessel)
         && !holds_unspeciated_acid(vessel)
         && !holds_unspeciated_solute(vessel)
@@ -12894,12 +12942,8 @@ fn opaque_clock_component_owner(
                 return true;
             }
             if portion.phase == Phase::Gas {
-                return problem
-                    .gases
-                    .iter()
-                    .any(|(_, species, _)| species == &portion.species.0)
-                    || (vessel.owns_headspace_gas()
-                        && matches!(portion.species.0.as_str(), "N2" | "O2"));
+                return solved(&portion.species.0)
+                    || matches!(portion.species.0.as_str(), "N2" | "O2");
             }
             derived::role(&portion.species.0).is_some()
                 || (portion.phase == Phase::Aqueous
@@ -13537,11 +13581,23 @@ mod gas_component_projection_tests {
             ComponentCertificate::Uncertified,
         ));
         changed = vessel.clone();
-        changed.deposit(SpeciesId::new("sucrose"), Moles(0.001), Phase::Aqueous);
+        changed.deposit(
+            SpeciesId::new("ascorbic_acid"),
+            Moles(0.001),
+            Phase::Aqueous,
+        );
         assert!(!reservoir_opaque_component_owner(
             &changed,
             &problem,
             ComponentCertificate::Uncertified,
+        ));
+        // A neutral sugar changes nothing about the solution's protons.
+        changed = vessel.clone();
+        changed.deposit(SpeciesId::new("sucrose"), Moles(0.001), Phase::Aqueous);
+        assert!(reservoir_opaque_component_owner(
+            &changed,
+            &problem,
+            ComponentCertificate::ReservoirWithOpaque,
         ));
         changed = vessel.clone();
         changed.deposit(SpeciesId::new("KIO3"), Moles(0.001), Phase::Aqueous);

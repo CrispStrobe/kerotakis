@@ -11,7 +11,7 @@ Every row is classified:
   ranged          a stated maximum molality; the Pitzer route refuses
                   activity-derived outputs past it
   no-stated-range answered as before, validity not claimed
-  absent          an ion is not in pitzer.dat, so the route never admits it
+  absent          an ion is not in pitzer.dat or its additions, so the route never admits it
 
 Usage:
   python3 tools/activity_range_coverage.py [--database-dir DIR] [--check]
@@ -52,6 +52,9 @@ def master_elements(dat: Path) -> set[str] | None:
 def build(database_dir: Path) -> dict:
     table = json.loads(TABLE.read_text(encoding="utf-8"))
     elements = master_elements(database_dir / "pitzer.dat")
+    if elements is not None:
+        # Added to the shipped dataset with its own coefficients.
+        elements |= set(table.get("weak_base", []))
     rows = []
     for row in table["electrolytes"]:
         if elements is not None:

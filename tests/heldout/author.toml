@@ -813,3 +813,72 @@ add v1 water 5mL
 [case.celsius]
 min = 80.0
 max = 102.0
+
+[[case]]
+id = "cold-pack-with-little-water-stops-where-ice-forms"
+status = "holds"
+why = "Ice and ammonium nitrate crystallise together at -16.8 C (Linke 1965); equal masses of salt and water would otherwise go far below it."
+script = """
+add v1 water 5mL
+add v1 NH4NO3 5g
+"""
+[case.celsius]
+min = -18.8
+max = -14.8
+
+[[case]]
+id = "larger-cold-pack-stops-at-the-same-point"
+status = "holds"
+why = "The lowest point does not depend on the amounts."
+script = """
+add v1 water 50mL
+add v1 NH4NO3 45g
+"""
+[case.celsius]
+min = -18.8
+max = -14.8
+
+[[case]]
+id = "ice-and-ammonium-chloride-make-a-freezing-mixture"
+status = "holds"
+why = "Ice and ammonium chloride melt into each other down to -15.4 C."
+script = """
+add v1 water 50mL
+cool v1 24kJ
+add v1 NH4Cl 15g
+"""
+[case.celsius]
+min = -17.0
+max = -13.0
+
+[[case]]
+id = "frozen-potassium-nitrate-solution-warms-back"
+status = "holds"
+why = "Heat taken out and put back ends where it began: 5 g in 50 mL stand near 16 to 17 C."
+script = """
+add v1 water 50mL
+add v1 KNO3 5g
+cool v1 26kJ
+heat v1 26kJ
+"""
+[case.celsius]
+min = 15.0
+max = 18.5
+[[case.amount]]
+species = "KNO3"
+max = 0.0001
+
+[[case]]
+id = "ten-grams-of-potassium-nitrate-all-dissolve-in-50-mL"
+status = "holds"
+why = "It cools by some 16 K, and at 9 C 50 g of water hold about 10 g (Berkeley, Seidell 1919)."
+script = """
+add v1 water 50mL
+add v1 KNO3 10g
+"""
+[case.celsius]
+min = 6.5
+max = 10.5
+[[case.amount]]
+species = "KNO3"
+max = 0.006

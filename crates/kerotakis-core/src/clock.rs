@@ -1521,6 +1521,16 @@ impl Clock for GasExchangeClock {
             return Ok(());
         }
 
+        // A mixture that gives off its own carbon dioxide stands under that,
+        // not under room air.
+        if vessel
+            .contents
+            .iter()
+            .any(|p| p.species.0 == "CO2" && p.phase == Phase::Gas && p.moles.0 > 0.0)
+        {
+            return Ok(());
+        }
+
         // `k_L*A` is m³/s and the concentration is mol/L, so the litre has
         // to be spelled out: a cubic metre is a thousand of them. It is
         // the one unit on this bench that is not SI, and the one that
