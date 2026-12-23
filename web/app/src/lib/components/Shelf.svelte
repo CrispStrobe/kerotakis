@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scrollCue } from "../scrollCue";
   import { typesetFormulaTokens } from "../formula";
   import type { ShelfItem } from "../session.svelte";
   import { amountUnits, suggestedAmount, type AmountUnit } from "../amounts";
@@ -348,7 +349,7 @@
        exactly what it was; they are laid side by side in a single
        horizontal scroller instead of each wrapping onto new lines. -->
   {#if phases.length > 1 || roles.length > 1}
-    <div class="filter-rail">
+    <div class="filter-rail" use:scrollCue>
       {#if phases.length > 1}
         <div class="phases" role="radiogroup" aria-label={t("phase filter")}>
           {#each phases as p (p)}

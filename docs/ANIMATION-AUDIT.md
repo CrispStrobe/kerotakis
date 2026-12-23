@@ -30,6 +30,12 @@ Three sources feed the stage, and the audit distinguishes them:
 - **Neither** — the engine computes it, the wire carries it, and nothing on
   the bench is a function of it.
 
+**Since 2026-12-23 (GUI-134)** foam, gas, vapour, falling solid, flame and
+burst also have a simulated WebGL2 layer. It moves no row below: it draws the
+same engine quantities through `web/app/src/lib/fx/fxPlan.ts`, and the SVG marks
+this audit scored remain underneath as the fallback and the accessible layer.
+Bubble size and the path foam takes are presentation, not results.
+
 ## Score
 
 | | before GUI-099 | after PR 1 | after PR 2 | after PR 3 | after PR 4 | after corrosion extent | after computed gas/foam motion | after ANIM-5 | after ANIM-6 | after ANIM-7 | after ANIM-8 | after ANIM-9 |
@@ -147,10 +153,10 @@ non-aqueous liquid frost at water's threshold.
 | `partitioned` | `fraction_lower` | nothing in the vessel | the solute's split across the two layers | missing | **done** (ANIM-7) |
 | `osmosis_changed` | `water_moles`, `mass_change_g` | nothing | the egg/potato swelling or shrinking | missing | **done** (ANIM-7) |
 | `diluted` | `volume`, `moles` | swirl, magnitude from the added volume | — | done | done |
-| `mixed` | `fraction_a`, `fraction_b`, `temperature_a`/`_b`/`_into` | swirl from the summed fractions; **the three temperatures unused** | thermal mixing visible as the streams meet | partial | **done** (ANIM-9) |
-| `transferred` | `fraction` | pour stream; angle and particle mass from the accepted fraction | — | done | done |
+| `mixed` | `fraction_a`, `fraction_b`, `temperature_a`/`_b`/`_into` | two pours at the engine's fractions into the third vessel (GUI-137) | thermal mixing visible as the streams meet | partial | **done** (ANIM-9) |
+| `transferred` | `fraction` | the glass is carried and tipped; tilt from the liquid left, stream and level from the accepted fraction (GUI-137) | — | done | done |
 | `drained` | `solvent`, `moles` | pour with the engine's lower/upper layer colours | — | done | done |
-| `stirred` | `rpm`, `tip_speed_m_s`, `resuspended_fraction`, `rate_coupled` | vortex, stirrer tempo and resuspended grains, all from the tip speed | — | done | done |
+| `stirred` | `rpm`, `tip_speed_m_s`, `resuspended_fraction`, `rate_coupled` | hollow of depth v²/2g from the tip speed, bar at the engine's rpm, resuspended grains (GUI-137) | — | done | done |
 | `titrated` | `curve`, `steps`, `total_volume`, `final_ph`, `concentration` | burette playback paced by the steps + the live curve chart; indicator colour arrives through the scene liquid `srgb` | — | done | done |
 
 ## Reaction, combustion, light
@@ -162,7 +168,7 @@ non-aqueous liquid frost at water's threshold.
 | `did_not_ignite` / `flame_starved` | `fuel`, `burned`, `oxygen_fraction` — **`did_not_ignite` carries none of them** | nothing | a flame that catches and gutters out at `oxygen_fraction` | missing | **done** (ANIM-7, `flame_starved` only) |
 | `below_autoignition` | `autoignition`, `temperature` — the gap between them | nothing | the gap itself, since the answer is that nothing burns | missing | **done** (ANIM-7) |
 | `reacted` | `moles`, `seconds`, `catalyst`, `activation_energy` | nothing in the vessel | reaction extent over the elapsed bench seconds | missing | **done** (ANIM-6) |
-| `reaction_heat_released` | `energy_j` | nothing | the exotherm, on the same ramp the heat of mixing uses | missing | **done** (ANIM-6) |
+| `reaction_heat_released` | `energy_j` | nothing | the exotherm, a glow around the glass that grows with the heat | missing | **done** (ANIM-6) |
 | `fermented` | `sucrose_moles`, `ethanol_moles`, `carbon_dioxide_moles`, `active_yeast_grams`, `seconds` | **nothing** | slow bubbling paced over `seconds`, sized by the CO₂ moles | missing | **done** (PR 3) |
 | `enzyme_hydrolysed` | `converted_fraction`, `seconds` | a caption percentage | the substrate visibly clearing | partial | **done** (ANIM-8) |
 | `electrolysed` | `amps`, `seconds`, `coulombs`, `electrons`, `moles`, `grams`, `per_ion`, **`anode_species`/`anode_moles`, `cathode_species`/`cathode_moles`** (PR 4) | bubbles at two electrodes, count from moles, duration from seconds; **both electrodes got the same count off one product's moles** | each electrode sized by what actually leaves *it* — twice as many bubbles at the cathode as at the anode when water splits | partial | **done** (PR 3 charge, PR 4 ratio) |
@@ -188,7 +194,9 @@ non-aqueous liquid frost at water's threshold.
 | `measured` | `value`, `unit`, per instrument | the instrument insets | done | done |
 | `transported` | destination | bench move | done | done |
 
-Events with no vessel visual **by design** — `added`, `material_added`,
+`added` and `material_added` are seen falling in since GUI-137 (stream, drops or
+grains, from the shelf's phase and the rise in level). Events with no vessel
+visual **by design** —
 `vessel_created`, `vessel_removed`, `vessel_opened`, `hazard_warning`,
 `safety_veto`, `solver_failed`, `not_yet_modelled`, `inert`,
 `inert_in_solvent`, `dissolved_in_solvent`, `solution`, `reaction`,

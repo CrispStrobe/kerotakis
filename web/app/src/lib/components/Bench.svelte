@@ -4,6 +4,9 @@
   import type { Effect } from "../magnitudes";
   import Vessel from "./Vessel.svelte";
   import BenchEffect from "./BenchEffect.svelte";
+  import PourStage from "./PourStage.svelte";
+  import { pourId, pourRunFor } from "../fx/pourRun";
+  import type { PourRun } from "../fx/liquidMotion";
   import BenchIncident from "./BenchIncident.svelte";
   import { incidentEffects } from "../incidents";
   import StandaloneApparatus from "./StandaloneApparatus.svelte";
@@ -28,6 +31,7 @@
     BENCH_ZONES,
     apparatusPositionFor,
     positionFor,
+    standingPosition,
     positionApparatus,
     apparatusRoute,
     positionVessel,
@@ -52,7 +56,6 @@
     titrationPlayback = null,
     onnewvessel,
     onbadge,
-    fluidLookup = null,
     transferFrom = null,
     transferDraft = null,
     ontransferfraction,
@@ -88,7 +91,6 @@
     titrationPlayback?: { vessel: number; delivered: number; total: number } | null;
     onnewvessel?: (kind: string) => void;
     onbadge?: (vessel: number, badge: { key: string; value: number; confidence: string }) => void;
-    fluidLookup?: ((key: string) => import("../fluidScene").FluidSpecies) | null;
     transferFrom?: number | null;
     /** The pour being composed, so its chooser can stand on the stage. */
     transferDraft?: TransferDraft | null;
@@ -150,6 +152,52 @@
         && Date.now() - effect.at < (effect.durationMs ?? 4000)
       ),
   );
+  /**
+   * GUI-137. A pour is acted out: the glass is carried over, tipped and set
+   * back. Each accepted transfer gets one run, shared by the vessel it
+   * leaves, the stream and the vessel it enters. With reduced motion, or
+   * before there is a frame clock, there are none and the line stays.
+   */
+  const calm = typeof matchMedia === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /** Every accepted pour, whether it is acted out, and until when its effect lives. */
+  const runsSeen = new Map<string, { run: PourRun | null; until: number; over: boolean }>();
+  let runsOver = $state(0);
+  const pourRuns = $derived.by((): PourRun[] => {
+    void runsOver;
+    if (calm) return [];
+    const wanted = new Map(spatialEffects.filter((effect) => effect.operation === "pour").map((effect) => [pourId(effect), effect]));
+    for (const [key, seen] of runsSeen) {
+      if (wanted.has(key)) continue;
+      // A pour that stood in line outlives its effect. One whose effect went
+      // early belongs to a bench that has been cleared.
+      if (!seen.run || seen.over || Date.now() < seen.until - 100) runsSeen.delete(key);
+    }
+    for (const [key, effect] of wanted) {
+      if (runsSeen.has(key)) continue;
+      const ahead = [...runsSeen.values()].flatMap((seen) => (seen.run && !seen.over ? [seen.run] : []));
+      runsSeen.set(key, {
+        run: pourRunFor($state.snapshot(effect) as typeof effect, (id) => {
+          const vessel = scene?.vessels.find((candidate) => candidate.id === id);
+          return vessel ? { kind: vessel.label, x: positionFor(layout, id).x } : null;
+        }, ahead, { wall: Date.now(), frame: performance.now() }),
+        until: effect.at + (effect.durationMs ?? 4000),
+        over: false,
+      });
+    }
+    return [...runsSeen.values()].flatMap((seen) => (seen.run && !seen.over ? [seen.run] : []));
+  });
+  const pourOver = (run: PourRun) => {
+    const seen = runsSeen.get(run.id);
+    if (seen) seen.over = true;
+    runsOver += 1;
+  };
+  /** It has, or had, a run: one that has finished is over, not a line. */
+  const actedOut = (effect: Effect) => {
+    void pourRuns; // what fills `runsSeen`, and what a redraw has to follow
+    return Boolean(runsSeen.get(pourId(effect))?.run);
+  };
+  const poursFrom = (id: number) => pourRuns.filter((run) => run.source === id);
+  const poursInto = (id: number) => pourRuns.filter((run) => run.target === id);
   const spatialLayoutKey = $derived(
     JSON.stringify({ placements: layout.placements, preview: dragPreview }),
   );
@@ -222,8 +270,11 @@
             ? "wash bottle"
           : "burette and stand";
 
+  const standing = (vessel: number) =>
+    standingPosition(layout, vessel, scene?.vessels.length === 1);
+
   const placement = (vessel: number) =>
-    dragPreview?.vessel === vessel ? dragPreview : positionFor(layout, vessel);
+    dragPreview?.vessel === vessel ? dragPreview : standing(vessel);
 
   /** Put a freestanding machine in the clear lane above or below its target.
    * It remains visually aligned with the vessel without becoming vessel
@@ -251,7 +302,7 @@
 
   function vesselPlacementBlocked(vessel: number, candidate: { x: number; y: number }): boolean {
     const byVessel = scene?.vessels.some(
-      (other) => other.id !== vessel && placementsOverlap(candidate, positionFor(layout, other.id)),
+      (other) => other.id !== vessel && placementsOverlap(candidate, standing(other.id)),
     ) ?? false;
     if (byVessel) return true;
     if (deployedTarget === null || !deployedTool || !FREESTANDING_TOOLS.includes(deployedTool)) return false;
@@ -260,7 +311,7 @@
 
   function apparatusPlacementBlocked(candidate: { x: number; y: number }): boolean {
     return scene?.vessels.some(
-      (vessel) => placementsOverlap(candidate, positionFor(layout, vessel.id), 0.15, 0.22),
+      (vessel) => placementsOverlap(candidate, standing(vessel.id), 0.15, 0.22),
     ) ?? false;
   }
 
@@ -307,7 +358,7 @@
   });
 
   function nudge(vessel: number, dx: number, dy: number) {
-    const current = positionFor(layout, vessel);
+    const current = standing(vessel);
     placeAt(vessel, current.x + dx, current.y + dy);
   }
 
@@ -503,7 +554,12 @@
   {/if}
   {#if scene}
     {#each spatialEffects as effect (effect.at + ":" + effect.source + ":" + effect.target + ":" + effect.operation)}
-      <BenchEffect {effect} layoutKey={spatialLayoutKey} />
+      {#if !actedOut(effect)}
+        <BenchEffect {effect} layoutKey={spatialLayoutKey} />
+      {/if}
+    {/each}
+    {#each pourRuns as run (run.id)}
+      <PourStage {run} targetKind={scene.vessels.find((vessel) => vessel.id === run.target)?.label ?? "beaker"} onover={() => pourOver(run)} />
     {/each}
     <div
       class="work-surface"
@@ -562,6 +618,7 @@
             {vessel}
             {register}
             roomy={(scene?.vessels.length ?? 0) === 1}
+            crowded={(scene?.vessels.length ?? 0) > 4}
             selected={vessel.id === selected}
             transferTarget={transferFrom !== null && vessel.id !== transferFrom}
             {onselect}
@@ -571,7 +628,8 @@
             {gpuMetricsRegistry}
             titrationPlayback={deployedTool !== "burette" && titrationPlayback?.vessel === vessel.id ? titrationPlayback : null}
             onbadge={(b) => onbadge?.(vessel.id, b)}
-            {fluidLookup}
+            pourOut={poursFrom(vessel.id)}
+            pourIn={poursInto(vessel.id)}
             deployedTool={vessel.id === deployedTarget && !FREESTANDING_TOOLS.includes(deployedTool ?? "") ? deployedTool : null}
             linkedTool={vessel.id === deployedTarget && FREESTANDING_TOOLS.includes(deployedTool ?? "") ? deployedTool : null}
             apparatusWorking={vessel.id === deployedTarget && apparatusWorking}
@@ -733,7 +791,9 @@
     flex: 1;
     display: block;
     min-height: 384px;
-    padding: 2.7rem 0.75rem 2.6rem;
+    /* No gutter at the sides and none above the lip: the counter runs from
+       edge to edge, and any gap there showed the pane's white through it. */
+    padding: 2.7rem 0 2.2rem;
     overflow: auto;
     position: relative;
     /* The counter the glassware stands on. */
@@ -762,17 +822,17 @@
       linear-gradient(to bottom, rgb(255 255 255 / 13%), transparent 30%);
   }
   .bench[data-room="discovery"] {
-    --deck-top-colour: var(--room-discovery-trim);
+    --deck-top-colour: var(--room-discovery-deck);
     --deck-front-colour: var(--room-discovery-front);
     --deck-edge: var(--room-discovery-trim);
     background:
-      radial-gradient(circle at 12% 17%, color-mix(in srgb, var(--action) 16%, transparent), transparent 13rem),
-      radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--instrument) 17%, transparent), transparent 14rem),
+      radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--action) 9%, transparent), transparent 24rem),
+      radial-gradient(ellipse at 92% 0%, color-mix(in srgb, var(--instrument) 9%, transparent), transparent 24rem),
       linear-gradient(to bottom, color-mix(in srgb, var(--room-discovery-wall) 36%, var(--surface-raised)) 0 58%, transparent 58%),
       linear-gradient(to bottom, transparent calc(100% - 2.6rem), var(--room-discovery-trim) calc(100% - 2.6rem), var(--room-discovery-trim) calc(100% - 2.2rem), var(--room-discovery-front) calc(100% - 2.2rem));
   }
   .bench[data-room="research"] {
-    --deck-top-colour: var(--room-research-trim);
+    --deck-top-colour: var(--room-research-deck);
     --deck-front-colour: var(--room-research-front);
     --deck-edge: var(--room-research-trim);
     background:
@@ -781,7 +841,7 @@
       linear-gradient(to bottom, transparent calc(100% - 2.6rem), var(--room-research-trim) calc(100% - 2.6rem), var(--room-research-trim) calc(100% - 2.2rem), var(--room-research-front) calc(100% - 2.2rem));
   }
   .bench[data-room="orbital"] {
-    --deck-top-colour: var(--room-orbital-trim);
+    --deck-top-colour: var(--room-orbital-deck);
     --deck-front-colour: var(--room-orbital-front);
     --deck-edge: var(--room-orbital-trim);
     background:
@@ -992,28 +1052,28 @@
     z-index: 2;
     width: 100%;
     min-width: 42rem;
-    min-height: max(29rem, calc(100% - 1rem));
+    min-height: max(29rem, 100%);
     overflow: hidden;
-    border-radius: 16px 16px 0 0;
   }
   .bench-deck {
     position: absolute;
     inset: var(--deck-top, 24%) 0 0;
     z-index: 0;
     pointer-events: none;
-    /* A plane seen from slightly above: a lit far edge, then the counter
-       colour warming towards the viewer. The band above it is left alone
-       so `.bench`'s own wall still shows through. */
+    /* A plane seen from slightly above: a coloured far edge that carries the
+       room, then a pale top under one soft light. The band above it is left
+       alone so `.bench`'s own wall still shows through. */
     background:
       linear-gradient(to bottom,
-        color-mix(in srgb, var(--deck-edge, var(--bench-top)) 82%, white 18%) 0 2px,
-        var(--deck-edge, var(--bench-top)) 2px 5px,
-        transparent 5px),
+        color-mix(in srgb, var(--deck-edge, var(--bench-top)) 72%, white 28%) 0 2px,
+        var(--deck-edge, var(--bench-top)) 2px 6px,
+        color-mix(in srgb, var(--shadow) 70%, transparent) 6px,
+        transparent 20px),
+      radial-gradient(ellipse 62% 46% at 50% 34%, color-mix(in srgb, var(--glass-shine) 34%, transparent), transparent),
       linear-gradient(to bottom,
-        color-mix(in srgb, var(--deck-top-colour, var(--bench-top)) 70%, var(--surface)),
-        var(--deck-top-colour, var(--bench-top)) 62%,
-        color-mix(in srgb, var(--deck-front-colour, var(--bench-front)) 55%, var(--deck-top-colour, var(--bench-top))));
-    box-shadow: inset 0 3px 7px color-mix(in srgb, var(--shadow) 48%, transparent);
+        color-mix(in srgb, var(--deck-top-colour, var(--bench-top)) 82%, var(--surface)),
+        var(--deck-top-colour, var(--bench-top)) 55%,
+        color-mix(in srgb, var(--deck-front-colour, var(--bench-front)) 16%, var(--deck-top-colour, var(--bench-top))));
   }
   .zone-guides {
     position: absolute;
@@ -1202,13 +1262,18 @@
     border-radius: 50%;
     background: var(--instrument);
     box-shadow: 0 0 0 1px var(--edge-strong), 0 2px 5px var(--shadow);
-    opacity: 0.45;
+    /* At rest they are nobody's: glass is clear now, and a neighbour's port
+       showed through it as if it were in the liquid. */
+    opacity: 0;
     transition: opacity 140ms ease, transform 140ms ease;
   }
   .port-in { left: -4px; }
   .port-out { right: -4px; }
   .vessel-position:hover .connection-port,
   .vessel-position:has(:global(.vessel.selected)) .connection-port { opacity: 1; transform: scale(1.12); }
+  /* Handles for a glass standing here say nothing while it is in the air. */
+  .vessel-position:has(:global(.vessel.aloft)) .connection-port,
+  .vessel-position:has(:global(.vessel.aloft)) .placement-controls { opacity: 0; pointer-events: none; }
   .placement-controls {
     position: absolute;
     z-index: 8;

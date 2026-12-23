@@ -46,6 +46,7 @@
   makes none of those claims.
 -->
 <script lang="ts">
+  import { scrollCue } from "../scrollCue";
   import { untrack } from "svelte";
   import {
     conceptIndex,
@@ -1035,7 +1036,7 @@
           bind:value={filters.query}
           aria-label={t("filter experiments")}
         />
-        <div class="filter-rail">
+        <div class="filter-rail" use:scrollCue>
           <!-- The facet that used to be a second dialog. A badge on every
                card says the same word, so the chip and the row agree. -->
           <div class="chips kinds" role="group" aria-label={t("what it is")}>

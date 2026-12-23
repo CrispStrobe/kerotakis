@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scrollCue } from "../scrollCue";
   import { i18n, t } from "../i18n.svelte";
   import { vesselQuickActions } from "../directActions";
 
@@ -79,7 +80,7 @@
       <span class="contents" title={contentLabel}>{contentLabel}</span>
     </span>
   </div>
-  <div class="actions" class:expanded>
+  <div class="actions" class:expanded use:scrollCue>
     <div class="action-group">
       <small>{t("change vessel")}</small>
       <div>
@@ -221,7 +222,10 @@
     font-size: 0.66rem;
     font-weight: 650;
   }
-  .pour {
+  /* `.actions .pour`, not `.pour`: the plain class loses to `.actions button`
+     on surface and ink but not on the icon, which left a white glyph on a
+     white button. */
+  .actions .pour {
     color: var(--on-accent);
     border-color: var(--action);
     background: linear-gradient(145deg, var(--action), color-mix(in srgb, var(--action) 72%, var(--primary)));

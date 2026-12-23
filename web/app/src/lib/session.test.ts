@@ -222,6 +222,21 @@ describe("Session", () => {
     expect(restored.feed.some((entry) => entry.kind === "user-note")).toBe(false);
   });
 
+  it("tells the engine the register the dial opens on, before anything is run", async () => {
+    // The engine's own default is lv2. Without this a first visit reads lv2
+    // prose under a header that says lv1.
+    const host = new FakeHost();
+    const s = new Session(host, new FakeStorage());
+    await s.connect();
+    await s.submit("add v1 water 80mL");
+    expect(s.register).toBe("lv1");
+    const told = host.calls.indexOf("register:lv1");
+    expect(told).toBeGreaterThanOrEqual(0);
+    expect(told).toBeLessThan(host.calls.findIndex((call) => call.startsWith("run:")));
+    // It is not the reader's doing, so the journal does not report it.
+    expect(s.feed.some((entry) => entry.text.includes("speaking at"))).toBe(false);
+  });
+
   it("connects, loads the shelf, and reports the honesty state", async () => {
     const host = new FakeHost();
     const s = new Session(host);
@@ -787,6 +802,27 @@ describe("Session", () => {
     await s.submit("add v1 AgNO3 1.7g");
     expect(s.vesselEffects[0]?.map((e) => e.kind)).toEqual(["precipitate", "vent"]);
     expect(s.vesselEffects[1]?.map((e) => e.kind)).toEqual(["electrolyse", "swirl"]);
+  });
+
+  it("a pour carries both liquids as they stood before it, and a mix is two pours", async () => {
+    const holding = (id: number, volume_l: number, srgb: [number, number, number]) =>
+      ({ id, liquid: { volume_l, srgb, cloudiness: 0 } });
+    const before = { scene: 1, vessels: [holding(0, 0.1, [200, 20, 20]), holding(1, 0.2, [20, 20, 200]), { id: 2 }] } as unknown as Scene;
+    const after = { scene: 1, vessels: [{ id: 0 }, holding(1, 0.1, [20, 20, 200]), holding(2, 0.2, [90, 20, 90])] } as unknown as Scene;
+    const host = new FakeHost();
+    host.runScript = async (line) => line === "mix"
+      ? { steps: [{ operator: {}, events: [{ event: "mixed", a: 0, fraction_a: 1, b: 1, fraction_b: 0.5, into: 2 }], rendered: ["Mixed."] }], scene: after }
+      : { steps: [], scene: before };
+    const s = new Session(host);
+    await s.submit("add v1 x");
+    await s.submit("mix");
+    const [red] = (s.vesselEffects[0] ?? []).filter((e) => e.operation === "pour");
+    const [blue] = (s.vesselEffects[1] ?? []).filter((e) => e.operation === "pour");
+    expect(red).toMatchObject({ source: 0, target: 2, acceptedTransferFraction: 1 });
+    expect(red?.liquidBefore?.source).toMatchObject({ volumeL: 0.1, layers: [{ srgb: [200, 20, 20] }] });
+    expect(red?.liquidBefore?.target.volumeL).toBe(0);
+    expect(blue).toMatchObject({ source: 1, target: 2, acceptedTransferFraction: 0.5 });
+    expect(blue?.liquidBefore?.source.volumeL).toBe(0.2);
   });
 
   it("surfaces spill hazards and preserves physical incident evidence", async () => {

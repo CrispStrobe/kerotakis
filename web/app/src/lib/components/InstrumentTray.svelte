@@ -42,6 +42,7 @@
    * only positioned ancestor in this subtree, so every other button's
    * clipped label was resolving against IT.
    */
+  import { scrollCue } from "../scrollCue";
   import { t } from "../i18n.svelte";
   import { INSTRUMENTS, instrumentCommand } from "../instruments";
   import { quickAccessRow } from "../instrumentRecents";
@@ -71,7 +72,7 @@
   }
 </script>
 
-<div class="instrument-tray" role="group" aria-label={t("instruments for {vessel}", { vessel: v })}>
+<div class="instrument-tray" use:scrollCue role="group" aria-label={t("instruments for {vessel}", { vessel: v })}>
   {#each quick as inst (inst.token)}
     <button
       disabled={busy}

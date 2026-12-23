@@ -92,7 +92,7 @@ const physicalColourRenderers = new Set([
   "Bench.svelte",
   "CaseBoard.svelte",
   "DeployedApparatus.svelte",
-  "FluidOverlay.svelte",
+  "PourStage.svelte",
   "SpeciesChip.svelte",
   "Vessel.svelte",
 ]);
