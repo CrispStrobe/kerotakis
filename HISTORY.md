@@ -17,6 +17,14 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
+**The bench says when the liquid changes colour.** Iodate and iodide turned the
+water brown and the step said nothing until somebody looked. A step now names the
+old and the new colour (`Event::LiquidColourChanged`), once per vessel, with the word
+`look` would use, so the two cannot disagree. The first coloured liquid poured into
+an empty vessel is no change, and neither is water that powder clouds or leaves clear.
+The held-out checker now reads only the last colour of each vessel: a case that asks
+for "colourless" would otherwise pass on "turns from colourless to red".
+
 **Iron(III) takes its time on a metal.** It finished on contact, so a copper sheet
 in iron(III) chloride was etched the moment it went in. `metal_attack.rs` now works
 out how much iron(III) reaches the metal in a `wait` or `stir`, by the sphere

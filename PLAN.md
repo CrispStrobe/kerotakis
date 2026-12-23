@@ -3308,11 +3308,6 @@ listed for one experiment.
       far above that model's 3.5 mol/kg range. First measure how many shipped
       scripts a "concentrated and not in Pitzer" rule would move. Done: the paste
       gives ammonia, the caveat names the range, and no dilute answer changes.
-- [ ] **Say it when the liquid changes colour.** The bench names a colour only
-      after `look`: iodate and iodide turn the water brown and the step stays
-      silent (`iodate-iodide-limiting-iodate`). `bench.rs` already compares the
-      colour word before and after a step. Done: a changed word is said once, in
-      three languages, and that case holds.
 - [ ] **Redox by potentials, second part.** The rate of iron(III) on a metal is
       done (`metal_attack.rs`). Left: the heat of reactions with ascorbic acid,
       whose formation enthalpy in water is not yet sourced. Done: iodine with

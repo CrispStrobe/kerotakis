@@ -1366,12 +1366,13 @@
     ]
   },
   "counting-in-fives": {
-    "event_count": 8,
+    "event_count": 9,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +5.00 mmol sulfuric acid",
       "v1: +5.00 mmol iron(II) sulfate",
       "v1: not yet modelled — iron(II) sulfate in contact with liquid: no wired solver models this dissolution/reaction",
+      "v1: the liquid turns from colourless to green",
       "v1: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel",
       "v1: +500 µmol potassium permanganate",
       "v1: not yet modelled — potassium permanganate in contact with liquid: no wired solver models this dissolution/reaction",
@@ -3942,19 +3943,22 @@
     ]
   },
   "ink-chromatography": {
-    "event_count": 13,
+    "event_count": 16,
     "events_sample": [
       "v1: +1.6603 mol water",
       "v1: +2.000 g black felt-tip ink (4 known ingredient(s))",
+      "v1: the liquid turns from colourless to black",
       "v1: The liquid is black and clear.",
       "v1: chromatogram — indigo carmine (E132) at 65 s, Rf 0.15 (100% area); betanin (beetroot red) at 76 s, Rf 0.35 (56% area); curcumin (turmeric yellow) at 231 s, Rf 0.85 (63% area)",
       "v2: new vessel",
       "v2: +1.6603 mol water",
       "v2: +1.000 g blue food colouring (2 known ingredient(s))",
+      "v2: the liquid turns from colourless to blue",
       "v2: chromatogram — indigo carmine (E132) at 65 s, Rf 0.15 (100% area)",
       "v3: new vessel",
       "v3: +1.6603 mol water",
       "v3: +1.000 g yellow food colouring (2 known ingredient(s))",
+      "v3: the liquid turns from colourless to yellow",
       "v3: chromatogram — curcumin (turmeric yellow) at 231 s, Rf 0.85 (100% area)",
       "v1: chromatogram — indigo carmine (E132) at 65 s, Rf 0.15 (100% area); betanin (beetroot red) at 76 s, Rf 0.35 (56% area); curcumin (turmeric yellow) at 231 s, Rf 0.85 (63% area)"
     ],
@@ -4359,7 +4363,7 @@
     ]
   },
   "kitchen-starch-hunt": {
-    "event_count": 23,
+    "event_count": 26,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +2.000 g granulated table sugar (1 known ingredient(s))",
@@ -4367,6 +4371,7 @@
       "v1: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))",
       "v1: 246 µmol potassium iodide dissolved",
       "v1: 80.4 µmol iodine dissolved",
+      "v1: the liquid turns from colourless to yellowish-brown",
       "v1: The liquid is yellowish-brown and clear.",
       "v2: new vessel",
       "v2: +5.5343 mol water",
@@ -4375,12 +4380,11 @@
       "v2: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))",
       "v2: 246 µmol potassium iodide dissolved",
       "v2: 80.4 µmol iodine dissolved",
+      "v2: the liquid turns from white to blue-black",
       "v2: The liquid is blue-black and so cloudy you cannot see through it, the flour and water form a thick, sticky dough paste with a developed gluten network.",
       "v3: new vessel",
       "v3: +5.5343 mol water",
-      "v3: +3.000 g flour-and-water dough (1 known ingredient(s))",
-      "v3: starch does not react — starch does not dissolve in water: its reviewed solubility is 0 g per 100 mL, which is below anything a beaker would show. It is still all there",
-      "v3: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))"
+      "v3: +3.000 g flour-and-water dough (1 known ingredient(s))"
     ],
     "lesson": "kitchen-starch-hunt.lab",
     "vessels": [
@@ -5126,7 +5130,7 @@
     ]
   },
   "magic-milk": {
-    "event_count": 16,
+    "event_count": 17,
     "events_sample": [
       "v1: +103.000 g whole milk surrogate (8 known ingredient(s))",
       "v1: not yet modelled — octacalcium phosphate in contact with liquid: no wired solver models this dissolution/reaction",
@@ -5143,6 +5147,7 @@
       "v2: +0.200 g blue food colouring (2 known ingredient(s))",
       "v2: magnetic stirrer 300 rpm for 2 s — bar tip 0.393 m/s; 93% resuspension",
       "v2: homogenized 3 surface colour spot(s)",
+      "v2: the liquid turns from white to pink",
       "v2: +0.515 g dish soap (1 known ingredient(s))"
     ],
     "lesson": "magic-milk.lab",
@@ -5902,10 +5907,11 @@
     ]
   },
   "oil-water-colour": {
-    "event_count": 16,
+    "event_count": 17,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +1.000 g blue food colouring (2 known ingredient(s))",
+      "v1: the liquid turns from colourless to blue",
       "v1: +46.000 g vegetable oil (0 known ingredient(s))",
       "v1: vegetable oil forms the upper layer; water is denser and remains below",
       "v2: new vessel",
@@ -6498,14 +6504,16 @@
     ]
   },
   "repeated-liquid-extraction": {
-    "event_count": 6,
+    "event_count": 8,
     "events_sample": [
       "v1: +2.0000 mol water",
       "v1: +1.00 mmol iodine",
       "v1: 48.3 µmol iodine dissolved",
       "v1: not yet modelled — iodine dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
+      "v1: the liquid turns from colourless to yellowish-brown",
       "v2: new vessel",
-      "v1 -> v2: 0.5000 mol hexane, divided across 4 ideal extraction stage(s) — iodine: 100.0% extracted (97.9% in one equal-total-solvent stage), K=26.000"
+      "v1 -> v2: 0.5000 mol hexane, divided across 4 ideal extraction stage(s) — iodine: 100.0% extracted (97.9% in one equal-total-solvent stage), K=26.000",
+      "v1: the liquid turns from yellowish-brown to yellow"
     ],
     "lesson": "repeated-liquid-extraction.lab",
     "vessels": [
@@ -6684,7 +6692,7 @@
     ]
   },
   "rusting": {
-    "event_count": 33,
+    "event_count": 35,
     "events_sample": [
       "v1: +0.0179 mol iron",
       "v1: sealed over 0.500 L of headspace, trapping 0.0204 mol of room air",
@@ -7594,20 +7602,23 @@
     ]
   },
   "starch-iodine-test": {
-    "event_count": 13,
+    "event_count": 16,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))",
       "v1: 246 µmol potassium iodide dissolved",
       "v1: 80.4 µmol iodine dissolved",
+      "v1: the liquid turns from colourless to yellowish-brown",
       "v1: The liquid is yellowish-brown and clear.",
       "v2: new vessel",
       "v2: +5.5343 mol water",
       "v2: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))",
       "v2: 246 µmol potassium iodide dissolved",
       "v2: 80.4 µmol iodine dissolved",
+      "v2: the liquid turns from colourless to yellowish-brown",
       "v2: The liquid is yellowish-brown and clear.",
       "v2: +1.000 g cornstarch (1 known ingredient(s))",
+      "v2: the liquid turns from yellowish-brown to blue-black",
       "v2: The liquid is blue-black and so cloudy you cannot see through it."
     ],
     "lesson": "starch-iodine-test.lab",
@@ -8401,7 +8412,7 @@
     ]
   },
   "vitamin-c-detective": {
-    "event_count": 16,
+    "event_count": 18,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +1.000 g cornstarch (1 known ingredient(s))",
@@ -8409,6 +8420,7 @@
       "v1: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))",
       "v1: 246 µmol potassium iodide dissolved",
       "v1: 80.4 µmol iodine dissolved",
+      "v1: the liquid turns from white to blue-black",
       "v1: The liquid is blue-black and so cloudy you cannot see through it.",
       "v2: new vessel",
       "v2: +5.5343 mol water",
@@ -8418,7 +8430,8 @@
       "v2: 0.0100 mol ascorbic acid (vitamin C) dissolved",
       "v2: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))",
       "v2: 246 µmol potassium iodide dissolved",
-      "v2: 80.4 µmol iodine dissolved"
+      "v2: 80.4 µmol iodine dissolved",
+      "v2: the liquid turns from white to blue-black"
     ],
     "lesson": "vitamin-c-detective.lab",
     "vessels": [

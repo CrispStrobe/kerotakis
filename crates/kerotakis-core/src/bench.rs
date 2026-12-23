@@ -1120,6 +1120,13 @@ impl Bench {
                 .map(|vessel| (id, liquid_colour_word_of(vessel)))
         })
         .collect::<Vec<_>>();
+        let named_before = seen_before
+            .iter()
+            .filter_map(|(id, _)| {
+                let word = crate::appearance::seen_liquid_word(self.vessel(*id).ok()?)?;
+                Some((*id, word))
+            })
+            .collect::<Vec<_>>();
         // For the hazards that only the solved liquid can show.
         let unsettled = match &op {
             Operator::Wait { .. } => self.vessels.clone(),
@@ -1986,6 +1993,25 @@ impl Bench {
                 }
             }
             let _ = touched;
+        }
+        // Said once per vessel and only for a liquid that was there before.
+        for (id, before) in named_before {
+            let after = self
+                .vessel(id)
+                .ok()
+                .and_then(crate::appearance::seen_liquid_word);
+            // Powder stirred up or settled makes water white or clear again;
+            // that is cloudiness, and dissolving and precipitating are told.
+            let uncoloured = |word: &str| matches!(word, "colourless" | "white");
+            let changed =
+                |after: &String| *after != before && !(uncoloured(after) && uncoloured(&before));
+            if let Some(after) = after.filter(changed) {
+                events.push(Event::LiquidColourChanged {
+                    vessel: id,
+                    from: before,
+                    to: after,
+                });
+            }
         }
         self.record_direct_model_route(&op, &events, solver);
 
