@@ -10,7 +10,7 @@
 
 [[case]]
 id = "lye-forty-percent-stays-below-its-boil"
-status = "known-gap"
+status = "holds"
 why = "At 16.7 mol/kg sodium hydroxide gives only 33 kJ/mol, not the 44.5 of a dilute lye: 1 mol in 60 g water warms to about 115-120 C, below the 128 C at which 40 % lye boils, so no water leaves."
 script = """
 add v1 water 60.2mL
@@ -201,7 +201,7 @@ max = 5.54
 
 [[case]]
 id = "lye-fifty-percent-boils-above-140"
-status = "known-gap"
+status = "holds"
 why = "Fifty per cent caustic soda boils near 143 C; dissolving gives about 25 kJ/mol and leaves it near 120 C, and 12 kJ more brings it to the boil."
 script = """
 add v1 water 50.2mL
@@ -216,7 +216,7 @@ max = 2.78
 
 [[case]]
 id = "sugar-syrup-eighty-percent-boils-at-111"
-status = "known-gap"
+status = "holds"
 why = "Cooks read sugar content from the boiling point: an 80 % syrup boils at 110 to 112 C although sugar gives no ions."
 script = """
 add v1 water 40mL

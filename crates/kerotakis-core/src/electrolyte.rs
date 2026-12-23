@@ -1,6 +1,6 @@
 //! What water does with a strong electrolyte dissolved in it, read from
-//! measurements: how far its boiling point rises and how much heat dilution
-//! gives off.
+//! measurements: how far its boiling point rises, how much heat dilution
+//! gives off and how much it takes to warm the solution.
 //!
 //! The rows in `data/solutions/electrolyte-solutions-v1.toml` belong to one
 //! cation and one anion each. A solution is described by the charge its ions
@@ -12,6 +12,9 @@
 //! Two things are kept out of the pairs because they are not ions in the real
 //! solution: the proton of a weak acid, which stays on its anion, and ammonium
 //! beside hydroxide, which is ammonia.
+//!
+//! Dissolved molecules count as particles, one by one, except those whose
+//! boiling points were measured: sugar.
 
 use std::sync::OnceLock;
 
@@ -48,6 +51,8 @@ struct DataFile {
     boiling: Vec<BoilingRow>,
     vapour: Vec<VapourRow>,
     heat: Vec<HeatRow>,
+    molecule_boiling: Vec<MoleculeRow>,
+    heat_capacity: Vec<HeatCapacityRow>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -106,6 +111,38 @@ struct HeatRow {
     kcal: Vec<f64>,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MoleculeRow {
+    key: String,
+    source: String,
+    molar_mass: f64,
+    /// Grams in 100 g of water.
+    grams: Vec<f64>,
+    rise_k: Vec<f64>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HeatCapacityRow {
+    formula: String,
+    cation: String,
+    anion: String,
+    source: String,
+    /// The same table's water at the same temperature.
+    water_j_per_g: f64,
+    waters: Vec<f64>,
+    j_per_g: Vec<f64>,
+}
+
+/// A measured molecule: `(mol per kg of water, −ln a(water) per mol/kg)`.
+struct Molecule {
+    key: String,
+    #[cfg_attr(not(test), allow(dead_code))]
+    source: String,
+    points: Vec<(f64, f64)>,
+}
+
 /// A measured pair, in the variables the model runs on.
 struct Pair {
     formula: String,
@@ -123,6 +160,9 @@ struct Tables {
     lowering: Vec<Pair>,
     /// Relative apparent enthalpy, J per equivalent.
     heat: Vec<Pair>,
+    /// What an equivalent adds to the heat capacity of its water, J/K.
+    capacity: Vec<Pair>,
+    molecules: Vec<Molecule>,
 }
 
 /// Charge written at the end of an ion's key.
@@ -238,10 +278,56 @@ fn tables() -> &'static Tables {
                 }
             })
             .collect();
+        let capacity = file
+            .heat_capacity
+            .iter()
+            .map(|row| {
+                let per_formula = equivalents_per_formula(&row.cation, &row.anion);
+                let molar = crate::species::lookup_key(&row.formula)
+                    .map_or(f64::NAN, |data| data.molar_mass);
+                let points = row
+                    .waters
+                    .iter()
+                    .zip(&row.j_per_g)
+                    .map(|(n, cp)| {
+                        let water = n * WATER_MOLAR_MASS_KG_PER_MOL;
+                        let solution = (water * 1000.0 + molar) * cp;
+                        let extra = solution - water * 1000.0 * row.water_j_per_g;
+                        (per_formula / water, extra / per_formula)
+                    })
+                    .collect();
+                Pair {
+                    formula: row.formula.clone(),
+                    cation: row.cation.clone(),
+                    anion: row.anion.clone(),
+                    source: row.source.clone(),
+                    points,
+                }
+            })
+            .collect();
+        let molecules = file
+            .molecule_boiling
+            .iter()
+            .map(|row| Molecule {
+                key: row.key.clone(),
+                source: row.source.clone(),
+                points: row
+                    .grams
+                    .iter()
+                    .zip(&row.rise_k)
+                    .map(|(grams, rise)| {
+                        let m = grams / row.molar_mass * 10.0;
+                        (m, -ln_activity_at_rise(*rise) / m)
+                    })
+                    .collect(),
+            })
+            .collect();
         Tables {
             sources: file.source,
             lowering,
             heat,
+            capacity,
+            molecules,
         }
     })
 }
@@ -272,12 +358,12 @@ fn find<'a>(pairs: &'a [Pair], cation: &str, anion: &str) -> Option<&'a Pair> {
         .find(|pair| pair.cation == cation && pair.anion == anion)
 }
 
-/// −ln a(water) of one pair at `e` equivalents per kg, and whether that is
-/// inside the measurements.
-fn pair_lowering(pair: &Pair, e: f64) -> (f64, bool) {
-    let last = pair.points[pair.points.len() - 1].0;
+/// −ln a(water) of a row at concentration `e`, and whether that is inside the
+/// measurements.
+fn lowering_at(points: &[(f64, f64)], e: f64) -> (f64, bool) {
+    let last = points[points.len() - 1].0;
     let e = e.min(last * EXTENSION);
-    (read(&pair.points, e, |x| x) * e, e <= last * (1.0 + 1e-9))
+    (read(points, e, |x| x) * e, e <= last * (1.0 + 1e-9))
 }
 
 /// Relative apparent enthalpy of one pair, J per equivalent. It goes to zero
@@ -322,6 +408,8 @@ pub struct Solutes {
     anions: Vec<(String, f64)>,
     /// Dissolved molecules that carry no charge, mol.
     neutral: f64,
+    /// Those of them with boiling points of their own.
+    molecules: Vec<(String, f64)>,
     /// Liquid water, mol.
     water: f64,
 }
@@ -336,12 +424,13 @@ pub struct Reading {
 
 impl Solutes {
     /// The dissolved matter of a vessel's water, or `None` without water or
-    /// without ions.
+    /// without anything in it that was measured or carries a charge.
     pub fn of(vessel: &Vessel) -> Option<Self> {
         let mut out = Self {
             cations: Vec::new(),
             anions: Vec::new(),
             neutral: 0.0,
+            molecules: Vec::new(),
             water: 0.0,
         };
         let add = |list: &mut Vec<(String, f64)>, key: &str, amount: f64| match list
@@ -376,11 +465,14 @@ impl Solutes {
                     key
                 };
                 add(&mut out.anions, key, -moles * charge);
+            } else if tables().molecules.iter().any(|row| row.key == key) {
+                add(&mut out.molecules, key, moles);
             } else {
                 out.neutral += moles;
             }
         }
-        if !(out.water > 0.0) || out.cations.is_empty() || out.anions.is_empty() {
+        let ionic = !out.cations.is_empty() && !out.anions.is_empty();
+        if !(out.water > 0.0) || !(ionic || !out.molecules.is_empty()) {
             return None;
         }
         // Weak acids keep their proton, and ammonium beside hydroxide is
@@ -417,6 +509,17 @@ impl Solutes {
     /// Liquid water, mol.
     pub fn water(&self) -> f64 {
         self.water
+    }
+
+    /// Whether there are ions in it.
+    pub fn has_ions(&self) -> bool {
+        self.totals().2 > 0.0
+    }
+
+    /// Measured molecules per kg, were `water` moles of the water left.
+    pub fn molecules_per_kg(&self, water: f64) -> f64 {
+        let moles: f64 = self.molecules.iter().map(|(_, moles)| moles).sum();
+        moles / (water.max(1e-12) * WATER_MOLAR_MASS_KG_PER_MOL)
     }
 
     fn totals(&self) -> (f64, f64, f64) {
@@ -457,7 +560,8 @@ impl Solutes {
     /// here has measured.
     pub fn boiling_activity(&self, water: f64) -> Option<Reading> {
         let e = self.equivalents_per_kg(water);
-        if !(e > 0.0) {
+        let m = self.molecules_per_kg(water);
+        if !(e > 0.0 || m > 0.0) {
             return None;
         }
         let (mut covered, mut lowering, mut measured) = (0.0, 0.0, true);
@@ -465,18 +569,47 @@ impl Solutes {
             let Some(pair) = find(&tables().lowering, cation, anion) else {
                 continue;
             };
-            let (value, inside) = pair_lowering(pair, e);
+            let (value, inside) = lowering_at(&pair.points, e);
             covered += share;
             lowering += share * value;
             measured &= inside || share < 1.0 - COVERED_SHARE;
         }
-        if covered < COVERED_SHARE {
-            return None;
+        if e > 0.0 {
+            if covered < COVERED_SHARE {
+                return None;
+            }
+            lowering /= covered;
+        }
+        let of_molecules: f64 = self.molecules.iter().map(|(_, moles)| moles).sum();
+        for (key, moles) in &self.molecules {
+            if let Some(row) = tables().molecules.iter().find(|row| row.key == *key) {
+                let (value, inside) = lowering_at(&row.points, m);
+                lowering += moles / of_molecules * value;
+                measured &= inside;
+            }
         }
         Some(Reading {
-            ln_water_activity: -lowering / covered - self.neutral / water.max(1e-12),
+            ln_water_activity: -lowering - self.neutral / water.max(1e-12),
             measured,
         })
+    }
+
+    /// What the ions add to the heat capacity of the water they are in, J/K.
+    /// Little and often less than nothing: around an ion water is held fast.
+    /// Zero for pairs without a row.
+    pub fn heat_capacity_j_per_k(&self) -> f64 {
+        let e = self.equivalents_per_kg(self.water);
+        if !(e > 0.0 && e.is_finite()) {
+            return 0.0;
+        }
+        let per_equivalent: f64 = self
+            .pairs()
+            .filter_map(|(cation, anion, share)| {
+                let pair = find(&tables().capacity, cation, anion)?;
+                Some(share * read(&pair.points, e, f64::sqrt))
+            })
+            .sum();
+        self.totals().2 * per_equivalent
     }
 
     /// Heat this solution would still give off on diluting it without limit,
@@ -520,7 +653,7 @@ mod tests {
     fn every_row_is_ordered_named_and_physical() {
         let known: Vec<&str> = sources().iter().map(|s| s.id.as_str()).collect();
         let t = tables();
-        for pair in t.lowering.iter().chain(&t.heat) {
+        for pair in t.lowering.iter().chain(&t.heat).chain(&t.capacity) {
             assert!(known.contains(&pair.source.as_str()), "{}", pair.formula);
             assert!(charge_of(&pair.cation) > 0.0 && charge_of(&pair.anion) < 0.0);
             assert!(
@@ -529,13 +662,29 @@ mod tests {
                 pair.formula
             );
         }
+        for row in &t.molecules {
+            assert!(known.contains(&row.source.as_str()), "{}", row.key);
+            assert!(
+                row.points.windows(2).all(|w| w[0].0 < w[1].0),
+                "{}",
+                row.key
+            );
+        }
+        for pair in &t.capacity {
+            let sane = |cp: f64| cp.is_finite() && cp.abs() < 160.0;
+            assert!(pair.points.iter().all(|p| sane(p.1)), "{}", pair.formula);
+        }
         for pair in &t.lowering {
             assert!(pair.points.iter().all(|p| p.1 > 0.0), "{}", pair.formula);
             // More salt never lets the water boil sooner.
             let whole: Vec<f64> = pair.points.iter().map(|p| p.0 * p.1).collect();
             assert!(whole.windows(2).all(|w| w[0] < w[1]), "{}", pair.formula);
         }
-        for (list, what) in [(&t.lowering, "boiling"), (&t.heat, "heat")] {
+        for (list, what) in [
+            (&t.lowering, "boiling"),
+            (&t.heat, "heat"),
+            (&t.capacity, "heat capacity"),
+        ] {
             let mut seen = std::collections::BTreeSet::new();
             for pair in list {
                 assert!(
@@ -557,6 +706,40 @@ mod tests {
         let n = 50.0 / 98.08;
         let acid = solution(&[("H+", 2.0 * n), ("SO4-2", n)], 50.0 / 18.0153);
         assert!((boil_c(&acid) - 123.0).abs() < 0.1, "{}", boil_c(&acid));
+    }
+
+    #[test]
+    fn a_syrup_boils_where_it_was_measured() {
+        // 400 g of sugar in 100 g of water: 9.44 K up.
+        let mut syrup = Vessel::new(VesselId(1), "beaker");
+        syrup.deposit(
+            SpeciesId::new("water"),
+            Moles(100.0 / 18.0153),
+            Phase::Liquid,
+        );
+        syrup.deposit(
+            SpeciesId::new("sucrose"),
+            Moles(400.0 / 342.297),
+            Phase::Aqueous,
+        );
+        let syrup = Solutes::of(&syrup).expect("measured");
+        assert!(!syrup.has_ions());
+        assert_eq!(syrup.heat_capacity_j_per_k(), 0.0);
+        assert!((boil_c(&syrup) - 109.44).abs() < 0.02, "{}", boil_c(&syrup));
+    }
+
+    /// Half its weight of caustic soda: the solution takes 3.27 J to warm a
+    /// gram by a kelvin, water alone would leave it at 2.09.
+    #[test]
+    fn warming_a_lye_costs_what_was_measured() {
+        let n = 1.0;
+        let lye = solution(&[("Na+", n), ("OH-", n)], 2.5);
+        let grams = 40.0 + 2.5 * 18.0153;
+        let whole = 2.5 * 18.0153 * 4.182 + lye.heat_capacity_j_per_k();
+        assert!((whole / grams - 3.275).abs() < 0.003, "{}", whole / grams);
+        // A little salt makes water cheaper to warm.
+        let brine = solution(&[("Na+", 0.5), ("Cl-", 0.5)], 55.508);
+        assert!(brine.heat_capacity_j_per_k() < 0.0);
     }
 
     #[test]

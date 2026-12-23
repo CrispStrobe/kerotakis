@@ -89,6 +89,22 @@ fn a_reviewed_heat_capacity_always_wins() {
     assert!(estimated_solid_heat_capacity(data("water"), Phase::Solid).is_none());
 }
 
+/// Whatever is a solid on the shelf costs something to warm once molten, too.
+#[test]
+fn no_molten_solid_is_thermally_weightless() {
+    use kerotakis_core::states::heat_capacity_at;
+    let solids = species::all_species().into_iter();
+    for data in solids.filter(|d| d.standard_phase == Phase::Solid) {
+        let solid = heat_capacity_at(data, Phase::Solid, 298.15);
+        let molten = heat_capacity_at(data, Phase::Liquid, 298.15);
+        assert!(
+            solid <= 0.0 || molten > 0.0,
+            "{}: {solid} then {molten}",
+            data.key
+        );
+    }
+}
+
 #[test]
 fn heating_an_estimated_solid_says_so_and_lands_on_its_estimate() {
     let n = 0.01;

@@ -1,12 +1,14 @@
 # What water does with a strong electrolyte dissolved in it: how far the
-# boiling point rises, and how much heat dilution releases.
+# boiling point rises, how much heat dilution releases, and what it costs to
+# warm the solution. Sugar, which is no electrolyte, has a boiling row of its
+# own.
 #
 # The numbers are the printed ones. Nothing here is fitted, and no reaction or
 # experiment is named: a row belongs to a cation and an anion, and mixtures are
 # read by the share of charge each pair holds (`electrolyte.rs`).
 #
-# All three sources are out of copyright in the United States: two are
-# publications of the US government, the third appeared in 1928.
+# All sources are out of copyright in the United States: publications of the
+# US government, or printed there before 1931.
 # Read 2026-12-23 on the scanned pages, as page images, not from the
 # recognised text.
 
@@ -29,6 +31,21 @@ use = "boiling point at 760 mmHg against mass percent"
 id = "nbs-500"
 citation = "F. D. Rossini et al., Selected Values of Chemical Thermodynamic Properties, Circular of the National Bureau of Standards 500, US Government Printing Office, Washington 1952, Series I; the page is given with each row"
 use = "heat of formation of the dissolved salt, kcal/mol (4.184 J/cal), in the stated moles of water, and at infinite dilution; at 25 C"
+
+[[source]]
+id = "nbs-c440-145"
+citation = "F. J. Bates and associates, Polarimetry, Saccharimetry and the Sugars, Circular of the National Bureau of Standards C440, US Government Printing Office, Washington 1942, Table 145, p. 695, after Spengler, Boettger and Werner"
+use = "grams of sucrose in 100 g of water, and the rise of the boiling point at 760 mmHg"
+
+[[source]]
+id = "ict-1929-115"
+citation = "International Critical Tables, vol. V, McGraw-Hill, New York 1929, p. 115, J. H. Awbery, The heat capacity of certain solutions"
+use = "joules per gram of solution and kelvin, against moles of water to a mole of solute, with the table's own value for water at the same temperature"
+
+[[source]]
+id = "smithsonian-1920-248"
+citation = "Smithsonian Physical Tables, 7th revised ed., 1920, Table 248, p. 228, after Pagliani and Marignac"
+use = "specific heat of the solution, water at 15 C = 1 (here times 4.185 J), against moles of water to a mole of salt"
 
 [[boiling]]
 formula = "BaCl2"
@@ -868,3 +885,94 @@ page = "490-491"
 infinite_kcal = -88.94
 waters = [10.0, 12.0, 15.0, 20.0, 25.0, 30.0, 40.0, 50.0, 75.0, 100.0, 200.0, 400.0, 1000.0, 5000.0, 50000.0]
 kcal = [-89.77, -89.65, -89.52, -89.38, -89.29, -89.225, -89.13, -89.068, -88.987, -88.942, -88.892, -88.878, -88.883, -88.905, -88.928]
+
+# Sugar in water, and no other molecule yet. The rise counts the grams of
+# sugar in 100 g of water.
+[[molecule_boiling]]
+key = "sucrose"
+source = "nbs-c440-145"
+molar_mass = 342.297
+grams = [50.0, 100.0, 150.0, 200.0, 250.0, 300.0, 350.0, 400.0, 450.0, 500.0, 600.0, 700.0, 800.0, 900.0, 1000.0, 1200.0, 1400.0, 1600.0]
+rise_k = [0.74, 1.79, 2.98, 4.25, 5.57, 6.88, 8.18, 9.44, 10.65, 11.81, 13.98, 15.93, 17.69, 19.27, 20.70, 23.16, 25.18, 26.88]
+
+# At 20 C. The table gives mole percent: 0.50, 0.99, 4.76, 9.09, 16.7, 23.1,
+# 28.6 and 37.5.
+[[heat_capacity]]
+formula = "NaOH"
+cation = "Na+"
+anion = "OH-"
+source = "ict-1929-115"
+water_j_per_g = 4.182
+waters = [200, 100, 20, 10, 5, 3.333, 2.5, 1.667]
+j_per_g = [4.123, 4.045, 3.701, 3.498, 3.341, 3.287, 3.275, 3.27]
+
+# At 19 C. The two weaker solutions of the table are left out: their last
+# digit is worth more than the whole effect.
+[[heat_capacity]]
+formula = "KOH"
+cation = "K+"
+anion = "OH-"
+source = "ict-1929-115"
+water_j_per_g = 4.182
+waters = [200, 100, 80, 60, 40, 20, 10]
+j_per_g = [4.077, 3.998, 3.956, 3.894, 3.764, 3.396, 3.132]
+
+# At 20 C.
+[[heat_capacity]]
+formula = "HCl"
+cation = "H+"
+anion = "Cl-"
+source = "ict-1929-115"
+water_j_per_g = 4.182
+waters = [20, 10, 6.667, 5, 4, 3.333]
+j_per_g = [3.521, 3.132, 2.852, 2.643, 2.476, 2.35]
+
+# At 18 C.
+[[heat_capacity]]
+formula = "H2SO4"
+cation = "H+"
+anion = "SO4-2"
+source = "ict-1929-115"
+water_j_per_g = 4.182
+waters = [200, 150, 100, 60, 50, 40, 30, 20, 10, 5]
+j_per_g = [4.077, 4.048, 4.002, 3.911, 3.86, 3.78, 3.663, 3.467, 2.999, 2.417]
+
+# At 20 C.
+[[heat_capacity]]
+formula = "NaCl"
+cation = "Na+"
+anion = "Cl-"
+source = "ict-1929-115"
+water_j_per_g = 4.182
+waters = [200, 150, 100, 80, 60, 40, 20, 15, 10]
+j_per_g = [4.092, 4.062, 4.02, 3.98, 3.922, 3.822, 3.593, 3.468, 3.38]
+
+# At 20 C.
+[[heat_capacity]]
+formula = "KCl"
+cation = "K+"
+anion = "Cl-"
+source = "ict-1929-115"
+water_j_per_g = 4.18
+waters = [100, 50, 33.333, 25, 20, 16.667, 14.286, 12.5]
+j_per_g = [3.958, 3.772, 3.622, 3.478, 3.351, 3.238, 3.138, 3.036]
+
+# At 12 to 17 C: 0.975, 0.951 and 0.848.
+[[heat_capacity]]
+formula = "CuSO4"
+cation = "Cu+2"
+anion = "SO4-2"
+source = "smithsonian-1920-248"
+water_j_per_g = 4.185
+waters = [400, 200, 50]
+j_per_g = [4.08, 3.98, 3.549]
+
+# At 20 to 52 C: 0.952 and 0.842.
+[[heat_capacity]]
+formula = "ZnSO4"
+cation = "Zn+2"
+anion = "SO4-2"
+source = "smithsonian-1920-248"
+water_j_per_g = 4.185
+waters = [200, 50]
+j_per_g = [3.984, 3.524]

@@ -2304,9 +2304,10 @@ impl BoilingCurve {
                 crate::states::ActivityRoute::IonInteraction => {
                     (MEASURED_BOILING_FROM_PITZER, solutes.ionic_strength(water))
                 }
-                crate::states::ActivityRoute::IdealSolution => {
-                    (MEASURED_BOILING_FROM, solutes.equivalents_per_kg(water))
-                }
+                crate::states::ActivityRoute::IdealSolution => (
+                    MEASURED_BOILING_FROM,
+                    solutes.equivalents_per_kg(water) + solutes.molecules_per_kg(water),
+                ),
             };
             let share = ((strength - from) / (to - from)).clamp(0.0, 1.0);
             (share > 0.0).then_some(())?;
@@ -2351,7 +2352,7 @@ impl BoilingCurve {
         match self
             .solutes
             .as_ref()
-            .filter(|solutes| solutes.boiling_activity(water).is_some())
+            .filter(|solutes| solutes.has_ions() && solutes.boiling_activity(water).is_some())
         {
             Some(solutes) => Phrase::new(
                 "not-modeled.boiling-beyond-measurements",

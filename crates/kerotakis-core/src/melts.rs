@@ -384,6 +384,10 @@ impl Mixture {
         if self.melting.iter().all(|melting| t >= *melting) {
             return self.amounts.clone();
         }
+        // Heat taken out in one go can ask about temperatures near zero.
+        if t < COLD * self.melting.iter().copied().fold(f64::INFINITY, f64::min) {
+            return vec![0.0; n];
+        }
         let driving: Vec<f64> = (0..n)
             .map(|i| -cost_of_melting(self.fusion[i], self.melting[i], t) / (GAS_CONSTANT * t))
             .collect();
@@ -805,7 +809,11 @@ mod tests {
             }
             let (a, b) = (once.temperature.0, steps.temperature.0);
             assert!((a - b).abs() < 0.05, "{parts:?}: {a} against {b}");
-            heat(&mut once, -9000.0);
+            // In steps: at once it is more than the melt holds as warmth, and
+            // the heat of freezing only comes out as it freezes.
+            for _ in 0..6 {
+                heat(&mut once, -1500.0);
+            }
             let back = once.temperature.0;
             assert!((back - 298.15).abs() < 0.05, "{parts:?}: back at {back}");
         }

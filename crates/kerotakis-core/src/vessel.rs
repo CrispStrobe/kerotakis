@@ -2294,7 +2294,17 @@ impl Vessel {
                 Some(portion.moles.0 * molar)
             })
             .sum();
-        resolved + crate::plastics::unresolved_heat_capacity(self) + self.wall_heat_capacity()
+        resolved + self.flat_heat_capacity()
+    }
+
+    /// The part of the heat capacity that has no curve over temperature:
+    /// unresolved matter, the wall, and what dissolved ions make of the water
+    /// they are in.
+    fn flat_heat_capacity(&self) -> f64 {
+        crate::plastics::unresolved_heat_capacity(self)
+            + self.wall_heat_capacity()
+            + crate::electrolyte::Solutes::of(self)
+                .map_or(0.0, |solutes| solutes.heat_capacity_j_per_k())
     }
 
     /// The vessel's own wall heat capacity while it holds anything, J/K.
@@ -2321,6 +2331,11 @@ impl Vessel {
     /// unresolved-material term is a specific heat with no curve behind it
     /// and stays a rectangle.
     pub fn energy_between(&self, t0: f64, t1: f64) -> f64 {
+        self.energy_between_with(self.flat_heat_capacity(), t0, t1)
+    }
+
+    /// [`Self::energy_between`] with the flat part already worked out.
+    fn energy_between_with(&self, flat: f64, t0: f64, t1: f64) -> f64 {
         let sealed = self.is_sealed();
         let dry = self.solvent_gone();
         let resolved: f64 = self
@@ -2338,9 +2353,7 @@ impl Vessel {
                 Some(portion.moles.0 * molar)
             })
             .sum();
-        resolved
-            + (crate::plastics::unresolved_heat_capacity(self) + self.wall_heat_capacity())
-                * (t1 - t0)
+        resolved + flat * (t1 - t0)
     }
 
     /// The temperature this vessel reaches when `joules` are put into it -
@@ -2369,18 +2382,19 @@ impl Vessel {
         if guess <= 0.0 {
             return from;
         }
+        let flat = self.flat_heat_capacity();
         let mut span = (joules / guess).abs().max(1.0);
         let (mut lo, mut hi) = (from, from);
         for _ in 0..60 {
             if joules > 0.0 {
                 hi = from + span;
-                if self.energy_between(from, hi) >= joules {
+                if self.energy_between_with(flat, from, hi) >= joules {
                     break;
                 }
                 lo = hi;
             } else {
                 lo = (from - span).max(0.0);
-                if self.energy_between(from, lo) <= joules || lo <= 0.0 {
+                if self.energy_between_with(flat, from, lo) <= joules || lo <= 0.0 {
                     break;
                 }
                 hi = lo;
@@ -2394,7 +2408,7 @@ impl Vessel {
             if mid <= lo || mid >= hi {
                 return mid;
             }
-            let delta = self.energy_between(from, mid) - joules;
+            let delta = self.energy_between_with(flat, from, mid) - joules;
             if delta == 0.0 {
                 return mid;
             }

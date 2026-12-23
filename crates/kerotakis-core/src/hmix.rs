@@ -145,8 +145,8 @@ impl Equilibrator for MixingEnthalpyEquilibrator {
         // Characterising a solution at a fixed temperature owns no heat.
         // Nor does this pass where nothing but ions is mixed with the water:
         // the aqueous engine comes next and settles their heat with the rest.
-        let only_ions =
-            total_excess_j(vessel) == 0.0 && crate::electrolyte::Solutes::of(vessel).is_some();
+        let only_ions = total_excess_j(vessel) == 0.0
+            && crate::electrolyte::Solutes::of(vessel).is_some_and(|s| s.has_ions());
         crate::aqueous_continuation::whole_step_heat_available(vessel)
             && !only_ions
             && settled_excess_j(vessel)

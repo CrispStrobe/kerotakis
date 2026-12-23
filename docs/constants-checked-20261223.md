@@ -11,6 +11,16 @@ This continues [the check of 2026-12-22](constants-checked-20261222.md) for the 
 | boiling of sulfuric acid | International Critical Tables III (1928), p. 303 | boiling point against mass percent | one source only |
 | 30 heats of dilution | NBS Circular 500 (1952), Series I, page with each row | heat of formation in stated moles of water and at infinite dilution, 25 °C | the infinite-dilution value against the registry's ions |
 
+### Warming a solution, and sugar
+
+| rows | source | how it was compared |
+|---|---|---|
+| heat capacity of NaOH, KOH, HCl, H2SO4, NaCl and KCl solutions, 18 to 20 °C | International Critical Tables V (1929), p. 115 | the salt's share, solution less water, falls smoothly towards dilution |
+| the same for CuSO4 and ZnSO4 | Smithsonian 1920, Table 248, p. 228 | one source |
+| boiling point of sucrose solutions, 50 to 1600 g in 100 g of water | NBS Circular C440 (1942), Table 145, p. 695 | at 50 g the count of particles gives the same 0.75 K |
+
+Two very weak potassium hydroxide solutions were left out: there the last printed digit is worth more than the whole effect. The heat capacities are used at every temperature as measured near 20 °C. An ion pair without a row still adds nothing.
+
 ## Liquids and their mixtures (`data/solutions/liquid-mixtures-v1.toml`)
 
 | rows | source | how it was compared |

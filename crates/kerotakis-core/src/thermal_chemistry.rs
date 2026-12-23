@@ -1105,22 +1105,28 @@ fn boiling_temporary_hardness(vessel: &mut Vessel, events: &mut Vec<Event>) -> b
     true
 }
 
+/// Whether the solution is at `limit` or more acidic. Between two solves there
+/// is no pH, and the strong acid left in the ledger stands in for it, by the
+/// kilogram of water: a rounding residue in a carbonate buffer is no acid.
+fn at_most_ph(vessel: &Vessel, limit: f64) -> bool {
+    let ph = vessel.solution.as_ref().map(|s| s.ph);
+    match ph.filter(|p| p.is_finite()) {
+        Some(ph) => ph <= limit,
+        None => {
+            let kg = moles(vessel, "water", &[Phase::Liquid])
+                * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
+            crate::curated::thermal_acid_reserve(vessel) >= kg * 10.0_f64.powf(-limit)
+        }
+    }
+}
+
 /// Sucrose acid inversion: C12H22O11 + H2O -> C6H12O6(glucose) + C6H12O6(fructose)
 /// in hot acidic aqueous solution (bounded teaching onset 350 K, pH <= 4).
 fn sucrose_acid_inversion(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     if vessel.temperature.0 < 350.0 || !has_liquid_water(vessel) {
         return false;
     }
-    let ph = vessel
-        .solution
-        .as_ref()
-        .map(|s| s.ph)
-        .filter(|p| p.is_finite());
-    let acidic = match ph {
-        Some(p) => p <= 4.0,
-        None => crate::curated::thermal_acid_reserve(vessel) > crate::OBSERVABLE_MOLES,
-    };
-    if !acidic {
+    if !at_most_ph(vessel, 4.0) {
         return false;
     }
     let sugar = dissolved(vessel, "sucrose");
@@ -1150,16 +1156,7 @@ fn starch_acid_hydrolysis(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool 
     if vessel.temperature.0 < 350.0 || !has_liquid_water(vessel) {
         return false;
     }
-    let ph = vessel
-        .solution
-        .as_ref()
-        .map(|s| s.ph)
-        .filter(|p| p.is_finite());
-    let acidic = match ph {
-        Some(p) => p <= 3.0,
-        None => crate::curated::thermal_acid_reserve(vessel) > crate::OBSERVABLE_MOLES,
-    };
-    if !acidic {
+    if !at_most_ph(vessel, 3.0) {
         return false;
     }
     let starch = solid(vessel, "starch") + dissolved(vessel, "starch");

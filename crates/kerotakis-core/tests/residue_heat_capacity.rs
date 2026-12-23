@@ -1,7 +1,7 @@
 //! A dry residue has a heat capacity.
 //!
-//! Dissolved ions carry no heat capacity on this bench — a solution's is its
-//! water's. When the water boils or evaporates away, whatever `dryness`
+//! Dissolved ions carry no heat capacity of a solid on this bench — a
+//! solution's is its water's, and what measurements add to it. When the water boils or evaporates away, whatever `dryness`
 //! cannot book as a salt stays filed aqueous, and under that convention it
 //! weighed nothing thermally: the leftover of a heat dose read as
 //! 1.65×10⁷ °C over a sodium acetate residue, 5.2×10⁵ °C over
@@ -134,16 +134,26 @@ fn stranded_ions_without_water_are_charged_as_a_solid() {
 }
 
 #[test]
-fn ions_in_water_still_carry_no_heat_capacity_of_their_own() {
-    // Negative control: the aqueous convention is unchanged while the
-    // solvent is there.
-    let water = vessel_with(&[("water", 1.0, Phase::Liquid)]);
-    let mut salty = RECIPROCAL.map(|k| (k, 0.01, Phase::Aqueous)).to_vec();
-    salty.push(("water", 1.0, Phase::Liquid));
-    let salty = vessel_with(&salty);
-    assert!(!salty.solvent_gone());
-    assert_eq!(salty.heat_capacity(), water.heat_capacity());
-    assert!(dryness::residue_heat_capacity_event(&salty).is_none());
+fn ions_in_water_are_never_charged_as_a_solid() {
+    // Negative control: the estimate is for the dry residue only. In water,
+    // ions nobody measured carry nothing, and the measured ones what their
+    // solutions were found to take ([`electrolyte`]).
+    let in_water = |ions: &[&str]| {
+        let mut contents: Vec<_> = ions.iter().map(|k| (*k, 0.01, Phase::Aqueous)).collect();
+        contents.push(("water", 1.0, Phase::Liquid));
+        let vessel = vessel_with(&contents);
+        assert!(!vessel.solvent_gone());
+        assert!(dryness::residue_heat_capacity_event(&vessel).is_none());
+        vessel
+    };
+    let water = in_water(&[]).heat_capacity();
+    assert_eq!(in_water(&["K+", "NO3-"]).heat_capacity(), water);
+    let salty = in_water(&RECIPROCAL);
+    let measured = electrolyte::Solutes::of(&salty)
+        .expect("ions")
+        .heat_capacity_j_per_k();
+    assert!(measured < 0.0, "{measured}");
+    assert!((salty.heat_capacity() - water - measured).abs() < 1e-9);
 }
 
 #[test]
