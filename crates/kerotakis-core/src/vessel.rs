@@ -1395,6 +1395,9 @@ pub struct StepStart {
     pub free_hydroxide: f64,
     #[serde(default)]
     pub free_proton: f64,
+    /// [`Vessel::bound_heat_j`] at the start of the step.
+    #[serde(default = "nothing_bound", skip_serializing_if = "is_nothing_bound")]
+    pub bound_heat_j: Option<f64>,
     /// Signed inventory changes (`after - before`, gas that left counted
     /// as `Phase::Gas` out) whose reaction heat an earlier solver in this
     /// step has ALREADY charged to the vessel — e.g. the displacement
@@ -1414,6 +1417,7 @@ impl StepStart {
             gas_out: Vec::new(),
             free_hydroxide: vessel.free_hydroxide,
             free_proton: vessel.free_proton,
+            bound_heat_j: vessel.bound_heat_j,
             heat_paid: Vec::new(),
         }
     }
@@ -1683,6 +1687,14 @@ pub struct Vessel {
     /// the tail writes it on the way out.
     #[serde(default)]
     pub free_hydroxide: f64,
+    /// Enthalpy, J, that the dissolved species hold beyond the names they are
+    /// booked under. The ledger books copper tetraammine as copper ion and
+    /// ammonia, and every form of oxalic acid as the acid; the heat of binding
+    /// the ligand or losing the proton is this difference, measured from the
+    /// solved species. `None` after a change no solve has
+    /// measured yet; nothing is charged across that.
+    #[serde(default = "nothing_bound", skip_serializing_if = "is_nothing_bound")]
+    pub bound_heat_j: Option<f64>,
     /// Free protons the aqueous solver last MEASURED, in moles. The mirror
     /// of `free_hydroxide`, and persisted for the same reason: `solution`
     /// is cleared at the top of every step, so a solver ABOVE the aqueous
@@ -1974,6 +1986,7 @@ impl Vessel {
             co2_film_boundary: false,
             ignition: false,
             free_hydroxide: 0.0,
+            bound_heat_j: Some(0.0),
             free_proton: 0.0,
             co2_partial_pressure_atm: None,
             pending_co2_transfer_mol: 0.0,
@@ -2064,6 +2077,7 @@ impl Vessel {
         self.solution = None;
         self.free_proton = 0.0;
         self.free_hydroxide = 0.0;
+        self.bound_heat_j = None;
         self.resolved.invalidate();
     }
 
@@ -2716,6 +2730,14 @@ impl Vessel {
         self.refresh_pressure();
         true
     }
+}
+
+pub(crate) fn nothing_bound() -> Option<f64> {
+    Some(0.0)
+}
+
+pub(crate) fn is_nothing_bound(heat: &Option<f64>) -> bool {
+    *heat == Some(0.0)
 }
 
 fn is_zero_mol(value: &f64) -> bool {

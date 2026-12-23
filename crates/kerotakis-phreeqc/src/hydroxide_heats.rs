@@ -101,6 +101,21 @@ fn heat_of_solid(name: &str) -> Option<f64> {
 
 /// The database with the missing heats filled in.
 pub fn complete(database: &[u8]) -> Vec<u8> {
+    fill(database, false, |section, reaction, name| match section {
+        "SOLUTION_SPECIES" => heat_of_complex(reaction),
+        "PHASES" => name.split_whitespace().next().and_then(heat_of_solid),
+        _ => None,
+    })
+}
+
+/// Give each entry the heat `heat_of(section, reaction, line before)` names,
+/// where the file states none (or zero), or whatever it states if `replace`.
+/// The reaction is passed without white space.
+pub(crate) fn fill(
+    database: &[u8],
+    replace: bool,
+    heat_of: impl Fn(&str, &str, &str) -> Option<f64>,
+) -> Vec<u8> {
     // The files are ASCII but for a few comments; bytes pass through as they are.
     let lines: Vec<&[u8]> = database.split(|b| *b == b'\n').collect();
     let text = |i: usize| String::from_utf8_lossy(lines[i]);
@@ -119,7 +134,7 @@ pub fn complete(database: &[u8]) -> Vec<u8> {
                     .chars()
                     .take_while(|c| c.is_ascii_digit() || matches!(c, '+' | '-' | '.'))
                     .collect();
-                if number.parse::<f64>().is_ok_and(|n| n == 0.0) {
+                if replace || number.parse::<f64>().is_ok_and(|n| n == 0.0) {
                     out.extend_from_slice(format!("\tdelta_h {heat:.1} kJ").as_bytes());
                     owed = None;
                     push_end(&mut out, i, lines.len());
@@ -137,14 +152,8 @@ pub fn complete(database: &[u8]) -> Vec<u8> {
             section = bare.clone();
         }
         if bare.contains('=') {
-            owed = match section.as_str() {
-                "SOLUTION_SPECIES" => heat_of_complex(&bare),
-                "PHASES" if i > 0 => {
-                    let name = text(i - 1);
-                    name.split_whitespace().next().and_then(heat_of_solid)
-                }
-                _ => None,
-            };
+            let before = if i > 0 { text(i - 1) } else { "".into() };
+            owed = heat_of(&section, &bare, &before);
         }
         out.extend_from_slice(lines[i]);
         push_end(&mut out, i, lines.len());

@@ -1905,7 +1905,7 @@
    "molar_mass": 184.229,
    "density": 2.13,
    "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "formation_enthalpy_kj": -1644.7,
    "melting_k": null,
    "boiling_k": null,
    "decomposition_k": null,
@@ -1927,6 +1927,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
     },
     "flame_colour": {
      "tier": "secondary_quoted",
@@ -2366,7 +2370,7 @@
    "molar_mass": 142.111,
    "density": 1.5,
    "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "formation_enthalpy_kj": -1425.5,
    "melting_k": null,
    "boiling_k": null,
    "decomposition_k": null,
@@ -2388,6 +2392,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
     },
     "solubility_20c": {
      "tier": "secondary_quoted",
@@ -2905,7 +2913,7 @@
    "molar_mass": 146.111,
    "density": 2.12,
    "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "formation_enthalpy_kj": -1674.86,
    "melting_k": null,
    "boiling_k": null,
    "decomposition_k": null,
@@ -2927,6 +2935,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
     },
     "flame_colour": {
      "tier": "secondary_quoted",

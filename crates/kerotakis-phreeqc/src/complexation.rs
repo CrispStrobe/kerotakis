@@ -79,20 +79,32 @@ pub const BORROWED_SOURCE_ID: &str = "shipped-complex-borrows";
 /// not a chemical element. Public reports must expose its actual formula so
 /// downstream composition and spectral-coverage checks can identify it.
 pub fn native_to_physical(name: &str) -> &str {
-    match name {
-        "Thiocyanate-" => "SCN-",
-        "Fe(Thiocyanate)+2" => "Fe(SCN)+2",
-        "Fe(Thiocyanate)2+" => "Fe(SCN)2+",
-        "Ferrocyanide-4" => "Fe(CN)6-4",
-        "H(Ferrocyanide)-3" => "HFe(CN)6-3",
-        "H2(Ferrocyanide)-2" => "H2Fe(CN)6-2",
-        "Ferricyanide-3" => "Fe(CN)6-3",
-        "Ag(Thiosulfate)-" => "Ag(S2O3)-",
-        "Ag(Thiosulfate)2-3" => "Ag(S2O3)2-3",
-        "Zn(Cyanide)4-2" => "Zn(CN)4-2",
-        _ => name,
-    }
+    PHYSICAL_NAMES
+        .iter()
+        .find(|(native, _)| *native == name)
+        .map_or(name, |(_, physical)| physical)
 }
+
+/// The database's own name for a species of a public report.
+pub fn physical_to_native(name: &str) -> &str {
+    PHYSICAL_NAMES
+        .iter()
+        .find(|(_, physical)| *physical == name)
+        .map_or(name, |(native, _)| native)
+}
+
+const PHYSICAL_NAMES: &[(&str, &str)] = &[
+    ("Thiocyanate-", "SCN-"),
+    ("Fe(Thiocyanate)+2", "Fe(SCN)+2"),
+    ("Fe(Thiocyanate)2+", "Fe(SCN)2+"),
+    ("Ferrocyanide-4", "Fe(CN)6-4"),
+    ("H(Ferrocyanide)-3", "HFe(CN)6-3"),
+    ("H2(Ferrocyanide)-2", "H2Fe(CN)6-2"),
+    ("Ferricyanide-3", "Fe(CN)6-3"),
+    ("Ag(Thiosulfate)-", "Ag(S2O3)-"),
+    ("Ag(Thiosulfate)2-3", "Ag(S2O3)2-3"),
+    ("Zn(Cyanide)4-2", "Zn(CN)4-2"),
+];
 
 /// Native or physical names whose constants belong to this reviewed slice.
 pub fn uses_reference_complexes(name: &str) -> bool {

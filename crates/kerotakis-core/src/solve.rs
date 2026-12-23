@@ -3409,6 +3409,7 @@ pub fn equilibrate_phase_coupled(
         phase_trial.resolved.invalidate();
         phase_trial.free_proton = 0.0;
         phase_trial.free_hydroxide = 0.0;
+        phase_trial.bound_heat_j = None;
         let phase_events = states.equilibrate(&mut phase_trial)?;
         if phase_events.iter().any(|event| {
             matches!(
@@ -3475,6 +3476,7 @@ pub fn equilibrate_phase_coupled(
                         vessel.resolved.invalidate();
                         vessel.free_proton = 0.0;
                         vessel.free_hydroxide = 0.0;
+                        vessel.bound_heat_j = None;
                         events.extend(states.equilibrate(vessel)?);
                     } else if superheated_liquid_water(vessel) {
                         // Boiling is the one boundary a failed speciation

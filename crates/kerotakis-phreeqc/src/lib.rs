@@ -29,6 +29,7 @@ pub mod enthalpy;
 pub mod gas_phases;
 pub mod hydroxide_heats;
 mod inventory;
+mod ligand_heats;
 pub mod ligand_routing;
 mod native_namespace;
 mod phase_diagnostics;
@@ -517,10 +518,12 @@ SOLUTION_SPECIES
             bytes.extend_from_slice(&text[insert_at..]);
             // The reviewed neutral S(IV)/SO2(g) slice extends the Sulfite
             // pseudo-element defined above, so it goes on this route only.
-            super::aqueous_gases::append_to(&super::aqueous_gases::sulfur_dioxide::append_to(
-                &super::complexation::append_minteq_borrows(&super::complexation::append_to(
-                    &bytes,
-                )),
+            super::ligand_heats::complete(&super::aqueous_gases::append_to(
+                &super::aqueous_gases::sulfur_dioxide::append_to(
+                    &super::complexation::append_minteq_borrows(&super::complexation::append_to(
+                        &bytes,
+                    )),
+                ),
             ))
         })
     }
@@ -537,7 +540,9 @@ SOLUTION_SPECIES
         use std::sync::OnceLock;
         static EXTENDED: OnceLock<Vec<u8>> = OnceLock::new();
         EXTENDED.get_or_init(|| {
-            super::aqueous_gases::append_to(&super::complexation::append_to(WATEQ4F))
+            super::ligand_heats::complete(&super::aqueous_gases::append_to(
+                &super::complexation::append_to(WATEQ4F),
+            ))
         })
     }
 

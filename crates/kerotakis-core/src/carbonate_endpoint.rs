@@ -344,6 +344,7 @@ fn fresh_readback(
     vessel.resolved.invalidate();
     vessel.free_proton = 0.0;
     vessel.free_hydroxide = 0.0;
+    vessel.bound_heat_j = None;
     let question = vessel.clone();
     let (events, receipt) = aqueous.characterize_current(vessel)?;
     if !receipt.certifies(&question, vessel)

@@ -770,6 +770,151 @@ fn phase_of(key: u8) -> Phase {
     }
 }
 
+/// Enthalpy, J, that the dissolved species hold beyond the names the ledger
+/// books them under (`Vessel::bound_heat_j`).
+///
+/// Two kinds of species are booked under another name. A complex is booked as
+/// its metal ion and its ligand, and a polyprotic acid such as oxalic acid is
+/// booked as the acid in every state it is in. For each, this is the
+/// database's enthalpy of the species less that of what it is booked as, so
+/// that the step's balance charges the heat of binding once, whichever
+/// solution was poured into which.
+///
+/// Counted for ammonia and for the ligands a database carries as units of
+/// their own (oxalate, citrate, thiosulfate...). Pairs of an ion with
+/// hydroxide are covered by the hydroxide balance. Pairs with a salt's own
+/// anion (sulfate, chloride) are weak and are part of the measured heat of
+/// solution of that salt. A species whose enthalpy the database does not state
+/// adds nothing.
+pub fn bound_heat_j(
+    species: &[kerotakis_core::vessel::SpeciesDetail],
+    water_kg: f64,
+    db_tag: &str,
+) -> f64 {
+    let idx = derived::index_for(db_tag);
+    let parsed: Vec<_> = species
+        .iter()
+        .filter(|s| s.molality > 0.0)
+        .filter_map(|s| {
+            let name = crate::complexation::physical_to_native(&s.name);
+            let formula =
+                stoich::parse_formula_with(name, stoich::FormulaDialect::PhreeqcMaster).ok()?;
+            Some((name, s.molality, formula))
+        })
+        .collect();
+    let mut total_kj = 0.0;
+    for (element, symbol) in BOUND_LIGANDS {
+        // What one ligand is booked as: the states the solve reports, in
+        // proportion, or the single ion of an element without a split.
+        let booked = match derived::protonation_split(element) {
+            Some(split) => {
+                let (mut amount, mut sum) = (0.0, 0.0);
+                let names: std::collections::BTreeSet<_> = split.iter().map(|(_, n)| *n).collect();
+                if let [only] = names.iter().copied().collect::<Vec<_>>()[..] {
+                    species_enthalpy(only, Phase::Aqueous, db_tag).ok()
+                } else {
+                    for (native, name) in split {
+                        let Some((_, molality, _)) =
+                            parsed.iter().find(|(name, ..)| name == native)
+                        else {
+                            continue;
+                        };
+                        let Ok(h) = species_enthalpy(name, Phase::Aqueous, db_tag) else {
+                            continue;
+                        };
+                        amount += molality;
+                        sum += molality * h;
+                    }
+                    (amount > 0.0).then(|| sum / amount)
+                }
+            }
+            None => derived::booking_ion(element)
+                .and_then(|ion| species_enthalpy(ion, Phase::Aqueous, db_tag).ok()),
+        };
+        let (Some(booked), Some(master)) = (booked, idx.masters.get(*element)) else {
+            continue;
+        };
+        let own_split = derived::protonation_split(element).unwrap_or(&[]);
+        for (name, molality, formula) in &parsed {
+            let Some(ligands) = formula.counts.get(*symbol).copied() else {
+                continue;
+            };
+            // minteq.v4 writes a heat it does not know as zero.
+            if idx.species_delta_h_kj.get(*name) == Some(&0.0) {
+                continue;
+            }
+            let Some(h) = aqueous_enthalpy(name, db_tag) else {
+                continue;
+            };
+            let metals: Vec<_> = formula
+                .counts
+                .iter()
+                .filter(|(e, _)| !matches!(e.as_str(), "H" | "O") && e.as_str() != *symbol)
+                .collect();
+            let metal = match metals[..] {
+                // The ligand alone, in one of its protonation states. States
+                // that are booked under names of their own balance out.
+                [] if ligands == 1.0 && own_split.iter().any(|(n, _)| n == name) => {
+                    let booked_as = own_split.iter().find(|(n, _)| n == name).map(|(_, r)| *r);
+                    let own =
+                        booked_as.and_then(|n| species_enthalpy(n, Phase::Aqueous, db_tag).ok());
+                    if let Some(own) = own {
+                        total_kj += molality * (h - own);
+                    }
+                    continue;
+                }
+                [(metal, n)] => {
+                    // The metal's charge is what is left once the ligands, in
+                    // the state of the master species, and any H and O are
+                    // taken off.
+                    let Ok(unit) = stoich::parse_formula_with(
+                        &master.species,
+                        stoich::FormulaDialect::PhreeqcMaster,
+                    ) else {
+                        continue;
+                    };
+                    let left = |e: &str| {
+                        formula.counts.get(e).copied().unwrap_or(0.0)
+                            - ligands * unit.counts.get(e).copied().unwrap_or(0.0)
+                    };
+                    let charge =
+                        (formula.charge - ligands * unit.charge - left("H") + 2.0 * left("O")) / n;
+                    let ion = match charge.round() as i64 {
+                        1 => format!("{metal}+"),
+                        z if z > 1 => format!("{metal}+{z}"),
+                        _ => continue,
+                    };
+                    match aqueous_enthalpy(&ion, db_tag) {
+                        Some(free) => free * n,
+                        None => continue,
+                    }
+                }
+                _ => continue,
+            };
+            total_kj += molality * (h - metal - ligands * booked);
+        }
+    }
+    total_kj * water_kg * 1000.0
+}
+
+/// Ligands of [`bound_heat_j`]: the element state the databases total them
+/// under, and the symbol it has in a species' formula.
+const BOUND_LIGANDS: &[(&str, &str)] = &[
+    ("N(-3)", "N"),
+    ("Oxalate", "Oxalate"),
+    ("Citrate", "Citrate"),
+    ("Tartarate", "Tartarate"),
+    ("Malate", "Malate"),
+    ("Formate", "Formate"),
+    ("Propionate", "Propionate"),
+    ("Butyrate", "Butyrate"),
+    ("Acetate", "Acetate"),
+    ("Lactate", "Lactate"),
+    ("Thiosulfate", "Thiosulfate"),
+    ("Thiocyanate", "Thiocyanate"),
+    ("Edta", "Edta"),
+];
+
 /// Everything the vessel holds, as moles keyed by (species, phase).
 fn tally(contents: &[Portion]) -> BTreeMap<(String, u8), f64> {
     let mut t = BTreeMap::new();

@@ -44,6 +44,7 @@ enum ApplyDisposition {
 struct AqueousTransferSnapshot {
     free_hydroxide: f64,
     free_proton: f64,
+    bound_heat_j: Option<f64>,
     solute_charge: f64,
 }
 
@@ -82,10 +83,12 @@ impl AqueousTransferSnapshot {
         let carried = Self {
             free_hydroxide: source.free_hydroxide * fraction,
             free_proton: source.free_proton * fraction,
+            bound_heat_j: source.bound_heat_j.map(|heat| heat * fraction),
             solute_charge: source.solute_charge * fraction,
         };
         source.free_hydroxide *= 1.0 - fraction;
         source.free_proton *= 1.0 - fraction;
+        source.bound_heat_j = source.bound_heat_j.map(|heat| heat * (1.0 - fraction));
         source.solute_charge *= 1.0 - fraction;
         source.solution = None;
         source.resolved.invalidate();
@@ -104,6 +107,10 @@ impl AqueousTransferSnapshot {
         }
         destination.free_hydroxide = hydroxide;
         destination.free_proton = proton;
+        destination.bound_heat_j = destination
+            .bound_heat_j
+            .zip(self.bound_heat_j)
+            .map(|(there, carried)| there + carried);
         destination.solute_charge = charge;
         destination.solution = None;
         destination.resolved.invalidate();
@@ -7839,6 +7846,10 @@ impl Bench {
                             });
                         receiver_proposal.temperature = t_new;
                     }
+                    receiver_proposal.bound_heat_j = receiver_proposal
+                        .bound_heat_j
+                        .zip(effluent.bound_heat_j)
+                        .map(|(there, carried)| there + carried);
                     for portion in &effluent.contents {
                         receiver_proposal.deposit(
                             portion.species.clone(),

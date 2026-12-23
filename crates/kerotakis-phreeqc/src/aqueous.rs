@@ -179,6 +179,7 @@ struct AuxiliaryPoseWitness {
     solution: Option<SolutionInfo>,
     free_proton: f64,
     free_hydroxide: f64,
+    bound_heat_j: Option<f64>,
     solute_charge: f64,
     co2_partial_pressure_atm: Option<f64>,
     pending_co2_transfer_mol: f64,
@@ -211,6 +212,7 @@ impl AuxiliaryPoseWitness {
             solution: vessel.solution.clone(),
             free_proton: vessel.free_proton,
             free_hydroxide: vessel.free_hydroxide,
+            bound_heat_j: vessel.bound_heat_j,
             solute_charge: vessel.solute_charge,
             co2_partial_pressure_atm: vessel.co2_partial_pressure_atm,
             pending_co2_transfer_mol: vessel.pending_co2_transfer_mol,
@@ -3358,6 +3360,7 @@ fn characterize_solvent_only(vessel: &mut Vessel) -> Result<Vec<Event>, SolveErr
     announce_routing(vessel, &provenance, &mut events);
     vessel.free_proton = activity * solvent_kg.unwrap_or(0.0);
     vessel.free_hydroxide = activity * solvent_kg.unwrap_or(0.0);
+    vessel.bound_heat_j = Some(0.0);
     vessel.activity_range_refusal = None;
     vessel.solution = Some(SolutionInfo {
         solvent_activity: None,
@@ -5074,6 +5077,7 @@ impl kerotakis_core::aqueous_continuation::TrustedAqueousReadback for PhreeqcEqu
         candidate.resolved.invalidate();
         candidate.free_proton = 0.0;
         candidate.free_hydroxide = 0.0;
+        candidate.bound_heat_j = None;
         let events = self.equilibrate(&mut candidate)?;
         let answer = if candidate
             .solution
@@ -5110,6 +5114,7 @@ impl kerotakis_core::aqueous_continuation::TrustedAqueousReadback for PhreeqcEqu
         candidate.resolved.invalidate();
         candidate.free_proton = 0.0;
         candidate.free_hydroxide = 0.0;
+        candidate.bound_heat_j = None;
         let events = self.equilibrate(&mut candidate)?;
         let receipt = kerotakis_core::aqueous_continuation::CurrentAqueousAnswer::attest_computed(
             &input, &candidate,
@@ -5197,6 +5202,7 @@ impl Equilibrator for PhreeqcEquilibrator {
             vessel.solution = None;
             vessel.free_proton = 0.0;
             vessel.free_hydroxide = 0.0;
+            vessel.bound_heat_j = None;
             vessel.resolved.invalidate();
             return Ok(vec![Event::not_modeled(
                 vessel.id,
@@ -9256,6 +9262,10 @@ impl PhreeqcEquilibrator {
         //
         // The fallback is the call-start, unchanged, for hosts that never
         // set the snapshot — the wasm bench and the cache-only path.
+        let before_bound = match &vessel.step_start {
+            Some(start) => start.bound_heat_j,
+            None => vessel.bound_heat_j,
+        };
         let (before_contents, before_oh, mut gas_out) = match &vessel.step_start {
             Some(start) => (
                 start.contents.clone(),
@@ -9623,6 +9633,9 @@ impl PhreeqcEquilibrator {
         // mole. One of them reached MINUS 27 K.
         refresh_measured_coordinates(vessel, &cached.rows, &cached.speciation, solvent_kgw_out)?;
         let measured_oh = vessel.free_hydroxide;
+        let bound_after = enthalpy::bound_heat_j(&cached.speciation, solvent_kgw_out, db_tag);
+        vessel.bound_heat_j = Some(bound_after);
+        let bound_released = before_bound.map_or(0.0, |before| before - bound_after);
         // Written beside it and unused by this balance — H+ is a master
         // species and carries no enthalpy — but a gate above the tail has
         // no other way to read it once `solution` has been cleared. See
@@ -9712,7 +9725,7 @@ impl PhreeqcEquilibrator {
             });
             match quoted {
                 Ok(j) => {
-                    q_joules = j;
+                    q_joules = j + bound_released;
                     heat_mode = HeatMode::Priced;
                 }
                 Err(unpriced) => {
