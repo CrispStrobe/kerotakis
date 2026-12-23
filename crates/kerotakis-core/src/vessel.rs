@@ -1647,11 +1647,12 @@ pub struct Vessel {
     /// the solve.
     #[serde(skip)]
     pub zero_time_dose: bool,
-    /// Dissolved oxidant (mol) that can reach each metal in this step, spent
-    /// by the routes that use it (`metal_attack`). Empty for a step without
+    /// Dissolved oxidant (mol) that can reach a metal in this step, as
+    /// (oxidant, metal, moles), spent by the routes that use it
+    /// (`metal_attack`). Empty for a step without
     /// duration. Never persisted; cleared after the solve.
     #[serde(skip)]
-    pub metal_reach: Vec<(&'static str, f64)>,
+    pub metal_reach: Vec<(&'static str, &'static str, f64)>,
     /// Step-local ownership of open-vessel CO2 film transfer. The clock
     /// supplies a finite signed parcel; the aqueous pass may additionally
     /// release bubbles above total pressure, but cannot relax that same

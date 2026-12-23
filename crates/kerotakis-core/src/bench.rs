@@ -2083,6 +2083,7 @@ impl Bench {
                 }
             }
             crate::potential_redox::expose_metals(vessel, seconds, tip_speed);
+            crate::displacement::expose_metals(vessel, seconds, tip_speed);
         }
     }
 

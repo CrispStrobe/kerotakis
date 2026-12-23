@@ -17,6 +17,14 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
+**Displacement takes time on a strip, a nail or a wire.** Zinc in copper sulfate
+finished on contact whatever its shape. Pieces of a declared size above 0.1 mm now
+get only the ions that diffuse to them (`metal_attack`), so nothing happens on
+adding, minutes show a coat and hours finish the job; stirring and thinner pieces
+are faster. Metal of undeclared size still counts as powder and reacts at once, the
+rule mineral lumps follow. The heat is charged once, as the copper plates.
+Not modelled, and said: oxide films and the growing coating.
+
 **The bench says when the liquid changes colour.** Iodate and iodide turned the
 water brown and the step said nothing until somebody looked. A step now names the
 old and the new colour (`Event::LiquidColourChanged`), once per vessel, with the word

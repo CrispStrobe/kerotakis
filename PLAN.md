@@ -3312,12 +3312,6 @@ listed for one experiment.
       done (`metal_attack.rs`). Left: the heat of reactions with ascorbic acid,
       whose formation enthalpy in water is not yet sourced. Done: iodine with
       ascorbic acid reports a temperature change.
-- [ ] **Displacement has a rate too.** Zinc in copper sulfate, or copper in silver
-      nitrate, still finishes on contact, while iron(III) on the same metal now
-      takes the time its ions need to arrive. Scope: `displace` spends an
-      allowance from `metal_attack::reach`, per metal ion. Done: a zinc strip in
-      copper sulfate takes minutes to hours by thickness and stirring, and the
-      heat is still charged once.
 - [ ] **Indicators and damp paper** (13). One route from the solved pH, or the pH
       of the film on paper, to every indicator's colour. Closes:
       `anthocyanin-paper-sulfite`.

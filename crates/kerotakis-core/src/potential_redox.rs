@@ -1387,15 +1387,15 @@ fn floor(route: &Route) -> f64 {
 /// [`extent`], held to what can reach a metal in the time of this step.
 fn extent_now(vessel: &Vessel, route: &Route) -> f64 {
     let x = extent(vessel, route);
-    let (_, red) = pair(route);
+    let (ox, red) = pair(route);
     if x <= 0.0 || red.reduced_phase != Phase::Solid {
         return x;
     }
-    let reach = vessel
-        .metal_reach
-        .iter()
-        .find(|(key, _)| *key == red.reduced);
-    x.min(reach.map_or(0.0, |(_, n)| *n))
+    x.min(crate::metal_attack::allowance(
+        vessel,
+        ox.oxidised,
+        red.reduced,
+    ))
 }
 
 /// Whether a dissolved oxidant attacks this metal at a rate its size sets.
@@ -1429,7 +1429,7 @@ pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64, tip_speed_m_s: f6
             .map(|(_, red)| (red.reduced, 1.0 / per_oxidant(ox, red).1))
             .collect();
         let available = oxidant_available(vessel, ox);
-        let reach = crate::metal_attack::reach(
+        crate::metal_attack::expose(
             vessel,
             ox.oxidised,
             available,
@@ -1437,7 +1437,6 @@ pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64, tip_speed_m_s: f6
             seconds,
             tip_speed_m_s,
         );
-        vessel.metal_reach.extend(reach);
     }
     if !vessel.metal_reach.is_empty() {
         vessel.resolved.invalidate();
@@ -1635,13 +1634,7 @@ fn run_route(vessel: &mut Vessel, route: &Route, events: &mut Vec<Event>) -> boo
     take_oxidant(vessel, ox, x);
     take_reductant(vessel, red, x * (red_n + bound(ox, red)));
     if red.reduced_phase == Phase::Solid {
-        for (_, left) in vessel
-            .metal_reach
-            .iter_mut()
-            .filter(|(key, _)| *key == red.reduced)
-        {
-            *left = (*left - x).max(0.0);
-        }
+        crate::metal_attack::spend(vessel, ox.oxidised, red.reduced, x);
     }
     if w_net < 0.0 {
         take(vessel, "water", -x * w_net, &[Phase::Liquid]);

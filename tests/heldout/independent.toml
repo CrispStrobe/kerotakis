@@ -3570,3 +3570,81 @@ add v2 SO2 0.0005mol
 look v2
 """
 text = ["colourless"]
+
+[[case]]
+id = "silver-on-copper-wire-needs-time"
+status = "holds"
+why = "A silver tree grows on a copper wire over an hour or so; it is not there when the wire goes in."
+script = """
+add v1 water 100mL
+add v1 AgNO3 0.005mol
+add v1 copper_wire 3g
+"""
+absent = ["copper sits above silver", "stays as the metal"]
+[[case.amount]]
+species = "Ag"
+max = 1e-05
+
+[[case]]
+id = "silver-tree-overnight"
+status = "holds"
+why = "Left overnight, the copper wire has taken nearly all the silver, two for each copper."
+script = """
+add v1 water 100mL
+add v1 AgNO3 0.005mol
+add v1 copper_wire 3g
+wait 16h
+"""
+[[case.amount]]
+species = "Ag"
+min = 0.0045
+max = 0.00501
+[[case.amount]]
+species = "Cu+2"
+min = 0.00225
+max = 0.00251
+
+[[case]]
+id = "lead-tree-on-zinc-strip"
+status = "holds"
+why = "Lead plates onto a zinc strip over hours in a still beaker."
+script = """
+add v1 water 100mL
+add v1 Pb(NO3)2 0.003mol
+add v1 zinc_strip 5g
+wait 30min
+"""
+[[case.amount]]
+species = "Pb"
+min = 0.0002
+max = 0.0025
+
+[[case]]
+id = "coppered-nail-minutes"
+status = "holds"
+why = "A nail in copper sulfate has a thin copper coat after ten minutes, and nearly all the copper is still dissolved."
+script = """
+add v1 water 100mL
+add v1 CuSO4 0.005mol
+add v1 iron_nail 4g
+wait 10min
+"""
+[[case.amount]]
+species = "Cu"
+min = 2e-05
+max = 0.0006
+
+[[case]]
+id = "copper-wire-in-magnesium-salt"
+status = "holds"
+why = "Copper cannot displace magnesium however long it waits."
+script = """
+add v1 water 100mL
+add v1 MgSO4 0.01mol
+add v1 copper_wire 3g
+wait 24h
+"""
+absent = ["only as fast as"]
+[[case.amount]]
+species = "Mg"
+max = 1e-09

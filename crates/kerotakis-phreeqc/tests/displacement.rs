@@ -140,26 +140,37 @@ fn localized_zinc_strip_reaches_the_displacement_solver() {
     let mut bench = Bench::new();
     add(&mut bench, &mut solvers, "water", 5.55);
     add(&mut bench, &mut solvers, "CuSO4", 0.01);
-    let strip = script::parse_op("add v1 Zinkstreifen 0.6538g")
+    let strip = script::parse_op("add v1 Zinkstreifen 1.3076g")
         .expect("localized material command")
         .expect("operator");
     let events = bench
         .step_with(strip, &mut solvers, &PermissiveScreen)
         .expect("computed strip addition");
+    // The ions have to diffuse to a strip (`displacement_rate`): stir it.
+    // Zinc is in excess, or the last of both would take days to meet.
+    let stirred = bench
+        .step_with(
+            script::parse_op("stir v1 600rpm 12h")
+                .expect("stir")
+                .expect("operator"),
+            &mut solvers,
+            &PermissiveScreen,
+        )
+        .expect("stirred strip");
 
     assert!(events.iter().any(|event| matches!(
         event,
         Event::MaterialAdded { recipe_id, .. } if recipe_id == "school/zinc-strip"
     )));
     assert!(
-        events.iter().any(|event| matches!(
+        stirred.iter().any(|event| matches!(
             event,
             Event::Plated { species, onto, moles, .. }
                 // Same antlerite trace as above: see the note on
                 // `magnesium_displaces_copper_from_its_sulfate`.
                 if species.0 == "Cu" && onto.0 == "Zn" && (moles.0 - 0.01).abs() < 4e-5
         )),
-        "the recipe-expanded zinc should plate the copper: {events:?}"
+        "the recipe-expanded zinc should plate the copper: {stirred:?}"
     );
 }
 
