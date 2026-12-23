@@ -3376,12 +3376,12 @@ form, 100 to 200 °C) and the boil in a rigid closed vessel.
       parameters from a paper that permits it. Done: the NaCl-KCl minimum within
       10 K, pure salts unchanged, latent heat conserved. The licence of each
       thermodynamic database is settled separately from the program's.
-- [ ] **Bubbles stir the acid at a carbonate surface.** No engine covers it. The
-      mineral rates apply the surface-reaction constant, so a strongly fizzing
-      stone in strong acid is limited by transport that is not modelled.
-      Scope: a sourced mass-transfer limit in series with the surface rate.
-      Done: marble in 0.1 to 2 mol/L acid within a factor of two of a published
-      series, and dilute acid unchanged.
+- [ ] **Bubbles at a carbonate surface: check against measurements.** The lift
+      of the gas now stirs the film (`mineral_rate::bubble_transfer`, Sepahi et
+      al. 2024); strong acid is about three times faster, dilute acid unchanged.
+      Not yet compared with a measured series, and mineral tests and variants
+      need a full run. Done: marble in 0.1 to 2 mol/L acid within a factor of
+      two of a published series.
 
 ## Open decisions
 

@@ -24,9 +24,11 @@
 //! solution at increasing amounts dissolved, which is why weak acids, common
 //! ions and saturation need no rules of their own.
 //!
-//! **Known bias.** Gas bubbles stir the film and are not modelled, so a
-//! vigorous fizz is somewhat slow here. Grains are spheres with a smooth
-//! surface; real chips are rough.
+//! **Bubbles.** Where the film would hold more carbon dioxide than dissolves,
+//! the rest leaves as gas and its lift stirs the film ([`bubble_transfer`]).
+//!
+//! **Known bias.** Grains are spheres with a smooth surface; real chips are
+//! rough.
 
 mod table;
 
@@ -308,6 +310,20 @@ pub(crate) fn mass_transfer(
     free.max(forced) * diffusivity / diameter_m
 }
 
+/// Bubbles leaving a gassing surface, m: the middle of the sizes the
+/// correlation below was simulated for.
+const BUBBLE_DIAMETER_M: f64 = 0.5e-3;
+
+/// Mass-transfer coefficient at a surface that gives off `gas_m_s` of gas,
+/// m3 per m2 and second: Sh = 0.9 (Gr Sc)^(1/3) with the lift of the bubbles
+/// in the Grashof number, Gr = 18 gas d / nu (Sepahi, Verzicco, Lohse & Krug
+/// 2024, J. Fluid Mech., arXiv:2310.13113, eqs. 3.6-3.8, CC BY 4.0). Found for
+/// gas-evolving electrodes; nothing in it is electrical.
+fn bubble_transfer(gas_m_s: f64, diffusivity: f64) -> f64 {
+    let grashof_schmidt = 18.0 * gas_m_s.max(0.0) * BUBBLE_DIAMETER_M / diffusivity;
+    0.9 * grashof_schmidt.cbrt() * diffusivity / BUBBLE_DIAMETER_M
+}
+
 /// Diffusivity of a dissolved salt, D = (z₊+|z₋|)·D₊D₋ / (z₊D₊+|z₋|D₋): the
 /// ions move together (Nernst–Hartley).
 fn salt_diffusivity(cation: f64, z: f64, anion: f64) -> f64 {
@@ -332,6 +348,8 @@ struct Grain {
     molar_volume_m3: f64,
     /// Density the solution gains per mole dissolved, kg/mol.
     mass_gain_kg: f64,
+    /// Carbon dioxide a mole can give, mol.
+    carbon_dioxide: f64,
     /// Intrinsic flux along [`GRID`].
     flux: Vec<f64>,
 }
@@ -363,13 +381,17 @@ impl Grain {
         // Free convection is driven by the flux it limits; the quarter power
         // makes this converge in a few passes.
         for _ in 0..6 {
-            let k_l = mass_transfer(
+            let still = mass_transfer(
                 self.diameter_m(),
                 film.diffusivity,
                 film.kinematic_viscosity,
                 film.excess(flux, self.mass_gain_kg),
                 tip_speed,
             );
+            // Lift by salt and lift by bubbles add up in the Grashof number.
+            let gas = (flux * self.carbon_dioxide - still * film.carbon_dioxide_mol_per_m3)
+                * film.gas_volume_m3;
+            let k_l = (still.powi(3) + bubble_transfer(gas, film.diffusivity).powi(3)).cbrt();
             film.last_k_l.set(k_l);
             let (mut low, mut high) = (0.0, intrinsic);
             for _ in 0..40 {
@@ -392,6 +414,10 @@ struct Film {
     kinematic_viscosity: f64,
     /// Mineral the solution can take up before saturation.
     capacity_mol_per_m3: f64,
+    /// Carbon dioxide that stays dissolved under one atmosphere of it.
+    carbon_dioxide_mol_per_m3: f64,
+    /// Volume of a mole of gas.
+    gas_volume_m3: f64,
     last_k_l: std::cell::Cell<f64>,
 }
 
@@ -441,12 +467,11 @@ pub fn advance(
         .filter_map(|(index, lot)| {
             let data = species::lookup(&lot.species)?;
             let carbonate = |(ion, n): &(&str, f64)| if *ion == "CO3-2" { *n } else { 0.0 };
-            let gas_kg = 0.044
-                * lookup(&lot.species.0)?
-                    .products
-                    .iter()
-                    .map(carbonate)
-                    .sum::<f64>();
+            let carbon_dioxide = lookup(&lot.species.0)?
+                .products
+                .iter()
+                .map(carbonate)
+                .sum::<f64>();
             Some(Grain {
                 lot: index,
                 row: lookup(&lot.species.0)?,
@@ -454,7 +479,8 @@ pub fn advance(
                 moles: lot.moles.0,
                 start_diameter_m: lot.particle_size_um.unwrap_or(FINE_POWDER_UM) * 1e-6,
                 molar_volume_m3: data.molar_mass / data.density * 1e-6,
-                mass_gain_kg: data.molar_mass / 1000.0 - gas_kg,
+                mass_gain_kg: data.molar_mass / 1000.0 - 0.044 * carbon_dioxide,
+                carbon_dioxide,
                 flux: Vec::new(),
             })
         })
@@ -526,6 +552,8 @@ pub fn advance(
             / kinematic_viscosity,
         kinematic_viscosity,
         capacity_mol_per_m3,
+        carbon_dioxide_mol_per_m3: 1000.0 * 10f64.powf(CO2_GAS_LOG_K.at(temperature)),
+        gas_volume_m3: R * temperature / crate::constants::STANDARD_ATMOSPHERE,
         last_k_l: std::cell::Cell::new(0.0),
     };
 
