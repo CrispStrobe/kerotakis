@@ -11320,16 +11320,19 @@ impl PhreeqcEquilibrator {
                 .iter()
                 .filter_map(|(species, key)| {
                     let column = format!("m_{species}");
-                    value(&column).map(|m| {
-                        // Weighted by the atoms of the state's element each
-                        // species carries, so a share is a share of the
-                        // ELEMENT total: dichromate is two chromium(VI)
-                        // (2026-11-26). The booking divides by the same
-                        // count, so every existing one-atom split is
-                        // unchanged.
-                        checked_component_readback(&column, m)
-                            .map(|m| (*key, m * split_atoms(key, el)))
-                    })
+                    derived::native_spellings(species)
+                        .filter_map(|name| value(&format!("m_{name}")))
+                        .reduce(|a, b| a + b)
+                        .map(|m| {
+                            // Weighted by the atoms of the state's element each
+                            // species carries, so a share is a share of the
+                            // ELEMENT total: dichromate is two chromium(VI)
+                            // (2026-11-26). The booking divides by the same
+                            // count, so every existing one-atom split is
+                            // unchanged.
+                            checked_component_readback(&column, m)
+                                .map(|m| (*key, m * split_atoms(key, el)))
+                        })
                 })
                 .collect::<Result<_, _>>()?;
             // All or nothing. A partial split would divide the total by a
@@ -15407,8 +15410,10 @@ fn mix_selected_output(merged: &Problem, db_tag: &str) -> String {
     let mut molalities: Vec<&str> = vec!["H+", "OH-"];
     for total in &totals {
         for (species, _) in derived::protonation_split(total).unwrap_or(&[]) {
-            if !molalities.contains(species) {
-                molalities.push(species);
+            for name in derived::native_spellings(species) {
+                if !molalities.contains(&name) {
+                    molalities.push(name);
+                }
             }
         }
     }
@@ -15982,8 +15987,10 @@ fn build_input_at(
     // problem, so no other input grows a column.
     for total in &totals {
         for (species, _) in derived::protonation_split(total).unwrap_or(&[]) {
-            if !molalities.contains(species) {
-                molalities.push(species);
+            for name in derived::native_spellings(species) {
+                if !molalities.contains(&name) {
+                    molalities.push(name);
+                }
             }
         }
     }

@@ -3658,7 +3658,21 @@ impl Bench {
                 if !fraction.is_finite() || *fraction < 0.0 || *fraction > 1.0 {
                     return Err(BenchError::NonPositiveAmount);
                 }
-                if *fraction > 0.0 {
+                // Tipping pours a gas down only when the mixture as a whole is
+                // heavier than air; its heavy trace does not sort itself out.
+                let sinks =
+                    !*dense || crate::kit_apparatus::gas_heavier_than_air(self.vessel(*from)?);
+                if *fraction > 0.0 && !sinks {
+                    events.push(Event::not_modeled(
+                        *from,
+                        crate::ops::NotModelledCause::ModelBoundary,
+                        Phrase::bare(
+                            "not-modeled.gas-does-not-pour-down",
+                            "the gas here is no heavier than air, so it does not flow down into the other vessel when this one is tipped",
+                        ),
+                    ));
+                }
+                if *fraction > 0.0 && sinks {
                     let receiver_is_collection_tube = self.vessel(*to)?.label == "collection_tube";
                     let src = self.vessel_mut(*from)?;
                     let mut moved: std::collections::BTreeMap<SpeciesId, f64> =

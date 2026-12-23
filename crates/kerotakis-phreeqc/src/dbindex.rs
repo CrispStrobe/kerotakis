@@ -798,7 +798,10 @@ fn parse_phase_equation(line: &str, idx: &DbIndex, name: &str) -> Option<PhaseIn
 pub fn split_hydrate(formula: &str) -> (String, f64) {
     for sep in [':', '·'] {
         if let Some((base, hydrate)) = formula.split_once(sep) {
-            let digits: String = hydrate.chars().take_while(|c| c.is_ascii_digit()).collect();
+            let digits: String = hydrate
+                .chars()
+                .take_while(|c| c.is_ascii_digit() || *c == '.')
+                .collect();
             if hydrate.ends_with("H2O") {
                 let n = if digits.is_empty() {
                     1.0

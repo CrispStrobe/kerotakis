@@ -38,7 +38,7 @@ SOURCES = {
     "seidell-1919": "A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (Van Nostrand, New York, 1919), public domain, https://archive.org/details/2ndsolubilitieso00seiduoft . Temperatures of the single values: docs/constants-checked-20261222.md.",
     "kopp-1865": "Estimate: Kopp's rule (Neumann-Kopp additivity of tabulated atomic heat capacities, H. Kopp, Ann. Chem. Pharm. Suppl. 3 (1864-65) 1, 289), applied at runtime by heat_capacity::kopp_solid_heat_capacity.",
     "chueh-swanson-1973": "Estimate: C. F. Chueh, A. C. Swanson, 'Estimation of liquid heat capacity', Can. J. Chem. Eng. 51 (1973) 596, group contributions CH3 36.82, CH2 30.38, CH 20.92, -COO- 60.67 J/(mol K).",
-    "wikipedia-pboh2": "Wikipedia, 'Lead(II) hydroxide' infobox (density 7.41 g/cm3), itself citing the CRC Handbook; secondary quotation.",
+    "wikipedia-pboh2": "Wikipedia, infobox of the substance's own article (lead(II) hydroxide 7.41 g/cm3, and likewise the others), mostly citing the CRC Handbook; secondary quotation.",
     "vogel-flame": "Characteristic flame colour of the cation: G. Svehla, Vogel's Qualitative Inorganic Analysis, 7th ed. (1996), flame tests.",
 }
 
@@ -46,8 +46,8 @@ def parse_formula(f):
     """Element counts; handles (), [], and '·nX' adducts."""
     total = {}
     for part in f.split("·"):
-        m = re.match(r"^(\d+)(.*)$", part)
-        mult, body = (int(m.group(1)), m.group(2)) if m else (1, part)
+        m = re.match(r"^(\d+(?:\.\d+)?)(.*)$", part)
+        mult, body = (float(m.group(1)) if "." in m.group(1) else int(m.group(1)), m.group(2)) if m else (1, part)
         for el, n in _parse(body).items():
             total[el] = total.get(el, 0) + n * mult
     return total
@@ -108,6 +108,19 @@ def rows():
 # InChI library in `crates/kerotakis-org/tests/native_identity.rs`, so a
 # wrong key fails the gate rather than misnaming a product.
 INCHIKEYS = {
+    "isopropyl_acetate": "JMMWKPVZQRWMSS-UHFFFAOYSA-N",
+    "propyl_acetate": "YKYONYBAUNKHLG-UHFFFAOYSA-N",
+    "butyl_acetate": "DKPFZGUDAPQIHT-UHFFFAOYSA-N",
+    "pentyl_acetate": "PGMYKACGEOXYJE-UHFFFAOYSA-N",
+    "isoamyl_acetate": "MLFHJEHSLIIPHL-UHFFFAOYSA-N",
+    "ethyl_formate": "WBJINCZRORDGAQ-UHFFFAOYSA-N",
+    "ethyl_propanoate": "FKRCODPIKNYEAC-UHFFFAOYSA-N",
+    "propan_1_ol": "BDERNNFJNOPAEC-UHFFFAOYSA-N",
+    "butan_1_ol": "LRHPLDYGYMQRHN-UHFFFAOYSA-N",
+    "butan_2_ol": "BTANRVKWQNVYAZ-UHFFFAOYSA-N",
+    "pentan_1_ol": "AMQJEAYHLZJPGS-UHFFFAOYSA-N",
+    "propanoic_acid": "XBDQKXXYIPTUBI-UHFFFAOYSA-N",
+    "butanoic_acid": "FERIUCNNQQJTOY-UHFFFAOYSA-N",
     "methyl_acetate": "KXKVLQRXCPHEJC-UHFFFAOYSA-N",
     "cyclohexene": "HGCIXCUEYOPUTN-UHFFFAOYSA-N",
 }

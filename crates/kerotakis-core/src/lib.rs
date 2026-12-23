@@ -85,6 +85,7 @@ pub mod instrument_coverage;
 pub mod intern;
 pub mod iodine_chemistry;
 pub mod ion_partition;
+pub mod ion_volume;
 pub mod ionic;
 pub mod iron_ferrocyanide;
 pub mod kinetics;

@@ -557,6 +557,48 @@ fn neutralise_dry_acidity(
     moved
 }
 
+/// The reverse of [`protonate_neutral_bases`]: a cation that is a protonated
+/// volatile base gives its proton to the free base left beside it and leaves
+/// as the gas, NH4+ + OH- -> NH3 + H2O. Ammonia solution dries to nothing,
+/// and alkali drives ammonia out of any ammonium salt.
+fn free_volatile_bases(vessel: &mut Vessel, events: &mut Vec<Event>) {
+    let amount = |v: &Vessel, key: &str| -> f64 {
+        v.contents
+            .iter()
+            .filter(|p| p.phase == Phase::Aqueous && p.species.0 == key)
+            .map(|p| p.moles.0)
+            .sum()
+    };
+    let gases: Vec<(&'static str, &'static str, f64)> = species::all_species()
+        .iter()
+        .filter(|data| {
+            data.standard_phase == Phase::Gas
+                || leaves_with_the_water(data.key, vessel.temperature.0) == Some(true)
+        })
+        .filter_map(|data| {
+            protonated_cation_for(data.key).map(|(cation, protons)| (data.key, cation, protons))
+        })
+        .filter(|(_, cation, _)| amount(vessel, cation) > TRACE)
+        .collect();
+    for (gas, cation, protons) in gases {
+        for base in ["OH-", species::BASE_EQUIVALENTS] {
+            let n = amount(vessel, cation).min(amount(vessel, base) / protons);
+            if n <= TRACE {
+                continue;
+            }
+            vessel.withdraw_phase(&SpeciesId::new(cation), Moles(n), Phase::Aqueous);
+            vessel.withdraw_phase(&SpeciesId::new(base), Moles(n * protons), Phase::Aqueous);
+            crate::gas_boundary::release(vessel, SpeciesId::new(gas), Moles(n), events);
+            crate::gas_boundary::release(
+                vessel,
+                SpeciesId::new(SOLVENT),
+                Moles(n * protons),
+                events,
+            );
+        }
+    }
+}
+
 /// What [`crystallise_to_dryness`] did.
 #[derive(Debug, Default)]
 pub struct DryResidue {
@@ -622,6 +664,7 @@ pub fn crystallise_to_dryness(vessel: &mut Vessel) -> DryResidue {
     // are converted before pairing, so acid + ammonia dries to ammonium
     // sulfate rather than stranding neutral ammonia beside the acid.
     protonate_neutral_bases(vessel);
+    free_volatile_bases(vessel, &mut out.events);
 
     // 2. Ions, across a common ion only (re-read after protonation).
     let mut cations: Vec<(String, f64)> = Vec::new();

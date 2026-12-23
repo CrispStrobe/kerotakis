@@ -49,6 +49,21 @@ pub const CURATED_STRUCTURES: &[(&str, &str)] = &[
     // ester; cyclohexene is the alkene of the bromine-water test.
     ("methyl_acetate", "COC(C)=O"),
     ("cyclohexene", "C1CCC=CC1"),
+    // The shelf's simple alcohols and acids and the esters they give.
+    ("propan_1_ol", "CCCO"),
+    ("butan_1_ol", "CCCCO"),
+    ("butan_2_ol", "CCC(C)O"),
+    ("pentan_1_ol", "CCCCCO"),
+    ("propanoic_acid", "CCC(=O)O"),
+    ("butanoic_acid", "CCCC(=O)O"),
+    ("isopropyl_acetate", "CC(C)OC(C)=O"),
+    ("propyl_acetate", "CCCOC(C)=O"),
+    ("butyl_acetate", "CCCCOC(C)=O"),
+    ("pentyl_acetate", "CCCCCOC(C)=O"),
+    ("isoamyl_acetate", "CC(C)CCOC(C)=O"),
+    ("ethyl_formate", "CCOC=O"),
+    ("ethyl_propanoate", "CCOC(=O)CC"),
+    ("isopropanol", "CC(C)O"),
     // --- monatomic ions ---
     ("Na+", "[Na+]"),
     ("K+", "[K+]"),

@@ -91,6 +91,7 @@ pub(crate) fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
         return None;
     }
     let mut mass_g = 0.0;
+    let ionic_strength = crate::ion_volume::ionic_strength(vessel);
     for portion in &vessel.contents {
         let dissolved = portion.phase == crate::species::Phase::Aqueous;
         if !dissolved && portion.phase != crate::species::Phase::Liquid {
@@ -102,17 +103,10 @@ pub(crate) fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
         let grams = portion.moles.0 * data.molar_mass;
         mass_g += grams;
         if dissolved {
-            // Conventional partial molar volumes of the two ions of table
-            // salt: Na+ -1.2 and Cl- +17.8 cm3/mol (sum 16.6 cm3/mol for
-            // NaCl, the standard room-temperature apparent molar volume).
-            // Without these, the registry's 1.0 g/mL ion placeholder adds
-            // the salt's mass and an equal volume of water, so saturated
-            // brine reads as 1.00 g/mL and an egg can never float in it.
-            let partial_ml = match portion.species.0.as_str() {
-                "Na+" => Some(-1.2),
-                "Cl-" => Some(17.8),
-                _ => None,
-            };
+            // An ion takes the volume it has in water; the registry's density
+            // for ions is a structural 1.0 g/mL.
+            let partial_ml =
+                crate::ion_volume::of(&portion.species.0).map(|row| row.at(ionic_strength));
             if let Some(vm) = partial_ml {
                 volume_ml += portion.moles.0 * vm;
             } else if data.density > 0.0 {
@@ -133,12 +127,10 @@ pub(crate) fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
 /// KID-19b: whether this liquid holds dissolved ions whose VOLUME the
 /// density reading cannot account for.
 ///
-/// Every one of the twelve ion species in the registry carries a density of
-/// exactly 1.0 g/mL, and none of their provenance mentions density at all —
-/// it is a structural default, not a measurement. So a dissolved salt adds
-/// its mass and an equal volume of "water", and 60 g of sodium chloride in
-/// 200 mL comes out at exactly 1.00 g/mL. Real brine is about 1.2, and it is
-/// the number the plastics-separation experiment turns on.
+/// The registry gives every ion a density of 1.0 g/mL, a structural default,
+/// so a dissolved salt used to add its mass and an equal volume of water.
+/// [`crate::ion_volume`] has the volumes of the ions PHREEQC's databases
+/// carry; for the others the default is still in force, and this says so.
 ///
 /// This was found by K32 and not by the density meter's own tests, because
 /// sucrose — the solute those tests used — has a real measured density and
@@ -153,7 +145,7 @@ pub fn ionic_volume_unaccounted(vessel: &Vessel) -> bool {
         portion.phase == crate::species::Phase::Aqueous
             && portion.moles.0 > crate::OBSERVABLE_MOLES
             && crate::conductivity::ion_charge(&portion.species.0) != 0
-            && !matches!(portion.species.0.as_str(), "Na+" | "Cl-")
+            && crate::ion_volume::of(&portion.species.0).is_none()
     })
 }
 

@@ -38,8 +38,11 @@ pub const IODOFORM: &str = "CHI3";
 /// [`PRODUCT_SPECIES`].
 pub const FORMIC_ACID: &str = "formic_acid";
 
-/// Editorial onset: the test is warmed in a water bath. Not a rate law.
+/// Editorial onset for an alcohol, which iodine must first oxidise: the test
+/// is warmed in a water bath. Not a rate law.
 pub const ONSET_K: f64 = 323.15;
+/// A methyl ketone needs no oxidation and gives the solid in the cold.
+pub const KETONE_ONSET_K: f64 = 273.15;
 
 const TRACE: f64 = 1e-12;
 
@@ -48,6 +51,7 @@ const TRACE: f64 = 1e-12;
 pub struct Substrate {
     /// Registry key of the substrate.
     pub key: &'static str,
+    pub onset_k: f64,
     pub iodine: f64,
     pub hydroxide: f64,
     pub iodide: f64,
@@ -61,6 +65,7 @@ pub const SUBSTRATES: &[Substrate] = &[
     // Methyl ketone: three iodinations, then cleavage to acetate.
     Substrate {
         key: "propanone",
+        onset_k: KETONE_ONSET_K,
         iodine: 3.0,
         hydroxide: 4.0,
         iodide: 3.0,
@@ -72,6 +77,7 @@ pub const SUBSTRATES: &[Substrate] = &[
     // propanone first.
     Substrate {
         key: "isopropanol",
+        onset_k: ONSET_K,
         iodine: 4.0,
         hydroxide: 6.0,
         iodide: 5.0,
@@ -79,10 +85,33 @@ pub const SUBSTRATES: &[Substrate] = &[
         carboxylate: "CH3COO-",
         equation: "CH₃CH(OH)CH₃ + 4 I₂ + 6 OH⁻ → CHI₃↓ + CH₃COO⁻ + 5 I⁻ + 5 H₂O",
     },
+    // The next methyl ketone and its alcohol; the propanoate is held as the
+    // molecular acid (one OH⁻ fewer).
+    Substrate {
+        key: "butanone",
+        onset_k: KETONE_ONSET_K,
+        iodine: 3.0,
+        hydroxide: 3.0,
+        iodide: 3.0,
+        water: 2.0,
+        carboxylate: "propanoic_acid",
+        equation: "CH₃COC₂H₅ + 3 I₂ + 3 OH⁻ → CHI₃↓ + C₂H₅COOH + 3 I⁻ + 2 H₂O",
+    },
+    Substrate {
+        key: "butan_2_ol",
+        onset_k: ONSET_K,
+        iodine: 4.0,
+        hydroxide: 5.0,
+        iodide: 5.0,
+        water: 4.0,
+        carboxylate: "propanoic_acid",
+        equation: "CH₃CH(OH)C₂H₅ + 4 I₂ + 5 OH⁻ → CHI₃↓ + C₂H₅COOH + 5 I⁻ + 4 H₂O",
+    },
     // Primary alcohol oxidised to acetaldehyde, then cleaved to formate,
     // booked here as molecular formic acid (one OH⁻ fewer).
     Substrate {
         key: "ethanol",
+        onset_k: ONSET_K,
         iodine: 4.0,
         hydroxide: 5.0,
         iodide: 5.0,
@@ -156,6 +185,9 @@ pub fn produced_solid(vessel: &Vessel, species: &SpeciesId) -> bool {
 }
 
 fn extent(vessel: &Vessel, row: &Substrate) -> f64 {
+    if vessel.temperature.0 < row.onset_k {
+        return 0.0;
+    }
     dissolved(vessel, row.key)
         .min(iodine(vessel) / row.iodine)
         .min(base(vessel) / row.hydroxide)
@@ -163,8 +195,7 @@ fn extent(vessel: &Vessel, row: &Substrate) -> f64 {
 
 /// Whether any substrate can react in this vessel now.
 pub fn fires(vessel: &Vessel) -> bool {
-    vessel.temperature.0 >= ONSET_K
-        && phase_moles(vessel, "water", Phase::Liquid) > TRACE
+    phase_moles(vessel, "water", Phase::Liquid) > TRACE
         && crate::displacement::unspent_acidity(vessel) <= TRACE
         && SUBSTRATES.iter().any(|row| extent(vessel, row) > TRACE)
 }

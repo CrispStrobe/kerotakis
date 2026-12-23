@@ -34,6 +34,7 @@ mod native_namespace;
 mod phase_diagnostics;
 pub mod pourbaix;
 mod redox_isolation;
+pub mod solubility_anchor;
 /// Held-split respeciation coverage surface (`docs/redox-respeciation-coverage-20261111.json`).
 pub use aqueous::{fast_redox_elements, posable_fast_redox_states, respeciation_safe_partners};
 pub use aqueous::{
@@ -100,13 +101,29 @@ pub mod databases {
     pub const PITZER: &[u8] = include_bytes!("../../../vendor/iphreeqc/database/pitzer.dat");
     /// ThermoChimie-style SIT database — specific ion interaction theory.
     /// Reached only through the reviewed rows of
-    /// [`crate::activity_routes::ACTIVITY_MODEL_ROUTES`]; nothing is added to
-    /// or removed from the vendored bytes.
+    /// [`crate::activity_routes::ACTIVITY_MODEL_ROUTES`].
     pub const SIT: &[u8] = include_bytes!("../../../vendor/iphreeqc/database/sit.dat");
 
-    /// The SIT database exactly as vendored.
+    /// The SIT database with its salts anchored to measured solubilities.
     pub fn sit() -> &'static [u8] {
-        SIT
+        use std::sync::OnceLock;
+        static ANCHORED: OnceLock<Vec<u8>> = OnceLock::new();
+        ANCHORED.get_or_init(|| anchored("sit"))
+    }
+
+    /// A route's database before [`crate::solubility_anchor`].
+    pub(crate) fn unanchored(tag: &str) -> Vec<u8> {
+        match tag {
+            "sit" => SIT.to_vec(),
+            _ => super::gas_phases::reconcile(tag, route_base(tag)),
+        }
+    }
+
+    fn anchored(tag: &str) -> Vec<u8> {
+        super::complexation::insert_before_end(
+            &unanchored(tag),
+            &[super::solubility_anchor::block(tag)],
+        )
     }
 
     /// One reviewed species added to minteq.v4: lactate.
@@ -466,7 +483,7 @@ SOLUTION_SPECIES
     pub fn minteq_v4() -> &'static [u8] {
         use std::sync::OnceLock;
         static RECONCILED: OnceLock<Vec<u8>> = OnceLock::new();
-        RECONCILED.get_or_init(|| super::gas_phases::reconcile("minteq.v4", minteq_v4_base()))
+        RECONCILED.get_or_init(|| anchored("minteq.v4"))
     }
 
     /// minteq.v4 before gas reconciliation.
@@ -513,7 +530,7 @@ SOLUTION_SPECIES
     pub fn wateq4f() -> &'static [u8] {
         use std::sync::OnceLock;
         static RECONCILED: OnceLock<Vec<u8>> = OnceLock::new();
-        RECONCILED.get_or_init(|| super::gas_phases::reconcile("wateq4f", wateq4f_base()))
+        RECONCILED.get_or_init(|| anchored("wateq4f"))
     }
 
     fn wateq4f_base() -> &'static [u8] {
@@ -528,13 +545,15 @@ SOLUTION_SPECIES
     pub fn pitzer() -> &'static [u8] {
         use std::sync::OnceLock;
         static RECONCILED: OnceLock<Vec<u8>> = OnceLock::new();
-        RECONCILED.get_or_init(|| super::gas_phases::reconcile("pitzer", pitzer_base()))
+        RECONCILED.get_or_init(|| anchored("pitzer"))
     }
 
     fn pitzer_base() -> &'static [u8] {
         use std::sync::OnceLock;
         static EXTENDED: OnceLock<Vec<u8>> = OnceLock::new();
-        EXTENDED.get_or_init(|| super::aqueous_gases::append_to(PITZER))
+        EXTENDED.get_or_init(|| {
+            super::aqueous_gases::append_to(&super::complexation::append_pitzer(PITZER))
+        })
     }
 
     /// A route's database before gas reconciliation (for the coverage audit).

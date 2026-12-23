@@ -523,6 +523,11 @@ pub fn candidate_phases() -> &'static [DerivedPhase] {
     &derived().phases
 }
 
+/// Every phase that is a registry solid, under each of its database names.
+pub fn all_phases() -> &'static [DerivedPhase] {
+    &derived().all_phases
+}
+
 /// The stablest admitted phase `db_tag` defines for registry solid `key`.
 /// `None` also covers phases excluded by aqueous component/oxidation-state
 /// or separately owned phase rules; it does not establish database absence.
@@ -624,8 +629,10 @@ pub fn fresh_precipitate_rank(registry_key: &str, phase_name: &str) -> f64 {
         "H", "O", "C", "N", "S", "P", "F", "Cl", "Br", "I", "B", "Se", "Si", "As", "Te",
     ];
     // wateq4f spells its one amorphous hydroxide `Zn(OH)2-a`.
-    if !(phase_name.ends_with("(a)") || phase_name.ends_with("(am)") || phase_name.ends_with("-a"))
-    {
+    // `(alpha)` and `(pnk)` are the forms hydrogen sulfide first gives with
+    // nickel, cobalt and manganese; the aged forms no longer redissolve in acid.
+    let fresh = ["(a)", "(am)", "-a", "(alpha)", "(pnk)"];
+    if !fresh.iter().any(|suffix| phase_name.ends_with(suffix)) {
         return 0.0;
     }
     let Some(data) = species::REGISTRY.iter().find(|s| s.key == registry_key) else {
@@ -926,6 +933,20 @@ const ION_ELEMENT_STATES: &[(&str, &str)] = &[
     ("Fe(CN)6-4", "Ferrocyanide"),
     ("Fe(CN)6-3", "Ferricyanide"),
 ];
+
+/// What else a database calls a species of a protonation split: the same
+/// molecule, or the same with its water written in (B(OH)4- is H2BO3- + H2O).
+const OTHER_SPELLINGS: &[(&str, &str)] = &[("H3BO3", "B(OH)3"), ("H2BO3-", "B(OH)4-")];
+
+/// Every name one split species goes by in the shipped databases.
+pub fn native_spellings(species: &'static str) -> impl Iterator<Item = &'static str> {
+    std::iter::once(species).chain(
+        OTHER_SPELLINGS
+            .iter()
+            .filter(move |(name, _)| *name == species)
+            .map(|(_, other)| *other),
+    )
+}
 
 /// The protonation split for an element state, if it has one.
 pub fn protonation_split(element: &str) -> Option<&'static [(&'static str, &'static str)]> {
@@ -1514,6 +1535,7 @@ pub const PSEUDO_ELEMENT_ATOMS: &[(&str, &[(&str, f64)])] = &[
     ("Ferrocyanide", &[("Fe", 1.0), ("C", 6.0), ("N", 6.0)]),
     ("Ferricyanide", &[("Fe", 1.0), ("C", 6.0), ("N", 6.0)]),
     ("Oxalate", &[("C", 2.0), ("O", 4.0)]),
+    ("Sulfite", &[("S", 1.0), ("O", 3.0)]),
 ];
 
 /// Expand pseudo-elements into atoms; also whether any was present.

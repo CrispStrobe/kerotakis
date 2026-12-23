@@ -81,7 +81,7 @@ CaSO4	calcium sulfate (anhydrite)	Calciumsulfat (Anhydrit)	sulfate de calcium (a
 CaC2	calcium carbide	Calciumcarbid	carbure de calcium	CaC2	s	2.22	S	62.72	-59.8	2433			brick red	grey		
 SrCl2	strontium chloride	Strontiumchlorid	chlorure de strontium	SrCl2	s	3.05	S	75.6	-828.9	1147			crimson red	white	53.8	
 SrCl2·6H2O	strontium chloride hexahydrate	Strontiumchlorid-Hexahydrat	chlorure de strontium hexahydraté	SrCl2·6H2O	s	1.93	S		-2623.8@nbs-1982				crimson red	colourless to white crystals	52.9@seidell-1919	
-SrCO3	strontium carbonate	Strontiumcarbonat	carbonate de strontium	SrCO3	s	3.5	S	81.42	-1220.1			1767	crimson red	white	0.00011	declined: owned by the aragonite-strontianite SOLID_SOLUTIONS lane (solid_solution.rs)
+SrCO3	strontium carbonate	Strontiumcarbonat	carbonate de strontium	SrCO3	s	3.5	S	81.42	-1220.1			1767	crimson red	white	0.00011	Strontianite
 Sr(NO3)2	strontium nitrate	Strontiumnitrat	nitrate de strontium	Sr(NO3)2	s	2.99	S	149.91	-978.22	843			crimson red	white	69.5	
 SrSO4	strontium sulfate	Strontiumsulfat	sulfate de strontium	SrSO4	s	3.96	S		-1453.1	1879			crimson red	white	0.0135	declined: owned by the aragonite-strontianite SOLID_SOLUTIONS lane (solid_solution.rs)
 BaO	barium oxide	Bariumoxid	oxyde de baryum	BaO	s	5.72	S	47.78	-553.5	2246			apple green	white		
@@ -200,3 +200,37 @@ styrene	styrene	Styrol	styrène	C8H8	l	0.906	S	182.0	103.4	242.5	418.3			colourl
 methyl_methacrylate	methyl methacrylate	Methylmethacrylat	méthacrylate de méthyle	C5H8O2	l	0.94	S	191.2		225	373.5			colourless		
 ethyl_propanoate	ethyl propanoate	Ethylpropanoat	propanoate d'éthyle	C5H10O2	l	0.888	S	195.1E		200	372			colourless		
 isoamyl_acetate	isoamyl acetate	Isoamylacetat	acétate d'isoamyle	C7H14O2	l	0.876	S	252.8E		195	415			colourless		
+Ag2S	silver sulfide	Silbersulfid	sulfure d'argent	Ag2S	s	7.234	W		-32.59@nbs-1982					black		Acanthite
+CoCO3	cobalt(II) carbonate	Cobalt(II)-carbonat	carbonate de cobalt(II)	CoCO3	s	4.13	W		-713.0@nbs-1982					pink		CoCO3
+Co(OH)2	cobalt(II) hydroxide	Cobalt(II)-hydroxid	hydroxyde de cobalt(II)	Co(OH)2	s	3.597	W		-539.7@nbs-1982					pink		Co(OH)2
+Cr(OH)3	chromium(III) hydroxide	Chrom(III)-hydroxid	hydroxyde de chrome(III)	Cr(OH)3	s	3.11	W		-1064.0@nbs-1982					grey-green		Cr(OH)3(am),Cr(OH)3
+Cu3(PO4)2·3H2O	copper(II) phosphate trihydrate	Kupfer(II)-phosphat-Trihydrat	phosphate de cuivre(II) trihydraté	Cu3(PO4)2·3H2O	s	2.90	E:molar volume of cobalt(II) phosphate plus 18 mL per water							blue		Cu3(PO4)2:3H2O
+CuBr	copper(I) bromide	Kupfer(I)-bromid	bromure de cuivre(I)	CuBr	s	4.98	W		-104.6@nbs-1982					white		CuBr
+FeCO3	iron(II) carbonate	Eisen(II)-carbonat	carbonate de fer(II)	FeCO3	s	3.9	W		-740.57@nbs-1982					white		Siderite(d)(3),Siderite
+Fe3(PO4)2·8H2O	iron(II) phosphate octahydrate	Eisen(II)-phosphat-Octahydrat	phosphate de fer(II) octahydraté	Fe3(PO4)2·8H2O	s	2.68	W							pale blue		Vivianite
+FePO4·2H2O	iron(III) phosphate dihydrate	Eisen(III)-phosphat-Dihydrat	phosphate de fer(III) dihydraté	FePO4·2H2O	s	2.87	W		-1888.2@nbs-1982					yellowish white		Strengite
+MnS	manganese(II) sulfide	Mangan(II)-sulfid	sulfure de manganèse(II)	MnS	s	3.99	W		-213.8@nbs-1982					pink		MnS(pnk),MnS(grn),MnS(Green)
+NiCO3	nickel(II) carbonate	Nickel(II)-carbonat	carbonate de nickel(II)	NiCO3	s	4.39	W							light green		NiCO3
+NiS	nickel(II) sulfide	Nickel(II)-sulfid	sulfure de nickel(II)	NiS	s	5.87	W		-77.4@nbs-1982					black		NiS(alpha),Millerite
+CoS	cobalt(II) sulfide	Cobalt(II)-sulfid	sulfure de cobalt(II)	CoS	s	5.45	W		-82.8@nbs-1982					black		CoS(alpha)
+PbBr2	lead(II) bromide	Blei(II)-bromid	bromure de plomb(II)	PbBr2	s	6.66	W		-278.7@nbs-1982					white		PbBr2
+PbF2	lead(II) fluoride	Blei(II)-fluorid	fluorure de plomb(II)	PbF2	s	8.445	W		-664.0@nbs-1982					white		PbF2
+SrF2	strontium fluoride	Strontiumfluorid	fluorure de strontium	SrF2	s	4.24	W		-1216.3@nbs-1982					white		SrF2
+BaF2	barium fluoride	Bariumfluorid	fluorure de baryum	BaF2	s	4.893	W		-1207.1@nbs-1982					white		BaF2
+MgF2	magnesium fluoride	Magnesiumfluorid	fluorure de magnésium	MgF2	s	3.148	W		-1123.4@nbs-1982					white		MgF2
+BaHPO4	barium hydrogen phosphate	Bariumhydrogenphosphat	hydrogénophosphate de baryum	BaHPO4	s	4.04	E:molar volume of calcium hydrogen phosphate plus the difference of the fluorides		-1814.6@nbs-1982					white		BaHPO4
+SrHPO4	strontium hydrogen phosphate	Strontiumhydrogenphosphat	hydrogénophosphate de strontium	SrHPO4	s	3.56	E:molar volume of calcium hydrogen phosphate plus the difference of the fluorides		-1821.7@nbs-1982					white		SrHPO4
+SrCrO4	strontium chromate	Strontiumchromat	chromate de strontium	SrCrO4	s	3.895	W							yellow		SrCrO4
+SnS	tin(II) sulfide	Zinn(II)-sulfid	sulfure d'étain(II)	SnS	s	5.22	W		-100.0@nbs-1982					dark brown		SnS
+SnS2	tin(IV) sulfide	Zinn(IV)-sulfid	sulfure d'étain(IV)	SnS2	s	4.5	W							golden yellow		SnS2
+Sn(OH)2	tin(II) hydroxide	Zinn(II)-hydroxid	hydroxyde d'étain(II)	Sn(OH)2	s	4.69	E:molar volume of lead(II) hydroxide		-561.1@nbs-1982					white		Sn(OH)2
+Zn3(PO4)2·4H2O	zinc phosphate tetrahydrate	Zinkphosphat-Tetrahydrat	phosphate de zinc tétrahydraté	Zn3(PO4)2·4H2O	s	2.72	E:molar volume of the anhydrous salt plus 18 mL per water							white		Zn3(PO4)2:4w,Zn3(PO4)2:4H2O
+Pb3(PO4)2	lead(II) phosphate	Blei(II)-phosphat	phosphate de plomb(II)	Pb3(PO4)2	s	6.9	W							white		Pb3(PO4)2
+Ni3(PO4)2	nickel(II) phosphate	Nickel(II)-phosphat	phosphate de nickel(II)	Ni3(PO4)2	s	4.38	W							green		Ni3(PO4)2
+Co3(PO4)2	cobalt(II) phosphate	Cobalt(II)-phosphat	phosphate de cobalt(II)	Co3(PO4)2	s	3.81	W							violet		Co3(PO4)2
+Mn3(PO4)2	manganese(II) phosphate	Mangan(II)-phosphat	phosphate de manganèse(II)	Mn3(PO4)2	s	3.68	E:molar volume of cobalt(II) phosphate		-3116.7@nbs-1982					pale pink		Mn3(PO4)2
+Mg3(PO4)2	magnesium phosphate	Magnesiumphosphat	phosphate de magnésium	Mg3(PO4)2	s	2.73	E:molar volume of cobalt(II) phosphate		-3780.7@nbs-1982					white		Mg3(PO4)2
+CaSO3·0.5H2O	calcium sulfite hemihydrate	Calciumsulfit-Hemihydrat	sulfite de calcium hémihydraté	CaSO3·0.5H2O	s	2.71	E:molar volume of gypsum less 18 mL per water		-1311.7@nbs-1982					white		Calcium_sulfite
+Ag2SO3	silver sulfite	Silbersulfit	sulfite d'argent	Ag2SO3	s	5.17	E:molar volume of silver sulfate		-490.8@nbs-1982					white		Silver_sulfite
+boric_acid_crystals	boric acid crystals	Borsäure-Kristalle	cristaux d'acide borique	B(OH)3	s	1.435	W		-1094.33@nbs-1982					white		Boric_acid
+isopropyl_acetate	isopropyl acetate	Isopropylacetat	acétate d'isopropyle	C5H10O2	l	0.87	W	192.1E		200	362			colourless		

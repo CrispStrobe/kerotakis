@@ -108,20 +108,61 @@ pub fn uses_reference_complexes(name: &str) -> bool {
     )
 }
 
+/// Solids of sulfurous acid's salts, differences of the formation Gibbs
+/// energies and enthalpies in the NBS tables, doi:10.18434/M32124.
+const SULFITE_SOLIDS: &[u8] = b"
+PHASES
+Calcium_sulfite
+        Ca(Sulfite):0.5H2O = Ca+2 + Sulfite-2 + 0.5 H2O
+        log_k -7.11
+        delta_h -9.5 kJ
+Silver_sulfite
+        Ag2(Sulfite) = 2 Ag+ + Sulfite-2
+        log_k -13.82
+        delta_h 66.5 kJ
+";
+
+/// Boric acid's crystals: log K from the vendored pitzer.dat (its phase
+/// `Boric_acid,s`), heat from the NBS tables, doi:10.18434/M32124.
+const BORIC_ACID: &[u8] = b"
+PHASES
+Boric_acid
+        H3BO3 = H3BO3
+        log_k -0.03
+        delta_h 22.0 kJ
+";
+
+/// The same, in pitzer.dat's spelling; replaces its entry without a heat.
+pub fn append_pitzer(database: &[u8]) -> Vec<u8> {
+    insert_before_end(
+        database,
+        &[b"
+PHASES
+Boric_acid
+        B(OH)3 = B(OH)3
+        log_k -0.03
+        delta_h 22.0 kJ
+"],
+    )
+}
+
 /// Append before the final END; bytes after END are not read by PHREEQC.
 pub fn append_to(database: &[u8]) -> Vec<u8> {
     insert_before_end(
         &super::hydroxide_heats::complete(database),
-        &[EXTENSION, COPPER_AMMINES, BORROWED],
+        &[EXTENSION, COPPER_AMMINES, BORROWED, BORIC_ACID],
     )
 }
 
 /// The minteq.v4-only borrows (after [`append_to`]).
 pub fn append_minteq_borrows(database: &[u8]) -> Vec<u8> {
-    insert_before_end(database, &[BORROWED_MINTEQ, OXALATE, OXALATE_CITED])
+    insert_before_end(
+        database,
+        &[BORROWED_MINTEQ, OXALATE, OXALATE_CITED, SULFITE_SOLIDS],
+    )
 }
 
-fn insert_before_end(database: &[u8], blocks: &[&[u8]]) -> Vec<u8> {
+pub(crate) fn insert_before_end(database: &[u8], blocks: &[&[u8]]) -> Vec<u8> {
     let insert_at = super::databases::find_last_end(database).unwrap_or(database.len());
     let mut bytes =
         Vec::with_capacity(database.len() + blocks.iter().map(|b| b.len() + 1).sum::<usize>());
