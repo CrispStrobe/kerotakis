@@ -1345,6 +1345,7 @@ impl Bench {
             crate::iron_ferrocyanide::settle(vessel, &mut events);
             crate::food::sequester_hardness_after_solve(vessel, &mut events);
             vessel.zero_time_dose = false;
+            vessel.metal_reach.clear();
             vessel.step_start = None;
             vessel.heat_input = None;
             vessel.ignition = false;
@@ -1997,7 +1998,8 @@ impl Bench {
     }
 
     /// Mineral lumps give up what they lose over a timed step
-    /// ([`crate::mineral_rate`]); the solve that follows dissolves it.
+    /// ([`crate::mineral_rate`]); the solve that follows dissolves it. The same
+    /// solve reacts the oxidant that reaches a metal meanwhile.
     fn dissolve_lumps(
         &mut self,
         op: &Operator,
@@ -2054,6 +2056,7 @@ impl Bench {
                     ))
                 }
             }
+            crate::potential_redox::expose_metals(vessel, seconds, tip_speed);
         }
     }
 
@@ -2970,9 +2973,10 @@ impl Bench {
                             *moles,
                             *phase,
                             Some(format!("material recipe {recipe_id}")),
-                            // The rate models read a grain only of a mineral.
+                            // The rate models read a grain of a mineral or a metal.
                             (*phase == Phase::Solid
-                                && crate::mineral_rate::lookup(&sid.0).is_some())
+                                && (crate::mineral_rate::lookup(&sid.0).is_some()
+                                    || crate::potential_redox::attacks_metal(&sid.0)))
                             .then_some(lump_um)
                             .flatten(),
                         );
@@ -6986,6 +6990,7 @@ impl Bench {
                     solid_moles,
                     surface_area_m2,
                     rate_coupled: crate::kinetics::is_surface_catalyst(species)
+                        || crate::potential_redox::attacks_metal(&species.0)
                         || (crate::mineral_rate::lookup(&species.0).is_some()
                             && *diameter_um > crate::mineral_rate::FINE_POWDER_UM),
                 });

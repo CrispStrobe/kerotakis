@@ -3313,12 +3313,16 @@ listed for one experiment.
       silent (`iodate-iodide-limiting-iodate`). `bench.rs` already compares the
       colour word before and after a step. Done: a changed word is said once, in
       three languages, and that case holds.
-- [ ] **Redox by potentials, second part.** Eight of nine gap cases hold since
-      2026-12-22 (`potential_redox.rs`, `sulfur_iv.rs`, `StandingClock`). Left:
-      a rate for iron(III) on a metal, which now finishes on contact; the heat of
-      reactions with ascorbic acid, whose formation enthalpy in water is not yet
-      sourced. Done: 5 g of copper sheet in iron(III) chloride takes hours, and
-      iodine with ascorbic acid reports a temperature change.
+- [ ] **Redox by potentials, second part.** The rate of iron(III) on a metal is
+      done (`metal_attack.rs`). Left: the heat of reactions with ascorbic acid,
+      whose formation enthalpy in water is not yet sourced. Done: iodine with
+      ascorbic acid reports a temperature change.
+- [ ] **Displacement has a rate too.** Zinc in copper sulfate, or copper in silver
+      nitrate, still finishes on contact, while iron(III) on the same metal now
+      takes the time its ions need to arrive. Scope: `displace` spends an
+      allowance from `metal_attack::reach`, per metal ion. Done: a zinc strip in
+      copper sulfate takes minutes to hours by thickness and stirring, and the
+      heat is still charged once.
 - [ ] **Indicators and damp paper** (13). One route from the solved pH, or the pH
       of the film on paper, to every indicator's colour. Closes:
       `anthocyanin-paper-sulfite`.
