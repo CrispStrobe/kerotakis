@@ -1377,3 +1377,64 @@ wait 24h
 add v1 KOH 0.02mol
 """
 celsius = { min = 26.8, max = 29.8 }
+
+[[case]]
+id = "iron-two-in-soda-water-rusts"
+status = "holds"
+why = "Iron(II) in dilute hydrogen carbonate turns to rust-brown hydroxide in air within hours; no iron carbonate holds it back at this concentration."
+script = """
+add v1 water 200mL
+add v1 NaHCO3 0.004mol
+add v1 FeSO4 0.0001mol
+wait 3h
+"""
+[[case.amount]]
+species = "Fe(OH)3"
+min = 0.00008
+
+[[case]]
+id = "iron-two-and-soda-white-solid-browns"
+status = "holds"
+why = "Iron(II) sulfate and soda give a pale carbonate at once; left in air it turns brown."
+script = """
+add v1 water 100mL
+add v1 FeSO4 0.005mol
+add v1 Na2CO3 0.005mol
+wait 24h
+"""
+[[case.amount]]
+species = "Fe(OH)3"
+min = 0.0002
+
+[[case]]
+id = "iron-two-and-soda-solid-at-once"
+status = "holds"
+why = "Before the air has had time the iron is down as carbonate."
+script = """
+add v1 water 100mL
+add v1 FeSO4 0.005mol
+add v1 Na2CO3 0.005mol
+"""
+[[case.amount]]
+species = "FeCO3"
+min = 0.003
+
+[[case]]
+id = "chromate-cools-as-it-dissolves"
+status = "holds"
+why = "Potassium dichromate takes up 66 kJ/mol (NBS): 0.03 mol cools 200 mL by about 2.3 K."
+script = """
+add v1 water 200mL
+add v1 K2Cr2O7 0.03mol
+"""
+celsius = { min = 22.0, max = 23.6 }
+
+[[case]]
+id = "potash-fizz-is-announced"
+status = "holds"
+why = "Potash foams with acid as chalk does, and the bench warns of it."
+script = """
+add v1 K2CO3 2g
+add v1 HCl 0.03mol
+"""
+text = ["HAZARD"]

@@ -17,6 +17,37 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
+**A complex gives off its heat.** Dissolved complexes are booked as metal and ligand,
+so copper sulfate in ammonia warmed only by the salt. The balance now counts what
+ligands and protonation states bind before and after each step (`bound_heat_j`), from
+the reaction heats of the database, and both pouring orders end alike. minteq.v4.dat
+has the proton term of its ammine heats with the wrong sign (silver diammine -160
+instead of the NBS tables' +48 kJ/mol); `ligand_heats` corrects those rows and fills
+in zinc, cadmium, thiosulfate and oxalate. Oxalic acid and its salts are priced. Nickel
+gets its hexammine, so its hydroxide dissolves in ammonia.
+
+**A wait shares its reaction heat with the room.** What the solver booked for a whole
+wait met the room only afterwards: strong ammonia left open for a day ended frozen.
+Now the share still in the vessel at the end follows from its cooling time and the
+rate at which the heat came (`heat_share_kept`); one wait of 20 minutes and two of 10
+differ by 0.05 K.
+
+**Steam condenses, liquids expand, more liquids boil.** A closed flask that cools gets
+its steam back (104 instead of 225 kPa), and a burst one flashes to 100 °C. Water takes
+its volume from IAPWS SR1-86, ethanol and water contract by the Bureau of Standards
+table of 1913. Every molecular liquid boils with a measured latent heat or
+Trouton's rule, sulfur by the CEA records.
+
+**Slow and fresh carbonates.** Dolomite is on the shelf, dissolves by the USGS rates
+and never falls from a bench solution. Iron(II) carbonate comes down only where fresh
+precipitate has been seen to (index 2.6 over siderite), so iron in dilute hydrogen
+carbonate rusts first; the solid itself browns in air. Formic acid is a liquid of the shelf.
+Every solid carbonate now warns of fizzing with strong acid, not only the curated ones.
+
+**A solubility curve is no heat of reaction.** The anchored constants had taken the
+slope between two solubilities as the heat, so dissolving potassium dichromate hardly
+cooled the water. The curve is now an analytic expression beside the measured heat.
+
 **A liquid burns when its vapour does.** Any alcohol in water burned completely. The
 vapour over the mixture (UNIFAC activities, Coast Guard vapour pressures) is now
 compared with the lower flammable limits by Le Chatelier's rule, so spirits light and

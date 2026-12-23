@@ -273,8 +273,8 @@ fn registry_boiling_k(key: &str) -> Option<f64> {
 /// A measured vapour-pressure line: a point on it, K and kPa, and its slope
 /// `d ln p / d(-1/T)`, K.
 fn chris_line(key: &str) -> Option<(f64, f64, f64)> {
-    static LINES: std::sync::OnceLock<Vec<(&'static str, (f64, f64, f64))>> =
-        std::sync::OnceLock::new();
+    type Line = (&'static str, (f64, f64, f64));
+    static LINES: std::sync::OnceLock<Vec<Line>> = std::sync::OnceLock::new();
     LINES
         .get_or_init(|| {
             CHRIS_VAPOUR_PRESSURE
