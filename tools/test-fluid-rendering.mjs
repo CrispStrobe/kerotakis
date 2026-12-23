@@ -209,6 +209,14 @@ try {
     "two pours from one glass were not taken in turn");
   console.log("Fluid rendering: a second pour from the same glass waits for the first");
 
+  // A reading appears by the glass without moving it.
+  const standing = `JSON.stringify([...document.querySelectorAll('.vessel .glassbtn > svg')].map((svg) => Math.round(svg.getBoundingClientRect().y)))`;
+  const before = await page.evaluate(standing);
+  await command("measure v1 balance");
+  await requirePage(`document.querySelector('.instrument-readout')`, "no reading appeared");
+  assert.equal(await page.evaluate(standing), before, "a measurement moved the glass");
+  console.log("Fluid rendering: a measurement leaves the glass where it stands");
+
   // Asked for less motion, the bench goes straight to the engine's answer.
   await page.cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }, page.sessionId);
   await page.goto(`${origin}/app/`);

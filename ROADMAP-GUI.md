@@ -4820,7 +4820,7 @@ Eighteen of the shipped lessons, played on the bench with the live engine.
   delivered.
 - [x] **GUI-139d — nothing on top of anything.** A lone, large vessel stands
   clear of the add button; the settling readout and the metal-in-oxide plate
-  fit their own glass.
+  fit their own glass, and a measurement no longer lifts the glass it reads.
 
 Open: frame rate on a real iPad.
 

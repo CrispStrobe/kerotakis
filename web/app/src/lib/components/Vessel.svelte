@@ -859,6 +859,7 @@
 <figure
   class="vessel"
   class:selected
+  class:roomy
   class:drop-ready={dropReady}
   class:transfer-target={transferTarget}
   class:workstation-target={linkedTool !== null}
@@ -4885,6 +4886,7 @@
     }
   }
   .caption {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     gap: 0.3rem;
@@ -4991,12 +4993,19 @@
      and 15px of value are the floor VesselInstrumentReadout.test.ts holds
      this to. */
   .instrument-readout {
-    width: 100%;
+    /* Out of the flow: the vessel is centred on its spot, and a reading that
+       took up room lifted the glass it had just measured. */
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + .3rem);
+    left: 50%;
+    translate: -50% 0;
+    width: max-content;
     /* Bounded and wrappable: the vessel is absolutely placed on the stage,
        so a badge wider than the glass is free to be — but "1.280,0 µS/cm"
        should wrap inside the chip rather than stretch the figure past its
        neighbours. */
-    max-width: 9rem;
+    max-width: 7.6rem;
     flex-wrap: wrap;
     display: flex;
     align-items: center;
@@ -5010,6 +5019,9 @@
     white-space: nowrap;
     animation: readout-in 200ms ease-out;
   }
+  /* A lone vessel is large and reaches the edge of the bench: there is no room
+     below its name, and there is beside it. */
+  .roomy .instrument-readout { top: 50%; left: calc(100% + .5rem); translate: 0 -50%; }
   .readout-glyph { font-size: 24px; line-height: 1; }
   .readout-value { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .readout-unit { color: var(--dim); font-size: 11px; font-weight: 700; }
