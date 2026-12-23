@@ -869,13 +869,14 @@ pub enum DidNotIgniteReason {
     /// case `Event::BelowAutoignition` states in full. `gap_k` says by
     /// how much.
     BelowAutoignition,
-    /// The fuel is mixed with water, and at this temperature its vapour is
-    /// below its lower flammability limit: the liquid is under its flash
-    /// point. `gap_k` says how much warmer it would have to be, and is
-    /// absent when no temperature below the boil would do.
+    /// A liquid fuel whose vapour, at this temperature, is too thin to
+    /// light (`flash_point`). `gap_k` says how far below its flash point.
+    BelowFlashPoint,
+    /// The same of a fuel mixed with water, which is why its vapour is thin.
+    /// `gap_k` is absent when no temperature below the boil would do.
     VapourTooThin,
-    /// The only thing here that oxidises is a metal whose oxide skin gives
-    /// far too little heat to keep it alight (copper, silver).
+    /// The only thing here that oxidises is a metal whose oxide gives far
+    /// too little heat to keep it alight in air (`combustion::metal_flame_k`).
     SurfaceOnly,
     /// A chemistry solver examined the vessel and found no reaction, and
     /// none of the three readings above explains it. The default,
@@ -1703,6 +1704,15 @@ pub enum Event {
         vessel: VesselId,
         hydrate: SpeciesId,
         anhydrous: SpeciesId,
+        formula_units: Moles,
+        water: Moles,
+        at: Kelvin,
+    },
+    /// A hydrate warmed past its limit left a drier crystal and liquid water.
+    MeltedInOwnWater {
+        vessel: VesselId,
+        hydrate: SpeciesId,
+        remaining: SpeciesId,
         formula_units: Moles,
         water: Moles,
         at: Kelvin,

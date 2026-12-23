@@ -18,7 +18,7 @@ not a measured zero coefficient. Partition rows and their sources are in
 `docs/separation-coverage-20261109.md` (I2: K = 85; aqueous solubility Hartley & Campbell,
 J. Chem. Soc. Trans. 93 (1908) 741-745, doi:10.1039/CT9089300741).
 
-Counts: ion-stays-aqueous 53, neutral-refused 209, partitions 9.
+Counts: ion-stays-aqueous 55, neutral-refused 209, partitions 9.
 
 | class | species | basis |
 |---|---|---|
@@ -73,6 +73,8 @@ Counts: ion-stays-aqueous 53, neutral-refused 209, partitions 9.
 | ion-stays-aqueous | SCN- | — |
 | ion-stays-aqueous | SO3-2 | — |
 | ion-stays-aqueous | SO4-2 | — |
+| ion-stays-aqueous | Sn+2 | — |
+| ion-stays-aqueous | Sn+4 | — |
 | ion-stays-aqueous | Sr+2 | — |
 | ion-stays-aqueous | Zn+2 | — |
 | neutral-refused | (NH4)2CO3 | — |

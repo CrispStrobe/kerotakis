@@ -25,7 +25,7 @@ Li2O	lithium oxide	Lithiumoxid	oxyde de lithium	Li2O	s	2.01	S	54.1	-597.94	1711	
 NaF	sodium fluoride	Natriumfluorid	fluorure de sodium	NaF	s	2.78	S	46.86	-573.65	1269			bright yellow	white	4.13	
 NaI	sodium iodide	Natriumiodid	iodure de sodium	NaI	s	3.67	S	52.09	-287.78	934			bright yellow	white	184	
 NaH2PO4	sodium dihydrogen phosphate	Natriumdihydrogenphosphat	dihydrogénophosphate de sodium	NaH2PO4	s	2.36	S						bright yellow	white	85	
-Na2HPO4	disodium hydrogen phosphate	Dinatriumhydrogenphosphat	hydrogénophosphate de disodium	Na2HPO4	s	1.7	S						bright yellow	white	7.7	
+Na2HPO4	disodium hydrogen phosphate	Dinatriumhydrogenphosphat	hydrogénophosphate de disodium	Na2HPO4	s	1.7	S		-1748.1@nbs-1982				bright yellow	white	7.7	
 Na2HPO4·12H2O	disodium hydrogen phosphate dodecahydrate	Dinatriumhydrogenphosphat-Dodecahydrat	hydrogénophosphate de disodium dodécahydraté	Na2HPO4·12H2O	s	1.52	S		-5297.8@nbs-1982				bright yellow	colourless to white crystals	7.7	
 Na3PO4·12H2O	trisodium phosphate dodecahydrate	Trinatriumphosphat-Dodecahydrat	phosphate trisodique dodécahydraté	Na3PO4·12H2O	s	1.62	S						bright yellow	colourless to white crystals	11@seidell-1919	
 Na4P2O7	sodium pyrophosphate	Natriumdiphosphat	pyrophosphate de sodium	Na4P2O7	s	2.53	S						bright yellow	white	6.23@seidell-1919	
@@ -40,7 +40,8 @@ Na2S2O8	sodium persulfate	Natriumperoxodisulfat	persulfate de sodium	Na2S2O8	s	2
 Na2S2O3·5H2O	sodium thiosulfate pentahydrate	Natriumthiosulfat-Pentahydrat	thiosulfate de sodium pentahydraté	Na2S2O3·5H2O	s	1.69	S		-2607.93@nbs-1982	321			bright yellow	colourless to white crystals	70.07@seidell-1919	
 Na2S·9H2O	sodium sulfide nonahydrate	Natriumsulfid-Nonahydrat	sulfure de sodium nonahydraté	Na2S·9H2O	s	1.43	S		-3074.0@nbs-1982				bright yellow	colourless to white crystals	18.1@seidell-1919	
 Na2B4O7·10H2O	borax	Borax	borax	Na2B4O7·10H2O	s	1.73	S		-6288.6@nbs-1982				bright yellow	white crystals	2.8@seidell-1919	
-Na2CO3·10H2O	sodium carbonate decahydrate	Natriumcarbonat-Decahydrat	carbonate de sodium décahydraté	Na2CO3·10H2O	s	1.46	S			305.17			bright yellow	colourless to white crystals		Natron
+Na2CO3·H2O	sodium carbonate monohydrate	Natriumcarbonat-Monohydrat	carbonate de sodium monohydraté	Na2CO3·H2O	s	2.25	S		-1431.26@nbs-1982			373.15	bright yellow	colourless to white crystals		Thermonatrite
+Na2CO3·10H2O	sodium carbonate decahydrate	Natriumcarbonat-Decahydrat	carbonate de sodium décahydraté	Na2CO3·10H2O	s	1.46	S		-4081.32@nbs-1982	305.17			bright yellow	colourless to white crystals		Natron
 Na2SO4·10H2O	sodium sulfate decahydrate (Glauber's salt)	Natriumsulfat-Decahydrat (Glaubersalz)	sulfate de sodium décahydraté (sel de Glauber)	Na2SO4·10H2O	s	1.46	S		-4327.26@nbs-1982	305			bright yellow	colourless to white crystals	19.4@seidell-1919	Mirabilite
 NaCH3COO·3H2O	sodium acetate trihydrate	Natriumacetat-Trihydrat	acétate de sodium trihydraté	NaCH3COO·3H2O	s	1.45	S		-1603.3@nbs-1982	331			bright yellow	colourless to white crystals	46.5@seidell-1919	
 Na3C6H5O7·2H2O	trisodium citrate dihydrate	Trinatriumcitrat-Dihydrat	citrate trisodique dihydraté	Na3C6H5O7·2H2O	s	1.76	S						bright yellow	white		
@@ -54,17 +55,17 @@ KH2PO4	potassium dihydrogen phosphate	Kaliumdihydrogenphosphat	dihydrogénophosp
 K2HPO4	dipotassium hydrogen phosphate	Dikaliumhydrogenphosphat	hydrogénophosphate de dipotassium	K2HPO4	s	2.44	S						lilac	white	160	
 K3PO4	potassium phosphate	Kaliumphosphat	phosphate de potassium	K3PO4	s	2.56	S			1653			lilac	white		
 KHP	potassium hydrogen phthalate	Kaliumhydrogenphthalat	hydrogénophtalate de potassium	KC8H5O4	s	1.64	S						lilac	white	8.0	
-K2C2O4·H2O	potassium oxalate monohydrate	Kaliumoxalat-Monohydrat	oxalate de potassium monohydraté	K2C2O4·H2O	s	2.13	S						lilac	white		
+K2C2O4·H2O	potassium oxalate monohydrate	Kaliumoxalat-Monohydrat	oxalate de potassium monohydraté	K2C2O4·H2O	s	2.13	S		-1644.7@nbs-1982				lilac	white		
 K2MnO4	potassium manganate	Kaliummanganat	manganate de potassium	K2MnO4	s	2.77	E:isostructural molar volume of K2CrO4 (2.73 g/mL, CRC) scaled by molar mass					463	lilac	dark green-black crystals		
 K2S2O8	potassium persulfate	Kaliumperoxodisulfat	persulfate de potassium	K2S2O8	s	2.48	S					373	lilac	white	5.2	
 KAl(SO4)2·12H2O	potassium alum	Kaliumalaun	alun de potassium	KAl(SO4)2·12H2O	s	1.725	S			366			lilac	colourless to white crystals	5.9@seidell-1919	AlumK
 KCr(SO4)2·12H2O	chrome alum	Chromalaun	alun de chrome	KCr(SO4)2·12H2O	s	1.83	S			362			lilac	dark purple crystals	12.51@seidell-1919	
 KNaC4H4O6·4H2O	potassium sodium tartrate (Rochelle salt)	Kaliumnatriumtartrat (Seignettesalz)	tartrate double de sodium et potassium (sel de Seignette)	KNaC4H4O6·4H2O	s	1.79	S			348			lilac	colourless to white crystals		
 NH4Br	ammonium bromide	Ammoniumbromid	bromure d'ammonium	NH4Br	s	2.43	S	96.0	-270.83			725		white	78.3	
-NH4HCO3	ammonium hydrogen carbonate	Ammoniumhydrogencarbonat	hydrogénocarbonate d'ammonium	NH4HCO3	s	1.58	S		-849.4			315		white	24.8	
+NH4HCO3	ammonium hydrogen carbonate	Ammoniumhydrogencarbonat	hydrogénocarbonate d'ammonium	NH4HCO3	s	1.58	S		-849.4			315		white	21.0@seidell-1919	Teschemacherite
 NH4H2PO4	ammonium dihydrogen phosphate	Ammoniumdihydrogenphosphat	dihydrogénophosphate d'ammonium	NH4H2PO4	s	1.8	S	142.3	-1445.07	463				white	40.4	
 (NH4)2HPO4	diammonium hydrogen phosphate	Diammoniumhydrogenphosphat	hydrogénophosphate de diammonium	(NH4)2HPO4	s	1.62	S					428		white	69	
-(NH4)2C2O4·H2O	ammonium oxalate monohydrate	Ammoniumoxalat-Monohydrat	oxalate d'ammonium monohydraté	(NH4)2C2O4·H2O	s	1.5	S							white	4.4	
+(NH4)2C2O4·H2O	ammonium oxalate monohydrate	Ammoniumoxalat-Monohydrat	oxalate d'ammonium monohydraté	(NH4)2C2O4·H2O	s	1.5	S		-1425.5@nbs-1982					white	4.4	
 (NH4)2Fe(SO4)2·6H2O	ammonium iron(II) sulfate hexahydrate (Mohr's salt)	Ammoniumeisen(II)-sulfat-Hexahydrat (Mohrsches Salz)	sulfate de fer(II) et d'ammonium hexahydraté (sel de Mohr)	(NH4)2Fe(SO4)2·6H2O	s	1.86	S							pale green	26.9	
 NH4Fe(SO4)2·12H2O	ammonium iron(III) sulfate dodecahydrate	Ammoniumeisen(III)-sulfat-Dodecahydrat	sulfate de fer(III) et d'ammonium dodécahydraté	NH4Fe(SO4)2·12H2O	s	1.71	S							pale violet	44.15@seidell-1919	
 NH4SCN	ammonium thiocyanate	Ammoniumthiocyanat	thiocyanate d'ammonium	NH4SCN	s	1.3	S			422				colourless to white crystals	128	
@@ -76,8 +77,8 @@ Mg(NO3)2	magnesium nitrate	Magnesiumnitrat	nitrate de magnésium	Mg(NO3)2	s	2.3	
 CaF2	calcium fluoride	Calciumfluorid	fluorure de calcium	CaF2	s	3.18	S	67.03	-1219.6	1691			brick red	white	0.0016	Fluorite
 Ca(NO3)2	calcium nitrate	Calciumnitrat	nitrate de calcium	Ca(NO3)2	s	2.5	S	149.37	-938.39	834			brick red	white	121	
 Ca(NO3)2·4H2O	calcium nitrate tetrahydrate	Calciumnitrat-Tetrahydrat	nitrate de calcium tétrahydraté	Ca(NO3)2·4H2O	s	1.82	S		-2132.33@nbs-1982	316			brick red	colourless to white crystals	129.3@seidell-1919	
-CaC2O4·H2O	calcium oxalate monohydrate	Calciumoxalat-Monohydrat	oxalate de calcium monohydraté	CaC2O4·H2O	s	2.12	S						brick red	white	0.00067	Whewellite
-CaSO3	calcium sulfite	Calciumsulfit	sulfite de calcium	CaSO3	s	2.5	S						brick red	white	0.0043	Calcium_sulfite
+CaC2O4·H2O	calcium oxalate monohydrate	Calciumoxalat-Monohydrat	oxalate de calcium monohydraté	CaC2O4·H2O	s	2.12	S		-1674.86@nbs-1982				brick red	white	0.00067	Whewellite
+CaSO3	calcium sulfite	Calciumsulfit	sulfite de calcium	CaSO3	s	2.5	S						brick red	white	0.0043	Calcium_sulfite_anhydrous
 CaSO4	calcium sulfate (anhydrite)	Calciumsulfat (Anhydrit)	sulfate de calcium (anhydrite)	CaSO4	s	2.96	S	99.66	-1434.11	1733			brick red	white	0.205	Anhydrite
 CaC2	calcium carbide	Calciumcarbid	carbure de calcium	CaC2	s	2.22	S	62.72	-59.8	2433			brick red	grey		
 SrCl2	strontium chloride	Strontiumchlorid	chlorure de strontium	SrCl2	s	3.05	S	75.6	-828.9	1147			crimson red	white	53.8	
@@ -104,6 +105,12 @@ Cu(CH3COO)2·H2O	copper(II) acetate monohydrate	Kupfer(II)-acetat-Monohydrat	ac�
 CuI	copper(I) iodide	Kupfer(I)-iodid	iodure de cuivre(I)	CuI	s	5.67	S	54.06	-67.8	879			blue-green	white		CuI
 FeCl2	iron(II) chloride	Eisen(II)-chlorid	chlorure de fer(II)	FeCl2	s	3.16	S	76.65	-341.79	950				pale green	68.5	
 FeCl2·4H2O	iron(II) chloride tetrahydrate	Eisen(II)-chlorid-Tetrahydrat	chlorure de fer(II) tétrahydraté	FeCl2·4H2O	s	1.93	S		-1549.3@nbs-1982					pale green	66.2@seidell-1919	
+FeC2O4·2H2O	iron(II) oxalate dihydrate	Eisen(II)-oxalat-Dihydrat	oxalate de fer(II) dihydraté	FeC2O4·2H2O	s	2.28	W		-1482.4@nbs-1982					yellow		Humboldtine
+CuC2O4	copper(II) oxalate	Kupfer(II)-oxalat	oxalate de cuivre(II)	CuC2O4	s	4.0	E:molar volume of manganese(II) oxalate dihydrate less 18 mL per water							pale blue		Copper_oxalate
+ZnC2O4·2H2O	zinc oxalate dihydrate	Zinkoxalat-Dihydrat	oxalate de zinc dihydraté	ZnC2O4·2H2O	s	2.6	E:molar volume of manganese(II) oxalate dihydrate		-1564.8@nbs-1982					white		Zinc_oxalate
+MnC2O4·2H2O	manganese(II) oxalate dihydrate	Mangan(II)-oxalat-Dihydrat	oxalate de manganèse(II) dihydraté	MnC2O4·2H2O	s	2.43	W		-1628.4@nbs-1982					pale pink		Manganese_oxalate
+PbC2O4	lead(II) oxalate	Blei(II)-oxalat	oxalate de plomb(II)	PbC2O4	s	5.28	W		-851.4@nbs-1982					white		Lead_oxalate
+Ag2C2O4	silver oxalate	Silberoxalat	oxalate d'argent	Ag2C2O4	s	5.03	W		-673.2@nbs-1982					white		Silver_oxalate
 FeCl3·6H2O	iron(III) chloride hexahydrate	Eisen(III)-chlorid-Hexahydrat	chlorure de fer(III) hexahydraté	FeCl3·6H2O	s	1.82	S		-2223.8@nbs-1982	310				yellow-brown powder	91.85@seidell-1919	
 FeSO4·7H2O	iron(II) sulfate heptahydrate	Eisen(II)-sulfat-Heptahydrat	sulfate de fer(II) heptahydraté	FeSO4·7H2O	s	1.895	S		-3014.57@nbs-1982					pale green	26.56@seidell-1919	Melanterite
 Fe(NO3)3·9H2O	iron(III) nitrate nonahydrate	Eisen(III)-nitrat-Nonahydrat	nitrate de fer(III) nonahydraté	Fe(NO3)3·9H2O	s	1.68	S		-3285.3@nbs-1982	320				very pale pink		
@@ -125,6 +132,7 @@ MnCl2	manganese(II) chloride	Mangan(II)-chlorid	chlorure de manganèse(II)	MnCl2
 MnCl2·4H2O	manganese(II) chloride tetrahydrate	Mangan(II)-chlorid-Tetrahydrat	chlorure de manganèse(II) tétrahydraté	MnCl2·4H2O	s	2.01	S		-1687.4@nbs-1982	331				pink	73.9@seidell-1919	MnCl2:4H2O
 MnO	manganese(II) oxide	Mangan(II)-oxid	oxyde de manganèse(II)	MnO	s	5.37	S	45.44	-385.22	2115				green		
 Mn(OH)2	manganese(II) hydroxide	Mangan(II)-hydroxid	hydroxyde de manganèse(II)	Mn(OH)2	s	3.26	S		-695.4					white		Pyrochroite
+CaMg(CO3)2	dolomite	Dolomit	dolomite	CaMg(CO3)2	s	2.86	S	157.53	-2326.3@nbs-1982				brick red	white		Dolomite(d),Dolomite,Dolomite(ordered),Dolomite(disordered)
 MnCO3	manganese(II) carbonate	Mangan(II)-carbonat	carbonate de manganèse(II)	MnCO3	s	3.7	S	81.5	-894.1					very pale pink		Rhodochrosite
 Cr2O3	chromium(III) oxide	Chrom(III)-oxid	oxyde de chrome(III)	Cr2O3	s	5.22	S	118.74	-1139.7	2708				green		Cr2O3
 CrCl3·6H2O	chromium(III) chloride hexahydrate	Chrom(III)-chlorid-Hexahydrat	chlorure de chrome(III) hexahydraté	CrCl3·6H2O	s	1.76	S			356				dark green-black crystals		
@@ -134,13 +142,14 @@ PbCl2	lead(II) chloride	Blei(II)-chlorid	chlorure de plomb(II)	PbCl2	s	5.85	S		-
 Pb(CH3COO)2·3H2O	lead(II) acetate trihydrate	Blei(II)-acetat-Trihydrat	acétate de plomb(II) trihydraté	Pb(CH3COO)2·3H2O	s	2.55	S			348				white	55.04@seidell-1919	
 Ag2SO4	silver sulfate	Silbersulfat	sulfate d'argent	Ag2SO4	s	5.45	S	131.38	-715.88	933				white	0.83	declined: displacement (core::displacement) reads only dissolved Ag+, so silver held as solid Ag2SO4 would drop out of the activity series order; pose after displacement can redissolve a sparingly soluble oxidant salt
 SnCl2	tin(II) chloride	Zinn(II)-chlorid	chlorure d'étain(II)	SnCl2	s	3.95	S		-325.1	520				white		SnCl2
-SnCl2·2H2O	tin(II) chloride dihydrate	Zinn(II)-chlorid-Dihydrat	chlorure d'étain(II) dihydraté	SnCl2·2H2O	s	2.71	S			311				white		
+SnCl2·2H2O	tin(II) chloride dihydrate	Zinn(II)-chlorid-Dihydrat	chlorure d'étain(II) dihydraté	SnCl2·2H2O	s	2.71	S		-921.3@nbs-1982	311				white		
+Sn	tin	Zinn	étain	Sn	s	7.287	S	26.99	0	505.08	2875			silvery white		declined: the metals of the activity series react by displacement (core::displacement), not by an equilibrium with the element
 SnO2	tin(IV) oxide	Zinn(IV)-oxid	oxyde d'étain(IV)	SnO2	s	6.95	S	52.59	-580.7	1903				white		SnO2
 TiO2	titanium dioxide (rutile)	Titandioxid (Rutil)	dioxyde de titane (rutile)	TiO2	s	4.23	S	55.02	-944.0	2116				white		
 B2O3	boron trioxide	Bortrioxid	trioxyde de bore	B2O3	s	2.46	S	62.93	-1272.77	723				white		
 Bi(NO3)3·5H2O	bismuth(III) nitrate pentahydrate	Bismut(III)-nitrat-Pentahydrat	nitrate de bismuth(III) pentahydraté	Bi(NO3)3·5H2O	s	2.83	S							white		
 Bi2O3	bismuth(III) oxide	Bismut(III)-oxid	oxyde de bismuth(III)	Bi2O3	s	8.9	S	113.51	-573.88	1090				pale yellow		
-oxalic_acid_dihydrate	oxalic acid dihydrate	Oxalsäure-Dihydrat	acide oxalique dihydraté	H2C2O4·2H2O	s	1.65	S			375				white	9.52@seidell-1919	
+oxalic_acid_dihydrate	oxalic acid dihydrate	Oxalsäure-Dihydrat	acide oxalique dihydraté	H2C2O4·2H2O	s	1.65	S			375				white	9.52@seidell-1919	Oxalic_acid_dihydrate
 benzoic_acid	benzoic acid	Benzoesäure	acide benzoïque	C7H6O2	s	1.27	S	146.8	-385.2	395.5	522.3			white	0.29	
 salicylic_acid	salicylic acid	Salicylsäure	acide salicylique	C7H6O3	s	1.44	S		-589.9	432				white	0.2	
 sulfamic_acid	sulfamic acid	Amidosulfonsäure	acide sulfamique	H3NSO3	s	2.15	S					478		white	14.7	
@@ -167,6 +176,7 @@ butyl_acetate	butyl acetate	Butylacetat	acétate de butyle	C6H12O2	l	0.88	S	225.
 pentyl_acetate	pentyl acetate	Pentylacetat	acétate de pentyle	C7H14O2	l	0.876	S	261.0		202	422			colourless		
 ethyl_formate	ethyl formate	Ethylformiat	formiate d'éthyle	C3H6O2	l	0.917	S	149.3	-371	193.8	327.4			colourless		
 methyl_salicylate	methyl salicylate	Methylsalicylat	salicylate de méthyle	C8H8O3	l	1.17	S	249.0		264	495			colourless		
+formic_acid	formic acid	Ameisensäure	acide formique	HCOOH	l	1.22	S	99.04	-424.72	281.5	374			colourless		
 propanoic_acid	propanoic acid	Propansäure	acide propanoïque	C3H6O2	l	0.99	S	152.8	-510.7	252	414			colourless		
 butanoic_acid	butanoic acid	Butansäure	acide butanoïque	C4H8O2	l	0.958	S	178.6	-533.8	268	437			colourless		
 acetic_anhydride	acetic anhydride	Essigsäureanhydrid	anhydride acétique	C4H6O3	l	1.08	S	168.2	-624.4	200	412.7			colourless		
@@ -196,3 +206,35 @@ styrene	styrene	Styrol	styrène	C8H8	l	0.906	S	182.0	103.4	242.5	418.3			colourl
 methyl_methacrylate	methyl methacrylate	Methylmethacrylat	méthacrylate de méthyle	C5H8O2	l	0.94	S	191.2		225	373.5			colourless		
 ethyl_propanoate	ethyl propanoate	Ethylpropanoat	propanoate d'éthyle	C5H10O2	l	0.888	S	195.1E		200	372			colourless		
 isoamyl_acetate	isoamyl acetate	Isoamylacetat	acétate d'isoamyle	C7H14O2	l	0.876	S	252.8E		195	415			colourless		
+Ag2S	silver sulfide	Silbersulfid	sulfure d'argent	Ag2S	s	7.234	W		-32.59@nbs-1982					black		Acanthite
+CoCO3	cobalt(II) carbonate	Cobalt(II)-carbonat	carbonate de cobalt(II)	CoCO3	s	4.13	W		-713.0@nbs-1982					pink		CoCO3
+Co(OH)2	cobalt(II) hydroxide	Cobalt(II)-hydroxid	hydroxyde de cobalt(II)	Co(OH)2	s	3.597	W		-539.7@nbs-1982					pink		Co(OH)2
+Cr(OH)3	chromium(III) hydroxide	Chrom(III)-hydroxid	hydroxyde de chrome(III)	Cr(OH)3	s	3.11	W		-1064.0@nbs-1982					grey-green		Cr(OH)3(am),Cr(OH)3
+Cu3(PO4)2·3H2O	copper(II) phosphate trihydrate	Kupfer(II)-phosphat-Trihydrat	phosphate de cuivre(II) trihydraté	Cu3(PO4)2·3H2O	s	2.90	E:molar volume of cobalt(II) phosphate plus 18 mL per water							blue		Cu3(PO4)2:3H2O
+CuBr	copper(I) bromide	Kupfer(I)-bromid	bromure de cuivre(I)	CuBr	s	4.98	W		-104.6@nbs-1982					white		CuBr
+FeCO3	iron(II) carbonate	Eisen(II)-carbonat	carbonate de fer(II)	FeCO3	s	3.9	W		-740.57@nbs-1982					white		FeCO3(fresh),Siderite(d)(3),Siderite
+Fe3(PO4)2·8H2O	iron(II) phosphate octahydrate	Eisen(II)-phosphat-Octahydrat	phosphate de fer(II) octahydraté	Fe3(PO4)2·8H2O	s	2.68	W							pale blue		Vivianite
+FePO4·2H2O	iron(III) phosphate dihydrate	Eisen(III)-phosphat-Dihydrat	phosphate de fer(III) dihydraté	FePO4·2H2O	s	2.87	W		-1888.2@nbs-1982					yellowish white		Strengite
+MnS	manganese(II) sulfide	Mangan(II)-sulfid	sulfure de manganèse(II)	MnS	s	3.99	W		-213.8@nbs-1982					pink		MnS(pnk),MnS(grn),MnS(Green)
+NiCO3	nickel(II) carbonate	Nickel(II)-carbonat	carbonate de nickel(II)	NiCO3	s	4.39	W							light green		NiCO3
+NiS	nickel(II) sulfide	Nickel(II)-sulfid	sulfure de nickel(II)	NiS	s	5.87	W		-77.4@nbs-1982					black		NiS(alpha),Millerite
+CoS	cobalt(II) sulfide	Cobalt(II)-sulfid	sulfure de cobalt(II)	CoS	s	5.45	W		-82.8@nbs-1982					black		CoS(alpha)
+PbBr2	lead(II) bromide	Blei(II)-bromid	bromure de plomb(II)	PbBr2	s	6.66	W		-278.7@nbs-1982					white		PbBr2
+PbF2	lead(II) fluoride	Blei(II)-fluorid	fluorure de plomb(II)	PbF2	s	8.445	W		-664.0@nbs-1982					white		PbF2
+SrF2	strontium fluoride	Strontiumfluorid	fluorure de strontium	SrF2	s	4.24	W		-1216.3@nbs-1982					white		SrF2
+BaF2	barium fluoride	Bariumfluorid	fluorure de baryum	BaF2	s	4.893	W		-1207.1@nbs-1982					white		BaF2
+MgF2	magnesium fluoride	Magnesiumfluorid	fluorure de magnésium	MgF2	s	3.148	W		-1123.4@nbs-1982					white		MgF2
+BaHPO4	barium hydrogen phosphate	Bariumhydrogenphosphat	hydrogénophosphate de baryum	BaHPO4	s	4.04	E:molar volume of calcium hydrogen phosphate plus the difference of the fluorides		-1814.6@nbs-1982					white		BaHPO4
+SrHPO4	strontium hydrogen phosphate	Strontiumhydrogenphosphat	hydrogénophosphate de strontium	SrHPO4	s	3.56	E:molar volume of calcium hydrogen phosphate plus the difference of the fluorides		-1821.7@nbs-1982					white		SrHPO4
+SrCrO4	strontium chromate	Strontiumchromat	chromate de strontium	SrCrO4	s	3.895	W							yellow		SrCrO4
+SnS	tin(II) sulfide	Zinn(II)-sulfid	sulfure d'étain(II)	SnS	s	5.22	W		-100.0@nbs-1982					dark brown		SnS
+SnS2	tin(IV) sulfide	Zinn(IV)-sulfid	sulfure d'étain(IV)	SnS2	s	4.5	W							golden yellow		SnS2
+Sn(OH)2	tin(II) hydroxide	Zinn(II)-hydroxid	hydroxyde d'étain(II)	Sn(OH)2	s	4.69	E:molar volume of lead(II) hydroxide		-561.1@nbs-1982					white		Sn(OH)2
+Zn3(PO4)2·4H2O	zinc phosphate tetrahydrate	Zinkphosphat-Tetrahydrat	phosphate de zinc tétrahydraté	Zn3(PO4)2·4H2O	s	2.72	E:molar volume of the anhydrous salt plus 18 mL per water							white		Zn3(PO4)2:4w,Zn3(PO4)2:4H2O
+Pb3(PO4)2	lead(II) phosphate	Blei(II)-phosphat	phosphate de plomb(II)	Pb3(PO4)2	s	6.9	W							white		Pb3(PO4)2
+Ni3(PO4)2	nickel(II) phosphate	Nickel(II)-phosphat	phosphate de nickel(II)	Ni3(PO4)2	s	4.38	W							green		Ni3(PO4)2
+Co3(PO4)2	cobalt(II) phosphate	Cobalt(II)-phosphat	phosphate de cobalt(II)	Co3(PO4)2	s	3.81	W							violet		Co3(PO4)2
+Mn3(PO4)2	manganese(II) phosphate	Mangan(II)-phosphat	phosphate de manganèse(II)	Mn3(PO4)2	s	3.68	E:molar volume of cobalt(II) phosphate		-3116.7@nbs-1982					pale pink		Mn3(PO4)2
+Mg3(PO4)2	magnesium phosphate	Magnesiumphosphat	phosphate de magnésium	Mg3(PO4)2	s	2.73	E:molar volume of cobalt(II) phosphate		-3780.7@nbs-1982					white		Mg3(PO4)2
+CaSO3·0.5H2O	calcium sulfite hemihydrate	Calciumsulfit-Hemihydrat	sulfite de calcium hémihydraté	CaSO3·0.5H2O	s	2.71	E:molar volume of gypsum less 18 mL per water		-1311.7@nbs-1982					white		Calcium_sulfite
+Ag2SO3	silver sulfite	Silbersulfit	sulfite d'argent	Ag2SO3	s	5.17	E:molar volume of silver sulfate		-490.8@nbs-1982					white		Silver_sulfite

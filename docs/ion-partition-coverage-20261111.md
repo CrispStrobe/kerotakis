@@ -15,7 +15,7 @@ ion hydration, hundreds of kJ/mol, not repaid in an alkane).
 
 Hydrocarbon solvents in the registry: dodecane, hexadecane, hexane.
 
-Ion classes: monatomic anion 5, monatomic cation 21, polyatomic inorganic ion 25, small organic ion 3.
+Ion classes: monatomic anion 5, monatomic cation 23, polyatomic inorganic ion 25, small organic ion 3.
 
 | ion | formula | class | against a hydrocarbon |
 |---|---|---|---|
@@ -70,6 +70,8 @@ Ion classes: monatomic anion 5, monatomic cation 21, polyatomic inorganic ion 25
 | SCN- | SCN- | polyatomic inorganic ion | retained in water |
 | SO3-2 | SO3-2 | polyatomic inorganic ion | retained in water |
 | SO4-2 | SO4-2 | polyatomic inorganic ion | retained in water |
+| Sn+2 | Sn+2 | monatomic cation | retained in water |
+| Sn+4 | Sn+4 | monatomic cation | retained in water |
 | Sr+2 | Sr+2 | monatomic cation | retained in water |
 | Zn+2 | Zn+2 | monatomic cation | retained in water |
 | lactate | C3H5O3- | small organic ion | retained in water |

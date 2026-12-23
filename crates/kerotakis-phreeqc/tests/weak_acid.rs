@@ -143,10 +143,12 @@ fn identical_states_hit_the_cache() {
     // one extra pose per equilibration, one of them free.
     let posed_per_run = eq.engine_calls() + eq.cache_hits();
     let hits_after_first = eq.cache_hits();
+    // Two since the acid's own heat of ionisation is charged: the thermal
+    // fixed point of that addition closes on a temperature already posed.
     assert_eq!(
-        hits_after_first, 1,
+        hits_after_first, 2,
         "the first run should reach the engine for every solve it poses \
-         except the one canonical re-pose that repeats an earlier question"
+         except the two that repeat an earlier question"
     );
     let calls_after_first = eq.engine_calls();
     let second = run(&mut eq);

@@ -137,6 +137,9 @@ pub fn handling_hazards(species_key: &str) -> &'static [HandlingHazard] {
         // IARC Monographs vol. 100F (2012): formaldehyde is carcinogenic to
         // humans (Group 1). ICSC 0275: toxic by inhalation.
         "formaldehyde" => &[Toxic, Carcinogen],
+        // ICSC 0485: corrosive to the eyes, the skin and the respiratory
+        // tract. It is a weak acid all the same, so it is in no acid group.
+        "formic_acid" => &[Corrosive],
         _ => &[],
     }
 }
@@ -376,7 +379,9 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // deliberately NOT `AcidStrong`: pKa1 1.25 is a moderately strong
         // acid, not a dissociating one, and AcidStrong's mixture rules
         // describe the latter.
-        "H2C2O4" => &[ReducingAgent, ToxicSoluble],
+        "H2C2O4" | "oxalic_acid_dihydrate" | "Na2C2O4" | "K2C2O4·H2O" | "(NH4)2C2O4·H2O" => {
+            &[ReducingAgent, ToxicSoluble]
+        }
 
         // ── active metals (above H in activity series) ────────────
         "Al" => &[ActiveMetal],
@@ -623,6 +628,8 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         | "CuCl2"
         | "Na3PO4"
         | "Al+3"
+        | "Sn+2"
+        | "Sn+4"
         // Missing-species lane (2026-11-24): magnesium chloride and its
         // hexahydrate read as CaCl2 does; magnetite is an insoluble oxide;
         // urea is a neutral molecular solute.
@@ -879,8 +886,18 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // to pour over your hand.
         | "liquid_nitrogen" => &[],
 
+        // The bulk shelf has no rows of its own. What strong acid does to a
+        // carbonate follows from the formula.
+        _ if is_solid_carbonate(species_key) => &[Carbonate],
         _ => &[],
     }
+}
+
+/// A solid salt with a carbonate or hydrogen carbonate ion in its formula.
+fn is_solid_carbonate(species_key: &str) -> bool {
+    kerotakis_core::species::lookup_key(species_key).is_some_and(|data| {
+        data.standard_phase == kerotakis_core::species::Phase::Solid && data.formula.contains("CO3")
+    })
 }
 
 /// Every species key covered by `groups()`. The totality test checks
@@ -922,6 +939,8 @@ pub const COVERED_KEYS: &[&str] = &[
     "Na3PO4",
     "Al2(SO4)3",
     "Al+3",
+    "Sn+2",
+    "Sn+4",
     "Al(OH)3",
     "Ni(OH)2",
     "Ni+2",
@@ -2828,5 +2847,31 @@ mod tests {
             real_world_of(&["KMnO4", "Na2SO3"]).expect("oxidizer-reducer warns");
         assert_eq!(rule, "oxidizer-reducer");
         assert!(real_world.contains("reducing agents"), "{real_world}");
+    }
+
+    #[test]
+    fn every_solid_carbonate_of_the_shelf_fizzes_with_acid() {
+        let shelf = kerotakis_core::species::all_species();
+        let solids = |held: bool| {
+            shelf
+                .iter()
+                .filter(|d| d.standard_phase == kerotakis_core::species::Phase::Solid)
+                // Malachite has its formula written as a sum, its key not.
+                .filter(move |d| (d.formula.contains("CO3") || d.key.contains("CO3")) == held)
+        };
+        let silent: Vec<_> = solids(true)
+            .filter(|d| !groups(d.key).contains(&ReactiveGroup::Carbonate))
+            .map(|d| d.key)
+            .collect();
+        assert!(silent.is_empty(), "{silent:?}");
+        for key in ["CaMg(CO3)2", "K2CO3", "FeCO3"] {
+            assert!(groups(key).contains(&ReactiveGroup::Carbonate), "{key}");
+        }
+        // An oxalate or a formate is no carbonate.
+        let wrong: Vec<_> = solids(false)
+            .filter(|d| groups(d.key).contains(&ReactiveGroup::Carbonate))
+            .map(|d| (d.key, d.formula))
+            .collect();
+        assert!(wrong.is_empty(), "{wrong:?}");
     }
 }

@@ -510,6 +510,19 @@ fn increment_group<K: Ord>(
         .or_default() += 1;
 }
 
+/// Water left standing takes up the room's carbon dioxide and turns slightly
+/// acidic. That happens to every glass and answers no question about what else
+/// is in it.
+fn room_air_in_water(event: &Event) -> bool {
+    /// Water in equilibrium with air has an ionic strength of 2.3e-6 mol/kg.
+    const AIRED_WATER: f64 = 5e-6;
+    match event {
+        Event::GasAbsorbed { species, .. } => species.0 == "CO2",
+        Event::SolutionCharacterized { ionic_strength, .. } => *ionic_strength < AIRED_WATER,
+        _ => false,
+    }
+}
+
 /// Handling and a visual description beside an explicit model limitation
 /// do not become a calculation merely because their event list is nonempty.
 /// Other result events remain eligible for the existing computed fallback.
@@ -529,7 +542,7 @@ fn unsupported_observation(events: &[Event]) -> Option<(Disposition, &'static st
                     | Event::SolutionRouted { .. }
                     | Event::NotYetModeled { .. }
                     | Event::Observed { .. }
-            )
+            ) || room_air_in_water(event)
         })
     {
         return None;
@@ -833,6 +846,15 @@ fn execute_prompt(
             &all_events,
         ));
     }
+    // The solver ran only to give the water its carbon dioxide from the room.
+    if all_events
+        .iter()
+        .any(|event| matches!(event, Event::GasAbsorbed { .. }))
+    {
+        if let Some((observed, reason)) = unsupported_observation(&all_events) {
+            return Ok(result(prompt, observed, reason, routes, &all_events));
+        }
+    }
     let succeeded = |kind| {
         routes.iter().any(|route| {
             route.kind == kind
@@ -883,14 +905,14 @@ fn execute_prompt(
                 provenance,
                 ..
             } if *released > 0.0 && provenance.dataset.starts_with("kerotakis:combustion:")
-        )
-        // "Copper only tarnishes" is read from a cited list of metals
-        // (`combustion::only_tarnishes`). The other refusals to ignite are
-        // not, and stay typed observations below.
-        || matches!(
+        ) || matches!(
+            // A refusal worked out from the same kind of table: the flame
+            // temperature from heats of formation, or the vapour's limit.
             event,
             Event::DidNotIgnite {
-                reason: kerotakis_core::ops::DidNotIgniteReason::SurfaceOnly,
+                reason: kerotakis_core::ops::DidNotIgniteReason::SurfaceOnly
+                    | kerotakis_core::ops::DidNotIgniteReason::BelowFlashPoint
+                    | kerotakis_core::ops::DidNotIgniteReason::VapourTooThin,
                 ..
             }
         )
@@ -1595,11 +1617,11 @@ mod tests {
     }
 
     #[test]
-    fn only_the_sourced_refusal_to_ignite_is_curated() {
+    fn only_the_worked_out_refusal_to_ignite_is_curated() {
         let copper = original_prompt("th-042");
         let result = execute_prompt(&copper, &mut crate::build_stack()).unwrap();
         assert_eq!(result.observed, Disposition::Curated);
-        // Salt does not burn either, but no list says so.
+        // Salt does not burn either, but no table says so.
         let mut salt = copper;
         salt.script[0] = "add v1 NaCl 1g".into();
         let result = execute_prompt(&salt, &mut crate::build_stack()).unwrap();

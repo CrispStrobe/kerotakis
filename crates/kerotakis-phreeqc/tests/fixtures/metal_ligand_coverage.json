@@ -2094,6 +2094,21 @@
   },
   {
     "metal": "Cd",
+    "ligand": "Oxalate",
+    "family": "oxalate",
+    "registry_supplies_metal": false,
+    "route_deciding": true,
+    "complexes": {
+      "minteq.v4": [
+        "Cd(Oxalate)",
+        "Cd(Oxalate)2-2"
+      ]
+    },
+    "decision": "routes to minteq.v4",
+    "source": null
+  },
+  {
+    "metal": "Cd",
     "ligand": "Phthalate",
     "family": "background (Phthalate)",
     "registry_supplies_metal": false,
@@ -2565,6 +2580,21 @@
   },
   {
     "metal": "Co",
+    "ligand": "Oxalate",
+    "family": "oxalate",
+    "registry_supplies_metal": true,
+    "route_deciding": true,
+    "complexes": {
+      "minteq.v4": [
+        "Co(Oxalate)",
+        "Co(Oxalate)2-2"
+      ]
+    },
+    "decision": "routes to minteq.v4",
+    "source": null
+  },
+  {
+    "metal": "Co",
     "ligand": "P",
     "family": "background (P)",
     "registry_supplies_metal": true,
@@ -2911,6 +2941,16 @@
     },
     "decision": "reported; background ligand, not route-deciding",
     "source": null
+  },
+  {
+    "metal": "Cr",
+    "ligand": "Oxalate",
+    "family": "oxalate",
+    "registry_supplies_metal": true,
+    "route_deciding": true,
+    "complexes": {},
+    "decision": "missing on every routed database; refused with a typed reason",
+    "source": "Greenwood and Earnshaw, Chemistry of the Elements, 2nd ed. (1997), ch. 23 (Cr(C2O4)3 3-)"
   },
   {
     "metal": "Cr",
@@ -3306,12 +3346,14 @@
         "Cu(NH3)2+2",
         "Cu(NH3)3+2",
         "Cu(NH3)4+2",
+        "Cu(NH3)5+2",
         "CuNH3+2"
       ],
       "wateq4f": [
         "Cu(NH3)2+2",
         "Cu(NH3)3+2",
         "Cu(NH3)4+2",
+        "Cu(NH3)5+2",
         "CuNH3+2"
       ]
     },
@@ -3388,6 +3430,21 @@
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
+    "source": null
+  },
+  {
+    "metal": "Cu",
+    "ligand": "Oxalate",
+    "family": "oxalate",
+    "registry_supplies_metal": true,
+    "route_deciding": true,
+    "complexes": {
+      "minteq.v4": [
+        "Cu(Oxalate)",
+        "Cu(Oxalate)2-2"
+      ]
+    },
+    "decision": "routes to minteq.v4",
     "source": null
   },
   {
@@ -5066,6 +5123,21 @@
   },
   {
     "metal": "Mn",
+    "ligand": "Oxalate",
+    "family": "oxalate",
+    "registry_supplies_metal": true,
+    "route_deciding": true,
+    "complexes": {
+      "minteq.v4": [
+        "Mn(Oxalate)",
+        "Mn(Oxalate)2-2"
+      ]
+    },
+    "decision": "routes to minteq.v4",
+    "source": null
+  },
+  {
+    "metal": "Mn",
     "ligand": "Phthalate",
     "family": "background (Phthalate)",
     "registry_supplies_metal": true,
@@ -5642,6 +5714,7 @@
     "complexes": {
       "minteq.v4": [
         "Ni(NH3)2+2",
+        "Ni(NH3)6+2",
         "NiNH3+2"
       ]
     },
@@ -6315,7 +6388,7 @@
     "metal": "Sn",
     "ligand": "Acetate",
     "family": "acetate",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
@@ -6331,7 +6404,7 @@
     "metal": "Sn",
     "ligand": "Br",
     "family": "background (Br)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -6347,7 +6420,7 @@
     "metal": "Sn",
     "ligand": "Cl",
     "family": "background (Cl)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -6363,7 +6436,7 @@
     "metal": "Sn",
     "ligand": "Edta",
     "family": "EDTA",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
@@ -6379,14 +6452,13 @@
     "metal": "Sn",
     "ligand": "F",
     "family": "background (F)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
         "SnF+",
         "SnF2",
-        "SnF3-",
-        "SnF6-2"
+        "SnF3-"
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
@@ -6396,7 +6468,7 @@
     "metal": "Sn",
     "ligand": "N(5)",
     "family": "background (N(5))",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -6410,7 +6482,7 @@
     "metal": "Sn",
     "ligand": "OH",
     "family": "hydroxide",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -6424,7 +6496,7 @@
     "metal": "Sn",
     "ligand": "Tartarate",
     "family": "background (Tartarate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -7685,6 +7757,21 @@
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
+    "source": null
+  },
+  {
+    "metal": "Zn",
+    "ligand": "Oxalate",
+    "family": "oxalate",
+    "registry_supplies_metal": true,
+    "route_deciding": true,
+    "complexes": {
+      "minteq.v4": [
+        "Zn(Oxalate)",
+        "Zn(Oxalate)2-2"
+      ]
+    },
+    "decision": "routes to minteq.v4",
     "source": null
   },
   {

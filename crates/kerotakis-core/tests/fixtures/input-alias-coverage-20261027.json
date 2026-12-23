@@ -1776,6 +1776,16 @@
       "source": "name:de"
     },
     {
+      "alias": "Sn2+",
+      "canonical": "Sn+2",
+      "source": "charge-notation"
+    },
+    {
+      "alias": "Sn4+",
+      "canonical": "Sn+4",
+      "source": "charge-notation"
+    },
+    {
       "alias": "Sr2+",
       "canonical": "Sr+2",
       "source": "charge-notation"
@@ -1961,6 +1971,16 @@
       "source": "name:de"
     },
     {
+      "alias": "Zinn(II)-Ion",
+      "canonical": "Sn+2",
+      "source": "name:de"
+    },
+    {
+      "alias": "Zinn(IV)-Ion",
+      "canonical": "Sn+4",
+      "source": "name:de"
+    },
+    {
       "alias": "Zn2+",
       "canonical": "Zn+2",
       "source": "charge-notation"
@@ -1989,6 +2009,11 @@
       "alias": "acetic acid",
       "canonical": "CH3COOH",
       "source": "name:en"
+    },
+    {
+      "alias": "acetone",
+      "canonical": "propanone",
+      "source": "curated"
     },
     {
       "alias": "acide acétique",
@@ -3656,6 +3681,16 @@
       "source": "name:fr"
     },
     {
+      "alias": "ion étain(II)",
+      "canonical": "Sn+2",
+      "source": "name:fr"
+    },
+    {
+      "alias": "ion étain(IV)",
+      "canonical": "Sn+4",
+      "source": "name:fr"
+    },
+    {
       "alias": "iron",
       "canonical": "Fe",
       "source": "name:en"
@@ -4863,6 +4898,16 @@
     {
       "alias": "thiosulfate ion",
       "canonical": "S2O3-2",
+      "source": "name:en"
+    },
+    {
+      "alias": "tin(II) ion",
+      "canonical": "Sn+2",
+      "source": "name:en"
+    },
+    {
+      "alias": "tin(IV) ion",
+      "canonical": "Sn+4",
       "source": "name:en"
     },
     {

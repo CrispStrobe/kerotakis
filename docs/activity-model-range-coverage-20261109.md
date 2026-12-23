@@ -14,7 +14,7 @@ and the bench says so. Composition rule (stoichiometric molality per
 cation-anion pair, strong H+/OH- excess net of weak-acid capacity) is documented in
 `crates/kerotakis-phreeqc/src/activity_range.rs`.
 
-Counts: 24 ranged, 5 no stated range, 7 absent from the dataset.
+Counts: 26 ranged, 5 no stated range, 6 absent from the dataset.
 
 | Electrolyte | Class | Max molality at 25 C (mol/kg) | Source | Valid to saturation |
 |---|---|---|---|---|
@@ -30,6 +30,8 @@ Counts: 24 ranged, 5 no stated range, 7 absent from the dataset.
 | NaBr | ranged | 4.0 | PM73 |  |
 | KCl | ranged | 4.8 | PM73 | Sylvite SI <= 0.01, 0-250 C (HM83) |
 | KBr | ranged | 5.5 | PM73 |  |
+| NH4Cl | ranged | 6.0 | MCDK12 | Salammoniac SI <= 0.01, 0-100 C (MCDK12) |
+| (NH4)2SO4 | ranged | 4.0 | MCDK12 | Mascagnite SI <= 0.01, 0-100 C (MCDK12) |
 | CaCl2 | ranged | 2.5 | PM73 |  |
 | MgCl2 | ranged | 4.5 | PM73 |  |
 | SrCl2 | ranged | 4.0 | PM73 |  |
@@ -48,12 +50,11 @@ Counts: 24 ranged, 5 no stated range, 7 absent from the dataset.
 | Mg(OH)2 | no-stated-range |  | none |  |
 | Ba(OH)2 | ranged | 0.1 | PM73 |  |
 | HI | absent |  | pitzer.dat has no I |  |
-| HNO3 | absent |  | pitzer.dat has no N |  |
+| HNO3 | absent |  | pitzer.dat has no N(5) |  |
 | HClO4 | absent |  | pitzer.dat has no Cl(7) |  |
 | NaI | absent |  | pitzer.dat has no I |  |
-| NaNO3 | absent |  | pitzer.dat has no N |  |
-| KNO3 | absent |  | pitzer.dat has no N |  |
-| NH4Cl | absent |  | pitzer.dat has no N |  |
+| NaNO3 | absent |  | pitzer.dat has no N(5) |  |
+| KNO3 | absent |  | pitzer.dat has no N(5) |  |
 
 ## Sources
 
@@ -63,6 +64,7 @@ Counts: 24 ranged, 5 no stated range, 7 absent from the dataset.
 - **HM83**: Holmes, H. F.; Mesmer, R. E. Thermodynamic properties of aqueous solutions of the alkali metal chlorides to 250 C. J. Phys. Chem. 1983, 87, 1242-1255 (KCl valid to saturation, 0-250 C).
 - **PRS77**: Pitzer, K. S.; Roy, R. N.; Silvester, L. F. Thermodynamics of electrolytes. 7. Sulfuric acid. J. Am. Chem. Soc. 1977, 99, 4930-4936 (fit range 0-6 mol/kg at 25 C).
 - **saturation_scope**: A row with saturation_scope is also in range above max_molality (the 25 C figure) when the temperature is inside the scope and the same solve puts the named phase at or below saturation (SI <= 0.01). The shipped pitzer.dat Na+/Cl- and K+/Cl- B0, B1, C0 rows carry full temperature terms (its ref. 3, Appelo 2015, Appl. Geochem. 55, 62, refitted to solubilities over temperature), consistent with the cited to-saturation fits; supersaturated or out-of-temperature solutions stay refused.
+- **MCDK12**: Marion, G. M.; Kargel, J. S.; Catling, D. C.; Lunine, J. I. Modeling ammonia-ammonium aqueous chemistries in the Solar System's icy bodies. Icarus 2012, 220, 932-946, read in full (Fig. 9 compares the activity coefficients with measurements for NH4Cl 0.1-6 mol/kg and (NH4)2SO4 0.1-4.0 mol/kg). Saturation from 0 to 100 C: the solubility products in complexation.rs are fitted to Seidell 1919's tables and reproduce them within 3 %.
 - **none**: No stated range transcribed for the shipped parameters (MgBr2: PM73 Table VI states 5 mol/kg, but the shipped pitzer.dat carries no Mg+2/Br- B0/B1, so no fit is inherited) (Kim and Frederick 1988, J. Chem. Eng. Data 33, 177-184, tabulates ranges for many single salts; a row moves out of this class only when its value is transcribed from that table with the page cited).
 
 ## Known limits

@@ -27,6 +27,7 @@ fn question_key(vessel: &Vessel) -> String {
     question.resolved.invalidate();
     question.free_proton = 0.0;
     question.free_hydroxide = 0.0;
+    question.bound_heat_j = None;
     format!("{question:?}")
 }
 
@@ -471,7 +472,7 @@ pub fn continue_without_reaction_heat(
         ));
     }
     if candidate.temperature != vessel.temperature
-        || candidate.excess_enthalpy_j != vessel.excess_enthalpy_j
+        || candidate.solution_heat() != vessel.solution_heat()
     {
         return Err(refused(
             ContinuationRefusal::ThermalMutation,
@@ -485,6 +486,7 @@ pub fn continue_without_reaction_heat(
     candidate.resolved.invalidate();
     candidate.free_proton = 0.0;
     candidate.free_hydroxide = 0.0;
+    candidate.bound_heat_j = None;
     let before_readback = candidate.clone();
     let (readback, receipt) = aqueous.characterize_current(&mut candidate)?;
     if receipt.question != question_key(&before_readback) {
@@ -518,7 +520,7 @@ pub fn continue_without_reaction_heat(
         ));
     }
     if candidate.temperature != before_readback.temperature
-        || candidate.excess_enthalpy_j != before_readback.excess_enthalpy_j
+        || candidate.solution_heat() != before_readback.solution_heat()
     {
         return Err(refused(
             ContinuationRefusal::ThermalMutation,

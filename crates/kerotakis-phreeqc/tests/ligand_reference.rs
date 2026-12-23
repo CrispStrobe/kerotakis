@@ -88,7 +88,7 @@ fn reviewed_ligand_ladders_obey_activity_mass_action_on_both_database_routes() {
                 // SOLUTION characterization keeps specified oxidation states;
                 // adapter batch redox isolation is checked separately.
                 engine.run(&format!("SOLUTION 1\n temp 25\n pH 9\n units mol/kgw\n -water {scale}\n Cu 1e-5\n N(-3) {ligand}\nSELECTED_OUTPUT\n -reset false\n -high_precision true\nUSER_PUNCH\n -headings q1 q2 q3 q4\n10 PUNCH LA(\"CuNH3+2\")-LA(\"Cu+2\")-LA(\"NH3\"), LA(\"Cu(NH3)2+2\")-LA(\"Cu+2\")-2*LA(\"NH3\"), LA(\"Cu(NH3)3+2\")-LA(\"Cu+2\")-3*LA(\"NH3\"), LA(\"Cu(NH3)4+2\")-LA(\"Cu+2\")-4*LA(\"NH3\")\nEND\n")).unwrap();
-                for (key, expected) in [("q1", 4.0), ("q2", 7.5), ("q3", 10.3), ("q4", 11.8)] {
+                for (key, expected) in [("q1", 4.10), ("q2", 7.51), ("q3", 10.33), ("q4", 12.36)] {
                     let actual = engine.last_value(key).unwrap();
                     assert!(
                         (actual - expected).abs() < 1e-7,

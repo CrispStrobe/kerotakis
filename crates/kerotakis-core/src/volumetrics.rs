@@ -18,8 +18,9 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 
-use crate::species::SpeciesData;
+use crate::species::{self, Phase, SpeciesData};
 use crate::units::{Grams, Liters, Moles};
+use crate::vessel::Portion;
 
 /// The bench's room temperature, at which an amount given in millilitres
 /// without a temperature is measured.
@@ -327,6 +328,17 @@ pub fn liters_at_room(data: &SpeciesData, moles: Moles) -> Liters {
     )
 }
 
+/// The liquids among `contents` measured out at 25 °C, each on its own.
+pub fn reference_volume(contents: &[Portion]) -> Liters {
+    Liters(
+        contents
+            .iter()
+            .filter(|p| p.phase == Phase::Liquid)
+            .filter_map(|p| species::lookup(&p.species).map(|d| d.liters_from_moles(p.moles).0))
+            .sum(),
+    )
+}
+
 /// What a volume of the pure liquid holds, measured at room temperature.
 pub fn moles_at_room(data: &SpeciesData, volume: Liters) -> Moles {
     data.moles_from_grams(Grams(
@@ -497,6 +509,19 @@ mod tests {
             let tanaka = crate::properties::water_density_g_ml(t).unwrap();
             let ours = density(&[("water", 100.0)], celsius);
             assert!((ours - tanaka).abs() < 1.2e-4, "{celsius}: {ours} {tanaka}");
+        }
+    }
+
+    /// Handbook values that none of the curves were made from.
+    #[test]
+    fn hot_liquids_are_as_light_as_the_handbooks_say() {
+        for (key, celsius, expected, within) in [
+            ("water", 60.0, 0.98320, 1e-3),
+            ("water", 100.0, 0.95840, 1e-3),
+            ("ethanol", 78.3, 0.7367, 4e-3),
+        ] {
+            let ours = density(&[(key, 100.0)], celsius);
+            assert!((ours - expected).abs() < within, "{key}: {ours}");
         }
     }
 

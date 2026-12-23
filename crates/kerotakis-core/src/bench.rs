@@ -44,6 +44,7 @@ enum ApplyDisposition {
 struct AqueousTransferSnapshot {
     free_hydroxide: f64,
     free_proton: f64,
+    bound_heat_j: Option<f64>,
     solute_charge: f64,
     /// The share of the donor's heat of mixing and dilution that goes with
     /// the liquid: the same solution in another beaker is not mixed again.
@@ -85,13 +86,16 @@ impl AqueousTransferSnapshot {
         let carried = Self {
             free_hydroxide: source.free_hydroxide * fraction,
             free_proton: source.free_proton * fraction,
+            bound_heat_j: source.bound_heat_j.map(|heat| heat * fraction),
             solute_charge: source.solute_charge * fraction,
-            excess_enthalpy_j: source.excess_enthalpy_j * fraction,
+            excess_enthalpy_j: source.solution_heat().at(source.temperature.0) * fraction,
         };
         source.free_hydroxide *= 1.0 - fraction;
         source.free_proton *= 1.0 - fraction;
+        source.bound_heat_j = source.bound_heat_j.map(|heat| heat * (1.0 - fraction));
         source.solute_charge *= 1.0 - fraction;
         source.excess_enthalpy_j *= 1.0 - fraction;
+        source.solution_heat_capacity_j_per_k *= 1.0 - fraction;
         source.solution = None;
         source.resolved.invalidate();
         Ok(Some(carried))
@@ -109,6 +113,10 @@ impl AqueousTransferSnapshot {
         }
         destination.free_hydroxide = hydroxide;
         destination.free_proton = proton;
+        destination.bound_heat_j = destination
+            .bound_heat_j
+            .zip(self.bound_heat_j)
+            .map(|(there, carried)| there + carried);
         destination.solute_charge = charge;
         destination.excess_enthalpy_j += self.excess_enthalpy_j;
         destination.solution = None;
@@ -856,7 +864,8 @@ impl Bench {
             });
             receiver.temperature = settled;
         }
-        receiver.excess_enthalpy_j += crate::hmix::settled_excess_j(&probe).unwrap_or(0.0);
+        receiver.excess_enthalpy_j += crate::hmix::settled_heat(&spill.as_vessel_probe())
+            .map_or(0.0, |heat| heat.at(spill.temperature.0) * fraction);
         for portion in &spill.contents {
             receiver.deposit(
                 portion.species.clone(),
@@ -1290,7 +1299,11 @@ impl Bench {
             // The step's own "before": the operator applied, no solver run.
             // A solver that prices heat over the step reads this rather
             // than its own call-start (see `Vessel::step_start`).
-            vessel.step_start = Some(crate::vessel::StepStart::capture(vessel));
+            let mut start = crate::vessel::StepStart::capture(vessel);
+            if let Operator::Wait { seconds } = &op {
+                start.heat_kept = crate::clock::heat_share_kept(vessel, *seconds);
+            }
+            vessel.step_start = Some(start);
             // Every operation without a positive duration has the same gas
             // boundary: separation and native MIX cannot spend time diffusing
             // CO2 to room air any more than an addition can. Set this before
@@ -2498,45 +2511,8 @@ impl Bench {
         if !vessel.is_sealed() || vessel.pressure.0 <= crate::senses::GLASS_BURST_PA {
             return false;
         }
-        // A closed flame's temperature is an adiabatic UPPER bound: wall
-        // loss is not modelled (`combustion::wall_loss_note`), so the
-        // pressure computed from it is an upper bound too, and the real peak
-        // lies between the pressure of the same gas back at room temperature
-        // and that bound. When even the room-temperature pressure is below
-        // the rating, the burst is not certain: it is still SHOWN (the safe
-        // assumption, and the only one that leaves the bench in a state it
-        // can model - a sealed jar held at its unreal adiabatic flame
-        // temperature drives the gas kinetics far outside their data), but
-        // a typed note says the vessel only MAY burst.
-        let upper_bound_only = events.iter().any(|e| {
-            matches!(e, Event::NotYetModeled { reason: Some(reason), .. }
-                if reason.key == crate::combustion::CLOSED_FLAME_WALL_LOSS)
-        });
-        if upper_bound_only && vessel.temperature.0 > crate::constants::STANDARD_TEMPERATURE {
-            let room = vessel.sealed_pressure_at(crate::constants::STANDARD_TEMPERATURE);
-            if room <= crate::senses::GLASS_BURST_PA {
-                let at = vessel.pressure.0;
-                events.push(Event::not_modeled(
-                    id,
-                    crate::ops::NotModelledCause::ModelBoundary,
-                    crate::phrase::Phrase::new(
-                        "not-modeled.sealed-flame-may-burst",
-                        "this burst is decided by the closed flame's adiabatic upper bound ({upper} Pa); the same gas back at room temperature is only {room} Pa, below the teaching burst constant ({rating} Pa), so with wall loss a real vessel MAY survive: the burst is shown as the safe assumption, not as a certain prediction",
-                        vec![
-                            ("upper".into(), crate::phrase::Slot::number(format!("{at:.3e}"))),
-                            (
-                                "rating".into(),
-                                crate::phrase::Slot::number(format!(
-                                    "{:.3e}",
-                                    crate::senses::GLASS_BURST_PA
-                                )),
-                            ),
-                            ("room".into(), crate::phrase::Slot::number(format!("{room:.3e}"))),
-                        ],
-                    ),
-                ));
-            }
-        }
+        // Whether a closed flame's burst is certain, the flame itself says
+        // (`combustion::closed_flame_notes`).
         let at = vessel.pressure.0;
         let gases = vent_headspace(vessel);
         vessel.headspace = Headspace::Open;
@@ -3137,8 +3113,11 @@ impl Bench {
                 }
                 // A script that names no apparatus is standing at a school
                 // bench, and the thing under the tripod there is a burner.
-                let source = source.clone().unwrap_or_default();
+                let mut source = source.clone().unwrap_or_default();
                 let v = self.vessel_mut(*vessel)?;
+                if crate::paper::is_paper(v) && source.ceiling.0 > crate::paper::HELD_OVER_FLAME_K {
+                    source.ceiling = Kelvin(crate::paper::HELD_OVER_FLAME_K);
+                }
                 let cp = v.heat_capacity();
                 if cp > 0.0 {
                     let from = v.temperature;
@@ -3714,7 +3693,21 @@ impl Bench {
                 if !fraction.is_finite() || *fraction < 0.0 || *fraction > 1.0 {
                     return Err(BenchError::NonPositiveAmount);
                 }
-                if *fraction > 0.0 {
+                // Tipping pours a gas down only when the mixture as a whole is
+                // heavier than air; its heavy trace does not sort itself out.
+                let sinks =
+                    !*dense || crate::kit_apparatus::gas_heavier_than_air(self.vessel(*from)?);
+                if *fraction > 0.0 && !sinks {
+                    events.push(Event::not_modeled(
+                        *from,
+                        crate::ops::NotModelledCause::ModelBoundary,
+                        Phrase::bare(
+                            "not-modeled.gas-does-not-pour-down",
+                            "the gas here is no heavier than air, so it does not flow down into the other vessel when this one is tipped",
+                        ),
+                    ));
+                }
+                if *fraction > 0.0 && sinks {
                     let receiver_is_collection_tube = self.vessel(*to)?.label == "collection_tube";
                     let src = self.vessel_mut(*from)?;
                     let mut moved: std::collections::BTreeMap<SpeciesId, f64> =
@@ -4666,16 +4659,11 @@ impl Bench {
                     events.extend(lit);
                     events.extend(refused);
                     *disposition = ApplyDisposition::Unchanged;
-                } else if let Some(metal) = combustion::only_tarnishes(v) {
-                    events.push(Event::DidNotIgnite {
-                        vessel: *vessel,
-                        reason: crate::ops::DidNotIgniteReason::SurfaceOnly,
-                        fuel_moles: Some(v.moles_of(&metal)),
-                        fuel: Some(metal),
-                        oxygen_fraction: Some(combustion::oxygen_fraction(v)),
-                        gap_k: None,
-                    });
+                } else if let Some(refused) =
+                    crate::flash_point::refusal(v).or_else(|| combustion::metal_will_not_burn(v))
+                {
                     *disposition = ApplyDisposition::Unchanged;
+                    events.push(refused);
                 } else if let Some(flame) = combustion::flame_at_spark(v) {
                     // The spark resolved where it is held — in the
                     // headspace gas, on a candle over water, on magnesium
@@ -7886,6 +7874,10 @@ impl Bench {
                             });
                         receiver_proposal.temperature = t_new;
                     }
+                    receiver_proposal.bound_heat_j = receiver_proposal
+                        .bound_heat_j
+                        .zip(effluent.bound_heat_j)
+                        .map(|(there, carried)| there + carried);
                     for portion in &effluent.contents {
                         receiver_proposal.deposit(
                             portion.species.clone(),
@@ -8446,7 +8438,12 @@ impl Bench {
 
     /// Total sensible enthalpy across the bench, J (see `Vessel::enthalpy`).
     pub fn total_enthalpy(&self) -> Joules {
-        Joules(self.vessels.iter().map(|v| v.enthalpy().0).sum())
+        Joules(
+            self.vessels
+                .iter()
+                .map(|v| v.enthalpy().0 + v.excess_enthalpy_j)
+                .sum(),
+        )
     }
 }
 
@@ -8618,7 +8615,7 @@ fn freezing_boundary_binds(v: &Vessel) -> bool {
         .contents
         .iter()
         .any(|p| p.species.0 == "water" && p.phase == Phase::Liquid && p.moles.0 > 0.0);
-    if !liquid_water {
+    if !liquid_water || crate::cryohydrate::floor_k(v).is_some() {
         return false;
     }
     let (mut t, _) = crate::solve::vessel_transitions(v);
@@ -9183,6 +9180,31 @@ fn coalesce_heat_passes(id: VesselId, events: &mut Vec<Event>) {
                 if let (Event::Consumed { remaining, .. }, Some(left)) = (&mut *slot, left) {
                     *remaining = Some(left);
                 }
+                continue;
+            }
+        }
+        // A crystal dries once, over the whole dose.
+        if let Event::Dehydrated {
+            vessel,
+            hydrate,
+            formula_units,
+            water,
+            ..
+        } = &event
+        {
+            let same = out.iter_mut().find_map(|seen| match seen {
+                Event::Dehydrated {
+                    vessel: v,
+                    hydrate: h,
+                    formula_units: units,
+                    water: lost,
+                    ..
+                } if v == vessel && h == hydrate => Some((units, lost)),
+                _ => None,
+            });
+            if let Some((units, lost)) = same {
+                units.0 += formula_units.0;
+                lost.0 += water.0;
                 continue;
             }
         }

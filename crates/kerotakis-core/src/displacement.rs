@@ -197,6 +197,18 @@ pub const SERIES: &[Couple] = &[
         dfh_oxidised_kj: -1.7,
         source: CRC,
     },
+    // The NBS free energy of the ion (-27.2 kJ/mol, 3 M perchlorate) gives
+    // -0.141 V.
+    Couple {
+        oxidised: "Sn+2",
+        oxidised_per_reduced: 1.0,
+        reduced: "Sn",
+        reduced_phase: Phase::Solid,
+        electrons: 2.0,
+        e0_volts: -0.1375,
+        dfh_oxidised_kj: -8.8,
+        source: CRC,
+    },
     Couple {
         oxidised: "Fe+2",
         oxidised_per_reduced: 1.0,
@@ -501,6 +513,7 @@ pub const HYDROGEN_OVERPOTENTIAL: &[(&str, f64)] = &[
     ("Ag", 0.48),
     ("Zn", 0.72),
     ("Pb", 0.88),
+    ("Sn", 0.86),
 ];
 
 /// Where the overpotentials come from — stated as what it is. A metal not
@@ -979,13 +992,23 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
         else {
             break;
         };
-        // The most noble oxidant present that sits above it.
+        // The oxidant present that this metal's electrons reach first: the
+        // most noble one, with hydrogen lowered by what it costs to form on
+        // this very metal. Zinc in an acid lead or tin solution coats itself
+        // with the other metal; it does not spend itself on the acid.
+        let reach = |c: &Couple| {
+            if c.oxidised == HYDROGEN_ION {
+                c.e0_volts - hydrogen_overpotential(red.reduced)
+            } else {
+                c.e0_volts
+            }
+        };
         let Some(ox) = SERIES
             .iter()
             .filter(|c| c.e0_volts > red.e0_volts)
             .filter(|c| !settled.contains(&(red.reduced, c.oxidised)))
             .filter(|c| oxidant_available(vessel, c) > TRACE)
-            .max_by(|a, b| a.e0_volts.total_cmp(&b.e0_volts))
+            .max_by(|a, b| reach(a).total_cmp(&reach(b)))
         else {
             if waiting.contains(&red.reduced) {
                 passed.push(red.reduced);

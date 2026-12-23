@@ -175,7 +175,7 @@ pub static EXTRA_SPECIES: &[SpeciesData] = &[
         magnetic: false,
         transitions: None,
         electrical_resistivity: None,
-        provenance: "Kerotakis editorial teaching phase for plaster setting/dehydration: CaSO4·0.5H2O (bassanite); molar mass computed from IUPAC/CIAAW 2021 atomic weights, density 2.69 g/mL and Kopp-style Cp 120 J/(mol.K) are bounded editorial values because no primary page was opened for this modelled state. It exists so gypsum's reviewed dehydration can stop at the hemihydrate before soluble anhydrite; no solubility, enthalpy or electrochemical claim is made",
+        provenance: "Kerotakis editorial teaching phase for plaster setting/dehydration: CaSO4·0.5H2O (bassanite); molar mass computed from IUPAC/CIAAW 2021 atomic weights, density 2.69 g/mL and Kopp-style Cp 120 J/(mol.K) are bounded editorial values because no primary page was opened for this modelled state. It exists so gypsum's reviewed dehydration can stop at the hemihydrate before soluble anhydrite; its formation enthalpy is the NBS value for the beta hemihydrate, and no solubility or electrochemical claim is made",
     },
     SpeciesData {
         key: "caramel",
@@ -435,32 +435,41 @@ pub fn bisulfate_melt_yellow_brown(vessel: &Vessel) -> bool {
     iron
 }
 
-/// Bounded teaching solubility for NH4Cl, g per 100 mL water. A real
-/// ammonia chloride solubility curve rises non-linearly; these editorial
-/// control points follow the familiar classroom curve and deliberately keep
-/// the hot end high enough for the school saturation demonstration. No
-/// measured single-source value is claimed.
+/// Measured solubility of NH4Cl, (degrees C, g per 100 g water): Mulder, in
+/// A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed.,
+/// New York 1919 (public domain), read in the scan's text.
+pub const NH4CL_SOLUBILITY: &[(f64, f64)] = &[
+    (0.0, 29.4),
+    (10.0, 33.3),
+    (20.0, 37.2),
+    (30.0, 41.4),
+    (40.0, 45.8),
+    (50.0, 50.4),
+    (60.0, 55.2),
+    (70.0, 60.2),
+    (80.0, 65.6),
+    (90.0, 71.3),
+    (100.0, 77.3),
+];
+
+/// Where [`NH4CL_SOLUBILITY`] comes from, as the provenance panel says it.
+pub const NH4CL_SOLUBILITY_SOURCE: &str = "Measured solubility of NH4Cl (g per 100 g water), 0 to 100 C: Mulder, in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed., New York 1919; linear between the points";
+
+/// Measured solubility of NH4Cl in g per 100 g water, held at the ends.
 pub fn teaching_solubility_g_per_100_ml(key: &str, t_k: f64) -> Option<f64> {
     if key != "NH4Cl" {
         return None;
     }
-    const POINTS: &[(f64, f64)] = &[
-        (273.15, 30.0),
-        (293.15, 39.0),
-        (313.15, 48.5),
-        (333.15, 62.5),
-        (353.15, 71.0),
-        (373.15, 79.0),
-    ];
-    let t = t_k.clamp(POINTS[0].0, POINTS[POINTS.len() - 1].0);
-    POINTS.windows(2).find_map(|w| {
+    let points = NH4CL_SOLUBILITY;
+    let t = (t_k - 273.15).clamp(points[0].0, points[points.len() - 1].0);
+    points.windows(2).find_map(|w| {
         let ((t0, s0), (t1, s1)) = (w[0], w[1]);
         (t >= t0 && t <= t1).then(|| s0 + (s1 - s0) * (t - t0) / (t1 - t0))
     })
 }
 
 /// A teaching solubility curve row: cation, anion, (degrees C, g/100 g
-/// water) points, and the editorial provenance sentence.
+/// water) points, and where they come from.
 pub type TeachingSolubilityCurve = (
     &'static str,
     &'static str,
@@ -468,25 +477,12 @@ pub type TeachingSolubilityCurve = (
     &'static str,
 );
 
-/// NH4Cl solubility curve for the cooling/crystallisation owner, matching
-/// the same editorial teaching control points.
+/// NH4Cl solubility curve for the cooling/crystallisation owner.
 pub fn teaching_solubility_curve(key: &str) -> Option<TeachingSolubilityCurve> {
     if key != "NH4Cl" {
         return None;
     }
-    Some((
-        "NH4+",
-        "Cl-",
-        &[
-            (0.0, 30.0),
-            (20.0, 39.0),
-            (40.0, 48.5),
-            (60.0, 62.5),
-            (80.0, 71.0),
-            (100.0, 79.0),
-        ],
-        "Kerotakis editorial classroom solubility curve for NH4Cl (g per 100 g water), piecewise linear through familiar teaching control points; bounded teaching approximation, no primary measurement or edition provenance claimed",
-    ))
+    Some(("NH4+", "Cl-", NH4CL_SOLUBILITY, NH4CL_SOLUBILITY_SOURCE))
 }
 
 fn moles(vessel: &Vessel, key: &str, phases: &[Phase]) -> f64 {
@@ -796,72 +792,47 @@ fn bisulfate_copper_fusion(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool
 // handled by the kinetics/displacement lanes in T1; the non-oxidising acid
 // path is left to those owners rather than double-booked here.
 
-/// Gypsum dehydration: first to bassanite at ~100 °C, then to anhydrous
-/// CaSO4 at the registry's 180 °C dehydration point. The registry temperature
-/// is used where available; the intermediate split is the bounded teaching
-/// dehydration staging (no enthalpy is claimed).
+/// Gypsum loses three quarters of its water at 100 °C and becomes plaster
+/// (bassanite), which loses the rest at the registry's 180 °C. Each step takes
+/// up its heat (`phase_route::dry_solid`), so the sample waits at 100 °C.
 fn calcium_sulfate_dehydration(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
-    let t = vessel.temperature.0;
-    if t < 373.15
-        || !vessel
-            .contents
-            .iter()
-            .any(|p| matches!(p.species.0.as_str(), "gypsum" | "bassanite"))
-    {
-        return false;
-    }
+    const PLASTER_K: f64 = 373.15;
+    const ANHYDRITE_K: f64 = 453.15;
     let mut reacted = false;
-    // gypsum -> bassanite + 1.5 H2O
-    let gypsum = solid(vessel, "gypsum");
-    if gypsum > TRACE {
-        let product = if t >= DEAD_BURN_ANHYDRITE_K {
-            "overburned_anhydrite"
-        } else if t >= 453.15 {
-            "CaSO4"
-        } else {
-            "bassanite"
-        };
-        // At or above the registry full-dehydration point go straight to
-        // anhydrous CaSO4; a strongly over-burned tube (editorial 1000 C
-        // dead-burn boundary) books the non-setting over-burned state.
-        withdraw_any(vessel, "gypsum", gypsum, &[Phase::Solid]);
-        vessel.deposit(SpeciesId::new(product), Moles(gypsum), Phase::Solid);
-        release_thermal_gas(vessel, "water", 2.0 * gypsum, events);
-        event_reaction(
-            vessel,
-            events,
-            if product == "bassanite" {
-                "CaSO₄·2H₂O → CaSO₄·0.5H₂O + 1.5 H₂O↑"
-            } else if product == "overburned_anhydrite" {
-                "CaSO₄·2H₂O →Δ over-burned CaSO₄ (dead-burned anhydrite) + 2 H₂O↑"
-            } else {
-                "CaSO₄·2H₂O → CaSO₄ + 2 H₂O↑"
-            },
-        );
+    let steps = [
+        (
+            "gypsum",
+            "bassanite",
+            1.5,
+            PLASTER_K,
+            "CaSO₄·2H₂O → CaSO₄·0.5H₂O + 1.5 H₂O↑",
+        ),
+        (
+            "bassanite",
+            "CaSO4",
+            0.5,
+            ANHYDRITE_K,
+            "CaSO₄·0.5H₂O → CaSO₄ + 0.5 H₂O↑",
+        ),
+    ];
+    for (from, to, waters, at_k, equation) in steps {
+        let before = vessel.temperature;
+        let dried = crate::phase_route::dry_solid(vessel, from, to, waters, at_k);
+        if dried <= TRACE {
+            continue;
+        }
+        release_thermal_gas(vessel, "water", waters * dried, events);
+        event_reaction(vessel, events, equation);
+        if (vessel.temperature.0 - before.0).abs() > 1e-9 {
+            events.push(Event::TemperatureChanged {
+                vessel: vessel.id,
+                from: before,
+                to: vessel.temperature,
+            });
+        }
         reacted = true;
     }
-    // bassanite -> CaSO4 + 0.5 H2O at the same full-dehydration point.
-    let bass = solid(vessel, "bassanite");
-    if bass > TRACE && t >= 453.15 {
-        let product = if t >= DEAD_BURN_ANHYDRITE_K {
-            "overburned_anhydrite"
-        } else {
-            "CaSO4"
-        };
-        withdraw_any(vessel, "bassanite", bass, &[Phase::Solid]);
-        vessel.deposit(SpeciesId::new(product), Moles(bass), Phase::Solid);
-        release_thermal_gas(vessel, "water", 0.5 * bass, events);
-        event_reaction(
-            vessel,
-            events,
-            if product == "overburned_anhydrite" {
-                "CaSO₄·0.5H₂O →Δ over-burned CaSO₄ (dead-burned anhydrite) + 0.5 H₂O↑"
-            } else {
-                "CaSO₄·0.5H₂O → CaSO₄ + 0.5 H₂O↑"
-            },
-        );
-        reacted = true;
-    }
+    let t = vessel.temperature.0;
     // Anhydrite held at the strong over-burn also passes into the
     // dead-burned non-setting state.
     let anhydrite = solid(vessel, "CaSO4");
@@ -1840,6 +1811,7 @@ pub fn fires(vessel: &Vessel) -> bool {
                 || has("SO3-2", &[Phase::Aqueous, Phase::Liquid])))
         || crate::dry_reactions::fires(vessel)
         || (t >= 373.15 && has("gypsum", &[Phase::Solid]))
+        || (t >= 453.15 && has("bassanite", &[Phase::Solid]))
         || (t >= 450.0 && has("sucrose", &[Phase::Solid]))
         || (t >= 650.0 && has("caramel", &[Phase::Liquid]))
         || (t >= 423.15 && has("PVC", &[Phase::Solid]))

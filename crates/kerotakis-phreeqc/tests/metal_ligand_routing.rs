@@ -109,6 +109,16 @@ fn ammines_route_to_the_database_that_defines_them() {
 }
 
 #[test]
+fn known_families_without_data_are_refused_not_ignored() {
+    assert_eq!(
+        select(&els(&["Cr(3)", "Oxalate", "Na"])),
+        LigandRoute::Undefined {
+            pairs: vec![pair("Cr", "Oxalate")]
+        }
+    );
+}
+
+#[test]
 fn oxalate_complexes_route_to_the_database_that_defines_them() {
     // sit.dat's oxalate constants are carried on minteq.v4 only.
     for metal in ["Fe(3)", "Al", "Ni"] {

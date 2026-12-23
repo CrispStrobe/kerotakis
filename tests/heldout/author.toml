@@ -1,0 +1,930 @@
+# See README.md. Written by whoever wrote the models, some of them afterwards.
+# These guard behaviour; they do not measure how far a model carries.
+
+[[case]]
+id = "steam-condenses-in-a-cooled-flask"
+status = "holds"
+why = "Steam driven into a closed 2 L space goes back to water when the flask cools; at room temperature only the 3 kPa of vapour over water is left."
+script = """
+add v1 water 50mL
+seal v1 2L
+heat v1 20kJ
+wait 24h
+"""
+text = ["condensed"]
+absent = ["BURST"]
+celsius = { min = 24.5, max = 25.5 }
+
+[[case]]
+id = "burst-flask-flashes-to-the-boiling-point"
+status = "holds"
+why = "Water held above 130 °C cannot stay there once the glass has gone: part of it flashes and the rest is left at 100 °C."
+script = """
+add v1 water 300mL
+seal v1 1L
+heat v1 160kJ
+"""
+text = ["BURST"]
+celsius = { min = 99.0, max = 101.0 }
+
+[[case]]
+id = "warm-water-is-lighter"
+status = "holds"
+why = "Water has 0.983 g/mL at 60 °C; 200 mL need 29 kJ to get there."
+script = """
+add v1 water 200mL
+heat v1 29.2kJ
+measure v1 density
+"""
+text = ["0.98 g/mL"]
+
+[[case]]
+id = "dilute-spirit-contracts"
+status = "holds"
+why = "20 mL ethanol in 80 mL water is 16.5 % by weight and has 0.971 g/mL; added volumes would give 0.955."
+script = """
+add v1 water 80mL
+add v1 ethanol 20mL
+wait 24h
+measure v1 density
+"""
+text = ["0.97 g/mL"]
+
+[[case]]
+id = "equal-weights-of-spirit-and-water-contract"
+status = "holds"
+why = "Half and half by weight has 0.910 g/mL; added volumes would give 0.878. The spirit goes in first."
+script = """
+add v1 ethanol 50g
+add v1 water 50g
+wait 24h
+measure v1 density
+"""
+text = ["0.91 g/mL"]
+
+[[case]]
+id = "toluene-boils"
+status = "holds"
+why = "Toluene boils at 110.6 °C: 12 kJ warm 50 mL to that point and drive off a third."
+script = """
+add v1 toluene 50mL
+heat v1 12kJ
+"""
+celsius = { min = 108.5, max = 112.5 }
+
+[[case]]
+id = "formic-acid-boils"
+status = "holds"
+why = "Pure formic acid boils near 101 °C."
+script = """
+add v1 formic_acid 20mL
+heat v1 8kJ
+"""
+celsius = { min = 99.0, max = 103.0 }
+[[case.amount]]
+species = "formic_acid"
+min = 0.2
+max = 0.5
+
+[[case]]
+id = "dolomite-is-slow-in-cold-acid"
+status = "holds"
+why = "Dolomite hardly fizzes in cold dilute hydrochloric acid: after a minute most of a 0.01 mol piece is still there."
+script = """
+add v1 water 200mL
+add v1 HCl 0.05mol
+add v1 CaMg(CO3)2 0.01mol
+wait 1min
+"""
+[[case.amount]]
+species = "CaMg(CO3)2"
+min = 0.008
+
+[[case]]
+id = "calcite-is-fast-in-cold-acid"
+status = "holds"
+why = "Negative control for dolomite: calcite powder is gone within the minute."
+script = """
+add v1 water 200mL
+add v1 HCl 0.05mol
+add v1 CaCO3 0.01mol
+wait 1min
+"""
+[[case.amount]]
+species = "CaCO3"
+max = 0.001
+
+[[case]]
+id = "no-dolomite-from-solution"
+status = "holds"
+why = "Dolomite does not grow from water at room temperature, although it is the least soluble carbonate."
+script = """
+add v1 water 200mL
+add v1 CaCl2 0.01mol
+add v1 MgCl2 0.01mol
+add v1 Na2CO3 0.02mol
+wait 1h
+"""
+[[case.amount]]
+species = "CaMg(CO3)2"
+max = 0.0
+
+[[case]]
+id = "zinc-ammine-warms"
+status = "holds"
+why = "0.01 mol zinc sulfate gives 0.80 kJ on dissolving and 0.58 kJ on binding four ammonia (NBS): about 3.2 K in 100 mL."
+script = """
+add v1 water 100mL
+add v1 NH3 0.1mol
+add v1 ZnSO4 0.01mol
+"""
+celsius = { min = 27.4, max = 28.9 }
+
+[[case]]
+id = "nickel-ammine-poured"
+status = "holds"
+why = "Strong ammonia poured into nickel's solution binds as the hexammine, 94 kJ/mol (NBS): 0.01 mol warm 100 mL by about 2.2 K."
+script = """
+add v1 water 50mL
+add v1 NiCl2 0.01mol
+wait 24h
+new beaker
+add v2 water 50mL
+add v2 NH3 0.2mol
+pour v2 v1
+"""
+celsius = { min = 26.5, max = 27.7 }
+
+[[case]]
+id = "ammonia-left-open-does-not-freeze"
+status = "holds"
+why = "Ammonia leaving over a day takes 7 kJ along, but the room brings it back in hours: the water ends at room temperature."
+script = """
+add v1 water 50mL
+add v1 NH3 0.2mol
+wait 24h
+"""
+absent = ["Solid"]
+celsius = { min = 24.0, max = 25.5 }
+[[case.amount]]
+species = "NH3"
+max = 0.01
+
+[[case]]
+id = "ammonia-over-hours-in-parts"
+status = "holds"
+why = "The same day in four parts ends the same."
+script = """
+add v1 water 50mL
+add v1 NH3 0.2mol
+wait 6h
+wait 6h
+wait 6h
+wait 6h
+"""
+celsius = { min = 24.0, max = 25.5 }
+[[case.amount]]
+species = "NH3"
+max = 0.01
+
+[[case]]
+id = "sodium-oxalate-cools"
+status = "holds"
+why = "Sodium oxalate takes up 12.6 kJ/mol on dissolving (NBS): 0.02 mol cool 100 mL by 0.6 K."
+script = """
+add v1 water 100mL
+add v1 Na2C2O4 0.02mol
+"""
+celsius = { min = 24.1, max = 24.7 }
+
+[[case]]
+id = "oxalic-acid-and-potash"
+status = "holds"
+why = "0.01 mol of the dissolved acid with 0.02 mol potash releases 2 x 55.8 less 7.4 kJ/mol: about 1.19 kJ for the reaction, 2.4 K in 125 mL with the solids' own heats."
+script = """
+add v1 water 125mL
+add v1 H2C2O4 0.01mol
+wait 24h
+add v1 KOH 0.02mol
+"""
+celsius = { min = 26.8, max = 29.8 }
+
+[[case]]
+id = "iron-two-in-soda-water-rusts"
+status = "holds"
+why = "Iron(II) in dilute hydrogen carbonate turns to rust-brown hydroxide in air within hours; no iron carbonate holds it back at this concentration."
+script = """
+add v1 water 200mL
+add v1 NaHCO3 0.004mol
+add v1 FeSO4 0.0001mol
+wait 3h
+"""
+[[case.amount]]
+species = "Fe(OH)3"
+min = 0.00008
+
+[[case]]
+id = "iron-two-and-soda-white-solid-browns"
+status = "holds"
+why = "Iron(II) sulfate and soda give a pale carbonate at once; left in air it turns brown."
+script = """
+add v1 water 100mL
+add v1 FeSO4 0.005mol
+add v1 Na2CO3 0.005mol
+wait 24h
+"""
+[[case.amount]]
+species = "Fe(OH)3"
+min = 0.0002
+
+[[case]]
+id = "iron-two-and-soda-solid-at-once"
+status = "holds"
+why = "Before the air has had time the iron is down as carbonate."
+script = """
+add v1 water 100mL
+add v1 FeSO4 0.005mol
+add v1 Na2CO3 0.005mol
+"""
+[[case.amount]]
+species = "FeCO3"
+min = 0.003
+
+[[case]]
+id = "chromate-cools-as-it-dissolves"
+status = "holds"
+why = "Potassium dichromate takes up 66 kJ/mol (NBS): 0.03 mol cools 200 mL by about 2.3 K."
+script = """
+add v1 water 200mL
+add v1 K2Cr2O7 0.03mol
+"""
+celsius = { min = 22.0, max = 23.6 }
+
+[[case]]
+id = "potash-fizz-is-announced"
+status = "holds"
+why = "Potash foams with acid as chalk does, and the bench warns of it."
+script = """
+add v1 K2CO3 2g
+add v1 HCl 0.03mol
+"""
+text = ["HAZARD"]
+
+[[case]]
+id = "hydrogen-and-oxygen-in-a-litre-burst-for-certain"
+status = "holds"
+why = "Hydrogen crosses a litre in hundredths of a second, far too fast for the wall to take a large part of the heat."
+script = """
+add v1 hydrogen 0.01mol
+add v1 oxygen 0.005mol
+seal v1 1L
+ignite v1
+"""
+text = ["BURST"]
+absent = ["MAY survive", "adiabatic upper bound"]
+
+[[case]]
+id = "sulfur-burns-when-lit"
+status = "holds"
+why = "A flame held to sulfur in air lights it; it does not simply boil away."
+script = """
+add v1 S 0.05g
+ignite v1
+"""
+text = ["sulfur dioxide"]
+absent = ["sulfur boiled"]
+
+[[case]]
+id = "sulfur-boils-without-air"
+status = "holds"
+why = "Under a sweep of inert gas there is nothing to burn with, and sulfur boils at 445 °C."
+script = """
+sweep v1 1bar
+add v1 S 0.05g
+heat v1 3kJ on burner
+"""
+text = ["sulfur boiled"]
+absent = ["sulfur dioxide"]
+
+[[case]]
+id = "tin-two-hydroxide-falls-with-little-lye"
+status = "holds"
+why = "Tin(II) hydroxide is nearly insoluble in neutral water; nothing in the beaker oxidises the tin."
+script = """
+add v1 water 100mL
+add v1 SnCl2 0.01mol
+add v1 NaOH 0.018mol
+"""
+[[case.amount]]
+species = "Sn(OH)2"
+min = 0.008
+[[case.amount]]
+species = "Sn+4"
+max = 1e-6
+
+[[case]]
+id = "tin-two-hydroxide-redissolves-in-excess-lye"
+status = "holds"
+why = "Tin(II) hydroxide is amphoteric: excess lye takes it up as stannite."
+script = """
+add v1 water 100mL
+add v1 SnCl2 0.005mol
+add v1 NaOH 0.15mol
+"""
+[[case.amount]]
+species = "Sn(OH)2"
+max = 1e-5
+[[case.amount]]
+species = "Sn+2"
+min = 0.0045
+
+[[case]]
+id = "tin-two-sulfide-falls-from-acid"
+status = "holds"
+why = "Tin(II) sulfide belongs to the acid hydrogen sulfide group."
+script = """
+add v1 water 100mL
+add v1 HCl 0.03mol
+add v1 SnCl2 0.005mol
+add v1 Na2S 0.005mol
+"""
+# Sulfide and tin one to one: some of the sulfide stays as dissolved gas.
+[[case.amount]]
+species = "SnS"
+min = 0.004
+
+[[case]]
+id = "zinc-grows-tin-from-acid-tin-chloride"
+status = "holds"
+why = "Tin ions take zinc's electrons before hydrogen does: hydrogen hardly forms on zinc."
+script = """
+add v1 water 100mL
+add v1 HCl 0.05mol
+add v1 SnCl2 0.01mol
+add v1 Zn 0.02mol
+"""
+[[case.amount]]
+species = "Sn"
+min = 0.0095
+
+[[case]]
+id = "zinc-grows-lead-from-acid-lead-nitrate"
+status = "holds"
+why = "The same competition with another metal: lead plates out although there is acid to spare."
+script = """
+add v1 water 100mL
+add v1 HNO3 0.03mol
+add v1 Pb(NO3)2 0.005mol
+add v1 Zn 0.01mol
+"""
+[[case.amount]]
+species = "Pb"
+min = 0.0045
+
+[[case]]
+id = "copper-plates-no-tin"
+status = "holds"
+why = "Copper is nobler than tin and leaves its ions alone."
+script = """
+add v1 water 100mL
+add v1 HCl 0.02mol
+add v1 SnCl2 0.01mol
+add v1 Cu 0.01mol
+wait 1h
+"""
+[[case.amount]]
+species = "Sn"
+max = 1e-6
+
+[[case]]
+id = "tin-two-takes-the-colour-of-iron-three"
+status = "holds"
+why = "Tin(II) reduces iron(III) at once, two irons per tin."
+script = """
+add v1 water 100mL
+add v1 HCl 0.05mol
+add v1 FeCl3 0.004mol
+add v1 SnCl2 0.003mol
+"""
+[[case.amount]]
+species = "Fe+2"
+min = 0.0039
+[[case.amount]]
+species = "Sn+2"
+min = 0.0009
+max = 0.0011
+
+[[case]]
+id = "tin-two-takes-iodine-one-for-one"
+status = "holds"
+why = "Iodine titrates tin(II) one for one."
+script = """
+add v1 water 100mL
+add v1 HCl 0.05mol
+add v1 KI 0.01mol
+add v1 I2 0.001mol
+add v1 SnCl2 0.003mol
+"""
+[[case.amount]]
+species = "I2"
+max = 1e-6
+[[case.amount]]
+species = "Sn+2"
+min = 0.0019
+max = 0.0021
+
+[[case]]
+id = "tin-two-takes-dichromate-three-for-one"
+status = "holds"
+why = "Six electrons per dichromate, two per tin; the chloride is not oxidised while tin(II) is there."
+script = """
+add v1 water 100mL
+add v1 HCl 0.05mol
+add v1 SnCl2 0.004mol
+add v1 K2Cr2O7 0.001mol
+"""
+absent = ["Cl₂↑"]
+[[case.amount]]
+species = "Cr+3"
+min = 0.0019
+[[case.amount]]
+species = "Sn+2"
+min = 0.0009
+max = 0.0011
+
+[[case]]
+id = "tin-four-oxide-stays-in-dilute-acid"
+status = "holds"
+why = "Tin(IV) oxide and dilute acid: nothing visible dissolves."
+script = """
+add v1 water 100mL
+add v1 SnO2 0.002mol
+add v1 HCl 0.01mol
+"""
+[[case.amount]]
+species = "SnO2"
+min = 0.00199
+
+[[case]]
+id = "tin-melts-at-soldering-heat"
+status = "holds"
+why = "0.1 mol of tin needs about 0.56 kJ to reach 232 C and 0.70 kJ to melt: 0.9 kJ leaves it half molten at the melting point."
+script = """
+add v1 Sn 0.1mol
+heat v1 0.9kJ
+"""
+[case.celsius]
+min = 231.0
+max = 233.0
+
+[[case]]
+id = "soda-with-too-little-water-is-dry"
+status = "holds"
+why = "28.3 mmol soda and 27.7 mmol water: at most one water each. The heat drives off a little of it as steam, so anhydrous salt stays beside the monohydrate and no liquid."
+script = """
+add v1 water 0.5mL
+add v1 Na2CO3 3g
+"""
+[[case.amount]]
+species = "Na2CO3·H2O"
+min = 0.0220
+max = 0.0280
+[[case.amount]]
+species = "water"
+max = 0.0001
+
+[[case]]
+id = "soda-cake-sets-after-cooling"
+status = "holds"
+why = "3.9 waters per soda lie between the monohydrate (1) and the decahydrate (10): lever rule (3.91 - 1) / 9 = 0.32 of the salt as decahydrate once the heat is gone."
+script = """
+add v1 water 2mL
+add v1 Na2CO3 3g
+wait 24h
+"""
+[[case.amount]]
+species = "Na2CO3·10H2O"
+min = 0.0089
+max = 0.0094
+[[case.amount]]
+species = "Na2CO3·H2O"
+min = 0.0188
+max = 0.0195
+
+[[case]]
+id = "soda-warms-the-water-it-binds"
+status = "holds"
+why = "Soda dissolves and forms its monohydrate with heat (NBS: -26.7 and -14.8 kJ/mol). 10 g in 10 mL warm by some tens of kelvin."
+script = """
+add v1 water 10mL
+add v1 Na2CO3 10g
+"""
+[case.celsius]
+min = 50.0
+max = 75.0
+
+[[case]]
+id = "glaubers-salt-holds-its-melting-point"
+status = "holds"
+why = "Sodium sulfate decahydrate melts in its own water at 32 C and takes up 78 kJ/mol. 5 g with 0.8 kJ are half melted and still at 32 C."
+script = """
+add v1 Na2SO4·10H2O 5g
+heat v1 0.8kJ
+"""
+[case.celsius]
+min = 31.0
+max = 34.0
+[[case.amount]]
+species = "Na2SO4·10H2O"
+min = 0.004
+max = 0.010
+
+[[case]]
+id = "washing-soda-melts-in-its-own-water"
+status = "holds"
+why = "The same for sodium carbonate decahydrate: at 32 C, leaving monohydrate and a strong solution."
+script = """
+add v1 Na2CO3·10H2O 10g
+heat v1 1.6kJ
+"""
+[case.celsius]
+min = 31.0
+max = 34.0
+[[case.amount]]
+species = "water"
+min = 0.05
+
+[[case]]
+id = "copper-sulfate-steams-with-a-few-drops"
+status = "holds"
+why = "Hydration gives 79 kJ/mol copper sulfate: 1.6 g and 0.4 mL reach the boil, and part of the water leaves as steam."
+script = """
+add v1 CuSO4 0.01mol
+add v1 water 0.4mL
+"""
+[case.celsius]
+min = 90.0
+max = 101.0
+[[case.amount]]
+species = "chalcanthite"
+min = 0.0030
+max = 0.0044
+[[case.amount]]
+species = "water"
+max = 0.0001
+
+[[case]]
+id = "sucrose-does-not-turn-into-a-hydrate-of-lactose"
+status = "holds"
+why = "Sucrose and lactose are isomers. A drop of water on sucrose makes no lactose monohydrate."
+script = """
+add v1 sucrose 0.01mol
+add v1 water 0.1mL
+"""
+[[case.amount]]
+species = "lactose_monohydrate"
+max = 0.0000001
+
+[[case]]
+id = "peroxide-boils-instead-of-overheating"
+status = "holds"
+why = "Heat of 0.3 mol peroxide in 20 mL: 29.5 kJ, of which about 8 kJ warm the liquid to 100 C. The rest boils off half a mole of water, in one long wait too."
+absent = ["276"]
+script = """
+add v1 water 20mL
+add v1 H2O2 0.3mol
+add v1 MnO2 1g
+wait 1h
+"""
+[[case.amount]]
+species = "water"
+min = 0.85
+max = 0.95
+
+[[case]]
+id = "peroxide-boils-the-same-in-short-waits"
+status = "holds"
+why = "The same mixture in six waits of ten minutes loses the same water."
+script = """
+add v1 water 20mL
+add v1 H2O2 0.3mol
+add v1 MnO2 1g
+wait 10min
+wait 10min
+wait 10min
+wait 10min
+wait 10min
+wait 10min
+"""
+[[case.amount]]
+species = "water"
+min = 0.85
+max = 0.95
+
+[[case]]
+id = "standing-water-turns-slightly-acid"
+status = "holds"
+why = "Open water comes to equilibrium with the carbon dioxide of the air: pH about 5.6, with up to 13.6 micromol/L dissolved gas."
+text = ["pH 5.6"]
+script = """
+add v1 water 50mL
+wait 24h
+"""
+[[case.amount]]
+species = "CO2(aq)"
+min = 0.0000005
+max = 0.0000008
+
+[[case]]
+id = "standing-salt-water-turns-acid-in-short-waits"
+status = "holds"
+why = "A neutral salt changes little, and four waits end where one does."
+text = ["pH 5.6"]
+script = """
+add v1 water 50mL
+add v1 NaCl 1g
+wait 6h
+wait 6h
+wait 6h
+wait 6h
+"""
+[[case.amount]]
+species = "CO2(aq)"
+min = 0.0000005
+max = 0.0000008
+
+[[case]]
+id = "sealed-water-stays-neutral"
+status = "holds"
+why = "Water sealed under 1 mL of air meets only 0.02 micromol of carbon dioxide."
+absent = ["pH 5.6", "pH 5.7"]
+script = """
+add v1 water 50mL
+seal v1 1mL
+wait 24h
+"""
+
+[[case]]
+id = "drying-copper-sulfate-takes-its-heat"
+status = "holds"
+why = "Five waters cost about 300 kJ/mol (NBS): 10 kJ on 25 g of blue vitriol warm it to 200 C and dry less than a quarter."
+script = """
+add v1 chalcanthite 25g
+heat v1 10kJ
+"""
+[case.celsius]
+min = 195.0
+max = 205.0
+[[case.amount]]
+species = "CuSO4"
+min = 0.010
+max = 0.025
+
+[[case]]
+id = "wetting-dried-copper-sulfate-gives-heat-back"
+status = "holds"
+why = "Dried with enough heat, cooled and wetted with the water it lost, the salt is blue again and hot."
+script = """
+add v1 chalcanthite 5g
+heat v1 9kJ
+wait 5h
+add v1 water 1.8mL
+"""
+[case.celsius]
+min = 60.0
+max = 101.0
+[[case.amount]]
+species = "chalcanthite"
+min = 0.010
+max = 0.0201
+
+[[case]]
+id = "barium-chloride-dries-near-120"
+status = "holds"
+why = "Its two waters leave where their vapour reaches 1 atm: 121 C from NBS enthalpies and Gibbs energies."
+script = """
+add v1 BaCl2·2H2O 24g
+heat v1 6kJ
+"""
+[case.celsius]
+min = 110.0
+max = 130.0
+[[case.amount]]
+species = "BaCl2"
+min = 0.005
+max = 0.050
+
+[[case]]
+id = "cobalt-chloride-dries-to-the-blue-salt"
+status = "holds"
+why = "Pink hexahydrate loses its water near 118 C and leaves the anhydrous salt."
+script = """
+add v1 CoCl2·6H2O 2.4g
+heat v1 6kJ
+"""
+[[case.amount]]
+species = "CoCl2"
+min = 0.0099
+max = 0.0102
+
+[[case]]
+id = "gypsum-stops-at-plaster"
+status = "holds"
+why = "Gypsum gives plaster at 100 C, for 85 kJ/mol; 6 kJ on 17 g do not reach the 180 C of anhydrite."
+script = """
+add v1 gypsum 17g
+heat v1 6kJ
+"""
+[case.celsius]
+min = 98.0
+max = 102.0
+[[case.amount]]
+species = "bassanite"
+min = 0.030
+max = 0.065
+[[case.amount]]
+species = "CaSO4"
+max = 0.0000001
+
+[[case]]
+id = "aluminium-chloride-hydrate-does-not-dry"
+status = "holds"
+why = "It gives off hydrogen chloride and leaves oxide; anhydrous chloride cannot be made this way."
+script = """
+add v1 AlCl3·6H2O 2.4g
+heat v1 3kJ
+"""
+[[case.amount]]
+species = "AlCl3"
+max = 0.0000001
+
+[[case]]
+id = "ammonium-chloride-saturates-at-its-measured-solubility"
+status = "holds"
+why = "39.3 g per 100 g of water at 25 C (Mulder, in Seidell 1919); more stays solid at any excess."
+script = """
+add v1 water 20mL
+add v1 NH4Cl 15g
+seal v1 50mL
+wait 12h
+"""
+[[case.amount]]
+species = "NH4Cl"
+min = 0.128
+max = 0.139
+
+[[case]]
+id = "ammonium-sulfate-saturates-at-its-measured-solubility"
+status = "holds"
+why = "76.7 g per 100 g of water at 25 C (Mulder, in Seidell 1919)."
+script = """
+add v1 water 20mL
+add v1 (NH4)2SO4 25g
+seal v1 50mL
+wait 12h
+"""
+[[case.amount]]
+species = "(NH4)2SO4"
+min = 0.068
+max = 0.079
+
+[[case]]
+id = "lime-paste-with-ammonium-chloride-gives-ammonia"
+status = "holds"
+why = "Lime sets ammonia free from any ammonium salt, also with only a few drops of water."
+script = """
+add v1 NH4Cl 5g
+add v1 Ca(OH)2 4g
+add v1 water 1mL
+"""
+[[case.amount]]
+species = "NH3"
+min = 0.010
+
+[[case]]
+id = "lye-with-ammonium-sulfate-warms-by-its-heat-of-solution"
+status = "holds"
+why = "0.05 mol of NaOH gives 2.2 kJ to about 30 J/K of paste: some 70 K."
+script = """
+add v1 (NH4)2SO4 5g
+add v1 NaOH 2g
+add v1 water 5mL
+"""
+[case.celsius]
+min = 80.0
+max = 102.0
+
+[[case]]
+id = "cold-pack-with-little-water-stops-where-ice-forms"
+status = "holds"
+why = "Ice and ammonium nitrate crystallise together at -16.8 C (Linke 1965); equal masses of salt and water would otherwise go far below it."
+script = """
+add v1 water 5mL
+add v1 NH4NO3 5g
+"""
+[case.celsius]
+min = -18.8
+max = -14.8
+
+[[case]]
+id = "larger-cold-pack-stops-at-the-same-point"
+status = "holds"
+why = "The lowest point does not depend on the amounts."
+script = """
+add v1 water 50mL
+add v1 NH4NO3 45g
+"""
+[case.celsius]
+min = -18.8
+max = -14.8
+
+[[case]]
+id = "ice-and-ammonium-chloride-make-a-freezing-mixture"
+status = "holds"
+why = "Ice and ammonium chloride melt into each other down to -15.4 C."
+script = """
+add v1 water 50mL
+cool v1 24kJ
+add v1 NH4Cl 15g
+"""
+[case.celsius]
+min = -17.0
+max = -13.0
+
+[[case]]
+id = "frozen-potassium-nitrate-solution-warms-back"
+status = "holds"
+why = "Heat taken out and put back ends where it began: 5 g in 50 mL stand near 16 to 17 C."
+script = """
+add v1 water 50mL
+add v1 KNO3 5g
+cool v1 26kJ
+heat v1 26kJ
+"""
+[case.celsius]
+min = 15.0
+max = 18.5
+[[case.amount]]
+species = "KNO3"
+max = 0.0001
+
+[[case]]
+id = "ten-grams-of-potassium-nitrate-all-dissolve-in-50-mL"
+status = "holds"
+why = "It cools by some 16 K, and at 9 C 50 g of water hold about 10 g (Berkeley, Seidell 1919)."
+script = """
+add v1 water 50mL
+add v1 KNO3 10g
+"""
+[case.celsius]
+min = 6.5
+max = 10.5
+[[case.amount]]
+species = "KNO3"
+max = 0.006
+
+[[case]]
+id = "ammonium-hydrogencarbonate-stops-dissolving-when-saturated"
+status = "holds"
+why = "It cools by some 13 K; at 12 C water holds 17 g per 100 g (Dibbits 1874, in Seidell 1919), so 5 mL take up about 0.011 mol of 0.038."
+script = """
+add v1 water 5mL
+add v1 NH4HCO3 3g
+"""
+[case.celsius]
+min = 9.0
+max = 16.0
+[[case.amount]]
+species = "NH4HCO3"
+min = 0.024
+max = 0.029
+
+[[case]]
+id = "warmed-ammonium-hydrogencarbonate-loses-more-gas"
+status = "holds"
+why = "At 24 C water holds 23 g per 100 g; carbon dioxide leaves and a little more dissolves."
+script = """
+add v1 water 50mL
+add v1 NH4HCO3 20g
+heat v1 4.5kJ
+"""
+[case.celsius]
+min = 20.0
+max = 28.0
+[[case.amount]]
+species = "NH4HCO3"
+min = 0.085
+max = 0.115
+
+[[case]]
+id = "potassium-hydrogencarbonate-and-ammonium-chloride-exchange"
+status = "holds"
+why = "The least soluble pair falls: ammonium hydrogencarbonate, as in the ammonia-soda process."
+script = """
+add v1 water 20mL
+add v1 NH4Cl 5g
+add v1 KHCO3 8g
+"""
+[[case.amount]]
+species = "NH4HCO3"
+min = 0.02

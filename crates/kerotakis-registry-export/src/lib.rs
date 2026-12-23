@@ -6161,7 +6161,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             components: Vec::new(),
             unresolved_fraction: Some(FractionRange { lower: 1.0, upper: 1.0 }),
             physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("thin steel sewing needle".to_string()), surface_area_m2: None, characteristic_length_m: Some(0.04) }) },
-            roles: vec![MaterialRole::SurfaceTensionObject { support_length_m_per_gram: 0.13, surfactant_propelled: false, self_propelled: false }],
+            roles: vec![MaterialRole::SurfaceTensionObject { support_length_m_per_gram: 0.13, piece_g: Some(0.3), surfactant_propelled: false, self_propelled: false }],
             preparation: Some("unbranded steel sewing needle surrogate for the floating-needle surface-tension demonstration".to_string()),
             lot_assumptions: vec![
                 "a steel needle has bulk density 7.85 g/mL and would sink by density alone; it floats only while surface tension supports its weight, and a detergent film lowers the surface tension enough to let it sink".to_string(),
@@ -6186,7 +6186,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             components: Vec::new(),
             unresolved_fraction: Some(FractionRange { lower: 1.0, upper: 1.0 }),
             physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("thin flat razor blade".to_string()), surface_area_m2: None, characteristic_length_m: Some(0.04) }) },
-            roles: vec![MaterialRole::SurfaceTensionObject { support_length_m_per_gram: 0.25, surfactant_propelled: false, self_propelled: false }],
+            roles: vec![MaterialRole::SurfaceTensionObject { support_length_m_per_gram: 0.25, piece_g: None, surfactant_propelled: false, self_propelled: false }],
             preparation: Some("unbranded steel razor blade surrogate for floating with a paper-clip cargo and sinking after detergent is added".to_string()),
             lot_assumptions: vec![
                 "the blade's high bulk density is paired with an editorial 0.25 m/g perimeter support so it floats cleanly in water, carries a paper clip as cargo, and sinks when detergent lowers surface tension".to_string(),
@@ -6210,7 +6210,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             components: Vec::new(),
             unresolved_fraction: Some(FractionRange { lower: 1.0, upper: 1.0 }),
             physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("bent steel wire paper clip".to_string()), surface_area_m2: None, characteristic_length_m: Some(0.03) }) },
-            roles: vec![MaterialRole::SurfaceTensionObject { support_length_m_per_gram: 0.0, surfactant_propelled: false, self_propelled: false }],
+            roles: vec![MaterialRole::SurfaceTensionObject { support_length_m_per_gram: 0.0, piece_g: None, surfactant_propelled: false, self_propelled: false }],
             preparation: Some("unbranded steel paper clip surrogate: cargo placed on a floating razor blade; it adds weight without adding surface-tension support".to_string()),
             lot_assumptions: vec![
                 "a paper clip alone has no reviewed surface-tension support in this model and adds only its weight when placed on a floating blade".to_string(),
@@ -6234,7 +6234,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             components: Vec::new(),
             unresolved_fraction: Some(FractionRange { lower: 1.0, upper: 1.0 }),
             physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("small paper matchsticks".to_string()), surface_area_m2: None, characteristic_length_m: Some(0.05) }) },
-            roles: vec![MaterialRole::SurfaceTensionObject { support_length_m_per_gram: 0.50, surfactant_propelled: true, self_propelled: false }],
+            roles: vec![MaterialRole::SurfaceTensionObject { support_length_m_per_gram: 0.50, piece_g: None, surfactant_propelled: true, self_propelled: false }],
             preparation: Some("small paper matchsticks floating as a loose fleet on a water basin".to_string()),
             lot_assumptions: vec![
                 "each matchstick is light enough to float; touching the surface with detergent creates a surface-tension gradient that pushes the floating matchsticks away from the soap patch".to_string(),
@@ -6258,7 +6258,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             components: Vec::new(),
             unresolved_fraction: Some(FractionRange { lower: 1.0, upper: 1.0 }),
             physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("small notched matchbox carrying a piece of soap".to_string()), surface_area_m2: None, characteristic_length_m: Some(0.05) }) },
-            roles: vec![MaterialRole::SurfaceTensionObject { support_length_m_per_gram: 0.25, surfactant_propelled: false, self_propelled: true }],
+            roles: vec![MaterialRole::SurfaceTensionObject { support_length_m_per_gram: 0.25, piece_g: None, surfactant_propelled: false, self_propelled: true }],
             preparation: Some("a notched matchbox with a piece of soap jammed into the notch, floated on a water basin".to_string()),
             lot_assumptions: vec![
                 "the matchbox is conserved unresolved; dissolving soap at one end generates an asymmetric surface-tension gradient that propels the box forward until the soap is spent".to_string(),

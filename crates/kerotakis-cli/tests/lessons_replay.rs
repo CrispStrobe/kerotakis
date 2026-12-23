@@ -1014,10 +1014,9 @@ fn plastics_sort_themselves_by_density_in_water() {
         "exactly one of the three floats:\n{out}"
     );
 
-    // The lesson ends by checking the salt-water density. 60 g of table salt
-    // in 200 g of water is a 23.1 % brine: 1.17 g/mL by the CRC Handbook's
-    // table for NaCl solutions (1.164 at 22 %, 1.180 at 24 %, 20 degrees C).
-    // The 1.20 expected here before 2026-12-23 is the saturated, 26 % brine.
+    // The lesson ends by checking the salt-water density: the reviewed Na+
+    // and Cl- partial molar volumes let the meter price table-salt brine as
+    // about 1.17 g/mL instead of reading it as pure water.
     assert!(
         out.contains("v4 density meter: 1.17 g/mL"),
         "the brine density is now priced from ion partial volumes:\n{out}"
@@ -1388,7 +1387,13 @@ fn newly_guided_kids_rows_keep_their_evidence() {
             // numerical Cp, material/charge and zero-time controls accept this
             // model snapshot (audit: lesson-current-model-adjudication-20261025).
             // This does not certify a physical balloon/controller work path.
-            &["284.01 kPa", "1479.06 mL", "100.00 kPa"],
+            // 1477.39 mL, from 1481.05, on 2026-12-23: the dissolving heats
+            // became measured ones and the vessel cools by 7.2 K where it
+            // cooled by 6.6. A balance over tabulated formation enthalpies
+            // (soda and acid to gas +31.1, to dissolved gas +10.8, the
+            // spare soda dissolving +18.7 kJ/mol) at this gas yield gives
+            // 7.1 to 7.5 K for 3.9 to 4.1 J/(g K).
+            &["283.63 kPa", "1477.39 mL", "100.00 kPa"],
         ),
         (
             "grinding-rate-boundary.lab",

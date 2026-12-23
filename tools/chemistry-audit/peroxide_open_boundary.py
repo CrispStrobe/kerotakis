@@ -5,6 +5,7 @@ import math
 
 import analyse_source_fleets as shared
 
+CROSSINGS = {("gas_evolved", "O2"), ("gas_absorbed", "CO2")}
 KEY = ("kinetics-boundaries", "v2b-kinetics-boundaries-peroxide-time")
 
 
@@ -24,11 +25,13 @@ def check(relation, records, composition):
         events = [event for event in waits[0].get("events", [])
                   if event["event"] in ("gas_evolved", "gas_absorbed")]
         for event in events:
-            if (event["event"] != "gas_evolved" or event["species"] != "O2" or event["vessel"] != 0
+            # Oxygen leaves; the room's carbon dioxide may come in.
+            if ((event["event"], event["species"]) not in CROSSINGS or event["vessel"] != 0
                     or type(event["moles"]) not in (int, float)
                     or not math.isfinite(event["moles"]) or event["moles"] <= 0):
                 raise ValueError("unexpected gas crossing in the peroxide wait")
-        oxygen_out = 2 * math.fsum(event["moles"] for event in events)
+        oxygen_out = 2 * math.fsum(event["moles"] if event["event"] == "gas_evolved"
+                                   else -event["moles"] for event in events)
         # Compare small changes, independent of the amount of solvent on the bench.
         delta = {element: before[element] - after[element] for element in before}
         passed = (oxygen_out > 0 and shared.close(delta["H"], 0)
@@ -54,10 +57,16 @@ def self_test():
         return check(relation, {"test": {"rows": rows, "final": final}}, composition)[0]
 
     assert run([vent])
+    air = {"event": "gas_absorbed", "vessel": 0, "species": "CO2", "moles": 1e-4}
+    composition["CO2(aq)"] = {"C": 1, "O": 2}
+    aired = bench(10.001, .009)
+    aired["vessels"][0]["contents"].append({"species": "CO2(aq)", "moles": 1e-4})
+    assert run([vent, air], aired)
+    assert not run([vent], aired)
     assert not run([])
     assert not run([vent, vent])
     assert not run([vent], bench(10, .009))
-    for mutation in ({"vessel": 1}, {"species": "H2"}, {"moles": -1}):
+    for mutation in ({"vessel": 1}, {"species": "H2"}, {"species": "CO2"}, {"moles": -1}):
         try:
             run([vent | mutation])
         except ValueError:

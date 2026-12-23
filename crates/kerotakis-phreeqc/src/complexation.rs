@@ -4,7 +4,8 @@
 //! distribution for arbitrary totals. These are not scenario-specific yields.
 //! See data/thermo/usbm-ic9429-complexes.dat and its provenance review. The
 //! source supplies 25 C constants only: callers must disclose that temperature
-//! derivatives, reaction heat, rates and complex spectra remain unknown.
+//! derivatives, reaction heat, rates and complex spectra remain unknown. The
+//! copper ammines come from the NBS tables instead, which add a heat.
 
 pub const SOURCE_ID: &str = "usbm-ic9429-complexes-25c";
 pub const REFERENCE_TEMPERATURE_K: f64 = 298.15;
@@ -20,6 +21,76 @@ pub const BORROWED: &[u8] = include_bytes!("../../../data/thermo/shipped-complex
 pub const BORROWED_MINTEQ: &[u8] =
     include_bytes!("../../../data/thermo/shipped-complex-borrows-minteq.dat");
 
+/// Copper(II) ammines with their heats, from the NBS tables; replaces the
+/// copper rows of [`EXTENSION`].
+pub const NICKEL_AMMINES: &[u8] = include_bytes!("../../../data/thermo/nbs-nickel-ammines.dat");
+pub const COPPER_AMMINES: &[u8] = include_bytes!("../../../data/thermo/nbs-copper-ammines.dat");
+
+/// Oxalate, its metal complexes and sparingly soluble salts, on the
+/// minteq.v4 route, from National Bureau of Standards data.
+pub const OXALATE: &[u8] = include_bytes!("../../../data/thermo/oxalate-minteq.dat");
+
+/// The oxalate constants the NBS data lack, each a cited value at 25 °C.
+///
+/// First acid step: log K1 -1.401, -0.7 kJ/mol, at infinite dilution
+/// (J. Chem. Eng. Data 1998, doi:10.1021/je970195z, abstract), added to the
+/// second step of [`OXALATE`]. Iron, aluminium and the calcium ion pair:
+/// Nawab, Yang and Honaker (2021), accepted manuscript OSTI 1977455, table 3,
+/// which does not state its ionic strength; used as zero. The iron(II) solid
+/// is written as the dihydrate, the form that comes out of water.
+/// Oxalic acid dihydrate: from the registry's solubility of the acid,
+/// 11.8 g in 100 mL (Apelblat and Manzurola 1987), solved on this route.
+/// The second calcium and nickel complexes, the third of iron(II) and those of
+/// magnesium (first), strontium and lead: the vendored sit.dat (ThermoChimie).
+pub const OXALATE_CITED: &[u8] = b"
+SOLUTION_SPECIES
+    2 H+ + Oxalate-2 = H2(Oxalate)
+        log_k 5.667
+        delta_h 7.4 kJ
+    Fe+3 + Oxalate-2 = Fe(Oxalate)+
+        log_k 9.15
+    Fe+3 + 2 Oxalate-2 = Fe(Oxalate)2-
+        log_k 15.45
+    Fe+3 + 3 Oxalate-2 = Fe(Oxalate)3-3
+        log_k 19.83
+    Fe+2 + Oxalate-2 = Fe(Oxalate)
+        log_k 3.97
+    Fe+2 + 2 Oxalate-2 = Fe(Oxalate)2-2
+        log_k 5.90
+    Al+3 + Oxalate-2 = Al(Oxalate)+
+        log_k 7.73
+    Al+3 + 2 Oxalate-2 = Al(Oxalate)2-
+        log_k 13.41
+    Al+3 + 3 Oxalate-2 = Al(Oxalate)3-3
+        log_k 17.09
+    Ca+2 + Oxalate-2 = Ca(Oxalate)
+        log_k 3.19
+    Ca+2 + 2 Oxalate-2 = Ca(Oxalate)2-2
+        log_k 4.02
+    Mg+2 + Oxalate-2 = Mg(Oxalate)
+        log_k 3.56
+    Sr+2 + Oxalate-2 = Sr(Oxalate)
+        log_k 2.54
+    Sr+2 + 2 Oxalate-2 = Sr(Oxalate)2-2
+        log_k 3.0
+    Pb+2 + Oxalate-2 = Pb(Oxalate)
+        log_k 5.85
+    Pb+2 + 2 Oxalate-2 = Pb(Oxalate)2-2
+        log_k 8.05
+    Fe+2 + 3 Oxalate-2 = Fe(Oxalate)3-4
+        log_k 5.22
+    Ni+2 + 2 Oxalate-2 = Ni(Oxalate)2-2
+        log_k 7.64
+PHASES
+Oxalic_acid_dihydrate
+        H2(Oxalate):2H2O = Oxalate-2 + 2 H+ + 2 H2O
+        log_k -5.64
+        delta_h 29.9 kJ
+Humboldtine
+        Fe(Oxalate):2H2O = Fe+2 + Oxalate-2 + 2 H2O
+        log_k -6.69
+";
+
 pub const BORROWED_SOURCE_ID: &str = "shipped-complex-borrows";
 
 /// Translate exact native pseudo-component names to physical species names.
@@ -28,40 +99,246 @@ pub const BORROWED_SOURCE_ID: &str = "shipped-complex-borrows";
 /// not a chemical element. Public reports must expose its actual formula so
 /// downstream composition and spectral-coverage checks can identify it.
 pub fn native_to_physical(name: &str) -> &str {
-    match name {
-        "Thiocyanate-" => "SCN-",
-        "Fe(Thiocyanate)+2" => "Fe(SCN)+2",
-        "Fe(Thiocyanate)2+" => "Fe(SCN)2+",
-        "Ferrocyanide-4" => "Fe(CN)6-4",
-        "H(Ferrocyanide)-3" => "HFe(CN)6-3",
-        "H2(Ferrocyanide)-2" => "H2Fe(CN)6-2",
-        "Ferricyanide-3" => "Fe(CN)6-3",
-        "Ag(Thiosulfate)-" => "Ag(S2O3)-",
-        "Ag(Thiosulfate)2-3" => "Ag(S2O3)2-3",
-        "Zn(Cyanide)4-2" => "Zn(CN)4-2",
-        _ => name,
-    }
+    PHYSICAL_NAMES
+        .iter()
+        .find(|(native, _)| *native == name)
+        .map_or(name, |(_, physical)| physical)
 }
+
+/// The database's own name for a species of a public report.
+pub fn physical_to_native(name: &str) -> &str {
+    PHYSICAL_NAMES
+        .iter()
+        .find(|(_, physical)| *physical == name)
+        .map_or(name, |(native, _)| native)
+}
+
+const PHYSICAL_NAMES: &[(&str, &str)] = &[
+    ("Thiocyanate-", "SCN-"),
+    ("Fe(Thiocyanate)+2", "Fe(SCN)+2"),
+    ("Fe(Thiocyanate)2+", "Fe(SCN)2+"),
+    ("Ferrocyanide-4", "Fe(CN)6-4"),
+    ("H(Ferrocyanide)-3", "HFe(CN)6-3"),
+    ("H2(Ferrocyanide)-2", "H2Fe(CN)6-2"),
+    ("Ferricyanide-3", "Fe(CN)6-3"),
+    ("Ag(Thiosulfate)-", "Ag(S2O3)-"),
+    ("Ag(Thiosulfate)2-3", "Ag(S2O3)2-3"),
+    ("Zn(Cyanide)4-2", "Zn(CN)4-2"),
+];
 
 /// Native or physical names whose constants belong to this reviewed slice.
 pub fn uses_reference_complexes(name: &str) -> bool {
     matches!(
         native_to_physical(name),
-        "CuNH3+2" | "Cu(NH3)2+2" | "Cu(NH3)3+2" | "Cu(NH3)4+2" | "Fe(SCN)+2" | "Fe(SCN)2+"
+        "CuNH3+2"
+            | "Cu(NH3)2+2"
+            | "Cu(NH3)3+2"
+            | "Cu(NH3)4+2"
+            | "Cu(NH3)5+2"
+            | "Fe(SCN)+2"
+            | "Fe(SCN)2+"
+    )
+}
+
+/// Solids of sulfurous acid's salts, differences of the formation Gibbs
+/// energies and enthalpies in the NBS tables, doi:10.18434/M32124. Calcium
+/// sulfite without water: the vendored sit.dat, which states no heat.
+const SULFITE_SOLIDS: &[u8] = b"
+PHASES
+Calcium_sulfite
+        Ca(Sulfite):0.5H2O = Ca+2 + Sulfite-2 + 0.5 H2O
+        log_k -7.11
+        delta_h -9.5 kJ
+Calcium_sulfite_anhydrous
+        Ca(Sulfite) = Ca+2 + Sulfite-2
+        log_k -6.5
+Silver_sulfite
+        Ag2(Sulfite) = 2 Ag+ + Sulfite-2
+        log_k -13.82
+        delta_h 66.5 kJ
+";
+
+/// Boric acid's crystals: log K from the vendored pitzer.dat (its phase
+/// `Boric_acid,s`), heat from the NBS tables, doi:10.18434/M32124.
+const BORIC_ACID: &[u8] = b"
+PHASES
+Boric_acid
+        H3BO3 = H3BO3
+        log_k -0.03
+        delta_h 22.0 kJ
+";
+
+/// Ammonium hydrogencarbonate, missing in both databases. The heat follows from
+/// the formation enthalpies of the NBS tables; the constant given here only
+/// starts the search, and `solubility_anchor` sets it from the solubilities
+/// H. Dibbits measured (J. prakt. Chem. 1874, in A. Seidell, Solubilities,
+/// 2nd ed. 1919).
+const AMMONIUM_HYDROGENCARBONATE: &[u8] = b"
+PHASES
+Teschemacherite
+        NH4HCO3 = NH4+ + HCO3-
+        log_k 0.4
+        delta_h 24.9 kJ
+";
+
+/// Iron(II) carbonate as it falls from water: the databases have siderite, far
+/// less soluble, which does not nucleate on a bench. Homogeneous nucleation
+/// starts about where the amorphous solid saturates, 2.6 log units above
+/// siderite's 10^-10.24 (R. Sengupta, N. J. Tosca, S. A. Robinson, accepted
+/// manuscript, Geochemical controls on the elemental composition of siderite,
+/// line 105). J. J. P. A. Mulders, D. J. Tobler and E. H. Oelkers (accepted
+/// manuscript, UCL Discovery 10131249, Table 1) see turbidity after 6 min at
+/// index 2.78 and after half a minute at 3.08, 25 °C. The heat is siderite's,
+/// from the NBS tables.
+const IRON_CARBONATE: &[u8] = b"
+PHASES
+FeCO3(fresh)
+        FeCO3 = Fe+2 + CO3-2
+        log_k -7.64
+        delta_h -25.7 kJ
+";
+
+/// The same, in pitzer.dat's spelling; replaces its entry without a heat.
+const BORIC_ACID_PITZER: &[u8] = b"
+PHASES
+Boric_acid
+        B(OH)3 = B(OH)3
+        log_k -0.03
+        delta_h 22.0 kJ
+";
+
+/// The two hydrates soda crystallises as, below and above 35 C. pitzer.dat has
+/// only the decahydrate, without a heat, so nothing held a warm or strong
+/// solution to its saturation. Constants and heats as in the vendored sit.dat,
+/// whose constants are those of the paper behind pitzer.dat: C. E. Harvie,
+/// N. Moller and J. H. Weare, Geochim. Cosmochim. Acta 1984, 48, 723 (chemical
+/// potentials read in C. E. Harvie's thesis, OSTI 6169450, Table 4).
+const SODA_HYDRATES_PITZER: &[u8] = b"
+PHASES
+Natron
+        Na2CO3:10H2O = CO3-2 + 2 Na+ + 10 H2O
+        log_k -0.825
+        delta_h 64.87 kJ
+Thermonatrite
+        Na2CO3:H2O = CO3-2 + 2 Na+ + H2O
+        log_k 0.482
+        delta_h -12.04 kJ
+";
+
+/// Ammonium and ammonia in concentrated brines; pitzer.dat has no nitrogen.
+///
+/// Ion pairs and ammonia terms: G. M. Marion et al., Icarus 2012, 220, 932,
+/// Tables 1 and 3 (the latter after Clegg and Brimblecombe 1989), read in full.
+/// Mixing terms: parameter list of the Extended AIM model, University of East
+/// Anglia. The source's coefficients are linear in temperature up to 303 K; the
+/// four temperature terms here follow that line and level off above it, because
+/// the line itself makes hot ammonium sulfate dissolve without limit.
+///
+/// Ammonia's own constants are wateq4f's, so both databases share one dilute
+/// limit; the critical point of the gas is phreeqc.dat's. The heats of
+/// solution are from the NBS formation enthalpies. The solubility products of the chloride and the sulfate are those at
+/// which this model saturates at the solubilities measured from 0 to 100 C
+/// (Mulder, in A. Seidell, Solubilities, 2nd ed. 1919). The pairs of ammonium
+/// with carbonate, bromide and borate are missing here, and mixtures made of
+/// them stay on the other databases (`activity_range`). Limit: ammonia drives ammonium sulfate out more
+/// strongly than this (D'Ans and Schreiner 1910, in Seidell).
+const AMMONIUM_PITZER: &[u8] = b"
+SOLUTION_MASTER_SPECIES
+N          NH4+   0  14.0067  14.0067
+N(-3)      NH4+   0  14.0067
+SOLUTION_SPECIES
+NH4+ = NH4+
+        log_k 0
+NH4+ = NH3 + H+
+        log_k -9.252
+        delta_h 12.48 kcal
+PHASES
+Salammoniac
+        NH4Cl = NH4+ + Cl-
+        delta_h 14.76 kJ
+        -analytic 17.5412 -0.0221143 -2894.99
+Mascagnite
+        (NH4)2SO4 = 2 NH4+ + SO4-2
+        delta_h 6.56 kJ
+        -analytic 23.735 -0.0374007 -3737.51
+NH3(g)
+        NH3 = NH3
+        log_k 1.77
+        delta_h -8.17 kcal
+        -T_c 405.6; -P_c 111.3; -Omega 0.25
+PITZER
+-B0
+  NH4+  Cl-  0.0522042 -278.658 -2.96007 0.0101451 -5.65469e-06
+  NH4+  HCO3-  -0.038
+  NH4+  SO4-2  0.0390901 6727.94 71.4683 -0.244945 0.000136527
+-B1
+  NH4+  Cl-  0.191352 58807.3 624.686 -2.14101 0.00119335
+  NH4+  HCO3-  0.0700095 -23047.5 -244.825 0.839094 -0.000467693
+  NH4+  SO4-2  0.664097 181891 1932.15 -6.62212 0.00369103
+-C0
+  NH4+  Cl-  -0.00301359 345.472 3.66981 -0.0125776 7.01051e-06
+  NH4+  SO4-2  -0.000417656 -756.793 -8.03912 0.0275527 -1.53573e-05
+-THETA
+  NH4+  H+    -0.019
+  NH4+  Na+    0.0044
+  NH4+  Mg+2   0.0124
+-PSI
+  NH4+  H+    Cl-   -0.0091
+  NH4+  H+    SO4-2 -0.02245
+  NH4+  Na+   Cl-   -0.0031
+  NH4+  Na+   SO4-2 -0.00326
+  NH4+  Mg+2  Cl-   -0.0249
+  NH4+  Mg+2  SO4-2 -0.0439
+-LAMBDA
+  NH3  NH3    0.014777 -21.12816 0 0 0 4665.1461
+  NH3  Na+    0.031
+  NH3  K+     0.0454
+  NH3  Mg+2   -0.21
+  NH3  Ca+2   -0.081
+  NH3  Sr+2   -0.041
+  NH3  Br-    -0.022
+  NH3  OH-    0.103
+  NH3  CO3-2  0.18
+  NH3  SO4-2  0.14
+";
+
+pub fn append_pitzer(database: &[u8]) -> Vec<u8> {
+    insert_before_end(
+        database,
+        &[BORIC_ACID_PITZER, SODA_HYDRATES_PITZER, AMMONIUM_PITZER],
     )
 }
 
 /// Append before the final END; bytes after END are not read by PHREEQC.
 pub fn append_to(database: &[u8]) -> Vec<u8> {
-    insert_before_end(database, &[EXTENSION, BORROWED])
+    insert_before_end(
+        &super::hydroxide_heats::complete(database),
+        &[
+            EXTENSION,
+            COPPER_AMMINES,
+            BORROWED,
+            BORIC_ACID,
+            IRON_CARBONATE,
+            AMMONIUM_HYDROGENCARBONATE,
+        ],
+    )
 }
 
 /// The minteq.v4-only borrows (after [`append_to`]).
 pub fn append_minteq_borrows(database: &[u8]) -> Vec<u8> {
-    insert_before_end(database, &[BORROWED_MINTEQ])
+    insert_before_end(
+        database,
+        &[
+            BORROWED_MINTEQ,
+            NICKEL_AMMINES,
+            OXALATE,
+            OXALATE_CITED,
+            SULFITE_SOLIDS,
+        ],
+    )
 }
 
-fn insert_before_end(database: &[u8], blocks: &[&[u8]]) -> Vec<u8> {
+pub(crate) fn insert_before_end(database: &[u8], blocks: &[&[u8]]) -> Vec<u8> {
     let insert_at = super::databases::find_last_end(database).unwrap_or(database.len());
     let mut bytes =
         Vec::with_capacity(database.len() + blocks.iter().map(|b| b.len() + 1).sum::<usize>());
@@ -113,13 +390,77 @@ mod tests {
         }
     }
 
+    /// g per 100 g of water: Mulder, in A. Seidell, Solubilities, 2nd ed. 1919.
+    #[cfg(feature = "engine")]
     #[test]
-    fn extension_precedes_end_and_does_not_claim_temperature_derivatives() {
+    fn ammonium_salts_saturate_where_they_were_measured() {
+        type Row = (&'static str, f64, [(f64, f64); 5]);
+        let cases: [Row; 2] = [
+            (
+                "Salammoniac",
+                53.49,
+                [
+                    (0., 29.4),
+                    (20., 37.2),
+                    (40., 45.8),
+                    (60., 55.2),
+                    (100., 77.3),
+                ],
+            ),
+            (
+                "Mascagnite",
+                132.14 / 2.0,
+                [
+                    (0., 70.6),
+                    (20., 75.4),
+                    (40., 81.),
+                    (60., 88.),
+                    (100., 103.3),
+                ],
+            ),
+        ];
+        let database = crate::databases::pitzer();
+        for (phase, grams_per_nitrogen, points) in cases {
+            for (celsius, measured) in points {
+                let mut engine = crate::Phreeqc::with_database(database).unwrap();
+                engine
+                    .run(&format!(
+                        "SOLUTION 1\n temp {celsius}\nEQUILIBRIUM_PHASES 1\n {phase} 0 20\n\
+                         SELECTED_OUTPUT\n -reset false\n -totals N(-3)\nEND\n"
+                    ))
+                    .unwrap();
+                let rows = engine.selected_output();
+                let molality: f64 = rows
+                    .last()
+                    .and_then(|row| row.iter().rev().find_map(|cell| cell.trim().parse().ok()))
+                    .expect("a number");
+                let grams = molality * grams_per_nitrogen / 10.0;
+                assert!(
+                    (grams / measured - 1.0).abs() < 0.03,
+                    "{phase} at {celsius} C: {grams:.1} g, measured {measured}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn extension_precedes_end_and_claims_no_heat_for_the_usbm_complexes() {
         for ending in ["END\n", "END", "  END\r\n"] {
             let source = format!("SOLUTION_SPECIES\nH+ = H+\n log_k 0\n{ending}");
             let text = String::from_utf8(append_to(source.as_bytes())).unwrap();
             assert!(text.find("Cu(NH3)4+2").unwrap() < text.rfind("END").unwrap());
-            assert!(!text.contains("delta_h"));
+            assert!(!String::from_utf8_lossy(EXTENSION).contains("delta_h"));
+            let stated: usize = [
+                COPPER_AMMINES,
+                BORROWED,
+                BORIC_ACID,
+                IRON_CARBONATE,
+                AMMONIUM_HYDROGENCARBONATE,
+            ]
+            .iter()
+            .map(|block| String::from_utf8_lossy(block).matches("delta_h").count())
+            .sum();
+            assert_eq!(text.matches("delta_h").count(), stated);
         }
         assert!(temperature_covered(298.15));
         for t in [298.0, 300.0, f64::NAN, f64::INFINITY] {

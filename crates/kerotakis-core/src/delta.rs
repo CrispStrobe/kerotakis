@@ -307,6 +307,10 @@ impl StateDelta {
         for (field, value) in [
             ("solute charge", candidate.solute_charge),
             ("excess enthalpy", candidate.excess_enthalpy_j),
+            (
+                "solution heat capacity",
+                candidate.solution_heat_capacity_j_per_k,
+            ),
             ("pending CO2 transfer", candidate.pending_co2_transfer_mol),
             ("pending H2S transfer", candidate.pending_h2s_transfer_mol),
             ("pending NH3 transfer", candidate.pending_nh3_transfer_mol),

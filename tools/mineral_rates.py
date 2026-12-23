@@ -19,10 +19,14 @@ RATES = ROOT / "vendor/iphreeqc/database/phreeqc_rates.dat"
 WATEQ = ROOT / "vendor/iphreeqc/database/wateq4f.dat"
 OUT = ROOT / "crates/kerotakis-core/src/mineral_rate/table.rs"
 
+# Solids a bench only ever has as crushed rock: they do not precipitate from
+# water at room temperature, and their powder is slow to dissolve too.
+ROCKS = {"CaMg(CO3)2"}
 # Bench species -> (name in RATE_PARAMETERS_PK, phase name, file of the phase).
 MINERALS = [
     ("CaCO3", "calcite", "Calcite", RATES),
     ("MgCO3", "magnesite", "Magnesite", WATEQ),
+    ("CaMg(CO3)2", "dolomite", "Dolomite", RATES),
     ("gypsum", "gypsum", "Gypsum", RATES),
     ("Mg(OH)2", "brucite", "Brucite", RATES),
     ("BaSO4", "barite", "Barite", RATES),
@@ -143,6 +147,7 @@ def render():
             "    MineralRate {",
             f'        species: "{species}",',
             f'        mineral: "{mineral}",',
+            f"        rock: {str(species in ROCKS).lower()},",
             f"        acid: {term(acid_k, acid_e, acid_n)},",
             f"        neutral: {term(neutral_k, neutral_e, 0.0)},",
             f"        base: {'None' if co2 else third},",

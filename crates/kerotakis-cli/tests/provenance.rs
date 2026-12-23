@@ -45,8 +45,10 @@ fn repository_source_manifest_passes_the_live_gate() {
     // aqueous/SO2(g) slice: 15 sources, 12 distributed.
     // The mineral rate parameters in USGS phreeqc_rates.dat and the CHRIS
     // vapour pressures add two more distributed slices: 17 and 14.
-    assert!(stdout.contains("17 sources valid"), "{stdout}");
-    assert!(stdout.contains("14 distributed"), "{stdout}");
+    // The NBS tables supply the copper and nickel ammines, the metal oxalates and the
+    // densities of spirits: 21, 18.
+    assert!(stdout.contains("21 sources valid"), "{stdout}");
+    assert!(stdout.contains("18 distributed"), "{stdout}");
 }
 
 #[test]

@@ -17,6 +17,196 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
+**Two lines of work joined.** Main and this branch had modelled the same gaps apart
+from each other. One model is kept per question: solubility curves, the borax table and
+the limit on dissolving from main; flash points, surface tension, ion volumes, oxalate
+and hydroxide heats from here. Eight oxalate complexes only main had are carried over
+(`sit.dat`). A salt's curve in pure water no longer caps it in a mixture that the brine
+database covers.
+
+**Cold packs stop where ice forms.** 5 g of ammonium nitrate in 5 mL of water went to
+-51 °C without any ice. A solution of one salt now has a lowest temperature, where ice
+and salt crystallise together, and stands there until it is solid: -16.8 °C for
+ammonium nitrate, with rows for ammonium chloride and sulfate (Linke 1965, in Marion et
+al. 2012), potassium chloride, nitrate and chromate (Seidell 1919). It works from both
+sides, so ice with dry salt makes a freezing mixture, and heat taken out and put back
+ends at the starting temperature. How much of a salt dissolves follows from its
+solubility at the temperature the mixture really has; the cooling was counted twice.
+Ice melts before anything boils, sublimes or is speciated.
+
+**Ammonium hydrogencarbonate dissolves and gives off gas.** 1.5 g in 5 mL ended in "did
+not close within 12 passes". Each pass lost a third as much carbon dioxide as the last,
+so the solver now goes on while the gas of a pass keeps shrinking, for any salt. Behind
+the error the databases had no such solid: any amount would have dissolved. It is there
+now, saturating at the amounts H. Dibbits measured at 0 and 20 °C (in Seidell 1919), and
+meets his values between them within about 5 %. Baking soda's potassium twin with
+ammonium chloride drops it as crystals.
+
+**Room air reaches every open solution.** Carbon dioxide from the air is now also
+taken up beside recipe matter, as long as what is dissolved with it is known: any
+neutral molecule of carbon, hydrogen and oxygen and any enzyme, not a list of names.
+A mixture that gives off its own carbon dioxide takes up none from the room. What has no
+heat of reaction is treated alike in every pass of a step, so iron(II) with
+hexacyanoferrate(II) in air settles.
+
+**Ammonium in strong brines.** The brine database had no nitrogen, so strong
+ammonium solutions were given to the model for dilute water: ammonium chloride
+dissolved without limit and pastes with lime failed. It now holds ammonium and
+ammonia with the interaction coefficients of Marion et al. (Icarus 2012, 220, 932)
+and the E-AIM mixing terms, and both salts saturate within 3 % of the solubilities
+measured from 0 to 100 °C (Mulder, in Seidell 1919). The made-up classroom curve for
+ammonium chloride is replaced by the same measurements. Mixtures made of an ion pair
+without coefficients stay on the other databases, and the range check knows ammonium,
+so a strong ammonium chloride solution keeps its pH.
+
+**Drying a crystal takes its heat.** Driving the water out of a hydrate was free;
+now every hydrate with formation enthalpies pays for its steam (blue vitriol
+300 kJ/mol, NBS) and waits at its drying temperature, so wetting gives back what
+drying took. Where no drying temperature is tabulated it follows from NBS enthalpies
+and Gibbs energies, as the point where the vapour reaches 1 atm: barium chloride
+121 °C, cobalt chloride 118 °C, and others. Trivalent chlorides and nitrates are left
+out, since they lose acid. Gypsum goes by way of plaster and pays for both steps.
+A salt in water too scant for any solution model takes its crystal water first,
+which removes liquids at 170 to 215 °C, and anhydrite no longer forms from gypsum in
+warm water.
+
+**One long wait equals many short ones.** Two causes are gone. Carbon dioxide from
+the air was booked only after a first solve and only above a micromole, so pure water
+stayed at pH 7.00 for ever; the solvent path now reports a measured zero, unbooked
+uptake counts in the next interval, and the threshold follows the volume. Water
+standing open reaches pH 5.6. And a mixture that boils by its own heat now boils
+inside the kinetic solve: the temperature stands at the boiling point while the
+surplus makes steam (0.3 mol peroxide in 20 mL reached 276 °C before). Heat left when
+the last water goes is shared with the steam, not given to the residue alone.
+
+**Salts with too little water.** A salt with no more water than its crystals can hold
+now sets: the water is shared between the two neighbouring crystal forms by the lever
+rule, and hydration gives its heat (NBS formation enthalpies), so a few drops on
+anhydrous copper sulfate reach the boil and steam. A hydrate stops forming at its
+melting point, and warmed past it, melts in its own water and holds that temperature;
+the solver settles the solution beside the standing crystal. Soda gained its
+monohydrate (constants of Harvie, Møller and Weare 1984). The restart for
+oversaturated mixtures picks the crystal that fits the solution best and counts its
+water. One rule for every salt replaces the former one for copper, magnesium and
+calcium sulfate. A name check keeps sucrose from turning into lactose monohydrate.
+
+**Tin.** The metal melts (Bureau of Mines Bulletin 672). minteq.v4 holds tin(II) and tin(IV) in one couple and oxidised tin(II) with no
+oxidant in the beaker; `tin.rs` gives each state an element of its own, constants
+unchanged. Tin(II) hydroxide falls and redissolves in lye, the sulfide falls, and
+iron(III), the halogens, dichromate and permanganate take tin(II) to tin(IV). Three
+general rules came out of it. A metal's electrons go to hydrogen only after its
+overpotential on that metal, so zinc in an acid lead or tin solution plates before it
+fizzes. An oxidant takes a stronger reductant before it makes chlorine. The redox
+routes see metals of the bulk registry too.
+
+**A complex gives off its heat.** Dissolved complexes are booked as metal and ligand,
+so copper sulfate in ammonia warmed only by the salt. The balance now counts what
+ligands and protonation states bind before and after each step (`bound_heat_j`), from
+the reaction heats of the database, and both pouring orders end alike. minteq.v4.dat
+has the proton term of its ammine heats with the wrong sign (silver diammine -160
+instead of the NBS tables' +48 kJ/mol); `ligand_heats` corrects those rows and fills
+in zinc, cadmium, thiosulfate and oxalate. Oxalic acid and its salts are priced. Nickel
+gets its hexammine, so its hydroxide dissolves in ammonia.
+
+**A wait shares its reaction heat with the room.** What the solver booked for a whole
+wait met the room only afterwards: strong ammonia left open for a day ended frozen.
+Now the share still in the vessel at the end follows from its cooling time and the
+rate at which the heat came (`heat_share_kept`); one wait of 20 minutes and two of 10
+differ by 0.05 K.
+
+**Steam condenses, liquids expand, more liquids boil.** A closed flask that cools gets
+its steam back (104 instead of 225 kPa), and a burst one flashes to 100 °C. Water takes
+its volume from IAPWS SR1-86, ethanol and water contract by the Bureau of Standards
+table of 1913. Every molecular liquid boils with a measured latent heat or
+Trouton's rule, sulfur by the CEA records.
+
+**Slow and fresh carbonates.** Dolomite is on the shelf, dissolves by the USGS rates
+and never falls from a bench solution. Iron(II) carbonate comes down only where fresh
+precipitate has been seen to (index 2.6 over siderite), so iron in dilute hydrogen
+carbonate rusts first; the solid itself browns in air. Formic acid is a liquid of the shelf.
+Every solid carbonate now warns of fizzing with strong acid, not only the curated ones.
+
+**The wall takes some of a closed flame's heat.** Every closed flame carried the
+remark that its pressure was only an adiabatic upper bound. For fuel gases the bench
+now bounds the loss: the time a flame needs to cross the vessel follows from the
+burning velocities of NACA Report 1300 and the closed-sphere flame equation, and in
+that time heat is conducted into the cold wall (at most 12 % for propane, 9 % for
+hydrogen in a litre of air). If even the lower peak passes the burst limit the burst
+is certain. Candles and metals, whose speed is unknown, and flames above
+2500 K, whose gases break up, keep a remark.
+
+**A fizzing carbonate stirs its own acid.** The lift of the released gas now drives
+the film at the surface, by the correlation Sepahi et al. (2024) found for
+gas-evolving electrodes. It sets in where the film would hold more carbon dioxide
+than dissolves, so dilute acid is unchanged. Marble in 1.5 and 3 mol/L acid follows a
+published school series (Queensland Studies Authority 2014) within a third for chips of
+3 and 6 mm; the report does not state its chip sizes.
+
+**A solubility curve is no heat of reaction.** The anchored constants had taken the
+slope between two solubilities as the heat, so dissolving potassium dichromate hardly
+cooled the water. The curve is now an analytic expression beside the measured heat.
+
+**A liquid burns when its vapour does.** Any alcohol in water burned completely. The
+vapour over the mixture (UNIFAC activities, Coast Guard vapour pressures) is now
+compared with the lower flammable limits by Le Chatelier's rule, so spirits light and
+wine does not, and the refusal says how many degrees are missing. Thirteen flash
+points, from ether at -45 °C to glycol at 111 °C, come out within 6 K without having
+been used. A metal burns on only if its oxide's heat takes it above 1800 K in air,
+which leaves out copper and silver.
+
+**Sparingly soluble solids and their solubilities.** 33 solids the databases already
+define had no counterpart on the shelf and never precipitated: phosphates, fluorides,
+sulfides, carbonates. They do now, as do calcium and silver sulfite and boric acid.
+For very soluble salts each database's constant is shifted so that its own activity
+model saturates at the measured solubility (`generate-solubility-anchors`). Basic
+salts such as malachite carry the hydroxide in their charge balance and dissolve in acid.
+
+**Heated salts decompose.** About twenty carbonates, hydroxides, sulfates and
+bicarbonates sat unchanged at 1500 °C, some without a word. Their products and heats
+come from the NBS tables, the onset from a reviewed temperature or from the point
+where the gas reaches one bar. Charcoal takes the oxygen out of a hot oxide where
+that is downhill: copper, lead and iron oxides, not magnesia.
+
+**Densities of solutions, egg white, gases and paper.** Ions carry partial molar
+volumes, so an egg floats on bromide brine. Protein coagulates by the permittivity of
+the mixture or strong acid. Only a gas heavier than air pours. Haloform and ester
+reactions go by functional group. Ammonia leaves a drying solution as gas. Weak nitric
+acid leaves copper alone, a sheet over a flame scorches instead of reaching 1500 °C,
+any wet coloured stain prints on folded paper, and gaseous HCl is hydrogen chloride.
+
+**Needles and domes follow the liquid they rest on.** Every liquid had the surface
+tension of water unless soap was in it, so a needle floated on alcohol. The tension
+now comes from the composition: Jasper's reviewed values for 19 pure liquids and the
+Tamura-Kurata-Odani rule for their mixtures with water, checked against measured
+solutions. A dome stands to the capillary height, and a piece ten times heavier is
+one bigger needle, not ten. One held-out case asked too much: 4 mL above the rim is
+a dome that some alcohol can still hold, so it now asks for 14 mL and the low dome
+has a case of its own. Four of the five gaps close; salt water made up to the
+beaker's mark needs the real rim. For a liquid without a recorded tension the bench says so.
+
+**Oxalate is solved.** Oxalic acid dissolved without its acidity and no oxalate
+ever precipitated. `oxalate-minteq.dat` adds the two acid steps, 21 metal complexes
+and nine sparingly soluble solids to the minteq.v4 route, so calcium, iron(II),
+copper, zinc, manganese, lead and silver oxalate come down and strong acid takes
+them up again; the acid stops at its solubility and crystallises as the dihydrate.
+Oxalate that holds the iron(III) bleaches tea ink; the solve decides, a trace does
+not. Magnesium oxalate stays supersaturated, as it does in a beaker, and that is said.
+
+**A coloured precipitate clouds the liquid in its own colour.** Only powder that had
+been stirred up lent its colour to the liquid; a fresh precipitate made it "white and
+so cloudy" with blue copper(II) hydroxide or Prussian blue at the bottom, and the step
+announced "blue to white". The full private replay showed it.
+
+**Hydroxide complexes keep their heat, copper ammines get better constants.** The
+databases state many hydroxide complexes and some hydroxides without a reaction
+heat, and PHREEQC reads that as zero, which makes warm lye dissolve far too little:
+0.4 of 1 mmol zinc hydroxide stayed in 2 M potash that had heated itself to 53 °C.
+`hydroxide_heats` fills the gaps from the other routed database, the NBS tables or,
+for divalent metals and silver, an estimate that misses known heats by 26 kJ/mol
+(rms; taking none misses by 153). No 25 °C constant changes. The copper ammines now
+follow the NBS tables, with their heats and a fifth ammonia; the fourth constant was
+half a log unit too low.
+
 **Sulfur dioxide bleaches anthocyanin by its equilibrium.** Any trace of sulfite
 used to bleach all the dye in a beaker for good, and none on paper, by a rule made
 for one test. Now hydrogen sulfite and the red form share the dye by one constant,

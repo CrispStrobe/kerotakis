@@ -148,10 +148,12 @@ fn ions_in_water_are_never_charged_as_a_solid() {
     };
     let water = in_water(&[]).heat_capacity();
     assert_eq!(in_water(&["K+", "NO3-"]).heat_capacity(), water);
-    let salty = in_water(&RECIPROCAL);
-    let measured = electrolyte::Solutes::of(&salty)
-        .expect("ions")
-        .heat_capacity_j_per_k();
+    let mut salty = in_water(&RECIPROCAL);
+    let solutes = electrolyte::Solutes::of(&salty).expect("ions");
+    let measured = solutes.heat_capacity_j_per_k(solutes.water());
+    // It joins the ledger when the solution is settled, not before.
+    assert_eq!(salty.heat_capacity(), water);
+    salty.set_solution_heat(kerotakis_core::hmix::settled_heat(&salty).expect("settled"));
     assert!(measured < 0.0, "{measured}");
     assert!((salty.heat_capacity() - water - measured).abs() < 1e-9);
 }

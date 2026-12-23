@@ -6,7 +6,7 @@
   },
   "(NH4)2SO4": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "curated"
   },
   "Ag": {
@@ -215,19 +215,19 @@
     "wateq4f": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving"
   },
   "Fe(OH)2": {
-    "minteq.v4": "refused: the reviewed phase states an exact-zero enthalpy placeholder",
+    "minteq.v4": "formation",
     "pitzer": "reference:llnl.dat:Fe(OH)2",
     "wateq4f": "reference:llnl.dat:Fe(OH)2"
   },
   "Fe(OH)3": {
     "minteq.v4": "reference:minteq.v4:Ferrihydrite",
     "pitzer": "refused: the reviewed phase states no 25 C dissolution enthalpy",
-    "wateq4f": "refused: the reviewed phase states no 25 C dissolution enthalpy"
+    "wateq4f": "formation"
   },
   "Fe2O3": {
     "minteq.v4": "hydration:minteq.v4:Fe(OH)3",
     "pitzer": "refused: a reaction species is not defined on the routed database",
-    "wateq4f": "reference:wateq4f:Hematite"
+    "wateq4f": "hydration:minteq.v4:Fe(OH)3"
   },
   "Fe3O4": {
     "minteq.v4": "reference:minteq.v4:Magnetite",
@@ -245,19 +245,19 @@
     "wateq4f": "reference:llnl.dat:Troilite"
   },
   "FeSO4": {
-    "minteq.v4": "refused: a product's convention differs between the reviewed source and the routed database",
+    "minteq.v4": "formation",
     "pitzer": "reference:llnl.dat:FeSO4",
     "wateq4f": "reference:llnl.dat:FeSO4"
   },
   "H2C2O4": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "minteq.v4": "formation",
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "H3BO3": {
-    "minteq.v4": "refused: the reviewed phase states no 25 C dissolution enthalpy",
-    "pitzer": "reference:llnl.dat:Boric_acid",
-    "wateq4f": "refused: the reviewed phase states no 25 C dissolution enthalpy"
+    "minteq.v4": "routed",
+    "pitzer": "reference:pitzer:Boric_acid",
+    "wateq4f": "routed"
   },
   "I2": {
     "minteq.v4": "formation",
@@ -381,7 +381,7 @@
   },
   "NH4Cl": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "curated"
   },
   "NH4NO3": {
@@ -566,8 +566,8 @@
   },
   "Zn(OH)2": {
     "minteq.v4": "reference:minteq.v4:Zn(OH)2(epsilon)",
-    "pitzer": "refused: the reviewed phase states no 25 C dissolution enthalpy",
-    "wateq4f": "reference:minteq.v4:Zn(OH)2(epsilon)"
+    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "wateq4f": "reference:wateq4f:Zn(OH)2-e"
   },
   "Zn2Fe(CN)6": {
     "minteq.v4": "refused: the reviewed phase states no 25 C dissolution enthalpy",
@@ -580,9 +580,9 @@
     "wateq4f": "routed"
   },
   "ZnO": {
-    "minteq.v4": "hydration:minteq.v4:Zn(OH)2",
+    "minteq.v4": "hydration:wateq4f:Zn(OH)2",
     "pitzer": "refused: a reaction species is not defined on the routed database",
-    "wateq4f": "hydration:minteq.v4:Zn(OH)2"
+    "wateq4f": "hydration:wateq4f:Zn(OH)2"
   },
   "ZnS": {
     "minteq.v4": "reference:minteq.v4:Sphalerite",

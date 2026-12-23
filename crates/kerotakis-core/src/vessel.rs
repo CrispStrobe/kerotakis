@@ -1395,6 +1395,9 @@ pub struct StepStart {
     pub free_hydroxide: f64,
     #[serde(default)]
     pub free_proton: f64,
+    /// [`Vessel::bound_heat_j`] at the start of the step.
+    #[serde(default = "nothing_bound", skip_serializing_if = "is_nothing_bound")]
+    pub bound_heat_j: Option<f64>,
     /// Signed inventory changes (`after - before`, gas that left counted
     /// as `Phase::Gas` out) whose reaction heat an earlier solver in this
     /// step has ALREADY charged to the vessel — e.g. the displacement
@@ -1403,6 +1406,20 @@ pub struct StepStart {
     /// someone else already paid for; it never charges these again.
     #[serde(default)]
     pub heat_paid: Vec<(SpeciesId, Phase, Moles)>,
+    /// Share of the heat a solver releases or takes up in this step that is
+    /// still in the vessel at its end: 1 for a step without a duration, less
+    /// for a wait, during which the room evens it out
+    /// ([`crate::clock::heat_share_kept`]).
+    #[serde(default = "whole", skip_serializing_if = "is_whole")]
+    pub heat_kept: f64,
+}
+
+fn whole() -> f64 {
+    1.0
+}
+
+fn is_whole(share: &f64) -> bool {
+    *share == 1.0
 }
 
 impl StepStart {
@@ -1414,7 +1431,9 @@ impl StepStart {
             gas_out: Vec::new(),
             free_hydroxide: vessel.free_hydroxide,
             free_proton: vessel.free_proton,
+            bound_heat_j: vessel.bound_heat_j,
             heat_paid: Vec::new(),
+            heat_kept: 1.0,
         }
     }
 
@@ -1428,6 +1447,28 @@ impl StepStart {
             Some((_, _, total)) => total.0 += moles,
             None => self.heat_paid.push((species.clone(), phase, Moles(moles))),
         }
+    }
+
+    /// Move the snapshot past a change whose heat is fully charged, from
+    /// `before` to `after`, so that the step is priced only from there on.
+    pub fn rebase(&mut self, before: &[Portion], after: &[Portion]) {
+        for (portions, sign) in [(after, 1.0), (before, -1.0)] {
+            for portion in portions {
+                let moles = sign * portion.moles.0;
+                match self
+                    .contents
+                    .iter_mut()
+                    .find(|p| p.species == portion.species && p.phase == portion.phase)
+                {
+                    Some(held) => held.moles.0 += moles,
+                    None => self.contents.push(Portion {
+                        moles: Moles(moles),
+                        ..portion.clone()
+                    }),
+                }
+            }
+        }
+        self.contents.retain(|p| p.moles.0.abs() > 1e-15);
     }
 
     /// The snapshot's ledger with every already-paid change applied: the
@@ -1497,6 +1538,13 @@ pub struct Vessel {
     /// state-function anchor for incremental heat-of-mixing.
     #[serde(default)]
     pub excess_enthalpy_j: f64,
+    /// What dissolved ions add to the heat capacity of the water they are
+    /// in, J/K, as last settled together with `excess_enthalpy_j`. It is held
+    /// here and not read off the contents, because a solution that changes
+    /// its strength away from 25 °C changes its enthalpy with it, and that
+    /// has to be paid for.
+    #[serde(default)]
+    pub solution_heat_capacity_j_per_k: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) retained_brine: Option<RetainedBrine>,
     pub id: VesselId,
@@ -1688,6 +1736,14 @@ pub struct Vessel {
     /// the tail writes it on the way out.
     #[serde(default)]
     pub free_hydroxide: f64,
+    /// Enthalpy, J, that the dissolved species hold beyond the names they are
+    /// booked under. The ledger books copper tetraammine as copper ion and
+    /// ammonia, and every form of oxalic acid as the acid; the heat of binding
+    /// the ligand or losing the proton is this difference, measured from the
+    /// solved species. `None` after a change no solve has
+    /// measured yet; nothing is charged across that.
+    #[serde(default = "nothing_bound", skip_serializing_if = "is_nothing_bound")]
+    pub bound_heat_j: Option<f64>,
     /// Free protons the aqueous solver last MEASURED, in moles. The mirror
     /// of `free_hydroxide`, and persisted for the same reason: `solution`
     /// is cleared at the top of every step, so a solver ABOVE the aqueous
@@ -1939,6 +1995,7 @@ impl Vessel {
             elapsed_seconds: 0.0,
             nuclides: Default::default(),
             excess_enthalpy_j: 0.0,
+            solution_heat_capacity_j_per_k: 0.0,
             retained_brine: None,
             id,
             label,
@@ -1980,6 +2037,7 @@ impl Vessel {
             co2_film_boundary: false,
             ignition: false,
             free_hydroxide: 0.0,
+            bound_heat_j: Some(0.0),
             free_proton: 0.0,
             co2_partial_pressure_atm: None,
             pending_co2_transfer_mol: 0.0,
@@ -2070,6 +2128,7 @@ impl Vessel {
         self.solution = None;
         self.free_proton = 0.0;
         self.free_hydroxide = 0.0;
+        self.bound_heat_j = None;
         self.resolved.invalidate();
     }
 
@@ -2303,8 +2362,30 @@ impl Vessel {
     fn flat_heat_capacity(&self) -> f64 {
         crate::plastics::unresolved_heat_capacity(self)
             + self.wall_heat_capacity()
-            + crate::electrolyte::Solutes::of(self)
-                .map_or(0.0, |solutes| solutes.heat_capacity_j_per_k())
+            + self.solution_heat_capacity_j_per_k
+    }
+
+    /// What the solution in here holds beyond its parts taken apart, as last
+    /// settled.
+    pub fn solution_heat(&self) -> crate::hmix::SolutionHeat {
+        crate::hmix::SolutionHeat {
+            held_j: self.excess_enthalpy_j,
+            capacity_j_per_k: self.solution_heat_capacity_j_per_k,
+        }
+    }
+
+    pub fn set_solution_heat(&mut self, heat: crate::hmix::SolutionHeat) {
+        self.excess_enthalpy_j = heat.held_j;
+        self.solution_heat_capacity_j_per_k = heat.capacity_j_per_k;
+    }
+
+    /// Count the heat the solution holds as so many joules, whatever its
+    /// strength: for a solution that is about to come apart.
+    pub(crate) fn fold_solution_heat(&mut self) {
+        self.set_solution_heat(crate::hmix::SolutionHeat {
+            held_j: self.solution_heat().at(self.temperature.0),
+            capacity_j_per_k: 0.0,
+        });
     }
 
     /// The vessel's own wall heat capacity while it holds anything, J/K.
@@ -2375,14 +2456,25 @@ impl Vessel {
     /// what is left over has to be spent from there over the contents it
     /// has now, not over the ones it started with.
     pub fn temperature_after_from(&self, from: f64, joules: f64) -> f64 {
+        self.temperature_after_from_with(self.flat_heat_capacity(), from, joules)
+    }
+
+    /// The temperature at which these contents hold `joules` more than at
+    /// 25 °C, had their solution the heat capacity of `heat`.
+    pub fn temperature_holding(&self, joules: f64, heat: crate::hmix::SolutionHeat) -> f64 {
+        let flat =
+            self.flat_heat_capacity() - self.solution_heat_capacity_j_per_k + heat.capacity_j_per_k;
+        self.temperature_after_from_with(flat, Kelvin::STANDARD.0, joules)
+    }
+
+    fn temperature_after_from_with(&self, flat: f64, from: f64, joules: f64) -> f64 {
         if joules == 0.0 {
             return from;
         }
-        let guess = self.heat_capacity_at(from);
+        let guess = self.heat_capacity_at(from) - self.flat_heat_capacity() + flat;
         if guess <= 0.0 {
             return from;
         }
-        let flat = self.flat_heat_capacity();
         let mut span = (joules / guess).abs().max(1.0);
         let (mut lo, mut hi) = (from, from);
         for _ in 0..60 {
@@ -2560,17 +2652,21 @@ impl Vessel {
         )
     }
 
-    /// The same liquids at 25 °C and side by side. This adds up exactly when
-    /// portions move from cell to cell, which a real volume does not, so it
-    /// is what the plug-flow transport counts in.
-    pub fn additive_liquid_volume(&self) -> Liters {
-        Liters(
-            self.contents
-                .iter()
-                .filter(|p| p.phase == Phase::Liquid)
-                .filter_map(|p| species::lookup(&p.species).map(|d| d.liters_from_moles(p.moles).0))
-                .sum(),
-        )
+    /// The same liquids measured out at 25 °C, each on its own. This adds up
+    /// exactly when portions move from cell to cell, which a real volume does
+    /// not, so it is what the plug-flow transport counts in.
+    pub fn reference_liquid_volume(&self) -> Liters {
+        crate::volumetrics::reference_volume(&self.contents)
+    }
+
+    /// How much larger the liquid is than its components at 25 °C.
+    pub fn liquid_expansion(&self) -> f64 {
+        let reference = self.reference_liquid_volume().0;
+        if reference > 0.0 {
+            self.liquid_volume().0 / reference
+        } else {
+            1.0
+        }
     }
 
     pub fn is_sealed(&self) -> bool {
@@ -2740,6 +2836,14 @@ impl Vessel {
         self.refresh_pressure();
         true
     }
+}
+
+pub(crate) fn nothing_bound() -> Option<f64> {
+    Some(0.0)
+}
+
+pub(crate) fn is_nothing_bound(heat: &Option<f64>) -> bool {
+    *heat == Some(0.0)
 }
 
 fn is_zero_mol(value: &f64) -> bool {

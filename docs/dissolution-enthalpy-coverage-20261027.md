@@ -23,7 +23,7 @@ Anything else is a whole-step refusal (`not-modeled.aqueous-heat-unpriced`) nami
 | minteq.v4 | 22 | 42 |
 | pitzer | 13 | 22 |
 
-Priced after this change: wateq4f 81/156, minteq.v4 93/156, pitzer 31/156.
+Priced after this change: wateq4f 83/156, minteq.v4 97/156, pitzer 33/156.
 
 The "before" column counts the routes that were already owned at ef9e9632 (curated, the CaO hydration row, the routed neutral mineral); those paths are unchanged, so it is read off this table rather than recomputed.
 
@@ -32,7 +32,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | solid | wateq4f | minteq.v4 | pitzer |
 |---|---|---|---|
 | `(NH4)2CO3` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
-| `(NH4)2SO4` | curated | curated | refused: a dissociation product the routed database does not define |
+| `(NH4)2SO4` | curated | curated | curated |
 | `Ag` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
 | `Ag2CO3` | routed | routed | refused: a reaction species is not defined on the routed database |
 | `Ag2CrO4` | refused: a reaction species is not defined on the routed database | routed | refused: a reaction species is not defined on the routed database |
@@ -74,15 +74,15 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `CuS` | reference:wateq4f:Covellite | reference:minteq.v4:Covellite | refused: a reaction species is not defined on the routed database |
 | `CuSO4` | curated | curated | refused: a dissociation product the routed database does not define |
 | `Fe` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
-| `Fe(OH)2` | reference:llnl.dat:Fe(OH)2 | refused: the reviewed phase states an exact-zero enthalpy placeholder | reference:llnl.dat:Fe(OH)2 |
-| `Fe(OH)3` | refused: the reviewed phase states no 25 C dissolution enthalpy | reference:minteq.v4:Ferrihydrite | refused: the reviewed phase states no 25 C dissolution enthalpy |
-| `Fe2O3` | reference:wateq4f:Hematite | hydration:minteq.v4:Fe(OH)3 | refused: a reaction species is not defined on the routed database |
+| `Fe(OH)2` | reference:llnl.dat:Fe(OH)2 | formation | reference:llnl.dat:Fe(OH)2 |
+| `Fe(OH)3` | formation | reference:minteq.v4:Ferrihydrite | refused: the reviewed phase states no 25 C dissolution enthalpy |
+| `Fe2O3` | hydration:minteq.v4:Fe(OH)3 | hydration:minteq.v4:Fe(OH)3 | refused: a reaction species is not defined on the routed database |
 | `Fe3O4` | reference:wateq4f:Magnetite | reference:minteq.v4:Magnetite | refused: a reaction species is not defined on the routed database |
 | `FeCl3` | refused: a product's convention differs between the reviewed source and the routed database | reference:llnl.dat:Molysite | refused: a reaction species is not defined on the routed database |
 | `FeS` | reference:llnl.dat:Troilite | refused: the reviewed phase states an exact-zero enthalpy placeholder | refused: the reviewed phase states no 25 C dissolution enthalpy |
-| `FeSO4` | reference:llnl.dat:FeSO4 | refused: a product's convention differs between the reviewed source and the routed database | reference:llnl.dat:FeSO4 |
-| `H2C2O4` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
-| `H3BO3` | refused: the reviewed phase states no 25 C dissolution enthalpy | refused: the reviewed phase states no 25 C dissolution enthalpy | reference:llnl.dat:Boric_acid |
+| `FeSO4` | reference:llnl.dat:FeSO4 | formation | reference:llnl.dat:FeSO4 |
+| `H2C2O4` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
+| `H3BO3` | routed | routed | reference:pitzer:Boric_acid |
 | `I2` | formation | formation | refused: a molecular solute with no reviewed enthalpy of dissolution |
 | `K` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
 | `K2Cr2O7` | refused: a reaction species is not defined on the routed database | reference:minteq.v4:K2Cr2O7 | refused: a reaction species is not defined on the routed database |
@@ -107,7 +107,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `MgO` | hydration:minteq.v4:Mg(OH)2 | hydration:minteq.v4:Mg(OH)2 | hydration:minteq.v4:Mg(OH)2 |
 | `MgSO4` | reference:llnl.dat:MgSO4 | reference:llnl.dat:MgSO4 | reference:llnl.dat:MgSO4 |
 | `MnO2` | refused: the reviewed phase dissolves by redox, not by dissociation | refused: the reviewed phase states an exact-zero enthalpy placeholder | refused: the reviewed phase dissolves by redox, not by dissociation |
-| `NH4Cl` | curated | curated | refused: a dissociation product the routed database does not define |
+| `NH4Cl` | curated | curated | curated |
 | `NH4NO3` | curated | curated | refused: a dissociation product the routed database does not define |
 | `Na` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
 | `Na2B4O7` | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution |
@@ -144,10 +144,10 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `S` | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution |
 | `SiO2` | reference:wateq4f:Quartz | reference:minteq.v4:Quartz | reference:wateq4f:Quartz |
 | `Zn` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
-| `Zn(OH)2` | reference:minteq.v4:Zn(OH)2(epsilon) | reference:minteq.v4:Zn(OH)2(epsilon) | refused: the reviewed phase states no 25 C dissolution enthalpy |
+| `Zn(OH)2` | reference:wateq4f:Zn(OH)2-e | reference:minteq.v4:Zn(OH)2(epsilon) | refused: a reaction species is not defined on the routed database |
 | `Zn2Fe(CN)6` | refused: the reviewed phase states no 25 C dissolution enthalpy | refused: the reviewed phase states no 25 C dissolution enthalpy | refused: the reviewed phase states no 25 C dissolution enthalpy |
 | `ZnCO3` | routed | routed | refused: a reaction species is not defined on the routed database |
-| `ZnO` | hydration:minteq.v4:Zn(OH)2 | hydration:minteq.v4:Zn(OH)2 | refused: a reaction species is not defined on the routed database |
+| `ZnO` | hydration:wateq4f:Zn(OH)2 | hydration:wateq4f:Zn(OH)2 | refused: a reaction species is not defined on the routed database |
 | `ZnS` | reference:wateq4f:Sphalerite | reference:minteq.v4:Sphalerite | refused: a reaction species is not defined on the routed database |
 | `ZnSO4` | curated | curated | refused: a dissociation product the routed database does not define |
 | `activated_charcoal` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
@@ -209,6 +209,8 @@ Hand-entered against derived: peroxide decomposition is entered as 98.2 kJ per m
 | kinetics | `iron-citrate-air-oxidation` | formation enthalpies (NBS tables) | 1 | 1227.75 kJ |
 | kinetics | `copper-citrate-air-oxidation` | formation enthalpies (NBS tables) | 1 | 327.94 kJ |
 | kinetics | `iron-two-air-oxidation` | formation enthalpies (NBS tables) | 1 | 185.92 kJ |
+| kinetics | `iron-two-hydroxide-air-oxidation` | formation enthalpies (NBS tables) | 1 | 444.34 kJ |
+| kinetics | `iron-two-carbonate-air-oxidation` | formation enthalpies (NBS tables) | 1 | 269.94 kJ |
 | kinetics | `permanganate-sucrose` | formation enthalpies (NBS tables, NIST WebBook) | 1 | 33413.75 kJ |
 | kinetics | `permanganate-fructose` | formation enthalpies (NBS tables, NIST WebBook) | 1 | 16646.45 kJ |
 | combustion | `paraffin` | -dHc per mol fuel | 1 | 16224 kJ |

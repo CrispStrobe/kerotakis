@@ -2280,7 +2280,7 @@
       "v1: peroxide-decomposition released 8748.78 J",
       "v1: 0.0445 mol reacted in 10 s, sped up by catalase  —  2 H₂O₂ → 2 H₂O + O₂↑",
       "v1: 0.0445 mol oxygen ↑ (gas escapes the open vessel)",
-      "v1: foam 1.029 L, 36.8 cm high, overflow 0.907 L",
+      "v1: foam 1.029 L, 36.8 cm high, overflow 0.908 L",
       "v1: 42.9 °C → 42.8 °C",
       "v2: 25.0 °C → 26.7 °C",
       "v2: +1.1069 mol water — 6.5451 mol now in vessel",
@@ -5063,7 +5063,7 @@
     ]
   },
   "luminol-temperature": {
-    "event_count": 32,
+    "event_count": 31,
     "events_sample": [
       "v1: +20.000 g prepared luminol glow solution (0 known ingredient(s))",
       "v1: +5.000 g 3% hydrogen peroxide (2 known ingredient(s))",
@@ -5113,19 +5113,19 @@
       {
         "contents": [
           {
-            "moles": 0.00266533,
+            "moles": 0.00413429,
             "phase": "Liquid",
             "species": "H2O2"
           },
           {
-            "moles": 0.26904447,
+            "moles": 0.25850958,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 373.15
+        "temperature_k": 357.1274
       }
     ]
   },

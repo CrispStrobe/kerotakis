@@ -188,41 +188,45 @@ fn the_sweep_t29_case_crystallises_and_never_passes_the_freezing_boundary() {
     );
 }
 
-/// A solution whose freezing the bench cannot place above the boundary has
-/// nothing to absorb a dose there: `cool` stops AT the announced boundary,
-/// says so, and a further `cool` does not move it.
+/// Ice and potassium nitrate crystallise together at -2.8 C. A solution cooled
+/// that far stands there until it is solid, and warms back the way it came.
 #[test]
-fn cool_stops_at_the_partial_freezing_boundary_it_announces() {
-    // Supersaturated far below the curve's floor, then a dose far beyond
-    // what sensible cooling to the boundary needs.
+fn cooling_stands_where_ice_and_salt_crystallise_together() {
     let (mut bench, mut solvers) = solution(20.0, 25.0, 263.0);
-    let events = run(&mut bench, &mut solvers, "cool v1 50kJ");
-    let boundary = states::BRINE_MODEL_MIN_K;
+    run(&mut bench, &mut solvers, "cool v1 10kJ");
     let v = &bench.vessels[0];
     assert!(
-        v.temperature.0 >= boundary - 1e-9,
-        "{} K; {:?}",
-        v.temperature.0,
-        reasons(&events)
-    );
-    assert!(
-        (v.temperature.0 - boundary).abs() < 1e-9,
+        (v.temperature.0 - 270.35).abs() < 1e-3,
         "{}",
         v.temperature.0
     );
-    assert!(
-        reasons(&events)
-            .iter()
-            .any(|r| r == "not-modeled.cooling-stopped-at-freezing-boundary"),
-        "{:?}",
-        reasons(&events)
+    let (ice, crystals) = (
+        moles(v, "water", Phase::Solid),
+        moles(v, "KNO3", Phase::Solid),
     );
-    let delivered = events.iter().find_map(|e| match e {
-        Event::EnergyTransferred { delivered_j, .. } => Some(*delivered_j),
-        _ => None,
-    });
-    assert!(delivered.is_some_and(|d| d < 50_000.0), "{delivered:?}");
-    let again = run(&mut bench, &mut solvers, "cool v1 5kJ");
-    let t = bench.vessels[0].temperature.0;
-    assert!(t >= boundary - 1e-9, "{t} K; {:?}", reasons(&again));
+    assert!(ice > 0.0 && crystals > 0.0 && moles(v, "water", Phase::Liquid) > 0.0);
+
+    // Twice as much heat taken out: more of both, no colder.
+    run(&mut bench, &mut solvers, "cool v1 1kJ");
+    let v = &bench.vessels[0];
+    assert!((v.temperature.0 - 270.35).abs() < 1e-3);
+    assert!(moles(v, "water", Phase::Solid) > ice);
+    assert!(moles(v, "KNO3", Phase::Solid) > crystals);
+
+    run(&mut bench, &mut solvers, "cool v1 15kJ");
+    let v = &bench.vessels[0];
+    assert!(v.temperature.0 < 270.0, "{}", v.temperature.0);
+    assert_eq!(moles(v, "water", Phase::Liquid), 0.0);
+    assert!((moles(v, "KNO3", Phase::Solid) - 25.0 / 101.103).abs() < 1e-3);
+}
+
+/// Every salt with a lowest freezing point has a heat of solution, so none of
+/// the rows is silently passed over.
+#[test]
+fn every_lowest_freezing_point_has_a_heat() {
+    let _registered = stack();
+    for row in kerotakis_core::cryohydrate::CRYOHYDRATES {
+        let heat = crystallisation::dissolution_enthalpy_kj(row.salt);
+        assert!(heat.is_some_and(|h| h > 0.0), "{}: {heat:?}", row.salt);
+    }
 }

@@ -40,6 +40,51 @@ const fn aq(species: &'static str, kj_per_mol: f64) -> FormationEnthalpy {
     row(species, Phase::Aqueous, kj_per_mol, NBS)
 }
 
+/// Water vapour, kJ/mol (NBS).
+pub const STEAM_ENTHALPY_KJ: f64 = -241.818;
+pub const STEAM_GIBBS_KJ: f64 = -228.572;
+
+/// Gibbs energies of formation of solids at 298.15 K, kJ/mol (NBS): hydrates
+/// and what is left of them when they are dry. Together with the enthalpies
+/// they tell at what temperature the water leaves (`phase_route`).
+const SOLID_GIBBS: &[(&str, f64)] = &[
+    ("Na2HPO4·12H2O", -4467.8),
+    ("Na2HPO4", -1608.2),
+    ("Na2S2O3·5H2O", -2229.8),
+    ("Na2S2O3", -1028.0),
+    ("Na2B4O7·10H2O", -5516.0),
+    ("Na2B4O7", -3096.0),
+    ("Mg(NO3)2·6H2O", -2080.3),
+    ("Mg(NO3)2", -589.4),
+    ("Ca(NO3)2·4H2O", -1713.15),
+    ("Ca(NO3)2", -743.07),
+    ("SrCl2·6H2O", -2240.92),
+    ("SrCl2", -781.1),
+    ("BaCl2·2H2O", -1296.32),
+    ("BaCl2", -810.4),
+    ("ZnSO4·7H2O", -2562.67),
+    ("ZnSO4", -871.5),
+    ("CuCl2·2H2O", -655.9),
+    ("CuCl2", -175.7),
+    ("FeSO4·7H2O", -2509.87),
+    ("FeSO4", -820.8),
+    ("NiSO4·6H2O", -2224.61),
+    ("NiSO4", -759.7),
+    ("NiCl2·6H2O", -1713.19),
+    ("NiCl2", -259.032),
+    ("CoSO4·7H2O", -2473.42),
+    ("CoSO4", -782.3),
+    ("CoCl2·6H2O", -1725.2),
+    ("CoCl2", -269.8),
+    ("MnCl2·4H2O", -1423.6),
+    ("MnCl2", -440.5),
+];
+
+/// Gibbs energy of formation of a solid, kJ/mol.
+pub fn gibbs_kj(key: &str) -> Option<f64> {
+    SOLID_GIBBS.iter().find(|r| r.0 == key).map(|r| r.1)
+}
+
 pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row(
         crate::kinetics::PROTON,
@@ -69,6 +114,9 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("Ag+", 105.579),
     aq("Zn+2", -153.89),
     aq("Pb+2", -1.7),
+    // In 3 mol/L perchlorate; the tables have no value at infinite dilution.
+    aq("Sn+2", -8.8),
+    aq("Sn+4", 30.5),
     // Anions.
     aq("F-", -332.63),
     aq("Cl-", -167.159),
@@ -117,10 +165,34 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("Fe(CN)6-3", 561.9),
     // Salts the ledger names whole although they are dissolved: the sum of
     // their ions.
+    row("Fe(OH)2", Phase::Solid, -569.0, NBS),
+    row("Fe(OH)3", Phase::Solid, -823.0, NBS),
+    // Siderite; the tables have no value for the fresh precipitate.
+    row("FeCO3", Phase::Solid, -740.57, NBS),
+    row("H2C2O4", Phase::Solid, -827.2, NBS),
+    // The ion's -825.1 and the two proton steps of the minteq.v4 extension.
+    aq("H2C2O4", -817.7),
+    aq("CO2(aq)", -413.80),
     aq("KI", -307.57),
     aq("KIO3", -473.6),
     aq("NaHSO4", -1127.46),
     // Salts of the core registry that no vendored database prices.
+    row("MgSO4", Phase::Solid, -1284.9, NBS),
+    row("epsomite", Phase::Solid, -3388.71, NBS),
+    row("CuSO4", Phase::Solid, -771.36, NBS),
+    row("chalcanthite", Phase::Solid, -2279.65, NBS),
+    row("CaSO4", Phase::Solid, -1434.11, NBS),
+    row("gypsum", Phase::Solid, -2022.63, NBS),
+    row("BaCl2", Phase::Solid, -858.6, NBS),
+    row("ZnSO4", Phase::Solid, -982.8, NBS),
+    row("CuCl2", Phase::Solid, -220.1, NBS),
+    row("FeSO4", Phase::Solid, -928.4, NBS),
+    row("Na2B4O7", Phase::Solid, -3291.1, NBS),
+    // The microcrystalline beta form, which heating in air gives.
+    row("bassanite", Phase::Solid, -1574.65, NBS),
+    row("Na2CO3", Phase::Solid, -1130.68, NBS),
+    row("Na2SO4", Phase::Solid, -1387.08, NBS),
+    row("CoCl2", Phase::Solid, -312.5, NBS),
     row("KI", Phase::Solid, -327.9, NBS),
     row("KIO3", Phase::Solid, -501.37, NBS),
     row("KNO2", Phase::Solid, -369.82, NBS),

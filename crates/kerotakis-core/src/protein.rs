@@ -139,25 +139,32 @@ pub fn record_heat_history(vessel: &mut Vessel) {
     }
 }
 
-/// Volume fraction of a water-miscible solvent at which dissolved protein is
-/// treated as precipitated. Any alcohol or acetone does it, by taking the
-/// water away from the protein. EDITORIAL: cold-ethanol fractionation of plasma
-/// proteins (Cohn et al., J. Am. Chem. Soc. 68 (1946) 459) precipitates
-/// most protein between about 8 and 40 % ethanol depending on pH and
-/// temperature; one threshold inside that range stands in for all of it.
-const SOLVENT_PRECIPITATES: f64 = 0.25;
-const PRECIPITATING_SOLVENTS: &[&str] = &[
-    "ethanol",
-    "methanol",
-    "isopropanol",
-    "tert_butanol",
-    "propanone",
+/// Relative permittivity of the liquid below which dissolved protein is
+/// treated as precipitated: a solvent less polar than water stops keeping the
+/// charged molecules apart. EDITORIAL: cold-ethanol fractionation of plasma
+/// proteins (Cohn et al., J. Am. Chem. Soc. 68 (1946) 459) precipitates most
+/// protein between about 8 and 40 % ethanol depending on pH and temperature;
+/// this is the permittivity of water with a quarter of its volume ethanol.
+const PRECIPITATES_BELOW_PERMITTIVITY: f64 = 65.0;
+
+const WATER_PERMITTIVITY: f64 = 78.54;
+
+/// Static permittivities at 25 °C (acetonitrile: 20 °C) of solvents that mix
+/// with water in all proportions. A. A. Maryott and E. R. Smith, NBS Circular
+/// 514 (1951). Glycols and glycerol are left out on purpose: they keep a
+/// protein folded in spite of their permittivity.
+const PRECIPITATING_SOLVENTS: &[(&str, f64)] = &[
+    ("methanol", 32.63),
+    ("ethanol", 24.30),
+    ("propan_1_ol", 20.1),
+    ("isopropanol", 18.3),
+    ("propanone", 20.7),
+    ("acetonitrile", 37.5),
 ];
 
-/// Strong-acid concentration, mol/L, from which protein coagulates. Heller's
-/// ring test layers protein over concentrated nitric acid, and dilute mineral
-/// acid only shifts its charge. EDITORIAL: one threshold for that range.
-const STRONG_ACID_COAGULATES_MOLAR: f64 = 1.0;
+/// pH below which a mineral acid coagulates protein. EDITORIAL: egg white
+/// clouds with vinegar's pH hardly at all and sets in molar mineral acid.
+const ACID_COAGULATES_BELOW_PH: f64 = 0.8;
 
 /// Heavy-metal cations that denature and precipitate protein by binding to
 /// its side chains (the reason egg white is a first-aid antidote for them).
@@ -191,27 +198,28 @@ fn chemical_fraction(vessel: &Vessel) -> f64 {
     if litres <= 0.0 {
         return 0.0;
     }
-    let solvent_litres: f64 = vessel
+    // Volume-fraction average of the permittivities.
+    let lowering: f64 = vessel
         .contents
         .iter()
-        .filter(|p| {
-            p.phase == Phase::Liquid && PRECIPITATING_SOLVENTS.contains(&p.species.0.as_str())
-        })
+        .filter(|p| p.phase == Phase::Liquid)
         .filter_map(|p| {
-            crate::species::lookup(&p.species)
-                .map(|d| p.moles.0 * d.molar_mass / d.density / 1000.0)
+            let (_, permittivity) = PRECIPITATING_SOLVENTS
+                .iter()
+                .find(|(key, _)| *key == p.species.0)?;
+            let data = crate::species::lookup(&p.species)?;
+            let share = p.moles.0 * data.molar_mass / data.density / 1000.0 / litres;
+            Some(share * (WATER_PERMITTIVITY - permittivity))
         })
         .sum();
-    if solvent_litres / litres >= SOLVENT_PRECIPITATES {
+    if WATER_PERMITTIVITY - lowering <= PRECIPITATES_BELOW_PERMITTIVITY {
         return 1.0;
     }
-    let strong_acid: f64 = vessel
-        .contents
-        .iter()
-        .filter(|p| p.phase == Phase::Aqueous && matches!(p.species.0.as_str(), "H+" | "H3O+"))
-        .map(|p| p.moles.0)
-        .sum();
-    if strong_acid / litres >= STRONG_ACID_COAGULATES_MOLAR {
+    if vessel
+        .solution
+        .as_ref()
+        .is_some_and(|solution| solution.ph < ACID_COAGULATES_BELOW_PH)
+    {
         return 1.0;
     }
     // In strong alkali copper is held by the biuret chelate instead, which

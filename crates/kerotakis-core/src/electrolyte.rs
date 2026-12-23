@@ -597,8 +597,8 @@ impl Solutes {
     /// What the ions add to the heat capacity of the water they are in, J/K.
     /// Little and often less than nothing: around an ion water is held fast.
     /// Zero for pairs without a row.
-    pub fn heat_capacity_j_per_k(&self) -> f64 {
-        let e = self.equivalents_per_kg(self.water);
+    pub fn heat_capacity_j_per_k(&self, water: f64) -> f64 {
+        let e = self.equivalents_per_kg(water);
         if !(e > 0.0 && e.is_finite()) {
             return 0.0;
         }
@@ -610,6 +610,15 @@ impl Solutes {
             })
             .sum();
         self.totals().2 * per_equivalent
+    }
+
+    /// What this solution holds beyond its parts, with `water` moles of its
+    /// water left.
+    pub fn heat_with(&self, water: f64) -> crate::hmix::SolutionHeat {
+        crate::hmix::SolutionHeat {
+            held_j: self.relative_enthalpy_j(water),
+            capacity_j_per_k: self.heat_capacity_j_per_k(water),
+        }
     }
 
     /// Heat this solution would still give off on diluting it without limit,
@@ -650,7 +659,8 @@ const ALKALI_C: std::ops::RangeInclusive<f64> = 0.0..=50.0;
 pub fn alkali_ph_rise(cation: &str, from: f64, to: f64, t_k: f64) -> Option<f64> {
     let boiling = find(&tables().lowering, cation, "OH-")?;
     let heat = find(&tables().heat, cation, "OH-")?;
-    let measured = from >= boiling.points[0].0 && from <= to && to <= ALKALI_TO;
+    let (first, last) = (boiling.points.first()?.0, boiling.points.last()?.0);
+    let measured = from >= first && from <= to && to <= last.min(ALKALI_TO);
     if !measured || !ALKALI_C.contains(&(t_k - 273.15)) {
         return None;
     }
@@ -678,6 +688,7 @@ pub fn alkali_ph_rise(cation: &str, from: f64, to: f64, t_k: f64) -> Option<f64>
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::constants::WATER_MOLAR_MASS_G_PER_MOL as WATER_G;
     use crate::{Moles, SpeciesId, VesselId};
 
     fn solution(ions: &[(&str, f64)], water: f64) -> Solutes {
@@ -745,11 +756,11 @@ mod tests {
     fn a_measured_row_reads_back_its_own_temperature() {
         // 40.7 g of salt in 100 g of water boils 8.8 K high (Gerlach).
         let n = 40.7 / 58.44;
-        let brine = solution(&[("Na+", n), ("Cl-", n)], 100.0 / 18.0153);
+        let brine = solution(&[("Na+", n), ("Cl-", n)], 100.0 / WATER_G);
         assert!((boil_c(&brine) - 108.8).abs() < 0.05, "{}", boil_c(&brine));
         // Half sulfuric acid by weight boils at 123 C.
         let n = 50.0 / 98.08;
-        let acid = solution(&[("H+", 2.0 * n), ("SO4-2", n)], 50.0 / 18.0153);
+        let acid = solution(&[("H+", 2.0 * n), ("SO4-2", n)], 50.0 / WATER_G);
         assert!((boil_c(&acid) - 123.0).abs() < 0.1, "{}", boil_c(&acid));
     }
 
@@ -759,7 +770,7 @@ mod tests {
         let mut syrup = Vessel::new(VesselId(1), "beaker");
         syrup.deposit(
             SpeciesId::new("water"),
-            Moles(100.0 / 18.0153),
+            Moles(100.0 / WATER_G),
             Phase::Liquid,
         );
         syrup.deposit(
@@ -769,7 +780,7 @@ mod tests {
         );
         let syrup = Solutes::of(&syrup).expect("measured");
         assert!(!syrup.has_ions());
-        assert_eq!(syrup.heat_capacity_j_per_k(), 0.0);
+        assert_eq!(syrup.heat_capacity_j_per_k(syrup.water()), 0.0);
         assert!((boil_c(&syrup) - 109.44).abs() < 0.02, "{}", boil_c(&syrup));
     }
 
@@ -779,12 +790,12 @@ mod tests {
     fn warming_a_lye_costs_what_was_measured() {
         let n = 1.0;
         let lye = solution(&[("Na+", n), ("OH-", n)], 2.5);
-        let grams = 40.0 + 2.5 * 18.0153;
-        let whole = 2.5 * 18.0153 * 4.182 + lye.heat_capacity_j_per_k();
+        let grams = 40.0 + 2.5 * WATER_G;
+        let whole = 2.5 * WATER_G * 4.182 + lye.heat_capacity_j_per_k(lye.water());
         assert!((whole / grams - 3.275).abs() < 0.003, "{}", whole / grams);
         // A little salt makes water cheaper to warm.
         let brine = solution(&[("Na+", 0.5), ("Cl-", 0.5)], 55.508);
-        assert!(brine.heat_capacity_j_per_k() < 0.0);
+        assert!(brine.heat_capacity_j_per_k(brine.water()) < 0.0);
     }
 
     #[test]
@@ -798,7 +809,7 @@ mod tests {
             }
             assert!((1.5..2.5).contains(&last), "{cation}: {last}");
         }
-        // No boiling points of lithium hydroxide, and none this strong.
+        // Lithium hydroxide was not measured this strong, nor caustic soda.
         assert_eq!(alkali_ph_rise("Li+", 4.0, 5.0, 298.15), None);
         assert_eq!(alkali_ph_rise("Na+", 6.0, 20.0, 298.15), None);
         assert_eq!(alkali_ph_rise("Na+", 6.0, 8.0, 380.0), None);

@@ -275,10 +275,6 @@ impl DbIndex {
                     idx.citations.push(c.to_string());
                 }
             }
-            // An estimate made for the equilibrium is not a reviewed heat.
-            if raw.contains(crate::hydroxo_enthalpy::MARK) {
-                continue;
-            }
             // Strip comments.
             let line = raw.split('#').next().unwrap_or("");
             if line.trim().is_empty() {
@@ -802,7 +798,10 @@ fn parse_phase_equation(line: &str, idx: &DbIndex, name: &str) -> Option<PhaseIn
 pub fn split_hydrate(formula: &str) -> (String, f64) {
     for sep in [':', '·'] {
         if let Some((base, hydrate)) = formula.split_once(sep) {
-            let digits: String = hydrate.chars().take_while(|c| c.is_ascii_digit()).collect();
+            let digits: String = hydrate
+                .chars()
+                .take_while(|c| c.is_ascii_digit() || *c == '.')
+                .collect();
             if hydrate.ends_with("H2O") {
                 let n = if digits.is_empty() {
                     1.0
@@ -1098,6 +1097,9 @@ mod delta_h_tests {
             assert!(!index.species_delta_h_kj.contains_key("CuNH3+2"));
         }
         let index = DbIndex::parse(crate::databases::minteq_v4());
-        assert!(!index.species_delta_h_kj.contains_key("CuNH3+2"));
+        // minteq.v4's own row is on NH4+; the NBS row that replaces it, on NH3
+        // with its own heat, is the one that must be read.
+        let heat = index.species_delta_h_kj["CuNH3+2"];
+        assert!((heat + 23.4).abs() < 1e-9, "{heat}");
     }
 }

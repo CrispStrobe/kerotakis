@@ -7,3 +7,15 @@ formic_acid 70 0.652 210 14.350 https://cameochemicals.noaa.gov/chris/FMA.pdf
 Br2 20 0.892 100 7.015 https://cameochemicals.noaa.gov/chris/BRX.pdf
 ethylene_glycol 120 0.012 300 3.029 https://cameochemicals.noaa.gov/chris/EGL.pdf
 glycerol 230 0.013 330 0.308 https://cameochemicals.noaa.gov/chris/GCR.pdf
+methanol 20 0.377 150 15.07 https://cameochemicals.noaa.gov/chris/MAL.pdf
+ethanol 40 0.304 170 13.48 https://cameochemicals.noaa.gov/chris/EAL.pdf
+propan_1_ol 0 0.014 125 1.6 https://cameochemicals.noaa.gov/chris/PAL.pdf
+isopropanol 40 0.223 180 14.65 https://cameochemicals.noaa.gov/chris/IPA.pdf
+butan_1_ol 55 0.049 155 1.85 https://cameochemicals.noaa.gov/chris/BAN.pdf
+propanone -20 0.245 130 13.85 https://cameochemicals.noaa.gov/chris/ACT.pdf
+ethyl_acetate 70 1.452 170 14.88 https://cameochemicals.noaa.gov/chris/ETA.pdf
+hexane 0 0.312 160 15.84 https://cameochemicals.noaa.gov/chris/HXA.pdf
+cyclohexane 45 0.792 170 13.06 https://cameochemicals.noaa.gov/chris/CHX.pdf
+toluene 0 0.038 210 10.41 https://cameochemicals.noaa.gov/chris/TOL.pdf
+diethyl_ether -70 0.112 90 13.93 https://cameochemicals.noaa.gov/chris/EET.pdf
+CH3COOH 70 0.234 240 13.67 https://cameochemicals.noaa.gov/chris/AAC.pdf

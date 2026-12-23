@@ -216,6 +216,10 @@ pub enum MaterialRole {
     /// reservoir and self-propels.
     SurfaceTensionObject {
         support_length_m_per_gram: f64,
+        /// Mass of one ordinary piece, grams. A heavier piece is a larger
+        /// one of the same shape, so its length grows with the cube root.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        piece_g: Option<f64>,
         #[serde(default)]
         surfactant_propelled: bool,
         #[serde(default)]

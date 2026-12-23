@@ -50,12 +50,12 @@ fn reaction(events: &[Event], needle: &str) -> bool {
 }
 
 #[test]
-fn nh4cl_teaching_solubility_and_cooling_crystallisation() {
+fn nh4cl_measured_solubility_and_cooling_crystallisation() {
     let nh4cl = species::lookup_key("NH4Cl").expect("NH4Cl");
-    let cold = nh4cl.aqueous_solubility_at(298.15).expect("teaching point");
-    assert!((cold - 41.375).abs() < 1e-6, "{cold}");
-    let hot = nh4cl.aqueous_solubility_at(353.15).expect("teaching point");
-    assert!((hot - 71.0).abs() < 1e-6, "{hot}");
+    let cold = nh4cl.aqueous_solubility_at(298.15).expect("measured point");
+    assert!((cold - 39.3).abs() < 1e-6, "{cold}");
+    let hot = nh4cl.aqueous_solubility_at(353.15).expect("measured point");
+    assert!((hot - 65.6).abs() < 1e-6, "{hot}");
 
     // A cold saturated charge keeps an undissolved sediment.
     let mut v = vessel("tube");
@@ -86,7 +86,8 @@ fn nh4cl_teaching_solubility_and_cooling_crystallisation() {
     water(&mut v, 5.0);
     v.deposit(SpeciesId::new("NH4+"), Moles(0.0561), Phase::Aqueous);
     v.deposit(SpeciesId::new("Cl-"), Moles(0.0561), Phase::Aqueous);
-    v.temperature = Kelvin(330.15);
+    // 60 g per 100 g of water is all dissolved above 70 C.
+    v.temperature = Kelvin(345.15);
     let curve = crystallisation::curve_for("NH4Cl").expect("NH4Cl curve");
     let from = v.temperature.0;
     let cooled = crystallisation::cool_with_crystallisation(&v, 800.0, &|t, n| {
@@ -158,11 +159,22 @@ fn sucrose_caramelises_and_chars_and_plain_sugar_has_an_ignition_barrier() {
 fn gypsum_dehydrates_by_stage_and_plaster_paste_sets_with_time() {
     let mut v = vessel("tube");
     v.deposit(SpeciesId::new("gypsum"), Moles(0.01), Phase::Solid);
+    // Its own warmth above 100 °C pays for a little of the drying only.
+    let mut unheated = v.clone();
+    unheated.temperature = Kelvin(380.0);
+    run(&mut unheated);
+    let plaster = solid(&unheated, "bassanite");
+    assert!(plaster > 0.0 && plaster < 0.002, "{plaster}");
+    assert!((unheated.temperature.0 - 373.15).abs() < 1e-6);
+    // In an oven the heat keeps coming.
+    let oven = |k: f64| kerotakis_core::vessel::ThermalMode::Thermostatted(Kelvin(k));
+    v.thermal_mode = oven(380.0);
     v.temperature = Kelvin(380.0);
     let events = run(&mut v);
     assert!(solid(&v, "bassanite") > 0.009);
     assert!(solid(&v, "gypsum") <= TRACE);
     assert!(reaction(&events, "CaSO₄·0.5H₂O"));
+    v.thermal_mode = oven(460.0);
     v.temperature = Kelvin(460.0);
     let events = run(&mut v);
     assert!(solid(&v, "CaSO4") > 0.009);

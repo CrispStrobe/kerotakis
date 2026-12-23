@@ -2,7 +2,7 @@
   "schema": "kerotakis/iodine-observables-coverage-v1",
   "solvent": "hexane",
   "counts": {
-    "ion-stays-aqueous": 53,
+    "ion-stays-aqueous": 55,
     "neutral-refused": 209,
     "partitions": 9
   },
@@ -288,6 +288,16 @@
     },
     {
       "species": "SO4-2",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
+      "species": "Sn+2",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
+      "species": "Sn+4",
       "class": "ion-stays-aqueous",
       "basis": null
     },

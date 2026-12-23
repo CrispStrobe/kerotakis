@@ -753,23 +753,49 @@ fn the_water_goes_back_in_and_the_ledger_closes_both_ways() {
 
     // Cool it back down, then give it back exactly its own water.
     cool(&mut bench, &mut stack, 200_000.0);
-    let events = bench
-        .step_with(
-            Operator::Add {
-                vessel: VesselId(0),
-                species: SpeciesId::new("water"),
-                moles: Moles(5.0 * n),
-                at: None,
-            },
-            &mut stack,
-            &PermissiveScreen,
-        )
-        .expect("add water");
-
-    assert!(
-        events.iter().any(|e| matches!(e, Event::Hydrated { .. })),
-        "the crystal should take its water back: {events:#?}"
-    );
+    // Hydration gives 79 kJ/mol, so the first pour reaches the boil and part
+    // of it leaves as steam; what the steam took is given again, in the cold.
+    let mut steam = 0.0;
+    let mut given = 0.0;
+    for pour in 0..20 {
+        let missing = 5.0 * n + steam - given;
+        if missing < 1e-12 {
+            break;
+        }
+        given += missing;
+        let events = bench
+            .step_with(
+                Operator::Add {
+                    vessel: VesselId(0),
+                    species: SpeciesId::new("water"),
+                    moles: Moles(missing),
+                    at: None,
+                },
+                &mut stack,
+                &PermissiveScreen,
+            )
+            .expect("add water");
+        assert!(
+            events.iter().any(|e| matches!(e, Event::Hydrated { .. })),
+            "the crystal should take its water back: {events:#?}"
+        );
+        steam += events
+            .iter()
+            .filter_map(|e| match e {
+                Event::GasEvolved { species, moles, .. } if species.0 == "water" => Some(moles.0),
+                _ => None,
+            })
+            .sum::<f64>();
+        let now = bench.vessels[0].temperature.0;
+        assert!(now <= 373.15 + 1e-6, "liquid water at {now} K");
+        if pour == 0 {
+            assert!(steam > 0.0 && (now - 373.15).abs() < 1e-6, "{now} K");
+            let expected = 5.0 * n - steam;
+            let held = 5.0 * moles(&bench, "chalcanthite", Phase::Solid);
+            assert!((held - expected).abs() < 1e-9, "{held} mol, not {expected}");
+        }
+        cool(&mut bench, &mut stack, 200_000.0);
+    }
     assert!(
         (moles(&bench, "chalcanthite", Phase::Solid) - n).abs() < 1e-9,
         "every formula unit should be a pentahydrate again"

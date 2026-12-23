@@ -1,0 +1,67 @@
+# Source: oxalate-minteq
+# Oxalate on the minteq.v4 route, 25 C, ionic strength zero. The iron and
+# aluminium rows, the first acid step and the acid's crystals are cited
+# journal values and stand in complexation.rs, OXALATE_CITED.
+#
+# Second acid step: Pinching and Bates (1948), J. Res. Natl. Bur. Stand. 40, 405,
+#   table 4, pK2 4.266; its heat from the NBS tables (oxalate -825.1,
+#   hydrogenoxalate -818.4 kJ/mol).
+# All others: differences of the formation Gibbs energies in the NBS tables,
+#   doi:10.18434/M32124.
+# Magnesium oxalate has no solid on the bench: its solutions stay supersaturated
+#   for a long time, which is how calcium is separated from magnesium. The solve
+#   reports the supersaturation instead.
+SOLUTION_MASTER_SPECIES
+    Oxalate   Oxalate-2   2   88.018   88.018
+SOLUTION_SPECIES
+    Oxalate-2 = Oxalate-2
+        log_k 0
+    H+ + Oxalate-2 = H(Oxalate)-
+        log_k 4.266
+        delta_h 6.7 kJ
+    Cu+2 + Oxalate-2 = Cu(Oxalate)
+        log_k 5.62
+    Cu+2 + 2 Oxalate-2 = Cu(Oxalate)2-2
+        log_k 9.37
+    Zn+2 + Oxalate-2 = Zn(Oxalate)
+        log_k 4.96
+    Zn+2 + 2 Oxalate-2 = Zn(Oxalate)2-2
+        log_k 7.47
+    Ni+2 + Oxalate-2 = Ni(Oxalate)
+        log_k 5.15
+    Co+2 + Oxalate-2 = Co(Oxalate)
+        log_k 4.78
+    Co+2 + 2 Oxalate-2 = Co(Oxalate)2-2
+        log_k 7.06
+    Mn+2 + Oxalate-2 = Mn(Oxalate)
+        log_k 3.96
+    Mn+2 + 2 Oxalate-2 = Mn(Oxalate)2-2
+        log_k 5.43
+    Cd+2 + Oxalate-2 = Cd(Oxalate)
+        log_k 4.01
+    Cd+2 + 2 Oxalate-2 = Cd(Oxalate)2-2
+        log_k 5.78
+    Mg+2 + 2 Oxalate-2 = Mg(Oxalate)2-2
+        log_k 4.41
+PHASES
+Whewellite
+        Ca(Oxalate):H2O = Ca+2 + Oxalate-2 + H2O
+        log_k -8.63
+Copper_oxalate
+        Cu(Oxalate) = Cu+2 + Oxalate-2
+        log_k -9.35
+Zinc_oxalate
+        Zn(Oxalate):2H2O = Zn+2 + Oxalate-2 + 2 H2O
+        log_k -8.86
+Manganese_oxalate
+        Mn(Oxalate):2H2O = Mn+2 + Oxalate-2 + 2 H2O
+        log_k -6.77
+Magnesium_oxalate
+        Mg(Oxalate):2H2O = Mg+2 + Oxalate-2 + 2 H2O
+        log_k -5.32
+Lead_oxalate
+        Pb(Oxalate) = Pb+2 + Oxalate-2
+        log_k -9.07
+Silver_oxalate
+        Ag2(Oxalate) = 2 Ag+ + Oxalate-2
+        log_k -11.27

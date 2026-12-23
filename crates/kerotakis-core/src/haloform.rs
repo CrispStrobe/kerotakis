@@ -25,7 +25,7 @@
 
 use crate::ops::{Event, NotModelledCause};
 use crate::phrase::Phrase;
-use crate::species::{Phase, SpeciesData, BASE_EQUIVALENTS};
+use crate::species::{Phase, BASE_EQUIVALENTS};
 use crate::units::Moles;
 use crate::vessel::Vessel;
 use crate::SpeciesId;
@@ -33,16 +33,14 @@ use crate::SpeciesId;
 /// The precipitate, a registry species.
 pub const IODOFORM: &str = "CHI3";
 
-/// Ethanol's cleavage product. Not in the reviewed registry: booked so the
-/// carbon atom the cleavage releases has somewhere to go. See
-/// [`PRODUCT_SPECIES`].
+/// Ethanol's cleavage product, booked so the
+/// carbon atom the cleavage releases has somewhere to go.
 pub const FORMIC_ACID: &str = "formic_acid";
 
-/// Editorial onset for the alcohols, which iodine must oxidise first: the
-/// test is warmed in a water bath. Not a rate law.
+/// Editorial onset for an alcohol, which iodine must first oxidise: the test
+/// is warmed in a water bath. Not a rate law.
 pub const ONSET_K: f64 = 323.15;
-/// A methyl ketone skips that oxidation and gives iodoform in the cold
-/// (Vogel, 5th ed., section 9.6). Editorial: any liquid water will do.
+/// A methyl ketone needs no oxidation and gives the solid in the cold.
 pub const KETONE_ONSET_K: f64 = 273.15;
 
 const TRACE: f64 = 1e-12;
@@ -52,7 +50,6 @@ const TRACE: f64 = 1e-12;
 pub struct Substrate {
     /// Registry key of the substrate.
     pub key: &'static str,
-    /// Below this temperature the test is not booked.
     pub onset_k: f64,
     pub iodine: f64,
     pub hydroxide: f64,
@@ -87,6 +84,28 @@ pub const SUBSTRATES: &[Substrate] = &[
         carboxylate: "CH3COO-",
         equation: "CH₃CH(OH)CH₃ + 4 I₂ + 6 OH⁻ → CHI₃↓ + CH₃COO⁻ + 5 I⁻ + 5 H₂O",
     },
+    // The next methyl ketone and its alcohol; the propanoate is held as the
+    // molecular acid (one OH⁻ fewer).
+    Substrate {
+        key: "butanone",
+        onset_k: KETONE_ONSET_K,
+        iodine: 3.0,
+        hydroxide: 3.0,
+        iodide: 3.0,
+        water: 2.0,
+        carboxylate: "propanoic_acid",
+        equation: "CH₃COC₂H₅ + 3 I₂ + 3 OH⁻ → CHI₃↓ + C₂H₅COOH + 3 I⁻ + 2 H₂O",
+    },
+    Substrate {
+        key: "butan_2_ol",
+        onset_k: ONSET_K,
+        iodine: 4.0,
+        hydroxide: 5.0,
+        iodide: 5.0,
+        water: 4.0,
+        carboxylate: "propanoic_acid",
+        equation: "CH₃CH(OH)C₂H₅ + 4 I₂ + 5 OH⁻ → CHI₃↓ + C₂H₅COOH + 5 I⁻ + 4 H₂O",
+    },
     // Primary alcohol oxidised to acetaldehyde, then cleaved to formate,
     // booked here as molecular formic acid (one OH⁻ fewer).
     Substrate {
@@ -100,39 +119,6 @@ pub const SUBSTRATES: &[Substrate] = &[
         equation: "C₂H₅OH + 4 I₂ + 5 OH⁻ → CHI₃↓ + HCOOH + 5 I⁻ + 4 H₂O",
     },
 ];
-
-pub static PRODUCT_SPECIES: &[SpeciesData] = &[SpeciesData {
-    key: FORMIC_ACID,
-    name: "formic acid",
-    formula: "HCOOH",
-    inchikey: "",
-    // CH2O2 from CIAAW 2021 standard atomic weights.
-    molar_mass: 46.025,
-    // Not priced: a dissolved product of a route that claims no heat.
-    heat_capacity: 0.0,
-    heat_capacity_polys: &[],
-    // Placeholder for dissolved-volume accounting only (as for gluconic
-    // acid); no pure-substance density is claimed.
-    density: 1.22,
-    standard_phase: Phase::Aqueous,
-    appearance: Some("colourless"),
-    flame_colour: None,
-    colour: None,
-    spectrum: None,
-    dissolution_enthalpy_kj: None,
-    dissolves_without_speciation: true,
-    aqueous_solubility_g_per_100_ml: None,
-    aqueous_solubility_g_per_100_ml_at_100c: None,
-    forms_only_above_k: None,
-    magnetic: false,
-    transitions: None,
-    electrical_resistivity: None,
-    provenance: "formic acid, HCOOH (PubChem CID 284, InChIKey BDAGIHXWWSANSR-UHFFFAOYSA-N); molar mass from CIAAW 2021 atomic weights. Booked only as the cleavage product of ethanol in the qualitative haloform route; held molecular, not speciated as formate, with no heat capacity or pure-phase density claim",
-}];
-
-pub(crate) fn species_data(key: &str) -> Option<&'static SpeciesData> {
-    PRODUCT_SPECIES.iter().find(|species| species.key == key)
-}
 
 pub fn substrate(key: &str) -> Option<&'static Substrate> {
     SUBSTRATES.iter().find(|s| s.key == key)

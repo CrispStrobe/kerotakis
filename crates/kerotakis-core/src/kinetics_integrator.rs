@@ -16,8 +16,8 @@ use diffsol::{
 use super::{
     acid_released_per_extent, apply_coupled_extents, dissolved_oxygen_molar, is_oxygen_gas, log_kw,
     ph_after_acid, phase_moles, reaction_volume_litres, room_supplies, waits_for_solid,
-    KineticContext, KineticReaction, Moles, Phase, RateExpression, ReactionNetwork, Vessel,
-    DEPLETED, DISSOLVED_OXYGEN, HYDROXIDE, PROTON,
+    withdraw_phase, KineticContext, KineticReaction, Moles, Phase, RateExpression, ReactionNetwork,
+    Vessel, DEPLETED, DISSOLVED_OXYGEN, HYDROXIDE, PROTON,
 };
 
 const DEPLETION_EVENT: f64 = DEPLETED * 10.0;
@@ -25,6 +25,14 @@ const MAX_EVENT_RESTARTS: usize = 128;
 /// Absolute tolerance on the heat the room takes, J: a microkelvin or less in
 /// a millilitre of water.
 const ROOM_HEAT_TOLERANCE_J: f64 = 1e-6;
+/// The solve stops this far above the boiling point and starts to boil, K.
+const BOIL_REACHED_K: f64 = 1e-3;
+/// Water boiled away before the solve restarts with the new volume, as a
+/// share of the water there.
+const STEAM_SHARE: f64 = 0.1;
+/// Share of the water at which boiling dry begins. From there on the state
+/// model owns the steam, with what crystallises and what is left stranded.
+const NEARLY_DRY: f64 = 0.1;
 
 /// Accuracy controls for the stiff reaction-network integrator.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -72,6 +80,8 @@ pub struct IntegrationReport<'a> {
     pub room_seconds: f64,
     /// Heat the room took in those seconds, J.
     pub room_joules: f64,
+    /// Water that boiled away on the way, mol, and its boiling point, K.
+    pub steam: Option<(f64, f64)>,
 }
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -101,6 +111,9 @@ struct ExtentSystem<'a> {
     /// Heat conductance to the room, W/K. When positive, one state follows
     /// the extents: the joules the room has taken so far.
     room_w_per_k: f64,
+    /// The contents boil: the temperature stands here, and heat beyond what
+    /// the room takes makes steam.
+    held_at_k: Option<f64>,
 }
 
 /// The species a network both produces and consumes in its forward
@@ -174,20 +187,40 @@ impl<'a> ExtentSystem<'a> {
         }
     }
 
+    /// Heat these extents released less what the room took, J.
+    fn joules_kept<X>(&self, states: &X) -> f64
+    where
+        X: Index<usize, Output = f64>,
+    {
+        self.enthalpies
+            .iter()
+            .enumerate()
+            .map(|(index, enthalpy)| -enthalpy * states[index])
+            .sum::<f64>()
+            - self.taken_by_room(states)
+    }
+
+    /// The rate of [`Self::joules_kept`], W.
+    fn net_power<X>(&self, states: &X) -> f64
+    where
+        X: Index<usize, Output = f64>,
+    {
+        let mut rates = vec![0.0; self.states()];
+        self.rhs(states, &mut rates);
+        self.joules_kept(&rates)
+    }
+
     /// The temperature the contents reach once these extents have released
     /// their heat into them.
     fn temperature<X>(&self, extents: &X) -> f64
     where
         X: Index<usize, Output = f64>,
     {
+        if let Some(held) = self.held_at_k {
+            return held;
+        }
         let start = self.vessel.temperature.0;
-        let joules: f64 = self
-            .enthalpies
-            .iter()
-            .enumerate()
-            .map(|(index, enthalpy)| -enthalpy * extents[index])
-            .sum::<f64>()
-            - self.taken_by_room(extents);
+        let joules = self.joules_kept(extents);
         if joules == 0.0 {
             return start;
         }
@@ -324,7 +357,8 @@ impl<'a> ExtentSystem<'a> {
             return 0.0;
         }
         if waits_for_solid(reaction.id)
-            .is_some_and(|solid| self.amount(extents, solid, Phase::Solid) > DEPLETION_EVENT)
+            .iter()
+            .any(|solid| self.amount(extents, solid, Phase::Solid) > DEPLETION_EVENT)
         {
             return 0.0;
         }
@@ -595,13 +629,12 @@ impl<'a> ExtentSystem<'a> {
         // rounding of a temperature near 300 K; differencing through it gave
         // noise of any size, and neat peroxide on a catalyst could not take
         // its first step.
-        let joules: f64 = self
-            .enthalpies
-            .iter()
-            .enumerate()
-            .map(|(i, enthalpy)| -enthalpy * vector[i])
-            .sum::<f64>()
-            - self.taken_by_room(vector);
+        // While the contents boil, heat does not move the temperature.
+        let joules = if self.held_at_k.is_some() {
+            0.0
+        } else {
+            self.joules_kept(vector)
+        };
         let capacity = self.vessel.heat_capacity_at(temperature_k);
         if self.room_w_per_k > 0.0 {
             output[n] = if capacity > 0.0 {
@@ -618,6 +651,16 @@ impl<'a> ExtentSystem<'a> {
             }
         }
     }
+}
+
+/// Spend `joules` on steam, as far as the liquid water goes, and add it to
+/// what has boiled so far.
+fn boil_off(vessel: &mut Vessel, joules: &mut f64, steam: &mut Option<(f64, f64)>, boiling_k: f64) {
+    let water = phase_moles(vessel, "water", Phase::Liquid);
+    let gone = (*joules / crate::states::WATER_H_VAP).clamp(0.0, water);
+    *joules -= gone * crate::states::WATER_H_VAP;
+    withdraw_phase(vessel, "water", Phase::Liquid, gone);
+    *steam = Some((steam.map_or(0.0, |(before, _)| before) + gone, boiling_k));
 }
 
 /// Clear extents that are the linear solver's rounding, not chemistry: below
@@ -746,7 +789,7 @@ pub fn advance_network_with_context_and_options<'a>(
     options: IntegrationOptions,
     context: KineticContext,
 ) -> Result<IntegrationReport<'a>, IntegrationError> {
-    advance_network_with_heats(vessel, seconds, network, options, context, &[], 0.0)
+    advance_network_with_heats(vessel, seconds, network, options, context, &[], 0.0, false)
 }
 
 /// As [`advance_network_with_context_and_options`], with each reaction's
@@ -755,6 +798,10 @@ pub fn advance_network_with_context_and_options<'a>(
 ///
 /// The exchange stops with the last reaction; `room_seconds` says when, and
 /// the rest of the interval is the caller's.
+///
+/// With `water_boils`, open water stops warming at its boiling point and the
+/// further heat turns it into steam, which leaves the vessel.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn advance_network_with_heats<'a>(
     vessel: &mut Vessel,
     seconds: f64,
@@ -763,6 +810,7 @@ pub(super) fn advance_network_with_heats<'a>(
     context: KineticContext,
     enthalpies: &[f64],
     room_w_per_k: f64,
+    water_boils: bool,
 ) -> Result<IntegrationReport<'a>, IntegrationError> {
     if !seconds.is_finite() || seconds < 0.0 {
         return Err(IntegrationError::InvalidDuration(seconds));
@@ -775,10 +823,22 @@ pub(super) fn advance_network_with_heats<'a>(
             temperature_range_k: (vessel.temperature.0, vessel.temperature.0),
             room_seconds: 0.0,
             room_joules: 0.0,
+            steam: None,
         });
     }
 
     let mut room_joules = 0.0;
+    let boils_at = |vessel: &Vessel, dry_mol: f64| {
+        (water_boils && phase_moles(vessel, "water", Phase::Liquid) > dry_mol)
+            .then(|| crate::solve::open_water_boils_at(vessel))
+            .flatten()
+    };
+    let mut dry_mol = NEARLY_DRY * phase_moles(vessel, "water", Phase::Liquid);
+    let mut steam: Option<(f64, f64)> = None;
+    // Heat for steam that is not yet spent; slightly negative when the
+    // boiling point was reached by rounding.
+    let mut steam_joules = 0.0;
+    let mut stopped_boiling = false;
     let mut range = (vessel.temperature.0, vessel.temperature.0);
     let states = network.reactions.len() + usize::from(room_w_per_k > 0.0);
     let mut elapsed = 0.0;
@@ -802,14 +862,33 @@ pub(super) fn advance_network_with_heats<'a>(
         {
             break;
         }
-        let system = ExtentSystem {
+        // A reaction can make most of the water.
+        let water_now = phase_moles(vessel, "water", Phase::Liquid);
+        dry_mol = dry_mol.max(0.1 * NEARLY_DRY * water_now);
+        let boiling_k = boils_at(vessel, dry_mol);
+        if let Some(k) = boiling_k.filter(|k| vessel.temperature.0 > *k) {
+            // It came in superheated, or less is dissolved than before and the
+            // boiling point fell.
+            steam_joules += vessel.energy_between(k, vessel.temperature.0);
+            vessel.temperature = crate::units::Kelvin(k);
+            boil_off(vessel, &mut steam_joules, &mut steam, k);
+        }
+        let mut system = ExtentSystem {
             vessel,
             reactions: network.reactions,
             context,
             intermediates: &intermediates,
             enthalpies,
             room_w_per_k,
+            held_at_k: None,
         };
+        if let Some(k) = boiling_k {
+            let there = (vessel.temperature.0 - k).abs() <= 2.0 * BOIL_REACHED_K;
+            if there && !stopped_boiling && system.net_power(&zero) > 0.0 {
+                system.held_at_k = Some(k);
+            }
+        }
+        let boiling = system.held_at_k.is_some();
         if system
             .rhs_values(&zero)
             .iter()
@@ -825,7 +904,16 @@ pub(super) fn advance_network_with_heats<'a>(
         // A network of nothing but intermediates has no reagent to watch;
         // diffsol still wants a root function, so it gets one that never
         // fires.
-        let root_count = monitored.len().max(1);
+        let watched = monitored.len().max(1);
+        // Free: the boiling point. Boiling: the end of the surplus of heat,
+        // and enough steam gone to change the volume.
+        let root_count = watched
+            + match boiling_k {
+                Some(_) if boiling => 2,
+                Some(_) => 1,
+                None => 0,
+            };
+        let batch_joules = STEAM_SHARE * water_now * crate::states::WATER_H_VAP - steam_joules;
         let initial_step = options.initial_step_seconds.min(remaining);
         let problem = OdeBuilder::<NalgebraMat<f64>>::new()
             .h0(initial_step)
@@ -851,10 +939,15 @@ pub(super) fn advance_network_with_heats<'a>(
                 move |x, _parameters, _time, output| {
                     if monitored.is_empty() {
                         output[0] = 1.0;
-                        return;
                     }
                     for (index, (species, phase)) in monitored.iter().enumerate() {
                         output[index] = root_system.amount(x, species, *phase) - DEPLETION_EVENT;
+                    }
+                    if boiling {
+                        output[watched] = root_system.net_power(x);
+                        output[watched + 1] = batch_joules - root_system.joules_kept(x);
+                    } else if let Some(k) = boiling_k {
+                        output[watched] = k + BOIL_REACHED_K - root_system.temperature(x);
                     }
                 },
                 root_count,
@@ -962,11 +1055,24 @@ pub(super) fn advance_network_with_heats<'a>(
             .sum::<f64>()
             - taken_by_room;
         room_joules += taken_by_room;
-        if joules != 0.0 {
+        let root = match stop_reason {
+            OdeSolverStopReason::RootFound(_, index) if index >= watched => Some(index - watched),
+            _ => None,
+        };
+        stopped_boiling = boiling && root == Some(0);
+        if let (true, Some(k)) = (boiling, boiling_k) {
+            steam_joules += joules;
+            boil_off(vessel, &mut steam_joules, &mut steam, k);
+        } else if joules != 0.0 {
             let next = vessel.temperature_after(joules);
             if next.is_finite() && next > 0.0 {
                 vessel.temperature = crate::units::Kelvin(next);
-                range = (range.0.min(next), range.1.max(next));
+                if let (Some(0), Some(k)) = (root, boiling_k) {
+                    steam_joules += vessel.energy_between(k, next);
+                    vessel.temperature = crate::units::Kelvin(k);
+                }
+                let reached = vessel.temperature.0;
+                range = (range.0.min(reached), range.1.max(reached));
             }
         }
 
@@ -1001,6 +1107,15 @@ pub(super) fn advance_network_with_heats<'a>(
         });
     }
 
+    // Heat the last of the water did not need, or the rounding above.
+    if steam_joules != 0.0 {
+        let next = vessel.temperature_after(steam_joules);
+        if next.is_finite() && next > 0.0 {
+            vessel.temperature = crate::units::Kelvin(next);
+            range.1 = range.1.max(next);
+        }
+    }
+
     let extents = network
         .reactions
         .iter()
@@ -1014,6 +1129,7 @@ pub(super) fn advance_network_with_heats<'a>(
         temperature_range_k: range,
         room_seconds: if room_w_per_k > 0.0 { elapsed } else { 0.0 },
         room_joules,
+        steam,
     })
 }
 
@@ -1042,6 +1158,7 @@ pub fn extent_rhs(
         intermediates: &intermediates,
         enthalpies: &[],
         room_w_per_k: 0.0,
+        held_at_k: None,
     };
     let ext_vec: Vec<f64> = extents.to_vec();
     let mut out_vec = output.to_vec();
@@ -1077,6 +1194,7 @@ pub fn amount_at_extents(
         intermediates: &intermediates,
         enthalpies: &[],
         room_w_per_k: 0.0,
+        held_at_k: None,
     };
     let ext_vec: Vec<f64> = extents.to_vec();
     system.amount(&ext_vec, species, phase)
@@ -1145,6 +1263,7 @@ mod tests {
             intermediates: &intermediates,
             enthalpies: &enthalpies,
             room_w_per_k: 0.0,
+            held_at_k: None,
         };
         let rate = |x: f64| {
             let mut extents = vec![0.0; n];
@@ -1191,6 +1310,7 @@ mod tests {
                 intermediates: &intermediates,
                 enthalpies: &[],
                 room_w_per_k: 0.0,
+                held_at_k: None,
             };
             drop_noise_extents(&system, 1e-12, &mut extents);
             assert_eq!(extents[absent], 0.0);

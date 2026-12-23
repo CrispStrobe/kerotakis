@@ -126,14 +126,14 @@ fn build(tag: &str) -> BTreeMap<&'static str, Vec<IonPair>> {
         let forms: Vec<(f64, f64, &'static str)> = split
             .iter()
             .filter_map(|(species, key)| {
-                derived::split_spellings(species)
+                derived::native_spellings(species)
                     .find_map(|spelling| makeups.get(spelling))
                     .map(|made| (atoms(made), made.protons, *key))
             })
             .collect();
         let free: Vec<&str> = split
             .iter()
-            .flat_map(|(species, _)| derived::split_spellings(species))
+            .flat_map(|(species, _)| derived::native_spellings(species))
             .collect();
         let pairs = makeups
             .iter()

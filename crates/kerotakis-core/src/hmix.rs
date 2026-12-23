@@ -55,15 +55,30 @@ fn total_excess_j(vessel: &Vessel) -> f64 {
     crate::volumetrics::mixing_enthalpy_j(&liquids)
 }
 
+/// What a solution holds beyond its parts taken apart: joules at 25 °C, and
+/// the difference its ions make to the heat capacity of the water.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SolutionHeat {
+    pub held_j: f64,
+    pub capacity_j_per_k: f64,
+}
+
+impl SolutionHeat {
+    /// The joules held at `t_k`.
+    pub fn at(self, t_k: f64) -> f64 {
+        self.held_j + self.capacity_j_per_k * (t_k - crate::units::Kelvin::STANDARD.0)
+    }
+}
+
 /// The vessel's whole excess enthalpy: the liquids mixed with one
 /// another, and what a
 /// strong electrolyte still holds against infinite dilution
-/// ([`crate::electrolyte`]).
+/// ([`crate::electrolyte`]), and what its ions make of the heat capacity.
 ///
 /// `None` while an electrolyte has been poured in but not yet taken apart
 /// into its ions. The solver that does so owns the heat of that step, and a
 /// reading taken in between would book it twice.
-pub fn settled_excess_j(vessel: &Vessel) -> Option<f64> {
+pub fn settled_heat(vessel: &Vessel) -> Option<SolutionHeat> {
     let undissolved = vessel.contents.iter().any(|p| {
         matches!(p.phase, Phase::Liquid | Phase::Aqueous)
             && p.moles.0 > 0.0
@@ -73,8 +88,13 @@ pub fn settled_excess_j(vessel: &Vessel) -> Option<f64> {
         return None;
     }
     let dissolved = crate::electrolyte::Solutes::of(vessel)
-        .map_or(0.0, |solutes| solutes.relative_enthalpy_j(solutes.water()));
-    Some(total_excess_j(vessel) + dissolved)
+        .map_or(SolutionHeat::default(), |solutes| {
+            solutes.heat_with(solutes.water())
+        });
+    Some(SolutionHeat {
+        held_j: total_excess_j(vessel) + dissolved.held_j,
+        ..dissolved
+    })
 }
 
 /// The parts of a bottled liquid as they stand in the bottle, and the heat, J,
@@ -118,11 +138,12 @@ pub(crate) fn as_bottled(portions: &mut [(SpeciesId, Phase, Moles)]) -> f64 {
 /// Move the excess enthalpy that left `source` with the liquid just taken
 /// from it: what it held before, less what its remaining contents hold.
 pub(crate) fn excess_taken_from(source: &mut Vessel) -> f64 {
-    let Some(kept) = settled_excess_j(source) else {
+    let Some(kept) = settled_heat(source) else {
         return 0.0;
     };
-    let taken = source.excess_enthalpy_j - kept;
-    source.excess_enthalpy_j = kept;
+    let t = source.temperature.0;
+    let taken = source.solution_heat().at(t) - kept.at(t);
+    source.set_solution_heat(kept);
     taken
 }
 
@@ -131,6 +152,7 @@ const ANNOUNCED_K: f64 = 0.01;
 
 /// Below this, the difference is numerical noise, not chemistry.
 const OBSERVABLE_J: f64 = 0.05;
+const OBSERVABLE_J_PER_K: f64 = 0.001;
 
 /// Applies the heat of mixing incrementally as composition changes.
 /// Runs in every stack between the mixing pass and the honesty pass.
@@ -149,26 +171,27 @@ impl Equilibrator for MixingEnthalpyEquilibrator {
             && crate::electrolyte::Solutes::of(vessel).is_some_and(|s| s.has_ions());
         crate::aqueous_continuation::whole_step_heat_available(vessel)
             && !only_ions
-            && settled_excess_j(vessel)
-                .is_some_and(|now| (now - vessel.excess_enthalpy_j).abs() > OBSERVABLE_J)
+            && settled_heat(vessel).is_some_and(|now| {
+                let held = vessel.solution_heat();
+                let t = vessel.temperature.0;
+                (now.at(t) - held.at(t)).abs() > OBSERVABLE_J
+                    || (now.capacity_j_per_k - held.capacity_j_per_k).abs() > OBSERVABLE_J_PER_K
+            })
     }
 
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
         let mut events = Vec::new();
-        let Some(now) = settled_excess_j(vessel) else {
+        let Some(now) = settled_heat(vessel) else {
             return Ok(events);
         };
-        let delta = now - vessel.excess_enthalpy_j;
-        vessel.excess_enthalpy_j = now;
-        if delta.abs() <= OBSERVABLE_J {
-            return Ok(events);
-        }
+        let from = vessel.temperature;
+        let held = vessel.solution_heat();
         // Forming a more negative Hᴱ releases heat: q = −ΔHᴱ.
-        let q = -delta;
+        let q = held.at(from.0) - now.at(from.0);
+        vessel.set_solution_heat(now);
         if matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic)
             && vessel.heat_capacity() > 0.0
         {
-            let from = vessel.temperature;
             let to = crate::units::Kelvin(vessel.temperature_after(q));
             vessel.temperature = to;
             // A salt solution gains or loses a little of this in almost every
@@ -181,6 +204,9 @@ impl Equilibrator for MixingEnthalpyEquilibrator {
                 from,
                 to,
             });
+        }
+        if q.abs() <= OBSERVABLE_J {
+            return Ok(events);
         }
         events.push(Event::HeatOfMixing {
             vessel: vessel.id,

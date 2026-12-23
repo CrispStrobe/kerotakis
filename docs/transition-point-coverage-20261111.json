@@ -1,9 +1,9 @@
 {
   "schema": "kerotakis.transition-point-coverage.v2",
   "counts": {
-    "boiling.no_data": 202,
-    "boiling.reported": 69,
-    "melting.no_data": 169,
+    "boiling.no_data": 205,
+    "boiling.reported": 68,
+    "melting.no_data": 172,
     "melting.range": 5,
     "melting.reported": 97
   },
@@ -2672,6 +2672,26 @@
         "outcome": "melting",
         "kelvin": 1883.0,
         "source": "literature/transition-points/SiO2"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Sn+2",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "Sn+4",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
       },
       "boiling": {
         "basis": "no_data"
