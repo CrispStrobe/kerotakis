@@ -110,6 +110,24 @@ fn rand_op() -> impl Strategy<Value = RandOp> {
     ]
 }
 
+/// Heat a still leaves on the bench by parting the liquids of `before` into
+/// the pot `after` and the distillate, J: the heats of mixing of the two
+/// against that of the whole.
+fn parting_heat(before: &Vessel, after: &Vessel) -> f64 {
+    let mixed =
+        |vessel: &Vessel| kerotakis_core::hmix::settled_heat(vessel).map(|heat| heat.held_j);
+    let mut distillate = Vessel::new(before.id, "distillate");
+    for key in ["water", "ethanol"] {
+        let key = SpeciesId::new(key);
+        let over = before.moles_of(&key).0 - after.moles_of(&key).0;
+        if over > 0.0 {
+            distillate.deposit(key, Moles(over), Phase::Liquid);
+        }
+    }
+    let pot = mixed(after).map_or(0.0, |left| left - before.excess_enthalpy_j);
+    pot + mixed(&distillate).unwrap_or(0.0)
+}
+
 /// Applies one random op; returns the net heat deliberately put into the
 /// bench by this op (J), or None if the op was rejected (rejections must not
 /// mutate — checked separately below).
@@ -201,8 +219,10 @@ fn apply(bench: &mut Bench, op: &RandOp) -> Option<f64> {
             if f == t {
                 return None;
             }
-            // Externally powered, like `evaporate`: matter moves, the
-            // ledger's heat does not.
+            // Externally powered, like `evaporate`: matter moves, and the
+            // only heat that stays on the bench is what parting the liquids
+            // took. It is worked out here from what went over.
+            let before = bench.vessel(f).unwrap().clone();
             bench
                 .step(Operator::Distil {
                     from: f,
@@ -211,7 +231,7 @@ fn apply(bench: &mut Bench, op: &RandOp) -> Option<f64> {
                     energy: None,
                     stages: 1 + (*from as u32 % 3),
                 })
-                .map(|_| 0.0)
+                .map(|_| parting_heat(&before, bench.vessel(f).unwrap()))
         }
         RandOp::Measure => bench
             .step(Operator::Measure {

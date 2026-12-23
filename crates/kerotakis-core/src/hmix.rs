@@ -135,6 +135,16 @@ pub(crate) fn as_bottled(portions: &mut [(SpeciesId, Phase, Moles)]) -> f64 {
     held
 }
 
+/// What liquids that condensed together hold, J: they arrive mixed, and the
+/// condenser has taken the heat of that along with the rest.
+pub(crate) fn condensed_together<'a>(liquids: impl Iterator<Item = (&'a SpeciesId, f64)>) -> f64 {
+    let liquids: Vec<(&str, f64)> = liquids
+        .filter(|(_, moles)| *moles > 0.0)
+        .map(|(key, moles)| (key.0.as_str(), moles))
+        .collect();
+    crate::volumetrics::mixing_enthalpy_j(&liquids)
+}
+
 /// Move the excess enthalpy that left `source` with the liquid just taken
 /// from it: what it held before, less what its remaining contents hold.
 pub(crate) fn excess_taken_from(source: &mut Vessel) -> f64 {

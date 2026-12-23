@@ -2555,22 +2555,22 @@
     "name": "copper(II) ion",
     "provenance": "M from IUPAC/CIAAW 2021 atomic weights; colour curated, strength set from the published molar absorptivity of [Cu(H2O)6]2+ (ε ≈ 12 L/mol/cm) over a beaker-sized path",
     "spectrum_bands": [
-      0.6,
-      0.6462222222222223,
-      0.7848888888888889,
-      1.016,
-      1.3395555555555556,
-      1.7555555555555555,
-      2.264,
-      2.8648888888888893,
-      3.558222222222222,
-      4.343999999999999,
-      5.222222222222221,
-      6.192888888888888,
-      7.256,
-      8.411555555555557,
-      9.659555555555556,
-      11.0
+      0.0262,
+      0.0187,
+      0.0144,
+      0.0144,
+      0.02,
+      0.0399,
+      0.0836,
+      0.166,
+      0.3171,
+      0.5668,
+      0.9769,
+      1.5948,
+      2.5218,
+      3.7827,
+      5.3119,
+      6.9848
     ],
     "standard_phase": "aqueous"
   },
@@ -7655,7 +7655,12 @@
     "name": "bromine",
     "provenance": "bromine, Br2: added by the species-batch lane (2026-11-21). IDENTITY VERIFIED against PubChem CID 24408: InChIKey GDTBXPJZTBHREO-UHFFFAOYSA-N on 2026-11-21 (PUG REST property record). Molar mass 159.808 g/mol from IUPAC/CIAAW 2021 standard atomic weights (conventional values H 1.008, C 12.011, N 14.007, O 15.999, S 32.06, K 39.0983, Ca 40.078, Zn 65.38, Br 79.904). HEAT CAPACITY 75.689 J/(mol.K): Cp at 298.15 K of the liquid, NBS/Wagman 1982 (D. D. Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2, a United States Government work; NIST reprint https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf, read 2026-11-21), Table 11:Br (p. 2-50), Br2 l. DENSITY 3.1023 g/mL: 3.1023 at 25 C/4 C, Hazardous Substances Data Bank (HSDB) and OSHA, and 3.1023 at 77 F from EPA (1998) as quoted by CAMEO Chemicals, all in PubChem CID 24408, read 2026-11-21. Liquid elemental bromine. In water it dissolves as molecular Br2(aq), bounded by the separately sourced solubility (literature/hsdb-bromine-water); its tiny hydrolysis to HOBr + Br- (0.00115 mol/L HOBr beside 0.2141 mol/L at saturation, HSDB) is NOT modelled. Its enthalpy of solution is recorded separately in literature/nbs-wagman-1982-dissolution. Hazards (toxic, corrosive, strong oxidiser) are screened in kerotakis-safety. NOT CLAIMED: boiling point and vapour pressure (it fumes at room temperature), melting point.",
     "spectrum_bands": null,
-    "standard_phase": "liquid"
+    "standard_phase": "liquid",
+    "transitions": {
+      "boiling_k": 332.62,
+      "melting_k": 265.9,
+      "source": "Melting point 265.90 K and normal boiling point 332.62 K: D. R. Stull and H. Prophet, JANAF Thermochemical Tables, 2nd ed., National Standard Reference Data Series NSRDS-NBS 37 (1971), doi:10.6028/NBS.NSRDS.37, a United States Government work in the public domain; https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds37.pdf, read from the page image (PDF page 325)."
+    }
   },
   {
     "appearance": "colourless",

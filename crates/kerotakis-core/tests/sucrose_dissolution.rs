@@ -40,9 +40,10 @@ fn room_temperature_capacity_leaves_excess_sugar_as_crystals() {
     // KID-7: the limit is now read at the vessel's own temperature, so this
     // says which temperature it means. The reviewed 20 °C figure is 200 g
     // per 100 mL; a vessel that is not at 20 °C gets a different number, and
-    // that is the point rather than a regression.
+    // that is the point rather than a regression. The water is weighed: 10 mL
+    // by the registry's density, whatever a millilitre holds at 20 or 100 °C.
     let mut bench = Bench::new();
-    step(&mut bench, "add v1 water 10mL @ 20C");
+    step(&mut bench, "add v1 water 9.97g @ 20C");
     step(&mut bench, "add v1 table_sugar 30g @ 20C");
     let dissolved_g = phase_moles(&bench, Phase::Aqueous) * 342.2965;
     let solid_g = phase_moles(&bench, Phase::Solid) * 342.2965;
@@ -59,7 +60,7 @@ fn room_temperature_capacity_leaves_excess_sugar_as_crystals() {
 fn the_same_sugar_and_the_same_water_go_further_when_hot() {
     let capacity_at = |celsius: &str| -> f64 {
         let mut bench = Bench::new();
-        step(&mut bench, &format!("add v1 water 10mL @ {celsius}C"));
+        step(&mut bench, &format!("add v1 water 9.97g @ {celsius}C"));
         step(&mut bench, &format!("add v1 table_sugar 60g @ {celsius}C"));
         phase_moles(&bench, Phase::Aqueous) * 342.2965
     };
@@ -76,7 +77,7 @@ fn the_same_sugar_and_the_same_water_go_further_when_hot() {
     // Nothing is lost either way: what does not dissolve is still there.
     for celsius in ["20", "100"] {
         let mut bench = Bench::new();
-        step(&mut bench, &format!("add v1 water 10mL @ {celsius}C"));
+        step(&mut bench, &format!("add v1 water 9.97g @ {celsius}C"));
         step(&mut bench, &format!("add v1 table_sugar 60g @ {celsius}C"));
         let total =
             (phase_moles(&bench, Phase::Aqueous) + phase_moles(&bench, Phase::Solid)) * 342.2965;

@@ -4722,6 +4722,9 @@ impl Bench {
                 } else {
                     let removed =
                         v.withdraw_phase(&water, Moles(present.0 * fraction), Phase::Liquid);
+                    // The hotplate also pays for parting the water from what
+                    // is dissolved in it.
+                    crate::hmix::excess_taken_from(v);
                     events.push(Event::Evaporated {
                         vessel: *vessel,
                         moles: removed,
@@ -4880,7 +4883,12 @@ impl Bench {
                             );
                             components.push((id, Moles(liquid.0 + aqueous.0)));
                         }
+                        // The burner pays for parting them.
+                        crate::hmix::excess_taken_from(src);
                         let dst = self.vessel_mut(*to)?;
+                        dst.excess_enthalpy_j += crate::hmix::condensed_together(
+                            components.iter().map(|(id, n)| (id, n.0)),
+                        );
                         if matches!(dst.thermal_mode, ThermalMode::Adiabatic) {
                             // The condensate is priced along each component's
                             // own Cp(T), the same way the receiver charges its
@@ -5003,7 +5011,11 @@ impl Bench {
                             // invent it. `at` reports where it boiled, not
                             // what the receiver's thermometer reads.
                             let t_from = src.temperature;
+                            crate::hmix::excess_taken_from(src);
                             let dst = self.vessel_mut(*to)?;
+                            dst.excess_enthalpy_j += crate::hmix::condensed_together(
+                                [(&water, removed_w.0), (&ethanol, removed_e.0)].into_iter(),
+                            );
                             if matches!(dst.thermal_mode, ThermalMode::Adiabatic) {
                                 // The distillate arrives as liquid, which is
                                 // what it condenses to in the receiver.
