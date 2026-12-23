@@ -932,7 +932,7 @@ pub fn unpriced_notes(vessel: &Vessel) -> Vec<Event> {
         }) || solved
             || crate::sulfur_iv::covers(o, r)
             || crate::chlorine::covers(o, r)
-            || crate::potential_redox::covers(o, r);
+            || crate::potential_redox::covers_here(vessel, o, r);
         let list = if (admitted || solved) && !medium_ok {
             &mut outside
         } else if covered {

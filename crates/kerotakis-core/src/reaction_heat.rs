@@ -267,7 +267,7 @@ mod tests {
             ("zinc-acid-dissolution", 153.89),
             ("iron-acid-dissolution", 89.1),
             ("iron-corrosion", 1648.4),
-            ("thiosulfate-acid", -65.84),
+            ("thiosulfate-acid", -69.64),
             ("iodide-peroxide-clock", 247.51),
         ] {
             let r = kinetics::lookup(id).expect("curated");

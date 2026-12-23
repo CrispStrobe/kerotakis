@@ -974,3 +974,166 @@ add v1 NH4F 0.5g
 add v1 NaCl 1g
 """
 absent = ["hydrogen fluoride"]
+
+[[case]]
+id = "copper-iodide-short-of-iodide"
+status = "holds"
+why = "Four iodides per two copper(II) ions: two become iodine, two stay in the copper(I) iodide."
+script = """
+add v1 water 100mL
+add v1 CuSO4 0.004mol
+add v1 KI 0.004mol
+wait 1min
+"""
+[[case.amount]]
+species = "CuI"
+min = 0.0012
+max = 0.00201
+[[case.amount]]
+species = "Cu+2"
+min = 0.0019
+max = 0.0028
+
+[[case]]
+id = "copper-bromide-leaves-copper-two"
+status = "holds"
+why = "Bromide is too weak a reductant, and copper(I) bromide too soluble, for the iodide reaction."
+script = """
+add v1 water 100mL
+add v1 CuSO4 0.002mol
+add v1 KBr 0.02mol
+wait 1min
+"""
+[[case.amount]]
+species = "Cu+2"
+min = 0.0019
+max = 0.00201
+
+[[case]]
+id = "iron-three-leaves-silver"
+status = "holds"
+why = "Silver lies above iron(III) in the series."
+script = """
+add v1 water 100mL
+add v1 FeCl3 0.004mol
+add v1 Ag 0.005mol
+wait 24h
+"""
+[[case.amount]]
+species = "Ag"
+min = 0.0049
+max = 0.00501
+
+[[case]]
+id = "iodate-without-acid-waits"
+status = "holds"
+why = "Iodate oxidises iodide only with acid."
+script = """
+add v1 water 100mL
+add v1 KI 0.02mol
+add v1 KIO3 0.001mol
+wait 1min
+"""
+[[case.amount]]
+species = "I-"
+min = 0.0199
+max = 0.0201
+
+[[case]]
+id = "iodate-short-of-iodide"
+status = "holds"
+why = "Five iodides per iodate, whichever runs out."
+script = """
+add v1 water 100mL
+add v1 KIO3 0.004mol
+add v1 H2SO4 0.02mol
+add v1 KI 0.005mol
+"""
+[[case.amount]]
+species = "I-"
+max = 1e-05
+
+[[case]]
+id = "ascorbic-acid-short-of-iron-three"
+status = "holds"
+why = "One ascorbic acid reduces two iron(III) ions; the rest of the iron stays."
+script = """
+add v1 water 100mL
+add v1 ascorbic_acid 0.0005mol
+add v1 FeCl3 0.004mol
+wait 30min
+"""
+[[case.amount]]
+species = "Fe+2"
+min = 0.00095
+max = 0.00105
+
+[[case]]
+id = "sulfite-short-of-dichromate"
+status = "holds"
+why = "Three sulfites reduce one dichromate to two chromium(III)."
+script = """
+add v1 water 50mL
+add v1 H2SO4 0.01mol
+add v1 Na2SO3 0.0006mol
+add v1 K2Cr2O7 0.0005mol
+wait 10min
+"""
+[[case.amount]]
+species = "Cr+3"
+min = 0.00038
+max = 0.00042
+
+[[case]]
+id = "peroxide-short-of-permanganate"
+status = "holds"
+why = "Without acid, three peroxides turn two permanganates into manganese dioxide."
+script = """
+add v1 water 50mL
+add v1 KMnO4 0.002mol
+add v1 H2O2 0.0015mol
+wait 10min
+"""
+[[case.amount]]
+species = "MnO2"
+min = 0.00095
+max = 0.00105
+[[case.amount]]
+species = "MnO4-"
+min = 0.00095
+max = 0.00105
+
+[[case]]
+id = "iodate-iodide-looks-brown"
+status = "holds"
+why = "Three iodine molecules per iodate, held as triiodide by the spare iodide, make the water brown."
+script = """
+add v1 water 100mL
+add v1 KI 0.02mol
+add v1 H2SO4 0.01mol
+add v1 KIO3 0.001mol
+look v1
+"""
+text = ["brown"]
+[[case.amount]]
+species = "I2"
+min = 0.0029
+max = 0.00301
+
+[[case]]
+id = "carbon-dioxide-into-little-alkali"
+status = "holds"
+why = "Two hydroxides take up each carbon dioxide as carbonate: 1.5 mmol becomes carbonate and base is left."
+script = """
+add v1 water 3mL
+add v1 KOH 0.008mol
+seal v1 40mL
+add v1 CO2 0.0015mol
+"""
+[[case.amount]]
+species = "CO2"
+max = 1e-05
+[[case.amount]]
+species = "CO3-2"
+min = 0.00145
+max = 0.00151

@@ -255,9 +255,9 @@
     "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
   },
   "I2": {
-    "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
+    "minteq.v4": "formation",
     "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
-    "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
+    "wateq4f": "formation"
   },
   "K": {
     "minteq.v4": "refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving",

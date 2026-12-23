@@ -24,6 +24,12 @@ use kerotakis_core::{
 
 #[cfg(feature = "engine")]
 const RESET_NUMBERED_REACTANTS: &str = "DELETE\n    -all\nEND\n";
+/// PHREEQC's own remedy for a solution that will not converge (user guide,
+/// KNOBS): smaller steps and more of them. Strongly complexed copper citrate
+/// needs it at 30 and at 120 C.
+#[cfg(feature = "engine")]
+const SMALL_NEWTON_STEPS: &str =
+    "KNOBS\n    -iterations 2000\n    -step_size 2\n    -pe_step_size 2\nEND\n";
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -2437,6 +2443,28 @@ impl PhreeqcEquilibrator {
                         outcome = Ok(());
                         break;
                     }
+                }
+            }
+            // Still refused: the same question in smaller Newton steps. The
+            // equations and the convergence tolerance stay as they are, so an
+            // answer found this way is the answer, only reached slower. In a
+            // new instance, because failed attempts leave their guesses
+            // behind and those can spoil the next one.
+            if initial_refused && outcome.is_err() {
+                let slower = load_native_database(db_tag).and_then(|mut fresh| {
+                    fresh.run(SMALL_NEWTON_STEPS)?;
+                    fresh.run(&native_input)?;
+                    Ok(fresh)
+                });
+                if let Ok(fresh) = slower {
+                    return Ok(SolveOutput {
+                        pe_undetermined: false,
+                        selected: crate::native_namespace::selected(
+                            namespace,
+                            fresh.selected_output(),
+                        ),
+                        report: crate::native_namespace::report(namespace, &fresh.output_string()),
+                    });
                 }
             }
             outcome.map_err(|e| {
@@ -6978,6 +7006,17 @@ fn canonical_primary_progress(
     )
 }
 
+/// How closely two successive molalities can agree. The ledger books nothing
+/// under [`TRACE`] moles, so a gas share smaller than that leaves the water on
+/// every pass and is never seen in the headspace: in 5 mL that alone moves the
+/// molality by up to 2e-10, and a fixed 1e-10 could not be met.
+fn molality_tolerance(solvent_kg: Option<f64>) -> f64 {
+    match solvent_kg {
+        Some(kg) if kg.is_finite() && kg > 0.0 => (TRACE / kg).max(1e-10),
+        _ => 1e-10,
+    }
+}
+
 fn canonical_physical_delta(
     before: &Vessel,
     after: &Vessel,
@@ -7055,6 +7094,7 @@ fn canonical_physical_delta(
             "aqueous engine, dataset or model changed during canonical reentry",
         ));
     }
+    let molality = molality_tolerance(after_info.solvent_kg);
     let activity = |info: &SolutionInfo| {
         info.species
             .iter()
@@ -7086,14 +7126,18 @@ fn canonical_physical_delta(
     for key in previous_redox.keys().chain(current_redox.keys()) {
         let previous = previous_redox.get(key).copied().unwrap_or(0.0);
         let current = current_redox.get(key).copied().unwrap_or(0.0);
-        stable &= (current - previous).abs() <= 1e-10;
+        stable &= (current - previous).abs() <= molality;
     }
     for (a, b, tolerance) in [
         (before.free_proton, after.free_proton, 1e-10),
         (before.free_hydroxide, after.free_hydroxide, 1e-10),
         (before.solute_charge, after.solute_charge, 1e-10),
         (before_info.ph, after_info.ph, 1e-6),
-        (before_info.ionic_strength, after_info.ionic_strength, 1e-10),
+        (
+            before_info.ionic_strength,
+            after_info.ionic_strength,
+            molality,
+        ),
     ] {
         if !a.is_finite() || !b.is_finite() {
             return Err(canonical_closure_error(
@@ -7108,7 +7152,7 @@ fn canonical_physical_delta(
         (
             before_info.particle_molality,
             after_info.particle_molality,
-            1e-10,
+            molality,
         ),
         (activity(before_info), activity(after_info), 1e-10),
         (
@@ -7142,10 +7186,10 @@ fn canonical_physical_delta(
         }
         match (&before_info.solvent_activity, &after_info.solvent_activity) {
             (Some(a), Some(b)) => {
-                for (left, right) in [
-                    (a.water_activity, b.water_activity),
-                    (a.particle_molality, b.particle_molality),
-                    (a.ionic_strength, b.ionic_strength),
+                for (left, right, tolerance) in [
+                    (a.water_activity, b.water_activity, 1e-10),
+                    (a.particle_molality, b.particle_molality, molality),
+                    (a.ionic_strength, b.ionic_strength, molality),
                 ] {
                     if !left.is_finite() || !right.is_finite() {
                         return Err(canonical_closure_error(
@@ -7153,7 +7197,7 @@ fn canonical_physical_delta(
                             "nonfinite second-opinion aqueous diagnostic",
                         ));
                     }
-                    stable &= (right - left).abs() <= 1e-10;
+                    stable &= (right - left).abs() <= tolerance;
                 }
             }
             (None, None) => {}

@@ -17,6 +17,36 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-22
 
+**Redox in solution now warms the beaker.** Iodine, bromine, chlorine, peroxide,
+hypochlorite and tetrathionate had no price in the solution heat balance, so every
+step that moved them charged none. `formation_solute` prices them from the NBS
+formation enthalpies. Holding every redox species against the NBS tables
+(`redox_species_agree_with_the_nbs_tables`) found prices that were wrong before:
+hypochlorite (346 kJ/mol), thiosulfate and sulfite had a zero of their own in
+minteq.v4, its hydrosulfide enthalpy prints kilocalories as kilojoules, its
+chromium(III) lies 268 kJ/mol off chromate (against llnl.dat), and
+wateq4f's permanganate was 84 kJ/mol too low. The thiosulfate ion now has the
+tables' erratum value, -652.3 kJ/mol.
+A salt already in solution is priced as its ions, and the ceiling for an unpriced
+species includes them: it assumed no species costs more than a mineral dissolving,
+so bleach would have cooled 100 mL by 8 K unnoticed.
+
+**Three solver refusals that had an answer.** A few millilitres of alkali under a
+closed gas space never settled: the ledger books nothing under 1e-12 mol, which in
+5 mL is 2e-10 mol/kg, and the loop asked for 1e-10. The tolerance now follows the
+amount of water. Copper held by citrate needs PHREEQC's own small-step setting
+(`KNOBS`), tried in a fresh instance because failed attempts leave guesses behind
+that spoil the next one. The equations and the convergence tolerance are unchanged.
+
+**Redox pairs as data rows.** Iodate and copper(II) with iodide, iron(III) with
+metals and ascorbic acid, and permanganate with ascorbic acid are now couples and
+routes in `potential_redox.rs`. Dichromate reacts with sulfite because its two
+dissolved forms no longer count as rival oxidants. Permanganate and peroxide
+without acid no longer need a sulfate or carbonate beside them once time passes.
+Eight of the grader's nine gaps closed. In the ninth the amounts are right, but the
+bench names the brown only when asked to look. Nine new held-out cases cover
+shortages and the pairs that must not react.
+
 **Models instead of rows for single experiments** (#1001). An audit found support
 grades that rested on rows written for one script. The change replaces them where a
 sourced general model exists and measures the rest: solubility rules, mineral rates,

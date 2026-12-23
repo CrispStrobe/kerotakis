@@ -77,7 +77,8 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("HS-", -17.6),
     aq("SO3-2", -635.5),
     aq("SO4-2", -909.27),
-    aq("S2O3-2", -648.5),
+    // The table's erratum; the first printing has -648.5.
+    aq("S2O3-2", -652.3),
     aq("NO2-", -104.6),
     aq("NO3-", -205.0),
     aq("PO4-3", -1277.4),
@@ -90,6 +91,14 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("H3BO3", -1072.32),
     aq("CrO4-2", -881.15),
     aq("Cr2O7-2", -1490.3),
+    // Not in the NBS tables: the chromate reaction of llnl.dat on their value
+    // for chromate.
+    row(
+        "Cr+3",
+        Phase::Aqueous,
+        -238.5,
+        "llnl.dat (PHREEQC): 5 H+ + CrO4-2 = Cr+3 + 2.5 H2O + 0.75 O2, -81.03 kJ, and 2 H2O = O2 + 4 H+ + 4 e-, 559.54 kJ",
+    ),
     aq("MnO4-", -541.4),
     aq("HSO3-", -626.22),
     aq("Fe(CN)6-4", 455.6),
@@ -99,6 +108,13 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row("H2O2", Phase::Liquid, -191.17, NBS),
     aq("SO2", -322.980),
     aq("I2", 22.6),
+    aq("Br2", -2.59),
+    aq("Cl2", -23.4),
+    aq("HClO", -120.9),
+    aq("ClO-", -107.1),
+    aq("S4O6-2", -1224.2),
+    aq("Cu+1", 71.67),
+    aq("Fe(CN)6-3", 561.9),
     // Salts the ledger names whole although they are dissolved: the sum of
     // their ions.
     aq("KI", -307.57),
@@ -126,10 +142,12 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row("CO2", Phase::Gas, -393.509, NBS),
     row("SO2", Phase::Gas, -296.830, NBS),
     row("S", Phase::Solid, 0.0, ELEMENT),
+    row("I2", Phase::Solid, 0.0, ELEMENT),
     row("Fe", Phase::Solid, 0.0, ELEMENT),
     row("Cu", Phase::Solid, 0.0, ELEMENT),
     row("Zn", Phase::Solid, 0.0, ELEMENT),
     row("O2", Phase::Gas, 0.0, ELEMENT),
+    row("Cl2", Phase::Gas, 0.0, ELEMENT),
     row("H2", Phase::Gas, 0.0, ELEMENT),
     // The dissolved sugars carry the value of the CRYSTAL: their enthalpy of
     // solution, a few kJ/mol against thousands, is neglected.

@@ -567,6 +567,7 @@ fn basis_enthalpies(
         if let Some(known) = memo.get(name) {
             return *known;
         }
+        let anchor = anchored_enthalpy(name, |ion| resolve(ion, reactions, idx, memo, depth + 1));
         // A cycle or an absurd chain is not a basis.
         if depth > 32 {
             return None;
@@ -594,6 +595,10 @@ fn basis_enthalpies(
                 h.is_finite().then_some(h)
             }),
         };
+        let value = match (value, anchor) {
+            (Some(h), Some(nbs)) if (h - nbs).abs() > 10.0 => Some(nbs),
+            _ => value,
+        };
         memo.insert(name.to_string(), value);
         value
     }
@@ -602,6 +607,41 @@ fn basis_enthalpies(
         .keys()
         .filter_map(|name| resolve(name, reactions, idx, &mut memo, 0).map(|h| (name.clone(), h)))
         .collect()
+}
+
+/// Species in another oxidation state than their element's basis ion: database
+/// name, registry key, basis ion, atoms of the element, and the database's own
+/// step in kJ/mol from the registry species to its spelling of it.
+const ANCHORED: &[(&str, &str, &str, f64, f64)] = &[
+    ("Hypochlorite-", "ClO-", "Cl-", 1.0, 0.0),
+    ("Sulfite-2", "SO3-2", "SO4-2", 1.0, 0.0),
+    ("Thiosulfate-2", "S2O3-2", "SO4-2", 2.0, 0.0),
+    ("HS-", "HS-", "SO4-2", 1.0, 0.0),
+    ("MnO4-", "MnO4-", "Mn+2", 1.0, 0.0),
+    ("Cr(OH)2+", "Cr+3", "CrO4-2", 1.0, 129.62),
+];
+
+/// Such a species' enthalpy on the element's basis, from the NBS formation
+/// enthalpies. It replaces a database value more than 10 kJ/mol away:
+/// minteq.v4 gives hypochlorite, sulfite and thiosulfate a zero of their own
+/// and prints hydrosulfide's kilocalories as kilojoules, its chromium(III) is
+/// 268 kJ/mol off chromate, and wateq4f's permanganate is 84 kJ/mol too low. Everything written in terms of the
+/// species follows.
+pub(crate) fn anchored_enthalpy(
+    name: &str,
+    ion_price: impl FnOnce(&str) -> Option<f64>,
+) -> Option<f64> {
+    use kerotakis_core::{formation, species, stoich};
+    let (_, key, ion, atoms, own_step) = ANCHORED.iter().find(|row| row.0 == name)?;
+    let aqueous = |k: &str| formation::enthalpy_kj(k, species::Phase::Aqueous);
+    let oxygens = |k: &str| {
+        let formula = stoich::parse_formula(species::lookup_key(k)?.formula).ok()?;
+        Some(formula.counts.get("O").copied().unwrap_or(0.0))
+    };
+    let waters = oxygens(key)? - atoms * oxygens(ion)?;
+    let water = formation::enthalpy_kj("water", species::Phase::Liquid)?;
+    let step = aqueous(key)? - atoms * aqueous(ion)? - waters * water;
+    Some(step + own_step + atoms * ion_price(ion)?)
 }
 
 /// A PHREEQC `delta_h` line's value in kJ/mol.

@@ -90,6 +90,21 @@ pub const E0_H2O2_H2O: f64 = 1.776;
 /// iron(II) on potentials alone; Turnbull's blue forms only because Prussian
 /// blue precipitates (see `Sink`).
 pub const E0_FE_CN6: f64 = 0.358;
+/// 2 IO₃⁻ + 12 H⁺ + 10 e⁻ → I₂ + 6 H₂O (CRC Electrochemical Series, Vanýsek).
+pub const E0_IO3: f64 = 1.195;
+/// Cu²⁺ + I⁻ + e⁻ → CuI(s), derived: Cu²⁺/Cu⁺ 0.153 V (CRC Electrochemical
+/// Series) + 0.059 16 V × 11.896, from Ksp(CuI) 1.27e-12 (CRC solubility
+/// products). Copper(II) oxidises iodide only because the iodide is insoluble.
+pub const E0_CUI: f64 = 0.857;
+/// Dehydroascorbic acid + 2 H⁺ + 2 e⁻ → ascorbic acid (CRC Electrochemical
+/// Series), the value `halogen_redox::HALVES` uses.
+pub const E0_DHA: f64 = 0.390;
+/// Metal couples (CRC Electrochemical Series), as in `displacement::SERIES`.
+pub const E0_CU: f64 = 0.3419;
+pub const E0_PB: f64 = -0.1262;
+pub const E0_FE: f64 = -0.447;
+pub const E0_ZN: f64 = -0.7618;
+pub const E0_MG: f64 = -2.372;
 
 /// One registry form that delivers a couple member, and the spectator ions
 /// it releases per unit of the member.
@@ -154,6 +169,9 @@ pub struct Couple {
     pub reduced_acids: &'static [&'static str],
     pub reduced_phase: Phase,
     pub reduced_unit_activity: bool,
+    /// An ion the reduced member takes up per unit formed (iodide in CuI). It
+    /// must be the reduced member of every reductant this couple is routed to.
+    pub binds: Option<(&'static str, f64)>,
     pub electrons: f64,
     pub protons: f64,
     pub water: f64,
@@ -176,6 +194,7 @@ pub const COUPLES: &[Couple] = &[
         reduced_acids: &[],
         reduced_phase: Phase::Aqueous,
         reduced_unit_activity: false,
+        binds: None,
         electrons: 2.0,
         protons: 4.0,
         water: 2.0,
@@ -194,6 +213,7 @@ pub const COUPLES: &[Couple] = &[
         reduced_acids: &[],
         reduced_phase: Phase::Aqueous,
         reduced_unit_activity: false,
+        binds: None,
         electrons: 5.0,
         protons: 8.0,
         water: 4.0,
@@ -219,6 +239,7 @@ pub const COUPLES: &[Couple] = &[
         reduced_acids: &[],
         reduced_phase: Phase::Aqueous,
         reduced_unit_activity: false,
+        binds: None,
         electrons: 6.0,
         protons: 14.0,
         water: 7.0,
@@ -237,6 +258,7 @@ pub const COUPLES: &[Couple] = &[
         reduced_acids: &["HCl"],
         reduced_phase: Phase::Aqueous,
         reduced_unit_activity: false,
+        binds: None,
         electrons: 2.0,
         protons: 0.0,
         water: 0.0,
@@ -255,6 +277,7 @@ pub const COUPLES: &[Couple] = &[
         reduced_acids: &["HBr"],
         reduced_phase: Phase::Aqueous,
         reduced_unit_activity: false,
+        binds: None,
         electrons: 2.0,
         protons: 0.0,
         water: 0.0,
@@ -275,6 +298,7 @@ pub const COUPLES: &[Couple] = &[
         reduced_acids: &["HI"],
         reduced_phase: Phase::Aqueous,
         reduced_unit_activity: false,
+        binds: None,
         electrons: 2.0,
         protons: 0.0,
         water: 0.0,
@@ -293,6 +317,7 @@ pub const COUPLES: &[Couple] = &[
         reduced_acids: &[],
         reduced_phase: Phase::Aqueous,
         reduced_unit_activity: false,
+        binds: None,
         electrons: 2.0,
         protons: 1.0,
         water: 1.0,
@@ -302,7 +327,10 @@ pub const COUPLES: &[Couple] = &[
     Couple {
         id: "Fe+3/Fe+2",
         oxidised: "Fe+3",
-        oxidised_forms: &[],
+        oxidised_forms: &[
+            form("FeCl3", &[("Cl-", 3.0)]),
+            form_per("Fe2(SO4)3", 0.5, &[("SO4-2", 1.5)]),
+        ],
         oxidised_phase: Phase::Aqueous,
         oxidised_unit_activity: false,
         reduced: "Fe+2",
@@ -311,6 +339,7 @@ pub const COUPLES: &[Couple] = &[
         reduced_acids: &[],
         reduced_phase: Phase::Aqueous,
         reduced_unit_activity: false,
+        binds: None,
         electrons: 1.0,
         protons: 0.0,
         water: 0.0,
@@ -330,6 +359,7 @@ pub const COUPLES: &[Couple] = &[
         reduced_acids: &[],
         reduced_phase: Phase::Aqueous,
         reduced_unit_activity: false,
+        binds: None,
         electrons: 1.0,
         protons: 0.0,
         water: 0.0,
@@ -351,6 +381,7 @@ pub const COUPLES: &[Couple] = &[
         reduced_phase: Phase::Liquid,
         // The solvent: unit activity.
         reduced_unit_activity: true,
+        binds: None,
         electrons: 2.0,
         protons: 2.0,
         water: 0.0,
@@ -371,10 +402,167 @@ pub const COUPLES: &[Couple] = &[
         // every condensed phase (`REDUCTANT_PHASES`).
         reduced_phase: Phase::Aqueous,
         reduced_unit_activity: false,
+        binds: None,
         electrons: 2.0,
         protons: 2.0,
         water: 0.0,
         e0_v: E0_O2_H2O2,
+        source: CRC,
+    },
+    Couple {
+        id: "IO3-/I2",
+        oxidised: "IO3-",
+        oxidised_forms: &[form("KIO3", &[("K+", 1.0)])],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "I2",
+        reduced_per_oxidised: 0.5,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: true,
+        binds: None,
+        electrons: 5.0,
+        protons: 6.0,
+        water: 3.0,
+        e0_v: E0_IO3,
+        source: CRC,
+    },
+    Couple {
+        id: "Cu+2/CuI",
+        oxidised: "Cu+2",
+        oxidised_forms: &[
+            form("CuSO4", &[("SO4-2", 1.0)]),
+            form("CuCl2", &[("Cl-", 2.0)]),
+            form("Cu(NO3)2", &[("NO3-", 2.0)]),
+        ],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "CuI",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Solid,
+        reduced_unit_activity: true,
+        binds: Some(("I-", 1.0)),
+        electrons: 1.0,
+        protons: 0.0,
+        water: 0.0,
+        e0_v: E0_CUI,
+        source: CUPROUS_IODIDE,
+    },
+    Couple {
+        id: "dehydroascorbic_acid/ascorbic_acid",
+        oxidised: "dehydroascorbic_acid",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "ascorbic_acid",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: false,
+        binds: None,
+        electrons: 2.0,
+        protons: 2.0,
+        water: 0.0,
+        e0_v: E0_DHA,
+        source: CRC,
+    },
+    Couple {
+        id: "Cu+2/Cu",
+        oxidised: "Cu+2",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "Cu",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Solid,
+        reduced_unit_activity: true,
+        binds: None,
+        electrons: 2.0,
+        protons: 0.0,
+        water: 0.0,
+        e0_v: E0_CU,
+        source: CRC,
+    },
+    Couple {
+        id: "Pb+2/Pb",
+        oxidised: "Pb+2",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "Pb",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Solid,
+        reduced_unit_activity: true,
+        binds: None,
+        electrons: 2.0,
+        protons: 0.0,
+        water: 0.0,
+        e0_v: E0_PB,
+        source: CRC,
+    },
+    Couple {
+        id: "Fe+2/Fe",
+        oxidised: "Fe+2",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "Fe",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Solid,
+        reduced_unit_activity: true,
+        binds: None,
+        electrons: 2.0,
+        protons: 0.0,
+        water: 0.0,
+        e0_v: E0_FE,
+        source: CRC,
+    },
+    Couple {
+        id: "Zn+2/Zn",
+        oxidised: "Zn+2",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "Zn",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Solid,
+        reduced_unit_activity: true,
+        binds: None,
+        electrons: 2.0,
+        protons: 0.0,
+        water: 0.0,
+        e0_v: E0_ZN,
+        source: CRC,
+    },
+    Couple {
+        id: "Mg+2/Mg",
+        oxidised: "Mg+2",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "Mg",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Solid,
+        reduced_unit_activity: true,
+        binds: None,
+        electrons: 2.0,
+        protons: 0.0,
+        water: 0.0,
+        e0_v: E0_MG,
         source: CRC,
     },
 ];
@@ -436,6 +624,17 @@ const TURNBULL: &str = "Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed.
 /// Hydrogen peroxide oxidises iron(II) to iron(III) in acid (G-D7).
 const PEROXIDE_ON_IRON: &str = "Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., §14.5.4 and §25.3.2 (hydrogen peroxide in acid solution oxidises Fe(II) to Fe(III), E° H2O2/H2O 1.776 V against Fe3+/Fe2+ 0.771 V); Vogel's Textbook of Quantitative Chemical Analysis, 6th ed. (iron(II) oxidised with hydrogen peroxide before iron(III) determinations)";
 const DICHROMATOMETRY: &str = "Vogel's Textbook of Quantitative Chemical Analysis, 6th ed., titrations with potassium dichromate (iron(II) in acid)";
+
+const CUPROUS_IODIDE: &str = "derived from CRC Handbook of Chemistry and Physics: Electrochemical Series (Cu2+/Cu+ 0.153 V) and solubility products (CuI, Ksp 1.27e-12)";
+const DUSHMAN: &str = "G. Schmitz, Kinetics and mechanism of the iodate-iodide reaction and other related reactions, Phys. Chem. Chem. Phys. 1999, 1, 1909";
+const COPPER_IODOMETRY: &str = "Vogel's Textbook of Quantitative Chemical Analysis, 6th ed., iodometric determination of copper";
+/// The source calls the reaction in acid sluggish: the note that the rate is
+/// not modelled matters here.
+const PERMANGANATE_ON_ASCORBIC: &str = "Hammam & Idriss, Periodica Polytechnica Chemical Engineering 1981 (permanganate as the common titrant of ascorbic acid, oxidised to dehydroascorbic acid)";
+const IRON_ON_ASCORBIC: &str = "The detection of a complex intermediate in the oxidation of ascorbic acid by ferric ion, J. Chem. Soc., Dalton Trans. 1972, 1667";
+const IRON_ON_COPPER: &str = "Application of ferric chloride both as oxidant and complexant to enhance the dissolution of metallic copper, Hydrometallurgy 2010, doi:10.1016/j.hydromet.2010.07.013";
+/// Less noble metals than copper: admitted by their potentials.
+const IRON_ON_METAL: &str = "CRC Handbook of Chemistry and Physics, Electrochemical Series: every metal below copper reduces iron(III) by a larger margin than copper, which does so on the bench";
 
 /// Every route, in the order they run: halogen preparations, then the
 /// chlorine displacements strongest reductant first, then the rest.
@@ -554,6 +753,60 @@ pub const ROUTES: &[Route] = &[
         source: TURNBULL,
         sink: Some(PRUSSIAN_BLUE),
     },
+    Route {
+        oxidant: "IO3-/I2",
+        reductant: "I2/I-",
+        source: DUSHMAN,
+        sink: None,
+    },
+    Route {
+        oxidant: "Cu+2/CuI",
+        reductant: "I2/I-",
+        source: COPPER_IODOMETRY,
+        sink: None,
+    },
+    Route {
+        oxidant: "MnO4-/Mn+2",
+        reductant: "dehydroascorbic_acid/ascorbic_acid",
+        source: PERMANGANATE_ON_ASCORBIC,
+        sink: None,
+    },
+    Route {
+        oxidant: "Fe+3/Fe+2",
+        reductant: "dehydroascorbic_acid/ascorbic_acid",
+        source: IRON_ON_ASCORBIC,
+        sink: None,
+    },
+    Route {
+        oxidant: "Fe+3/Fe+2",
+        reductant: "Cu+2/Cu",
+        source: IRON_ON_COPPER,
+        sink: None,
+    },
+    Route {
+        oxidant: "Fe+3/Fe+2",
+        reductant: "Pb+2/Pb",
+        source: IRON_ON_METAL,
+        sink: None,
+    },
+    Route {
+        oxidant: "Fe+3/Fe+2",
+        reductant: "Fe+2/Fe",
+        source: IRON_ON_METAL,
+        sink: None,
+    },
+    Route {
+        oxidant: "Fe+3/Fe+2",
+        reductant: "Zn+2/Zn",
+        source: IRON_ON_METAL,
+        sink: None,
+    },
+    Route {
+        oxidant: "Fe+3/Fe+2",
+        reductant: "Mg+2/Mg",
+        source: IRON_ON_METAL,
+        sink: None,
+    },
 ];
 
 /// An oxidation the bench performs whose product the registry cannot write
@@ -649,6 +902,18 @@ pub fn covers(oxidant: &str, reductant: &str) -> bool {
         let (o, d) = pair(r);
         o.oxidised == oxidant && d.reduced == reductant
     })
+}
+
+/// Pairs that also react without acid on the bench, by a path no route here
+/// writes. Their acid route does not price them once the acid is gone.
+const ALSO_WITHOUT_ACID: &[(&str, &str)] = &[("MnO4-", "ascorbic_acid")];
+
+/// Whether [`covers`] holds in this vessel. Mixing a pair whose acid route
+/// cannot run must still be said, or the beaker stays silently unchanged.
+pub fn covers_here(vessel: &Vessel, oxidant: &str, reductant: &str) -> bool {
+    covers(oxidant, reductant)
+        && (!ALSO_WITHOUT_ACID.contains(&(oxidant, reductant))
+            || reagent_acid(vessel) > crate::OBSERVABLE_MOLES)
 }
 
 fn in_registry(key: &str) -> bool {
@@ -801,6 +1066,12 @@ fn acid_available(vessel: &Vessel) -> f64 {
         + crate::strong_reserve::certified_literal_acid_protons(vessel)
 }
 
+/// Acid someone added: what the carbon dioxide of the room makes is not a
+/// reagent.
+fn reagent_acid(vessel: &Vessel) -> f64 {
+    acid_available(vessel) - crate::displacement::room_air_acidity_mol(vessel)
+}
+
 fn spend_acid(vessel: &mut Vessel, n: f64) {
     refresh_charge(vessel);
     let ledger = crate::displacement::unspent_acidity(vessel).min(n);
@@ -823,6 +1094,15 @@ fn per_oxidant(ox: &Couple, red: &Couple) -> (f64, f64, f64, f64) {
         ox.protons - k * red.protons,
         ox.water - k * red.water,
     )
+}
+
+/// Units of the reductant's reduced member that the oxidant's product takes
+/// up, per mole of oxidant reduced.
+fn bound(ox: &Couple, red: &Couple) -> f64 {
+    match ox.binds {
+        Some((ion, n)) if ion == red.reduced => n,
+        _ => 0.0,
+    }
 }
 
 fn lcm(a: f64, b: f64) -> f64 {
@@ -857,21 +1137,29 @@ fn charge_of(key: &str) -> f64 {
 pub fn equation(route: &Route) -> String {
     let (ox, red) = pair(route);
     let l = lcm(ox.electrons, red.electrons);
-    let scale = (1..=8)
-        .map(f64::from)
-        .find(|s| {
-            let n = s * l / red.electrons * red.reduced_per_oxidised;
-            let m = s * l / ox.electrons * ox.reduced_per_oxidised;
-            (n - n.round()).abs() < 1e-9 && (m - m.round()).abs() < 1e-9
-        })
-        .unwrap_or(1.0);
-    let a = scale * l / ox.electrons;
     let (k, red_n, h, w) = per_oxidant(ox, red);
+    // Half the common electron count is enough when both halves make the
+    // same product (iodine from iodate and iodide).
+    let a = [0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+        .into_iter()
+        .map(|scale| scale * l / ox.electrons)
+        .find(|a| {
+            let products = if ox.reduced == red.oxidised {
+                [ox.reduced_per_oxidised + k, 0.0]
+            } else {
+                [ox.reduced_per_oxidised, k]
+            };
+            [1.0, red_n + bound(ox, red), h, w]
+                .into_iter()
+                .chain(products)
+                .all(|n| (a * n - (a * n).round()).abs() < 1e-9)
+        })
+        .unwrap_or(l / ox.electrons);
     let mut left = vec![term(a, ox.oxidised, false)];
     if h > 0.0 {
         left.push(term(a * h, "H+", false));
     }
-    left.push(term(a * red_n, red.reduced, false));
+    left.push(term(a * (red_n + bound(ox, red)), red.reduced, false));
     if w < 0.0 {
         left.push(term(-a * w, "water", false));
     }
@@ -884,8 +1172,14 @@ pub fn equation(route: &Route) -> String {
         (red.oxidised, a * k, red.oxidised_phase == Phase::Gas),
     ];
     products.sort_by(|x, y| charge_of(y.0).total_cmp(&charge_of(x.0)));
+    // Both halves can end in the same species (iodine, iron(II)).
+    if products[0].0 == products[1].0 {
+        products[0].1 += products[1].1;
+        products[1].1 = 0.0;
+    }
     let mut right: Vec<String> = products
         .iter()
+        .filter(|(_, n, _)| *n > 0.0)
         .map(|(key, n, gas)| term(*n, key, *gas))
         .collect();
     if w > 0.0 {
@@ -918,7 +1212,7 @@ fn start(vessel: &Vessel, ox: &Couple, red: &Couple) -> Start {
         } else {
             amount(vessel, red.oxidised, PHASES)
         },
-        protons: acid_available(vessel) - crate::displacement::room_air_acidity_mol(vessel),
+        protons: reagent_acid(vessel),
     }
 }
 
@@ -961,6 +1255,7 @@ fn delta_e(
     let w = kgw(vessel);
     let slope = crate::relations::nernst_slope(vessel.temperature);
     let (k, red_n, h_net, _) = per_oxidant(ox, red);
+    let taken_up = bound(ox, red);
     let h = molal(s0.protons - h_net * x, w);
     let ox_m = if ox.oxidised_unit_activity {
         1.0
@@ -985,7 +1280,7 @@ fn delta_e(
     let red_m = if red.reduced_unit_activity {
         1.0
     } else {
-        molal(s0.red - red_n * x, w)
+        molal(s0.red - (red_n + taken_up) * x, w)
     };
     let redo_m = if let Some((f, _)) = sunk {
         f.max(1e-300)
@@ -996,7 +1291,9 @@ fn delta_e(
     };
     let e_ox = ox.e0_v
         - slope / ox.electrons
-            * (oxr_m.powf(ox.reduced_per_oxidised) / (ox_m * h.powf(ox.protons))).log10();
+            * (oxr_m.powf(ox.reduced_per_oxidised)
+                / (ox_m * h.powf(ox.protons) * red_m.powf(taken_up)))
+            .log10();
     let e_red = red.e0_v
         - slope / red.electrons
             * (red_m.powf(red.reduced_per_oxidised) / (redo_m * h.powf(red.protons))).log10();
@@ -1018,7 +1315,7 @@ pub fn extent(vessel: &Vessel, route: &Route) -> f64 {
     if s0.ox <= TRACE || s0.red <= TRACE {
         return 0.0;
     }
-    let mut xmax = s0.ox.min(s0.red / red_n);
+    let mut xmax = s0.ox.min(s0.red / (red_n + bound(ox, red)));
     if h_net > 0.0 {
         if s0.protons <= crate::OBSERVABLE_MOLES {
             return 0.0;
@@ -1075,11 +1372,12 @@ pub fn extent(vessel: &Vessel, route: &Route) -> f64 {
 }
 
 /// Smallest extent worth booking: an acid-driven crossing near zero
-/// (dilute acid) is booked as nothing; a proton-neutral displacement runs
-/// on whatever is there.
+/// (dilute acid) is booked as nothing, and so is a trace on a metal; any other
+/// proton-neutral displacement runs on whatever is there.
 fn floor(route: &Route) -> f64 {
     let (ox, red) = pair(route);
-    if per_oxidant(ox, red).2 > 0.0 {
+    // A trace of iron(III) from the air nibbles at any metal; nobody sees it.
+    if per_oxidant(ox, red).2 > 0.0 || red.reduced_phase == Phase::Solid {
         crate::OBSERVABLE_MOLES
     } else {
         TRACE
@@ -1144,7 +1442,7 @@ fn ideal_note(events: &mut Vec<Event>, vessel: &Vessel, route: &Route) {
     let phrase = if let Some(sink) = route.sink {
         Phrase::new(
             "not-modeled.potential-redox-precipitate-driven",
-            "{oxidant} oxidised {reductant} although its standard potential is the lower: {solid} precipitates and holds the products out of solution (CRC standard potentials and the cited solubility product, molality standing in for activity); activity coefficients, the rate, the heat and the real hydrated, potassium-bearing solid are not modelled",
+            "{oxidant} oxidised {reductant} although its standard potential is the lower: {solid} precipitates and holds the products out of solution (CRC standard potentials and the cited solubility product, molality standing in for activity); activity coefficients, the rate and the real hydrated, potassium-bearing solid are not modelled",
             vec![
                 ("oxidant".to_string(), Slot::text(pretty(ox.oxidised))),
                 ("reductant".to_string(), Slot::text(pretty(red.reduced))),
@@ -1154,16 +1452,24 @@ fn ideal_note(events: &mut Vec<Event>, vessel: &Vessel, route: &Route) {
     } else if is_chlorine(red.oxidised) {
         Phrase::new(
             "not-modeled.chlorine-preparation-ideal",
-            "{oxidant} made chlorine from chloride in acid until the two electrode potentials met (CRC standard potentials, molality standing in for activity, chlorine at one atmosphere); activity coefficients in concentrated acid, the rate and the heat of this reaction are not modelled",
+            "{oxidant} made chlorine from chloride in acid until the two electrode potentials met (CRC standard potentials, molality standing in for activity, chlorine at one atmosphere); activity coefficients in concentrated acid and the rate of this reaction are not modelled",
             vec![("oxidant".to_string(), Slot::text(pretty(ox.oxidised)))],
         )
     } else {
         Phrase::new(
             "not-modeled.potential-redox-ideal",
-            "{oxidant} oxidised {reductant} until the two electrode potentials met or a reagent ran out (CRC standard potentials, molality standing in for activity); activity coefficients, the rate and the heat of this reaction are not modelled",
+            "{oxidant} oxidised {reductant} to {product} until the two electrode potentials met or a reagent ran out (CRC standard potentials, molality standing in for activity); activity coefficients and the rate of this reaction are not modelled",
             vec![
                 ("oxidant".to_string(), Slot::text(pretty(ox.oxidised))),
                 ("reductant".to_string(), Slot::text(pretty(red.reduced))),
+                (
+                    "product".to_string(),
+                    Slot::term(
+                        "species",
+                        crate::species::lookup_key(red.oxidised)
+                            .map_or(red.oxidised, |data| data.name),
+                    ),
+                ),
             ],
         )
     };
@@ -1258,7 +1564,7 @@ fn run_route(vessel: &mut Vessel, route: &Route, events: &mut Vec<Event>) -> boo
         spend_acid(vessel, x * h_net);
     }
     take_oxidant(vessel, ox, x);
-    take_reductant(vessel, red, x * red_n);
+    take_reductant(vessel, red, x * (red_n + bound(ox, red)));
     if w_net < 0.0 {
         take(vessel, "water", -x * w_net, &[Phase::Liquid]);
     }
@@ -1371,8 +1677,11 @@ mod tests {
                 }
                 q += n * f.charge;
             };
+            if let Some((ion, _)) = ox.binds {
+                assert_eq!(ion, red.reduced, "{}", equation(r));
+            }
             add(ox.oxidised, -1.0);
-            add(red.reduced, -red_n);
+            add(red.reduced, -red_n - bound(ox, red));
             add("H+", -h);
             add(ox.reduced, ox.reduced_per_oxidised);
             add(red.oxidised, k);
@@ -1422,6 +1731,18 @@ mod tests {
         assert_eq!(
             equation(route("MnO4-/Mn+2", "I2/I-")),
             "2 MnO₄⁻ + 16 H⁺ + 10 I⁻ → 2 Mn²⁺ + 5 I₂ + 8 H₂O"
+        );
+        assert_eq!(
+            equation(route("IO3-/I2", "I2/I-")),
+            "IO₃⁻ + 6 H⁺ + 5 I⁻ → 3 I₂ + 3 H₂O"
+        );
+        assert_eq!(
+            equation(route("Cu+2/CuI", "I2/I-")),
+            "2 Cu²⁺ + 4 I⁻ → 2 CuI + I₂"
+        );
+        assert_eq!(
+            equation(route("Fe+3/Fe+2", "Fe+2/Fe")),
+            "2 Fe³⁺ + Fe → 3 Fe²⁺"
         );
     }
 

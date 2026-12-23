@@ -58,6 +58,7 @@ pub fn standard_clocks() -> Vec<Box<dyn Clock>> {
         Box::new(GravityClock),
         Box::new(ElapsedClock),
         Box::new(DecayClock),
+        Box::new(StandingClock),
         Box::new(CuratedKineticsClock),
         Box::new(GasMechanismClock),
         Box::new(FermentationClock),
@@ -351,6 +352,28 @@ impl Clock for DecayClock {
 /// The curated rate laws (`kinetics.rs`), integrated over the interval,
 /// with the peroxide decomposition's heat applied to an adiabatic vessel.
 pub struct CuratedKineticsClock;
+
+/// Reactions that finish within any wait but have no rate law here.
+pub struct StandingClock;
+
+impl Clock for StandingClock {
+    fn name(&self) -> &'static str {
+        "standing"
+    }
+
+    fn advance(
+        &self,
+        vessel: &mut Vessel,
+        seconds: f64,
+        _ctx: &ClockContext,
+        events: &mut Vec<Event>,
+    ) -> Result<(), IntegrationError> {
+        if seconds > 0.0 {
+            crate::thermal_chemistry::permanganate_peroxide_on_standing(vessel, events);
+        }
+        Ok(())
+    }
+}
 
 impl Clock for CuratedKineticsClock {
     fn name(&self) -> &'static str {
@@ -1934,6 +1957,8 @@ mod tests {
                 "gravity",
                 "elapsed",
                 "decay",
+                // Before the rate laws: what it uses up they must not race.
+                "standing",
                 "curated-kinetics",
                 "gas-mechanisms",
                 "fermentation",
