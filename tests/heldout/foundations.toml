@@ -1160,7 +1160,7 @@ absent = ["pH meter: 6.0", "pH meter: 6.1", "pH meter: 6.2", "pH meter: 6.3", "p
 
 [[case]]
 id = "water-left-open-two-days"
-status = "known-gap"
+status = "holds"
 why = "Pure water left open takes up carbon dioxide from the air and settles at pH 5.6 to 5.7."
 script = """
 add v1 water 100mL
@@ -1172,7 +1172,7 @@ absent = ["pH meter: 5.0", "pH meter: 5.1", "pH meter: 5.2", "pH meter: 5.3", "p
 
 [[case]]
 id = "water-left-open-in-four-parts"
-status = "known-gap"
+status = "holds"
 why = "The same two days taken in four parts end at the same pH, 5.6 to 5.7."
 script = """
 add v1 water 100mL

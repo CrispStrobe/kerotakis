@@ -92,6 +92,13 @@ pub(crate) fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
     }
     let mut mass_g = 0.0;
     let ionic_strength = crate::ion_volume::ionic_strength(vessel);
+    let ion_ml = |key: &str| {
+        let key = match key {
+            crate::species::BASE_EQUIVALENTS => "OH-",
+            other => other,
+        };
+        crate::ion_volume::of(key).map(|row| row.at(ionic_strength))
+    };
     for portion in &vessel.contents {
         let dissolved = portion.phase == crate::species::Phase::Aqueous;
         if !dissolved && portion.phase != crate::species::Phase::Liquid {
@@ -105,9 +112,7 @@ pub(crate) fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
         if dissolved {
             // An ion takes the volume it has in water; the registry's density
             // for ions is a structural 1.0 g/mL.
-            let partial_ml =
-                crate::ion_volume::of(&portion.species.0).map(|row| row.at(ionic_strength));
-            if let Some(vm) = partial_ml {
+            if let Some(vm) = ion_ml(&portion.species.0) {
                 volume_ml += portion.moles.0 * vm;
             } else if data.density > 0.0 {
                 volume_ml += grams / data.density;
@@ -125,6 +130,13 @@ pub(crate) fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
                         );
             }
         }
+    }
+    if let Some(solutes) = crate::electrolyte::Solutes::of(vessel) {
+        volume_ml += solutes.volume_beyond_ions_ml(solutes.water(), |ion| {
+            ion_ml(ion).unwrap_or_else(|| {
+                crate::species::lookup_key(ion).map_or(0.0, |data| data.molar_mass / data.density)
+            })
+        });
     }
     (volume_ml > 0.0).then_some((mass_g, volume_ml))
 }
@@ -146,11 +158,15 @@ pub(crate) fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
 /// for a molecular solute the whole answer is. What must not happen is the
 /// bench claiming a brine is as light as water without saying why.
 pub fn ionic_volume_unaccounted(vessel: &Vessel) -> bool {
+    let weighed = crate::electrolyte::Solutes::of(vessel);
     vessel.contents.iter().any(|portion| {
         portion.phase == crate::species::Phase::Aqueous
             && portion.moles.0 > crate::OBSERVABLE_MOLES
             && crate::conductivity::ion_charge(&portion.species.0) != 0
             && crate::ion_volume::of(&portion.species.0).is_none()
+            && !weighed
+                .as_ref()
+                .is_some_and(|solutes| solutes.weighed(&portion.species.0))
     })
 }
 

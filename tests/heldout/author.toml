@@ -814,25 +814,55 @@ add v1 water 5mL
 min = 80.0
 max = 102.0
 
+# Corrected 2026-12-23. The two packs mixed at room temperature stood at
+# -16.8 C, reckoned with the 25.7 kJ/mol of a thin solution. Dissolving up to
+# saturation takes 18 (NBS Circular 500: -87.27 kcal/mol for the salt, -83.0 in
+# five moles of water), and the solution 2.45 J/(g K) (International Critical
+# Tables V, p. 122). That ends near -14 C, short of the ice. Mixed at 10 C the
+# same packs get there.
 [[case]]
-id = "cold-pack-with-little-water-stops-where-ice-forms"
+id = "cold-pack-with-little-water-stays-short-of-ice"
 status = "holds"
-why = "Ice and ammonium nitrate crystallise together at -16.8 C (Linke 1965); equal masses of salt and water would otherwise go far below it."
+why = "Dissolving to saturation takes 18 kJ/mol; that and the heat capacity of the solution end near -14 C, where ice does not form yet."
 script = """
 add v1 water 5mL
 add v1 NH4NO3 5g
+"""
+[case.celsius]
+min = -16.7
+max = -11.0
+
+[[case]]
+id = "larger-cold-pack-stays-short-of-ice-too"
+status = "holds"
+why = "How cold it gets does not depend on the amounts."
+script = """
+add v1 water 50mL
+add v1 NH4NO3 45g
+"""
+[case.celsius]
+min = -16.7
+max = -11.0
+
+[[case]]
+id = "chilled-cold-pack-stops-where-ice-forms"
+status = "holds"
+why = "Ice and ammonium nitrate crystallise together at -16.8 C (Linke 1965); mixed at 10 C, equal masses of salt and water would otherwise go below it."
+script = """
+add v1 water 5g @ 10C
+add v1 NH4NO3 5g @ 10C
 """
 [case.celsius]
 min = -18.8
 max = -14.8
 
 [[case]]
-id = "larger-cold-pack-stops-at-the-same-point"
+id = "larger-chilled-cold-pack-stops-at-the-same-point"
 status = "holds"
 why = "The lowest point does not depend on the amounts."
 script = """
-add v1 water 50mL
-add v1 NH4NO3 45g
+add v1 water 50g @ 10C
+add v1 NH4NO3 50g @ 10C
 """
 [case.celsius]
 min = -18.8

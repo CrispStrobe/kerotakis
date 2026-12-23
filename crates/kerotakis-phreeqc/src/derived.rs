@@ -1783,6 +1783,14 @@ pub(crate) fn registry_solid_matching(
         .map(|s| s.key)
 }
 
+/// Moles of crystal water in a mole of a registry solid.
+pub(crate) fn crystal_water(key: &str) -> f64 {
+    species::lookup_key(key).map_or(0.0, |data| split_hydrate(data.formula).1)
+}
+
+/// Alkali metals and ammonium, as the databases name them.
+const ALKALI: &[&str] = &["Li", "Na", "K", "N(-3)"];
+
 /// Whether an ionic compound is soluble in water by the common solubility
 /// rules, read off the ions its formula dissolves into. `None` when it is not
 /// a salt (no cation, or no anion: molecules, acids, oxides).
@@ -1796,7 +1804,6 @@ pub(crate) fn registry_solid_matching(
 /// only with an alkali metal or ammonium. A double salt needs every pair of
 /// its ions to pass.
 fn soluble_by_ion_rules(contribution: &[(String, f64)]) -> Option<bool> {
-    const ALKALI: &[&str] = &["Li", "Na", "K", "N(-3)"];
     const OTHER_CATIONS: &[&str] = &[
         "Mg", "Ca", "Sr", "Ba", "Al", "Zn", "Cu", "Fe", "Ni", "Co", "Mn", "Cr", "Pb", "Sn", "Ag",
         "Cd", "Bi",
@@ -1962,9 +1969,17 @@ fn bulk_freely_soluble(s: &species::SpeciesData, indexes: [&DbIndex; 3]) -> bool
         return false;
     }
     let (base, _) = split_hydrate(s.formula);
-    let by_rule = derive_contribution(s.formula, indexes)
-        .as_deref()
-        .and_then(soluble_by_ion_rules);
+    let contribution = derive_contribution(s.formula, indexes);
+    let by_rule = contribution.as_deref().and_then(|ions| {
+        // The hydroxide of a base is water and charge to the solver, so only
+        // its metal is on the list. The rules let the alkalis' dissolve.
+        let base_of_an_alkali = base.contains("OH")
+            && !ions.is_empty()
+            && ions
+                .iter()
+                .all(|(element, _)| ALKALI.contains(&element.as_str()));
+        soluble_by_ion_rules(ions).or(base_of_an_alkali.then_some(true))
+    });
     let measured = kerotakis_core::precision::solubility_g_per_100g_20c(s.key).or_else(|| {
         kerotakis_core::precision::bulk_registry()
             .iter()

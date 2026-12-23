@@ -26,6 +26,10 @@ const ZERO_CELSIUS_K: f64 = 273.15;
 const TRACE: f64 = 1e-9;
 /// How near the table a settled solution has to be.
 const SETTLED: f64 = 1e-3;
+/// How near it counts as saturated: neither dissolving nor crystallising.
+/// Wider than a settled solution can be off, or the next look at it would
+/// start correcting the last one's remainder, without end.
+const AT_REST: f64 = 2.0 * SETTLED;
 /// Rounds of correction before what there is has to do.
 const ROUNDS: usize = 10;
 
@@ -59,22 +63,29 @@ pub struct Row {
     /// Celsius and grams of the dry salt per kilogram of water.
     pub grams_per_kg: Vec<(f64, f64)>,
     pub source: String,
+    /// A second work that fills a gap in the first.
+    #[serde(default)]
+    pub also_from: Option<String>,
 }
 
 fn file() -> &'static DataFile {
     static FILE: OnceLock<DataFile> = OnceLock::new();
     FILE.get_or_init(|| {
-        let file: DataFile =
+        let mut file: DataFile =
             toml::from_str(include_str!("../../../data/solutions/solubility-v1.toml"))
                 .expect("the solubility table parses");
         assert_eq!(file.schema, 1, "solubility schema");
         for row in &file.salt {
-            assert!(
-                file.source.iter().any(|source| source.id == row.source),
-                "{}: unknown source {}",
-                row.dissolves,
-                row.source
-            );
+            for work in std::iter::once(&row.source).chain(&row.also_from) {
+                assert!(
+                    file.source.iter().any(|source| source.id == *work),
+                    "{}: unknown source {work}",
+                    row.dissolves,
+                );
+            }
+        }
+        for row in &mut file.salt {
+            row.reach_the_lowest_freezing_point();
         }
         file
     })
@@ -105,6 +116,21 @@ fn crystal_water(solid: &str) -> f64 {
 }
 
 impl Row {
+    /// Where ice and the salt crystallise together the solution is saturated,
+    /// so the measured point belongs to this curve as well.
+    fn reach_the_lowest_freezing_point(&mut self) {
+        let lowest = crate::cryohydrate::CRYOHYDRATES
+            .iter()
+            .find(|point| point.salt == self.crystal);
+        if let Some(point) = lowest {
+            let celsius = point.kelvin - ZERO_CELSIUS_K;
+            if self.grams_per_kg.first().is_some_and(|(t, _)| celsius < *t) {
+                let grams = point.molality * self.dry_g_per_mol();
+                self.grams_per_kg.insert(0, (celsius, grams));
+            }
+        }
+    }
+
     /// Grams of the dry salt in a kilogram of water, at the nearest measured
     /// temperature outside the measured range.
     pub fn grams_per_kg_at(&self, kelvin: f64) -> f64 {
@@ -188,7 +214,14 @@ pub fn undissolvable_moles(vessel: &Vessel, solid: &str) -> Option<f64> {
         .filter(|p| p.phase == Phase::Solid && p.species.0 == solid)
         .map(|p| p.moles.0)
         .sum();
+    // Beside ice and its own saturated solution the salt rests.
+    if crate::cryohydrate::holds_solid(vessel, solid) {
+        return Some(there);
+    }
     let room = row.moles_to_saturation(vessel, solid).max(0.0);
+    if room < AT_REST * row.dissolved_moles(vessel) {
+        return Some(there);
+    }
     Some((there - room).max(0.0))
 }
 
@@ -307,11 +340,11 @@ pub fn crystallise(vessel: &mut Vessel) -> Vec<Crystals> {
             })
             .filter_map(|row| {
                 let dissolved = row.dissolved_moles(vessel);
-                if dissolved <= TRACE {
+                if dissolved <= TRACE || crate::cryohydrate::holds_solid(vessel, &row.crystal) {
                     return None;
                 }
                 let excess = -row.moles_to_saturation(vessel, &row.crystal);
-                (excess > TRACE.max(1e-6 * dissolved))
+                (excess > TRACE.max(AT_REST * dissolved))
                     .then(|| (row, excess.min(dissolved), dissolved))
             })
             .max_by(|a, b| (a.1 / a.2).total_cmp(&(b.1 / b.2)));

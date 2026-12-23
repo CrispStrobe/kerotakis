@@ -70,11 +70,35 @@ The model has one interaction energy per pair and phase, worked out from the mea
 
 ## Solubility from 0 to 100 °C (`data/solutions/solubility-v1.toml`)
 
-26 salts from Smithsonian Physical Tables, 7th ed. (1920), Table 165, pp. 169-170, in grams of the dry salt per kilogram of water at every ten degrees. Nothing is fitted; between two temperatures the logarithm is interpolated.
+24 salts from Smithsonian Physical Tables, 7th ed. (1920), Table 165, pp. 169-170, in grams of the dry salt per kilogram of water at every ten degrees. Nothing is fitted; between two temperatures the logarithm is interpolated.
 
 Only salts are listed whose saturation the equilibrium databases have wrong or do not know. Potassium and sodium chlorate and sodium pyrophosphate are in the table and were left out, because the engine has no ion for them.
 
 A second set comes from Seidell, *Solubilities of Inorganic and Organic Substances*, 2nd ed. (1919), read from the page images because the scanned text garbles the columns. Where the crystals hold water that the shelf does not have, the row names the dry salt, and the comment beside it says so.
+
+Two solids of the first set went back to the databases when ammonium brines were modelled there (#1007): ammonium sulfate and ammonium hydrogen carbonate. For potassium dichromate the table has nothing between 20 and 40 °C, where the curve bends; the value at 30 °C, 181.3 g/kg, is Koppel and Blumenthal's (1907, Seidell p. 528), and Le Blanc and Schmandt (1911, p. 529) have 179. Without it the interpolation gave 196. A held-out case led to the gap; the two measurements decided the value.
+
+Where ice and a salt have a measured common crystallising point (`cryohydrate.rs`), the row runs on to it below 0 °C.
+
+## Heat capacity of solutions (`data/solutions/electrolyte-solutions-v1.toml`)
+
+International Critical Tables, vol. V (1929), pp. 122-124, for 56 salts and nitric acid, beside the six rows of p. 115. The values are the printed ones, or the page's own equation over the range it is given for. What goes into the model is the difference between the solution and its water.
+
+| left out | why |
+|---|---|
+| magnesium bromide | takes four times as much from its water as magnesium chloride |
+| iron(II) sulfate below 10 % | the three weak solutions fall out of line with the seven strong ones |
+
+Check: 45 % ammonium nitrate 2.45 J/(g·K). With the heat of formation in that much water (NBS 500) equal masses of the salt and water, mixed at 25 °C, end near -14 °C by hand and at -12.5 °C on the bench. The measured mixture of Smithsonian Table 227 (60 g in 100 g of water, from 13.6 °C to -13.6 °C) is not reached: the bench has no loss to the glass and the air while the salt dissolves, and goes to the ice point.
+
+## Density of solutions (same file)
+
+Smithsonian Physical Tables, 7th ed. (1920), Table 108, pp. 122-123, for 58 salts, acids and alkalis from 5 to 60 %, turned into the room an equivalent of the solute takes. Below the weakest solution of a row the ion volumes of the databases take over. They were fitted up to 6 mol/kg and were held there, which made 40 % potash 1.44 g/mL; it was weighed as 1.417.
+
+| left out | why |
+|---|---|
+| calcium bromide 25 % (2.250), potassium ferricyanide 15 % (1.070) | misprints by their neighbours |
+| copper(II) chloride | the room its ions take falls and rises again, as in no other salt |
 
 ## Heats of dissolution for five solids of `pitzer.dat`
 

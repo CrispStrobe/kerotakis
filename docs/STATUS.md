@@ -28,6 +28,34 @@ tries additions on a copy of the vessel and offers those that visibly react.
 The shelf has its groups back, everyday bottles first, and the result card
 stays about the last pour while the clock runs.
 
+## Strong solutions, mixed liquids and melts (2026-12-23)
+
+General models from measured tables; every number and its source is in
+[constants-checked-20261223](constants-checked-20261223.md).
+
+- **Strong electrolytes** (`electrolyte.rs`): boiling points, heats of dilution,
+  heat capacities (62 rows) and densities (58 rows) of salts, acids and
+  alkalis, mixed by charge. Sugar syrup boils where it was measured. The vessel holds the heat of its solution and
+  settles it whenever the strength changes, so no route invents or loses heat.
+- **Solubility** (`solubility.rs`): curves from 0 to 100 °C for 42 salts. What
+  goes beyond them crystallises in one place, whatever the salt.
+- **Liquids** (`volumetrics.rs`): expansion with heat, and volume and heat of
+  mixing for measured pairs. A millilitre holds what it does at its own
+  temperature. Distillate arrives mixed and does not warm its flask.
+- **Melts** (`melts.rs`): molten salts lower one another's melting point; heats of
+  fusion for 19 salts.
+- **Lye, lime and buffers**: strong caustic alkalis have a pH; slaked lime is less
+  soluble hot; carbonate buffers read their certified pH.
+- **Minerals in strong solutions**: carbonates and hydroxides `pitzer.dat` does not
+  list keep the constant of a sister database, so barium carbonate stays solid.
+- **Dissolving**: crystals bring their own water into the solution from the first
+  step, and the hydroxides of the alkali metals dissolve as their salts do.
+- **Colour**: dilute copper(II) from a measured spectrum.
+
+Open: potassium and sodium chlorate wait for their ion; no curve was found for
+tripotassium phosphate, aluminium, iron(III) and chromium nitrates, chromium
+chloride, copper acetate or iron(III) sulfate.
+
 ## Held-out known gaps closed (2026-12-23)
 
 Of the 31 known gaps left in [`tests/heldout`](../tests/heldout/README.md), 30 now

@@ -45,6 +45,11 @@ const COVERED_SHARE: f64 = 0.9;
 /// concentration; beyond it the value is held.
 const EXTENSION: f64 = 2.0;
 
+/// Points read off a printed equation for a heat capacity.
+const EQUATION_STEPS: usize = 10;
+
+const WATER_G: f64 = crate::constants::WATER_MOLAR_MASS_G_PER_MOL;
+
 #[derive(Debug, Deserialize)]
 struct DataFile {
     source: Vec<Source>,
@@ -53,6 +58,7 @@ struct DataFile {
     heat: Vec<HeatRow>,
     molecule_boiling: Vec<MoleculeRow>,
     heat_capacity: Vec<HeatCapacityRow>,
+    density: Vec<DensityRow>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -131,8 +137,75 @@ struct HeatCapacityRow {
     source: String,
     /// The same table's water at the same temperature.
     water_j_per_g: f64,
+    /// Moles of water to a mole of the solute, or…
+    #[serde(default)]
     waters: Vec<f64>,
+    /// …mass percent of the solute, each with its…
+    #[serde(default)]
+    percent: Vec<f64>,
+    /// …joules per gram of solution; or…
+    #[serde(default)]
     j_per_g: Vec<f64>,
+    /// …a printed equation in the mass percent, lowest power first, and the
+    /// percentages it is given for.
+    #[serde(default)]
+    equation: Vec<f64>,
+    #[serde(default)]
+    range: Vec<f64>,
+}
+
+impl HeatCapacityRow {
+    /// Moles of water to a mole of the solute, and joules per gram of the
+    /// solution, strongest last.
+    fn measured(&self, molar: f64) -> Vec<(f64, f64)> {
+        let waters = |percent: f64| (100.0 / percent - 1.0) * molar / WATER_G;
+        if let [from, to] = self.range[..] {
+            return (0..=EQUATION_STEPS)
+                .map(|i| {
+                    let p = from + (to - from) * i as f64 / EQUATION_STEPS as f64;
+                    let cp = self.equation.iter().rev().fold(0.0, |sum, c| sum * p + c);
+                    (waters(p), cp)
+                })
+                .collect();
+        }
+        let strengths = if self.percent.is_empty() {
+            self.waters.clone()
+        } else {
+            self.percent.iter().map(|p| waters(*p)).collect()
+        };
+        strengths.into_iter().zip(self.j_per_g.clone()).collect()
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DensityRow {
+    formula: String,
+    cation: String,
+    anion: String,
+    source: String,
+    #[allow(dead_code)]
+    celsius: f64,
+    /// Pure water at that temperature.
+    water_g_per_ml: f64,
+    #[serde(default)]
+    crystal_water: f64,
+    /// Mass percent of the solute with its crystal water.
+    percent: Vec<f64>,
+    g_per_ml: Vec<f64>,
+}
+
+/// Grams in as much of the salt of two ions as one formula unit holds.
+fn molar_mass_of(cation: &str, anion: &str) -> f64 {
+    let per_formula = equivalents_per_formula(cation, anion);
+    [cation, anion]
+        .into_iter()
+        .map(|ion| {
+            crate::species::lookup_key(ion).map_or(f64::NAN, |data| {
+                data.molar_mass * per_formula / charge_of(ion).abs()
+            })
+        })
+        .sum()
 }
 
 /// A measured molecule: `(mol per kg of water, −ln a(water) per mol/kg)`.
@@ -162,6 +235,8 @@ struct Tables {
     heat: Vec<Pair>,
     /// What an equivalent adds to the heat capacity of its water, J/K.
     capacity: Vec<Pair>,
+    /// Millilitres an equivalent takes in the solution.
+    volume: Vec<Pair>,
     molecules: Vec<Molecule>,
 }
 
@@ -283,17 +358,42 @@ fn tables() -> &'static Tables {
             .iter()
             .map(|row| {
                 let per_formula = equivalents_per_formula(&row.cation, &row.anion);
-                let molar = crate::species::lookup_key(&row.formula)
-                    .map_or(f64::NAN, |data| data.molar_mass);
+                let molar = molar_mass_of(&row.cation, &row.anion);
                 let points = row
-                    .waters
-                    .iter()
-                    .zip(&row.j_per_g)
+                    .measured(molar)
+                    .into_iter()
                     .map(|(n, cp)| {
                         let water = n * WATER_MOLAR_MASS_KG_PER_MOL;
                         let solution = (water * 1000.0 + molar) * cp;
                         let extra = solution - water * 1000.0 * row.water_j_per_g;
                         (per_formula / water, extra / per_formula)
+                    })
+                    .collect();
+                Pair {
+                    formula: row.formula.clone(),
+                    cation: row.cation.clone(),
+                    anion: row.anion.clone(),
+                    source: row.source.clone(),
+                    points,
+                }
+            })
+            .collect();
+        let volume = file
+            .density
+            .iter()
+            .map(|row| {
+                let per_formula = equivalents_per_formula(&row.cation, &row.anion);
+                let bound = row.crystal_water * WATER_G;
+                let molar = molar_mass_of(&row.cation, &row.anion) + bound;
+                let points = row
+                    .percent
+                    .iter()
+                    .zip(&row.g_per_ml)
+                    .map(|(percent, density)| {
+                        let equivalents = percent / molar * per_formula;
+                        let water = 100.0 - percent + percent / molar * bound;
+                        let taken = 100.0 / density - water / row.water_g_per_ml;
+                        (equivalents / (water / 1000.0), taken / equivalents)
                     })
                     .collect();
                 Pair {
@@ -327,6 +427,7 @@ fn tables() -> &'static Tables {
             lowering,
             heat,
             capacity,
+            volume,
             molecules,
         }
     })
@@ -612,6 +713,35 @@ impl Solutes {
         self.totals().2 * per_equivalent
     }
 
+    /// Millilitres the ions take beyond what `ion_ml`, the volume of a mole of
+    /// each, says of them. Ions are measured at modest strength; a strong
+    /// solution is weighed. Zero for pairs without a row, and fading out below
+    /// the weakest solution that was weighed.
+    pub fn volume_beyond_ions_ml(&self, water: f64, ion_ml: impl Fn(&str) -> f64) -> f64 {
+        let e = self.equivalents_per_kg(water);
+        if !(e > 0.0 && e.is_finite()) {
+            return 0.0;
+        }
+        let per_equivalent: f64 = self
+            .pairs()
+            .filter_map(|(cation, anion, share)| {
+                let points = &find(&tables().volume, cation, anion)?.points;
+                let ions = ion_ml(cation) / charge_of(cation) - ion_ml(anion) / charge_of(anion);
+                let weight = (e / points[0].0).min(1.0);
+                Some(share * weight * (read(points, e, f64::sqrt) - ions))
+            })
+            .sum();
+        self.totals().2 * per_equivalent
+    }
+
+    /// Whether the solutions of this ion with all it is dissolved beside have
+    /// been weighed.
+    pub fn weighed(&self, ion: &str) -> bool {
+        self.pairs()
+            .filter(|(cation, anion, _)| *cation == ion || *anion == ion)
+            .all(|(cation, anion, _)| find(&tables().volume, cation, anion).is_some())
+    }
+
     /// What this solution holds beyond its parts, with `water` moles of its
     /// water left.
     pub fn heat_with(&self, water: f64) -> crate::hmix::SolutionHeat {
@@ -688,7 +818,6 @@ pub fn alkali_ph_rise(cation: &str, from: f64, to: f64, t_k: f64) -> Option<f64>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::constants::WATER_MOLAR_MASS_G_PER_MOL as WATER_G;
     use crate::{Moles, SpeciesId, VesselId};
 
     fn solution(ions: &[(&str, f64)], water: f64) -> Solutes {
@@ -709,7 +838,8 @@ mod tests {
     fn every_row_is_ordered_named_and_physical() {
         let known: Vec<&str> = sources().iter().map(|s| s.id.as_str()).collect();
         let t = tables();
-        for pair in t.lowering.iter().chain(&t.heat).chain(&t.capacity) {
+        let rows = t.lowering.iter().chain(&t.heat).chain(&t.capacity);
+        for pair in rows.chain(&t.volume) {
             assert!(known.contains(&pair.source.as_str()), "{}", pair.formula);
             assert!(charge_of(&pair.cation) > 0.0 && charge_of(&pair.anion) < 0.0);
             assert!(
@@ -730,6 +860,11 @@ mod tests {
             let sane = |cp: f64| cp.is_finite() && cp.abs() < 160.0;
             assert!(pair.points.iter().all(|p| sane(p.1)), "{}", pair.formula);
         }
+        for pair in &t.volume {
+            // Less than nothing only where a small ion pulls the water in.
+            let sane = |ml: f64| ml.is_finite() && (-5.0..55.0).contains(&ml);
+            assert!(pair.points.iter().all(|p| sane(p.1)), "{}", pair.formula);
+        }
         for pair in &t.lowering {
             assert!(pair.points.iter().all(|p| p.1 > 0.0), "{}", pair.formula);
             // More salt never lets the water boil sooner.
@@ -740,6 +875,7 @@ mod tests {
             (&t.lowering, "boiling"),
             (&t.heat, "heat"),
             (&t.capacity, "heat capacity"),
+            (&t.volume, "density"),
         ] {
             let mut seen = std::collections::BTreeSet::new();
             for pair in list {
@@ -793,9 +929,32 @@ mod tests {
         let grams = 40.0 + 2.5 * WATER_G;
         let whole = 2.5 * WATER_G * 4.182 + lye.heat_capacity_j_per_k(lye.water());
         assert!((whole / grams - 3.275).abs() < 0.003, "{}", whole / grams);
+        // From a printed equation: 45 % ammonium nitrate, 2.451 J/(g K).
+        let n = 45.0 / 80.043;
+        let water = 55.0 / WATER_G;
+        let pack = solution(&[("NH4+", n), ("NO3-", n)], water);
+        let whole = 55.0 * 4.179 + pack.heat_capacity_j_per_k(water);
+        assert!((whole / 100.0 - 2.451).abs() < 0.01, "{}", whole / 100.0);
         // A little salt makes water cheaper to warm.
         let brine = solution(&[("Na+", 0.5), ("Cl-", 0.5)], 55.508);
         assert!(brine.heat_capacity_j_per_k(brine.water()) < 0.0);
+    }
+
+    /// Whatever is said of the single ions, a strong solution weighs what was
+    /// weighed: 40 % potash 1.417 g/mL at 15 C.
+    #[test]
+    fn a_strong_solution_takes_the_room_that_was_measured() {
+        let n = 40.0 / 138.205;
+        let water = 60.0 / WATER_G;
+        let potash = solution(&[("K+", 2.0 * n), ("CO3-2", n)], water);
+        let ions = |ion: &str| if ion == "K+" { 9.0 } else { -4.0 };
+        let taken = 14.0 * n + potash.volume_beyond_ions_ml(water, ions);
+        let density = 100.0 / (60.0 / 0.99910 + taken);
+        assert!((density - 1.417).abs() < 1e-3, "{density}");
+        // A thin one is left to its ions.
+        let beyond = potash.volume_beyond_ions_ml(1e5 * water, ions);
+        assert!(beyond.abs() < 1e-3, "{beyond}");
+        assert!(potash.weighed("K+") && !solution(&[("K+", 1.0), ("F-", 1.0)], 50.0).weighed("F-"));
     }
 
     #[test]

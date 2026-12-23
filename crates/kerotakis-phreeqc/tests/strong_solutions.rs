@@ -176,8 +176,7 @@ fn salts_with_a_measured_curve_come_back_out() {
             panic!("{} is not in the registry", row.dissolves);
         };
         let (warm, cold) = (row.grams_per_kg_at(353.15), row.grams_per_kg_at(293.15));
-        // Ammonium hydrogen carbonate leaves as gas before it is that warm.
-        if warm < 1.25 * cold || row.dissolves == "NH4HCO3" {
+        if warm < 1.25 * cold {
             continue;
         }
         // Between the two limits: all of it dissolves warm.

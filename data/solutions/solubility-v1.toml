@@ -6,8 +6,11 @@
 #
 # Only salts whose saturation no equilibrium database describes well stand
 # here. Table salt, potassium chloride, the sulfates of sodium, potassium and
-# magnesium, soda and a few more are left to PHREEQC's Pitzer database, which
-# knows their brines and mixtures.
+# magnesium, ammonium sulfate, soda and a few more are left to PHREEQC's Pitzer
+# database, which knows their brines and mixtures, and ammonium hydrogen
+# carbonate to its crystal in the other two, which knows the gas it gives off.
+# Below the first temperature a row runs on to the lowest freezing point of the
+# solution, where cryohydrate.rs has one.
 #
 # `crystal` is what comes out of a solution that holds too much, by its key in
 # the registry. A salt marked `waits_for_a_seed` is known for staying dissolved
@@ -22,7 +25,7 @@ licence = "public domain in the United States (published 1920)"
 
 [[source]]
 id = "seidell-1919"
-citation = "Atherton Seidell, Solubilities of Inorganic and Organic Compounds, 2nd edition, D. Van Nostrand Company (1919), solubility in water, pp. 113, 187, 207, 259, 337, 367, 370, 377, 401, 403, 531-533, 566, 754. Page images read 2026-12-23. Grams in 100 g of solution are converted to grams in 1000 g of water."
+citation = "Atherton Seidell, Solubilities of Inorganic and Organic Compounds, 2nd edition, D. Van Nostrand Company (1919), solubility in water, pp. 113, 187, 207, 259, 337, 367, 370, 377, 401, 403, 528-529, 531-533, 566, 754. Page images read 2026-12-23. Grams in 100 g of solution are converted to grams in 1000 g of water."
 url = "https://archive.org/details/2ndsolubilitieso00seiduoft"
 licence = "public domain in the United States (published 1919)"
 
@@ -94,11 +97,14 @@ grams_per_kg = [[0, 589], [10, 609], [20, 629], [30, 650], [40, 670], [50, 690],
 source = "smithsonian-1920-165"
 
 [[salt]]
+# The table has nothing between 20 and 40 C, where the curve bends. The value at
+# 30 C is Koppel and Blumenthal's (1907); Le Blanc and Schmandt (1911) have 179.
 dissolves = "K2Cr2O7"
 crystal = "K2Cr2O7"
 ions = [["K+", 2], ["Cr2O7-2", 1]]
-grams_per_kg = [[0, 50], [10, 85], [20, 131], [40, 292], [60, 505], [80, 730], [100, 1020]]
+grams_per_kg = [[0, 50], [10, 85], [20, 131], [30, 181.3], [40, 292], [60, 505], [80, 730], [100, 1020]]
 source = "smithsonian-1920-165"
+also_from = "seidell-1919"
 
 [[salt]]
 dissolves = "KHCO3"
@@ -116,25 +122,11 @@ grams_per_kg = [[0, 970], [10, 1030], [20, 1120], [30, 1260], [40, 1360], [50, 1
 source = "smithsonian-1920-165"
 
 [[salt]]
-dissolves = "NH4HCO3"
-crystal = "NH4HCO3"
-ions = [["NH4+", 1], ["HCO3-", 1]]
-grams_per_kg = [[0, 119], [10, 159], [20, 210], [30, 270]]
-source = "smithsonian-1920-165"
-
-[[salt]]
 # The three values the table marks with a question mark (50 to 70 C) are left out.
 dissolves = "NH4NO3"
 crystal = "NH4NO3"
 ions = [["NH4+", 1], ["NO3-", 1]]
 grams_per_kg = [[0, 1183], [30, 2418], [40, 2970], [80, 5800], [90, 7400], [100, 8710]]
-source = "smithsonian-1920-165"
-
-[[salt]]
-dissolves = "(NH4)2SO4"
-crystal = "(NH4)2SO4"
-ions = [["NH4+", 2], ["SO4-2", 1]]
-grams_per_kg = [[0, 706], [10, 730], [20, 754], [30, 780], [40, 810], [50, 844], [60, 880], [70, 916], [80, 953], [90, 992], [100, 1033]]
 source = "smithsonian-1920-165"
 
 [[salt]]

@@ -4451,6 +4451,11 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
                     add_total(el, entered * coeff);
                     note_element(el);
                 }
+                // Crystals bring their water along.
+                if p.phase == Phase::Solid {
+                    kgw +=
+                        derived::crystal_water(&p.species.0) * entered * WATER_MOLAR_MASS / 1000.0;
+                }
             }
             DerivedRole::Mineral {
                 phase,
