@@ -2390,6 +2390,18 @@ fn contribution_from_counts(
             if fit < 1.0 {
                 continue;
             }
+            // Bicarbonate and hydroxide do not share a salt: a basic
+            // carbonate such as malachite, Cu2(OH)2CO3, holds carbonate. Its
+            // oxygen left over is more than its hydrogen can take as water.
+            if *group_formula == "HCO3" {
+                let left = |el: &str| {
+                    counts.get(el).copied().unwrap_or(0.0)
+                        - fit * sig.get(el).copied().unwrap_or(0.0)
+                };
+                if left("O") > 0.5 * left("H") + 1e-9 {
+                    continue;
+                }
+            }
             let atom_count: f64 = sig.values().sum();
             let consumed = fit * atom_count;
             let clean_free_acid = fit == 1.0
@@ -2503,10 +2515,16 @@ fn contribution_from_counts(
     // Fe(2) posed a ferric solid against ferrous totals, and PHREEQC
     // obligingly ran the redox conversion the engine had stood down.
     let hydroxide_state: Option<i32> = if o > 0.0 && o == h && counts.len() == 1 {
-        counts.iter().next().and_then(|(_, n)| {
-            let implied = h / n;
-            (implied.fract() == 0.0 && implied > 0.0).then_some(implied as i32)
-        })
+        // Beside another anion (malachite, brochantite) the metal carries
+        // that charge as well as the hydroxide's.
+        counts
+            .iter()
+            .next()
+            .zip(group_charge)
+            .and_then(|((_, n), charge)| {
+                let implied = (h - charge) / n;
+                (implied.fract() == 0.0 && implied > 0.0).then_some(implied as i32)
+            })
     } else {
         None
     };

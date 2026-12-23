@@ -3081,8 +3081,11 @@ impl Bench {
                 }
                 // A script that names no apparatus is standing at a school
                 // bench, and the thing under the tripod there is a burner.
-                let source = source.clone().unwrap_or_default();
+                let mut source = source.clone().unwrap_or_default();
                 let v = self.vessel_mut(*vessel)?;
+                if crate::paper::is_paper(v) && source.ceiling.0 > crate::paper::HELD_OVER_FLAME_K {
+                    source.ceiling = Kelvin(crate::paper::HELD_OVER_FLAME_K);
+                }
                 let cp = v.heat_capacity();
                 if cp > 0.0 {
                     let from = v.temperature;
@@ -4621,6 +4624,11 @@ impl Bench {
                     events.extend(lit);
                     events.extend(refused);
                     *disposition = ApplyDisposition::Unchanged;
+                } else if let Some(refused) =
+                    crate::flash_point::refusal(v).or_else(|| combustion::metal_will_not_burn(v))
+                {
+                    *disposition = ApplyDisposition::Unchanged;
+                    events.push(refused);
                 } else if let Some(flame) = combustion::flame_at_spark(v) {
                     // The spark resolved where it is held — in the
                     // headspace gas, on a candle over water, on magnesium

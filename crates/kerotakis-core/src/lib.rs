@@ -65,6 +65,7 @@ pub mod exact_stoich;
 pub mod family;
 pub mod fermentation;
 pub mod flame;
+pub mod flash_point;
 pub mod foam;
 pub mod food;
 pub mod formation;

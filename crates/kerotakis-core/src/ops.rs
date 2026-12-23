@@ -869,6 +869,12 @@ pub enum DidNotIgniteReason {
     /// case `Event::BelowAutoignition` states in full. `gap_k` says by
     /// how much.
     BelowAutoignition,
+    /// A liquid fuel whose vapour, at this temperature, is too thin to
+    /// light (`flash_point`). `gap_k` says how far below its flash point.
+    BelowFlashPoint,
+    /// A metal whose oxide gives too little heat to keep a flame going in
+    /// air (`combustion::metal_flame_k`).
+    WillNotKeepBurning,
     /// A chemistry solver examined the vessel and found no reaction, and
     /// none of the three readings above explains it. The default,
     /// because it is the reading that claims least — an older event with

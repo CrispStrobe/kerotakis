@@ -1078,6 +1078,72 @@ pub const METAL_FUELS: &[MetalFuel] = &[MetalFuel {
     equation: "2 Mg + O2 -> 2 MgO",
 }];
 
+/// Flame temperature a burning metal has to reach by its own heat to go on
+/// burning, K: the rule of thumb for self-propagating combustion of solids
+/// (Merzhanov's 1800 K, quoted here without the original read).
+const SELF_SUSTAINING_K: f64 = 1800.0;
+
+/// Adiabatic temperature of a metal burning in air to the oxide that gives
+/// the most heat per mole of metal, from the registry's oxides and their heats
+/// of formation. Heat capacities at the high-temperature limit: 3R per atom of
+/// oxide, 33 J/(mol K) for the nitrogen the oxygen brings along.
+pub fn metal_flame_k(metal: &str) -> Option<f64> {
+    const NITROGEN_PER_OXYGEN: f64 = 0.7808 / 0.2095;
+    let element = crate::stoich::parse_formula(metal).ok()?;
+    if element.counts.len() != 1 {
+        return None;
+    }
+    let symbol = element.counts.keys().next()?.clone();
+    crate::species::all_species()
+        .iter()
+        .filter(|data| data.standard_phase == Phase::Solid)
+        .filter_map(|data| {
+            let formula = crate::stoich::parse_formula(data.formula).ok()?;
+            let (oxygen, atoms) = (*formula.counts.get("O")?, *formula.counts.get(&symbol)?);
+            if formula.counts.len() != 2 {
+                return None;
+            }
+            let formed = crate::dry_reactions::formation(data.key)
+                .map(|row| row.enthalpy_kj)
+                .or_else(|| crate::formation::enthalpy_kj(data.key, Phase::Solid))?;
+            let heat = -formed * 1000.0 / atoms;
+            let capacity = 3.0 * 8.314 * (atoms + oxygen) / atoms
+                + 33.0 * NITROGEN_PER_OXYGEN * oxygen / 2.0 / atoms;
+            Some((heat, 298.15 + heat / capacity))
+        })
+        .max_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, kelvin)| kelvin)
+}
+
+/// The refusal of a flame held to nothing but metals that cannot keep
+/// burning in air, copper for example. A metal whose oxides have no heat here
+/// is left to the solvers.
+pub fn metal_will_not_burn(vessel: &Vessel) -> Option<Event> {
+    if !vessel.unresolved_materials.is_empty() || !vessel.material_objects.is_empty() {
+        return None;
+    }
+    let mut largest: Option<(&SpeciesId, Moles)> = None;
+    for portion in vessel.contents.iter().filter(|p| p.phase != Phase::Gas) {
+        let metal = crate::displacement::is_elemental_metal(&portion.species.0)
+            && metal_flame_k(&portion.species.0).is_some_and(|kelvin| kelvin < SELF_SUSTAINING_K);
+        if !metal {
+            return None;
+        }
+        if largest.is_none_or(|(_, moles)| portion.moles.0 > moles.0) {
+            largest = Some((&portion.species, portion.moles));
+        }
+    }
+    let (fuel, moles) = largest?;
+    Some(Event::DidNotIgnite {
+        vessel: vessel.id,
+        reason: crate::ops::DidNotIgniteReason::WillNotKeepBurning,
+        fuel: Some(fuel.clone()),
+        fuel_moles: Some(moles),
+        oxygen_fraction: None,
+        gap_k: None,
+    })
+}
+
 /// Whether a premixed fuel gas can carry a flame.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Flammability {
@@ -1233,6 +1299,9 @@ pub fn oxidisers_below_onset(vessel: &Vessel) -> Vec<(&'static str, f64)> {
     };
     let t = vessel.temperature.0;
     let salts = crate::salt_decomposition::ROWS.iter().filter_map(|row| {
+        if !row.gases.iter().any(|(gas, _)| *gas == "O2") {
+            return None; // gives off no oxygen
+        }
         let onset = crate::salt_decomposition::onset_k(row, vessel)?;
         (dry(row.salt) && t < onset).then_some((row.salt, onset))
     });
@@ -1542,6 +1611,20 @@ fn book_products(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_noble_end_of_the_metals_will_not_keep_burning() {
+        for metal in ["Cu", "Ag", "Fe", "Zn", "Al", "Mg", "Sn", "Pb", "Ni"] {
+            eprintln!("{metal} {:?}", metal_flame_k(metal));
+        }
+        assert!(metal_flame_k("Cu").unwrap() < SELF_SUSTAINING_K);
+        for metal in ["Fe", "Zn", "Al", "Sn"] {
+            assert!(
+                metal_flame_k(metal).is_none_or(|k| k > SELF_SUSTAINING_K),
+                "{metal}"
+            );
+        }
+    }
 
     /// Every equation in the table conserves C, H and O. A heat of
     /// combustion attached to an unbalanced equation would be a number

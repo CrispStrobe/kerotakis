@@ -255,6 +255,19 @@ fn appearance_word(appearance: Option<&'static str>, locale: Locale) -> &'static
 ///
 /// With one function there is nothing left to forget, and a grep for
 /// `\.name` in this file is a real check rather than a hint.
+/// The name of a substance leaving or standing as a gas. Two of them share a
+/// registry row with their solution, whose name does not fit the gas.
+fn gas_name(locale: Locale, id: &SpeciesId) -> &str {
+    let english = match id.0.as_str() {
+        "HCl" => "hydrogen chloride",
+        "NH3" => "ammonia",
+        _ => return species_name(locale, id),
+    };
+    locale
+        .lookup(&format!("species.{english}"))
+        .unwrap_or(english)
+}
+
 fn species_name(locale: Locale, id: &SpeciesId) -> &str {
     let english = species::english_name(id.0.as_str());
     locale
@@ -3907,10 +3920,44 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                         ("gap", &gap),
                     ],
                 ),
+                (1, Why::BelowFlashPoint) => locale.fill(
+                    "event.did-not-ignite.lv1-below-flash-point",
+                    "You hold the flame to {vessel} — and nothing catches. The {name} gives off too little vapour while it is this cool; it would light about {gap} degrees warmer.",
+                    &[
+                        ("vessel", &vessel.to_string()),
+                        ("name", name.unwrap_or_default()),
+                        ("gap", &gap),
+                    ],
+                ),
+                (1, Why::WillNotKeepBurning) => locale.fill(
+                    "event.did-not-ignite.lv1-will-not-keep-burning",
+                    "You hold the flame to {vessel}. The {name} glows and tarnishes, but it does not burn by itself.",
+                    &[
+                        ("vessel", &vessel.to_string()),
+                        ("name", name.unwrap_or_default()),
+                    ],
+                ),
                 (1, Why::NotModelled) => locale.fill(
                     "event.did-not-ignite.lv1",
                     "You hold the flame to {vessel} — and nothing happens. Not everything burns.",
                     &[("vessel", &vessel.to_string())],
+                ),
+                (2, Why::BelowFlashPoint) => locale.fill(
+                    "event.did-not-ignite.lv2-below-flash-point",
+                    "{vessel}: nothing ignited — {name} is {gap} K below its flash point here",
+                    &[
+                        ("vessel", &vessel.to_string()),
+                        ("name", name.unwrap_or_default()),
+                        ("gap", &gap),
+                    ],
+                ),
+                (2, Why::WillNotKeepBurning) => locale.fill(
+                    "event.did-not-ignite.lv2-will-not-keep-burning",
+                    "{vessel}: nothing ignited — {name} tarnishes in the flame but does not go on burning",
+                    &[
+                        ("vessel", &vessel.to_string()),
+                        ("name", name.unwrap_or_default()),
+                    ],
                 ),
                 (2, Why::NoFuel) => locale.fill(
                     "event.did-not-ignite.lv2-no-fuel",
@@ -3933,6 +3980,23 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                         ("vessel", &vessel.to_string()),
                         ("name", name.unwrap_or_default()),
                         ("gap", &gap),
+                    ],
+                ),
+                (_, Why::BelowFlashPoint) => locale.fill(
+                    "event.did-not-ignite.lv3-below-flash-point",
+                    "{vessel}: nothing ignited; the vapour over {name} is below its lower flammable limit, {gap} K short of the flash point of this mixture",
+                    &[
+                        ("vessel", &vessel.to_string()),
+                        ("name", name.unwrap_or_default()),
+                        ("gap", &gap),
+                    ],
+                ),
+                (_, Why::WillNotKeepBurning) => locale.fill(
+                    "event.did-not-ignite.lv3-will-not-keep-burning",
+                    "{vessel}: nothing ignited; oxidising {name} in air releases too little heat to keep it at flame temperature",
+                    &[
+                        ("vessel", &vessel.to_string()),
+                        ("name", name.unwrap_or_default()),
                     ],
                 ),
                 (_, Why::NoFuel) => locale.fill(
@@ -4827,7 +4891,7 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
             moles,
         } => {
             let data = species::lookup(sid);
-            let name = species_name(locale, sid);
+            let name = gas_name(locale, sid);
             let toxic = data
                 .and_then(|d| d.appearance)
                 .is_some_and(|a| a.contains("toxic"));
@@ -4868,7 +4932,7 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
             species: sid,
             moles,
         } => {
-            let name = species_name(locale, sid);
+            let name = gas_name(locale, sid);
             match register.level() {
                 1 => locale.fill(
                     "event.gas-absorbed.lv1",
@@ -4892,7 +4956,7 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
             species: sid,
             moles,
         } => {
-            let name = species_name(locale, sid);
+            let name = gas_name(locale, sid);
             match register.level() {
                 1 => locale.fill(
                     "event.gas-contained.lv1",

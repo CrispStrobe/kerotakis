@@ -31,6 +31,10 @@ pub const PAPER_KINDS: &[&str] = &[
     "paper_towel",
 ];
 
+/// The hottest a sheet held over a flame gets, K: 200 °C, where writing
+/// scorches and the paper, taken away in time, does not catch. Estimate.
+pub const HELD_OVER_FLAME_K: f64 = 473.15;
+
 pub fn is_paper(vessel: &Vessel) -> bool {
     PAPER_KINDS.contains(&vessel.label.as_str())
 }
@@ -488,6 +492,30 @@ fn has_brown_solid(vessel: &Vessel) -> bool {
     })
 }
 
+/// The largest coloured solid, wet enough to print off on the other half of a
+/// folded sheet: its colour word and name. Metals do not print.
+fn wet_stain(vessel: &Vessel) -> Option<(&'static str, &'static str)> {
+    let wet = vessel
+        .contents
+        .iter()
+        .any(|p| p.species.0 == "water" && p.phase == Phase::Liquid && p.moles.0 > 0.0);
+    if !wet {
+        return None;
+    }
+    vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Solid && p.moles.0 > crate::OBSERVABLE_MOLES)
+        .filter(|p| !crate::displacement::is_elemental_metal(&p.species.0))
+        .filter_map(|p| {
+            let data = crate::species::lookup(&p.species)?;
+            let word = crate::appearance::colour_word(data.colour.as_ref()?, true);
+            (word != "white").then_some((p.moles.0, word, data.name))
+        })
+        .max_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, word, name)| (word, name))
+}
+
 fn has_char(vessel: &Vessel) -> bool {
     vessel.contents.iter().any(|p| {
         p.species.0 == "C" && p.phase == Phase::Solid && p.moles.0 > crate::OBSERVABLE_MOLES
@@ -886,6 +914,21 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
                 out.push(Phrase::bare(
                     "look.paper-folded-mirror",
                     "opening the pressed folded sheet shows a mirror-inverted Berlin blue copy of the drawing",
+                ));
+            } else if let Some((colour, name)) = wet_stain(vessel) {
+                out.push(Phrase::new(
+                    "look.paper-folded-copy",
+                    "opening the pressed folded sheet shows a mirror-inverted {colour} copy of the {name} stain",
+                    vec![
+                        (
+                            "colour".to_string(),
+                            crate::phrase::Slot::term("appearance", colour),
+                        ),
+                        (
+                            "name".to_string(),
+                            crate::phrase::Slot::term("species", name),
+                        ),
+                    ],
                 ));
             } else if copper {
                 out.push(Phrase::bare(

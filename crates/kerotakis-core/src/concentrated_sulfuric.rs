@@ -71,6 +71,13 @@ use std::collections::BTreeMap;
 pub const HOT_ONSET_K: f64 = 373.15;
 
 const TRACE: f64 = 1e-12;
+
+/// Dilute nitric acid weaker than this leaves copper alone within a lesson,
+/// mol of acid per kg of water. Nitrate in nearly neutral water stands above
+/// copper in potential all the same, so this is about rate: the attack feeds
+/// on nitrous acid, which weak acid does not build up. Estimate, below the
+/// roughly 1 M acid that visibly dissolves copper.
+pub const DILUTE_NITRIC_ONSET_MOLAL: f64 = 0.3;
 const ACID: &str = "H2SO4";
 
 /// A non-volatile strong acid that displaces volatile acids from their
@@ -831,6 +838,10 @@ fn medium_admits(vessel: &Vessel, acid: &OxidisingAcid, r: &AcidReductant) -> bo
             phase_moles(vessel, "water", &[Phase::Liquid]) > TRACE
                 && crate::nonaqueous::aqueous_model_admits(vessel)
                 && reductant_e0(r).is_some_and(|e| acid.e0_v > e)
+                && acid_amount(vessel, acid)
+                    > DILUTE_NITRIC_ONSET_MOLAL
+                        * phase_moles(vessel, "water", &[Phase::Liquid])
+                        * 0.018_015
         }
     }
 }

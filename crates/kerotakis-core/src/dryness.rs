@@ -243,7 +243,9 @@ fn protonate_neutral_bases(vessel: &mut Vessel) -> bool {
     moved
 }
 
-/// Saturated vapour pressures read from USCG CHRIS manuals, two rows each.
+/// Saturated vapour pressures read from USCG CHRIS manuals, two rows each. A
+/// boiling point in the registry takes the place of the upper row, so that
+/// the liquid boils where the rest of the bench has it boil.
 const CHRIS_VAPOUR_PRESSURE: &str =
     include_str!("../../../data/thermo/uscg-chris-vapour-pressure.tsv");
 
@@ -262,6 +264,12 @@ const LEAVES_WITH_WATER_RATIO: f64 = 0.01;
 const GAS_CONSTANT_J: f64 = 8.314_462_618;
 const ATMOSPHERE_KPA: f64 = 101.325;
 
+fn registry_boiling_k(key: &str) -> Option<f64> {
+    species::lookup(&SpeciesId::new(key))?
+        .transitions?
+        .boiling_k
+}
+
 fn chris_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
     CHRIS_VAPOUR_PRESSURE
         .lines()
@@ -275,7 +283,10 @@ fn chris_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
             let kelvin = |f: f64| (f - 32.0) / 1.8 + 273.15;
             let kpa = |psi: f64| psi * 6.894_757;
             let (t1, p1) = (kelvin(number()?), kpa(number()?));
-            let (t2, p2) = (kelvin(number()?), kpa(number()?));
+            let (t2, p2) = match registry_boiling_k(key) {
+                Some(boiling) => (boiling, ATMOSPHERE_KPA),
+                None => (kelvin(number()?), kpa(number()?)),
+            };
             let slope = (p2 / p1).ln() / (1.0 / t1 - 1.0 / t2);
             Some(p1 * (slope * (1.0 / t1 - 1.0 / t_kelvin)).exp())
         })
@@ -303,15 +314,12 @@ pub fn pure_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
     if let Some(p) = chris_vapour_pressure_kpa(key, t_kelvin) {
         return Some(p);
     }
-    let boiling = species::lookup(&SpeciesId::new(key))
-        .and_then(|data| data.transitions)
-        .and_then(|t| t.boiling_k)
-        .or_else(|| {
-            crate::concentrated_sulfuric::VOLATILE_ACIDS
-                .iter()
-                .find(|row| row.acid == key)
-                .map(|row| row.boiling_k)
-        })?;
+    let boiling = registry_boiling_k(key).or_else(|| {
+        crate::concentrated_sulfuric::VOLATILE_ACIDS
+            .iter()
+            .find(|row| row.acid == key)
+            .map(|row| row.boiling_k)
+    })?;
     let latent = heat_of_vaporisation_j(key).unwrap_or(TROUTON_J_PER_MOL_K * boiling);
     Some(ATMOSPHERE_KPA * (latent / GAS_CONSTANT_J * (1.0 / boiling - 1.0 / t_kelvin)).exp())
 }
