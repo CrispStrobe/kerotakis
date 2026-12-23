@@ -204,6 +204,11 @@ fn independent_variants_behave_like_the_chemistry_they_vary() {
     check("independent.toml");
 }
 
+#[test]
+fn foundation_variants_behave_like_the_chemistry_they_vary() {
+    check("foundations.toml");
+}
+
 fn check(file: &str) {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/heldout")

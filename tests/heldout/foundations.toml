@@ -1,0 +1,1200 @@
+# See README.md. Written by a grader who wrote none of the models, before the
+# models for these areas were written. Expectations come from handbook values:
+# heats of solution of 1:1 electrolytes from Parker, NSRDS-NBS 2 (1965); caustic
+# soda vapour pressures and heats from the OxyChem Caustic Soda Handbook; other
+# numbers are standard handbook values. Same schema as cases.toml.
+# `register lv3` in a script only asks the meters for more digits.
+
+# ----------------------------------------------------------------------
+# 1. Concentrated solutions
+
+[[case]]
+id = "lye-forty-percent-stays-below-its-boil"
+status = "known-gap"
+why = "At 16.7 mol/kg sodium hydroxide gives only 33 kJ/mol, not the 44.5 of a dilute lye: 1 mol in 60 g water warms to about 115-120 C, below the 128 C at which 40 % lye boils, so no water leaves."
+script = """
+add v1 water 60.2mL
+add v1 NaOH 1mol
+"""
+celsius = { min = 105.0, max = 129.0 }
+[[case.amount]]
+species = "water"
+min = 3.25
+max = 3.34
+[[case.amount]]
+species = "NaOH"
+max = 0.001
+
+[[case]]
+id = "potash-forty-percent-boils-near-its-own-boiling-point"
+status = "known-gap"
+why = "Potassium hydroxide gives 50 kJ/mol at 12 mol/kg; 40 g in 60 g water would pass 135 C, so the liquid comes to the boil, and 40 % potash lye boils near 125 C, far above pure water."
+script = """
+add v1 water 60.2mL
+add v1 KOH 40g
+"""
+celsius = { min = 115.0, max = 135.0 }
+[[case.amount]]
+species = "water"
+min = 3.0
+max = 3.34
+
+[[case]]
+id = "lye-dilute-warms-by-twenty-six"
+status = "holds"
+why = "In a 2.5 mol/kg lye sodium hydroxide gives its full 44.5 kJ/mol: 22 kJ into 219 g of solution (3.9 J/gK) is a rise of 26 K."
+script = """
+add v1 water 200mL
+add v1 NaOH 0.5mol
+"""
+celsius = { min = 48.0, max = 54.0 }
+
+[[case]]
+id = "lithium-chloride-ten-molal-heat"
+status = "known-gap"
+why = "Lithium chloride gives 37 kJ/mol to much water but only 29 kJ/mol at 10 mol/kg; 142 g of solution at about 2.95 J/gK ends near 95 C and does not boil (30 % brine boils near 114 C)."
+script = """
+add v1 water 100mL
+add v1 LiCl 1mol
+"""
+celsius = { min = 84.0, max = 104.0 }
+[[case.amount]]
+species = "Li+"
+min = 0.99
+max = 1.001
+[[case.amount]]
+species = "water"
+min = 5.45
+max = 5.54
+
+[[case]]
+id = "sulfuric-acid-equal-weights-boils"
+status = "known-gap"
+why = "Equal weights of acid and water (5.4 water per acid) give 59 kJ/mol, more than enough to reach the boil of 50 % acid at about 124 C; the liquid stops there and loses a little steam."
+script = """
+add v1 water 98.4mL
+add v1 H2SO4 1mol
+"""
+celsius = { min = 116.0, max = 132.0 }
+[[case.amount]]
+species = "water"
+min = 4.8
+max = 5.45
+
+[[case]]
+id = "diluting-twenty-percent-hydrochloric-acid"
+status = "known-gap"
+why = "Diluting 20 % acid (6.9 mol/kg) with its own weight of water gives about 3.8 kJ/mol more: 2 kJ in 200 g is a rise of 2 to 3 K."
+script = """
+add v1 water 100mL
+add v1 hydrochloric_acid_20_percent 100g
+"""
+celsius = { min = 26.6, max = 29.4 }
+
+[[case]]
+id = "calcium-chloride-four-molal-heat"
+status = "holds"
+why = "Anhydrous calcium chloride gives about 81 kJ/mol to much water and about 70 at 4 mol/kg: 28 kJ into 144 g of 31 % brine (2.75 J/gK) ends near 95 C, below its 110 C boil."
+script = """
+add v1 water 100mL
+add v1 CaCl2 0.4mol
+"""
+celsius = { min = 83.0, max = 107.0 }
+[[case.amount]]
+species = "Ca+2"
+min = 0.395
+max = 0.4001
+[[case.amount]]
+species = "water"
+min = 5.4
+max = 5.54
+
+[[case]]
+id = "anhydrous-magnesium-chloride-boils-its-water"
+status = "holds"
+why = "Anhydrous magnesium chloride gives about 150 kJ/mol: 0.3 mol in 100 g water would pass 130 C, so the brine boils, near 107 C at 23 %, and the excess heat drives off a few grams of steam."
+script = """
+add v1 water 100mL
+add v1 MgCl2 0.3mol
+"""
+celsius = { min = 103.5, max = 113.0 }
+[[case.amount]]
+species = "Mg+2"
+min = 0.297
+max = 0.3001
+[[case.amount]]
+species = "water"
+min = 4.95
+max = 5.46
+
+[[case]]
+id = "cold-pack-sixty-grams"
+status = "known-gap"
+why = "Ammonium nitrate takes up 25.7 kJ/mol in much water but 19.5 at 7.5 mol/kg: 0.75 mol in 100 g water falls by about 30 K to near -5 C and stays liquid, all dissolved."
+script = """
+add v1 water 100mL
+add v1 NH4NO3 60g
+"""
+celsius = { min = -9.5, max = 0.5 }
+[[case.amount]]
+species = "NH4NO3"
+max = 0.02
+
+[[case]]
+id = "potassium-fluoride-ten-molal"
+status = "known-gap"
+why = "Potassium fluoride dissolves to about 100 g per 100 g water and gives 14.3 kJ/mol at 10 mol/kg: 158 g of solution warms by some 33 K."
+script = """
+add v1 water 100mL
+add v1 KF 1mol
+"""
+celsius = { min = 50.0, max = 66.0 }
+[[case.amount]]
+species = "KF"
+max = 0.005
+
+[[case]]
+id = "zinc-chloride-twice-its-water"
+status = "known-gap"
+why = "Water takes up about four times its weight of zinc chloride; 100 g in 50 g water dissolves completely and gets hot without passing its boiling point, near 130 C."
+script = """
+add v1 water 50mL
+add v1 ZnCl2 100g
+"""
+celsius = { min = 45.0, max = 140.0 }
+[[case.amount]]
+species = "ZnCl2"
+max = 0.01
+
+[[case]]
+id = "strong-brine-boils-at-107"
+status = "holds"
+why = "Salt water with 30 g salt per 100 g water has a water activity near 0.79 at the boil and boils 6 to 7 K above pure water."
+script = """
+add v1 water 100mL
+add v1 NaCl 30g
+heat v1 45kJ
+"""
+celsius = { min = 105.0, max = 108.7 }
+[[case.amount]]
+species = "water"
+min = 5.0
+max = 5.5
+[[case.amount]]
+species = "NaCl"
+max = 0.005
+
+[[case]]
+id = "calcium-chloride-forty-percent-boils-at-120"
+status = "holds"
+why = "A 40 % calcium chloride brine boils near 120 C, about twice the rise that the dilute-solution law gives (109 C)."
+script = """
+add v1 water 100mL
+add v1 CaCl2 0.6mol
+heat v1 12kJ
+"""
+celsius = { min = 115.0, max = 128.0 }
+[[case.amount]]
+species = "water"
+min = 4.8
+max = 5.54
+
+[[case]]
+id = "lye-fifty-percent-boils-above-140"
+status = "known-gap"
+why = "Fifty per cent caustic soda boils near 143 C; dissolving gives about 25 kJ/mol and leaves it near 120 C, and 12 kJ more brings it to the boil."
+script = """
+add v1 water 50.2mL
+add v1 NaOH 50g
+heat v1 12kJ
+"""
+celsius = { min = 135.0, max = 153.0 }
+[[case.amount]]
+species = "water"
+min = 2.4
+max = 2.78
+
+[[case]]
+id = "sugar-syrup-eighty-percent-boils-at-111"
+status = "known-gap"
+why = "Cooks read sugar content from the boiling point: an 80 % syrup boils at 110 to 112 C although sugar gives no ions."
+script = """
+add v1 water 40mL
+add v1 sucrose 160g
+heat v1 50kJ
+"""
+celsius = { min = 106.5, max = 115.5 }
+[[case.amount]]
+species = "water"
+min = 1.8
+max = 2.22
+
+# ----------------------------------------------------------------------
+# 2. One heat and vapour balance
+
+[[case]]
+id = "steam-per-kilojoule"
+status = "holds"
+why = "200 g of water needs 62.5 kJ to reach 100 C; the other 87.5 kJ, at 40.7 kJ/mol, boil off 2.15 mol (39 g)."
+script = """
+add v1 water 200mL
+heat v1 150kJ
+"""
+celsius = { min = 99.5, max = 100.5 }
+[[case.amount]]
+species = "water"
+min = 8.72
+max = 9.1
+
+[[case]]
+id = "ethanol-per-kilojoule"
+status = "holds"
+why = "100 mL ethanol needs about 11 kJ to reach 78.3 C; the other 29 kJ, at 38.6 kJ/mol, boil off about 0.74 of its 1.70 mol."
+script = """
+add v1 ethanol 100mL
+heat v1 40kJ
+"""
+celsius = { min = 77.5, max = 79.0 }
+[[case.amount]]
+species = "ethanol"
+min = 0.9
+max = 1.03
+
+[[case]]
+id = "acetone-per-kilojoule"
+status = "holds"
+why = "50 mL acetone (0.68 mol) reaches 56 C with 2.7 kJ; the other 7.3 kJ, at 29.1 kJ/mol, boil off 0.25 mol."
+script = """
+add v1 propanone 50mL
+heat v1 10kJ
+"""
+celsius = { min = 55.0, max = 57.2 }
+[[case.amount]]
+species = "propanone"
+min = 0.4
+max = 0.45
+
+[[case]]
+id = "small-water-almost-boiled-dry"
+status = "holds"
+why = "10 g of water takes 3.1 kJ to the boil and 22.5 kJ to boil away; after 20 kJ a quarter, 0.14 mol, is left, still at 100 C."
+script = """
+add v1 water 10mL
+heat v1 20kJ
+"""
+celsius = { min = 99.5, max = 100.5 }
+[[case.amount]]
+species = "water"
+min = 0.12
+max = 0.16
+
+[[case]]
+id = "closed-flask-heated-then-cooled"
+status = "known-gap"
+why = "In a closed flask nothing is lost: taking the same heat out again condenses the steam and brings temperature and pressure back."
+script = """
+add v1 water 100mL
+seal v1 500mL
+heat v1 35kJ
+cool v1 35kJ
+measure v1 pressure
+"""
+text = ["pressure gauge: 10"]
+absent = ["BURST"]
+celsius = { min = 24.3, max = 25.7 }
+[[case.amount]]
+species = "water"
+min = 5.52
+max = 5.54
+
+[[case]]
+id = "closed-flask-pressure-is-steam-plus-air"
+status = "holds"
+why = "35 kJ brings 100 g of closed water to about 106 C: 1.25 bar of steam plus the trapped air, now 1.3 bar, is about 2.5 bar."
+script = """
+add v1 water 100mL
+seal v1 500mL
+heat v1 35kJ
+measure v1 pressure
+"""
+text = ["pressure gauge: 2"]
+absent = ["BURST", "pressure gauge: 20", "pressure gauge: 21", "pressure gauge: 28", "pressure gauge: 29"]
+celsius = { min = 102.5, max = 108.0 }
+[[case.amount]]
+species = "water"
+min = 5.5
+max = 5.54
+
+[[case]]
+id = "superheated-water-flashes-when-opened"
+status = "holds"
+why = "Opened at about 106 C the water flashes: it falls to 100 C and the 3.7 kJ above the boil leave as 0.09 mol of steam."
+script = """
+add v1 water 100mL
+seal v1 500mL
+heat v1 35kJ
+open v1
+"""
+celsius = { min = 99.3, max = 100.7 }
+[[case.amount]]
+species = "water"
+min = 5.4
+max = 5.49
+
+[[case]]
+id = "closed-ethanol-flashes-when-opened"
+status = "holds"
+why = "Ethanol shut in with 8 kJ is well above its 78.3 C boiling point; on opening it drops back to it and loses a few per cent."
+script = """
+add v1 ethanol 50mL
+seal v1 500mL
+heat v1 8kJ
+open v1
+"""
+celsius = { min = 77.0, max = 79.2 }
+[[case.amount]]
+species = "ethanol"
+min = 0.76
+max = 0.85
+
+[[case]]
+id = "overheated-flask-ends-at-one-hundred"
+status = "holds"
+why = "100 kJ would bring 200 g of closed water to about 140 C. Whether the flask bursts or is opened, 37 kJ leave as 0.9 mol of steam and the rest stands at 100 C."
+script = """
+add v1 water 200mL
+seal v1 300mL
+heat v1 100kJ
+open v1
+"""
+celsius = { min = 99.3, max = 100.7 }
+[[case.amount]]
+species = "water"
+min = 9.9
+max = 10.4
+
+[[case]]
+id = "slaking-lime-boils-little-water"
+status = "holds"
+why = "Slaking gives 65 kJ/mol: half a mole of quicklime in 50 mL takes 0.5 mol of water, heats the paste to the boil and drives off up to 0.4 mol more; it never passes 100 C by more than a trace."
+script = """
+add v1 water 50mL
+add v1 CaO 0.5mol
+wait 2min
+"""
+celsius = { min = 80.0, max = 102.0 }
+[[case.amount]]
+species = "CaO"
+max = 0.02
+[[case.amount]]
+species = "water"
+min = 1.65
+max = 2.27
+
+[[case]]
+id = "solid-lye-into-strong-acid-boils"
+status = "holds"
+why = "0.2 mol solid caustic soda in 0.2 mol of 20 % acid gives about 19 kJ into 44 g: the brine boils near 108 C and some 0.15 mol of water leaves of the 1.82 mol then present."
+script = """
+add v1 hydrochloric_acid_20_percent 36.5g
+add v1 NaOH 0.2mol
+"""
+celsius = { min = 103.0, max = 112.0 }
+[[case.amount]]
+species = "water"
+min = 1.56
+max = 1.78
+
+[[case]]
+id = "hot-copper-quenched-boils-water"
+status = "holds"
+why = "200 g copper at 400 C gives up about 24 kJ on cooling to 100 C; 15.6 kJ bring 50 g water to the boil and the rest makes 0.2 mol of steam."
+script = """
+add v1 water 50mL
+add v1 Cu 200g @ 400C
+"""
+celsius = { min = 99.0, max = 101.0 }
+[[case.amount]]
+species = "water"
+min = 2.5
+max = 2.64
+
+# ----------------------------------------------------------------------
+# 3. Liquid volumes
+
+[[case]]
+id = "hot-water-weighs-less-per-millilitre"
+status = "known-gap"
+why = "Water at 90 C has 0.9653 g/mL: 100 mL measured hot is 96.5 g, 5.36 mol, not 5.53."
+script = """
+add v1 water 100mL @ 90C
+"""
+[[case.amount]]
+species = "water"
+min = 5.335
+max = 5.385
+
+[[case]]
+id = "water-is-densest-at-four-degrees"
+status = "known-gap"
+why = "Water at 4 C has 1.0000 g/mL: 500 mL is 27.75 mol, against 27.67 mol at 25 C."
+script = """
+add v1 water 500mL @ 4C
+"""
+[[case.amount]]
+species = "water"
+min = 27.72
+max = 27.79
+
+[[case]]
+id = "water-swells-on-heating"
+status = "known-gap"
+why = "From 25 to 75 C water goes from 0.9970 to 0.9749 g/mL: 200 mL become 204.5 mL."
+script = """
+add v1 water 200mL
+heat v1 41.7kJ
+inspect v1
+"""
+text = [" g, 204."]
+celsius = { min = 74.0, max = 76.0 }
+
+[[case]]
+id = "warm-ethanol-weighs-less-per-millilitre"
+status = "known-gap"
+why = "Ethanol falls from 0.785 g/mL at 25 C to about 0.754 at 60 C: 100 mL measured warm is 1.64 mol, not 1.70."
+script = """
+add v1 ethanol 100mL @ 60C
+"""
+[[case.amount]]
+species = "ethanol"
+min = 1.615
+max = 1.66
+
+[[case]]
+id = "half-and-half-ethanol-water-shrinks"
+status = "known-gap"
+why = "50 mL ethanol and 50 mL water make about 96.5 mL at 25 C, about 97 at the mixing temperature."
+script = """
+add v1 water 50mL
+add v1 ethanol 50mL
+inspect v1
+"""
+text = [" g, 9"]
+absent = [" g, 99.", " g, 98.", " g, 95.", " g, 94.", " g, 93.", " g, 92.", " g, 91.", " g, 90."]
+
+[[case]]
+id = "ethanol-warms-on-mixing-with-water"
+status = "known-gap"
+why = "Ethanol and water give off about 0.75 kJ per mole of mixture near 17 mol% ethanol: 40 mL with 60 mL warms by 7 to 9 K."
+script = """
+add v1 water 60mL
+add v1 ethanol 40mL
+"""
+celsius = { min = 30.0, max = 35.0 }
+
+[[case]]
+id = "one-part-ethanol-four-parts-water-shrinks-less"
+status = "known-gap"
+why = "At 16 % by weight the density is 0.971 at 25 C: 95.5 g fill about 98.4 mL instead of 100."
+script = """
+add v1 water 80mL
+add v1 ethanol 20mL
+inspect v1
+"""
+text = [" g, 98."]
+
+[[case]]
+id = "half-and-half-methanol-water-shrinks"
+status = "known-gap"
+why = "44 % methanol has 0.924 g/mL at 25 C: 50 mL and 50 mL make 96.5 to 97.5 mL."
+script = """
+add v1 water 50mL
+add v1 methanol 50mL
+inspect v1
+"""
+text = [" g, 9"]
+absent = [" g, 99.", " g, 98.", " g, 95.", " g, 94.", " g, 93.", " g, 92.", " g, 91.", " g, 90."]
+
+[[case]]
+id = "half-and-half-isopropanol-water-shrinks"
+status = "known-gap"
+why = "44 % isopropanol has about 0.918 g/mL at 25 C: 50 mL and 50 mL make about 97 mL."
+script = """
+add v1 water 50mL
+add v1 isopropanol 50mL
+inspect v1
+"""
+text = [" g, 9"]
+absent = [" g, 99.", " g, 98.", " g, 95.", " g, 94.", " g, 93.", " g, 92.", " g, 91.", " g, 90."]
+
+[[case]]
+id = "methanol-and-ethanol-hardly-shrink"
+status = "holds"
+why = "Negative control: two like alcohols mix almost ideally, 50 mL and 50 mL make 100 mL within half a per cent."
+script = """
+add v1 methanol 50mL
+add v1 ethanol 50mL
+inspect v1
+"""
+text = ["mL liquid"]
+absent = [" g, 99.0", " g, 99.1", " g, 99.2", " g, 99.3", " g, 99.4", " g, 98.", " g, 97.", " g, 96.", " g, 95.", " g, 101.", " g, 102.", " g, 103."]
+
+[[case]]
+id = "brine-twenty-two-percent-density"
+status = "holds"
+why = "Salt water with 22 % salt by weight has 1.161 g/mL at 25 C and 1.164 at 20 C."
+script = """
+register lv3
+add v1 water 78.2mL
+add v1 NaCl 22g
+measure v1 density
+"""
+text = ["density meter: 1.16"]
+
+[[case]]
+id = "sugar-syrup-fifty-percent-density"
+status = "holds"
+why = "A 50 % sugar solution has 1.230 g/mL at 20 C and 1.227 at 25 C."
+script = """
+register lv3
+add v1 water 50.2mL
+add v1 sucrose 50g
+measure v1 density
+"""
+text = ["density meter: 1.2"]
+absent = ["density meter: 1.20", "density meter: 1.21", "density meter: 1.24", "density meter: 1.25", "density meter: 1.26", "density meter: 1.27", "density meter: 1.28", "density meter: 1.29"]
+
+[[case]]
+id = "potassium-carbonate-forty-percent-density"
+status = "known-gap"
+why = "40 % potassium carbonate has 1.41 g/mL at 25 C, and the 50 g salt and 75 g water still weigh 125 g together."
+script = """
+register lv3
+add v1 water 75.2mL
+add v1 K2CO3 50g
+wait 24h
+measure v1 density
+measure v1 balance
+"""
+text = ["density meter: 1.4", "balance: 12"]
+absent = ["density meter: 1.43", "density meter: 1.44", "density meter: 1.45", "density meter: 1.46", "density meter: 1.47", "density meter: 1.48", "density meter: 1.49", "balance: 120", "balance: 121", "balance: 122", "balance: 123", "balance: 126", "balance: 127", "balance: 128", "balance: 129"]
+[[case.amount]]
+species = "K+"
+min = 0.72
+max = 0.7241
+
+# ----------------------------------------------------------------------
+# 4. Acids on metals and carbonates
+
+[[case]]
+id = "zinc-in-excess-acid-sets-the-gas"
+status = "known-gap"
+why = "0.04 mol acid makes 0.02 mol hydrogen and uses 0.02 of the 0.03 mol zinc."
+script = """
+add v1 water 20mL
+add v1 HCl 0.04mol
+seal v1 1L
+add v1 Zn 0.03mol
+wait 24h
+"""
+[[case.amount]]
+species = "H2"
+min = 0.0188
+max = 0.0206
+[[case.amount]]
+species = "Zn"
+min = 0.0088
+max = 0.0112
+
+[[case]]
+id = "magnesium-in-very-dilute-acid-same-gas"
+status = "holds"
+why = "0.06 M acid still holds three times the acid that 0.01 mol magnesium needs, so the hydrogen is the same 0.01 mol as in strong acid."
+script = """
+add v1 water 500mL
+add v1 HCl 0.03mol
+seal v1 500mL
+add v1 Mg 0.01mol
+wait 6h
+"""
+[[case.amount]]
+species = "H2"
+min = 0.0097
+max = 0.0102
+[[case.amount]]
+species = "Mg"
+max = 0.0002
+
+[[case]]
+id = "acid-left-over-after-magnesium"
+status = "holds"
+why = "0.01 mol magnesium takes 0.02 of 0.03 mol acid; the 0.01 mol left in 100 mL reads pH 1.0 to 1.2."
+script = """
+add v1 water 100mL
+add v1 HCl 0.03mol
+add v1 Mg 0.01mol
+wait 6h
+measure v1 ph
+"""
+text = ["pH meter: 1."]
+absent = ["pH meter: 1.3", "pH meter: 1.4", "pH meter: 1.5", "pH meter: 1.6", "pH meter: 1.7", "pH meter: 1.8", "pH meter: 1.9"]
+[[case.amount]]
+species = "Mg+2"
+min = 0.0097
+max = 0.01001
+
+[[case]]
+id = "vinegar-dissolves-magnesium-in-full"
+status = "holds"
+why = "60 g vinegar holds 0.05 mol acid, 0.01 mol magnesium needs 0.02: all of it dissolves, and acid and acetate left 3 to 2 read about pH 4.5."
+script = """
+add v1 white_vinegar_5_percent 60g
+seal v1 1L
+add v1 Mg 0.01mol
+wait 6h
+measure v1 ph
+"""
+text = ["pH meter: 4."]
+[[case.amount]]
+species = "H2"
+min = 0.0097
+max = 0.0102
+[[case.amount]]
+species = "Mg"
+max = 0.0002
+
+[[case]]
+id = "buffered-acid-still-gives-its-protons"
+status = "holds"
+why = "Acetate raises the pH to about 5.2 but leaves 0.03 mol of acid to be used: 0.01 mol magnesium still dissolves completely."
+script = """
+add v1 water 100mL
+add v1 CH3COOH 0.03mol
+add v1 NaOAc 0.1mol
+seal v1 1L
+add v1 Mg 0.01mol
+wait 24h
+"""
+[[case.amount]]
+species = "H2"
+min = 0.0095
+max = 0.0102
+[[case.amount]]
+species = "Mg"
+max = 0.0004
+
+[[case]]
+id = "ribbon-in-strong-acid-is-quick"
+status = "holds"
+why = "A few centimetres of magnesium ribbon vanish in 2 M hydrochloric acid within a minute or so."
+script = """
+add v1 water 100mL
+add v1 HCl 0.2mol
+add v1 magnesium_ribbon 0.1g
+wait 3min
+"""
+[[case.amount]]
+species = "Mg"
+max = 0.0002
+
+[[case]]
+id = "ribbon-in-weak-acid-is-slower"
+status = "known-gap"
+why = "In 1 M acetic acid the same ribbon takes minutes: after 20 s at least half of its 4.1 mmol is still metal."
+script = """
+add v1 water 100mL
+add v1 CH3COOH 0.1mol
+add v1 magnesium_ribbon 0.1g
+wait 20s
+"""
+[[case.amount]]
+species = "Mg"
+min = 0.002
+max = 0.004115
+
+[[case]]
+id = "foil-in-hydrochloric-acid"
+status = "known-gap"
+why = "0.01 mol aluminium gives 0.015 mol hydrogen in 2 M hydrochloric acid once the oxide skin is through."
+script = """
+add v1 water 25mL
+add v1 HCl 0.05mol
+seal v1 1L
+add v1 aluminium_foil 0.27g
+wait 6h
+"""
+[[case.amount]]
+species = "H2"
+min = 0.0143
+max = 0.0153
+[[case.amount]]
+species = "Al"
+max = 0.0005
+
+[[case]]
+id = "foil-in-vinegar-keeps-its-oxide-skin"
+status = "holds"
+why = "Cold vinegar hardly attacks aluminium foil within an hour; its oxide film holds at that pH."
+script = """
+add v1 white_vinegar_5_percent 60g
+add v1 aluminium_foil 0.27g
+wait 1h
+"""
+[[case.amount]]
+species = "Al"
+min = 0.0094
+max = 0.01002
+
+[[case]]
+id = "iron-left-over-without-air"
+status = "holds"
+why = "0.02 mol acid dissolves 0.01 mol iron as iron(II); with no air the rest stays metal."
+script = """
+add v1 water 20mL
+add v1 HCl 0.02mol
+seal v1 1L
+sweep v1 1atm
+add v1 iron_filings 1.117g
+wait 48h
+"""
+[[case.amount]]
+species = "Fe"
+min = 0.0088
+max = 0.0108
+[[case.amount]]
+species = "Fe+2"
+min = 0.0092
+max = 0.0112
+
+[[case]]
+id = "copper-idle-in-vinegar"
+status = "holds"
+why = "Copper lies below hydrogen in the series: vinegar frees no hydrogen from it, and an hour in air dissolves next to nothing."
+script = """
+add v1 white_vinegar_5_percent 60g
+seal v1 200mL
+add v1 Cu 0.01mol
+wait 1h
+"""
+[[case.amount]]
+species = "Cu"
+min = 0.0098
+max = 0.01001
+[[case.amount]]
+species = "H2"
+max = 1e-08
+
+[[case]]
+id = "baking-soda-left-over-after-vinegar"
+status = "holds"
+why = "40 g vinegar holds 0.033 mol acid; of 0.05 mol baking soda 0.017 mol stays as hydrogen carbonate and the liquid is no longer acid."
+script = """
+add v1 white_vinegar_5_percent 40g
+add v1 NaHCO3 0.05mol
+wait 1h
+measure v1 ph
+"""
+absent = ["pH meter: 0.", "pH meter: 1.", "pH meter: 2.", "pH meter: 3.", "pH meter: 4.", "pH meter: 5.", "pH meter: 10.", "pH meter: 11."]
+[[case.amount]]
+species = "HCO3-"
+min = 0.0135
+max = 0.0178
+
+[[case]]
+id = "citric-acid-uses-three-bicarbonates"
+status = "holds"
+why = "Citric acid gives all three protons to hydrogen carbonate as the gas leaves: 0.01 mol uses 0.03 of 0.05 mol."
+script = """
+add v1 water 200mL
+add v1 citric_acid 0.01mol
+add v1 NaHCO3 0.05mol
+stir v1 500rpm 10min
+wait 2h
+"""
+[[case.amount]]
+species = "HCO3-"
+min = 0.0165
+max = 0.0235
+
+# ----------------------------------------------------------------------
+# 5. Solids, melts and solubility
+
+[[case]]
+id = "lead-half-molten"
+status = "holds"
+why = "Lead takes 8.4 kJ/mol to its melting point, 327.5 C, and 4.8 more to melt: 5.4 kJ in half a mole leave it part molten at that temperature."
+script = """
+add v1 Pb 0.5mol
+heat v1 5.4kJ
+"""
+celsius = { min = 321.0, max = 334.0 }
+
+[[case]]
+id = "salt-half-molten"
+status = "holds"
+why = "Table salt takes about 43 kJ/mol to 801 C and 28 more to melt: 11.4 kJ in 0.2 mol leave it part molten there."
+script = """
+add v1 NaCl 0.2mol
+heat v1 11.4kJ
+"""
+celsius = { min = 785.0, max = 815.0 }
+
+[[case]]
+id = "sodium-and-potassium-chloride-melt-together"
+status = "known-gap"
+why = "Alone they melt at 801 and 770 C; an equal mixture has its minimum at 635 to 660 C. 46 kJ per mole of mixture is about half way through that melting."
+script = """
+add v1 NaCl 0.1mol
+add v1 KCl 0.1mol
+heat v1 9.2kJ
+"""
+celsius = { min = 625.0, max = 685.0 }
+
+[[case]]
+id = "nitrates-melt-together"
+status = "known-gap"
+why = "Sodium nitrate melts at 307 C and potassium nitrate at 334 C, the equal mixture at about 221 C; 29 kJ/mol is within its melting range."
+script = """
+add v1 NaNO3 0.1mol
+add v1 KNO3 0.1mol
+heat v1 5.8kJ
+"""
+celsius = { min = 205.0, max = 250.0 }
+[[case.amount]]
+species = "NaNO3"
+min = 0.099
+max = 0.1001
+
+[[case]]
+id = "lithium-potassium-chloride-eutectic"
+status = "known-gap"
+why = "Lithium chloride (610 C) and potassium chloride (770 C) have a eutectic at 353 C and 59 mol% lithium chloride; 24 kJ/mol leave that mixture part molten."
+script = """
+add v1 LiCl 0.118mol
+add v1 KCl 0.082mol
+heat v1 4.8kJ
+"""
+celsius = { min = 340.0, max = 370.0 }
+
+[[case]]
+id = "bromine-boils-at-59"
+status = "known-gap"
+why = "0.1 mol bromine needs 0.26 kJ to reach 58.8 C; the rest of 1.5 kJ, at 30 kJ/mol, boils off 0.041 mol."
+script = """
+add v1 Br2 0.1mol
+heat v1 1.5kJ
+"""
+celsius = { min = 57.5, max = 60.0 }
+[[case.amount]]
+species = "Br2"
+min = 0.052
+max = 0.066
+
+[[case]]
+id = "powdered-chalk-in-vinegar"
+status = "holds"
+why = "Calcite reacts readily even with a weak acid: 0.01 mol powder is gone within the hour in vinegar holding 0.05 mol acid."
+script = """
+add v1 white_vinegar_5_percent 60g
+add v1 CaCO3 0.01mol
+stir v1 300rpm 10min
+wait 1h
+"""
+[[case.amount]]
+species = "CaCO3"
+max = 0.0005
+
+[[case]]
+id = "magnesite-grains-in-vinegar"
+status = "holds"
+why = "Magnesite dissolves thousands of times slower than calcite in cold acid: millimetre grains look untouched after an hour in vinegar."
+script = """
+add v1 MgCO3 0.01mol
+grind v1 MgCO3 1000um
+add v1 white_vinegar_5_percent 60g
+wait 1h
+"""
+[[case.amount]]
+species = "MgCO3"
+min = 0.0094
+max = 0.01001
+
+[[case]]
+id = "potassium-chlorate-crystallises"
+status = "known-gap"
+why = "100 g water holds over 40 g potassium chlorate near 85 C but only 8.5 g at 25 C: of 20 g some 11.5 g comes back as crystals."
+script = """
+add v1 water 100mL
+add v1 KClO3 20g
+heat v1 33kJ
+cool v1 30kJ
+wait 24h
+"""
+[[case.amount]]
+species = "K+"
+min = 0.062
+max = 0.077
+[[case.amount]]
+species = "KClO3"
+min = 0.086
+max = 0.102
+
+[[case]]
+id = "blue-vitriol-recrystallises-with-its-water"
+status = "known-gap"
+why = "Water holds 22.3 g anhydrous copper sulfate per 100 g at 25 C. Counting the water the crystals take along, 60 g blue vitriol in 100 g water leaves 0.16 mol dissolved and 0.08 mol of crystals."
+script = """
+add v1 water 100mL
+add v1 chalcanthite 60g
+heat v1 32kJ
+cool v1 28kJ
+wait 24h
+"""
+[[case.amount]]
+species = "Cu+2"
+min = 0.143
+max = 0.172
+[[case.amount]]
+species = "chalcanthite"
+min = 0.068
+max = 0.098
+
+[[case]]
+id = "slaked-lime-dissolves-less-when-hot"
+status = "known-gap"
+why = "Slaked lime is less soluble hot: 0.085 g per 100 g at 90 C against 0.16 at 25 C, so 500 mL holds 0.0055 mol instead of 0.011."
+script = """
+add v1 water 500mL @ 90C
+add v1 Ca(OH)2 2g
+"""
+[[case.amount]]
+species = "Ca+2"
+min = 0.0046
+max = 0.0072
+[[case.amount]]
+species = "Ca(OH)2"
+min = 0.0195
+max = 0.0225
+
+[[case]]
+id = "golden-rain-after-cooling"
+status = "holds"
+why = "200 mL holds 0.15 g lead iodide at 25 C and 0.8 g near the boil: of 1 mmol about 0.65 mmol lies as crystals after cooling."
+script = """
+add v1 water 200mL @ 90C
+add v1 KI 0.002mol
+add v1 Pb(NO3)2 0.001mol
+cool v1 50kJ
+wait 24h
+"""
+[[case.amount]]
+species = "PbI2"
+min = 0.0004
+max = 0.0008
+
+[[case]]
+id = "potassium-chloride-all-in-when-hot"
+status = "holds"
+why = "Potassium chloride goes from 35 g per 100 g water at 25 C to 51 g at 80 C: 45 g is all dissolved near 80 C."
+script = """
+add v1 water 100mL
+add v1 KCl 45g
+heat v1 36kJ
+stir v1 500rpm 10min
+"""
+[[case.amount]]
+species = "KCl"
+max = 0.012
+
+[[case]]
+id = "table-salt-not-all-in-when-hot"
+status = "holds"
+why = "Table salt barely gains: 38 g per 100 g water at 80 C, so of 45 g about 7 g (0.12 mol) stays solid."
+script = """
+add v1 water 100mL
+add v1 NaCl 45g
+heat v1 28kJ
+stir v1 500rpm 10min
+"""
+[[case.amount]]
+species = "NaCl"
+min = 0.09
+max = 0.145
+
+# ----------------------------------------------------------------------
+# 6. pH consistency
+
+[[case]]
+id = "dihydrogenphosphate-half-neutralised"
+status = "holds"
+why = "Equal hydrogen and dihydrogen phosphate read 6.8 to 6.9 at these strengths, so pH 6.8 needs half an equivalent of alkali, 5 mmol."
+script = """
+add v1 water 100mL
+add v1 NaH2PO4 0.01mol
+titrate v1 KOH 0.5M 0.2mL until ph 6.8 max 150
+"""
+[[case.amount]]
+species = "K+"
+min = 0.0042
+max = 0.0058
+
+[[case]]
+id = "phosphoric-acid-gives-two-protons-by-nine"
+status = "holds"
+why = "By pH 9.5 phosphoric acid has given two protons and kept the third: 5 mmol take 10 mmol alkali."
+script = """
+add v1 water 100mL
+add v1 H3PO4 0.005mol
+titrate v1 KOH 0.5M 0.2mL until ph 9.5 max 200
+"""
+[[case.amount]]
+species = "K+"
+min = 0.0096
+max = 0.0105
+
+[[case]]
+id = "bicarbonate-half-way-to-carbonate"
+status = "known-gap"
+why = "Equal carbonate and hydrogen carbonate read close to pH 10, so 10 mmol baking soda needs about 5 mmol alkali to get there."
+script = """
+add v1 water 100mL
+add v1 NaHCO3 0.01mol
+titrate v1 KOH 0.5M 0.2mL until ph 10 max 150
+"""
+[[case.amount]]
+species = "K+"
+min = 0.004
+max = 0.006
+
+[[case]]
+id = "ammonium-half-neutralised"
+status = "holds"
+why = "Ammonium has pKa 9.25: at pH 9.3 half of 10 mmol has become ammonia."
+script = """
+add v1 water 100mL
+add v1 NH4Cl 0.01mol
+titrate v1 KOH 0.5M 0.2mL until ph 9.3 max 150
+"""
+[[case.amount]]
+species = "K+"
+min = 0.0042
+max = 0.006
+
+[[case]]
+id = "boric-acid-half-neutralised"
+status = "holds"
+why = "Boric acid has pKa 9.24, about 9.1 in 0.05 M salt: pH 9.2 needs a little over half of 10 mmol."
+script = """
+add v1 water 100mL
+add v1 H3BO3 0.01mol
+titrate v1 KOH 0.5M 0.2mL until ph 9.2 max 150
+"""
+[[case.amount]]
+species = "K+"
+min = 0.0043
+max = 0.0066
+
+[[case]]
+id = "soda-first-equivalence"
+status = "holds"
+why = "Soda turns to hydrogen carbonate at pH 8.3 after one equivalent of acid."
+script = """
+add v1 water 100mL
+add v1 Na2CO3 0.005mol
+titrate v1 HCl 0.1M 1mL until ph 8.3 max 200
+"""
+[[case.amount]]
+species = "Cl-"
+min = 0.0045
+max = 0.0055
+
+[[case]]
+id = "soda-second-equivalence"
+status = "holds"
+why = "By pH 4.3 the hydrogen carbonate has become carbonic acid as well: two equivalents of acid."
+script = """
+add v1 water 100mL
+add v1 Na2CO3 0.005mol
+titrate v1 HCl 0.1M 1mL until ph 4.3 max 200
+"""
+[[case.amount]]
+species = "Cl-"
+min = 0.0095
+max = 0.0106
+
+[[case]]
+id = "strong-acid-reads-below-zero"
+status = "holds"
+why = "4 mol/kg hydrochloric acid has a hydrogen ion activity above ten: the pH is below zero."
+script = """
+add v1 water 50mL
+add v1 hydrochloric_acid_20_percent 100g
+measure v1 ph
+"""
+text = ["pH meter: -"]
+
+[[case]]
+id = "ten-molal-lye-reads-above-fourteen"
+status = "known-gap"
+why = "Cold 10 mol/kg lye is far above pH 14; more alkali never lowers the reading."
+script = """
+add v1 water 100mL
+add v1 NaOH 1mol
+wait 24h
+measure v1 ph
+"""
+text = ["pH meter: 1"]
+absent = ["pH meter: 1.", "pH meter: 10.", "pH meter: 11.", "pH meter: 12.", "pH meter: 13."]
+
+[[case]]
+id = "trace-of-acid-never-turns-water-alkaline"
+status = "holds"
+why = "1e-7 mol/L acid adds to water's own hydrogen ions: pH 6.8, not 7 and not above."
+script = """
+add v1 water 100mL
+add v1 HCl 0.00000001mol
+measure v1 ph
+"""
+text = ["pH meter: 6."]
+absent = ["pH meter: 6.0", "pH meter: 6.1", "pH meter: 6.2", "pH meter: 6.3", "pH meter: 6.4", "pH meter: 6.5"]
+
+[[case]]
+id = "water-left-open-two-days"
+status = "known-gap"
+why = "Pure water left open takes up carbon dioxide from the air and settles at pH 5.6 to 5.7."
+script = """
+add v1 water 100mL
+wait 48h
+measure v1 ph
+"""
+text = ["pH meter: 5."]
+absent = ["pH meter: 5.0", "pH meter: 5.1", "pH meter: 5.2", "pH meter: 5.3", "pH meter: 5.8", "pH meter: 5.9"]
+
+[[case]]
+id = "water-left-open-in-four-parts"
+status = "known-gap"
+why = "The same two days taken in four parts end at the same pH, 5.6 to 5.7."
+script = """
+add v1 water 100mL
+wait 12h
+wait 12h
+wait 12h
+wait 12h
+measure v1 ph
+"""
+text = ["pH meter: 5."]
+absent = ["pH meter: 5.0", "pH meter: 5.1", "pH meter: 5.2", "pH meter: 5.3", "pH meter: 5.8", "pH meter: 5.9"]
+
+[[case]]
+id = "acetate-buffer-takes-a-little-acid"
+status = "holds"
+why = "0.1 M acetic acid and acetate read about 4.65; 1 mmol strong acid turns 10:10 into 11:9 mmol and lowers it by only 0.09."
+script = """
+add v1 water 100mL
+add v1 CH3COOH 0.01mol
+add v1 NaOAc 0.01mol
+add v1 HCl 0.001mol
+measure v1 ph
+"""
+text = ["pH meter: 4."]
+absent = ["pH meter: 4.0", "pH meter: 4.1", "pH meter: 4.2", "pH meter: 4.3", "pH meter: 4.8", "pH meter: 4.9"]
