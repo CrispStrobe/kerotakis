@@ -3144,14 +3144,15 @@ mod tests {
     ///
     /// 690 → 699 on 2026-12-23: the nine oxalates of `oxalate-minteq.dat`;
     /// 703 with two sulfites, boric acid and fresh iron(II) carbonate.
+    /// Thermonatrite joins pitzer and is then in all three.
     #[test]
     fn phase_coverage_reports_how_little_the_datasets_share() {
         let c = phase_coverage();
         assert_eq!(c.total, 703, "distinct minerals across all three datasets");
-        assert_eq!(c.shared, 22, "minerals every dataset defines");
+        assert_eq!(c.shared, 23, "minerals every dataset defines");
         assert_eq!(
             c.per_database,
-            vec![("wateq4f", 298), ("minteq.v4", 567), ("pitzer", 65)]
+            vec![("wateq4f", 298), ("minteq.v4", 567), ("pitzer", 66)]
         );
         // Gases are excluded, and one of them would otherwise land in the
         // shared count: all three datasets define CO2(g). Counting phases

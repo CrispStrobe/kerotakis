@@ -2512,6 +2512,32 @@
       "delta_h_kj": -2.33394
     },
     {
+      "phase": "Thermonatrite",
+      "formula": "Na2CO3:H2O",
+      "lhs": [
+        [
+          "H+",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "H2O",
+          1.0
+        ],
+        [
+          "HCO3-",
+          1.0
+        ],
+        [
+          "Na+",
+          2.0
+        ]
+      ],
+      "log_k": 10.9623,
+      "delta_h_kj": -27.5869
+    },
+    {
       "phase": "Tridymite",
       "formula": "SiO2",
       "lhs": [],

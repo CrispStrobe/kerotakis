@@ -111,7 +111,7 @@ Counts: bookable-unclaimed 162, declined 4, registry-solid 145, unbookable 289.
 | `MnO2` | MnO2 | minteq.v4:`Birnessite`, minteq.v4:`Nsutite`, minteq.v4:`Pyrolusite`, wateq4f:`Birnessite`, wateq4f:`Nsutite`, wateq4f:`Pyrolusite` |
 | `MnS` | MnS | minteq.v4:`MnS(grn)`, minteq.v4:`MnS(pnk)`, wateq4f:`MnS(Green)` |
 | `Na2CO3·10H2O` | Na2CO3:10H2O | minteq.v4:`Natron`, pitzer:`Natron`, wateq4f:`Natron` |
-| `Na2CO3·H2O` | Na2CO3:H2O | minteq.v4:`Thermonatrite`, wateq4f:`Thermonatrite` |
+| `Na2CO3·H2O` | Na2CO3:H2O | minteq.v4:`Thermonatrite`, pitzer:`Thermonatrite`, wateq4f:`Thermonatrite` |
 | `Na2CrO4` | Na2CrO4 | minteq.v4:`Na2CrO4` |
 | `Na2SO4` | Na2SO4 | minteq.v4:`Thenardite`, pitzer:`Thenardite`, wateq4f:`Thenardite` |
 | `Na2SO4·10H2O` | Na2SO4:10H2O | minteq.v4:`Mirabilite`, pitzer:`Mirabilite`, wateq4f:`Mirabilite` |
@@ -163,8 +163,8 @@ Counts: bookable-unclaimed 162, declined 4, registry-solid 145, unbookable 289.
 | `antlerite` | Cu3(OH)4SO4 | minteq.v4:`Antlerite`, wateq4f:`Antlerite` |
 | `atacamite` | Cu2(OH)3Cl | minteq.v4:`Atacamite`, wateq4f:`Atacamite` |
 | `bischofite` | MgCl2:6H2O | pitzer:`Bischofite` |
-| `boric_acid_crystals` | B(OH)3 | pitzer:`Boric_acid,s` |
-| `boric_acid_crystals` | H3BO3 | minteq.v4:`Boric_acid`, pitzer:`Boric_acid`, wateq4f:`Boric_acid` |
+| `boric_acid_crystals` | B(OH)3 | pitzer:`Boric_acid`, pitzer:`Boric_acid,s` |
+| `boric_acid_crystals` | H3BO3 | minteq.v4:`Boric_acid`, wateq4f:`Boric_acid` |
 | `brochantite` | Cu4(OH)6SO4 | minteq.v4:`Brochantite`, wateq4f:`Brochantite` |
 | `chalcanthite` | CuSO4:5H2O | minteq.v4:`Chalcanthite`, wateq4f:`Chalcanthite` |
 | `epsomite` | MgSO4:7H2O | minteq.v4:`Epsomite`, pitzer:`Epsomite`, wateq4f:`Epsomite` |

@@ -141,7 +141,6 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row("Na2CO3", Phase::Solid, -1130.68, NBS),
     row("Na2SO4", Phase::Solid, -1387.08, NBS),
     row("CoCl2", Phase::Solid, -312.5, NBS),
-    row("FeCl3", Phase::Solid, -399.49, NBS),
     row("KI", Phase::Solid, -327.9, NBS),
     row("KIO3", Phase::Solid, -501.37, NBS),
     row("KNO2", Phase::Solid, -369.82, NBS),
