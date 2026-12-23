@@ -136,6 +136,17 @@ pub fn liquid_volume(contents: &[Portion], temperature: Kelvin) -> Liters {
     Liters(others + pair_ml / 1000.0)
 }
 
+/// The same liquids measured out at 25 °C, each on its own.
+pub fn reference_volume(contents: &[Portion]) -> Liters {
+    Liters(
+        contents
+            .iter()
+            .filter(|p| p.phase == Phase::Liquid)
+            .filter_map(|p| species::lookup(&p.species).map(|d| d.liters_from_moles(p.moles).0))
+            .sum(),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

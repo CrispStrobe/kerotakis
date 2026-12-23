@@ -118,7 +118,8 @@ mod generator {
             {
                 continue;
             }
-            let anhydrous = data.molar_mass - phase.waters * 18.015;
+            let anhydrous = data.molar_mass
+                - phase.waters * kerotakis_core::constants::WATER_MOLAR_MASS_G_PER_MOL;
             let mut at = |kelvin: f64, grams: f64| {
                 index_at(&mut engine, phase, kelvin, grams * 10.0 / anhydrous)
             };

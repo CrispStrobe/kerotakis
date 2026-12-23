@@ -2536,13 +2536,7 @@ impl Vessel {
 
     /// The same liquid measured out at 25 °C, each component on its own.
     pub fn reference_liquid_volume(&self) -> Liters {
-        Liters(
-            self.contents
-                .iter()
-                .filter(|p| p.phase == Phase::Liquid)
-                .filter_map(|p| species::lookup(&p.species).map(|d| d.liters_from_moles(p.moles).0))
-                .sum(),
-        )
+        crate::liquid_expansion::reference_volume(&self.contents)
     }
 
     /// How much larger the liquid is than its components at 25 °C.

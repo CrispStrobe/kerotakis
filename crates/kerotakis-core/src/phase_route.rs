@@ -48,6 +48,8 @@
 //!   `REHYDRATION_WATER_HEADROOM` below and states it rather than pretending
 //!   to a phase diagram it does not have.
 
+use std::collections::BTreeMap;
+
 use crate::ops::Event;
 use crate::solve::{Equilibrator, SolveError};
 use crate::species::{Phase, SpeciesId};
@@ -595,6 +597,12 @@ fn release_gas(vessel: &mut Vessel, species: SpeciesId, moles: Moles, events: &m
 /// tranche, not to this table.
 pub const FUSION_ENTHALPIES: &[LatentHeat] = &[
     LatentHeat {
+        species: "formic_acid",
+        // 3.03 kcal/mol.
+        kj_per_mol: 12.68,
+        provenance: "Formic acid enthalpy of fusion 12.68 kJ/mol at its melting point. NBS Circular 500, F. D. Rossini et al., Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards, 1952, Series II, Table 23-2; retrieved 2026-12-23 from https://archive.org/details/circularofbureau500ross. A United States Government work. It prints 3.03 kcal/mol at 281.46 K, and the entropy it prints beside it (10.8 cal/(deg mol)) agrees. Kerotakis transcribes one factual measurement.",
+    },
+    LatentHeat {
         species: "Cu2O",
         kj_per_mol: 64.236_585_444_921,
         provenance: "Copper(I) oxide fusion enthalpy derived as H(Cu2O(L),1516.7 K)-H(Cu2O(cr),1516.7 K) from the unchanged vendored NASA CEA thermo.inp coefficients (both records cite King,1973 p60), using R=8.31446261815324 J/(mol.K). The result is 64236.585444921 J/mol; it is a difference of this model's absolute enthalpies, not an independent measurement. The Gibbs difference at the shared endpoint is below 0.001 J/mol. Apache-2.0 NASA source; no extrapolation or temperature-independent latent heat outside the core transition model is claimed.",
@@ -831,6 +839,24 @@ pub const VAPORISATION_ENTHALPIES: &[LatentHeat] = &[
         provenance: "Sulfuric acid enthalpy of vaporisation 56.02 kJ/mol (13.39 kcal/mol x 4.184) at its 608.6 K thermodynamic boiling point. JANAF Thermochemical Tables, second edition, D. R. Stull and H. Prophet, NSRDS-NBS 37, National Bureau of Standards, June 1971, doi:10.6028/NBS.NSRDS.37; retrieved 2026-11-25 from https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds37.pdf and read from the page image (PDF page 853), the same public-domain second edition the NaCl and KCl fusion rows cite, NOT the copyrighted 1985/1998 editions. The table 'Sulfuric Acid (H2SO4) (Liquid)' prints 'Tb = [608.6] K' and 'Delta-Hv = [13.39] kcal/mol' in brackets: Tb is defined there as the temperature at which the Gibbs energy change of H2SO4(l) = H2SO4(g) reaches zero, and Delta-Hv as the difference of the two tables' enthalpies of formation at Tb - a value derived from the liquid and gas tables, not a calorimetric measurement. WHAT THIS ROW DOES NOT CLAIM: the same table notes (citing Kuchinskii, Zh. Fiz. Khim. 30 (1956) 1207) that the vapour over really boiling acid is 76.6 mol% SO3, 22.6% H2SO4 and 0.8% H2O; this bench boils it as H2SO4 vapour, which conserves every atom and charges the right latent heat per mole of acid but does not show the SO3 fume. Without the row the liquid acid stood at any temperature a burner could reach (C1 E147 read 947 C)",
     },
     LatentHeat {
+        species: "formic_acid",
+        // 5.32 kcal/mol.
+        kj_per_mol: 22.26,
+        provenance: "Formic acid enthalpy of vaporisation 22.26 kJ/mol at its normal boiling point. NBS Circular 500, F. D. Rossini et al., Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards, 1952, Series II, Table 23-2; retrieved 2026-12-23 from https://archive.org/details/circularofbureau500ross. A United States Government work. It prints 5.32 kcal/mol at 373.7 K, and the entropy it prints beside it (14.24 cal/(deg mol)) agrees. Kerotakis transcribes one factual measurement. As with acetic acid the vapour is largely the cyclic dimer, so this is the heat per mole to the real vapour; to the monomer it would be about twice as much",
+    },
+    LatentHeat {
+        species: "dichloromethane",
+        // 6.69 kcal/mol.
+        kj_per_mol: 27.99,
+        provenance: "Dichloromethane enthalpy of vaporisation 27.99 kJ/mol at its normal boiling point. NBS Circular 500, F. D. Rossini et al., Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards, 1952, Series II, Table 23-4; retrieved 2026-12-23 from https://archive.org/details/circularofbureau500ross. A United States Government work. It prints 6.69 kcal/mol at 313.0 K, and the entropy it prints beside it (21.4 cal/(deg mol)) agrees. Kerotakis transcribes one factual measurement.",
+    },
+    LatentHeat {
+        species: "chloroform",
+        // 7.02 kcal/mol.
+        kj_per_mol: 29.37,
+        provenance: "Trichloromethane enthalpy of vaporisation 29.37 kJ/mol at its normal boiling point. NBS Circular 500, F. D. Rossini et al., Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards, 1952, Series II, Table 23-4; retrieved 2026-12-23 from https://archive.org/details/circularofbureau500ross. A United States Government work. It prints 7.02 kcal/mol at 334.4 K, and the entropy it prints beside it (20.99 cal/(deg mol)) agrees. Kerotakis transcribes one factual measurement.",
+    },
+    LatentHeat {
         species: "S",
         // 8.82 kJ per mole of sulfur atoms.
         kj_per_mol: 8.82,
@@ -878,19 +904,31 @@ fn boils_at(key: &str) -> Option<f64> {
 /// inverse of the formula pairing [`sublimation_product`] performs, for
 /// the boiling route rather than the subliming one.
 fn condensation_partner(gas_key: &str) -> Option<(&'static str, f64)> {
-    crate::species::registry().iter().find_map(|candidate| {
-        // A substance that is solid at room conditions but boils on this
-        // bench (iodine, naphthalene) condenses back to its LIQUID first and
-        // freezes through its own fusion row; only the gases themselves are
-        // excluded (2026-11-24).
-        if candidate.standard_phase == Phase::Gas
-            || vaporisation_enthalpy(candidate.key).is_none()
-            || sublimation_product(candidate.key) != gas_key
-        {
-            return None;
-        }
-        boils_at(candidate.key).map(|boiling| (candidate.key, boiling))
-    })
+    static PARTNERS: std::sync::OnceLock<BTreeMap<&'static str, (&'static str, f64)>> =
+        std::sync::OnceLock::new();
+    PARTNERS
+        .get_or_init(|| {
+            let mut partners = BTreeMap::new();
+            for candidate in crate::species::registry() {
+                // A substance that is solid at room conditions but boils on
+                // this bench (iodine, naphthalene) condenses back to its
+                // LIQUID first and freezes through its own fusion row; only
+                // the gases themselves are excluded (2026-11-24).
+                if candidate.standard_phase == Phase::Gas
+                    || vaporisation_enthalpy(candidate.key).is_none()
+                {
+                    continue;
+                }
+                if let Some(boiling) = boils_at(candidate.key) {
+                    partners
+                        .entry(sublimation_product(candidate.key))
+                        .or_insert((candidate.key, boiling));
+                }
+            }
+            partners
+        })
+        .get(gas_key)
+        .copied()
 }
 
 /// Heat with nothing left to absorb it warms the vessel.

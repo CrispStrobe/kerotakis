@@ -273,24 +273,33 @@ fn registry_boiling_k(key: &str) -> Option<f64> {
 /// A measured vapour-pressure line: a point on it, K and kPa, and its slope
 /// `d ln p / d(-1/T)`, K.
 fn chris_line(key: &str) -> Option<(f64, f64, f64)> {
-    CHRIS_VAPOUR_PRESSURE
-        .lines()
-        .filter(|line| !line.starts_with('#'))
-        .find_map(|line| {
-            let mut fields = line.split_whitespace();
-            if fields.next() != Some(key) {
-                return None;
-            }
-            let mut number = || fields.next()?.parse::<f64>().ok();
-            let kelvin = |f: f64| (f - 32.0) / 1.8 + 273.15;
-            let kpa = |psi: f64| psi * 6.894_757;
-            let (t1, p1) = (kelvin(number()?), kpa(number()?));
-            let (t2, p2) = match registry_boiling_k(key) {
-                Some(boiling) => (boiling, ATMOSPHERE_KPA),
-                None => (kelvin(number()?), kpa(number()?)),
-            };
-            Some((t1, p1, (p2 / p1).ln() / (1.0 / t1 - 1.0 / t2)))
+    static LINES: std::sync::OnceLock<Vec<(&'static str, (f64, f64, f64))>> =
+        std::sync::OnceLock::new();
+    LINES
+        .get_or_init(|| {
+            CHRIS_VAPOUR_PRESSURE
+                .lines()
+                .filter(|line| !line.starts_with('#'))
+                .filter_map(chris_row)
+                .collect()
         })
+        .iter()
+        .find(|(species, _)| *species == key)
+        .map(|(_, line)| *line)
+}
+
+fn chris_row(line: &'static str) -> Option<(&'static str, (f64, f64, f64))> {
+    let mut fields = line.split_whitespace();
+    let key = fields.next()?;
+    let mut number = || fields.next()?.parse::<f64>().ok();
+    let kelvin = |f: f64| (f - 32.0) / 1.8 + 273.15;
+    let kpa = |psi: f64| psi * 6.894_757;
+    let (t1, p1) = (kelvin(number()?), kpa(number()?));
+    let (t2, p2) = match registry_boiling_k(key) {
+        Some(boiling) => (boiling, ATMOSPHERE_KPA),
+        None => (kelvin(number()?), kpa(number()?)),
+    };
+    Some((key, (t1, p1, (p2 / p1).ln() / (1.0 / t1 - 1.0 / t2))))
 }
 
 fn chris_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {

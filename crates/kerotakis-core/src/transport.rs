@@ -150,8 +150,10 @@ impl MobileParcel {
         )
     }
 
+    /// Measured out at 25 °C. A column is balanced by the amount of liquid
+    /// that moves: a warm plug pushes out the same amount of cold water.
     pub fn liquid_volume(&self) -> Liters {
-        crate::liquid_expansion::liquid_volume(&self.contents, self.temperature)
+        crate::liquid_expansion::reference_volume(&self.contents)
     }
 
     /// Heat capacity of the parcel where it currently is, J/K.
@@ -574,7 +576,7 @@ fn hydraulic_liquid_volume(vessel: &Vessel) -> Liters {
     let released_volume = species::lookup_key("water")
         .map(|water| water.liters_from_moles(released_water).0)
         .unwrap_or(0.0);
-    Liters(vessel.liquid_volume().0 - released_volume * vessel.liquid_expansion())
+    Liters(vessel.reference_liquid_volume().0 - released_volume)
 }
 
 /// Maximum solvent volume that a cell's finite surface sites can exchange
