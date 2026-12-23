@@ -2526,11 +2526,16 @@ impl Vessel {
         )
     }
 
-    /// Approximate liquid volume, additive-volume assumption (surfaced as an
-    /// approximation by the renderer). Solids, gases and dissolved species
-    /// excluded — the solution's volume is carried by its liquid phase, and
-    /// the volume contribution of solutes is not modelled at this stage.
+    /// Volume of the liquid at its own temperature. Solids, gases and
+    /// dissolved species are excluded: the solution's volume is carried by its
+    /// liquid phase. Water expands with temperature, ethanol and water contract
+    /// on mixing ([`crate::liquid_expansion`]); other liquids simply add.
     pub fn liquid_volume(&self) -> Liters {
+        crate::liquid_expansion::liquid_volume(&self.contents, self.temperature)
+    }
+
+    /// The same liquid measured out at 25 °C, each component on its own.
+    pub fn reference_liquid_volume(&self) -> Liters {
         Liters(
             self.contents
                 .iter()
@@ -2538,6 +2543,16 @@ impl Vessel {
                 .filter_map(|p| species::lookup(&p.species).map(|d| d.liters_from_moles(p.moles).0))
                 .sum(),
         )
+    }
+
+    /// How much larger the liquid is than its components at 25 °C.
+    pub fn liquid_expansion(&self) -> f64 {
+        let reference = self.reference_liquid_volume().0;
+        if reference > 0.0 {
+            self.liquid_volume().0 / reference
+        } else {
+            1.0
+        }
     }
 
     pub fn is_sealed(&self) -> bool {

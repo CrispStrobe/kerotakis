@@ -211,6 +211,7 @@ pub fn phase_change_verb(from: Phase, to: Phase) -> &'static str {
         (Phase::Liquid, Phase::Solid) => "froze",
         (Phase::Solid, Phase::Liquid) => "melted",
         (Phase::Liquid, Phase::Gas) => "boiled",
+        (Phase::Gas, Phase::Liquid) => "condensed",
         _ => "changed state",
     }
 }

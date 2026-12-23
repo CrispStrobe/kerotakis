@@ -151,16 +151,7 @@ impl MobileParcel {
     }
 
     pub fn liquid_volume(&self) -> Liters {
-        Liters(
-            self.contents
-                .iter()
-                .filter(|portion| portion.phase == Phase::Liquid)
-                .filter_map(|portion| {
-                    species::lookup(&portion.species)
-                        .map(|data| data.liters_from_moles(portion.moles).0)
-                })
-                .sum(),
-        )
+        crate::liquid_expansion::liquid_volume(&self.contents, self.temperature)
     }
 
     /// Heat capacity of the parcel where it currently is, J/K.
@@ -583,7 +574,7 @@ fn hydraulic_liquid_volume(vessel: &Vessel) -> Liters {
     let released_volume = species::lookup_key("water")
         .map(|water| water.liters_from_moles(released_water).0)
         .unwrap_or(0.0);
-    Liters(vessel.liquid_volume().0 - released_volume)
+    Liters(vessel.liquid_volume().0 - released_volume * vessel.liquid_expansion())
 }
 
 /// Maximum solvent volume that a cell's finite surface sites can exchange

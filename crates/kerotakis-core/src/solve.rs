@@ -2356,6 +2356,64 @@ fn closed_boil_k(
     Some(0.5 * (low + high))
 }
 
+/// The steam a closed vessel can no longer hold, and where it comes to rest:
+/// `(K, mol)`. The same balance as [`closed_boil_k`] run downward: what
+/// condenses gives its latent heat back, until the steam left stands at the
+/// saturation pressure, `(n - c)·R·T/V = p_sat(T)` with
+/// `c·ΔHvap = q(now → T)`, or at constant temperature `T = now`.
+/// `None` where the steam is dry, the space not rigid and closed, or the
+/// temperature outside the saturation fits.
+fn closed_condensation(
+    vessel: &Vessel,
+    solvent: &SpeciesId,
+    now: f64,
+    elevation_k: f64,
+) -> Option<(f64, f64)> {
+    let crate::vessel::Headspace::Sealed { volume } = vessel.headspace else {
+        return None;
+    };
+    let steam: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.species == *solvent && p.phase == Phase::Gas)
+        .map(|p| p.moles.0)
+        .sum();
+    if !(volume.0 > 0.0 && steam > crate::OBSERVABLE_MOLES) {
+        return None;
+    }
+    let held = |t: f64| {
+        water_saturation_kpa(t - elevation_k)
+            .map(|kpa| kpa * volume.0 / (crate::constants::GAS_CONSTANT * t))
+    };
+    if steam <= held(now)? {
+        return None;
+    }
+    if !matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic) {
+        return Some((now, steam - held(now)?));
+    }
+    let condensed = |t: f64| vessel.energy_between(now, t) / crate::states::WATER_H_VAP;
+    let (mut low, mut high) = (now, now + 1.0);
+    while steam - condensed(high) > held(high)? {
+        low = high;
+        high += 5.0;
+    }
+    for _ in 0..60 {
+        let mid = 0.5 * (low + high);
+        if steam - condensed(mid) > held(mid)? {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    let t = 0.5 * (low + high);
+    Some((t, condensed(t).min(steam)))
+}
+
+/// Let water that has just lost its lid boil down to the boiling point.
+pub(crate) fn flash_after_burst(vessel: &mut Vessel) -> Vec<Event> {
+    StateEquilibrator.equilibrate(vessel).unwrap_or_default()
+}
+
 fn condensed_inventory(vessel: &Vessel) -> impl Iterator<Item = &crate::vessel::Portion> {
     vessel
         .contents
@@ -2512,6 +2570,26 @@ impl Equilibrator for StateEquilibrator {
         } else {
             None
         };
+        if let Some((settled, condensed)) =
+            closed_condensation(vessel, &solvent, now, t.boiling_elevation())
+                .filter(|(_, moles)| *moles > crate::OBSERVABLE_MOLES)
+        {
+            vessel.withdraw_phase(&solvent, Moles(condensed), Phase::Gas);
+            vessel.deposit(solvent.clone(), Moles(condensed), Phase::Liquid);
+            vessel.temperature = Kelvin(settled);
+            vessel.refresh_pressure();
+            events.push(Event::state_changed(
+                vessel.id,
+                solvent.clone(),
+                Phase::Gas,
+                Phase::Liquid,
+                Kelvin(settled),
+                t.boiling_elevation(),
+                Moles(condensed),
+            ));
+            vessel.solution = None;
+            return Ok(events);
+        }
         let boils = liquid_water && closed_boil.map_or(now >= t.boiling_k, |settled| settled < now);
         let would_change_state = liquid_water && (now < t.freezing_k || boils);
         if would_change_state && !t.within_model_range() {

@@ -1454,6 +1454,7 @@ chromatograph = "Chromatograph"
 # Phase-change verbs. German inflects them differently from English, so a
 # table rather than a suffix rule.
 [verb]
+"condensed" = "kondensierte"
 froze = "gefror"
 melted = "schmolz"
 boiled = "siedete"

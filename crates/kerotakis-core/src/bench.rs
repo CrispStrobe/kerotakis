@@ -2535,6 +2535,8 @@ impl Bench {
                 moles,
             });
         }
+        // Water above its open boiling point flashes until it has cooled to it.
+        events.extend(crate::solve::flash_after_burst(vessel));
     }
 
     fn apply(

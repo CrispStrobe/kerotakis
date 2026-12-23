@@ -1406,6 +1406,7 @@ chromatograph = "chromatographe"
 "boiling-point apparatus" = "appareil à point d'ébullition"
 
 [verb]
+"condensed" = "s'est condensée"
 froze = "a gelé"
 melted = "a fondu"
 boiled = "a bouilli"
