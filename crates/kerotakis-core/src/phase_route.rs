@@ -830,6 +830,12 @@ pub const VAPORISATION_ENTHALPIES: &[LatentHeat] = &[
         kj_per_mol: 56.02,
         provenance: "Sulfuric acid enthalpy of vaporisation 56.02 kJ/mol (13.39 kcal/mol x 4.184) at its 608.6 K thermodynamic boiling point. JANAF Thermochemical Tables, second edition, D. R. Stull and H. Prophet, NSRDS-NBS 37, National Bureau of Standards, June 1971, doi:10.6028/NBS.NSRDS.37; retrieved 2026-11-25 from https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds37.pdf and read from the page image (PDF page 853), the same public-domain second edition the NaCl and KCl fusion rows cite, NOT the copyrighted 1985/1998 editions. The table 'Sulfuric Acid (H2SO4) (Liquid)' prints 'Tb = [608.6] K' and 'Delta-Hv = [13.39] kcal/mol' in brackets: Tb is defined there as the temperature at which the Gibbs energy change of H2SO4(l) = H2SO4(g) reaches zero, and Delta-Hv as the difference of the two tables' enthalpies of formation at Tb - a value derived from the liquid and gas tables, not a calorimetric measurement. WHAT THIS ROW DOES NOT CLAIM: the same table notes (citing Kuchinskii, Zh. Fiz. Khim. 30 (1956) 1207) that the vapour over really boiling acid is 76.6 mol% SO3, 22.6% H2SO4 and 0.8% H2O; this bench boils it as H2SO4 vapour, which conserves every atom and charges the right latent heat per mole of acid but does not show the SO3 fume. Without the row the liquid acid stood at any temperature a burner could reach (C1 E147 read 947 C)",
     },
+    LatentHeat {
+        species: "S",
+        // 8.82 kJ per mole of sulfur atoms.
+        kj_per_mol: 8.82,
+        provenance: "Sulfur enthalpy of vaporisation 8.82 kJ per mole of S at its 718.2 K boiling point, computed from the NASA CEA database (vendor/nasa-cea/thermo.inp, records S(L) and S, S2 to S8): at 718.2 K the eight vapour species stand in equilibrium with the liquid at a total of 0.94 bar, mostly S8, S6 and S7, and their enthalpy over the liquid's, weighted by pressure and divided by the sulfur they carry, is 8.82 kJ/mol. WHAT THIS ROW DOES NOT CLAIM: the bench releases the vapour as S, one atom to the mole, so the heat and the mass are right and the pressure of sulfur vapour in a closed vessel is about six times too high",
+    },
 ];
 
 /// The enthalpy of fusion of a substance, J/mol, or `None` where this
@@ -842,12 +848,17 @@ pub fn fusion_enthalpy(species: &str) -> Option<f64> {
 }
 
 /// The enthalpy of vaporisation of a liquid at its normal boiling point,
-/// J/mol, or `None` where this bench does not boil it.
+/// J/mol, or `None` where this bench does not boil it. A reviewed row comes
+/// first; a molecular liquid without one takes the slope of its measured
+/// vapour pressures, or Trouton's rule from its boiling point (an estimate,
+/// good to about 10 %, that decides how long the boil lasts and not where it
+/// stands). Salts and metals have neither and stay unboiled.
 pub fn vaporisation_enthalpy(species: &str) -> Option<f64> {
     VAPORISATION_ENTHALPIES
         .iter()
         .find(|row| row.species == species)
         .map(|row| row.kj_per_mol * 1000.0)
+        .or_else(|| crate::dryness::molecular_heat_of_vaporisation_j(species))
 }
 
 /// The normal melting point the registry records for a substance, K.
@@ -857,11 +868,10 @@ fn melts_at(key: &str) -> Option<f64> {
         .melting_k
 }
 
-/// The normal boiling point the registry records for a substance, K.
+/// The normal boiling point of a substance, K: the registry's, or where its
+/// measured vapour pressure reaches one atmosphere.
 fn boils_at(key: &str) -> Option<f64> {
-    crate::species::lookup(&SpeciesId::new(key))?
-        .transitions?
-        .boiling_k
+    crate::dryness::boiling_point_k(key)
 }
 
 /// The liquid a vapour condenses back to, with its boiling point: the

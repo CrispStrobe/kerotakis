@@ -270,7 +270,9 @@ fn registry_boiling_k(key: &str) -> Option<f64> {
         .boiling_k
 }
 
-fn chris_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
+/// A measured vapour-pressure line: a point on it, K and kPa, and its slope
+/// `d ln p / d(-1/T)`, K.
+fn chris_line(key: &str) -> Option<(f64, f64, f64)> {
     CHRIS_VAPOUR_PRESSURE
         .lines()
         .filter(|line| !line.starts_with('#'))
@@ -287,9 +289,49 @@ fn chris_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
                 Some(boiling) => (boiling, ATMOSPHERE_KPA),
                 None => (kelvin(number()?), kpa(number()?)),
             };
-            let slope = (p2 / p1).ln() / (1.0 / t1 - 1.0 / t2);
-            Some(p1 * (slope * (1.0 / t1 - 1.0 / t_kelvin)).exp())
+            Some((t1, p1, (p2 / p1).ln() / (1.0 / t1 - 1.0 / t2)))
         })
+}
+
+fn chris_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
+    let (t1, p1, slope) = chris_line(key)?;
+    Some(p1 * (slope * (1.0 / t1 - 1.0 / t_kelvin)).exp())
+}
+
+/// The normal boiling point, K: the registry's, or where the measured vapour
+/// pressure reaches one atmosphere.
+pub fn boiling_point_k(key: &str) -> Option<f64> {
+    registry_boiling_k(key).or_else(|| {
+        let (t1, p1, slope) = chris_line(key)?;
+        Some(1.0 / (1.0 / t1 - (ATMOSPHERE_KPA / p1).ln() / slope))
+    })
+}
+
+/// Heat of vaporisation of a molecular liquid without a reviewed row, J/mol:
+/// the slope of its measured vapour pressures (Clausius-Clapeyron), else
+/// Trouton's rule. `None` for water, which has a model of its own, and for
+/// anything that is not a carbon compound of non-metals: a molten salt or a
+/// metal does not follow Trouton's rule.
+pub fn molecular_heat_of_vaporisation_j(key: &str) -> Option<f64> {
+    if key == SOLVENT {
+        return None;
+    }
+    if let Some((.., slope)) = chris_line(key) {
+        return Some(slope * GAS_CONSTANT_J);
+    }
+    let data = species::lookup(&SpeciesId::new(key))?;
+    let formula = crate::stoich::parse_formula(data.formula).ok()?;
+    let molecular = formula.charge == 0.0
+        && formula.counts.contains_key("C")
+        && formula.counts.keys().all(|element| {
+            matches!(
+                element.as_str(),
+                "C" | "H" | "O" | "N" | "S" | "P" | "F" | "Cl" | "Br" | "I"
+            )
+        });
+    (molecular && data.standard_phase != Phase::Gas)
+        .then(|| registry_boiling_k(key).map(|boiling| TROUTON_J_PER_MOL_K * boiling))
+        .flatten()
 }
 
 /// Heat of vaporisation, J/mol: the reviewed row, or Trouton's rule from the
