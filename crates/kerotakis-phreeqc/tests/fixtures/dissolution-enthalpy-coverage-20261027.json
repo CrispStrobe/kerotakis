@@ -6,7 +6,7 @@
   },
   "(NH4)2SO4": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "curated"
   },
   "Ag": {
@@ -376,7 +376,7 @@
   },
   "NH4Cl": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "curated"
   },
   "NH4NO3": {

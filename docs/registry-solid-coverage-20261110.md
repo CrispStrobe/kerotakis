@@ -22,12 +22,13 @@ Chromates are absent from every class below for a different reason: the registry
 chromate ion, so a chromate solid could be neither fed nor read back. The `unbookable`
 class lists every such case.
 
-Counts: bookable-unclaimed 162, declined 4, registry-solid 145, unbookable 289.
+Counts: bookable-unclaimed 162, declined 4, registry-solid 147, unbookable 289.
 
 ## Matched registry solids
 
 | registry species | formula | phases |
 |---|---|---|
+| `(NH4)2SO4` | (NH4)2SO4 | pitzer:`Mascagnite` |
 | `Ag` | Ag | minteq.v4:`Agmetal`, wateq4f:`AgMetal` |
 | `Ag2C2O4` | Ag2(Oxalate) | minteq.v4:`Silver_oxalate` |
 | `Ag2CO3` | Ag2CO3 | minteq.v4:`Ag2CO3`, wateq4f:`Ag2CO3` |
@@ -110,6 +111,7 @@ Counts: bookable-unclaimed 162, declined 4, registry-solid 145, unbookable 289.
 | `MnCl2·4H2O` | MnCl2:4H2O | minteq.v4:`MnCl2:4H2O`, wateq4f:`MnCl2:4H2O` |
 | `MnO2` | MnO2 | minteq.v4:`Birnessite`, minteq.v4:`Nsutite`, minteq.v4:`Pyrolusite`, wateq4f:`Birnessite`, wateq4f:`Nsutite`, wateq4f:`Pyrolusite` |
 | `MnS` | MnS | minteq.v4:`MnS(grn)`, minteq.v4:`MnS(pnk)`, wateq4f:`MnS(Green)` |
+| `NH4Cl` | NH4Cl | pitzer:`Salammoniac` |
 | `Na2CO3·10H2O` | Na2CO3:10H2O | minteq.v4:`Natron`, pitzer:`Natron`, wateq4f:`Natron` |
 | `Na2CO3·H2O` | Na2CO3:H2O | minteq.v4:`Thermonatrite`, pitzer:`Thermonatrite`, wateq4f:`Thermonatrite` |
 | `Na2CrO4` | Na2CrO4 | minteq.v4:`Na2CrO4` |

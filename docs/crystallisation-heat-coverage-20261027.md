@@ -71,7 +71,7 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 |---|---|---|---|
 | wateq4f | 19 | 2 | 138 |
 | minteq.v4 | 26 | 5 | 128 |
-| pitzer | 10 | 3 | 146 |
+| pitzer | 12 | 3 | 144 |
 
 | solid | route | class | phase | reason |
 |---|---|---|---|---|
@@ -80,7 +80,7 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `(NH4)2CO3` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `(NH4)2SO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `(NH4)2SO4` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
-| `(NH4)2SO4` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `(NH4)2SO4` | pitzer | crystallises-with-priced-heat | Mascagnite | PHREEQC phase saturation, delta_h 6.560 kJ/mol; solid priced |
 | `Ag` | wateq4f | refused | AgMetal | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Ag` | minteq.v4 | refused | Agmetal | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Ag` | pitzer | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
@@ -302,7 +302,7 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `MnO2` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `NH4Cl` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `NH4Cl` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
-| `NH4Cl` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `NH4Cl` | pitzer | crystallises-with-priced-heat | Salammoniac | PHREEQC phase saturation, delta_h 14.760 kJ/mol; solid priced |
 | `NH4NO3` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `NH4NO3` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `NH4NO3` | pitzer | refused | - | the routed database defines no phase for this solid |

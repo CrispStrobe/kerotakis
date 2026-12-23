@@ -37,9 +37,9 @@
   {
     "solid": "(NH4)2SO4",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Mascagnite",
+    "reason": "PHREEQC phase saturation, delta_h 6.560 kJ/mol; solid priced"
   },
   {
     "solid": "Ag",
@@ -1591,9 +1591,9 @@
   {
     "solid": "NH4Cl",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Salammoniac",
+    "reason": "PHREEQC phase saturation, delta_h 14.760 kJ/mol; solid priced"
   },
   {
     "solid": "NH4NO3",

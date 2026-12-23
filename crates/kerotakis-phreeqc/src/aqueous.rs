@@ -10017,7 +10017,11 @@ impl PhreeqcEquilibrator {
         let pitzer_capable = problem
             .elements
             .iter()
-            .all(|el| derived::index_for("pitzer").has_element(el));
+            .all(|el| derived::index_for("pitzer").has_element(el))
+            && !crate::activity_range::lacks_a_pair(
+                &activity_route_totals(&problem, vessel.temperature.0),
+                problem.kgw,
+            );
         let ligand_route = crate::ligand_routing::select(&problem.elements);
         if forced_route.is_none() {
             if let Some(refusal) = ligand_route_refusal(&ligand_route, self.name()) {

@@ -2867,6 +2867,15 @@ mod tests {
         }
     }
 
+    /// What a salt is booked as, whether or not a database has its crystal.
+    fn booked(key: &str) -> Vec<(String, f64)> {
+        match role(key) {
+            Some(DerivedRole::Dissolves(c)) => c.clone(),
+            Some(DerivedRole::Mineral { elements, .. }) => elements.clone(),
+            other => panic!("{key}: expected a salt, got {other:?}"),
+        }
+    }
+
     /// A condensed gas is not a mineral, and the matcher must not make
     /// one of it.
     ///
@@ -2990,12 +2999,12 @@ mod tests {
         // oxyanion: the nitrogen goes in reduced, not as the nitrate
         // master species an untagged "N" would select.
         assert_eq!(
-            dissolves("NH4Cl"),
+            booked("NH4Cl"),
             vec![("N(-3)".into(), 1.0), ("Cl".into(), 1.0)]
         );
         assert_eq!(dissolves("NH4+"), vec![("N(-3)".into(), 1.0)]);
         // Sweep D: two ammonium units are a cation, not a free acid.
-        let mut sulfate = dissolves("(NH4)2SO4");
+        let mut sulfate = booked("(NH4)2SO4");
         sulfate.sort_by(|a, b| a.0.cmp(&b.0));
         assert_eq!(sulfate, vec![("N(-3)".into(), 2.0), ("S(6)".into(), 1.0)]);
         // A metal halide's stoichiometry fixes the metal's oxidation
@@ -3029,7 +3038,7 @@ mod tests {
         // salt as ammonia plus hydrochloric acid. One ammonium, one
         // chloride, no stray hydrogen.
         assert_eq!(
-            dissolves("NH4Cl"),
+            booked("NH4Cl"),
             vec![("N(-3)".into(), 1.0), ("Cl".into(), 1.0)]
         );
 
@@ -3144,15 +3153,16 @@ mod tests {
     ///
     /// 690 → 699 on 2026-12-23: the nine oxalates of `oxalate-minteq.dat`;
     /// 703 with two sulfites, boric acid and fresh iron(II) carbonate.
-    /// Thermonatrite joins pitzer and is then in all three.
+    /// Thermonatrite joins pitzer and is then in all three. 705 with the
+    /// crystals of ammonium chloride and sulfate on pitzer.
     #[test]
     fn phase_coverage_reports_how_little_the_datasets_share() {
         let c = phase_coverage();
-        assert_eq!(c.total, 703, "distinct minerals across all three datasets");
+        assert_eq!(c.total, 705, "distinct minerals across all three datasets");
         assert_eq!(c.shared, 23, "minerals every dataset defines");
         assert_eq!(
             c.per_database,
-            vec![("wateq4f", 298), ("minteq.v4", 567), ("pitzer", 66)]
+            vec![("wateq4f", 298), ("minteq.v4", 567), ("pitzer", 68)]
         );
         // Gases are excluded, and one of them would otherwise land in the
         // shared count: all three datasets define CO2(g). Counting phases
@@ -3169,8 +3179,9 @@ mod tests {
         // does the Goldberg-Parker SO2(g) on minteq.v4 (708 -> 709). The
         // hexacyanoferrate slice adds seven precipitates (709 -> 716), the
         // oxalate slice nine (716 -> 725); two sulfites, boric acid and
-        // fresh iron(II) carbonate follow (725 -> 729).
-        assert_eq!(every.len(), 729, "phases, gases included");
+        // fresh iron(II) carbonate follow (725 -> 729), and
+        // the two ammonium salts (729 -> 731).
+        assert_eq!(every.len(), 731, "phases, gases included");
         assert_eq!(every.iter().filter(|n| n.ends_with("(g)")).count(), 26);
         assert!(
             idx.iter().all(|i| i.has_phase("CO2(g)")),

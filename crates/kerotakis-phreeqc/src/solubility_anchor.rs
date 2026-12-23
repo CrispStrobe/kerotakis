@@ -144,17 +144,21 @@ mod generator {
                 .map_or(0.0, |(_, warm)| slope(COLD_K + 10.0, warm, tabled));
             // How the constant has to move for the salt to follow its measured
             // curve. In a saturated solution that is not the heat of reaction.
-            let curve = points.get(1).and_then(|(kelvin, grams)| {
-                let (hot, constant) = at(*kelvin, *grams)?;
-                Some(slope(*kelvin, constant + hot, tabled + shift))
-            });
+            let hot = points
+                .get(1)
+                .and_then(|(kelvin, grams)| Some((*kelvin, at(*kelvin, *grams)?)));
+            let curve = hot
+                .map(|(kelvin, (index, constant))| slope(kelvin, constant + index, tabled + shift));
             eprintln!(
                 "{tag:10} {:22} {:7.1} g  shift {shift:+.3}  heat {heat:+.1} kJ/mol ({} points)",
                 phase.name,
                 points[0].1,
                 points.len()
             );
-            if shift.abs() < KEPT_BELOW && points.len() < 2 {
+            // Kept where the database's own constant already meets every point.
+            let meets_hot =
+                hot.map_or(points.len() < 2, |(_, (index, _))| index.abs() < KEPT_BELOW);
+            if shift.abs() < KEPT_BELOW && meets_hot {
                 continue;
             }
             let reaction = equation(database, &phase.name)

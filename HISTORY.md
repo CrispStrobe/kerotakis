@@ -17,6 +17,16 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
+**Ammonium in strong brines.** The brine database had no nitrogen, so strong
+ammonium solutions were given to the model for dilute water: ammonium chloride
+dissolved without limit and pastes with lime failed. It now holds ammonium and
+ammonia with the interaction coefficients of Marion et al. (Icarus 2012, 220, 932)
+and the E-AIM mixing terms, and both salts saturate within 3 % of the solubilities
+measured from 0 to 100 °C (Mulder, in Seidell 1919). The made-up classroom curve for
+ammonium chloride is replaced by the same measurements. Mixtures made of an ion pair
+without coefficients stay on the other databases, and the range check knows ammonium,
+so a strong ammonium chloride solution keeps its pH.
+
 **Drying a crystal takes its heat.** Driving the water out of a hydrate was free;
 now every hydrate with formation enthalpies pays for its steam (blue vitriol
 300 kJ/mol, NBS) and waits at its drying temperature, so wetting gives back what

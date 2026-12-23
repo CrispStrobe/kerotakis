@@ -50,12 +50,12 @@ fn reaction(events: &[Event], needle: &str) -> bool {
 }
 
 #[test]
-fn nh4cl_teaching_solubility_and_cooling_crystallisation() {
+fn nh4cl_measured_solubility_and_cooling_crystallisation() {
     let nh4cl = species::lookup_key("NH4Cl").expect("NH4Cl");
-    let cold = nh4cl.aqueous_solubility_at(298.15).expect("teaching point");
-    assert!((cold - 41.375).abs() < 1e-6, "{cold}");
-    let hot = nh4cl.aqueous_solubility_at(353.15).expect("teaching point");
-    assert!((hot - 71.0).abs() < 1e-6, "{hot}");
+    let cold = nh4cl.aqueous_solubility_at(298.15).expect("measured point");
+    assert!((cold - 39.3).abs() < 1e-6, "{cold}");
+    let hot = nh4cl.aqueous_solubility_at(353.15).expect("measured point");
+    assert!((hot - 65.6).abs() < 1e-6, "{hot}");
 
     // A cold saturated charge keeps an undissolved sediment.
     let mut v = vessel("tube");
@@ -78,7 +78,8 @@ fn nh4cl_teaching_solubility_and_cooling_crystallisation() {
     water(&mut v, 5.0);
     v.deposit(SpeciesId::new("NH4+"), Moles(0.0561), Phase::Aqueous);
     v.deposit(SpeciesId::new("Cl-"), Moles(0.0561), Phase::Aqueous);
-    v.temperature = Kelvin(330.15);
+    // 60 g per 100 g of water is all dissolved above 70 C.
+    v.temperature = Kelvin(345.15);
     let curve = crystallisation::curve_for("NH4Cl").expect("NH4Cl curve");
     let from = v.temperature.0;
     let cooled = crystallisation::cool_with_crystallisation(&v, 800.0, &|t, n| {

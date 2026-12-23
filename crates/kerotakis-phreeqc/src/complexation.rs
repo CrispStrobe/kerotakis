@@ -190,8 +190,88 @@ Thermonatrite
         delta_h -12.04 kJ
 ";
 
+/// Ammonium and ammonia in concentrated brines; pitzer.dat has no nitrogen.
+///
+/// Ion pairs and ammonia terms: G. M. Marion et al., Icarus 2012, 220, 932,
+/// Tables 1 and 3 (the latter after Clegg and Brimblecombe 1989), read in full.
+/// Mixing terms: parameter list of the Extended AIM model, University of East
+/// Anglia. The source's coefficients are linear in temperature up to 303 K; the
+/// four temperature terms here follow that line and level off above it, because
+/// the line itself makes hot ammonium sulfate dissolve without limit.
+///
+/// Ammonia's own constants are wateq4f's, so both databases share one dilute
+/// limit; the critical point of the gas is phreeqc.dat's. The heats of
+/// solution are from the NBS formation enthalpies. The solubility products of the chloride and the sulfate are those at
+/// which this model saturates at the solubilities measured from 0 to 100 C
+/// (Mulder, in A. Seidell, Solubilities, 2nd ed. 1919). The pairs of ammonium
+/// with carbonate, bromide and borate are missing here, and mixtures made of
+/// them stay on the other databases (`activity_range`). Limit: ammonia drives ammonium sulfate out more
+/// strongly than this (D'Ans and Schreiner 1910, in Seidell).
+const AMMONIUM_PITZER: &[u8] = b"
+SOLUTION_MASTER_SPECIES
+N          NH4+   0  14.0067  14.0067
+N(-3)      NH4+   0  14.0067
+SOLUTION_SPECIES
+NH4+ = NH4+
+        log_k 0
+NH4+ = NH3 + H+
+        log_k -9.252
+        delta_h 12.48 kcal
+PHASES
+Salammoniac
+        NH4Cl = NH4+ + Cl-
+        delta_h 14.76 kJ
+        -analytic 17.5412 -0.0221143 -2894.99
+Mascagnite
+        (NH4)2SO4 = 2 NH4+ + SO4-2
+        delta_h 6.56 kJ
+        -analytic 23.735 -0.0374007 -3737.51
+NH3(g)
+        NH3 = NH3
+        log_k 1.77
+        delta_h -8.17 kcal
+        -T_c 405.6; -P_c 111.3; -Omega 0.25
+PITZER
+-B0
+  NH4+  Cl-  0.0522042 -278.658 -2.96007 0.0101451 -5.65469e-06
+  NH4+  HCO3-  -0.038
+  NH4+  SO4-2  0.0390901 6727.94 71.4683 -0.244945 0.000136527
+-B1
+  NH4+  Cl-  0.191352 58807.3 624.686 -2.14101 0.00119335
+  NH4+  HCO3-  0.0700095 -23047.5 -244.825 0.839094 -0.000467693
+  NH4+  SO4-2  0.664097 181891 1932.15 -6.62212 0.00369103
+-C0
+  NH4+  Cl-  -0.00301359 345.472 3.66981 -0.0125776 7.01051e-06
+  NH4+  SO4-2  -0.000417656 -756.793 -8.03912 0.0275527 -1.53573e-05
+-THETA
+  NH4+  H+    -0.019
+  NH4+  Na+    0.0044
+  NH4+  Mg+2   0.0124
+-PSI
+  NH4+  H+    Cl-   -0.0091
+  NH4+  H+    SO4-2 -0.02245
+  NH4+  Na+   Cl-   -0.0031
+  NH4+  Na+   SO4-2 -0.00326
+  NH4+  Mg+2  Cl-   -0.0249
+  NH4+  Mg+2  SO4-2 -0.0439
+-LAMBDA
+  NH3  NH3    0.014777 -21.12816 0 0 0 4665.1461
+  NH3  Na+    0.031
+  NH3  K+     0.0454
+  NH3  Mg+2   -0.21
+  NH3  Ca+2   -0.081
+  NH3  Sr+2   -0.041
+  NH3  Br-    -0.022
+  NH3  OH-    0.103
+  NH3  CO3-2  0.18
+  NH3  SO4-2  0.14
+";
+
 pub fn append_pitzer(database: &[u8]) -> Vec<u8> {
-    insert_before_end(database, &[BORIC_ACID_PITZER, SODA_HYDRATES_PITZER])
+    insert_before_end(
+        database,
+        &[BORIC_ACID_PITZER, SODA_HYDRATES_PITZER, AMMONIUM_PITZER],
+    )
 }
 
 /// Append before the final END; bytes after END are not read by PHREEQC.
@@ -271,6 +351,59 @@ mod tests {
         ] {
             assert_eq!(native_to_physical(name), name);
             assert!(!uses_reference_complexes(name));
+        }
+    }
+
+    /// g per 100 g of water: Mulder, in A. Seidell, Solubilities, 2nd ed. 1919.
+    #[cfg(feature = "engine")]
+    #[test]
+    fn ammonium_salts_saturate_where_they_were_measured() {
+        type Row = (&'static str, f64, [(f64, f64); 5]);
+        let cases: [Row; 2] = [
+            (
+                "Salammoniac",
+                53.49,
+                [
+                    (0., 29.4),
+                    (20., 37.2),
+                    (40., 45.8),
+                    (60., 55.2),
+                    (100., 77.3),
+                ],
+            ),
+            (
+                "Mascagnite",
+                132.14 / 2.0,
+                [
+                    (0., 70.6),
+                    (20., 75.4),
+                    (40., 81.),
+                    (60., 88.),
+                    (100., 103.3),
+                ],
+            ),
+        ];
+        let database = crate::databases::pitzer();
+        for (phase, grams_per_nitrogen, points) in cases {
+            for (celsius, measured) in points {
+                let mut engine = crate::Phreeqc::with_database(database).unwrap();
+                engine
+                    .run(&format!(
+                        "SOLUTION 1\n temp {celsius}\nEQUILIBRIUM_PHASES 1\n {phase} 0 20\n\
+                         SELECTED_OUTPUT\n -reset false\n -totals N(-3)\nEND\n"
+                    ))
+                    .unwrap();
+                let rows = engine.selected_output();
+                let molality: f64 = rows
+                    .last()
+                    .and_then(|row| row.iter().rev().find_map(|cell| cell.trim().parse().ok()))
+                    .expect("a number");
+                let grams = molality * grams_per_nitrogen / 10.0;
+                assert!(
+                    (grams / measured - 1.0).abs() < 0.03,
+                    "{phase} at {celsius} C: {grams:.1} g, measured {measured}"
+                );
+            }
         }
     }
 

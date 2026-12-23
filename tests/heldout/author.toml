@@ -757,3 +757,59 @@ heat v1 3kJ
 [[case.amount]]
 species = "AlCl3"
 max = 0.0000001
+
+[[case]]
+id = "ammonium-chloride-saturates-at-its-measured-solubility"
+status = "holds"
+why = "39.3 g per 100 g of water at 25 C (Mulder, in Seidell 1919); more stays solid at any excess."
+script = """
+add v1 water 20mL
+add v1 NH4Cl 15g
+seal v1 50mL
+wait 12h
+"""
+[[case.amount]]
+species = "NH4Cl"
+min = 0.128
+max = 0.139
+
+[[case]]
+id = "ammonium-sulfate-saturates-at-its-measured-solubility"
+status = "holds"
+why = "76.7 g per 100 g of water at 25 C (Mulder, in Seidell 1919)."
+script = """
+add v1 water 20mL
+add v1 (NH4)2SO4 25g
+seal v1 50mL
+wait 12h
+"""
+[[case.amount]]
+species = "(NH4)2SO4"
+min = 0.068
+max = 0.079
+
+[[case]]
+id = "lime-paste-with-ammonium-chloride-gives-ammonia"
+status = "holds"
+why = "Lime sets ammonia free from any ammonium salt, also with only a few drops of water."
+script = """
+add v1 NH4Cl 5g
+add v1 Ca(OH)2 4g
+add v1 water 1mL
+"""
+[[case.amount]]
+species = "NH3"
+min = 0.010
+
+[[case]]
+id = "lye-with-ammonium-sulfate-warms-by-its-heat-of-solution"
+status = "holds"
+why = "0.05 mol of NaOH gives 2.2 kJ to about 30 J/K of paste: some 70 K."
+script = """
+add v1 (NH4)2SO4 5g
+add v1 NaOH 2g
+add v1 water 5mL
+"""
+[case.celsius]
+min = 80.0
+max = 102.0

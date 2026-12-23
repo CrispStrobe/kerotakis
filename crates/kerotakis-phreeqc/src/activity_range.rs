@@ -23,6 +23,7 @@
 //!    most the weak acid systems present could absorb (`weak_acid_capacity`
 //!    equivalents per mol of C, B, Si). A buffered solution therefore never
 //!    reads as an excess strong acid or base.
+//!    A weak base (N, as ammonium) first takes up what acid it can.
 //! 3. A binary electrolyte's stoichiometric molality is the most of it the
 //!    ions could make: `min(m_cation / nu_cation, m_anion / nu_anion)`.
 //!    In a mixture this is an upper bound per pair, so the rule is
@@ -112,7 +113,38 @@ pub struct Table {
     pub sources: BTreeMap<String, String>,
     pub ions: BTreeMap<String, f64>,
     pub weak_acid_capacity: BTreeMap<String, f64>,
+    /// Elements that carry their charge only as far as an acid gives it to
+    /// them: nitrogen is ammonium beside chloride and ammonia beside lye.
+    pub weak_base: Vec<String>,
+    /// Pairs of ions for which the dataset has no interaction coefficients.
+    pub unfitted_pairs: Vec<UnfittedPair>,
     pub electrolytes: Vec<Electrolyte>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct UnfittedPair {
+    pub cation: String,
+    pub anion: String,
+}
+
+/// Above this molality of both partners a missing pair decides the answer:
+/// ammonium carbonate came out at pH 14 with none.
+const PAIR_MATTERS_M: f64 = 0.1;
+
+/// Whether the ion-interaction dataset lacks a pair this solution is made of.
+pub fn lacks_a_pair(totals: &[(String, f64)], kgw: f64) -> bool {
+    let molality = |element: &str| {
+        let moles: f64 = totals
+            .iter()
+            .filter(|(e, _)| crate::ligand_routing::base(e) == element)
+            .map(|(_, n)| n)
+            .sum();
+        moles / kgw
+    };
+    table()
+        .unfitted_pairs
+        .iter()
+        .any(|p| molality(&p.cation).min(molality(&p.anion)) > PAIR_MATTERS_M)
 }
 
 pub fn table() -> &'static Table {
@@ -162,12 +194,18 @@ pub fn electrolyte_molalities(totals: &BTreeMap<String, f64>) -> Vec<(&'static E
     let mut ions: BTreeMap<&str, f64> = BTreeMap::new();
     let mut imbalance = 0.0;
     for (ion, z) in &table.ions {
-        if ion == "H" || ion == "OH" {
+        if ion == "H" || ion == "OH" || table.weak_base.contains(ion) {
             continue;
         }
         let m = totals.get(ion.as_str()).copied().unwrap_or(0.0).max(0.0);
         ions.insert(ion.as_str(), m);
         imbalance -= z * m;
+    }
+    for base in &table.weak_base {
+        let m = totals.get(base.as_str()).copied().unwrap_or(0.0).max(0.0);
+        let charged = m.min(imbalance.max(0.0));
+        ions.insert(base.as_str(), charged);
+        imbalance -= charged;
     }
     let weak: f64 = table
         .weak_acid_capacity
@@ -273,6 +311,17 @@ mod tests {
         assert_eq!(b.electrolyte, "HCl");
         assert!((b.molality - 16.1).abs() < 1e-9);
         assert_eq!(b.max_molality, 6.0);
+    }
+
+    #[test]
+    fn ammonium_carries_the_chloride_and_lye_frees_it() {
+        let at = |pairs: &[(&str, f64)]| breach_of(&totals(pairs), Conditions::STANDARD);
+        assert_eq!(at(&[("N", 5.0), ("Cl", 5.0)]), None);
+        assert_eq!(at(&[("N", 14.0)]), None, "ammonia water is no salt");
+        let b = at(&[("N", 5.0), ("Cl", 12.0)]).expect("7 m acid is left over");
+        assert_eq!(b.electrolyte, "HCl");
+        let b = at(&[("N", 7.0), ("Cl", 7.0)]).expect("7 m is above the fit");
+        assert_eq!(b.electrolyte, "NH4Cl");
     }
 
     #[test]

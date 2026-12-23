@@ -435,32 +435,41 @@ pub fn bisulfate_melt_yellow_brown(vessel: &Vessel) -> bool {
     iron
 }
 
-/// Bounded teaching solubility for NH4Cl, g per 100 mL water. A real
-/// ammonia chloride solubility curve rises non-linearly; these editorial
-/// control points follow the familiar classroom curve and deliberately keep
-/// the hot end high enough for the school saturation demonstration. No
-/// measured single-source value is claimed.
+/// Measured solubility of NH4Cl, (degrees C, g per 100 g water): Mulder, in
+/// A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed.,
+/// New York 1919 (public domain), read in the scan's text.
+pub const NH4CL_SOLUBILITY: &[(f64, f64)] = &[
+    (0.0, 29.4),
+    (10.0, 33.3),
+    (20.0, 37.2),
+    (30.0, 41.4),
+    (40.0, 45.8),
+    (50.0, 50.4),
+    (60.0, 55.2),
+    (70.0, 60.2),
+    (80.0, 65.6),
+    (90.0, 71.3),
+    (100.0, 77.3),
+];
+
+/// Where [`NH4CL_SOLUBILITY`] comes from, as the provenance panel says it.
+pub const NH4CL_SOLUBILITY_SOURCE: &str = "Measured solubility of NH4Cl (g per 100 g water), 0 to 100 C: Mulder, in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed., New York 1919; linear between the points";
+
+/// Measured solubility of NH4Cl in g per 100 g water, held at the ends.
 pub fn teaching_solubility_g_per_100_ml(key: &str, t_k: f64) -> Option<f64> {
     if key != "NH4Cl" {
         return None;
     }
-    const POINTS: &[(f64, f64)] = &[
-        (273.15, 30.0),
-        (293.15, 39.0),
-        (313.15, 48.5),
-        (333.15, 62.5),
-        (353.15, 71.0),
-        (373.15, 79.0),
-    ];
-    let t = t_k.clamp(POINTS[0].0, POINTS[POINTS.len() - 1].0);
-    POINTS.windows(2).find_map(|w| {
+    let points = NH4CL_SOLUBILITY;
+    let t = (t_k - 273.15).clamp(points[0].0, points[points.len() - 1].0);
+    points.windows(2).find_map(|w| {
         let ((t0, s0), (t1, s1)) = (w[0], w[1]);
         (t >= t0 && t <= t1).then(|| s0 + (s1 - s0) * (t - t0) / (t1 - t0))
     })
 }
 
 /// A teaching solubility curve row: cation, anion, (degrees C, g/100 g
-/// water) points, and the editorial provenance sentence.
+/// water) points, and where they come from.
 pub type TeachingSolubilityCurve = (
     &'static str,
     &'static str,
@@ -468,25 +477,12 @@ pub type TeachingSolubilityCurve = (
     &'static str,
 );
 
-/// NH4Cl solubility curve for the cooling/crystallisation owner, matching
-/// the same editorial teaching control points.
+/// NH4Cl solubility curve for the cooling/crystallisation owner.
 pub fn teaching_solubility_curve(key: &str) -> Option<TeachingSolubilityCurve> {
     if key != "NH4Cl" {
         return None;
     }
-    Some((
-        "NH4+",
-        "Cl-",
-        &[
-            (0.0, 30.0),
-            (20.0, 39.0),
-            (40.0, 48.5),
-            (60.0, 62.5),
-            (80.0, 71.0),
-            (100.0, 79.0),
-        ],
-        "Kerotakis editorial classroom solubility curve for NH4Cl (g per 100 g water), piecewise linear through familiar teaching control points; bounded teaching approximation, no primary measurement or edition provenance claimed",
-    ))
+    Some(("NH4+", "Cl-", NH4CL_SOLUBILITY, NH4CL_SOLUBILITY_SOURCE))
 }
 
 fn moles(vessel: &Vessel, key: &str, phases: &[Phase]) -> f64 {

@@ -8,10 +8,11 @@
   "counts": {
     "bookable-unclaimed": 162,
     "declined": 4,
-    "registry-solid": 145,
+    "registry-solid": 147,
     "unbookable": 289
   },
   "registry_solids_matched": [
+    "(NH4)2SO4",
     "Ag",
     "Ag2C2O4",
     "Ag2CO3",
@@ -94,6 +95,7 @@
     "MnCl2·4H2O",
     "MnO2",
     "MnS",
+    "NH4Cl",
     "Na2CO3·10H2O",
     "Na2CO3·H2O",
     "Na2CrO4",
@@ -158,6 +160,18 @@
     "oxalic_acid_dihydrate"
   ],
   "formulas": [
+    {
+      "formula": "(NH4)2SO4",
+      "registry_species": "(NH4)2SO4",
+      "reason": null,
+      "phases": [
+        {
+          "database": "pitzer",
+          "phase": "Mascagnite"
+        }
+      ],
+      "class": "registry-solid"
+    },
     {
       "formula": "Ag",
       "registry_species": "Ag",
@@ -1446,6 +1460,18 @@
         {
           "database": "wateq4f",
           "phase": "MnS(Green)"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "NH4Cl",
+      "registry_species": "NH4Cl",
+      "reason": null,
+      "phases": [
+        {
+          "database": "pitzer",
+          "phase": "Salammoniac"
         }
       ],
       "class": "registry-solid"

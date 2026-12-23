@@ -3300,12 +3300,15 @@ Ordered by how many graded scripts each would settle. "Closes" names cases in
 those hold without an edit to them, the other cases still hold, and no reaction is
 listed for one experiment.
 
-- [ ] **Concentrated ammonium brines.** Pitzer's table lacks ammonium, so ammonium
-      chloride with lime and a few drops of water is posed to the dilute model at
-      37 mol/kg, and it refuses. sit.dat solves it (pH 12, all the salt used up),
-      far above that model's 3.5 mol/kg range. First measure how many shipped
-      scripts a "concentrated and not in Pitzer" rule would move. Done: the paste
-      gives ammonia, the caveat names the range, and no dilute answer changes.
+- [ ] **Ammonium brines, second part.** Chloride and sulfate are done
+      (`AMMONIUM_PITZER`). Left: ammonium with carbonate, bromide and borate has
+      no coefficients in the sources read, so wet ammonium carbonates (5 g in
+      5 mL or less) still stop with "solver failed"; carbamate is missing
+      everywhere. Ammonia drives ammonium sulfate out more strongly than the
+      model (D'Ans and Schreiner 1910: 2.2 mol/kg left beside 4.7 mol/kg of
+      ammonia, model 3.4). Solid lye on solid ammonium chloride with 2 mL of
+      water fails, because the solver starts from lye that has not reacted yet.
+      Done: 5 g of ammonium hydrogencarbonate in 5 mL of water gives an answer.
 - [ ] **Redox by potentials, second part.** The rate of iron(III) on a metal is
       done (`metal_attack.rs`). Left: the heat of reactions with ascorbic acid,
       whose formation enthalpy in water is not yet sourced. Seen only in search

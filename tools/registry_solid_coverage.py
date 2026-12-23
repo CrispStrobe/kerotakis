@@ -116,7 +116,7 @@ EXTENSIONS = {"minteq.v4": [ROOT / "data/thermo/shipped-complex-borrows-minteq.d
 INLINE_SOURCE = ROOT / "crates/kerotakis-phreeqc/src/complexation.rs"
 INLINE = {"wateq4f": ["BORIC_ACID", "IRON_CARBONATE"],
           "minteq.v4": ["BORIC_ACID", "IRON_CARBONATE", "OXALATE_CITED", "SULFITE_SOLIDS"],
-          "pitzer": ["BORIC_ACID_PITZER", "SODA_HYDRATES_PITZER"]}
+          "pitzer": ["BORIC_ACID_PITZER", "SODA_HYDRATES_PITZER", "AMMONIUM_PITZER"]}
 
 
 def inline_blocks(tag: str) -> str:
