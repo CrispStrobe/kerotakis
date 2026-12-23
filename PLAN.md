@@ -3300,15 +3300,27 @@ Ordered by how many graded scripts each would settle. "Closes" names cases in
 those hold without an edit to them, the other cases still hold, and no reaction is
 listed for one experiment.
 
+- [ ] **Cold packs.** 5 g of ammonium nitrate in 5 mL of water goes to -51 C with
+      no ice: below the partial-freezing limit of -21.1 C nothing freezes at all.
+      Measured: ice and salt together stop it at -16.8 C (256.35 K, 9.2 mol/kg,
+      Linke in Marion et al. 2012). That paper has the coefficients and the
+      solubility product of ammonium nitrate, 256 to 283 K; the E-AIM list has
+      nitrate with H, Na, K, Ca and Mg at 25 C. Needed: nitrate on the brine
+      database, and freezing that stops at the point where ice and salt coexist.
+      Done: the mixture stops within 2 K of the measured point.
+- [ ] **Salts whose gas escapes while they dissolve.** 1.5 g or more of ammonium
+      hydrogencarbonate in 5 mL stops with "did not close within 12 passes". The
+      passes do converge, each about a third of the last: carbon dioxide leaves,
+      more salt follows. Needed: extrapolate the series, or dissolve and degas
+      in one solve. Done: it gives an answer, and the atoms balance.
 - [ ] **Ammonium brines, second part.** Chloride and sulfate are done
       (`AMMONIUM_PITZER`). Left: ammonium with carbonate, bromide and borate has
-      no coefficients in the sources read, so wet ammonium carbonates (5 g in
-      5 mL or less) still stop with "solver failed"; carbamate is missing
+      no coefficients in the sources read; carbamate is missing
       everywhere. Ammonia drives ammonium sulfate out more strongly than the
       model (D'Ans and Schreiner 1910: 2.2 mol/kg left beside 4.7 mol/kg of
       ammonia, model 3.4). Solid lye on solid ammonium chloride with 2 mL of
       water fails, because the solver starts from lye that has not reacted yet.
-      Done: 5 g of ammonium hydrogencarbonate in 5 mL of water gives an answer.
+      Done: that paste gives an answer, and the sulfate matches the 1910 table.
 - [ ] **Redox by potentials, second part.** The rate of iron(III) on a metal is
       done (`metal_attack.rs`). Left: the heat of reactions with ascorbic acid,
       whose formation enthalpy in water is not yet sourced. Seen only in search
