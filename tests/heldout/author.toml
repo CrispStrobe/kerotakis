@@ -464,3 +464,15 @@ add v1 HCl 0.01mol
 [[case.amount]]
 species = "SnO2"
 min = 0.00199
+
+[[case]]
+id = "tin-melts-at-soldering-heat"
+status = "holds"
+why = "0.1 mol of tin needs about 0.56 kJ to reach 232 C and 0.70 kJ to melt: 0.9 kJ leaves it half molten at the melting point."
+script = """
+add v1 Sn 0.1mol
+heat v1 0.9kJ
+"""
+[case.celsius]
+min = 231.0
+max = 233.0

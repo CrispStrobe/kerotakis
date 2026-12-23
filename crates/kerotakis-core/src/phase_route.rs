@@ -676,6 +676,11 @@ pub const FUSION_ENTHALPIES: &[LatentHeat] = &[
         provenance: "Lead enthalpy of fusion 4.80 kJ/mol at its 600.65 K melting point. L. B. Pankratz, Thermodynamic Properties of Elements and Oxides, United States Department of the Interior, Bureau of Mines Bulletin 672 (1982), Superintendent of Documents no. I 28.23:672; retrieved 2026-09-13 from https://stacks.cdc.gov/view/cdc/219421. A United States Government work: the document bears no copyright notice anywhere in its 518 pages, and CDC Stacks, which holds the legacy Bureau of Mines collection, records its rights as Public Domain. Kerotakis transcribes one printed phase-change line per row and redistributes no table. Bulletin 672's Pb(c,l) table prints \"600.65 K, melting point of Pb; delta-H = 1.147 kcal/mol\", which is 4799 J/mol at 1 cal = 4.184 J.",
     },
     LatentHeat {
+        species: "Sn",
+        kj_per_mol: 7.03,
+        provenance: "Tin enthalpy of fusion 7.03 kJ/mol. L. B. Pankratz, Thermodynamic Properties of Elements and Oxides, United States Department of the Interior, Bureau of Mines Bulletin 672 (1982); retrieved 2026-12-23 from https://stacks.cdc.gov/view/cdc/219421. A United States Government work, recorded there as Public Domain. Its Sn(g) and SnO(c) tables both print \"505.12 K, melting point of Sn; delta-H = 1.680 kcal/mol\", which is 7029 J/mol.",
+    },
+    LatentHeat {
         species: "Zn",
         // 7.32 kJ/mol.
         kj_per_mol: 7.32,

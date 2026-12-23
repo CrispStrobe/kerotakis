@@ -17,7 +17,7 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
-**Tin.** minteq.v4 holds tin(II) and tin(IV) in one couple and oxidised tin(II) with no
+**Tin.** The metal melts (Bureau of Mines Bulletin 672). minteq.v4 holds tin(II) and tin(IV) in one couple and oxidised tin(II) with no
 oxidant in the beaker; `tin.rs` gives each state an element of its own, constants
 unchanged. Tin(II) hydroxide falls and redissolves in lye, the sulfide falls, and
 iron(III), the halogens, dichromate and permanganate take tin(II) to tin(IV). Three

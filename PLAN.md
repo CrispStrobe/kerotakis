@@ -2454,8 +2454,6 @@ Open, and small:
       make attribution impossible. Pinned in `direct_model_routes.rs` by
       `route_kinds_record_where_the_numbers_came_from`, which asserts both
       halves of the pair together.
-- [ ] No tin and no glycerol in the registry at all. Tin at 232 °C is the
-      soldering-iron melting point a learner is most likely to have met.
 - [ ] The latent heats live in `phase_route.rs` as curated Rust tables
       rather than in the registry, which is where the temperatures they
       pair with live. `kerotakis_data::schema::PhaseProperty` already
@@ -3350,6 +3348,8 @@ listed for one experiment.
       nickel carbonate for a formation enthalpy, atacamite and brochantite for
       a step-by-step path. All but nickel carbonate say so when heated. Done when
       each leaves its oxide or simpler salt, or says why not.
+- [ ] **Barium and lead sulfite** have no solubility constants in the routed
+      databases. Done when each has one from a source, or the bench says it has none.
 - [ ] **Fresh tin(IV) oxide.** Tin(IV) falls as crystalline SnO2, although a beaker
       first gives the hydrous oxide, which strong acid takes up again. minteq.v4
       has Sn(OH)4 but no tin(IV) chloride complexes. Its SnSO4 constant
