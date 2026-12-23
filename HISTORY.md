@@ -17,6 +17,22 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
+**Sulfur dioxide bleaches anthocyanin by its equilibrium.** Any trace of sulfite
+used to bleach all the dye in a beaker for good, and none on paper, by a rule made
+for one test. Now hydrogen sulfite and the red form share the dye by one constant,
+both ways: weak acid bleaches, strong acid, alkali or peroxide bring the colour
+back, on paper as in a beaker. Sodium metabisulfite dissolves as hydrogen sulfite.
+Wet paper is now 1 mm deep to the eye, not 1 cm, and a dye that takes less than 5 %
+of the light no longer lends the liquid its name.
+
+**Displacement takes time on a strip, a nail or a wire.** Zinc in copper sulfate
+finished on contact whatever its shape. Pieces of a declared size above 0.1 mm now
+get only the ions that diffuse to them (`metal_attack`), so nothing happens on
+adding, minutes show a coat and hours finish the job; stirring and thinner pieces
+are faster. Metal of undeclared size still counts as powder and reacts at once, the
+rule mineral lumps follow. The heat is charged once, as the copper plates.
+Not modelled, and said: oxide films and the growing coating.
+
 **The bench says when the liquid changes colour.** Iodate and iodide turned the
 water brown and the step said nothing until somebody looked. A step now names the
 old and the new colour (`Event::LiquidColourChanged`), once per vessel, with the word

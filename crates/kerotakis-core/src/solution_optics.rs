@@ -415,6 +415,9 @@ pub fn effective_ph(vessel: &Vessel) -> Option<f64> {
     .flatten()
 }
 
+/// The step [`crate::appearance`] calls colourless: 12 of 255.
+const FAINTEST_NAMED_ABSORBANCE: f64 = 0.02;
+
 /// The sourced form word of a two-colour indicator that carries most of
 /// this liquid's visible absorbance, if one does (see
 /// [`crate::indicator::Indicator::form_word`]). A solution whose colour is
@@ -422,8 +425,11 @@ pub fn effective_ph(vessel: &Vessel) -> Option<f64> {
 pub fn indicator_colour_word(vessel: &Vessel) -> Option<&'static str> {
     let ph = effective_ph(vessel)?;
     let path_cm = crate::vessel::path_cm_for(&vessel.label);
-    let total: f64 = absorbance(vessel, path_cm).iter().sum();
-    if total.is_nan() || total <= 0.0 {
+    let absorbed = absorbance(vessel, path_cm);
+    let total: f64 = absorbed.iter().sum();
+    // A few percent of the light: too pale for a colour to have a name.
+    let peak = absorbed.iter().copied().fold(0.0, f64::max);
+    if total.is_nan() || peak <= FAINTEST_NAMED_ABSORBANCE {
         return None;
     }
     let litres = vessel.liquid_volume().0.max(1e-9);

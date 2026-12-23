@@ -101,6 +101,22 @@ pub const REACTIONS: &[CuratedReaction] = &[
         aqueous_overlap: Some(AqueousOverlap::SpeciationAndGas),
         reactant_phases: None,
     },
+    // Disulfite is hydrogen sulfite less water. In dilute solution the
+    // equilibrium S2O5(2-) + H2O = 2 HSO3(-) lies on the right, so the salt
+    // dissolves as hydrogen sulfite; above about a mole per litre some
+    // disulfite would remain, which this row does not say.
+    CuratedReaction {
+        equation: "Na₂S₂O₅ + H₂O → 2 NaHSO₃",
+        reactants: &[("Na2S2O5", 1.0), ("water", 1.0)],
+        products: &[("NaHSO3", 2.0, Phase::Aqueous)],
+        solvent: None,
+        min_temp_k: None,
+        catalyst: None,
+        acid_protons: None,
+        post_aqueous: None,
+        aqueous_overlap: None,
+        reactant_phases: None,
+    },
     // ── familiar carbonate fizz (BRD-014) ─────────────────────────
     // Molecular bookkeeping for the observable household reaction. Sodium
     // acetate remains dissolved while carbon dioxide crosses the open vessel

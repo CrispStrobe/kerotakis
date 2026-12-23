@@ -231,14 +231,15 @@ pub const VESSEL_KINDS: &[(&str, f64)] = &[
     // corpus A kit devices: paper substrates (spots, strips, radial flow,
     // paper-towel cells), gas-collection glassware and air-pressure pieces.
     // Their observable behaviour is owned by the named device modules; the
-    // optical path is the thin wet-paper layer rather than a beaker.
-    ("paper_sheet", 1.0),
-    ("folded_paper", 1.0),
-    ("perforated_paper", 1.0),
-    ("filter_paper", 1.0),
-    ("filter_paper_strip", 1.0),
-    ("writing_paper_strip", 1.0),
-    ("paper_towel", 1.0),
+    // optical path is the thin wet-paper layer rather than a beaker: filter
+    // paper is 0.18 mm thick, and light scattered in it crosses it a few times.
+    ("paper_sheet", 0.1),
+    ("folded_paper", 0.1),
+    ("perforated_paper", 0.1),
+    ("filter_paper", 0.1),
+    ("filter_paper_strip", 0.1),
+    ("writing_paper_strip", 0.1),
+    ("paper_towel", 0.1),
     ("collection_tube", 1.2),
     ("gas_jar", 3.0),
     ("inverted_tube", 1.2),
@@ -1647,11 +1648,12 @@ pub struct Vessel {
     /// the solve.
     #[serde(skip)]
     pub zero_time_dose: bool,
-    /// Dissolved oxidant (mol) that can reach each metal in this step, spent
-    /// by the routes that use it (`metal_attack`). Empty for a step without
+    /// Dissolved oxidant (mol) that can reach a metal in this step, as
+    /// (oxidant, metal, moles), spent by the routes that use it
+    /// (`metal_attack`). Empty for a step without
     /// duration. Never persisted; cleared after the solve.
     #[serde(skip)]
-    pub metal_reach: Vec<(&'static str, f64)>,
+    pub metal_reach: Vec<(&'static str, &'static str, f64)>,
     /// Step-local ownership of open-vessel CO2 film transfer. The clock
     /// supplies a finite signed parcel; the aqueous pass may additionally
     /// release bubbles above total pressure, but cannot relax that same

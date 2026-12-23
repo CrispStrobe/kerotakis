@@ -229,7 +229,7 @@ pub static EXTRA_SPECIES: &[SpeciesData] = &[
         magnetic: false,
         transitions: None,
         electrical_resistivity: None,
-        provenance: "Kerotakis bounded teaching product of reversible sulfur(IV) bleaching of anthocyanin: the colourless bisulfite/sulfonate adduct is booked as C21H20O14S from the registry anthocyanin formula plus SO2 and H2O. A real anthocyanin-bisulfite equilibrium is pH- and structure-dependent; this single colourless product and its formula are editorial bookkeeping, not a measured adduct identity or formation constant",
+        provenance: "Colourless flavene-4-sulfonate from hydrogen sulfite and anthocyanin, booked as C21H20O14S from the registry anthocyanin formula plus SO2 and H2O; how much forms follows the equilibrium in anthocyanin_sulfite. The formula is Kerotakis editorial teaching bookkeeping for a mixture of glycosides, not a measured identity",
     },
     SpeciesData {
         key: "overburned_anhydrite",
@@ -788,53 +788,6 @@ fn bisulfate_copper_fusion(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool
         vessel,
         events,
         "4 NaHSO₄ + Cu → CuSO₄ + 2 Na₂SO₄ + SO₂↑ + 2 H₂O↑",
-    );
-    true
-}
-
-/// Sulfur(IV) bleaching of anthocyanin: the colourless bisulfite adduct is
-/// booked as anthocyanin_sulfonate. Sulfurous acid/bisulfite addition is the
-/// classic reversible SO2 bleach of plant anthocyanins.
-fn anthocyanin_so2_bleach(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
-    if !has_liquid_water(vessel) || crate::paper::is_paper(vessel) {
-        // On a paper strip the dropwise sulfurous-acid test is read as the
-        // pH-driven anthocyanin colour change (green -> pale violet weak
-        // acid shimmer); the bulk bisulfite bleaching route is reserved
-        // for a liquid solution.
-        return false;
-    }
-    let pigment = dissolved(vessel, "anthocyanin");
-    if pigment <= TRACE {
-        return false;
-    }
-    let siv = ["SO2", "HSO3-", "SO3-2"]
-        .iter()
-        .map(|k| dissolved(vessel, k) + moles(vessel, k, &[Phase::Gas]))
-        .sum::<f64>();
-    if siv <= TRACE {
-        return false;
-    }
-    let extent = pigment.min(siv);
-    withdraw_any(
-        vessel,
-        "anthocyanin",
-        extent,
-        &[Phase::Aqueous, Phase::Liquid],
-    );
-    let mut need = extent;
-    for key in ["HSO3-", "SO3-2", "SO2"] {
-        need -= withdraw_any(vessel, key, need, &[Phase::Aqueous, Phase::Liquid]);
-    }
-    withdraw_any(vessel, "SO2", need, &[Phase::Gas]);
-    vessel.deposit(
-        SpeciesId::new("anthocyanin_sulfonate"),
-        Moles(extent),
-        Phase::Aqueous,
-    );
-    event_reaction(
-        vessel,
-        events,
-        "anthocyanin + SO₂ + H₂O → colourless anthocyanin bisulfite adduct",
     );
     true
 }
@@ -1812,7 +1765,6 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     moved |= permanganate_decomposition(vessel, events);
     moved |= ammonium_chloride_open_sublimation(vessel, events);
     moved |= bisulfate_copper_fusion(vessel, events);
-    moved |= anthocyanin_so2_bleach(vessel, events);
     moved |= crate::dry_reactions::apply(vessel, events);
     moved |= calcium_sulfate_dehydration(vessel, events);
     moved |= sucrose_pyrolysis(vessel, events);

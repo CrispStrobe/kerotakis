@@ -275,7 +275,7 @@ fn neutral_permanganate_peroxide_reads_dissolved_sulfate_medium() {
 }
 
 #[test]
-fn acid_sugar_inversion_starch_gelatinisation_and_anthocyanin_bleaching() {
+fn acid_sugar_inversion_and_starch_gelatinisation() {
     let mut sugar = vessel("tube");
     water(&mut sugar, 4.0);
     sugar.deposit(SpeciesId::new("sucrose"), Moles(0.005), Phase::Aqueous);
@@ -309,15 +309,6 @@ fn acid_sugar_inversion_starch_gelatinisation_and_anthocyanin_bleaching() {
     assert!(aq(&starch, "starch") > 0.0019);
     assert!(solid(&starch, "starch") <= TRACE);
     assert!(reaction(&events, "gelatinised"));
-
-    let mut wine = vessel("tube");
-    water(&mut wine, 5.0);
-    wine.deposit(SpeciesId::new("anthocyanin"), Moles(1e-3), Phase::Aqueous);
-    wine.deposit(SpeciesId::new("SO2"), Moles(1e-3), Phase::Aqueous);
-    let events = run(&mut wine);
-    assert!(aq(&wine, "anthocyanin") <= TRACE);
-    assert!(aq(&wine, "anthocyanin_sulfonate") > 9e-4);
-    assert!(reaction(&events, "anthocyanin bisulfite"));
 }
 
 #[test]

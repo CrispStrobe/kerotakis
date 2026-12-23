@@ -1,6 +1,7 @@
 //! How much of a dissolved oxidant reaches a piece of metal in a given time.
 //!
-//! Where the potentials meet is [`crate::potential_redox`]'s question. This
+//! Where the potentials meet is a question for [`crate::potential_redox`] and,
+//! between metals, [`crate::displacement`]. This
 //! module answers how far the reaction gets in a timed step. An oxidant such
 //! as iron(III) has to diffuse through the still film at the metal:
 //!
@@ -16,13 +17,15 @@
 //! **Size.** A lot's declared grain, from `grind` or a named form, or else the
 //! grain the bench assumes for any solid of undeclared size. Pieces that are
 //! not spheres are given the sphere of the same surface per volume, `6V/A`.
+//! One metal displaces another at once from powder and at this rate from
+//! larger pieces.
 //!
 //! **Bias.** The step at the surface is taken as fast, so the rate is an upper
 //! bound. Oxide films, alloying and hydrogen bubbles are not modelled.
 
 use crate::mineral_rate::{kinematic_viscosity, mass_transfer, FINE_POWDER_UM};
 use crate::species::{self, Phase};
-use crate::vessel::Vessel;
+use crate::vessel::{MaterialLot, Vessel};
 
 const T0: f64 = 298.15;
 
@@ -60,30 +63,114 @@ fn solid_moles(vessel: &Vessel, metal: &str) -> f64 {
         .sum()
 }
 
-/// The metal as populations. Lots keep the amount that was added; what has
-/// been eaten since is taken off every piece alike, and the lots are brought
-/// up to date. Metal in no lot, or of no declared size, has the assumed grain.
-fn pieces(vessel: &mut Vessel, metal: &str) -> Vec<Pieces> {
+/// Lots keep the amount that was added. Brings those of a metal up to date
+/// with what has been eaten since: powder goes first, then every larger piece
+/// alike. Returns the metal present and the part of it in lots.
+fn update_lots(vessel: &mut Vessel, metal: &str) -> (f64, f64) {
     let present = solid_moles(vessel, metal);
-    if present <= 0.0 {
-        return Vec::new();
-    }
-    let is_lot = |lot: &crate::vessel::MaterialLot| {
-        lot.species.0 == metal && lot.phase == Phase::Solid && lot.moles.0 > 0.0
+    let named = |vessel: &Vessel, coarse: bool| -> f64 {
+        vessel
+            .lots
+            .iter()
+            .filter(|lot| is_lot(lot, metal) && is_coarse(lot) == coarse)
+            .map(|lot| lot.moles.0)
+            .sum()
     };
-    let named: f64 = vessel
-        .lots
-        .iter()
-        .filter(|lot| is_lot(lot))
-        .map(|lot| lot.moles.0)
-        .sum();
-    let left = (present / named).min(1.0);
-    let mut out = Vec::new();
-    for lot in vessel.lots.iter_mut().filter(|lot| is_lot(lot)) {
+    let (powder, pieces) = (named(vessel, false), named(vessel, true));
+    let part = |left: f64, of: f64| if of > 0.0 { (left / of).min(1.0) } else { 1.0 };
+    let pieces_left = part(present, pieces);
+    let powder_left = part((present - pieces).max(0.0), powder);
+    for lot in vessel.lots.iter_mut().filter(|lot| is_lot(lot, metal)) {
+        let left = if is_coarse(lot) {
+            pieces_left
+        } else {
+            powder_left
+        };
         if left < 1.0 {
             lot.moles.0 *= left;
             lot.particle_size_um = lot.particle_size_um.map(|d| d * left.cbrt());
         }
+    }
+    (present, powder * powder_left + pieces * pieces_left)
+}
+
+fn is_lot(lot: &MaterialLot, metal: &str) -> bool {
+    lot.species.0 == metal && lot.phase == Phase::Solid && lot.moles.0 > 0.0
+}
+
+fn is_coarse(lot: &MaterialLot) -> bool {
+    lot.particle_size_um.is_some_and(|d| d > FINE_POWDER_UM)
+}
+
+/// Whether some of this metal is in pieces larger than powder.
+pub(crate) fn in_pieces(vessel: &Vessel, metal: &str) -> bool {
+    solid_moles(vessel, metal) > 0.0
+        && vessel
+            .lots
+            .iter()
+            .any(|lot| is_lot(lot, metal) && is_coarse(lot))
+}
+
+/// The metal (mol) present as powder.
+pub(crate) fn powder_moles(vessel: &mut Vessel, metal: &str) -> f64 {
+    let (present, _) = update_lots(vessel, metal);
+    let pieces: f64 = vessel
+        .lots
+        .iter()
+        .filter(|lot| is_lot(lot, metal) && is_coarse(lot))
+        .map(|lot| lot.moles.0)
+        .sum();
+    (present - pieces).max(0.0)
+}
+
+/// Oxidant (mol) that can still reach this metal in this step.
+pub(crate) fn allowance(vessel: &Vessel, oxidant: &str, metal: &str) -> f64 {
+    vessel
+        .metal_reach
+        .iter()
+        .find(|(o, m, _)| *o == oxidant && *m == metal)
+        .map_or(0.0, |(_, _, moles)| *moles)
+}
+
+pub(crate) fn spend(vessel: &mut Vessel, oxidant: &str, metal: &str, moles: f64) {
+    for (o, m, left) in &mut vessel.metal_reach {
+        if *o == oxidant && *m == metal {
+            *left = (*left - moles).max(0.0);
+        }
+    }
+}
+
+/// Puts what [`reach`] finds on the vessel, for the solve that follows.
+pub(crate) fn expose(
+    vessel: &mut Vessel,
+    oxidant: &'static str,
+    oxidant_moles: f64,
+    metals: &[(&'static str, f64)],
+    seconds: f64,
+    tip_speed_m_s: f64,
+) {
+    let reached = reach(
+        vessel,
+        oxidant,
+        oxidant_moles,
+        metals,
+        seconds,
+        tip_speed_m_s,
+    );
+    vessel
+        .metal_reach
+        .extend(reached.into_iter().map(|(metal, n)| (oxidant, metal, n)));
+}
+
+/// The metal as populations. Metal in no lot, or of no declared size, has the
+/// assumed grain.
+fn pieces(vessel: &mut Vessel, metal: &str) -> Vec<Pieces> {
+    let (present, named) = update_lots(vessel, metal);
+    if present <= 0.0 {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for lot in vessel.lots.iter().filter(|lot| is_lot(lot, metal)) {
         out.push(Pieces {
             start_moles: lot.moles.0,
             moles: lot.moles.0,
@@ -104,7 +191,7 @@ fn pieces(vessel: &mut Vessel, metal: &str) -> Vec<Pieces> {
 /// Oxidant (mol) that reaches each metal within `seconds`. The metals share
 /// one solution, `oxidant_moles` in `water_kg`; `per_metal` is the oxidant one
 /// mole of a metal uses up.
-pub(crate) fn reach(
+fn reach(
     vessel: &mut Vessel,
     oxidant: &str,
     oxidant_moles: f64,

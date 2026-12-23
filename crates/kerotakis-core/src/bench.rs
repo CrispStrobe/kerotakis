@@ -1350,6 +1350,7 @@ impl Bench {
             }
             crate::food::precipitate_prussian_blue_from_solution(vessel, &mut events);
             crate::iron_ferrocyanide::settle(vessel, &mut events);
+            crate::anthocyanin_sulfite::settle(vessel, &mut events);
             crate::food::sequester_hardness_after_solve(vessel, &mut events);
             vessel.zero_time_dose = false;
             vessel.metal_reach.clear();
@@ -2083,6 +2084,7 @@ impl Bench {
                 }
             }
             crate::potential_redox::expose_metals(vessel, seconds, tip_speed);
+            crate::displacement::expose_metals(vessel, seconds, tip_speed);
         }
     }
 

@@ -881,6 +881,54 @@ fn cell_potential(
     e_ox - e_red
 }
 
+/// How much of the ion of a nobler metal one mole of `red` uses up.
+fn ions_per_metal(ox: &Couple, red: &Couple) -> f64 {
+    red.electrons * ox.oxidised_per_reduced / ox.electrons
+}
+
+/// The ions of nobler metals in this vessel.
+fn nobler_ions<'a>(
+    vessel: &'a Vessel,
+    red: &'a Couple,
+) -> impl Iterator<Item = &'static Couple> + 'a {
+    SERIES
+        .iter()
+        .filter(|ox| ox.reduced_phase == Phase::Solid && ox.e0_volts > red.e0_volts)
+        .filter(|ox| oxidant_available(vessel, ox) > crate::OBSERVABLE_MOLES)
+}
+
+/// Before the solve of a timed step: how much of each metal ion gets to the
+/// larger pieces of a less noble metal (`Vessel::metal_reach`).
+pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64, tip_speed_m_s: f64) {
+    let mut attacks: Vec<(&'static Couple, Vec<(&'static str, f64)>)> = Vec::new();
+    for red in SERIES.iter().filter(|c| {
+        c.reduced_phase == Phase::Solid && crate::metal_attack::in_pieces(vessel, c.reduced)
+    }) {
+        for ox in nobler_ions(vessel, red) {
+            let metal = (red.reduced, ions_per_metal(ox, red));
+            match attacks.iter_mut().find(|(o, _)| o.oxidised == ox.oxidised) {
+                Some((_, metals)) => metals.push(metal),
+                None => attacks.push((ox, vec![metal])),
+            }
+        }
+    }
+    if attacks.is_empty() {
+        return;
+    }
+    for (ox, metals) in attacks {
+        let available = oxidant_available(vessel, ox);
+        crate::metal_attack::expose(
+            vessel,
+            ox.oxidised,
+            available,
+            &metals,
+            seconds,
+            tip_speed_m_s,
+        );
+    }
+    vessel.resolved.invalidate();
+}
+
 /// Run every displacement the series allows, strongest reductant against
 /// strongest oxidant first, until no pair has a positive cell potential.
 ///
@@ -915,12 +963,17 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
     // A pair that has reached its Nernst root is settled for this pass;
     // asking it again would only chase the bisection's own residual.
     let mut settled: Vec<(&str, &str)> = Vec::new();
+    // Metals whose larger pieces have had all the ions this step brings them.
+    // What is left in solution is there for the next metal.
+    let mut waiting: Vec<&str> = Vec::new();
+    let mut passed: Vec<&str> = Vec::new();
 
     for _ in 0..SERIES.len() * SERIES.len() {
         // The most reactive metal that is actually there.
         let Some(red) = SERIES
             .iter()
             .filter(|c| c.reduced_phase == Phase::Solid)
+            .filter(|c| !passed.contains(&c.reduced))
             .filter(|c| moles_in(vessel, c.reduced, Phase::Solid) > TRACE)
             .min_by(|a, b| a.e0_volts.total_cmp(&b.e0_volts))
         else {
@@ -934,6 +987,10 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
             .filter(|c| oxidant_available(vessel, c) > TRACE)
             .max_by(|a, b| a.e0_volts.total_cmp(&b.e0_volts))
         else {
+            if waiting.contains(&red.reduced) {
+                passed.push(red.reduced);
+                continue;
+            }
             break;
         };
 
@@ -1097,6 +1154,32 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
             0.5 * (lo + hi)
         };
         settled.push((red.reduced, ox.oxidised));
+        // Metal ions have to diffuse to a strip or a nail; powder has them.
+        let mut held_back = false;
+        let xi = if ox.reduced_phase == Phase::Solid
+            && crate::metal_attack::in_pieces(vessel, red.reduced)
+        {
+            let ions_per_electron = ox.oxidised_per_reduced / ox.electrons;
+            let powder = crate::metal_attack::powder_moles(vessel, red.reduced) * red.electrons;
+            let reach = crate::metal_attack::allowance(vessel, ox.oxidised, red.reduced)
+                / ions_per_electron;
+            if xi > powder + reach {
+                held_back = true;
+                waiting.push(red.reduced);
+            }
+            let xi = xi.min(powder + reach);
+            if xi > crate::OBSERVABLE_MOLES {
+                crate::metal_attack::spend(
+                    vessel,
+                    ox.oxidised,
+                    red.reduced,
+                    (xi - powder).max(0.0) * ions_per_electron,
+                );
+            }
+            xi
+        } else {
+            xi
+        };
         // A computed transfer below the lab's material detection boundary is
         // not a reaction this model owns. In neutral brine, the Nernst root
         // can otherwise consume tens of picomoles of magnesium as though it
@@ -1112,7 +1195,7 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
         // writing ⇌ over that teaches a hesitation the beaker does not
         // show. The trace is kept in the books; the arrow says what the
         // eye sees.
-        let equilibrium = xi_max - xi >= crate::OBSERVABLE_MOLES;
+        let equilibrium = !held_back && xi_max - xi >= crate::OBSERVABLE_MOLES;
 
         // ΔH per mole of electrons, from formation enthalpies: products
         // minus reactants, metals and H₂ at zero.
@@ -1285,6 +1368,29 @@ pub fn bystanders(vessel: &Vessel, just_plated: &[&str]) -> Vec<Event> {
         let name = species::lookup_key(c.reduced)
             .map(|d| d.name)
             .unwrap_or(c.reduced);
+        // A larger piece with a nobler ion still around it is not idle: it is
+        // on its way.
+        let on_its_way = nobler_ions(vessel, c)
+            .max_by(|a, b| a.e0_volts.total_cmp(&b.e0_volts))
+            .filter(|_| crate::metal_attack::in_pieces(vessel, c.reduced));
+        if let Some(o) = on_its_way {
+            let other = species::lookup_key(o.reduced)
+                .map(|d| d.name)
+                .unwrap_or(o.reduced);
+            events.push(Event::not_modeled(
+                vessel.id,
+                crate::ops::NotModelledCause::RateNotModelled,
+                Phrase::new(
+                    "not-modeled.displacement-on-pieces",
+                    "{other} plates out on {name} only as fast as its ions diffuse to a piece of this size, so it takes waiting or stirring; oxide films and the growing {other} coating are not modelled",
+                    vec![
+                        ("name".to_string(), Slot::term("species", name)),
+                        ("other".to_string(), Slot::term("species", other)),
+                    ],
+                ),
+            ));
+            continue;
+        }
         // The most noble ion of *another* metal in the glass that this
         // metal CANNOT take — the negative cell of the series grid.
         //
