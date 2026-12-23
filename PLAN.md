@@ -3305,6 +3305,10 @@ is removed, each stays out of the other's area and merges small and often.
   readback in `aqueous.rs` alone.
 - **Everything else:** metals in acid, open air and gases, missing species. Each item
   is a general model in its own pull request, branched from main:
+  - [ ] **Shape of a piece.** Every piece shrinks like a ball, so the last of it takes
+        too long. A ribbon or foil keeps its area until it is gone, a wire half way
+        between. Done when the shape comes from the registry and
+        `ribbon-in-half-molar-acid-is-gone-in-minutes` (`author.toml`) holds.
   - [ ] **Metals in acid, second part.** Pieces in acid are done (`metal_attack.rs`).
         Left: air reaches a metal under water only as fast as it dissolves
         (`zinc-in-excess-acid-sets-the-gas`), and aluminium in acid

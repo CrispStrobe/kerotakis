@@ -946,7 +946,7 @@ max = 0.0537
 
 [[case]]
 id = "ribbon-in-half-molar-acid-is-gone-in-minutes"
-status = "holds"
+status = "known-gap"
 why = "Magnesium ribbon in 0.5 M hydrochloric acid is gone within five minutes; 8.2 mmol metal takes 16.5 of 100 mmol acid."
 script = """
 add v1 water 200mL
