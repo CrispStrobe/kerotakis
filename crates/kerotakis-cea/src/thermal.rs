@@ -907,6 +907,11 @@ fn charge(vessel: &Vessel) -> Option<Charge> {
     if has_liquid_water {
         return None;
     }
+    // Salts melting into one another stand below their own melting points,
+    // where the records for the pure liquids do not reach.
+    if kerotakis_core::melts::holds_a_mixed_melt(vessel) {
+        return None;
+    }
     // A metal and sulfur heated together, or the sulfide they made, are
     // `kerotakis_core::sulfide_synthesis`'s (D6, 2026-12-01 sweep): left to
     // this route the pair burnt to Fe3O4 and SO2 in room air and never met.

@@ -1816,6 +1816,11 @@ pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
         if !seen.insert(portion.species.clone()) {
             continue;
         }
+        // A salt with a measured curve is booked by its ions, and the engine
+        // that takes it apart asks that curve itself.
+        if crate::solubility::row_for(&portion.species.0).is_some() {
+            continue;
+        }
         let Some(limit) = data.aqueous_solubility_at(vessel.temperature.0) else {
             continue;
         };
@@ -2221,11 +2226,206 @@ pub fn vessel_transitions(
     vessel: &Vessel,
 ) -> (crate::states::Transitions, crate::states::BoilingRoute) {
     let (speciated, unspeciated) = dissolved_particles(vessel);
-    crate::states::transitions_with(
+    let (mut t, route) = crate::states::transitions_with(
         solvent_activity_of(vessel, speciated, unspeciated),
         speciated + unspeciated,
         vessel.pressure.0 / 1000.0,
-    )
+    );
+    BoilingCurve::of(vessel, &t).apply(&mut t);
+    (t, route)
+}
+
+/// Where the bench hands the boiling point over from the solvent-activity
+/// model to boiling points measured on the dissolved ions.
+///
+/// Raoult's law is kept while the solution is dilute, an ion-interaction
+/// answer while its ionic strength is one its fit was made for. Between the
+/// two ends the answer moves over smoothly, so that boiling a solution down
+/// crosses no step.
+const MEASURED_BOILING_FROM: (f64, f64) = (0.5, 1.0);
+const MEASURED_BOILING_FROM_PITZER: (f64, f64) = (6.0, 9.0);
+
+/// How the boiling point of this vessel's water depends on how much of the
+/// water is left.
+struct BoilingCurve {
+    solvent: crate::states::SolventActivity,
+    /// Dissolved particles, mol.
+    particles: f64,
+    solutes: Option<crate::electrolyte::Solutes>,
+    pressure_shift: f64,
+    water: f64,
+}
+
+/// One reading of a [`BoilingCurve`].
+#[derive(Clone, Copy)]
+struct Boil {
+    k: f64,
+    elevation: f64,
+    /// Read from boiling points measured at this concentration.
+    measured: bool,
+    /// Inside the range of whichever model answered.
+    within: bool,
+}
+
+impl BoilingCurve {
+    fn of(vessel: &Vessel, t: &crate::states::Transitions) -> Self {
+        let water: f64 = vessel
+            .contents
+            .iter()
+            .filter(|p| p.species.0 == SOLVENT && p.phase == Phase::Liquid)
+            .map(|p| p.moles.0)
+            .sum();
+        Self {
+            solvent: t.solvent,
+            particles: t.solute_molality * water * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL,
+            solutes: crate::electrolyte::Solutes::of(vessel),
+            pressure_shift: t.pressure_shift_k,
+            water,
+        }
+    }
+
+    fn pure(&self) -> bool {
+        self.particles <= 0.0 && self.solutes.is_none()
+    }
+
+    /// The boiling point with `water` moles left.
+    fn at(&self, water: f64) -> Boil {
+        let kg = water.max(1e-12) * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
+        let molality = self.particles / kg;
+        // Past its range the activity model is held at the range's edge:
+        // a real solution goes on boiling there, only a little hotter.
+        let modelled = crate::states::boiling_point_from_activity(
+            self.solvent
+                .water_activity(molality.min(self.solvent.ceiling_molality)),
+        ) - crate::states::WATER_BOILING_K;
+        let modelled_within = self.solvent.covers(molality);
+        let measured = self.solutes.as_ref().and_then(|solutes| {
+            let ((from, to), strength) = match self.solvent.route() {
+                crate::states::ActivityRoute::IonInteraction => {
+                    (MEASURED_BOILING_FROM_PITZER, solutes.ionic_strength(water))
+                }
+                crate::states::ActivityRoute::IdealSolution => {
+                    (MEASURED_BOILING_FROM, solutes.equivalents_per_kg(water))
+                }
+            };
+            let share = ((strength - from) / (to - from)).clamp(0.0, 1.0);
+            (share > 0.0).then_some(())?;
+            let reading = solutes.boiling_activity(water)?;
+            let rise = crate::states::boiling_point_from_activity(reading.ln_water_activity.exp())
+                - crate::states::WATER_BOILING_K;
+            Some((share, rise, reading.measured))
+        });
+        let (elevation, measured, within) = match measured {
+            Some((share, rise, inside)) => (
+                modelled + share * (rise - modelled),
+                share >= 1.0 && inside,
+                if share >= 1.0 {
+                    inside
+                } else {
+                    modelled_within
+                },
+            ),
+            None => (modelled, false, modelled_within),
+        };
+        Boil {
+            k: crate::states::WATER_BOILING_K + elevation + self.pressure_shift,
+            elevation,
+            measured,
+            within,
+        }
+    }
+
+    /// Put the reading at the vessel's own concentration into `t`.
+    fn apply(&self, t: &mut crate::states::Transitions) {
+        if self.pure() || !(self.water > 0.0) {
+            return;
+        }
+        let now = self.at(self.water);
+        t.boiling_k = now.k;
+        t.boiling_measured = now.measured;
+    }
+
+    /// Why the boiling point with `water` moles left is not a measured one.
+    fn out_of_range_reason(&self, water: f64) -> Phrase {
+        let kg = water * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
+        match self
+            .solutes
+            .as_ref()
+            .filter(|solutes| solutes.boiling_activity(water).is_some())
+        {
+            Some(solutes) => Phrase::new(
+                "not-modeled.boiling-beyond-measurements",
+                "how high the boiling point of this solution goes. It holds {strength} mol of dissolved charge per kilogram of water, more than the measured boiling points reach, so the bench keeps the last value it can stand for and the real liquid may boil hotter",
+                vec![(
+                    "strength".to_string(),
+                    Slot::number(format!("{:.0}", solutes.equivalents_per_kg(water))),
+                )],
+            ),
+            None => self.solvent.out_of_range_reason(self.particles / kg),
+        }
+    }
+
+    /// Heat the solution still holds against infinite dilution, J, with
+    /// `water` moles left.
+    fn held_j(&self, water: f64) -> f64 {
+        self.solutes
+            .as_ref()
+            .map_or(0.0, |solutes| solutes.relative_enthalpy_j(water))
+    }
+
+    /// How much of the water boils away for the energy above the boiling
+    /// point to be spent, and the reading of what is left. The rest is
+    /// stronger and boils hotter, and drawing water out of a strong solution
+    /// costs its heat of dilution again, so the three are found together.
+    fn boil_off(&self, vessel: &Vessel, now: f64) -> f64 {
+        if self.pure() {
+            let k = self.at(self.water).k;
+            return (vessel.energy_between(k, now) / water_vaporisation_j(k, false))
+                .min(self.water);
+        }
+        let start = self.held_j(self.water);
+        let spare = |gone: f64| {
+            let left = self.water - gone;
+            let k = self.at(left).k;
+            vessel.energy_between(k, now)
+                - gone * water_vaporisation_j(k, false)
+                - (self.held_j(left) - start)
+        };
+        if spare(0.0) <= 0.0 {
+            return 0.0;
+        }
+        let (mut low, mut high) = (0.0, self.water);
+        if spare(self.water * (1.0 - 1e-9)) >= 0.0 {
+            return self.water;
+        }
+        for _ in 0..60 {
+            let mid = 0.5 * (low + high);
+            if spare(mid) > 0.0 {
+                low = mid;
+            } else {
+                high = mid;
+            }
+        }
+        0.5 * (low + high)
+    }
+}
+
+/// Heat to vaporise a mole of water at `t_k`, J: the value at the normal
+/// boiling point carried along the two phases' own heat capacities, so that
+/// boiling a flask and condensing it again returns every joule. Gas in a
+/// rigid flask is warmed at constant volume, as the vessel's ledger does.
+fn water_vaporisation_j(t_k: f64, rigid: bool) -> f64 {
+    let reference = crate::states::WATER_BOILING_K;
+    let Some(water) = species::lookup(&SpeciesId::new(SOLVENT)) else {
+        return crate::states::WATER_H_VAP;
+    };
+    let warmed = |phase| crate::states::enthalpy_between(water, phase, reference, t_k);
+    let expansion = if rigid {
+        crate::constants::GAS_CONSTANT * (t_k - reference)
+    } else {
+        0.0
+    };
+    (crate::states::WATER_H_VAP + warmed(Phase::Gas) - expansion - warmed(Phase::Liquid)).max(1.0)
 }
 
 /// The solvent's activity as the speciation that answered reports it.
@@ -2393,10 +2593,11 @@ fn water_saturation_kpa(t_k: f64) -> Option<f64> {
 ///
 /// The steam cannot leave, so heat above the resting temperature makes just
 /// enough of it that its own pressure is the saturation pressure there:
-/// `(n + q(T)/ΔHvap)·R·T/V = p_sat(T)`. Trapped air adds to the gauge and
+/// `(n + q(T)/ΔHvap(T))·R·T/V = p_sat(T)`. Trapped air adds to the gauge and
 /// changes nothing here. `now` comes back when the steam already holds the
 /// water. `None` when the vessel is not rigid and closed, is not above water's
 /// one-atmosphere boiling point, or would settle above the saturation fits.
+/// The same balance on the way down is [`condense`].
 fn closed_boil_k(
     vessel: &Vessel,
     solvent: &SpeciesId,
@@ -2408,18 +2609,14 @@ fn closed_boil_k(
         return None;
     };
     let normal = crate::states::WATER_BOILING_K + elevation_k;
+    let steam = steam_moles(vessel, solvent);
     if !(volume.0 > 0.0 && now > normal) {
         return None;
     }
-    let steam: f64 = vessel
-        .contents
-        .iter()
-        .filter(|p| p.species == *solvent && p.phase == Phase::Gas)
-        .map(|p| p.moles.0)
-        .sum();
     // kPa of steam beyond what holds the water, falling with temperature.
     let excess = |t: f64| {
-        let made = (vessel.energy_between(t, now) / crate::states::WATER_H_VAP).min(liquid_moles);
+        let made =
+            (vessel.energy_between(t, now) / water_vaporisation_j(t, true)).min(liquid_moles);
         let pressure = (steam + made) * crate::constants::GAS_CONSTANT * t / volume.0;
         water_saturation_kpa(t - elevation_k).map(|held| pressure - held)
     };
@@ -2452,6 +2649,119 @@ fn closed_boil_k(
         }
     }
     Some(0.5 * (low + high))
+}
+
+fn steam_moles(vessel: &Vessel, solvent: &SpeciesId) -> f64 {
+    vessel
+        .contents
+        .iter()
+        .filter(|p| p.species == *solvent && p.phase == Phase::Gas)
+        .map(|p| p.moles.0)
+        .sum()
+}
+
+/// Steam a closed vessel's water takes back at `t_k`, mol, or `None` when
+/// there is none to take or the vessel keeps no headspace.
+///
+/// In a flask of fixed volume the water vapour may stand at its saturation
+/// pressure; under a piston it may hold that share of the total pressure,
+/// which is no limit at all above the boiling point.
+fn condensing_moles(
+    vessel: &Vessel,
+    solvent: &SpeciesId,
+    t_k: f64,
+    elevation_k: f64,
+) -> Option<f64> {
+    let steam = steam_moles(vessel, solvent);
+    if !(steam > 0.0) {
+        return None;
+    }
+    let held = water_saturation_kpa((t_k - elevation_k).max(crate::states::WATER_FREEZING_K))?;
+    let allowed = match vessel.headspace {
+        crate::vessel::Headspace::Sealed { volume } if volume.0 > 0.0 => {
+            held * volume.0 / (crate::constants::GAS_CONSTANT * t_k)
+        }
+        crate::vessel::Headspace::PressureControlled { pressure, .. } => {
+            let total = pressure.0 / 1000.0;
+            if held >= total {
+                return None;
+            }
+            (vessel.gas_moles().0 - steam).max(0.0) * held / (total - held)
+        }
+        _ => return None,
+    };
+    (steam > allowed).then_some(steam - allowed)
+}
+
+/// Steam under a lid that its water no longer holds up turns back to liquid.
+///
+/// The heat of vaporisation it returns warms the vessel, so the amount and
+/// the temperature are one balance: `q(T) = n(T)·ΔHvap(T)`, with `n(T)` the
+/// steam above saturation at `T`. A vessel held by a bath stays where the bath
+/// is and gives that heat away.
+fn condense(vessel: &mut Vessel) -> Option<Event> {
+    let solvent = SpeciesId::new(SOLVENT);
+    let now = vessel.temperature.0;
+    if !(steam_moles(vessel, &solvent) > 0.0) {
+        return None;
+    }
+    let wet = vessel
+        .contents
+        .iter()
+        .any(|p| p.species == solvent && p.phase == Phase::Liquid);
+    let elevation = if wet {
+        vessel_transitions(vessel).0.boiling_elevation()
+    } else {
+        0.0
+    };
+    let rigid = matches!(vessel.headspace, crate::vessel::Headspace::Sealed { .. });
+    let amount = |t: f64| condensing_moles(vessel, &solvent, t, elevation).unwrap_or(0.0);
+    let settled = if matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic) {
+        // Heat the condensing steam gives beyond what warming to `t` takes.
+        let spare =
+            |t: f64| amount(t) * water_vaporisation_j(t, rigid) - vessel.energy_between(now, t);
+        if spare(now) <= 0.0 {
+            return None;
+        }
+        let (mut low, mut step) = (now, 1.0);
+        let mut high = loop {
+            let trial = low + step;
+            if spare(trial) <= 0.0 {
+                break trial;
+            }
+            (low, step) = (trial, step * 2.0);
+        };
+        for _ in 0..60 {
+            let mid = 0.5 * (low + high);
+            if spare(mid) > 0.0 {
+                low = mid;
+            } else {
+                high = mid;
+            }
+        }
+        0.5 * (low + high)
+    } else {
+        now
+    };
+    let condensed = amount(settled);
+    if condensed <= crate::OBSERVABLE_MOLES {
+        return None;
+    }
+    vessel.withdraw_phase(&solvent, Moles(condensed), Phase::Gas);
+    vessel.deposit(solvent.clone(), Moles(condensed), Phase::Liquid);
+    vessel.temperature = Kelvin(settled);
+    vessel.refresh_pressure();
+    // The water grew, so whatever was solved for described less of it.
+    vessel.solution = None;
+    Some(Event::state_changed(
+        vessel.id,
+        solvent,
+        Phase::Gas,
+        Phase::Liquid,
+        Kelvin(settled),
+        0.0,
+        Moles(condensed),
+    ))
 }
 
 fn condensed_inventory(vessel: &Vessel) -> impl Iterator<Item = &crate::vessel::Portion> {
@@ -2516,6 +2826,9 @@ impl Equilibrator for StateEquilibrator {
         }
         let mut events = Vec::new();
         let solvent = SpeciesId::new(SOLVENT);
+        if let Some(condensed) = condense(vessel) {
+            events.push(condensed);
+        }
 
         // Particle count, not solute identity: colligative properties do
         // not care what is dissolved. Taken from the solved speciation
@@ -2533,8 +2846,10 @@ impl Equilibrator for StateEquilibrator {
         // beaker reports exactly one atmosphere, takes the curated normal
         // boiling point, and is bit-for-bit what it was before this line.
         let pressure_kpa = vessel.pressure.0 / 1000.0;
-        let (t, boiling_route) =
+        let (mut t, boiling_route) =
             crate::states::transitions_with(activity, solute_molality, pressure_kpa);
+        let curve = BoilingCurve::of(vessel, &t);
+        curve.apply(&mut t);
         let now = vessel.temperature.0;
 
         let liquid_water = vessel
@@ -2611,8 +2926,11 @@ impl Equilibrator for StateEquilibrator {
             None
         };
         let boils = liquid_water && closed_boil.map_or(now >= t.boiling_k, |settled| settled < now);
-        let would_change_state = liquid_water && (now < t.freezing_k || boils);
-        if would_change_state && !t.within_model_range() {
+        // Boiling is not refused past the range. Liquid water above its
+        // boiling point is energy delivered and never spent, so it boils at
+        // the last temperature the model stands for, and the boundary is
+        // named beside it.
+        if liquid_water && now < t.freezing_k && !t.within_model_range() {
             events.push(Event::not_modeled(
                 vessel.id,
                 crate::ops::NotModelledCause::ModelBoundary,
@@ -2937,7 +3255,14 @@ impl Equilibrator for StateEquilibrator {
             // Open or held at one pressure, water boils at that pressure's
             // boiling point. Shut in a fixed space, it boils until its own
             // steam holds it, at the temperature `closed_boil_k` solves for.
-            let boiling_k = closed_boil.unwrap_or(t.boiling_k);
+            let open_boiling = if closed_boil.is_none() {
+                curve.boil_off(vessel, now)
+            } else {
+                0.0
+            };
+            let rest = curve.at((liquid_moles - open_boiling).max(liquid_moles * 1e-9));
+            let boiling_k = closed_boil.unwrap_or(rest.k);
+            let latent_per_mole = water_vaporisation_j(boiling_k, closed_boil.is_some());
             // KID-6: the plateau at the top of the heating curve.
             //
             // Freezing and melting above have paid latent heat since they
@@ -2956,11 +3281,22 @@ impl Equilibrator for StateEquilibrator {
             // temperature holds at the boiling point until it has bought all
             // of it.
             let available_j = vessel.energy_between(boiling_k, now);
-            let boiling = (available_j / crate::states::WATER_H_VAP).min(liquid_moles);
-            let latent_total = liquid_moles * crate::states::WATER_H_VAP;
+            let boiling = if closed_boil.is_some() {
+                (available_j / latent_per_mole).min(liquid_moles)
+            } else {
+                open_boiling
+            };
+            let latent_total = liquid_moles * latent_per_mole;
+            let boiled_dry = boiling >= liquid_moles;
 
             if boiling <= crate::OBSERVABLE_MOLES {
                 return Ok(events);
+            }
+            if !boiled_dry {
+                // What concentrating the solution cost was part of the
+                // balance above, so the ledger moves with it.
+                vessel.excess_enthalpy_j +=
+                    curve.held_j(liquid_moles - boiling) - curve.held_j(liquid_moles);
             }
             for p in vessel.contents.iter_mut() {
                 if p.species == solvent && p.phase == Phase::Liquid {
@@ -2995,7 +3331,7 @@ impl Equilibrator for StateEquilibrator {
             // to the pre-transition figure: that under-reports the final
             // temperature, and never the plateau itself, which is the
             // observation the curve is for.
-            let settled = if available_j < latent_total {
+            let settled = if !boiled_dry {
                 Kelvin(boiling_k)
             } else {
                 Kelvin(settle_from(
@@ -3037,9 +3373,20 @@ impl Equilibrator for StateEquilibrator {
                 Phase::Liquid,
                 Phase::Gas,
                 Kelvin(boiling_k),
-                t.boiling_elevation(),
+                if closed_boil.is_some() {
+                    t.boiling_elevation()
+                } else {
+                    rest.elevation
+                },
                 Moles(boiling),
             ));
+            if !rest.within {
+                events.push(Event::not_modeled(
+                    vessel.id,
+                    crate::ops::NotModelledCause::ModelBoundary,
+                    curve.out_of_range_reason((liquid_moles - boiling).max(liquid_moles * 1e-9)),
+                ));
+            }
             // The solvent mass changed, so every molality and activity the
             // aqueous engine solved for describes water that has left.
             if let Some(solution) = &vessel.solution {
@@ -3537,7 +3884,7 @@ pub fn equilibrate_phase_coupled(
                     ..
                 } | Event::StateChanged {
                     species,
-                    from: Phase::Solid,
+                    from: Phase::Solid | Phase::Gas,
                     to: Phase::Liquid,
                     ..
                 } if species.0 == SOLVENT
@@ -4394,6 +4741,10 @@ impl Equilibrator for HonestyEquilibrator {
                 if crate::starch_iodine::covers_solid(vessel, &p.species) {
                     continue;
                 }
+                // Salts melting into one another are `melts`'.
+                if crate::melts::melts_with_others(vessel, &p.species.0) {
+                    continue;
+                }
                 // Lumps wait for time to pass (`mineral_rate`).
                 if crate::mineral_rate::held_moles(vessel, &p.species.0) >= p.moles.0 {
                     continue;
@@ -4567,6 +4918,10 @@ impl Equilibrator for HonestyEquilibrator {
                     continue;
                 }
                 if crate::starch_iodine::covers_solid(vessel, &p.species) {
+                    continue;
+                }
+                // Salts melting into one another are `melts`'.
+                if crate::melts::melts_with_others(vessel, &p.species.0) {
                     continue;
                 }
                 // Lumps wait for time to pass (`mineral_rate`).

@@ -505,9 +505,12 @@ fn the_boiling_plateau_holds_while_the_water_leaves() {
         water_in("v3"),
         water_in("v2")
     );
-    // And a dissolved solute raises the plateau by the colligative amount.
+    // And a dissolved solute raises the plateau. The 29 kJ left past the boil
+    // take 13 g of the water, and what remains holds 23 g of salt to 100 g:
+    // measured brines of that strength boil 4.2 to 4.4 K above water. (An
+    // ideal solution would stop at 4.0, where the upper bound used to stand.)
     assert!(
-        reading("v4") > 103.0 && reading("v4") < 104.0,
+        reading("v4") > 104.0 && reading("v4") < 104.6,
         "salt water must boil above 100 °C: {}",
         reading("v4")
     );
@@ -1375,13 +1378,17 @@ fn newly_guided_kids_rows_keep_their_evidence() {
         // below, which asserts PV = nRT at both of them. A snapshot that
         // agrees with a wrong number is not evidence; a snapshot beside an
         // invariant is a record of which answer the invariant accepted.
+        // 284.01 kPa and 1479.06 mL, from 284.46 and 1481.05: sodium acetate
+        // at this strength still holds back 1.55 kJ/mol against endless
+        // dilution (NBS Circular 500, p. 470), 65 J that the bottle does not
+        // get, and it ends 0.2 K colder.
         (
             "balloon-pressure.lab",
             // Current canonical inventory: independent reference-enthalpy,
             // numerical Cp, material/charge and zero-time controls accept this
             // model snapshot (audit: lesson-current-model-adjudication-20261025).
             // This does not certify a physical balloon/controller work path.
-            &["284.46 kPa", "1481.05 mL", "100.00 kPa"],
+            &["284.01 kPa", "1479.06 mL", "100.00 kPa"],
         ),
         (
             "grinding-rate-boundary.lab",
@@ -1417,7 +1424,12 @@ fn newly_guided_kids_rows_keep_their_evidence() {
         // and area agree to well under the digit shown. Only the beaker
         // whose leg crosses 273.15 K sees the held endpoint, and only it
         // moved.
-        ("salt-or-sugar-ice.lab", &["-3.15 °C", "1.57 °C"]),
+        //
+        // -2.01 rather than -3.15: 20 g of salt in 100 mL is 3.4 mol/kg, and
+        // dissolving it to that costs 2.4 kJ/mol, not the 3.9 of a dilute
+        // solution. (Both figures are for 25 C; near 0 C it costs more, which
+        // this bench does not know.)
+        ("salt-or-sugar-ice.lab", &["-2.01 °C", "1.57 °C"]),
         ("flame-colour-series.lab", &["bright yellow", "blue-green"]),
         (
             "metal-acid-race.lab",

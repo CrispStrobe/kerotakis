@@ -1631,6 +1631,11 @@ pub struct Vessel {
     /// so neither answer stands at the limit; cleared before it returns.
     #[serde(skip)]
     pub hydrates_withheld: bool,
+    /// Solve-local: how far from the measured solubility a salt's crystals
+    /// have to stop for the settled solution to end up on it. Set and cleared
+    /// by the aqueous solver.
+    #[serde(skip)]
+    pub crystal_limits: crate::solubility::Limits,
     /// Step-local: this solve belongs to an operation with NO elapsed time
     /// (including additions, separation and native mixing). An open boundary then releases only gas
     /// whose partial pressure exceeds the vessel's total pressure — the
@@ -1969,6 +1974,7 @@ impl Vessel {
             aqueous_heat: AqueousHeatOwnership::WholeStep,
             heat_input: None,
             hydrates_withheld: false,
+            crystal_limits: Default::default(),
             zero_time_dose: false,
             metal_reach: Vec::new(),
             co2_film_boundary: false,
@@ -2526,11 +2532,24 @@ impl Vessel {
         )
     }
 
-    /// Approximate liquid volume, additive-volume assumption (surfaced as an
-    /// approximation by the renderer). Solids, gases and dissolved species
-    /// excluded — the solution's volume is carried by its liquid phase, and
-    /// the volume contribution of solutes is not modelled at this stage.
+    /// The room the liquids take at the vessel's own temperature, with the
+    /// shrinkage of those that dissolve in one another
+    /// ([`crate::volumetrics`]). Solids, gases and dissolved species are
+    /// excluded: the solution's volume is carried by its liquid phase.
     pub fn liquid_volume(&self) -> Liters {
+        crate::volumetrics::liquid_volume(
+            self.contents
+                .iter()
+                .filter(|p| p.phase == Phase::Liquid)
+                .filter_map(|p| species::lookup(&p.species).map(|d| (d, p.moles.0))),
+            self.temperature.0,
+        )
+    }
+
+    /// The same liquids at 25 °C and side by side. This adds up exactly when
+    /// portions move from cell to cell, which a real volume does not, so it
+    /// is what the plug-flow transport counts in.
+    pub fn additive_liquid_volume(&self) -> Liters {
         Liters(
             self.contents
                 .iter()

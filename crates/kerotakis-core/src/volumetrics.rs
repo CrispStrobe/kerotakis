@@ -1,0 +1,576 @@
+//! How much room the liquids in a vessel take, and the heat they give off or
+//! take up when they mix.
+//!
+//! Two measured things decide a volume. Each liquid swells with temperature
+//! along its own curve, and two liquids that dissolve in one another settle
+//! into less (rarely more) room than they had apart. Both come from
+//! `data/solutions/liquid-mixtures-v1.toml`. The heat of mixing is read there
+//! as well, pair by pair.
+//!
+//! Three or more liquids are put together from their pairs by Kohler's rule:
+//! every pair contributes what it would at its own proportions, scaled by the
+//! square of its share of the whole. That is exact for a pair, does not care
+//! in which order the liquids were poured, and changes nothing when a third
+//! liquid is only a trace. A pair nobody measured is counted as ideal, no
+//! shrinkage and no heat.
+
+use std::sync::OnceLock;
+
+use serde::Deserialize;
+
+use crate::species::SpeciesData;
+use crate::units::{Grams, Liters, Moles};
+
+/// The bench's room temperature, at which an amount given in millilitres
+/// without a temperature is measured.
+const ROOM_K: f64 = 298.15;
+const ZERO_CELSIUS_K: f64 = 273.15;
+
+/// Mixing heats are read at this temperature whatever the vessel's own is.
+/// That keeps the excess enthalpy a function of the contents alone, so heat
+/// cannot be won by pouring in a different order.
+const MIXING_HEAT_CELSIUS: f64 = 25.0;
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DataFile {
+    schema: u32,
+    source: Vec<Source>,
+    liquid: Vec<LiquidRow>,
+    mixture: Vec<MixtureRow>,
+    mixing_heat: Vec<HeatRow>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Source {
+    pub id: String,
+    pub citation: String,
+    pub url: String,
+    pub licence: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LiquidRow {
+    species: String,
+    registry_celsius: f64,
+    range_celsius: [f64; 2],
+    #[serde(default)]
+    table: Vec<[f64; 2]>,
+    #[serde(default)]
+    density: Option<[f64; 4]>,
+    #[serde(default)]
+    volume: Option<[f64; 3]>,
+    source: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MixtureRow {
+    species: String,
+    with: String,
+    percent: Vec<f64>,
+    density: Vec<DensityRow>,
+    source: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DensityRow {
+    celsius: f64,
+    g_per_ml: Vec<f64>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HeatRow {
+    species: String,
+    with: String,
+    evolved: Vec<EvolvedRow>,
+    source: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EvolvedRow {
+    celsius: f64,
+    kj_per_mol: Vec<[f64; 2]>,
+}
+
+/// Straight lines between the points, held at the ends.
+fn interpolate(points: &[(f64, f64)], x: f64) -> f64 {
+    let after = points.partition_point(|(at, _)| *at <= x);
+    if after == 0 {
+        return points.first().map_or(0.0, |p| p.1);
+    }
+    if after == points.len() {
+        return points[after - 1].1;
+    }
+    let (x0, y0) = points[after - 1];
+    let (x1, y1) = points[after];
+    y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+}
+
+enum Curve {
+    /// `(Celsius, mL/g)`.
+    Table(Vec<(f64, f64)>),
+    /// Density polynomial in Celsius.
+    Density([f64; 4]),
+    /// Volume polynomial in Celsius, 1 at 0 °C.
+    Volume([f64; 3]),
+}
+
+struct Liquid {
+    species: String,
+    curve: Curve,
+    range: [f64; 2],
+    /// The curve's volume at the temperature the registry density belongs to.
+    at_registry: f64,
+}
+
+impl Liquid {
+    fn raw(&self, celsius: f64) -> f64 {
+        let t = celsius;
+        match &self.curve {
+            Curve::Table(points) => interpolate(points, t),
+            Curve::Density([a, b, c, d]) => 1.0 / (a + t * (b + t * (c + t * d))),
+            Curve::Volume([a, b, c]) => 1.0 + t * (a + t * (b + t * c)),
+        }
+    }
+
+    /// Volume against the registry's own. Past the measured range the liquid
+    /// goes on swelling at the rate it had at the end of it.
+    fn relative_volume(&self, celsius: f64) -> f64 {
+        const STEP: f64 = 0.5;
+        let [low, high] = self.range;
+        let inside = celsius.clamp(low, high);
+        let mut volume = self.raw(inside);
+        if celsius > high {
+            volume += (self.raw(high) - self.raw(high - STEP)) / STEP * (celsius - high);
+        }
+        volume / self.at_registry
+    }
+}
+
+struct Mixture {
+    species: String,
+    with: String,
+    /// `(Celsius, [(mass fraction of species, excess volume mL/g)])`.
+    rows: Vec<(f64, Vec<(f64, f64)>)>,
+}
+
+impl Mixture {
+    fn excess_ml_per_g(&self, fraction: f64, celsius: f64) -> f64 {
+        between_rows(&self.rows, celsius, |points| interpolate(points, fraction))
+    }
+}
+
+struct MixingHeat {
+    species: String,
+    with: String,
+    /// A computed curve in place of measured rows, J/mol of mixture.
+    computed: Option<fn(f64) -> f64>,
+    /// `(Celsius, [(mole fraction, heat evolved / x(1−x), J/mol)])`. Divided
+    /// like this every measured pair is nearly a straight line.
+    rows: Vec<(f64, Vec<(f64, f64)>)>,
+}
+
+/// Read two neighbouring temperatures and go between them; held outside.
+fn between_rows<T>(rows: &[(f64, T)], celsius: f64, read: impl Fn(&T) -> f64) -> f64 {
+    let readings: Vec<(f64, f64)> = rows.iter().map(|(t, row)| (*t, read(row))).collect();
+    interpolate(&readings, celsius)
+}
+
+struct Tables {
+    sources: Vec<Source>,
+    liquids: Vec<Liquid>,
+    mixtures: Vec<Mixture>,
+    heats: Vec<MixingHeat>,
+}
+
+fn tables() -> &'static Tables {
+    static TABLES: OnceLock<Tables> = OnceLock::new();
+    TABLES.get_or_init(|| {
+        let file: DataFile = toml::from_str(include_str!(
+            "../../../data/solutions/liquid-mixtures-v1.toml"
+        ))
+        .expect("the liquid mixtures table parses");
+        assert_eq!(file.schema, 1, "liquid mixtures schema");
+        let known = |id: &str| {
+            assert!(
+                file.source.iter().any(|source| source.id == id),
+                "unknown source {id}"
+            );
+        };
+        let liquids = file
+            .liquid
+            .iter()
+            .map(|row| {
+                known(&row.source);
+                let curve = match (row.density, row.volume) {
+                    (Some(density), None) if row.table.is_empty() => Curve::Density(density),
+                    (None, Some(volume)) if row.table.is_empty() => Curve::Volume(volume),
+                    (None, None) if !row.table.is_empty() => {
+                        Curve::Table(row.table.iter().map(|[t, d]| (*t, 1.0 / d)).collect())
+                    }
+                    _ => panic!("{}: one curve, no more and no less", row.species),
+                };
+                let mut liquid = Liquid {
+                    species: row.species.clone(),
+                    curve,
+                    range: row.range_celsius,
+                    at_registry: 1.0,
+                };
+                liquid.at_registry = liquid.raw(row.registry_celsius);
+                liquid
+            })
+            .collect();
+        let mixtures = file
+            .mixture
+            .iter()
+            .map(|row| {
+                known(&row.source);
+                let rows = row
+                    .density
+                    .iter()
+                    .map(|at| {
+                        assert_eq!(at.g_per_ml.len(), row.percent.len(), "{}", row.species);
+                        let (none, all) = (at.g_per_ml[0], at.g_per_ml[at.g_per_ml.len() - 1]);
+                        let points = row
+                            .percent
+                            .iter()
+                            .zip(&at.g_per_ml)
+                            .map(|(percent, density)| {
+                                let w = percent / 100.0;
+                                (w, 1.0 / density - w / all - (1.0 - w) / none)
+                            })
+                            .collect();
+                        (at.celsius, points)
+                    })
+                    .collect();
+                Mixture {
+                    species: row.species.clone(),
+                    with: row.with.clone(),
+                    rows,
+                }
+            })
+            .collect();
+        let heats = file
+            .mixing_heat
+            .iter()
+            .map(|row| {
+                known(&row.source);
+                let rows = row
+                    .evolved
+                    .iter()
+                    .map(|at| {
+                        let points = at
+                            .kj_per_mol
+                            .iter()
+                            .map(|[x, kj]| (*x, 1000.0 * kj / (x * (1.0 - x))))
+                            .collect();
+                        (at.celsius, points)
+                    })
+                    .collect();
+                MixingHeat {
+                    species: row.species.clone(),
+                    with: row.with.clone(),
+                    computed: None,
+                    rows,
+                }
+            })
+            .chain(std::iter::once(MixingHeat {
+                species: "propanone".into(),
+                with: "water".into(),
+                computed: Some(crate::hmix::acetone_water_j_per_mol),
+                rows: Vec::new(),
+            }))
+            .collect();
+        Tables {
+            sources: file.source,
+            liquids,
+            mixtures,
+            heats,
+        }
+    })
+}
+
+/// The works the numbers were read from.
+pub fn sources() -> &'static [Source] {
+    &tables().sources
+}
+
+/// A liquid's volume at a temperature against the one its registry density
+/// gives; 1 where nobody measured the expansion.
+pub fn relative_volume(species: &str, t_kelvin: f64) -> f64 {
+    tables()
+        .liquids
+        .iter()
+        .find(|liquid| liquid.species == species)
+        .map_or(1.0, |liquid| {
+            liquid.relative_volume(t_kelvin - ZERO_CELSIUS_K)
+        })
+}
+
+/// The same, against room temperature: what a millilitre measured at
+/// `t_kelvin` holds less of than one measured cold.
+pub fn swelling(species: &str, t_kelvin: f64) -> f64 {
+    relative_volume(species, t_kelvin) / relative_volume(species, ROOM_K)
+}
+
+/// Volume of a pure liquid at room temperature.
+pub fn liters_at_room(data: &SpeciesData, moles: Moles) -> Liters {
+    // g / (g/mL) = mL
+    Liters(
+        data.grams_from_moles(moles).0 / data.density / 1000.0 * relative_volume(data.key, ROOM_K),
+    )
+}
+
+/// What a volume of the pure liquid holds, measured at room temperature.
+pub fn moles_at_room(data: &SpeciesData, volume: Liters) -> Moles {
+    data.moles_from_grams(Grams(
+        volume.0 * 1000.0 * data.density / relative_volume(data.key, ROOM_K),
+    ))
+}
+
+/// Volume of the liquids together, `(species, moles)`, at one temperature.
+pub fn liquid_volume<'a>(
+    liquids: impl Iterator<Item = (&'a SpeciesData, f64)>,
+    t_kelvin: f64,
+) -> Liters {
+    let mut liters = 0.0;
+    let mut grams: Vec<(&str, f64)> = Vec::new();
+    for (data, moles) in liquids {
+        let mass = moles * data.molar_mass;
+        liters += mass / data.density / 1000.0 * relative_volume(data.key, t_kelvin);
+        if mass > 0.0 {
+            match grams.iter_mut().find(|(key, _)| *key == data.key) {
+                Some(entry) => entry.1 += mass,
+                None => grams.push((data.key, mass)),
+            }
+        }
+    }
+    if grams.len() > 1 {
+        let celsius = t_kelvin - ZERO_CELSIUS_K;
+        let excess_ml = kohler(&grams, &tables().mixtures, |mixture: &Mixture, w| {
+            mixture.excess_ml_per_g(w, celsius)
+        });
+        liters += excess_ml / 1000.0;
+    }
+    Liters(liters)
+}
+
+/// A pair the tables hold, in the order they hold it.
+trait Pairing {
+    fn names(&self) -> (&str, &str);
+}
+
+impl Pairing for Mixture {
+    fn names(&self) -> (&str, &str) {
+        (&self.species, &self.with)
+    }
+}
+
+impl Pairing for MixingHeat {
+    fn names(&self) -> (&str, &str) {
+        (&self.species, &self.with)
+    }
+}
+
+/// Kohler's rule over the measured pairs among `amounts`.
+fn kohler<P: Pairing>(
+    amounts: &[(&str, f64)],
+    pairs: &[P],
+    excess: impl Fn(&P, f64) -> f64,
+) -> f64 {
+    let amount_of = |key: &str| {
+        amounts
+            .iter()
+            .find(|(name, _)| *name == key)
+            .map_or(0.0, |(_, amount)| *amount)
+    };
+    let present = |pair: &&P| {
+        let (a, b) = pair.names();
+        amount_of(a) > 0.0 && amount_of(b) > 0.0
+    };
+    // Only liquids that mix with something here share the volume; a layer of
+    // hexane on top is not part of the mixture below it.
+    let whole: f64 = amounts
+        .iter()
+        .filter(|(name, _)| {
+            pairs.iter().filter(present).any(|pair| {
+                let (a, b) = pair.names();
+                a == *name || b == *name
+            })
+        })
+        .map(|(_, amount)| *amount)
+        .sum();
+    if whole <= 0.0 {
+        return 0.0;
+    }
+    pairs
+        .iter()
+        .filter(present)
+        .map(|pair| {
+            let (a, b) = pair.names();
+            let (a, b) = (amount_of(a), amount_of(b));
+            (a + b) * (a + b) / whole * excess(pair, a / (a + b))
+        })
+        .sum()
+}
+
+/// Whether the heat two liquids give off on mixing is known.
+pub fn mixing_heat_known(a: &str, b: &str) -> bool {
+    tables().heats.iter().any(|pair| {
+        let (x, y) = pair.names();
+        (x == a && y == b) || (x == b && y == a)
+    })
+}
+
+/// Excess enthalpy of the measured pairs among `moles`, J. Negative where
+/// mixing gives off heat.
+pub fn mixing_enthalpy_j(moles: &[(&str, f64)]) -> f64 {
+    kohler(moles, &tables().heats, |pair: &MixingHeat, x| {
+        if let Some(curve) = pair.computed {
+            return curve(x);
+        }
+        -x * (1.0 - x)
+            * between_rows(&pair.rows, MIXING_HEAT_CELSIUS, |points| {
+                interpolate(points, x)
+            })
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::species::lookup_key;
+
+    fn volume_ml(liquids: &[(&str, f64)], celsius: f64) -> f64 {
+        liquid_volume(
+            liquids
+                .iter()
+                .map(|(key, grams)| lookup_key(key).map(|d| (d, grams / d.molar_mass)).unwrap()),
+            celsius + ZERO_CELSIUS_K,
+        )
+        .0 * 1000.0
+    }
+
+    fn density(liquids: &[(&str, f64)], celsius: f64) -> f64 {
+        liquids.iter().map(|(_, g)| g).sum::<f64>() / volume_ml(liquids, celsius)
+    }
+
+    #[test]
+    fn every_row_names_a_liquid_the_bench_stocks_and_every_source_is_open() {
+        let tables = tables();
+        for liquid in &tables.liquids {
+            assert!(lookup_key(&liquid.species).is_some(), "{}", liquid.species);
+        }
+        for (a, b) in tables
+            .mixtures
+            .iter()
+            .map(Pairing::names)
+            .chain(tables.heats.iter().map(Pairing::names))
+        {
+            assert!(
+                lookup_key(a).is_some() && lookup_key(b).is_some(),
+                "{a} {b}"
+            );
+        }
+        assert!(sources()
+            .iter()
+            .all(|s| s.licence.starts_with("public domain") && s.url.starts_with("https://")));
+    }
+
+    #[test]
+    fn a_millilitre_at_room_temperature_is_the_registry_millilitre_of_water() {
+        assert_eq!(relative_volume("water", ROOM_K), 1.0);
+        assert_eq!(swelling("H2O2", 350.0), 1.0, "nobody measured it: no claim");
+    }
+
+    /// Against Tanaka's equation, which is another determination altogether.
+    #[test]
+    fn water_follows_an_independent_equation() {
+        for celsius in [0.0, 4.0, 12.0, 25.0, 33.0, 40.0] {
+            let t = celsius + ZERO_CELSIUS_K;
+            let tanaka = crate::properties::water_density_g_ml(t).unwrap();
+            let ours = density(&[("water", 100.0)], celsius);
+            assert!((ours - tanaka).abs() < 1.2e-4, "{celsius}: {ours} {tanaka}");
+        }
+    }
+
+    /// The pure-liquid curves and the end columns of the mixture tables are
+    /// different measurements of the same thing.
+    #[test]
+    fn the_curves_agree_with_the_ends_of_the_mixture_tables() {
+        for (key, celsius, expected) in [
+            ("ethanol", 10.0, 0.79784),
+            ("ethanol", 40.0, 0.77203),
+            ("methanol", 15.0, 0.79577),
+            ("isopropanol", 0.0, 0.8016),
+            ("isopropanol", 30.0, 0.7770),
+            ("propanone", 15.0, 0.7955),
+        ] {
+            let ours = density(&[(key, 100.0)], celsius);
+            assert!(
+                (ours - expected).abs() < 1.5e-3,
+                "{key} at {celsius}: {ours} against {expected}"
+            );
+        }
+    }
+
+    #[test]
+    fn mixtures_shrink_as_measured() {
+        for (key, share, celsius, expected) in [
+            ("ethanol", 50.0, 25.0, 0.90985),
+            ("ethanol", 16.0, 25.0, 0.97199),
+            ("methanol", 40.0, 15.0, 0.93720),
+            ("isopropanol", 60.0, 20.0, 0.8825),
+            ("propanone", 50.0, 25.0, 0.9152),
+        ] {
+            let ours = density(&[(key, share), ("water", 100.0 - share)], celsius);
+            assert!(
+                (ours - expected).abs() < 1.5e-3,
+                "{share} % {key}: {ours} against {expected}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_trace_of_a_third_liquid_changes_a_trace() {
+        let two = volume_ml(&[("ethanol", 40.0), ("water", 60.0)], 25.0);
+        let three = volume_ml(
+            &[("ethanol", 40.0), ("water", 60.0), ("methanol", 0.001)],
+            25.0,
+        );
+        assert!((three - two - 0.001 / 0.787).abs() < 1e-3);
+        let two = mixing_enthalpy_j(&[("ethanol", 1.0), ("water", 4.0)]);
+        let three = mixing_enthalpy_j(&[("ethanol", 1.0), ("water", 4.0), ("methanol", 1e-6)]);
+        assert!((three - two).abs() < 0.1, "{two} {three}");
+    }
+
+    #[test]
+    fn a_hexane_layer_takes_no_part() {
+        let apart = volume_ml(&[("hexane", 50.0)], 25.0)
+            + volume_ml(&[("ethanol", 40.0), ("water", 60.0)], 25.0);
+        let together = volume_ml(
+            &[("hexane", 50.0), ("ethanol", 40.0), ("water", 60.0)],
+            25.0,
+        );
+        assert!((apart - together).abs() < 1e-9);
+    }
+
+    #[test]
+    fn mixing_heats_come_back_as_measured() {
+        // Hirobe 1926, 25 °C.
+        let h = mixing_enthalpy_j(&[("ethanol", 0.4417), ("propanone", 0.5583)]);
+        assert!((h - 1123.0).abs() < 1.0, "{h}");
+        // Bose 1907: 18 mol % ethanol gives off 0.7 to 0.8 kJ at 25 °C.
+        let h = mixing_enthalpy_j(&[("ethanol", 0.18), ("water", 0.82)]);
+        assert!((-800.0..-700.0).contains(&h), "{h}");
+        assert_eq!(mixing_enthalpy_j(&[("ethanol", 1.0), ("hexane", 1.0)]), 0.0);
+        assert!(mixing_heat_known("water", "ethanol"));
+        assert!(!mixing_heat_known("water", "hexane"));
+    }
+}

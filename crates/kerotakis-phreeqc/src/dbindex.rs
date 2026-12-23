@@ -523,7 +523,7 @@ type SpeciesReaction = (Vec<(f64, String)>, Vec<(f64, String)>);
 /// Terms are joined by `" + "` (a bare `+` would split `Na+`); the
 /// coefficient may stand apart (`10 H+`) or be written onto the name
 /// (`2H2O`).
-fn reaction_terms(side: &str) -> Vec<(f64, String)> {
+pub(crate) fn reaction_terms(side: &str) -> Vec<(f64, String)> {
     let mut out = Vec::new();
     for term in side.split(" + ") {
         let mut parts = term.split_whitespace();

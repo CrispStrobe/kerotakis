@@ -121,6 +121,9 @@ pub struct MobileParcel {
     /// Free proton measured by the last aqueous solve, in moles.
     #[serde(default)]
     pub free_proton: f64,
+    /// Heat of mixing and dilution this liquid still holds, J.
+    #[serde(default)]
+    pub excess_enthalpy_j: f64,
 }
 
 impl MobileParcel {
@@ -137,6 +140,7 @@ impl MobileParcel {
             solute_charge: vessel.solute_charge,
             free_hydroxide: vessel.free_hydroxide,
             free_proton: vessel.free_proton,
+            excess_enthalpy_j: vessel.excess_enthalpy_j,
         }
     }
 
@@ -219,6 +223,7 @@ impl MobileParcel {
             solute_charge: self.solute_charge * fraction,
             free_hydroxide: self.free_hydroxide * fraction,
             free_proton: self.free_proton * fraction,
+            excess_enthalpy_j: self.excess_enthalpy_j * fraction,
         }
     }
 
@@ -431,6 +436,7 @@ impl CellChain {
                 cell.deposit(portion.species.clone(), portion.moles, portion.phase);
             }
             cell.solute_charge += incoming.solute_charge;
+            cell.excess_enthalpy_j += incoming.excess_enthalpy_j;
             cell.free_hydroxide += incoming.free_hydroxide;
             cell.free_proton += incoming.free_proton;
         }
@@ -553,10 +559,12 @@ fn debit(vessel: &mut Vessel, parcel: &MobileParcel, whole: bool) {
         .retain(|portion| !is_mobile(portion.phase) || portion.moles.0 > 0.0);
     if whole {
         vessel.solute_charge = 0.0;
+        vessel.excess_enthalpy_j = 0.0;
         vessel.free_hydroxide = 0.0;
         vessel.free_proton = 0.0;
     } else {
         vessel.solute_charge -= parcel.solute_charge;
+        vessel.excess_enthalpy_j -= parcel.excess_enthalpy_j;
         vessel.free_hydroxide = (vessel.free_hydroxide - parcel.free_hydroxide).max(0.0);
         vessel.free_proton = (vessel.free_proton - parcel.free_proton).max(0.0);
     }
@@ -583,7 +591,7 @@ fn hydraulic_liquid_volume(vessel: &Vessel) -> Liters {
     let released_volume = species::lookup_key("water")
         .map(|water| water.liters_from_moles(released_water).0)
         .unwrap_or(0.0);
-    Liters(vessel.liquid_volume().0 - released_volume)
+    Liters(vessel.additive_liquid_volume().0 - released_volume)
 }
 
 /// Maximum solvent volume that a cell's finite surface sites can exchange

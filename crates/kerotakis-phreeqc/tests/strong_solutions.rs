@@ -1,0 +1,221 @@
+//! Solutions far stronger than the models were first made for, on the
+//! production stack: that they settle at all, lose nothing, do not leave the
+//! boil of what they are, and come out of their bottles at rest.
+
+use kerotakis_core::script::parse_op;
+use kerotakis_core::*;
+use kerotakis_phreeqc::PhreeqcEquilibrator;
+
+fn stack() -> SolverStack {
+    kerotakis_stack::standard_stack(vec![Box::new(PhaseEquilibrator::wrapping(Box::new(
+        PhreeqcEquilibrator::new().expect("engine"),
+    )))])
+}
+
+fn go_on(bench: &mut Bench, stack: &mut SolverStack, script: &str) -> Vec<Event> {
+    let mut said = Vec::new();
+    for line in script.lines().filter(|line| !line.trim().is_empty()) {
+        let op = parse_op(line).unwrap().expect("an operation");
+        said.extend(bench.step_with(op, stack, &PermissiveScreen).unwrap());
+    }
+    let failed: Vec<_> = said
+        .iter()
+        .filter(|e| matches!(e, Event::SolverFailed { .. }))
+        .collect();
+    assert!(
+        failed.is_empty(),
+        "{script}: {failed:?} in {:?}",
+        bench.vessels[0].contents
+    );
+    said
+}
+
+fn run(script: &str) -> (Bench, Vec<Event>) {
+    let mut bench = Bench::new();
+    let said = go_on(&mut bench, &mut stack(), script);
+    (bench, said)
+}
+
+/// In a bath from now on.
+fn hold(bench: &mut Bench, celsius: f64) {
+    bench.vessels[0].thermal_mode = ThermalMode::Thermostatted(Kelvin(celsius + 273.15));
+    bench.vessels[0].temperature = Kelvin(celsius + 273.15);
+}
+
+fn celsius(bench: &Bench) -> f64 {
+    bench.vessels[0].temperature.to_celsius()
+}
+
+fn moles(bench: &Bench, key: &str, phase: Phase) -> f64 {
+    bench.vessels[0]
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == key && p.phase == phase)
+        .map(|p| p.moles.0)
+        .sum()
+}
+
+/// More quicklime than the water can cool boils it at 100 °C: the milk of
+/// lime is a solid under a weak solution, not a brine.
+#[test]
+fn slaking_lime_boils_at_the_boil_of_limewater() {
+    for lime in [0.3, 0.5] {
+        let (bench, _) = run(&format!("add v1 water 50mL\nadd v1 CaO {lime}mol"));
+        assert!((celsius(&bench) - 100.0).abs() < 0.5, "{}", celsius(&bench));
+        let slaked = moles(&bench, "Ca(OH)2", Phase::Solid);
+        assert!(slaked > 0.95 * lime, "{slaked} of {lime}");
+    }
+}
+
+/// Whatever is in a bottled solution dissolved long ago.
+#[test]
+fn bottled_solutions_are_at_rest() {
+    for bottle in [
+        "sodium_hydroxide_solution_25_percent 50g",
+        "sulfuric_acid_30_percent 50g",
+        "hydrochloric_acid_20_percent 50g",
+        "alkaline_battery_electrolyte 50g",
+        "sugar_water 50g",
+        "isopropanol_70_percent 50mL",
+    ] {
+        let (bench, _) = run(&format!("add v1 {bottle}"));
+        let t = celsius(&bench);
+        assert!((t - 25.0).abs() < 0.1, "{bottle} stands at {t} °C");
+    }
+}
+
+/// Dissolved from the solid it gives far more than the same amount poured
+/// from the bottle, and the bottle still gives something.
+#[test]
+fn a_bottled_lye_gives_only_its_heat_of_dilution() {
+    let (poured, _) = run("add v1 water 50mL\nadd v1 sodium_hydroxide_solution_25_percent 50g");
+    let (made, _) = run("add v1 water 87.5g\nadd v1 NaOH 12.5g");
+    let (poured, made) = (celsius(&poured) - 25.0, celsius(&made) - 25.0);
+    assert!(poured > 0.5 && poured < 4.0, "{poured}");
+    assert!(made > 25.0, "{made}");
+}
+
+/// Past the strength the engine converges at, nothing may go missing.
+#[test]
+fn the_strongest_lyes_settle_and_keep_their_sodium() {
+    let mut last = 0.0;
+    for grams in [20.0, 40.0, 50.0, 60.0] {
+        let (bench, _) = run(&format!("add v1 water 50g\nadd v1 NaOH {grams}g"));
+        let sodium = moles(&bench, "Na+", Phase::Aqueous) + moles(&bench, "NaOH", Phase::Solid);
+        assert!(
+            (sodium - grams / 39.997).abs() < 1e-4,
+            "{grams} g: {sodium}"
+        );
+        assert!(celsius(&bench) > last, "{grams} g: {}", celsius(&bench));
+        last = celsius(&bench);
+    }
+}
+
+/// The hydroxide a strong carbonate makes by itself is no reason to refuse
+/// the heat of the step, on either side of a millimole.
+#[test]
+fn potash_dissolves_at_every_strength() {
+    for grams in [10, 20, 30, 40, 55] {
+        let (bench, _) = run(&format!("add v1 water 60mL\nadd v1 K2CO3 {grams}g"));
+        let left = moles(&bench, "K2CO3", Phase::Solid);
+        assert!(left < 1e-6, "{grams} g: {left} mol left");
+        assert!(celsius(&bench) > 27.0, "{grams} g: {}", celsius(&bench));
+    }
+}
+
+/// Lime is the salt that dissolves better in the cold: measured, 0.16 g of
+/// the hydroxide in 100 g of water at 25 °C and 0.085 g at 90 °C.
+#[test]
+fn limewater_is_half_as_strong_near_the_boil() {
+    let dissolved = |at: f64| {
+        let (mut bench, _) = run("add v1 water 500mL");
+        hold(&mut bench, at);
+        go_on(&mut bench, &mut stack(), "add v1 Ca(OH)2 2g");
+        let water = moles(&bench, "water", Phase::Liquid) * 0.018015;
+        moles(&bench, "Ca+2", Phase::Aqueous) * 74.09 / water / 10.0
+    };
+    let (cold, hot) = (dissolved(25.0), dissolved(90.0));
+    assert!((0.14..0.18).contains(&cold), "{cold} g at 25 °C");
+    assert!((0.075..0.095).contains(&hot), "{hot} g at 90 °C");
+}
+
+/// Nearly all the chromate of a strong solution sits in pairs with sodium.
+/// It is chromate all the same: yellow, and no dichromate at pH 9.
+#[test]
+fn a_strong_chromate_stays_chromate() {
+    let (bench, _) = run("add v1 water 100g\nadd v1 Na2CrO4 60g\nwait 1min");
+    let all = 60.0 / 161.97;
+    let chromate = moles(&bench, "CrO4-2", Phase::Aqueous);
+    assert!((chromate / all - 1.0).abs() < 0.01, "{chromate} of {all}");
+    let base = moles(&bench, "base_equivalents", Phase::Aqueous);
+    assert!(base < 1e-3, "{base} mol of alkali made up");
+}
+
+/// Sealed water taken past what the glass holds flashes when it breaks; it
+/// does not stand about at 137 °C until somebody touches it again.
+#[test]
+fn water_flashes_in_the_step_that_breaks_the_flask() {
+    let (bench, said) = run("add v1 water 100mL\nseal v1 200mL\nheat v1 48kJ");
+    assert!(
+        said.iter().any(|e| matches!(e, Event::Burst { .. })),
+        "{said:?}"
+    );
+    assert!((celsius(&bench) - 100.0).abs() < 0.5, "{}", celsius(&bench));
+}
+
+/// Dissolve hot, let cool, and what no longer fits is on the bottom, with
+/// its crystal water, and nothing lost.
+#[test]
+fn salts_with_a_measured_curve_come_back_out() {
+    let mut wrong = Vec::new();
+    for row in solubility::rows()
+        .iter()
+        .filter(|row| !row.waits_for_a_seed)
+    {
+        let Some(dry) = species::lookup_key(&row.dissolves) else {
+            panic!("{} is not in the registry", row.dissolves);
+        };
+        let (warm, cold) = (row.grams_per_kg_at(353.15), row.grams_per_kg_at(293.15));
+        // Ammonium hydrogen carbonate leaves as gas before it is that warm.
+        if warm < 1.25 * cold || row.dissolves == "NH4HCO3" {
+            continue;
+        }
+        // Between the two limits: all of it dissolves warm.
+        let grams = 0.1 * (cold + 0.8 * (warm - cold));
+        let mut stack = stack();
+        let mut bench = Bench::new();
+        go_on(&mut bench, &mut stack, "add v1 water 100g");
+        hold(&mut bench, 80.0);
+        let add = format!("add v1 {} {grams:.4}g\nwait 1min", row.dissolves);
+        go_on(&mut bench, &mut stack, &add);
+        hold(&mut bench, 20.0);
+        go_on(&mut bench, &mut stack, "wait 1min");
+        let water = moles(&bench, "water", Phase::Liquid) * 0.018015;
+        let dissolved = row.dissolved_moles(&bench.vessels[0]) * dry.molar_mass / water;
+        // Where the crystals drank all the water, the last drop is no measure.
+        if water > 1e-3 && (dissolved / cold - 1.0).abs() > 0.01 {
+            wrong.push(format!(
+                "{}: {dissolved:.1} g/kg dissolved at 20 °C, the table has {cold:.1}",
+                row.dissolves
+            ));
+        }
+        let out = moles(&bench, &row.crystal, Phase::Solid);
+        if out <= 0.0 {
+            wrong.push(format!("{}: no {}", row.dissolves, row.crystal));
+        }
+        // Counted by the metal: chromate and dichromate change places.
+        let (metal, count) = &row.ions[0];
+        let mut kept = out + moles(&bench, metal, Phase::Aqueous) / count;
+        if row.crystal != row.dissolves {
+            kept += moles(&bench, &row.dissolves, Phase::Solid);
+        }
+        if (kept - grams / dry.molar_mass).abs() > 1e-3 * kept {
+            wrong.push(format!(
+                "{}: {kept} mol of {}",
+                row.dissolves,
+                grams / dry.molar_mass
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}

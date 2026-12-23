@@ -1766,7 +1766,12 @@ const WARMEST_ROOM_K: f64 = 308.15;
 /// bound sent such salts to -40 °C. What counts as
 /// already dissolved is the amount of the salt the solution's ions make up,
 /// so a common ion does not lower the bound. A hydrate brings its own water.
+///
+/// A salt with a measured curve goes by that curve, at every temperature.
 pub(crate) fn undissolvable_moles(vessel: &kerotakis_core::vessel::Vessel, key: &str) -> f64 {
+    if let Some(moles) = kerotakis_core::solubility::undissolvable_moles(vessel, key) {
+        return moles;
+    }
     if vessel.temperature.0 > WARMEST_ROOM_K || !kerotakis_core::precision::is_bulk(key) {
         return 0.0;
     }
@@ -1840,7 +1845,8 @@ const DAVIES_SATURATION_MOLAL: f64 = 0.25;
 /// very soluble salt whose only phase stands on a route without a brine
 /// model ([`DAVIES_SATURATION_MOLAL`]).
 pub(crate) fn bounded_by_saturation_ledger(key: &str) -> bool {
-    if kerotakis_core::precision::is_bulk(key) {
+    if kerotakis_core::precision::is_bulk(key) || kerotakis_core::solubility::row_for(key).is_some()
+    {
         return false;
     }
     let Some(data) = species::lookup_key(key) else {

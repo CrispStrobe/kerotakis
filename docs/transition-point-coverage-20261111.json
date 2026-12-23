@@ -1,11 +1,11 @@
 {
   "schema": "kerotakis.transition-point-coverage.v2",
   "counts": {
-    "boiling.no_data": 203,
-    "boiling.reported": 68,
-    "melting.no_data": 170,
+    "boiling.no_data": 202,
+    "boiling.reported": 69,
+    "melting.no_data": 169,
     "melting.range": 5,
-    "melting.reported": 96
+    "melting.reported": 97
   },
   "originals": [
     {
@@ -65,6 +65,10 @@
     "BaSO4": {
       "source_id": "literature/transition-points/BaSO4",
       "citation": "Melting point 1623 K (1350 degrees Celsius; fusion of crystal I): F. D. Rossini, D. D. Wagman, W. H. Evans, S. Levine and I. Jaffe, Selected Values of Chemical Thermodynamic Properties, National Bureau of Standards Circular 500 (1952), Series II, 'Heat, temperature, and entropy of transition, fusion, and vaporization'; https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf (archived copy read 2026-11-11: https://web.archive.org/web/20250131204324/https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular500.pdf, sha256 9e50354a5f1b44d5db68f2c0b98028bef51c90c89f06040d86530150a14e6cb4), a United States Government work in the public domain (no doi). Read from the page image (formula column and the K column), not the scanned text layer: Table 89-2, printed page 788. The withdrawn tranche had 1853.15 K; Circular 500's value is the one read and used."
+    },
+    "Br2": {
+      "source_id": "literature/transition-points/Br2",
+      "citation": "Melting point 265.90 K and normal boiling point 332.62 K: D. R. Stull and H. Prophet, JANAF Thermochemical Tables, 2nd ed., National Standard Reference Data Series NSRDS-NBS 37 (1971), doi:10.6028/NBS.NSRDS.37, a United States Government work in the public domain; https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds37.pdf, read from the page image (PDF page 325)."
     },
     "C": {
       "source_id": "literature/transition-points/C",
@@ -770,10 +774,16 @@
       "species": "Br2",
       "standard_phase": "liquid",
       "melting": {
-        "basis": "no_data"
+        "basis": "reported",
+        "outcome": "melting",
+        "kelvin": 265.9,
+        "source": "literature/transition-points/Br2"
       },
       "boiling": {
-        "basis": "no_data"
+        "basis": "reported",
+        "outcome": "boiling",
+        "kelvin": 332.62,
+        "source": "literature/transition-points/Br2"
       }
     },
     {

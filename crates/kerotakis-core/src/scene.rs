@@ -796,8 +796,11 @@ fn liquid_transitions(v: &Vessel) -> (Option<f64>, Option<f64>) {
         // went on printing the extrapolated number beside the refusal would
         // be the same claim made quietly, which is the one thing the
         // boundary exists to prevent.
+        let boiling = transitions
+            .boiling_within_range()
+            .then_some(transitions.boiling_k);
         if !transitions.within_model_range() {
-            return (None, None);
+            return (boiling, None);
         }
         // The eutectic boundary is one-sided, and so is this. Below 252 K
         // the liquidus needs a phase diagram this bench does not have —
@@ -813,7 +816,7 @@ fn liquid_transitions(v: &Vessel) -> (Option<f64>, Option<f64>) {
         // in the same way, only by less (2026-09-11).
         let freezing = (transitions.freezing_k >= crate::states::BRINE_MODEL_MIN_K)
             .then_some(transitions.freezing_k);
-        return (Some(transitions.boiling_k), freezing);
+        return (boiling, freezing);
     }
     let Some(principal) = v
         .contents

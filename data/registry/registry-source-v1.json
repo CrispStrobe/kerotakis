@@ -3206,6 +3206,15 @@
       "retrieved": "2026-11-20"
     },
     {
+      "id": "literature/transition-points/Br2",
+      "citation": "Melting point 265.90 K and normal boiling point 332.62 K: D. R. Stull and H. Prophet, JANAF Thermochemical Tables, 2nd ed., National Standard Reference Data Series NSRDS-NBS 37 (1971), doi:10.6028/NBS.NSRDS.37, a United States Government work in the public domain; https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds37.pdf, read from the page image (PDF page 325).",
+      "licence": "LicenseRef-US-Public-Domain",
+      "lane": "runtime",
+      "origin": "https://doi.org/10.6028/NBS.NSRDS.37",
+      "revision": "NSRDS-NBS 37 (1971), Br2 table",
+      "retrieved": "2026-12-23"
+    },
+    {
       "id": "kerotakis/dissolution-enthalpies-v1",
       "citation": "Kerotakis curated dissolution-enthalpy tranche v1: molar enthalpy of dissolution in water at 298.15 K and infinite dilution, in kJ/mol, positive = endothermic. These values used to ride each species' molar-mass citation, which for three of them said nothing about the enthalpy at all; they are separated here for the same reason the phase-transition tranche was, because an enthalpy of dissolution is a different claim with a different origin from a molar mass, and a heat balance built on it will print it. Fourteen of the seventeen values are consistent with the difference of the standard formation enthalpies commonly tabulated for the aqueous ions and the solid; each row's own `notes` field states that arithmetic explicitly so a reviewer can check it rather than take it on trust. Four of those rows already carried their derivation or a CRC Handbook 97th ed. citation in the species' own provenance line (KOH, NH4Cl, Na2SO4, NH4NO3, plus the NBS/Wagman derivations recorded for ZnSO4 and Pb(NO3)2) and are unchanged in substance. TWO ROWS ARE UNRESOLVED AND ARE NOT SILENTLY FIXED HERE: potassium permanganate's +16.2 kJ/mol reproduces from nothing the reviewer could find and is roughly 27 kJ/mol away from the commonly tabulated heat of solution near +43.6, which is not a sign, unit or hydrate difference; sodium bicarbonate's +16.7 matches neither the formation-enthalpy difference (about +18.7) nor the commonly tabulated figure (about +17.5). Both values are LEFT AS THEY STAND, because changing a number is a separate decision from sourcing one, and both are flagged by name for that decision. The vendored PHREEQC databases were checked as a candidate source and are deliberately NOT cited: Halite's delta_h is 3.84 kJ in wateq4f.dat and 3.7 kJ in minteq.v4.dat against this table's 3.88; Thenardite's is -2.39 kJ and -9.12 kJ in the two files, which disagree with each other; Portlandite's dissolution is written with two protons so its delta_h is the enthalpy of a different reaction entirely; and Chalcanthite is the pentahydrate while this table's copper sulfate is anhydrous. Where a database row IS the better source for a future value it should be cited as the file and reaction line, and none of these seventeen is that case. As with the phase-transition tranche, this is NOT a transcription from a positively identified copy of any single handbook edition, and no edition-level provenance is claimed. THE TWO INTENDED PRIMARY REFERENCES THIS LINE NAMED ARE NOT EQUIVALENT AND ARE NO LONGER TREATED AS IF THEY WERE. The NBS/Wagman 1982 tables (NBS Technical Note 270 / J. Phys. Chem. Ref. Data 11 Suppl. 2) are a United States Government work and carry no avoid-row problem, and the fourteen rows whose `notes` field shows the formation-enthalpy arithmetic rest on them and are unaffected. The CRC Handbook of Chemistry and Physics, 97th ed. is on PLAN.md's commercial row, and the three rows that rest on it alone - KOH, NH4Cl and Na2SO4, each named in its own note - lose that support here rather than keep it. NO PRIMARY REFERENCE IS CLAIMED FOR THESE VALUES, AND THE ONE THIS LINE USED TO NAME HAS BEEN WITHDRAWN. PLAN.md's provenance audit puts the CRC Handbook of Chemistry and Physics on the commercial row and the NIST WebBook and JANAF-online on the do-not-redistribute row, and states the remedy for an avoid-row source: the claim stops and the prose stays as commentary. Naming a reference the project may not ship from as the source behind a shipped number is a claim, not a citation, and so is saying the number agrees with it. Both are gone. What a row here needs and does not have is its own primary measurement with a DOI, in the shape `literature/hartley-campbell-iodine-water` already uses in this registry; a cleared vendored source such as vendor/nasa-cea/thermo.inp is the acceptable second choice. Until a row has one of those it is supported by this paragraph and nothing else. Withdrawn 2026-09-13. Compiled 2026-09-05",
       "licence": "CC-BY-4.0",
@@ -64742,6 +64751,80 @@
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "boiling-point/Br2",
+      "species_id": "Br2",
+      "phase": "liquid",
+      "property": "boiling_temperature",
+      "quantity": {
+        "value": 332.62,
+        "unit": {
+          "symbol": "K",
+          "dimension": "temperature"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": {
+            "lower": 101325.0,
+            "upper": 101325.0,
+            "unit": {
+              "symbol": "Pa",
+              "dimension": "pressure"
+            }
+          },
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "liquid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "literature/transition-points/Br2",
+        "method": {
+          "kind": "curated",
+          "detail": "EXP-33 transition value, re-sourced 2026-11-11: transcribed from the primary measurement or public-domain table named in the source citation"
+        }
+      }
+    },
+    {
+      "id": "melting-point/Br2",
+      "species_id": "Br2",
+      "phase": "liquid",
+      "property": "melting_temperature",
+      "quantity": {
+        "value": 265.9,
+        "unit": {
+          "symbol": "K",
+          "dimension": "temperature"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": {
+            "lower": 101325.0,
+            "upper": 101325.0,
+            "unit": {
+              "symbol": "Pa",
+              "dimension": "pressure"
+            }
+          },
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "liquid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "literature/transition-points/Br2",
+        "method": {
+          "kind": "curated",
+          "detail": "EXP-33 transition value, re-sourced 2026-11-11: transcribed from the primary measurement or public-domain table named in the source citation"
         }
       }
     },

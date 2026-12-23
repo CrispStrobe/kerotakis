@@ -971,6 +971,7 @@ calcium = "Calcium"
 "state-changed.lv1-turned-ice" = "Das {name} in {vessel} ist zu Eis geworden!"
 "state-changed.lv1-ice-melted-back" = "Das Eis in {vessel} ist wieder zu {name} geschmolzen."
 "state-changed.lv1-boiling-look-steam" = "Das {name} in {vessel} kocht — sieh dir den Dampf an!"
+"state-changed.lv1-condensed" = "Der Dampf in {vessel} ist wieder zu Tropfen geworden: {name} ist wieder flüssig."
 "state-changed.lv1-x" = "{vessel}: {name} {verb} bei {c} °C"
 "not-yet-modeled.lv1" = "Hmm — in {vessel} passiert nichts Sichtbares (dieser Teil des Labors ist noch nicht wach)."
 # GUI-106: the same note, said where the vessel DID visibly change. The
@@ -1418,6 +1419,7 @@ chromatograph = "Chromatograph"
 froze = "gefror"
 melted = "schmolz"
 boiled = "siedete"
+condensed = "kondensierte"
 "changed state" = "wechselte den Zustand"
 
 # BRD-032: which model set a boiling temperature, for the lv3 register.
@@ -2538,6 +2540,7 @@ yeast-unfermented-sugar = "Backhefe vergärt {sugar} nicht: Es steht nicht in de
 # rows rather than one with a `{route}` hole doing the work.
 activity-range-ion-interaction = "der angegebene Gültigkeitsbereich des Lösungsmittel-Aktivitätsmodells, auf dem dieser Übergang beruht ({route}): der Ionenwechselwirkungs-Datensatz ist bis etwa I = {fitted} mol/kgw angepasst, was diese Lösung bei {ceiling} mol/kgw gelöster Teilchen erreicht — sie liegt bei {molality}"
 activity-range-ideal = "der angegebene Gültigkeitsbereich des Lösungsmittel-Aktivitätsmodells, auf dem dieser Übergang beruht ({route}): da kein Aktivitätsmodell diese Lösung abdeckt, rechnet das Labor nach dem Raoultschen Gesetz, und das trägt es nicht über {ceiling} mol/kgw gelöster Teilchen hinaus — diese Lösung liegt bei {molality}"
+boiling-beyond-measurements = "wie weit der Siedepunkt dieser Lösung steigt. Sie enthält {strength} mol gelöste Ladung je Kilogramm Wasser, mehr als die gemessenen Siedepunkte abdecken. Der Labortisch behält den letzten Wert, für den er einstehen kann; die echte Flüssigkeit siedet vielleicht heißer"
 activity-model-outside-range = "der angegebene Gültigkeitsbereich des Aktivitätsmodells: die Pitzer-Parameter für {electrolyte} sind bis etwa {range} mol/kg Wasser angepasst, und diese Lösung enthält {molality} mol/kg davon — pH-Wert, Aktivitäten und Sättigungsindizes werden daher nicht angegeben (das Inventar bleibt unverändert)"
 partial-freezing-cap = "die Modellgrenze für teilweises Gefrieren bei {temperature} °C: weiteres Abkühlen erfordert Salzkristallisation und ein stoffspezifisches eutektisches Phasendiagramm"
 # `{boundary}` is one of the three rows above, whole. A subordinate

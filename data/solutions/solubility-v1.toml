@@ -1,0 +1,220 @@
+# How much of a salt water holds, from 0 to 100 C.
+#
+# Read by crates/kerotakis-core/src/solubility.rs. The table prints grams of
+# the anhydrous salt in 1000 g of water, and those are the numbers here.
+# Between two of them the logarithm is interpolated. Nothing is fitted.
+#
+# Only salts whose saturation no equilibrium database describes well stand
+# here. Table salt, potassium chloride, the sulfates of sodium, potassium and
+# magnesium, soda and a few more are left to PHREEQC's Pitzer database, which
+# knows their brines and mixtures.
+#
+# `crystal` is what comes out of a solution that holds too much, by its key in
+# the registry. A salt marked `waits_for_a_seed` is known for staying dissolved
+# past its limit until a crystal is dropped in.
+schema = 1
+
+[[source]]
+id = "smithsonian-1920-165"
+citation = "F. E. Fowle (ed.), Smithsonian Physical Tables, 7th revised edition, Smithsonian Miscellaneous Collections 71 no. 1 (1920), Table 165, Solubility of Inorganic Salts in Water; Variation with the Temperature, pp. 169-170, compiled from Landolt-Boernstein-Meyerhoffer"
+url = "https://archive.org/details/smithsphystables00smitrich"
+licence = "public domain in the United States (published 1920)"
+
+[[salt]]
+dissolves = "Ba(NO3)2"
+crystal = "Ba(NO3)2"
+ions = [["Ba+2", 1], ["NO3-", 2]]
+grams_per_kg = [[0, 50], [10, 70], [20, 92], [30, 116], [40, 142], [50, 171], [60, 203], [70, 236], [80, 270], [90, 306], [100, 342]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+dissolves = "BaCl2"
+crystal = "BaCl2·2H2O"
+ions = [["Ba+2", 1], ["Cl-", 2]]
+grams_per_kg = [[0, 316], [10, 333], [20, 357], [30, 382], [40, 408], [50, 436], [60, 464], [70, 494], [80, 524], [90, 556], [100, 588]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# The dihydrate takes over near 50 C; it is not on the shelf.
+dissolves = "CoCl2"
+crystal = "CoCl2·6H2O"
+ions = [["Co+2", 1], ["Cl-", 2]]
+grams_per_kg = [[0, 405], [10, 450], [20, 500], [30, 565], [40, 650], [50, 935], [60, 940], [70, 950], [80, 960], [100, 1030]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+dissolves = "CuSO4"
+crystal = "chalcanthite"
+ions = [["Cu+2", 1], ["SO4-2", 1]]
+grams_per_kg = [[0, 149], [30, 255], [40, 295], [50, 336], [60, 390], [70, 457], [80, 535], [90, 627], [100, 735]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# Below 24 C the hexahydrate, which is not on the shelf.
+dissolves = "Cu(NO3)2"
+crystal = "Cu(NO3)2·3H2O"
+ions = [["Cu+2", 1], ["NO3-", 2]]
+grams_per_kg = [[0, 818], [20, 1250], [40, 1598], [60, 1791], [80, 2078]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+dissolves = "FeCl2"
+crystal = "FeCl2·4H2O"
+ions = [["Fe+2", 1], ["Cl-", 2]]
+grams_per_kg = [[20, 685], [50, 820], [80, 1040], [90, 1050], [100, 1060]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# Above 57 C the monohydrate, which is not on the shelf.
+dissolves = "FeSO4"
+crystal = "FeSO4·7H2O"
+ions = [["Fe+2", 1], ["SO4-2", 1]]
+grams_per_kg = [[0, 156], [10, 208], [20, 264], [30, 330], [40, 402], [50, 486], [60, 550], [70, 560], [80, 506], [90, 430]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# The crystals hold 1.5 H2O; on the shelf there is only the dry salt.
+dissolves = "K2CO3"
+crystal = "K2CO3"
+ions = [["K+", 2], ["CO3-2", 1]]
+grams_per_kg = [[0, 1050], [30, 1140], [40, 1170], [50, 1210], [60, 1270], [70, 1330], [80, 1400], [90, 1470], [100, 1560]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+dissolves = "K2CrO4"
+crystal = "K2CrO4"
+ions = [["K+", 2], ["CrO4-2", 1]]
+grams_per_kg = [[0, 589], [10, 609], [20, 629], [30, 650], [40, 670], [50, 690], [60, 710], [70, 730], [80, 751], [90, 771], [100, 791]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+dissolves = "K2Cr2O7"
+crystal = "K2Cr2O7"
+ions = [["K+", 2], ["Cr2O7-2", 1]]
+grams_per_kg = [[0, 50], [10, 85], [20, 131], [40, 292], [60, 505], [80, 730], [100, 1020]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+dissolves = "KHCO3"
+crystal = "KHCO3"
+ions = [["K+", 1], ["HCO3-", 1]]
+grams_per_kg = [[0, 225], [10, 277], [20, 332], [30, 390], [40, 453], [50, 522], [60, 600]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# The crystals hold 2 or 1 H2O; on the shelf there is only the dry base.
+dissolves = "KOH"
+crystal = "KOH"
+ions = [["K+", 1], ["OH-", 1]]
+grams_per_kg = [[0, 970], [10, 1030], [20, 1120], [30, 1260], [40, 1360], [50, 1400], [60, 1460], [70, 1510], [80, 1590], [90, 1680], [100, 1780]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+dissolves = "NH4HCO3"
+crystal = "NH4HCO3"
+ions = [["NH4+", 1], ["HCO3-", 1]]
+grams_per_kg = [[0, 119], [10, 159], [20, 210], [30, 270]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# The three values the table marks with a question mark (50 to 70 C) are left out.
+dissolves = "NH4NO3"
+crystal = "NH4NO3"
+ions = [["NH4+", 1], ["NO3-", 1]]
+grams_per_kg = [[0, 1183], [30, 2418], [40, 2970], [80, 5800], [90, 7400], [100, 8710]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+dissolves = "(NH4)2SO4"
+crystal = "(NH4)2SO4"
+ions = [["NH4+", 2], ["SO4-2", 1]]
+grams_per_kg = [[0, 706], [10, 730], [20, 754], [30, 780], [40, 810], [50, 844], [60, 880], [70, 916], [80, 953], [90, 992], [100, 1033]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# Up to 64 C the crystals hold water; on the shelf there is only the dry salt.
+dissolves = "Na2CrO4"
+crystal = "Na2CrO4"
+ions = [["Na+", 2], ["CrO4-2", 1]]
+grams_per_kg = [[0, 317], [10, 502], [20, 900], [40, 960], [50, 1050], [60, 1150], [80, 1240], [100, 1260]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# Above 35 C lower hydrates, which are not on the shelf.
+dissolves = "Na2HPO4"
+crystal = "Na2HPO4·12H2O"
+ions = [["Na+", 2], ["HPO4-2", 1]]
+grams_per_kg = [[0, 25], [10, 39], [20, 93], [30, 241], [40, 639], [70, 949], [100, 988]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# Up to 65 C the crystals hold 2 H2O; on the shelf there is only the dry salt.
+dissolves = "NaI"
+crystal = "NaI"
+ions = [["Na+", 1], ["I-", 1]]
+grams_per_kg = [[0, 1590], [10, 1690], [20, 1790], [30, 1900], [40, 2050], [50, 2280], [60, 2570], [80, 2950], [100, 3020]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# Up to 62 C the crystals hold water; on the shelf there is only the dry base.
+dissolves = "NaOH"
+crystal = "NaOH"
+ions = [["Na+", 1], ["OH-", 1]]
+grams_per_kg = [[0, 420], [10, 515], [20, 1090], [30, 1190], [40, 1290], [50, 1450], [60, 1740], [80, 3130]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# Up to 33 C the crystals hold 7 H2O; on the shelf there is only the dry salt.
+dissolves = "Na2SO3"
+crystal = "Na2SO3"
+ions = [["Na+", 2], ["SO3-2", 1]]
+grams_per_kg = [[0, 141], [20, 287], [40, 495], [100, 330]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# Above 48 C lower hydrates, which are not on the shelf.
+dissolves = "Na2S2O3"
+crystal = "Na2S2O3·5H2O"
+ions = [["Na+", 2], ["S2O3-2", 1]]
+waits_for_a_seed = true
+grams_per_kg = [[0, 525], [10, 610], [20, 700], [30, 847], [40, 1026], [50, 1697], [60, 2067], [80, 2488], [90, 2542], [100, 2660]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+dissolves = "NiCl2"
+crystal = "NiCl2·6H2O"
+ions = [["Ni+2", 1], ["Cl-", 2]]
+grams_per_kg = [[10, 600], [20, 640], [30, 680], [40, 720], [50, 760], [60, 810]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# Below 31 C the heptahydrate, which is not on the shelf.
+dissolves = "NiSO4"
+crystal = "NiSO4·6H2O"
+ions = [["Ni+2", 1], ["SO4-2", 1]]
+grams_per_kg = [[0, 272], [30, 425], [50, 502], [60, 548], [70, 594], [80, 632], [90, 688], [100, 776]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# Above 61 C the dihydrate, which is not on the shelf.
+dissolves = "SrCl2"
+crystal = "SrCl2·6H2O"
+ions = [["Sr+2", 1], ["Cl-", 2]]
+grams_per_kg = [[0, 442], [10, 483], [20, 539], [30, 600], [40, 667], [50, 744], [60, 831], [70, 896], [80, 924], [90, 962], [100, 1019]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# Below 29 C the crystals hold 4 H2O; on the shelf there is only the dry salt.
+dissolves = "Sr(NO3)2"
+crystal = "Sr(NO3)2"
+ions = [["Sr+2", 1], ["NO3-", 2]]
+grams_per_kg = [[0, 395], [10, 549], [20, 708], [30, 876], [40, 913], [50, 926], [60, 940], [70, 956], [80, 972], [90, 990], [100, 1011]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# The crystals hold 1 H2O; on the shelf there is only the dry base.
+dissolves = "LiOH"
+crystal = "LiOH"
+ions = [["Li+", 1], ["OH-", 1]]
+grams_per_kg = [[0, 127], [10, 127], [20, 128], [30, 129], [40, 130], [50, 133], [60, 138], [70, 144], [80, 153], [100, 175]]
+source = "smithsonian-1920-165"

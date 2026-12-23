@@ -188,7 +188,12 @@ fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
         // the registry's (solid) one `liquid_volume` counted it at (th-004).
         if !dissolved && data.density > 0.0 {
             if let Some(pair) = crate::phase_density::pair(portion.species.0.as_str()) {
-                volume_ml += grams / pair.liquid_g_per_ml - grams / data.density;
+                volume_ml += grams / pair.liquid_g_per_ml
+                    - grams / data.density
+                        * crate::volumetrics::relative_volume(
+                            &portion.species.0,
+                            vessel.temperature.0,
+                        );
             }
         }
     }

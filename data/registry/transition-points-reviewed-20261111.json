@@ -1030,6 +1030,17 @@
       "revision": "J. Phys. Chem. Ref. Data 1 (1972) 747, Lead section",
       "retrieved": "2026-11-20",
       "notes_decomposition_k": "lower end of the 539-632 K equilibrium range of the first decomposition step (Stern 1972); not a boiling point"
+    },
+    {
+      "species": "Br2",
+      "source_id": "literature/transition-points/Br2",
+      "melting_k": 265.9,
+      "boiling_k": 332.62,
+      "citation": "Melting point 265.90 K and normal boiling point 332.62 K: D. R. Stull and H. Prophet, JANAF Thermochemical Tables, 2nd ed., National Standard Reference Data Series NSRDS-NBS 37 (1971), doi:10.6028/NBS.NSRDS.37, a United States Government work in the public domain; https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds37.pdf, read from the page image (PDF page 325).",
+      "licence": "LicenseRef-US-Public-Domain",
+      "origin": "https://doi.org/10.6028/NBS.NSRDS.37",
+      "revision": "NSRDS-NBS 37 (1971), Br2 table",
+      "retrieved": "2026-12-23"
     }
   ],
   "dropped": [],

@@ -936,6 +936,7 @@ calcium = "calcium"
 "state-changed.lv1-turned-ice" = "Le {name} dans {vessel} s'est transformé en glace !"
 "state-changed.lv1-ice-melted-back" = "La glace dans {vessel} a refondu en {name}."
 "state-changed.lv1-boiling-look-steam" = "Le {name} dans {vessel} bout — regarde la vapeur !"
+"state-changed.lv1-condensed" = "La vapeur dans {vessel} est redevenue des gouttes : {name} est de nouveau liquide."
 "state-changed.lv1-x" = "{vessel} : {name} {verb} à {c} °C"
 "not-yet-modeled.lv1" = "Hmm — rien de visible ne se passe dans {vessel} (cette partie du laboratoire n'est pas encore réveillée)."
 # GUI-106: the same note, said where the vessel DID visibly change. The
@@ -1370,6 +1371,7 @@ chromatograph = "chromatographe"
 froze = "a gelé"
 melted = "a fondu"
 boiled = "a bouilli"
+condensed = "s'est condensé"
 "changed state" = "a changé d'état"
 
 [boiling-route]
@@ -2315,6 +2317,7 @@ yeast-unfermented-sugar = "la levure de boulanger ne fait pas fermenter {sugar} 
 # rows rather than one with a `{route}` hole doing the work.
 activity-range-ion-interaction = "le domaine annoncé du modèle d'activité du solvant sur lequel repose cette transition ({route}) : le jeu de données d'interaction ionique est ajusté jusqu'à environ I = {fitted} mol/kgw, que cette solution atteint à {ceiling} mol/kgw de particules dissoutes, et elle est à {molality}"
 activity-range-ideal = "le domaine annoncé du modèle d'activité du solvant sur lequel repose cette transition ({route}) : faute de modèle d'activité couvrant cette solution, la paillasse utilise la loi de Raoult, qu'elle ne pousse pas au-delà de {ceiling} mol/kgw de particules dissoutes, et celle-ci est à {molality}"
+boiling-beyond-measurements = "jusqu'où monte le point d'ébullition de cette solution. Elle contient {strength} mol de charge dissoute par kilogramme d'eau, plus que ne couvrent les points d'ébullition mesurés. La paillasse garde la dernière valeur dont elle peut répondre ; le vrai liquide bout peut-être plus chaud"
 activity-model-outside-range = "le domaine annoncé du modèle d'activité : les paramètres de Pitzer pour {electrolyte} sont ajustés jusqu'à environ {range} mol/kg d'eau, et cette solution en contient {molality} mol/kg ; le pH, les activités et les indices de saturation ne sont donc pas indiqués (l'inventaire est inchangé)"
 partial-freezing-cap = "la limite du modèle de congélation partielle à {temperature} °C : refroidir davantage demande la cristallisation des sels et un diagramme de phases eutectique propre au soluté"
 # `{boundary}` is one of the three rows above, whole. A subordinate

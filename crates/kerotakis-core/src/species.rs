@@ -1012,13 +1012,15 @@ impl SpeciesData {
             .filter(|litres| litres.is_finite() && *litres > 0.0)
     }
 
+    /// Room this much takes at 25 °C. A vessel's contents at their own
+    /// temperature are [`crate::vessel::Vessel::liquid_volume`].
     pub fn liters_from_moles(&self, n: Moles) -> Liters {
-        // g / (g/mL) = mL
-        Liters(self.grams_from_moles(n).0 / self.density / 1000.0)
+        crate::volumetrics::liters_at_room(self, n)
     }
 
+    /// What a measured volume holds at 25 °C.
     pub fn moles_from_liters(&self, v: Liters) -> Moles {
-        self.moles_from_grams(Grams(v.0 * 1000.0 * self.density))
+        crate::volumetrics::moles_at_room(self, v)
     }
 }
 

@@ -1,0 +1,255 @@
+# How salts melt, alone and together.
+#
+# Read by crates/kerotakis-core/src/melts.rs. Every number was read off the
+# page images of the works named below; docs/constants-checked-20261223.md says
+# what was compared with what. Interaction energies are not stored: the module
+# works them out from the measured points when it loads, and its tests print
+# how far each curve ends up from its points.
+schema = 1
+
+[[source]]
+id = "janaf-1971"
+citation = "D. R. Stull and H. Prophet, JANAF Thermochemical Tables, second edition, NSRDS-NBS 37, National Bureau of Standards (1971)"
+url = "https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds37.pdf"
+licence = "United States Government work, no copyright notice"
+
+[[source]]
+id = "ict-1929-5-131"
+citation = "International Critical Tables, vol. V (McGraw-Hill, 1929), Heat of Fusion, p. 131"
+url = "https://archive.org/details/international-critical-tables_1929_5"
+licence = "public domain in the United States (published 1929)"
+
+[[source]]
+id = "ict-1928-4-66"
+citation = "International Critical Tables, vol. IV (McGraw-Hill, 1928), Freezing Point-Solubility, pp. 66-70"
+url = "https://archive.org/details/international-critical-tables_1928_4"
+licence = "public domain in the United States (published 1928)"
+
+# --- One salt alone -------------------------------------------------------
+# Melting point in kelvin and heat of fusion in kJ/mol. Where the registry
+# holds a melting point of its own, that one is used. NaCl, KCl and NaOH have
+# their heat in phase_route.rs already and are only named here.
+
+[[salt]]
+species = "NaCl"
+[[salt]]
+species = "KCl"
+[[salt]]
+species = "NaOH"
+
+[[salt]]
+species = "LiCl"
+melting_k = 883.0
+fusion_kj_per_mol = 19.83 # 4.74 kcal
+source = "janaf-1971"
+
+[[salt]]
+species = "KOH"
+melting_k = 673.0
+fusion_kj_per_mol = 9.37 # 2.240 kcal
+source = "janaf-1971"
+
+[[salt]]
+species = "NaBr"
+melting_k = 1020.0
+fusion_kj_per_mol = 26.11 # 6.24 kcal
+source = "janaf-1971"
+
+[[salt]]
+species = "KBr"
+melting_k = 1007.0
+fusion_kj_per_mol = 25.52 # 6.1 kcal
+source = "janaf-1971"
+
+[[salt]]
+species = "NaF"
+melting_k = 1269.0
+fusion_kj_per_mol = 33.35 # 7.97 kcal
+source = "janaf-1971"
+
+[[salt]]
+species = "KF"
+melting_k = 1131.0
+fusion_kj_per_mol = 27.20 # 6.50 kcal
+source = "janaf-1971"
+
+[[salt]]
+species = "Na2CO3"
+melting_k = 1123.15
+fusion_kj_per_mol = 29.66 # 7.090 kcal
+source = "janaf-1971"
+
+[[salt]]
+species = "K2CO3"
+melting_k = 1174.0
+fusion_kj_per_mol = 27.61 # 6.6 kcal
+source = "janaf-1971"
+
+[[salt]]
+species = "Li2CO3"
+melting_k = 993.0
+fusion_kj_per_mol = 44.77 # 10.70 kcal
+source = "janaf-1971"
+
+[[salt]]
+species = "CaCl2"
+melting_k = 1045.0
+fusion_kj_per_mol = 28.54 # 6.822 kcal
+source = "janaf-1971"
+
+[[salt]]
+species = "MgCl2"
+melting_k = 987.0
+fusion_kj_per_mol = 43.10 # 10.30 kcal
+source = "janaf-1971"
+
+[[salt]]
+species = "PbCl2"
+melting_k = 768.0
+fusion_kj_per_mol = 23.85 # 5.70 kcal
+source = "janaf-1971"
+
+# The table prints 333 C beside NaNO3 and 308 C beside KNO3; the two melting
+# points stand the wrong way round there, the heats per gram do not.
+[[salt]]
+species = "NaNO3"
+melting_k = 581.0
+fusion_kj_per_mol = 16.1
+source = "ict-1929-5-131"
+
+[[salt]]
+species = "KNO3"
+melting_k = 606.0
+fusion_kj_per_mol = 10.8
+source = "ict-1929-5-131"
+
+[[salt]]
+species = "BaCl2"
+melting_k = 1232.0
+fusion_kj_per_mol = 24.0
+source = "ict-1929-5-131"
+
+[[salt]]
+species = "SrCl2"
+melting_k = 1145.0
+fusion_kj_per_mol = 16.85
+source = "ict-1929-5-131"
+
+# --- Two salts whose crystals stay apart ----------------------------------
+# `pure` are the melting points the same author found for the first and the
+# second salt; `first` and `second` are [Celsius, mole fraction of the second
+# salt] at which crystals of that salt stand in the melt. The eutectic is in
+# both.
+
+[[apart]]
+salts = ["LiCl", "KCl"]
+pure = [614.0, 790.0]
+first = [[569.0, 0.10], [510.0, 0.20], [443.0, 0.30], [352.0, 0.41]]
+second = [[352.0, 0.41], [450.0, 0.50], [532.0, 0.60], [605.0, 0.70], [673.0, 0.80], [735.0, 0.90]]
+source = "ict-1928-4-66"
+
+[[apart]]
+salts = ["NaCl", "NaF"]
+pure = [797.0, 986.0]
+first = [[760.0, 0.10], [724.0, 0.20], [675.0, 0.345]]
+second = [[675.0, 0.345], [706.0, 0.40], [765.0, 0.50], [820.0, 0.60], [867.0, 0.70], [909.0, 0.80], [950.0, 0.90]]
+source = "ict-1928-4-66"
+
+[[apart]]
+salts = ["KCl", "KF"]
+pure = [772.0, 859.0]
+first = [[745.0, 0.10], [692.0, 0.25], [650.0, 0.35], [605.0, 0.45]]
+second = [[605.0, 0.45], [663.0, 0.55], [713.0, 0.65], [760.0, 0.75], [800.0, 0.85]]
+source = "ict-1928-4-66"
+
+[[apart]]
+salts = ["Na2CO3", "NaCl"]
+pure = [854.0, 808.0]
+first = [[670.0, 0.50], [636.0, 0.585]]
+second = [[636.0, 0.585], [665.0, 0.65]]
+source = "ict-1928-4-66"
+
+[[apart]]
+salts = ["K2CO3", "KCl"]
+pure = [896.0, 774.0]
+first = [[860.0, 0.10], [825.0, 0.20], [785.0, 0.30], [745.0, 0.40], [704.0, 0.50], [636.0, 0.65]]
+second = [[636.0, 0.65], [656.0, 0.70]]
+source = "ict-1928-4-66"
+
+[[apart]]
+salts = ["NaNO3", "NaCl"]
+pure = [312.0, 802.0]
+first = [[308.0, 0.0344], [304.0, 0.0682]]
+second = [[304.0, 0.0682], [332.0, 0.0835], [380.5, 0.1258]]
+source = "ict-1928-4-66"
+
+[[apart]]
+salts = ["KNO3", "KCl"]
+pure = [344.0, 771.0]
+first = [[343.0, 0.0141], [341.0, 0.0314], [336.0, 0.0623], [331.5, 0.0744]]
+second = [[331.5, 0.0744], [339.0, 0.0908], [357.0, 0.1325], [371.0, 0.1617]]
+source = "ict-1928-4-66"
+
+# --- Two salts that crystallise together ----------------------------------
+# `lowest` is where the melting curve has its minimum: crystal and melt have
+# the same composition there. `unmixing` is the temperature below which the
+# mixed crystal falls apart into two. Where nobody measured that,
+# `melt_kj_per_mol` states what the melt's own interaction is taken to be, an
+# estimate after the sodium and potassium chlorides.
+
+[[together]]
+salts = ["NaCl", "KCl"]
+pure = [798.0, 775.0]
+lowest = 660.0
+unmixing = 373.0
+source = "ict-1928-4-66"
+
+[[together]]
+salts = ["LiCl", "NaCl"]
+pure = [614.0, 819.0]
+lowest = 552.0
+unmixing = 314.0
+source = "ict-1928-4-66"
+
+[[together]]
+salts = ["Na2CO3", "K2CO3"]
+pure = [854.0, 896.0]
+lowest = 704.0
+unmixing = 490.0
+source = "ict-1928-4-66"
+
+[[together]]
+salts = ["NaNO3", "KNO3"]
+pure = [310.0, 336.0]
+lowest = 219.0
+melt_kj_per_mol = -2.0
+source = "ict-1928-4-66"
+
+[[together]]
+salts = ["NaBr", "KBr"]
+pure = [757.0, 768.0]
+lowest = 644.0
+melt_kj_per_mol = -2.0
+source = "ict-1928-4-66"
+
+[[together]]
+salts = ["KCl", "KBr"]
+pure = [771.0, 740.0]
+lowest = 734.0
+melt_kj_per_mol = 0.0
+source = "ict-1928-4-66"
+
+[[together]]
+salts = ["NaCl", "NaBr"]
+pure = [808.0, 748.0]
+lowest = 744.0
+melt_kj_per_mol = 0.0
+source = "ict-1928-4-66"
+
+# Technical hydroxides, with a few per cent of carbonate and water in them.
+[[together]]
+salts = ["NaOH", "KOH"]
+pure = [290.0, 345.0]
+lowest = 167.0
+melt_kj_per_mol = -3.0
+source = "ict-1928-4-66"

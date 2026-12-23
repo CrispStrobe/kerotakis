@@ -143,7 +143,7 @@ pub fn ligand_family(key: &str) -> Option<&'static str> {
 /// whether the reaction consumes water).
 type SpeciesElements = BTreeMap<String, (BTreeSet<String>, bool)>;
 
-fn database_bytes(tag: &str) -> &'static [u8] {
+pub(crate) fn database_bytes(tag: &str) -> &'static [u8] {
     match tag {
         "minteq.v4" => databases::minteq_v4(),
         "pitzer" => databases::pitzer(),

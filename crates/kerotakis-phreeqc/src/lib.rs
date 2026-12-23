@@ -29,6 +29,7 @@ pub mod enthalpy;
 pub mod gas_phases;
 pub mod hydroxo_enthalpy;
 mod inventory;
+pub mod ion_pairs;
 pub mod ligand_routing;
 mod native_namespace;
 mod phase_diagnostics;
@@ -606,7 +607,7 @@ Calcium_sulfite
                         &bytes,
                     )),
                 ));
-            super::hydroxo_enthalpy::append_to(&extended)
+            lime_by_its_own_ions(super::hydroxo_enthalpy::append_to(&extended))
         })
     }
 
@@ -622,8 +623,8 @@ Calcium_sulfite
         use std::sync::OnceLock;
         static EXTENDED: OnceLock<Vec<u8>> = OnceLock::new();
         EXTENDED.get_or_init(|| {
-            super::hydroxo_enthalpy::append_to(&super::aqueous_gases::append_to(
-                &super::complexation::append_to(WATEQ4F),
+            lime_by_its_own_ions(super::hydroxo_enthalpy::append_to(
+                &super::aqueous_gases::append_to(&super::complexation::append_to(WATEQ4F)),
             ))
         })
     }
@@ -638,7 +639,89 @@ Calcium_sulfite
     fn pitzer_base() -> &'static [u8] {
         use std::sync::OnceLock;
         static EXTENDED: OnceLock<Vec<u8>> = OnceLock::new();
-        EXTENDED.get_or_init(|| super::aqueous_gases::append_to(PITZER))
+        EXTENDED.get_or_init(|| super::aqueous_gases::append_to(&with_phase_heats(PITZER)))
+    }
+
+    /// Solids to which `pitzer.dat` gives a solubility at 25 °C and nothing
+    /// about how it changes: as shipped, slaked lime dissolved as well in
+    /// boiling water as in cold, where it is half as soluble. The heat of
+    /// each reaction as the file writes it, in kJ/mol, is the difference of
+    /// the heats of formation in the NBS tables (Wagman et al. 1982): the
+    /// solids Ca(OH)2 -986.09, NaHCO3 -950.81, Na2CO3·10H2O -4081.32,
+    /// H3BO3 -1094.33 and KHCO3 -963.2, the ions as in
+    /// `kerotakis_core::formation`.
+    const PHASE_HEATS: &[(&str, f64)] = &[
+        ("Portlandite", -16.73),
+        ("Nahcolite", 33.55),
+        ("Natron", 65.64),
+        ("Kalicinite", 33.68),
+        ("Boric_acid,s", 22.01),
+    ];
+
+    /// Slaked lime written with the hydroxide it gives off instead of the acid
+    /// that would take it up, with the same constant at 25 °C. Written with
+    /// acid, the reaction is mostly the neutralisation of water, whose heat
+    /// falls by a fifth on the way to 90 °C; a constant heat for it made
+    /// hot limewater a third weaker than it is. `log_k` is the file's own
+    /// less twice 14.00, the heat is the one of [`PHASE_HEATS`].
+    fn lime_by_its_own_ions(database: Vec<u8>) -> Vec<u8> {
+        let mut out = Vec::with_capacity(database.len());
+        let mut left = 0;
+        let mut placed = false;
+        for line in database.split_inclusive(|b| *b == b'\n') {
+            if left > 0 {
+                left -= 1;
+                if let Some(at) = line.windows(5).position(|w| w == b"log_k") {
+                    let log_k: f64 = String::from_utf8_lossy(&line[at + 5..])
+                        .trim()
+                        .parse()
+                        .expect("Portlandite states a log_k");
+                    out.extend_from_slice(
+                        format!(
+                            "\tCa(OH)2 = Ca+2 + 2 OH-\n\tlog_k {:.3}\n\tdelta_h -16.73 kJ\n",
+                            log_k - 28.0
+                        )
+                        .as_bytes(),
+                    );
+                    placed = true;
+                }
+                continue;
+            }
+            out.extend_from_slice(line);
+            if line.starts_with(b"Portlandite") {
+                left = 3;
+            }
+        }
+        assert!(placed, "Portlandite is missing from the database");
+        out
+    }
+
+    /// Put each of [`PHASE_HEATS`] behind the `log_k` of its phase.
+    fn with_phase_heats(database: &[u8]) -> Vec<u8> {
+        let mut out = Vec::with_capacity(database.len() + 40 * PHASE_HEATS.len());
+        let mut heat = None;
+        let mut placed = 0;
+        for line in database.split_inclusive(|b| *b == b'\n') {
+            out.extend_from_slice(line);
+            let text = String::from_utf8_lossy(line);
+            if let Some((_, kj)) = PHASE_HEATS
+                .iter()
+                .find(|(name, _)| *name == text.trim_end())
+            {
+                heat = Some(*kj);
+            } else if text.trim_start().starts_with("log_k") {
+                if let Some(kj) = heat.take() {
+                    out.extend_from_slice(format!("\tdelta_h {kj} kJ\n").as_bytes());
+                    placed += 1;
+                }
+            }
+        }
+        assert_eq!(
+            placed,
+            PHASE_HEATS.len(),
+            "a phase is missing from pitzer.dat"
+        );
+        out
     }
 
     /// A route's database before gas reconciliation (for the coverage audit).

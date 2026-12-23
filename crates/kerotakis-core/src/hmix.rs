@@ -1,114 +1,43 @@
-//! EXP-44: heat of mixing on the bench, as a state function.
+//! Heat of mixing on the bench, as a state function.
 //!
-//! hᴱ is a state function of (composition, T), so the bench never
-//! integrates a path: each settle, the vessel's total excess enthalpy
-//! Hᴱ = n·hᴱ(x) is recomputed and the DIFFERENCE from the stored value
-//! is released or absorbed as heat. Pouring the ethanol in one go or
-//! five reaches the same temperature to machine precision — the
-//! path-independence test is the design, stated as an invariant.
+//! The excess enthalpy is a function of what is in the vessel, so the bench
+//! never integrates a path: at each settle the vessel's total is worked out
+//! afresh and the difference from the stored value is released or taken up as
+//! heat. Pouring the ethanol in one go or in five reaches the same
+//! temperature.
 //!
-//! The allowlist is the honesty core: UNIFAC parameters are VLE-fitted
-//! and their Gibbs–Helmholtz hᴱ is only sometimes right. A pair earns
-//! heat application by having its derived curve verified against the
-//! literature sign and shape (acetone–water: verified, applied). It is an
-//! allowlist of *binaries*, not of organics-with-water — see
-//! `VERIFIED_PAIRS` for why that distinction was worth making and what it
-//! was costing.
-//! Ethanol–water is deliberately WITHHELD: the real hand-warmth exists,
-//! but this parameter set inverts the dilute-end sign, and a wrong
-//! sign taught with confidence is worse than a stated gap. The thermo
-//! crate's `the_allowlist_verification_holds` test pins the deviation
-//! so a parameter upgrade reopens the question loudly.
+//! Liquids that dissolve in one another are read pair by pair from
+//! measurements ([`crate::volumetrics`]). Acetone with water comes from the
+//! UNIFAC group model, whose curve for that pair was checked in sign and
+//! shape; the same model puts ethanol in water the wrong way round at the
+//! dilute end, so it speaks for no other pair. Dissolved electrolytes add what
+//! they still hold against infinite dilution ([`crate::electrolyte`]).
 
 use crate::ops::Event;
 use crate::solve::{Equilibrator, SolveError};
-use crate::species::Phase;
+use crate::species::{Phase, SpeciesId};
+use crate::units::Moles;
 use crate::vessel::Vessel;
 use kerotakis_thermo::unifac::GroupDecomposition;
 
-/// Binary pairs whose UNIFAC-derived hᴱ curve was verified against
-/// literature sign and shape. Each entry: (species key, species key,
-/// verification note). Order does not matter — see [`verified_pair`].
-///
-/// **This used to be `VERIFIED_PAIRS_WITH_WATER`, and every entry was an
-/// organic paired with an implicit water.** That shape was an accident of
-/// the first verified pair rather than a claim about chemistry: heat of
-/// mixing is a property of a binary, and nothing in `hᴱ` or in the UNIFAC
-/// machinery behind it privileges water. The anchor had a real cost — a
-/// non-aqueous binary read `0.0` J *structurally*, so acetone and
-/// chloroform (the textbook exothermic pair, and one of EXP-44's stated
-/// gaps) would have returned "no heat" even with a complete and verified
-/// parameter table behind it. That is a wrong answer wearing the costume
-/// of an honest refusal, which is the failure mode this whole allowlist
-/// exists to prevent.
-///
-/// The list is still one pair long. Widening it is not this change:
-/// admitting a pair means verifying its derived curve against the
-/// literature, and THERMO-004 restricts the sources. What changed is that
-/// a non-aqueous pair is now *reachable* — the only thing standing between
-/// acetone–chloroform and a computed answer is its groups, its parameters
-/// and its verification, which is where the question belongs.
-pub const VERIFIED_PAIRS: &[(&str, &str, &str)] = &[(
-    "propanone",
-    "water",
-    "acetone–water: exothermic mid-range, mildly positive at high x — \
-     matches the literature S-shape (e.g. IDST calorimetric series)",
-)];
-
-/// The verification note for an unordered pair, or `None` if the pair has
-/// not earned heat application.
-///
-/// Unordered on purpose: which species a learner poured first is not a
-/// thermodynamic fact, and a table that had to list both orders would
-/// eventually list one.
-pub fn verified_pair(a: &str, b: &str) -> Option<&'static str> {
-    VERIFIED_PAIRS
-        .iter()
-        .find_map(|(x, y, note)| ((*x == a && *y == b) || (*x == b && *y == a)).then_some(*note))
+/// Whether the heat two liquids give off on mixing is known. Unordered: which
+/// one was poured first is not a thermodynamic fact.
+pub fn verified_pair(a: &str, b: &str) -> bool {
+    crate::volumetrics::mixing_heat_known(a, b)
 }
 
-/// The UNIFAC main-group decomposition for a species this model knows.
-///
-/// Kept beside the allowlist because the two must move together: a pair
-/// cannot be verified without its groups, and groups without a verified
-/// pair compute nothing.
-fn groups_of(key: &str) -> Option<GroupDecomposition> {
-    let mut g = GroupDecomposition::new();
-    match key {
-        "water" => {
-            g.insert(16, 1);
-        }
-        "propanone" => {
-            g.insert(1, 1);
-            g.insert(18, 1);
-        }
-        _ => return None,
-    }
-    Some(g)
+/// Excess enthalpy of acetone (mole fraction `x`) with water, J/mol of
+/// mixture, at 25 °C.
+pub(crate) fn acetone_water_j_per_mol(x: f64) -> f64 {
+    let acetone = GroupDecomposition::from([(1, 1), (18, 1)]);
+    let water = GroupDecomposition::from([(16, 1)]);
+    kerotakis_thermo::excess::excess_enthalpy_j_per_mol(&[(acetone, x), (water, 1.0 - x)], 298.15)
 }
 
-/// The vessel's current total excess enthalpy under the allowlist model:
-/// exactly one verified binary, single liquid phase. Everything else is 0
-/// — not because mixtures elsewhere have no heat, but because this model
-/// refuses to claim numbers it cannot back.
-///
-/// "One verified binary" is the whole rule now. It used to be "water plus
-/// one verified organic", which refused a non-aqueous pair for the wrong
-/// reason: not because the pair was unverified, but because neither
-/// component was water. See [`VERIFIED_PAIRS`].
-///
-/// Note what is still deliberately refused, so the widening is not read as
-/// more than it is: a third liquid, because hᴱ over a ternary is not the
-/// sum of its binaries and this model has no ternary claim; a separated
-/// pair, because two layers are not a mixture; and any pair not on the
-/// allowlist, because UNIFAC parameters are VLE-fitted and their
-/// Gibbs–Helmholtz hᴱ is only sometimes right.
+/// The excess enthalpy of the liquids that dissolve in one another. Layers
+/// that stay apart are in no measured pair and take no part.
 fn total_excess_j(vessel: &Vessel) -> f64 {
-    if crate::solve::layered_pair(vessel).is_some() {
-        return 0.0;
-    }
-    // The liquid components, pooled by species: one entry per distinct
-    // liquid, in the order they were first met.
+    // Pooled by species, in the order they were first met.
     let mut liquids: Vec<(&str, f64)> = Vec::new();
     for p in &vessel.contents {
         if !matches!(p.phase, Phase::Liquid | Phase::Aqueous) || p.moles.0 <= 0.0 {
@@ -120,33 +49,85 @@ fn total_excess_j(vessel: &Vessel) -> f64 {
             None => liquids.push((key, p.moles.0)),
         }
     }
-    // A binary, and only a binary: one liquid has nothing to mix with,
-    // three are a ternary this model makes no claim about.
-    let [(key_a, n_a), (key_b, n_b)] = liquids[..] else {
-        return 0.0;
-    };
-    if verified_pair(key_a, key_b).is_none() || n_a <= 0.0 || n_b <= 0.0 {
+    if liquids.len() < 2 {
         return 0.0;
     }
-    let (Some(groups_a), Some(groups_b)) = (groups_of(key_a), groups_of(key_b)) else {
-        // Unreachable while the allowlist and `groups_of` move together,
-        // and a silent 0.0 rather than a panic if they ever do not: a
-        // missing decomposition is a gap in this model, not a claim that
-        // the pair mixes without heat.
+    crate::volumetrics::mixing_enthalpy_j(&liquids)
+}
+
+/// The vessel's whole excess enthalpy: the liquids mixed with one
+/// another, and what a
+/// strong electrolyte still holds against infinite dilution
+/// ([`crate::electrolyte`]).
+///
+/// `None` while an electrolyte has been poured in but not yet taken apart
+/// into its ions. The solver that does so owns the heat of that step, and a
+/// reading taken in between would book it twice.
+pub fn settled_excess_j(vessel: &Vessel) -> Option<f64> {
+    let undissolved = vessel.contents.iter().any(|p| {
+        matches!(p.phase, Phase::Liquid | Phase::Aqueous)
+            && p.moles.0 > 0.0
+            && crate::electrolyte::ions_of(&p.species.0).is_some()
+    });
+    if undissolved {
+        return None;
+    }
+    let dissolved = crate::electrolyte::Solutes::of(vessel)
+        .map_or(0.0, |solutes| solutes.relative_enthalpy_j(solutes.water()));
+    Some(total_excess_j(vessel) + dissolved)
+}
+
+/// The parts of a bottled liquid as they stand in the bottle, and the heat, J,
+/// they still hold there against endless dilution.
+///
+/// Whatever was dissolved in it dissolved long ago, and the heat of that went
+/// off into the store room: a salt, an alkali or an acid comes out of the
+/// bottle dissolved, not as the crystals or the neat liquid it was made from.
+/// Poured from its bottle, 25 % caustic soda used to heat itself to 109 °C.
+pub(crate) fn as_bottled(portions: &mut [(SpeciesId, Phase, Moles)]) -> f64 {
+    let water: f64 = portions
+        .iter()
+        .filter(|(key, phase, _)| key.0 == "water" && *phase == Phase::Liquid)
+        .map(|(_, _, moles)| moles.0)
+        .sum();
+    let mut held = 0.0;
+    if water > 0.0 {
+        for (key, phase, moles) in portions.iter_mut() {
+            let ionic = crate::electrolyte::ions_of(&key.0).is_some();
+            let gives_heat = crate::species::lookup(key)
+                .is_some_and(|data| data.dissolution_enthalpy_kj.is_some());
+            if (*phase == Phase::Solid && (ionic || gives_heat))
+                || (*phase == Phase::Liquid && ionic)
+            {
+                *phase = Phase::Aqueous;
+                held += crate::electrolyte::stock_enthalpy_j(&key.0, moles.0, water);
+            }
+        }
+    }
+    let liquids: Vec<(&str, f64)> = portions
+        .iter()
+        .filter(|(_, phase, moles)| *phase == Phase::Liquid && moles.0 > 0.0)
+        .map(|(key, _, moles)| (key.0.as_str(), moles.0))
+        .collect();
+    if liquids.len() > 1 {
+        held += crate::volumetrics::mixing_enthalpy_j(&liquids);
+    }
+    held
+}
+
+/// Move the excess enthalpy that left `source` with the liquid just taken
+/// from it: what it held before, less what its remaining contents hold.
+pub(crate) fn excess_taken_from(source: &mut Vessel) -> f64 {
+    let Some(kept) = settled_excess_j(source) else {
         return 0.0;
     };
-    let n = n_a + n_b;
-    let x = n_a / n;
-    let comps = [(groups_a, x), (groups_b, 1.0 - x)];
-    // Evaluated at the 25 °C reference, NOT the vessel's own T: mixing
-    // enthalpies are quoted at standard temperature, hᴱ's own
-    // T-dependence sits below this parameter set's honesty floor — and
-    // the fixed reference is what makes the state-function bookkeeping
-    // EXACTLY path-independent (evaluating at current T would let the
-    // pour path leak back in through hᴱ(T)).
-    const T_REF: f64 = 298.15;
-    n * kerotakis_thermo::excess::excess_enthalpy_j_per_mol(&comps, T_REF)
+    let taken = source.excess_enthalpy_j - kept;
+    source.excess_enthalpy_j = kept;
+    taken
 }
+
+/// A temperature change smaller than this is applied and not announced, K.
+const ANNOUNCED_K: f64 = 0.01;
 
 /// Below this, the difference is numerical noise, not chemistry.
 const OBSERVABLE_J: f64 = 0.05;
@@ -161,13 +142,22 @@ impl Equilibrator for MixingEnthalpyEquilibrator {
     }
 
     fn applies(&self, vessel: &Vessel) -> bool {
-        (total_excess_j(vessel) - vessel.excess_enthalpy_j).abs() > OBSERVABLE_J
-            || vessel.excess_enthalpy_j.abs() > OBSERVABLE_J
+        // Characterising a solution at a fixed temperature owns no heat.
+        // Nor does this pass where nothing but ions is mixed with the water:
+        // the aqueous engine comes next and settles their heat with the rest.
+        let only_ions =
+            total_excess_j(vessel) == 0.0 && crate::electrolyte::Solutes::of(vessel).is_some();
+        crate::aqueous_continuation::whole_step_heat_available(vessel)
+            && !only_ions
+            && settled_excess_j(vessel)
+                .is_some_and(|now| (now - vessel.excess_enthalpy_j).abs() > OBSERVABLE_J)
     }
 
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
         let mut events = Vec::new();
-        let now = total_excess_j(vessel);
+        let Some(now) = settled_excess_j(vessel) else {
+            return Ok(events);
+        };
         let delta = now - vessel.excess_enthalpy_j;
         vessel.excess_enthalpy_j = now;
         if delta.abs() <= OBSERVABLE_J {
@@ -181,6 +171,11 @@ impl Equilibrator for MixingEnthalpyEquilibrator {
             let from = vessel.temperature;
             let to = crate::units::Kelvin(vessel.temperature_after(q));
             vessel.temperature = to;
+            // A salt solution gains or loses a little of this in almost every
+            // step; what no thermometer shows is booked without a sentence.
+            if (to.0 - from.0).abs() < ANNOUNCED_K && total_excess_j(vessel) == 0.0 {
+                return Ok(events);
+            }
             events.push(Event::TemperatureChanged {
                 vessel: vessel.id,
                 from,

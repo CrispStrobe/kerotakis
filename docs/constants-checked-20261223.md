@@ -1,0 +1,65 @@
+# Constants checked against their sources (2026-12-23)
+
+This continues [the check of 2026-12-22](constants-checked-20261222.md) for the data files added with the general models for concentrated electrolytes, liquid mixtures, salt melts and solubility. All numbers were read on page images, not from recognised text. Every source is a publication of the United States government or appeared in the United States before 1931.
+
+## Strong electrolytes (`data/solutions/electrolyte-solutions-v1.toml`)
+
+| rows | source | what is read | how it was compared |
+|---|---|---|---|
+| 25 boiling curves | Smithsonian Physical Tables, 7th ed. (1920), Table 226, p. 210 | grams of salt in 100 g of water and the rise of the boiling point | against the vapour-pressure rows for the same salt, a different author |
+| 36 vapour-pressure rows | the same, Table 182, pp. 181-182 | lowering at 100 °C, mmHg, at 0.5 to 10 mol in a kilogram of water | against the boiling curves |
+| boiling of sulfuric acid | International Critical Tables III (1928), p. 303 | boiling point against mass percent | one source only |
+| 30 heats of dilution | NBS Circular 500 (1952), Series I, page with each row | heat of formation in stated moles of water and at infinite dilution, 25 °C | the infinite-dilution value against the registry's ions |
+
+## Liquids and their mixtures (`data/solutions/liquid-mixtures-v1.toml`)
+
+| rows | source | how it was compared |
+|---|---|---|
+| density of water, -10 to 250 °C | Smithsonian 1920, Table 106, p. 120 | against the equation of Tanaka et al. (2001) between 0 and 40 °C |
+| expansion of ethanol, methanol, bromine, sulfuric and hydrochloric acid | the same, Table 241, p. 221 | shape only; the level is the registry's own density |
+| density of six organic liquids | International Critical Tables III, pp. 28-29 | against the registry: acetone 0.7844 and 0.7845 g/mL, bromoethane 1.4602 and 1.46 |
+| ethanol and water | Smithsonian 1920, Table 109, pp. 124-125 | identical to International Critical Tables III, p. 118 |
+| methanol, isopropanol, acetone with water | Smithsonian 1920, Table 110, p. 126; International Critical Tables III, pp. 112, 120-121 | both ends against the pure liquids |
+| heats of mixing with water | International Critical Tables V (1929), pp. 159-160 | ethanol at its maximum interpolates to 735 J/mol at 25 °C |
+| heats of mixing of six organic pairs | International Critical Tables V, pp. 155-156 | not compared with a second source |
+
+Two ethanol and ethyl acetate rows that the table itself questions were left out.
+
+## Salts melting (`data/solutions/salt-melts-v1.toml`)
+
+Melting points and heats of fusion come from the JANAF Thermochemical Tables, 2nd ed., NSRDS-NBS 37 (1971), and for NaNO3, KNO3, BaCl2 and SrCl2 from International Critical Tables V, p. 131. Melting diagrams come from International Critical Tables IV (1928), pp. 66-70.
+
+| salt | heat of fusion used, kJ/mol | the other table read | remark |
+|---|---|---|---|
+| NaF | 33.35 | 32.71 | |
+| KF | 27.20 | 26.3 | |
+| CaCl2 | 28.54 | 25.21 | 12 % apart |
+| PbCl2 | 23.85 | 24.3 | |
+| NaCl | 28.16 | 30.2 | already in the engine |
+| KCl | 26.28 | 23.1 ± 3.7 | already in the engine |
+| NaNO3, KNO3 | 16.1, 10.8 | none | the page prints the two melting points the wrong way round (333 °C beside NaNO3, 308 °C beside KNO3); the heats were taken as printed |
+| the others | see the file | none | one source |
+
+The model has one interaction energy per pair and phase, worked out from the measured points when the file loads. What is an estimate and not a measurement:
+
+- For NaNO3 with KNO3, NaBr with KBr, and NaOH with KOH no unmixing temperature of the crystals was found. The melt's own interaction is set to -2 or -3 kJ/mol there, after the sodium and potassium chlorides. For the two pairs with one shared cation or anion of similar size (KCl with KBr, NaCl with NaBr) it is set to zero.
+- The hydroxides measured were technical ones, with carbonate and water in them.
+- A pair missing from the file counts as ideal.
+
+## Bromine
+
+| constant | value | source |
+|---|---|---|
+| boiling point and heat of vaporisation | 332.62 K, 29.64 kJ/mol (7.084 kcal) | JANAF, 2nd ed., Br2 |
+
+## Solubility from 0 to 100 °C (`data/solutions/solubility-v1.toml`)
+
+26 salts from Smithsonian Physical Tables, 7th ed. (1920), Table 165, pp. 169-170, in grams of the dry salt per kilogram of water at every ten degrees. Nothing is fitted; between two temperatures the logarithm is interpolated.
+
+Only salts are listed whose saturation the equilibrium databases have wrong or do not know. Potassium and sodium chlorate and sodium pyrophosphate are in the table and were left out, because the engine has no ion for them.
+
+## Heats of dissolution for five solids of `pitzer.dat`
+
+The file gives slaked lime, baking soda, washing soda, potassium hydrogen carbonate and boric acid a solubility at 25 °C and no change with temperature. The heat of each reaction now stands beside it, as the difference of heats of formation from the NBS tables of 1982 (single values; the ions are the engine's own).
+
+In the two other databases slaked lime was written as dissolving in acid. The same constant is now written with hydroxide, because the heat of neutralising water, which the other form contains, changes by a fifth up to 90 °C. As a check that went into nothing: 0.085 g of slaked lime dissolve in 100 g of water at 90 °C, and the engine now gives 0.085, against 0.059 with the old form of the reaction.

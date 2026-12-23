@@ -27,7 +27,7 @@ max = 0.001
 
 [[case]]
 id = "potash-forty-percent-boils-near-its-own-boiling-point"
-status = "known-gap"
+status = "holds"
 why = "Potassium hydroxide gives 50 kJ/mol at 12 mol/kg; 40 g in 60 g water would pass 135 C, so the liquid comes to the boil, and 40 % potash lye boils near 125 C, far above pure water."
 script = """
 add v1 water 60.2mL
@@ -51,7 +51,7 @@ celsius = { min = 48.0, max = 54.0 }
 
 [[case]]
 id = "lithium-chloride-ten-molal-heat"
-status = "known-gap"
+status = "holds"
 why = "Lithium chloride gives 37 kJ/mol to much water but only 29 kJ/mol at 10 mol/kg; 142 g of solution at about 2.95 J/gK ends near 95 C and does not boil (30 % brine boils near 114 C)."
 script = """
 add v1 water 100mL
@@ -69,7 +69,7 @@ max = 5.54
 
 [[case]]
 id = "sulfuric-acid-equal-weights-boils"
-status = "known-gap"
+status = "holds"
 why = "Equal weights of acid and water (5.4 water per acid) give 59 kJ/mol, more than enough to reach the boil of 50 % acid at about 124 C; the liquid stops there and loses a little steam."
 script = """
 add v1 water 98.4mL
@@ -83,7 +83,7 @@ max = 5.45
 
 [[case]]
 id = "diluting-twenty-percent-hydrochloric-acid"
-status = "known-gap"
+status = "holds"
 why = "Diluting 20 % acid (6.9 mol/kg) with its own weight of water gives about 3.8 kJ/mol more: 2 kJ in 200 g is a rise of 2 to 3 K."
 script = """
 add v1 water 100mL
@@ -129,7 +129,7 @@ max = 5.46
 
 [[case]]
 id = "cold-pack-sixty-grams"
-status = "known-gap"
+status = "holds"
 why = "Ammonium nitrate takes up 25.7 kJ/mol in much water but 19.5 at 7.5 mol/kg: 0.75 mol in 100 g water falls by about 30 K to near -5 C and stays liquid, all dissolved."
 script = """
 add v1 water 100mL
@@ -142,7 +142,7 @@ max = 0.02
 
 [[case]]
 id = "potassium-fluoride-ten-molal"
-status = "known-gap"
+status = "holds"
 why = "Potassium fluoride dissolves to about 100 g per 100 g water and gives 14.3 kJ/mol at 10 mol/kg: 158 g of solution warms by some 33 K."
 script = """
 add v1 water 100mL
@@ -155,7 +155,7 @@ max = 0.005
 
 [[case]]
 id = "zinc-chloride-twice-its-water"
-status = "known-gap"
+status = "holds"
 why = "Water takes up about four times its weight of zinc chloride; 100 g in 50 g water dissolves completely and gets hot without passing its boiling point, near 130 C."
 script = """
 add v1 water 50mL
@@ -290,7 +290,7 @@ max = 0.16
 
 [[case]]
 id = "closed-flask-heated-then-cooled"
-status = "known-gap"
+status = "holds"
 why = "In a closed flask nothing is lost: taking the same heat out again condenses the steam and brings temperature and pressure back."
 script = """
 add v1 water 100mL
@@ -424,7 +424,7 @@ max = 2.64
 
 [[case]]
 id = "hot-water-weighs-less-per-millilitre"
-status = "known-gap"
+status = "holds"
 why = "Water at 90 C has 0.9653 g/mL: 100 mL measured hot is 96.5 g, 5.36 mol, not 5.53."
 script = """
 add v1 water 100mL @ 90C
@@ -436,7 +436,7 @@ max = 5.385
 
 [[case]]
 id = "water-is-densest-at-four-degrees"
-status = "known-gap"
+status = "holds"
 why = "Water at 4 C has 1.0000 g/mL: 500 mL is 27.75 mol, against 27.67 mol at 25 C."
 script = """
 add v1 water 500mL @ 4C
@@ -448,7 +448,7 @@ max = 27.79
 
 [[case]]
 id = "water-swells-on-heating"
-status = "known-gap"
+status = "holds"
 why = "From 25 to 75 C water goes from 0.9970 to 0.9749 g/mL: 200 mL become 204.5 mL."
 script = """
 add v1 water 200mL
@@ -460,7 +460,7 @@ celsius = { min = 74.0, max = 76.0 }
 
 [[case]]
 id = "warm-ethanol-weighs-less-per-millilitre"
-status = "known-gap"
+status = "holds"
 why = "Ethanol falls from 0.785 g/mL at 25 C to about 0.754 at 60 C: 100 mL measured warm is 1.64 mol, not 1.70."
 script = """
 add v1 ethanol 100mL @ 60C
@@ -472,7 +472,7 @@ max = 1.66
 
 [[case]]
 id = "half-and-half-ethanol-water-shrinks"
-status = "known-gap"
+status = "holds"
 why = "50 mL ethanol and 50 mL water make about 96.5 mL at 25 C, about 97 at the mixing temperature."
 script = """
 add v1 water 50mL
@@ -484,7 +484,7 @@ absent = [" g, 99.", " g, 98.", " g, 95.", " g, 94.", " g, 93.", " g, 92.", " g,
 
 [[case]]
 id = "ethanol-warms-on-mixing-with-water"
-status = "known-gap"
+status = "holds"
 why = "Ethanol and water give off about 0.75 kJ per mole of mixture near 17 mol% ethanol: 40 mL with 60 mL warms by 7 to 9 K."
 script = """
 add v1 water 60mL
@@ -494,7 +494,7 @@ celsius = { min = 30.0, max = 35.0 }
 
 [[case]]
 id = "one-part-ethanol-four-parts-water-shrinks-less"
-status = "known-gap"
+status = "holds"
 why = "At 16 % by weight the density is 0.971 at 25 C: 95.5 g fill about 98.4 mL instead of 100."
 script = """
 add v1 water 80mL
@@ -505,7 +505,7 @@ text = [" g, 98."]
 
 [[case]]
 id = "half-and-half-methanol-water-shrinks"
-status = "known-gap"
+status = "holds"
 why = "44 % methanol has 0.924 g/mL at 25 C: 50 mL and 50 mL make 96.5 to 97.5 mL."
 script = """
 add v1 water 50mL
@@ -517,7 +517,7 @@ absent = [" g, 99.", " g, 98.", " g, 95.", " g, 94.", " g, 93.", " g, 92.", " g,
 
 [[case]]
 id = "half-and-half-isopropanol-water-shrinks"
-status = "known-gap"
+status = "holds"
 why = "44 % isopropanol has about 0.918 g/mL at 25 C: 50 mL and 50 mL make about 97 mL."
 script = """
 add v1 water 50mL
@@ -566,7 +566,7 @@ absent = ["density meter: 1.20", "density meter: 1.21", "density meter: 1.24", "
 
 [[case]]
 id = "potassium-carbonate-forty-percent-density"
-status = "known-gap"
+status = "holds"
 why = "40 % potassium carbonate has 1.41 g/mL at 25 C, and the 50 g salt and 75 g water still weigh 125 g together."
 script = """
 register lv3
@@ -841,7 +841,7 @@ celsius = { min = 785.0, max = 815.0 }
 
 [[case]]
 id = "sodium-and-potassium-chloride-melt-together"
-status = "known-gap"
+status = "holds"
 why = "Alone they melt at 801 and 770 C; an equal mixture has its minimum at 635 to 660 C. 46 kJ per mole of mixture is about half way through that melting."
 script = """
 add v1 NaCl 0.1mol
@@ -852,7 +852,7 @@ celsius = { min = 625.0, max = 685.0 }
 
 [[case]]
 id = "nitrates-melt-together"
-status = "known-gap"
+status = "holds"
 why = "Sodium nitrate melts at 307 C and potassium nitrate at 334 C, the equal mixture at about 221 C; 29 kJ/mol is within its melting range."
 script = """
 add v1 NaNO3 0.1mol
@@ -867,7 +867,7 @@ max = 0.1001
 
 [[case]]
 id = "lithium-potassium-chloride-eutectic"
-status = "known-gap"
+status = "holds"
 why = "Lithium chloride (610 C) and potassium chloride (770 C) have a eutectic at 353 C and 59 mol% lithium chloride; 24 kJ/mol leave that mixture part molten."
 script = """
 add v1 LiCl 0.118mol
@@ -878,7 +878,7 @@ celsius = { min = 340.0, max = 370.0 }
 
 [[case]]
 id = "bromine-boils-at-59"
-status = "known-gap"
+status = "holds"
 why = "0.1 mol bromine needs 0.26 kJ to reach 58.8 C; the rest of 1.5 kJ, at 30 kJ/mol, boils off 0.041 mol."
 script = """
 add v1 Br2 0.1mol
@@ -941,7 +941,7 @@ max = 0.102
 
 [[case]]
 id = "blue-vitriol-recrystallises-with-its-water"
-status = "known-gap"
+status = "holds"
 why = "Water holds 22.3 g anhydrous copper sulfate per 100 g at 25 C. Counting the water the crystals take along, 60 g blue vitriol in 100 g water leaves 0.16 mol dissolved and 0.08 mol of crystals."
 script = """
 add v1 water 100mL
@@ -961,7 +961,7 @@ max = 0.098
 
 [[case]]
 id = "slaked-lime-dissolves-less-when-hot"
-status = "known-gap"
+status = "holds"
 why = "Slaked lime is less soluble hot: 0.085 g per 100 g at 90 C against 0.16 at 25 C, so 500 mL holds 0.0055 mol instead of 0.011."
 script = """
 add v1 water 500mL @ 90C

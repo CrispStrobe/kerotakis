@@ -830,6 +830,12 @@ pub const VAPORISATION_ENTHALPIES: &[LatentHeat] = &[
         kj_per_mol: 56.02,
         provenance: "Sulfuric acid enthalpy of vaporisation 56.02 kJ/mol (13.39 kcal/mol x 4.184) at its 608.6 K thermodynamic boiling point. JANAF Thermochemical Tables, second edition, D. R. Stull and H. Prophet, NSRDS-NBS 37, National Bureau of Standards, June 1971, doi:10.6028/NBS.NSRDS.37; retrieved 2026-11-25 from https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds37.pdf and read from the page image (PDF page 853), the same public-domain second edition the NaCl and KCl fusion rows cite, NOT the copyrighted 1985/1998 editions. The table 'Sulfuric Acid (H2SO4) (Liquid)' prints 'Tb = [608.6] K' and 'Delta-Hv = [13.39] kcal/mol' in brackets: Tb is defined there as the temperature at which the Gibbs energy change of H2SO4(l) = H2SO4(g) reaches zero, and Delta-Hv as the difference of the two tables' enthalpies of formation at Tb - a value derived from the liquid and gas tables, not a calorimetric measurement. WHAT THIS ROW DOES NOT CLAIM: the same table notes (citing Kuchinskii, Zh. Fiz. Khim. 30 (1956) 1207) that the vapour over really boiling acid is 76.6 mol% SO3, 22.6% H2SO4 and 0.8% H2O; this bench boils it as H2SO4 vapour, which conserves every atom and charges the right latent heat per mole of acid but does not show the SO3 fume. Without the row the liquid acid stood at any temperature a burner could reach (C1 E147 read 947 C)",
     },
+    LatentHeat {
+        species: "Br2",
+        // 7.084 kcal/mol = 29.64 kJ/mol.
+        kj_per_mol: 29.64,
+        provenance: "Bromine enthalpy of vaporisation 29.64 kJ/mol (7.084 kcal/mol x 4.184) at its 332.62 K boiling point. JANAF Thermochemical Tables, second edition, D. R. Stull and H. Prophet, NSRDS-NBS 37, National Bureau of Standards, June 1971, doi:10.6028/NBS.NSRDS.37; retrieved 2026-12-23 from https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds37.pdf and read from the page image (PDF page 325), the same public-domain second edition the NaCl and KCl fusion rows cite, NOT the copyrighted 1985/1998 editions. Without the row liquid bromine stood at any temperature a burner could reach",
+    },
 ];
 
 /// The enthalpy of fusion of a substance, J/mol, or `None` where this
@@ -839,6 +845,7 @@ pub fn fusion_enthalpy(species: &str) -> Option<f64> {
         .iter()
         .find(|row| row.species == species)
         .map(|row| row.kj_per_mol * 1000.0)
+        .or_else(|| crate::melts::fusion_j_per_mol(species))
 }
 
 /// The enthalpy of vaporisation of a liquid at its normal boiling point,
@@ -850,11 +857,13 @@ pub fn vaporisation_enthalpy(species: &str) -> Option<f64> {
         .map(|row| row.kj_per_mol * 1000.0)
 }
 
-/// The normal melting point the registry records for a substance, K.
-fn melts_at(key: &str) -> Option<f64> {
-    crate::species::lookup(&SpeciesId::new(key))?
-        .transitions?
-        .melting_k
+/// The normal melting point of a substance, K: the registry's, or for a salt
+/// it has none for, the one in the table of salt melts.
+pub(crate) fn melts_at(key: &str) -> Option<f64> {
+    crate::species::lookup(&SpeciesId::new(key))
+        .and_then(|data| data.transitions)
+        .and_then(|transitions| transitions.melting_k)
+        .or_else(|| crate::melts::melting_k(key))
 }
 
 /// The normal boiling point the registry records for a substance, K.
@@ -1123,6 +1132,7 @@ impl PhaseRouteEquilibrator {
             .contents
             .iter()
             .filter(|p| p.phase == Phase::Liquid && p.moles.0 > TRACE)
+            .filter(|p| !crate::melts::melts_with_others(vessel, &p.species.0))
             .filter_map(|p| {
                 let melting = melts_at(&p.species.0)?;
                 let latent = fusion_enthalpy(&p.species.0)?;
@@ -1214,6 +1224,7 @@ impl PhaseRouteEquilibrator {
             .contents
             .iter()
             .filter(|p| p.phase == Phase::Solid && p.moles.0 > TRACE)
+            .filter(|p| !crate::melts::melts_with_others(vessel, &p.species.0))
             .filter_map(|p| {
                 let melting = melts_at(&p.species.0)?;
                 let latent = fusion_enthalpy(&p.species.0)?;
@@ -1502,7 +1513,10 @@ impl Equilibrator for PhaseRouteEquilibrator {
             // The cryogen route runs first: it is the one that can move
             // the vessel's temperature by two hundred kelvin, and both
             // routes below are temperature thresholds.
-            let a = self.cryogen(vessel, &mut events);
+            // Salts that melt together come before it, for the same reason.
+            let melted = crate::melts::settle(vessel);
+            let a = self.cryogen(vessel, &mut events) || !melted.is_empty();
+            events.extend(melted);
             let b = self.sublimation(vessel, &mut events);
             let c = self.hydrates(vessel, &mut events);
             if !a && !b && !c {

@@ -211,6 +211,7 @@ pub fn phase_change_verb(from: Phase, to: Phase) -> &'static str {
         (Phase::Liquid, Phase::Solid) => "froze",
         (Phase::Solid, Phase::Liquid) => "melted",
         (Phase::Liquid, Phase::Gas) => "boiled",
+        (Phase::Gas, Phase::Liquid) => "condensed",
         _ => "changed state",
     }
 }
@@ -5150,14 +5151,14 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
             let c = at.to_celsius();
             match register.level() {
                 1 => match (from, to) {
-                    (Phase::Liquid, Phase::Solid) => {
+                    (Phase::Liquid, Phase::Solid) if species.0 == "water" => {
                         locale.fill(
                             "event.state-changed.lv1-turned-ice",
                             "The {name} in {vessel} turned to ice!",
                             &[("name", name), ("vessel", &vessel.to_string())],
                         )
                     }
-                    (Phase::Solid, Phase::Liquid) => {
+                    (Phase::Solid, Phase::Liquid) if species.0 == "water" => {
                         locale.fill(
                             "event.state-changed.lv1-ice-melted-back",
                             "The ice in {vessel} melted back into {name}.",
@@ -5168,6 +5169,13 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                         locale.fill(
                             "event.state-changed.lv1-boiling-look-steam",
                             "The {name} in {vessel} is boiling — look at the steam!",
+                            &[("name", name), ("vessel", &vessel.to_string())],
+                        )
+                    }
+                    (Phase::Gas, Phase::Liquid) => {
+                        locale.fill(
+                            "event.state-changed.lv1-condensed",
+                            "The {name} vapour in {vessel} turned back into drops of liquid.",
                             &[("name", name), ("vessel", &vessel.to_string())],
                         )
                     }

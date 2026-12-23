@@ -1113,7 +1113,16 @@ fn quote_changes(
         let supplied = delta.iter().any(|((key, _), moved)| {
             *moved < -NEGLIGIBLE && hydroxide_equivalents(key, db_tag) > 0.0
         });
-        if !supplied {
+        // A strong carbonate makes more than that by hydrolysis alone. Such
+        // hydroxide has the charge of the other ions behind it: what they
+        // moved adds up to it. A bare cation was there before and moved none.
+        let behind_it: f64 = delta
+            .iter()
+            .filter(|((key, _), _)| key != "__free_hydroxide")
+            .map(|((key, _), moved)| kerotakis_core::electrolyte::charge_of(key) * moved)
+            .sum();
+        let hydrolysed = (behind_it - d_oh).abs() < HYDROXIDE_FROM_A_REAGENT;
+        if !supplied && !hydrolysed {
             return Err(Unpriced {
                 species: "OH-".to_string(),
                 why: "free hydroxide appeared with nothing in the vessel to supply it — \

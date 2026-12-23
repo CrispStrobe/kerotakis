@@ -1323,7 +1323,7 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
                 Operator::Add {
                     vessel,
                     species: SpeciesId::new(data.key),
-                    moles: parse_amount(words[3], data)?,
+                    moles: parse_amount_at(words[3], data, parse_at(&words[4..])?)?,
                     at: parse_at(&words[4..])?,
                 }
             } else if let Some(recipe) = material::lookup_input(words[2], None) {
@@ -2317,6 +2317,22 @@ pub fn parse_vessel(word: &str) -> Result<VesselId, Refusal> {
         ));
     }
     Ok(VesselId(n - 1))
+}
+
+/// [`parse_amount`] for a liquid poured at a stated temperature. A hot
+/// millilitre holds less of it than a cold one; a gram is a gram.
+fn parse_amount_at(word: &str, data: &SpeciesData, at: Option<Kelvin>) -> Result<Moles, Refusal> {
+    let amount = parse_amount(word, data)?;
+    let by_volume = matches!(
+        split_unit(word)?.1,
+        "mL" | "ml" | "L" | "l" | "cup" | "cups" | "splash" | "splashes" | "drop" | "drops"
+    );
+    Ok(match at {
+        Some(t) if by_volume && data.standard_phase == species::Phase::Liquid => {
+            Moles(amount.0 / crate::volumetrics::swelling(data.key, t.0))
+        }
+        _ => amount,
+    })
 }
 
 /// `0.5mol`, `10g`, `100mL` (unit required, so units are never guessed).
