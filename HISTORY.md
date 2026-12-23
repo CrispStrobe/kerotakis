@@ -44,6 +44,15 @@ precipitate has been seen to (index 2.6 over siderite), so iron in dilute hydrog
 carbonate rusts first; the solid itself browns in air. Formic acid is a liquid of the shelf.
 Every solid carbonate now warns of fizzing with strong acid, not only the curated ones.
 
+**The wall takes some of a closed flame's heat.** Every closed flame carried the
+remark that its pressure was only an adiabatic upper bound. For fuel gases the bench
+now bounds the loss: the time a flame needs to cross the vessel follows from the
+burning velocities of NACA Report 1300 and the closed-sphere flame equation, and in
+that time heat is conducted into the cold wall (at most 12 % for propane, 9 % for
+hydrogen in a litre of air). If even the lower peak passes the burst limit the burst
+is certain. Candles and metals, whose speed is unknown, and flames above
+2500 K, whose gases break up, keep a remark.
+
 **A solubility curve is no heat of reaction.** The anchored constants had taken the
 slope between two solubilities as the heat, so dissolving potassium dichromate hardly
 cooled the water. The curve is now an analytic expression beside the measured heat.

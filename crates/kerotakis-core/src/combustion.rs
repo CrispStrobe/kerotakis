@@ -1235,10 +1235,183 @@ fn spark_provenance() -> Provenance {
     )
 }
 
-/// Key of the note that marks a closed flame's temperature and pressure as
-/// an adiabatic upper bound; `Bench::vent_if_burst` reads it. Must equal
-/// the literal in `wall_loss_note` (kept literal for the locale lint).
-pub const CLOSED_FLAME_WALL_LOSS: &str = "not-modeled.closed-flame-wall-loss";
+/// Maximum burning velocity of a fuel in air relative to propane at 100, and
+/// the fuel in per cent of the stoichiometric amount where it has it: NACA
+/// Report 1300 (1957), table XXXII, pp. 257-258, a US government work.
+const RELATIVE_BURNING_VELOCITY: &[(&str, f64, f64)] = &[
+    ("H2", 679.0, 170.0),
+    ("methane", 87.0, 106.0),
+    ("propane", 100.0, 114.0),
+    ("butane", 97.0, 113.0),
+    ("CO", 100.0, 170.0),
+    ("methanol", 122.0, 101.0),
+    ("propanone", 117.0, 131.0),
+    ("hexane", 99.0, 117.0),
+];
+/// The slowest fuel of that table (isopropylamine), for a fuel without a row
+/// of its own: ethanol has none.
+const SLOWEST_BURNING_VELOCITY: (f64, f64) = (68.0, 114.0);
+/// Propane itself, m/s: the lowest of the three methods in table XXXIII,
+/// 1.28 ft/s.
+const PROPANE_BURNING_VELOCITY: f64 = 0.39;
+/// "As the fuel-oxygen ratio is increased from the lean flammability limit,
+/// the flame velocity increases by a factor of 3 or 4 to a maximum" and falls
+/// symmetrically beyond it (same report, chapter IV). A quarter of the maximum
+/// is therefore the slowest any flammable mixture with air burns.
+const LIMIT_SHARE_OF_MAXIMUM: f64 = 0.25;
+/// Above this the flame gases break up into atoms and radicals, which the
+/// bench's complete combustion leaves out. The hottest flame with air in table
+/// XXXII has 4520 °R.
+const DISSOCIATION_K: f64 = 2_500.0;
+/// Even with pure oxygen the breaking up holds a flame near this temperature,
+/// and it makes more molecules, not fewer.
+const OXYGEN_FLAME_K: f64 = 3_000.0;
+
+/// Thermal conductivity of a flame gas, W/(m K): air by the formula of the
+/// US Standard Atmosphere (1976), hydrogen seven times that.
+fn flame_gas_conductivity(t_k: f64, hydrogen_share: f64) -> f64 {
+    let air = 2.646_38e-3 * t_k.powf(1.5) / (t_k + 245.4 * 10f64.powf(-12.0 / t_k));
+    air * (1.0 + 6.0 * hydrogen_share)
+}
+
+/// The time a flame lit in the middle of a closed sphere takes to reach the
+/// wall, in units of radius over burning velocity. `rise` is the final over
+/// the first pressure. The burnt gas swells and pushes the flame outwards.
+///
+/// With the burnt share x of the gas the pressure is 1 + (rise - 1) x, the
+/// unburnt gas is squeezed adiabatically, the flame stands at the radius that
+/// leaves, and it eats dx/dt = 3 r^2 p^(1/gamma). The squeezed gas is warmer
+/// and burns faster, which is left out and keeps this on the long side.
+fn crossing_share(rise: f64) -> f64 {
+    const STEPS: usize = 200;
+    // x = u^3 takes the pole at the spark away.
+    (0..STEPS)
+        .map(|i| {
+            let u = (i as f64 + 0.5) / STEPS as f64;
+            let x = u * u * u;
+            let squeeze = (1.0 + (rise.max(1.0) - 1.0) * x).powf(1.0 / 1.4);
+            let radius = (1.0 - (1.0 - x) / squeeze).cbrt();
+            3.0 * u * u / (3.0 * radius * radius * squeeze) / STEPS as f64
+        })
+        .sum()
+}
+
+/// The gas a premixed flame ran through.
+struct Premixed<'a> {
+    fuels: &'a [(&'static GasFuel, f64)],
+    oxygen: f64,
+    total: f64,
+}
+
+impl Premixed<'_> {
+    /// Burning velocity, m/s: from a quarter of the maximum at the
+    /// flammability limits straight up to the maximum, by the fuel the
+    /// oxygen's own air would hold. The slowest of several fuels counts, and
+    /// a mixture with less oxygen than air is taken at the quarter.
+    fn burning_velocity(&self) -> f64 {
+        let fuel: f64 = self.fuels.iter().map(|(_, n)| n).sum();
+        let diluted = self.oxygen < 0.2 * (self.total - fuel);
+        let in_air = fuel / (fuel + self.oxygen / 0.2095);
+        self.fuels
+            .iter()
+            .map(|(f, _)| {
+                let (relative, richness) = RELATIVE_BURNING_VELOCITY
+                    .iter()
+                    .find(|(key, ..)| *key == f.species)
+                    .map_or(SLOWEST_BURNING_VELOCITY, |(_, v, at)| (*v, *at));
+                let per_air = richness / 100.0 * 0.2095 / f.oxygen;
+                let fastest = per_air / (1.0 + per_air);
+                let limit = if in_air < fastest {
+                    f.lower_limit
+                } else {
+                    f.upper_limit
+                };
+                let up = if diluted {
+                    0.0
+                } else {
+                    ((in_air - limit) / (fastest - limit)).clamp(0.0, 1.0)
+                };
+                relative / 100.0
+                    * PROPANE_BURNING_VELOCITY
+                    * (LIMIT_SHARE_OF_MAXIMUM + (1.0 - LIMIT_SHARE_OF_MAXIMUM) * up)
+            })
+            .fold(f64::INFINITY, f64::min)
+    }
+
+    /// The most heat, in joules, the flame can lose to the wall of a sealed
+    /// vessel before it has crossed it.
+    ///
+    /// Meanwhile heat is conducted into a cold wall as
+    /// into a half-space, over the whole wall from the first moment, although
+    /// the flame touches it last: that makes this an upper bound. Gas motion
+    /// is not in it.
+    fn most_heat_lost(&self, volume_l: f64, rise_k: f64, peak_k: f64, released_j: f64) -> f64 {
+        let volume = volume_l * 1e-3;
+        let velocity = self.burning_velocity();
+        if volume <= 0.0 || rise_k <= 0.0 || !velocity.is_finite() {
+            return released_j;
+        }
+        let radius = (3.0 * volume / (4.0 * std::f64::consts::PI)).cbrt();
+        let wall = 4.0 * std::f64::consts::PI * radius * radius;
+        let hydrogen: f64 = self
+            .fuels
+            .iter()
+            .filter(|(f, _)| f.species == "H2")
+            .map(|(_, n)| n)
+            .sum();
+        let conductivity = flame_gas_conductivity(peak_k, hydrogen / self.total);
+        // Heat capacity per volume, from the heat and the rise it caused.
+        let capacity = released_j / rise_k / volume;
+        let seconds = radius / velocity * crossing_share(peak_k / (peak_k - rise_k));
+        let lost =
+            2.0 * wall * rise_k * (conductivity * capacity * seconds / std::f64::consts::PI).sqrt();
+        lost.min(released_j)
+    }
+}
+
+/// Says how sure a closed flame's temperature and burst are. `premixed` holds
+/// the gas when nothing else burned and no liquid took the heat: only then is
+/// the flame's speed known.
+fn closed_flame_notes(
+    vessel: &Vessel,
+    premixed: Option<&Premixed>,
+    from_k: f64,
+    released_j: f64,
+) -> Vec<Event> {
+    let Headspace::Sealed { volume } = vessel.headspace else {
+        return vec![wall_loss_note(vessel.id)];
+    };
+    let peak = vessel.temperature.0;
+    let rise = peak - from_k;
+    let lost = match premixed {
+        Some(gas) => gas.most_heat_lost(volume.0, rise, peak, released_j) / released_j,
+        None => 1.0,
+    };
+    let mut events = Vec::new();
+    if lost > 0.2 || peak > DISSOCIATION_K {
+        events.push(wall_loss_note(vessel.id));
+    }
+    let rating = crate::senses::GLASS_BURST_PA;
+    let lowest_k = (from_k + rise * (1.0 - lost)).min(OXYGEN_FLAME_K);
+    let lowest = vessel.sealed_pressure_at(lowest_k);
+    let upper = vessel.sealed_pressure_at(peak);
+    if upper > rating && lowest <= rating {
+        events.push(Event::not_modeled(
+            vessel.id,
+            crate::ops::NotModelledCause::ModelBoundary,
+            crate::phrase::Phrase::new(
+                "not-modeled.sealed-flame-may-burst",
+                "this burst is decided by the closed flame's adiabatic upper bound ({upper} Pa); with the most heat the wall can take while it burns the peak is only {lowest} Pa, below the teaching burst constant ({rating} Pa), so a real vessel MAY survive: the burst is shown as the safe assumption, not as a certain prediction",
+                vec![
+                    ("upper".into(), crate::phrase::Slot::number(format!("{upper:.3e}"))),
+                    ("rating".into(), crate::phrase::Slot::number(format!("{rating:.3e}"))),
+                    ("lowest".into(), crate::phrase::Slot::number(format!("{lowest:.3e}"))),
+                ],
+            ),
+        ));
+    }
+    events
+}
 
 fn wall_loss_note(vessel: crate::VesselId) -> Event {
     Event::not_modeled(
@@ -1363,6 +1536,11 @@ fn spark_flame(vessel: &mut Vessel) -> Option<Vec<Event>> {
     let mut burned: Option<SpeciesId> = None;
     let mut refused: Option<(SpeciesId, Flammability)> = None;
 
+    let mixture = Premixed {
+        fuels: &gases,
+        oxygen: gas_moles_of(vessel, "O2"),
+        total: vessel.gas_moles().0,
+    };
     // 1. Premixed fuel gas.
     if !gases.is_empty() {
         let (oxygen, total) = if closed {
@@ -1413,6 +1591,8 @@ fn spark_flame(vessel: &mut Vessel) -> Option<Vec<Event>> {
             refused = Some((SpeciesId::new(gases[0].0.species), verdict));
         }
     }
+
+    let premixed_j = released_j;
 
     // 2. Reactive metals in a closed jar of oxygen.
     for &(metal, present) in &metals {
@@ -1560,9 +1740,11 @@ fn spark_flame(vessel: &mut Vessel) -> Option<Vec<Event>> {
             energy_j: Some(released_j),
         },
     );
+    let from_k = vessel.temperature.0;
     book_heat(vessel, released_j, closed, spark_provenance(), &mut events);
     if closed {
-        events.push(wall_loss_note(id));
+        let premixed = (premixed_j == released_j && !wet).then_some(&mixture);
+        events.extend(closed_flame_notes(vessel, premixed, from_k, released_j));
     }
     Some(events)
 }
@@ -1624,6 +1806,39 @@ mod tests {
                 "{metal}"
             );
         }
+    }
+
+    #[test]
+    fn a_wall_takes_little_from_a_fast_flame_and_much_from_a_slow_one() {
+        let lost = |species: &str, fuel: f64, litres: f64| {
+            let row = GAS_FUELS.iter().find(|f| f.species == species).unwrap();
+            let total = 0.0409 * litres;
+            let fuels = [(row, fuel * total)];
+            let oxygen = 0.2095 * total * (1.0 - fuel);
+            let gas = Premixed {
+                fuels: &fuels,
+                oxygen,
+                total,
+            };
+            let burned = (fuel * total).min(oxygen / row.oxygen);
+            let heat = burned * row.heat_j_per_mol();
+            // About 27 J/(mol K) at constant volume in a hot flame.
+            let rise = heat / (27.0 * total);
+            let share = gas.most_heat_lost(litres, rise, 298.0 + rise, heat) / heat;
+            (gas.burning_velocity(), share)
+        };
+        // Without expansion the flame just walks the radius.
+        assert!((crossing_share(1.0) - 1.0).abs() < 0.01);
+        // Propane with air: 0.39 m/s near the stoichiometric 4.0 %.
+        let propane = lost("propane", 0.042, 1.0);
+        assert!((0.33..0.40).contains(&propane.0));
+        let hydrogen = lost("H2", 0.296, 1.0);
+        assert!((1.5..2.7).contains(&hydrogen.0));
+        assert!(hydrogen.1 < propane.1 && propane.1 < 0.2);
+        assert!(lost("propane", 0.022, 1.0).1 > propane.1);
+        // Ten times the radius, a third of the share.
+        let large = lost("propane", 0.042, 1000.0).1;
+        assert!((propane.1 / large - 10f64.sqrt()).abs() < 0.05);
     }
 
     /// Every equation in the table conserves C, H and O. A heat of

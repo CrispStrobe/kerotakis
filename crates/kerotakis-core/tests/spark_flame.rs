@@ -223,22 +223,50 @@ fn a_sealed_candle_burns_from_room_temperature() {
     assert!(has_note(&events, "not-modeled.closed-flame-wall-loss"));
 }
 
-/// A dry 2:1 oxyhydrogen spark in a sealed 50 mL tube: the adiabatic upper
-/// bound passes the burst constant, but the same 0.002 mol of gas back at
-/// room temperature is ~99 kPa. The burst is still shown (the safe
-/// assumption) and is qualified by a typed note: the tube only MAY burst.
+/// A dry 2:1 oxyhydrogen spark in a sealed 50 mL tube. The flame crosses the
+/// tube long before the wall has taken its heat, so the burst is certain
+/// although the same gas has only ~99 kPa at room temperature. The shown
+/// temperature stays an upper bound: such a flame breaks its own steam up.
 #[test]
-fn a_burst_decided_only_by_the_adiabatic_upper_bound_is_qualified() {
+fn an_oxyhydrogen_flame_is_too_fast_for_the_wall_to_save_the_tube() {
     let (_bench, events) = run(&[
         "seal v1 50mL",
-        "add v1 H2 0.002mol",
+        "add v1 hydrogen 0.002mol",
         "add v1 O2 0.001mol",
         "ignite v1",
     ]);
     assert!(ignited(&events), "{events:#?}");
     assert!(has_note(&events, "not-modeled.closed-flame-wall-loss"));
     assert!(events.iter().any(|e| matches!(e, Event::Burst { .. })));
-    assert!(has_note(&events, "not-modeled.sealed-flame-may-burst"));
+    assert!(!has_note(&events, "not-modeled.sealed-flame-may-burst"));
+}
+
+/// The wall takes the more, the smaller the vessel and the slower the fuel.
+#[test]
+fn a_flame_in_a_litre_of_air_needs_no_wall_loss_note() {
+    let flame = |fuel: &str, amount: f64, litres: f64| {
+        let (_bench, events) = run(&[
+            &format!("seal v1 {litres}L"),
+            &format!("add v1 {fuel} {}mol", amount * litres),
+            "ignite v1",
+        ]);
+        assert!(ignited(&events), "{fuel} in {litres} L: {events:#?}");
+        has_note(&events, "not-modeled.closed-flame-wall-loss")
+    };
+    assert!(!flame("hydrogen", 0.009, 1.0));
+    assert!(flame("hydrogen", 0.009, 0.002));
+    assert!(flame("propane", 0.0014, 0.1));
+}
+
+/// Nothing says how fast a ribbon burns, so its burst is only possible.
+#[test]
+fn a_burst_by_a_burning_metal_is_qualified() {
+    let (_bench, events) = run(&["add v1 Mg 0.004mol", "seal v1 100mL", "ignite v1"]);
+    if events.iter().any(|e| matches!(e, Event::Burst { .. })) {
+        assert!(has_note(&events, "not-modeled.sealed-flame-may-burst"));
+    } else {
+        panic!("{events:#?}");
+    }
 }
 
 /// Negative: a burst from gas alone (no flame upper bound) is certain and

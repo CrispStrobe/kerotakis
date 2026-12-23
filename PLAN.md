@@ -3376,15 +3376,6 @@ form, 100 to 200 °C) and the boil in a rigid closed vessel.
       parameters from a paper that permits it. Done: the NaCl-KCl minimum within
       10 K, pure salts unchanged, latent heat conserved. The licence of each
       thermodynamic database is settled separately from the program's.
-- [ ] **A closed flame loses heat to the glass.** Cantera (BSD-3-Clause) as a
-      native oracle; its portable replacement stays the CEA and diffsol path.
-      `add v1 hydrogen 0.01mol` / `add v1 oxygen 0.005mol` / `seal v1 1L` /
-      `ignite v1` bursts at 869 kPa and says that this is an adiabatic upper
-      bound. Scope: a wall loss during the pressure rise from flame speed and
-      vessel size, checked against a Cantera reactor with a wall. Done: the
-      burst is decided by the computed peak and the upper-bound notice goes.
-      Licence: the mechanisms shipped with Cantera carry no redistribution
-      grant (BRD-040), so they stay out of the repository. Builds: none added.
 - [ ] **Bubbles stir the acid at a carbonate surface.** No engine covers it. The
       mineral rates apply the surface-reaction constant, so a strongly fizzing
       stone in strong acid is limited by transport that is not modelled.

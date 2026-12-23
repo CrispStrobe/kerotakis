@@ -1438,3 +1438,16 @@ add v1 K2CO3 2g
 add v1 HCl 0.03mol
 """
 text = ["HAZARD"]
+
+[[case]]
+id = "hydrogen-and-oxygen-in-a-litre-burst-for-certain"
+status = "holds"
+why = "Hydrogen crosses a litre in hundredths of a second, far too fast for the wall to take a large part of the heat."
+script = """
+add v1 hydrogen 0.01mol
+add v1 oxygen 0.005mol
+seal v1 1L
+ignite v1
+"""
+text = ["BURST"]
+absent = ["MAY survive", "adiabatic upper bound"]
