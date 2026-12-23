@@ -23,6 +23,7 @@ pub const BORROWED_MINTEQ: &[u8] =
 
 /// Copper(II) ammines with their heats, from the NBS tables; replaces the
 /// copper rows of [`EXTENSION`].
+pub const NICKEL_AMMINES: &[u8] = include_bytes!("../../../data/thermo/nbs-nickel-ammines.dat");
 pub const COPPER_AMMINES: &[u8] = include_bytes!("../../../data/thermo/nbs-copper-ammines.dat");
 
 /// Oxalate, its metal complexes and sparingly soluble salts, on the
@@ -162,7 +163,13 @@ Boric_acid
 pub fn append_to(database: &[u8]) -> Vec<u8> {
     insert_before_end(
         &super::hydroxide_heats::complete(database),
-        &[EXTENSION, COPPER_AMMINES, BORROWED, BORIC_ACID],
+        &[
+            EXTENSION,
+            COPPER_AMMINES,
+            NICKEL_AMMINES,
+            BORROWED,
+            BORIC_ACID,
+        ],
     )
 }
 

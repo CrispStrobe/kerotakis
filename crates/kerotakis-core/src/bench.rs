@@ -1289,7 +1289,11 @@ impl Bench {
             // The step's own "before": the operator applied, no solver run.
             // A solver that prices heat over the step reads this rather
             // than its own call-start (see `Vessel::step_start`).
-            vessel.step_start = Some(crate::vessel::StepStart::capture(vessel));
+            let mut start = crate::vessel::StepStart::capture(vessel);
+            if let Operator::Wait { seconds } = &op {
+                start.heat_kept = crate::clock::heat_share_kept(vessel, *seconds);
+            }
+            vessel.step_start = Some(start);
             // Every operation without a positive duration has the same gas
             // boundary: separation and native MIX cannot spend time diffusing
             // CO2 to room air any more than an addition can. Set this before

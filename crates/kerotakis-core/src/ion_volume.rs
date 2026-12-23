@@ -58,7 +58,7 @@ pub(crate) fn ionic_strength(vessel: &Vessel) -> f64 {
     for portion in &vessel.contents {
         match portion.phase {
             crate::species::Phase::Liquid if portion.species.0 == "water" => {
-                water_kg += portion.moles.0 * 0.018_015;
+                water_kg += portion.moles.0 * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
             }
             crate::species::Phase::Aqueous => {
                 let charge = f64::from(crate::conductivity::ion_charge(&portion.species.0));

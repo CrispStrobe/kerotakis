@@ -327,7 +327,9 @@ evidence = [
     "data/registry/registry-source-v1.json",
     "crates/kerotakis-registry-export/src/lib.rs",
     "data/thermo/nbs-copper-ammines.dat",
+    "data/thermo/nbs-nickel-ammines.dat",
     "data/thermo/oxalate-minteq.dat",
+    "data/thermo/nbs-ethanol-water-density.tsv",
 ]
 
 [[source]]

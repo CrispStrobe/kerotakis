@@ -1406,6 +1406,20 @@ pub struct StepStart {
     /// someone else already paid for; it never charges these again.
     #[serde(default)]
     pub heat_paid: Vec<(SpeciesId, Phase, Moles)>,
+    /// Share of the heat a solver releases or takes up in this step that is
+    /// still in the vessel at its end: 1 for a step without a duration, less
+    /// for a wait, during which the room evens it out
+    /// ([`crate::clock::heat_share_kept`]).
+    #[serde(default = "whole", skip_serializing_if = "is_whole")]
+    pub heat_kept: f64,
+}
+
+fn whole() -> f64 {
+    1.0
+}
+
+fn is_whole(share: &f64) -> bool {
+    *share == 1.0
 }
 
 impl StepStart {
@@ -1419,6 +1433,7 @@ impl StepStart {
             free_proton: vessel.free_proton,
             bound_heat_j: vessel.bound_heat_j,
             heat_paid: Vec::new(),
+            heat_kept: 1.0,
         }
     }
 

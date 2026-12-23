@@ -1167,3 +1167,213 @@ stir v1 600rpm 10min
 species = "Fe+2"
 min = 0.004
 max = 0.019
+
+# 2026-12-23, second batch: expectations worked out by hand before the first run.
+
+[[case]]
+id = "steam-condenses-in-a-cooled-flask"
+status = "holds"
+why = "Steam driven into a closed 2 L space goes back to water when the flask cools; at room temperature only the 3 kPa of vapour over water is left."
+script = """
+add v1 water 50mL
+seal v1 2L
+heat v1 20kJ
+wait 24h
+"""
+text = ["condensed"]
+absent = ["BURST"]
+celsius = { min = 24.5, max = 25.5 }
+
+[[case]]
+id = "burst-flask-flashes-to-the-boiling-point"
+status = "holds"
+why = "Water held above 130 °C cannot stay there once the glass has gone: part of it flashes and the rest is left at 100 °C."
+script = """
+add v1 water 300mL
+seal v1 1L
+heat v1 160kJ
+"""
+text = ["BURST"]
+celsius = { min = 99.0, max = 101.0 }
+
+[[case]]
+id = "warm-water-is-lighter"
+status = "holds"
+why = "Water has 0.983 g/mL at 60 °C; 200 mL need 29 kJ to get there."
+script = """
+add v1 water 200mL
+heat v1 29.2kJ
+measure v1 density
+"""
+text = ["0.98 g/mL"]
+
+[[case]]
+id = "dilute-spirit-contracts"
+status = "holds"
+why = "20 mL ethanol in 80 mL water is 16.5 % by weight and has 0.971 g/mL; added volumes would give 0.955."
+script = """
+add v1 water 80mL
+add v1 ethanol 20mL
+wait 24h
+measure v1 density
+"""
+text = ["0.97 g/mL"]
+
+[[case]]
+id = "equal-weights-of-spirit-and-water-contract"
+status = "holds"
+why = "Half and half by weight has 0.910 g/mL; added volumes would give 0.878. The spirit goes in first."
+script = """
+add v1 ethanol 50g
+add v1 water 50g
+wait 24h
+measure v1 density
+"""
+text = ["0.91 g/mL"]
+
+[[case]]
+id = "toluene-boils"
+status = "holds"
+why = "Toluene boils at 110.6 °C: 12 kJ warm 50 mL to that point and drive off a third."
+script = """
+add v1 toluene 50mL
+heat v1 12kJ
+"""
+celsius = { min = 108.5, max = 112.5 }
+
+[[case]]
+id = "formic-acid-boils"
+status = "holds"
+why = "Pure formic acid boils near 101 °C."
+script = """
+add v1 formic_acid 20mL
+heat v1 8kJ
+"""
+celsius = { min = 99.0, max = 103.0 }
+[[case.amount]]
+species = "formic_acid"
+min = 0.2
+max = 0.5
+
+[[case]]
+id = "dolomite-is-slow-in-cold-acid"
+status = "holds"
+why = "Dolomite hardly fizzes in cold dilute hydrochloric acid: after a minute most of a 0.01 mol piece is still there."
+script = """
+add v1 water 200mL
+add v1 HCl 0.05mol
+add v1 CaMg(CO3)2 0.01mol
+wait 1min
+"""
+[[case.amount]]
+species = "CaMg(CO3)2"
+min = 0.008
+
+[[case]]
+id = "calcite-is-fast-in-cold-acid"
+status = "holds"
+why = "Negative control for dolomite: calcite powder is gone within the minute."
+script = """
+add v1 water 200mL
+add v1 HCl 0.05mol
+add v1 CaCO3 0.01mol
+wait 1min
+"""
+[[case.amount]]
+species = "CaCO3"
+max = 0.001
+
+[[case]]
+id = "no-dolomite-from-solution"
+status = "holds"
+why = "Dolomite does not grow from water at room temperature, although it is the least soluble carbonate."
+script = """
+add v1 water 200mL
+add v1 CaCl2 0.01mol
+add v1 MgCl2 0.01mol
+add v1 Na2CO3 0.02mol
+wait 1h
+"""
+[[case.amount]]
+species = "CaMg(CO3)2"
+max = 0.0
+
+[[case]]
+id = "zinc-ammine-warms"
+status = "holds"
+why = "0.01 mol zinc sulfate gives 0.80 kJ on dissolving and 0.58 kJ on binding four ammonia (NBS): about 3.2 K in 100 mL."
+script = """
+add v1 water 100mL
+add v1 NH3 0.1mol
+add v1 ZnSO4 0.01mol
+"""
+celsius = { min = 27.4, max = 28.9 }
+
+[[case]]
+id = "nickel-ammine-poured"
+status = "holds"
+why = "Strong ammonia poured into nickel's solution binds as the hexammine, 94 kJ/mol (NBS): 0.01 mol warm 100 mL by about 2.2 K."
+script = """
+add v1 water 50mL
+add v1 NiCl2 0.01mol
+wait 24h
+new beaker
+add v2 water 50mL
+add v2 NH3 0.2mol
+pour v2 v1
+"""
+celsius = { min = 26.5, max = 27.7 }
+
+[[case]]
+id = "ammonia-left-open-does-not-freeze"
+status = "holds"
+why = "Ammonia leaving over a day takes 7 kJ along, but the room brings it back in hours: the water ends at room temperature."
+script = """
+add v1 water 50mL
+add v1 NH3 0.2mol
+wait 24h
+"""
+absent = ["Solid"]
+celsius = { min = 24.0, max = 25.5 }
+[[case.amount]]
+species = "NH3"
+max = 0.01
+
+[[case]]
+id = "ammonia-over-hours-in-parts"
+status = "holds"
+why = "The same day in four parts ends the same."
+script = """
+add v1 water 50mL
+add v1 NH3 0.2mol
+wait 6h
+wait 6h
+wait 6h
+wait 6h
+"""
+celsius = { min = 24.0, max = 25.5 }
+[[case.amount]]
+species = "NH3"
+max = 0.01
+
+[[case]]
+id = "sodium-oxalate-cools"
+status = "holds"
+why = "Sodium oxalate takes up 12.6 kJ/mol on dissolving (NBS): 0.02 mol cool 100 mL by 0.6 K."
+script = """
+add v1 water 100mL
+add v1 Na2C2O4 0.02mol
+"""
+celsius = { min = 24.1, max = 24.7 }
+
+[[case]]
+id = "oxalic-acid-and-potash"
+status = "holds"
+why = "0.01 mol of the dissolved acid with 0.02 mol potash releases 2 x 55.8 less 7.4 kJ/mol: about 1.19 kJ for the reaction, 2.4 K in 125 mL with the solids' own heats."
+script = """
+add v1 water 125mL
+add v1 H2C2O4 0.01mol
+wait 24h
+add v1 KOH 0.02mol
+"""
+celsius = { min = 26.8, max = 29.8 }

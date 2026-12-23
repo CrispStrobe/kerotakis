@@ -1602,8 +1602,7 @@ fn ammonia_film_outflux(vessel: &mut Vessel, seconds: f64) {
         .map(|p| p.moles.0)
         .sum::<f64>()
         + vessel.pending_nh3_transfer_mol.min(0.0);
-    let area = free_surface_area_m2(&vessel.label);
-    let tau_s = volume_l / (STILL_SURFACE_K_L_M_PER_S * area * 1000.0);
+    let tau_s = film_time_s(volume_l, &vessel.label);
     if !(available > 0.0 && available.is_finite() && tau_s > 0.0 && tau_s.is_finite()) {
         return;
     }
@@ -1615,6 +1614,63 @@ fn ammonia_film_outflux(vessel: &mut Vessel, seconds: f64) {
     if transfer.is_finite() && (transfer - vessel.pending_nh3_transfer_mol) > CO2_TRANSFER_FLOOR_MOL
     {
         vessel.pending_nh3_transfer_mol -= transfer;
+    }
+}
+
+/// Time constant of a dissolved gas leaving through the still surface, s.
+fn film_time_s(volume_l: f64, label: &str) -> f64 {
+    volume_l / (STILL_SURFACE_K_L_M_PER_S * free_surface_area_m2(label) * 1000.0)
+}
+
+/// Share of a wait's reaction heat still in the vessel when the wait ends.
+///
+/// The solver books what happened in the whole interval after the clocks have
+/// run, so its heat never met the room: ammonia leaving an open beaker over a
+/// day used to freeze it. The room takes a temperature difference away with
+/// the time constant `C/(h·A)` of [`AmbientClock`]. Heat that came at a steady
+/// rate leaves `(1 - e^-x)/x` of itself, `x = t·h·A/C`. Ammonia comes off
+/// quickly at first, with the time constant of its film, and that rate is used
+/// when a parcel of it is waiting to be booked.
+pub fn heat_share_kept(vessel: &Vessel, seconds: f64) -> f64 {
+    let capacity = ambient_thermal_mass(vessel);
+    if !(seconds > 0.0 && seconds.is_finite() && capacity > 0.0)
+        || !matches!(vessel.thermal_mode, ThermalMode::Adiabatic)
+    {
+        return 1.0;
+    }
+    let x = seconds * ambient_conductance_w_per_k(&vessel.label) / capacity;
+    // Below this the exchange is nothing the bench could show.
+    if !x.is_finite() || x < 1e-9 {
+        return 1.0;
+    }
+    let y = if vessel.pending_nh3_transfer_mol < 0.0 {
+        seconds / film_time_s(vessel.liquid_volume().0, &vessel.label)
+    } else {
+        0.0
+    };
+    share_left(x, y)
+}
+
+/// `∫₀¹ e^(-y s) e^(-x (1-s)) ds / ∫₀¹ e^(-y s) ds`: what is left of heat
+/// released at a rate falling as `e^(-y s)` and lost at rate `x`.
+fn share_left(x: f64, y: f64) -> f64 {
+    // (1 - e^-z)/z, with its limit at 0.
+    let mean = |z: f64| {
+        if z.abs() < 1e-9 {
+            1.0
+        } else {
+            -(-z).exp_m1() / z
+        }
+    };
+    let share = if y > x {
+        (-x).exp() * mean(y - x) / mean(y)
+    } else {
+        (-y).exp() * mean(x - y) / mean(y)
+    };
+    if share.is_finite() {
+        share.clamp(0.0, 1.0)
+    } else {
+        0.0
     }
 }
 
@@ -2014,6 +2070,34 @@ mod tests {
     /// borosilicate at 0.83 J/(g K) is 83 J/K, and 83/0.1732 is a 479 s
     /// time constant, so an hour is seven and a half of them and almost
     /// nothing of a 2471 K excess survives it.
+    #[test]
+    fn heat_of_a_wait_is_shared_with_the_room() {
+        // Against a fine numerical integration of the same balance.
+        for (x, y) in [
+            (0.01, 0.0),
+            (1.0, 0.0),
+            (3.0, 8.0),
+            (8.0, 3.0),
+            (2.0, 2.0),
+            (30.0, 0.0),
+        ] {
+            let n = 200_000;
+            let (mut left, mut all) = (0.0_f64, 0.0_f64);
+            for i in 0..n {
+                let s = (f64::from(i) + 0.5) / f64::from(n);
+                left += (-y * s).exp() * (-x * (1.0 - s)).exp();
+                all += (-y * s).exp();
+            }
+            let share = share_left(x, y);
+            assert!(
+                (share - left / all).abs() < 1e-6,
+                "{x} {y}: {share} {}",
+                left / all
+            );
+        }
+        assert!(share_left(1e6, 1e6) < 1e-6 && share_left(1e-12, 0.0) > 0.999_999);
+    }
+
     #[test]
     fn an_empty_beaker_left_at_flame_temperature_cools_on_the_glass_alone() {
         let mut v = Vessel::new(crate::vessel::VesselId(0), "beaker");

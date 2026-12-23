@@ -53,8 +53,14 @@ fn allocation_budget() {
     }
 
     let stats = dhat::HeapStats::get();
+    let mut again = make_vessel();
+    let before_second = dhat::HeapStats::get().total_blocks;
+    let _ = kerotakis_core::kinetics::advance(&mut again, 0.1);
+    let second = dhat::HeapStats::get().total_blocks - before_second;
+
     eprintln!("\n=== OPT-5: Combined allocation profile ===");
     eprintln!("  Total allocations:  {}", stats.total_blocks);
+    eprintln!("  Second advance:     {second}");
     eprintln!("  Total bytes:        {}", stats.total_bytes);
     eprintln!("  Peak blocks:        {}", stats.max_blocks);
     eprintln!("  Peak bytes:         {}", stats.max_bytes);
@@ -84,8 +90,11 @@ fn allocation_budget() {
     // formula cache: 8094 blocks on CI, about 21 per new species, all built
     // once on the first kinetics call. Budget moves to 8500. Six metal
     // oxalates (2026-12-23) add their share of the same table: 8638.
+    // Dolomite, formic acid and the Coast Guard and boiling tables: 9260.
+    // All of it is built once, so the second call has its own, tight budget.
+    assert!(second < 30, "a repeated advance allocated {second} blocks");
     assert!(
-        stats.total_blocks < 8_800,
+        stats.total_blocks < 9_500,
         "combined workload allocated {} blocks — investigate hot spots",
         stats.total_blocks
     );

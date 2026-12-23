@@ -9262,6 +9262,7 @@ impl PhreeqcEquilibrator {
         //
         // The fallback is the call-start, unchanged, for hosts that never
         // set the snapshot — the wasm bench and the cache-only path.
+        let heat_kept = vessel.step_start.as_ref().map_or(1.0, |s| s.heat_kept);
         let before_bound = match &vessel.step_start {
             Some(start) => start.bound_heat_j,
             None => vessel.bound_heat_j,
@@ -9725,7 +9726,7 @@ impl PhreeqcEquilibrator {
             });
             match quoted {
                 Ok(j) => {
-                    q_joules = j + bound_released;
+                    q_joules = (j + bound_released) * heat_kept;
                     heat_mode = HeatMode::Priced;
                 }
                 Err(unpriced) => {

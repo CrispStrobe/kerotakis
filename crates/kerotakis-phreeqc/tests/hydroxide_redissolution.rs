@@ -387,6 +387,7 @@ fn every_dissolving_row_names_a_shipped_complex() {
         "vendor/iphreeqc/database/minteq.v4.dat",
         "data/thermo/usbm-ic9429-complexes.dat",
         "data/thermo/nbs-copper-ammines.dat",
+        "data/thermo/nbs-nickel-ammines.dat",
         "data/thermo/shipped-complex-borrows.dat",
         "data/thermo/shipped-complex-borrows-minteq.dat",
     ];

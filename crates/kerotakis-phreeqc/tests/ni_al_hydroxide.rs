@@ -144,15 +144,8 @@ fn nickel_hydroxide_is_green_and_stays_in_excess_lye() {
 }
 
 /// On the bench nickel(II) hydroxide dissolves in excess ammonia as the
-/// blue-violet hexaammine, Ni(NH3)6+2. No routed database carries it:
-/// minteq.v4.dat stops at Ni(NH3)2+2 (NIST46.4, log K -13.598 on the NH4+
-/// basis), which with `Ni(OH)2` 12.794 gives `Ni(OH)2 + 2 NH4+ =
-/// Ni(NH3)2+2 + 2 H2O` log K -0.80 — sub-micromolar nickel at the few mM
-/// of NH4+ in 3 M ammonia. llnl.dat defines Ni(NH3)6+2 but is not routed.
-/// Ignored rather than inverted: the expectation is the real chemistry,
-/// and it waits on routed hexaammine data.
+/// blue-violet hexaammine, Ni(NH3)6+2 (`nbs-nickel-ammines.dat`).
 #[test]
-#[ignore = "routed databases lack Ni(NH3)6+2 (minteq.v4 stops at Ni(NH3)2+2)"]
 fn nickel_hydroxide_redissolves_in_excess_ammonia_to_the_hexaammine() {
     let (bench, steps) = run(&[
         "add v1 water 10mL",
