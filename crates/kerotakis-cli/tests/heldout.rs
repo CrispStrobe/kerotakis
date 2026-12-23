@@ -109,6 +109,38 @@ fn left(json: &str, species: &str) -> f64 {
         .sum()
 }
 
+/// The transcript as evidence of how things ended: of the colour changes it
+/// announces, only the last new colour of each vessel. A colour that was there
+/// before, or passed by, proves nothing.
+fn last_colours_only(transcript: &str) -> String {
+    const TURNS: &str = ": the liquid turns from ";
+    let mut kept: Vec<String> = Vec::new();
+    let mut seen = BTreeSet::new();
+    for line in transcript.lines().rev() {
+        match line.split_once(TURNS) {
+            None => kept.push(line.to_string()),
+            Some((vessel, colours)) => {
+                let (_, to) = colours.rsplit_once(" to ").expect("a new colour");
+                if seen.insert(vessel.trim().to_string()) {
+                    kept.push(format!("{vessel}: the liquid turns {to}"));
+                }
+            }
+        }
+    }
+    kept.reverse();
+    kept.join("\n")
+}
+
+#[test]
+fn a_colour_that_passed_by_is_no_evidence() {
+    let shown = last_colours_only(
+        "  v1: the liquid turns from colourless to brown\n  v2: the liquid turns from colourless to pink\n  v1: the liquid turns from brown to red\n  look",
+    );
+    assert!(!shown.contains("colourless") && !shown.contains("brown"));
+    assert!(shown.contains("v1: the liquid turns red") && shown.contains("pink"));
+    assert!(shown.ends_with("look"));
+}
+
 fn failures(case: &Case) -> Vec<String> {
     let path = std::env::temp_dir().join(format!(
         "kero-heldout-{}-{}.lab",
@@ -123,8 +155,9 @@ fn failures(case: &Case) -> Vec<String> {
     });
     let _ = std::fs::remove_file(&path);
     let mut wrong = Vec::new();
+    let shown = last_colours_only(&transcript);
     for wanted in &case.text {
-        if !transcript.contains(wanted.as_str()) {
+        if !shown.contains(wanted.as_str()) {
             wrong.push(format!("never says {wanted:?}"));
         }
     }

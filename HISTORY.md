@@ -15,6 +15,28 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ---
 
+## 2026-12-23
+
+**The bench says when the liquid changes colour.** Iodate and iodide turned the
+water brown and the step said nothing until somebody looked. A step now names the
+old and the new colour (`Event::LiquidColourChanged`), once per vessel, with the word
+`look` would use, so the two cannot disagree. The first coloured liquid poured into
+an empty vessel is no change, and neither is water that powder clouds or leaves clear.
+The held-out checker now reads only the last colour of each vessel: a case that asks
+for "colourless" would otherwise pass on "turns from colourless to red".
+
+**Iron(III) takes its time on a metal.** It finished on contact, so a copper sheet
+in iron(III) chloride was etched the moment it went in. `metal_attack.rs` now works
+out how much iron(III) reaches the metal in a `wait` or `stir`, by the sphere
+correlations the mineral lumps use and a diffusivity from the ion's conductivity,
+and the route spends that allowance in the solve. Metals take the size `grind` or
+their named form gives (ribbon, strip, nail and wire now have one) or 0.1 mm.
+The first try let the clock react the metal itself; its heat would have been lost,
+because a step's heat is counted from after the clocks.
+Metals are now priced in the heat balance, but only while no other owner has
+charged heat in the step: displacement charges its own, and what had kept that from
+being charged a second time was only that a metal had no price.
+
 ## 2026-12-22
 
 **Redox in solution now warms the beaker.** Iodine, bromine, chlorine, peroxide,

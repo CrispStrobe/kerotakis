@@ -1033,6 +1033,19 @@ fn export_material_recipes(document: &mut RegistryDocument) {
         expansion_policy: MaterialExpansionPolicy::Fixed,
         evidence: evidence(),
     };
+    // The size the rate models read: the sphere of the same surface per volume.
+    let sized = |mut recipe: MaterialRecipe, sphere_m: f64, estimate: &str| {
+        if let MaterialPhysicalForm::CompositeObject {
+            geometry: Some(geometry),
+        } = &mut recipe.physical_form
+        {
+            geometry.characteristic_length_m = Some(sphere_m);
+        }
+        recipe.lot_assumptions.push(format!(
+            "{estimate}, an estimate; reaction rates use the sphere of the same surface per volume, and `grind` sets another size"
+        ));
+        recipe
+    };
     let transparent_colour = |id: &str,
                               canonical_key: &str,
                               name: &str,
@@ -2798,35 +2811,47 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                 &["represented as pure calcite in 5 mm spheres; the size is an estimate for small laboratory chips, and `grind` sets another one"],
             )
         },
-        familiar_solid(
-            "school/magnesium-ribbon",
-            "magnesium_ribbon",
-            "magnesium ribbon",
-            "Mg",
-            "thin ribbon",
-            &["Magnesiumband"],
-            &["magnesium strip"],
-            &["represented as clean elemental magnesium; surface oxide and reaction-rate effects wait for the surface-state model"],
+        sized(
+            familiar_solid(
+                "school/magnesium-ribbon",
+                "magnesium_ribbon",
+                "magnesium ribbon",
+                "Mg",
+                "thin ribbon",
+                &["Magnesiumband"],
+                &["magnesium strip"],
+                &["represented as clean elemental magnesium; surface oxide and reaction-rate effects wait for the surface-state model"],
+            ),
+            6.0e-4,
+            "ribbon taken as 0.2 mm thick",
         ),
-        familiar_solid(
-            "school/zinc-strip",
-            "zinc_strip",
-            "zinc strip",
-            "Zn",
-            "metal strip",
-            &["Zinkstreifen", "Zinkblech"],
-            &["zinc sheet"],
-            &["represented as clean elemental zinc; galvanised coatings and alloying are not implied"],
+        sized(
+            familiar_solid(
+                "school/zinc-strip",
+                "zinc_strip",
+                "zinc strip",
+                "Zn",
+                "metal strip",
+                &["Zinkstreifen", "Zinkblech"],
+                &["zinc sheet"],
+                &["represented as clean elemental zinc; galvanised coatings and alloying are not implied"],
+            ),
+            1.5e-3,
+            "strip taken as 0.5 mm thick",
         ),
-        familiar_solid(
-            "household/iron-nail-surrogate",
-            "iron_nail",
-            "iron nail surrogate",
-            "Fe",
-            "nail",
-            &["Eisennagel"],
-            &["iron nail"],
-            &["represented as elemental iron; ordinary steel nails, coatings and corrosion products require alloy and surface-state recipes"],
+        sized(
+            familiar_solid(
+                "household/iron-nail-surrogate",
+                "iron_nail",
+                "iron nail surrogate",
+                "Fe",
+                "nail",
+                &["Eisennagel"],
+                &["iron nail"],
+                &["represented as elemental iron; ordinary steel nails, coatings and corrosion products require alloy and surface-state recipes"],
+            ),
+            3.75e-3,
+            "nail taken as 2.5 mm thick",
         ),
         MaterialRecipe {
             id: "household/steel-wool-iron-surrogate".to_string(),
@@ -2868,15 +2893,19 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             expansion_policy: MaterialExpansionPolicy::Fixed,
             evidence: evidence(),
         },
-        familiar_solid(
-            "school/copper-wire",
-            "copper_wire",
-            "copper wire",
-            "Cu",
-            "wire",
-            &["Kupferdraht"],
-            &["bare copper wire"],
-            &["represented as bare elemental copper; insulation, lacquer and alloying are omitted"],
+        sized(
+            familiar_solid(
+                "school/copper-wire",
+                "copper_wire",
+                "copper wire",
+                "Cu",
+                "wire",
+                &["Kupferdraht"],
+                &["bare copper wire"],
+                &["represented as bare elemental copper; insulation, lacquer and alloying are omitted"],
+            ),
+            1.5e-3,
+            "wire taken as 1 mm thick",
         ),
         familiar_solid(
             "household/aluminium-foil",

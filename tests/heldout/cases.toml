@@ -1137,3 +1137,33 @@ max = 1e-05
 species = "CO3-2"
 min = 0.00145
 max = 0.00151
+
+[[case]]
+id = "copper-wire-etches-slowly"
+status = "holds"
+why = "A 1 mm copper wire loses little to iron(III) chloride in ten minutes; diffusion to its surface sets the pace."
+script = """
+add v1 water 100mL
+add v1 FeCl3 0.02mol
+add v1 copper_wire 3g
+wait 10min
+"""
+[[case.amount]]
+species = "Fe+2"
+min = 0.0001
+max = 0.004
+
+[[case]]
+id = "stirred-copper-wire-etches-faster"
+status = "holds"
+why = "Stirring thins the layer iron(III) must cross."
+script = """
+add v1 water 100mL
+add v1 FeCl3 0.02mol
+add v1 copper_wire 3g
+stir v1 600rpm 10min
+"""
+[[case.amount]]
+species = "Fe+2"
+min = 0.004
+max = 0.019

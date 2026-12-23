@@ -1120,6 +1120,13 @@ impl Bench {
                 .map(|vessel| (id, liquid_colour_word_of(vessel)))
         })
         .collect::<Vec<_>>();
+        let named_before = seen_before
+            .iter()
+            .filter_map(|(id, _)| {
+                let word = crate::appearance::seen_liquid_word(self.vessel(*id).ok()?)?;
+                Some((*id, word))
+            })
+            .collect::<Vec<_>>();
         // For the hazards that only the solved liquid can show.
         let unsettled = match &op {
             Operator::Wait { .. } => self.vessels.clone(),
@@ -1345,6 +1352,7 @@ impl Bench {
             crate::iron_ferrocyanide::settle(vessel, &mut events);
             crate::food::sequester_hardness_after_solve(vessel, &mut events);
             vessel.zero_time_dose = false;
+            vessel.metal_reach.clear();
             vessel.step_start = None;
             vessel.heat_input = None;
             vessel.ignition = false;
@@ -1986,6 +1994,25 @@ impl Bench {
             }
             let _ = touched;
         }
+        // Said once per vessel and only for a liquid that was there before.
+        for (id, before) in named_before {
+            let after = self
+                .vessel(id)
+                .ok()
+                .and_then(crate::appearance::seen_liquid_word);
+            // Powder stirred up or settled makes water white or clear again;
+            // that is cloudiness, and dissolving and precipitating are told.
+            let uncoloured = |word: &str| matches!(word, "colourless" | "white");
+            let changed =
+                |after: &String| *after != before && !(uncoloured(after) && uncoloured(&before));
+            if let Some(after) = after.filter(changed) {
+                events.push(Event::LiquidColourChanged {
+                    vessel: id,
+                    from: before,
+                    to: after,
+                });
+            }
+        }
         self.record_direct_model_route(&op, &events, solver);
 
         self.log.push(LogEntry {
@@ -1997,7 +2024,8 @@ impl Bench {
     }
 
     /// Mineral lumps give up what they lose over a timed step
-    /// ([`crate::mineral_rate`]); the solve that follows dissolves it.
+    /// ([`crate::mineral_rate`]); the solve that follows dissolves it. The same
+    /// solve reacts the oxidant that reaches a metal meanwhile.
     fn dissolve_lumps(
         &mut self,
         op: &Operator,
@@ -2054,6 +2082,7 @@ impl Bench {
                     ))
                 }
             }
+            crate::potential_redox::expose_metals(vessel, seconds, tip_speed);
         }
     }
 
@@ -2970,9 +2999,10 @@ impl Bench {
                             *moles,
                             *phase,
                             Some(format!("material recipe {recipe_id}")),
-                            // The rate models read a grain only of a mineral.
+                            // The rate models read a grain of a mineral or a metal.
                             (*phase == Phase::Solid
-                                && crate::mineral_rate::lookup(&sid.0).is_some())
+                                && (crate::mineral_rate::lookup(&sid.0).is_some()
+                                    || crate::potential_redox::attacks_metal(&sid.0)))
                             .then_some(lump_um)
                             .flatten(),
                         );
@@ -6986,6 +7016,7 @@ impl Bench {
                     solid_moles,
                     surface_area_m2,
                     rate_coupled: crate::kinetics::is_surface_catalyst(species)
+                        || crate::potential_redox::attacks_metal(&species.0)
                         || (crate::mineral_rate::lookup(&species.0).is_some()
                             && *diameter_um > crate::mineral_rate::FINE_POWDER_UM),
                 });

@@ -9674,7 +9674,18 @@ impl PhreeqcEquilibrator {
             // change any reading; a larger one refuses the step's heat.
             let tolerance_j =
                 vessel.heat_capacity() * kerotakis_core::instrument::THERMOMETER_PRECISION_K;
-            let quoted = enthalpy::heat_quote(
+            // Once another owner has charged heat in this step, a metal stays
+            // unpriced here: pricing it would charge the same change again.
+            let quote_heat = if vessel
+                .step_start
+                .as_ref()
+                .is_none_or(|start| start.heat_paid.is_empty())
+            {
+                enthalpy::heat_quote_with_metals
+            } else {
+                enthalpy::heat_quote
+            };
+            let quoted = quote_heat(
                 &before_contents,
                 before_oh,
                 &vessel.contents,
@@ -9736,7 +9747,7 @@ impl PhreeqcEquilibrator {
                     // the reader the wrong species was missing.
                     let remainder = vessel.step_start.as_ref().and_then(|start| {
                         (!start.heat_paid.is_empty()).then(|| {
-                            enthalpy::heat_quote(
+                            enthalpy::heat_quote_with_metals(
                                 &start.contents_after_paid(),
                                 before_oh,
                                 &vessel.contents,

@@ -281,7 +281,7 @@ pub enum MineralRateError {
 /// (Churchill's sphere correlation). Stirred: Sh = 2 + 0.6 Re^½ Sc^⅓ (Ranz &
 /// Marshall), with the bar's tip speed as the slip velocity, which is an
 /// upper bound. The larger of the two applies.
-fn mass_transfer(
+pub(crate) fn mass_transfer(
     diameter_m: f64,
     diffusivity: f64,
     kinematic_viscosity: f64,
@@ -594,7 +594,7 @@ pub fn advance(
 }
 
 /// Of water, m²/s; held at the ends of the correlation's 0–100 °C.
-fn kinematic_viscosity(temperature_k: f64) -> f64 {
+pub(crate) fn kinematic_viscosity(temperature_k: f64) -> f64 {
     let t = temperature_k.clamp(273.15, 373.15);
     crate::properties::water_viscosity_cp(t).map_or(1e-6, |cp| cp.value * 1e-6)
 }

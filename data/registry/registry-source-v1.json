@@ -98378,13 +98378,14 @@
         "geometry": {
           "shape": "thin ribbon",
           "surface_area_m2": null,
-          "characteristic_length_m": null
+          "characteristic_length_m": 0.0006
         }
       },
       "roles": [],
       "preparation": "idealised magnesium ribbon represented by the installed Mg species",
       "lot_assumptions": [
-        "represented as clean elemental magnesium; surface oxide and reaction-rate effects wait for the surface-state model"
+        "represented as clean elemental magnesium; surface oxide and reaction-rate effects wait for the surface-state model",
+        "ribbon taken as 0.2 mm thick, an estimate; reaction rates use the sphere of the same surface per volume, and `grind` sets another size"
       ],
       "substitutions": [],
       "confidence": "curated",
@@ -98440,13 +98441,14 @@
         "geometry": {
           "shape": "metal strip",
           "surface_area_m2": null,
-          "characteristic_length_m": null
+          "characteristic_length_m": 0.0015
         }
       },
       "roles": [],
       "preparation": "idealised zinc strip represented by the installed Zn species",
       "lot_assumptions": [
-        "represented as clean elemental zinc; galvanised coatings and alloying are not implied"
+        "represented as clean elemental zinc; galvanised coatings and alloying are not implied",
+        "strip taken as 0.5 mm thick, an estimate; reaction rates use the sphere of the same surface per volume, and `grind` sets another size"
       ],
       "substitutions": [],
       "confidence": "curated",
@@ -98501,13 +98503,14 @@
         "geometry": {
           "shape": "nail",
           "surface_area_m2": null,
-          "characteristic_length_m": null
+          "characteristic_length_m": 0.00375
         }
       },
       "roles": [],
       "preparation": "idealised iron nail surrogate represented by the installed Fe species",
       "lot_assumptions": [
-        "represented as elemental iron; ordinary steel nails, coatings and corrosion products require alloy and surface-state recipes"
+        "represented as elemental iron; ordinary steel nails, coatings and corrosion products require alloy and surface-state recipes",
+        "nail taken as 2.5 mm thick, an estimate; reaction rates use the sphere of the same surface per volume, and `grind` sets another size"
       ],
       "substitutions": [],
       "confidence": "curated",
@@ -98628,13 +98631,14 @@
         "geometry": {
           "shape": "wire",
           "surface_area_m2": null,
-          "characteristic_length_m": null
+          "characteristic_length_m": 0.0015
         }
       },
       "roles": [],
       "preparation": "idealised copper wire represented by the installed Cu species",
       "lot_assumptions": [
-        "represented as bare elemental copper; insulation, lacquer and alloying are omitted"
+        "represented as bare elemental copper; insulation, lacquer and alloying are omitted",
+        "wire taken as 1 mm thick, an estimate; reaction rates use the sphere of the same surface per volume, and `grind` sets another size"
       ],
       "substitutions": [],
       "confidence": "curated",

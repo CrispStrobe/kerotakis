@@ -1384,6 +1384,66 @@ fn floor(route: &Route) -> f64 {
     }
 }
 
+/// [`extent`], held to what can reach a metal in the time of this step.
+fn extent_now(vessel: &Vessel, route: &Route) -> f64 {
+    let x = extent(vessel, route);
+    let (_, red) = pair(route);
+    if x <= 0.0 || red.reduced_phase != Phase::Solid {
+        return x;
+    }
+    let reach = vessel
+        .metal_reach
+        .iter()
+        .find(|(key, _)| *key == red.reduced);
+    x.min(reach.map_or(0.0, |(_, n)| *n))
+}
+
+/// Whether a dissolved oxidant attacks this metal at a rate its size sets.
+pub fn attacks_metal(key: &str) -> bool {
+    ROUTES
+        .iter()
+        .map(pair)
+        .any(|(_, red)| red.reduced_phase == Phase::Solid && red.reduced == key)
+}
+
+/// Before the solve of a timed step: how much of each oxidant gets to the
+/// metals it attacks (`Vessel::metal_reach`).
+pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64, tip_speed_m_s: f64) {
+    vessel.metal_reach.clear();
+    let attacks: Vec<(&Couple, &Couple)> = ROUTES
+        .iter()
+        .filter(|route| pair(route).1.reduced_phase == Phase::Solid)
+        .filter(|route| worth(route, extent(vessel, route)))
+        .map(pair)
+        .collect();
+    let mut oxidants: Vec<&Couple> = Vec::new();
+    for (ox, _) in &attacks {
+        if !oxidants.iter().any(|o| o.id == ox.id) {
+            oxidants.push(ox);
+        }
+    }
+    for ox in oxidants {
+        let metals: Vec<(&'static str, f64)> = attacks
+            .iter()
+            .filter(|(o, _)| o.id == ox.id)
+            .map(|(_, red)| (red.reduced, 1.0 / per_oxidant(ox, red).1))
+            .collect();
+        let available = oxidant_available(vessel, ox);
+        let reach = crate::metal_attack::reach(
+            vessel,
+            ox.oxidised,
+            available,
+            &metals,
+            seconds,
+            tip_speed_m_s,
+        );
+        vessel.metal_reach.extend(reach);
+    }
+    if !vessel.metal_reach.is_empty() {
+        vessel.resolved.invalidate();
+    }
+}
+
 fn worth(route: &Route, x: f64) -> bool {
     let (ox, red) = pair(route);
     x > TRACE && x * per_oxidant(ox, red).0 > floor(route)
@@ -1454,6 +1514,15 @@ fn ideal_note(events: &mut Vec<Event>, vessel: &Vessel, route: &Route) {
             "not-modeled.chlorine-preparation-ideal",
             "{oxidant} made chlorine from chloride in acid until the two electrode potentials met (CRC standard potentials, molality standing in for activity, chlorine at one atmosphere); activity coefficients in concentrated acid and the rate of this reaction are not modelled",
             vec![("oxidant".to_string(), Slot::text(pretty(ox.oxidised)))],
+        )
+    } else if red.reduced_phase == Phase::Solid {
+        Phrase::new(
+            "not-modeled.potential-redox-on-metal",
+            "{oxidant} attacked {reductant} as fast as it could diffuse to clean metal, in pieces of the declared size or else of 0.1 mm; the reaction at the surface itself, oxide films and rough surfaces are not modelled, so a real piece can be slower",
+            vec![
+                ("oxidant".to_string(), Slot::text(pretty(ox.oxidised))),
+                ("reductant".to_string(), Slot::text(pretty(red.reduced))),
+            ],
         )
     } else {
         Phrase::new(
@@ -1549,7 +1618,7 @@ fn run_route(vessel: &mut Vessel, route: &Route, events: &mut Vec<Event>) -> boo
         }
         return false;
     }
-    let x = extent(vessel, route);
+    let x = extent_now(vessel, route);
     if !worth(route, x) {
         return false;
     }
@@ -1565,6 +1634,15 @@ fn run_route(vessel: &mut Vessel, route: &Route, events: &mut Vec<Event>) -> boo
     }
     take_oxidant(vessel, ox, x);
     take_reductant(vessel, red, x * (red_n + bound(ox, red)));
+    if red.reduced_phase == Phase::Solid {
+        for (_, left) in vessel
+            .metal_reach
+            .iter_mut()
+            .filter(|(key, _)| *key == red.reduced)
+        {
+            *left = (*left - x).max(0.0);
+        }
+    }
     if w_net < 0.0 {
         take(vessel, "water", -x * w_net, &[Phase::Liquid]);
     }
@@ -1619,7 +1697,7 @@ pub fn fires_in(vessel: &Vessel, scope: Scope) -> bool {
     ROUTES
         .iter()
         .filter(|r| in_scope(r, scope))
-        .any(|r| worth(r, extent(vessel, r)))
+        .any(|r| worth(r, extent_now(vessel, r)))
 }
 
 /// Run every route in `scope` once, in table order. Returns whether

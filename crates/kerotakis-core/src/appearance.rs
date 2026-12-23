@@ -942,6 +942,20 @@ pub(crate) fn liquid_colour_word(c: &Colour, cloudiness: f64) -> &'static str {
     }
 }
 
+/// The colour word `look` gives the liquid, or `None` where it names none.
+pub(crate) fn seen_liquid_word(vessel: &crate::vessel::Vessel) -> Option<String> {
+    observe(vessel)
+        .clauses
+        .iter()
+        .find(|clause| clause.key == "look.liquid")
+        .and_then(|clause| {
+            clause.slots.iter().find_map(|(name, slot)| match slot {
+                Slot::Term { en, .. } if name == "colour" => Some(en.clone()),
+                _ => None,
+            })
+        })
+}
+
 struct LiquidState<'a> {
     colour: &'a Option<Colour>,
     cloudiness: f64,

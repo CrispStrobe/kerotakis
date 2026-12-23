@@ -1523,6 +1523,29 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                 ],
             ),
         },
+        Event::LiquidColourChanged { vessel, from, to } => {
+            let word = |en: &String| {
+                locale
+                    .lookup(&format!("appearance.{en}"))
+                    .map_or_else(|| en.clone(), |word| word.to_string())
+            };
+            match register.level() {
+                1 => locale.fill(
+                    "event.liquid-colour-changed.lv1",
+                    "The liquid in {vessel} turns {to}!",
+                    &[("vessel", &vessel.to_string()), ("to", &word(to))],
+                ),
+                _ => locale.fill(
+                    "event.liquid-colour-changed.lv3",
+                    "{vessel}: the liquid turns from {from} to {to}",
+                    &[
+                        ("vessel", &vessel.to_string()),
+                        ("from", &word(from)),
+                        ("to", &word(to)),
+                    ],
+                ),
+            }
+        }
         Event::SurfaceColourMixed { vessel, spot_count } => match register.level() {
             1 => locale.fill(
                 "event.surface-colour-mixed.lv1",

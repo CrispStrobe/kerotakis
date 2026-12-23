@@ -2332,6 +2332,13 @@ pub enum Event {
         to_spread_fraction: f64,
         spot_count: usize,
     },
+    /// The word a person would use for the liquid became another one in this
+    /// step. The words are those of `look`, from the `appearance` catalogue.
+    LiquidColourChanged {
+        vessel: VesselId,
+        from: String,
+        to: String,
+    },
     /// Mechanical stirring released localized surface dye into the normal
     /// homogeneous Beer–Lambert colour calculation.
     SurfaceColourMixed {

@@ -95,6 +95,7 @@ pub mod locality;
 pub mod material;
 pub mod measurement;
 pub mod melting_range;
+mod metal_attack;
 pub mod mineral_rate;
 pub mod molecule;
 mod named_alkaline;

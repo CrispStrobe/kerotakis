@@ -332,6 +332,16 @@ fn formation_molecule(key: &str, phase: Phase, db_tag: &str) -> Option<f64> {
     Some(dissolved - trip)
 }
 
+/// A metal, `M -> M+n + n e-`: zero by definition on the scale of formation
+/// enthalpies, so its ion on the database basis less the ion's own formation.
+/// Only for [`heat_quote_with_metals`]: displacement charges its own heat, and
+/// the refusal of a metal is what keeps the step from being charged again.
+fn elemental_metal(key: &str, db_tag: &str) -> Option<f64> {
+    let couple = kerotakis_core::displacement::couple_of_metal(key)?;
+    let ion = aqueous_enthalpy(couple.oxidised, db_tag)?;
+    Some(couple.oxidised_per_reduced * (ion - couple.dfh_oxidised_kj))
+}
+
 /// The basis ion each element is counted in when a dissolved species is priced
 /// from formation enthalpies.
 const REFERENCE_IONS: &[(&str, &str)] = &[
@@ -1012,6 +1022,31 @@ pub fn heat_quote(
     gas_out: &[(String, f64)],
     db_tag: &str,
 ) -> Result<HeatQuote, Unpriced> {
+    quote_changes(before, oh_before, after, oh_after, gas_out, db_tag, false)
+}
+
+/// [`heat_quote`] with metals priced too, for changes no earlier owner in the
+/// step has charged: iron(III) that dissolved a metal, for one.
+pub fn heat_quote_with_metals(
+    before: &[Portion],
+    oh_before: f64,
+    after: &[Portion],
+    oh_after: f64,
+    gas_out: &[(String, f64)],
+    db_tag: &str,
+) -> Result<HeatQuote, Unpriced> {
+    quote_changes(before, oh_before, after, oh_after, gas_out, db_tag, true)
+}
+
+fn quote_changes(
+    before: &[Portion],
+    oh_before: f64,
+    after: &[Portion],
+    oh_after: f64,
+    gas_out: &[(String, f64)],
+    db_tag: &str,
+    metals: bool,
+) -> Result<HeatQuote, Unpriced> {
     let mut delta = tally(after);
     for (k, n) in tally(before) {
         *delta.entry(k).or_insert(0.0) -= n;
@@ -1109,6 +1144,11 @@ pub fn heat_quote(
                 species: "OH-".to_string(),
                 why: "the routed database does not define hydroxide",
             })?
+        } else if let Some(h) = (metals && phase_of(*phase) == Phase::Solid)
+            .then(|| elemental_metal(key, db_tag))
+            .flatten()
+        {
+            h
         } else {
             match species_enthalpy(key, phase_of(*phase), db_tag) {
                 Ok(h) => h,
