@@ -570,6 +570,21 @@ export type CatalogResponse = {
   packs: string[];
 };
 
+/** What a bystander would notice (kerotakis-core `suggest::Effect`). */
+export type SuggestedEffect = "flame" | "fizz" | "solid" | "colour" | "heat" | "cold";
+export interface Suggestion {
+  key: string;
+  /** The command that does it to the real vessel. */
+  line: string;
+  effects: SuggestedEffect[];
+  /** It takes a minute to show. */
+  slow: boolean;
+}
+export interface SuggestReply {
+  done: boolean;
+  suggestion: Suggestion | null;
+}
+
 export interface EngineHost {
   /** Protocol + engine identity; answerable before any pack loads. */
   hello(): Promise<{
@@ -649,6 +664,9 @@ export interface EngineHost {
   snapshot(): Promise<string>;
   /** Replace the bench with a `snapshot()` token; session state survives. */
   restore(snapshot: string): Promise<void>;
+  /** GUI-140: try addition `index` of the engine's menu on a copy of the
+   * vessel. Optional: a host without it offers no ideas. */
+  suggest?(vessel: number, index: number): Promise<SuggestReply>;
   setRegister(level: string): Promise<void>;
   /** The language the ENGINE renders its own prose in (I18N-5).
    *

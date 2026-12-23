@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, type ComponentProps } from "svelte";
   import type { Scene } from "../host/EngineHost";
   import type { Effect } from "../magnitudes";
   import Vessel from "./Vessel.svelte";
@@ -10,6 +10,9 @@
   import BenchIncident from "./BenchIncident.svelte";
   import { incidentEffects } from "../incidents";
   import StandaloneApparatus from "./StandaloneApparatus.svelte";
+  import StarterCards from "./StarterCards.svelte";
+  import NextIdeas from "./NextIdeas.svelte";
+  import type { Starter } from "../starters";
   import PourOverlay from "./PourOverlay.svelte";
   import { eligibleVessels, type TransferDraft } from "../pour";
   import { t } from "../i18n.svelte";
@@ -52,6 +55,11 @@
     onselect,
     ondropspecies,
     pristine = false,
+    starters = [],
+    starterBusy = false,
+    onstarter,
+    onlessons,
+    nextIdeas = null,
     effects = {},
     titrationPlayback = null,
     onnewvessel,
@@ -89,6 +97,12 @@
     pristine?: boolean;
     effects?: Record<number, Effect[]>;
     titrationPlayback?: { vessel: number; delivered: number; total: number } | null;
+    starters?: Starter[];
+    starterBusy?: boolean;
+    onstarter?: (starter: Starter) => void;
+    onlessons?: () => void;
+    /** What the "What next?" panel needs, or null when it has no place. */
+    nextIdeas?: ComponentProps<typeof NextIdeas> | null;
     onnewvessel?: (kind: string) => void;
     onbadge?: (vessel: number, badge: { key: string; value: number; confidence: string }) => void;
     transferFrom?: number | null;
@@ -753,10 +767,11 @@
       {#if dragged !== null}<div class="drop-callout" class:invalid={vesselDropInvalid}>{t(vesselDropInvalid ? "space occupied" : "place vessel here")}</div>{/if}
       {#if apparatusPointer}<div class="drop-callout" class:invalid={apparatusDropInvalid}>{t(apparatusDropInvalid ? "space occupied" : "place instrument here")}</div>{/if}
     </div>
-    {#if pristine}
-      <p class="hint">
-        {t("Drag something in from the shelf, type a command below — or pick a lesson.")}
-      </p>
+    {#if pristine && onstarter}
+      <StarterCards {starters} disabled={starterBusy} onstart={onstarter} {onlessons} />
+    {/if}
+    {#if nextIdeas && !choosing && dragged === null}
+      <NextIdeas {...nextIdeas} />
     {/if}
     <p class="move-status" aria-live="polite">{moveMessage}</p>
   {:else}
@@ -1364,24 +1379,6 @@
   }
   .cancel {
     color: var(--dim);
-  }
-  .hint {
-    position: absolute;
-    z-index: 7;
-    right: 1rem;
-    bottom: 3.4rem;
-    color: var(--ink);
-    max-width: 18rem;
-    margin: 0;
-    padding: 0.75rem 0.9rem;
-    border: 1px solid var(--edge);
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--surface) 86%, transparent);
-    box-shadow: 0 8px 24px var(--shadow);
-    font-size: 0.82rem;
-  }
-  @media (max-width: 640px) {
-    .hint { right: 0.65rem; bottom: 3rem; max-width: min(17rem, calc(100% - 5rem)); font-size: 0.72rem; }
   }
   @media (max-height: 680px) {
     .bench { padding-top: 2.7rem; }

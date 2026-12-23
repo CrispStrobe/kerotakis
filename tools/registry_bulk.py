@@ -39,6 +39,7 @@ SOURCES = {
     "kopp-1865": "Estimate: Kopp's rule (Neumann-Kopp additivity of tabulated atomic heat capacities, H. Kopp, Ann. Chem. Pharm. Suppl. 3 (1864-65) 1, 289), applied at runtime by heat_capacity::kopp_solid_heat_capacity.",
     "chueh-swanson-1973": "Estimate: C. F. Chueh, A. C. Swanson, 'Estimation of liquid heat capacity', Can. J. Chem. Eng. 51 (1973) 596, group contributions CH3 36.82, CH2 30.38, CH 20.92, -COO- 60.67 J/(mol K).",
     "wikipedia-pboh2": "Wikipedia, 'Lead(II) hydroxide' infobox (density 7.41 g/cm3), itself citing the CRC Handbook; secondary quotation.",
+    "nist-chris-acetates": "Isopropyl acetate. Liquid heat capacity 196.6 J/(mol K) at 298.15 K (Fuchs 1979): NIST Chemistry WebBook, SRD 69, https://webbook.nist.gov/cgi/cbook.cgi?ID=C108214 . Specific gravity 0.874 at 20 C and boiling point 361.7 K: USCG CHRIS manual, sheet IAC, https://cameochemicals.noaa.gov/chris/IAC.pdf . Read as search excerpts, 2026-12-23. The WebBook's melting point (241.85 K) contradicts other handbooks and is not carried.",
     "vogel-flame": "Characteristic flame colour of the cation: G. Svehla, Vogel's Qualitative Inorganic Analysis, 7th ed. (1996), flame tests.",
 }
 
@@ -110,6 +111,17 @@ def rows():
 INCHIKEYS = {
     "methyl_acetate": "KXKVLQRXCPHEJC-UHFFFAOYSA-N",
     "cyclohexene": "HGCIXCUEYOPUTN-UHFFFAOYSA-N",
+    "propan_1_ol": "BDERNNFJNOPAEC-UHFFFAOYSA-N",
+    "butan_1_ol": "LRHPLDYGYMQRHN-UHFFFAOYSA-N",
+    "isopropyl_acetate": "JMMWKPVZQRWMSS-UHFFFAOYSA-N",
+    "propyl_acetate": "YKYONYBAUNKHLG-UHFFFAOYSA-N",
+    "butyl_acetate": "DKPFZGUDAPQIHT-UHFFFAOYSA-N",
+    "pentan_1_ol": "AMQJEAYHLZJPGS-UHFFFAOYSA-N",
+    "pentyl_acetate": "PGMYKACGEOXYJE-UHFFFAOYSA-N",
+    "ethyl_propanoate": "FKRCODPIKNYEAC-UHFFFAOYSA-N",
+    "propanoic_acid": "XBDQKXXYIPTUBI-UHFFFAOYSA-N",
+    "salicylic_acid": "YGSDEFSMJLZEOE-UHFFFAOYSA-N",
+    "methyl_salicylate": "OSWPMRLSEDHDFF-UHFFFAOYSA-N",
 }
 
 def build():
@@ -137,13 +149,18 @@ def build():
         dt = r["dtier"]
         if dt == "S":
             t["density"] = tier("secondary_quoted", "crc-97")
+        elif dt == "N":
+            t["density"] = tier("secondary_quoted", "nist-chris-acetates")
         elif dt == "W":
             t["density"] = tier("secondary_quoted", "wikipedia-pboh2")
         elif dt.startswith("E:"):
             t["density"] = tier("estimated", "crc-97", dt[2:])
         else:
             sys.exit(f"{key}: density needs a tier")
-        cp_cell = r["cp"]
+        # `value@source` names a source other than the CRC default.
+        cp_cell, _, cp_source = r["cp"].partition("@")
+        if cp_source and cp_source not in SOURCES:
+            sys.exit(f"{key}: unknown heat capacity source {cp_source}")
         cp_estimated = cp_cell.endswith("E")
         cp = num(cp_cell.rstrip("E"))
         if cp_estimated:
@@ -153,7 +170,7 @@ def build():
                 sys.exit(f"{key}: a non-solid needs a sourced heat capacity (Kopp is for solids)")
             t["heat_capacity"] = tier("estimated", "kopp-1865", "Kopp's rule from the formula, at runtime")
         else:
-            t["heat_capacity"] = tier("secondary_quoted", "nbs-1982-via-crc")
+            t["heat_capacity"] = tier("secondary_quoted", cp_source or "nbs-1982-via-crc")
         # `value@source` names a source other than the CRC default.
         cell, _, source = r["dhf"].partition("@")
         if source and source not in SOURCES:
@@ -163,7 +180,7 @@ def build():
             t["formation_enthalpy"] = tier("primary" if source else "secondary_quoted", source or "nbs-1982-via-crc")
         mp, bp, dec = num(r["mp"]), num(r["bp"]), num(r["dec"])
         if any(v is not None for v in (mp, bp, dec)):
-            t["transitions"] = tier("secondary_quoted", "crc-97")
+            t["transitions"] = tier("secondary_quoted", "nist-chris-acetates" if dt == "N" else "crc-97")
         if r["flame"]:
             t["flame_colour"] = tier("secondary_quoted", "vogel-flame")
         # `5.9@seidell-1919` names a source other than the CRC default.

@@ -49,8 +49,6 @@ pub struct LigandFamily {
 }
 
 /// Strong, specific complexing ligands whose complexes decide the route.
-/// `Oxalate` is listed although no routed database defines it, so the
-/// coverage table states that gap instead of omitting it.
 pub const ROUTE_DECIDING_LIGANDS: &[LigandFamily] = &[
     LigandFamily {
         key: "N(-3)",
@@ -96,12 +94,8 @@ pub struct KnownFamily {
 
 /// Qualitative existence only, never a constant. A test fails as soon as a
 /// routed database gains one of these, so the entry then becomes a route.
-pub const KNOWN_FAMILIES_WITHOUT_ROUTED_DATA: &[KnownFamily] = &[KnownFamily {
-    metal: "Fe",
-    ligand: "Oxalate",
-    source:
-        "Greenwood and Earnshaw, Chemistry of the Elements, 2nd ed. (1997), ch. 25 (Fe(C2O4)3 3-)",
-}];
+/// Empty since the oxalate complexes of iron joined minteq.v4 from sit.dat.
+pub const KNOWN_FAMILIES_WITHOUT_ROUTED_DATA: &[KnownFamily] = &[];
 
 const ELEMENT_SYMBOLS: &[&str] = &[
     "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne", "Na", "Mg", "Al", "Si", "P", "S", "Cl",

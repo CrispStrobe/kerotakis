@@ -17,7 +17,8 @@
 //! which registry solids that owns on which route. This module is the
 //! coupled energy solve for a salt booked on its ions, and it runs at
 //! runtime only against a curve that is explicitly `runtime_admitted`
-//! (KNO3's Berkeley curve is, since S6: no routed database owns Niter).
+//! (KNO3's Berkeley curve is, since S6: no routed database owns Niter; six
+//! more salts no routed database owns follow from Seidell's tables).
 //! A measured curve that is not admitted is a VALIDATION reference, and a
 //! saturated solution of such a salt is refused ([`Refusal::NoRoutedPhase`]).
 //!
@@ -88,6 +89,7 @@ pub struct SolubilityCurve {
 
 /// Every reviewed curve. A row is a claim that the curve was READ from the
 /// cited measurement; nothing here is fitted, smoothed or extrapolated.
+/// (Seidell's tables are averages of the determinations each row names.)
 pub const CURVES: &[SolubilityCurve] = &[SolubilityCurve {
     salt: "KNO3",
     cation: ("K+", 1.0),
@@ -143,6 +145,128 @@ SolubilityCurve {
         (100.0, 79.0),
     ],
     source: "Kerotakis editorial classroom NH4Cl solubility curve (g per 100 g water),              piecewise-linear teaching control points chosen for school saturation/cooling              demonstrations; no primary measurement or edition-level claim is made",
+    runtime_admitted: true,
+},
+SolubilityCurve {
+    salt: "KMnO4",
+    cation: ("K+", 1.0),
+    anion: ("MnO4-", 1.0),
+    points: &[
+        (0.0, 2.83),
+        (9.8, 4.31),
+        (19.8, 6.34),
+        (24.8, 7.59),
+        (29.8, 9.03),
+        (34.8, 10.67),
+        (40.0, 12.56),
+        (45.0, 14.58),
+        (50.0, 16.89),
+        (55.0, 19.33),
+        (65.0, 25.03),
+    ],
+    source: "A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (Van Nostrand, New York, 1919), public domain, https://archive.org/details/2ndsolubilitieso00seiduoft , table 'Potassium permanganate, solubility in water' (Baxter, Boylston and Hubbard 1906; Patterson 1906); read 2026-12-23 from the scan's text, each row checked against the per-cent-of-solution column printed beside it",
+    runtime_admitted: true,
+},
+SolubilityCurve {
+    salt: "NaNO3",
+    cation: ("Na+", 1.0),
+    anion: ("NO3-", 1.0),
+    // The first of the two columns printed (the second is Berkeley's own, 88 at
+    // 20 and 96.2 at 30 degrees). The scan has lost the 50 and 60 degree rows.
+    points: &[
+        (0.0, 73.0),
+        (10.0, 80.8),
+        (20.0, 87.6),
+        (25.0, 91.0),
+        (30.0, 94.9),
+        (40.0, 102.0),
+        (80.0, 148.0),
+        (100.0, 180.0),
+    ],
+    source: "A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (Van Nostrand, New York, 1919), public domain, https://archive.org/details/2ndsolubilitieso00seiduoft , table 'Sodium nitrate, solubility in water' (Mulder; Berkeley 1904; Ditte 1875; Maumene 1864; Etard 1894); read 2026-12-23 from the scan's text, each row checked against the per-cent-of-solution column printed beside it",
+    runtime_admitted: true,
+},
+SolubilityCurve {
+    salt: "KBr",
+    cation: ("K+", 1.0),
+    anion: ("Br-", 1.0),
+    points: &[
+        (0.0, 53.5),
+        (10.0, 59.5),
+        (20.0, 65.2),
+        (25.0, 67.7),
+        (30.0, 70.6),
+        (40.0, 75.5),
+        (50.0, 80.2),
+        (60.0, 85.5),
+        (70.0, 90.0),
+        (80.0, 95.0),
+        (90.0, 99.2),
+        (100.0, 104.0),
+    ],
+    source: "A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (Van Nostrand, New York, 1919), public domain, https://archive.org/details/2ndsolubilitieso00seiduoft , table 'Potassium bromide, solubility in water' (average curve from Meusser 1905, Etard 1894, de Coppet 1883, Tilden and Shenstone 1884); read 2026-12-23 from the scan's text, each row checked against the per-cent-of-solution column printed beside it",
+    runtime_admitted: true,
+},
+SolubilityCurve {
+    salt: "KI",
+    cation: ("K+", 1.0),
+    anion: ("I-", 1.0),
+    points: &[
+        (0.0, 127.5),
+        (10.0, 136.0),
+        (20.0, 144.0),
+        (25.0, 148.0),
+        (30.0, 152.0),
+        (40.0, 160.0),
+        (50.0, 168.0),
+        (60.0, 176.0),
+        (70.0, 184.0),
+        (80.0, 192.0),
+        (90.0, 200.0),
+        (100.0, 208.0),
+    ],
+    source: "A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (Van Nostrand, New York, 1919), public domain, https://archive.org/details/2ndsolubilitieso00seiduoft , table 'Potassium iodide, solubility in water' (Mulder; de Coppet 1883; Etard 1894; Meusser 1905); read 2026-12-23 from the scan's text, each row checked against the per-cent-of-solution column printed beside it",
+    runtime_admitted: true,
+},
+SolubilityCurve {
+    salt: "AgNO3",
+    cation: ("Ag+", 1.0),
+    anion: ("NO3-", 1.0),
+    points: &[
+        (0.0, 122.0),
+        (10.0, 170.0),
+        (20.0, 222.0),
+        (25.0, 257.0),
+        (30.0, 300.0),
+        (40.0, 376.0),
+        (50.0, 455.0),
+        (60.0, 525.0),
+        (80.0, 669.0),
+        (100.0, 952.0),
+    ],
+    source: "A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (Van Nostrand, New York, 1919), public domain, https://archive.org/details/2ndsolubilitieso00seiduoft , table 'Silver nitrate, solubility in water' (Etard 1894; Kremers 1854; Tilden and Shenstone 1884); read 2026-12-23 from the scan's text, each row checked against the per-cent-of-solution column printed beside it",
+    runtime_admitted: true,
+},
+SolubilityCurve {
+    salt: "Pb(NO3)2",
+    cation: ("Pb+2", 1.0),
+    anion: ("NO3-", 2.0),
+    // The printed average of Mulder and Kremers, given there per 100 g of
+    // solution (35.2 at 20 degrees) and converted. Le Blanc and Noyes (1890)
+    // read 55.8 at 20 degrees on their own.
+    points: &[
+        (0.0, 37.6),
+        (10.0, 46.2),
+        (20.0, 54.3),
+        (25.0, 58.5),
+        (30.0, 63.4),
+        (40.0, 72.1),
+        (50.0, 81.8),
+        (60.0, 91.6),
+        (80.0, 111.4),
+        (100.0, 133.1),
+    ],
+    source: "A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (Van Nostrand, New York, 1919), public domain, https://archive.org/details/2ndsolubilitieso00seiduoft , table 'Lead nitrate, solubility in water' (Mulder; Kremers 1854; Michel and Kraft; Euler 1904); read 2026-12-23 from the scan's text, each row checked against the per-cent-of-solution column printed beside it",
     runtime_admitted: true,
 }];
 
@@ -613,83 +737,96 @@ pub fn holds_solid(vessel: &Vessel, salt: &str) -> bool {
     others <= BINARY_TRACE_MOLES.max(dissolved * BINARY_RELATIVE_TRACE)
 }
 
-/// How much of `solid_moles` of a curve salt sitting in this vessel can
-/// actually go into solution on the next aqueous step, the rest staying on
-/// the bottom as crystals.
+/// How much of `solid_moles` of a curve salt the water still has room for at
+/// the vessel's own temperature.
 ///
-/// Dissolving a strongly endothermic salt cools the solution, and the cold
-/// solution holds less: the amount that dissolves is the root `x` of
-/// `dissolved + x = capacity(T(x))`, where `T(x)` is the vessel's
-/// temperature after paying `x` moles of the routed dissolution enthalpy
-/// from its own heat. Holding the excess back AT the dissolution step keeps
-/// the energy ledger honest: only the dissolved amount is charged, so 0.5 mol
-/// KNO3 in 50 mL water settles near 11 C with most of the salt undissolved
-/// instead of dissolving entirely and chilling the beaker to 197 K.
+/// Dissolving most of these salts chills the water, and the chilled water
+/// holds less. That coupling belongs to the caller: the routed aqueous engine
+/// iterates on the temperature and asks again at each trial, and the settled
+/// pair is the root of `dissolved + x = capacity(T(x))`. Only the dissolved
+/// amount is charged, so 0.5 mol KNO3 in 50 mL water settles near 11 C with
+/// most of the salt undissolved instead of dissolving entirely and chilling
+/// the beaker to 197 K. (An answer that already allowed for its own chill,
+/// asked again at the chilled trial, counted the chill twice: 0.078 mol
+/// where the curve holds 0.108.)
 ///
-/// `None` when the curve does not own this case (no admitted curve, no
-/// priced enthalpy, a non-binary solution, or a start outside the measured
-/// domain): the caller keeps its previous behaviour. Since `capacity` falls
-/// and the dissolved amount rises with `x`, the root is unique.
+/// Below the measured range the lowest point answers: the salt never
+/// dissolves better there than at it.
+///
+/// `None` without an admitted curve or without water.
 pub fn dissolvable_moles(vessel: &Vessel, salt: &str, solid_moles: f64) -> Option<f64> {
     let curve = curve_for(salt).filter(|c| c.runtime_admitted)?;
     if solid_moles.is_nan() || solid_moles <= 0.0 {
         return None;
     }
-    let dissolved0 = match binary_solution(vessel) {
-        Some(Ok((found, n))) if found.salt == curve.salt => n,
-        Some(_) => return None,
-        None => {
-            let others: f64 = vessel
-                .contents
-                .iter()
-                .filter(|p| p.phase == Phase::Aqueous)
-                .filter(|p| !SOLVENT_TRACE_IONS.contains(&p.species.0.as_str()))
-                .map(|p| p.moles.0)
-                .sum();
-            if others > BINARY_TRACE_MOLES {
-                return None;
-            }
-            0.0
-        }
-    };
-    // Other solids of this salt or other salts would share the heat; the
-    // ledger here prices only this one, so it owns only the simple case.
-    let dh_kj = dissolution_enthalpy_kj(curve.salt)?;
+    // Beside other salts the pure-water figure still bounds it, as it does a
+    // bulk salt (`derived::undissolvable_moles`): not exact, but no licence
+    // to dissolve without end. Crystallising out of a mixture stays refused.
+    let dissolved = dissolved_moles(vessel, curve);
     let water_g = liquid_water_g(vessel);
     if water_g <= 0.0 {
         return None;
     }
-    // Excess over saturation at the temperature `x` moles would leave.
-    // Below the measured domain the solution is certainly saturated for
-    // this monotone curve, so the excess counts as positive there.
-    let excess = |x: f64| -> f64 {
-        let t = vessel.temperature_after(-x * dh_kj * 1000.0);
-        match curve.capacity_mol(water_g, t) {
-            Some(cap) => dissolved0 + x - cap,
-            None => f64::INFINITY,
-        }
+    let (lowest, _) = curve.domain_k();
+    let capacity = curve.capacity_mol(water_g, vessel.temperature.0.max(lowest))?;
+    Some((capacity - dissolved).clamp(0.0, solid_moles))
+}
+
+/// How much of `solid_moles` goes in when the water is left to chill as it
+/// does: the root `x` of `dissolved + x = capacity(T(x))`, for the saturation
+/// ledger, which moves the salt once and does not iterate on the temperature.
+/// Capacity falls and the dissolved amount rises with `x`, so the root is
+/// unique. A vessel in a bath, or a salt without a priced heat, stays at its
+/// temperature.
+pub fn dissolvable_moles_chilled(vessel: &Vessel, salt: &str, solid_moles: f64) -> Option<f64> {
+    let at_this_temperature = dissolvable_moles(vessel, salt, solid_moles)?;
+    let Some(dh_kj) = dissolution_enthalpy_kj(salt).filter(|dh| *dh > 0.0) else {
+        return Some(at_this_temperature);
     };
-    // The start itself must be inside the curve's domain.
-    curve.capacity_mol(water_g, vessel.temperature.0)?;
-    if excess(solid_moles) <= 0.0 {
-        return Some(solid_moles);
+    if matches!(vessel.thermal_mode, crate::ThermalMode::Thermostatted(_)) {
+        return Some(at_this_temperature);
     }
-    if excess(0.0) >= 0.0 {
-        return Some(0.0);
+    let curve = curve_for(salt)?;
+    let (lowest, _) = curve.domain_k();
+    let (dissolved, water_g) = (dissolved_moles(vessel, curve), liquid_water_g(vessel));
+    let has_room = |x: f64| {
+        let chilled = vessel.temperature_after(-x * dh_kj * 1000.0);
+        curve
+            .capacity_mol(water_g, chilled.max(lowest))
+            .is_some_and(|capacity| dissolved + x <= capacity)
+    };
+    let (mut low, mut high) = (0.0, at_this_temperature);
+    if has_room(high) {
+        return Some(high);
     }
-    let (mut lo, mut hi) = (0.0, solid_moles);
-    for _ in 0..200 {
-        let mid = 0.5 * (lo + hi);
-        if excess(mid) > 0.0 {
-            hi = mid;
+    for _ in 0..60 {
+        let middle = 0.5 * (low + high);
+        if has_room(middle) {
+            low = middle;
         } else {
-            lo = mid;
-        }
-        if hi - lo <= solid_moles * 1e-13 {
-            break;
+            high = middle;
         }
     }
-    Some(lo)
+    Some(low)
+}
+
+/// The part of `solid_moles` that goes in whatever its own chill does: what
+/// the water holds at the coldest measured point. A curveless solid, or one
+/// in a waterless liquid, has no such floor and is returned whole.
+pub fn certainly_dissolvable_moles(vessel: &Vessel, salt: &str, solid_moles: f64) -> f64 {
+    let Some(curve) = curve_for(salt).filter(|c| c.runtime_admitted) else {
+        return solid_moles;
+    };
+    let water_g = liquid_water_g(vessel);
+    if water_g <= 0.0 {
+        return solid_moles;
+    }
+    let (lowest, _) = curve.domain_k();
+    curve
+        .capacity_mol(water_g, lowest)
+        .map_or(solid_moles, |cap| {
+            (cap - dissolved_moles(vessel, curve)).clamp(0.0, solid_moles)
+        })
 }
 
 #[cfg(test)]

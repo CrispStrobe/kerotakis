@@ -3170,7 +3170,9 @@ try {
     const row = [...document.querySelectorAll('nav.shelf-pane button.species')]
       .find((button) => button.querySelector('.formula')?.textContent.trim() === "H₂O");
     if (!row) return "";
-    row.click();
+    // An audit above opens the shelf's FIRST bottle, which is water since
+    // GUI-140. A second press would close the form this check is about.
+    if (row.getAttribute("aria-expanded") !== "true") row.click();
     return row.textContent.trim();
   })()`);
   // Say WHICH precondition failed. A bare `waste:false` three steps later

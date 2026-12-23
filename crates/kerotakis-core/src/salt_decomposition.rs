@@ -102,6 +102,16 @@ pub const ROWS: &[Row] = &[
         heat_j_per_mol: -45_410.0,
         source: "Overall products: Stern, J. Phys. Chem. Ref. Data 3 (1974) 481, p. 482 'Chlorates': ClO3- = Cl- + 3/2 O2 (with the disproportionation 4 ClO3- = 3 ClO4- + Cl- alongside, whose perchlorate at higher temperature again gives the chloride and oxygen), and p. 495-496 (KClO3, KClO4): 'since KCl and O2 are formed irreversibly'. Enthalpy from Stern's Table 2.80 formation enthalpies, KClO3 -391.27 and KCl -436.68 kJ/mol (ref. 11b, NBS TN 270), so KClO3 = KCl + 3/2 O2 is -45.41 kJ (exothermic). Onsets: M. A. Martins, L. Fernandes, S. C. Mojumdar, 'Catalysed thermal decomposition of KClO3 and carbon gasification', J. Therm. Anal. Calorim. 119 (2015) 831-835, doi:10.1007/s10973-014-3907-z (abstract): MnO2 lowers the decomposition temperature of KClO3 from 480 to 350 °C; HSDB (PubChem CID 6426889) 'decomposes on heating above 400 °C' agrees with the uncatalysed figure being above 400 °C",
     },
+    // Potassium's hydrogen carbonate, the reaction sodium's already had.
+    Row {
+        salt: "KHCO3",
+        residues: &[("K2CO3", 0.5)],
+        gases: &[("CO2", 0.5), ("water", 0.5)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: 70_027.0,
+        source: "2 KHCO3 = K2CO3 + CO2 + H2O(g): Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., §4.3.8 (hydrogen carbonates of the alkali metals lose water and carbon dioxide on warming). Enthalpy from the NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2): KHCO3 -963.2, K2CO3 -1151.02, CO2(g) -393.509, H2O(g) -241.818 kJ/mol, so +70.03 kJ per mole of KHCO3 (endothermic). Onset: the registry's reviewed decomposition point",
+    },
     // Corpus n31 (2026-12-04): basic copper carbonate did nothing in a
     // crucible because it had no row. Same claim shape as the rows above.
     Row {

@@ -221,7 +221,7 @@ max = 0.00501
 
 [[case]]
 id = "strontium-carbonate"
-status = "known-gap"
+status = "holds"
 why = "Strontium carbonate is as insoluble as calcium carbonate."
 script = """
 add v1 water 100mL
@@ -366,7 +366,7 @@ max = 0.0002
 
 [[case]]
 id = "zinc-hydroxide-excess-alkali"
-status = "known-gap"
+status = "holds"
 why = "Zinc hydroxide redissolves in 2 M alkali as zincate."
 script = """
 add v1 water 100mL
@@ -506,7 +506,7 @@ max = 0.00201
 
 [[case]]
 id = "calcium-oxalate"
-status = "known-gap"
+status = "holds"
 why = "Oxalate precipitates calcium quantitatively near neutral pH."
 script = """
 add v1 water 100mL
@@ -1105,7 +1105,7 @@ max = 0.0005
 
 [[case]]
 id = "malachite-nitric"
-status = "known-gap"
+status = "holds"
 why = "Malachite dissolves in acid to blue copper(II) with carbon dioxide."
 script = """
 add v1 water 100mL
@@ -1413,7 +1413,7 @@ max = 0.0401
 
 [[case]]
 id = "electrolysis-copper-nitrate"
-status = "known-gap"
+status = "holds"
 why = "1 mmol of electrons plates 0.5 mmol of copper."
 script = """
 add v1 water 100mL
@@ -1860,7 +1860,7 @@ max = 0.01001
 
 [[case]]
 id = "potassium-bicarbonate-heated"
-status = "known-gap"
+status = "holds"
 why = "Potassium bicarbonate decomposes to the carbonate like its sodium analogue."
 script = """
 add v1 KHCO3 0.02mol
@@ -2051,7 +2051,7 @@ max = 0.00015
 
 [[case]]
 id = "copper-does-not-burn"
-status = "known-gap"
+status = "holds"
 why = "A piece of copper does not burn when a flame is held to it."
 script = """
 add v1 Cu 0.02mol
@@ -2091,7 +2091,7 @@ max = 5e-05
 
 [[case]]
 id = "ethanol-diluted-does-not-burn"
-status = "known-gap"
+status = "holds"
 why = "Ten percent alcohol in water does not catch fire at room temperature."
 script = """
 add v1 water 90mL
@@ -2174,7 +2174,7 @@ max = 1e-06
 
 [[case]]
 id = "ammonia-solution-dries-clean"
-status = "known-gap"
+status = "holds"
 why = "Ammonia solution leaves nothing behind on drying."
 script = """
 add v1 SiO2 0.001mol
@@ -2222,7 +2222,7 @@ max = 0.00201
 
 [[case]]
 id = "iodoform-acetone"
-status = "known-gap"
+status = "holds"
 why = "Acetone gives yellow iodoform with iodine and alkali."
 script = """
 add v1 water 100mL
@@ -2384,7 +2384,7 @@ max = 2e-05
 
 [[case]]
 id = "ester-propanol"
-status = "known-gap"
+status = "holds"
 why = "Isopropanol and acetic acid also reach an ester equilibrium of roughly 60 to 70 percent."
 script = """
 add v1 isopropanol 0.1mol
@@ -2401,7 +2401,7 @@ max = 0.065
 
 [[case]]
 id = "ester-propanol-named"
-status = "known-gap"
+status = "holds"
 why = "Asked for the esterification by name, isopropanol gives its acetate as ethanol does."
 script = """
 add v1 isopropanol 0.1mol
@@ -2603,7 +2603,7 @@ max = 0.000101
 
 [[case]]
 id = "needle-on-ethanol-sinks"
-status = "known-gap"
+status = "holds"
 why = "Ethanol has a third of the surface tension of water, too little to carry a steel needle."
 script = """
 add v1 ethanol 20mL
@@ -2626,7 +2626,7 @@ text = ["floats"]
 
 [[case]]
 id = "heavy-needle-sinks"
-status = "known-gap"
+status = "holds"
 why = "A needle ten times heavier than surface tension can carry sinks in clean water."
 script = """
 add v1 water 20mL
@@ -2637,7 +2637,7 @@ text = ["sink"]
 
 [[case]]
 id = "needle-then-ethanol-sinks"
-status = "known-gap"
+status = "holds"
 why = "Adding much alcohol lowers the surface tension just as soap does, and the needle sinks."
 script = """
 add v1 water 20mL
@@ -2649,7 +2649,7 @@ text = ["sink"]
 
 [[case]]
 id = "dome-with-salt-water"
-status = "known-gap"
+status = "holds"
 why = "Salt water domes above the rim like pure water does."
 script = """
 add v1 water 250mL
@@ -2661,7 +2661,7 @@ absent = ["collapses"]
 
 [[case]]
 id = "dome-with-ethanol-collapses"
-status = "known-gap"
+status = "holds"
 why = "Alcohol lowers the surface tension, so a brim-full dome collapses."
 script = """
 add v1 water 220mL
@@ -2673,7 +2673,7 @@ absent = ["skin-like dome"]
 
 [[case]]
 id = "egg-floats-in-bromide-brine"
-status = "known-gap"
+status = "holds"
 why = "A strong potassium bromide solution is denser than an egg."
 script = """
 add v1 water 100mL
@@ -2746,7 +2746,7 @@ absent = ["sucked up", "goes out"]
 
 [[case]]
 id = "hydrogen-is-not-a-dense-layer"
-status = "known-gap"
+status = "holds"
 why = "Hydrogen is lighter than air and does not pool in an open beaker."
 script = """
 add v1 water 20mL
@@ -2889,7 +2889,7 @@ absent = ["coagulated"]
 
 [[case]]
 id = "egg-white-nitric-acid"
-status = "known-gap"
+status = "holds"
 why = "Strong mineral acid coagulates protein."
 script = """
 add v1 water 30mL
@@ -2901,7 +2901,7 @@ text = ["coagulated"]
 
 [[case]]
 id = "egg-white-isopropanol"
-status = "known-gap"
+status = "holds"
 why = "Plenty of alcohol coagulates protein, whichever alcohol it is."
 script = """
 add v1 water 10mL
@@ -2960,7 +2960,7 @@ absent = ["liquid is black"]
 
 [[case]]
 id = "tea-ink-oxalic-acid"
-status = "known-gap"
+status = "holds"
 why = "Oxalic acid takes iron out of black ink, the classic ink stain remover."
 script = """
 add v1 water 30mL
@@ -2973,7 +2973,7 @@ text = ["lightened"]
 
 [[case]]
 id = "folded-copper-ferrocyanide-copy"
-status = "known-gap"
+status = "holds"
 why = "A folded sheet prints a mirror copy of any wet stain, here brown copper hexacyanoferrate."
 script = """
 new folded_paper
@@ -3059,7 +3059,7 @@ max = 1e-05
 
 [[case]]
 id = "limewater-sulfur-dioxide"
-status = "known-gap"
+status = "holds"
 why = "A little sulfur dioxide clouds limewater with calcium sulfite."
 script = """
 add v1 water 100mL
@@ -3179,7 +3179,7 @@ text = ["hydrogen sulfide"]
 
 [[case]]
 id = "boric-acid-saturation-looked"
-status = "known-gap"
+status = "holds"
 why = "About 5.7 g of boric acid dissolves in 100 mL at 25 C, so most of a further 4 g stays as solid at the bottom."
 script = """
 add v1 water 100mL
@@ -3227,7 +3227,7 @@ max = 0.01001
 
 [[case]]
 id = "citric-acid-ink-gently"
-status = "known-gap"
+status = "holds"
 why = "Citric acid ink browns on gently heated paper as other acid inks do."
 script = """
 new paper_sheet
@@ -3349,7 +3349,7 @@ max = 0.00101
 
 [[case]]
 id = "potassium-chloride-bisulfate-heated"
-status = "known-gap"
+status = "holds"
 why = "Any dry chloride gives hydrogen chloride when heated with a hydrogen sulfate, potassium chloride as well as sodium chloride."
 script = """
 add v1 KCl 0.01mol
@@ -3364,7 +3364,7 @@ max = 0.005
 
 [[case]]
 id = "sodium-chloride-potassium-bisulfate-heated"
-status = "known-gap"
+status = "holds"
 why = "Potassium hydrogen sulfate is as good an acid melt as the sodium salt and drives hydrogen chloride out of a chloride."
 script = """
 add v1 NaCl 0.01mol
@@ -3446,7 +3446,7 @@ max = 0.00501
 
 [[case]]
 id = "copper-oxide-carbon"
-status = "known-gap"
+status = "holds"
 why = "Carbon reduces strongly heated copper(II) oxide to copper."
 script = """
 add v1 CuO 0.01mol

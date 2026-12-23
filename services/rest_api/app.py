@@ -240,6 +240,7 @@ MULTIWORD_INGREDIENT_ALIASES = {
     ('eau', 'de', 'javel', '(hypochlorite', 'de', 'sodium)'): 'NaOCl',
     ('eisen(ii,iii)-oxid', '(magnetit)'): 'Fe3O4',
     ('eisen(iii)-oxid', '(hämatit)'): 'Fe2O3',
+    ('ethyl', 'acetate'): 'ethyl_acetate',
     ('fluoride', 'ion'): 'F-',
     ('flüssiger', 'stickstoff'): 'liquid_nitrogen',
     ('gebleichtes', 'haarpigment'): 'hair_pigment_ox',

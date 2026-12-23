@@ -3773,7 +3773,15 @@ fn append_candidate_phases(
         // solution; it is therefore not offered as an instantaneous
         // precipitation candidate. An explicit solid portion still
         // participates through its own Mineral role.
-        if matches!(cand.species, "antlerite" | "brochantite" | "langite") {
+        // Malachite likewise: it is the stable copper(II) solid in contact
+        // with air, but fresh copper hydroxide does not turn into it in a
+        // lesson. Copper meeting dissolved carbonate has its own route
+        // (`kerotakis_core::thermal_chemistry`); a portion on the bottom
+        // dissolves in acid here.
+        if matches!(
+            cand.species,
+            "antlerite" | "brochantite" | "langite" | "Cu2(OH)2CO3"
+        ) {
             continue;
         }
         // A solid already present as an inert redox spectator must not be
@@ -4062,8 +4070,8 @@ fn spectator_redox_solid(vessel: &Vessel, species_key: &str) -> bool {
 
 /// Moles of a solid portion the aqueous engine must leave on the bottom:
 /// all of it when the solution is already saturated with that curve salt
-/// (`crystallisation::holds_solid`), the undissolvable excess when its own
-/// dissolution chill caps how much goes in
+/// (`crystallisation::holds_solid`), what exceeds its measured
+/// solubility at this trial temperature
 /// (`crystallisation::dissolvable_moles`), whatever lies there as lumps that
 /// dissolve over time (`mineral_rate::held_moles`), and what exceeds a bulk
 /// salt's sourced solubility (`derived::undissolvable_moles`).
@@ -4071,7 +4079,9 @@ fn held_moles(vessel: &Vessel, p: &Portion) -> f64 {
     if p.phase != Phase::Solid {
         return 0.0;
     }
-    if kerotakis_core::crystallisation::holds_solid(vessel, &p.species.0) {
+    if kerotakis_core::crystallisation::holds_solid(vessel, &p.species.0)
+        || derived::bounded_by_saturation_ledger(&p.species.0)
+    {
         return p.moles.0;
     }
     kerotakis_core::crystallisation::dissolvable_moles(vessel, &p.species.0, p.moles.0)
@@ -11320,16 +11330,23 @@ impl PhreeqcEquilibrator {
                 .iter()
                 .filter_map(|(species, key)| {
                     let column = format!("m_{species}");
-                    value(&column).map(|m| {
-                        // Weighted by the atoms of the state's element each
-                        // species carries, so a share is a share of the
-                        // ELEMENT total: dichromate is two chromium(VI)
-                        // (2026-11-26). The booking divides by the same
-                        // count, so every existing one-atom split is
-                        // unchanged.
-                        checked_component_readback(&column, m)
-                            .map(|m| (*key, m * split_atoms(key, el)))
-                    })
+                    // A database reports the species under one spelling and
+                    // zero (or no column) under the others.
+                    let reported: Vec<f64> = derived::split_spellings(species)
+                        .filter_map(|spelling| value(&format!("m_{spelling}")))
+                        .collect();
+                    (!reported.is_empty())
+                        .then(|| reported.iter().sum::<f64>())
+                        .map(|m| {
+                            // Weighted by the atoms of the state's element each
+                            // species carries, so a share is a share of the
+                            // ELEMENT total: dichromate is two chromium(VI)
+                            // (2026-11-26). The booking divides by the same
+                            // count, so every existing one-atom split is
+                            // unchanged.
+                            checked_component_readback(&column, m)
+                                .map(|m| (*key, m * split_atoms(key, el)))
+                        })
                 })
                 .collect::<Result<_, _>>()?;
             // All or nothing. A partial split would divide the total by a
@@ -15407,8 +15424,10 @@ fn mix_selected_output(merged: &Problem, db_tag: &str) -> String {
     let mut molalities: Vec<&str> = vec!["H+", "OH-"];
     for total in &totals {
         for (species, _) in derived::protonation_split(total).unwrap_or(&[]) {
-            if !molalities.contains(species) {
-                molalities.push(species);
+            for spelling in derived::split_spellings(species) {
+                if !molalities.contains(&spelling) {
+                    molalities.push(spelling);
+                }
             }
         }
     }
@@ -15982,8 +16001,10 @@ fn build_input_at(
     // problem, so no other input grows a column.
     for total in &totals {
         for (species, _) in derived::protonation_split(total).unwrap_or(&[]) {
-            if !molalities.contains(species) {
-                molalities.push(species);
+            for spelling in derived::split_spellings(species) {
+                if !molalities.contains(&spelling) {
+                    molalities.push(spelling);
+                }
             }
         }
     }

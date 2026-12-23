@@ -2,7 +2,7 @@
 #   python3 tools/registry_bulk.py
 # to regenerate data/registry/bulk-reagents-v1.json and the generated locale blocks.
 # Columns (tab separated). Empty cell = not curated.
-#  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W = secondary-quoted (Wikipedia citing primary)
+#  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W = secondary-quoted (Wikipedia citing primary), N = secondary-quoted (NIST WebBook and USCG CHRIS)
 #  cp J/(mol K) at 298.15 K and dhf kJ/mol: NBS/Wagman 1982 values as reproduced in the CRC Handbook (secondary-quoted),
 #     or value@nbs-1982 where the table itself was read.
 #     A solid with no cp is charged by Kopp's rule at runtime (estimated tier, learner note already shipped).
@@ -26,7 +26,7 @@ NaF	sodium fluoride	Natriumfluorid	fluorure de sodium	NaF	s	2.78	S	46.86	-573.65
 NaI	sodium iodide	Natriumiodid	iodure de sodium	NaI	s	3.67	S	52.09	-287.78	934			bright yellow	white	184	
 NaH2PO4	sodium dihydrogen phosphate	Natriumdihydrogenphosphat	dihydrogénophosphate de sodium	NaH2PO4	s	2.36	S						bright yellow	white	85	
 Na2HPO4	disodium hydrogen phosphate	Dinatriumhydrogenphosphat	hydrogénophosphate de disodium	Na2HPO4	s	1.7	S						bright yellow	white	7.7	
-Na2HPO4·12H2O	disodium hydrogen phosphate dodecahydrate	Dinatriumhydrogenphosphat-Dodecahydrat	hydrogénophosphate de disodium dodécahydraté	Na2HPO4·12H2O	s	1.52	S		-5297.8@nbs-1982				bright yellow	colourless to white crystals		
+Na2HPO4·12H2O	disodium hydrogen phosphate dodecahydrate	Dinatriumhydrogenphosphat-Dodecahydrat	hydrogénophosphate de disodium dodécahydraté	Na2HPO4·12H2O	s	1.52	S		-5297.8@nbs-1982				bright yellow	colourless to white crystals	7.7	
 Na3PO4·12H2O	trisodium phosphate dodecahydrate	Trinatriumphosphat-Dodecahydrat	phosphate trisodique dodécahydraté	Na3PO4·12H2O	s	1.62	S						bright yellow	colourless to white crystals	11@seidell-1919	
 Na4P2O7	sodium pyrophosphate	Natriumdiphosphat	pyrophosphate de sodium	Na4P2O7	s	2.53	S						bright yellow	white	6.23@seidell-1919	
 Na2C2O4	sodium oxalate	Natriumoxalat	oxalate de sodium	Na2C2O4	s	2.34	S		-1318.0			523	bright yellow	white	3.7	
@@ -76,14 +76,15 @@ Mg(NO3)2	magnesium nitrate	Magnesiumnitrat	nitrate de magnésium	Mg(NO3)2	s	2.3	
 CaF2	calcium fluoride	Calciumfluorid	fluorure de calcium	CaF2	s	3.18	S	67.03	-1219.6	1691			brick red	white	0.0016	Fluorite
 Ca(NO3)2	calcium nitrate	Calciumnitrat	nitrate de calcium	Ca(NO3)2	s	2.5	S	149.37	-938.39	834			brick red	white	121	
 Ca(NO3)2·4H2O	calcium nitrate tetrahydrate	Calciumnitrat-Tetrahydrat	nitrate de calcium tétrahydraté	Ca(NO3)2·4H2O	s	1.82	S		-2132.33@nbs-1982	316			brick red	colourless to white crystals	129.3@seidell-1919	
-CaC2O4·H2O	calcium oxalate monohydrate	Calciumoxalat-Monohydrat	oxalate de calcium monohydraté	CaC2O4·H2O	s	2.12	S						brick red	white	0.00067	
+CaC2O4·H2O	calcium oxalate monohydrate	Calciumoxalat-Monohydrat	oxalate de calcium monohydraté	CaC2O4·H2O	s	2.12	S						brick red	white	0.00067	Whewellite
+CaSO3	calcium sulfite	Calciumsulfit	sulfite de calcium	CaSO3	s	2.5	S						brick red	white	0.0043	Calcium_sulfite
 CaSO4	calcium sulfate (anhydrite)	Calciumsulfat (Anhydrit)	sulfate de calcium (anhydrite)	CaSO4	s	2.96	S	99.66	-1434.11	1733			brick red	white	0.205	Anhydrite
 CaC2	calcium carbide	Calciumcarbid	carbure de calcium	CaC2	s	2.22	S	62.72	-59.8	2433			brick red	grey		
 SrCl2	strontium chloride	Strontiumchlorid	chlorure de strontium	SrCl2	s	3.05	S	75.6	-828.9	1147			crimson red	white	53.8	
 SrCl2·6H2O	strontium chloride hexahydrate	Strontiumchlorid-Hexahydrat	chlorure de strontium hexahydraté	SrCl2·6H2O	s	1.93	S		-2623.8@nbs-1982				crimson red	colourless to white crystals	52.9@seidell-1919	
-SrCO3	strontium carbonate	Strontiumcarbonat	carbonate de strontium	SrCO3	s	3.5	S	81.42	-1220.1			1767	crimson red	white	0.00011	declined: owned by the aragonite-strontianite SOLID_SOLUTIONS lane (solid_solution.rs)
+SrCO3	strontium carbonate	Strontiumcarbonat	carbonate de strontium	SrCO3	s	3.5	S	81.42	-1220.1			1767	crimson red	white	0.00011	Strontianite
 Sr(NO3)2	strontium nitrate	Strontiumnitrat	nitrate de strontium	Sr(NO3)2	s	2.99	S	149.91	-978.22	843			crimson red	white	69.5	
-SrSO4	strontium sulfate	Strontiumsulfat	sulfate de strontium	SrSO4	s	3.96	S		-1453.1	1879			crimson red	white	0.0135	declined: owned by the aragonite-strontianite SOLID_SOLUTIONS lane (solid_solution.rs)
+SrSO4	strontium sulfate	Strontiumsulfat	sulfate de strontium	SrSO4	s	3.96	S		-1453.1	1879			crimson red	white	0.0135	Celestite
 BaO	barium oxide	Bariumoxid	oxyde de baryum	BaO	s	5.72	S	47.78	-553.5	2246			apple green	white		
 Ba(NO3)2	barium nitrate	Bariumnitrat	nitrate de baryum	Ba(NO3)2	s	3.24	S	151.38	-992.07	863			apple green	white	10.5	
 BaCl2·2H2O	barium chloride dihydrate	Bariumchlorid-Dihydrat	chlorure de baryum dihydraté	BaCl2·2H2O	s	3.1	S		-1460.13@nbs-1982				apple green	colourless to white crystals	35.7@seidell-1919	
@@ -160,6 +161,7 @@ sorbitol	D-sorbitol	D-Sorbit	D-sorbitol	C6H14O6	s	1.49	S			368				white
 galactose	D-galactose	D-Galactose	D-galactose	C6H12O6	s	1.5	S			441				white		
 naphthol	2-naphthol	2-Naphthol	2-naphtol	C10H8O	s	1.28	S			396				white		
 methyl_acetate	methyl acetate	Methylacetat	acétate de méthyle	C3H6O2	l	0.932	S	141.9	-445.9	175	330.0			colourless		
+isopropyl_acetate	isopropyl acetate	Isopropylacetat	acétate d'isopropyle	C5H10O2	l	0.874	N	196.6@nist-chris-acetates			361.7			colourless		
 propyl_acetate	propyl acetate	Propylacetat	acétate de propyle	C5H10O2	l	0.888	S	196.2	-502.7	178	374.7			colourless		
 butyl_acetate	butyl acetate	Butylacetat	acétate de butyle	C6H12O2	l	0.88	S	225.1	-529.2	199	399.2			colourless		
 pentyl_acetate	pentyl acetate	Pentylacetat	acétate de pentyle	C7H14O2	l	0.876	S	261.0		202	422			colourless		

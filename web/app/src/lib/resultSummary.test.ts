@@ -3,6 +3,8 @@ import { hasGermanTranslation } from "./i18n.svelte";
 import type { Scene } from "./host/EngineHost";
 import {
   RESULT_CARD_OPEN_KEY,
+  carryOn,
+  legible,
   loadResultCardOpen,
   reactantsOf,
   saveResultCardOpen,
@@ -115,6 +117,18 @@ describe("how strongly the card stands behind its labels", () => {
     });
     // 25 °C → 90 °C, +65 K — the worked example GUI-091 names.
     expect(summary?.temperatureDeltaK).toBe(65);
+  });
+
+  it("states the net of a command that warmed and then cooled, and not its last leg", () => {
+    // Vinegar on baking soda: the neutralisation, then the gas leaving.
+    const summary = summarizeResult([
+      { event: "temperature_changed", vessel: 0, from: 293.85, to: 297.85 },
+      { event: "gas_evolved", vessel: 0, species: "CO2", moles: 0.04 },
+      { event: "temperature_changed", vessel: 0, from: 297.85, to: 292.65 },
+    ], ["v1 gets warmer!", "Bubbles! A gas rises out of v1.", "v1 gets colder!"], null, null);
+    expect(summary?.temperature?.beforeK).toBe(293.85);
+    expect(summary?.temperature?.afterK).toBe(292.65);
+    expect(summary?.observation).toBe("Bubbles! A gas rises out of v1.");
   });
 
   it("falls back to the two scenes when no event names the temperature", () => {
@@ -348,5 +362,32 @@ describe("whether the result card opens expanded", () => {
       setItem() { throw new Error("quota"); },
     }, RESULT_CARD_OPEN_KEY, false)).not.toThrow();
     expect(() => saveResultCardOpen(null, RESULT_CARD_OPEN_KEY, false)).not.toThrow();
+  });
+});
+
+describe("the card while the live clock runs", () => {
+  const gas = (species: string, moles: number) =>
+    summarizeResult([{ event: "gas_evolved", vessel: 0, species, moles }], ["Bubbles!"], null, null);
+
+  it("adds the trickle to the fizz instead of replacing it", () => {
+    const card = carryOn(gas("CO2", 0.004), gas("CO2", 0.000_001));
+    expect(card?.quantities[0]?.value).toBeCloseTo(0.004_001, 9);
+  });
+
+  it("does not add one gas to another, nor open a closed card", () => {
+    expect(carryOn(gas("CO2", 0.004), gas("NH3", 0.1))?.quantities[0]?.value).toBe(0.004);
+    expect(carryOn(null, gas("CO2", 0.004))).toBeNull();
+    expect(carryOn(gas("CO2", 0.004), null)?.kind).toBe("gas evolution");
+  });
+
+  it("gives way when the clock brings something that matters more", () => {
+    const poured = summarizeResult([{ event: "dissolved", vessel: 0, species: "NaCl", moles: 0.1 }], ["gone"], null, null);
+    expect(carryOn(poured, gas("CO2", 0.004))?.kind).toBe("gas evolution");
+  });
+
+  it("says a small amount in a small unit", () => {
+    expect(legible({ label: "amount", value: 0.000_001_366, unit: "mol" })).toMatchObject({ unit: "µmol" });
+    expect(legible({ label: "amount", value: 0.005, unit: "mol" })).toMatchObject({ value: 5, unit: "mmol" });
+    expect(legible({ label: "amount", value: 0.5, unit: "mol" })).toMatchObject({ value: 0.5, unit: "mol" });
   });
 });

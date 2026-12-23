@@ -40,7 +40,7 @@ look v3
 #
 #@part.6 Raising the water's density with salt is how a real float-sink tank
 # separates the two sinkers. For table salt the reviewed Na+ and Cl- partial
-# molar volumes let this meter price the brine at about 1.20 g/mL; other ions
+# molar volumes let this meter price the brine at about 1.17 g/mL; other ions
 # without reviewed partial volumes still carry a placeholder and print a
 # caveat rather than pretending.
 new beaker

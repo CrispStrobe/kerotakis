@@ -128,7 +128,7 @@ describe("the shelf in Story", () => {
  * which would make this suite pass against a shelf that groups nothing.
  */
 const classified: ShelfItem[] = [
-  { key: "water", name: "water", formula: "H2O", phase: "liquid", elements: { H: 2, O: 1 }, charge: 0, solvent: true },
+  { key: "hexane", name: "hexane", formula: "C6H14", phase: "liquid", elements: {}, charge: 0, solvent: true },
   { key: "NaCl", name: "table salt", formula: "NaCl", phase: "solid", elements: { Na: 1, Cl: 1 }, charge: 0 },
   { key: "HCl", name: "hydrochloric acid", formula: "HCl", phase: "liquid", elements: { H: 1, Cl: 1 }, charge: 0 },
 ];
@@ -147,6 +147,16 @@ describe("the shelf is laid out by role", () => {
     // coincidence of English; the assertion that matters is that the list
     // comes from REAGENT_ROLES, so `roles` is checked against it directly.
     expect(headings(html)).toEqual(["acid", "salt", "solvent"]);
+  });
+
+  it("stands the everyday bottles in front, each of them once", () => {
+    const items: ShelfItem[] = [
+      ...classified,
+      { key: "water", name: "water", formula: "H2O", phase: "liquid", elements: { H: 2, O: 1 }, charge: 0, solvent: true },
+    ];
+    const html = body({ items, mode: "sandbox", catalog: catalogMap([]) });
+    expect(headings(html)[0]).toBe("everyday");
+    expect(bottles(html)).toBe(items.length);
   });
 
   it("files a bottle under exactly one heading", () => {

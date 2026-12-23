@@ -28,6 +28,7 @@ type Lab = {
   questAnswer(alias: string, guess: string): string;
   snapshot(): string;
   restore(snapshot: string): void;
+  suggest(vessel: number, index: number): string;
   relations(): string;
   calc(name: string, argsJson: string): string;
   balanceExercise(equation: string): string;
@@ -222,6 +223,9 @@ onmessage = async (ev: MessageEvent) => {
         break;
       case "snapshot":
         done(id, JSON.stringify({ snapshot: lab.snapshot() }));
+        break;
+      case "suggest":
+        done(id, lab.suggest(Number(msg.vessel), Number(msg.index)));
         break;
       case "restore":
         lab.restore(String(msg.snapshot));

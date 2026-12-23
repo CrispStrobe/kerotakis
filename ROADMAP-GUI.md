@@ -4825,6 +4825,40 @@ engine.
 
 Open: frame rate on a real iPad.
 
+## A way in, and a way on (GUI-140)
+
+A newcomer met an empty beaker, 657 bottles beginning with hypochlorite, and
+the words "pick a lesson" with no lesson to press.
+
+- [x] **GUI-140a — starters.** The empty bench offers four small experiments
+  (`starters.json`). One tap runs the real commands, bottle by bottle, and
+  stops as soon as the learner does anything else. A test runs each on the
+  engine and holds it to what its card promises.
+- [x] **GUI-140b — "What next?"** The engine adds ordinary substances to a copy
+  of the vessel, one per request, and offers up to four that visibly do
+  something (`kerotakis-core/src/suggest.rs`). What the addition does to plain
+  water does not count, and neither does mere dilution. Nothing that raises a
+  hazard warning or a noxious gas is offered. The panel says which substance,
+  not what will happen, so there is still something to predict. Not in Story
+  mode or during a lesson, where it would give the answer away.
+- [x] **GUI-140c — a shelf in order.** The app dropped the facts the shelf's
+  groups are derived from (GUI-093), so it showed three groups of fourteen and
+  no way to pick the acids. They are kept now, and seventeen everyday bottles
+  (`everyday.json`) stand in front.
+- [x] **GUI-140d — a card about what you did.** The live clock replaced the
+  result of a pour by its last trickle ("0.000001366 mol") and reopened a card
+  that had been closed. It now adds to the open card, in µmol or mmol, and the
+  card's title is no longer cut short.
+- [x] **GUI-140e — sentences that agree.** "Nothing visible happens" no longer
+  stands under a cloud or a fizz, ammonia no longer "bubbles" out of a dilute
+  solution, and foam under half a millilitre is not announced.
+- [x] **GUI-140f — three faults the checks found.** The native shell answers the
+  balancing exercise, which it had refused by name since GUI-095. The result
+  card states the net temperature of a command that warmed and then cooled. The
+  SVG fallback's spilled foam runs down the outside of the drawn wall.
+
+Open: a learner has not been watched using any of it.
+
 ## The last two with no picture (GUI-131)
 
 GUI-129 emptied the effect surface except for two recorded gaps, each

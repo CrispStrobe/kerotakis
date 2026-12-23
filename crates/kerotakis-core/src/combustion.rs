@@ -1078,6 +1078,104 @@ pub const METAL_FUELS: &[MetalFuel] = &[MetalFuel {
     equation: "2 Mg + O2 -> 2 MgO",
 }];
 
+/// Metals that do not keep burning in air or in oxygen at one atmosphere:
+/// their oxide gives too little heat, or none at all. Copper and nickel are
+/// what oxygen piping is made of for this reason (ASTM MNL 36, *Safe Use of
+/// Oxygen and Oxygen Systems*). An equilibrium calculation cannot know this;
+/// it turns copper into its oxide because the oxide is more stable.
+const METALS_THAT_DO_NOT_BURN: &[&str] = &["Cu", "Ni", "Ag", "Au", "Pt"];
+
+/// The metal a flame can at most tarnish, when nothing else in this dry
+/// vessel could react with it or burn. Gases beside it are only air.
+pub fn only_tarnishes(vessel: &Vessel) -> Option<SpeciesId> {
+    let mut metal = None;
+    for portion in vessel.contents.iter().filter(|p| p.moles.0 > 0.0) {
+        let key = portion.species.0.as_str();
+        match portion.phase {
+            Phase::Solid if METALS_THAT_DO_NOT_BURN.contains(&key) => {
+                metal.get_or_insert_with(|| portion.species.clone());
+            }
+            Phase::Gas if matches!(key, "O2" | "N2" | "CO2" | "water" | "Ar") => {}
+            _ => return None,
+        }
+    }
+    metal.filter(|_| vessel.unresolved_materials.is_empty())
+}
+
+/// Lower flammability limits in air of the liquid fuels that mix with water
+/// (Zabetakis, U.S. Bureau of Mines Bulletin 627, 1965).
+const WATER_MISCIBLE_FUEL_LIMITS: &[(&str, f64)] = &[
+    ("methanol", 0.067),
+    ("ethanol", 0.033),
+    ("propanone", 0.026),
+];
+
+/// How a water-miscible fuel's vapour stands over its solution.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum VapourOverSolution {
+    /// Rich enough to catch at the vessel's temperature.
+    Catches,
+    /// Too thin. `gap_k` is the way to the flash point, if there is one
+    /// below water's boil.
+    TooThin { gap_k: Option<f64> },
+}
+
+/// Whether the vapour over a watery fuel reaches its lower flammability
+/// limit, by modified Raoult's law: `x·γ·p° / P` against the limit, with
+/// UNIFAC activity coefficients (Liaw et al., J. Loss Prev. Process Ind. 15
+/// (2002) 429, predict flash points this way to a few kelvin). `None` when a
+/// datum is missing or there is no water, and then dilution decides nothing.
+pub fn vapour_over_solution(vessel: &Vessel, fuel: &str) -> Option<VapourOverSolution> {
+    let limit = WATER_MISCIBLE_FUEL_LIMITS
+        .iter()
+        .find(|(key, _)| *key == fuel)?
+        .1;
+    let liquid = |key: &str| -> f64 {
+        vessel
+            .contents
+            .iter()
+            .filter(|p| p.species.0 == key && matches!(p.phase, Phase::Liquid | Phase::Aqueous))
+            .map(|p| p.moles.0)
+            .sum()
+    };
+    let (n_fuel, n_water) = (liquid(fuel), liquid("water"));
+    if n_fuel <= 0.0 || n_water <= 0.0 {
+        return None;
+    }
+    let id = SpeciesId::new(fuel);
+    let row = kerotakis_thermo::pack::row_by_inchikey(crate::species::lookup(&id)?.inchikey)?;
+    let groups = crate::bench::partition_groups(&id)?;
+    let water = crate::bench::water_groups();
+    let table = kerotakis_thermo::unifac::approved_table();
+    let x = n_fuel / (n_fuel + n_water);
+    let richness = |kelvin: f64| -> Option<f64> {
+        let gamma = kerotakis_thermo::unifac::try_activity_coefficients(
+            &table,
+            &[(groups.clone(), x), (water.clone(), 1.0 - x)],
+            kelvin,
+        )
+        .ok()?[0];
+        let pure = row.saturation_pressure_kpa(kelvin - 273.15).ok()?;
+        Some(x * gamma * pure / crate::states::ATMOSPHERE_KPA / limit)
+    };
+    let here = vessel.temperature.0;
+    if richness(here)? >= 1.0 {
+        return Some(VapourOverSolution::Catches);
+    }
+    let mut gap_k = None;
+    for step in 1..=100 {
+        let kelvin = here + f64::from(step);
+        if kelvin > 373.15 {
+            break;
+        }
+        if richness(kelvin).is_some_and(|r| r >= 1.0) {
+            gap_k = Some(f64::from(step));
+            break;
+        }
+    }
+    Some(VapourOverSolution::TooThin { gap_k })
+}
+
 /// Whether a premixed fuel gas can carry a flame.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Flammability {
@@ -1260,11 +1358,22 @@ fn spark_flame(vessel: &mut Vessel) -> Option<Vec<Event>> {
         .map(|f| (f, gas_moles_of(vessel, f.species)))
         .filter(|(_, n)| *n > crate::OBSERVABLE_MOLES)
         .collect();
-    let condensed: Vec<(&'static Fuel, f64)> = FUELS
+    let mut condensed: Vec<(&'static Fuel, f64)> = FUELS
         .iter()
         .map(|f| (f, vessel.moles_of(&SpeciesId::new(f.species)).0))
         .filter(|(_, n)| *n > crate::OBSERVABLE_MOLES)
         .collect();
+    // A fuel under its flash point does not light, whatever is held to it.
+    let mut too_thin: Option<(SpeciesId, f64, Option<f64>)> = None;
+    condensed.retain(|(fuel, moles)| {
+        let Some(VapourOverSolution::TooThin { gap_k }) =
+            vapour_over_solution(vessel, fuel.species)
+        else {
+            return true;
+        };
+        too_thin.get_or_insert((SpeciesId::new(fuel.species), *moles, gap_k));
+        false
+    });
     let metals: Vec<(&'static MetalFuel, f64)> = METAL_FUELS
         .iter()
         .map(|m| {
@@ -1282,6 +1391,18 @@ fn spark_flame(vessel: &mut Vessel) -> Option<Vec<Event>> {
     // methane or butane flame in the room's air and computes its flame
     // temperature. Only where that road is closed (a closed boundary) or
     // wrong (liquid water, which it would boil) does the spark resolve here.
+    if gases.is_empty() && condensed.is_empty() && metals.is_empty() {
+        if let Some((fuel, moles, gap_k)) = too_thin {
+            return Some(vec![Event::DidNotIgnite {
+                vessel: vessel.id,
+                reason: crate::ops::DidNotIgniteReason::VapourTooThin,
+                fuel: Some(fuel),
+                fuel_moles: Some(Moles(moles)),
+                oxygen_fraction: Some(oxygen_fraction(vessel)),
+                gap_k,
+            }]);
+        }
+    }
     let ours = (closed && (!gases.is_empty() || !condensed.is_empty() || !metals.is_empty()))
         || (wet && (!gases.is_empty() || !condensed.is_empty()));
     if !ours {
@@ -1743,6 +1864,54 @@ mod tests {
 
     /// Le Chatelier: a methane/hydrogen fuel blend's lower limit lies
     /// between the two pure limits.
+    /// Flash points of ethanol-water: 49 degrees C at 10 % by volume, 36 at
+    /// 20 % and 26 at 40 % (Engineering ToolBox compilation; Liaw 2002 gives
+    /// the same curve). Vodka does not light in a cold glass, and 60 % does.
+    #[test]
+    fn diluted_alcohol_lights_only_above_its_flash_point() {
+        let glass = |percent: f64, celsius: f64| {
+            let mut v = Vessel::new(crate::VesselId(0), "beaker");
+            v.deposit(
+                SpeciesId::new("water"),
+                Moles((100.0 - percent) / 18.07),
+                Phase::Liquid,
+            );
+            v.deposit(
+                SpeciesId::new("ethanol"),
+                Moles(percent / 58.4),
+                Phase::Liquid,
+            );
+            v.temperature = Kelvin(celsius + 273.15);
+            vapour_over_solution(&v, "ethanol").expect("ethanol over water")
+        };
+        // UNIFAC reads the dilute end about 8 K low (41 for 49 degrees C).
+        for (percent, flash, within) in [(10.0, 49.0, 9.0), (20.0, 36.0, 5.0), (40.0, 26.0, 5.0)] {
+            let VapourOverSolution::TooThin { gap_k: Some(gap) } = glass(percent, 15.0) else {
+                panic!("{percent} % at 15 degrees C is under its flash point");
+            };
+            assert!(
+                (15.0 + gap - flash).abs() < within,
+                "{percent} %: {}",
+                15.0 + gap
+            );
+        }
+        assert_eq!(glass(60.0, 25.0), VapourOverSolution::Catches);
+        assert_eq!(
+            glass(0.5, 25.0),
+            VapourOverSolution::TooThin { gap_k: None }
+        );
+    }
+
+    #[test]
+    fn a_metal_that_cannot_keep_burning_is_named_only_when_it_is_alone() {
+        let mut v = Vessel::new(crate::VesselId(0), "beaker");
+        v.deposit(SpeciesId::new("Cu"), Moles(0.02), Phase::Solid);
+        assert_eq!(only_tarnishes(&v), Some(SpeciesId::new("Cu")));
+        // Copper with sulfur does react when lit.
+        v.deposit(SpeciesId::new("S"), Moles(0.02), Phase::Solid);
+        assert_eq!(only_tarnishes(&v), None);
+    }
+
     #[test]
     fn a_fuel_blend_uses_le_chateliers_rule() {
         let h2 = gas_fuel("H2").unwrap();

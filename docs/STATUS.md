@@ -23,6 +23,52 @@ GUI-139 played the shipped lessons on it. The engine now names a cloud by the
 powder in it (yellow lead iodide, not white), starch-iodine stays blue-black,
 and reaction heat no longer tints the liquid. Open: frame rate on a real iPad.
 
+GUI-140 gives the empty bench four one-tap starters and a "What next?" that
+tries additions on a copy of the vessel and offers those that visibly react.
+The shelf has its groups back, everyday bottles first, and the result card
+stays about the last pour while the clock runs.
+
+## Held-out known gaps closed (2026-12-23)
+
+Of the 31 known gaps left in [`tests/heldout`](../tests/heldout/README.md), 30 now
+hold and were promoted; 329 cases hold in all. No expectation or script was
+changed. The models that closed them:
+
+- **Aqueous data**: oxalate, sulfite, borate and strontium solids and complexes
+  from the shipped databases; malachite dissolves in acid; hydroxo anions
+  without an enthalpy get an estimated 40 kJ per hydroxide, the mean of the
+  three the databases price, for the equilibrium only (never the heat ledger).
+- **Solubility**: van 't Hoff between 20 and 100 °C instead of a straight line;
+  a salt's ions already in solution count towards its limit. Borax follows
+  a measured table, and past three times saturation a solution crystallises
+  without a seed (an editorial bound), so a borax snowflake now forms.
+- **Dry heat**: charcoal reduces copper, lead and iron oxides; potassium
+  bicarbonate decomposes; bisulfate with a chloride gives off hydrogen chloride.
+- **Flames**: a fuel whose vapour is too thin does not light, and compact copper
+  only oxidises at its surface.
+- **Surfaces and densities**: surface tension of alcohol-water mixtures decides
+  whether a needle or a dome of water holds; dissolved ions add their volumes.
+- **Organic**: isopropyl, propyl, butyl, pentyl, ethyl propanoate and methyl
+  salicylate esters; the haloform test for acetone; egg white in nitric acid
+  and isopropanol; oxalate takes iron from tannin ink.
+
+Also fixed: bleach with an ammonium salt made chloramine without a warning, and
+a strong base with one freed ammonia without a caution.
+
+A survey of every solid on the shelf (300 g in 100 g of water) then found salts
+that dissolved without end and cooled the beaker as they went: potassium bromide
+to -94 °C, sodium nitrate to -102 °C. Potassium permanganate, sodium nitrate,
+potassium bromide and iodide, silver nitrate and lead nitrate now stop at their
+measured solubility (Seidell 1919, public domain) and crystallise on cooling.
+Saltpetre no longer counts its own chill twice: 20 g in 100 g of water dissolve
+and reach 8 °C, where 5.6 g used to stay behind.
+
+Open: **copper nitrate with excess ammonia** keeps 0.4 mmol of hydroxide that
+should dissolve. The mixed hydroxo-ammine complexes are missing and no sourced
+constants were found. Very large amounts of a few hydrates (calcium nitrate,
+manganese chloride) still cool the water too far, and 100 g of potassium
+hydroxide in 100 g of water still heats it past its boiling point.
+
 ## Foundation repair after the December audit (2026-12-22)
 
 An audit of #975–#999 found main red since 2026-12-08 and support grades that

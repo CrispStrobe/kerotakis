@@ -275,6 +275,10 @@ impl DbIndex {
                     idx.citations.push(c.to_string());
                 }
             }
+            // An estimate made for the equilibrium is not a reviewed heat.
+            if raw.contains(crate::hydroxo_enthalpy::MARK) {
+                continue;
+            }
             // Strip comments.
             let line = raw.split('#').next().unwrap_or("");
             if line.trim().is_empty() {

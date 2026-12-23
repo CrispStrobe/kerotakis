@@ -1011,11 +1011,12 @@ fn plastics_sort_themselves_by_density_in_water() {
         "exactly one of the three floats:\n{out}"
     );
 
-    // The lesson ends by checking the salt-water density: the reviewed Na+
-    // and Cl- partial molar volumes let the meter price table-salt brine as
-    // about 1.20 g/mL instead of reading it as pure water.
+    // The lesson ends by checking the salt-water density. 60 g of table salt
+    // in 200 g of water is a 23.1 % brine: 1.17 g/mL by the CRC Handbook's
+    // table for NaCl solutions (1.164 at 22 %, 1.180 at 24 %, 20 degrees C).
+    // The 1.20 expected here before 2026-12-23 is the saturated, 26 % brine.
     assert!(
-        out.contains("v4 density meter: 1.20 g/mL"),
+        out.contains("v4 density meter: 1.17 g/mL"),
         "the brine density is now priced from ion partial volumes:\n{out}"
     );
 }
@@ -1035,21 +1036,18 @@ fn borax_crystallises_on_cooling_where_sugar_supersaturates() {
 
     // Cold water holds almost none of it; hot water swallows it.
     assert!(
-        out.contains("0.0202 mol sodium tetraborate (borax) dissolved"),
+        out.contains("0.0157 mol sodium tetraborate (borax) dissolved"),
         "25 g into cold water is mostly undissolved:\n{out}"
     );
-    // 0.0878 rather than 0.0879: water costs slightly more to warm on its
-    // own heat-capacity curve than at its 25 C constant, so the same 25 kJ
-    // reaches 81.78 C rather than a shade above it, and slightly less borax
-    // goes in. Hotter things hold more heat per kelvin; this is that, in
-    // the fourth figure.
+    // Measured, not fitted (`borax_solubility.rs`): 3.2 g of the anhydrous
+    // salt in 100 g of water at 25 C and 31 g at 80 C, so all 25 g goes in.
     assert!(
-        out.contains("0.0878 mol sodium tetraborate (borax) dissolved"),
+        out.contains("0.1086 mol sodium tetraborate (borax) dissolved"),
         "heating dissolves the rest:\n{out}"
     );
     // And cooling gives it back, which is the experiment.
     assert!(
-        out.contains("sodium tetraborate (borax) precipitated"),
+        out.contains("0.1146 mol sodium tetraborate (borax) precipitated"),
         "cooling must return the solid:\n{out}"
     );
 

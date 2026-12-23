@@ -21,6 +21,7 @@
   import type { LabMode } from "../worldState";
   import type { CatalogScope } from "../catalogScope";
   import { deriveShelfRoles, ROLE_LABELS, REAGENT_ROLES, type ReagentRole } from "../reagentRoles";
+  import EVERYDAY from "../everyday.json";
   import InfoPanel from "./InfoPanel.svelte";
   import InfoToggle from "./InfoToggle.svelte";
   import type { InfoRow } from "../infoPanel";
@@ -173,9 +174,17 @@
    * (i) panel names every one of them under "chemical family".
    */
   const primaryRole = (key: string): ReagentRole => rolesOf(key)[0] ?? "unsorted";
+  /** GUI-140: the bottles a first experiment needs stand in front, whatever
+   * their chemistry; the list is short and in the order one would reach. */
+  const everydayRank = new Map(EVERYDAY.map((key, index) => [key, index]));
   const grouped = $derived.by(() => {
     const byRole = new Map<ReagentRole, ShelfItem[]>();
+    const front: ShelfItem[] = [];
     for (const item of filtered) {
+      if (everydayRank.has(item.key)) {
+        front.push(item);
+        continue;
+      }
       const key = primaryRole(item.key);
       const bucket = byRole.get(key);
       if (bucket) bucket.push(item);
@@ -185,10 +194,15 @@
     // headings are translated where they are drawn; the ORDER is the same
     // in every language on purpose, so the acids do not migrate down a
     // French shelf because "acides" sorts differently from "Säuren".
-    return REAGENT_ROLES.filter((r) => byRole.has(r)).map((r) => ({
-      role: r,
-      items: byRole.get(r) ?? [],
-    }));
+    front.sort((a, b) => (everydayRank.get(a.key) ?? 0) - (everydayRank.get(b.key) ?? 0));
+    const groups: { role: ReagentRole | "everyday"; label: string; items: ShelfItem[] }[] =
+      REAGENT_ROLES.filter((r) => byRole.has(r)).map((r) => ({
+        role: r,
+        label: ROLE_LABELS[r],
+        items: byRole.get(r) ?? [],
+      }));
+    if (front.length) groups.unshift({ role: "everyday", label: "to start with", items: front });
+    return groups;
   });
   /**
    * Headings only while they are telling the reader something. A shelf
@@ -543,7 +557,7 @@
       {#each grouped as group (group.role)}
         <section class="group" aria-labelledby={`shelf-group-${group.role}`}>
           <h4 id={`shelf-group-${group.role}`} class="group-head">
-            <span class="group-name">{t(ROLE_LABELS[group.role])}</span>
+            <span class="group-name">{t(group.label)}</span>
             <span class="group-count">{group.items.length}</span>
           </h4>
           <ul>

@@ -341,40 +341,40 @@
     ]
   },
   "borax-snowflake": {
-    "event_count": 21,
+    "event_count": 22,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +0.1242 mol sodium tetraborate (borax)",
-      "v1: 0.0202 mol sodium tetraborate (borax) dissolved",
+      "v1: 0.0157 mol sodium tetraborate (borax) dissolved",
       "v1: not yet modelled — sodium tetraborate (borax) dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
       "v1: 25.0 °C → 81.8 °C",
       "v1: 25.00 kJ requested; 25.00 kJ delivered — time model not yet coupled",
-      "v1: 0.0878 mol sodium tetraborate (borax) dissolved",
+      "v1: 0.1086 mol sodium tetraborate (borax) dissolved",
       "v1: 81.8 °C → 13.6 °C",
       "v1: 30.00 kJ requested; 30.00 kJ removed — time model not yet coupled",
-      "v1: 0.0956 mol sodium tetraborate (borax) precipitated ↓",
+      "v1: 0.1146 mol sodium tetraborate (borax) precipitated ↓",
+      "v1: not yet modelled — sodium tetraborate (borax) dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
       "v2: new vessel",
       "v2: +5.5343 mol water",
       "v2: +0.7304 mol sucrose",
-      "v2: 0.6367 mol sucrose dissolved",
+      "v2: 0.6264 mol sucrose dissolved",
       "v2: not yet modelled — sucrose dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
       "v2: 25.0 °C → 57.4 °C",
       "v2: 25.00 kJ requested; 25.00 kJ delivered — time model not yet coupled",
-      "v2: 0.0937 mol sucrose dissolved",
-      "v2: 57.4 °C → 18.5 °C",
-      "v2: 30.00 kJ requested; 30.00 kJ removed — time model not yet coupled"
+      "v2: 0.1039 mol sucrose dissolved",
+      "v2: 57.4 °C → 18.5 °C"
     ],
     "lesson": "borax-snowflake.lab",
     "vessels": [
       {
         "contents": [
           {
-            "moles": 0.01242427,
+            "moles": 0.00962043,
             "phase": "Aqueous",
             "species": "Na2B4O7"
           },
           {
-            "moles": 0.11181847,
+            "moles": 0.11462231,
             "phase": "Solid",
             "species": "Na2B4O7"
           },
@@ -2549,7 +2549,7 @@
       "v1: not yet modelled — a mixed solvent that is mostly organic (water is 33% of the liquid): the shipped activity models assume water as the solvent, and in this dielectric environment their equilibrium constants do not apply, so ionic speciation here is reported uncharacterised",
       "v2: new vessel",
       "v2: +0.0100 mol water",
-      "v2: +0.0100 mol ethyl_acetate",
+      "v2: +0.0100 mol ethyl acetate",
       "v2: esterification ran — CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O (-0.003 mol reacted)",
       "v2: not yet modelled — a mixed solvent that is mostly organic (water is 33% of the liquid): the shipped activity models assume water as the solvent, and in this dielectric environment their equilibrium constants do not apply, so ionic speciation here is reported uncharacterised"
     ],
@@ -5610,7 +5610,7 @@
       "v2: new vessel",
       "v2: +5.5509 mol water",
       "v2: +1.0000 mol sucrose",
-      "v2: 0.6386 mol sucrose dissolved",
+      "v2: 0.6283 mol sucrose dissolved",
       "v2: not yet modelled — sucrose dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
       "v2: +50.000 g naked egg membrane surrogate (2 known ingredient(s))",
       "v1: naked egg membrane surrogate exchanged 0.006010 mol water (+0.108 g)",
@@ -5618,7 +5618,7 @@
       "v2: 100% of the suspended particles settle in 3600 s",
       "v2: naked egg membrane surrogate exchanged -0.039870 mol water (-0.718 g)",
       "v2: naked egg membrane surrogate exchanged -0.039220 mol water (-0.707 g)",
-      "v2: 9.10 mmol sucrose dissolved",
+      "v2: 8.95 mmol sucrose dissolved",
       "v2: The liquid is colourless and clear, there is white sucrose at the bottom, a piece of naked egg membrane surrogate floats on top."
     ],
     "lesson": "naked-egg-osmosis.lab",
@@ -5638,12 +5638,12 @@
       {
         "contents": [
           {
-            "moles": 0.64770691,
+            "moles": 0.63724915,
             "phase": "Aqueous",
             "species": "sucrose"
           },
           {
-            "moles": 0.35229309,
+            "moles": 0.36275085,
             "phase": "Solid",
             "species": "sucrose"
           },
@@ -6558,7 +6558,7 @@
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +300.000 g granulated table sugar (1 known ingredient(s))",
-      "v1: 0.6367 mol sucrose dissolved",
+      "v1: 0.6264 mol sucrose dissolved",
       "v1: not yet modelled — sucrose dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
       "v2: new vessel",
       "v2: 25.0 °C → 95.0 °C",
@@ -6568,10 +6568,10 @@
       "v2: 0.8764 mol sucrose dissolved",
       "v2: 59.7 °C → 24.1 °C",
       "v2: 30.00 kJ requested; 30.00 kJ removed — time model not yet coupled",
-      "v2: supersaturated — 0.8764 mol sucrose dissolved against a limit of 0.6271 mol at this temperature (1.40× saturation); it stays in solution until something seeds it",
+      "v2: supersaturated — 0.8764 mol sucrose dissolved against a limit of 0.6186 mol at this temperature (1.42× saturation); it stays in solution until something seeds it",
       "v2: The liquid is colourless and clear.",
       "v2: +1.000 g granulated table sugar (1 known ingredient(s))",
-      "v2: 0.2494 mol sucrose precipitated ↓",
+      "v2: 0.2579 mol sucrose precipitated ↓",
       "v2: not yet modelled — sucrose dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
       "v2: The liquid is white and so cloudy you cannot see through it."
     ],
@@ -6580,12 +6580,12 @@
       {
         "contents": [
           {
-            "moles": 0.63669217,
+            "moles": 0.62641225,
             "phase": "Aqueous",
             "species": "sucrose"
           },
           {
-            "moles": 0.23974098,
+            "moles": 0.2500209,
             "phase": "Solid",
             "species": "sucrose"
           },
@@ -6602,12 +6602,12 @@
       {
         "contents": [
           {
-            "moles": 0.62707434,
+            "moles": 0.61856837,
             "phase": "Aqueous",
             "species": "sucrose"
           },
           {
-            "moles": 0.25228026,
+            "moles": 0.26078623,
             "phase": "Solid",
             "species": "sucrose"
           },
@@ -7743,7 +7743,7 @@
   "there-and-back": {
     "event_count": 8,
     "events_sample": [
-      "v1: +13.8357 mol water",
+      "v1: +11.0686 mol water",
       "v1: +0.1000 mol acetic acid",
       "v1: +0.1000 mol ethanol",
       "v1: esterification ran — CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O (0.003 mol reacted)",
@@ -7757,17 +7757,17 @@
       {
         "contents": [
           {
-            "moles": 0.09726542,
+            "moles": 0.09662687,
             "phase": "Liquid",
             "species": "CH3COOH"
           },
           {
-            "moles": 0.00273458,
+            "moles": 0.00337313,
             "phase": "Aqueous",
             "species": "NaOAc"
           },
           {
-            "moles": 0.09726542,
+            "moles": 0.09662687,
             "phase": "Solid",
             "species": "NaOH"
           },
@@ -7777,7 +7777,7 @@
             "species": "ethanol"
           },
           {
-            "moles": 13.83842706,
+            "moles": 11.07192711,
             "phase": "Liquid",
             "species": "water"
           }

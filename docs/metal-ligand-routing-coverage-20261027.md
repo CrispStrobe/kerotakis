@@ -6,12 +6,12 @@ A complex is any `SOLUTION_SPECIES` reaction whose left-hand master elements are
 
 ## Summary
 
-- enumerated (metal, ligand) families: 474
-- route-deciding families: 57
+- enumerated (metal, ligand) families: 480
+- route-deciding families: 60
 - route-deciding, defined on wateq4f: 4
-- route-deciding, defined only on minteq.v4: 52
-- route-deciding, missing on every routed database (refused): 1
-- route-deciding, metal suppliable from the registry: 42
+- route-deciding, defined only on minteq.v4: 56
+- route-deciding, missing on every routed database (refused): 0
+- route-deciding, metal suppliable from the registry: 45
 
 ## Route-deciding families
 
@@ -24,6 +24,7 @@ A complex is any `SOLUTION_SPECIES` reaction whose left-hand master elements are
 | Ag | Thiosulfate | thiosulfate | yes | - | Ag(Thiosulfate)-, Ag(Thiosulfate)2-3 | - | routes to minteq.v4 | - |
 | Al | Citrate | citrate | yes | - | Al(Citrate), Al(Citrate)2-3, AlH(Citrate)+ | - | routes to minteq.v4 | - |
 | Al | Edta | EDTA | yes | - | Al(Edta)-, AlH(Edta), AlOH(Edta)-2 | - | routes to minteq.v4 | - |
+| Al | Oxalate | oxalate | yes | - | Al(Oxalate)+, Al(Oxalate)2-, Al(Oxalate)3-3 | - | routes to minteq.v4 | - |
 | Cd | Acetate | acetate | no | - | Cd(Acetate)+, Cd(Acetate)2 | - | routes to minteq.v4 | - |
 | Cd | Citrate | citrate | no | - | Cd(Citrate)-, Cd(Citrate)2-4, CdH(Citrate), CdH2(Citrate)+ | - | routes to minteq.v4 | - |
 | Cd | Cyanide | cyanide | no | - | Cd(Cyanide)2, Cd(Cyanide)3-, Cd(Cyanide)4-2, CdCyanide+ | - | routes to minteq.v4 | - |
@@ -46,7 +47,7 @@ A complex is any `SOLUTION_SPECIES` reaction whose left-hand master elements are
 | Fe | Citrate | citrate | yes | - | Fe(Citrate), Fe(Citrate)-, FeH(Citrate), FeH(Citrate)+ | - | routes to minteq.v4 | - |
 | Fe | Cyanide | cyanide | yes | - | Fe(Cyanide)6-3, Fe(Cyanide)6-4, Fe2(Cyanide)6, H2Fe(Cyanide)6-2, HFe(Cyanide)6-3 | - | routes to minteq.v4 | - |
 | Fe | Edta | EDTA | yes | - | Fe(Edta)-, Fe(Edta)-2, Fe(OH)2(Edta)-3, Fe(OH)2(Edta)-4, FeH(Edta), FeH(Edta)-, FeOH(Edta)-2, FeOH(Edta)-3 | - | routes to minteq.v4 | - |
-| Fe | Oxalate | oxalate | yes | - | - | - | missing on every routed database; refused with a typed reason | Greenwood and Earnshaw, Chemistry of the Elements, 2nd ed. (1997), ch. 25 (Fe(C2O4)3 3-) |
+| Fe | Oxalate | oxalate | yes | - | Fe(Oxalate), Fe(Oxalate)+, Fe(Oxalate)2-, Fe(Oxalate)2-2, Fe(Oxalate)3-3, Fe(Oxalate)3-4 | - | routes to minteq.v4 | - |
 | Fe | Thiocyanate | thiocyanate | yes | Fe(Thiocyanate)+2, Fe(Thiocyanate)2+ | Fe(Thiocyanate)+2, Fe(Thiocyanate)2+ | - | routes to wateq4f | - |
 | Hg | Acetate | acetate | no | - | Hg(Acetate)+, Hg(Acetate)2 | - | routes to minteq.v4 | - |
 | Hg | Citrate | citrate | no | - | Hg(Citrate)- | - | routes to minteq.v4 | - |
@@ -61,9 +62,11 @@ A complex is any `SOLUTION_SPECIES` reaction whose left-hand master elements are
 | Ni | Cyanide | cyanide | yes | - | Ni(Cyanide)4-2, NiH(Cyanide)4-, NiH2Cyanide4, NiH3(Cyanide)4+ | - | routes to minteq.v4 | - |
 | Ni | Edta | EDTA | yes | - | Ni(Edta)-2, NiH(Edta)-, NiOH(Edta)-3 | - | routes to minteq.v4 | - |
 | Ni | N(-3) | ammine | yes | - | Ni(NH3)2+2, NiNH3+2 | - | routes to minteq.v4 | - |
+| Ni | Oxalate | oxalate | yes | - | Ni(Oxalate), Ni(Oxalate)2-2 | - | routes to minteq.v4 | - |
 | Pb | Acetate | acetate | yes | - | Pb(Acetate)+, Pb(Acetate)2 | - | routes to minteq.v4 | - |
 | Pb | Citrate | citrate | yes | - | Pb(Citrate)-, Pb(Citrate)2-4 | - | routes to minteq.v4 | - |
 | Pb | Edta | EDTA | yes | - | Pb(Edta)-2, PbH(Edta)-, PbH2(Edta) | - | routes to minteq.v4 | - |
+| Pb | Oxalate | oxalate | yes | - | Pb(Oxalate), Pb(Oxalate)2-2 | - | routes to minteq.v4 | - |
 | Sn | Acetate | acetate | no | - | Sn(Acetate)+, Sn(Acetate)2, Sn(Acetate)3- | - | routes to minteq.v4 | - |
 | Sn | Edta | EDTA | no | - | Sn(Edta)-2, SnH(Edta)-, SnH2(Edta) | - | routes to minteq.v4 | - |
 | Tl | Acetate | acetate | no | - | Tl(Acetate) | - | routes to minteq.v4 | - |
@@ -171,6 +174,7 @@ Counts of complex species per database.
 | Ca | N(5) | background (N(5)) | 0 | 1 | 0 |
 | Ca | Nta | background (Nta) | 0 | 2 | 0 |
 | Ca | OH | hydroxide | 1 | 1 | 0 |
+| Ca | Oxalate | oxalate | 0 | 2 | 0 |
 | Ca | P | background (P) | 3 | 3 | 0 |
 | Ca | Phthalate | background (Phthalate) | 0 | 2 | 0 |
 | Ca | Propionate | background (Propionate) | 0 | 1 | 0 |
@@ -335,6 +339,7 @@ Counts of complex species per database.
 | Mg | Glycine | background (Glycine) | 0 | 1 | 0 |
 | Mg | Nta | background (Nta) | 0 | 1 | 0 |
 | Mg | OH | hydroxide | 1 | 1 | 1 |
+| Mg | Oxalate | oxalate | 0 | 2 | 0 |
 | Mg | P | background (P) | 3 | 3 | 0 |
 | Mg | Phthalate | background (Phthalate) | 0 | 1 | 0 |
 | Mg | Propionate | background (Propionate) | 0 | 1 | 0 |
@@ -438,6 +443,7 @@ Counts of complex species per database.
 | Sr | N(5) | background (N(5)) | 0 | 1 | 0 |
 | Sr | Nta | background (Nta) | 0 | 1 | 0 |
 | Sr | OH | hydroxide | 1 | 1 | 0 |
+| Sr | Oxalate | oxalate | 0 | 2 | 0 |
 | Sr | P | background (P) | 0 | 2 | 0 |
 | Sr | Propionate | background (Propionate) | 0 | 1 | 0 |
 | Sr | S(6) | background (S(6)) | 1 | 1 | 0 |

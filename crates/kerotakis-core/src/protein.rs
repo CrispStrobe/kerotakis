@@ -139,12 +139,25 @@ pub fn record_heat_history(vessel: &mut Vessel) {
     }
 }
 
-/// Ethanol volume fraction of the liquid at which dissolved protein is
-/// treated as precipitated. EDITORIAL: cold-ethanol fractionation of plasma
+/// Volume fraction of a water-miscible solvent at which dissolved protein is
+/// treated as precipitated. Any alcohol or acetone does it, by taking the
+/// water away from the protein. EDITORIAL: cold-ethanol fractionation of plasma
 /// proteins (Cohn et al., J. Am. Chem. Soc. 68 (1946) 459) precipitates
 /// most protein between about 8 and 40 % ethanol depending on pH and
 /// temperature; one threshold inside that range stands in for all of it.
-const ETHANOL_PRECIPITATES: f64 = 0.25;
+const SOLVENT_PRECIPITATES: f64 = 0.25;
+const PRECIPITATING_SOLVENTS: &[&str] = &[
+    "ethanol",
+    "methanol",
+    "isopropanol",
+    "tert_butanol",
+    "propanone",
+];
+
+/// Strong-acid concentration, mol/L, from which protein coagulates. Heller's
+/// ring test layers protein over concentrated nitric acid, and dilute mineral
+/// acid only shifts its charge. EDITORIAL: one threshold for that range.
+const STRONG_ACID_COAGULATES_MOLAR: f64 = 1.0;
 
 /// Heavy-metal cations that denature and precipitate protein by binding to
 /// its side chains (the reason egg white is a first-aid antidote for them).
@@ -178,16 +191,27 @@ fn chemical_fraction(vessel: &Vessel) -> f64 {
     if litres <= 0.0 {
         return 0.0;
     }
-    let ethanol_litres: f64 = vessel
+    let solvent_litres: f64 = vessel
         .contents
         .iter()
-        .filter(|p| p.species.0 == "ethanol" && p.phase == Phase::Liquid)
+        .filter(|p| {
+            p.phase == Phase::Liquid && PRECIPITATING_SOLVENTS.contains(&p.species.0.as_str())
+        })
         .filter_map(|p| {
             crate::species::lookup(&p.species)
                 .map(|d| p.moles.0 * d.molar_mass / d.density / 1000.0)
         })
         .sum();
-    if ethanol_litres / litres >= ETHANOL_PRECIPITATES {
+    if solvent_litres / litres >= SOLVENT_PRECIPITATES {
+        return 1.0;
+    }
+    let strong_acid: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && matches!(p.species.0.as_str(), "H+" | "H3O+"))
+        .map(|p| p.moles.0)
+        .sum();
+    if strong_acid / litres >= STRONG_ACID_COAGULATES_MOLAR {
         return 1.0;
     }
     // In strong alkali copper is held by the biuret chelate instead, which

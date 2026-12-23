@@ -387,6 +387,41 @@ pub fn release_volatile_liquids(vessel: &mut Vessel, events: &mut Vec<Event>) {
     }
 }
 
+/// What an ammonia solution had ionised goes back as it dries: a cation that
+/// is a neutral base plus a proton gives that proton to the hydroxide beside
+/// it, and the base and the water leave as vapour. The mirror image of
+/// [`neutralise_dry_acidity`]; without it a dried ammonia solution kept a
+/// trace of ammonium and hydroxide ions on a dry dish.
+fn release_weak_bases(vessel: &mut Vessel, events: &mut Vec<Event>) {
+    let aqueous = |v: &Vessel, key: &str| -> f64 {
+        v.contents
+            .iter()
+            .filter(|p| p.phase == Phase::Aqueous && p.species.0 == key)
+            .map(|p| p.moles.0)
+            .sum()
+    };
+    for base in ["NH3"] {
+        let Some((cation, protons)) = protonated_cation_for(base) else {
+            continue;
+        };
+        for hydroxide in ["base_equivalents", "OH-"] {
+            let n = aqueous(vessel, cation).min(aqueous(vessel, hydroxide) / protons);
+            if n <= 0.0 {
+                continue;
+            }
+            vessel.withdraw_phase(&SpeciesId::new(cation), Moles(n), Phase::Aqueous);
+            vessel.withdraw_phase(
+                &SpeciesId::new(hydroxide),
+                Moles(n * protons),
+                Phase::Aqueous,
+            );
+            for (key, moles) in [(base, n), (SOLVENT, n * protons)] {
+                crate::gas_boundary::release(vessel, SpeciesId::new(key), Moles(moles), events);
+            }
+        }
+    }
+}
+
 /// Remaining aqueous gas molecules (`CO2(aq)` etc.) leave to the gas
 /// boundary when the last water is removed instead of staying filed aqueous.
 fn vent_dissolved_gases(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
@@ -704,6 +739,7 @@ pub fn crystallise_to_dryness(vessel: &mut Vessel) -> DryResidue {
         }
     }
 
+    release_weak_bases(vessel, &mut out.events);
     vent_dissolved_gases(vessel, &mut out.events);
     neutralise_dry_acidity(vessel, &mut out.events, &mut booked);
     settle_molecular_liquids(vessel, &mut out.events);

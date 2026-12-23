@@ -1,7 +1,9 @@
-//! Hot dry reactions between a solid and a vapour, decided by formation data.
+//! Hot dry reactions of solids and vapours, decided by formation data.
 //!
-//! Two classes share one decision:
+//! Three classes share one decision:
 //!
+//! * **Charcoal takes the oxygen out of a metal oxide** and leaves as carbon
+//!   dioxide: the smelting reaction, solid on solid at red heat.
 //! * **A vapour takes the oxygen out of a metal oxide.** Hydrogen leaves as
 //!   water, carbon monoxide as carbon dioxide, and an alcohol with a hydrogen
 //!   on its carbinol carbon as its aldehyde or ketone and water. A tertiary
@@ -92,6 +94,7 @@ pub const FORMATION: &[Formation] = &[
     row("Mg", 0.0, 32.54, "Mg(cr)"),
     row("Al2O3", -1675.70, 50.92, "AL2O3(a)"),
     row("Al", 0.0, 28.30, "AL(cr)"),
+    row("C", 0.0, 5.74, "C(gr)"),
     row("H2", 0.0, 130.68, "H2"),
     row("water", -241.83, 188.83, "H2O"),
     row("CO", -110.54, 197.66, "CO"),
@@ -198,6 +201,30 @@ pub const REDUCTANTS: &[Reductant] = &[
     reductant("propan_1_ol", "propanal", true),
     reductant("isopropanol", "propanone", true),
 ];
+
+/// Temperature at which powdered charcoal and a metal oxide react within a
+/// lesson: a dull red heat. The two solids meet only through the gas between
+/// them, so this needs far more heat than a vapour does. Estimate.
+pub const CHARCOAL_ONSET_K: f64 = 873.15;
+
+/// The oxides charcoal reduces to a metal that stays in the crucible. Zinc is
+/// left out: at the heat it needs it leaves as vapour and burns again above
+/// the charge, which this bench does not follow.
+pub fn charcoal_reduces(oxide: &Oxide) -> bool {
+    matches!(oxide.key, "CuO" | "Cu2O" | "PbO" | "Fe2O3" | "Fe3O4")
+}
+
+/// `C + 2 [O] → CO₂`, per oxygen atom given up.
+pub fn smelting(oxide: &Oxide) -> Reaction {
+    Reaction {
+        terms: vec![
+            ("C", -0.5, Phase::Solid),
+            (oxide.key, -oxide.per_oxygen, Phase::Solid),
+            (oxide.metal, oxide.metal_per_oxygen, Phase::Solid),
+            ("CO2", 0.5, Phase::Gas),
+        ],
+    }
+}
 
 /// Hydrogen salt of a non-volatile acid and the neutral salt it leaves.
 pub const ACID_SALTS: &[(&str, &str)] = &[("NaHSO4", "Na2SO4"), ("KHSO4", "K2SO4")];
@@ -454,6 +481,31 @@ fn planned_reduction(vessel: &Vessel, oxide: &Oxide, r: &Reductant) -> Option<Pl
     })
 }
 
+fn planned_smelting(vessel: &Vessel, oxide: &Oxide) -> Option<Planned> {
+    let t = vessel.temperature.0;
+    if t < CHARCOAL_ONSET_K || !charcoal_reduces(oxide) {
+        return None;
+    }
+    let rx = smelting(oxide);
+    let limit = limiting(vessel, &rx);
+    if limit <= TRACE {
+        return None;
+    }
+    let heat_j = rx.enthalpy_entropy().0 * 1000.0;
+    let extent = equilibrium_extent(vessel, &rx, t, limit).min(heat_extent(
+        vessel,
+        heat_j,
+        CHARCOAL_ONSET_K,
+        None,
+    ));
+    (extent > TRACE).then_some(Planned {
+        reaction: rx,
+        extent,
+        heat_j,
+        copper: oxide.metal == "Cu",
+    })
+}
+
 fn planned_displacement(
     vessel: &Vessel,
     salt: (&'static str, &'static str, &'static str),
@@ -498,7 +550,8 @@ fn next(vessel: &Vessel) -> Option<Planned> {
     let reduced = OXIDES
         .iter()
         .flat_map(|o| REDUCTANTS.iter().map(move |r| (o, r)))
-        .find_map(|(o, r)| planned_reduction(vessel, o, r));
+        .find_map(|(o, r)| planned_reduction(vessel, o, r))
+        .or_else(|| OXIDES.iter().find_map(|o| planned_smelting(vessel, o)));
     if reduced.is_some() || held(vessel, "water", &[Phase::Liquid]) > TRACE {
         return reduced;
     }

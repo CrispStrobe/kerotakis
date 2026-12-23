@@ -109,13 +109,20 @@ fn ammines_route_to_the_database_that_defines_them() {
 }
 
 #[test]
-fn known_families_without_data_are_refused_not_ignored() {
-    assert_eq!(
-        select(&els(&["Fe(3)", "Oxalate", "Na"])),
-        LigandRoute::Undefined {
-            pairs: vec![pair("Fe", "Oxalate")]
-        }
-    );
+fn oxalate_complexes_route_to_the_database_that_defines_them() {
+    // sit.dat's oxalate constants are carried on minteq.v4 only.
+    for metal in ["Fe(3)", "Al", "Ni"] {
+        assert!(
+            matches!(
+                select(&els(&[metal, "Oxalate", "Na"])),
+                LigandRoute::Route {
+                    db: "minteq.v4",
+                    ..
+                }
+            ),
+            "{metal}"
+        );
+    }
 }
 
 #[test]
@@ -341,20 +348,30 @@ mod native {
     }
 
     #[test]
-    fn ferric_oxalate_stays_an_unspeciated_acid_boundary_not_a_route() {
-        // No routed database has an oxalate master species, so oxalic acid
-        // never becomes a ligand element: the existing unspeciated-acid
-        // boundary owns this vessel and no ligand route is claimed.
+    fn ferric_oxalate_is_solved_with_its_complexes() {
         let mut solver = PhreeqcEquilibrator::new().unwrap();
         let mut vessel = water();
         deposit(&mut vessel, "FeCl3", 0.001);
-        deposit(&mut vessel, "H2C2O4", 0.003);
-        if solver.equilibrate(&mut vessel).is_ok() {
-            if let Some(solution) = vessel.solution.as_ref() {
-                if let Some(p) = solution.provenance.as_ref() {
-                    assert!(!p.routing.contains("metal-ligand complexes"));
-                }
-            }
-        }
+        // The solver speciates what is dissolved; the crystals are the
+        // mixing pass's to dissolve.
+        vessel.deposit(
+            SpeciesId::new("H2C2O4"),
+            Moles(0.003),
+            kerotakis_core::Phase::Aqueous,
+        );
+        solver.equilibrate(&mut vessel).unwrap();
+        let (dataset, routing) = provenance(&vessel);
+        assert!(dataset.contains("minteq.v4"), "{dataset}");
+        assert!(routing.contains("organic ligands"), "{routing}");
+        let solution = vessel.solution.as_ref().unwrap();
+        let iron = |oxalate: bool| -> f64 {
+            solution
+                .species
+                .iter()
+                .filter(|s| s.name.starts_with("Fe") && s.name.contains("Oxalate") == oxalate)
+                .map(|s| s.molality)
+                .sum()
+        };
+        assert!(iron(true) > 10.0 * iron(false), "{:?}", solution.species);
     }
 }

@@ -884,6 +884,16 @@ fn execute_prompt(
                 ..
             } if *released > 0.0 && provenance.dataset.starts_with("kerotakis:combustion:")
         )
+        // "Copper only tarnishes" is read from a cited list of metals
+        // (`combustion::only_tarnishes`). The other refusals to ignite are
+        // not, and stay typed observations below.
+        || matches!(
+            event,
+            Event::DidNotIgnite {
+                reason: kerotakis_core::ops::DidNotIgniteReason::SurfaceOnly,
+                ..
+            }
+        )
     });
     let typed_observation = !spark_curated
         && (all_events.iter().any(|event| {
@@ -1582,6 +1592,18 @@ mod tests {
                 "{id}"
             );
         }
+    }
+
+    #[test]
+    fn only_the_sourced_refusal_to_ignite_is_curated() {
+        let copper = original_prompt("th-042");
+        let result = execute_prompt(&copper, &mut crate::build_stack()).unwrap();
+        assert_eq!(result.observed, Disposition::Curated);
+        // Salt does not burn either, but no list says so.
+        let mut salt = copper;
+        salt.script[0] = "add v1 NaCl 1g".into();
+        let result = execute_prompt(&salt, &mut crate::build_stack()).unwrap();
+        assert_ne!(result.observed, Disposition::Curated);
     }
 
     #[test]

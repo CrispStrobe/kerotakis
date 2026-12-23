@@ -13,7 +13,7 @@
  * command log exactly, so the session never snapshots chemistry itself.
  */
 
-import type { EngineHost, ParticleCensus, Scene } from "./host/EngineHost";
+import type { EngineHost, ParticleCensus, Scene, SuggestReply } from "./host/EngineHost";
 import { EngineError } from "./host/EngineHost";
 import { isChartSpec, type ChartSpec } from "./chart";
 import { equationsFromEvents } from "./benchEquation";
@@ -54,7 +54,7 @@ import {
   secureOutcomeEvidence,
   type OutcomeMissionContract,
 } from "./outcomeMission";
-import { summarizeResult, type ResultSummary } from "./resultSummary";
+import { carryOn, summarizeResult, type ResultSummary } from "./resultSummary";
 import {
   buildProvenance,
   carryRouting,
@@ -852,21 +852,18 @@ export class Session {
         this.scene = await this.host.scene();
       }
       const species = (await this.host.species()) as ShelfItem[];
+      // Everything the engine said, plus defaults for an older one. Listing
+      // the fields here twice dropped new ones without a sign: first the
+      // hazards, then every fact the shelf's roles are derived from, which
+      // left it three groups instead of fourteen.
       this.shelf = species.map((s) => ({
-        key: s.key,
-        name: s.name,
-        formula: s.formula,
+        ...s,
         phase: String(s.phase ?? ""),
         srgb: s.srgb ?? null,
         solution_srgb: s.solution_srgb ?? null,
         flame: s.flame ?? null,
         appearance: s.appearance ?? null,
-        // These three were silently stripped by this re-map once —
-        // hazard chips and fluid buoyancy read them from the shelf.
         hazards: s.hazards ?? [],
-        hazard_assessed: s.hazard_assessed,
-        density: s.density,
-        molar_volume_l_per_mol: s.molar_volume_l_per_mol,
         material: s.material === true,
       }));
       try {
@@ -1126,6 +1123,9 @@ export class Session {
       this.snapshots.clear();
       this.storage?.removeItem(SAVE_KEY);
       this.saveMigrationBlocked = false;
+      // An effect belongs to the vessel it happened in. A new beaker takes
+      // the old one's number, and showed the last one's boiling point.
+      this.vesselEffects = {};
       this.scene = await this.host.scene();
       this.inspector = null;
       this.latestResult = null;
@@ -1153,7 +1153,7 @@ export class Session {
 
   /** Run one command line — from the command bar or compiled from a
    * gesture. Returns whether the engine accepted it. */
-  async submit(line: string): Promise<boolean> {
+  async submit(line: string, { clock = false } = {}): Promise<boolean> {
     const trimmed = line.trim();
     if (!trimmed || this.busy) return false;
     this.busy = true;
@@ -1350,7 +1350,8 @@ export class Session {
       }
       const resultEvents = result.steps.flatMap((step) => step.events);
       const resultLines = result.steps.flatMap((step) => step.rendered);
-      this.latestResult = summarizeResult(resultEvents, resultLines, beforeScene, result.scene ?? this.scene);
+      const digest = summarizeResult(resultEvents, resultLines, beforeScene, result.scene ?? this.scene);
+      this.latestResult = clock ? carryOn(this.latestResult, digest) : digest;
       // GUI-052: the last step, not the concatenation. See `latestStep`.
       this.latestStep = (result.steps[result.steps.length - 1] as ProvenanceStep | undefined) ?? null;
       // The routing, though, is carried over EVERY step of the result and
@@ -1865,6 +1866,7 @@ export class Session {
       const was = this.position;
       this.position = target;
       this.latestResult = null;
+      this.vesselEffects = {};
       // Stepping through history moves to a bench state no single step
       // routed to; a stale routing record read against it would be the
       // corpus classifier's neighbour bug on a screen. The carried routing
@@ -2164,6 +2166,16 @@ export class Session {
 
   closeMissionDebrief(): void {
     this.missionDebrief = null;
+  }
+
+  /** Whether this engine can try additions out on a copy (GUI-140). */
+  get canSuggest(): boolean {
+    return typeof this.host.suggest === "function";
+  }
+
+  /** One trial from the engine's menu; the bench does not move. */
+  async suggest(vessel: number, index: number): Promise<SuggestReply> {
+    return (await this.host.suggest?.(vessel, index)) ?? { done: true, suggestion: null };
   }
 
   /** Open (or refresh) the register-dependent detail for one vessel. */

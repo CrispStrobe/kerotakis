@@ -3016,6 +3016,11 @@
       "source": "name:fr"
     },
     {
+      "alias": "ethyl acetate",
+      "canonical": "ethyl_acetate",
+      "source": "name:en"
+    },
+    {
       "alias": "fer",
       "canonical": "Fe",
       "source": "name:fr"

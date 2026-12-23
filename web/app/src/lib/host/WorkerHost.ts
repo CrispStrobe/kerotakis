@@ -18,6 +18,7 @@ import {
   type Scene,
   type ScriptResult,
   type StepResult,
+  type SuggestReply,
 } from "./EngineHost";
 
 export interface WorkerHostOptions {
@@ -192,6 +193,10 @@ export class WorkerHost implements EngineHost {
 
   async particles(vessel: number): Promise<{ rendered: string[] }> {
     return JSON.parse(await this.channel.request("particles", { vessel }));
+  }
+
+  async suggest(vessel: number, index: number): Promise<SuggestReply> {
+    return JSON.parse(await this.channel.request("suggest", { vessel, index }));
   }
 
   async reset(): Promise<void> {

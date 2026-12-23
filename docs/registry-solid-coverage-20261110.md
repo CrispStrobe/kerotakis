@@ -22,7 +22,7 @@ Chromates are absent from every class below for a different reason: the registry
 chromate ion, so a chromate solid could be neither fed nor read back. The `unbookable`
 class lists every such case.
 
-Counts: bookable-unclaimed 179, declined 8, registry-solid 101, unbookable 300.
+Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 
 ## Matched registry solids
 
@@ -44,9 +44,11 @@ Counts: bookable-unclaimed 179, declined 8, registry-solid 101, unbookable 300.
 | `BaSO4` | BaSO4 | minteq.v4:`Barite`, pitzer:`Barite`, wateq4f:`Barite` |
 | `Ca(OH)2` | Ca(OH)2 | minteq.v4:`Portlandite`, pitzer:`Portlandite`, wateq4f:`Portlandite` |
 | `Ca3(PO4)2` | Ca3(PO4)2 | minteq.v4:`Ca3(PO4)2(beta)` |
+| `CaC2O4·H2O` | Ca(Oxalate):H2O | minteq.v4:`Whewellite` |
 | `CaCO3` | CaCO3 | minteq.v4:`Aragonite`, minteq.v4:`Calcite`, pitzer:`Aragonite`, pitzer:`Calcite`, wateq4f:`Aragonite`, wateq4f:`Calcite` |
 | `CaF2` | CaF2 | minteq.v4:`Fluorite`, wateq4f:`Fluorite` |
 | `CaO` | CaO | minteq.v4:`Lime` |
+| `CaSO3` | Ca(Sulfite) | minteq.v4:`Calcium_sulfite` |
 | `CaSO4` | CaSO4 | minteq.v4:`Anhydrite`, pitzer:`Anhydrite`, wateq4f:`Anhydrite` |
 | `CoCl2` | CoCl2 | minteq.v4:`CoCl2` |
 | `CoCl2·6H2O` | CoCl2:6H2O | minteq.v4:`CoCl2:6H2O` |
@@ -72,6 +74,7 @@ Counts: bookable-unclaimed 179, declined 8, registry-solid 101, unbookable 300.
 | `Fe3O4` | Fe3O4 | minteq.v4:`Magnetite`, wateq4f:`Magnetite` |
 | `FeS` | FeS | minteq.v4:`FeS(ppt)`, minteq.v4:`Mackinawite`, wateq4f:`FeS(ppt)`, wateq4f:`Mackinawite` |
 | `FeSO4·7H2O` | FeSO4:7H2O | minteq.v4:`Melanterite`, wateq4f:`Melanterite` |
+| `H3BO3` | B(OH)3 | pitzer:`Boric_acid,s` |
 | `K2Cr2O7` | K2Cr2O7 | minteq.v4:`K2Cr2O7` |
 | `K2CrO4` | K2CrO4 | minteq.v4:`K2CrO4` |
 | `K2SO4` | K2SO4 | pitzer:`Arcanite` |
@@ -109,6 +112,8 @@ Counts: bookable-unclaimed 179, declined 8, registry-solid 101, unbookable 300.
 | `SiO2` | SiO2 | minteq.v4:`Chalcedony`, minteq.v4:`Cristobalite`, minteq.v4:`Quartz`, minteq.v4:`SiO2(am-gel)`, minteq.v4:`SiO2(am-ppt)`, pitzer:`Chalcedony`, pitzer:`Quartz`, pitzer:`SiO2(a)`, wateq4f:`Chalcedony`, wateq4f:`Cristobalite`, wateq4f:`Quartz`, wateq4f:`SiO2(a)`, wateq4f:`Silicagel` |
 | `SnCl2` | SnCl2 | minteq.v4:`SnCl2` |
 | `SnO2` | SnO2 | minteq.v4:`SnO2` |
+| `SrCO3` | SrCO3 | minteq.v4:`Strontianite`, wateq4f:`Strontianite` |
+| `SrSO4` | SrSO4 | minteq.v4:`Celestite`, pitzer:`Celestite`, wateq4f:`Celestite` |
 | `Zn` | Zn | minteq.v4:`Znmetal`, wateq4f:`ZnMetal` |
 | `Zn(NO3)2·6H2O` | Zn(NO3)2:6H2O | minteq.v4:`Zn(NO3)2:6H2O`, wateq4f:`Zn(NO3)2:6H2O` |
 | `Zn(OH)2` | Zn(OH)2 | minteq.v4:`Zn(OH)2`, minteq.v4:`Zn(OH)2(am)`, minteq.v4:`Zn(OH)2(beta)`, minteq.v4:`Zn(OH)2(epsilon)`, minteq.v4:`Zn(OH)2(gamma)`, wateq4f:`Zn(OH)2-a`, wateq4f:`Zn(OH)2-b`, wateq4f:`Zn(OH)2-c`, wateq4f:`Zn(OH)2-e`, wateq4f:`Zn(OH)2-g` |
@@ -140,8 +145,6 @@ Counts: bookable-unclaimed 179, declined 8, registry-solid 101, unbookable 300.
 | FeCO3 | minteq.v4:`Siderite`, wateq4f:`Siderite`, wateq4f:`Siderite(d)(3)` | siderite competes with the iron(II) hydroxide verdicts; needs an engine run |
 | MnSO4 | minteq.v4:`MnSO4`, wateq4f:`MnSO4` | declared declined in the bulk TSV: freely soluble, never a bench precipitate; posing it broke the permanganate/oxalate endpoint colour readback |
 | PbBr2 | minteq.v4:`PbBr2`, wateq4f:`PbBr2` | sparingly soluble (about 1 g/100 mL) rather than a bench precipitate; same engine-run requirement as PbCl2 |
-| SrCO3 | minteq.v4:`Strontianite`, wateq4f:`Strontianite` | strontianite is already owned by the aragonite-strontianite SOLID_SOLUTIONS lane (`solid_solution.rs`); a pure phase would compete with it |
-| SrSO4 | minteq.v4:`Celestite`, pitzer:`Celestite`, wateq4f:`Celestite` | strontium sulfate joins with the strontium solid-solution lane, not here |
 
 ## Bookable but unclaimed phases
 
@@ -166,7 +169,6 @@ Counts: bookable-unclaimed 179, declined 8, registry-solid 101, unbookable 300.
 | Al4(OH)10SO4 | minteq.v4:`Al4(OH)10SO4`, wateq4f:`Basaluminite` |
 | AlOHSO4 | minteq.v4:`AlOHSO4`, wateq4f:`Jurbanite` |
 | AlOOH | minteq.v4:`Boehmite`, minteq.v4:`Diaspore`, wateq4f:`Boehmite`, wateq4f:`Diaspore` |
-| B(OH)3 | pitzer:`Boric_acid,s` |
 | BaF2 | minteq.v4:`BaF2`, wateq4f:`BaF2` |
 | BaHPO4 | minteq.v4:`BaHPO4` |
 | BaS | minteq.v4:`BaS` |
@@ -286,6 +288,7 @@ Counts: bookable-unclaimed 179, declined 8, registry-solid 101, unbookable 300.
 | NiS | minteq.v4:`NiS(alpha)`, minteq.v4:`NiS(beta)`, minteq.v4:`NiS(gamma)`, wateq4f:`Millerite` |
 | NiSO4:7H2O | minteq.v4:`Morenosite`, wateq4f:`Morenosite` |
 | Pb(BO2)2 | minteq.v4:`Pb(BO2)2`, wateq4f:`Pb(BO2)2` |
+| Pb(Oxalate) | minteq.v4:`Lead_oxalate` |
 | Pb10(OH)6O(CO3)6 | minteq.v4:`Pb10(OH)6O(CO3)6` |
 | Pb2(Ferrocyanide) | minteq.v4:`Pb_hexacyanoferrate_II` |
 | Pb2(OH)3Cl | minteq.v4:`Pb2(OH)3Cl`, wateq4f:`Pb2(OH)3Cl` |

@@ -295,10 +295,6 @@ const HALIDE_RESIDUE: &[&str] = &["Cl", "Br", "I", "F"];
 /// on the bench the caveat is about.
 pub const UNSPECIATED_ACIDS: &[(&str, &str)] = &[
     (
-        "H2C2O4",
-        "no shipped database defines an oxalate species, so its two acid protons are missing from this pH",
-    ),
-    (
         "ascorbic_acid",
         "no shipped database defines an ascorbate species, so its acid protons are missing from this pH",
     ),
@@ -410,6 +406,9 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     // protolytic states share that registry row, matching the malate
     // convention and the minteq.v4 protonation split below.
     ("Tartarate", "tartaric_acid"),
+    // Oxalate likewise: the acid and both anions are one registry row, the
+    // one the curated permanganate titration consumes.
+    ("Oxalate", "H2C2O4"),
     // `MOLECULAR_ACIDS`, on the same convention.
     ("Formate", "formic_acid"),
     ("Propionate", "propanoic_acid"),
@@ -664,6 +663,19 @@ pub fn fresh_precipitate_rank(registry_key: &str, phase_name: &str) -> f64 {
 /// default route: wateq4f spells no ferrous hydroxide at all.
 const FOREIGN_POSABLE: &[&str] = &["Fe(OH)2"];
 
+/// Molecular solids posed on EVERY route from one reviewed pair of
+/// constants: phase name, element, log K at 25 °C and enthalpy of solution
+/// in kJ/mol. The crystal dissolves as the element's own neutral master
+/// species, so the reaction is an identity and only the two numbers matter.
+///
+/// Boric acid: log K -0.03 is pitzer.dat's `Boric_acid,s` (line 461, 0.93
+/// mol/kg or 5.8 g per 100 g water at 25 °C), which states no temperature
+/// dependence; +20.2651 kJ/mol is llnl.dat's `Boric_acid` (line 10642).
+/// Without the second a hot saturated solution would drop no crystals on
+/// cooling. wateq4f and minteq.v4 master boron as `H3BO3` and define no
+/// solid at all, so whatever amount was added went into solution there.
+const MOLECULAR_SOLIDS: &[(&str, &str, f64, f64)] = &[("Boric_acid,s", "B", -0.03, 20.2651)];
+
 /// A `PHASES` input block defining `name` for a database that lacks it —
 /// `None` unless the phase is reviewed foreign-posable, absent from the
 /// routed database under every polymorph name, and of the shape the
@@ -671,6 +683,13 @@ const FOREIGN_POSABLE: &[&str] = &["Fe(OH)2"];
 /// dissolution `M(OH)n + n H+ = M^n+ + n H2O` can be written in the routed
 /// database's own master-species spelling.
 pub fn foreign_phase_definition(name: &str, db_tag: &str) -> Option<String> {
+    if let Some((_, element, log_k, delta_h)) = MOLECULAR_SOLIDS.iter().find(|r| r.0 == name) {
+        let tag: &'static str = DB_TAGS.iter().find(|t| **t == db_tag).copied()?;
+        let master = &index_for(tag).masters.get(*element)?.species;
+        return Some(format!(
+            "PHASES\n    {name}\n        {master} = {master}\n        log_k {log_k}\n        delta_h {delta_h} kJ\n"
+        ));
+    }
     if !FOREIGN_POSABLE.contains(&name) {
         return None;
     }
@@ -785,6 +804,14 @@ pub const PROTONATION_SPLITS: &[(&str, &[(&str, &str)])] = &[
         ],
     ),
     (
+        "Oxalate",
+        &[
+            ("H2(Oxalate)", "H2C2O4"),
+            ("H(Oxalate)-", "H2C2O4"),
+            ("Oxalate-2", "H2C2O4"),
+        ],
+    ),
+    (
         "Tartarate",
         &[
             ("H2(Tartarate)", "tartaric_acid"),
@@ -864,10 +891,8 @@ pub const PROTONATION_SPLITS: &[(&str, &[(&str, &str)])] = &[
     // Unlike hypochlorite, no spelling is borrowed here: `H3BO3` and
     // `H2BO3-` are the names both routed databases that carry the couple
     // already use, and they are the registry's keys unchanged. pitzer
-    // spells the same element `B(OH)3`/`B(OH)4-`, so neither column exists
-    // on the brine route — which the all-or-nothing rule in the readback
-    // handles by falling back to the single booking ion, exactly as it
-    // does for pitzer's missing nitrogen.
+    // spells the same pair `B(OH)3`/`B(OH)4-`; `SPLIT_SPELLINGS` below
+    // carries that, so the brine route reports the same split.
     ("B", &[("H3BO3", "H3BO3"), ("H2BO3-", "H2BO3-")]),
     // Chromium(VI) (2026-11-26): chromate, hydrogen chromate and the
     // dimer, all minteq.v4's own species (`CrO4-2 + H+ = HCrO4-` log K
@@ -906,6 +931,29 @@ pub const PROTONATION_SPLITS: &[(&str, &[(&str, &str)])] = &[
         &[("H2S", "H2S(aq)"), ("HS-", "HS-"), ("S-2", "S-2")],
     ),
 ];
+
+/// Other databases' spellings of a [`PROTONATION_SPLITS`] species.
+///
+/// pitzer writes boric acid `B(OH)3` and borate `B(OH)4-` where wateq4f and
+/// minteq.v4 write `H3BO3` and `H2BO3-`. They are the same two species (the
+/// anion differs by one water, which the H/O basis closes). Asking only for
+/// the first spelling left the brine route without a split, and a step that
+/// has to certify its component balance (any wait under open air) then
+/// failed outright with "missing native protonation split for B". pitzer's
+/// polyborates (`B3O3(OH)4-`, `B4O5(OH)4-2`) have no registry key and are
+/// named with these two in proportion, like every other complex.
+const SPLIT_SPELLINGS: &[(&str, &str)] = &[("H3BO3", "B(OH)3"), ("H2BO3-", "B(OH)4-")];
+
+/// Every spelling under which a routed database may report `species`, the
+/// table's own first.
+pub fn split_spellings(species: &'static str) -> impl Iterator<Item = &'static str> {
+    std::iter::once(species).chain(
+        SPLIT_SPELLINGS
+            .iter()
+            .filter(move |(own, _)| *own == species)
+            .map(|(_, other)| *other),
+    )
+}
 
 /// Registry ions that are neither a database master species nor derivable
 /// from their formula: the formula parser drops charge, so `S-2` parses as
@@ -1467,9 +1515,18 @@ impl Derived {
                             "Malate" | "Tartarate" | "Lactate" | "Citrate" | "Acetate"
                         )
                 });
+            // An acid whose dissolved forms are all booked under its own key
+            // (oxalic acid) keeps its bound AND speciates: the saturation
+            // ledger sees everything of it that is in solution, and
+            // `bounded_by_saturation_ledger` keeps the crystals out of the
+            // solve.
+            let books_as_itself = contribution
+                .as_ref()
+                .is_some_and(|parts| parts.len() == 1 && books_under(&parts[0].0, s.key));
             let bounded_solid = matches!(s.standard_phase, Phase::Solid | Phase::Liquid)
                 && s.aqueous_solubility_g_per_100_ml.is_some()
-                && !free_soluble_organic_acid;
+                && !free_soluble_organic_acid
+                && !books_as_itself;
             if bounded_solid {
                 continue;
             }
@@ -1504,6 +1561,8 @@ impl Derived {
 pub const PSEUDO_ELEMENT_ATOMS: &[(&str, &[(&str, f64)])] = &[
     ("Ferrocyanide", &[("Fe", 1.0), ("C", 6.0), ("N", 6.0)]),
     ("Ferricyanide", &[("Fe", 1.0), ("C", 6.0), ("N", 6.0)]),
+    ("Oxalate", &[("C", 2.0), ("O", 4.0)]),
+    ("Sulfite", &[("S", 1.0), ("O", 3.0)]),
 ];
 
 /// Expand pseudo-elements into atoms; also whether any was present.
@@ -1694,20 +1753,21 @@ fn soluble_by_ion_rules(contribution: &[(String, f64)]) -> Option<bool> {
     )
 }
 
-/// Temperatures at which a bulk row's room-temperature solubility bounds it.
-const ROOM_TEMPERATURE_K: (f64, f64) = (283.15, 308.15);
+/// Up to here a bulk row's room-temperature solubility bounds it.
+const WARMEST_ROOM_K: f64 = 308.15;
 
 /// Moles of a bulk salt that its solution has no room for.
 ///
 /// A bulk salt without a database phase dissolves by formula, with nothing
 /// in the solver to stop it. Its sourced solubility near 20 °C (g of
-/// anhydrous salt per 100 g water) does, between 10 and 35 °C. Elsewhere
-/// there is no datum and the salt dissolves freely as before. What counts as
+/// anhydrous salt per 100 g water) does, up to 35 °C. Hotter there is no
+/// datum and the salt dissolves freely. Colder the same figure stands: a salt
+/// that chills its water holds less there, never more, and letting go of the
+/// bound sent such salts to -40 °C. What counts as
 /// already dissolved is the amount of the salt the solution's ions make up,
 /// so a common ion does not lower the bound. A hydrate brings its own water.
 pub(crate) fn undissolvable_moles(vessel: &kerotakis_core::vessel::Vessel, key: &str) -> f64 {
-    let (low, high) = ROOM_TEMPERATURE_K;
-    if !(low..=high).contains(&vessel.temperature.0) || !kerotakis_core::precision::is_bulk(key) {
+    if vessel.temperature.0 > WARMEST_ROOM_K || !kerotakis_core::precision::is_bulk(key) {
         return 0.0;
     }
     let (Some(grams), Some(DerivedRole::Dissolves(elements)), Some(data)) = (
@@ -1728,7 +1788,14 @@ pub(crate) fn undissolvable_moles(vessel: &kerotakis_core::vessel::Vessel, key: 
         } else if p.species.0 == key && p.phase == Phase::Solid {
             solid += p.moles.0;
         } else if p.phase == Phase::Aqueous {
-            let Some(DerivedRole::Dissolves(found)) = role(&p.species.0) else {
+            // Dissolved boric acid is booked under the key of its solid.
+            let Some(
+                DerivedRole::Dissolves(found)
+                | DerivedRole::Mineral {
+                    elements: found, ..
+                },
+            ) = role(&p.species.0)
+            else {
                 continue;
             };
             for (total, (element, per_salt)) in dissolved.iter_mut().zip(elements) {
@@ -1747,6 +1814,54 @@ pub(crate) fn undissolvable_moles(vessel: &kerotakis_core::vessel::Vessel, key: 
     }
     let room = ((fraction * water_g - dissolved * salt_g) / per_mole).max(0.0);
     (solid - room).max(0.0)
+}
+
+/// Whether every dissolved form of `element` is booked as `key`.
+fn books_under(element: &str, key: &str) -> bool {
+    BOOKING_OVERRIDES
+        .iter()
+        .any(|(el, ion)| *el == element && *ion == key)
+}
+
+/// Saturated molality (20 °C) past which a routed database's solubility
+/// product is not used for a salt whose solubility has been reviewed.
+///
+/// The Davies activity expression of the wateq4f and minteq.v4 routes is good
+/// to an ionic strength of about 0.5 mol/kg. A saturated potassium dichromate
+/// solution stands well past that and the solubility product let 26 g into
+/// 100 mL at 25 °C, where 15 g goes in.
+const DAVIES_SATURATION_MOLAL: f64 = 0.25;
+
+/// A curated solid whose reviewed solubility, not the routed database, says
+/// how much gets into solution (`solve::saturation_moves`). What that ledger
+/// left on the bottom is not the aqueous engine's to dissolve.
+///
+/// Two kinds: a solid acid that speciates in solution (boric acid), and a
+/// very soluble salt whose only phase stands on a route without a brine
+/// model ([`DAVIES_SATURATION_MOLAL`]).
+pub(crate) fn bounded_by_saturation_ledger(key: &str) -> bool {
+    if kerotakis_core::precision::is_bulk(key) {
+        return false;
+    }
+    let Some(data) = species::lookup_key(key) else {
+        return false;
+    };
+    let Some(solubility) = data.aqueous_solubility_g_per_100_ml else {
+        return false;
+    };
+    if data.standard_phase != Phase::Solid {
+        return false;
+    }
+    match role(key) {
+        Some(DerivedRole::Dissolves(parts)) => {
+            solubility < 20.0 && parts.len() == 1 && books_under(&parts[0].0, key)
+        }
+        Some(DerivedRole::Mineral { phase, .. }) => {
+            solubility * 10.0 / data.molar_mass > DAVIES_SATURATION_MOLAL
+                && !index_for("pitzer").phases.contains_key(phase.as_str())
+        }
+        _ => false,
+    }
 }
 
 /// Whether a bulk reagent row (WS-A) with no database phase may take a
@@ -2231,6 +2346,91 @@ fn extract_sulfide(counts: &mut BTreeMap<String, f64>, indexes: [&DbIndex; 3]) -
     Some(sulfur)
 }
 
+/// The carbonate of a BASIC carbonate, by an exact charge-balance rule.
+///
+/// Malachite is `Cu2(OH)2CO3`. The greedy pass prefers the larger group and
+/// reads its hydrogen into `HCO3`, which leaves one oxygen that belongs to
+/// nothing, so the solid was refused although two routed databases define
+/// it, and acid poured over malachite did nothing. A basic carbonate is
+/// recognised by its own arithmetic: all oxygen is CO3 plus one per
+/// hydrogen (the hydroxides), and the cations pay two charges per carbonate
+/// and one per hydroxide. A hydrogen carbonate has no oxygen left for its
+/// hydrogen and fails the first test.
+fn extract_basic_carbonate(
+    counts: &mut BTreeMap<String, f64>,
+    indexes: [&DbIndex; 3],
+) -> Option<f64> {
+    let get = |el: &str| counts.get(el).copied().unwrap_or(0.0);
+    let (carbon, hydrogen, oxygen) = (get("C"), get("H"), get("O"));
+    if carbon <= 0.0 || hydrogen <= 0.0 || oxygen != 3.0 * carbon + hydrogen {
+        return None;
+    }
+    let mut paid = 0.0;
+    for (el, n) in counts.iter() {
+        if matches!(el.as_str(), "C" | "O" | "H") {
+            continue;
+        }
+        if !CATION_RESIDUE.contains(&el.as_str()) {
+            return None;
+        }
+        paid += cation_charge(el, indexes)? * n;
+    }
+    if (paid - 2.0 * carbon - hydrogen).abs() > 1e-9 {
+        return None;
+    }
+    counts.remove("C");
+    counts.insert("O".into(), hydrogen);
+    Some(carbon)
+}
+
+/// Oxalate, by an exact charge-balance rule.
+///
+/// `C2O4` cannot be a greedy group: calcium formate is `Ca(HCOO)2`, which
+/// holds the same two carbons and four oxygens, and lead acetate holds them
+/// too. What identifies an oxalate is that ALL carbon sits in C2O4 units, no
+/// oxygen is left over, and the formula's cations and acidic hydrogens pay
+/// exactly two charges per unit: `H2C2O4`, `KHC2O4`, `Na2C2O4`,
+/// `(NH4)2C2O4`, `CaC2O4`. Calcium formate pays four against two and is
+/// refused; so is anything with another anion beside it.
+fn extract_oxalate(counts: &mut BTreeMap<String, f64>, indexes: [&DbIndex; 3]) -> Option<f64> {
+    let get = |el: &str| counts.get(el).copied().unwrap_or(0.0);
+    let units = get("C") / 2.0;
+    if units < 1.0 || units.fract() != 0.0 || get("O") != 4.0 * units {
+        return None;
+    }
+    if !indexes.iter().any(|idx| idx.has_element("Oxalate")) {
+        return None;
+    }
+    let ammonium = get("N");
+    let hydrogen = get("H") - 4.0 * ammonium;
+    if hydrogen < 0.0 {
+        return None;
+    }
+    let mut paid = hydrogen + ammonium;
+    for (el, n) in counts.iter() {
+        if matches!(el.as_str(), "C" | "O" | "H" | "N") {
+            continue;
+        }
+        let q = cation_charge(el, indexes)?;
+        if q <= 0.0 {
+            return None;
+        }
+        paid += q * n;
+    }
+    if (paid - 2.0 * units).abs() > 1e-9 {
+        return None;
+    }
+    counts.remove("C");
+    counts.remove("O");
+    if hydrogen > 0.0 {
+        counts.insert("H".into(), 4.0 * ammonium);
+        if ammonium == 0.0 {
+            counts.remove("H");
+        }
+    }
+    Some(units)
+}
+
 fn group_formula_charge(group_formula: &str) -> Option<f64> {
     match group_formula {
         "NH4" => Some(1.0),
@@ -2281,6 +2481,14 @@ fn contribution_from_counts(
     // formula carrying oxygen.
     if let Some(n) = extract_sulfide(&mut counts, indexes) {
         contrib.push(("S(-2)".to_string(), n));
+    }
+
+    if let Some(n) = extract_basic_carbonate(&mut counts, indexes) {
+        contrib.push(("C".to_string(), n));
+    }
+
+    if let Some(n) = extract_oxalate(&mut counts, indexes) {
+        contrib.push(("Oxalate".to_string(), n));
     }
 
     // Group units fitted, for the free-acid guard below (a dichromate is
@@ -2428,7 +2636,10 @@ fn contribution_from_counts(
     // no matter that this lab books bare iron as iron(II) — tagging it
     // Fe(2) posed a ferric solid against ferrous totals, and PHREEQC
     // obligingly ran the redox conversion the engine had stood down.
-    let hydroxide_state: Option<i32> = if o > 0.0 && o == h && counts.len() == 1 {
+    // Only where no anion group was fitted: in malachite the carbonate pays
+    // for half the copper, and hydroxide per copper would read copper(I).
+    let pure_hydroxide = contrib.is_empty();
+    let hydroxide_state: Option<i32> = if pure_hydroxide && o > 0.0 && o == h && counts.len() == 1 {
         counts.iter().next().and_then(|(_, n)| {
             let implied = h / n;
             (implied.fract() == 0.0 && implied > 0.0).then_some(implied as i32)
@@ -3027,14 +3238,17 @@ mod tests {
     /// minerals (the cobalt ammine complexes, jarosite and its
     /// hydronium/sodium family, the autunites) joined the index, each
     /// hand-verified against its formula.
+    ///
+    /// 690 → 693 on 2026-12-23: whewellite, lead oxalate and calcium sulfite
+    /// on the extended minteq.v4.
     #[test]
     fn phase_coverage_reports_how_little_the_datasets_share() {
         let c = phase_coverage();
-        assert_eq!(c.total, 690, "distinct minerals across all three datasets");
+        assert_eq!(c.total, 693, "distinct minerals across all three datasets");
         assert_eq!(c.shared, 21, "minerals every dataset defines");
         assert_eq!(
             c.per_database,
-            vec![("wateq4f", 296), ("minteq.v4", 554), ("pitzer", 64)]
+            vec![("wateq4f", 296), ("minteq.v4", 557), ("pitzer", 64)]
         );
         // Gases are excluded, and one of them would otherwise land in the
         // shared count: all three datasets define CO2(g). Counting phases
@@ -3050,7 +3264,8 @@ mod tests {
         // The reviewed HBr gas adds one phase, not a shelf mineral; so
         // does the Goldberg-Parker SO2(g) on minteq.v4 (708 -> 709). The
         // hexacyanoferrate slice adds seven precipitates (709 -> 716).
-        assert_eq!(every.len(), 716, "phases, gases included");
+        // Whewellite, lead oxalate and calcium sulfite (716 -> 719).
+        assert_eq!(every.len(), 719, "phases, gases included");
         assert_eq!(every.iter().filter(|n| n.ends_with("(g)")).count(), 26);
         assert!(
             idx.iter().all(|i| i.has_phase("CO2(g)")),

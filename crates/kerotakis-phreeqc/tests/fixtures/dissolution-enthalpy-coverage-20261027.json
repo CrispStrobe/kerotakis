@@ -250,9 +250,14 @@
     "wateq4f": "reference:llnl.dat:FeSO4"
   },
   "H2C2O4": {
-    "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
-    "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
-    "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
+    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
+  },
+  "H3BO3": {
+    "minteq.v4": "refused: the reviewed phase states no 25 C dissolution enthalpy",
+    "pitzer": "reference:llnl.dat:Boric_acid",
+    "wateq4f": "refused: the reviewed phase states no 25 C dissolution enthalpy"
   },
   "I2": {
     "minteq.v4": "formation",

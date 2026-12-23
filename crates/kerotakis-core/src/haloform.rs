@@ -18,7 +18,7 @@
 //!
 //! WHAT IS CLAIMED: the qualitative outcome and a limiting-reagent
 //! stoichiometry. WHAT IS NOT: no rate, no reaction heat and no yield; the
-//! onset is an editorial warm-water-bath threshold; the hypoiodite
+//! onset is an editorial threshold per row; the hypoiodite
 //! intermediate is not booked; the formate from ethanol is held as molecular
 //! formic acid (the lab has no formate ion), and the solid's solubility is not
 //! modelled. Every firing says so through a typed `NotYetModeled` event.
@@ -38,8 +38,12 @@ pub const IODOFORM: &str = "CHI3";
 /// [`PRODUCT_SPECIES`].
 pub const FORMIC_ACID: &str = "formic_acid";
 
-/// Editorial onset: the test is warmed in a water bath. Not a rate law.
+/// Editorial onset for the alcohols, which iodine must oxidise first: the
+/// test is warmed in a water bath. Not a rate law.
 pub const ONSET_K: f64 = 323.15;
+/// A methyl ketone skips that oxidation and gives iodoform in the cold
+/// (Vogel, 5th ed., section 9.6). Editorial: any liquid water will do.
+pub const KETONE_ONSET_K: f64 = 273.15;
 
 const TRACE: f64 = 1e-12;
 
@@ -48,6 +52,8 @@ const TRACE: f64 = 1e-12;
 pub struct Substrate {
     /// Registry key of the substrate.
     pub key: &'static str,
+    /// Below this temperature the test is not booked.
+    pub onset_k: f64,
     pub iodine: f64,
     pub hydroxide: f64,
     pub iodide: f64,
@@ -61,6 +67,7 @@ pub const SUBSTRATES: &[Substrate] = &[
     // Methyl ketone: three iodinations, then cleavage to acetate.
     Substrate {
         key: "propanone",
+        onset_k: KETONE_ONSET_K,
         iodine: 3.0,
         hydroxide: 4.0,
         iodide: 3.0,
@@ -72,6 +79,7 @@ pub const SUBSTRATES: &[Substrate] = &[
     // propanone first.
     Substrate {
         key: "isopropanol",
+        onset_k: ONSET_K,
         iodine: 4.0,
         hydroxide: 6.0,
         iodide: 5.0,
@@ -83,6 +91,7 @@ pub const SUBSTRATES: &[Substrate] = &[
     // booked here as molecular formic acid (one OH⁻ fewer).
     Substrate {
         key: "ethanol",
+        onset_k: ONSET_K,
         iodine: 4.0,
         hydroxide: 5.0,
         iodide: 5.0,
@@ -156,6 +165,9 @@ pub fn produced_solid(vessel: &Vessel, species: &SpeciesId) -> bool {
 }
 
 fn extent(vessel: &Vessel, row: &Substrate) -> f64 {
+    if vessel.temperature.0 < row.onset_k {
+        return 0.0;
+    }
     dissolved(vessel, row.key)
         .min(iodine(vessel) / row.iodine)
         .min(base(vessel) / row.hydroxide)
@@ -163,8 +175,7 @@ fn extent(vessel: &Vessel, row: &Substrate) -> f64 {
 
 /// Whether any substrate can react in this vessel now.
 pub fn fires(vessel: &Vessel) -> bool {
-    vessel.temperature.0 >= ONSET_K
-        && phase_moles(vessel, "water", Phase::Liquid) > TRACE
+    phase_moles(vessel, "water", Phase::Liquid) > TRACE
         && crate::displacement::unspent_acidity(vessel) <= TRACE
         && SUBSTRATES.iter().any(|row| extent(vessel, row) > TRACE)
 }
@@ -188,7 +199,7 @@ fn boundary_note(vessel: &Vessel) -> Event {
         NotModelledCause::ModelBoundary,
         Phrase::bare(
             "not-modeled.haloform-qualitative",
-            "this iodoform test is a qualitative curated route, not calibrated: the substrate is booked to completion of the limiting reagent as iodoform and its carboxylate (ethanol's formate held as molecular formic acid), the hypoiodite intermediate is not booked, the onset is an editorial warm-water-bath threshold, and no rate, no reaction heat and no measured yield are claimed",
+            "this iodoform test is a qualitative curated route, not calibrated: the substrate is booked to completion of the limiting reagent as iodoform and its carboxylate (ethanol's formate held as molecular formic acid), the hypoiodite intermediate is not booked, the onset is an editorial threshold (a warm water bath for an alcohol, any temperature for a methyl ketone), and no rate, no reaction heat and no measured yield are claimed",
         ),
     )
 }
@@ -328,6 +339,10 @@ mod tests {
     fn cold_or_base_free_ethanol_does_not_react() {
         assert!(!fires(&tube("ethanol", 298.15, 0.01)));
         assert!(!fires(&tube("ethanol", 333.15, 0.0)));
+        assert!(!fires(&tube("isopropanol", 298.15, 0.01)));
+        // A methyl ketone needs no oxidation first, only the alkali.
+        assert!(fires(&tube("propanone", 298.15, 0.01)));
+        assert!(!fires(&tube("propanone", 298.15, 0.0)));
     }
 
     #[test]

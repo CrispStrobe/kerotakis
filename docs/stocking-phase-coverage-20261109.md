@@ -15,7 +15,7 @@ and boiled, with its latent heat paid, by the vaporising route.
 After a non-burning `ignite`, whatever the flame melted is refrozen when the vessel is
 put back at its starting temperature (`phase_route::refreeze_flame_melts`).
 
-Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 113, not_condensed 95.
+Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 114, not_condensed 94.
 
 | basis | species | standard | mp / K | bp / K | fusion owner | 10 °C | 25 °C | 40 °C |
 |---|---|---|---|---|---|---|---|---|
@@ -116,6 +116,7 @@ Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 113, 
 | no_melting_point | Fe3O4 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | FeS | solid | — | — | no | solid | solid | solid |
 | no_melting_point | FeSO4 | solid | — | — | no | solid | solid | solid |
+| no_melting_point | H3BO3 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | H3PO4 | liquid | — | — | no | liquid | liquid | liquid |
 | no_melting_point | HCl | liquid | — | — | no | liquid | liquid | liquid |
 | no_melting_point | HI | liquid | — | — | no | liquid | liquid | liquid |
@@ -225,7 +226,6 @@ Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 113, 
 | not_condensed | H2BO3- | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | H2PO4- | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | H2S(aq) | aqueous | — | — | no | aqueous | aqueous | aqueous |
-| not_condensed | H3BO3 | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | HBr | gas | 186.28 | 206.43 | no | gas | gas | gas |
 | not_condensed | HCO3- | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | HClO | aqueous | — | — | no | aqueous | aqueous | aqueous |

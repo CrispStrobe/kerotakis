@@ -1,0 +1,30 @@
+[
+  {
+    "id": "volcano",
+    "title": "Volcano",
+    "icon": "fizz",
+    "lines": ["add v1 baking_soda 5g", "add v1 dish_soap 5mL", "add v1 white_vinegar_5_percent 60mL"],
+    "expect": ["fizz"]
+  },
+  {
+    "id": "toothpaste",
+    "title": "Elephant toothpaste",
+    "icon": "foam",
+    "lines": ["add v1 hydrogen_peroxide_3_percent 100mL", "add v1 dish_soap 10mL", "add v1 dry_yeast 2g"],
+    "expect": ["fizz"]
+  },
+  {
+    "id": "cabbage",
+    "title": "Colour-changing cabbage",
+    "icon": "colour",
+    "lines": ["add v1 water 100mL", "add v1 red_cabbage_juice 20mL", "add v1 lemon_juice 20mL", "add v1 washing_soda 6g"],
+    "expect": ["colour"]
+  },
+  {
+    "id": "deep-blue",
+    "title": "Deep blue",
+    "icon": "colour",
+    "lines": ["add v1 water 100mL", "add v1 CuSO4 1g", "add v1 NH3 1g"],
+    "expect": ["colour"]
+  }
+]

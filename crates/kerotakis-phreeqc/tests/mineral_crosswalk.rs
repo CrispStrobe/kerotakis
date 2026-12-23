@@ -121,6 +121,10 @@ use kerotakis_phreeqc::derived::{self, mineral_crosswalk, solubility_gap, Solubi
 /// several-names +2, not posable +5 (CoO, Cr2O3, NiO, SnCl2, SnO2, kept
 /// out of the candidate list by `derived::Derived::build`); totals as the
 /// test printed.
+/// 2026-12-23 (held-out gaps): boric acid as its crystal, calcium sulfite and
+/// the oxalate and strontium phases the databases or their extensions define:
+/// registry solids, database phases and the gap +5, unmatched names -2.
+/// Malachite became posable (its carbonate and hydroxide leave in acid): -1.
 #[test]
 fn the_gap_is_counted_from_both_datasets() {
     // 2026-12-19: five teaching solids (tartaric_acid, ammonium carbonate,
@@ -131,14 +135,14 @@ fn the_gap_is_counted_from_both_datasets() {
     assert_eq!(
         solubility_gap(),
         SolubilityGap {
-            registry_solids: 183,
-            database_phases: 100,
+            registry_solids: 188,
+            database_phases: 105,
             with_reviewed_solubility: 14,
-            without_reviewed_solubility: 86,
+            without_reviewed_solubility: 91,
             not_a_database_phase: 83,
-            phases_without_a_registry_solid: 551,
+            phases_without_a_registry_solid: 549,
             several_phase_names: 19,
-            not_posable: 19,
+            not_posable: 18,
         },
         "the crosswalk has drifted from the shipped databases or registry"
     );
@@ -205,8 +209,10 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "BaCO3",
             "BaCrO4",
             "Ca3(PO4)2",
+            "CaC2O4·H2O",
             "CaF2",
             "CaO",
+            "CaSO3",
             "CaSO4",
             "CoCl2",
             "CoCl2·6H2O",
@@ -230,6 +236,7 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "Fe3O4",
             "FeS",
             "FeSO4·7H2O",
+            "H3BO3",
             "K2SO4",
             "KAl(SO4)2·12H2O",
             "KHCO3",
@@ -259,6 +266,8 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "Prussian_blue",
             "SnCl2",
             "SnO2",
+            "SrCO3",
+            "SrSO4",
             "Zn",
             "Zn(NO3)2·6H2O",
             "Zn(OH)2",
@@ -370,25 +379,8 @@ fn unbookable_database_phases_are_never_posed() {
     assert_eq!(
         not_posable,
         vec![
-            "Ag",
-            "Al2O3",
-            "CoO",
-            "Cr2O3",
-            "Cu",
-            "Cu2(OH)2CO3",
-            "Cu2O",
-            "Cu2S",
-            "Fe2O3",
-            "Fe3O4",
-            "MnO2",
-            "NiO",
-            "Pb",
-            "Pb(OH)2",
-            "S",
-            "SiO2",
-            "SnCl2",
-            "SnO2",
-            "Zn",
+            "Ag", "Al2O3", "CoO", "Cr2O3", "Cu", "Cu2O", "Cu2S", "Fe2O3", "Fe3O4", "MnO2", "NiO",
+            "Pb", "Pb(OH)2", "S", "SiO2", "SnCl2", "SnO2", "Zn",
         ]
     );
     for key in &not_posable {
