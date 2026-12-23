@@ -38,6 +38,11 @@ mod generator {
         ("sit", "sit"),
     ];
 
+    /// Salts whose solubility was measured at a second temperature the registry
+    /// has no column for: (salt, K, grams per 100 g water).
+    /// H. Dibbits 1874, in A. Seidell, Solubilities, 2nd ed. 1919.
+    const SECOND_POINT: [(&str, f64, f64); 1] = [("NH4HCO3", 273.15, 11.9)];
+
     /// Measured solubilities, (K, grams of anhydrous salt per 100 g water).
     fn measured(data: &SpeciesData) -> Vec<(f64, f64)> {
         let curve = kerotakis_core::thermal_chemistry::teaching_solubility_g_per_100_ml;
@@ -52,6 +57,12 @@ mod generator {
         if let Some(hot) = data.aqueous_solubility_g_per_100_ml_at_100c {
             points.push((373.0, hot));
         }
+        points.extend(
+            SECOND_POINT
+                .iter()
+                .filter(|(salt, ..)| *salt == data.key)
+                .map(|(_, kelvin, grams)| (*kelvin, *grams)),
+        );
         points
     }
 

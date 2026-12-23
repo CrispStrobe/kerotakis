@@ -718,7 +718,7 @@ the same question, asked of every dataset:
 A dataset that *cannot* express the question (pitzer.dat has no silver)
 says so and names what it lacks, rather than being skipped or answering
 wrongly. The comparison should also say how much the datasets even
-share: only 23 of 705 mineral phases exist in all three, so three
+share: only 23 of 706 mineral phases exist in all three, so three
 answers are partly answers about *different admissible solids*, not
 three opinions about one activity model — a sentence the `explain`
 rendering now carries, fed by `derived::phase_coverage()`, whose numbers
@@ -1548,7 +1548,7 @@ aarch64-apple-darwin from one source.
   `GetSelectedOutputValue` from the work list; carrying moles forward,
   worth 2.8e-10). The real chain: dissolution enthalpy rode on the
   Dissolved event, no event was recorded for a phase the routed database
-  cannot name — and that is not a corner: **682 of 705 mineral phases
+  cannot name — and that is not a corner: **683 of 706 mineral phases
   exist in only some of the three databases** (Sylvite is pitzer-only;
   the figures were themselves corrected once, when the word "mineral"
   in the rendered sentence exposed 24 gas phases hiding in the count) —
@@ -3311,11 +3311,6 @@ listed for one experiment.
       of ammonium nitrate from 256 to 283 K; the E-AIM list has nitrate with H,
       Na, K, Ca and Mg at 25 C. Done: ammonium nitrate saturates within 5 % of
       measured solubilities.
-- [ ] **Salts whose gas escapes while they dissolve.** 1.5 g or more of ammonium
-      hydrogencarbonate in 5 mL stops with "did not close within 12 passes". The
-      passes do converge, each about a third of the last: carbon dioxide leaves,
-      more salt follows. Needed: extrapolate the series, or dissolve and degas
-      in one solve. Done: it gives an answer, and the atoms balance.
 - [ ] **Ammonium brines, second part.** Chloride and sulfate are done
       (`AMMONIUM_PITZER`). Left: ammonium with carbonate, bromide and borate has
       no coefficients in the sources read; carbamate is missing

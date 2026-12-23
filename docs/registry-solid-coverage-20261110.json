@@ -8,7 +8,7 @@
   "counts": {
     "bookable-unclaimed": 162,
     "declined": 4,
-    "registry-solid": 147,
+    "registry-solid": 148,
     "unbookable": 289
   },
   "registry_solids_matched": [
@@ -96,6 +96,7 @@
     "MnO2",
     "MnS",
     "NH4Cl",
+    "NH4HCO3",
     "Na2CO3·10H2O",
     "Na2CO3·H2O",
     "Na2CrO4",
@@ -1472,6 +1473,22 @@
         {
           "database": "pitzer",
           "phase": "Salammoniac"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "NH4HCO3",
+      "registry_species": "NH4HCO3",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Teschemacherite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Teschemacherite"
         }
       ],
       "class": "registry-solid"

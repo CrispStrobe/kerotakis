@@ -3154,15 +3154,16 @@ mod tests {
     /// 690 → 699 on 2026-12-23: the nine oxalates of `oxalate-minteq.dat`;
     /// 703 with two sulfites, boric acid and fresh iron(II) carbonate.
     /// Thermonatrite joins pitzer and is then in all three. 705 with the
-    /// crystals of ammonium chloride and sulfate on pitzer.
+    /// crystals of ammonium chloride and sulfate on pitzer, 706 with ammonium
+    /// hydrogencarbonate on the other two.
     #[test]
     fn phase_coverage_reports_how_little_the_datasets_share() {
         let c = phase_coverage();
-        assert_eq!(c.total, 705, "distinct minerals across all three datasets");
+        assert_eq!(c.total, 706, "distinct minerals across all three datasets");
         assert_eq!(c.shared, 23, "minerals every dataset defines");
         assert_eq!(
             c.per_database,
-            vec![("wateq4f", 298), ("minteq.v4", 567), ("pitzer", 68)]
+            vec![("wateq4f", 299), ("minteq.v4", 568), ("pitzer", 68)]
         );
         // Gases are excluded, and one of them would otherwise land in the
         // shared count: all three datasets define CO2(g). Counting phases
@@ -3180,8 +3181,8 @@ mod tests {
         // hexacyanoferrate slice adds seven precipitates (709 -> 716), the
         // oxalate slice nine (716 -> 725); two sulfites, boric acid and
         // fresh iron(II) carbonate follow (725 -> 729), and
-        // the two ammonium salts (729 -> 731).
-        assert_eq!(every.len(), 731, "phases, gases included");
+        // the two ammonium salts (729 -> 731), then the hydrogencarbonate (732).
+        assert_eq!(every.len(), 732, "phases, gases included");
         assert_eq!(every.iter().filter(|n| n.ends_with("(g)")).count(), 26);
         assert!(
             idx.iter().all(|i| i.has_phase("CO2(g)")),

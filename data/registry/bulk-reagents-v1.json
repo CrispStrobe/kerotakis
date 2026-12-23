@@ -2295,7 +2295,7 @@
    "decomposition_k": 315.0,
    "flame_colour": null,
    "appearance": "white",
-   "solubility_g_per_100g_20c": 24.8,
+   "solubility_g_per_100g_20c": 21.0,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -2322,10 +2322,12 @@
     },
     "solubility_20c": {
      "tier": "secondary_quoted",
-     "source": "crc-97"
+     "source": "seidell-1919"
     }
    },
-   "database_phases": []
+   "database_phases": [
+    "Teschemacherite"
+   ]
   },
   {
    "key": "NH4H2PO4",

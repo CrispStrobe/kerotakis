@@ -125,7 +125,8 @@ use kerotakis_phreeqc::derived::{self, mineral_crosswalk, solubility_gap, Solubi
 /// databases already define join; malachite, cobalt sulfide and nickel sulfide
 /// become posable. Then dolomite, and iron(II) carbonate's fresh form.
 /// 2026-12-23: tin(II) and tin(IV) have ions, so the five tin solids are posable.
-/// Soda's monohydrate joins, then ammonium chloride and sulfate. Totals as the test printed.
+/// Soda's monohydrate joins, then ammonium chloride and sulfate
+/// and ammonium hydrogencarbonate. Totals as the test printed.
 #[test]
 fn the_gap_is_counted_from_both_datasets() {
     // 2026-12-19: five teaching solids (tartaric_acid, ammonium carbonate,
@@ -136,10 +137,10 @@ fn the_gap_is_counted_from_both_datasets() {
     assert_eq!(
         solubility_gap(),
         SolubilityGap {
-            registry_solids: 227,
-            database_phases: 146,
+            registry_solids: 228,
+            database_phases: 147,
             with_reviewed_solubility: 14,
-            without_reviewed_solubility: 132,
+            without_reviewed_solubility: 133,
             not_a_database_phase: 81,
             phases_without_a_registry_solid: 507,
             several_phase_names: 27,
@@ -271,6 +272,7 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "MnO2",
             "MnS",
             "NH4Cl",
+            "NH4HCO3",
             "Na2CO3·10H2O",
             "Na2CO3·H2O",
             "Na2CrO4",

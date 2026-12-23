@@ -96,6 +96,13 @@ const BRACKETED_RESIDUAL_K: f64 = 2e-3;
 /// crystallising hydrate each pass closes the gap about thirtyfold, and the
 /// 1e-10 mol/kg tolerance is then met on the ninth or tenth.
 const MAX_CANONICAL_AQUEOUS_PASSES: usize = 12;
+/// A salt that gives off gas while it dissolves goes on for longer: what
+/// leaves lets more of it dissolve, and each pass moves a fixed share of the
+/// last. As long as the gas of a pass is well below that of the one before,
+/// the series ends, and it may go on to this many passes.
+const MAX_SHRINKING_AQUEOUS_PASSES: usize = 40;
+/// The largest share of the last pass's gas that still counts as shrinking.
+const SHRINKING_GAS_SHARE: f64 = 0.7;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct FirstPoseHint {
@@ -2107,7 +2114,11 @@ impl PhreeqcEquilibrator {
             }
             let mut previous_state = trial.clone();
             let mut previous_pass = first;
-            while calls < MAX_CANONICAL_AQUEOUS_PASSES {
+            let mut gas_of_pass = f64::INFINITY;
+            let mut shrinking = false;
+            while calls < MAX_CANONICAL_AQUEOUS_PASSES
+                || (shrinking && calls < MAX_SHRINKING_AQUEOUS_PASSES)
+            {
                 let mut private_snapshot = heat_origin.clone();
                 for (species, signed) in &own_gas_out {
                     private_snapshot.note_gas_out(species, *signed);
@@ -2224,7 +2235,16 @@ impl PhreeqcEquilibrator {
                     .iter()
                     .map(String::as_str)
                     .collect::<Vec<_>>();
+                let gas_before = own_gas_out.clone();
                 signed_external_gas(&trial, &pass.events, &mut own_gas_out)?;
+                let crossed: f64 = own_gas_out
+                    .iter()
+                    .map(|(gas, total)| (total - gas_before.get(gas).unwrap_or(&0.0)).abs())
+                    .sum();
+                // Nothing at all counts only at the end of such a series.
+                shrinking =
+                    (crossed > 0.0 || shrinking) && crossed <= SHRINKING_GAS_SHARE * gas_of_pass;
+                gas_of_pass = crossed;
                 if component_owner == ComponentCertificate::ReservoirWithOpaque {
                     crate::inventory::certify_reservoir_opaque_inventory(
                         &owner_start,

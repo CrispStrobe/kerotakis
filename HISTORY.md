@@ -27,6 +27,14 @@ ends at the starting temperature. How much of a salt dissolves follows from its
 solubility at the temperature the mixture really has; the cooling was counted twice.
 Ice melts before anything boils, sublimes or is speciated.
 
+**Ammonium hydrogencarbonate dissolves and gives off gas.** 1.5 g in 5 mL ended in "did
+not close within 12 passes". Each pass lost a third as much carbon dioxide as the last,
+so the solver now goes on while the gas of a pass keeps shrinking, for any salt. Behind
+the error the databases had no such solid: any amount would have dissolved. It is there
+now, saturating at the amounts H. Dibbits measured at 0 and 20 °C (in Seidell 1919), and
+meets his values between them within about 5 %. Baking soda's potassium twin with
+ammonium chloride drops it as crystals.
+
 **Room air reaches every open solution.** Carbon dioxide from the air is now also
 taken up beside recipe matter, as long as what is dissolved with it is known: any
 neutral molecule of carbon, hydrogen and oxygen and any enzyme, not a list of names.

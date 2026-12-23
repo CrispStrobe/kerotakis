@@ -22,6 +22,11 @@ Retgersite
         NiSO4:6H2O = Ni+2 + SO4-2 + 6 H2O
         log_k -2.224
         delta_h 4.6 kJ
+Teschemacherite
+        NH4HCO3 = NH4+ + HCO3-
+        log_k 0.366
+        delta_h 24.9 kJ
+        -analytic 5.9811 0 -1674.06
 Zn(NO3)2:6H2O
         Zn(NO3)2:6H2O = Zn+2 + 2 NO3- + 6 H2O
         log_k -0.191

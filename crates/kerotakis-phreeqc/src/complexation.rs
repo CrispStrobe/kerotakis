@@ -146,6 +146,19 @@ Boric_acid
         delta_h 22.0 kJ
 ";
 
+/// Ammonium hydrogencarbonate, missing in both databases. The heat follows from
+/// the formation enthalpies of the NBS tables; the constant given here only
+/// starts the search, and `solubility_anchor` sets it from the solubilities
+/// H. Dibbits measured (J. prakt. Chem. 1874, in A. Seidell, Solubilities,
+/// 2nd ed. 1919).
+const AMMONIUM_HYDROGENCARBONATE: &[u8] = b"
+PHASES
+Teschemacherite
+        NH4HCO3 = NH4+ + HCO3-
+        log_k 0.4
+        delta_h 24.9 kJ
+";
+
 /// Iron(II) carbonate as it falls from water: the databases have siderite, far
 /// less soluble, which does not nucleate on a bench. Homogeneous nucleation
 /// starts about where the amorphous solid saturates, 2.6 log units above
@@ -284,6 +297,7 @@ pub fn append_to(database: &[u8]) -> Vec<u8> {
             BORROWED,
             BORIC_ACID,
             IRON_CARBONATE,
+            AMMONIUM_HYDROGENCARBONATE,
         ],
     )
 }
@@ -414,10 +428,16 @@ mod tests {
             let text = String::from_utf8(append_to(source.as_bytes())).unwrap();
             assert!(text.find("Cu(NH3)4+2").unwrap() < text.rfind("END").unwrap());
             assert!(!String::from_utf8_lossy(EXTENSION).contains("delta_h"));
-            let stated: usize = [COPPER_AMMINES, BORROWED, BORIC_ACID, IRON_CARBONATE]
-                .iter()
-                .map(|block| String::from_utf8_lossy(block).matches("delta_h").count())
-                .sum();
+            let stated: usize = [
+                COPPER_AMMINES,
+                BORROWED,
+                BORIC_ACID,
+                IRON_CARBONATE,
+                AMMONIUM_HYDROGENCARBONATE,
+            ]
+            .iter()
+            .map(|block| String::from_utf8_lossy(block).matches("delta_h").count())
+            .sum();
             assert_eq!(text.matches("delta_h").count(), stated);
         }
         assert!(temperature_covered(298.15));
