@@ -100,7 +100,7 @@ pub(crate) fn settle(vessel: &mut Vessel, events: &mut Vec<Event>) {
         let mut water_used = 0.0;
         for ((key, hydroxide), amount) in SULFUR_IV.iter().zip([0.0, 1.0, 2.0]).zip(forms) {
             let taken = change * amount / sulfur;
-            vessel.withdraw_phase(&SpeciesId::new(*key), Moles(taken), Phase::Aqueous);
+            vessel.withdraw_phase(&SpeciesId::new(key), Moles(taken), Phase::Aqueous);
             if hydroxide > 0.0 && taken > 0.0 {
                 vessel.deposit(
                     SpeciesId::new("OH-"),
