@@ -17,6 +17,17 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
+**Drying a crystal takes its heat.** Driving the water out of a hydrate was free;
+now every hydrate with formation enthalpies pays for its steam (blue vitriol
+300 kJ/mol, NBS) and waits at its drying temperature, so wetting gives back what
+drying took. Where no drying temperature is tabulated it follows from NBS enthalpies
+and Gibbs energies, as the point where the vapour reaches 1 atm: barium chloride
+121 °C, cobalt chloride 118 °C, and others. Trivalent chlorides and nitrates are left
+out, since they lose acid. Gypsum goes by way of plaster and pays for both steps.
+A salt in water too scant for any solution model takes its crystal water first,
+which removes liquids at 170 to 215 °C, and anhydrite no longer forms from gypsum in
+warm water.
+
 **One long wait equals many short ones.** Two causes are gone. Carbon dioxide from
 the air was booked only after a first solve and only above a micromole, so pure water
 stayed at pH 7.00 for ever; the solvent path now reports a measured zero, unbooked

@@ -175,7 +175,7 @@ pub static EXTRA_SPECIES: &[SpeciesData] = &[
         magnetic: false,
         transitions: None,
         electrical_resistivity: None,
-        provenance: "Kerotakis editorial teaching phase for plaster setting/dehydration: CaSO4·0.5H2O (bassanite); molar mass computed from IUPAC/CIAAW 2021 atomic weights, density 2.69 g/mL and Kopp-style Cp 120 J/(mol.K) are bounded editorial values because no primary page was opened for this modelled state. It exists so gypsum's reviewed dehydration can stop at the hemihydrate before soluble anhydrite; no solubility, enthalpy or electrochemical claim is made",
+        provenance: "Kerotakis editorial teaching phase for plaster setting/dehydration: CaSO4·0.5H2O (bassanite); molar mass computed from IUPAC/CIAAW 2021 atomic weights, density 2.69 g/mL and Kopp-style Cp 120 J/(mol.K) are bounded editorial values because no primary page was opened for this modelled state. It exists so gypsum's reviewed dehydration can stop at the hemihydrate before soluble anhydrite; its formation enthalpy is the NBS value for the beta hemihydrate, and no solubility or electrochemical claim is made",
     },
     SpeciesData {
         key: "caramel",
@@ -796,72 +796,47 @@ fn bisulfate_copper_fusion(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool
 // handled by the kinetics/displacement lanes in T1; the non-oxidising acid
 // path is left to those owners rather than double-booked here.
 
-/// Gypsum dehydration: first to bassanite at ~100 °C, then to anhydrous
-/// CaSO4 at the registry's 180 °C dehydration point. The registry temperature
-/// is used where available; the intermediate split is the bounded teaching
-/// dehydration staging (no enthalpy is claimed).
+/// Gypsum loses three quarters of its water at 100 °C and becomes plaster
+/// (bassanite), which loses the rest at the registry's 180 °C. Each step takes
+/// up its heat (`phase_route::dry_solid`), so the sample waits at 100 °C.
 fn calcium_sulfate_dehydration(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
-    let t = vessel.temperature.0;
-    if t < 373.15
-        || !vessel
-            .contents
-            .iter()
-            .any(|p| matches!(p.species.0.as_str(), "gypsum" | "bassanite"))
-    {
-        return false;
-    }
+    const PLASTER_K: f64 = 373.15;
+    const ANHYDRITE_K: f64 = 453.15;
     let mut reacted = false;
-    // gypsum -> bassanite + 1.5 H2O
-    let gypsum = solid(vessel, "gypsum");
-    if gypsum > TRACE {
-        let product = if t >= DEAD_BURN_ANHYDRITE_K {
-            "overburned_anhydrite"
-        } else if t >= 453.15 {
-            "CaSO4"
-        } else {
-            "bassanite"
-        };
-        // At or above the registry full-dehydration point go straight to
-        // anhydrous CaSO4; a strongly over-burned tube (editorial 1000 C
-        // dead-burn boundary) books the non-setting over-burned state.
-        withdraw_any(vessel, "gypsum", gypsum, &[Phase::Solid]);
-        vessel.deposit(SpeciesId::new(product), Moles(gypsum), Phase::Solid);
-        release_thermal_gas(vessel, "water", 2.0 * gypsum, events);
-        event_reaction(
-            vessel,
-            events,
-            if product == "bassanite" {
-                "CaSO₄·2H₂O → CaSO₄·0.5H₂O + 1.5 H₂O↑"
-            } else if product == "overburned_anhydrite" {
-                "CaSO₄·2H₂O →Δ over-burned CaSO₄ (dead-burned anhydrite) + 2 H₂O↑"
-            } else {
-                "CaSO₄·2H₂O → CaSO₄ + 2 H₂O↑"
-            },
-        );
+    let steps = [
+        (
+            "gypsum",
+            "bassanite",
+            1.5,
+            PLASTER_K,
+            "CaSO₄·2H₂O → CaSO₄·0.5H₂O + 1.5 H₂O↑",
+        ),
+        (
+            "bassanite",
+            "CaSO4",
+            0.5,
+            ANHYDRITE_K,
+            "CaSO₄·0.5H₂O → CaSO₄ + 0.5 H₂O↑",
+        ),
+    ];
+    for (from, to, waters, at_k, equation) in steps {
+        let before = vessel.temperature;
+        let dried = crate::phase_route::dry_solid(vessel, from, to, waters, at_k);
+        if dried <= TRACE {
+            continue;
+        }
+        release_thermal_gas(vessel, "water", waters * dried, events);
+        event_reaction(vessel, events, equation);
+        if (vessel.temperature.0 - before.0).abs() > 1e-9 {
+            events.push(Event::TemperatureChanged {
+                vessel: vessel.id,
+                from: before,
+                to: vessel.temperature,
+            });
+        }
         reacted = true;
     }
-    // bassanite -> CaSO4 + 0.5 H2O at the same full-dehydration point.
-    let bass = solid(vessel, "bassanite");
-    if bass > TRACE && t >= 453.15 {
-        let product = if t >= DEAD_BURN_ANHYDRITE_K {
-            "overburned_anhydrite"
-        } else {
-            "CaSO4"
-        };
-        withdraw_any(vessel, "bassanite", bass, &[Phase::Solid]);
-        vessel.deposit(SpeciesId::new(product), Moles(bass), Phase::Solid);
-        release_thermal_gas(vessel, "water", 0.5 * bass, events);
-        event_reaction(
-            vessel,
-            events,
-            if product == "overburned_anhydrite" {
-                "CaSO₄·0.5H₂O →Δ over-burned CaSO₄ (dead-burned anhydrite) + 0.5 H₂O↑"
-            } else {
-                "CaSO₄·0.5H₂O → CaSO₄ + 0.5 H₂O↑"
-            },
-        );
-        reacted = true;
-    }
+    let t = vessel.temperature.0;
     // Anhydrite held at the strong over-burn also passes into the
     // dead-burned non-setting state.
     let anhydrite = solid(vessel, "CaSO4");
@@ -1843,6 +1818,7 @@ pub fn fires(vessel: &Vessel) -> bool {
                 || has("SO3-2", &[Phase::Aqueous, Phase::Liquid])))
         || crate::dry_reactions::fires(vessel)
         || (t >= 373.15 && has("gypsum", &[Phase::Solid]))
+        || (t >= 453.15 && has("bassanite", &[Phase::Solid]))
         || (t >= 450.0 && has("sucrose", &[Phase::Solid]))
         || (t >= 650.0 && has("caramel", &[Phase::Liquid]))
         || (t >= 423.15 && has("PVC", &[Phase::Solid]))

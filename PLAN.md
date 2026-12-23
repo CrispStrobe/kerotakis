@@ -3375,12 +3375,11 @@ listed for one experiment.
       nitrate, cobalt, thiosulfate, barium hydroxide) the melt is above 6 mol/kg,
       where no activity model here holds: the crystal stays and says that its
       melting is not modelled, and iron(III) chloride or calcium nitrate with a
-      few drops of water stops with "solver failed" at that temperature. Needed:
-      an activity model for melts with a permitted source. Also open: driving
-      water out of a hydrate by heat (copper, magnesium, calcium sulfate) costs
-      no energy, though taking it up gives heat. Done: thiosulfate melts at 48 °C
-      and stays there until it is liquid, and drying and wetting copper sulfate
-      gives back the heat it took.
+      few drops of water stops with "solver failed" at that temperature. Barium
+      chloride with less than twice its crystal water does so too: it warms to
+      90 °C, where its solubility is not tabulated. Needed: an activity model for
+      melts with a permitted source. Done: thiosulfate melts at 48 °C and stays
+      there until it is liquid.
 
 ## Open decisions
 

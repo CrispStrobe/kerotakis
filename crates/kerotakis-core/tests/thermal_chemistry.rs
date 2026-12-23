@@ -150,11 +150,22 @@ fn sucrose_caramelises_and_chars_and_plain_sugar_has_an_ignition_barrier() {
 fn gypsum_dehydrates_by_stage_and_plaster_paste_sets_with_time() {
     let mut v = vessel("tube");
     v.deposit(SpeciesId::new("gypsum"), Moles(0.01), Phase::Solid);
+    // Its own warmth above 100 °C pays for a little of the drying only.
+    let mut unheated = v.clone();
+    unheated.temperature = Kelvin(380.0);
+    run(&mut unheated);
+    let plaster = solid(&unheated, "bassanite");
+    assert!(plaster > 0.0 && plaster < 0.002, "{plaster}");
+    assert!((unheated.temperature.0 - 373.15).abs() < 1e-6);
+    // In an oven the heat keeps coming.
+    let oven = |k: f64| kerotakis_core::vessel::ThermalMode::Thermostatted(Kelvin(k));
+    v.thermal_mode = oven(380.0);
     v.temperature = Kelvin(380.0);
     let events = run(&mut v);
     assert!(solid(&v, "bassanite") > 0.009);
     assert!(solid(&v, "gypsum") <= TRACE);
     assert!(reaction(&events, "CaSO₄·0.5H₂O"));
+    v.thermal_mode = oven(460.0);
     v.temperature = Kelvin(460.0);
     let events = run(&mut v);
     assert!(solid(&v, "CaSO4") > 0.009);

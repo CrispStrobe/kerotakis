@@ -1345,6 +1345,10 @@ impl Equilibrator for CuratedEquilibrator {
             if crate::nitrogen_oxides::apply(vessel, &mut events) {
                 progressed = true;
             }
+            // Crystal water goes before the salt itself comes apart.
+            if crate::phase_route::dry_hydrates(vessel, &mut events) {
+                progressed = true;
+            }
             // Dry metal nitrates above their cited onset, by cation class
             // (S2/S3, 2026-11-28 sweep). Heat-limited, so it cannot loop:
             // each pass leaves the contents at or below the onset.

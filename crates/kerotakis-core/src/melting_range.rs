@@ -615,7 +615,6 @@ pub const HYDRATE_UNSOURCED_DEHYDRATION_K: f64 = 373.15;
 /// the hydrate twin of [`unmodelled_melts`].
 pub fn unmodelled_dehydrations(vessel: &Vessel) -> Vec<Event> {
     let now = vessel.temperature.0;
-    let pairs = crate::phase_route::hydrate_pairs();
     let mut seen: Vec<&str> = Vec::new();
     let mut events = Vec::new();
     for portion in &vessel.contents {
@@ -623,7 +622,7 @@ pub fn unmodelled_dehydrations(vessel: &Vessel) -> Vec<Event> {
             continue;
         }
         let key = portion.species.0.as_str();
-        if seen.contains(&key) || pairs.iter().any(|pair| pair.hydrate == key) {
+        if seen.contains(&key) || crate::phase_route::dries_by_heat(key) {
             continue;
         }
         let Some(data) = species::lookup(&SpeciesId::new(key)) else {

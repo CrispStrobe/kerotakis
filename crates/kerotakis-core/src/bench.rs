@@ -9116,6 +9116,31 @@ fn coalesce_heat_passes(id: VesselId, events: &mut Vec<Event>) {
                 continue;
             }
         }
+        // A crystal dries once, over the whole dose.
+        if let Event::Dehydrated {
+            vessel,
+            hydrate,
+            formula_units,
+            water,
+            ..
+        } = &event
+        {
+            let same = out.iter_mut().find_map(|seen| match seen {
+                Event::Dehydrated {
+                    vessel: v,
+                    hydrate: h,
+                    formula_units: units,
+                    water: lost,
+                    ..
+                } if v == vessel && h == hydrate => Some((units, lost)),
+                _ => None,
+            });
+            if let Some((units, lost)) = same {
+                units.0 += formula_units.0;
+                lost.0 += water.0;
+                continue;
+            }
+        }
         match &event {
             // One temperature announcement per heated vessel; the
             // reconciliation pass rewrites its `to` to the settled value.

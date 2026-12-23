@@ -245,7 +245,7 @@
     "wateq4f": "reference:llnl.dat:Troilite"
   },
   "FeSO4": {
-    "minteq.v4": "refused: a product's convention differs between the reviewed source and the routed database",
+    "minteq.v4": "formation",
     "pitzer": "reference:llnl.dat:FeSO4",
     "wateq4f": "reference:llnl.dat:FeSO4"
   },

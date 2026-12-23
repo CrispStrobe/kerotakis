@@ -524,7 +524,7 @@
    "molar_mass": 141.958,
    "density": 1.7,
    "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "formation_enthalpy_kj": -1748.1,
    "melting_k": null,
    "boiling_k": null,
    "decomposition_k": null,
@@ -546,6 +546,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
     },
     "flame_colour": {
      "tier": "secondary_quoted",

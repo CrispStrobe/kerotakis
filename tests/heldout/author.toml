@@ -663,3 +663,97 @@ add v1 water 50mL
 seal v1 1mL
 wait 24h
 """
+
+[[case]]
+id = "drying-copper-sulfate-takes-its-heat"
+status = "holds"
+why = "Five waters cost about 300 kJ/mol (NBS): 10 kJ on 25 g of blue vitriol warm it to 200 C and dry less than a quarter."
+script = """
+add v1 chalcanthite 25g
+heat v1 10kJ
+"""
+[case.celsius]
+min = 195.0
+max = 205.0
+[[case.amount]]
+species = "CuSO4"
+min = 0.010
+max = 0.025
+
+[[case]]
+id = "wetting-dried-copper-sulfate-gives-heat-back"
+status = "holds"
+why = "Dried with enough heat, cooled and wetted with the water it lost, the salt is blue again and hot."
+script = """
+add v1 chalcanthite 5g
+heat v1 9kJ
+wait 5h
+add v1 water 1.8mL
+"""
+[case.celsius]
+min = 60.0
+max = 101.0
+[[case.amount]]
+species = "chalcanthite"
+min = 0.010
+max = 0.0201
+
+[[case]]
+id = "barium-chloride-dries-near-120"
+status = "holds"
+why = "Its two waters leave where their vapour reaches 1 atm: 121 C from NBS enthalpies and Gibbs energies."
+script = """
+add v1 BaCl2·2H2O 24g
+heat v1 6kJ
+"""
+[case.celsius]
+min = 110.0
+max = 130.0
+[[case.amount]]
+species = "BaCl2"
+min = 0.005
+max = 0.050
+
+[[case]]
+id = "cobalt-chloride-dries-to-the-blue-salt"
+status = "holds"
+why = "Pink hexahydrate loses its water near 118 C and leaves the anhydrous salt."
+script = """
+add v1 CoCl2·6H2O 2.4g
+heat v1 6kJ
+"""
+[[case.amount]]
+species = "CoCl2"
+min = 0.0099
+max = 0.0102
+
+[[case]]
+id = "gypsum-stops-at-plaster"
+status = "holds"
+why = "Gypsum gives plaster at 100 C, for 85 kJ/mol; 6 kJ on 17 g do not reach the 180 C of anhydrite."
+script = """
+add v1 gypsum 17g
+heat v1 6kJ
+"""
+[case.celsius]
+min = 98.0
+max = 102.0
+[[case.amount]]
+species = "bassanite"
+min = 0.030
+max = 0.065
+[[case.amount]]
+species = "CaSO4"
+max = 0.0000001
+
+[[case]]
+id = "aluminium-chloride-hydrate-does-not-dry"
+status = "holds"
+why = "It gives off hydrogen chloride and leaves oxide; anhydrous chloride cannot be made this way."
+script = """
+add v1 AlCl3·6H2O 2.4g
+heat v1 3kJ
+"""
+[[case.amount]]
+species = "AlCl3"
+max = 0.0000001

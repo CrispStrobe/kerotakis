@@ -3950,6 +3950,11 @@ fn append_candidate_phases(
             || species::lookup_key(cand.species)
                 .and_then(|d| d.forms_only_above_k)
                 .is_none_or(|floor| vessel.temperature.0 >= floor);
+        let reachable = reachable
+            && !kerotakis_core::phase_route::crystallises_with_water(
+                cand.species,
+                vessel.temperature.0,
+            );
         let below_melting = cand.waters <= 0.0 || hydrate_can_form(vessel, cand.species);
         if all_present && state_reachable && !listed && reachable && below_melting {
             phases.push((cand.name.clone(), 0.0, 0.0));
