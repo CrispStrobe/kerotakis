@@ -324,7 +324,8 @@ impl<'a> ExtentSystem<'a> {
             return 0.0;
         }
         if waits_for_solid(reaction.id)
-            .is_some_and(|solid| self.amount(extents, solid, Phase::Solid) > DEPLETION_EVENT)
+            .iter()
+            .any(|solid| self.amount(extents, solid, Phase::Solid) > DEPLETION_EVENT)
         {
             return 0.0;
         }

@@ -883,6 +883,15 @@ fn execute_prompt(
                 provenance,
                 ..
             } if *released > 0.0 && provenance.dataset.starts_with("kerotakis:combustion:")
+        ) || matches!(
+            // A refusal worked out from the same kind of table: the flame
+            // temperature from heats of formation, or the vapour's limit.
+            event,
+            Event::DidNotIgnite {
+                reason: kerotakis_core::ops::DidNotIgniteReason::WillNotKeepBurning
+                    | kerotakis_core::ops::DidNotIgniteReason::BelowFlashPoint,
+                ..
+            }
         )
     });
     let typed_observation = !spark_curated

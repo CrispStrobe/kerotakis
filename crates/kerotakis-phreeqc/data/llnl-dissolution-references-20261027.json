@@ -2,6 +2,28 @@
   "source": "llnl.dat",
   "phases": [
     {
+      "phase": "Acanthite",
+      "formula": "Ag2S",
+      "lhs": [
+        [
+          "H+",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "HS-",
+          1.0
+        ],
+        [
+          "Ag+",
+          2.0
+        ]
+      ],
+      "log_k": -36.0346,
+      "delta_h_kj": 226.982
+    },
+    {
       "phase": "Ag3PO4",
       "formula": "Ag3PO4",
       "lhs": [
@@ -39,6 +61,28 @@
       ],
       "log_k": 19.0535,
       "delta_h_kj": -364.566
+    },
+    {
+      "phase": "Alabandite",
+      "formula": "MnS",
+      "lhs": [
+        [
+          "H+",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "HS-",
+          1.0
+        ],
+        [
+          "Mn+2",
+          1.0
+        ]
+      ],
+      "log_k": -0.3944,
+      "delta_h_kj": -23.3216
     },
     {
       "phase": "Alum-K",
@@ -221,6 +265,23 @@
       "delta_h_kj": 25.9115
     },
     {
+      "phase": "BaHPO4",
+      "formula": "BaHPO4",
+      "lhs": [],
+      "rhs": [
+        [
+          "Ba+2",
+          1.0
+        ],
+        [
+          "HPO4-2",
+          1.0
+        ]
+      ],
+      "log_k": -7.4,
+      "delta_h_kj": 0.0
+    },
+    {
       "phase": "Barite",
       "formula": "BaSO4",
       "lhs": [],
@@ -238,25 +299,21 @@
       "delta_h_kj": 25.9408
     },
     {
-      "phase": "Bassanite",
-      "formula": "CaSO4:0.5H2O",
+      "phase": "Berndtite",
+      "formula": "SnS2",
       "lhs": [],
       "rhs": [
         [
-          "H2O",
-          0.5
-        ],
-        [
-          "Ca+2",
+          "S2-2",
           1.0
         ],
         [
-          "SO4-2",
+          "Sn+2",
           1.0
         ]
       ],
-      "log_k": -3.6615,
-      "delta_h_kj": -18.711
+      "log_k": -34.5393,
+      "delta_h_kj": 0.0
     },
     {
       "phase": "Bischofite",
@@ -278,6 +335,19 @@
       ],
       "log_k": 4.3923,
       "delta_h_kj": 0.0
+    },
+    {
+      "phase": "Boric_acid",
+      "formula": "B(OH)3",
+      "lhs": [],
+      "rhs": [
+        [
+          "B(OH)3",
+          1.0
+        ]
+      ],
+      "log_k": -0.1583,
+      "delta_h_kj": 20.2651
     },
     {
       "phase": "Brochantite",
@@ -348,27 +418,6 @@
       ],
       "log_k": 12.4719,
       "delta_h_kj": -100.069
-    },
-    {
-      "phase": "CaSO4:0.5H2O(beta)",
-      "formula": "CaSO4:0.5H2O",
-      "lhs": [],
-      "rhs": [
-        [
-          "H2O",
-          0.5
-        ],
-        [
-          "Ca+2",
-          1.0
-        ],
-        [
-          "SO4-2",
-          1.0
-        ]
-      ],
-      "log_k": -3.4934,
-      "delta_h_kj": -20.804
     },
     {
       "phase": "Calcite",
@@ -565,6 +614,50 @@
       "delta_h_kj": 0.0
     },
     {
+      "phase": "Co(OH)2",
+      "formula": "Co(OH)2",
+      "lhs": [
+        [
+          "H+",
+          2.0
+        ]
+      ],
+      "rhs": [
+        [
+          "Co+2",
+          1.0
+        ],
+        [
+          "H2O",
+          2.0
+        ]
+      ],
+      "log_k": 12.3,
+      "delta_h_kj": 0.0
+    },
+    {
+      "phase": "Co3(PO4)2",
+      "formula": "Co3(PO4)2",
+      "lhs": [
+        [
+          "H+",
+          2.0
+        ]
+      ],
+      "rhs": [
+        [
+          "HPO4-2",
+          2.0
+        ],
+        [
+          "Co+2",
+          3.0
+        ]
+      ],
+      "log_k": -10.0123,
+      "delta_h_kj": 0.0
+    },
+    {
       "phase": "CoCl2",
       "formula": "CoCl2",
       "lhs": [],
@@ -623,6 +716,28 @@
       ],
       "log_k": 13.5553,
       "delta_h_kj": -106.05
+    },
+    {
+      "phase": "CoS",
+      "formula": "CoS",
+      "lhs": [
+        [
+          "H+",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "Co+2",
+          1.0
+        ],
+        [
+          "HS-",
+          1.0
+        ]
+      ],
+      "log_k": -7.374,
+      "delta_h_kj": 10.1755
     },
     {
       "phase": "CoSO4",
@@ -759,6 +874,32 @@
       "delta_h_kj": 48.6181
     },
     {
+      "phase": "Cu3(PO4)2:3H2O",
+      "formula": "Cu3(PO4)2:3H2O",
+      "lhs": [
+        [
+          "H+",
+          2.0
+        ]
+      ],
+      "rhs": [
+        [
+          "HPO4-2",
+          2.0
+        ],
+        [
+          "Cu+2",
+          3.0
+        ],
+        [
+          "H2O",
+          3.0
+        ]
+      ],
+      "log_k": -10.4763,
+      "delta_h_kj": 0.0
+    },
+    {
       "phase": "CuCl2",
       "formula": "CuCl2",
       "lhs": [],
@@ -796,6 +937,84 @@
       ],
       "log_k": -1.9031,
       "delta_h_kj": 28.355
+    },
+    {
+      "phase": "Dolomite",
+      "formula": "CaMg(CO3)2",
+      "lhs": [
+        [
+          "H+",
+          2.0
+        ]
+      ],
+      "rhs": [
+        [
+          "Ca+2",
+          1.0
+        ],
+        [
+          "Mg+2",
+          1.0
+        ],
+        [
+          "HCO3-",
+          2.0
+        ]
+      ],
+      "log_k": 2.5135,
+      "delta_h_kj": -59.9651
+    },
+    {
+      "phase": "Dolomite-dis",
+      "formula": "CaMg(CO3)2",
+      "lhs": [
+        [
+          "H+",
+          2.0
+        ]
+      ],
+      "rhs": [
+        [
+          "Ca+2",
+          1.0
+        ],
+        [
+          "Mg+2",
+          1.0
+        ],
+        [
+          "HCO3-",
+          2.0
+        ]
+      ],
+      "log_k": 4.0579,
+      "delta_h_kj": -72.2117
+    },
+    {
+      "phase": "Dolomite-ord",
+      "formula": "CaMg(CO3)2",
+      "lhs": [
+        [
+          "H+",
+          2.0
+        ]
+      ],
+      "rhs": [
+        [
+          "Ca+2",
+          1.0
+        ],
+        [
+          "Mg+2",
+          1.0
+        ],
+        [
+          "HCO3-",
+          2.0
+        ]
+      ],
+      "log_k": 2.5135,
+      "delta_h_kj": -59.9651
     },
     {
       "phase": "Epsomite",
@@ -940,6 +1159,23 @@
       "delta_h_kj": 12.1336
     },
     {
+      "phase": "Frankdicksonite",
+      "formula": "BaF2",
+      "lhs": [],
+      "rhs": [
+        [
+          "Ba+2",
+          1.0
+        ],
+        [
+          "F-",
+          2.0
+        ]
+      ],
+      "log_k": -5.76,
+      "delta_h_kj": 0.0
+    },
+    {
       "phase": "Galena",
       "formula": "PbS",
       "lhs": [
@@ -1042,6 +1278,54 @@
       ],
       "log_k": 0.1086,
       "delta_h_kj": -129.415
+    },
+    {
+      "phase": "Herzenbergite",
+      "formula": "SnS",
+      "lhs": [
+        [
+          "H+",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "HS-",
+          1.0
+        ],
+        [
+          "Sn+2",
+          1.0
+        ]
+      ],
+      "log_k": -15.5786,
+      "delta_h_kj": 81.6466
+    },
+    {
+      "phase": "Hopeite",
+      "formula": "Zn3(PO4)2:4H2O",
+      "lhs": [
+        [
+          "H+",
+          2.0
+        ]
+      ],
+      "rhs": [
+        [
+          "HPO4-2",
+          2.0
+        ],
+        [
+          "Zn+2",
+          3.0
+        ],
+        [
+          "H2O",
+          4.0
+        ]
+      ],
+      "log_k": -10.6563,
+      "delta_h_kj": 0.0
     },
     {
       "phase": "Hydrophilite",
@@ -1346,6 +1630,28 @@
       "delta_h_kj": -90.6421
     },
     {
+      "phase": "Millerite",
+      "formula": "NiS",
+      "lhs": [
+        [
+          "H+",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "HS-",
+          1.0
+        ],
+        [
+          "Ni+2",
+          1.0
+        ]
+      ],
+      "log_k": -8.0345,
+      "delta_h_kj": 12.089
+    },
+    {
       "phase": "Mirabilite",
       "formula": "Na2SO4:10H2O",
       "lhs": [],
@@ -1387,6 +1693,28 @@
       ],
       "log_k": 15.3102,
       "delta_h_kj": -97.1779
+    },
+    {
+      "phase": "Mn3(PO4)2",
+      "formula": "Mn3(PO4)2",
+      "lhs": [
+        [
+          "H+",
+          2.0
+        ]
+      ],
+      "rhs": [
+        [
+          "HPO4-2",
+          2.0
+        ],
+        [
+          "Mn+2",
+          3.0
+        ]
+      ],
+      "log_k": 0.8167,
+      "delta_h_kj": 0.0
     },
     {
       "phase": "MnCl2:4H2O",
@@ -1582,6 +1910,50 @@
       "delta_h_kj": -95.6523
     },
     {
+      "phase": "Ni3(PO4)2",
+      "formula": "Ni3(PO4)2",
+      "lhs": [
+        [
+          "H+",
+          2.0
+        ]
+      ],
+      "rhs": [
+        [
+          "HPO4-2",
+          2.0
+        ],
+        [
+          "Ni+2",
+          3.0
+        ]
+      ],
+      "log_k": -6.6414,
+      "delta_h_kj": 0.0
+    },
+    {
+      "phase": "NiCO3",
+      "formula": "NiCO3",
+      "lhs": [
+        [
+          "H+",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "HCO3-",
+          1.0
+        ],
+        [
+          "Ni+2",
+          1.0
+        ]
+      ],
+      "log_k": 3.5118,
+      "delta_h_kj": 0.0
+    },
+    {
       "phase": "NiSO4:6H2O(alpha)",
       "formula": "NiSO4:6H2O",
       "lhs": [],
@@ -1618,6 +1990,62 @@
       ],
       "log_k": -0.2061,
       "delta_h_kj": 35.4794
+    },
+    {
+      "phase": "Pb3(PO4)2",
+      "formula": "Pb3(PO4)2",
+      "lhs": [
+        [
+          "H+",
+          2.0
+        ]
+      ],
+      "rhs": [
+        [
+          "HPO4-2",
+          2.0
+        ],
+        [
+          "Pb+2",
+          3.0
+        ]
+      ],
+      "log_k": -19.9744,
+      "delta_h_kj": 0.0
+    },
+    {
+      "phase": "PbBr2",
+      "formula": "PbBr2",
+      "lhs": [],
+      "rhs": [
+        [
+          "Pb+2",
+          1.0
+        ],
+        [
+          "Br-",
+          2.0
+        ]
+      ],
+      "log_k": -5.2413,
+      "delta_h_kj": 36.3838
+    },
+    {
+      "phase": "PbF2",
+      "formula": "PbF2",
+      "lhs": [],
+      "rhs": [
+        [
+          "Pb+2",
+          1.0
+        ],
+        [
+          "F-",
+          2.0
+        ]
+      ],
+      "log_k": -5.2047,
+      "delta_h_kj": -5.83772
     },
     {
       "phase": "PbI2",
@@ -1755,6 +2183,23 @@
       "delta_h_kj": -21.3426
     },
     {
+      "phase": "Sellaite",
+      "formula": "MgF2",
+      "lhs": [],
+      "rhs": [
+        [
+          "Mg+2",
+          1.0
+        ],
+        [
+          "F-",
+          2.0
+        ]
+      ],
+      "log_k": -9.3843,
+      "delta_h_kj": -12.4547
+    },
+    {
       "phase": "SiO2(am)",
       "formula": "SiO2",
       "lhs": [],
@@ -1766,6 +2211,28 @@
       ],
       "log_k": -2.7136,
       "delta_h_kj": 20.0539
+    },
+    {
+      "phase": "Siderite",
+      "formula": "FeCO3",
+      "lhs": [
+        [
+          "H+",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "Fe+2",
+          1.0
+        ],
+        [
+          "HCO3-",
+          1.0
+        ]
+      ],
+      "log_k": -0.192,
+      "delta_h_kj": -32.5306
     },
     {
       "phase": "Smithsonite",
@@ -1790,6 +2257,28 @@
       "delta_h_kj": -30.5348
     },
     {
+      "phase": "Sn(OH)2",
+      "formula": "Sn(OH)2",
+      "lhs": [
+        [
+          "H+",
+          2.0
+        ]
+      ],
+      "rhs": [
+        [
+          "Sn+2",
+          1.0
+        ],
+        [
+          "H2O",
+          2.0
+        ]
+      ],
+      "log_k": 1.84,
+      "delta_h_kj": -19.6891
+    },
+    {
       "phase": "SnCl2",
       "formula": "SnCl2",
       "lhs": [],
@@ -1805,6 +2294,28 @@
       ],
       "log_k": 0.3225,
       "delta_h_kj": -11.9913
+    },
+    {
+      "phase": "Sphaerocobaltite",
+      "formula": "CoCO3",
+      "lhs": [
+        [
+          "H+",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "Co+2",
+          1.0
+        ],
+        [
+          "HCO3-",
+          1.0
+        ]
+      ],
+      "log_k": -0.2331,
+      "delta_h_kj": -30.7064
     },
     {
       "phase": "Sphalerite",
@@ -1827,6 +2338,105 @@
       ],
       "log_k": -11.44,
       "delta_h_kj": 35.5222
+    },
+    {
+      "phase": "SrCrO4",
+      "formula": "SrCrO4",
+      "lhs": [],
+      "rhs": [
+        [
+          "CrO4-2",
+          1.0
+        ],
+        [
+          "Sr+2",
+          1.0
+        ]
+      ],
+      "log_k": -3.8849,
+      "delta_h_kj": -1.73636
+    },
+    {
+      "phase": "SrF2",
+      "formula": "SrF2",
+      "lhs": [],
+      "rhs": [
+        [
+          "Sr+2",
+          1.0
+        ],
+        [
+          "F-",
+          2.0
+        ]
+      ],
+      "log_k": -8.54,
+      "delta_h_kj": 0.0
+    },
+    {
+      "phase": "SrHPO4",
+      "formula": "SrHPO4",
+      "lhs": [],
+      "rhs": [
+        [
+          "HPO4-2",
+          1.0
+        ],
+        [
+          "Sr+2",
+          1.0
+        ]
+      ],
+      "log_k": -6.2416,
+      "delta_h_kj": -19.7942
+    },
+    {
+      "phase": "Strengite",
+      "formula": "FePO4:2H2O",
+      "lhs": [
+        [
+          "H+",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "Fe+3",
+          1.0
+        ],
+        [
+          "HPO4-2",
+          1.0
+        ],
+        [
+          "H2O",
+          2.0
+        ]
+      ],
+      "log_k": -11.3429,
+      "delta_h_kj": -37.107
+    },
+    {
+      "phase": "Strontianite",
+      "formula": "SrCO3",
+      "lhs": [
+        [
+          "H+",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "HCO3-",
+          1.0
+        ],
+        [
+          "Sr+2",
+          1.0
+        ]
+      ],
+      "log_k": -0.3137,
+      "delta_h_kj": -8.23411
     },
     {
       "phase": "Sylvite",
@@ -2113,6 +2723,66 @@
       ],
       "log_k": -4.9571,
       "delta_h_kj": 49.798
+    },
+    "B(OH)3": {
+      "lhs": [
+        [
+          "B(OH)3",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "B(OH)3",
+          1.0
+        ]
+      ],
+      "log_k": 0.0,
+      "delta_h_kj": 0.0
+    },
+    "B2O(OH)5-": {
+      "lhs": [
+        [
+          "B(OH)3",
+          2.0
+        ]
+      ],
+      "rhs": [
+        [
+          "B2O(OH)5-",
+          1.0
+        ],
+        [
+          "H+",
+          1.0
+        ]
+      ],
+      "log_k": -18.6851,
+      "delta_h_kj": 0.0
+    },
+    "BO2-": {
+      "lhs": [
+        [
+          "B(OH)3",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "BO2-",
+          1.0
+        ],
+        [
+          "H+",
+          1.0
+        ],
+        [
+          "H2O",
+          1.0
+        ]
+      ],
+      "log_k": -9.2449,
+      "delta_h_kj": 16.3302
     },
     "Ba+2": {
       "lhs": [
@@ -4102,6 +4772,30 @@
       "log_k": -12.9351,
       "delta_h_kj": 49.0364
     },
+    "S2-2": {
+      "lhs": [
+        [
+          "O2",
+          0.5
+        ],
+        [
+          "HS-",
+          2.0
+        ]
+      ],
+      "rhs": [
+        [
+          "S2-2",
+          1.0
+        ],
+        [
+          "H2O",
+          1.0
+        ]
+      ],
+      "log_k": 33.2673,
+      "delta_h_kj": 0.0
+    },
     "SO4-2": {
       "lhs": [
         [
@@ -4221,6 +4915,46 @@
       ],
       "log_k": -3.9851,
       "delta_h_kj": 21.2045
+    },
+    "Sr+2": {
+      "lhs": [
+        [
+          "Sr+2",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "Sr+2",
+          1.0
+        ]
+      ],
+      "log_k": 0.0,
+      "delta_h_kj": 0.0
+    },
+    "SrOH+": {
+      "lhs": [
+        [
+          "Sr+2",
+          1.0
+        ],
+        [
+          "H2O",
+          1.0
+        ]
+      ],
+      "rhs": [
+        [
+          "SrOH+",
+          1.0
+        ],
+        [
+          "H+",
+          1.0
+        ]
+      ],
+      "log_k": -13.29,
+      "delta_h_kj": 0.0
     },
     "Zn(OH)2": {
       "lhs": [

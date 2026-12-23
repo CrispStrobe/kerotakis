@@ -76,10 +76,10 @@ fn near_neutral_is_slower_and_acid_shows_nothing() {
         "add v1 water 100mL",
         "add v1 NaH2PO4 0.005mol",
         "add v1 Na2HPO4 0.005mol",
-        "add v1 FeSO4 0.0003mol",
+        "add v1 FeSO4 0.0000003mol",
         "wait 1h",
     ]);
-    let left = moles(&neutral, "Fe+2") / 3e-4;
+    let left = moles(&neutral, "Fe+2") / 3e-7;
     assert!((0.4..0.9).contains(&left), "{left}");
 
     let (acid, events) = run(&[

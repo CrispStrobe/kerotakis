@@ -1013,9 +1013,9 @@ fn plastics_sort_themselves_by_density_in_water() {
 
     // The lesson ends by checking the salt-water density: the reviewed Na+
     // and Cl- partial molar volumes let the meter price table-salt brine as
-    // about 1.20 g/mL instead of reading it as pure water.
+    // about 1.17 g/mL instead of reading it as pure water.
     assert!(
-        out.contains("v4 density meter: 1.20 g/mL"),
+        out.contains("v4 density meter: 1.17 g/mL"),
         "the brine density is now priced from ion partial volumes:\n{out}"
     );
 }
@@ -1383,7 +1383,7 @@ fn newly_guided_kids_rows_keep_their_evidence() {
             // numerical Cp, material/charge and zero-time controls accept this
             // model snapshot (audit: lesson-current-model-adjudication-20261025).
             // This does not certify a physical balloon/controller work path.
-            &["284.46 kPa", "1481.05 mL", "100.00 kPa"],
+            &["283.63 kPa", "1481.05 mL", "100.00 kPa"],
         ),
         (
             "grinding-rate-boundary.lab",

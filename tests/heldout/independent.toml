@@ -4022,6 +4022,7 @@ min = 0.0099
 
 [[case]]
 id = "copper-oxide-charcoal-warm"
+vessel = 2
 status = "holds"
 why = "Below red heat charcoal leaves copper oxide alone."
 script = """
@@ -4036,6 +4037,7 @@ min = 0.0099
 
 [[case]]
 id = "barium-carbonate-red-heat"
+vessel = 2
 status = "holds"
 why = "Barium carbonate stands heat that decomposes manganese carbonate."
 script = """
@@ -4049,6 +4051,7 @@ min = 0.0099
 
 [[case]]
 id = "manganese-carbonate-red-heat"
+vessel = 2
 status = "holds"
 why = "Manganese carbonate loses carbon dioxide at red heat."
 script = """
@@ -4062,6 +4065,7 @@ max = 0.001
 
 [[case]]
 id = "silver-carbonate-heated"
+vessel = 2
 status = "holds"
 why = "Silver carbonate leaves silver on strong heating."
 script = """
@@ -4075,6 +4079,7 @@ min = 0.009
 
 [[case]]
 id = "zinc-hydroxide-heated"
+vessel = 2
 status = "holds"
 why = "Zinc hydroxide loses water and leaves the oxide."
 script = """
@@ -4088,6 +4093,7 @@ min = 0.009
 
 [[case]]
 id = "ammonium-bicarbonate-heated"
+vessel = 2
 status = "holds"
 why = "Ammonium bicarbonate goes off without residue."
 script = """
@@ -4103,6 +4109,7 @@ max = 0.0005
 
 [[case]]
 id = "potassium-bicarbonate-warm"
+vessel = 2
 status = "holds"
 why = "Potassium bicarbonate stands a warm room."
 script = """

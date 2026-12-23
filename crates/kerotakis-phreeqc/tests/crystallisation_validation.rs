@@ -75,7 +75,10 @@ fn halite_and_sylvite_on_pitzer_reproduce_the_measured_saturation() {
 fn halite_on_the_debye_hueckel_routes_is_not_admissible_at_brine_strength() {
     for (tag, db) in [
         ("wateq4f", databases::WATEQ4F.to_vec()),
-        ("minteq.v4", databases::minteq_v4().to_vec()),
+        (
+            "minteq.v4",
+            kerotakis_phreeqc::databases::MINTEQ_V4.to_vec(),
+        ),
     ] {
         let nacl = saturation_molality(&db, "", "Halite", "Na", 15.20);
         let d = deviation(nacl, NACL_M);

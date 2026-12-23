@@ -238,7 +238,7 @@ part.2 = "2. Polystyrol, 1,05 g/mL. Nur knapp schwerer — aber schwerer ist sch
 part.3 = "3. PET, 1,38 g/mL, der Kunststoff der Getränkeflaschen. Noch einmal schwerer."
 part.4 = "Das Sortieren hat geklappt: Einer schwimmt, zwei sinken, und gewogen wurde nichts. Das ist das ganze industrielle Verfahren — ein Schwimm-Sink-Becken mit einer Flüssigkeit, deren Dichte man einstellt."
 part.5 = "Was hier nicht abgebildet wird: Die Dichte gehört dem MATERIAL und nicht dem Stück. Eine hohle PET-Flasche schwimmt in einem echten Spülbecken, und diese Werkbank würde PET trotzdem schwerer als Wasser nennen, weil sie keine Form hat, über die sie nachdenken könnte — dieselbe Grenze, die auch das Dichtemessgerät nennt. Auch die Oberflächenspannung, die kleine leichte Gegenstände wirklich trägt, ist nicht abgebildet."
-part.6 = "Die Dichte des Wassers mit Salz zu erhöhen ist der Weg, mit dem ein echtes Schwimm-Sink-Becken die beiden Sinker trennt. Für Kochsalz erlauben die geprüften partiellen Molvolumina von Na+ und Cl- dem Messgerät, die Sole mit etwa 1,20 g/mL zu bewerten; andere Ionen ohne geprüfte Partialvolumina tragen weiterhin einen Platzhalter und geben einen Hinweis aus, statt es vorzutäuschen."
+part.6 = "Die Dichte des Wassers mit Salz zu erhöhen ist der Weg, mit dem ein echtes Schwimm-Sink-Becken die beiden Sinker trennt. Für Kochsalz erlauben die geprüften partiellen Molvolumina von Na+ und Cl- dem Messgerät, die Sole mit etwa 1,17 g/mL zu bewerten; andere Ionen ohne geprüfte Partialvolumina tragen weiterhin einen Platzhalter und geben einen Hinweis aus, statt es vorzutäuschen."
 
 ["follow-the-salt-through-staged-transfers"]
 title = "Verfolge das Salz durch mehrstufiges Umfüllen"

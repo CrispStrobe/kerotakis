@@ -139,14 +139,15 @@ mod generator {
             }
             let slope =
                 |other: f64, k: f64, cold: f64| (k - cold) * R_LN10 / (1.0 / COLD_K - 1.0 / other);
-            let heat = match points
-                .get(1)
-                .and_then(|(k, grams)| Some((*k, at(*k, *grams)?)))
-            {
-                Some((kelvin, (hot, constant))) => slope(kelvin, constant + hot, tabled + shift),
-                None => at(COLD_K + 10.0, points[0].1)
-                    .map_or(0.0, |(_, warm)| slope(COLD_K + 10.0, warm, tabled)),
-            };
+            // The database's own heat of reaction, for the energy balance.
+            let heat = at(COLD_K + 10.0, points[0].1)
+                .map_or(0.0, |(_, warm)| slope(COLD_K + 10.0, warm, tabled));
+            // How the constant has to move for the salt to follow its measured
+            // curve. In a saturated solution that is not the heat of reaction.
+            let curve = points.get(1).and_then(|(kelvin, grams)| {
+                let (hot, constant) = at(*kelvin, *grams)?;
+                Some(slope(*kelvin, constant + hot, tabled + shift))
+            });
             eprintln!(
                 "{tag:10} {:22} {:7.1} g  shift {shift:+.3}  heat {heat:+.1} kJ/mol ({} points)",
                 phase.name,
@@ -158,13 +159,23 @@ mod generator {
             }
             let reaction = equation(database, &phase.name)
                 .ok_or_else(|| format!("{tag} {}: no equation", phase.name))?;
-            let at_25 = tabled + shift + heat / R_LN10 * (1.0 / COLD_K - 1.0 / 298.15);
+            let moves = curve.unwrap_or(heat) / R_LN10;
+            let at_25 = tabled + shift + moves * (1.0 / COLD_K - 1.0 / 298.15);
             writeln!(
                 out,
                 "{}\n        {reaction}\n        log_k {at_25:.3}\n        delta_h {heat:.1} kJ",
                 phase.name
             )
             .map_err(|e| e.to_string())?;
+            if curve.is_some() {
+                writeln!(
+                    out,
+                    "        -analytic {:.4} 0 {:.2}",
+                    at_25 + moves / 298.15,
+                    -moves
+                )
+                .map_err(|e| e.to_string())?;
+            }
         }
         Ok(out)
     }

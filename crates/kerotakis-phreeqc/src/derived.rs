@@ -628,6 +628,9 @@ pub fn phase_in_db(name: &str, db_tag: &str) -> Option<&'static str> {
 /// takes the same route: wateq4f `Al(OH)3(a)` and minteq.v4 `Al(OH)3(am)`
 /// (log K 10.8 each) over gibbsite (8.11 / 8.291).
 ///
+/// Iron(II) carbonate has no such entry in the databases; `complexation` adds
+/// `FeCO3(fresh)` with its source.
+///
 /// Silica, alumina and other oxides stay out: sand and corundum on the
 /// shelf are crystalline and kinetically inert, and those polymorph
 /// choices need their own review.
@@ -638,6 +641,10 @@ pub fn fresh_precipitate_rank(registry_key: &str, phase_name: &str) -> f64 {
     // wateq4f spells its one amorphous hydroxide `Zn(OH)2-a`.
     // `(alpha)` and `(pnk)` are the forms hydrogen sulfide first gives with
     // nickel, cobalt and manganese; the aged forms no longer redissolve in acid.
+    // An extension of ours that says so is the fresh solid of any kind.
+    if phase_name.ends_with("(fresh)") {
+        return -1.0e6;
+    }
     let fresh = ["(a)", "(am)", "-a", "(alpha)", "(pnk)"];
     if !fresh.iter().any(|suffix| phase_name.ends_with(suffix)) {
         return 0.0;
@@ -3127,19 +3134,20 @@ mod tests {
     /// hydronium/sodium family, the autunites) joined the index, each
     /// hand-verified against its formula.
     ///
-    /// 690 → 699 on 2026-12-23: the nine oxalates of `oxalate-minteq.dat`.
+    /// 690 → 699 on 2026-12-23: the nine oxalates of `oxalate-minteq.dat`;
+    /// 703 with two sulfites, boric acid and fresh iron(II) carbonate.
     #[test]
     fn phase_coverage_reports_how_little_the_datasets_share() {
         let c = phase_coverage();
-        assert_eq!(c.total, 699, "distinct minerals across all three datasets");
-        assert_eq!(c.shared, 21, "minerals every dataset defines");
+        assert_eq!(c.total, 703, "distinct minerals across all three datasets");
+        assert_eq!(c.shared, 22, "minerals every dataset defines");
         assert_eq!(
             c.per_database,
-            vec![("wateq4f", 296), ("minteq.v4", 563), ("pitzer", 64)]
+            vec![("wateq4f", 298), ("minteq.v4", 567), ("pitzer", 65)]
         );
         // Gases are excluded, and one of them would otherwise land in the
         // shared count: all three datasets define CO2(g). Counting phases
-        // rather than minerals reads as 22 of 707, which overstates both
+        // rather than minerals reads as 23 of 711, which overstates both
         // the agreement and the shelf it is agreement about.
         let idx: Vec<_> = DB_TAGS.iter().map(|t| index_for(t)).collect();
         let mut every: BTreeSet<&str> = BTreeSet::new();
@@ -3151,8 +3159,9 @@ mod tests {
         // The reviewed HBr gas adds one phase, not a shelf mineral; so
         // does the Goldberg-Parker SO2(g) on minteq.v4 (708 -> 709). The
         // hexacyanoferrate slice adds seven precipitates (709 -> 716), the
-        // oxalate slice nine (716 -> 725).
-        assert_eq!(every.len(), 725, "phases, gases included");
+        // oxalate slice nine (716 -> 725); two sulfites, boric acid and
+        // fresh iron(II) carbonate follow (725 -> 729).
+        assert_eq!(every.len(), 729, "phases, gases included");
         assert_eq!(every.iter().filter(|n| n.ends_with("(g)")).count(), 26);
         assert!(
             idx.iter().all(|i| i.has_phase("CO2(g)")),

@@ -22,7 +22,7 @@ Chromates are absent from every class below for a different reason: the registry
 chromate ion, so a chromate solid could be neither fed nor read back. The `unbookable`
 class lists every such case.
 
-Counts: bookable-unclaimed 155, declined 5, registry-solid 143, unbookable 297.
+Counts: bookable-unclaimed 155, declined 4, registry-solid 144, unbookable 297.
 
 ## Matched registry solids
 
@@ -52,6 +52,7 @@ Counts: bookable-unclaimed 155, declined 5, registry-solid 143, unbookable 297.
 | `CaC2O4·H2O` | Ca(Oxalate):H2O | minteq.v4:`Whewellite` |
 | `CaCO3` | CaCO3 | minteq.v4:`Aragonite`, minteq.v4:`Calcite`, pitzer:`Aragonite`, pitzer:`Calcite`, wateq4f:`Aragonite`, wateq4f:`Calcite` |
 | `CaF2` | CaF2 | minteq.v4:`Fluorite`, wateq4f:`Fluorite` |
+| `CaMg(CO3)2` | CaMg(CO3)2 | minteq.v4:`Dolomite(disordered)`, minteq.v4:`Dolomite(ordered)`, pitzer:`Dolomite`, wateq4f:`Dolomite`, wateq4f:`Dolomite(d)` |
 | `CaO` | CaO | minteq.v4:`Lime` |
 | `CaSO3·0.5H2O` | Ca(Sulfite):0.5H2O | minteq.v4:`Calcium_sulfite` |
 | `CaSO4` | CaSO4 | minteq.v4:`Anhydrite`, pitzer:`Anhydrite`, wateq4f:`Anhydrite` |
@@ -87,7 +88,7 @@ Counts: bookable-unclaimed 155, declined 5, registry-solid 143, unbookable 297.
 | `Fe3(PO4)2·8H2O` | Fe3(PO4)2:8H2O | minteq.v4:`Vivianite`, wateq4f:`Vivianite` |
 | `Fe3O4` | Fe3O4 | minteq.v4:`Magnetite`, wateq4f:`Magnetite` |
 | `FeC2O4·2H2O` | Fe(Oxalate):2H2O | minteq.v4:`Humboldtine` |
-| `FeCO3` | FeCO3 | minteq.v4:`Siderite`, wateq4f:`Siderite`, wateq4f:`Siderite(d)(3)` |
+| `FeCO3` | FeCO3 | minteq.v4:`FeCO3(fresh)`, minteq.v4:`Siderite`, wateq4f:`FeCO3(fresh)`, wateq4f:`Siderite`, wateq4f:`Siderite(d)(3)` |
 | `FePO4·2H2O` | FePO4:2H2O | minteq.v4:`Strengite`, wateq4f:`Strengite` |
 | `FeS` | FeS | minteq.v4:`FeS(ppt)`, minteq.v4:`Mackinawite`, wateq4f:`FeS(ppt)`, wateq4f:`Mackinawite` |
 | `FeSO4·7H2O` | FeSO4:7H2O | minteq.v4:`Melanterite`, wateq4f:`Melanterite` |
@@ -178,7 +179,6 @@ Counts: bookable-unclaimed 155, declined 5, registry-solid 143, unbookable 297.
 |---|---|---|
 | Ag2SO4 | minteq.v4:`Ag2SO4`, wateq4f:`Ag2SO4` | declared declined in the bulk TSV: displacement reads only dissolved Ag+, so silver held as solid Ag2SO4 would drop out of the activity-series order |
 | CaHPO4:2H2O | minteq.v4:`CaHPO4:2H2O` | brushite competes with the calcium phosphate milk lane (octacalcium phosphate); needs the milk replay before it may be posed |
-| CaMg(CO3)2 | minteq.v4:`Dolomite(disordered)`, minteq.v4:`Dolomite(ordered)`, pitzer:`Dolomite`, wateq4f:`Dolomite`, wateq4f:`Dolomite(d)` | dolomite: same kinetic objection as magnesite |
 | MnSO4 | minteq.v4:`MnSO4`, wateq4f:`MnSO4` | declared declined in the bulk TSV: freely soluble, never a bench precipitate; posing it broke the permanganate/oxalate endpoint colour readback |
 | SrSO4 | minteq.v4:`Celestite`, pitzer:`Celestite`, wateq4f:`Celestite` | strontium sulfate joins with the strontium solid-solution lane, not here |
 

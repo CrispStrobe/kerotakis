@@ -718,14 +718,14 @@
     "route": "wateq4f",
     "class": "refused",
     "phase": "Malachite",
-    "reason": "the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model"
+    "reason": "the phase saturates at ionic strength >= 147.64 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
   },
   {
     "solid": "Cu2(OH)2CO3",
     "route": "minteq.v4",
-    "class": "refused",
+    "class": "crystallises-with-priced-heat",
     "phase": "Malachite",
-    "reason": "the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model"
+    "reason": "PHREEQC phase saturation, delta_h 76.380 kJ/mol; solid priced"
   },
   {
     "solid": "Cu2(OH)2CO3",
@@ -1124,7 +1124,7 @@
     "route": "minteq.v4",
     "class": "crystallises-with-priced-heat",
     "phase": "K2Cr2O7",
-    "reason": "PHREEQC phase saturation, delta_h 80.750 kJ/mol; solid priced"
+    "reason": "PHREEQC phase saturation, delta_h 80.800 kJ/mol; solid priced"
   },
   {
     "solid": "K2Cr2O7",
@@ -1145,7 +1145,7 @@
     "route": "minteq.v4",
     "class": "refused",
     "phase": "K2CrO4",
-    "reason": "the phase saturates at ionic strength >= 1.27 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+    "reason": "the phase saturates at ionic strength >= 1.52 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
   },
   {
     "solid": "K2CrO4",
@@ -1810,14 +1810,14 @@
     "route": "wateq4f",
     "class": "refused",
     "phase": "Halite",
-    "reason": "the phase saturates at ionic strength >= 6.18 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+    "reason": "the phase saturates at ionic strength >= 5.74 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
   },
   {
     "solid": "NaCl",
     "route": "minteq.v4",
     "class": "refused",
     "phase": "Halite",
-    "reason": "the phase saturates at ionic strength >= 6.33 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+    "reason": "the phase saturates at ionic strength >= 23.09 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
   },
   {
     "solid": "NaCl",

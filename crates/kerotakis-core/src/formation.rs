@@ -117,6 +117,7 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("Fe(CN)6-3", 561.9),
     // Salts the ledger names whole although they are dissolved: the sum of
     // their ions.
+    row("Fe(OH)2", Phase::Solid, -569.0, NBS),
     row("H2C2O4", Phase::Solid, -827.2, NBS),
     // The ion's -825.1 and the two proton steps of the minteq.v4 extension.
     aq("H2C2O4", -817.7),

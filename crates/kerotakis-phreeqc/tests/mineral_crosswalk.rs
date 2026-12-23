@@ -123,7 +123,8 @@ use kerotakis_phreeqc::derived::{self, mineral_crosswalk, solubility_gap, Solubi
 /// test printed.
 /// 2026-12-23: the oxalates, sulfites and the 33 sparingly soluble solids the
 /// databases already define join; malachite, cobalt sulfide and nickel sulfide
-/// become posable. Totals as the test printed.
+/// become posable. Then dolomite, and iron(II) carbonate's fresh form.
+/// Totals as the test printed.
 #[test]
 fn the_gap_is_counted_from_both_datasets() {
     // 2026-12-19: five teaching solids (tartaric_acid, ammonium carbonate,
@@ -134,13 +135,13 @@ fn the_gap_is_counted_from_both_datasets() {
     assert_eq!(
         solubility_gap(),
         SolubilityGap {
-            registry_solids: 225,
-            database_phases: 142,
+            registry_solids: 226,
+            database_phases: 143,
             with_reviewed_solubility: 14,
-            without_reviewed_solubility: 128,
+            without_reviewed_solubility: 129,
             not_a_database_phase: 83,
-            phases_without_a_registry_solid: 512,
-            several_phase_names: 26,
+            phases_without_a_registry_solid: 508,
+            several_phase_names: 27,
             not_posable: 21,
         },
         "the crosswalk has drifted from the shipped databases or registry"
@@ -215,6 +216,7 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "Ca3(PO4)2",
             "CaC2O4·H2O",
             "CaF2",
+            "CaMg(CO3)2",
             "CaO",
             "CaSO3·0.5H2O",
             "CaSO4",

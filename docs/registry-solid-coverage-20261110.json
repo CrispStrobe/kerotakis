@@ -7,8 +7,8 @@
   ],
   "counts": {
     "bookable-unclaimed": 155,
-    "declined": 5,
-    "registry-solid": 143,
+    "declined": 4,
+    "registry-solid": 144,
     "unbookable": 297
   },
   "registry_solids_matched": [
@@ -36,6 +36,7 @@
     "CaC2O4·H2O",
     "CaCO3",
     "CaF2",
+    "CaMg(CO3)2",
     "CaO",
     "CaSO3·0.5H2O",
     "CaSO4",
@@ -532,6 +533,34 @@
         {
           "database": "wateq4f",
           "phase": "Fluorite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "CaMg(CO3)2",
+      "registry_species": "CaMg(CO3)2",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Dolomite(disordered)"
+        },
+        {
+          "database": "minteq.v4",
+          "phase": "Dolomite(ordered)"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Dolomite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Dolomite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Dolomite(d)"
         }
       ],
       "class": "registry-solid"
@@ -1055,7 +1084,15 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "FeCO3(fresh)"
+        },
+        {
+          "database": "minteq.v4",
           "phase": "Siderite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "FeCO3(fresh)"
         },
         {
           "database": "wateq4f",
@@ -2504,34 +2541,6 @@
         {
           "database": "minteq.v4",
           "phase": "CaHPO4:2H2O"
-        }
-      ],
-      "class": "declined"
-    },
-    {
-      "formula": "CaMg(CO3)2",
-      "registry_species": null,
-      "reason": "dolomite: same kinetic objection as magnesite",
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Dolomite(disordered)"
-        },
-        {
-          "database": "minteq.v4",
-          "phase": "Dolomite(ordered)"
-        },
-        {
-          "database": "pitzer",
-          "phase": "Dolomite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Dolomite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Dolomite(d)"
         }
       ],
       "class": "declined"

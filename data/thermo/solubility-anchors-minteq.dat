@@ -45,16 +45,14 @@ K-Alum
 K2Cr2O7
         K2Cr2O7 + H2O = 2 CrO4-2 + 2 K+ + 2 H+
         log_k -17.470
-        delta_h 21.3 kJ
+        delta_h 80.8 kJ
+        -analytic -13.7417 0 -1111.61
 K2CrO4
         K2CrO4 = CrO4-2 + 2 K+
         log_k -0.288
-        delta_h 1.7 kJ
+        delta_h 18.3 kJ
+        -analytic 0.0129 0 -89.69
 Na2CrO4
         Na2CrO4 = CrO4-2 + 2 Na+
         log_k 0.002
         delta_h -19.6 kJ
-Oxalic_acid_dihydrate
-        H2(Oxalate):2H2O = Oxalate-2 + 2 H+ + 2 H2O
-        log_k -5.732
-        delta_h 0.0 kJ

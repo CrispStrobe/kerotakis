@@ -67,6 +67,7 @@ PHASES
 Oxalic_acid_dihydrate
         H2(Oxalate):2H2O = Oxalate-2 + 2 H+ + 2 H2O
         log_k -5.64
+        delta_h 29.9 kJ
 Humboldtine
         Fe(Oxalate):2H2O = Fe+2 + Oxalate-2 + 2 H2O
         log_k -6.69
@@ -145,6 +146,23 @@ Boric_acid
         delta_h 22.0 kJ
 ";
 
+/// Iron(II) carbonate as it falls from water: the databases have siderite, far
+/// less soluble, which does not nucleate on a bench. Homogeneous nucleation
+/// starts about where the amorphous solid saturates, 2.6 log units above
+/// siderite's 10^-10.24 (R. Sengupta, N. J. Tosca, S. A. Robinson, accepted
+/// manuscript, Geochemical controls on the elemental composition of siderite,
+/// line 105). J. J. P. A. Mulders, D. J. Tobler and E. H. Oelkers (accepted
+/// manuscript, UCL Discovery 10131249, Table 1) see turbidity after 6 min at
+/// index 2.78 and after half a minute at 3.08, 25 °C. The heat is siderite's,
+/// from the NBS tables.
+const IRON_CARBONATE: &[u8] = b"
+PHASES
+FeCO3(fresh)
+        FeCO3 = Fe+2 + CO3-2
+        log_k -7.64
+        delta_h -25.7 kJ
+";
+
 /// The same, in pitzer.dat's spelling; replaces its entry without a heat.
 pub fn append_pitzer(database: &[u8]) -> Vec<u8> {
     insert_before_end(
@@ -166,9 +184,9 @@ pub fn append_to(database: &[u8]) -> Vec<u8> {
         &[
             EXTENSION,
             COPPER_AMMINES,
-            NICKEL_AMMINES,
             BORROWED,
             BORIC_ACID,
+            IRON_CARBONATE,
         ],
     )
 }
@@ -177,7 +195,13 @@ pub fn append_to(database: &[u8]) -> Vec<u8> {
 pub fn append_minteq_borrows(database: &[u8]) -> Vec<u8> {
     insert_before_end(
         database,
-        &[BORROWED_MINTEQ, OXALATE, OXALATE_CITED, SULFITE_SOLIDS],
+        &[
+            BORROWED_MINTEQ,
+            NICKEL_AMMINES,
+            OXALATE,
+            OXALATE_CITED,
+            SULFITE_SOLIDS,
+        ],
     )
 }
 
@@ -234,17 +258,17 @@ mod tests {
     }
 
     #[test]
-    fn extension_precedes_end_and_claims_heats_only_for_the_copper_ammines() {
+    fn extension_precedes_end_and_claims_no_heat_for_the_usbm_complexes() {
         for ending in ["END\n", "END", "  END\r\n"] {
             let source = format!("SOLUTION_SPECIES\nH+ = H+\n log_k 0\n{ending}");
             let text = String::from_utf8(append_to(source.as_bytes())).unwrap();
             assert!(text.find("Cu(NH3)4+2").unwrap() < text.rfind("END").unwrap());
             assert!(!String::from_utf8_lossy(EXTENSION).contains("delta_h"));
-            let copper = String::from_utf8_lossy(COPPER_AMMINES);
-            assert_eq!(
-                text.matches("delta_h").count(),
-                copper.matches("delta_h").count()
-            );
+            let stated: usize = [COPPER_AMMINES, BORROWED, BORIC_ACID, IRON_CARBONATE]
+                .iter()
+                .map(|block| String::from_utf8_lossy(block).matches("delta_h").count())
+                .sum();
+            assert_eq!(text.matches("delta_h").count(), stated);
         }
         assert!(temperature_covered(298.15));
         for t in [298.0, 300.0, f64::NAN, f64::INFINITY] {

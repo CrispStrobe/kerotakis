@@ -252,7 +252,7 @@ part.2 = "2. Polystyrene, 1.05 g/mL. Barely heavier — but heavier is heavier. 
 part.3 = "3. PET, 1.38 g/mL, the drinks-bottle plastic. Heavier again."
 part.4 = "The sorting worked: one floats, two sink, and nothing was weighed. That is the whole of the industrial method — a float-sink tank with the liquid set to a chosen density."
 part.5 = "What this does not model: the density belongs to the MATERIAL, not to the piece. A hollow bottle of PET floats in a real sink and this bench would still call PET heavier than water, because it has no shape to reason about — the same boundary the density meter states. Surface tension, which really does hold small light objects up, is not modelled either."
-part.6 = "Raising the water's density with salt is how a real float-sink tank separates the two sinkers. For table salt the reviewed Na+ and Cl- partial molar volumes let this meter price the brine at about 1.20 g/mL; other ions without reviewed partial volumes still carry a placeholder and print a caveat rather than pretending."
+part.6 = "Raising the water's density with salt is how a real float-sink tank separates the two sinkers. For table salt the reviewed Na+ and Cl- partial molar volumes let this meter price the brine at about 1.17 g/mL; other ions without reviewed partial volumes still carry a placeholder and print a caveat rather than pretending."
 
 ["follow-the-salt-through-staged-transfers"]
 title = "Follow the salt through staged transfers"

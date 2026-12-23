@@ -2657,6 +2657,7 @@ numerical-range = "le coefficient d’activité du composant {component} ne peut
 "copper-citrate-air-oxidation" = "Oxydation à l’air du cuivre accélérée par le citrate"
 "iron-two-air-oxidation" = "Oxydation à l’air du fer(II)"
 "iron-two-hydroxide-air-oxidation" = "oxydation à l'air de l'hydroxyde de fer(II)"
+"iron-two-carbonate-air-oxidation" = "oxydation à l'air du carbonate de fer(II)"
 "iron-two-ferrocyanide-air-oxidation" = "oxydation à l'air de l'hexacyanoferrate(II) de fer(II)"
 [family-gate]
 "rate-row-too-slow" = "à {actual} K, la vitesse documentée pour {species} donne ici un temps de demi-réaction de {seconds} s, plus long que les {window} s dans lesquelles cette famille se déroule"

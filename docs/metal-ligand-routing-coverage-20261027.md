@@ -66,7 +66,7 @@ A complex is any `SOLUTION_SPECIES` reaction whose left-hand master elements are
 | Ni | Citrate | citrate | yes | - | Ni(Citrate)-, Ni(Citrate)2-4, NiH(Citrate), NiH(Citrate)2-3, NiH2(Citrate)+ | - | routes to minteq.v4 | - |
 | Ni | Cyanide | cyanide | yes | - | Ni(Cyanide)4-2, NiH(Cyanide)4-, NiH2Cyanide4, NiH3(Cyanide)4+ | - | routes to minteq.v4 | - |
 | Ni | Edta | EDTA | yes | - | Ni(Edta)-2, NiH(Edta)-, NiOH(Edta)-3 | - | routes to minteq.v4 | - |
-| Ni | N(-3) | ammine | yes | - | Ni(NH3)2+2, NiNH3+2 | - | routes to minteq.v4 | - |
+| Ni | N(-3) | ammine | yes | - | Ni(NH3)2+2, Ni(NH3)6+2, NiNH3+2 | - | routes to minteq.v4 | - |
 | Ni | Oxalate | oxalate | yes | - | Ni(Oxalate) | - | routes to minteq.v4 | - |
 | Pb | Acetate | acetate | yes | - | Pb(Acetate)+, Pb(Acetate)2 | - | routes to minteq.v4 | - |
 | Pb | Citrate | citrate | yes | - | Pb(Citrate)-, Pb(Citrate)2-4 | - | routes to minteq.v4 | - |
