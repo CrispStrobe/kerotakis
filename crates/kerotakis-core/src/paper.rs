@@ -636,13 +636,13 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
     let char = has_char(vessel);
     let label = vessel.label.as_str();
     let litmus_dye = moles(vessel, "litmus") > 1e-9;
-    let anthocyanin_dye = moles(vessel, "anthocyanin") > 1e-9;
+    let anthocyanin_dye =
+        moles(vessel, "anthocyanin") + moles(vessel, crate::anthocyanin_sulfite::ADDUCT) > 1e-9;
     let paper_ph = vessel
         .solution
         .as_ref()
         .map(|solution| solution.ph)
         .filter(|ph| ph.is_finite());
-    let _ = &anthocyanin_dye;
     if label != "paper_towel" {
         if litmus_dye {
             if let Some(ph) = paper_ph {
@@ -683,7 +683,12 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
         }
         if anthocyanin_dye {
             if let Some(ph) = paper_ph {
-                let (key, text) = if ph < 3.0 {
+                let (key, text) = if crate::anthocyanin_sulfite::bleached_fraction(vessel) > 0.9 {
+                    (
+                        "look.anthocyanin-paper-bleached",
+                        "the anthocyanin-impregnated paper is bleached: hydrogen sulfite holds the dye in a colourless form, which strong acid sets free again",
+                    )
+                } else if ph < 3.0 {
                     (
                         "look.anthocyanin-paper-red",
                         "the anthocyanin-impregnated paper turns red in the acidic solution",

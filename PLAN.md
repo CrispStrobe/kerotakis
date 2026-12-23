@@ -3310,11 +3310,16 @@ listed for one experiment.
       gives ammonia, the caveat names the range, and no dilute answer changes.
 - [ ] **Redox by potentials, second part.** The rate of iron(III) on a metal is
       done (`metal_attack.rs`). Left: the heat of reactions with ascorbic acid,
-      whose formation enthalpy in water is not yet sourced. Done: iodine with
-      ascorbic acid reports a temperature change.
-- [ ] **Indicators and damp paper** (13). One route from the solved pH, or the pH
-      of the film on paper, to every indicator's colour. Closes:
-      `anthocyanin-paper-sulfite`.
+      whose formation enthalpy in water is not yet sourced. Seen only in search
+      extracts, not read, and not in agreement: 224 kJ/mol for the oxidation in
+      water (doi via ScienceDirect 037851739390292N), 131 +/- 18 kJ/mol (another
+      microcalorimetry), and formation enthalpies of both monoanions behind a
+      Fenton paper (S0040603119304885). Needs one of them read in full. Done:
+      iodine with ascorbic acid reports a temperature change.
+- [ ] **Indicators and damp paper** (12). One route from the solved pH, or the pH
+      of the film on paper, to every indicator's colour. Sulfite on anthocyanin
+      is done (`anthocyanin_sulfite`). Still to read: Brouillard and El Hage
+      Chahine 1980 itself, for its constant and the competing hydration.
 - [ ] **Gas pressure and suck-back** (8), with steam condensation below.
 - [ ] **Protein by composition** (8): coagulation by strong acid, alcohol and
       heavy metals from one criterion. Closes: `egg-white-nitric-acid`,

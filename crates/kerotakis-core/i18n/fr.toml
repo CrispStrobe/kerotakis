@@ -1768,6 +1768,7 @@ sugar-soda-carbon-snake = "le mélange sucre-bicarbonate de soude en combustion 
 "litmus-paper-blue" = "le papier de tournesol rouge humide devient bleu dans la solution alcaline"
 "litmus-paper-neutral" = "le papier de tournesol humide reste violet-bleu dans la solution neutre"
 "litmus-paper-dry" = "le papier test imbibé de tournesol séché est prêt à être trempé ou humidifié"
+"anthocyanin-paper-bleached" = "le papier imprégné d'anthocyanine est décoloré : l'hydrogénosulfite retient le colorant sous une forme incolore, dont un acide fort le libère"
 "anthocyanin-paper-dry" = "le papier test imbibé d'anthocyanine séché est prêt à être trempé ou humidifié"
 "anthocyanin-paper-pale-violet" = "le papier imprégné d'anthocyanine perd son vert et montre un faible miroitement violet pâle typique d'un acide faible"
 "paper-cell-ferric-brown" = "la tache humide sur l'essuie-tout devient brune avec l'hydroxyde de fer(III)"

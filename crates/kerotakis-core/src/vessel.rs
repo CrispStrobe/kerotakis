@@ -231,14 +231,15 @@ pub const VESSEL_KINDS: &[(&str, f64)] = &[
     // corpus A kit devices: paper substrates (spots, strips, radial flow,
     // paper-towel cells), gas-collection glassware and air-pressure pieces.
     // Their observable behaviour is owned by the named device modules; the
-    // optical path is the thin wet-paper layer rather than a beaker.
-    ("paper_sheet", 1.0),
-    ("folded_paper", 1.0),
-    ("perforated_paper", 1.0),
-    ("filter_paper", 1.0),
-    ("filter_paper_strip", 1.0),
-    ("writing_paper_strip", 1.0),
-    ("paper_towel", 1.0),
+    // optical path is the thin wet-paper layer rather than a beaker: filter
+    // paper is 0.18 mm thick, and light scattered in it crosses it a few times.
+    ("paper_sheet", 0.1),
+    ("folded_paper", 0.1),
+    ("perforated_paper", 0.1),
+    ("filter_paper", 0.1),
+    ("filter_paper_strip", 0.1),
+    ("writing_paper_strip", 0.1),
+    ("paper_towel", 0.1),
     ("collection_tube", 1.2),
     ("gas_jar", 3.0),
     ("inverted_tube", 1.2),

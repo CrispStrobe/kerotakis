@@ -2145,7 +2145,7 @@ text = ["blue"]
 
 [[case]]
 id = "cobalt-ink-dried"
-status = "known-gap"
+status = "holds"
 why = "Pink cobalt chloride writing turns blue when dried and heated."
 script = """
 new paper_sheet
@@ -3560,7 +3560,7 @@ max = 2e-05
 
 [[case]]
 id = "anthocyanin-paper-sulfite"
-status = "known-gap"
+status = "holds"
 why = "Sulfur dioxide bleaches anthocyanin on moist paper as it does in solution."
 script = """
 new paper_sheet
@@ -3648,3 +3648,43 @@ absent = ["only as fast as"]
 [[case.amount]]
 species = "Mg"
 max = 1e-09
+
+[[case]]
+id = "cabbage-ink-bleached"
+status = "holds"
+why = "A little metabisulfite makes an invisible ink of cabbage dye on filter paper (doi:10.1021/acs.jchemed.2c01032)."
+script = """
+new filter_paper
+add v2 water 1mL
+add v2 anthocyanin 0.0000002mol
+add v2 Na2S2O5 0.00002mol
+look v2
+"""
+text = ["colourless"]
+
+[[case]]
+id = "cabbage-ink-shown-by-acid"
+status = "holds"
+why = "Strong acid turns the hydrogen sulfite into sulfur dioxide, so the ink shows red (same paper)."
+script = """
+new filter_paper
+add v2 water 1mL
+add v2 anthocyanin 0.000002mol
+add v2 Na2S2O5 0.000003mol
+add v2 HCl 0.005mol
+look v2
+"""
+text = ["The liquid is red"]
+
+[[case]]
+id = "sulfite-in-alkaline-cabbage-juice"
+status = "holds"
+why = "Alkaline cabbage juice has no red form for sulfite to add to: the green stays."
+script = """
+add v1 water 100mL
+add v1 anthocyanin 0.00001mol
+add v1 Na2SO3 0.002mol
+look v1
+"""
+text = ["green"]
+absent = ["colourless and clear", "adduct"]
