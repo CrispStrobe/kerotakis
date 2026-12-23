@@ -198,7 +198,7 @@ mod tests {
     #[test]
     fn the_protons_tell_which_form_went_in() {
         for tag in ["wateq4f", "minteq.v4"] {
-            assert_eq!(held(tag, "C", "NaCO3-"), Some(("CO3-2", 1.0)), "{tag}");
+            assert_eq!(held(tag, "C", "CaCO3"), Some(("CO3-2", 1.0)), "{tag}");
             assert_eq!(held(tag, "C", "NaHCO3"), Some(("HCO3-", 1.0)), "{tag}");
             assert_eq!(held(tag, "C", "CaHCO3+"), Some(("HCO3-", 1.0)), "{tag}");
             assert_eq!(held(tag, "P", "NaHPO4-"), Some(("HPO4-2", 1.0)), "{tag}");

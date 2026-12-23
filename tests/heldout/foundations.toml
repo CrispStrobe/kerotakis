@@ -1054,7 +1054,7 @@ max = 0.0105
 
 [[case]]
 id = "bicarbonate-half-way-to-carbonate"
-status = "known-gap"
+status = "holds"
 why = "Equal carbonate and hydrogen carbonate read close to pH 10, so 10 mmol baking soda needs about 5 mmol alkali to get there."
 script = """
 add v1 water 100mL
@@ -1135,7 +1135,7 @@ text = ["pH meter: -"]
 
 [[case]]
 id = "ten-molal-lye-reads-above-fourteen"
-status = "known-gap"
+status = "holds"
 why = "Cold 10 mol/kg lye is far above pH 14; more alkali never lowers the reading."
 script = """
 add v1 water 100mL

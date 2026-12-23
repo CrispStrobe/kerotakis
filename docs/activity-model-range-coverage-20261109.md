@@ -8,7 +8,9 @@ parameters are fitted per binary electrolyte to a stated molality. The shipped
 file states no ranges itself, so each comes from the primary fit. Past a stated
 range the solver withdraws pH, activities and saturation indices with
 `not-modeled.activity-model-outside-range` (EN/DE/FR); the inventory is kept and
-the pH meter reports the refusal. Composition rule (stoichiometric molality per
+the pH meter reports the refusal. NaOH and KOH alone in water are the exception:
+their pH is followed to 16 mol/kg by measured boiling points and heats of dilution,
+and the bench says so. Composition rule (stoichiometric molality per
 cation-anion pair, strong H+/OH- excess net of weak-acid capacity) is documented in
 `crates/kerotakis-phreeqc/src/activity_range.rs`.
 

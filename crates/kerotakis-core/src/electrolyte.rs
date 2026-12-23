@@ -630,6 +630,51 @@ impl Solutes {
     }
 }
 
+/// Alkali of more equivalents per kg than this is not followed: the heats
+/// end at 18.5.
+const ALKALI_TO: f64 = 16.0;
+
+/// Between these, °C, a heat measured near 25 °C carries a boiling point
+/// back to the temperature of the bench.
+const ALKALI_C: std::ops::RangeInclusive<f64> = 0.0..=50.0;
+
+/// How much higher the pH of a caustic alkali of `to` equivalents per kg of
+/// water is than that of the same one of `from`, at `t_k`.
+///
+/// Its boiling points say how active the water is, the heat of dilution takes
+/// that from the boiling point to `t_k`, and by the Gibbs-Duhem relation
+/// `ln γ = φ − 1 + ∫(φ − 1) d ln m` the water gives away the alkali. The pH
+/// rises with the activity of the hydroxide and with the loss of the water's.
+///
+/// `None` where the alkali has not both rows, or beyond them.
+pub fn alkali_ph_rise(cation: &str, from: f64, to: f64, t_k: f64) -> Option<f64> {
+    let boiling = find(&tables().lowering, cation, "OH-")?;
+    let heat = find(&tables().heat, cation, "OH-")?;
+    let measured = from >= boiling.points[0].0 && from <= to && to <= ALKALI_TO;
+    if !measured || !ALKALI_C.contains(&(t_k - 273.15)) {
+        return None;
+    }
+    // −ln a(water) at `t_k`.
+    let lowering = |e: f64| {
+        let hot = lowering_at(&boiling.points, e).0;
+        let boils = 1.0 / (1.0 / WATER_BOILING_K - hot * GAS_CONSTANT / WATER_H_VAP);
+        let step = 0.15 * e;
+        let slope = (pair_enthalpy(heat, e + step) - pair_enthalpy(heat, e - step)) / (2.0 * step);
+        // The water's share of the heat, J per mole of it.
+        let water = -e * e * slope * WATER_MOLAR_MASS_KG_PER_MOL;
+        hot - water / GAS_CONSTANT * (1.0 / t_k - 1.0 / boils)
+    };
+    let osmotic = |e: f64| lowering(e) / (2.0 * e * WATER_MOLAR_MASS_KG_PER_MOL);
+    const STEPS: usize = 400;
+    let width = (to / from).ln() / STEPS as f64;
+    let along: f64 = (0..STEPS)
+        .map(|i| (osmotic(from * ((i as f64 + 0.5) * width).exp()) - 1.0) * width)
+        .sum();
+    let coefficient = osmotic(to) - osmotic(from) + along;
+    let hydroxide = coefficient + (to / from).ln();
+    Some((hydroxide + lowering(to) - lowering(from)) / std::f64::consts::LN_10)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -740,6 +785,23 @@ mod tests {
         // A little salt makes water cheaper to warm.
         let brine = solution(&[("Na+", 0.5), ("Cl-", 0.5)], 55.508);
         assert!(brine.heat_capacity_j_per_k() < 0.0);
+    }
+
+    #[test]
+    fn stronger_lye_is_always_more_alkaline() {
+        for cation in ["Na+", "K+"] {
+            let mut last = 0.0;
+            for e in [7.0, 8.0, 10.0, 12.0, 14.0, 16.0] {
+                let rise = alkali_ph_rise(cation, 6.0, e, 298.15).expect("measured");
+                assert!(rise > last, "{cation} {e}: {rise} after {last}");
+                last = rise;
+            }
+            assert!((1.5..2.5).contains(&last), "{cation}: {last}");
+        }
+        // No boiling points of lithium hydroxide, and none this strong.
+        assert_eq!(alkali_ph_rise("Li+", 4.0, 5.0, 298.15), None);
+        assert_eq!(alkali_ph_rise("Na+", 6.0, 20.0, 298.15), None);
+        assert_eq!(alkali_ph_rise("Na+", 6.0, 8.0, 380.0), None);
     }
 
     #[test]

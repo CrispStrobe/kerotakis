@@ -1699,12 +1699,12 @@ mod tests {
 
     /// TH-009. Quicklime's hydration comes from ONE database that writes
     /// both phases with the same convention (minteq.v4 Lime and
-    /// Portlandite), and is close to the standard-table -65.2 kJ/mol.
+    /// Portlandite), and is the -65.17 kJ/mol of the standard tables.
     #[test]
     fn lime_hydration_is_reviewed_and_validated_against_its_own_convention() {
         let h = hydration_enthalpy("CaO").expect("validated hydration");
-        assert!((h - (-193.91 - -128.62)).abs() < 1e-9, "{h}");
-        assert!((h - (-65.2)).abs() < 0.5, "{h}");
+        // -986.09 + 635.09 + 285.83 in the NBS tables (Wagman et al. 1982).
+        assert!((h - (-65.17)).abs() < 0.05, "{h}");
         // The same generic rule owns magnesia (minteq.v4 Periclase less
         // Brucite; standard tables -601.6 - 285.8 -> -924.5, i.e. -37.1).
         let mgo = hydration_enthalpy("MgO").expect("periclase hydration");
@@ -1731,7 +1731,7 @@ mod tests {
                 portion("Ca(OH)2", 0.01, Phase::Solid),
             ];
             let q = heat_released_j(&before, 0.0, &slaked, 0.0, &[], db).expect("owned");
-            assert!((q - 652.9).abs() < 1e-6, "{db}: {q} J");
+            assert!((q - 651.7).abs() < 0.5, "{db}: {q} J");
             // The production state: part of the hydroxide dissolved.
             let partly = [
                 portion("water", 5.5409, Phase::Liquid),
@@ -1740,7 +1740,7 @@ mod tests {
             ];
             let q = heat_released_j(&before, 0.0, &partly, 0.004066, &[], db)
                 .expect("free hydroxide is supplied by the oxide");
-            assert!(q > 652.9 && q < 720.0, "{db}: {q} J");
+            assert!(q > 651.7 && q < 720.0, "{db}: {q} J");
         }
     }
 

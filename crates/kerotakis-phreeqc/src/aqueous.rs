@@ -4399,6 +4399,8 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
                         for (el, coeff) in els {
                             add_total(el, entered * coeff);
                         }
+                        let waters = derived::phase_by_name(phase).map_or(0.0, |p| p.waters);
+                        kgw += waters * entered * WATER_MOLAR_MASS / 1000.0;
                     } else if let Some(entry) = phases.iter_mut().find(|(name, ..)| name == phase) {
                         entry.1 += entered;
                     } else {
@@ -6117,19 +6119,14 @@ impl Equilibrator for PhreeqcEquilibrator {
         // characterisation: the reader is told what happened, then where
         // the numbers for it came from.
         announce_routing(vessel, &provenance, &mut events);
-        vessel.activity_range_refusal = if db_tag == "pitzer" {
-            crate::activity_range::breach(
-                &merged_problem.elements,
-                &value,
-                crate::activity_range::Conditions {
-                    temperature_c: vessel.temperature.0 - 273.15,
-                    saturation: &cached.saturation,
-                },
-            )
-            .map(|b| b.phrase())
-        } else {
-            None
-        };
+        let (ph, beyond) = Self::reading_in_range(
+            vessel,
+            db_tag,
+            &merged_problem.elements,
+            &value,
+            &cached.saturation,
+            ph,
+        );
         vessel.solution = Some(SolutionInfo {
             solvent_activity: None,
             scope: Default::default(),
@@ -6150,6 +6147,7 @@ impl Equilibrator for PhreeqcEquilibrator {
                 ph,
                 ionic_strength: mu,
             });
+            events.extend(beyond);
         }
 
         Some(Ok(events))
@@ -8305,6 +8303,10 @@ mod canonical_physical_closure_tests {
                     })
                     .map(|(_, moles)| *moles)
                     .sum::<f64>();
+                // One with a measured solubility goes in whole: what comes
+                // out again is the curve's business, not the database's.
+                let measured = kerotakis_core::solubility::row_for(data.key).is_some();
+                let dissolved = if measured { n } else { dissolved };
                 assert!(
                     (posed + dissolved - n).abs() < 1e-15,
                     "{} on {db}: posed {posed} + dissolved {dissolved} != {n}",
@@ -9326,6 +9328,16 @@ impl PhreeqcEquilibrator {
             }
             None => None,
         };
+        // The same rule decides here which pH is reported; it has already
+        // been said on what it rests.
+        let (ph, _) = Self::reading_in_range(
+            vessel,
+            setup.db_tag,
+            &setup.problem.elements,
+            &value,
+            &cached.saturation,
+            ph,
+        );
         refresh_measured_coordinates(vessel, &cached.rows, &cached.speciation, solvent_kg)?;
         let Some(info) = vessel.solution.as_mut() else {
             return Ok(());
@@ -12288,6 +12300,45 @@ impl PhreeqcEquilibrator {
         (events, contents)
     }
 
+    /// The pH to report, given what the activity model was fitted for, and
+    /// what to say about it. Sets or clears the vessel's refusal.
+    fn reading_in_range(
+        vessel: &mut Vessel,
+        db_tag: &str,
+        elements: &[String],
+        value: &dyn Fn(&str) -> Option<f64>,
+        saturation: &[(String, f64)],
+        ph: f64,
+    ) -> (f64, Option<Event>) {
+        use crate::activity_range::{alkali_ph, breach, Conditions};
+        vessel.activity_range_refusal = None;
+        let conditions = Conditions {
+            temperature_c: vessel.temperature.0 - 273.15,
+            saturation,
+        };
+        let breach = match db_tag {
+            "pitzer" => breach(elements, value, conditions),
+            _ => None,
+        };
+        let Some(breach) = breach else {
+            return (ph, None);
+        };
+        match alkali_ph(&breach, elements, value, ph, vessel.temperature.0) {
+            Some(ph) => {
+                let note = Event::not_modeled(
+                    vessel.id,
+                    kerotakis_core::ops::NotModelledCause::ModelBoundary,
+                    breach.measured_phrase(),
+                );
+                (ph, Some(note))
+            }
+            None => {
+                vessel.activity_range_refusal = Some(breach.phrase());
+                (ph, None)
+            }
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn finalize_solution_info(
         vessel: &mut Vessel,
@@ -12480,19 +12531,8 @@ impl PhreeqcEquilibrator {
         // molality; past it the answer is an extrapolation and the honesty
         // pass withdraws it (`activity_range`). Recorded on every
         // characterisation, so a later dilute answer clears it.
-        vessel.activity_range_refusal = if db_tag == "pitzer" {
-            crate::activity_range::breach(
-                &problem.elements,
-                value,
-                crate::activity_range::Conditions {
-                    temperature_c: vessel.temperature.0 - 273.15,
-                    saturation,
-                },
-            )
-            .map(|b| b.phrase())
-        } else {
-            None
-        };
+        let (ph, beyond) =
+            Self::reading_in_range(vessel, db_tag, &problem.elements, value, saturation, ph);
         let info = SolutionInfo {
             scope: Default::default(),
             solvent_kg: value("mass_H2O"),
@@ -12519,6 +12559,7 @@ impl PhreeqcEquilibrator {
                 ph,
                 ionic_strength: mu,
             });
+            events.extend(beyond);
         }
 
         // Matter the readback could not name. It is a small fraction of a

@@ -607,7 +607,8 @@ Calcium_sulfite
                         &bytes,
                     )),
                 ));
-            lime_by_its_own_ions(super::hydroxo_enthalpy::append_to(&extended))
+            let extended = super::hydroxo_enthalpy::append_to(&extended);
+            carbonate_with_sodium_and_potassium(&lime_by_its_own_ions(extended))
         })
     }
 
@@ -623,9 +624,10 @@ Calcium_sulfite
         use std::sync::OnceLock;
         static EXTENDED: OnceLock<Vec<u8>> = OnceLock::new();
         EXTENDED.get_or_init(|| {
-            lime_by_its_own_ions(super::hydroxo_enthalpy::append_to(
-                &super::aqueous_gases::append_to(&super::complexation::append_to(WATEQ4F)),
-            ))
+            let extended = super::hydroxo_enthalpy::append_to(&super::aqueous_gases::append_to(
+                &super::complexation::append_to(WATEQ4F),
+            ));
+            carbonate_with_sodium_and_potassium(&lime_by_its_own_ions(extended))
         })
     }
 
@@ -693,6 +695,50 @@ Calcium_sulfite
             }
         }
         assert!(placed, "Portlandite is missing from the database");
+        out
+    }
+
+    /// How sodium and potassium hold on to carbonate, as the USGS has it in
+    /// the current `phreeqc.dat`. `wateq4f.dat` and `minteq.v4.dat` carry an
+    /// older pair of sodium with carbonate, log K 1.27, which puts the buffer
+    /// of 0.025 mol/kg each of sodium hydrogen carbonate and carbonate at pH
+    /// 9.87 where the National Bureau of Standards certified 10.012; the
+    /// revision has no such pair and gives 10.02. The constants are the
+    /// file's own at 25 °C: `-analytic -3.589 7.94e-3 273` for sodium, with
+    /// the heat that follows from its slope, and the stated ones for
+    /// potassium.
+    const CARBONATE_PAIRS: &str = "\
+Na+ + HCO3- = NaHCO3
+\tlog_k -0.306
+\tdelta_h 8.29 kJ
+\t-gamma 0 0.151
+K+ + HCO3- = KHCO3
+\tlog_k -0.35
+\tdelta_h 12 kJ
+\t-gamma 0 0.1
+";
+
+    /// Put [`CARBONATE_PAIRS`] in place of the database's own.
+    fn carbonate_with_sodium_and_potassium(database: &[u8]) -> Vec<u8> {
+        let mut out = Vec::with_capacity(database.len() + CARBONATE_PAIRS.len());
+        let (mut dropping, mut dropped) = (false, 0);
+        for line in database.split_inclusive(|b| *b == b'\n') {
+            let text = String::from_utf8_lossy(line);
+            let text = text.split('#').next().unwrap_or("").trim();
+            if let Some((_, made)) = text.split_once('=') {
+                dropping = matches!(made.trim(), "NaCO3-" | "NaHCO3");
+                if dropping {
+                    if dropped == 0 {
+                        out.extend_from_slice(CARBONATE_PAIRS.as_bytes());
+                    }
+                    dropped += 1;
+                }
+            }
+            if !dropping {
+                out.extend_from_slice(line);
+            }
+        }
+        assert_eq!(dropped, 2, "the pairs of sodium with carbonate are missing");
         out
     }
 

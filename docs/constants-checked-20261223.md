@@ -21,6 +21,12 @@ This continues [the check of 2026-12-22](constants-checked-20261222.md) for the 
 
 Two very weak potassium hydroxide solutions were left out: there the last printed digit is worth more than the whole effect. The heat capacities are used at every temperature as measured near 20 °C. An ion pair without a row still adds nothing.
 
+### Carbonate beside sodium, and lye past its fit
+
+`wateq4f.dat` and `minteq.v4.dat` pair sodium with carbonate (log K 1.27). That puts the buffer of 0.025 mol/kg each of sodium hydrogen carbonate and carbonate at pH 9.87. The National Bureau of Standards certified 10.012 (Staples and Bates 1969). The current `phreeqc.dat` of the USGS, shipped beside them, has no such pair and gives 10.02, so both take its two pairs with hydrogen carbonate.
+
+The parameters for caustic soda and caustic potash are fitted to 6 and 5.5 mol/kg. Beyond that the pH follows the boiling points and heats of dilution above through the Gibbs-Duhem relation, up to 16 mol/kg and between 0 and 50 °C. The note at the bench calls it good to about 0.2. That figure is a judgement from how the two alkalis compare with commonly quoted activity coefficients, not a fitted error. Mixtures, and alkalis without both kinds of measurement, are still refused.
+
 ## Liquids and their mixtures (`data/solutions/liquid-mixtures-v1.toml`)
 
 | rows | source | how it was compared |

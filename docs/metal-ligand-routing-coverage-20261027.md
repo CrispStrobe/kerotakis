@@ -6,7 +6,7 @@ A complex is any `SOLUTION_SPECIES` reaction whose left-hand master elements are
 
 ## Summary
 
-- enumerated (metal, ligand) families: 480
+- enumerated (metal, ligand) families: 481
 - route-deciding families: 60
 - route-deciding, defined on wateq4f: 4
 - route-deciding, defined only on minteq.v4: 56
@@ -318,6 +318,7 @@ Counts of complex species per database.
 | Hg | S(6) | background (S(6)) | 0 | 1 | 0 |
 | Hg | Tartarate | background (Tartarate) | 0 | 1 | 0 |
 | K | Acetate | acetate | 0 | 1 | 0 |
+| K | C | background (C) | 1 | 1 | 0 |
 | K | Citrate | citrate | 0 | 1 | 0 |
 | K | Edta | EDTA | 0 | 1 | 0 |
 | K | P | background (P) | 1 | 1 | 0 |
@@ -365,7 +366,7 @@ Counts of complex species per database.
 | Mo | Nta | background (Nta) | 0 | 3 | 0 |
 | Na | Acetate | acetate | 0 | 1 | 0 |
 | Na | B | background (B) | 0 | 1 | 0 |
-| Na | C | background (C) | 2 | 2 | 0 |
+| Na | C | background (C) | 1 | 1 | 0 |
 | Na | Citrate | citrate | 0 | 3 | 0 |
 | Na | Edta | EDTA | 0 | 1 | 0 |
 | Na | F | background (F) | 1 | 1 | 0 |

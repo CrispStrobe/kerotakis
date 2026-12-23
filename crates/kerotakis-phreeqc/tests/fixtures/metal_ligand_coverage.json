@@ -4396,6 +4396,23 @@
   },
   {
     "metal": "K",
+    "ligand": "C",
+    "family": "background (C)",
+    "registry_supplies_metal": true,
+    "route_deciding": false,
+    "complexes": {
+      "minteq.v4": [
+        "KHCO3"
+      ],
+      "wateq4f": [
+        "KHCO3"
+      ]
+    },
+    "decision": "reported; s-block or background pair, not route-deciding",
+    "source": null
+  },
+  {
+    "metal": "K",
     "ligand": "Citrate",
     "family": "citrate",
     "registry_supplies_metal": true,
@@ -5188,11 +5205,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
-        "NaCO3-",
         "NaHCO3"
       ],
       "wateq4f": [
-        "NaCO3-",
         "NaHCO3"
       ]
     },
