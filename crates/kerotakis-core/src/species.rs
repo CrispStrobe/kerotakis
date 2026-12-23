@@ -37,6 +37,7 @@ pub(crate) const CURATED_INPUT_ALIASES: &[(&str, &str)] = &[
     // Generic-Cp lane (2026-11-25): the shelf spellings of the new salts.
     ("Ca(OAc)2", "Ca(CH3COO)2"),
     ("azolitmin", "litmus"),
+    ("acetone", "propanone"),
 ];
 
 /// The reviewed aliases: the hand list above, plus every formula a shipped
@@ -318,7 +319,6 @@ fn build_input_alias_table() -> InputAliasTable {
         .iter()
         .chain(crate::enzyme::ADDITIONAL_ENZYME_SPECIES.iter())
         .chain(crate::reducing_sugar::PRODUCT_SPECIES.iter())
-        .chain(crate::haloform::PRODUCT_SPECIES.iter())
         .chain(crate::dry_reactions::PRODUCT_SPECIES.iter())
         .chain(crate::iron_ferrocyanide::SPECIES.iter())
         .map(|data| data.key.to_lowercase())
@@ -1124,7 +1124,6 @@ pub fn all_species() -> Vec<&'static SpeciesData> {
         .chain(crate::precision::bulk_registry().iter())
         .chain(crate::enzyme::ADDITIONAL_ENZYME_SPECIES.iter())
         .chain(crate::reducing_sugar::PRODUCT_SPECIES.iter())
-        .chain(crate::haloform::PRODUCT_SPECIES.iter())
         .chain(crate::dry_reactions::PRODUCT_SPECIES.iter())
         .chain(crate::iron_ferrocyanide::SPECIES.iter())
         .chain(crate::thermal_chemistry::EXTRA_SPECIES.iter())
@@ -1265,9 +1264,6 @@ fn lookup_resolved_key(key: &str) -> Option<&'static SpeciesData> {
         return Some(s);
     }
     if let Some(s) = crate::dry_reactions::species_data(key) {
-        return Some(s);
-    }
-    if let Some(s) = crate::haloform::species_data(key) {
         return Some(s);
     }
     if let Some(s) = crate::thermal_chemistry::species_data(key) {

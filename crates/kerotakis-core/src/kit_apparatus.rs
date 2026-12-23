@@ -4,7 +4,7 @@
 //! stoichiometric stopper warning. These are geometry/state statements over
 //! the ordinary vessel inventory; the chemistry stays in the solvers.
 
-use crate::phrase::Phrase;
+use crate::phrase::{Phrase, Slot};
 use crate::species::Phase;
 use crate::vessel::{Headspace, MouthClosure, Vessel};
 
@@ -78,6 +78,30 @@ fn total_gas_moles(vessel: &Vessel) -> f64 {
         .map(|p| p.moles.0)
         .sum::<f64>()
         + vessel.dense_gas.iter().map(|l| l.moles.0).sum::<f64>()
+}
+
+/// Mean molar mass of dry air, g/mol.
+const AIR_MOLAR_MASS: f64 = 28.96;
+
+/// Whether the gas a vessel holds, taken as one mixture at the room's
+/// temperature, sinks in air.
+pub fn gas_heavier_than_air(vessel: &Vessel) -> bool {
+    let local = vessel
+        .local_regions
+        .iter()
+        .flat_map(|region| &region.products)
+        .filter(|p| p.phase == Phase::Gas)
+        .map(|p| (&p.species, p.moles.0));
+    let (moles, grams) = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Gas)
+        .map(|p| (&p.species, p.moles.0))
+        .chain(vessel.dense_gas.iter().map(|l| (&l.species, l.moles.0)))
+        .chain(local)
+        .filter_map(|(species, n)| crate::species::lookup(species).map(|d| (n, n * d.molar_mass)))
+        .fold((0.0, 0.0), |sum, row| (sum.0 + row.0, sum.1 + row.1));
+    moles > 0.0 && grams / moles > AIR_MOLAR_MASS
 }
 
 pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
@@ -236,6 +260,24 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
             "look.dense-co2-layer",
             "a dense layer of carbon dioxide lies in the lower part of the vessel like an invisible liquid and extinguishes a burning splint or match lowered into it",
         ));
+    }
+
+    // Any other poured gas that sank here, by its own name.
+    if let Some(layer) = vessel
+        .dense_gas
+        .iter()
+        .filter(|layer| {
+            layer.species.0 != "CO2" && layer.moles.0 > 1e-7 && layer.moles.0 > dense_co2
+        })
+        .max_by(|a, b| a.moles.0.total_cmp(&b.moles.0))
+    {
+        if let Some(data) = crate::species::lookup(&layer.species) {
+            out.push(Phrase::new(
+                "look.dense-gas-layer",
+                "a layer of {gas}, heavier than air, lies in the lower part of the vessel",
+                vec![("gas".to_string(), Slot::term("species", data.name))],
+            ));
+        }
     }
 
     if vessel.closure == MouthClosure::Stopper && vessel.pressure.0 > 125_000.0 && has_water(vessel)

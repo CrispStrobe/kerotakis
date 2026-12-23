@@ -418,6 +418,94 @@ path = "data/thermo/usbm-ic9429-complexes.dat"
 sha256 = "e54c011acc81b1be969073f55eeab1956ef9a9574958fce4a101fb6cd7d2a97c"
 
 [[source]]
+id = "nbs-copper-ammines"
+name = "NBS tables: formation constants and heats of the copper(II) ammines"
+kind = "data"
+lane = "runtime-data"
+decision = "approved"
+licence = "LicenseRef-NBS-Public-Domain"
+origin = "https://doi.org/10.18434/M32124"
+terms = "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications"
+copyright = "National Bureau of Standards; work of the United States Government"
+retrieved = "2026-12-23"
+attribution = "D. D. Wagman et al., The NBS Tables of Chemical Thermodynamic Properties, corrected data file, doi:10.18434/M32124."
+paths = ["data/thermo/nbs-copper-ammines.dat"]
+allowed_outputs = ["embedded-runtime-database", "web-runtime-database"]
+targets = ["native", "web", "ios", "android"]
+reviewer = "Kerotakis chemistry audit; the formation values and the subtraction are stated in the file"
+notes = "Eleven formation values at 298.15 K give five log_k and four delta_h; the fifth complex has no enthalpy in the tables. Data file SHA-256 cb8a8b8b94a287e6e8c82eed8bad2cf9b611d574d1cfd95c8528d318dfef4b44."
+
+[[source.checksum]]
+path = "data/thermo/nbs-copper-ammines.dat"
+sha256 = "6dba795139e6ac1d92e0f27f4eb0df671da1debd89aa94628ce44f28215c8c77"
+
+[[source]]
+id = "nbs-nickel-ammines"
+name = "NBS tables: formation constants and heats of two nickel(II) ammines"
+kind = "data"
+lane = "runtime-data"
+decision = "approved"
+licence = "LicenseRef-NBS-Public-Domain"
+origin = "https://doi.org/10.18434/M32124"
+terms = "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications"
+copyright = "National Bureau of Standards; work of the United States Government"
+retrieved = "2026-12-23"
+attribution = "D. D. Wagman et al., The NBS Tables of Chemical Thermodynamic Properties, corrected data file, doi:10.18434/M32124."
+paths = ["data/thermo/nbs-nickel-ammines.dat"]
+allowed_outputs = ["embedded-runtime-database", "web-runtime-database"]
+targets = ["native", "web", "ios", "android"]
+reviewer = "Kerotakis chemistry audit; the formation values and the subtraction are stated in the file"
+notes = "Eight formation values at 298.15 K give two log_k and two delta_h; the tables have no Gibbs energy for the complexes in between. Data file SHA-256 cb8a8b8b94a287e6e8c82eed8bad2cf9b611d574d1cfd95c8528d318dfef4b44."
+
+[[source.checksum]]
+path = "data/thermo/nbs-nickel-ammines.dat"
+sha256 = "b941423d29ee08f68efb3cdf62acbb8176b85f42158d7e5dc168821fd62f9ae5"
+
+[[source]]
+id = "oxalate-minteq"
+name = "NBS data: second acid step of oxalic acid, metal oxalate complexes and sparingly soluble oxalates"
+kind = "data"
+lane = "runtime-data"
+decision = "approved"
+licence = "LicenseRef-NBS-Public-Domain"
+origin = "https://doi.org/10.18434/M32124"
+terms = "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications"
+copyright = "National Bureau of Standards; work of the United States Government"
+retrieved = "2026-12-23"
+attribution = "D. D. Wagman et al., The NBS Tables of Chemical Thermodynamic Properties, corrected data file, doi:10.18434/M32124; G. D. Pinching and R. G. Bates (1948), J. Res. Natl. Bur. Stand. 40, 405."
+paths = ["data/thermo/oxalate-minteq.dat"]
+allowed_outputs = ["embedded-runtime-database", "web-runtime-database"]
+targets = ["native", "web", "ios", "android"]
+reviewer = "Kerotakis chemistry audit; each source is named in the file"
+notes = "Formation Gibbs energies at 298.15 K give the complexes and seven of the nine solids; differences only. The iron, aluminium and first-acid-step constants are cited journal values in complexation.rs. Data file SHA-256 cb8a8b8b94a287e6e8c82eed8bad2cf9b611d574d1cfd95c8528d318dfef4b44."
+
+[[source.checksum]]
+path = "data/thermo/oxalate-minteq.dat"
+sha256 = "00314bd494754b7d538d21e3ce78a1dfbfb70776e8d09d155226920c3f925c5b"
+
+[[source]]
+id = "nbs-ethanol-water-density"
+name = "National Bureau of Standards density of ethanol-water mixtures, 10 to 40 °C"
+kind = "data"
+lane = "runtime-data"
+decision = "approved"
+licence = "LicenseRef-NBS-Public-Domain"
+origin = "https://nvlpubs.nist.gov/nistpubs/bulletin/09/nbsbulletinv9n3p327_A2b.pdf"
+terms = "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications"
+copyright = "National Bureau of Standards; work of the United States Government"
+retrieved = "2026-12-23"
+attribution = "N. S. Osborne, E. C. McKelvy and H. W. Bearce (1913), Density and thermal expansion of ethyl alcohol and of its mixtures with water, Bulletin of the Bureau of Standards 9, 327, Table XLIX."
+paths = ["data/thermo/nbs-ethanol-water-density.tsv"]
+allowed_outputs = ["embedded-runtime-database", "web-runtime-database"]
+targets = ["native", "web", "ios", "android"]
+reviewer = "Kerotakis chemistry audit; page and row selection are stated in the file"
+notes = "Every fifth row of the table. PDF SHA-256 58367a8c1c884fa8e1c0e5b197e1454168ff8705c8abb4924636fedfcfac3260."
+
+[[source.checksum]]
+path = "data/thermo/nbs-ethanol-water-density.tsv"
+sha256 = "c772ce0636c089daba7ace4a40a8436a6671c755ded76e71eba4c3fef3bc9e2f"
+
+[[source]]
 id = "sander-2023-hbr-reference"
 name = "Sander 2023 hydrogen bromide dissociative Henry constant and local slope"
 kind = "data"
@@ -485,7 +573,7 @@ sha256 = "6d760d3ed36bba2862ac925832465c96982c05048b81683c91588bf8daf52215"
 
 [[source]]
 id = "uscg-chris-vapour-pressure-reference"
-name = "USCG CHRIS saturated vapour pressure of formic acid, bromine, ethylene glycol and glycerol"
+name = "USCG CHRIS saturated vapour pressure and flammability of common liquids"
 kind = "data"
 lane = "runtime-data"
 decision = "approved"
@@ -494,13 +582,17 @@ origin = "https://cameochemicals.noaa.gov/chris/FMA.pdf"
 terms = "https://www.uscg.mil/disclaim/"
 copyright = "U.S. Coast Guard CHRIS manual physical-property fields; no third-party marking on selected fields"
 retrieved = "2026-12-22"
-attribution = "U.S. Coast Guard, CHRIS Chemical Hazards Response Information System, June 1999, FMA, BRX, EGL and GCR section 9.25. NOAA-hosted original manual PDFs. See provenance/uscg-chris-still-review.md."
-paths = ["data/thermo/uscg-chris-vapour-pressure.tsv"]
+attribution = "U.S. Coast Guard, CHRIS Chemical Hazards Response Information System, June 1999, FMA, BRX, EGL, GCR, MAL, EAL, PAL, IPA, BAN, ACT, ETA, HXA, CHX, TOL, EET and AAC, sections 4.1, 4.2 and 9.25. NOAA-hosted original manual PDFs. See provenance/uscg-chris-still-review.md."
+paths = ["data/thermo/uscg-chris-vapour-pressure.tsv", "data/thermo/uscg-chris-flammability.tsv"]
 allowed_outputs = ["embedded-runtime-data"]
 targets = ["native", "web", "ios", "android"]
 reviewer = "Kerotakis chemistry audit; narrow per-field government-manual review"
-notes = "Two printed vapour-pressure rows per substance, kept in the printed units. Not CAMEO database exports; no CAS, NFPA, DuPont, AEGL, ERPG or response fields. Original PDF hashes are in the review."
+notes = "Two printed vapour-pressure rows per substance, and for thirteen liquids the lower flammable limit and closed-cup flash point, kept in the printed units. Not CAMEO database exports; no CAS, NFPA, DuPont, AEGL, ERPG or response fields. Original PDF hashes are in the review."
 
 [[source.checksum]]
 path = "data/thermo/uscg-chris-vapour-pressure.tsv"
-sha256 = "289fecfad6886c6f86d9648f28f99b481485428c61e6e93f09f6ec13970ef08e"
+sha256 = "19487df84151a85832321de72cca6e32014d9ebb7a12197f572fcf00b5982707"
+
+[[source.checksum]]
+path = "data/thermo/uscg-chris-flammability.tsv"
+sha256 = "3dd0ef63a159bcb62d897c6bab5f15a54fa76f607cd23878465145e7f30e603b"

@@ -94,11 +94,11 @@ fn concentrated_brine_is_routed_to_pitzer_and_says_so() {
 }
 
 #[test]
-fn the_paths_disagree_and_all_three_are_reported() {
-    // The pedagogical point: three thermodynamic datasets give three
-    // different answers for saturated brine, and each states the model it
-    // applies. Showing the disagreement is more honest than picking one
-    // silently.
+fn every_dataset_is_asked_and_all_saturate_brine_at_the_measured_solubility() {
+    // Three activity models, each named with its answer. They used to leave
+    // up to a mole of salt more or less undissolved; their halite constants
+    // are now anchored to the measured solubility, 35.8 g in 100 g at 20 C,
+    // which leaves 1.87 of the 8 mol.
     let mut eq = PhreeqcEquilibrator::new().expect("engine");
     let mut bench = Bench::new();
     let v = VesselId(0);
@@ -121,13 +121,9 @@ fn the_paths_disagree_and_all_three_are_reported() {
         .collect();
     assert_eq!(solved.len(), 3, "all three can express NaCl in water");
 
-    let values: Vec<f64> = solved.iter().map(|(_, m)| *m).collect();
-    let spread = values.iter().cloned().fold(f64::MIN, f64::max)
-        - values.iter().cloned().fold(f64::MAX, f64::min);
-    assert!(
-        spread > 1.0,
-        "the datasets genuinely disagree in this regime: {solved:?}"
-    );
+    for (dataset, solid) in &solved {
+        assert!((solid - 1.87).abs() < 0.05, "{dataset}: {solid}");
+    }
 }
 
 #[test]

@@ -1,0 +1,18 @@
+# USCG CHRIS Chemical Hazards Response Information System, June 1999.
+# Reviewed fields only: section 4.2 lower flammable limit in air, 4.1 closed-cup flash point.
+# LicenseRef-US-Coast-Guard-Public-Domain; retrieved 2026-12-22.
+# The flash points are not used by the model; they are what its test compares with.
+# species_id lower_limit_percent flash_point_F source
+methanol 6.0 54 https://cameochemicals.noaa.gov/chris/MAL.pdf
+ethanol 3.3 55 https://cameochemicals.noaa.gov/chris/EAL.pdf
+propan_1_ol 2.1 77 https://cameochemicals.noaa.gov/chris/PAL.pdf
+isopropanol 2.3 53 https://cameochemicals.noaa.gov/chris/IPA.pdf
+butan_1_ol 1.4 84 https://cameochemicals.noaa.gov/chris/BAN.pdf
+propanone 2.6 1 https://cameochemicals.noaa.gov/chris/ACT.pdf
+ethyl_acetate 2.2 24 https://cameochemicals.noaa.gov/chris/ETA.pdf
+hexane 1.2 -7 https://cameochemicals.noaa.gov/chris/HXA.pdf
+cyclohexane 1.33 -4 https://cameochemicals.noaa.gov/chris/CHX.pdf
+toluene 1.27 40 https://cameochemicals.noaa.gov/chris/TOL.pdf
+diethyl_ether 1.85 -49 https://cameochemicals.noaa.gov/chris/EET.pdf
+CH3COOH 4.0 103 https://cameochemicals.noaa.gov/chris/AAC.pdf
+ethylene_glycol 3.2 232 https://cameochemicals.noaa.gov/chris/EGL.pdf

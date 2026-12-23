@@ -54,15 +54,10 @@ DECLINED = {
              "posing it broke the permanganate/oxalate endpoint colour readback",
     "Ag2SO4": "declared declined in the bulk TSV: displacement reads only dissolved Ag+, so "
               "silver held as solid Ag2SO4 would drop out of the activity-series order",
-    "PbBr2": "sparingly soluble (about 1 g/100 mL) rather than a bench precipitate; same "
-             "engine-run requirement as PbCl2",
     "Ag2O": "no sourced density on PubChem; the brown AgNO3 + NaOH precipitate needs a "
             "citable crystal density before it can ship",
-    "SrCO3": "strontianite is already owned by the aragonite-strontianite SOLID_SOLUTIONS "
-             "lane (`solid_solution.rs`); a pure phase would compete with it",
     "SrSO4": "strontium sulfate joins with the strontium solid-solution lane, not here",
     "CaMg(CO3)2": "dolomite: same kinetic objection as magnesite",
-    "FeCO3": "siderite competes with the iron(II) hydroxide verdicts; needs an engine run",
     "CaHPO4:2H2O": "brushite competes with the calcium phosphate milk lane (octacalcium "
                    "phosphate); needs the milk replay before it may be posed",
 }
@@ -104,7 +99,7 @@ def split_hydrate(f: str):
         if sep in f:
             base, hyd = f.split(sep, 1)
             if hyd.endswith("H2O"):
-                d = re.match(r"\d*", hyd).group()
+                d = re.match(r"[\d.]*", hyd).group()
                 return base, float(d) if d else 1.0
     return f, 0.0
 
@@ -112,22 +107,23 @@ def split_hydrate(f: str):
 # Conserved pseudo-elements of the shipped-complex-borrows slice
 # (crates/kerotakis-phreeqc/src/derived.rs PSEUDO_ELEMENT_ATOMS): a phase
 # written over one is matched by the real atoms it holds.
-PSEUDO_ELEMENTS = {
-    "Ferrocyanide": "Fe(CN)6",
-    "Ferricyanide": "Fe(CN)6",
-    "Oxalate": "C2O4",
-    "Sulfite": "SO3",
-}
-# Phase blocks the runtime appends to a routed database before it runs: a
-# file, or the byte-string constants of the crate that appends them.
-EXTENSIONS = {"minteq.v4": [ROOT / "data/thermo/shipped-complex-borrows-minteq.dat"]}
-PHREEQC_LIB = ROOT / "crates/kerotakis-phreeqc/src/lib.rs"
-INLINE_EXTENSIONS = {"minteq.v4": ["OXALATE_EXTENSION", "CALCIUM_SULFITE_EXTENSION"]}
+PSEUDO_ELEMENTS = {"Ferrocyanide": "Fe(CN)6", "Ferricyanide": "Fe(CN)6", "Oxalate": "C2O4",
+                   "Sulfite": "SO3"}
+# Phase blocks the runtime appends to a routed database before it runs.
+EXTENSIONS = {"minteq.v4": [ROOT / "data/thermo/shipped-complex-borrows-minteq.dat",
+                            ROOT / "data/thermo/oxalate-minteq.dat"]}
+# Blocks written inline in the engine, by constant name.
+INLINE_SOURCE = ROOT / "crates/kerotakis-phreeqc/src/complexation.rs"
+INLINE = {"wateq4f": ["BORIC_ACID", "IRON_CARBONATE", "AMMONIUM_HYDROGENCARBONATE"],
+          "minteq.v4": ["BORIC_ACID", "IRON_CARBONATE", "AMMONIUM_HYDROGENCARBONATE", "OXALATE_CITED",
+                        "SULFITE_SOLIDS"],
+          "pitzer": ["BORIC_ACID_PITZER", "SODA_HYDRATES_PITZER", "AMMONIUM_PITZER"]}
 
 
-def inline_extension(name: str) -> str:
-    source = PHREEQC_LIB.read_text(encoding="utf-8")
-    return re.search(rf'const {name}: &\[u8\] = b"(.*?)";', source, re.S).group(1)
+def inline_blocks(tag: str) -> str:
+    source = INLINE_SOURCE.read_text(encoding="utf-8")
+    return "\n".join(source.split(f"const {name}: &[u8] = b\"", 1)[1].split('";', 1)[0]
+                     for name in INLINE.get(tag, []))
 
 
 def composition(formula: str):
@@ -137,7 +133,7 @@ def composition(formula: str):
     return groups(strip_charge(base)), waters
 
 
-def phases(path: Path, extra=(), inline=()):
+def phases(path: Path, extra=(), inline=""):
     """Non-gas PHASES entries as {name: formula}, first definition wins."""
     out = {}
     section = None
@@ -145,8 +141,7 @@ def phases(path: Path, extra=(), inline=()):
     text = path.read_text(encoding="latin-1")
     for ext in extra:
         text += "\n" + ext.read_text(encoding="utf-8")
-    for name in inline:
-        text += "\n" + inline_extension(name)
+    text += "\n" + inline
     for raw in text.splitlines():
         line = raw.split("#")[0]
         if not line.strip():
@@ -197,9 +192,7 @@ def main():
 
     by_formula = {}
     for tag, file in DATABASES:
-        for name, formula in phases(
-            db_dir / file, EXTENSIONS.get(tag, ()), INLINE_EXTENSIONS.get(tag, ())
-        ).items():
+        for name, formula in phases(db_dir / file, EXTENSIONS.get(tag, ()), inline_blocks(tag)).items():
             row = by_formula.setdefault(formula, {"formula": formula, "phases": []})
             row["phases"].append({"database": tag, "phase": name})
     rows = []

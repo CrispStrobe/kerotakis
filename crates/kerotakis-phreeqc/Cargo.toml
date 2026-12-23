@@ -34,6 +34,10 @@ name = "generate-dbindex"
 # No engine feature needed — database parsing is pure Rust.
 required-features = []
 
+[[bin]]
+name = "generate-solubility-anchors"
+required-features = ["engine"]
+
 [dev-dependencies]
 criterion = { version = "0.5", features = ["html_reports"] }
 kerotakis-safety = { path = "../kerotakis-safety" }

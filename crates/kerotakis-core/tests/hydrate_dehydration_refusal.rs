@@ -27,18 +27,32 @@ fn keys(events: &[ops::Event]) -> Vec<String> {
 
 #[test]
 fn a_hydrate_without_its_anhydrous_salt_is_refused_above_its_dehydration_point() {
-    // Gypsum has a reviewed 180 °C, but anhydrous CaSO4 is not a registry
-    // species, so the phase route cannot dehydrate it.
-    assert!(phase_route::hydrate_pairs()
-        .iter()
-        .all(|pair| pair.hydrate != "gypsum"));
-    assert!(melting_range::unmodelled_dehydrations(&vessel_with("gypsum", 400.0)).is_empty());
-    assert_eq!(
-        keys(&melting_range::unmodelled_dehydrations(&vessel_with(
-            "gypsum", 500.0
-        ))),
-        vec!["not-modeled.dehydration-anhydrous-missing"]
-    );
+    // Gypsum dries by way of plaster, so nothing is refused for either.
+    for key in ["gypsum", "bassanite"] {
+        assert!(phase_route::dries_by_heat(key));
+        assert!(melting_range::unmodelled_dehydrations(&vessel_with(key, 500.0)).is_empty());
+    }
+    // Any other hydrate with a tabulated temperature either dries or says why
+    // it does not.
+    for species in kerotakis_core::species::registry() {
+        let Some(k) = species.transitions.and_then(|t| t.dehydration_k) else {
+            continue;
+        };
+        if phase_route::split_hydrate(species.formula).is_none()
+            || phase_route::dries_by_heat(species.key)
+        {
+            continue;
+        }
+        assert_eq!(
+            keys(&melting_range::unmodelled_dehydrations(&vessel_with(
+                species.key,
+                k + 1.0
+            ))),
+            vec!["not-modeled.dehydration-anhydrous-missing"],
+            "{}",
+            species.key
+        );
+    }
 }
 
 #[test]

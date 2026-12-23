@@ -7,6 +7,7 @@ pub const MINERAL_RATES: &[MineralRate] = &[
     MineralRate {
         species: "CaCO3",
         mineral: "calcite",
+        rock: false,
         acid: Some(Mechanism { log_k: -0.3, ea_kj: 14.4, order: 1.0 }),
         neutral: Some(Mechanism { log_k: -5.81, ea_kj: 23.5, order: 0.0 }),
         base: None,
@@ -18,6 +19,7 @@ pub const MINERAL_RATES: &[MineralRate] = &[
     MineralRate {
         species: "MgCO3",
         mineral: "magnesite",
+        rock: false,
         acid: Some(Mechanism { log_k: -6.38, ea_kj: 14.4, order: 1.0 }),
         neutral: Some(Mechanism { log_k: -9.34, ea_kj: 23.5, order: 0.0 }),
         base: None,
@@ -27,8 +29,21 @@ pub const MINERAL_RATES: &[MineralRate] = &[
         log_k_file: "wateq4f.dat",
     },
     MineralRate {
+        species: "CaMg(CO3)2",
+        mineral: "dolomite",
+        rock: true,
+        acid: Some(Mechanism { log_k: -3.76, ea_kj: 56.7, order: 0.5 }),
+        neutral: Some(Mechanism { log_k: -8.6, ea_kj: 95.3, order: 0.0 }),
+        base: None,
+        carbon_dioxide: Some(Mechanism { log_k: -5.37, ea_kj: 45.7, order: 0.5 }),
+        products: &[("Ca+2", 1.0), ("Mg+2", 1.0), ("CO3-2", 2.0)],
+        log_k: LogK::Analytic([31.283, -0.0898, -6438.0, 0.0, 0.0, 0.0]),
+        log_k_file: "phreeqc_rates.dat",
+    },
+    MineralRate {
         species: "gypsum",
         mineral: "gypsum",
+        rock: false,
         acid: None,
         neutral: Some(Mechanism { log_k: -2.79, ea_kj: 0.0, order: 0.0 }),
         base: None,
@@ -40,6 +55,7 @@ pub const MINERAL_RATES: &[MineralRate] = &[
     MineralRate {
         species: "Mg(OH)2",
         mineral: "brucite",
+        rock: false,
         acid: Some(Mechanism { log_k: -4.73, ea_kj: 59.0, order: 0.5 }),
         neutral: Some(Mechanism { log_k: -8.24, ea_kj: 42.0, order: 0.0 }),
         base: None,
@@ -51,6 +67,7 @@ pub const MINERAL_RATES: &[MineralRate] = &[
     MineralRate {
         species: "BaSO4",
         mineral: "barite",
+        rock: false,
         acid: Some(Mechanism { log_k: -6.9, ea_kj: 30.8, order: 0.22 }),
         neutral: Some(Mechanism { log_k: -7.9, ea_kj: 30.8, order: 0.0 }),
         base: None,
@@ -62,6 +79,7 @@ pub const MINERAL_RATES: &[MineralRate] = &[
     MineralRate {
         species: "PbSO4",
         mineral: "anglesite",
+        rock: false,
         acid: Some(Mechanism { log_k: -5.58, ea_kj: 31.3, order: 0.298 }),
         neutral: Some(Mechanism { log_k: -6.5, ea_kj: 31.3, order: 0.0 }),
         base: None,
@@ -73,6 +91,7 @@ pub const MINERAL_RATES: &[MineralRate] = &[
     MineralRate {
         species: "NaCl",
         mineral: "halite",
+        rock: false,
         acid: None,
         neutral: Some(Mechanism { log_k: -0.21, ea_kj: 7.4, order: 0.0 }),
         base: None,

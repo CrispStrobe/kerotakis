@@ -81,86 +81,17 @@ pub struct BubbleRide {
 /// the same additive-volume assumption the rest of the bench uses and
 /// gives 1.33 g/mL for that syrup — the number a hydrometer would read.
 pub fn liquid_density_g_per_ml(vessel: &Vessel) -> Option<f64> {
-    let (mass_g, volume_ml) = liquid_mass_and_volume(vessel)?;
-    (volume_ml > 0.0).then(|| mass_g / volume_ml)
+    liquid_mass_and_volume(vessel).map(|(grams, ml)| grams / ml)
 }
 
-/// Standard partial molar volume of a dissolved ion at 25 degrees C, cm3/mol,
-/// on the convention that H+ is zero.
-///
-/// Evaluated at infinite dilution from the `-Vm` parameters of the vendored
-/// USGS `phreeqc.dat` (Parkhurst and Appelo 2013), rounded to 0.5 cm3/mol.
-/// A negative value is real: the ion pulls water in more tightly than it
-/// takes up room itself. An ion without a row there is absent here, and
-/// [`ionic_volume_unaccounted`] says so.
-const ION_VOLUMES_ML_PER_MOL: &[(&str, f64)] = &[
-    ("H+", 0.0),
-    ("Li+", -1.5),
-    ("Na+", -1.5),
-    ("K+", 9.0),
-    ("NH4+", 18.0),
-    ("Mg+2", -22.0),
-    ("Ca+2", -18.0),
-    ("Sr+2", -18.0),
-    ("Ba+2", -13.5),
-    ("Fe+2", -22.0),
-    ("Cu+2", -26.5),
-    ("Zn+2", -25.5),
-    ("Al+3", -42.5),
-    ("Pb+2", -15.5),
-    ("F-", -1.5),
-    ("Cl-", 18.0),
-    ("Br-", 24.5),
-    ("OH-", -4.0),
-    // The ledger's strong-base counterpart: hydroxide.
-    (crate::species::BASE_EQUIVALENTS, -4.0),
-    ("NO3-", 29.5),
-    ("NO2-", 25.0),
-    ("SO4-2", 14.5),
-    ("HSO4-", 40.5),
-    ("CO3-2", -4.5),
-    ("HCO3-", 24.5),
-];
-
-fn ion_volume_ml_per_mol(species: &str) -> Option<f64> {
-    ION_VOLUMES_ML_PER_MOL
-        .iter()
-        .find(|(key, _)| *key == species)
-        .map(|(_, volume)| *volume)
-}
-
-/// How much more room an ion takes in a strong solution than in a dilute
-/// one, cm3/mol: the Debye-Hückel limiting law for apparent molar volumes,
-/// with Redlich and Meyer's 1.868 cm3 L^1/2 mol^-3/2 for water at 25 degrees
-/// C (Chem. Rev. 64 (1964) 221), shared out between the ions of a salt by
-/// z²/2. Without it 20 % Epsom salt solution came out 4 % too dense.
-fn crowding_ml_per_mol(charge: i32, ionic_strength: f64) -> f64 {
-    0.5 * 1.868 * f64::from(charge * charge) * ionic_strength.sqrt()
-}
-
-/// Volume of the liquid with its dissolved solutes, mL. `None` without a
-/// liquid.
-pub fn solution_volume_ml(vessel: &Vessel) -> Option<f64> {
-    liquid_mass_and_volume(vessel).map(|(_, volume)| volume)
-}
-
-fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
+/// Mass (g) and volume (mL) of the liquid with what is dissolved in it.
+pub(crate) fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
     let mut volume_ml = vessel.liquid_volume().0 * 1000.0;
     if volume_ml <= 0.0 {
         return None;
     }
-    // mol/L, over the volume of the solvent.
-    let ionic_strength = vessel
-        .contents
-        .iter()
-        .filter(|p| p.phase == crate::species::Phase::Aqueous)
-        .map(|p| {
-            let charge = f64::from(crate::conductivity::ion_charge(&p.species.0));
-            0.5 * charge * charge * p.moles.0
-        })
-        .sum::<f64>()
-        / (volume_ml / 1000.0);
     let mut mass_g = 0.0;
+    let ionic_strength = crate::ion_volume::ionic_strength(vessel);
     for portion in &vessel.contents {
         let dissolved = portion.phase == crate::species::Phase::Aqueous;
         if !dissolved && portion.phase != crate::species::Phase::Liquid {
@@ -172,14 +103,12 @@ fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
         let grams = portion.moles.0 * data.molar_mass;
         mass_g += grams;
         if dissolved {
-            // Without a measured volume, the registry's 1.0 g/mL ion
-            // placeholder adds the salt's mass and an equal volume of
-            // water, so a saturated brine reads as 1.00 g/mL and an egg
-            // can never float in it.
-            let partial_ml = ion_volume_ml_per_mol(&portion.species.0);
+            // An ion takes the volume it has in water; the registry's density
+            // for ions is a structural 1.0 g/mL.
+            let partial_ml =
+                crate::ion_volume::of(&portion.species.0).map(|row| row.at(ionic_strength));
             if let Some(vm) = partial_ml {
-                let charge = crate::conductivity::ion_charge(&portion.species.0);
-                volume_ml += portion.moles.0 * (vm + crowding_ml_per_mol(charge, ionic_strength));
+                volume_ml += portion.moles.0 * vm;
             } else if data.density > 0.0 {
                 volume_ml += grams / data.density;
             }
@@ -192,16 +121,16 @@ fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
             }
         }
     }
-    Some((mass_g, volume_ml))
+    (volume_ml > 0.0).then_some((mass_g, volume_ml))
 }
 
 /// KID-19b: whether this liquid holds dissolved ions whose VOLUME the
 /// density reading cannot account for.
 ///
-/// Ions in the registry carry a density of exactly 1.0 g/mL: a structural
-/// default, not a measurement. The common ones have a measured partial molar
-/// volume above; for the rest a dissolved salt still adds its mass and an
-/// equal volume of "water", so its solution reads too light.
+/// The registry gives every ion a density of 1.0 g/mL, a structural default,
+/// so a dissolved salt used to add its mass and an equal volume of water.
+/// [`crate::ion_volume`] has the volumes of the ions PHREEQC's databases
+/// carry; for the others the default is still in force, and this says so.
 ///
 /// This was found by K32 and not by the density meter's own tests, because
 /// sucrose — the solute those tests used — has a real measured density and
@@ -216,7 +145,7 @@ pub fn ionic_volume_unaccounted(vessel: &Vessel) -> bool {
         portion.phase == crate::species::Phase::Aqueous
             && portion.moles.0 > crate::OBSERVABLE_MOLES
             && crate::conductivity::ion_charge(&portion.species.0) != 0
-            && ion_volume_ml_per_mol(&portion.species.0).is_none()
+            && crate::ion_volume::of(&portion.species.0).is_none()
     })
 }
 

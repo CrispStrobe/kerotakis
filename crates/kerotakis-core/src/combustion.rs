@@ -1078,102 +1078,81 @@ pub const METAL_FUELS: &[MetalFuel] = &[MetalFuel {
     equation: "2 Mg + O2 -> 2 MgO",
 }];
 
-/// Metals that do not keep burning in air or in oxygen at one atmosphere:
-/// their oxide gives too little heat, or none at all. Copper and nickel are
-/// what oxygen piping is made of for this reason (ASTM MNL 36, *Safe Use of
-/// Oxygen and Oxygen Systems*). An equilibrium calculation cannot know this;
-/// it turns copper into its oxide because the oxide is more stable.
-const METALS_THAT_DO_NOT_BURN: &[&str] = &["Cu", "Ni", "Ag", "Au", "Pt"];
+/// Flame temperature a burning metal has to reach by its own heat to go on
+/// burning, K: the rule of thumb for self-propagating combustion of solids
+/// (Merzhanov's 1800 K, quoted here without the original read).
+const SELF_SUSTAINING_K: f64 = 1800.0;
 
-/// The metal a flame can at most tarnish, when nothing else in this dry
-/// vessel could react with it or burn. Gases beside it are only air.
-pub fn only_tarnishes(vessel: &Vessel) -> Option<SpeciesId> {
-    let mut metal = None;
-    for portion in vessel.contents.iter().filter(|p| p.moles.0 > 0.0) {
-        let key = portion.species.0.as_str();
-        match portion.phase {
-            Phase::Solid if METALS_THAT_DO_NOT_BURN.contains(&key) => {
-                metal.get_or_insert_with(|| portion.species.clone());
-            }
-            Phase::Gas if matches!(key, "O2" | "N2" | "CO2" | "water" | "Ar") => {}
-            _ => return None,
-        }
-    }
-    metal.filter(|_| vessel.unresolved_materials.is_empty())
-}
-
-/// Lower flammability limits in air of the liquid fuels that mix with water
-/// (Zabetakis, U.S. Bureau of Mines Bulletin 627, 1965).
-const WATER_MISCIBLE_FUEL_LIMITS: &[(&str, f64)] = &[
-    ("methanol", 0.067),
-    ("ethanol", 0.033),
-    ("propanone", 0.026),
-];
-
-/// How a water-miscible fuel's vapour stands over its solution.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum VapourOverSolution {
-    /// Rich enough to catch at the vessel's temperature.
-    Catches,
-    /// Too thin. `gap_k` is the way to the flash point, if there is one
-    /// below water's boil.
-    TooThin { gap_k: Option<f64> },
-}
-
-/// Whether the vapour over a watery fuel reaches its lower flammability
-/// limit, by modified Raoult's law: `x·γ·p° / P` against the limit, with
-/// UNIFAC activity coefficients (Liaw et al., J. Loss Prev. Process Ind. 15
-/// (2002) 429, predict flash points this way to a few kelvin). `None` when a
-/// datum is missing or there is no water, and then dilution decides nothing.
-pub fn vapour_over_solution(vessel: &Vessel, fuel: &str) -> Option<VapourOverSolution> {
-    let limit = WATER_MISCIBLE_FUEL_LIMITS
-        .iter()
-        .find(|(key, _)| *key == fuel)?
-        .1;
-    let liquid = |key: &str| -> f64 {
-        vessel
-            .contents
-            .iter()
-            .filter(|p| p.species.0 == key && matches!(p.phase, Phase::Liquid | Phase::Aqueous))
-            .map(|p| p.moles.0)
-            .sum()
-    };
-    let (n_fuel, n_water) = (liquid(fuel), liquid("water"));
-    if n_fuel <= 0.0 || n_water <= 0.0 {
+/// Adiabatic temperature of a metal burning in air to the oxide that gives
+/// the most heat per mole of metal, from the registry's oxides and their heats
+/// of formation. Heat capacities at the high-temperature limit: 3R per atom of
+/// oxide, 33 J/(mol K) for the nitrogen the oxygen brings along.
+pub fn metal_flame_k(metal: &str) -> Option<f64> {
+    const NITROGEN_PER_OXYGEN: f64 = 0.7808 / 0.2095;
+    let element = crate::stoich::parse_formula(metal).ok()?;
+    if element.counts.len() != 1 {
         return None;
     }
-    let id = SpeciesId::new(fuel);
-    let row = kerotakis_thermo::pack::row_by_inchikey(crate::species::lookup(&id)?.inchikey)?;
-    let groups = crate::bench::partition_groups(&id)?;
-    let water = crate::bench::water_groups();
-    let table = kerotakis_thermo::unifac::approved_table();
-    let x = n_fuel / (n_fuel + n_water);
-    let richness = |kelvin: f64| -> Option<f64> {
-        let gamma = kerotakis_thermo::unifac::try_activity_coefficients(
-            &table,
-            &[(groups.clone(), x), (water.clone(), 1.0 - x)],
-            kelvin,
-        )
-        .ok()?[0];
-        let pure = row.saturation_pressure_kpa(kelvin - 273.15).ok()?;
-        Some(x * gamma * pure / crate::states::ATMOSPHERE_KPA / limit)
-    };
-    let here = vessel.temperature.0;
-    if richness(here)? >= 1.0 {
-        return Some(VapourOverSolution::Catches);
+    let symbol = element.counts.keys().next()?.clone();
+    crate::species::all_species()
+        .iter()
+        .filter(|data| data.standard_phase == Phase::Solid)
+        .filter_map(|data| {
+            let formula = crate::stoich::parse_formula(data.formula).ok()?;
+            let (oxygen, atoms) = (*formula.counts.get("O")?, *formula.counts.get(&symbol)?);
+            if formula.counts.len() != 2 {
+                return None;
+            }
+            let formed = crate::dry_reactions::formation(data.key)
+                .map(|row| row.enthalpy_kj)
+                .or_else(|| crate::formation::enthalpy_kj(data.key, Phase::Solid))?;
+            let heat = -formed * 1000.0 / atoms;
+            let capacity = 3.0 * 8.314 * (atoms + oxygen) / atoms
+                + 33.0 * NITROGEN_PER_OXYGEN * oxygen / 2.0 / atoms;
+            Some((heat, 298.15 + heat / capacity))
+        })
+        .max_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, kelvin)| kelvin)
+}
+
+/// Metals no oxide of which survives a flame, so that none is on the shelf.
+const NOBLE: &[&str] = &["Ag", "Au", "Pt"];
+
+/// The refusal of a flame held to nothing but metals that cannot keep
+/// burning in air, copper for example. A metal whose oxides have no heat here
+/// is left to the solvers.
+pub fn metal_will_not_burn(vessel: &Vessel) -> Option<Event> {
+    if !vessel.unresolved_materials.is_empty() || !vessel.material_objects.is_empty() {
+        return None;
     }
-    let mut gap_k = None;
-    for step in 1..=100 {
-        let kelvin = here + f64::from(step);
-        if kelvin > 373.15 {
-            break;
+    let mut largest: Option<(&SpeciesId, Moles)> = None;
+    for portion in vessel.contents.iter().filter(|p| p.moles.0 > 0.0) {
+        let key = portion.species.0.as_str();
+        if portion.phase == Phase::Gas {
+            if matches!(key, "O2" | "N2" | "CO2" | "water" | "Ar") {
+                continue;
+            }
+            return None;
         }
-        if richness(kelvin).is_some_and(|r| r >= 1.0) {
-            gap_k = Some(f64::from(step));
-            break;
+        let metal = crate::displacement::is_elemental_metal(key)
+            && (NOBLE.contains(&key)
+                || metal_flame_k(key).is_some_and(|kelvin| kelvin < SELF_SUSTAINING_K));
+        if !metal {
+            return None;
+        }
+        if largest.is_none_or(|(_, moles)| portion.moles.0 > moles.0) {
+            largest = Some((&portion.species, portion.moles));
         }
     }
-    Some(VapourOverSolution::TooThin { gap_k })
+    let (fuel, moles) = largest?;
+    Some(Event::DidNotIgnite {
+        vessel: vessel.id,
+        reason: crate::ops::DidNotIgniteReason::SurfaceOnly,
+        fuel: Some(fuel.clone()),
+        fuel_moles: Some(moles),
+        oxygen_fraction: None,
+        gap_k: None,
+    })
 }
 
 /// Whether a premixed fuel gas can carry a flame.
@@ -1267,10 +1246,183 @@ fn spark_provenance() -> Provenance {
     )
 }
 
-/// Key of the note that marks a closed flame's temperature and pressure as
-/// an adiabatic upper bound; `Bench::vent_if_burst` reads it. Must equal
-/// the literal in `wall_loss_note` (kept literal for the locale lint).
-pub const CLOSED_FLAME_WALL_LOSS: &str = "not-modeled.closed-flame-wall-loss";
+/// Maximum burning velocity of a fuel in air relative to propane at 100, and
+/// the fuel in per cent of the stoichiometric amount where it has it: NACA
+/// Report 1300 (1957), table XXXII, pp. 257-258, a US government work.
+const RELATIVE_BURNING_VELOCITY: &[(&str, f64, f64)] = &[
+    ("H2", 679.0, 170.0),
+    ("methane", 87.0, 106.0),
+    ("propane", 100.0, 114.0),
+    ("butane", 97.0, 113.0),
+    ("CO", 100.0, 170.0),
+    ("methanol", 122.0, 101.0),
+    ("propanone", 117.0, 131.0),
+    ("hexane", 99.0, 117.0),
+];
+/// The slowest fuel of that table (isopropylamine), for a fuel without a row
+/// of its own: ethanol has none.
+const SLOWEST_BURNING_VELOCITY: (f64, f64) = (68.0, 114.0);
+/// Propane itself, m/s: the lowest of the three methods in table XXXIII,
+/// 1.28 ft/s.
+const PROPANE_BURNING_VELOCITY: f64 = 0.39;
+/// "As the fuel-oxygen ratio is increased from the lean flammability limit,
+/// the flame velocity increases by a factor of 3 or 4 to a maximum" and falls
+/// symmetrically beyond it (same report, chapter IV). A quarter of the maximum
+/// is therefore the slowest any flammable mixture with air burns.
+const LIMIT_SHARE_OF_MAXIMUM: f64 = 0.25;
+/// Above this the flame gases break up into atoms and radicals, which the
+/// bench's complete combustion leaves out. The hottest flame with air in table
+/// XXXII has 4520 °R.
+const DISSOCIATION_K: f64 = 2_500.0;
+/// Even with pure oxygen the breaking up holds a flame near this temperature,
+/// and it makes more molecules, not fewer.
+const OXYGEN_FLAME_K: f64 = 3_000.0;
+
+/// Thermal conductivity of a flame gas, W/(m K): air by the formula of the
+/// US Standard Atmosphere (1976), hydrogen seven times that.
+fn flame_gas_conductivity(t_k: f64, hydrogen_share: f64) -> f64 {
+    let air = 2.646_38e-3 * t_k.powf(1.5) / (t_k + 245.4 * 10f64.powf(-12.0 / t_k));
+    air * (1.0 + 6.0 * hydrogen_share)
+}
+
+/// The time a flame lit in the middle of a closed sphere takes to reach the
+/// wall, in units of radius over burning velocity. `rise` is the final over
+/// the first pressure. The burnt gas swells and pushes the flame outwards.
+///
+/// With the burnt share x of the gas the pressure is 1 + (rise - 1) x, the
+/// unburnt gas is squeezed adiabatically, the flame stands at the radius that
+/// leaves, and it eats dx/dt = 3 r^2 p^(1/gamma). The squeezed gas is warmer
+/// and burns faster, which is left out and keeps this on the long side.
+fn crossing_share(rise: f64) -> f64 {
+    const STEPS: usize = 200;
+    // x = u^3 takes the pole at the spark away.
+    (0..STEPS)
+        .map(|i| {
+            let u = (i as f64 + 0.5) / STEPS as f64;
+            let x = u * u * u;
+            let squeeze = (1.0 + (rise.max(1.0) - 1.0) * x).powf(1.0 / 1.4);
+            let radius = (1.0 - (1.0 - x) / squeeze).cbrt();
+            3.0 * u * u / (3.0 * radius * radius * squeeze) / STEPS as f64
+        })
+        .sum()
+}
+
+/// The gas a premixed flame ran through.
+struct Premixed<'a> {
+    fuels: &'a [(&'static GasFuel, f64)],
+    oxygen: f64,
+    total: f64,
+}
+
+impl Premixed<'_> {
+    /// Burning velocity, m/s: from a quarter of the maximum at the
+    /// flammability limits straight up to the maximum, by the fuel the
+    /// oxygen's own air would hold. The slowest of several fuels counts, and
+    /// a mixture with less oxygen than air is taken at the quarter.
+    fn burning_velocity(&self) -> f64 {
+        let fuel: f64 = self.fuels.iter().map(|(_, n)| n).sum();
+        let diluted = self.oxygen < 0.2 * (self.total - fuel);
+        let in_air = fuel / (fuel + self.oxygen / 0.2095);
+        self.fuels
+            .iter()
+            .map(|(f, _)| {
+                let (relative, richness) = RELATIVE_BURNING_VELOCITY
+                    .iter()
+                    .find(|(key, ..)| *key == f.species)
+                    .map_or(SLOWEST_BURNING_VELOCITY, |(_, v, at)| (*v, *at));
+                let per_air = richness / 100.0 * 0.2095 / f.oxygen;
+                let fastest = per_air / (1.0 + per_air);
+                let limit = if in_air < fastest {
+                    f.lower_limit
+                } else {
+                    f.upper_limit
+                };
+                let up = if diluted {
+                    0.0
+                } else {
+                    ((in_air - limit) / (fastest - limit)).clamp(0.0, 1.0)
+                };
+                relative / 100.0
+                    * PROPANE_BURNING_VELOCITY
+                    * (LIMIT_SHARE_OF_MAXIMUM + (1.0 - LIMIT_SHARE_OF_MAXIMUM) * up)
+            })
+            .fold(f64::INFINITY, f64::min)
+    }
+
+    /// The most heat, in joules, the flame can lose to the wall of a sealed
+    /// vessel before it has crossed it.
+    ///
+    /// Meanwhile heat is conducted into a cold wall as
+    /// into a half-space, over the whole wall from the first moment, although
+    /// the flame touches it last: that makes this an upper bound. Gas motion
+    /// is not in it.
+    fn most_heat_lost(&self, volume_l: f64, rise_k: f64, peak_k: f64, released_j: f64) -> f64 {
+        let volume = volume_l * 1e-3;
+        let velocity = self.burning_velocity();
+        if volume <= 0.0 || rise_k <= 0.0 || !velocity.is_finite() {
+            return released_j;
+        }
+        let radius = (3.0 * volume / (4.0 * std::f64::consts::PI)).cbrt();
+        let wall = 4.0 * std::f64::consts::PI * radius * radius;
+        let hydrogen: f64 = self
+            .fuels
+            .iter()
+            .filter(|(f, _)| f.species == "H2")
+            .map(|(_, n)| n)
+            .sum();
+        let conductivity = flame_gas_conductivity(peak_k, hydrogen / self.total);
+        // Heat capacity per volume, from the heat and the rise it caused.
+        let capacity = released_j / rise_k / volume;
+        let seconds = radius / velocity * crossing_share(peak_k / (peak_k - rise_k));
+        let lost =
+            2.0 * wall * rise_k * (conductivity * capacity * seconds / std::f64::consts::PI).sqrt();
+        lost.min(released_j)
+    }
+}
+
+/// Says how sure a closed flame's temperature and burst are. `premixed` holds
+/// the gas when nothing else burned and no liquid took the heat: only then is
+/// the flame's speed known.
+fn closed_flame_notes(
+    vessel: &Vessel,
+    premixed: Option<&Premixed>,
+    from_k: f64,
+    released_j: f64,
+) -> Vec<Event> {
+    let Headspace::Sealed { volume } = vessel.headspace else {
+        return vec![wall_loss_note(vessel.id)];
+    };
+    let peak = vessel.temperature.0;
+    let rise = peak - from_k;
+    let lost = match premixed {
+        Some(gas) => gas.most_heat_lost(volume.0, rise, peak, released_j) / released_j,
+        None => 1.0,
+    };
+    let mut events = Vec::new();
+    if lost > 0.2 || peak > DISSOCIATION_K {
+        events.push(wall_loss_note(vessel.id));
+    }
+    let rating = crate::senses::GLASS_BURST_PA;
+    let lowest_k = (from_k + rise * (1.0 - lost)).min(OXYGEN_FLAME_K);
+    let lowest = vessel.sealed_pressure_at(lowest_k);
+    let upper = vessel.sealed_pressure_at(peak);
+    if upper > rating && lowest <= rating {
+        events.push(Event::not_modeled(
+            vessel.id,
+            crate::ops::NotModelledCause::ModelBoundary,
+            crate::phrase::Phrase::new(
+                "not-modeled.sealed-flame-may-burst",
+                "this burst is decided by the closed flame's adiabatic upper bound ({upper} Pa); with the most heat the wall can take while it burns the peak is only {lowest} Pa, below the teaching burst constant ({rating} Pa), so a real vessel MAY survive: the burst is shown as the safe assumption, not as a certain prediction",
+                vec![
+                    ("upper".into(), crate::phrase::Slot::number(format!("{upper:.3e}"))),
+                    ("rating".into(), crate::phrase::Slot::number(format!("{rating:.3e}"))),
+                    ("lowest".into(), crate::phrase::Slot::number(format!("{lowest:.3e}"))),
+                ],
+            ),
+        ));
+    }
+    events
+}
 
 fn wall_loss_note(vessel: crate::VesselId) -> Event {
     Event::not_modeled(
@@ -1331,6 +1483,9 @@ pub fn oxidisers_below_onset(vessel: &Vessel) -> Vec<(&'static str, f64)> {
     };
     let t = vessel.temperature.0;
     let salts = crate::salt_decomposition::ROWS.iter().filter_map(|row| {
+        if !row.gases.iter().any(|(gas, _)| *gas == "O2") {
+            return None; // gives off no oxygen
+        }
         let onset = crate::salt_decomposition::onset_k(row, vessel)?;
         (dry(row.salt) && t < onset).then_some((row.salt, onset))
     });
@@ -1358,22 +1513,11 @@ fn spark_flame(vessel: &mut Vessel) -> Option<Vec<Event>> {
         .map(|f| (f, gas_moles_of(vessel, f.species)))
         .filter(|(_, n)| *n > crate::OBSERVABLE_MOLES)
         .collect();
-    let mut condensed: Vec<(&'static Fuel, f64)> = FUELS
+    let condensed: Vec<(&'static Fuel, f64)> = FUELS
         .iter()
         .map(|f| (f, vessel.moles_of(&SpeciesId::new(f.species)).0))
         .filter(|(_, n)| *n > crate::OBSERVABLE_MOLES)
         .collect();
-    // A fuel under its flash point does not light, whatever is held to it.
-    let mut too_thin: Option<(SpeciesId, f64, Option<f64>)> = None;
-    condensed.retain(|(fuel, moles)| {
-        let Some(VapourOverSolution::TooThin { gap_k }) =
-            vapour_over_solution(vessel, fuel.species)
-        else {
-            return true;
-        };
-        too_thin.get_or_insert((SpeciesId::new(fuel.species), *moles, gap_k));
-        false
-    });
     let metals: Vec<(&'static MetalFuel, f64)> = METAL_FUELS
         .iter()
         .map(|m| {
@@ -1391,18 +1535,6 @@ fn spark_flame(vessel: &mut Vessel) -> Option<Vec<Event>> {
     // methane or butane flame in the room's air and computes its flame
     // temperature. Only where that road is closed (a closed boundary) or
     // wrong (liquid water, which it would boil) does the spark resolve here.
-    if gases.is_empty() && condensed.is_empty() && metals.is_empty() {
-        if let Some((fuel, moles, gap_k)) = too_thin {
-            return Some(vec![Event::DidNotIgnite {
-                vessel: vessel.id,
-                reason: crate::ops::DidNotIgniteReason::VapourTooThin,
-                fuel: Some(fuel),
-                fuel_moles: Some(Moles(moles)),
-                oxygen_fraction: Some(oxygen_fraction(vessel)),
-                gap_k,
-            }]);
-        }
-    }
     let ours = (closed && (!gases.is_empty() || !condensed.is_empty() || !metals.is_empty()))
         || (wet && (!gases.is_empty() || !condensed.is_empty()));
     if !ours {
@@ -1415,6 +1547,11 @@ fn spark_flame(vessel: &mut Vessel) -> Option<Vec<Event>> {
     let mut burned: Option<SpeciesId> = None;
     let mut refused: Option<(SpeciesId, Flammability)> = None;
 
+    let mixture = Premixed {
+        fuels: &gases,
+        oxygen: gas_moles_of(vessel, "O2"),
+        total: vessel.gas_moles().0,
+    };
     // 1. Premixed fuel gas.
     if !gases.is_empty() {
         let (oxygen, total) = if closed {
@@ -1465,6 +1602,8 @@ fn spark_flame(vessel: &mut Vessel) -> Option<Vec<Event>> {
             refused = Some((SpeciesId::new(gases[0].0.species), verdict));
         }
     }
+
+    let premixed_j = released_j;
 
     // 2. Reactive metals in a closed jar of oxygen.
     for &(metal, present) in &metals {
@@ -1612,9 +1751,11 @@ fn spark_flame(vessel: &mut Vessel) -> Option<Vec<Event>> {
             energy_j: Some(released_j),
         },
     );
+    let from_k = vessel.temperature.0;
     book_heat(vessel, released_j, closed, spark_provenance(), &mut events);
     if closed {
-        events.push(wall_loss_note(id));
+        let premixed = (premixed_j == released_j && !wet).then_some(&mixture);
+        events.extend(closed_flame_notes(vessel, premixed, from_k, released_j));
     }
     Some(events)
 }
@@ -1663,6 +1804,53 @@ fn book_products(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_noble_end_of_the_metals_will_not_keep_burning() {
+        for metal in ["Cu", "Ag", "Fe", "Zn", "Al", "Mg", "Sn", "Pb", "Ni"] {
+            eprintln!("{metal} {:?}", metal_flame_k(metal));
+        }
+        assert!(metal_flame_k("Cu").unwrap() < SELF_SUSTAINING_K);
+        for metal in ["Fe", "Zn", "Al", "Sn"] {
+            assert!(
+                metal_flame_k(metal).is_none_or(|k| k > SELF_SUSTAINING_K),
+                "{metal}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_wall_takes_little_from_a_fast_flame_and_much_from_a_slow_one() {
+        let lost = |species: &str, fuel: f64, litres: f64| {
+            let row = GAS_FUELS.iter().find(|f| f.species == species).unwrap();
+            let total = 0.0409 * litres;
+            let fuels = [(row, fuel * total)];
+            let oxygen = 0.2095 * total * (1.0 - fuel);
+            let gas = Premixed {
+                fuels: &fuels,
+                oxygen,
+                total,
+            };
+            let burned = (fuel * total).min(oxygen / row.oxygen);
+            let heat = burned * row.heat_j_per_mol();
+            // About 27 J/(mol K) at constant volume in a hot flame.
+            let rise = heat / (27.0 * total);
+            let share = gas.most_heat_lost(litres, rise, 298.0 + rise, heat) / heat;
+            (gas.burning_velocity(), share)
+        };
+        // Without expansion the flame just walks the radius.
+        assert!((crossing_share(1.0) - 1.0).abs() < 0.01);
+        // Propane with air: 0.39 m/s near the stoichiometric 4.0 %.
+        let propane = lost("propane", 0.042, 1.0);
+        assert!((0.33..0.40).contains(&propane.0));
+        let hydrogen = lost("H2", 0.296, 1.0);
+        assert!((1.5..2.7).contains(&hydrogen.0));
+        assert!(hydrogen.1 < propane.1 && propane.1 < 0.2);
+        assert!(lost("propane", 0.022, 1.0).1 > propane.1);
+        // Ten times the radius, a third of the share.
+        let large = lost("propane", 0.042, 1000.0).1;
+        assert!((propane.1 / large - 10f64.sqrt()).abs() < 0.05);
+    }
 
     /// Every equation in the table conserves C, H and O. A heat of
     /// combustion attached to an unbalanced equation would be a number
@@ -1862,56 +2050,23 @@ mod tests {
         ));
     }
 
-    /// Le Chatelier: a methane/hydrogen fuel blend's lower limit lies
-    /// between the two pure limits.
-    /// Flash points of ethanol-water: 49 degrees C at 10 % by volume, 36 at
-    /// 20 % and 26 at 40 % (Engineering ToolBox compilation; Liaw 2002 gives
-    /// the same curve). Vodka does not light in a cold glass, and 60 % does.
-    #[test]
-    fn diluted_alcohol_lights_only_above_its_flash_point() {
-        let glass = |percent: f64, celsius: f64| {
-            let mut v = Vessel::new(crate::VesselId(0), "beaker");
-            v.deposit(
-                SpeciesId::new("water"),
-                Moles((100.0 - percent) / 18.07),
-                Phase::Liquid,
-            );
-            v.deposit(
-                SpeciesId::new("ethanol"),
-                Moles(percent / 58.4),
-                Phase::Liquid,
-            );
-            v.temperature = Kelvin(celsius + 273.15);
-            vapour_over_solution(&v, "ethanol").expect("ethanol over water")
-        };
-        // UNIFAC reads the dilute end about 8 K low (41 for 49 degrees C).
-        for (percent, flash, within) in [(10.0, 49.0, 9.0), (20.0, 36.0, 5.0), (40.0, 26.0, 5.0)] {
-            let VapourOverSolution::TooThin { gap_k: Some(gap) } = glass(percent, 15.0) else {
-                panic!("{percent} % at 15 degrees C is under its flash point");
-            };
-            assert!(
-                (15.0 + gap - flash).abs() < within,
-                "{percent} %: {}",
-                15.0 + gap
-            );
-        }
-        assert_eq!(glass(60.0, 25.0), VapourOverSolution::Catches);
-        assert_eq!(
-            glass(0.5, 25.0),
-            VapourOverSolution::TooThin { gap_k: None }
-        );
-    }
-
     #[test]
     fn a_metal_that_cannot_keep_burning_is_named_only_when_it_is_alone() {
+        for metal in ["Cu", "Ag"] {
+            let mut v = Vessel::new(crate::VesselId(0), "beaker");
+            v.deposit(SpeciesId::new(metal), Moles(0.02), Phase::Solid);
+            assert!(metal_will_not_burn(&v).is_some(), "{metal}");
+            // With sulfur beside it copper does react when lit.
+            v.deposit(SpeciesId::new("S"), Moles(0.02), Phase::Solid);
+            assert!(metal_will_not_burn(&v).is_none(), "{metal}");
+        }
         let mut v = Vessel::new(crate::VesselId(0), "beaker");
-        v.deposit(SpeciesId::new("Cu"), Moles(0.02), Phase::Solid);
-        assert_eq!(only_tarnishes(&v), Some(SpeciesId::new("Cu")));
-        // Copper with sulfur does react when lit.
-        v.deposit(SpeciesId::new("S"), Moles(0.02), Phase::Solid);
-        assert_eq!(only_tarnishes(&v), None);
+        v.deposit(SpeciesId::new("Mg"), Moles(0.02), Phase::Solid);
+        assert!(metal_will_not_burn(&v).is_none());
     }
 
+    /// Le Chatelier: a methane/hydrogen fuel blend's lower limit lies
+    /// between the two pure limits.
     #[test]
     fn a_fuel_blend_uses_le_chateliers_rule() {
         let h2 = gas_fuel("H2").unwrap();

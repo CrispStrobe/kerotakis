@@ -1,0 +1,18 @@
+# Source: nbs-nickel-ammines
+# Nickel(II) ammines from the NBS Tables of Chemical Thermodynamic Properties
+# (Wagman et al.), corrected data file of doi:10.18434/M32124, 25 C, 1 bar:
+#   formation Gibbs energy / enthalpy in kJ/mol, aqueous
+#   Ni+2 -45.6 / -54.0          NH3 -26.50 / -80.29
+#   Ni(NH3)2+2 -127.9 / -246.4  Ni(NH3)6+2 -255.7 / -630.1
+# log_k = -dG/(R T ln 10) and delta_h follow from these by subtraction.
+#
+# The tables give no Gibbs energy for the complexes with one, three, four and
+# five ammonia. Those are missing here, so the change from two to six is sharper
+# than it is in the flask; with ammonia in excess the hexammine rules anyway.
+SOLUTION_SPECIES
+    Ni+2 + 2 NH3 = Ni(NH3)2+2
+        log_k 5.13
+        delta_h -31.8 kJ
+    Ni+2 + 6 NH3 = Ni(NH3)6+2
+        log_k 8.95
+        delta_h -94.4 kJ

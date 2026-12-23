@@ -18,6 +18,9 @@ struct Case {
     status: Status,
     why: String,
     script: String,
+    /// The vessel the amounts and the temperature are read from.
+    #[serde(default = "first")]
+    vessel: u64,
     /// Every one of these must appear in the transcript.
     #[serde(default)]
     text: Vec<String>,
@@ -26,9 +29,13 @@ struct Case {
     absent: Vec<String>,
     #[serde(default)]
     amount: Vec<Amount>,
-    /// Final temperature of v1, °C.
+    /// Final temperature, °C.
     celsius: Option<Range>,
     reacts_or_says: Option<ReactsOrSays>,
+}
+
+fn first() -> u64 {
+    1
 }
 
 #[derive(Deserialize, Clone, Copy, PartialEq)]
@@ -79,17 +86,18 @@ fn kero(script: &std::path::Path, json: bool) -> String {
     String::from_utf8(out.stdout).expect("utf-8 output")
 }
 
-/// v1 (JSON id 0) at the end of the script.
-fn v1(json: &str) -> serde_json::Value {
+/// Vessel `number` (v1 has JSON id 0) at the end of the script.
+fn at_end(json: &str, number: u64) -> serde_json::Value {
     let last: serde_json::Value =
         serde_json::from_str(json.lines().last().expect("a JSON row")).expect("JSON");
     let vessels = last["bench"]["vessels"].as_array().expect("vessels");
-    vessels.iter().find(|v| v["id"] == 0).expect("v1").clone()
+    let vessel = vessels.iter().find(|v| v["id"] == number - 1);
+    vessel.expect("the named vessel").clone()
 }
 
-/// Moles of `species` left in v1, over all phases.
-fn left(json: &str, species: &str) -> f64 {
-    let vessel = v1(json);
+/// Moles of `species` left in the vessel, over all phases.
+fn left(json: &str, number: u64, species: &str) -> f64 {
+    let vessel = at_end(json, number);
     let contents = vessel["contents"].as_array().expect("contents");
     // A vessel that never held anything would satisfy every upper bound
     // without testing one; one that has dried out has passed the test.
@@ -99,9 +107,11 @@ fn left(json: &str, species: &str) -> f64 {
             .as_array()
             .into_iter()
             .flatten()
-            .any(|v| v["id"] == 0 && v["contents"].as_array().is_some_and(|c| !c.is_empty()))
+            .any(|v| {
+                v["id"] == number - 1 && v["contents"].as_array().is_some_and(|c| !c.is_empty())
+            })
     });
-    assert!(ever_held, "v1 never held anything in this script");
+    assert!(ever_held, "v{number} never held anything in this script");
     contents
         .iter()
         .filter(|p| p["species"] == species)
@@ -167,7 +177,7 @@ fn failures(case: &Case) -> Vec<String> {
         }
     }
     for amount in &case.amount {
-        let n = left(&json, &amount.species);
+        let n = left(&json, case.vessel, &amount.species);
         if amount.min.is_some_and(|min| n < min) || amount.max.is_some_and(|max| n > max) {
             wrong.push(format!(
                 "{n:.3e} mol {} left, wanted {:?}..{:?}",
@@ -176,13 +186,16 @@ fn failures(case: &Case) -> Vec<String> {
         }
     }
     if let Some(range) = &case.celsius {
-        let t = v1(&json)["temperature"].as_f64().expect("temperature") - 273.15;
+        let t = at_end(&json, case.vessel)["temperature"]
+            .as_f64()
+            .expect("temperature")
+            - 273.15;
         if !(range.min..=range.max).contains(&t) {
             wrong.push(format!("{t:.2} °C, wanted {}..{}", range.min, range.max));
         }
     }
     if let Some(rule) = &case.reacts_or_says {
-        let n = left(&json, &rule.species);
+        let n = left(&json, case.vessel, &rule.species);
         if n > rule.max && !transcript.contains(&rule.text) {
             wrong.push(format!(
                 "{n:.3e} mol {} left and nothing said",
@@ -196,6 +209,12 @@ fn failures(case: &Case) -> Vec<String> {
 #[test]
 fn held_out_variants_behave_like_the_chemistry_they_vary() {
     check("cases.toml");
+}
+
+/// Variants by the models' own author: a regression guard, not a measure.
+#[test]
+fn author_variants_keep_behaving_like_the_chemistry() {
+    check("author.toml");
 }
 
 /// Variants by a grader who wrote none of the models they test.

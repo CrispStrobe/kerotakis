@@ -100,6 +100,12 @@ pub const TABLE: &[ComplexColour] = &[
         bands: &[(640.0, 77.0, 70.0)],
         basis: Basis::Cited(CU_AMMINE),
     },
+    // The fifth ammonia sits further out: the same blue, a little to the red.
+    ComplexColour {
+        species: "Cu(NH3)5+2",
+        bands: &[(650.0, 77.0, 72.0)],
+        basis: Basis::Editorial(GE_CU),
+    },
     ComplexColour {
         species: "Cu(NH3)3+2",
         bands: &[(660.0, 60.0, 75.0)],

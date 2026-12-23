@@ -84,6 +84,7 @@ The v2 analyzer applies the `peroxide-open-oxygen-v1` boundary review to
 manifest remain frozen. The reviewed check compares the decrease in vessel
 oxygen to the typed oxygen outflow during the wait and independently checks
 that vessel hydrogen is conserved. It compares atom changes directly, so the
-bulk water inventory does not mask a leak. Missing, duplicate, or unrelated
+bulk water inventory does not mask a leak. Carbon dioxide from the room may come
+in during the wait; its oxygen is counted against the outflow. Missing, duplicate, or unrelated
 gas evidence fails the check. The original failed runs retain the vessel-only
 comparison.

@@ -1,0 +1,27 @@
+# Source: nbs-copper-ammines
+# Copper(II) ammines from the NBS Tables of Chemical Thermodynamic Properties
+# (Wagman et al.), corrected data file of doi:10.18434/M32124, 25 C, 1 bar:
+#   formation Gibbs energy / enthalpy in kJ/mol, aqueous
+#   Cu+2 65.49 / 64.77     NH3 -26.50 / -80.29
+#   Cu(NH3)n+2, n = 1..5: 15.60 / -38.9, -30.36 / -142.3, -72.97 / -245.6,
+#                         -111.07 / -348.5, -134.14 / not given
+# log_k = -dG/(R T ln 10) and delta_h follow from these by subtraction.
+#
+# They replace the copper rows of the USBM slice, which is loaded before this
+# file. The first three steps agree (4.0, 7.5, 10.3); the fourth, 11.8 there, is
+# 12.36 here, and llnl.dat, which stops at the third, does not decide it.
+SOLUTION_SPECIES
+    Cu+2 + NH3 = CuNH3+2
+        log_k 4.10
+        delta_h -23.4 kJ
+    Cu+2 + 2 NH3 = Cu(NH3)2+2
+        log_k 7.51
+        delta_h -46.5 kJ
+    Cu+2 + 3 NH3 = Cu(NH3)3+2
+        log_k 10.33
+        delta_h -69.5 kJ
+    Cu+2 + 4 NH3 = Cu(NH3)4+2
+        log_k 12.36
+        delta_h -92.1 kJ
+    Cu+2 + 5 NH3 = Cu(NH3)5+2
+        log_k 11.76

@@ -72,7 +72,7 @@ both from wateq4f; NH3 link Δlog K 2.2e-4, ΔΔH 0.21 kJ/mol; H2 link identical
 | `Mtg(g)` | refused (phreeqc: linking-species-absent `Mtg`; pitzer: linking-species-absent `Mtg`) | refused (phreeqc: linking-species-absent `Mtg`; pitzer: linking-species-absent `Mtg`) | native |
 | `N2(g)` | native | refused (wateq4f: linking-species-absent `N2`; phreeqc: linking-species-absent `N2`) | refused (wateq4f: linking-species-absent `N2`; phreeqc: linking-species-absent `N2`) |
 | `NH2Cl(g)` | refused (no-reviewed-donor-definition) | refused (no-reviewed-donor-definition) | refused (no-reviewed-donor-definition) |
-| `NH3(g)` | native | **imported** from wateq4f | refused (wateq4f: linking-species-absent `NH3`; phreeqc: linking-species-absent `NH3`) |
+| `NH3(g)` | native | **imported** from wateq4f | native |
 | `NO(g)` | refused (no-reviewed-donor-definition) | refused (no-reviewed-donor-definition) | refused (no-reviewed-donor-definition) |
 | `NO2(g)` | refused (no-reviewed-donor-definition) | refused (no-reviewed-donor-definition) | refused (no-reviewed-donor-definition) |
 | `Ntg(g)` | refused (phreeqc: linking-species-absent `Ntg`; pitzer: linking-species-absent `Ntg`) | refused (phreeqc: linking-species-absent `Ntg`; pitzer: linking-species-absent `Ntg`) | native |
@@ -88,7 +88,7 @@ headspace inventory: no Henry exchange and no acid/base suppression.
 
 | gas | coupled to aqueous acid/base in finite headspace | wateq4f | minteq.v4 | pitzer |
 |---|---|---|---|---|
-| `NH3(g)` | yes | coupled | coupled | refused (gas-phase-unavailable) |
+| `NH3(g)` | yes | coupled | coupled | coupled |
 | `CO2(g)` | yes | coupled | coupled | coupled |
 | `HBr(g)` | yes | coupled | coupled | coupled |
 | `H2S(g)` | no (inert inventory) | phase defined, not posed | phase defined, not posed | no phase |
@@ -150,5 +150,5 @@ Remaining gaps (not changed here; each needs reviewed data and closure controls)
     SO2 basis note in the handoff), and a registry Na2S2O5 entry, before it can land.
   - Tests: `aqueous_gases::tests::sulfur_dioxide_*`, `sulfur_iv::tests::s_iv_aspects_have_exactly_one_owner`,
     `tests/sulfur_dioxide_gas.rs`.
-- `NH3(g)` on pitzer: pitzer.dat carries no nitrogen; the refusal is moot because
-  N(-3) never routes there.
+- `NH3(g)` on pitzer: closed. The dataset has reduced nitrogen now, added with its
+  own interaction coefficients (`complexation.rs`).

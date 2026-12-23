@@ -1,13 +1,14 @@
-//! Hot dry reactions of solids and vapours, decided by formation data.
+//! Hot dry reactions between a solid and a vapour, decided by formation data.
 //!
 //! Three classes share one decision:
 //!
-//! * **Charcoal takes the oxygen out of a metal oxide** and leaves as carbon
-//!   dioxide: the smelting reaction, solid on solid at red heat.
 //! * **A vapour takes the oxygen out of a metal oxide.** Hydrogen leaves as
 //!   water, carbon monoxide as carbon dioxide, and an alcohol with a hydrogen
 //!   on its carbinol carbon as its aldehyde or ketone and water. A tertiary
 //!   alcohol has no such hydrogen and no row.
+//! * **Hot charcoal takes it out as well**, leaving as carbon dioxide, or as
+//!   carbon monoxide where only that is downhill, as over zinc oxide above
+//!   about 990 °C.
 //! * **An acid salt drives out a volatile acid.** A hydrogen sulfate heated
 //!   dry with a chloride, bromide or nitrate leaves the neutral sulfate, and
 //!   the acid goes off as gas.
@@ -94,9 +95,9 @@ pub const FORMATION: &[Formation] = &[
     row("Mg", 0.0, 32.54, "Mg(cr)"),
     row("Al2O3", -1675.70, 50.92, "AL2O3(a)"),
     row("Al", 0.0, 28.30, "AL(cr)"),
-    row("C", 0.0, 5.74, "C(gr)"),
     row("H2", 0.0, 130.68, "H2"),
     row("water", -241.83, 188.83, "H2O"),
+    row("C", 0.0, 5.74, "C(gr)"),
     row("CO", -110.54, 197.66, "CO"),
     row("CO2", -393.51, 213.79, "CO2"),
     row("methanol", -200.94, 239.81, "CH3OH"),
@@ -124,7 +125,12 @@ pub const FORMATION: &[Formation] = &[
     row("KHSO4", -1160.64, 138.07, TN_270_8),
 ];
 
-fn formation(key: &str) -> Option<&'static Formation> {
+pub(crate) fn formation(key: &str) -> Option<&'static Formation> {
+    // Charcoal is taken as graphite.
+    let key = match key {
+        "activated_charcoal" | "graphite" => "C",
+        other => other,
+    };
     FORMATION.iter().find(|f| f.key == key)
 }
 
@@ -176,13 +182,20 @@ pub const OXIDES: &[Oxide] = &[
     oxide("Al2O3", 1.0 / 3.0, "Al", 2.0 / 3.0, OTHER_OXIDE_ONSET_K),
 ];
 
-/// A vapour that takes up one oxygen atom, and what it becomes.
+/// Two solids touch only where their grains meet, so charcoal needs red heat
+/// where a gas does not. Estimate.
+pub const CARBON_ONSET_K: f64 = 773.15;
+
+/// What takes up one oxygen atom, and what it becomes.
 #[derive(Debug, Clone, Copy)]
 pub struct Reductant {
     pub key: &'static str,
     pub product: &'static str,
     /// An alcohol gives its carbonyl compound and one water.
     pub alcohol: bool,
+    /// Moles of it, and of its product, per oxygen atom.
+    pub per_oxygen: (f64, f64),
+    pub phase: Phase,
 }
 
 const fn reductant(key: &'static str, product: &'static str, alcohol: bool) -> Reductant {
@@ -190,6 +203,18 @@ const fn reductant(key: &'static str, product: &'static str, alcohol: bool) -> R
         key,
         product,
         alcohol,
+        per_oxygen: (1.0, 1.0),
+        phase: Phase::Gas,
+    }
+}
+
+const fn carbon(key: &'static str, product: &'static str, per_oxygen: (f64, f64)) -> Reductant {
+    Reductant {
+        key,
+        product,
+        alcohol: false,
+        per_oxygen,
+        phase: Phase::Solid,
     }
 }
 
@@ -200,31 +225,13 @@ pub const REDUCTANTS: &[Reductant] = &[
     reductant("ethanol", "acetaldehyde", true),
     reductant("propan_1_ol", "propanal", true),
     reductant("isopropanol", "propanone", true),
+    carbon("C", "CO2", (0.5, 0.5)),
+    carbon("activated_charcoal", "CO2", (0.5, 0.5)),
+    carbon("graphite", "CO2", (0.5, 0.5)),
+    carbon("C", "CO", (1.0, 1.0)),
+    carbon("activated_charcoal", "CO", (1.0, 1.0)),
+    carbon("graphite", "CO", (1.0, 1.0)),
 ];
-
-/// Temperature at which powdered charcoal and a metal oxide react within a
-/// lesson: a dull red heat. The two solids meet only through the gas between
-/// them, so this needs far more heat than a vapour does. Estimate.
-pub const CHARCOAL_ONSET_K: f64 = 873.15;
-
-/// The oxides charcoal reduces to a metal that stays in the crucible. Zinc is
-/// left out: at the heat it needs it leaves as vapour and burns again above
-/// the charge, which this bench does not follow.
-pub fn charcoal_reduces(oxide: &Oxide) -> bool {
-    matches!(oxide.key, "CuO" | "Cu2O" | "PbO" | "Fe2O3" | "Fe3O4")
-}
-
-/// `C + 2 [O] → CO₂`, per oxygen atom given up.
-pub fn smelting(oxide: &Oxide) -> Reaction {
-    Reaction {
-        terms: vec![
-            ("C", -0.5, Phase::Solid),
-            (oxide.key, -oxide.per_oxygen, Phase::Solid),
-            (oxide.metal, oxide.metal_per_oxygen, Phase::Solid),
-            ("CO2", 0.5, Phase::Gas),
-        ],
-    }
-}
 
 /// Hydrogen salt of a non-volatile acid and the neutral salt it leaves.
 pub const ACID_SALTS: &[(&str, &str)] = &[("NaHSO4", "Na2SO4"), ("KHSO4", "K2SO4")];
@@ -334,10 +341,10 @@ fn formula_is_name(key: &str) -> bool {
 
 pub fn reduction(oxide: &Oxide, r: &Reductant) -> Reaction {
     let mut terms = vec![
-        (r.key, -1.0, Phase::Gas),
+        (r.key, -r.per_oxygen.0, r.phase),
         (oxide.key, -oxide.per_oxygen, Phase::Solid),
         (oxide.metal, oxide.metal_per_oxygen, Phase::Solid),
-        (r.product, 1.0, Phase::Gas),
+        (r.product, r.per_oxygen.1, Phase::Gas),
     ];
     if r.alcohol {
         terms.push(("water", 1.0, Phase::Gas));
@@ -461,7 +468,11 @@ fn planned_reduction(vessel: &Vessel, oxide: &Oxide, r: &Reductant) -> Option<Pl
         .hot_contact
         .filter(|c| c.temperature_k > vessel.temperature.0);
     let t = contact.map_or(vessel.temperature.0, |c| c.temperature_k);
-    if t < oxide.onset_k {
+    let onset_k = match r.phase {
+        Phase::Solid => oxide.onset_k.max(CARBON_ONSET_K),
+        _ => oxide.onset_k,
+    };
+    if t < onset_k {
         return None;
     }
     if r.alcohol && reduction(oxide, &REDUCTANTS[0]).gibbs_kj(t) > 0.0 {
@@ -472,32 +483,7 @@ fn planned_reduction(vessel: &Vessel, oxide: &Oxide, r: &Reductant) -> Option<Pl
     if held(vessel, r.key, &[Phase::Gas]) < extent {
         heat_j += crate::dryness::heat_of_vaporisation_j(r.key).unwrap_or(0.0);
     }
-    extent = extent.min(heat_extent(vessel, heat_j, oxide.onset_k, contact));
-    (extent > TRACE).then_some(Planned {
-        reaction: rx,
-        extent,
-        heat_j,
-        copper: oxide.metal == "Cu",
-    })
-}
-
-fn planned_smelting(vessel: &Vessel, oxide: &Oxide) -> Option<Planned> {
-    let t = vessel.temperature.0;
-    if t < CHARCOAL_ONSET_K || !charcoal_reduces(oxide) {
-        return None;
-    }
-    let rx = smelting(oxide);
-    let limit = limiting(vessel, &rx);
-    if limit <= TRACE {
-        return None;
-    }
-    let heat_j = rx.enthalpy_entropy().0 * 1000.0;
-    let extent = equilibrium_extent(vessel, &rx, t, limit).min(heat_extent(
-        vessel,
-        heat_j,
-        CHARCOAL_ONSET_K,
-        None,
-    ));
+    extent = extent.min(heat_extent(vessel, heat_j, onset_k, contact));
     (extent > TRACE).then_some(Planned {
         reaction: rx,
         extent,
@@ -550,8 +536,7 @@ fn next(vessel: &Vessel) -> Option<Planned> {
     let reduced = OXIDES
         .iter()
         .flat_map(|o| REDUCTANTS.iter().map(move |r| (o, r)))
-        .find_map(|(o, r)| planned_reduction(vessel, o, r))
-        .or_else(|| OXIDES.iter().find_map(|o| planned_smelting(vessel, o)));
+        .find_map(|(o, r)| planned_reduction(vessel, o, r));
     if reduced.is_some() || held(vessel, "water", &[Phase::Liquid]) > TRACE {
         return reduced;
     }

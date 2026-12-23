@@ -718,7 +718,7 @@ the same question, asked of every dataset:
 A dataset that *cannot* express the question (pitzer.dat has no silver)
 says so and names what it lacks, rather than being skipped or answering
 wrongly. The comparison should also say how much the datasets even
-share: only 21 of 693 mineral phases exist in all three, so three
+share: only 23 of 707 mineral phases exist in all three, so three
 answers are partly answers about *different admissible solids*, not
 three opinions about one activity model — a sentence the `explain`
 rendering now carries, fed by `derived::phase_coverage()`, whose numbers
@@ -1548,7 +1548,7 @@ aarch64-apple-darwin from one source.
   `GetSelectedOutputValue` from the work list; carrying moles forward,
   worth 2.8e-10). The real chain: dissolution enthalpy rode on the
   Dissolved event, no event was recorded for a phase the routed database
-  cannot name — and that is not a corner: **672 of 693 mineral phases
+  cannot name — and that is not a corner: **684 of 707 mineral phases
   exist in only some of the three databases** (Sylvite is pitzer-only;
   the figures were themselves corrected once, when the word "mineral"
   in the rendered sentence exposed 24 gas phases hiding in the count) —
@@ -2454,8 +2454,6 @@ Open, and small:
       make attribution impossible. Pinned in `direct_model_routes.rs` by
       `route_kinds_record_where_the_numbers_came_from`, which asserts both
       halves of the pair together.
-- [ ] No tin and no glycerol in the registry at all. Tin at 232 °C is the
-      soldering-iron melting point a learner is most likely to have met.
 - [ ] The latent heats live in `phase_route.rs` as curated Rust tables
       rather than in the registry, which is where the temperatures they
       pair with live. `kerotakis_data::schema::PhaseProperty` already
@@ -3295,6 +3293,29 @@ are not repeated here. These four are not started.
       belonged (#630). The headline went 208 → 252, and GUI-105 (#638) then
       put the 500 answered questions in the same index.
 
+### Who models what, 2026-12-23
+
+Two sessions work on the engine, and both solved some gaps twice. Until this section
+is removed, each stays out of the other's area and merges small and often.
+
+- **`claude/inspiring-galileo-t50eyw`:** strong solutions, boiling (with sugar syrup),
+  heat capacity of solutions, solubility, volumes, melts, slaking of quicklime, pH of
+  strong lye, the bicarbonate case. Until it lands, other work leaves `hmix.rs`,
+  `melting_range.rs`, the saturation code in `solve.rs`, and the thermal loop and ion
+  readback in `aqueous.rs` alone.
+- **Everything else:** metals in acid, open air and gases, missing species. Each item
+  is a general model in its own pull request, branched from main:
+  - [ ] **Metals in acid.** Done when `zinc-in-excess-acid-sets-the-gas`,
+        `ribbon-in-weak-acid-is-slower` and `foil-in-hydrochloric-acid`
+        (`foundations.toml`) hold, and foil in vinegar still keeps its skin.
+  - [ ] **Oxides that react with water.** Barium oxide does nothing in water. Done
+        when one rule decides for every such oxide in the registry.
+  - [ ] **Chlorate as an ion.** Done when potassium chlorate dissolves as ions; its
+        solubility curve belongs to the other session.
+  - [ ] **Copper in ammonia**: see "Metal ammines" below.
+  - [ ] **Ammonia out of a paste.** Ammonium chloride with slaked lime and little
+        water gives far too little gas. Done when the gas matches the balance.
+
 ### Gaps the independent grader measured, 2026-12-22
 
 Ordered by how many graded scripts each would settle. "Closes" names cases in
@@ -3302,12 +3323,25 @@ Ordered by how many graded scripts each would settle. "Closes" names cases in
 those hold without an edit to them, the other cases still hold, and no reaction is
 listed for one experiment.
 
-- [ ] **Concentrated ammonium brines.** Pitzer's table lacks ammonium, so ammonium
-      chloride with lime and a few drops of water is posed to the dilute model at
-      37 mol/kg, and it refuses. sit.dat solves it (pH 12, all the salt used up),
-      far above that model's 3.5 mol/kg range. First measure how many shipped
-      scripts a "concentrated and not in Pitzer" rule would move. Done: the paste
-      gives ammonia, the caveat names the range, and no dilute answer changes.
+- [ ] **Lowest freezing points, second part.** Six salts stop where ice and salt
+      crystallise together (`cryohydrate.rs`); the rest keep the general limit of
+      -21.1 C. Sodium chloride needs its dihydrate in the registry, because that
+      is what forms at -21.1 C: until then a cooled brine stops there and takes up
+      less cold than asked. Potassium chloride's point (-11 C, Seidell 1919) is
+      read to the degree. Mixtures of salts have no row. Done: the dihydrate
+      forms, and 20 more salts have a point from a source, or say they have none.
+- [ ] **Nitrate on the brine database.** Marion et al. 2012 have the coefficients
+      of ammonium nitrate from 256 to 283 K; the E-AIM list has nitrate with H,
+      Na, K, Ca and Mg at 25 C. Done: ammonium nitrate saturates within 5 % of
+      measured solubilities.
+- [ ] **Ammonium brines, second part.** Chloride and sulfate are done
+      (`AMMONIUM_PITZER`). Left: ammonium with carbonate, bromide and borate has
+      no coefficients in the sources read; carbamate is missing
+      everywhere. Ammonia drives ammonium sulfate out more strongly than the
+      model (D'Ans and Schreiner 1910: 2.2 mol/kg left beside 4.7 mol/kg of
+      ammonia, model 3.4). Solid lye on solid ammonium chloride with 2 mL of
+      water fails, because the solver starts from lye that has not reacted yet.
+      Done: that paste gives an answer, and the sulfate matches the 1910 table.
 - [ ] **Redox by potentials, second part.** The rate of iron(III) on a metal is
       done (`metal_attack.rs`). Left: the heat of reactions with ascorbic acid,
       whose formation enthalpy in water is not yet sourced. Seen only in search
@@ -3320,79 +3354,49 @@ listed for one experiment.
       of the film on paper, to every indicator's colour. Sulfite on anthocyanin
       is done (`anthocyanin_sulfite`). Still to read: Brouillard and El Hage
       Chahine 1980 itself, for its constant and the competing hydration.
-- [ ] **Gas pressure and suck-back** (8), with steam condensation below.
-- [ ] **Protein by composition** (8): coagulation by strong acid, alcohol and
-      heavy metals from one criterion. Closes: `egg-white-nitric-acid`,
-      `egg-white-isopropanol`.
-- [ ] **Organic reactions by functional group** (8). Closes: `iodoform-acetone`,
-      `ester-propanol`, `ester-propanol-named`.
-- [ ] **Metal ammines and hydroxo complexes** (6) in the aqueous solve. Closes:
-      `copper-nitrate-ammine`, `zinc-hydroxide-excess-alkali`.
-- [ ] **Oxalate and ascorbate species**: sourced constants as a minteq.v4 extension,
-      like malate, with calcium and iron oxalate. Then both leave
-      `UNSPECIATED_ACIDS`. Closes: `calcium-oxalate`, `tea-ink-oxalic-acid`.
-- [ ] **Surface tension by composition**: domes and floating needles from the
-      tension and density of the actual liquid. Closes: `needle-on-ethanol-sinks`,
-      `heavy-needle-sinks`, `needle-then-ethanol-sinks`, `dome-with-salt-water`,
-      `dome-with-ethanol-collapses`.
-- [ ] **Flash point and flammability limits** (6). Closes:
-      `ethanol-diluted-does-not-burn`, `copper-does-not-burn`.
-- [ ] **A mineral must agree with its sourced solubility.** For a very soluble salt
-      the database constant lies outside its activity model: potassium dichromate
-      dissolves to 18 g/100 mL at 22 °C, and about 15 g is right. Scope: set the
-      phase's target from the sourced curve, evaluated in the same activity model.
-      Closes: `dichromate-saturated-after-warming`, `boric-acid-saturation-looked`.
-- [ ] **Splitting a wait must not change it.** Reaction heat and cooling now share
-      one solve. Two cases are left. A mixture that boils on the way (0.3 mol of
-      peroxide on manganese dioxide in 20 mL) still releases all its heat first:
-      276 °C in one wait. And 5 g of potassium chloride in 50 mL left for 24 h
-      reads pH 6.95, but 5.75 in four waits of 6 h, because the carbon dioxide
-      taken from the air in the first interval is not booked. Done: equal within
-      the integrator's tolerance, and no open water above its boiling point.
+- [ ] **Gas pressure and suck-back** (8). Steam now condenses in a cooling closed vessel.
+- [ ] **Metal ammines and hydroxo complexes** (6) in the aqueous solve. The heats
+      (`hydroxide_heats`) and the NBS copper ammines are in. Left:
+      `copper-nitrate-ammine`, where 5 % of the copper stays as hydroxide in
+      1 M ammonia; 0.04 in a log K decides it, less than the constants are known
+      to. Done when a measured solubility of Cu(OH)2 in ammonia settles it.
+- [ ] **Ascorbate species** as a minteq.v4 extension, like oxalate (done, see
+      HISTORY), so that ascorbic acid leaves `UNSPECIATED_ACIDS`. Needs the two
+      acid constants from a source that can be read.
+- [ ] **Beaker rims.** A 250 mL beaker counts as full to the brim at 250 mL; real
+      ones hold about a fifth more. Done when capacity to the rim is sourced and
+      domes and overflow use it.
+- [ ] **Splitting a wait must not change it: closed vessels and other liquids.**
+      Open water now boils inside the kinetic solve, and waits agree to 0.2 K. A
+      sealed vessel, or a mixture with ethanol or another liquid that boils,
+      still releases its heat first and boils afterwards: 0.1 mol of peroxide
+      under 500 mL ends at 56 °C after one wait of 10 min and at 49 °C after 20
+      short ones. Done: both kinds agree within 1 K.
 - [ ] **Changing database must not move the pH backwards.** Adding acid to
       concentrated potassium carbonate raises the pH where the route changes from
       pitzer to minteq.v4. Done: pH falls monotonically over the switch.
-- [ ] **Heat of iron(II) hydroxide and iron(II) ferrocyanide**: read formation
-      enthalpies in the original, then price both air oxidations.
+- [ ] **Heat of iron(II) ferrocyanide**: read its formation enthalpy in the
+      original, then price its air oxidation. Iron(II) hydroxide is priced.
 
-### Bench situations other engines would fix, 2026-12-22
-
-Each entry names a script, what the bench prints for it today, and what done
-means. Done in this pass: water under pressure (IAPWS SR1-86 behind an Antoine
-form, 100 to 200 °C) and the boil in a rigid closed vessel.
-
-- [ ] **Steam condenses when a closed vessel cools.** No new engine.
-      `add v1 water 100mL` / `seal v1 500mL` / `heat v1 38kJ` / `wait 24h` /
-      `measure v1 pressure` reads 224.93 kPa at 25 °C with 0.0249 mol of water
-      still counted as gas; about 104 kPa is right.
-      Scope: the same balance as `closed_boil_k` in `solve.rs`, run downward,
-      for a rigid closed vessel that holds steam, with the latent heat given
-      back. Done: the script reads 103 to 105 kPa, water and energy are
-      conserved, and dry steam above saturation stays gas. Builds: none added.
-      Same balance, same place: a vessel that bursts above 100 °C keeps its
-      water at that temperature in the open (`heat v1 130kJ` on 250 mL in 1 L
-      leaves 144 °C) where a share of it would flash off.
-- [ ] **Water expands when heated.** Source of truth: CoolProp (MIT) as a
-      native oracle, equation (2) of IAPWS SR1-86 for the shipped value.
-      `add v1 water 100mL` / `heat v1 28kJ` / `measure v1 density` reads
-      1.00 g/mL and 100.0 mL at 92.1 °C; about 0.964 g/mL and 103.6 mL is right.
-      Scope: a temperature argument for `SpeciesData::liters_from_moles`, water
-      first. `Vessel::liquid_volume` has callers in about 40 files, among them
-      every concentration, so the volume that molarity uses is decided first.
-      Done: density within 0.1 % of IAPWS from 0 to 100 °C, readings at 25 °C
-      unchanged, moles and mass conserved. Builds: a closed equation, so wasm
-      and app stores are unaffected.
-- [ ] **Mixed liquids do not add up.** FeOs (MIT or Apache-2.0), linked today
-      as an optional native query in `kerotakis-feos`.
-      `add v1 ethanol 50mL` / `add v1 water 50mL` / `measure v1 density` reads
-      100.0 mL and 0.89 g/mL; about 96.5 mL and 0.925 g/mL is right.
-      `add v1 ethanol 50mL` / `add v1 hexane 50mL` gives 100.0 mL and no word on
-      non-ideality. Scope: an excess volume for listed pairs from a permissible
-      measured source, with FeOs PC-SAFT as the check; other pairs stay additive
-      and say so. Done: ethanol and water within 0.3 mL of the source over the
-      whole range, both orders of pouring alike, a pair without data labelled.
-      Builds: a table in core for all targets; FeOs itself pulls in `nalgebra`
-      and stays off by default until its wasm size is measured.
+- [ ] **Salts still without a decomposition.** Strontium carbonate and potassium
+      persulfate wait for strontium oxide and sulfur trioxide in the registry,
+      nickel carbonate for a formation enthalpy, atacamite and brochantite for
+      a step-by-step path. All but nickel carbonate say so when heated. Done when
+      each leaves its oxide or simpler salt, or says why not.
+- [ ] **Barium and lead sulfite** have no solubility constants in the routed
+      databases. Done when each has one from a source, or the bench says it has none.
+- [ ] **Fresh tin(IV) oxide.** Tin(IV) falls as crystalline SnO2, although a beaker
+      first gives the hydrous oxide, which strong acid takes up again. minteq.v4
+      has Sn(OH)4 but no tin(IV) chloride complexes. Its SnSO4 constant
+      (log K -56.97) makes that soluble salt look supersaturated by 46 orders.
+      Done: the fresh solid is used, 6 mol/L hydrochloric acid stays clear, and
+      the SnSO4 row is corrected from a source or not reported.
+- [ ] **Mixed liquids do not add up.** Ethanol and water contract
+      (`liquid_expansion`, Osborne et al. 1913) and water expands with heat; every
+      other liquid keeps one density and every other pair is added up silently.
+      Scope: measured expansion and excess volumes from a permissible source, or
+      FeOs PC-SAFT (MIT or Apache-2.0) as the check; other pairs say so. Done: a
+      pair without data is labelled, methanol and water within 0.5 mL in 100.
 - [ ] **A salt mixture melts below either salt.** Thermochimica (BSD-3-Clause)
       as a build-time oracle; it is Fortran with BLAS/LAPACK and does not build
       for wasm or the app stores (BRD-093).
@@ -3402,35 +3406,16 @@ form, 100 to 200 °C) and the boil in a rigid closed vessel.
       parameters from a paper that permits it. Done: the NaCl-KCl minimum within
       10 K, pure salts unchanged, latent heat conserved. The licence of each
       thermodynamic database is settled separately from the program's.
-- [ ] **Sulfur boils.** `chemicals`/`thermo` (MIT code) may check the number
-      but not supply it, because their tables mix in restricted sources.
-      `add v1 S 2g` / `heat v1 20kJ` says that sulfur's enthalpy of vaporisation
-      is not sourced and passes 1500 °C as a liquid before it burns.
-      Scope: enthalpy and boiling point from the CEA records for liquid sulfur
-      and its vapour species, and the same for every liquid `unmodelled_boils`
-      names. Done: sulfur holds at 445 °C until it has boiled off or burned, and
-      mass is conserved. Builds: data only.
-- [ ] **A closed flame loses heat to the glass.** Cantera (BSD-3-Clause) as a
-      native oracle; its portable replacement stays the CEA and diffsol path.
-      `add v1 hydrogen 0.01mol` / `add v1 oxygen 0.005mol` / `seal v1 1L` /
-      `ignite v1` bursts at 869 kPa and says that this is an adiabatic upper
-      bound. Scope: a wall loss during the pressure rise from flame speed and
-      vessel size, checked against a Cantera reactor with a wall. Done: the
-      burst is decided by the computed peak and the upper-bound notice goes.
-      Licence: the mechanisms shipped with Cantera carry no redistribution
-      grant (BRD-040), so they stay out of the repository. Builds: none added.
-- [ ] **Dolomite is missing.** `add v1 CaMg(CO3)2 2g` answers "unknown species
-      or material". PHREEQC's database has the phase and the USGS rate report
-      has its acid and water constants, so ThermoFun (LGPL, native only) is not
-      needed. Scope: the registry species, its phase mapping, its rate and its
-      safety row. Done: dolomite fizzes far more slowly than calcite in the same
-      cold dilute acid. No situation was found that only ThermoFun would fix.
-- [ ] **Bubbles stir the acid at a carbonate surface.** No engine covers it. The
-      mineral rates apply the surface-reaction constant, so a strongly fizzing
-      stone in strong acid is limited by transport that is not modelled.
-      Scope: a sourced mass-transfer limit in series with the surface rate.
-      Done: marble in 0.1 to 2 mol/L acid within a factor of two of a published
-      series, and dilute acid unchanged.
+- [ ] **The strong melts of hydrates.** Hydrates with ten waters melt in their
+      own water and hold 32 °C. With eight waters or fewer (iron(III), calcium
+      nitrate, cobalt, thiosulfate, barium hydroxide) the melt is above 6 mol/kg,
+      where no activity model here holds: the crystal stays and says that its
+      melting is not modelled, and iron(III) chloride or calcium nitrate with a
+      few drops of water stops with "solver failed" at that temperature. Barium
+      chloride with less than twice its crystal water does so too: it warms to
+      90 °C, where its solubility is not tabulated. Needed: an activity model for
+      melts with a permitted source. Done: thiosulfate melts at 48 °C and stays
+      there until it is liquid.
 
 ## Open decisions
 

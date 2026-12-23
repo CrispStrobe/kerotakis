@@ -162,7 +162,7 @@ add v1 NaCl 1g
 add v1 NaHSO4 2g
 heat v1 3kJ
 """
-text = ["hydrochloric acid ↑"]
+text = ["hydrogen chloride ↑"]
 
 [[case]]
 id = "bisulfate-bromide"

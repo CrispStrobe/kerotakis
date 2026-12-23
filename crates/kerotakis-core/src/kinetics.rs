@@ -1964,6 +1964,82 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         source_ids: &["kerotakis:kinetics:iron-two-air-oxidation"],
         provenance: "Rate law and constant of the iron-two-air-oxidation row (Stumm & Lee 1961; Davison & Seed 1983); its use over solid iron(II) hydroxide is an assumption of this model",
     },
+    // And while solid iron(II) carbonate is present: the white solid of
+    // iron(II) sulfate and soda turns brown in air.
+    KineticReaction {
+        id: "iron-two-carbonate-air-oxidation",
+        equation: "4 FeCO₃ + O₂ + 6 H₂O → 4 Fe(OH)₃ + 4 CO₂",
+        stoichiometry: &[
+            StoichiometricTerm {
+                species: "FeCO3",
+                coefficient: -4.0,
+                phase: Phase::Solid,
+            },
+            StoichiometricTerm {
+                species: "O2",
+                coefficient: -1.0,
+                phase: Phase::Gas,
+            },
+            StoichiometricTerm {
+                species: "water",
+                coefficient: -6.0,
+                phase: Phase::Liquid,
+            },
+            StoichiometricTerm {
+                species: "Fe(OH)3",
+                coefficient: 4.0,
+                phase: Phase::Solid,
+            },
+            StoichiometricTerm {
+                species: "CO2(aq)",
+                coefficient: 4.0,
+                phase: Phase::Aqueous,
+            },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        forward: RateExpression {
+            orders: &[
+                OrderTerm {
+                    species: "Fe+2",
+                    phase: Some(Phase::Aqueous),
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: DISSOLVED_OXYGEN,
+                    phase: None,
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: HYDROXIDE,
+                    phase: None,
+                    order: 2.0,
+                },
+            ],
+            // The constant of `iron-two-air-oxidation`: see there.
+            arrhenius: RateLaw {
+                pre_exponential: 6.410e13,
+                temperature_exponent: 0.0,
+                activation_energy: 0.0,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "the homogeneous law of iron-two-air-oxidation applied to the iron(II) that the solid keeps in solution. ASSUMPTIONS: the solid redissolves as fast as its iron is oxidised, and no reaction on its surface is counted. The law was measured at pH 6.5-7.4; over the carbonate of a soda solution the pH is higher, where it is extrapolated. An open vessel is taken as kept saturated with room air, so a still, deep beaker browns more slowly, from the surface down. The product is booked as iron(III) hydroxide; green rust, magnetite and lepidocrocite are not resolved",
+        },
+        uncertainty: Uncertainty {
+            relative: None,
+            note: "extrapolated in pH; it should be read as 'browns readily in air', not as a time",
+        },
+        source_ids: &["kerotakis:kinetics:iron-two-air-oxidation"],
+        provenance: "Rate law and constant of the iron-two-air-oxidation row (Stumm & Lee 1961; Davison & Seed 1983); its use over solid iron(II) carbonate is an assumption of this model",
+    },
     // The pale solid of iron(II) with hexacyanoferrate(II) turning blue.
     KineticReaction {
         id: "iron-two-ferrocyanide-air-oxidation",
@@ -2538,8 +2614,12 @@ fn ph_after_acid(
 /// The solid whose dissolution holds this row's dissolved reactant and pH
 /// constant. While it lasts, the row written on the solid carries the
 /// reaction and this one waits; otherwise the same iron(II) counts twice.
-pub(super) fn waits_for_solid(reaction_id: &str) -> Option<&'static str> {
-    (reaction_id == "iron-two-air-oxidation").then_some("Fe(OH)2")
+pub(super) fn waits_for_solid(reaction_id: &str) -> &'static [&'static str] {
+    match reaction_id {
+        "iron-two-air-oxidation" => &["Fe(OH)2", "FeCO3"],
+        "iron-two-carbonate-air-oxidation" => &["Fe(OH)2"],
+        _ => &[],
+    }
 }
 
 fn acid_released_per_extent(reaction: &KineticReaction<'_>) -> f64 {
@@ -3577,6 +3657,8 @@ pub struct ThermalIntegrationOptions {
     pub context: KineticContext,
     /// Heat conductance to the room, W/K; zero keeps all heat in the vessel.
     pub room_w_per_k: f64,
+    /// Let open water boil on the way instead of warming past its boiling point.
+    pub water_boils: bool,
 }
 
 /// What each curated reaction advanced by.
@@ -3648,6 +3730,7 @@ pub fn advance_network_thermally_coupled<'a>(
         options.context,
         enthalpies,
         options.room_w_per_k,
+        options.water_boils,
     )?;
     // A beaker that warmed and cooled again within the interval says both.
     let (low, high) = report.temperature_range_k;
@@ -3679,6 +3762,9 @@ pub fn advance_network_thermally_coupled<'a>(
         }
         from = to;
     }
+    if let Some((moles, boiling_k)) = report.steam {
+        crate::solve::book_open_steam(vessel, Moles(moles), boiling_k, events);
+    }
     Ok(ThermalIntegrationReport {
         extents: report.extents,
         statistics: report.statistics,
@@ -3695,10 +3781,10 @@ pub fn advance_network_thermally_coupled<'a>(
 /// zero explicit heat here; their existing post-integration narration still
 /// reports an unpriced heat boundary where applicable.
 ///
-/// The room takes heat inside the same solve, unless the vessel passes a
-/// melting or boiling point on the way: latent heat is the ambient clock's to
-/// pay, so then the interval is solved without the room, as a second attempt
-/// from the same start. The second value returned is what the room has already
+/// The room takes heat inside the same solve, and open water boils in it. If
+/// the vessel passes any other melting or boiling point on the way, that latent
+/// heat is the ambient clock's to pay: the interval is then solved again from
+/// the same start without the room and without boiling. The second value returned is what the room has already
 /// taken, if it took part.
 pub fn advance_with_context_thermally_coupled_excluding(
     vessel: &mut Vessel,
@@ -3739,7 +3825,7 @@ pub fn advance_with_context_thermally_coupled_excluding(
     let start = vessel.temperature.0;
     let room_w_per_k = if adiabatic
         && vessel.heat_capacity() > 0.0
-        && !crate::clock::crosses_a_paid_transition(vessel, start, room)
+        && !crate::clock::crosses_another_transition(vessel, start, room)
     {
         crate::clock::ambient_conductance_w_per_k(&vessel.label)
     } else {
@@ -3750,17 +3836,18 @@ pub fn advance_with_context_thermally_coupled_excluding(
         context,
         integration: IntegrationOptions::default(),
         room_w_per_k,
+        water_boils: adiabatic,
     };
     let mut trial = vessel.clone();
     let mut told = Vec::new();
     let mut report =
         advance_network_thermally_coupled(&mut trial, seconds, &network, &options, &mut told)?;
     let (low, high) = report.temperature_range_k;
-    if report.room_seconds > 0.0
-        && (crate::clock::crosses_a_paid_transition(vessel, low, high)
-            || crate::clock::crosses_a_paid_transition(&trial, low, high))
+    if crate::clock::crosses_another_transition(vessel, low, high)
+        || crate::clock::crosses_another_transition(&trial, low, high)
     {
         options.room_w_per_k = 0.0;
+        options.water_boils = false;
         trial = vessel.clone();
         told.clear();
         report =
@@ -4118,6 +4205,62 @@ mod tests {
             (whole_n - cut_n).abs() < 1e-3 * 0.2,
             "{whole_n} against {cut_n}"
         );
+    }
+
+    /// Heat beyond the boiling point makes steam inside the solve, so the
+    /// temperature stops there, the energy closes, and the cut of the wait
+    /// does not show.
+    #[test]
+    fn a_mixture_that_boils_on_the_way_does_not_depend_on_the_cut() {
+        const PEROXIDE: f64 = 0.3;
+        let run = |pieces: usize| {
+            let mut v = vessel_with(
+                &[
+                    ("H2O2", PEROXIDE, Phase::Liquid),
+                    ("water", 1.1, Phase::Liquid),
+                    ("MnO2", 0.01, Phase::Solid),
+                ],
+                25.0,
+            );
+            let mut events = Vec::new();
+            let mut room = 0.0;
+            for _ in 0..pieces {
+                let (_, booked) = advance_with_context_thermally_coupled_excluding(
+                    &mut v,
+                    60.0 / pieces as f64,
+                    KineticContext::default(),
+                    &[],
+                    &mut events,
+                )
+                .unwrap();
+                room += booked.map_or(0.0, |heat| heat.joules);
+            }
+            let hottest = events
+                .iter()
+                .filter_map(|e| match e {
+                    crate::ops::Event::TemperatureChanged { to, .. } => Some(to.0),
+                    _ => None,
+                })
+                .fold(0.0, f64::max);
+            assert!((372.0..375.0).contains(&hottest), "{hottest} K");
+            let water = phase_moles(&v, "water", Phase::Liquid);
+            let steam = 1.1 + PEROXIDE - water;
+            let reaction = lookup("peroxide-decomposition").unwrap();
+            let released =
+                crate::reaction_heat::kinetic_heat_released_j(reaction, PEROXIDE / 2.0).unwrap();
+            let warmed = v.energy_between(298.15, v.temperature.0);
+            // The steam was warmed to the boil before it left.
+            let spent = steam * (crate::states::WATER_H_VAP + 75.3 * 75.0) + warmed + room;
+            assert!(
+                (spent / released - 1.0).abs() < 0.03,
+                "{spent} of {released} J"
+            );
+            (v.temperature.0, water)
+        };
+        let (whole_t, whole_n) = run(1);
+        let (cut_t, cut_n) = run(30);
+        assert!((whole_t - cut_t).abs() < 0.2, "{whole_t} against {cut_t} K");
+        assert!((whole_n - cut_n).abs() < 2e-3, "{whole_n} against {cut_n}");
     }
 
     #[test]

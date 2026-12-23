@@ -43,6 +43,7 @@ fn total(bench: &Bench, key: &str, phase: Phase) -> f64 {
         .sum()
 }
 
+/// 60 g per 100 g of water: measured solubility reaches that near 70 C.
 #[test]
 fn nh4cl_saturates_cold_heats_clear_and_crystallises_on_cooling() {
     let (cold, cold_events) = run(&["new tube", "add v2 water 5mL", "add v2 NH4Cl 3g"]);
@@ -61,7 +62,7 @@ fn nh4cl_saturates_cold_heats_clear_and_crystallises_on_cooling() {
         "new tube",
         "add v2 water 5mL",
         "add v2 NH4Cl 3g",
-        "heat v2 1.5kJ",
+        "heat v2 2.2kJ",
     ]);
     assert!(
         total(&hot, "NH4Cl", Phase::Solid) <= 1e-9,
@@ -72,8 +73,8 @@ fn nh4cl_saturates_cold_heats_clear_and_crystallises_on_cooling() {
         "new tube",
         "add v2 water 5mL",
         "add v2 NH4Cl 3g",
-        "heat v2 1.5kJ",
-        "cool v2 0.8kJ",
+        "heat v2 2.2kJ",
+        "cool v2 1.5kJ",
     ]);
     assert!(
         total(&cooled, "NH4Cl", Phase::Solid) > 0.01,

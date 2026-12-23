@@ -1056,7 +1056,7 @@ reason_code = "computed-route"
 id = "bio-051"
 owning_task = "BRD-052"
 outcome = "computed"
-reason_code = "typed-engine-event"
+reason_code = "computed-route"
 
 [[observation]]
 id = "bio-052"
@@ -1104,7 +1104,7 @@ reason_code = "computed-route"
 id = "bio-059"
 owning_task = "BRD-023"
 outcome = "computed"
-reason_code = "typed-engine-event"
+reason_code = "computed-route"
 
 [[observation]]
 id = "bio-060"
@@ -2347,13 +2347,13 @@ reason_code = "typed-engine-event"
 id = "th-015"
 owning_task = "BRD-032"
 outcome = "computed"
-reason_code = "typed-engine-event"
+reason_code = "computed-route"
 
 [[observation]]
 id = "th-016"
 owning_task = "BRD-032"
 outcome = "computed"
-reason_code = "typed-engine-event"
+reason_code = "computed-route"
 
 [[observation]]
 id = "th-017"

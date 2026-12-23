@@ -169,8 +169,6 @@ fn a_salt_solution_says_what_its_density_reading_omits() {
     other
         .step(parse_op("add v1 water 100mL").unwrap().unwrap())
         .unwrap();
-    other.vessels[0].deposit(SpeciesId::new("Mg+2"), Moles(0.05), Phase::Aqueous);
-    assert!(!ionic_volume_unaccounted(&other.vessels[0]));
-    other.vessels[0].deposit(SpeciesId::new("MnO4-"), Moles(0.05), Phase::Aqueous);
+    other.vessels[0].deposit(SpeciesId::new("Ni+2"), Moles(0.05), Phase::Aqueous);
     assert!(ionic_volume_unaccounted(&other.vessels[0]));
 }

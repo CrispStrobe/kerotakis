@@ -356,7 +356,7 @@ pub fn partitions(vessel: &Vessel) -> Vec<Partition> {
         // solvent's is already counted), so there V_liq is constant and the
         // bisection lands on the closed form.
         let molar_volume = species::lookup_key(&p.species.0)
-            .map(|d| d.liters_from_moles(Moles(1.0)).0)
+            .map(|d| d.liters_from_moles(Moles(1.0)).0 * vessel.liquid_expansion())
             .unwrap_or(0.0);
         let own_liquid_now: f64 = vessel
             .contents

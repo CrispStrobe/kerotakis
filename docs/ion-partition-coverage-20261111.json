@@ -6,7 +6,7 @@
     "hexane"
   ],
   "classes": {
-    "monatomic cation": 21,
+    "monatomic cation": 23,
     "monatomic anion": 5,
     "small organic ion": 3,
     "polyatomic inorganic ion": 25
@@ -316,6 +316,18 @@
       "species": "SO4-2",
       "formula": "SO4-2",
       "ion_class": "polyatomic inorganic ion",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
+      "species": "Sn+2",
+      "formula": "Sn+2",
+      "ion_class": "monatomic cation",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
+      "species": "Sn+4",
+      "formula": "Sn+4",
+      "ion_class": "monatomic cation",
       "hydrocarbon_rule": "retained in water"
     },
     {

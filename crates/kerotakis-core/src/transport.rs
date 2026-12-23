@@ -121,6 +121,12 @@ pub struct MobileParcel {
     /// Free proton measured by the last aqueous solve, in moles.
     #[serde(default)]
     pub free_proton: f64,
+    /// See [`Vessel::bound_heat_j`].
+    #[serde(
+        default = "crate::vessel::nothing_bound",
+        skip_serializing_if = "crate::vessel::is_nothing_bound"
+    )]
+    pub bound_heat_j: Option<f64>,
 }
 
 impl MobileParcel {
@@ -137,6 +143,7 @@ impl MobileParcel {
             solute_charge: vessel.solute_charge,
             free_hydroxide: vessel.free_hydroxide,
             free_proton: vessel.free_proton,
+            bound_heat_j: vessel.bound_heat_j,
         }
     }
 
@@ -150,17 +157,10 @@ impl MobileParcel {
         )
     }
 
+    /// Measured out at 25 °C. A column is balanced by the amount of liquid
+    /// that moves: a warm plug pushes out the same amount of cold water.
     pub fn liquid_volume(&self) -> Liters {
-        Liters(
-            self.contents
-                .iter()
-                .filter(|portion| portion.phase == Phase::Liquid)
-                .filter_map(|portion| {
-                    species::lookup(&portion.species)
-                        .map(|data| data.liters_from_moles(portion.moles).0)
-                })
-                .sum(),
-        )
+        crate::liquid_expansion::reference_volume(&self.contents)
     }
 
     /// Heat capacity of the parcel where it currently is, J/K.
@@ -219,6 +219,7 @@ impl MobileParcel {
             solute_charge: self.solute_charge * fraction,
             free_hydroxide: self.free_hydroxide * fraction,
             free_proton: self.free_proton * fraction,
+            bound_heat_j: self.bound_heat_j.map(|heat| heat * fraction),
         }
     }
 
@@ -433,6 +434,10 @@ impl CellChain {
             cell.solute_charge += incoming.solute_charge;
             cell.free_hydroxide += incoming.free_hydroxide;
             cell.free_proton += incoming.free_proton;
+            cell.bound_heat_j = cell
+                .bound_heat_j
+                .zip(incoming.bound_heat_j)
+                .map(|(there, carried)| there + carried);
         }
 
         Ok(TransportStep {
@@ -555,10 +560,15 @@ fn debit(vessel: &mut Vessel, parcel: &MobileParcel, whole: bool) {
         vessel.solute_charge = 0.0;
         vessel.free_hydroxide = 0.0;
         vessel.free_proton = 0.0;
+        vessel.bound_heat_j = Some(0.0);
     } else {
         vessel.solute_charge -= parcel.solute_charge;
         vessel.free_hydroxide = (vessel.free_hydroxide - parcel.free_hydroxide).max(0.0);
         vessel.free_proton = (vessel.free_proton - parcel.free_proton).max(0.0);
+        vessel.bound_heat_j = vessel
+            .bound_heat_j
+            .zip(parcel.bound_heat_j)
+            .map(|(there, taken)| there - taken);
     }
     vessel.solution = None;
     vessel.resolved.invalidate();
@@ -583,7 +593,7 @@ fn hydraulic_liquid_volume(vessel: &Vessel) -> Liters {
     let released_volume = species::lookup_key("water")
         .map(|water| water.liters_from_moles(released_water).0)
         .unwrap_or(0.0);
-    Liters(vessel.liquid_volume().0 - released_volume)
+    Liters(vessel.reference_liquid_volume().0 - released_volume)
 }
 
 /// Maximum solvent volume that a cell's finite surface sites can exchange

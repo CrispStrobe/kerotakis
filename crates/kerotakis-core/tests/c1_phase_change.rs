@@ -449,14 +449,50 @@ fn sulfuric_acid_below_its_boiling_point_stays_liquid() {
 }
 
 #[test]
-fn a_liquid_with_no_sourced_boil_is_refused_not_kept_silently() {
-    // Dodecane has a reviewed 489 K boiling point and no enthalpy of
-    // vaporisation on this bench: past 489 K it must be said.
+fn molecular_liquids_without_a_reviewed_row_boil_at_their_boiling_point() {
+    // Dodecane and toluene hold no reviewed enthalpy: toluene has measured
+    // vapour pressures, dodecane only its boiling point (Trouton's rule).
+    for (key, boiling_k) in [("dodecane", 489.41), ("toluene", 383.8)] {
+        let mut bench = Bench::new();
+        let mut s = stack();
+        add(&mut bench, &mut s, key, 0.05);
+        let mut highest = 0.0_f64;
+        for _ in 0..12 {
+            let events = heat(&mut bench, &mut s, 1_500.0);
+            assert!(!note_keys(&events)
+                .iter()
+                .any(|k| k == "not-modeled.boiling-not-modelled"));
+            if total(&bench, key, Phase::Liquid) > 1e-6 {
+                highest = highest.max(bench.vessel(VesselId(0)).unwrap().temperature.0);
+            }
+        }
+        assert!((highest - boiling_k).abs() < 0.5, "{key}: {highest} K");
+        assert!(total(&bench, key, Phase::Liquid) < 1e-6, "{key}");
+    }
+}
+
+#[test]
+fn sulfur_boils_at_445_degrees() {
     let mut bench = Bench::new();
     let mut s = stack();
-    add(&mut bench, &mut s, "dodecane", 0.01);
+    add(&mut bench, &mut s, "S", 2.0 / 32.06);
+    // About 0.7 kJ to reach the boil and 0.55 kJ to finish it.
+    heat(&mut bench, &mut s, 1_000.0);
+    let t = bench.vessel(VesselId(0)).unwrap().temperature.0;
+    let liquid = total(&bench, "S", Phase::Liquid);
+    assert!((t - 718.2).abs() < 0.5, "{t} K with {liquid} mol liquid");
+    assert!(liquid > 1e-4 && liquid < 0.0623, "{liquid}");
+}
+
+#[test]
+fn a_liquid_with_no_sourced_boil_is_refused_not_kept_silently() {
+    // Molten salt has a reviewed 1738 K boiling point and no enthalpy of
+    // vaporisation on this bench: past that it must be said.
+    let mut bench = Bench::new();
+    let mut s = stack();
+    add(&mut bench, &mut s, "NaCl", 0.01);
     let events = heat(&mut bench, &mut s, 20_000.0);
-    assert!(bench.vessel(VesselId(0)).unwrap().temperature.0 > 489.41);
+    assert!(bench.vessel(VesselId(0)).unwrap().temperature.0 > 1738.0);
     assert!(
         note_keys(&events)
             .iter()

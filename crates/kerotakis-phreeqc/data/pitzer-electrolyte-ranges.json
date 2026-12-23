@@ -7,16 +7,24 @@
     "HM83": "Holmes, H. F.; Mesmer, R. E. Thermodynamic properties of aqueous solutions of the alkali metal chlorides to 250 C. J. Phys. Chem. 1983, 87, 1242-1255 (KCl valid to saturation, 0-250 C).",
     "PRS77": "Pitzer, K. S.; Roy, R. N.; Silvester, L. F. Thermodynamics of electrolytes. 7. Sulfuric acid. J. Am. Chem. Soc. 1977, 99, 4930-4936 (fit range 0-6 mol/kg at 25 C).",
     "saturation_scope": "A row with saturation_scope is also in range above max_molality (the 25 C figure) when the temperature is inside the scope and the same solve puts the named phase at or below saturation (SI <= 0.01). The shipped pitzer.dat Na+/Cl- and K+/Cl- B0, B1, C0 rows carry full temperature terms (its ref. 3, Appelo 2015, Appl. Geochem. 55, 62, refitted to solubilities over temperature), consistent with the cited to-saturation fits; supersaturated or out-of-temperature solutions stay refused.",
+    "MCDK12": "Marion, G. M.; Kargel, J. S.; Catling, D. C.; Lunine, J. I. Modeling ammonia-ammonium aqueous chemistries in the Solar System's icy bodies. Icarus 2012, 220, 932-946, read in full (Fig. 9 compares the activity coefficients with measurements for NH4Cl 0.1-6 mol/kg and (NH4)2SO4 0.1-4.0 mol/kg). Saturation from 0 to 100 C: the solubility products in complexation.rs are fitted to Seidell 1919's tables and reproduce them within 3 %.",
     "none": "No stated range transcribed for the shipped parameters (MgBr2: PM73 Table VI states 5 mol/kg, but the shipped pitzer.dat carries no Mg+2/Br- B0/B1, so no fit is inherited) (Kim and Frederick 1988, J. Chem. Eng. Data 33, 177-184, tabulates ranges for many single salts; a row moves out of this class only when its value is transcribed from that table with the page cited)."
   },
   "ions": {
     "H": 1, "Li": 1, "Na": 1, "K": 1,
     "Ca": 2, "Mg": 2, "Sr": 2, "Ba": 2, "Mn": 2, "Fe": 2,
+    "N": 1,
     "Cl": -1, "Br": -1, "S": -2, "OH": -1
   },
   "weak_acid_capacity": {
     "C": 2, "B": 1, "Si": 1
   },
+  "weak_base": ["N"],
+  "unfitted_pairs": [
+    {"cation": "N", "anion": "C"},
+    {"cation": "N", "anion": "Br"},
+    {"cation": "N", "anion": "B"}
+  ],
   "electrolytes": [
     {"electrolyte": "HCl",   "cation": "H",  "anion": "Cl", "nu_cation": 1, "nu_anion": 1, "max_molality": 6.0, "source": "PM73"},
     {"electrolyte": "HBr",   "cation": "H",  "anion": "Br", "nu_cation": 1, "nu_anion": 1, "max_molality": 3.0, "source": "PM73"},
@@ -32,6 +40,10 @@
     {"electrolyte": "KCl",   "cation": "K",  "anion": "Cl", "nu_cation": 1, "nu_anion": 1, "max_molality": 4.8, "source": "PM73",
      "saturation_scope": {"phase": "Sylvite", "t_min_c": 0.0, "t_max_c": 250.0, "source": "HM83"}},
     {"electrolyte": "KBr",   "cation": "K",  "anion": "Br", "nu_cation": 1, "nu_anion": 1, "max_molality": 5.5, "source": "PM73"},
+    {"electrolyte": "NH4Cl", "cation": "N",  "anion": "Cl", "nu_cation": 1, "nu_anion": 1, "max_molality": 6.0, "source": "MCDK12",
+     "saturation_scope": {"phase": "Salammoniac", "t_min_c": 0.0, "t_max_c": 100.0, "source": "MCDK12"}},
+    {"electrolyte": "(NH4)2SO4", "cation": "N", "anion": "S", "nu_cation": 2, "nu_anion": 1, "max_molality": 4.0, "source": "MCDK12",
+     "saturation_scope": {"phase": "Mascagnite", "t_min_c": 0.0, "t_max_c": 100.0, "source": "MCDK12"}},
     {"electrolyte": "CaCl2", "cation": "Ca", "anion": "Cl", "nu_cation": 1, "nu_anion": 2, "max_molality": 2.5, "source": "PM73"},
     {"electrolyte": "MgCl2", "cation": "Mg", "anion": "Cl", "nu_cation": 1, "nu_anion": 2, "max_molality": 4.5, "source": "PM73"},
     {"electrolyte": "SrCl2", "cation": "Sr", "anion": "Cl", "nu_cation": 1, "nu_anion": 2, "max_molality": 4.0, "source": "PM73"},
@@ -52,11 +64,10 @@
   ],
   "absent_from_dataset": [
     {"electrolyte": "HI",     "missing": "I"},
-    {"electrolyte": "HNO3",   "missing": "N"},
+    {"electrolyte": "HNO3",   "missing": "N(5)"},
     {"electrolyte": "HClO4",  "missing": "Cl(7)"},
     {"electrolyte": "NaI",    "missing": "I"},
-    {"electrolyte": "NaNO3",  "missing": "N"},
-    {"electrolyte": "KNO3",   "missing": "N"},
-    {"electrolyte": "NH4Cl",  "missing": "N"}
+    {"electrolyte": "NaNO3",  "missing": "N(5)"},
+    {"electrolyte": "KNO3",   "missing": "N(5)"}
   ]
 }

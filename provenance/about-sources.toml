@@ -149,8 +149,8 @@ licence = "LicenseRef-US-Bureau-of-Mines-Public-Domain"
 terms_url = "https://stacks.cdc.gov/view/cdc/206360"
 source_url = "https://stacks.cdc.gov/view/cdc/206360"
 version = "USBM IC 9429 (1995), Tables D-7 p.149 and D-15 p.165"
-usage_en = "Six 25 C, zero-ionic-strength complex formation constants for copper-ammine and iron(III)-thiocyanate colour and ligand equilibria."
-usage_de = "Sechs Komplexbildungskonstanten bei 25 °C und Ionenstärke null für Kupfer-Ammin- und Eisen(III)-Thiocyanat-Farb- und Ligandengleichgewichte."
+usage_en = "25 C, zero-ionic-strength complex formation constants for iron(III)-thiocyanate colour and ligand equilibria; the four copper-ammine constants are kept as a comparison and replaced at load by the NBS values."
+usage_de = "Komplexbildungskonstanten bei 25 °C und Ionenstärke null für Eisen(III)-Thiocyanat-Farb- und Ligandengleichgewichte; die vier Kupfer-Ammin-Konstanten bleiben als Vergleich erhalten und werden beim Laden durch die NBS-Werte ersetzt."
 modifications_en = "Only six manually checked log_k values were transcribed into PHREEQC syntax and appended to selected databases; no spectrum, enthalpy, rate or full report table is redistributed."
 modifications_de = "Nur sechs manuell geprüfte log_k-Werte wurden in PHREEQC-Syntax übertragen und ausgewählten Datenbanken angehängt; kein Spektrum, keine Enthalpie, keine Rate und keine vollständige Berichtstabelle wird weitergegeben."
 evidence = [
@@ -206,13 +206,14 @@ licence = "LicenseRef-US-Coast-Guard-Public-Domain"
 terms_url = "https://www.uscg.mil/disclaim/"
 source_url = "https://cameochemicals.noaa.gov/chris/MAL.pdf"
 version = "CHRIS manuals dated June 1999 (MAL and IPA)"
-usage_en = "Molar mass, normal boiling point and latent heat for the bounded methanol and isopropanol ideal-still reference slice; vapour pressures of four liquids and two boiling points."
-usage_de = "Molmasse, Normal-Siedepunkt und Verdampfungswärme für den begrenzten idealen Destillations-Referenzausschnitt für Methanol und Isopropanol; Dampfdrücke von vier Flüssigkeiten und zwei Siedepunkte."
+usage_en = "Molar mass, normal boiling point and latent heat for the bounded methanol and isopropanol ideal-still reference slice; vapour pressures and flammability limits of common liquids, and two boiling points."
+usage_de = "Molmasse, Normal-Siedepunkt und Verdampfungswärme für den begrenzten idealen Destillations-Referenzausschnitt für Methanol und Isopropanol; Dampfdrücke und Zündgrenzen gängiger Flüssigkeiten sowie zwei Siedepunkte."
 modifications_en = "Units converted to K, J/kg and g/mol as recorded in a narrow TSV; constant-latent ideal-mixture mixing is a Kerotakis approximation, not a government prediction or endorsement. Not a CAMEO database export."
 modifications_de = "Einheiten in K, J/kg und g/mol in einer schmalen TSV umgerechnet; die konstante ideale Mischung ist eine Kerotakis-Näherung, keine Regierungsvorhersage oder Billigung. Kein CAMEO-Datenbankexport."
 evidence = [
     "data/thermo/uscg-chris-still.tsv",
     "data/thermo/uscg-chris-vapour-pressure.tsv",
+    "data/thermo/uscg-chris-flammability.tsv",
     "provenance/uscg-chris-still-review.md",
     "provenance/sources.toml",
 ]
@@ -317,14 +318,18 @@ licence = "LicenseRef-US-Government-Work"
 terms_url = "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications"
 source_url = "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf"
 version = "NBS Circular 500 (1952); NBS Tables/Wagman et al. (1982)"
-usage_en = "Selected public-domain formation and reaction enthalpies, dissolution enthalpies and phase-transition points used by the registry and curated reaction heat balances."
-usage_de = "Ausgewählte gemeinfreie Bildungs- und Reaktionsenthalpien, Lösungsenthalpien und Phasenübergangspunkte für Registratur und kuratierte Reaktionswärmebilanzen."
+usage_en = "Selected public-domain formation and reaction enthalpies, dissolution enthalpies and phase-transition points used by the registry and curated reaction heat balances, and the formation constants of the copper(II) ammines and of several metal oxalates."
+usage_de = "Ausgewählte gemeinfreie Bildungs- und Reaktionsenthalpien, Lösungsenthalpien und Phasenübergangspunkte für Registratur und kuratierte Reaktionswärmebilanzen sowie die Bildungskonstanten der Kupfer(II)-Ammine und mehrerer Metalloxalate."
 modifications_en = "Individual factual values are transcribed and converted to Kerotakis units and source rows; no source text or table is redistributed. NIST Standard Reference Data services are not used."
 modifications_de = "Einzelne Faktenwerte werden übertragen und in Kerotakis-Einheiten und Quellenzeilen umgerechnet; kein Quelltext und keine Tabelle wird weitergegeben. NIST Standard Reference Data wird nicht verwendet."
 evidence = [
     "data/registry/transition-points-reviewed-20261111.json",
     "data/registry/registry-source-v1.json",
     "crates/kerotakis-registry-export/src/lib.rs",
+    "data/thermo/nbs-copper-ammines.dat",
+    "data/thermo/nbs-nickel-ammines.dat",
+    "data/thermo/oxalate-minteq.dat",
+    "data/thermo/nbs-ethanol-water-density.tsv",
 ]
 
 [[source]]

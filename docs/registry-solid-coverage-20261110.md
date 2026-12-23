@@ -22,16 +22,20 @@ Chromates are absent from every class below for a different reason: the registry
 chromate ion, so a chromate solid could be neither fed nor read back. The `unbookable`
 class lists every such case.
 
-Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
+Counts: bookable-unclaimed 162, declined 3, registry-solid 150, unbookable 289.
 
 ## Matched registry solids
 
 | registry species | formula | phases |
 |---|---|---|
+| `(NH4)2SO4` | (NH4)2SO4 | pitzer:`Mascagnite` |
 | `Ag` | Ag | minteq.v4:`Agmetal`, wateq4f:`AgMetal` |
+| `Ag2C2O4` | Ag2(Oxalate) | minteq.v4:`Silver_oxalate` |
 | `Ag2CO3` | Ag2CO3 | minteq.v4:`Ag2CO3`, wateq4f:`Ag2CO3` |
 | `Ag2CrO4` | Ag2CrO4 | minteq.v4:`Ag2CrO4` |
 | `Ag2O` | Ag2O | minteq.v4:`Ag2O`, wateq4f:`Ag2O` |
+| `Ag2S` | Ag2S | minteq.v4:`Acanthite`, wateq4f:`Acanthite` |
+| `Ag2SO3` | Ag2(Sulfite) | minteq.v4:`Silver_sulfite` |
 | `Ag3PO4` | Ag3PO4 | minteq.v4:`Ag3PO4`, wateq4f:`Ag3PO4` |
 | `AgBr` | AgBr | minteq.v4:`Bromyrite`, wateq4f:`Bromyrite` |
 | `AgCl` | AgCl | minteq.v4:`Cerargyrite`, wateq4f:`Cerargyrite` |
@@ -41,19 +45,28 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 | `Ba(OH)2·8H2O` | Ba(OH)2:8H2O | minteq.v4:`Ba(OH)2:8H2O` |
 | `BaCO3` | BaCO3 | minteq.v4:`Witherite`, wateq4f:`Witherite` |
 | `BaCrO4` | BaCrO4 | minteq.v4:`BaCrO4` |
+| `BaF2` | BaF2 | minteq.v4:`BaF2`, wateq4f:`BaF2` |
+| `BaHPO4` | BaHPO4 | minteq.v4:`BaHPO4` |
 | `BaSO4` | BaSO4 | minteq.v4:`Barite`, pitzer:`Barite`, wateq4f:`Barite` |
 | `Ca(OH)2` | Ca(OH)2 | minteq.v4:`Portlandite`, pitzer:`Portlandite`, wateq4f:`Portlandite` |
 | `Ca3(PO4)2` | Ca3(PO4)2 | minteq.v4:`Ca3(PO4)2(beta)` |
 | `CaC2O4·H2O` | Ca(Oxalate):H2O | minteq.v4:`Whewellite` |
 | `CaCO3` | CaCO3 | minteq.v4:`Aragonite`, minteq.v4:`Calcite`, pitzer:`Aragonite`, pitzer:`Calcite`, wateq4f:`Aragonite`, wateq4f:`Calcite` |
 | `CaF2` | CaF2 | minteq.v4:`Fluorite`, wateq4f:`Fluorite` |
+| `CaMg(CO3)2` | CaMg(CO3)2 | minteq.v4:`Dolomite(disordered)`, minteq.v4:`Dolomite(ordered)`, pitzer:`Dolomite`, wateq4f:`Dolomite`, wateq4f:`Dolomite(d)` |
 | `CaO` | CaO | minteq.v4:`Lime` |
-| `CaSO3` | Ca(Sulfite) | minteq.v4:`Calcium_sulfite` |
+| `CaSO3` | Ca(Sulfite) | minteq.v4:`Calcium_sulfite_anhydrous` |
+| `CaSO3·0.5H2O` | Ca(Sulfite):0.5H2O | minteq.v4:`Calcium_sulfite` |
 | `CaSO4` | CaSO4 | minteq.v4:`Anhydrite`, pitzer:`Anhydrite`, wateq4f:`Anhydrite` |
+| `Co(OH)2` | Co(OH)2 | minteq.v4:`Co(OH)2` |
+| `Co3(PO4)2` | Co3(PO4)2 | minteq.v4:`Co3(PO4)2` |
+| `CoCO3` | CoCO3 | minteq.v4:`CoCO3` |
 | `CoCl2` | CoCl2 | minteq.v4:`CoCl2` |
 | `CoCl2·6H2O` | CoCl2:6H2O | minteq.v4:`CoCl2:6H2O` |
 | `CoO` | CoO | minteq.v4:`CoO` |
+| `CoS` | CoS | minteq.v4:`CoS(alpha)`, minteq.v4:`CoS(beta)` |
 | `CoSO4` | CoSO4 | minteq.v4:`CoSO4` |
+| `Cr(OH)3` | Cr(OH)3 | minteq.v4:`Cr(OH)3`, minteq.v4:`Cr(OH)3(am)` |
 | `Cr2O3` | Cr2O3 | minteq.v4:`Cr2O3` |
 | `Cu` | Cu | minteq.v4:`Cumetal`, wateq4f:`CuMetal` |
 | `Cu(OH)2` | Cu(OH)2 | minteq.v4:`Cu(OH)2`, wateq4f:`Cu(OH)2` |
@@ -61,6 +74,9 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 | `Cu2Fe(CN)6` | Cu2(Ferrocyanide) | minteq.v4:`Cu_hexacyanoferrate_II` |
 | `Cu2O` | Cu2O | minteq.v4:`Cuprite`, wateq4f:`Cuprite` |
 | `Cu2S` | Cu2S | minteq.v4:`Chalcocite`, wateq4f:`Chalcocite` |
+| `Cu3(PO4)2·3H2O` | Cu3(PO4)2:3H2O | minteq.v4:`Cu3(PO4)2:3H2O`, wateq4f:`Cu3(PO4)2:3H2O` |
+| `CuBr` | CuBr | minteq.v4:`CuBr`, wateq4f:`CuBr` |
+| `CuC2O4` | Cu(Oxalate) | minteq.v4:`Copper_oxalate` |
 | `CuCl` | CuCl | minteq.v4:`Nantokite`, wateq4f:`Nantokite` |
 | `CuCl2` | CuCl2 | minteq.v4:`Melanothallite`, wateq4f:`Melanothallite` |
 | `CuI` | CuI | minteq.v4:`CuI`, wateq4f:`CuI` |
@@ -71,10 +87,15 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 | `Fe(OH)3` | Fe(OH)3 | minteq.v4:`Ferrihydrite`, wateq4f:`Fe(OH)3(a)` |
 | `Fe2(SO4)3` | Fe2(SO4)3 | minteq.v4:`Fe2(SO4)3` |
 | `Fe2O3` | Fe2O3 | minteq.v4:`Hematite`, minteq.v4:`Maghemite`, wateq4f:`Hematite`, wateq4f:`Maghemite` |
+| `Fe3(PO4)2·8H2O` | Fe3(PO4)2:8H2O | minteq.v4:`Vivianite`, wateq4f:`Vivianite` |
 | `Fe3O4` | Fe3O4 | minteq.v4:`Magnetite`, wateq4f:`Magnetite` |
+| `FeC2O4·2H2O` | Fe(Oxalate):2H2O | minteq.v4:`Humboldtine` |
+| `FeCO3` | FeCO3 | minteq.v4:`FeCO3(fresh)`, minteq.v4:`Siderite`, wateq4f:`FeCO3(fresh)`, wateq4f:`Siderite`, wateq4f:`Siderite(d)(3)` |
+| `FePO4·2H2O` | FePO4:2H2O | minteq.v4:`Strengite`, wateq4f:`Strengite` |
 | `FeS` | FeS | minteq.v4:`FeS(ppt)`, minteq.v4:`Mackinawite`, wateq4f:`FeS(ppt)`, wateq4f:`Mackinawite` |
 | `FeSO4·7H2O` | FeSO4:7H2O | minteq.v4:`Melanterite`, wateq4f:`Melanterite` |
-| `H3BO3` | B(OH)3 | pitzer:`Boric_acid,s` |
+| `H3BO3` | B(OH)3 | pitzer:`Boric_acid`, pitzer:`Boric_acid,s` |
+| `H3BO3` | H3BO3 | minteq.v4:`Boric_acid`, wateq4f:`Boric_acid` |
 | `K2Cr2O7` | K2Cr2O7 | minteq.v4:`K2Cr2O7` |
 | `K2CrO4` | K2CrO4 | minteq.v4:`K2CrO4` |
 | `K2SO4` | K2SO4 | pitzer:`Arcanite` |
@@ -82,42 +103,64 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 | `KCl` | KCl | pitzer:`Sylvite` |
 | `KHCO3` | KHCO3 | pitzer:`Kalicinite` |
 | `Mg(OH)2` | Mg(OH)2 | minteq.v4:`Brucite`, minteq.v4:`Mg(OH)2(active)`, pitzer:`Brucite`, wateq4f:`Brucite` |
+| `Mg3(PO4)2` | Mg3(PO4)2 | minteq.v4:`Mg3(PO4)2` |
 | `MgCO3` | MgCO3 | minteq.v4:`Magnesite`, pitzer:`Magnesite`, wateq4f:`Magnesite` |
+| `MgF2` | MgF2 | minteq.v4:`MgF2` |
 | `MgO` | MgO | minteq.v4:`Periclase` |
 | `Mn(OH)2` | Mn(OH)2 | minteq.v4:`Pyrochroite`, wateq4f:`Pyrochroite` |
+| `Mn3(PO4)2` | Mn3(PO4)2 | minteq.v4:`Mn3(PO4)2`, wateq4f:`Mn3(PO4)2` |
+| `MnC2O4·2H2O` | Mn(Oxalate):2H2O | minteq.v4:`Manganese_oxalate` |
 | `MnCO3` | MnCO3 | minteq.v4:`Rhodochrosite`, wateq4f:`Rhodochrosite`, wateq4f:`Rhodochrosite(d)` |
 | `MnCl2·4H2O` | MnCl2:4H2O | minteq.v4:`MnCl2:4H2O`, wateq4f:`MnCl2:4H2O` |
 | `MnO2` | MnO2 | minteq.v4:`Birnessite`, minteq.v4:`Nsutite`, minteq.v4:`Pyrolusite`, wateq4f:`Birnessite`, wateq4f:`Nsutite`, wateq4f:`Pyrolusite` |
+| `MnS` | MnS | minteq.v4:`MnS(grn)`, minteq.v4:`MnS(pnk)`, wateq4f:`MnS(Green)` |
+| `NH4Cl` | NH4Cl | pitzer:`Salammoniac` |
+| `NH4HCO3` | NH4HCO3 | minteq.v4:`Teschemacherite`, wateq4f:`Teschemacherite` |
 | `Na2CO3·10H2O` | Na2CO3:10H2O | minteq.v4:`Natron`, pitzer:`Natron`, wateq4f:`Natron` |
+| `Na2CO3·H2O` | Na2CO3:H2O | minteq.v4:`Thermonatrite`, pitzer:`Thermonatrite`, wateq4f:`Thermonatrite` |
 | `Na2CrO4` | Na2CrO4 | minteq.v4:`Na2CrO4` |
 | `Na2SO4` | Na2SO4 | minteq.v4:`Thenardite`, pitzer:`Thenardite`, wateq4f:`Thenardite` |
 | `Na2SO4·10H2O` | Na2SO4:10H2O | minteq.v4:`Mirabilite`, pitzer:`Mirabilite`, wateq4f:`Mirabilite` |
 | `NaCl` | NaCl | minteq.v4:`Halite`, pitzer:`Halite`, wateq4f:`Halite` |
 | `NaHCO3` | NaHCO3 | pitzer:`Nahcolite`, wateq4f:`Nahcolite` |
 | `Ni(OH)2` | Ni(OH)2 | minteq.v4:`Ni(OH)2`, wateq4f:`Ni(OH)2` |
+| `Ni3(PO4)2` | Ni3(PO4)2 | minteq.v4:`Ni3(PO4)2`, wateq4f:`Ni3(PO4)2` |
+| `NiCO3` | NiCO3 | minteq.v4:`NiCO3`, wateq4f:`NiCO3` |
 | `NiO` | NiO | minteq.v4:`Bunsenite`, wateq4f:`Bunsenite` |
+| `NiS` | NiS | minteq.v4:`NiS(alpha)`, minteq.v4:`NiS(beta)`, minteq.v4:`NiS(gamma)`, wateq4f:`Millerite` |
 | `NiSO4·6H2O` | NiSO4:6H2O | minteq.v4:`Retgersite`, wateq4f:`Retgersite` |
 | `Pb` | Pb | minteq.v4:`Pbmetal`, wateq4f:`PbMetal` |
 | `Pb(OH)2` | Pb(OH)2 | minteq.v4:`Pb(OH)2`, wateq4f:`Pb(OH)2` |
+| `Pb3(PO4)2` | Pb3(PO4)2 | minteq.v4:`Pb3(PO4)2`, wateq4f:`Pb3(PO4)2` |
+| `PbBr2` | PbBr2 | minteq.v4:`PbBr2`, wateq4f:`PbBr2` |
+| `PbC2O4` | Pb(Oxalate) | minteq.v4:`Lead_oxalate` |
 | `PbCO3` | PbCO3 | minteq.v4:`Cerussite`, wateq4f:`Cerussite` |
 | `PbCl2` | PbCl2 | minteq.v4:`Cotunnite`, wateq4f:`Cotunnite` |
 | `PbCrO4` | PbCrO4 | minteq.v4:`PbCrO4` |
+| `PbF2` | PbF2 | minteq.v4:`PbF2`, wateq4f:`PbF2` |
 | `PbI2` | PbI2 | minteq.v4:`PbI2`, wateq4f:`PbI2` |
 | `PbO` | PbO | minteq.v4:`Litharge`, minteq.v4:`Massicot`, wateq4f:`Litharge`, wateq4f:`Massicot` |
-| `PbO` | PbO:0.33H2O | minteq.v4:`PbO:0.3H2O`, wateq4f:`PbO:0.3H2O` |
 | `PbS` | PbS | minteq.v4:`Galena`, wateq4f:`Galena` |
 | `PbSO4` | PbSO4 | minteq.v4:`Anglesite`, wateq4f:`Anglesite` |
 | `Prussian_blue` | Fe4(Ferrocyanide)3 | minteq.v4:`Prussian_blue` |
 | `S` | S | minteq.v4:`Sulfur`, wateq4f:`Sulfur` |
 | `SiO2` | SiO2 | minteq.v4:`Chalcedony`, minteq.v4:`Cristobalite`, minteq.v4:`Quartz`, minteq.v4:`SiO2(am-gel)`, minteq.v4:`SiO2(am-ppt)`, pitzer:`Chalcedony`, pitzer:`Quartz`, pitzer:`SiO2(a)`, wateq4f:`Chalcedony`, wateq4f:`Cristobalite`, wateq4f:`Quartz`, wateq4f:`SiO2(a)`, wateq4f:`Silicagel` |
+| `Sn(OH)2` | Sn(OH)2 | minteq.v4:`Sn(OH)2` |
 | `SnCl2` | SnCl2 | minteq.v4:`SnCl2` |
 | `SnO2` | SnO2 | minteq.v4:`SnO2` |
+| `SnS` | SnS | minteq.v4:`SnS` |
+| `SnS2` | SnS2 | minteq.v4:`SnS2` |
 | `SrCO3` | SrCO3 | minteq.v4:`Strontianite`, wateq4f:`Strontianite` |
+| `SrCrO4` | SrCrO4 | minteq.v4:`SrCrO4` |
+| `SrF2` | SrF2 | minteq.v4:`SrF2`, wateq4f:`SrF2` |
+| `SrHPO4` | SrHPO4 | minteq.v4:`SrHPO4` |
 | `SrSO4` | SrSO4 | minteq.v4:`Celestite`, pitzer:`Celestite`, wateq4f:`Celestite` |
 | `Zn` | Zn | minteq.v4:`Znmetal`, wateq4f:`ZnMetal` |
 | `Zn(NO3)2·6H2O` | Zn(NO3)2:6H2O | minteq.v4:`Zn(NO3)2:6H2O`, wateq4f:`Zn(NO3)2:6H2O` |
 | `Zn(OH)2` | Zn(OH)2 | minteq.v4:`Zn(OH)2`, minteq.v4:`Zn(OH)2(am)`, minteq.v4:`Zn(OH)2(beta)`, minteq.v4:`Zn(OH)2(epsilon)`, minteq.v4:`Zn(OH)2(gamma)`, wateq4f:`Zn(OH)2-a`, wateq4f:`Zn(OH)2-b`, wateq4f:`Zn(OH)2-c`, wateq4f:`Zn(OH)2-e`, wateq4f:`Zn(OH)2-g` |
 | `Zn2Fe(CN)6` | Zn2(Ferrocyanide) | minteq.v4:`Zn_hexacyanoferrate_II` |
+| `Zn3(PO4)2·4H2O` | Zn3(PO4)2:4H2O | minteq.v4:`Zn3(PO4)2:4H2O`, wateq4f:`Zn3(PO4)2:4w` |
+| `ZnC2O4·2H2O` | Zn(Oxalate):2H2O | minteq.v4:`Zinc_oxalate` |
 | `ZnCO3` | ZnCO3 | minteq.v4:`Smithsonite`, wateq4f:`Smithsonite` |
 | `ZnCl2` | ZnCl2 | minteq.v4:`ZnCl2`, wateq4f:`ZnCl2` |
 | `ZnO` | ZnO | minteq.v4:`Zincite`, minteq.v4:`ZnO(active)`, wateq4f:`Zincite(c)`, wateq4f:`ZnO(a)` |
@@ -134,6 +177,7 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 | `hydroxylapatite` | Ca5(PO4)3OH | minteq.v4:`Hydroxylapatite`, wateq4f:`Hydroxyapatite` |
 | `langite` | Cu4(OH)6SO4:H2O | minteq.v4:`Langite`, wateq4f:`Langite` |
 | `octacalcium_phosphate` | Ca4H(PO4)3:3H2O | minteq.v4:`Ca4H(PO4)3:3H2O` |
+| `oxalic_acid_dihydrate` | H2(Oxalate):2H2O | minteq.v4:`Oxalic_acid_dihydrate` |
 
 ## Common laboratory precipitates declined in this lane
 
@@ -141,10 +185,7 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 |---|---|---|
 | Ag2SO4 | minteq.v4:`Ag2SO4`, wateq4f:`Ag2SO4` | declared declined in the bulk TSV: displacement reads only dissolved Ag+, so silver held as solid Ag2SO4 would drop out of the activity-series order |
 | CaHPO4:2H2O | minteq.v4:`CaHPO4:2H2O` | brushite competes with the calcium phosphate milk lane (octacalcium phosphate); needs the milk replay before it may be posed |
-| CaMg(CO3)2 | minteq.v4:`Dolomite(disordered)`, minteq.v4:`Dolomite(ordered)`, pitzer:`Dolomite`, wateq4f:`Dolomite`, wateq4f:`Dolomite(d)` | dolomite: same kinetic objection as magnesite |
-| FeCO3 | minteq.v4:`Siderite`, wateq4f:`Siderite`, wateq4f:`Siderite(d)(3)` | siderite competes with the iron(II) hydroxide verdicts; needs an engine run |
 | MnSO4 | minteq.v4:`MnSO4`, wateq4f:`MnSO4` | declared declined in the bulk TSV: freely soluble, never a bench precipitate; posing it broke the permanganate/oxalate endpoint colour readback |
-| PbBr2 | minteq.v4:`PbBr2`, wateq4f:`PbBr2` | sparingly soluble (about 1 g/100 mL) rather than a bench precipitate; same engine-run requirement as PbCl2 |
 
 ## Bookable but unclaimed phases
 
@@ -162,15 +203,12 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 | (H3O)Fe3(SO4)2(OH)6 | minteq.v4:`H-Jarosite`, wateq4f:`JarositeH` |
 | (K0.77Na0.03H0.2)Fe3(SO4)2(OH)6 | wateq4f:`Jarosite(ss)` |
 | (NH4)2CrO4 | minteq.v4:`(NH4)2CrO4` |
-| Ag2S | minteq.v4:`Acanthite`, wateq4f:`Acanthite` |
 | Ag3(Ferricyanide) | minteq.v4:`Ag_hexacyanoferrate_III` |
 | Ag4(Ferrocyanide) | minteq.v4:`Ag_hexacyanoferrate_II` |
 | AgF:4H2O | minteq.v4:`AgF:4H2O`, wateq4f:`AgF:4H2O` |
 | Al4(OH)10SO4 | minteq.v4:`Al4(OH)10SO4`, wateq4f:`Basaluminite` |
 | AlOHSO4 | minteq.v4:`AlOHSO4`, wateq4f:`Jurbanite` |
 | AlOOH | minteq.v4:`Boehmite`, minteq.v4:`Diaspore`, wateq4f:`Boehmite`, wateq4f:`Diaspore` |
-| BaF2 | minteq.v4:`BaF2`, wateq4f:`BaF2` |
-| BaHPO4 | minteq.v4:`BaHPO4` |
 | BaS | minteq.v4:`BaS` |
 | Ca5(PO4)3F | wateq4f:`Fluorapatite` |
 | Ca9.316Na0.36Mg0.144(PO4)4.8(CO3)1.2F2.48 | minteq.v4:`FCO3Apatite`, wateq4f:`FCO3Apatite` |
@@ -179,20 +217,15 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 | CaMg3(CO3)4 | minteq.v4:`Huntite`, pitzer:`Huntite`, wateq4f:`Huntite` |
 | CaNa2(CO3)2:5H2O | pitzer:`Gaylussite` |
 | Co(BO2)2 | minteq.v4:`Co(BO2)2` |
-| Co(OH)2 | minteq.v4:`Co(OH)2` |
 | Co(OH)3 | minteq.v4:`Co(OH)3` |
-| Co3(PO4)2 | minteq.v4:`Co3(PO4)2` |
 | Co3O4 | minteq.v4:`Co3O4` |
-| CoCO3 | minteq.v4:`CoCO3` |
 | CoF2 | minteq.v4:`CoF2` |
 | CoF3 | minteq.v4:`CoF3` |
 | CoFe2O4 | minteq.v4:`CoFe2O4` |
 | CoHPO4 | minteq.v4:`CoHPO4` |
-| CoS | minteq.v4:`CoS(alpha)`, minteq.v4:`CoS(beta)` |
 | CoSO4:6H2O | minteq.v4:`CoSO4:6H2O` |
 | Cr | minteq.v4:`Crmetal` |
 | Cr(OH)2 | minteq.v4:`Cr(OH)2` |
-| Cr(OH)3 | minteq.v4:`Cr(OH)3`, minteq.v4:`Cr(OH)3(am)` |
 | CrBr3 | minteq.v4:`CrBr3` |
 | CrCl2 | minteq.v4:`CrCl2` |
 | CrCl3 | minteq.v4:`CrCl3` |
@@ -208,8 +241,6 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 | Cu2SO4 | minteq.v4:`Cu2SO4`, wateq4f:`Cu2SO4` |
 | Cu3(OH)2(CO3)2 | minteq.v4:`Azurite`, wateq4f:`Azurite` |
 | Cu3(PO4)2 | minteq.v4:`Cu3(PO4)2`, wateq4f:`Cu3(PO4)2` |
-| Cu3(PO4)2:3H2O | minteq.v4:`Cu3(PO4)2:3H2O`, wateq4f:`Cu3(PO4)2:3H2O` |
-| CuBr | minteq.v4:`CuBr`, wateq4f:`CuBr` |
 | CuCO3 | minteq.v4:`CuCO3`, wateq4f:`CuCO3` |
 | CuCrO4 | minteq.v4:`CuCrO4` |
 | CuF | minteq.v4:`CuF`, wateq4f:`CuF` |
@@ -223,13 +254,12 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 | Fe(OH)2.7Cl0.3 | wateq4f:`Fe(OH)2.7Cl.3` |
 | Fe2MgO4 | minteq.v4:`Magnesioferrite` |
 | Fe3(OH)8 | minteq.v4:`Fe3(OH)8`, wateq4f:`Fe3(OH)8` |
-| Fe3(PO4)2:8H2O | minteq.v4:`Vivianite`, wateq4f:`Vivianite` |
 | Fe3S4 | minteq.v4:`Greigite`, wateq4f:`Greigite` |
 | FeAl2O4 | minteq.v4:`Hercynite` |
 | FeCr2O4 | minteq.v4:`FeCr2O4` |
 | FeOOH | minteq.v4:`Goethite`, minteq.v4:`Lepidocrocite`, wateq4f:`Goethite` |
-| FePO4:2H2O | minteq.v4:`Strengite`, wateq4f:`Strengite` |
 | FeS2 | minteq.v4:`Pyrite`, wateq4f:`Pyrite` |
+| H2Sn(OH)6 | minteq.v4:`H2Sn(OH)6` |
 | K2B4O7:4H2O | pitzer:`K2B4O7:4H2O` |
 | K2Ca(SO4)2:H2O | pitzer:`Syngenite` |
 | K2Ca5(SO4)6H2O | pitzer:`Goergeyite` |
@@ -243,8 +273,8 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 | KMgCl3:6H2O | pitzer:`Carnallite` |
 | KMgClSO4:3H2O | pitzer:`Kainite` |
 | Li2CrO4 | minteq.v4:`Li2CrO4` |
+| Mg(Oxalate):2H2O | minteq.v4:`Magnesium_oxalate` |
 | Mg2CO3(OH)2:3H2O | pitzer:`Artinite` |
-| Mg3(PO4)2 | minteq.v4:`Mg3(PO4)2` |
 | Mg5(CO3)4(OH)2:4H2O | minteq.v4:`Hydromagnesite`, wateq4f:`Hydromagnesite` |
 | MgAl2O4 | minteq.v4:`Spinel` |
 | MgCO3:3H2O | minteq.v4:`Nesquehonite`, pitzer:`Nesquehonite`, wateq4f:`Nesquehonite` |
@@ -253,7 +283,6 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 | MgCl2:4H2O | pitzer:`MgCl2_4H2O` |
 | MgCr2O4 | minteq.v4:`MgCr2O4` |
 | MgCrO4 | minteq.v4:`MgCrO4` |
-| MgF2 | minteq.v4:`MgF2` |
 | MgHPO4:3H2O | minteq.v4:`MgHPO4:3H2O` |
 | MgSO4:4H2O | pitzer:`Leonhardite` |
 | MgSO4:5H2O | pitzer:`Pentahydrite` |
@@ -261,14 +290,11 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 | MgSO4:H2O | pitzer:`Kieserite` |
 | Mn2(SO4)3 | minteq.v4:`Mn2(SO4)3`, wateq4f:`Mn2(SO4)3` |
 | Mn2O3 | minteq.v4:`Bixbyite`, wateq4f:`Bixbyite` |
-| Mn3(PO4)2 | minteq.v4:`Mn3(PO4)2`, wateq4f:`Mn3(PO4)2` |
 | Mn3O4 | minteq.v4:`Hausmannite`, wateq4f:`Hausmannite` |
 | MnHPO4 | minteq.v4:`MnHPO4`, wateq4f:`MnHPO4` |
 | MnOOH | minteq.v4:`Manganite`, wateq4f:`Manganite` |
-| MnS | minteq.v4:`MnS(grn)`, minteq.v4:`MnS(pnk)`, wateq4f:`MnS(Green)` |
 | Na2(B4O5(OH)4):8H2O | pitzer:`Borax` |
 | Na2B(OH)4Cl | pitzer:`Teepleite` |
-| Na2CO3:H2O | minteq.v4:`Thermonatrite`, wateq4f:`Thermonatrite` |
 | Na2Ca(CO3)2:2H2O | pitzer:`Pirssonite` |
 | Na2Ca(SO4)2 | pitzer:`Glauberite` |
 | Na2Cr2O7 | minteq.v4:`Na2Cr2O7` |
@@ -282,13 +308,9 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 | NaFe3(SO4)2(OH)6 | minteq.v4:`Na-Jarosite`, wateq4f:`Jarosite-Na` |
 | NaHCO3:Na2CO3:2H2O | wateq4f:`Trona` |
 | NaK3(SO4)2 | pitzer:`Glaserite` |
-| Ni3(PO4)2 | minteq.v4:`Ni3(PO4)2`, wateq4f:`Ni3(PO4)2` |
 | Ni4(OH)6SO4 | minteq.v4:`Ni4(OH)6SO4`, wateq4f:`Ni4(OH)6SO4` |
-| NiCO3 | minteq.v4:`NiCO3`, wateq4f:`NiCO3` |
-| NiS | minteq.v4:`NiS(alpha)`, minteq.v4:`NiS(beta)`, minteq.v4:`NiS(gamma)`, wateq4f:`Millerite` |
 | NiSO4:7H2O | minteq.v4:`Morenosite`, wateq4f:`Morenosite` |
 | Pb(BO2)2 | minteq.v4:`Pb(BO2)2`, wateq4f:`Pb(BO2)2` |
-| Pb(Oxalate) | minteq.v4:`Lead_oxalate` |
 | Pb10(OH)6O(CO3)6 | minteq.v4:`Pb10(OH)6O(CO3)6` |
 | Pb2(Ferrocyanide) | minteq.v4:`Pb_hexacyanoferrate_II` |
 | Pb2(OH)3Cl | minteq.v4:`Pb2(OH)3Cl`, wateq4f:`Pb2(OH)3Cl` |
@@ -297,7 +319,6 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 | Pb2O3 | minteq.v4:`Pb2O3`, wateq4f:`Pb2O3` |
 | Pb2OCO3 | minteq.v4:`Pb2OCO3` |
 | Pb3(OH)2(CO3)2 | minteq.v4:`Hydrocerussite` |
-| Pb3(PO4)2 | minteq.v4:`Pb3(PO4)2`, wateq4f:`Pb3(PO4)2` |
 | Pb3O2CO3 | minteq.v4:`Pb3O2CO3` |
 | Pb3O2SO4 | minteq.v4:`Pb3O2SO4` |
 | Pb3O4 | minteq.v4:`Minium`, wateq4f:`Minium` |
@@ -309,17 +330,20 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 | PbAl3PO4SO4(OH)6 | minteq.v4:`Hinsdalite`, wateq4f:`Hinsdalite` |
 | PbBrF | minteq.v4:`PbBrF`, wateq4f:`PbBrF` |
 | PbClF | minteq.v4:`Matlockite`, wateq4f:`Matlockite` |
-| PbF2 | minteq.v4:`PbF2`, wateq4f:`PbF2` |
 | PbHPO4 | minteq.v4:`PbHPO4`, wateq4f:`PbHPO4` |
 | PbO2 | minteq.v4:`Plattnerite`, wateq4f:`Plattnerite` |
+| PbO:0.33H2O | minteq.v4:`PbO:0.3H2O`, wateq4f:`PbO:0.3H2O` |
 | PbOHCl | minteq.v4:`Laurionite`, wateq4f:`Laurionite` |
-| SrCrO4 | minteq.v4:`SrCrO4` |
-| SrF2 | minteq.v4:`SrF2`, wateq4f:`SrF2` |
-| SrHPO4 | minteq.v4:`SrHPO4` |
+| Sn | minteq.v4:`Snmetal(wht)` |
+| Sn(OH)4 | minteq.v4:`Sn(OH)4` |
+| Sn(SO4)2 | minteq.v4:`Sn(SO4)2` |
+| SnBr2 | minteq.v4:`SnBr2` |
+| SnBr4 | minteq.v4:`SnBr4` |
+| SnO | minteq.v4:`SnO` |
+| SnSO4 | minteq.v4:`SnSO4` |
 | Zn(BO2)2 | minteq.v4:`Zn(BO2)2`, wateq4f:`Zn(BO2)2` |
 | Zn2(OH)2SO4 | minteq.v4:`Zn2(OH)2SO4`, wateq4f:`Zn2(OH)2SO4` |
 | Zn2(OH)3Cl | minteq.v4:`Zn2(OH)3Cl`, wateq4f:`Zn2(OH)3Cl` |
-| Zn3(PO4)2:4H2O | minteq.v4:`Zn3(PO4)2:4H2O`, wateq4f:`Zn3(PO4)2:4w` |
 | Zn3O(SO4)2 | minteq.v4:`Zn3O(SO4)2` |
 | Zn4(OH)6SO4 | minteq.v4:`Zn4(OH)6SO4`, wateq4f:`Zn4(OH)6SO4` |
 | Zn5(OH)8Cl2 | minteq.v4:`Zn5(OH)8Cl2`, wateq4f:`Zn5(OH)8Cl2` |
@@ -455,7 +479,6 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 | FeSe2 | minteq.v4:`Ferroselite`, wateq4f:`FeSe2` |
 | H2(UO2)2(PO4)2 | minteq.v4:`H-Autunite`, wateq4f:`H-Autunite` |
 | H2MoO4 | minteq.v4:`H2MoO4` |
-| H2Sn(OH)6 | minteq.v4:`H2Sn(OH)6` |
 | Hg | minteq.v4:`Hgmetal(l)` |
 | Hg(OH)2 | minteq.v4:`Hg(OH)2` |
 | Hg2(OH)2 | minteq.v4:`Hg2(OH)2` |
@@ -560,16 +583,6 @@ Counts: bookable-unclaimed 179, declined 6, registry-solid 106, unbookable 300.
 | Se | minteq.v4:`Semetal(am)`, minteq.v4:`Semetal(hex`, wateq4f:`Se(s)` |
 | SeO2 | minteq.v4:`SeO2`, wateq4f:`SeO2` |
 | SeO3 | minteq.v4:`SeO3` |
-| Sn | minteq.v4:`Snmetal(wht)` |
-| Sn(OH)2 | minteq.v4:`Sn(OH)2` |
-| Sn(OH)4 | minteq.v4:`Sn(OH)4` |
-| Sn(SO4)2 | minteq.v4:`Sn(SO4)2` |
-| SnBr2 | minteq.v4:`SnBr2` |
-| SnBr4 | minteq.v4:`SnBr4` |
-| SnO | minteq.v4:`SnO` |
-| SnS | minteq.v4:`SnS` |
-| SnS2 | minteq.v4:`SnS2` |
-| SnSO4 | minteq.v4:`SnSO4` |
 | SnSe | minteq.v4:`SnSe` |
 | SnSe2 | minteq.v4:`SnSe2` |
 | Sr(UO2)2(PO4)2 | minteq.v4:`Sr-Autunite`, wateq4f:`Sr-Autunite` |

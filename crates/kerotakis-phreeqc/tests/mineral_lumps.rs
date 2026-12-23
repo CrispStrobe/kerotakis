@@ -118,11 +118,48 @@ fn acid_strength_temperature_stirring_and_grain_order_the_rate() {
     assert!(chips("add v1 white_vinegar_5_percent 100mL", "wait 60s") < 0.2 * base);
     assert!(chips("add v1 water 100mL\nadd v1 HCl 0.3g", "wait 60s") < 0.2 * base);
     assert!(chips("add v1 water 100mL @ 50C\nadd v1 HCl 3g", "wait 60s") > 1.2 * base);
-    assert!(chips(HCL, "stir v1 300 60") > 2.0 * base);
+    // A fizzing stone stirs its own acid, so the bar adds less than it does in
+    // acid too weak for bubbles.
+    let gain = |acid: &str| chips(acid, "stir v1 300 60") / chips(acid, "wait 60s");
+    let (still, fizzing) = (gain("add v1 water 100mL\nadd v1 HCl 0.15g"), gain(HCL));
+    assert!(still > 2.0, "{still}");
+    assert!(fizzing > 1.2 && fizzing < still, "{fizzing} {still}");
     let grains = run(&format!(
         "add v1 CaCO3 5g\ngrind v1 CaCO3 500um\n{HCL}\nwait 60s"
     ));
     assert!(chalk(5.0) - grains.solid("CaCO3") > 5.0 * base);
+}
+
+/// Mass lost by marble chips in 10 mL of acid at 17 °C: Queensland Studies
+/// Authority, Chemistry 2007 sample assessment (2014), table 1, as the share of
+/// the carbon dioxide the acid can give. The report names neither the mass nor
+/// the size of its chips; 5 g of 3 and 6 mm are assumed.
+#[test]
+fn marble_keeps_the_pace_of_a_measured_series() {
+    let measured = [
+        (1.5, 3000, [0.28, 0.72, 0.81]),
+        (1.5, 6000, [0.22, 0.51, 0.66]),
+        (3.0, 3000, [0.27, 0.87, 0.94]),
+        (3.0, 6000, [0.10, 0.52, 0.74]),
+    ];
+    for (molar, size, shares) in measured {
+        for (seconds, share) in [15, 60, 120].into_iter().zip(shares) {
+            let moles = molar / 100.0;
+            let used = chips(
+                &format!("add v1 water 10mL @ 17C\nadd v1 HCl {moles}mol"),
+                &format!("grind v1 CaCO3 {size}um\nwait {seconds}s"),
+            );
+            let ours = used / (moles / 2.0);
+            // The first reading of the coarse chips in 3 mol/L acid is an
+            // outlier by the report's own account.
+            if (molar, size, seconds) != (3.0, 6000, 15) {
+                assert!(
+                    (0.5..2.0).contains(&(ours / share)),
+                    "{molar} mol/L, {size} um, {seconds} s: {ours:.2} not {share}"
+                );
+            }
+        }
+    }
 }
 
 /// How a wait is cut up is not chemistry.

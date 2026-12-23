@@ -343,9 +343,24 @@ pub fn half_by_id(id: &str) -> Option<&'static Half> {
 /// Registry keys that deliver `ion` in solution: the ion itself, and every
 /// neutral salt whose formula minus the ion is only Na/K balancing its
 /// charge. Derived from the registry, so a new salt joins automatically.
+/// The registry does not change, so the answer for each ion is kept.
 pub fn registry_forms(ion: &str) -> Vec<String> {
+    static KNOWN: std::sync::RwLock<BTreeMap<String, Vec<String>>> =
+        std::sync::RwLock::new(BTreeMap::new());
+    if let Some(forms) = KNOWN.read().ok().and_then(|known| known.get(ion).cloned()) {
+        return forms;
+    }
+    let forms = find_registry_forms(ion);
+    if let Ok(mut known) = KNOWN.write() {
+        known.insert(ion.to_string(), forms.clone());
+    }
+    forms
+}
+
+fn find_registry_forms(ion: &str) -> Vec<String> {
     let mut forms = Vec::new();
-    if crate::species::REGISTRY.iter().any(|s| s.key == ion) {
+    // The bulk registry counts too: tin is on that shelf.
+    if crate::species::lookup_key(ion).is_some_and(|s| s.key == ion) {
         forms.push(ion.to_string());
     }
     let Ok(ion_f) = crate::stoich::parse_formula(ion) else {

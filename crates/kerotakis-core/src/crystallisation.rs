@@ -90,23 +90,24 @@ pub struct SolubilityCurve {
 /// Every reviewed curve. A row is a claim that the curve was READ from the
 /// cited measurement; nothing here is fitted, smoothed or extrapolated.
 /// (Seidell's tables are averages of the determinations each row names.)
-pub const CURVES: &[SolubilityCurve] = &[SolubilityCurve {
-    salt: "KNO3",
-    cation: ("K+", 1.0),
-    anion: ("NO3-", 1.0),
-    // Column II ("Solubility", parts of salt per 100 parts of water) of
-    // the potassium nitrate table. The boiling-point row (311.64) is not
-    // carried: the paper gives no temperature for it.
-    points: &[
-        (0.40, 13.43),
-        (14.90, 25.78),
-        (30.80, 47.52),
-        (44.75, 74.50),
-        (60.05, 111.18),
-        (76.00, 156.61),
-        (91.65, 210.20),
-    ],
-    source: "Earl of Berkeley, 'On some physical constants of saturated solutions', \
+pub const CURVES: &[SolubilityCurve] = &[
+    SolubilityCurve {
+        salt: "KNO3",
+        cation: ("K+", 1.0),
+        anion: ("NO3-", 1.0),
+        // Column II ("Solubility", parts of salt per 100 parts of water) of
+        // the potassium nitrate table. The boiling-point row (311.64) is not
+        // carried: the paper gives no temperature for it.
+        points: &[
+            (0.40, 13.43),
+            (14.90, 25.78),
+            (30.80, 47.52),
+            (44.75, 74.50),
+            (60.05, 111.18),
+            (76.00, 156.61),
+            (91.65, 210.20),
+        ],
+        source: "Earl of Berkeley, 'On some physical constants of saturated solutions', \
              Phil. Trans. R. Soc. Lond. A 203 (1904) 189-215, doi:10.1098/rsta.1904.0020, \
              potassium nitrate table, column II (parts of salt per 100 parts water); read \
              2026-10-27 from the open scan https://archive.org/details/philosophicaltr203royauoft \
@@ -114,39 +115,30 @@ pub const CURVES: &[SolubilityCurve] = &[SolubilityCurve {
              undersaturation. The scan's OCR prints the sixth temperature as '7G-00'; it is \
              read as 76.00 C, consistent with the neighbouring points and with the Comey \
              comparison column (159.0) printed beside it.",
-    // ADMITTED (S6, 2026-11-28 sweep). No routed database (wateq4f,
-    // minteq.v4, pitzer) defines Niter, and llnl.dat's Niter under the
-    // default route's Debye-Hueckel activities misses this curve by 51-74%
-    // (tests/crystallisation_validation.rs in kerotakis-phreeqc, still
-    // pinned): the PHREEQC phase stays refused until a reviewed
-    // concentrated K+/NO3- activity model exists. This measured curve needs
-    // no activity model -- it IS the saturation measurement -- and the
-    // solve owns it only inside its measured domain: binary K+/NO3-/water
-    // (`Refusal::NotBinary` otherwise), 0.40-91.65 C
-    // (`Refusal::BelowCurveDomain` below), at the routed llnl Niter
-    // dissolution enthalpy (`Refusal::Unpriced` without one). Speciation of
-    // the remaining brine is still the routed engine's, with its own
-    // concentrated-load notice; the crystallised amount does not depend
-    // on it.
-    runtime_admitted: true,
-},
-SolubilityCurve {
-    salt: "NH4Cl",
-    cation: ("NH4+", 1.0),
-    anion: ("Cl-", 1.0),
-    // Kerotakis editorially bounded classroom solubility curve; control
-    // points are a teaching approximation, not a primary measurement.
-    points: &[
-        (0.0, 30.0),
-        (20.0, 39.0),
-        (40.0, 48.5),
-        (60.0, 62.5),
-        (80.0, 71.0),
-        (100.0, 79.0),
-    ],
-    source: "Kerotakis editorial classroom NH4Cl solubility curve (g per 100 g water),              piecewise-linear teaching control points chosen for school saturation/cooling              demonstrations; no primary measurement or edition-level claim is made",
-    runtime_admitted: true,
-},
+        // ADMITTED (S6, 2026-11-28 sweep). No routed database (wateq4f,
+        // minteq.v4, pitzer) defines Niter, and llnl.dat's Niter under the
+        // default route's Debye-Hueckel activities misses this curve by 51-74%
+        // (tests/crystallisation_validation.rs in kerotakis-phreeqc, still
+        // pinned): the PHREEQC phase stays refused until a reviewed
+        // concentrated K+/NO3- activity model exists. This measured curve needs
+        // no activity model -- it IS the saturation measurement -- and the
+        // solve owns it only inside its measured domain: binary K+/NO3-/water
+        // (`Refusal::NotBinary` otherwise), 0.40-91.65 C
+        // (`Refusal::BelowCurveDomain` below), at the routed llnl Niter
+        // dissolution enthalpy (`Refusal::Unpriced` without one). Speciation of
+        // the remaining brine is still the routed engine's, with its own
+        // concentrated-load notice; the crystallised amount does not depend
+        // on it.
+        runtime_admitted: true,
+    },
+    SolubilityCurve {
+        salt: "NH4Cl",
+        cation: ("NH4+", 1.0),
+        anion: ("Cl-", 1.0),
+        points: crate::thermal_chemistry::NH4CL_SOLUBILITY,
+        source: crate::thermal_chemistry::NH4CL_SOLUBILITY_SOURCE,
+        runtime_admitted: true,
+    },
 SolubilityCurve {
     salt: "KMnO4",
     cation: ("K+", 1.0),
@@ -268,7 +260,8 @@ SolubilityCurve {
     ],
     source: "A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (Van Nostrand, New York, 1919), public domain, https://archive.org/details/2ndsolubilitieso00seiduoft , table 'Lead nitrate, solubility in water' (Mulder; Kremers 1854; Michel and Kraft; Euler 1904); read 2026-12-23 from the scan's text, each row checked against the per-cent-of-solution column printed beside it",
     runtime_admitted: true,
-}];
+},
+];
 
 /// The reviewed curve for a registry salt, if one is shipped.
 pub fn curve_for(salt: &str) -> Option<&'static SolubilityCurve> {
@@ -684,6 +677,9 @@ pub fn apply(vessel: &mut Vessel, curve: &SolubilityCurve, moles: f64) {
 /// such crystals in the next aqueous step would undo the crystallisation
 /// (and, on a priced route, charge its heat back).
 pub fn holds_solid(vessel: &Vessel, salt: &str) -> bool {
+    if crate::cryohydrate::holds_solid(vessel, salt) {
+        return true;
+    }
     let Some(curve) = curve_for(salt).filter(|c| c.runtime_admitted) else {
         return false;
     };
@@ -737,6 +733,25 @@ pub fn holds_solid(vessel: &Vessel, salt: &str) -> bool {
     others <= BINARY_TRACE_MOLES.max(dissolved * BINARY_RELATIVE_TRACE)
 }
 
+/// Whether a curve salt is the only one in this solution, dissolved already or
+/// not. Its curve was measured in pure water and is exact only then.
+pub fn alone_in_solution(vessel: &Vessel, salt: &str) -> bool {
+    match binary_solution(vessel) {
+        Some(Ok((found, _))) => found.salt == salt,
+        Some(Err(_)) => false,
+        None => {
+            let others: f64 = vessel
+                .contents
+                .iter()
+                .filter(|p| p.phase == Phase::Aqueous && p.species.0 != salt)
+                .filter(|p| !SOLVENT_TRACE_IONS.contains(&p.species.0.as_str()))
+                .map(|p| p.moles.0)
+                .sum();
+            others <= BINARY_TRACE_MOLES
+        }
+    }
+}
+
 /// How much of `solid_moles` of a curve salt the water still has room for at
 /// the vessel's own temperature.
 ///
@@ -750,8 +765,7 @@ pub fn holds_solid(vessel: &Vessel, salt: &str) -> bool {
 /// asked again at the chilled trial, counted the chill twice: 0.078 mol
 /// where the curve holds 0.108.)
 ///
-/// Below the measured range the lowest point answers: the salt never
-/// dissolves better there than at it.
+/// Past an end of the measured range the solubility there answers.
 ///
 /// `None` without an admitted curve or without water.
 pub fn dissolvable_moles(vessel: &Vessel, salt: &str, solid_moles: f64) -> Option<f64> {
@@ -767,8 +781,8 @@ pub fn dissolvable_moles(vessel: &Vessel, salt: &str, solid_moles: f64) -> Optio
     if water_g <= 0.0 {
         return None;
     }
-    let (lowest, _) = curve.domain_k();
-    let capacity = curve.capacity_mol(water_g, vessel.temperature.0.max(lowest))?;
+    let (lowest, highest) = curve.domain_k();
+    let capacity = curve.capacity_mol(water_g, vessel.temperature.0.clamp(lowest, highest))?;
     Some((capacity - dissolved).clamp(0.0, solid_moles))
 }
 

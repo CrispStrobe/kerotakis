@@ -243,7 +243,9 @@ fn protonate_neutral_bases(vessel: &mut Vessel) -> bool {
     moved
 }
 
-/// Saturated vapour pressures read from USCG CHRIS manuals, two rows each.
+/// Saturated vapour pressures read from USCG CHRIS manuals, two rows each. A
+/// boiling point in the registry takes the place of the upper row, so that
+/// the liquid boils where the rest of the bench has it boil.
 const CHRIS_VAPOUR_PRESSURE: &str =
     include_str!("../../../data/thermo/uscg-chris-vapour-pressure.tsv");
 
@@ -262,23 +264,83 @@ const LEAVES_WITH_WATER_RATIO: f64 = 0.01;
 const GAS_CONSTANT_J: f64 = 8.314_462_618;
 const ATMOSPHERE_KPA: f64 = 101.325;
 
-fn chris_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
-    CHRIS_VAPOUR_PRESSURE
-        .lines()
-        .filter(|line| !line.starts_with('#'))
-        .find_map(|line| {
-            let mut fields = line.split_whitespace();
-            if fields.next() != Some(key) {
-                return None;
-            }
-            let mut number = || fields.next()?.parse::<f64>().ok();
-            let kelvin = |f: f64| (f - 32.0) / 1.8 + 273.15;
-            let kpa = |psi: f64| psi * 6.894_757;
-            let (t1, p1) = (kelvin(number()?), kpa(number()?));
-            let (t2, p2) = (kelvin(number()?), kpa(number()?));
-            let slope = (p2 / p1).ln() / (1.0 / t1 - 1.0 / t2);
-            Some(p1 * (slope * (1.0 / t1 - 1.0 / t_kelvin)).exp())
+fn registry_boiling_k(key: &str) -> Option<f64> {
+    species::lookup(&SpeciesId::new(key))?
+        .transitions?
+        .boiling_k
+}
+
+/// A measured vapour-pressure line: a point on it, K and kPa, and its slope
+/// `d ln p / d(-1/T)`, K.
+fn chris_line(key: &str) -> Option<(f64, f64, f64)> {
+    type Line = (&'static str, (f64, f64, f64));
+    static LINES: std::sync::OnceLock<Vec<Line>> = std::sync::OnceLock::new();
+    LINES
+        .get_or_init(|| {
+            CHRIS_VAPOUR_PRESSURE
+                .lines()
+                .filter(|line| !line.starts_with('#'))
+                .filter_map(chris_row)
+                .collect()
         })
+        .iter()
+        .find(|(species, _)| *species == key)
+        .map(|(_, line)| *line)
+}
+
+fn chris_row(line: &'static str) -> Option<(&'static str, (f64, f64, f64))> {
+    let mut fields = line.split_whitespace();
+    let key = fields.next()?;
+    let mut number = || fields.next()?.parse::<f64>().ok();
+    let kelvin = |f: f64| (f - 32.0) / 1.8 + 273.15;
+    let kpa = |psi: f64| psi * 6.894_757;
+    let (t1, p1) = (kelvin(number()?), kpa(number()?));
+    let (t2, p2) = match registry_boiling_k(key) {
+        Some(boiling) => (boiling, ATMOSPHERE_KPA),
+        None => (kelvin(number()?), kpa(number()?)),
+    };
+    Some((key, (t1, p1, (p2 / p1).ln() / (1.0 / t1 - 1.0 / t2))))
+}
+
+fn chris_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
+    let (t1, p1, slope) = chris_line(key)?;
+    Some(p1 * (slope * (1.0 / t1 - 1.0 / t_kelvin)).exp())
+}
+
+/// The normal boiling point, K: the registry's, or where the measured vapour
+/// pressure reaches one atmosphere.
+pub fn boiling_point_k(key: &str) -> Option<f64> {
+    registry_boiling_k(key).or_else(|| {
+        let (t1, p1, slope) = chris_line(key)?;
+        Some(1.0 / (1.0 / t1 - (ATMOSPHERE_KPA / p1).ln() / slope))
+    })
+}
+
+/// Heat of vaporisation of a molecular liquid without a reviewed row, J/mol:
+/// the slope of its measured vapour pressures (Clausius-Clapeyron), else
+/// Trouton's rule. `None` for water, which has a model of its own, and for
+/// anything that is not a carbon compound of non-metals: a molten salt or a
+/// metal does not follow Trouton's rule.
+pub fn molecular_heat_of_vaporisation_j(key: &str) -> Option<f64> {
+    if key == SOLVENT {
+        return None;
+    }
+    if let Some((.., slope)) = chris_line(key) {
+        return Some(slope * GAS_CONSTANT_J);
+    }
+    let data = species::lookup(&SpeciesId::new(key))?;
+    let formula = crate::stoich::parse_formula(data.formula).ok()?;
+    let molecular = formula.charge == 0.0
+        && formula.counts.contains_key("C")
+        && formula.counts.keys().all(|element| {
+            matches!(
+                element.as_str(),
+                "C" | "H" | "O" | "N" | "S" | "P" | "F" | "Cl" | "Br" | "I"
+            )
+        });
+    (molecular && data.standard_phase != Phase::Gas)
+        .then(|| registry_boiling_k(key).map(|boiling| TROUTON_J_PER_MOL_K * boiling))
+        .flatten()
 }
 
 /// Heat of vaporisation, J/mol: the reviewed row, or Trouton's rule from the
@@ -303,15 +365,12 @@ pub fn pure_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
     if let Some(p) = chris_vapour_pressure_kpa(key, t_kelvin) {
         return Some(p);
     }
-    let boiling = species::lookup(&SpeciesId::new(key))
-        .and_then(|data| data.transitions)
-        .and_then(|t| t.boiling_k)
-        .or_else(|| {
-            crate::concentrated_sulfuric::VOLATILE_ACIDS
-                .iter()
-                .find(|row| row.acid == key)
-                .map(|row| row.boiling_k)
-        })?;
+    let boiling = registry_boiling_k(key).or_else(|| {
+        crate::concentrated_sulfuric::VOLATILE_ACIDS
+            .iter()
+            .find(|row| row.acid == key)
+            .map(|row| row.boiling_k)
+    })?;
     let latent = heat_of_vaporisation_j(key).unwrap_or(TROUTON_J_PER_MOL_K * boiling);
     Some(ATMOSPHERE_KPA * (latent / GAS_CONSTANT_J * (1.0 / boiling - 1.0 / t_kelvin)).exp())
 }
@@ -384,41 +443,6 @@ pub fn release_volatile_liquids(vessel: &mut Vessel, events: &mut Vec<Event>) {
     for (species, amount) in leaving {
         let removed = vessel.withdraw_phase(&species, Moles(amount), Phase::Liquid);
         crate::gas_boundary::release(vessel, species, removed, events);
-    }
-}
-
-/// What an ammonia solution had ionised goes back as it dries: a cation that
-/// is a neutral base plus a proton gives that proton to the hydroxide beside
-/// it, and the base and the water leave as vapour. The mirror image of
-/// [`neutralise_dry_acidity`]; without it a dried ammonia solution kept a
-/// trace of ammonium and hydroxide ions on a dry dish.
-fn release_weak_bases(vessel: &mut Vessel, events: &mut Vec<Event>) {
-    let aqueous = |v: &Vessel, key: &str| -> f64 {
-        v.contents
-            .iter()
-            .filter(|p| p.phase == Phase::Aqueous && p.species.0 == key)
-            .map(|p| p.moles.0)
-            .sum()
-    };
-    for base in ["NH3"] {
-        let Some((cation, protons)) = protonated_cation_for(base) else {
-            continue;
-        };
-        for hydroxide in ["base_equivalents", "OH-"] {
-            let n = aqueous(vessel, cation).min(aqueous(vessel, hydroxide) / protons);
-            if n <= 0.0 {
-                continue;
-            }
-            vessel.withdraw_phase(&SpeciesId::new(cation), Moles(n), Phase::Aqueous);
-            vessel.withdraw_phase(
-                &SpeciesId::new(hydroxide),
-                Moles(n * protons),
-                Phase::Aqueous,
-            );
-            for (key, moles) in [(base, n), (SOLVENT, n * protons)] {
-                crate::gas_boundary::release(vessel, SpeciesId::new(key), Moles(moles), events);
-            }
-        }
     }
 }
 
@@ -592,6 +616,48 @@ fn neutralise_dry_acidity(
     moved
 }
 
+/// The reverse of [`protonate_neutral_bases`]: a cation that is a protonated
+/// volatile base gives its proton to the free base left beside it and leaves
+/// as the gas, NH4+ + OH- -> NH3 + H2O. Ammonia solution dries to nothing,
+/// and alkali drives ammonia out of any ammonium salt.
+fn free_volatile_bases(vessel: &mut Vessel, events: &mut Vec<Event>) {
+    let amount = |v: &Vessel, key: &str| -> f64 {
+        v.contents
+            .iter()
+            .filter(|p| p.phase == Phase::Aqueous && p.species.0 == key)
+            .map(|p| p.moles.0)
+            .sum()
+    };
+    let gases: Vec<(&'static str, &'static str, f64)> = species::all_species()
+        .iter()
+        .filter(|data| {
+            data.standard_phase == Phase::Gas
+                || leaves_with_the_water(data.key, vessel.temperature.0) == Some(true)
+        })
+        .filter_map(|data| {
+            protonated_cation_for(data.key).map(|(cation, protons)| (data.key, cation, protons))
+        })
+        .filter(|(_, cation, _)| amount(vessel, cation) > TRACE)
+        .collect();
+    for (gas, cation, protons) in gases {
+        for base in ["OH-", species::BASE_EQUIVALENTS] {
+            let n = amount(vessel, cation).min(amount(vessel, base) / protons);
+            if n <= TRACE {
+                continue;
+            }
+            vessel.withdraw_phase(&SpeciesId::new(cation), Moles(n), Phase::Aqueous);
+            vessel.withdraw_phase(&SpeciesId::new(base), Moles(n * protons), Phase::Aqueous);
+            crate::gas_boundary::release(vessel, SpeciesId::new(gas), Moles(n), events);
+            crate::gas_boundary::release(
+                vessel,
+                SpeciesId::new(SOLVENT),
+                Moles(n * protons),
+                events,
+            );
+        }
+    }
+}
+
 /// What [`crystallise_to_dryness`] did.
 #[derive(Debug, Default)]
 pub struct DryResidue {
@@ -657,6 +723,7 @@ pub fn crystallise_to_dryness(vessel: &mut Vessel) -> DryResidue {
     // are converted before pairing, so acid + ammonia dries to ammonium
     // sulfate rather than stranding neutral ammonia beside the acid.
     protonate_neutral_bases(vessel);
+    free_volatile_bases(vessel, &mut out.events);
 
     // 2. Ions, across a common ion only (re-read after protonation).
     let mut cations: Vec<(String, f64)> = Vec::new();
@@ -739,7 +806,6 @@ pub fn crystallise_to_dryness(vessel: &mut Vessel) -> DryResidue {
         }
     }
 
-    release_weak_bases(vessel, &mut out.events);
     vent_dissolved_gases(vessel, &mut out.events);
     neutralise_dry_acidity(vessel, &mut out.events, &mut booked);
     settle_molecular_liquids(vessel, &mut out.events);

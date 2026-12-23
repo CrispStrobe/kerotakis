@@ -37,9 +37,9 @@
   {
     "solid": "(NH4)2SO4",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Mascagnite",
+    "reason": "PHREEQC phase saturation, delta_h 6.560 kJ/mol; solid priced"
   },
   {
     "solid": "Ag",
@@ -1073,23 +1073,23 @@
   {
     "solid": "H3BO3",
     "route": "wateq4f",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Boric_acid",
+    "reason": "PHREEQC phase saturation, delta_h 22.000 kJ/mol; solid priced"
   },
   {
     "solid": "H3BO3",
     "route": "minteq.v4",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Boric_acid",
+    "reason": "PHREEQC phase saturation, delta_h 22.000 kJ/mol; solid priced"
   },
   {
     "solid": "H3BO3",
     "route": "pitzer",
-    "class": "solubility-only",
-    "phase": "Boric_acid,s",
-    "reason": "the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Boric_acid",
+    "reason": "PHREEQC phase saturation, delta_h 22.000 kJ/mol; solid priced"
   },
   {
     "solid": "I2",
@@ -1145,7 +1145,7 @@
     "route": "minteq.v4",
     "class": "crystallises-with-priced-heat",
     "phase": "K2Cr2O7",
-    "reason": "PHREEQC phase saturation, delta_h 80.750 kJ/mol; solid priced"
+    "reason": "PHREEQC phase saturation, delta_h 80.800 kJ/mol; solid priced"
   },
   {
     "solid": "K2Cr2O7",
@@ -1166,7 +1166,7 @@
     "route": "minteq.v4",
     "class": "refused",
     "phase": "K2CrO4",
-    "reason": "the phase saturates at ionic strength >= 1.27 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+    "reason": "the phase saturates at ionic strength >= 1.52 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
   },
   {
     "solid": "K2CrO4",
@@ -1612,9 +1612,9 @@
   {
     "solid": "NH4Cl",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Salammoniac",
+    "reason": "PHREEQC phase saturation, delta_h 14.760 kJ/mol; solid priced"
   },
   {
     "solid": "NH4NO3",
@@ -1831,14 +1831,14 @@
     "route": "wateq4f",
     "class": "refused",
     "phase": "Halite",
-    "reason": "the phase saturates at ionic strength >= 6.18 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+    "reason": "the phase saturates at ionic strength >= 5.74 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
   },
   {
     "solid": "NaCl",
     "route": "minteq.v4",
     "class": "refused",
     "phase": "Halite",
-    "reason": "the phase saturates at ionic strength >= 6.33 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+    "reason": "the phase saturates at ionic strength >= 23.09 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
   },
   {
     "solid": "NaCl",

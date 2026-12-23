@@ -530,6 +530,7 @@ pub fn unpaid_melts(vessel: &Vessel) -> Vec<UnpaidMelt> {
         // A latent heat on the bench means the phase route melts it; water's
         // ice belongs to the solvent model (`solve::StateEquilibrator`).
         if key == "water"
+            || crate::phase_route::melts_in_own_water(key)
             || crate::phase_route::fusion_enthalpy(key).is_some()
             || fusion_j_per_mol(key).is_some()
             || vessel
@@ -614,7 +615,6 @@ pub const HYDRATE_UNSOURCED_DEHYDRATION_K: f64 = 373.15;
 /// the hydrate twin of [`unmodelled_melts`].
 pub fn unmodelled_dehydrations(vessel: &Vessel) -> Vec<Event> {
     let now = vessel.temperature.0;
-    let pairs = crate::phase_route::hydrate_pairs();
     let mut seen: Vec<&str> = Vec::new();
     let mut events = Vec::new();
     for portion in &vessel.contents {
@@ -622,7 +622,7 @@ pub fn unmodelled_dehydrations(vessel: &Vessel) -> Vec<Event> {
             continue;
         }
         let key = portion.species.0.as_str();
-        if seen.contains(&key) || pairs.iter().any(|pair| pair.hydrate == key) {
+        if seen.contains(&key) || crate::phase_route::dries_by_heat(key) {
             continue;
         }
         let Some(data) = species::lookup(&SpeciesId::new(key)) else {

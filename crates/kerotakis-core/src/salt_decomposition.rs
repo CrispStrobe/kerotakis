@@ -52,6 +52,10 @@ pub enum Onset {
     Cited(f64),
     /// The registry's reviewed `decomposition_k` for the salt.
     Registry,
+    /// The temperature where ΔrG = 0 at one bar of gas, from the row's own
+    /// heat and this reaction entropy, J/(mol K), but at least `floor_k`,
+    /// where the solid reacts within a lesson.
+    Equilibrium { entropy_j: f64, floor_k: f64 },
 }
 
 /// A substance that lowers the onset when it shares the charge.
@@ -102,16 +106,6 @@ pub const ROWS: &[Row] = &[
         heat_j_per_mol: -45_410.0,
         source: "Overall products: Stern, J. Phys. Chem. Ref. Data 3 (1974) 481, p. 482 'Chlorates': ClO3- = Cl- + 3/2 O2 (with the disproportionation 4 ClO3- = 3 ClO4- + Cl- alongside, whose perchlorate at higher temperature again gives the chloride and oxygen), and p. 495-496 (KClO3, KClO4): 'since KCl and O2 are formed irreversibly'. Enthalpy from Stern's Table 2.80 formation enthalpies, KClO3 -391.27 and KCl -436.68 kJ/mol (ref. 11b, NBS TN 270), so KClO3 = KCl + 3/2 O2 is -45.41 kJ (exothermic). Onsets: M. A. Martins, L. Fernandes, S. C. Mojumdar, 'Catalysed thermal decomposition of KClO3 and carbon gasification', J. Therm. Anal. Calorim. 119 (2015) 831-835, doi:10.1007/s10973-014-3907-z (abstract): MnO2 lowers the decomposition temperature of KClO3 from 480 to 350 °C; HSDB (PubChem CID 6426889) 'decomposes on heating above 400 °C' agrees with the uncatalysed figure being above 400 °C",
     },
-    // Potassium's hydrogen carbonate, the reaction sodium's already had.
-    Row {
-        salt: "KHCO3",
-        residues: &[("K2CO3", 0.5)],
-        gases: &[("CO2", 0.5), ("water", 0.5)],
-        onset: Onset::Registry,
-        catalyst: None,
-        heat_j_per_mol: 70_027.0,
-        source: "2 KHCO3 = K2CO3 + CO2 + H2O(g): Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., §4.3.8 (hydrogen carbonates of the alkali metals lose water and carbon dioxide on warming). Enthalpy from the NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2): KHCO3 -963.2, K2CO3 -1151.02, CO2(g) -393.509, H2O(g) -241.818 kJ/mol, so +70.03 kJ per mole of KHCO3 (endothermic). Onset: the registry's reviewed decomposition point",
-    },
     // Corpus n31 (2026-12-04): basic copper carbonate did nothing in a
     // crucible because it had no row. Same claim shape as the rows above.
     Row {
@@ -134,6 +128,215 @@ pub const ROWS: &[Row] = &[
         catalyst: None,
         heat_j_per_mol: 31_050.0,
         source: "Products and onset: P. J. Herley and E. G. Prout, 'The Thermal Decomposition of Silver Oxide', J. Am. Chem. Soc. 82 (1960) 1540-1543, doi:10.1021/ja01492a006, as quoted by the Wikipedia 'Silver oxide' infobox (read 2026-12-02: 'decomposes from >= 350 C'): 2 Ag2O = 4 Ag + O2. Enthalpy: the reverse of the standard formation enthalpy of Ag2O(cr), -31.05 kJ/mol, Wagman et al., NBS tables, J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2, PDF page 168 (Ag and O2 are elements in their standard states), so Ag2O = 2 Ag + 1/2 O2 is +31.05 kJ (endothermic)",
+    },
+    // Salts and hydroxides that lose one gas-forming part and leave the oxide
+    // or the simpler salt. FeCO3 is written without air.
+    Row {
+        salt: "KHCO3",
+        residues: &[("K2CO3", 0.5)],
+        gases: &[("water", 0.5), ("CO2", 0.5)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: 70_027.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: KHCO3 -963.2, K2CO3 -1151.02, H2O(g) -241.818, CO2(g) -393.509. Onset: the registry's reviewed decomposition point.",
+    },
+    Row {
+        salt: "NH4HCO3",
+        residues: &[],
+        gases: &[("NH3", 1.0), ("water", 1.0), ("CO2", 1.0)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: 167_963.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: NH4HCO3 -849.4, NH3(g) -46.11, H2O(g) -241.818, CO2(g) -393.509. Onset: the registry's reviewed decomposition point.",
+    },
+    Row {
+        salt: "Na2C2O4",
+        residues: &[("Na2CO3", 1.0)],
+        gases: &[("CO", 1.0)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: 76_795.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: Na2C2O4 -1318, Na2CO3 -1130.68, CO(g) -110.525. Onset: the registry's reviewed decomposition point.",
+    },
+    Row {
+        salt: "KClO4",
+        residues: &[("KCl", 1.0)],
+        gases: &[("O2", 2.0)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: -3_997.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: KClO4 -432.75, KCl -436.747. Onset: the registry's reviewed decomposition point.",
+    },
+    Row {
+        salt: "ZnSO4",
+        residues: &[("ZnO", 1.0)],
+        gases: &[("SO2", 1.0), ("O2", 0.5)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: 337_690.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: ZnSO4 -982.8, ZnO -348.28, SO2(g) -296.83. Onset: the registry's reviewed decomposition point.",
+    },
+    Row {
+        salt: "NiSO4",
+        residues: &[("NiO", 1.0)],
+        gases: &[("SO2", 1.0), ("O2", 0.5)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: 336_380.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: NiSO4 -872.91, NiO -239.7, SO2(g) -296.83. Onset: the registry's reviewed decomposition point.",
+    },
+    Row {
+        salt: "CoSO4",
+        residues: &[("CoO", 1.0)],
+        gases: &[("SO2", 1.0), ("O2", 0.5)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: 353_530.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: CoSO4 -888.3, CoO -237.94, SO2(g) -296.83. Onset: the registry's reviewed decomposition point.",
+    },
+    Row {
+        salt: "Pb(OH)2",
+        residues: &[("PbO", 1.0)],
+        gases: &[("water", 1.0)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: 55_092.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: Pb(OH)2 -515.9, PbO -218.99, H2O(g) -241.818. Onset: the registry's reviewed decomposition point.",
+    },
+    Row {
+        salt: "PbCO3",
+        residues: &[("PbO", 1.0)],
+        gases: &[("CO2", 1.0)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: 86_601.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: PbCO3 -699.1, PbO -218.99, CO2(g) -393.509. Onset: the registry's reviewed decomposition point.",
+    },
+    Row {
+        salt: "BaCO3",
+        residues: &[("BaO", 1.0)],
+        gases: &[("CO2", 1.0)],
+        onset: Onset::Equilibrium { entropy_j: 172.1, floor_k: 298.15 },
+        catalyst: None,
+        heat_j_per_mol: 269_291.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: BaCO3 -1216.3, BaO -553.5, CO2(g) -393.509. Onset: where the gas reaches one bar, from the same tables' entropies.",
+    },
+    Row {
+        salt: "CaMg(CO3)2",
+        residues: &[("CaCO3", 1.0), ("MgO", 1.0)],
+        gases: &[("CO2", 1.0)],
+        onset: Onset::Equilibrium { entropy_j: 178.4, floor_k: 973.15 },
+        catalyst: None,
+        heat_j_per_mol: 124_171.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: CaCO3·MgCO3 (dolomite) -2326.3, CaCO3 -1206.92, MgO -601.70, CO2(g) -393.509. The calcite left gives its own carbon dioxide at a higher temperature. Onset: where the gas reaches one bar, from the same tables' entropies, but not below about 700 °C, where crushed dolomite is seen to begin (Estimate).",
+    },
+    Row {
+        salt: "MnCO3",
+        residues: &[("MnO", 1.0)],
+        gases: &[("CO2", 1.0)],
+        onset: Onset::Equilibrium { entropy_j: 187.7, floor_k: 573.15 },
+        catalyst: None,
+        heat_j_per_mol: 115_371.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: MnCO3 -894.1, MnO -385.22, CO2(g) -393.509. Onset: where the gas reaches one bar, from the same tables' entropies, but not below the usual temperature for this kind of solid (Estimate).",
+    },
+    Row {
+        salt: "CoCO3",
+        residues: &[("CoO", 1.0)],
+        gases: &[("CO2", 1.0)],
+        onset: Onset::Cited(573.15),
+        catalyst: None,
+        heat_j_per_mol: 81_551.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: CoCO3 -713, CoO -237.94, CO2(g) -393.509. Onset: the usual temperature for this kind of solid (Estimate); the tables give no entropy for it.",
+    },
+    Row {
+        salt: "FeCO3",
+        residues: &[("Fe3O4", 1.0 / 3.0)],
+        gases: &[("CO2", 2.0 / 3.0), ("CO", 1.0 / 3.0)],
+        onset: Onset::Equilibrium { entropy_j: 164.3, floor_k: 573.15 },
+        catalyst: None,
+        heat_j_per_mol: 68_589.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: FeCO3 -740.57, Fe3O4 -1118.4, CO2(g) -393.509, CO(g) -110.525. Onset: where the gas reaches one bar, from the same tables' entropies, but not below the usual temperature for this kind of solid (Estimate).",
+    },
+    Row {
+        salt: "Ag2CO3",
+        residues: &[("Ag2O", 1.0)],
+        gases: &[("CO2", 1.0)],
+        onset: Onset::Equilibrium { entropy_j: 167.6, floor_k: 298.15 },
+        catalyst: None,
+        heat_j_per_mol: 81_241.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: Ag2CO3 -505.8, Ag2O -31.05, CO2(g) -393.509. Onset: where the gas reaches one bar, from the same tables' entropies.",
+    },
+    Row {
+        salt: "Zn(OH)2",
+        residues: &[("ZnO", 1.0)],
+        gases: &[("water", 1.0)],
+        onset: Onset::Equilibrium { entropy_j: 151.3, floor_k: 398.15 },
+        catalyst: None,
+        heat_j_per_mol: 51_812.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: Zn(OH)2 -641.91, ZnO -348.28, H2O(g) -241.818. Onset: where the gas reaches one bar, from the same tables' entropies, but not below the usual temperature for this kind of solid (Estimate).",
+    },
+    Row {
+        salt: "Co(OH)2",
+        residues: &[("CoO", 1.0)],
+        gases: &[("water", 1.0)],
+        onset: Onset::Equilibrium { entropy_j: 162.8, floor_k: 398.15 },
+        catalyst: None,
+        heat_j_per_mol: 59_942.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: Co(OH)2 -539.7, CoO -237.94, H2O(g) -241.818. Onset: where the gas reaches one bar, from the same tables' entropies, but not below the usual temperature for this kind of solid (Estimate).",
+    },
+    Row {
+        salt: "Ni(OH)2",
+        residues: &[("NiO", 1.0)],
+        gases: &[("water", 1.0)],
+        onset: Onset::Equilibrium { entropy_j: 138.8, floor_k: 398.15 },
+        catalyst: None,
+        heat_j_per_mol: 48_182.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: Ni(OH)2 -529.7, NiO -239.7, H2O(g) -241.818. Onset: where the gas reaches one bar, from the same tables' entropies, but not below the usual temperature for this kind of solid (Estimate).",
+    },
+    Row {
+        salt: "Al(OH)3",
+        residues: &[("Al2O3", 0.5)],
+        gases: &[("water", 1.5)],
+        onset: Onset::Cited(398.15),
+        catalyst: None,
+        heat_j_per_mol: 75_423.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: Al(OH)3 -1276, Al2O3 -1675.7, H2O(g) -241.818. Onset: the usual temperature for this kind of solid (Estimate); the tables give no entropy for it.",
+    },
+    Row {
+        salt: "Cr(OH)3",
+        residues: &[("Cr2O3", 0.5)],
+        gases: &[("water", 1.5)],
+        onset: Onset::Cited(398.15),
+        catalyst: None,
+        heat_j_per_mol: 131_423.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: Cr(OH)3 -1064, Cr2O3 -1139.7, H2O(g) -241.818. Onset: the usual temperature for this kind of solid (Estimate); the tables give no entropy for it.",
+    },
+    Row {
+        salt: "Na2S2O5",
+        residues: &[("Na2SO3", 1.0)],
+        gases: &[("SO2", 1.0)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: 80_570.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: Na2S2O5 -1478.2, Na2SO3 -1100.8, SO2(g) -296.83. Onset: the registry's reviewed decomposition point.",
+    },
+    Row {
+        salt: "NH4Br",
+        residues: &[],
+        gases: &[("NH3", 1.0), ("HBr", 1.0)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: 188_320.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: NH4Br -270.83, NH3(g) -46.11, HBr(g) -36.4. Onset: the registry's reviewed decomposition point.",
+    },
+    Row {
+        salt: "(NH4)2HPO4",
+        residues: &[("NH4H2PO4", 1.0)],
+        gases: &[("NH3", 1.0)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: 75_730.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: (NH4)2HPO4 -1566.91, NH4H2PO4 -1445.07, NH3(g) -46.11. Onset: the registry's reviewed decomposition point.",
     },
 ];
 
@@ -204,6 +407,9 @@ pub fn onset_k(row: &Row, vessel: &Vessel) -> Option<f64> {
     }
     match row.onset {
         Onset::Cited(k) => Some(k),
+        Onset::Equilibrium { entropy_j, floor_k } => {
+            Some((row.heat_j_per_mol / entropy_j).max(floor_k))
+        }
         Onset::Registry => {
             species::lookup_key(row.salt)?
                 .transitions

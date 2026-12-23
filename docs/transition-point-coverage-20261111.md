@@ -26,7 +26,7 @@ melt on their plateau.
 | batch3-diverse:th-004 | paraffin wax melting range; warning above it |
 | batch3-diverse:po-009 | PE / PP melting ranges; blend warning above them |
 
-Counts: boiling.no_data 203, boiling.reported 68, melting.no_data 170, melting.range 5, melting.reported 96.
+Counts: boiling.no_data 205, boiling.reported 68, melting.no_data 172, melting.range 5, melting.reported 96.
 
 ## Melting ranges
 
@@ -230,6 +230,8 @@ Counts: boiling.no_data 203, boiling.reported 68, melting.no_data 170, melting.r
 | SO3-2 | aqueous | no_data | no_data | — |
 | SO4-2 | aqueous | no_data | no_data | — |
 | SiO2 | solid | melting 1883 K | no_data | literature/transition-points/SiO2 |
+| Sn+2 | aqueous | no_data | no_data | — |
+| Sn+4 | aqueous | no_data | no_data | — |
 | Sr+2 | aqueous | no_data | no_data | — |
 | Zn | solid | melting 692.677 K | boiling 1180 K | literature/transition-points/Zn |
 | Zn(OH)2 | solid | no_data | no_data | — |

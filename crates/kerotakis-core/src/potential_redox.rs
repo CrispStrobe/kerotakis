@@ -102,6 +102,9 @@ pub const E0_DHA: f64 = 0.390;
 /// Metal couples (CRC Electrochemical Series), as in `displacement::SERIES`.
 pub const E0_CU: f64 = 0.3419;
 pub const E0_PB: f64 = -0.1262;
+pub const E0_SN: f64 = -0.1375;
+/// Tin(IV)/tin(II); the NBS free energies (2.5 and -27.2 kJ/mol) give 0.154 V.
+pub const E0_SN4: f64 = 0.151;
 pub const E0_FE: f64 = -0.447;
 pub const E0_ZN: f64 = -0.7618;
 pub const E0_MG: f64 = -2.372;
@@ -509,6 +512,44 @@ pub const COUPLES: &[Couple] = &[
         source: CRC,
     },
     Couple {
+        id: "Sn+4/Sn+2",
+        oxidised: "Sn+4",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "Sn+2",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[form("SnCl2", &[("Cl-", 2.0)])],
+        reduced_acids: &[],
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: false,
+        binds: None,
+        electrons: 2.0,
+        protons: 0.0,
+        water: 0.0,
+        e0_v: E0_SN4,
+        source: CRC,
+    },
+    Couple {
+        id: "Sn+2/Sn",
+        oxidised: "Sn+2",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "Sn",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Solid,
+        reduced_unit_activity: true,
+        binds: None,
+        electrons: 2.0,
+        protons: 0.0,
+        water: 0.0,
+        e0_v: E0_SN,
+        source: CRC,
+    },
+    Couple {
         id: "Fe+2/Fe",
         oxidised: "Fe+2",
         oxidised_forms: &[],
@@ -633,12 +674,31 @@ const COPPER_IODOMETRY: &str = "Vogel's Textbook of Quantitative Chemical Analys
 const PERMANGANATE_ON_ASCORBIC: &str = "Hammam & Idriss, Periodica Polytechnica Chemical Engineering 1981 (permanganate as the common titrant of ascorbic acid, oxidised to dehydroascorbic acid)";
 const IRON_ON_ASCORBIC: &str = "The detection of a complex intermediate in the oxidation of ascorbic acid by ferric ion, J. Chem. Soc., Dalton Trans. 1972, 1667";
 const IRON_ON_COPPER: &str = "Application of ferric chloride both as oxidant and complexant to enhance the dissolution of metallic copper, Hydrometallurgy 2010, doi:10.1016/j.hydromet.2010.07.013";
+/// Abstract read: fast in chloride, through mixed chloride complexes.
+const IRON_ON_TIN_TWO: &str = "Kinetics of the iron(III)-tin(II) reaction in chloride solution, J. Chem. Soc., Faraday Trans. 1 1975, 71, 1413 (abstract)";
+const IODINE_ON_TIN_TWO: &str = "Mettler Toledo titration application M291 (tin(II) titrated directly with iodine in hydrochloric acid under carbon dioxide)";
+const TITRANT_ON_TIN_TWO: &str = "Iron assay practice (laboratory text, extract read): the excess of tin(II) chloride is destroyed with mercury(II) chloride before the dichromate or permanganate titration, because it would use up the titrant";
+/// Bromine and chlorine: admitted by their potentials.
+const HALOGEN_ON_TIN_TWO: &str = "CRC Handbook of Chemistry and Physics, Electrochemical Series: bromine and chlorine are stronger oxidants than iodine, which titrates tin(II) quantitatively (Mettler Toledo titration application M291)";
 /// Less noble metals than copper: admitted by their potentials.
 const IRON_ON_METAL: &str = "CRC Handbook of Chemistry and Physics, Electrochemical Series: every metal below copper reduces iron(III) by a larger margin than copper, which does so on the bench";
 
-/// Every route, in the order they run: halogen preparations, then the
+/// Every route, in the order they run: the strong oxidants on tin(II), which
+/// chloride does not compete with, halogen preparations, then the
 /// chlorine displacements strongest reductant first, then the rest.
 pub const ROUTES: &[Route] = &[
+    Route {
+        oxidant: "MnO4-/Mn+2",
+        reductant: "Sn+4/Sn+2",
+        source: TITRANT_ON_TIN_TWO,
+        sink: None,
+    },
+    Route {
+        oxidant: "Cr2O7-2/Cr+3",
+        reductant: "Sn+4/Sn+2",
+        source: TITRANT_ON_TIN_TWO,
+        sink: None,
+    },
     Route {
         oxidant: "MnO2/Mn+2",
         reductant: "Cl2/Cl-",
@@ -655,6 +715,12 @@ pub const ROUTES: &[Route] = &[
         oxidant: "Cr2O7-2/Cr+3",
         reductant: "Cl2/Cl-",
         source: PREP,
+        sink: None,
+    },
+    Route {
+        oxidant: "Cl2/Cl-",
+        reductant: "Sn+4/Sn+2",
+        source: HALOGEN_ON_TIN_TWO,
         sink: None,
     },
     Route {
@@ -719,6 +785,12 @@ pub const ROUTES: &[Route] = &[
     },
     Route {
         oxidant: "Br2/Br-",
+        reductant: "Sn+4/Sn+2",
+        source: HALOGEN_ON_TIN_TWO,
+        sink: None,
+    },
+    Route {
+        oxidant: "Br2/Br-",
         reductant: "I2/I-",
         source: DISPLACE,
         sink: None,
@@ -779,6 +851,18 @@ pub const ROUTES: &[Route] = &[
     },
     Route {
         oxidant: "Fe+3/Fe+2",
+        reductant: "Sn+4/Sn+2",
+        source: IRON_ON_TIN_TWO,
+        sink: None,
+    },
+    Route {
+        oxidant: "I2/I-",
+        reductant: "Sn+4/Sn+2",
+        source: IODINE_ON_TIN_TWO,
+        sink: None,
+    },
+    Route {
+        oxidant: "Fe+3/Fe+2",
         reductant: "Cu+2/Cu",
         source: IRON_ON_COPPER,
         sink: None,
@@ -786,6 +870,12 @@ pub const ROUTES: &[Route] = &[
     Route {
         oxidant: "Fe+3/Fe+2",
         reductant: "Pb+2/Pb",
+        source: IRON_ON_METAL,
+        sink: None,
+    },
+    Route {
+        oxidant: "Fe+3/Fe+2",
+        reductant: "Sn+2/Sn",
         source: IRON_ON_METAL,
         sink: None,
     },
@@ -1698,6 +1788,15 @@ pub fn fires_in(vessel: &Vessel, scope: Scope) -> bool {
 pub fn apply_in(vessel: &mut Vessel, events: &mut Vec<Event>, scope: Scope) -> bool {
     let mut progressed = false;
     for route in ROUTES.iter().filter(|r| in_scope(r, scope)) {
+        if scope == Scope::MakesChlorine {
+            // The same oxidant takes a stronger reductant before chloride.
+            let chloride = pair(route).1.e0_v;
+            for first in ROUTES.iter().filter(|r| {
+                r.oxidant == route.oxidant && r.sink.is_none() && pair(r).1.e0_v < chloride
+            }) {
+                progressed |= run_route(vessel, first, events);
+            }
+        }
         progressed |= run_route(vessel, route, events);
     }
     progressed

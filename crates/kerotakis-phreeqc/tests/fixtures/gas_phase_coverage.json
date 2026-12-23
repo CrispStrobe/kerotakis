@@ -1220,27 +1220,8 @@
   {
     "gas": "NH3(g)",
     "route": "pitzer",
-    "status": "refused",
-    "attempts": [
-      {
-        "donor": "wateq4f",
-        "refusal": "linking-species-absent",
-        "links": [
-          {
-            "species": "NH3"
-          }
-        ]
-      },
-      {
-        "donor": "phreeqc",
-        "refusal": "linking-species-absent",
-        "links": [
-          {
-            "species": "NH3"
-          }
-        ]
-      }
-    ]
+    "status": "native",
+    "attempts": []
   },
   {
     "gas": "NO(g)",

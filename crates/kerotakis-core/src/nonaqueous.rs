@@ -907,6 +907,7 @@ pub fn non_water_matrix_boundary(vessel: &mut Vessel) -> Option<Event> {
     vessel.solution = None;
     vessel.free_proton = 0.0;
     vessel.free_hydroxide = 0.0;
+    vessel.bound_heat_j = None;
     vessel.resolved.invalidate();
     Some(Event::not_modeled(
         vessel.id,
