@@ -4725,6 +4725,28 @@ numbers were right and the picture was a diagram of them.
 `test-ux-quality.mjs` asks all but the first at desktop size in three themes
 and at 390 px; the first is a session test. Against the build before this
 change the browser checks fail on the journal tab, the names and the icon.
+## A bench you can see glass on (GUI-136)
+
+The counter was the room's trim colour, a mid-tone. Glass is a dark edge and
+a bright highlight, and a mid-tone hides both: colourless ethanol in a beaker
+could not be told from an empty one.
+
+- [x] **GUI-136a — the counter.** Pale (dark in the dark theme) and tinted
+  by the room, whose own trim is now the far edge. It runs from side to
+  side and down to the lip; the pane's white used to show round it.
+- [x] **GUI-136b — glass and clear liquid.** Two-surface walls and a rim,
+  and a liquid drawn by its edge: strokes of the vessel's own silhouette,
+  so a cone's slopes. The surface is a lens between the walls at that
+  height. All neutral and at the margin, so the colour in the middle is
+  the engine's. No refractive index is modelled and none is claimed.
+- [x] **GUI-136c — selection is a ring on the counter** and a filled name.
+  It was an opaque card that hid the bench and the next vessel.
+- [x] **GUI-136d — a second row.** It stands in the gaps of the first, and
+  above four vessels the glass is drawn smaller so both rows and their
+  names fit. New vessels only: a saved arrangement keeps its places.
+
+`test-ux-quality.mjs` holds the outline at 3:1 against the counter in three
+themes, the counter to both edges, and the chosen vessel to no background.
 ## The last two with no picture (GUI-131)
 
 GUI-129 emptied the effect surface except for two recorded gaps, each

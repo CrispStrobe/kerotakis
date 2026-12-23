@@ -33,6 +33,18 @@
   --glass-core: #eaf5fb;
   --glass-specular: #ffffff;
   --glass-depth: #0a1c2c;
+  /* GUI-136. What a clear liquid is seen BY: the dark line where it meets
+     the glass, and the glass's own rim. On a dark bench both are lit. */
+  --liquid-edge: #1c4a63;
+  --glass-line: #54788f;
+  --glass-shine: #ffffff;
+  /* The counter: a pale resin top that takes a little of each room's colour.
+     The rooms' own trim is mid-tone, and mid-tone hides both the dark edge
+     and the bright highlight that glass is made of. */
+  --bench-mat: #eef4f6;
+  --room-discovery-deck: color-mix(in srgb, var(--room-discovery-trim) 24%, var(--bench-mat));
+  --room-research-deck: color-mix(in srgb, var(--room-research-trim) 30%, var(--bench-mat));
+  --room-orbital-deck: color-mix(in srgb, var(--room-orbital-trim) 22%, var(--bench-mat));
   --bench-front-color: #b9d4e2;
   --shadow: rgb(23 50 77 / 16%);
   --shadow-strong: rgb(23 50 77 / 24%);
@@ -107,12 +119,16 @@
     --glass-core: #cfe6f6;
     --glass-specular: #ffffff;
     --glass-depth: #000000;
+    --liquid-edge: #b5dcf0;
+    --glass-line: #8fb0c6;
+    --glass-shine: #f2faff;
+    --bench-mat: #1b2f40;
     --bench-front-color: #20394b;
     --shadow: rgb(0 0 0 / 28%);
     --shadow-strong: rgb(0 0 0 / 42%);
     --scrim: rgb(0 8 18 / 74%);
     --overlay-shadow: rgb(0 0 0 / 60%);
-    --room-discovery-wall: #746b35;
+    --room-discovery-wall: #51573f;
     --room-discovery-trim: #39b7bb;
     --room-discovery-front: #176775;
     --room-research-glow: #8ca4b1;
@@ -158,6 +174,10 @@
   --glass-core: #eaf5fb;
   --glass-specular: #ffffff;
   --glass-depth: #081c2c;
+  --liquid-edge: #06283d;
+  --glass-line: #17324d;
+  --glass-shine: #ffffff;
+  --bench-mat: #f7fafb;
   --bench-front-color: #afcad9;
   --shadow: rgb(8 28 44 / 20%);
   --shadow-strong: rgb(8 28 44 / 34%);

@@ -64,7 +64,9 @@ function zoneCentre(zone: BenchZone): number {
 export function defaultPosition(vessel: number): BenchPlacement {
   const column = vessel % 4;
   const row = Math.floor(vessel / 4) % 2;
-  const x = 0.2 + column * 0.2;
+  // Every other row stands in the gaps of the one behind it. Straight behind
+  // one another, a short bench drew the fifth vessel through the first.
+  const x = 0.2 + column * 0.2 + (row % 2) * 0.1;
   const y = 0.58 + row * 0.22;
   return { zone: zoneAt(x), x, y };
 }

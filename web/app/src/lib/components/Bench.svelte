@@ -562,6 +562,7 @@
             {vessel}
             {register}
             roomy={(scene?.vessels.length ?? 0) === 1}
+            crowded={(scene?.vessels.length ?? 0) > 4}
             selected={vessel.id === selected}
             transferTarget={transferFrom !== null && vessel.id !== transferFrom}
             {onselect}
@@ -733,7 +734,9 @@
     flex: 1;
     display: block;
     min-height: 384px;
-    padding: 2.7rem 0.75rem 2.6rem;
+    /* No gutter at the sides and none above the lip: the counter runs from
+       edge to edge, and any gap there showed the pane's white through it. */
+    padding: 2.7rem 0 2.2rem;
     overflow: auto;
     position: relative;
     /* The counter the glassware stands on. */
@@ -762,17 +765,17 @@
       linear-gradient(to bottom, rgb(255 255 255 / 13%), transparent 30%);
   }
   .bench[data-room="discovery"] {
-    --deck-top-colour: var(--room-discovery-trim);
+    --deck-top-colour: var(--room-discovery-deck);
     --deck-front-colour: var(--room-discovery-front);
     --deck-edge: var(--room-discovery-trim);
     background:
-      radial-gradient(circle at 12% 17%, color-mix(in srgb, var(--action) 16%, transparent), transparent 13rem),
-      radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--instrument) 17%, transparent), transparent 14rem),
+      radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--action) 9%, transparent), transparent 24rem),
+      radial-gradient(ellipse at 92% 0%, color-mix(in srgb, var(--instrument) 9%, transparent), transparent 24rem),
       linear-gradient(to bottom, color-mix(in srgb, var(--room-discovery-wall) 36%, var(--surface-raised)) 0 58%, transparent 58%),
       linear-gradient(to bottom, transparent calc(100% - 2.6rem), var(--room-discovery-trim) calc(100% - 2.6rem), var(--room-discovery-trim) calc(100% - 2.2rem), var(--room-discovery-front) calc(100% - 2.2rem));
   }
   .bench[data-room="research"] {
-    --deck-top-colour: var(--room-research-trim);
+    --deck-top-colour: var(--room-research-deck);
     --deck-front-colour: var(--room-research-front);
     --deck-edge: var(--room-research-trim);
     background:
@@ -781,7 +784,7 @@
       linear-gradient(to bottom, transparent calc(100% - 2.6rem), var(--room-research-trim) calc(100% - 2.6rem), var(--room-research-trim) calc(100% - 2.2rem), var(--room-research-front) calc(100% - 2.2rem));
   }
   .bench[data-room="orbital"] {
-    --deck-top-colour: var(--room-orbital-trim);
+    --deck-top-colour: var(--room-orbital-deck);
     --deck-front-colour: var(--room-orbital-front);
     --deck-edge: var(--room-orbital-trim);
     background:
@@ -992,28 +995,28 @@
     z-index: 2;
     width: 100%;
     min-width: 42rem;
-    min-height: max(29rem, calc(100% - 1rem));
+    min-height: max(29rem, 100%);
     overflow: hidden;
-    border-radius: 16px 16px 0 0;
   }
   .bench-deck {
     position: absolute;
     inset: var(--deck-top, 24%) 0 0;
     z-index: 0;
     pointer-events: none;
-    /* A plane seen from slightly above: a lit far edge, then the counter
-       colour warming towards the viewer. The band above it is left alone
-       so `.bench`'s own wall still shows through. */
+    /* A plane seen from slightly above: a coloured far edge that carries the
+       room, then a pale top under one soft light. The band above it is left
+       alone so `.bench`'s own wall still shows through. */
     background:
       linear-gradient(to bottom,
-        color-mix(in srgb, var(--deck-edge, var(--bench-top)) 82%, white 18%) 0 2px,
-        var(--deck-edge, var(--bench-top)) 2px 5px,
-        transparent 5px),
+        color-mix(in srgb, var(--deck-edge, var(--bench-top)) 72%, white 28%) 0 2px,
+        var(--deck-edge, var(--bench-top)) 2px 6px,
+        color-mix(in srgb, var(--shadow) 70%, transparent) 6px,
+        transparent 20px),
+      radial-gradient(ellipse 62% 46% at 50% 34%, color-mix(in srgb, var(--glass-shine) 34%, transparent), transparent),
       linear-gradient(to bottom,
-        color-mix(in srgb, var(--deck-top-colour, var(--bench-top)) 70%, var(--surface)),
-        var(--deck-top-colour, var(--bench-top)) 62%,
-        color-mix(in srgb, var(--deck-front-colour, var(--bench-front)) 55%, var(--deck-top-colour, var(--bench-top))));
-    box-shadow: inset 0 3px 7px color-mix(in srgb, var(--shadow) 48%, transparent);
+        color-mix(in srgb, var(--deck-top-colour, var(--bench-top)) 82%, var(--surface)),
+        var(--deck-top-colour, var(--bench-top)) 55%,
+        color-mix(in srgb, var(--deck-front-colour, var(--bench-front)) 16%, var(--deck-top-colour, var(--bench-top))));
   }
   .zone-guides {
     position: absolute;
@@ -1202,7 +1205,9 @@
     border-radius: 50%;
     background: var(--instrument);
     box-shadow: 0 0 0 1px var(--edge-strong), 0 2px 5px var(--shadow);
-    opacity: 0.45;
+    /* At rest they are nobody's: glass is clear now, and a neighbour's port
+       showed through it as if it were in the liquid. */
+    opacity: 0;
     transition: opacity 140ms ease, transform 140ms ease;
   }
   .port-in { left: -4px; }

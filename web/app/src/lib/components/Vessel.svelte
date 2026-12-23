@@ -75,6 +75,7 @@
     gpuIgnition = null,
     gpuMetricsRegistry = null,
     roomy = false,
+    crowded = false,
   }: {
     vessel: SceneVessel;
     register: string;
@@ -102,6 +103,8 @@
      * what it costs.
      */
     roomy?: boolean;
+    /** Two rows of glass: smaller, and bound to the height that has to hold both. */
+    crowded?: boolean;
   } = $props();
 
   // Transient effects: young enough that their animation is still running.
@@ -711,6 +714,20 @@
       right: run(top + 10, BOTTOM_Y - 14, (y) => glass.right(y) - 4),
     };
   });
+  /** The mouth of the glass, as the ring it is. */
+  const rim = $derived.by(() => {
+    const glass = profileFor(geom);
+    const rx = (glass.rimRight - glass.rimLeft) / 2 + 1;
+    return { cx: (glass.rimLeft + glass.rimRight) / 2, y: glass.rimY, rx, ry: Math.min(2.4, rx * 0.12 + 0.6) };
+  });
+  /** A layer's surface between the walls at its own height. */
+  const surfaceLip = (y: number, h: number): { lens: string; near: string } => {
+    const glass = profileFor(geom);
+    const [l, r] = [glass.left(y + 0.5), glass.right(y + 0.5)];
+    const dip = Math.min(2.6, h * 0.45, (r - l) * 0.09);
+    const near = `M ${l} ${y} Q ${(l + r) / 2} ${y + dip * 2} ${r} ${y}`;
+    return { near, lens: `${near} Q ${(l + r) / 2} ${y - dip * 1.2} ${l} ${y} Z` };
+  };
   const unit = (c: readonly [number, number, number]): Rgb => [c[0] / 255, c[1] / 255, c[2] / 255];
   const fxPlan = $derived.by((): FxPlan => {
     const glass = profileFor(geom);
@@ -840,12 +857,17 @@
     role="img"
     style={roomy
       ? `width:clamp(96px,min(26vw,30vh),${Math.round(geom.svgW * 2.6)}px)`
-      : `width:clamp(64px,14vw,${geom.svgW}px)`}
+      : crowded
+        ? `width:clamp(56px,min(11vw,13vh),${Math.round(geom.svgW * 0.8)}px)`
+        : `width:clamp(64px,14vw,${geom.svgW}px)`}
   >
     <title>{t(vessel.words)}</title>
     <defs>
       <clipPath id={`vclip-${vessel.id}`}>
         <path d={geom.inner} />
+      </clipPath>
+      <clipPath id={`vwet-${vessel.id}`}>
+        <rect x="0" y={BOTTOM_Y - liquidH} width="100" height={liquidH + 4} />
       </clipPath>
       <clipPath id={`inspect-clip-${vessel.id}`}>
         <circle cx="77" cy="39" r="18" />
@@ -931,6 +953,17 @@
          MEETS the counter, not a decorative drop shadow: `footingY` moves
          it onto the appliance's base when an appliance is carrying the
          glassware. -->
+    <!-- Which vessel the next action goes to. It is drawn on the counter
+         and not around the figure: the panel that used to say it hid the
+         bench and the neighbouring glass. -->
+    <ellipse
+      class="selection-ring"
+      cx="50"
+      cy={Math.min(FOOTING_Y + 0.6, 133.6)}
+      rx={Math.min(48.5, Math.max(16, geom.iw * 0.62) + 4)}
+      ry="5.4"
+      aria-hidden="true"
+    />
     <ellipse
       class="bench-footing"
       cx="50"
@@ -968,14 +1001,11 @@
         >
           <title>{t(layer.colour_word)} {t(layer.name)}</title>
         </rect>
-        <path
-          class="meniscus"
-          d={`M ${INNER_X + 1} ${layer.y + 1.5} Q 50 ${layer.y - 1.5} ${INNER_X + INNER_W - 1} ${layer.y + 1.5}`}
-        />
-        <path
-          class="meniscus-shade"
-          d={`M ${INNER_X + 1} ${layer.y + 2.6} Q 50 ${layer.y - 0.4} ${INNER_X + INNER_W - 1} ${layer.y + 2.6}`}
-        />
+        {@const lip = surfaceLip(layer.y, layer.h)}
+        <!-- The surface, seen from a little above: a thin lens between the
+             walls this glass has at that height, its near edge dark. -->
+        <path class="meniscus" d={lip.lens} />
+        <path class="meniscus-shade" d={lip.near} />
       {/each}
       {#each persistentPartitionReadouts as split (split.species)}
         {@const lower = stackedLayers.find((layer) => layer.species === split.lower_solvent)}
@@ -1016,6 +1046,13 @@
         height={liquidH}
         fill={`url(#vdepth-${vessel.id})`}
       />
+      <!-- A clear liquid is seen by its edge, where it bends the bench behind
+           it. Two strokes of the silhouette itself, so a cone's edge slopes;
+           neutral, so the colour in the middle is still the engine's. -->
+      <g class="liquid-edge" clip-path={`url(#vwet-${vessel.id})`} aria-hidden="true">
+        <path class="wide" d={geom.inner} />
+        <path class="fine" d={geom.inner} />
+      </g>
       {#if spectralGaps.length > 0 || opticalPhGaps.length > 0}
         <!-- The colour above is incomplete and the engine named the part
              it could not compute. The hatch covers the liquid column the
@@ -2896,6 +2933,10 @@
     <!-- The glass, drawn over the contents, with a sheen that makes it
          read as glass rather than wireframe. -->
     <path class="glass" d={geom.glass} />
+    <path class="glass-shine" d={geom.glass} />
+    {#if vessel.boundary === "open"}
+      <ellipse class="glass-rim" cx={rim.cx} cy={rim.y} rx={rim.rx} ry={rim.ry} />
+    {/if}
     <path class="sheen" d={sheenPaths.left} />
     <path class="sheen faint" d={sheenPaths.right} />
     {#if vessel.boundary !== "open" && headspace.volumeL > 0}
@@ -3572,19 +3613,22 @@
     0%, 100% { transform: rotate(0deg) translateY(0); }
     25%, 70% { transform: rotate(var(--pour-angle)) translateY(-3px); }
   }
-  .vessel:hover {
-    border-color: var(--edge);
-    background: color-mix(in srgb, var(--surface) 58%, transparent);
+  .selection-ring {
+    fill: color-mix(in srgb, var(--action) 20%, transparent);
+    stroke: var(--action);
+    stroke-width: 1.5;
+    opacity: 0;
+    transition: opacity 160ms ease;
   }
-  .vessel.selected {
-    border-color: var(--action);
-    background: color-mix(in srgb, var(--action) 7%, var(--surface));
-    box-shadow: 0 8px 20px var(--shadow);
-    transform: translateY(-3px);
+  .vessel:hover .selection-ring { opacity: 0.35; }
+  .vessel.selected .selection-ring { opacity: 1; }
+  .vessel.selected .label {
+    color: var(--on-accent);
+    background: var(--action);
   }
   .vessel.drop-ready {
     border-color: var(--good);
-    background: color-mix(in srgb, var(--success) 13%, var(--surface));
+    background: color-mix(in srgb, var(--success) 18%, transparent);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--success) 14%, transparent);
   }
   .vessel.workstation-target .glassbtn {
@@ -3594,7 +3638,7 @@
   }
   .vessel.transfer-target {
     border-color: var(--instrument);
-    background: color-mix(in srgb, var(--instrument) 8%, var(--surface));
+    background: color-mix(in srgb, var(--instrument) 14%, transparent);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--instrument) 13%, transparent);
     animation: target-breathe 1.4s ease-in-out infinite alternate;
   }
@@ -3619,10 +3663,33 @@
   }
   .glass {
     fill: none;
-    stroke: var(--edge-strong);
-    stroke-width: 2.5;
+    stroke: var(--glass-line);
+    stroke-width: 2.6;
     stroke-linecap: round;
   }
+  /* A wall of glass has two surfaces and light between them. */
+  .glass-shine {
+    fill: none;
+    stroke: var(--glass-shine);
+    stroke-width: 0.9;
+    stroke-linecap: round;
+    opacity: 0.72;
+    pointer-events: none;
+  }
+  .glass-rim {
+    fill: color-mix(in srgb, var(--glass-shine) 16%, transparent);
+    stroke: var(--glass-line);
+    stroke-width: 0.9;
+    opacity: 0.85;
+    pointer-events: none;
+  }
+  .liquid-edge { pointer-events: none; }
+  .liquid-edge path {
+    fill: none;
+    stroke: var(--liquid-edge);
+  }
+  .liquid-edge .wide { stroke-width: 11; opacity: 0.1; }
+  .liquid-edge .fine { stroke-width: 4.2; opacity: 0.2; }
   .tick {
     stroke: var(--edge-strong);
     stroke-width: 0.8;
@@ -3901,16 +3968,18 @@
      with a shaded underside, so it is drawn as two strokes. Geometry
      only — the height it sits at is the engine's volume. */
   .meniscus {
-    fill: none;
-    stroke: var(--cloud);
-    stroke-width: 1;
-    opacity: 0.3;
+    fill: color-mix(in srgb, var(--glass-shine) 58%, transparent);
+    stroke: var(--glass-shine);
+    stroke-width: 0.6;
+    opacity: 0.8;
+    pointer-events: none;
   }
   .meniscus-shade {
     fill: none;
-    stroke: var(--glass-depth);
-    stroke-width: 0.7;
-    opacity: 0.18;
+    stroke: var(--liquid-edge);
+    stroke-width: 0.9;
+    opacity: 0.55;
+    pointer-events: none;
   }
   /* GUI-119. The hatch over a colour the model could not finish. Both
      strokes are glass tokens rather than fixed colours, so the mark reads

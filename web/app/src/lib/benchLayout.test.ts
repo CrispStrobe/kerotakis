@@ -30,6 +30,15 @@ describe("bench layout", () => {
     expect(EMPTY_BENCH_LAYOUT.placements).toEqual({});
   });
 
+  it("stands the second row in the gaps of the first, never straight in front", () => {
+    const back = [0, 1, 2, 3].map((id) => positionFor(EMPTY_BENCH_LAYOUT, id));
+    for (const front of [4, 5, 6, 7].map((id) => positionFor(EMPTY_BENCH_LAYOUT, id))) {
+      expect(front.y).toBeGreaterThan(back[0]!.y);
+      expect(front.x).toBeLessThanOrEqual(0.92);
+      for (const behind of back) expect(Math.abs(front.x - behind.x)).toBeGreaterThan(0.09);
+    }
+  });
+
   it("migrates zone-only saves to coordinates", () => {
     expect(parseBenchLayout('{"version":1,"placements":{"0":"prepare","2":"analyse","x":"react","4":"moon"}}')).toEqual({
       version: 2,

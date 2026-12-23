@@ -1548,6 +1548,25 @@ const legibilityAudit = () => page.evaluate(`(() => {
     width: innerWidth, height: innerHeight, covered,
     names: [...document.querySelectorAll('.vessel .label')].map((label) => worst(label, label)),
     pour: worst(document.querySelector('.actions .pour .icon'), document.querySelector('.actions .pour')),
+    // GUI-136. The counter as the room paints it, and what stands on it.
+    ...(() => {
+      const deck = document.querySelector('.bench-deck');
+      const bench = document.querySelector('.bench');
+      const glass = document.querySelector('.vessel path.glass');
+      if (!deck || !bench || !glass) return { glass: 0, gutter: -1, chosen: 'none' };
+      const probe = document.createElement('i');
+      probe.style.color = 'var(--deck-top-colour)';
+      deck.append(probe);
+      const counter = rgba(getComputedStyle(probe).color);
+      probe.remove();
+      const [d, b] = [deck.getBoundingClientRect(), bench.getBoundingClientRect()];
+      const chosen = document.querySelector('.vessel.selected');
+      return {
+        glass: ratio(rgba(getComputedStyle(glass).stroke), counter),
+        gutter: Math.max(d.left - b.left, b.right - d.right),
+        chosen: chosen ? String(rgba(getComputedStyle(chosen).backgroundColor)[3]) : 'none',
+      };
+    })(),
   });
 })()`);
 const checkLegibility = async (where) => {
@@ -1560,6 +1579,10 @@ const checkLegibility = async (where) => {
     seen.names.length > 0 && seen.names.every((value) => value >= 4.5),
     seen.names.map((value) => value.toFixed(2)).join(", "));
   check(`pour's icon reads at 3:1 or better on its button (${where})`, seen.pour >= 3, seen.pour.toFixed(2));
+  check(`the glass outline reads at 3:1 or better on the counter (${where})`, seen.glass >= 3, seen.glass.toFixed(2));
+  // One pixel each side is the bench pane's own border.
+  check(`the counter runs to both edges of the bench (${where})`, seen.gutter >= 0 && seen.gutter <= 2, `${seen.gutter}px`);
+  check(`the chosen vessel does not cover the counter behind it (${where})`, seen.chosen === "0", `background alpha ${seen.chosen}`);
 };
 
 try {
