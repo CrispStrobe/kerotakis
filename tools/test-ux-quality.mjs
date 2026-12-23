@@ -1496,6 +1496,72 @@ const legibilityDetail = (entries) => entries.slice(0, 8).map((entry) =>
   + `${entry.width}x${entry.height} in ${entry.parent} ${entry.parentWidth}x${entry.parentHeight}`
   + `${entry.clippedBy ? ` clipped by ${entry.clippedBy}` : ""}`).join("  |  ");
 
+/**
+ * Two things a screenshot shows at a glance and no other check here asked:
+ * is anything lying on top of a control, and can the words be read against
+ * what is behind them.
+ *
+ * The imprint used to float over the corner and took the middle of the
+ * phone's journal tab with it; vessel names were dim ink on a coloured
+ * counter at 1.3:1; pour's icon was white on white because a more specific
+ * rule had taken its background away.
+ */
+const legibilityAudit = () => page.evaluate(`(() => {
+  const pixel = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const rgba = (css) => {
+    pixel.clearRect(0, 0, 1, 1);
+    pixel.fillStyle = css;
+    pixel.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = pixel.getImageData(0, 0, 1, 1).data;
+    return [r, g, b, a / 255];
+  };
+  const over = (top, ground) => [0, 1, 2].map((i) => top[i] * top[3] + ground * (1 - top[3]));
+  const luminance = (c) => c.slice(0, 3).map((v) => v / 255)
+    .map((v) => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  // The ground under a translucent plate is a drawing, so take the worse of
+  // black and white; under a gradient, take its worst stop.
+  const worst = (element, plate) => {
+    if (!element || !plate) return 0;
+    const ink = rgba(getComputedStyle(element).color);
+    const style = getComputedStyle(plate);
+    const stops = style.backgroundImage.match(/(?:rgba?|color|oklab|oklch|hsla?)\\([^()]*\\)/g);
+    return Math.min(...(stops ?? [style.backgroundColor]).flatMap((css) => {
+      const fill = rgba(css);
+      return [0, 255].map((ground) => ratio(ink, over(fill, ground)));
+    }));
+  };
+  const imprint = document.querySelector('body > .imprint a, body > a[href*="impressum"]');
+  const box = imprint?.getBoundingClientRect();
+  const covered = [...document.querySelectorAll('button, a[href], input, select')].filter((control) => {
+    if (control === imprint) return false;
+    const r = control.getBoundingClientRect();
+    return box && r.width > 0 && r.height > 0
+      && r.left < box.right && r.right > box.left && r.top < box.bottom - 0.5 && r.bottom > box.top + 0.5;
+  }).map((control) => (control.getAttribute('aria-label') || control.textContent).trim().slice(0, 40));
+  return JSON.stringify({
+    imprint: box ? { bottom: box.bottom, height: box.height, right: box.right } : null,
+    width: innerWidth, height: innerHeight, covered,
+    names: [...document.querySelectorAll('.vessel .label')].map((label) => worst(label, label)),
+    pour: worst(document.querySelector('.actions .pour .icon'), document.querySelector('.actions .pour')),
+  });
+})()`);
+const checkLegibility = async (where) => {
+  const seen = JSON.parse(await legibilityAudit());
+  check(`the imprint is whole on screen (${where})`,
+    Boolean(seen.imprint) && seen.imprint.height >= 14 && seen.imprint.bottom <= seen.height + 0.5
+      && seen.imprint.right <= seen.width + 0.5, JSON.stringify(seen.imprint));
+  check(`and it lies on top of no control (${where})`, Boolean(seen.imprint) && seen.covered.length === 0, seen.covered.join(", "));
+  check(`every vessel's name reads at 4.5:1 or better (${where})`,
+    seen.names.length > 0 && seen.names.every((value) => value >= 4.5),
+    seen.names.map((value) => value.toFixed(2)).join(", "));
+  check(`pour's icon reads at 3:1 or better on its button (${where})`, seen.pour >= 3, seen.pour.toFixed(2));
+};
+
 try {
   await viewport(1440, 900);
   await learningProgressJourney();
@@ -1647,6 +1713,15 @@ try {
   check("the register is one compact control holding all three levels",
     header.levels === 3 && header.dialButtons === 0 && header.dialWidth <= 180,
     `${header.levels} levels, ${Math.round(header.dialWidth)}px`);
+  const wasTheme = await page.evaluate(`document.documentElement.getAttribute('data-theme')`);
+  for (const theme of ["light", "dark", "contrast"]) {
+    await page.evaluate(`document.documentElement.setAttribute('data-theme', '${theme}')`);
+    await settle();
+    await checkLegibility(`desktop, ${theme}`);
+  }
+  await page.evaluate(wasTheme === null
+    ? `document.documentElement.removeAttribute('data-theme')`
+    : `document.documentElement.setAttribute('data-theme', ${JSON.stringify(wasTheme)})`);
   check("the register names only the level it is on", /^lv[123]/.test(header.dialShows), header.dialShows);
   check("the language switcher shows a code and still names the language",
     /^[A-Z]{2}$/.test(header.localeShows) && /English|Deutsch/.test(header.localeName),
@@ -1879,6 +1954,7 @@ try {
   await settle();
   const smallGlass = JSON.parse(await glassAudit());
   check("the same vessel is still on the bench at 390 px", smallGlass.svg === true, JSON.stringify(smallGlass));
+  await checkLegibility("phone");
   if (smallGlass.svg && glass.svg) {
     check("the narrow bench draws the vessel smaller, not the same size",
       smallGlass.width < glass.width, `${smallGlass.width}px vs ${glass.width}px`);

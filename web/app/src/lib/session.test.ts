@@ -222,6 +222,21 @@ describe("Session", () => {
     expect(restored.feed.some((entry) => entry.kind === "user-note")).toBe(false);
   });
 
+  it("tells the engine the register the dial opens on, before anything is run", async () => {
+    // The engine's own default is lv2. Without this a first visit reads lv2
+    // prose under a header that says lv1.
+    const host = new FakeHost();
+    const s = new Session(host, new FakeStorage());
+    await s.connect();
+    await s.submit("add v1 water 80mL");
+    expect(s.register).toBe("lv1");
+    const told = host.calls.indexOf("register:lv1");
+    expect(told).toBeGreaterThanOrEqual(0);
+    expect(told).toBeLessThan(host.calls.findIndex((call) => call.startsWith("run:")));
+    // It is not the reader's doing, so the journal does not report it.
+    expect(s.feed.some((entry) => entry.text.includes("speaking at"))).toBe(false);
+  });
+
   it("connects, loads the shelf, and reports the honesty state", async () => {
     const host = new FakeHost();
     const s = new Session(host);

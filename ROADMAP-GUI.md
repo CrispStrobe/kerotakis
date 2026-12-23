@@ -4708,6 +4708,23 @@ numbers were right and the picture was a diagram of them.
 
   Fixed in passing: the glass highlights were straight curves at fixed x,
   which put a flask's outside its own shoulders. They follow the outline.
+## Four things a first visit ran into (GUI-135)
+
+- [x] **GUI-135a — the engine is told the register the dial opens on.** The
+  dial opens at lv1 and the engine's default is lv2, so until a reader
+  touched the dial they read "+4.4274 mol water" under a header saying
+  lv1. `connect()` sends it beside the locale.
+- [x] **GUI-135b — the imprint covers nothing.** It floated over the corner
+  and took the middle of the phone's journal tab, and the microphone on a
+  desktop. It has a 24 px strip under the app, still on every screen.
+- [x] **GUI-135c — pour's icon is visible.** `.pour` lost its accent
+  background to `.actions button` and kept its white icon.
+- [x] **GUI-135d — vessel names read on any counter.** They measured 1.3:1
+  to 3:1 on the discovery room's deck, and now carry their own plate.
+
+`test-ux-quality.mjs` asks all but the first at desktop size in three themes
+and at 390 px; the first is a session test. Against the build before this
+change the browser checks fail on the journal tab, the names and the icon.
 ## The last two with no picture (GUI-131)
 
 GUI-129 emptied the effect surface except for two recorded gaps, each

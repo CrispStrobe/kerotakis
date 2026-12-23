@@ -4694,8 +4694,13 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  /* A plate of its own. The name used to be dim ink straight on the counter,
+     and the counter is whatever colour the room is: 1.3:1 to 3:1 measured. */
   .label {
-    color: var(--dim);
+    padding: 0.02rem 0.42rem;
+    border-radius: 999px;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
   }
   .apparatus-status {
     width: 100%;

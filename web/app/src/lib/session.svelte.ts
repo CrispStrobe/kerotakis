@@ -789,6 +789,15 @@ export class Session {
         console.error("the engine refused the locale; rendering English", e);
         this.localeRefused = true;
       }
+      // The engine starts at lv2 and the dial at lv1, so until this was sent
+      // a first visit read lv2 prose under a header saying lv1. Same place as
+      // the locale and for the same reason: it decides what lines SAY. A saved
+      // session's own register is applied later, by `restore`.
+      try {
+        await this.host.setRegister(this.register);
+      } catch (e) {
+        console.error("the engine refused the opening register", e);
+      }
       const hello = await this.host.hello();
       this.engineReady = true;
       // Match the engine to the interface immediately, and follow it
