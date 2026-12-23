@@ -1123,6 +1123,9 @@ export class Session {
       this.snapshots.clear();
       this.storage?.removeItem(SAVE_KEY);
       this.saveMigrationBlocked = false;
+      // An effect belongs to the vessel it happened in. A new beaker takes
+      // the old one's number, and showed the last one's boiling point.
+      this.vesselEffects = {};
       this.scene = await this.host.scene();
       this.inspector = null;
       this.latestResult = null;
@@ -1863,6 +1866,7 @@ export class Session {
       const was = this.position;
       this.position = target;
       this.latestResult = null;
+      this.vesselEffects = {};
       // Stepping through history moves to a bench state no single step
       // routed to; a stale routing record read against it would be the
       // corpus classifier's neighbour bug on a screen. The carried routing

@@ -1962,6 +1962,14 @@ describe("Session", () => {
     expect(host.calls.at(-2)).toBe("reset");
   });
 
+  it("clear takes the last bench's effects with it", async () => {
+    const s = new Session(new FakeHost());
+    await s.submit("add v1 water 100mL");
+    s.vesselEffects = { 0: [{ kind: "boil", at: Date.now(), phase: { atK: 376.7 } } as never] };
+    await s.clear();
+    expect(s.vesselEffects).toEqual({});
+  });
+
   it("parse validates without executing; register lines are session grammar", async () => {
     const host = new FakeHost();
     const s = new Session(host);

@@ -479,8 +479,11 @@
   /* GUI-023 supplies the border STYLE from data-confidence; the width and
      colour are the card's, so an unclassified tag is visibly a different
      kind of claim without a second colour vocabulary. */
-  .badge { min-width: 0; max-width: 100%; overflow: hidden; padding: .05rem .3rem; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 7px; font-size: .9rem; line-height: 1.15; overflow-wrap: break-word; hyphens: auto; }
-  .operation { min-width: 0; max-width: 100%; overflow: hidden; font-size: .9rem; line-height: 1.15; overflow-wrap: break-word; hyphens: auto; }
+  /* The name wraps to two lines rather than losing its end, and stops
+     growing at 20px: at 200% text zoom four lines of it took the pane. */
+  .badge, .operation { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: min(.9rem, 20px); line-height: 1.15; overflow-wrap: break-word; hyphens: auto; }
+  .badge { min-width: 0; max-width: 100%; overflow: hidden; padding: .05rem .3rem; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 7px; }
+  .operation { min-width: 0; max-width: 100%; overflow: hidden; }
   summary b { grid-area: delta; justify-self: start; margin-top: 3px; padding: .2rem .38rem; border: 1px solid transparent; border-radius: 999px; color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, var(--surface)); font-size: .72rem; white-space: nowrap; }
   /* Open, the thermal row in the body says this and more; a header that
      repeated it was spending a third of its width on a duplicate. */
