@@ -4780,6 +4780,31 @@ half of `pour.ts`; their guarantees (bounds, colours, layer order, conserved
 volume, determinism, reduced motion) are held by `liquidMotion.test.ts` and
 `test-fluid-rendering.mjs`. Not yet measured on a real iPad.
 
+## What the live engine showed (GUI-138)
+
+GUI-134 to GUI-137 were built without the aqueous engine. Run against it, the
+bench had these left to fix.
+
+- [x] **GUI-138a — a cloud has the colour of its solid.** Lead iodide and iron
+  hydroxide drew as white milk: the turbidity wash was one theme colour. It is
+  now the mean colour of the solids the engine's own turbidity counts, and the
+  liquid's own where they do not explain it (milk, paint). The cloud spreads
+  with the change (`liquidMix.ts`), so it blooms where the stream lands. The
+  engine's sentence still says "white" for such a cloud.
+- [x] **GUI-138b — a mixture reacts once it is mixed.** Every effect that came
+  with a pour is kept until the stream arrives and then runs its full time.
+  Haze and foam follow the surface while it rises. A mixture that warms itself
+  no longer gets a hotplate; that is drawn for heat the bench delivered.
+- [x] **GUI-138c — pours take turns.** One glass is in one hand; a glass being
+  filled is not lifted; one in the air is not poured into; two from one side
+  wait for each other (`pourStart`). Past six seconds of waiting a pour is
+  shown as done.
+- [x] **GUI-138d — touch.** Small controls take 44 px of room on a touch
+  screen, and a row that scrolls fades on the side with more
+  (`scrollCue.ts`).
+
+Open: frame rate on a real iPad.
+
 ## The last two with no picture (GUI-131)
 
 GUI-129 emptied the effect surface except for two recorded gaps, each

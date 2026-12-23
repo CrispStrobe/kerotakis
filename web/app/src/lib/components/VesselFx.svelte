@@ -29,6 +29,7 @@
   import { FOAM_STEP_S, FoamSim } from "../fx/foamSim";
   import { VesselParticles } from "../fx/fxParticles";
   import type { FxPlan } from "../fx/fxPlan";
+  import type { Waterline } from "../fx/liquidMotion";
   import { sharedFxRenderer, type FxRenderer, type FxView, type Rgb, type VapourLook } from "../fx/fxRenderer";
   import { profileFor } from "../fx/glassProfile";
   import { SpriteBatch } from "../fx/spriteBatch";
@@ -38,6 +39,7 @@
     geometry,
     benchY,
     seed,
+    waterline,
     onlive,
   }: {
     plan: FxPlan;
@@ -45,6 +47,8 @@
     benchY: number;
     /** Stable per vessel, so a replay draws the same bubbles. */
     seed: number;
+    /** Where the surface is drawn at this moment, while the level is moving. */
+    waterline?: Waterline;
     /** True while the live layer is painting and the SVG marks may rest. */
     onlive?: (live: boolean) => void;
   } = $props();
@@ -58,6 +62,8 @@
   let builtFor: Glassware | null = null;
   const batch = new SpriteBatch();
   let raf = 0;
+  /** The plan with the surface where it is now; only its level ever differs. */
+  let shown: FxPlan | null = null;
   let last = 0;
   let debt = 0;
   let onScreen = true;
@@ -175,8 +181,8 @@
     }
     for (const interior of [true, false]) {
       batch.clear();
-      if (interior) particles.drawInside(batch, plan);
-      else particles.drawOutside(batch, plan);
+      if (interior) particles.drawInside(batch, shown ?? plan);
+      else particles.drawOutside(batch, shown ?? plan);
       const view = batch.count > 0 ? boxed(batch.minX, batch.minY, batch.maxX, batch.maxY, s) : null;
       if (!view) continue;
       renderer.drawSprites(batch, view, particles.time, theme.vapour);
@@ -203,17 +209,19 @@
     const gap = last === 0 ? 16.7 : now - last;
     last = now;
     debt = Math.min(0.05, debt + gap / 1000);
+    const level = waterline?.y ?? plan.surfaceY;
+    shown = level === plan.surfaceY ? plan : { ...plan, surfaceY: Math.min(level, plan.floorY) };
     if (plan.foam) {
-      foam!.setTarget(plan.foam);
+      foam!.setTarget({ ...plan.foam, surfaceY: shown.surfaceY });
       lastTint = plan.foam.tint;
     } else if (foam!.count > 0) {
-      foam!.setTarget({ surfaceY: plan.surfaceY, insideArea: 0, spillArea: 0, riseSeconds: 0.35, age: 1 });
+      foam!.setTarget({ surfaceY: shown.surfaceY, insideArea: 0, spillArea: 0, riseSeconds: 0.35, age: 1 });
     }
     const started = performance.now();
     while (debt >= FOAM_STEP_S) {
       debt -= FOAM_STEP_S;
       if (!foam!.settled) foam!.step(FOAM_STEP_S);
-      particles!.step(plan, FOAM_STEP_S);
+      particles!.step(shown, FOAM_STEP_S);
     }
     let painted = false;
     try { painted = paint(renderer); } catch { painted = false; }
@@ -245,7 +253,8 @@
   /** Anything still moving, or still being ordered to move. */
   function busy(): boolean {
     return plan.gas.length > 0 || plan.vapour !== null || plan.flame !== null
-      || !particles!.idle || !foam!.settled;
+      || !particles!.idle || !foam!.settled
+      || (foam!.count > 0 && shown?.surfaceY !== plan.surfaceY);
   }
 
   function schedule(): void {

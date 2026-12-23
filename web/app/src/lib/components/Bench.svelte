@@ -158,36 +158,44 @@
    * before there is a frame clock, there are none and the line stays.
    */
   const calm = typeof matchMedia === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const runsSeen = new Map<string, PourRun | null>();
+  /** Every accepted pour, whether it is acted out, and until when its effect lives. */
+  const runsSeen = new Map<string, { run: PourRun | null; until: number; over: boolean }>();
+  let runsOver = $state(0);
   const pourRuns = $derived.by((): PourRun[] => {
+    void runsOver;
     if (calm) return [];
-    const runs: PourRun[] = [];
-    const wanted = spatialEffects.filter((effect) => effect.operation === "pour");
-    for (const key of [...runsSeen.keys()]) {
-      if (!wanted.some((effect) => pourId(effect) === key)) runsSeen.delete(key);
+    const wanted = new Map(spatialEffects.filter((effect) => effect.operation === "pour").map((effect) => [pourId(effect), effect]));
+    for (const [key, seen] of runsSeen) {
+      if (wanted.has(key)) continue;
+      // A pour that stood in line outlives its effect. One whose effect went
+      // early belongs to a bench that has been cleared.
+      if (!seen.run || seen.over || Date.now() < seen.until - 100) runsSeen.delete(key);
     }
-    for (const effect of wanted) {
-      const key = pourId(effect);
-      if (!runsSeen.has(key)) {
-        runsSeen.set(key, pourRunFor($state.snapshot(effect) as typeof effect, (id) => {
+    for (const [key, effect] of wanted) {
+      if (runsSeen.has(key)) continue;
+      const ahead = [...runsSeen.values()].flatMap((seen) => (seen.run && !seen.over ? [seen.run] : []));
+      runsSeen.set(key, {
+        run: pourRunFor($state.snapshot(effect) as typeof effect, (id) => {
           const vessel = scene?.vessels.find((candidate) => candidate.id === id);
           return vessel ? { kind: vessel.label, x: positionFor(layout, id).x } : null;
-        }, runs, { wall: Date.now(), frame: performance.now() }));
-      }
-      const run = runsSeen.get(key);
-      // One glass is in one hand: a later pour from it replaces the earlier.
-      const earlier = run ? runs.findIndex((other) => other.source === run.source) : -1;
-      if (earlier >= 0) runs.splice(earlier, 1);
-      if (run) runs.push(run);
+        }, ahead, { wall: Date.now(), frame: performance.now() }),
+        until: effect.at + (effect.durationMs ?? 4000),
+        over: false,
+      });
     }
-    return runs;
+    return [...runsSeen.values()].flatMap((seen) => (seen.run && !seen.over ? [seen.run] : []));
   });
-  /** It has, or had, a run: one cut short by the next is over, not a line. */
+  const pourOver = (run: PourRun) => {
+    const seen = runsSeen.get(run.id);
+    if (seen) seen.over = true;
+    runsOver += 1;
+  };
+  /** It has, or had, a run: one that has finished is over, not a line. */
   const actedOut = (effect: Effect) => {
     void pourRuns; // what fills `runsSeen`, and what a redraw has to follow
-    return Boolean(runsSeen.get(pourId(effect)));
+    return Boolean(runsSeen.get(pourId(effect))?.run);
   };
-  const pourFrom = (id: number) => pourRuns.find((run) => run.source === id) ?? null;
+  const poursFrom = (id: number) => pourRuns.filter((run) => run.source === id);
   const poursInto = (id: number) => pourRuns.filter((run) => run.target === id);
   const spatialLayoutKey = $derived(
     JSON.stringify({ placements: layout.placements, preview: dragPreview }),
@@ -547,7 +555,7 @@
       {/if}
     {/each}
     {#each pourRuns as run (run.id)}
-      <PourStage {run} targetKind={scene.vessels.find((vessel) => vessel.id === run.target)?.label ?? "beaker"} />
+      <PourStage {run} targetKind={scene.vessels.find((vessel) => vessel.id === run.target)?.label ?? "beaker"} onover={() => pourOver(run)} />
     {/each}
     <div
       class="work-surface"
@@ -616,7 +624,7 @@
             {gpuMetricsRegistry}
             titrationPlayback={deployedTool !== "burette" && titrationPlayback?.vessel === vessel.id ? titrationPlayback : null}
             onbadge={(b) => onbadge?.(vessel.id, b)}
-            pourOut={pourFrom(vessel.id)}
+            pourOut={poursFrom(vessel.id)}
             pourIn={poursInto(vessel.id)}
             deployedTool={vessel.id === deployedTarget && !FREESTANDING_TOOLS.includes(deployedTool ?? "") ? deployedTool : null}
             linkedTool={vessel.id === deployedTarget && FREESTANDING_TOOLS.includes(deployedTool ?? "") ? deployedTool : null}

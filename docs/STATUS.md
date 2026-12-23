@@ -13,7 +13,11 @@ run against the live aqueous engine; the authoring container had neither.
 
 GUI-137 does the same for pouring, adding, stirring and mixing: the glass is
 carried and tipped, colour spreads between the engine's two colours, and the
-still picture takes over where the motion stops. The same two points are open.
+still picture takes over where the motion stops.
+
+GUI-138 ran all of it against the live aqueous engine and fixed what that
+showed: precipitates cloud in their own colour, reactions wait for the stream,
+and pours take turns. Open: frame rate on a real iPad.
 
 ## Foundation repair after the December audit (2026-12-22)
 

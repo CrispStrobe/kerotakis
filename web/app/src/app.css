@@ -342,6 +342,37 @@ input {
 /* Print = the lab notebook (GUI-022's PDF half, browser-native).
    Chrome goes away; the feed IS the document, charts and all. The
    provenance line each chart carries prints with it. */
+/* A row with more to the side fades there; see `lib/scrollCue.ts`. */
+[data-more] {
+  --fade: 34px;
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent);
+}
+[data-more="start"], [data-more="both"] { --fade-start: var(--fade); }
+[data-more="end"], [data-more="both"] { --fade-end: var(--fade); }
+
+/* A finger needs 44 px. The small controls keep their size and take the room
+   around them instead, on touch screens only. */
+@media (pointer: coarse) {
+  .brand,
+  .mode-pill,
+  .routing,
+  .clear-toggle,
+  .utility-toggle,
+  .panel-collapse,
+  .wall-cabinet,
+  .wall-safety,
+  .wall-utilities,
+  .guide-toggle,
+  .icon-btn {
+    position: relative;
+  }
+  :is(.brand, .mode-pill, .routing, .clear-toggle, .utility-toggle, .panel-collapse, .wall-cabinet, .wall-safety, .wall-utilities, .guide-toggle, .icon-btn, .placement-toggle)::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2));
+  }
+}
+
 @media print {
   header,
   .tabs,

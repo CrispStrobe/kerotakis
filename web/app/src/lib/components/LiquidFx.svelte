@@ -19,7 +19,7 @@
   import { untrack } from "svelte";
   import type { Glassware } from "../glassware";
   import { drawLiquid, MixImage, type LiquidLook } from "../fx/liquidDraw";
-  import { LiquidMotion, type Addition, type PourRun, type StirOrder } from "../fx/liquidMotion";
+  import { LiquidMotion, type Addition, type PourRun, type StirOrder, type Waterline } from "../fx/liquidMotion";
   import { liquidState, type LiquidState } from "../fx/liquidState";
   import type { SceneVessel } from "../host/EngineHost";
   import type { Effect } from "../magnitudes";
@@ -28,17 +28,21 @@
     vessel,
     geometry,
     effects,
-    pourOut = null,
+    pourOut = [],
     pourIn = [],
+    waterline,
     onphase,
   }: {
     vessel: SceneVessel;
     geometry: Glassware;
     effects: Effect[];
-    pourOut?: PourRun | null;
+    pourOut?: PourRun[];
     pourIn?: PourRun[];
-    /** Whether this layer is painting, waiting for a pour, or being carried. */
-    onphase?: (phase: { live: boolean; awaiting: boolean; aloft: boolean }) => void;
+    /** Kept at the drawn surface, for what floats on it. */
+    waterline?: Waterline;
+    /** Whether this layer is painting, whether the glass is being carried, and
+     *  which of the pours into it have arrived. */
+    onphase?: (phase: { live: boolean; aloft: boolean; landed: string[] }) => void;
   } = $props();
 
   let canvas: HTMLCanvasElement | undefined = $state();
@@ -66,14 +70,14 @@
     };
     return {
       edge: token("--liquid-edge"), shine: token("--glass-shine"), line: token("--glass-line"),
-      cloud: token("--cloud"), specular: token("--glass-specular"), depth: token("--glass-depth"),
+      specular: token("--glass-specular"), depth: token("--glass-depth"),
       surface: token("--surface"),
       wall: token("--glass-wall"), core: token("--glass-core"),
     };
   }
 
-  function report(now: { live: boolean; awaiting: boolean; aloft: boolean }): void {
-    const key = `${now.live}${now.awaiting}${now.aloft}${pourIn.map((run) => run.id).join()}`;
+  function report(now: { live: boolean; aloft: boolean; landed: string[] }): void {
+    const key = `${now.live}${now.aloft}${now.landed.join()}`;
     if (key === phase) return;
     phase = key;
     live = now.live;
@@ -84,7 +88,8 @@
     canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
     look = null;
     last = 0;
-    report({ live: false, awaiting: false, aloft: false });
+    if (waterline) waterline.y = null;
+    report({ live: false, aloft: false, landed: pourIn.map((run) => run.id) });
   }
 
   function frame(at: number): void {
@@ -100,11 +105,12 @@
     const h = Math.round(LIQUID_H * scale);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     look ??= readLook();
+    if (waterline) waterline.y = picture.aloft ? null : picture.surfaceY;
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, w, h);
     context.setTransform(scale, 0, 0, scale, -LIQUID_X * scale, -LIQUID_Y * scale);
     drawLiquid(context, geometry, picture, look, image);
-    report({ live: true, awaiting: picture.awaiting, aloft: picture.aloft });
+    report({ live: true, aloft: picture.aloft, landed: picture.landed });
     // Late frames cost sharpness before they cost smoothness.
     const gap = last === 0 ? 16 : at - last;
     last = at;

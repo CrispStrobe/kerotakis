@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scrollCue } from "../scrollCue";
   import { i18n, t } from "../i18n.svelte";
   import { vesselQuickActions } from "../directActions";
 
@@ -79,7 +80,7 @@
       <span class="contents" title={contentLabel}>{contentLabel}</span>
     </span>
   </div>
-  <div class="actions" class:expanded>
+  <div class="actions" class:expanded use:scrollCue>
     <div class="action-group">
       <small>{t("change vessel")}</small>
       <div>

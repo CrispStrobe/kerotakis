@@ -4,7 +4,8 @@
   import { KINDS, depositDisplayHeight, solidLayers, fillHeight, graduationTicks } from "../glassware";
   import { footingY } from "../benchFooting";
   import LiquidFx from "./LiquidFx.svelte";
-  import type { PourRun } from "../fx/liquidMotion";
+  import type { PourRun, Waterline } from "../fx/liquidMotion";
+  import { cloudColour } from "../fx/liquidState";
   import type { Effect } from "../magnitudes";
   import {
     FALLBACK_MOLAR_VOLUME_L,
@@ -63,10 +64,10 @@
     selected = false,
     onselect,
     ondropspecies,
-    effects = [],
+    effects: arriving = [],
     titrationPlayback = null,
     onbadge,
-    pourOut = null,
+    pourOut = [],
     pourIn = [],
     transferTarget = false,
     deployedTool = null,
@@ -86,9 +87,9 @@
     effects?: Effect[];
     titrationPlayback?: { vessel: number; delivered: number; total: number } | null;
     onbadge?: (badge: { key: string; value: number; confidence: string }) => void;
-    /** GUI-137: the pour this glass is being emptied by, and those that are
+    /** GUI-137: the pours this glass is being emptied by, and those that are
      * filling it. The bench owns them; here they only time the picture. */
-    pourOut?: PourRun | null;
+    pourOut?: PourRun[];
     pourIn?: PourRun[];
     transferTarget?: boolean;
     deployedTool?: string | null;
@@ -115,10 +116,47 @@
   // clock so finite visual windows really end even if no other bench state
   // changes at that instant. This also keeps textual apparatus state honest.
   let effectClock = $state(Date.now());
+  /** GUI-137: what the liquid layer is doing, and when each pour landed. */
+  let liquidPhase = $state<{ live: boolean; aloft: boolean; landed: string[] }>({ live: false, aloft: false, landed: [] });
+  const waterline: Waterline = { y: null };
+  let landings = $state.raw<Record<string, number>>({});
+  const awaitingPour = $derived(pourIn.some((run) => landings[run.id] === undefined));
+  /**
+   * What a mixture does, it does once it is mixed. The effects that came with
+   * a pour are kept back until the stream arrives and then run their full
+   * time, however long the glass stood in line.
+   */
+  const kept = new Map<Effect, { run: string; shown: Effect | null }>();
+  let keptSpent = $state(0);
+  const effects = $derived.by((): Effect[] => {
+    void keptSpent;
+    const list: Effect[] = [];
+    for (const effect of arriving) {
+      if (kept.has(effect)) continue;
+      const run = effect.operation === "pour" ? undefined : pourIn.find((candidate) => Math.abs(effect.at - candidate.at) < 60);
+      if (run) kept.set(effect, { run: run.id, shown: null });
+      else list.push(effect);
+    }
+    for (const [effect, entry] of kept) {
+      const at = landings[entry.run];
+      if (at === undefined) {
+        // Its bench was cleared before the stream arrived.
+        if (!pourIn.some((run) => run.id === entry.run)) kept.delete(effect);
+        continue;
+      }
+      entry.shown ??= { ...effect, at };
+      if (effectAlive(entry.shown, 4000)) list.push(entry.shown);
+      else if (!arriving.includes(effect)) kept.delete(effect);
+    }
+    return list;
+  });
   $effect(() => {
     if (effects.length === 0) return;
     effectClock = Date.now();
-    const timer = setInterval(() => (effectClock = Date.now()), 100);
+    const timer = setInterval(() => {
+      effectClock = Date.now();
+      if ([...kept.values()].some(({ shown }) => shown && !effectAlive(shown, 4000))) keptSpent += 1;
+    }, 100);
     return () => clearInterval(timer);
   });
   const effectAlive = (effect: Effect, fallbackMs: number, at = now()) =>
@@ -730,12 +768,15 @@
     const near = `M ${l} ${y} Q ${(l + r) / 2} ${y + dip * 2} ${r} ${y}`;
     return { near, lens: `${near} Q ${(l + r) / 2} ${y - dip * 1.2} ${l} ${y} Z` };
   };
+  /** A product is on no shelf, but the engine's scene has its colour. */
+  const grainColour = (effect: Effect): string | undefined => {
+    const made = vessel.solids.find((solid) => solid.species === effect.species)?.srgb;
+    return effect.solid?.colour ?? (made ? `rgb(${made.join(",")})` : undefined);
+  };
+  /** The suspended solid's own colour: lead iodide is a yellow cloud. */
+  const cloudFill = $derived(`rgb(${cloudColour(vessel).join(",")})`);
   const unit = (c: readonly [number, number, number]): Rgb => [c[0] / 255, c[1] / 255, c[2] / 255];
-  /** GUI-137: what the liquid layer is doing, and which pours have landed. */
-  let liquidPhase = $state({ live: false, awaiting: false, aloft: false });
-  let landedPours = $state<string[]>([]);
   // Foam, gas and grains belong to the mixture, so they wait for the stream.
-  const awaitingPour = $derived(pourIn.some((run) => !landedPours.includes(run.id)));
   let planBefore: FxPlan | null = null;
   const fxPlan = $derived.by((): FxPlan => {
     if (awaitingPour && planBefore) return planBefore;
@@ -775,10 +816,10 @@
     }
     const grains: FxPlan["grains"] = [];
     if (wet && precipitateEffect && precipitateGrains.count > 0) {
-      grains.push(grainFall(precipitateEffect.at, precipitateGrains, parseColour(precipitateEffect.solid?.colour, [0.93, 0.95, 0.97]), false));
+      grains.push(grainFall(precipitateEffect.at, precipitateGrains, parseColour(grainColour(precipitateEffect), [0.93, 0.95, 0.97]), false));
     }
     if (wet && dissolveEffect && dissolveGrains.count > 0) {
-      grains.push(grainFall(dissolveEffect.at + 0.5, dissolveGrains, parseColour(dissolveEffect.solid?.colour, [0.93, 0.95, 0.97]), true));
+      grains.push(grainFall(dissolveEffect.at + 0.5, dissolveGrains, parseColour(grainColour(dissolveEffect), [0.93, 0.95, 0.97]), true));
     }
     const burst = latestEffect("burst", effectWindowMs("burst"));
     return {
@@ -825,7 +866,7 @@
   class:fx-burst={fxLive && fxPlan.burst !== null}
   class:fx-liquid={liquidPhase.live}
   class:awaiting-pour={awaitingPour}
-  class:awaiting-solid={awaitingPour && precipitateEffect !== undefined}
+  class:awaiting-solid={awaitingPour && arriving.some((effect) => effect.kind === "precipitate")}
   class:aloft={liquidPhase.aloft}
   data-vessel-id={vessel.id}
   data-temperature-k={vessel.temperature_k.toFixed(2)}
@@ -834,7 +875,7 @@
 >
   <button
     class="glassbtn"
-    class:pouring={active("pour", effectWindowMs("pour")) && !pourOut}
+    class:pouring={active("pour", effectWindowMs("pour")) && pourOut.length === 0}
     aria-label={`${t(vessel.label)} v${vessel.id + 1}: ${t(vessel.words)}${transferTarget ? ` · ${t("transfer target")}` : ""}${apparatusRelationship ? ` · ${apparatusRelationship}` : ""}`}
     aria-pressed={selected}
     onclick={() => onselect?.(vessel.id)}
@@ -1069,6 +1110,7 @@
           y={BOTTOM_Y - liquidH}
           width={INNER_W}
           height={liquidH}
+          fill={cloudFill}
           opacity={0.85 * vessel.liquid.cloudiness}
           data-cloudiness={vessel.liquid.cloudiness.toFixed(4)}
         />
@@ -1579,6 +1621,7 @@
           y={Math.max(BOTTOM_Y - liquidH, BOTTOM_Y - solidH)}
           width={INNER_W}
           height={Math.max(0, Math.min(solidH, liquidH))}
+          fill={cloudFill}
           opacity={0.85 * vessel.liquid.cloudiness}
           data-veils-deposit="true"
           data-cloudiness={vessel.liquid.cloudiness.toFixed(4)}
@@ -1694,7 +1737,10 @@
     {/if}
     {#if hot > 0.02 || active("heat", effectWindowMs("heat"))}
       <g class="heater" aria-hidden="true">
-        <rect x="25" y="130" width="50" height="7" rx="2" />
+        {#if hot > 0.02 || latestEffect("heat", effectWindowMs("heat"))?.thermal}
+          <!-- The plate is apparatus: a mixture that warms itself has none. -->
+          <rect x="25" y="130" width="50" height="7" rx="2" />
+        {/if}
         {#each [35, 50, 65] as x, i (x)}
           <path class="heat-wave" d={`M ${x} 128 q -4 -5 0 -10 q 4 -5 0 -10`} style={`animation-delay:${i * 0.18}s`} />
         {/each}
@@ -1913,7 +1959,7 @@
             cx={x}
             cy={BOTTOM_Y - liquidH + 6}
             r={pRadius}
-            style={`--fall:${Math.max(8, liquidH - 10)}px; animation-delay:${(i * 0.12).toFixed(2)}s${precipitateEffect.solid?.colour ? `;fill:${precipitateEffect.solid.colour}` : ""}`}
+            style={`--fall:${Math.max(8, liquidH - 10)}px; animation-delay:${(i * 0.12).toFixed(2)}s${grainColour(precipitateEffect) ? `;fill:${grainColour(precipitateEffect)}` : ""}`}
           />
         {/each}
       </g>
@@ -1972,7 +2018,7 @@
             cx={INNER_X + 5 + ((i * 29) % Math.max(1, INNER_W - 10))}
             cy={BOTTOM_Y - 6 - ((i * 11) % Math.max(3, Math.round(liquidH * 0.3)))}
             r={dRadius}
-            style={`animation-delay:${(i * 0.09).toFixed(2)}s${dissolveEffect.solid?.colour ? `;fill:${dissolveEffect.solid.colour}` : ""}`}
+            style={`animation-delay:${(i * 0.09).toFixed(2)}s${grainColour(dissolveEffect) ? `;fill:${grainColour(dissolveEffect)}` : ""}`}
           />
         {/each}
       </g>
@@ -3349,12 +3395,14 @@
   <LiquidFx
     {vessel}
     geometry={geom}
-    {effects}
+    effects={arriving}
     {pourOut}
     {pourIn}
+    {waterline}
     onphase={(phase) => {
       liquidPhase = phase;
-      if (!phase.awaiting && pourIn.length > 0) landedPours = pourIn.map((run) => run.id);
+      const fresh = phase.landed.filter((id) => landings[id] === undefined);
+      if (fresh.length > 0) landings = { ...landings, ...Object.fromEntries(fresh.map((id) => [id, Date.now()])) };
     }}
   />
   <VesselFx
@@ -3362,6 +3410,7 @@
     geometry={geom}
     benchY={FOOTING_Y + 2.5}
     seed={vessel.id + 1}
+    {waterline}
     onlive={(value) => (fxLive = value)}
   />
   {#if ignitionEffect && gpuIgnition}
@@ -4082,7 +4131,6 @@
   /* Turbidity is the engine's `cloudiness`, and light from the deposit
      has crossed the whole suspension before it reaches the eye. */
   .turbidity-veil {
-    fill: var(--cloud);
     pointer-events: none;
   }
   .computed-glow {

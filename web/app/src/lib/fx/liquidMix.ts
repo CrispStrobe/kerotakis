@@ -78,12 +78,39 @@ export function pathColour(path: ColourPath, c: number): [number, number, number
 
 export interface Palette { rgba: Uint8ClampedArray; ceiling: number }
 
-export function palette(path: ColourPath): Palette {
+/** Suspended solid on the way: how opaque and what colour, before and after. */
+export interface Veil { from: number; to: number; fromColour: Srgb; toColour: Srgb }
+
+/** The share of a full suspension that is painted, as in the still picture. */
+export const VEIL = 0.85;
+
+/** The cloud where the liquid has seen `c` of the change. */
+export function veilAt(veil: Veil, c: number, ceiling = MAX_C): { alpha: number; colour: Srgb } {
+  // Solid forms as soon as the two meet, so a little of the change clouds more
+  // than its share. An undiluted plume is only the liquid that came in, which
+  // was not cloudy yet.
+  const pure = Math.max(0, (c - 1.5) / Math.max(1e-6, ceiling - 1.5));
+  const share = c <= 1 ? 1 - (1 - c) ** 2 : 1 - Math.min(1, pure) ** 2;
+  const alpha = VEIL * (veil.from + (veil.to - veil.from) * share);
+  const old = veil.from * (1 - share);
+  const fresh = veil.to * share;
+  const part = old + fresh > 0 ? fresh / (old + fresh) : 1;
+  return { alpha, colour: [0, 1, 2].map((k) => veil.fromColour[k]! + (veil.toColour[k]! - veil.fromColour[k]!) * part) as unknown as Srgb };
+}
+
+export function palette(path: ColourPath, veil?: Veil): Palette {
   const ceiling = pathCeiling(path);
   const rgba = new Uint8ClampedArray((LUT_STEPS + 1) * 4);
   for (let i = 0; i <= LUT_STEPS; i += 1) {
-    const colour = pathColour(path, (i / LUT_STEPS) * ceiling);
-    rgba.set([...colour, liquidOpacity(colour) * 255], i * 4);
+    const c = (i / LUT_STEPS) * ceiling;
+    const colour = pathColour(path, c);
+    const alpha = liquidOpacity(colour);
+    if (!veil) { rgba.set([...colour, alpha * 255], i * 4); continue; }
+    // One coat over the other, as the still picture lays them.
+    const cloud = veilAt(veil, c, ceiling);
+    const whole = cloud.alpha + alpha * (1 - cloud.alpha);
+    const mixed = colour.map((v, k) => (cloud.colour[k]! * cloud.alpha + v * alpha * (1 - cloud.alpha)) / whole);
+    rgba.set([mixed[0]!, mixed[1]!, mixed[2]!, whole * 255], i * 4);
   }
   return { rgba, ceiling };
 }

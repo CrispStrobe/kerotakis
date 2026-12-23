@@ -276,6 +276,8 @@ export class VesselParticles {
       h.x += ex * 0.8 * dt;
       h.y = Math.min(plan.depositY, h.y + (4 + ey * 0.8) * dt);
       h.size += 2.4 * dt;
+      // A puff is soft and wide, and none of it hangs over the surface.
+      h.y = Math.min(plan.depositY, Math.max(h.y, plan.surfaceY + h.size * 0.62));
       if (h.age > h.life) this.haze.splice(i, 1);
     }
 

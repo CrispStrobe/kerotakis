@@ -11,7 +11,7 @@
 import type { Glassware } from "../glassware";
 import { mulberry32 } from "../random";
 import { profileFor, type GlassProfile } from "./glassProfile";
-import { liquidOpacity, LiquidMix, palette, pathColour, type ColourPath, type Jet, type Palette } from "./liquidMix";
+import { liquidOpacity, LiquidMix, palette, pathColour, veilAt, VEIL, type Veil, type ColourPath, type Jet, type Palette } from "./liquidMix";
 import { cameFrom, sameLiquid, type LiquidState, type Srgb } from "./liquidState";
 import { shownHeight } from "./liquidShape";
 import { CARRY_MS, carried, drift, fallMs, landed, poured, resting, smooth, tilt, type PourPlan } from "./pourMotion";
@@ -20,6 +20,8 @@ import { SurfaceWaves } from "./surfaceWaves";
 /** One pour, shared by the vessel it leaves, the stream and the one it enters. */
 export interface PourRun {
   id: string;
+  /** The effect it came from, on the `Date.now()` clock. */
+  at: number;
   source: number;
   target: number;
   /** On the `performance.now()` clock. */
@@ -35,6 +37,9 @@ export interface PourRun {
   /** The level it falls to, kept current by the vessel it enters. */
   surfaceY: number;
 }
+
+/** Shared by the layers of one vessel: the surface as drawn, null at rest. */
+export interface Waterline { y: number | null }
 
 export interface Addition {
   /** Which addition this is, so that it falls in once. */
@@ -76,6 +81,7 @@ export interface LiquidPicture {
   tilt: number;
   lag: number;
   cloudiness: number;
+  cloud: Srgb;
   /** Bottom first; `share` of the height, colour once mixed. */
   layers: { share: number; colour: Srgb; opacity: number }[];
   /** Painted when the colour is still spreading. */
@@ -91,6 +97,8 @@ export interface LiquidPicture {
   grainColour: Srgb;
   /** The liquid is on its way and has not arrived. */
   awaiting: boolean;
+  /** The pours into this vessel whose stream has reached it. */
+  landed: string[];
   /** The glass is off the bench. */
   aloft: boolean;
 }
@@ -108,7 +116,11 @@ export class LiquidMotion {
   private readonly glass: GlassProfile;
   private readonly waves = new SurfaceWaves();
   private readonly rand: () => number;
+  /** Where the picture is heading: the engine's state, or, while this glass
+   *  still waits to be poured from, the state it will be lifted with. */
   private now: LiquidState;
+  private engine: LiquidState;
+  private outs: PourRun[] = [];
   private change: Change | null = null;
   private out: PourRun | null = null;
   private inbound: PourRun[] = [];
@@ -132,6 +144,7 @@ export class LiquidMotion {
     this.glass = profileFor(geometry);
     this.rand = mulberry32(seed * 7919 + 13);
     this.now = state;
+    this.engine = state;
   }
 
   /** The engine's state changed. `additions` are what was just put in. */
@@ -142,9 +155,11 @@ export class LiquidMotion {
       this.grainsDue = Math.round(26 + 110 * solid.magnitude);
       if (solid.colour) this.grainColour = solid.colour;
     }
+    this.engine = next;
+    if (this.outs.length > 0) return;
     const before = this.now;
-    if (sameLiquid(before, next)) { this.now = next; return; }
     this.now = next;
+    if (sameLiquid(before, next)) return;
     if (this.change?.cause.kind === "pour" && this.change.endedAt === null) { this.recolour(); return; }
     // The vessel being poured out of keeps to the pour's own schedule.
     if (this.out && next.volumeL < before.volumeL) return;
@@ -184,12 +199,36 @@ export class LiquidMotion {
     this.begin(fresh[0]!.before.target, fresh[0]!.start, { kind: "pour", runs: fresh });
   }
 
-  pourOut(run: PourRun | null): void {
-    if (!run || this.ran.has(`out ${run.id}`)) return;
-    this.ran.add(`out ${run.id}`);
-    this.out = run;
-    this.change = null;
-    this.mix = null;
+  /** Pours out of this vessel, one after the other. */
+  pourOut(runs: readonly PourRun[]): void {
+    for (const run of runs) {
+      if (this.ran.has(`out ${run.id}`)) continue;
+      this.ran.add(`out ${run.id}`);
+      this.outs.push(run);
+    }
+    this.now = this.outs[0]?.before.source ?? this.now;
+  }
+
+  /** Put the glass down, and take it up again if there is more to pour. */
+  private takeTurn(at: number): void {
+    if (this.out && resting(this.out.plan, at - this.out.start)) {
+      const { plan, before } = this.out;
+      this.out = null;
+      const left = plan.beforeL - plan.movedL;
+      const share = left / Math.max(1e-12, before.source.volumeL);
+      const rest: LiquidState = {
+        ...before.source, volumeL: left,
+        layers: before.source.layers.map((layer) => ({ ...layer, volumeL: layer.volumeL * share })),
+      };
+      // Something else happened to it meanwhile: go there from here.
+      if (!this.change && left > 1e-6 && !sameLiquid(rest, this.now)) this.begin(rest, at, { kind: "through" });
+    }
+    if (!this.out && this.outs.length > 0 && at >= this.outs[0]!.start) {
+      this.out = this.outs.shift()!;
+      this.now = this.outs[0]?.before.source ?? this.engine;
+      this.change = null;
+      this.mix = null;
+    }
   }
 
   stir(order: StirOrder): void {
@@ -209,7 +248,8 @@ export class LiquidMotion {
     this.mix = new LiquidMix(this.glass, this.seed, this.now.layers.length > 1);
     this.mix.reset(value);
     if (this.palettes.length !== this.now.layers.length) {
-      this.palettes = this.now.layers.map((layer) => palette({ from: layer.srgb, to: layer.srgb }));
+      const veil = this.veil();
+      this.palettes = this.now.layers.map((layer) => palette({ from: layer.srgb, to: layer.srgb }, veil));
     }
   }
 
@@ -224,10 +264,17 @@ export class LiquidMotion {
     return { from, to: to.srgb };
   }
 
+  private veil(): Veil {
+    const from = this.change?.from ?? this.now;
+    const seen = from.cloudiness > 0.01 ? from.cloud : this.now.cloud;
+    return { from: from.cloudiness, to: this.now.cloudiness, fromColour: seen, toColour: this.now.cloudiness > 0.01 ? this.now.cloud : seen };
+  }
+
   private recolour(): void {
     const paths = this.now.layers.map((_, index) => this.path(index));
-    this.palettes = paths.map(palette);
-    const moves = paths.some((p) => p.from.some((v, k) => Math.abs(v - p.to[k]!) >= 3));
+    const veil = this.veil();
+    this.palettes = paths.map((path) => palette(path, veil));
+    const moves = Math.abs(veil.to - veil.from) > 0.04 || paths.some((p) => p.from.some((v, k) => Math.abs(v - p.to[k]!) >= 3));
     if (moves && this.change && this.change.from.volumeL > 0) this.ensureMix(0);
   }
 
@@ -266,6 +313,7 @@ export class LiquidMotion {
 
   /** What there is to draw at `at`, or null when the still picture is right. */
   frame(at: number): LiquidPicture | null {
+    this.takeTurn(at);
     const { geometry, glass, out } = this;
     const share = this.arrived(at);
     const from = this.change?.from ?? this.now;
@@ -310,20 +358,21 @@ export class LiquidMotion {
     const mixed = !this.mix || (this.change ? this.change.endedAt !== null && (this.mix.unrest() < 0.02 || at - this.change.endedAt > SETTLE_MS + 900) : stir <= 0 && this.mix.unrest() < 0.02);
     if (mixed) this.mix = null;
     if (this.change?.endedAt != null && !this.mix) this.change = null;
-    if (out && resting(out.plan, at - out.start)) this.out = null;
     if (this.stirring && at > this.stirring.start + this.stirring.durationMs + STIR_FALL) this.stirring = null;
-    const busy = this.change || this.out || this.stirring || this.mix || this.drops.length || this.grains.length
+    const busy = this.change || this.out || this.outs.length || this.stirring || this.mix || this.drops.length || this.grains.length
       || this.grainsDue > 0 || this.waves.height > 0.12;
     if (!busy) { this.waves.still(); this.last = 0; this.debt = 0; return null; }
 
     const awaiting = Boolean(this.change?.cause.kind === "pour" && share <= 0);
     const cause = this.change?.cause;
+    const veil = out ? { alpha: VEIL * out.before.source.cloudiness, colour: out.before.source.cloud } : veilAt(this.veil(), share);
     return {
       height,
       surfaceY,
       tilt: turned,
       lag: this.lag,
-      cloudiness: out ? out.before.source.cloudiness : from.cloudiness + (this.now.cloudiness - from.cloudiness) * share,
+      cloudiness: veil.alpha / VEIL,
+      cloud: veil.colour,
       layers: this.layersAt(share, aloft || out !== null),
       mix: this.mix,
       palettes: this.palettes,
@@ -336,6 +385,7 @@ export class LiquidMotion {
       grains: this.grains,
       grainColour: this.grainColour,
       awaiting,
+      landed: this.inbound.filter((run) => landed(run.plan, at - run.start, run.surfaceY - run.lipAt.y) > 0).map((run) => run.id),
       aloft,
     };
   }
@@ -534,7 +584,7 @@ export class LiquidMotion {
   }
 
   /** Where in the pour the vessel is; for tests and the figure's classes. */
-  get carrying(): boolean { return this.out !== null; }
+  get carrying(): boolean { return this.out !== null || this.outs.length > 0; }
 }
 
 export { CARRY_MS };

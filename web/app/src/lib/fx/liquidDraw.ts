@@ -7,7 +7,7 @@
 
 import type { Glassware } from "../glassware";
 import { profileFor } from "./glassProfile";
-import { DYE_CELL } from "./liquidMix";
+import { DYE_CELL, VEIL } from "./liquidMix";
 import type { LiquidPicture } from "./liquidMotion";
 import { areaAtHeight, below, downIn, outlineOf, surfaceDepth, surfaceEnds, type Point } from "./liquidShape";
 import type { Srgb } from "./liquidState";
@@ -16,7 +16,6 @@ export interface LiquidLook {
   edge: string;
   shine: string;
   line: string;
-  cloud: string;
   specular: string;
   depth: string;
   wall: string;
@@ -200,8 +199,8 @@ function drawTilted(ctx: Ctx, geometry: Glassware, picture: LiquidPicture, look:
   ctx.save();
   closed(ctx, body);
   if (picture.cloudiness > 0.01) {
-    ctx.fillStyle = look.cloud;
-    withAlpha(ctx, 0.85 * picture.cloudiness, () => ctx.fill());
+    ctx.fillStyle = css(picture.cloud, VEIL * picture.cloudiness);
+    ctx.fill();
   }
   shade(ctx, look, along(top), along(deepest));
   ctx.clip();
@@ -276,9 +275,10 @@ function drawUpright(ctx: Ctx, geometry: Glassware, picture: LiquidPicture, look
   }
   ctx.restore();
   bodyBelow(wetTop);
-  if (picture.cloudiness > 0.01) {
-    ctx.fillStyle = look.cloud;
-    withAlpha(ctx, 0.85 * picture.cloudiness, () => ctx.fill());
+  // While the change spreads, the cloud is part of what spreads.
+  if (!spread && picture.cloudiness > 0.01) {
+    ctx.fillStyle = css(picture.cloud, VEIL * picture.cloudiness);
+    ctx.fill();
   }
   shade(ctx, look, [50, picture.surfaceY - raise], [50, geometry.by]);
   ctx.save();

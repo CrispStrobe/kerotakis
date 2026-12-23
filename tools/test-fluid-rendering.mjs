@@ -181,6 +181,28 @@ try {
     && !(${live(0)}) && !(${live(1)})`, "the glass was not set back");
   console.log("Fluid rendering: a pour carries the glass, lands in the target and is set back");
 
+  // Two pours from one glass, the second asked for while the first runs.
+  await command("new beaker");
+  await requirePage(canvas(2), "no third beaker");
+  await page.evaluate(`(() => {
+    window.pours = { seen: [], both: false };
+    const look = () => {
+      const lines = [...document.querySelectorAll('.pour-stage')].filter((stage) => stage.querySelector('.stream').getAttribute('d'));
+      window.pours.both ||= lines.length > 1;
+      const into = lines[0]?.dataset.pourInto;
+      if (into && window.pours.seen.at(-1) !== into) window.pours.seen.push(into);
+      requestAnimationFrame(look);
+    };
+    look();
+  })()`);
+  await command("decant v1 v2 0.5");
+  await command("decant v1 v3 0.5");
+  await requirePage(`window.pours.seen.length === 2 && !document.querySelector('.pour-stage')
+    && !document.querySelector('.awaiting-pour')`, "the second pour did not follow the first", 15000);
+  assert.deepEqual(JSON.parse(await page.evaluate(`JSON.stringify(window.pours)`)), { seen: ["1", "2"], both: false },
+    "two pours from one glass were not taken in turn");
+  console.log("Fluid rendering: a second pour from the same glass waits for the first");
+
   // Asked for less motion, the bench goes straight to the engine's answer.
   await page.cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }, page.sessionId);
   await page.goto(`${origin}/app/`);

@@ -12,7 +12,12 @@
   import type { PourRun } from "../fx/liquidMotion";
   import { CARRY_MS, carried, drift, fallMs, smooth, stream, tilt } from "../fx/pourMotion";
 
-  let { run, targetKind }: { run: PourRun; targetKind: string } = $props();
+  let { run, targetKind, onover }: {
+    run: PourRun;
+    targetKind: string;
+    /** The glass is back on the bench, or there is no glass to carry. */
+    onover: () => void;
+  } = $props();
 
   let marker: HTMLSpanElement;
   let body: SVGPathElement | undefined = $state();
@@ -28,10 +33,14 @@
     const from = sourceBtn?.querySelector("svg");
     const into = bench?.querySelector(`[data-vessel-id="${run.target}"] .glassbtn > svg`);
     const holder = sourceBtn?.closest<HTMLElement>(".vessel-position");
-    if (!bench || !sourceBtn || !from || !into || !holder) return;
+    if (!bench || !sourceBtn || !from || !into || !holder) {
+      const gone = setTimeout(onover);
+      return () => clearTimeout(gone);
+    }
     const glass = profileFor(KINDS[targetKind] ?? KINDS.beaker!);
     const mouth = glass.rimRight - glass.rimLeft;
     let raf = 0;
+    let lifted = false;
     let move = { x: 0, y: 0 };
     let pivot = "";
     const intoBtn = into.closest<HTMLElement>(".glassbtn");
@@ -67,8 +76,10 @@
       raf = 0;
       const ms = now - run.start;
       const drop = run.surfaceY - run.lipAt.y;
-      if (ms >= run.plan.totalMs + fallMs(drop)) { release(); return; }
+      if (ms >= run.plan.totalMs + fallMs(drop) || !sourceBtn.isConnected) { release(); onover(); return; }
       if (ms >= 0) {
+        // It may have stood in line, and the bench may have moved meanwhile.
+        if (!lifted) { lifted = true; measure(); }
         const over = carried(run.plan, ms);
         // Up before across, and down after it, as a hand would.
         const up = smooth(Math.min(1, over * 1.35));
@@ -89,6 +100,7 @@
 
     const release = (): void => {
       cancelAnimationFrame(raf);
+      if (!lifted) return;
       sourceBtn.style.transform = "";
       sourceBtn.style.transformOrigin = "";
       holder.style.zIndex = "";
