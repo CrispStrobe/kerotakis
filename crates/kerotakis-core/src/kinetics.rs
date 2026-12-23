@@ -2585,6 +2585,8 @@ pub fn lint_reaction(reaction: &KineticReaction<'_>) -> Vec<NetworkLintError> {
 /// `O2` were parameterised on the moles of oxygen gas booked into the vessel
 /// per litre of liquid, which is a different quantity, and are unaffected.
 pub const DISSOLVED_OXYGEN: &str = "O2(aq)";
+/// Oxygen in water at 25 °C (phreeqc.dat, USGS, public domain).
+const OXYGEN_DIFFUSIVITY_M2_PER_S: f64 = 2.35e-9;
 
 /// Order-term name for the hydroxide activity Kw(T)/a(H+). Used with
 /// `phase: None`; an `OH-` term with a phase is the booked ion.

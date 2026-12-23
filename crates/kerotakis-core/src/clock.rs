@@ -1031,6 +1031,31 @@ pub fn free_surface_area_m2(label: &str) -> f64 {
     std::f64::consts::PI * g.diameter_m * g.diameter_m / 4.0
 }
 
+/// How much water a dissolving gas saturates per second through the surface, m³/s.
+///
+/// Still water has the film of [`STILL_SURFACE_K_L_M_PER_S`], or its own depth
+/// if that is thinner: over damp metal a gas has next to nothing to cross.
+/// Stirring renews the surface about once in the time the liquid takes across
+/// the vessel, and each renewal takes up gas by diffusion (penetration theory).
+/// The surface is taken to move as fast as the stirrer's tip, an upper bound.
+pub(crate) fn surface_transfer_m3_per_s(
+    vessel: &Vessel,
+    diffusivity_m2_per_s: f64,
+    tip_speed_m_s: f64,
+) -> f64 {
+    let area = free_surface_area_m2(&vessel.label);
+    let depth = vessel.liquid_volume().0 / 1000.0 / area;
+    if depth <= 0.0 {
+        return 0.0;
+    }
+    let across = 2.0 * (area / std::f64::consts::PI).sqrt();
+    let stirred = 2.0
+        * (diffusivity_m2_per_s * tip_speed_m_s.max(0.0) / (std::f64::consts::PI * across)).sqrt();
+    area * STILL_SURFACE_K_L_M_PER_S
+        .max(diffusivity_m2_per_s / depth)
+        .max(stirred)
+}
+
 /// What the empty vessel itself can hold, J/K.
 pub fn wall_heat_capacity_j_per_k(label: &str) -> f64 {
     glassware_thermal(label).wall_mass_g * WALL_SPECIFIC_HEAT_J_PER_G_K

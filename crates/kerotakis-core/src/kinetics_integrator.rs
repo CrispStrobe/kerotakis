@@ -536,6 +536,60 @@ impl<'a> ExtentSystem<'a> {
             output[index] =
                 (forward - reverse) * reaction_volume_litres(self.vessel, reaction.locality);
         }
+        self.share_oxygen(extents, temperature_k, output);
+    }
+
+    /// Reactions under water use up oxygen no faster than it crosses the water's
+    /// surface. All of them are first order in it, so what is dissolved in the
+    /// steady state, as a share of what air-saturated water holds, slows each by
+    /// the same factor: supply / (supply + demand), both at saturation. The
+    /// little that was dissolved at the start is not counted.
+    fn share_oxygen<X, Y>(&self, extents: &X, temperature_k: f64, output: &mut Y)
+    where
+        X: Index<usize, Output = f64>,
+        Y: IndexMut<usize, Output = f64>,
+    {
+        let breathes = |reaction: &KineticReaction<'_>| {
+            reaction.locality == super::Locality::Bulk(Phase::Aqueous)
+                && reaction
+                    .stoichiometry
+                    .iter()
+                    .any(|term| term.coefficient < 0.0 && is_oxygen_gas(term.species, term.phase))
+        };
+        let demand: f64 = self
+            .reactions
+            .iter()
+            .enumerate()
+            .filter(|(index, reaction)| output[*index] > 0.0 && breathes(reaction))
+            .flat_map(|(index, reaction)| {
+                let rate = output[index];
+                reaction
+                    .stoichiometry
+                    .iter()
+                    .filter(|term| is_oxygen_gas(term.species, term.phase))
+                    .map(move |term| -term.coefficient * rate)
+            })
+            .sum();
+        if demand <= 0.0 {
+            return;
+        }
+        let saturated = dissolved_oxygen_molar(
+            self.vessel,
+            temperature_k,
+            self.amount(extents, "O2", Phase::Gas),
+        );
+        let supply = crate::clock::surface_transfer_m3_per_s(
+            self.vessel,
+            super::OXYGEN_DIFFUSIVITY_M2_PER_S,
+            self.context.mixing_tip_speed_m_s,
+        ) * saturated
+            * 1000.0;
+        let share = supply / (supply + demand);
+        for (index, reaction) in self.reactions.iter().enumerate() {
+            if output[index] > 0.0 && breathes(reaction) {
+                output[index] *= share;
+            }
+        }
     }
 
     fn rhs_values<X>(&self, extents: &X) -> Vec<f64>
