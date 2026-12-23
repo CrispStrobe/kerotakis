@@ -536,6 +536,8 @@ export type DidNotIgniteReason =
   | "no_fuel"
   | "no_oxygen"
   | "below_autoignition"
+  | "vapour_too_thin"
+  | "surface_only"
   | "not_modelled";
 
 /**

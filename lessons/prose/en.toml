@@ -65,11 +65,11 @@ boundary = "What this does not model: the plateau's leftover heat is spread over
 
 ["borax-snowflake"]
 title = "A borax snowflake: why some things crystallise on cooling and some do not"
-intro = "Borax is the reason this experiment is done with borax. Cold water holds almost none of it; boiling water holds eleven times as much. Dissolve all you can in hot water, let it cool, and the water has to give most of it back — as crystals."
+intro = "Borax is the reason this experiment is done with borax. Cold water holds almost none of it; boiling water holds twenty times as much. Dissolve all you can in hot water, let it cool, and the water has to give most of it back — as crystals."
 part.1 = "1. Cold water first, so you can see how little it takes. Twenty-five grams goes in and most of it just sits there."
-part.2 = "2. Heat it. Now the same water swallows almost all of it."
-part.3 = "3. And cool it right down. What the water can no longer hold comes back out — 0.096 mol of it, which is most of what dissolved."
-part.4 = "4. The contrast that makes the point, and the bench draws it sharper than the numbers alone do. Sugar's solubility also rises with temperature — 200 to 487 g per 100 mL, a bit over double, against borax's 2.5 to 27.4, eleven times. But watch what the two do on the way down: the borax comes OUT, and the sugar syrup goes SUPERSATURATED and stays dissolved at 1.25 times what the water should hold. That is the same difference a kitchen sees. A borax snowflake grows overnight on its own; rock candy sits there refusing to start until you give it a string to grow on."
+part.2 = "2. Heat it. Now the same water swallows all of it."
+part.3 = "3. And cool it right down. What the water can no longer hold comes back out — 0.115 mol of it, which is most of what dissolved."
+part.4 = "4. The contrast that makes the point, and the bench draws it sharper than the numbers alone do. Sugar's solubility also rises with temperature — 200 to 487 g per 100 mL, a bit over double, against borax's 2.5 to 53, twenty-one times. But watch what the two do on the way down: the borax comes OUT, and the sugar syrup goes SUPERSATURATED and stays dissolved at 1.25 times what the water should hold. That is the same difference a kitchen sees. A borax snowflake grows overnight on its own; rock candy sits there refusing to start until you give it a string to grow on."
 boundary.1 = "What this does not model: the crystal. There is no pipe cleaner to grow on, no habit, no six-fold symmetry — the bench says how much solid comes back, not what shape it takes, and a snowflake is entirely about shape."
 boundary.2 = "And a stated substitution: handbook solubilities for borax are for the decahydrate, Na2B4O7·10H2O, which is also what really crystallises out of a cooling solution. This registry has only the anhydrous salt, so it stands in for the decahydrate at the decahydrate's solubility, scaled by the mass ratio. The amounts are right; the solid that carries them is a stand-in."
 
@@ -252,7 +252,7 @@ part.2 = "2. Polystyrene, 1.05 g/mL. Barely heavier — but heavier is heavier. 
 part.3 = "3. PET, 1.38 g/mL, the drinks-bottle plastic. Heavier again."
 part.4 = "The sorting worked: one floats, two sink, and nothing was weighed. That is the whole of the industrial method — a float-sink tank with the liquid set to a chosen density."
 part.5 = "What this does not model: the density belongs to the MATERIAL, not to the piece. A hollow bottle of PET floats in a real sink and this bench would still call PET heavier than water, because it has no shape to reason about — the same boundary the density meter states. Surface tension, which really does hold small light objects up, is not modelled either."
-part.6 = "Raising the water's density with salt is how a real float-sink tank separates the two sinkers. For table salt the reviewed Na+ and Cl- partial molar volumes let this meter price the brine at about 1.20 g/mL; other ions without reviewed partial volumes still carry a placeholder and print a caveat rather than pretending."
+part.6 = "Raising the water's density with salt is how a real float-sink tank separates the two sinkers. For table salt the reviewed Na+ and Cl- partial molar volumes let this meter price the brine at about 1.17 g/mL; other ions without reviewed partial volumes still carry a placeholder and print a caveat rather than pretending."
 
 ["follow-the-salt-through-staged-transfers"]
 title = "Follow the salt through staged transfers"

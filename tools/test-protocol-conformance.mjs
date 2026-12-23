@@ -158,6 +158,39 @@ for (const file of lessons) {
     console.log("snapshot/restore: round-trip exact, garbage refused");
 }
 
+// --- suggest (GUI-140) ----------------------------------------------------
+// The engine tries additions on a copy; the bench itself must not move.
+{
+    const lab = new Lab();
+    lab.runScript("add v1 water 100mL");
+    const before = lab.state();
+    for (let index = 0; ; index++) {
+        const reply = JSON.parse(lab.suggest(0, index));
+        if (reply.done) break;
+        checks++;
+        const offer = reply.suggestion;
+        if (offer && !(offer.key && offer.line.startsWith("add v1 ") && offer.effects.length > 0)) {
+            fail("suggest", `malformed offer ${JSON.stringify(offer)}`);
+        }
+        if (index > 200) { fail("suggest", "the menu never ends"); break; }
+    }
+    checks++;
+    if (lab.state() !== before) fail("suggest", "a suggestion moved the bench");
+    // The app offers only what its shelf carries, so a bottle missing from
+    // the engine's list would drop a starter without a word.
+    const shelf = new Set(JSON.parse(lab.species()).map((s) => s.key));
+    const read = (name) => JSON.parse(readFileSync(new URL(`../web/app/src/lib/${name}`, import.meta.url), "utf8"));
+    const wanted = [
+        ...read("everyday.json"),
+        ...read("starters.json").flatMap((s) => s.lines.map((line) => line.split(" ")[2])),
+    ];
+    for (const key of wanted) {
+        checks++;
+        if (!shelf.has(key)) fail("suggest", `the shelf has no ${key}`);
+    }
+    console.log("suggest: tried on a copy, bench unmoved");
+}
+
 // --- hello carries the pack inventory (WEB-003) --------------------------
 {
     const lab = new Lab();

@@ -12,6 +12,7 @@ import type { ResultSummary } from "../resultSummary";
  * save much space. also it shows redundantly the values."
  */
 const precipitation: ResultSummary = {
+  event: "precipitated",
   kind: "precipitation",
   reactionClass: "precipitation",
   vessel: 0,

@@ -10,6 +10,7 @@
   "kopp-1865": "Estimate: Kopp's rule (Neumann-Kopp additivity of tabulated atomic heat capacities, H. Kopp, Ann. Chem. Pharm. Suppl. 3 (1864-65) 1, 289), applied at runtime by heat_capacity::kopp_solid_heat_capacity.",
   "chueh-swanson-1973": "Estimate: C. F. Chueh, A. C. Swanson, 'Estimation of liquid heat capacity', Can. J. Chem. Eng. 51 (1973) 596, group contributions CH3 36.82, CH2 30.38, CH 20.92, -COO- 60.67 J/(mol K).",
   "wikipedia-pboh2": "Wikipedia, 'Lead(II) hydroxide' infobox (density 7.41 g/cm3), itself citing the CRC Handbook; secondary quotation.",
+  "nist-chris-acetates": "Isopropyl acetate. Liquid heat capacity 196.6 J/(mol K) at 298.15 K (Fuchs 1979): NIST Chemistry WebBook, SRD 69, https://webbook.nist.gov/cgi/cbook.cgi?ID=C108214 . Specific gravity 0.874 at 20 C and boiling point 361.7 K: USCG CHRIS manual, sheet IAC, https://cameochemicals.noaa.gov/chris/IAC.pdf . Read as search excerpts, 2026-12-23. The WebBook's melting point (241.85 K) contradicts other handbooks and is not carried.",
   "vogel-flame": "Characteristic flame colour of the cation: G. Svehla, Vogel's Qualitative Inorganic Analysis, 7th ed. (1996), flame tests."
  },
  "species": [
@@ -574,7 +575,7 @@
    "decomposition_k": null,
    "flame_colour": "bright yellow",
    "appearance": "colourless to white crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 7.7,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -598,6 +599,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
     }
    },
    "database_phases": []
@@ -2937,7 +2942,55 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [
+    "Whewellite"
+   ]
+  },
+  {
+   "key": "CaSO3",
+   "name": "calcium sulfite",
+   "name_de": "Calciumsulfit",
+   "name_fr": "sulfite de calcium",
+   "formula": "CaSO3",
+   "phase": "solid",
+   "molar_mass": 120.135,
+   "density": 2.5,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "brick red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 0.0043,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   },
+   "database_phases": [
+    "Calcium_sulfite"
+   ]
   },
   {
    "key": "CaSO4",
@@ -3187,7 +3240,9 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [
+    "Strontianite"
+   ]
   },
   {
    "key": "Sr(NO3)2",
@@ -3290,7 +3345,9 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [
+    "Celestite"
+   ]
   },
   {
    "key": "BaO",
@@ -5918,7 +5975,8 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "inchikey": "YGSDEFSMJLZEOE-UHFFFAOYSA-N"
   },
   {
    "key": "sulfamic_acid",
@@ -6683,6 +6741,46 @@
    "inchikey": "KXKVLQRXCPHEJC-UHFFFAOYSA-N"
   },
   {
+   "key": "isopropyl_acetate",
+   "name": "isopropyl acetate",
+   "name_de": "Isopropylacetat",
+   "name_fr": "acétate d'isopropyle",
+   "formula": "C5H10O2",
+   "phase": "liquid",
+   "molar_mass": 102.133,
+   "density": 0.874,
+   "heat_capacity": 196.6,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": 361.7,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "nist-chris-acetates"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nist-chris-acetates"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "nist-chris-acetates"
+    }
+   },
+   "database_phases": [],
+   "inchikey": "JMMWKPVZQRWMSS-UHFFFAOYSA-N"
+  },
+  {
    "key": "propyl_acetate",
    "name": "propyl acetate",
    "name_de": "Propylacetat",
@@ -6723,7 +6821,8 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "inchikey": "YKYONYBAUNKHLG-UHFFFAOYSA-N"
   },
   {
    "key": "butyl_acetate",
@@ -6766,7 +6865,8 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "inchikey": "DKPFZGUDAPQIHT-UHFFFAOYSA-N"
   },
   {
    "key": "pentyl_acetate",
@@ -6805,7 +6905,8 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "inchikey": "PGMYKACGEOXYJE-UHFFFAOYSA-N"
   },
   {
    "key": "ethyl_formate",
@@ -6887,7 +6988,8 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "inchikey": "OSWPMRLSEDHDFF-UHFFFAOYSA-N"
   },
   {
    "key": "propanoic_acid",
@@ -6930,7 +7032,8 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "inchikey": "XBDQKXXYIPTUBI-UHFFFAOYSA-N"
   },
   {
    "key": "butanoic_acid",
@@ -7059,7 +7162,8 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "inchikey": "BDERNNFJNOPAEC-UHFFFAOYSA-N"
   },
   {
    "key": "butan_1_ol",
@@ -7102,7 +7206,8 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "inchikey": "LRHPLDYGYMQRHN-UHFFFAOYSA-N"
   },
   {
    "key": "butan_2_ol",
@@ -7188,7 +7293,8 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "inchikey": "AMQJEAYHLZJPGS-UHFFFAOYSA-N"
   },
   {
    "key": "ethylene_glycol",
@@ -8085,7 +8191,8 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "inchikey": "FKRCODPIKNYEAC-UHFFFAOYSA-N"
   },
   {
    "key": "isoamyl_acetate",

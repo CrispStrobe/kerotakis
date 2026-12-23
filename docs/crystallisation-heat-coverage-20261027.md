@@ -69,9 +69,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 <!-- coverage:begin -->
 | route | crystallises-with-priced-heat | solubility-only | refused |
 |---|---|---|---|
-| wateq4f | 19 | 2 | 138 |
-| minteq.v4 | 25 | 5 | 129 |
-| pitzer | 10 | 3 | 146 |
+| wateq4f | 19 | 2 | 139 |
+| minteq.v4 | 26 | 5 | 129 |
+| pitzer | 10 | 4 | 146 |
 
 | solid | route | class | phase | reason |
 |---|---|---|---|---|
@@ -177,8 +177,8 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `Cu(OH)2` | wateq4f | refused | Cu(OH)2 | the phase saturates at ionic strength >= 873031664.48 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Cu(OH)2` | minteq.v4 | refused | Cu(OH)2 | the phase saturates at ionic strength >= 944126082.53 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Cu(OH)2` | pitzer | refused | - | the routed database defines no phase for this solid |
-| `Cu2(OH)2CO3` | wateq4f | refused | Malachite | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
-| `Cu2(OH)2CO3` | minteq.v4 | refused | Malachite | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
+| `Cu2(OH)2CO3` | wateq4f | refused | Malachite | the phase saturates at ionic strength >= 147.64 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `Cu2(OH)2CO3` | minteq.v4 | crystallises-with-priced-heat | Malachite | PHREEQC phase saturation, delta_h 76.380 kJ/mol; solid priced |
 | `Cu2(OH)2CO3` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `Cu2Fe(CN)6` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `Cu2Fe(CN)6` | minteq.v4 | solubility-only | Cu_hexacyanoferrate_II | the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved |
@@ -228,6 +228,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `H2C2O4` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `H2C2O4` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `H2C2O4` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `H3BO3` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `H3BO3` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
+| `H3BO3` | pitzer | solubility-only | Boric_acid,s | the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved |
 | `I2` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `I2` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `I2` | pitzer | refused | - | the routed database defines no phase for this solid |

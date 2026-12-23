@@ -76,6 +76,26 @@ fn citrate_present(vessel: &Vessel) -> bool {
         .any(|p| p.recipe_id == "household/lemon-juice-surrogate" && p.amount > 1e-6)
 }
 
+/// Whether another ligand holds most of the dissolved iron(III), so that the
+/// tannin has lost it: read off the speciation the aqueous engine reported.
+/// Oxalic acid does this, which is why it takes ink stains out.
+fn iron_held_by_oxalate(vessel: &Vessel) -> bool {
+    let Some(solution) = vessel.solution.as_ref() else {
+        return false;
+    };
+    let iron = |name: &str| name.starts_with("Fe") && !name.starts_with("Fe+2");
+    let sum = |held: bool| -> f64 {
+        solution
+            .species
+            .iter()
+            .filter(|s| iron(&s.name) && s.name.contains("Oxalate") == held)
+            .map(|s| s.molality)
+            .sum()
+    };
+    let held = sum(true);
+    held > TRACE && held > sum(false)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TanninColour {
     None,
@@ -88,7 +108,7 @@ pub fn colour(vessel: &Vessel) -> TanninColour {
     if tannin_mass_g(vessel) <= TRACE || iron_iii_moles(vessel) <= TRACE {
         return TanninColour::None;
     }
-    if citrate_present(vessel) {
+    if citrate_present(vessel) || iron_held_by_oxalate(vessel) {
         TanninColour::Lightened
     } else {
         TanninColour::BlackInk

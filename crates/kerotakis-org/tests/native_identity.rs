@@ -98,7 +98,13 @@ fn the_tranche_only_grows_deliberately() {
         // 118 -> 120 for `methyl_acetate` and `cyclohexene` (WS-E): bulk
         // rows that reaction families must name; keys PubChem CID 6584
         // and CID 8079, recomputed here.
-        120,
+        //
+        // 120 -> 132 for the esterification family, which refused an
+        // alcohol or acid whose structure or ester nobody had curated:
+        // isopropanol, 1-propanol, 1-butanol and 1-pentanol with their
+        // acetates, propanoic acid with its ethyl ester, and salicylic
+        // acid with its methyl ester (oil of wintergreen).
+        132,
         "structures were added or removed — update this pin and say why \
          in the same commit"
     );

@@ -192,10 +192,12 @@ fn the_ledger_carries_both_members_of_the_couple() {
 #[test]
 fn the_extraction_books_boron_and_nothing_else_moves() {
     match derived::role("H3BO3") {
-        Some(DerivedRole::Dissolves(els)) => {
+        // One boron either way; the solid is also a phase the solve may leave
+        // undissolved, since boric acid saturates near 5 g per 100 mL.
+        Some(DerivedRole::Mineral { elements: els, .. }) => {
             assert_eq!(els.as_slice(), &[("B".to_string(), 1.0)]);
         }
-        other => panic!("boric acid must dissolve as one boron, got {other:?}"),
+        other => panic!("boric acid must book one boron, got {other:?}"),
     }
     match derived::role("H2BO3-") {
         Some(DerivedRole::Dissolves(els)) => {

@@ -760,6 +760,27 @@ impl Lab {
         Ok(())
     }
 
+    /// Try addition number `index` of the menu on a copy of `vessel` and say
+    /// whether anything visible came of it: `{ done, suggestion }`. One at a
+    /// time, so a command the learner gives never waits for more than one.
+    pub fn suggest(&mut self, vessel: usize, index: usize) -> String {
+        let bench = self.bench.clone();
+        let routes = std::mem::take(&mut self.stack.last_routes);
+        let outcome = kerotakis_core::suggest::try_candidate(
+            &bench,
+            kerotakis_core::vessel::VesselId(vessel),
+            index,
+            &mut |copy, op| {
+                std::mem::swap(&mut self.bench, copy);
+                let events = self.run(op).ok();
+                std::mem::swap(&mut self.bench, copy);
+                events
+            },
+        );
+        self.stack.last_routes = routes;
+        kerotakis_core::suggest::reply(outcome).to_string()
+    }
+
     /// The bench state as JSON.
     pub fn state(&self) -> String {
         serde_json::json!({ "vessels": self.bench.vessels, "steps": self.bench.log.len() })

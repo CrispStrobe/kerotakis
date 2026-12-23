@@ -166,6 +166,19 @@ fn base64_decode(s: &str) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
+/// `{ ok: true, … }` or `{ ok: false, error }`, as the browser build replies.
+fn balance_reply(result: Result<Value, String>) -> String {
+    match result {
+        Ok(mut value) => {
+            if let Some(map) = value.as_object_mut() {
+                map.insert("ok".into(), Value::Bool(true));
+            }
+            value.to_string()
+        }
+        Err(error) => json!({ "ok": false, "error": error }).to_string(),
+    }
+}
+
 pub(crate) fn dispatch(lab: &mut NativeLab, req: &Value) -> Result<String, String> {
     let cmd = req
         .get("cmd")
@@ -453,6 +466,28 @@ pub(crate) fn dispatch(lab: &mut NativeLab, req: &Value) -> Result<String, Strin
             let snap = serde_json::to_string(&lab.bench).map_err(|e| e.to_string())?;
             Ok(json!({ "snapshot": snap }).to_string())
         }
+        "suggest" => {
+            let index = |name: &str| {
+                req.get(name)
+                    .and_then(Value::as_u64)
+                    .map(|n| n as usize)
+                    .ok_or_else(|| format!("suggest needs `{name}`"))
+            };
+            let (vessel, index) = (index("vessel")?, index("index")?);
+            let routes = std::mem::take(&mut lab.stack.last_routes);
+            let NativeLab { bench, stack, .. } = lab;
+            let outcome = kerotakis_core::suggest::try_candidate(
+                bench,
+                VesselId(vessel),
+                index,
+                &mut |copy, op| {
+                    copy.step_with(op, stack, &kerotakis_safety::ReactiveGroupScreen)
+                        .ok()
+                },
+            );
+            lab.stack.last_routes = routes;
+            Ok(kerotakis_core::suggest::reply(outcome).to_string())
+        }
         "restore" => {
             lab.bench = serde_json::from_str(field("snapshot")?)
                 .map_err(|e| format!("the snapshot did not parse: {e}"))?;
@@ -576,6 +611,30 @@ pub(crate) fn dispatch(lab: &mut NativeLab, req: &Value) -> Result<String, Strin
                 Err(e) => json!({ "ok": false, "error": e.to_string() }).to_string(),
             },
         ),
+        // GUI-095: the same three replies the browser build gives, refusals
+        // included, so the exercise reads the same in either shell.
+        "balance_exercise" => Ok(balance_reply(
+            kerotakis_core::stoich::balance_exercise(field("equation")?)
+                .map_err(|e| e.to_string())
+                .and_then(|exercise| serde_json::to_value(exercise).map_err(|e| e.to_string())),
+        )),
+        "balance_mark" => {
+            let equation = field("equation")?;
+            Ok(balance_reply(
+                serde_json::from_str::<Vec<i64>>(field("answer")?)
+                    .map_err(|e| e.to_string())
+                    .and_then(|answer| {
+                        kerotakis_core::stoich::mark_answer(equation, &answer)
+                            .map_err(|e| e.to_string())
+                    })
+                    .and_then(|mark| serde_json::to_value(mark).map_err(|e| e.to_string())),
+            ))
+        }
+        "balance_reveal" => Ok(balance_reply(
+            kerotakis_core::stoich::reveal_answer(field("equation")?)
+                .map(|equation| json!({ "equation": equation }))
+                .map_err(|e| e.to_string()),
+        )),
         "reset" => {
             lab.bench = Bench::new();
             Ok("{}".to_string())
@@ -1006,6 +1065,72 @@ mod protocol_conformance {
         .is_err());
         // And the bench still answers after the refusal.
         dispatch(&mut lab, &json!({"cmd": "scene"})).unwrap();
+    }
+
+    #[test]
+    fn a_balancing_exercise_can_be_set_marked_and_revealed() {
+        let mut lab = NativeLab::new();
+        let equation = "H₂ + O₂ → H₂O";
+        let set = ask(
+            &mut lab,
+            json!({"cmd": "balance_exercise", "equation": equation}),
+        );
+        assert_eq!(set["ok"], true);
+        assert_eq!(set["species"].as_array().unwrap().len(), 3);
+        // The answer is a JSON array in a string: that is what the shell sends.
+        let mut mark = |answer: &str| {
+            ask(
+                &mut lab,
+                json!({"cmd": "balance_mark", "equation": equation, "answer": answer}),
+            )
+        };
+        let (right, wrong) = (mark("[2,1,2]"), mark("[1,1,1]"));
+        assert_eq!((&right["ok"], &wrong["ok"]), (&json!(true), &json!(true)));
+        assert_ne!(right["verdict"], wrong["verdict"]);
+        assert_eq!(mark("not json")["ok"], false);
+        let shown = ask(
+            &mut lab,
+            json!({"cmd": "balance_reveal", "equation": equation}),
+        );
+        assert_eq!(shown["ok"], true);
+        assert!(shown["equation"].as_str().unwrap().contains("2 H"));
+        assert_eq!(
+            ask(
+                &mut lab,
+                json!({"cmd": "balance_exercise", "equation": "a buffer"})
+            )["ok"],
+            false
+        );
+    }
+
+    #[test]
+    fn a_suggestion_does_not_move_the_bench() {
+        let mut lab = NativeLab::new();
+        dispatch(
+            &mut lab,
+            &json!({"cmd": "run_script", "script": "add v1 white_vinegar_5_percent 100mL"}),
+        )
+        .unwrap();
+        let before = dispatch(&mut lab, &json!({"cmd": "state"})).unwrap();
+        // The second entry of the menu is baking soda.
+        let reply = ask(&mut lab, json!({"cmd": "suggest", "vessel": 0, "index": 1}));
+        assert_eq!(reply["done"], false);
+        assert_eq!(reply["suggestion"]["key"], "baking_soda");
+        assert!(reply["suggestion"]["effects"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("fizz")));
+        assert_eq!(
+            ask(
+                &mut lab,
+                json!({"cmd": "suggest", "vessel": 0, "index": 999})
+            )["done"],
+            true
+        );
+        assert_eq!(
+            dispatch(&mut lab, &json!({"cmd": "state"})).unwrap(),
+            before
+        );
     }
 
     #[test]

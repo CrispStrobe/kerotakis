@@ -32,6 +32,10 @@ fn dense_layer_moles(vessel: &Vessel, key: &str) -> f64 {
         .sum()
 }
 
+/// The least poured gas that makes a layer: about one millilitre. The
+/// trace of carbon dioxide in room air is not one.
+pub const DENSE_LAYER_MIN_MOLES: f64 = 4e-5;
+
 fn has_water(vessel: &Vessel) -> bool {
     vessel.liquid_volume().0 > 1e-6
 }
@@ -174,7 +178,7 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
             }
         }
         "gas_jar" => {
-            if dense_co2 > 1e-7 {
+            if dense_co2 > DENSE_LAYER_MIN_MOLES {
                 out.push(Phrase::bare(
                     "look.gas-jar-dense-co2",
                     "a dense layer of carbon dioxide fills the lower part of the gas jar like an invisible liquid",
@@ -217,7 +221,7 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
                     "look.tea-light-burning",
                     "a small tea-light flame burns steadily on the candle",
                 ));
-            } else if dense_co2 > 1e-7 || co2 > 1e-7 {
+            } else if dense_co2 > DENSE_LAYER_MIN_MOLES || co2 > 1e-7 {
                 out.push(Phrase::bare(
                     "look.tea-light-extinguished",
                     "the dense carbon dioxide poured from the side extinguishes the burning tea-light flame",
@@ -227,7 +231,7 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
         _ => {}
     }
 
-    if dense_co2 > 1e-7 && label != "gas_jar" && label != "tea_light" {
+    if dense_co2 > DENSE_LAYER_MIN_MOLES && label != "gas_jar" && label != "tea_light" {
         out.push(Phrase::bare(
             "look.dense-co2-layer",
             "a dense layer of carbon dioxide lies in the lower part of the vessel like an invisible liquid and extinguishes a burning splint or match lowered into it",

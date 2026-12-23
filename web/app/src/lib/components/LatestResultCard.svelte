@@ -23,7 +23,7 @@
   import { engineText } from "../engineText";
   import type { ResultSummary } from "../resultSummary";
   import { resultCardFilename, resultCardSvg } from "../resultCardImage";
-  import { RESULT_CARD_OPEN_KEY, loadResultCardOpen, saveResultCardOpen } from "../resultSummary";
+  import { legible, RESULT_CARD_OPEN_KEY, loadResultCardOpen, saveResultCardOpen } from "../resultSummary";
 
   let {
     result,
@@ -271,7 +271,8 @@
     {#if result.quantities.length > 0}
       <dl>
         {#each result.quantities as quantity}
-          <div><dt>{t(quantity.label)}</dt><dd>{format(quantity.value)} {quantity.unit}</dd></div>
+          {@const shown = legible(quantity)}
+          <div><dt>{t(quantity.label)}</dt><dd>{format(shown.value)} {shown.unit}</dd></div>
         {/each}
       </dl>
     {/if}
@@ -478,8 +479,8 @@
   /* GUI-023 supplies the border STYLE from data-confidence; the width and
      colour are the card's, so an unclassified tag is visibly a different
      kind of claim without a second colour vocabulary. */
-  .badge { min-width: 0; max-width: 100%; overflow: hidden; padding: .05rem .3rem; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 7px; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
-  .operation { min-width: 0; max-width: 100%; overflow: hidden; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { min-width: 0; max-width: 100%; overflow: hidden; padding: .05rem .3rem; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 7px; font-size: .9rem; line-height: 1.15; overflow-wrap: break-word; hyphens: auto; }
+  .operation { min-width: 0; max-width: 100%; overflow: hidden; font-size: .9rem; line-height: 1.15; overflow-wrap: break-word; hyphens: auto; }
   summary b { grid-area: delta; justify-self: start; margin-top: 3px; padding: .2rem .38rem; border: 1px solid transparent; border-radius: 999px; color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, var(--surface)); font-size: .72rem; white-space: nowrap; }
   /* Open, the thermal row in the body says this and more; a header that
      repeated it was spending a third of its width on a duplicate. */

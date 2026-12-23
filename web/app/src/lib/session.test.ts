@@ -1,3 +1,4 @@
+import { deriveShelfRoles } from "./reagentRoles";
 import { describe, expect, it, vi } from "vitest";
 import { EngineError, type EngineHost, type Scene, type ScriptResult } from "./host/EngineHost";
 import { REGISTERS, Session, type StorageLike } from "./session.svelte";
@@ -245,6 +246,21 @@ describe("Session", () => {
     expect(s.canSolve).toBe(true);
     expect(s.shelf).toHaveLength(1);
     expect(s.shelf[0]!.key).toBe("NaCl");
+  });
+
+  it("keeps every fact the engine states about a bottle", async () => {
+    const host = new FakeHost();
+    const bottle = {
+      key: "NaOH", name: "sodium hydroxide", formula: "NaOH", phase: "solid",
+      reactive_groups: ["base_strong"], elements: { Na: 1, O: 1, H: 1 }, charge: 0,
+      indicator: false, solvent: false, a_field_added_later: 7,
+    };
+    host.species = async () => [bottle] as never;
+    const s = new Session(host);
+    await s.connect();
+    expect(s.shelf[0]).toMatchObject(bottle);
+    // The roles the shelf is laid out by need those facts.
+    expect(deriveShelfRoles(s.shelf).get("NaOH")).toContain("base");
   });
 
   it("logs successful chemistry commands, but not register switches", async () => {

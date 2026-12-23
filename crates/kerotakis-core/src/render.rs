@@ -237,6 +237,41 @@ fn appearance_word(appearance: Option<&'static str>, locale: Locale) -> &'static
         .unwrap_or(english)
 }
 
+/// An organic equation with its word-like registry keys (`ethyl_acetate`)
+/// read out as names in the reader's language; formulas stay formulas.
+fn organic_equation(locale: Locale, equation: &str) -> String {
+    equation
+        .split(' ')
+        .map(|token| {
+            if token.starts_with(|c: char| c.is_ascii_lowercase()) || token.contains('_') {
+                let id = SpeciesId::new(token);
+                if crate::species::lookup(&id).is_some() {
+                    return species_name(locale, &id).to_string();
+                }
+            }
+            token.to_string()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// An organic reaction family's name in the reader's language.
+fn organic_reaction_name(locale: Locale, name: &str) -> String {
+    match name {
+        "fischer-esterification" => locale.fill(
+            "reaction.fischer-esterification",
+            "Fischer esterification",
+            &[],
+        ),
+        "alkaline-ester-hydrolysis" => locale.fill(
+            "reaction.alkaline-ester-hydrolysis",
+            "alkaline ester hydrolysis",
+            &[],
+        ),
+        other => other.to_string(),
+    }
+}
+
 /// What a species is called in the reader's language.
 ///
 /// The species catalogue is the engine's, so its German belongs to the
@@ -2473,20 +2508,20 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
             1 => locale.fill(
                 "event.org-reacted.lv1",
                 "Something new forms in {vessel} — the {name} reaction turns the mixture into different substances.",
-                &[("vessel", &vessel.to_string()), ("name", &name.to_string())],
+                &[("vessel", &vessel.to_string()), ("name", &organic_reaction_name(locale, name))],
             ),
             2 => locale.fill(
                 "event.org-reacted.lv2",
                 "{vessel}: {name} ran — {equation} ({extent} mol reacted)",
-                &[("vessel", &vessel.to_string()), ("name", &name.to_string()), ("equation", &equation.to_string()), ("extent", &locale.number(format!("{:.3}", extent.0)))],
+                &[("vessel", &vessel.to_string()), ("name", &organic_reaction_name(locale, name)), ("equation", &organic_equation(locale, equation)), ("extent", &locale.number(format!("{:.3}", extent.0)))],
             ),
             _ => locale.fill(
                 "event.org-reacted.lv3",
                 "{vessel}: {name}, {equation}, extent {extent} mol. Boundary: {boundary}",
                 &[
                     ("vessel", &vessel.to_string()),
-                    ("name", &name.to_string()),
-                    ("equation", &equation.to_string()),
+                    ("name", &organic_reaction_name(locale, name)),
+                    ("equation", &organic_equation(locale, equation)),
                     ("extent", &locale.number(format!("{:.6}", extent.0))),
                     ("boundary", boundary),
                 ],
@@ -3912,6 +3947,44 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                     "You hold the flame to {vessel} — and nothing happens. Not everything burns.",
                     &[("vessel", &vessel.to_string())],
                 ),
+                (1, Why::VapourTooThin) if gap_k.is_some() => locale.fill(
+                    "event.did-not-ignite.lv1-vapour-too-thin",
+                    "You hold the flame to {vessel} — and nothing catches. There is so much water with the {name} that too little of its vapour comes off. It would have to be about {gap} degrees warmer.",
+                    &[
+                        ("vessel", &vessel.to_string()),
+                        ("name", name.unwrap_or_default()),
+                        ("gap", &gap),
+                    ],
+                ),
+                (1, Why::VapourTooThin) => locale.fill(
+                    "event.did-not-ignite.lv1-too-dilute",
+                    "You hold the flame to {vessel} — and nothing catches. There is far too much water with the {name}.",
+                    &[("vessel", &vessel.to_string()), ("name", name.unwrap_or_default())],
+                ),
+                (_, Why::VapourTooThin) if gap_k.is_some() => locale.fill(
+                    "event.did-not-ignite.lv2-vapour-too-thin",
+                    "{vessel}: nothing ignited — diluted with water, {name} gives off too little vapour to burn; its flash point is about {gap} K higher",
+                    &[
+                        ("vessel", &vessel.to_string()),
+                        ("name", name.unwrap_or_default()),
+                        ("gap", &gap),
+                    ],
+                ),
+                (_, Why::VapourTooThin) => locale.fill(
+                    "event.did-not-ignite.lv2-too-dilute",
+                    "{vessel}: nothing ignited — {name} is so diluted that its vapour stays too thin to burn right up to the boil",
+                    &[("vessel", &vessel.to_string()), ("name", name.unwrap_or_default())],
+                ),
+                (1, Why::SurfaceOnly) => locale.fill(
+                    "event.did-not-ignite.lv1-surface-only",
+                    "You hold the flame to {vessel}. The {name} gets hot and its surface may darken, but it does not burn.",
+                    &[("vessel", &vessel.to_string()), ("name", name.unwrap_or_default())],
+                ),
+                (_, Why::SurfaceOnly) => locale.fill(
+                    "event.did-not-ignite.lv2-surface-only",
+                    "{vessel}: nothing ignited — {name} at most tarnishes in a flame: a thin oxide skin gives too little heat to keep the metal burning. The skin itself is not booked",
+                    &[("vessel", &vessel.to_string()), ("name", name.unwrap_or_default())],
+                ),
                 (2, Why::NoFuel) => locale.fill(
                     "event.did-not-ignite.lv2-no-fuel",
                     "{vessel}: nothing ignited — nothing present is a fuel",
@@ -4838,6 +4911,14 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                             "event.gas-evolved.lv1-toxic",
                             "A gas rises out of {vessel} — this one is poisonous. In a real room you would have to leave NOW.",
                             &[("vessel", &vessel.to_string())],
+                        )
+                    } else if matches!(sid.0.as_str(), "NH3" | "HCl" | "HBr") {
+                        // Water holds hundreds of its own volumes of these:
+                        // they leave from the surface, they do not fizz.
+                        locale.fill(
+                            "event.gas-evolved.lv1-from-the-surface",
+                            "{gas} gas drifts off {vessel} — no bubbles, but you would smell it.",
+                            &[("gas", name), ("vessel", &vessel.to_string())],
                         )
                     } else {
                         locale.fill(

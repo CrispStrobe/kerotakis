@@ -61,17 +61,25 @@ fn nh4cl_teaching_solubility_and_cooling_crystallisation() {
     let mut v = vessel("tube");
     water(&mut v, 5.0);
     v.deposit(SpeciesId::new("NH4Cl"), Moles(0.0561), Phase::Solid);
-    let moves = solve::saturation_moves(&v);
-    let dissolved = moves
-        .iter()
-        .find_map(|m| match m {
-            solve::SaturationMove::Dissolve(sp, n) if sp.0 == "NH4Cl" => Some(n.0),
-            _ => None,
-        })
-        .expect("saturation move");
+    let dissolves = |v: &Vessel| {
+        solve::saturation_moves(v)
+            .iter()
+            .find_map(|m| match m {
+                solve::SaturationMove::Dissolve(sp, n) if sp.0 == "NH4Cl" => Some(n.0),
+                _ => None,
+            })
+            .expect("saturation move")
+    };
     // 3 g in 5 mL water: its saturated share, with the rest remaining solid.
+    v.thermal_mode = kerotakis_core::ThermalMode::Thermostatted(Kelvin(298.15));
+    let dissolved = dissolves(&v);
     assert!(dissolved > 0.035 && dissolved < 0.042, "{dissolved}");
     assert!(0.0561 - dissolved > 0.012);
+    // Out of the bath the salt chills its water, and less goes in: what is
+    // left at the end is full, not a fifth over.
+    v.thermal_mode = kerotakis_core::ThermalMode::Adiabatic;
+    let chilled = dissolves(&v);
+    assert!(chilled > 0.028 && chilled < 0.035, "{chilled}");
 
     // A hot solution that cools crystallises white NH4Cl and releases heat.
     let mut v = vessel("tube");

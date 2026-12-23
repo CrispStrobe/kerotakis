@@ -35,6 +35,9 @@ export type ResultSafety = {
 };
 
 export type ResultSummary = {
+  /** The engine event the card is about, and the substance it names. */
+  event: string;
+  subject?: string;
   /** What the bench did, in the engine's own vocabulary. Always present. */
   kind: string;
   /**
@@ -185,6 +188,16 @@ function sameQuantityEvents(
     item.event === event.event
     && item.species === species
     && (vessel === undefined || eventVessel(item) === undefined || eventVessel(item) === vessel));
+}
+
+/** The quantity in the unit a person would say it in, at the engine's own
+ * steps: "1.37 µmol", not "0.000001366 mol". */
+export function legible(quantity: ResultQuantity): ResultQuantity {
+  const size = Math.abs(quantity.value);
+  if (quantity.unit !== "mol" || size === 0 || size >= 0.01) return quantity;
+  return size >= 1e-3
+    ? { ...quantity, value: quantity.value * 1e3, unit: "mmol" }
+    : { ...quantity, value: quantity.value * 1e6, unit: "µmol" };
 }
 
 function quantities(
@@ -414,16 +427,28 @@ function significantEvent(events: EngineEvent[]): EngineEvent | undefined {
   return undefined;
 }
 
-function observation(rendered: string[], equation?: string): string | undefined {
-  for (let index = rendered.length - 1; index >= 0; index -= 1) {
-    const line = rendered[index];
-    if (!line) continue;
+/**
+ * The last thing said. A closing "gets colder" is only the last leg of a
+ * temperature the card states in full, and can point the other way, so those
+ * lines are passed over while another remains.
+ */
+function observation(rendered: string[], equation?: string, closing = 0): string | undefined {
+  const said = rendered.filter((line) => line?.trim());
+  const kept = closing < said.length ? said.slice(0, said.length - closing) : said;
+  for (let index = kept.length - 1; index >= 0; index -= 1) {
+    const line = kept[index]!;
     const text = line.trim();
     if (text.length > 0 && text !== equation && !/^(?:.+\s)?(?:→|⇌)(?:\s.+)?$/.test(text)) {
       return text;
     }
   }
   return undefined;
+}
+
+function closingTemperatures(events: EngineEvent[]): number {
+  let count = 0;
+  while (count < events.length && events[events.length - 1 - count]!.event === "temperature_changed") count += 1;
+  return count;
 }
 
 /** Build a truthful UI digest from one accepted engine command. */
@@ -448,17 +473,18 @@ export function summarizeResult(
   const equation = equationOf(typed, event, vessel);
   // `temperature_changed` reports the pair itself; otherwise the two scenes
   // the command was computed between hold it.
-  const reported = typed.find(
+  // One command can warm and then cool a vessel: the row is the net of it.
+  const reported = typed.filter(
     (item) => item.event === "temperature_changed"
       && (vessel === undefined || eventVessel(item) === vessel)
       && number(item, "from") !== undefined
       && number(item, "to") !== undefined,
   );
-  const beforeTemperature = reported
-    ? number(reported, "from")
+  const beforeTemperature = reported.length > 0
+    ? number(reported[0]!, "from")
     : before?.vessels.find((item) => item.id === vessel)?.temperature_k;
-  const afterTemperature = reported
-    ? number(reported, "to")
+  const afterTemperature = reported.length > 0
+    ? number(reported[reported.length - 1]!, "to")
     : after?.vessels.find((item) => item.id === vessel)?.temperature_k;
   const temperatureDeltaK = beforeTemperature !== undefined && afterTemperature !== undefined
     ? afterTemperature - beforeTemperature
@@ -466,12 +492,14 @@ export function summarizeResult(
   const moved = temperatureDeltaK !== undefined && Math.abs(temperatureDeltaK) >= 0.05;
 
   const summary: ResultSummary = {
+    event: event.event,
+    subject: typeof event.species === "string" ? event.species : undefined,
     kind: CLASSIFICATIONS[event.event] ?? event.event.replaceAll("_", " "),
     reactionClass: REACTION_CLASSES[event.event],
     vessel,
     equation,
     reactants: reactantsOf(equation),
-    observation: observation(rendered, equation),
+    observation: observation(rendered, equation, moved ? closingTemperatures(typed) : 0),
     temperature: moved
       ? {
         beforeK: beforeTemperature!,
@@ -495,6 +523,34 @@ export function summarizeResult(
   if (READING_ONLY_EVENTS.has(event.event) && !saysMoreThanTheReading(summary)) return null;
 
   return summary;
+}
+
+const EXTENSIVE = new Set(["mol", "g"]);
+
+/**
+ * What the card says after a second of the live clock (GUI-140).
+ *
+ * The clock runs on behind whatever the reader did last. A card per second
+ * replaced the fizz they had just made by the last trickle of it, and put
+ * back a card they had closed. So a tick never opens a card. It adds to the
+ * open one what the same change went on to make, and takes its place only
+ * for something that matters more.
+ */
+export function carryOn(shown: ResultSummary | null, tick: ResultSummary | null): ResultSummary | null {
+  if (!shown || !tick) return shown;
+  if (tick.event !== shown.event || tick.vessel !== shown.vessel || tick.subject !== shown.subject) {
+    const outranks = PRIORITY.indexOf(tick.event) < PRIORITY.indexOf(shown.event);
+    return outranks ? tick : shown;
+  }
+  return {
+    ...shown,
+    quantities: shown.quantities.map((quantity) => {
+      const more = EXTENSIVE.has(quantity.unit)
+        ? tick.quantities.find((other) => other.label === quantity.label && other.unit === quantity.unit)
+        : undefined;
+      return more ? { ...quantity, value: quantity.value + more.value } : quantity;
+    }),
+  };
 }
 
 /**

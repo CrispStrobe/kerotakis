@@ -39,6 +39,18 @@ cargo run -p kerotakis-cli -- coverage curiosity --emit-baseline
 Review the diff prompt by prompt, update the applicable `CAP-*`, `EXP-*`, or
 `BRD-*` task, and only then replace the checked-in baseline.
 
+Refreshed 2026-12-23 (one row, `th-042`: copper does not burn). The question
+is "Will a copper wire burn in ordinary oxygen?", and the engine used to answer
+with a blue-green flame, 1.31 kJ and copper(I) oxide at 1082 °C. That was an
+equilibrium result: the oxide is the more stable state, which does not mean a
+flame can carry itself there. Copper is on the list of metals that do not
+sustain burning in oxygen at one atmosphere (ASTM MNL 36), and the engine now
+says it only tarnishes. The classifier grades that one refusal as curated
+because it reads a cited list; every other `DidNotIgnite` stays qualitative.
+The row moved from `computed` to `curated`. The energy-closure control for
+copper oxidation in `kerotakis-cea` is unchanged and still runs. The tarnish
+itself is not booked.
+
 **2026-09-08 — the grade is a floor, and the old count is gone.** NO row
 moved and `baseline drift` is 0; what changed is what the report counts. See
 "How a requirement is graded (2026-09-08)" below, and read it before quoting

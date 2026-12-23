@@ -8,8 +8,8 @@
   "counts": {
     "derived": 25,
     "melting_point_without_latent_heat": 38,
-    "no_melting_point": 113,
-    "not_condensed": 95
+    "no_melting_point": 114,
+    "not_condensed": 94
   },
   "species": [
     {
@@ -1262,6 +1262,19 @@
     },
     {
       "species": "FeSO4",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "H3BO3",
       "standard_phase": "solid",
       "melting_k": null,
       "boiling_k": null,
@@ -2679,19 +2692,6 @@
     },
     {
       "species": "H2S(aq)",
-      "standard_phase": "aqueous",
-      "melting_k": null,
-      "boiling_k": null,
-      "fusion_owner": false,
-      "basis": "not_condensed",
-      "stocked": {
-        "10C": "aqueous",
-        "25C": "aqueous",
-        "40C": "aqueous"
-      }
-    },
-    {
-      "species": "H3BO3",
       "standard_phase": "aqueous",
       "melting_k": null,
       "boiling_k": null,

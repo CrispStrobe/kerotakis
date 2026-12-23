@@ -985,6 +985,15 @@ fn describe(
         density: liquid_density,
     } = liquid;
     let place = vessel_place(vessel);
+    // A scorched or stained sheet keeps its mark when nothing loose is left.
+    let marks = if vessel.is_empty() {
+        crate::paper::clauses(vessel)
+    } else {
+        Vec::new()
+    };
+    if !marks.is_empty() {
+        return marks;
+    }
     if vessel.is_empty() {
         let mut parts = vec![match &place {
             Some(place) => Phrase::new(
@@ -1558,11 +1567,41 @@ fn describe(
 fn thermal_clauses(vessel: &Vessel) -> Vec<Phrase> {
     let mut out = Vec::new();
     out.extend(crate::thermal_chemistry::dissolution_clauses(vessel));
-    if vessel
-        .thermal_state
-        .unpriced_melts
+    for (acid, key, en) in [
+        (
+            "HCl",
+            "look.fumes-hydrogen-chloride",
+            "sharp-smelling white fumes of hydrogen chloride drift out of the mouth and turn moist blue litmus paper red",
+        ),
+        (
+            "HBr",
+            "look.fumes-hydrogen-bromide",
+            "sharp-smelling white fumes of hydrogen bromide drift out of the mouth and turn moist blue litmus paper red",
+        ),
+    ] {
+        let ml: f64 = vessel
+            .gas_evolution
+            .iter()
+            .filter(|gas| gas.species.0 == acid)
+            .map(|gas| gas_volume_ml(gas.moles, vessel.temperature.0))
+            .sum();
+        if ml >= BUBBLES_VISIBLE_ML {
+            out.push(Phrase::bare(key, en));
+        }
+    }
+    let bisulfate_held = vessel
+        .contents
         .iter()
-        .any(|key| key == "NaHSO4")
+        .filter(|p| p.species.0 == "NaHSO4" && p.phase == Phase::Liquid)
+        .map(|p| p.moles.0)
+        .sum::<f64>()
+        > crate::OBSERVABLE_MOLES;
+    if bisulfate_held
+        && vessel
+            .thermal_state
+            .unpriced_melts
+            .iter()
+            .any(|key| key == "NaHSO4")
     {
         if crate::thermal_chemistry::bisulfate_melt_yellow_brown(vessel) {
             out.push(Phrase::bare(

@@ -112,9 +112,22 @@ def split_hydrate(f: str):
 # Conserved pseudo-elements of the shipped-complex-borrows slice
 # (crates/kerotakis-phreeqc/src/derived.rs PSEUDO_ELEMENT_ATOMS): a phase
 # written over one is matched by the real atoms it holds.
-PSEUDO_ELEMENTS = {"Ferrocyanide": "Fe(CN)6", "Ferricyanide": "Fe(CN)6"}
-# Phase blocks the runtime appends to a routed database before it runs.
+PSEUDO_ELEMENTS = {
+    "Ferrocyanide": "Fe(CN)6",
+    "Ferricyanide": "Fe(CN)6",
+    "Oxalate": "C2O4",
+    "Sulfite": "SO3",
+}
+# Phase blocks the runtime appends to a routed database before it runs: a
+# file, or the byte-string constants of the crate that appends them.
 EXTENSIONS = {"minteq.v4": [ROOT / "data/thermo/shipped-complex-borrows-minteq.dat"]}
+PHREEQC_LIB = ROOT / "crates/kerotakis-phreeqc/src/lib.rs"
+INLINE_EXTENSIONS = {"minteq.v4": ["OXALATE_EXTENSION", "CALCIUM_SULFITE_EXTENSION"]}
+
+
+def inline_extension(name: str) -> str:
+    source = PHREEQC_LIB.read_text(encoding="utf-8")
+    return re.search(rf'const {name}: &\[u8\] = b"(.*?)";', source, re.S).group(1)
 
 
 def composition(formula: str):
@@ -124,7 +137,7 @@ def composition(formula: str):
     return groups(strip_charge(base)), waters
 
 
-def phases(path: Path, extra=()):
+def phases(path: Path, extra=(), inline=()):
     """Non-gas PHASES entries as {name: formula}, first definition wins."""
     out = {}
     section = None
@@ -132,6 +145,8 @@ def phases(path: Path, extra=()):
     text = path.read_text(encoding="latin-1")
     for ext in extra:
         text += "\n" + ext.read_text(encoding="utf-8")
+    for name in inline:
+        text += "\n" + inline_extension(name)
     for raw in text.splitlines():
         line = raw.split("#")[0]
         if not line.strip():
@@ -182,7 +197,9 @@ def main():
 
     by_formula = {}
     for tag, file in DATABASES:
-        for name, formula in phases(db_dir / file, EXTENSIONS.get(tag, ())).items():
+        for name, formula in phases(
+            db_dir / file, EXTENSIONS.get(tag, ()), INLINE_EXTENSIONS.get(tag, ())
+        ).items():
             row = by_formula.setdefault(formula, {"formula": formula, "phases": []})
             row["phases"].append({"database": tag, "phase": name})
     rows = []

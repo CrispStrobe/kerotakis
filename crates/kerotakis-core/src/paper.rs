@@ -488,6 +488,22 @@ fn has_brown_solid(vessel: &Vessel) -> bool {
     })
 }
 
+/// A coloured solid on the sheet that a fold would print on the other half:
+/// neither white, nor the metal of a wiped foil.
+fn has_coloured_deposit(vessel: &Vessel) -> bool {
+    vessel.contents.iter().any(|p| {
+        p.phase == Phase::Solid
+            && p.moles.0 > crate::OBSERVABLE_MOLES
+            && !crate::displacement::is_elemental_metal(&p.species.0)
+            && crate::species::lookup(&p.species)
+                .and_then(|data| data.colour)
+                .is_some_and(|c| {
+                    let (high, low) = (c.r.max(c.g).max(c.b), c.r.min(c.g).min(c.b));
+                    high - low > 40
+                })
+    })
+}
+
 fn has_char(vessel: &Vessel) -> bool {
     vessel.contents.iter().any(|p| {
         p.species.0 == "C" && p.phase == Phase::Solid && p.moles.0 > crate::OBSERVABLE_MOLES
@@ -633,7 +649,9 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
     let salt = has_salt(vessel);
     let sugar = has_sugar(vessel);
     let dye = has_dye(vessel);
-    let char = has_char(vessel);
+    // The mark is scorched into the sheet and outlasts the loose char, which
+    // may burn off while the paper is still hot.
+    let char = has_char(vessel) || vessel.thermal_state.dry_residue_charred;
     let label = vessel.label.as_str();
     let litmus_dye = moles(vessel, "litmus") > 1e-9;
     let anthocyanin_dye =
@@ -886,6 +904,16 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
                 out.push(Phrase::bare(
                     "look.paper-folded-mirror",
                     "opening the pressed folded sheet shows a mirror-inverted Berlin blue copy of the drawing",
+                ));
+            } else if brown {
+                out.push(Phrase::bare(
+                    "look.paper-folded-mirror-brown",
+                    "opening the pressed folded sheet shows a mirror-inverted reddish-brown copy of the stain",
+                ));
+            } else if liquid && (dye || has_coloured_deposit(vessel)) {
+                out.push(Phrase::bare(
+                    "look.paper-folded-mirror-stain",
+                    "opening the pressed folded sheet shows a mirror-inverted copy of the wet stain",
                 ));
             } else if copper {
                 out.push(Phrase::bare(

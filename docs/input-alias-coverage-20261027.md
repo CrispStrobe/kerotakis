@@ -6,7 +6,7 @@ run that test with `KEROTAKIS_BLESS_ALIAS_COVERAGE=1` to regenerate.
 
 - Registry species: 271
 - Species reachable by at least one alias: 265
-- Accepted aliases: 991
+- Accepted aliases: 992
 - Refused alias spellings: 86
 
 ## Accepted aliases by source
@@ -14,7 +14,7 @@ run that test with `KEROTAKIS_BLESS_ALIAS_COVERAGE=1` to regenerate.
 | source | count |
 |---|---|
 | curated | 15 |
-| name:en | 235 |
+| name:en | 236 |
 | name-prefix:en | 26 |
 | ion-name:en | 29 |
 | name:de | 258 |
@@ -735,6 +735,7 @@ run that test with `KEROTAKIS_BLESS_ALIAS_COVERAGE=1` to regenerate.
 | `dry ice` | `dry_ice` | name:en |
 | `eau` | `water` | name:fr |
 | `eau de Javel (hypochlorite de sodium)` | `NaOCl` | name:fr |
+| `ethyl acetate` | `ethyl_acetate` | name:en |
 | `fer` | `Fe` | name:fr |
 | `fluoride` | `F-` | ion-name:en |
 | `fluoride ion` | `F-` | name:en |

@@ -3008,16 +3008,20 @@ fn registered_proton_donor_amount(vessel: &Vessel) -> f64 {
                 if hydrogen < 1.0 {
                     return None;
                 }
-                let mut conjugate = formula.clone();
-                if hydrogen == 1.0 {
-                    conjugate.counts.remove("H");
-                } else {
-                    conjugate.counts.insert("H".into(), hydrogen - 1.0);
-                }
-                conjugate.charge -= 1.0;
+                // Compared in place: a clone per species was the largest
+                // allocation of the first kinetics call.
+                let is_conjugate = |candidate: &crate::stoich::Formula| {
+                    candidate.charge == formula.charge - 1.0
+                        && candidate.counts.len()
+                            == formula.counts.len() - usize::from(hydrogen == 1.0)
+                        && formula.counts.iter().all(|(element, n)| {
+                            let wanted = if element == "H" { n - 1.0 } else { *n };
+                            candidate.counts.get(element).copied().unwrap_or(0.0) == wanted
+                        })
+                };
                 parsed
                     .iter()
-                    .any(|(_, candidate)| *candidate == conjugate)
+                    .any(|(_, candidate)| is_conjugate(candidate))
                     .then_some(*key)
             })
             .collect();

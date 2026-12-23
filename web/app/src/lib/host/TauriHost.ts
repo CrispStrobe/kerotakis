@@ -19,6 +19,7 @@ import {
   type Scene,
   type ScriptResult,
   type StepResult,
+  type SuggestReply,
 } from "./EngineHost";
 
 type TauriGlobal = {
@@ -130,6 +131,9 @@ export class TauriHost implements EngineHost {
   }
   async particles(vessel: number): Promise<{ census?: ParticleCensus; rendered: string[] }> {
     return JSON.parse(await this.req("particles", { vessel }));
+  }
+  async suggest(vessel: number, index: number): Promise<SuggestReply> {
+    return JSON.parse(await this.req("suggest", { vessel, index }));
   }
   async reset(): Promise<void> {
     await this.req("reset");

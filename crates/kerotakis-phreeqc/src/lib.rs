@@ -27,6 +27,7 @@ pub mod derived;
 pub mod dissolution_reference;
 pub mod enthalpy;
 pub mod gas_phases;
+pub mod hydroxo_enthalpy;
 mod inventory;
 pub mod ligand_routing;
 mod native_namespace;
@@ -423,6 +424,101 @@ SOLUTION_SPECIES
         -delta_H 9.33032 kJ/mol
 ";
 
+    /// Oxalate, added to minteq.v4 with every constant read out of the
+    /// vendored `sit.dat` (ThermoChimie 12a).
+    ///
+    /// The bench used to say that no shipped database defines an oxalate
+    /// species, so an oxalic acid solution had no pH, calcium oxalate (the
+    /// classic test for calcium) never formed and rust stain remover could
+    /// not hold iron. `vendor/iphreeqc/database/sit.dat` line 106 masters it
+    /// as `Ox-2` and carries both protonations (4.25 and 5.65, i.e. pKa 4.25
+    /// and 1.40) and the metal complexes below; the constants at zero ionic
+    /// strength are unchanged here, only the ligand is spelled out, because a
+    /// PHREEQC master species must contain its element's name.
+    ///
+    /// Like the anions above it is its own element without a redox partner:
+    /// the permanganate titration stays curated. Alkalinity 1 follows the
+    /// weak second proton (pKa 4.25), as minteq's acetate does. `delta_h`
+    /// is carried where sit.dat states one and absent where it does not
+    /// (nickel's stated zero is taken as stated).
+    ///
+    /// The two solids are sit.dat's `Ca(Ox):H2O(s)` (line 9009, whewellite)
+    /// and `Pb(Ox)(cr)` (line 12489).
+    const OXALATE_EXTENSION: &[u8] = b"
+SOLUTION_MASTER_SPECIES
+    Oxalate   Oxalate-2   1   88.0196   88.0196
+SOLUTION_SPECIES
+    Oxalate-2 = Oxalate-2
+        log_k 0
+    H+ + Oxalate-2 = H(Oxalate)-
+        log_k 4.25
+        delta_h 7.3 kJ
+    2 H+ + Oxalate-2 = H2(Oxalate)
+        log_k 5.65
+        delta_h 10.6 kJ
+    Ca+2 + Oxalate-2 = Ca(Oxalate)
+        log_k 3.19
+        delta_h 6.811 kJ
+    Ca+2 + 2 Oxalate-2 = Ca(Oxalate)2-2
+        log_k 4.02
+    Mg+2 + Oxalate-2 = Mg(Oxalate)
+        log_k 3.56
+    Mg+2 + 2 Oxalate-2 = Mg(Oxalate)2-2
+        log_k 5.17
+    Sr+2 + Oxalate-2 = Sr(Oxalate)
+        log_k 2.54
+    Sr+2 + 2 Oxalate-2 = Sr(Oxalate)2-2
+        log_k 3.0
+    Fe+2 + Oxalate-2 = Fe(Oxalate)
+        log_k 4.1
+    Fe+2 + 2 Oxalate-2 = Fe(Oxalate)2-2
+        log_k 6.2
+    Fe+2 + 3 Oxalate-2 = Fe(Oxalate)3-4
+        log_k 5.22
+    Fe+3 + Oxalate-2 = Fe(Oxalate)+
+        log_k 9.53
+    Fe+3 + 2 Oxalate-2 = Fe(Oxalate)2-
+        log_k 15.75
+    Fe+3 + 3 Oxalate-2 = Fe(Oxalate)3-3
+        log_k 20.2
+    Al+3 + Oxalate-2 = Al(Oxalate)+
+        log_k 9.4
+    Al+3 + 2 Oxalate-2 = Al(Oxalate)2-
+        log_k 15.39
+    Al+3 + 3 Oxalate-2 = Al(Oxalate)3-3
+        log_k 18.3
+    Ni+2 + Oxalate-2 = Ni(Oxalate)
+        log_k 5.19
+        delta_h 0.0 kJ
+    Ni+2 + 2 Oxalate-2 = Ni(Oxalate)2-2
+        log_k 7.64
+        delta_h -7.8 kJ
+    Pb+2 + Oxalate-2 = Pb(Oxalate)
+        log_k 5.85
+    Pb+2 + 2 Oxalate-2 = Pb(Oxalate)2-2
+        log_k 8.05
+PHASES
+Whewellite
+    Ca(Oxalate):H2O = Ca+2 + Oxalate-2 + H2O
+        log_k -8.73
+        delta_h 21.5 kJ
+Lead_oxalate
+    Pb(Oxalate) = Pb+2 + Oxalate-2
+        log_k -11.13
+";
+
+    /// Calcium sulfite, the solid that clouds limewater when sulfur dioxide
+    /// is bubbled in: `vendor/iphreeqc/database/sit.dat` line 9030,
+    /// `Ca(SO3) = Ca+2 + SO3-2`, log K -6.5. It is written on this route's
+    /// `Sulfite` element, so it goes in after [`SULFITE_EXTENSION`]. No
+    /// enthalpy: sit.dat states none.
+    const CALCIUM_SULFITE_EXTENSION: &[u8] = b"
+PHASES
+Calcium_sulfite
+    Ca(Sulfite) = Ca+2 + Sulfite-2
+        log_k -6.5
+";
+
     /// Byte offset of the final `END` line, which is where a database
     /// stops being read. `None` when the file has none, in which case the
     /// end of the file is the right place after all.
@@ -452,7 +548,8 @@ SOLUTION_SPECIES
     /// minteq.v4 as this lab runs it: the vendored file plus
     /// [`LACTATE_EXTENSION`], [`HYPOCHLORITE_EXTENSION`],
     /// [`THIOSULFATE_EXTENSION`], [`SULFITE_EXTENSION`],
-    /// [`TETRATHIONATE_EXTENSION`], the reviewed reference-temperature
+    /// [`TETRATHIONATE_EXTENSION`], [`OXALATE_EXTENSION`],
+    /// [`CALCIUM_SULFITE_EXTENSION`], the reviewed reference-temperature
     /// ligand slice, the Goldberg-Parker neutral S(IV)/SO2(g) slice
     /// (`aqueous_gases::sulfur_dioxide`) and the gas phases imported by
     /// [`crate::gas_phases::reconcile`] (NH3(g), H2(g) from wateq4f).
@@ -487,7 +584,9 @@ SOLUTION_SPECIES
                     + HYPOCHLORITE_EXTENSION.len()
                     + THIOSULFATE_EXTENSION.len()
                     + SULFITE_EXTENSION.len()
-                    + TETRATHIONATE_EXTENSION.len(),
+                    + TETRATHIONATE_EXTENSION.len()
+                    + OXALATE_EXTENSION.len()
+                    + CALCIUM_SULFITE_EXTENSION.len(),
             );
             bytes.extend_from_slice(&text[..insert_at]);
             bytes.extend_from_slice(LACTATE_EXTENSION);
@@ -496,14 +595,18 @@ SOLUTION_SPECIES
             bytes.extend_from_slice(THIOSULFATE_EXTENSION);
             bytes.extend_from_slice(SULFITE_EXTENSION);
             bytes.extend_from_slice(TETRATHIONATE_EXTENSION);
+            bytes.extend_from_slice(OXALATE_EXTENSION);
+            bytes.extend_from_slice(CALCIUM_SULFITE_EXTENSION);
             bytes.extend_from_slice(&text[insert_at..]);
             // The reviewed neutral S(IV)/SO2(g) slice extends the Sulfite
             // pseudo-element defined above, so it goes on this route only.
-            super::aqueous_gases::append_to(&super::aqueous_gases::sulfur_dioxide::append_to(
-                &super::complexation::append_minteq_borrows(&super::complexation::append_to(
-                    &bytes,
-                )),
-            ))
+            let extended =
+                super::aqueous_gases::append_to(&super::aqueous_gases::sulfur_dioxide::append_to(
+                    &super::complexation::append_minteq_borrows(&super::complexation::append_to(
+                        &bytes,
+                    )),
+                ));
+            super::hydroxo_enthalpy::append_to(&extended)
         })
     }
 
@@ -519,7 +622,9 @@ SOLUTION_SPECIES
         use std::sync::OnceLock;
         static EXTENDED: OnceLock<Vec<u8>> = OnceLock::new();
         EXTENDED.get_or_init(|| {
-            super::aqueous_gases::append_to(&super::complexation::append_to(WATEQ4F))
+            super::hydroxo_enthalpy::append_to(&super::aqueous_gases::append_to(
+                &super::complexation::append_to(WATEQ4F),
+            ))
         })
     }
 

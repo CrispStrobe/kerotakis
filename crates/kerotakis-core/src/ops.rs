@@ -848,7 +848,7 @@ impl PhaseTransition {
 
 /// Why an ignition source found nothing to take.
 ///
-/// Four different absences, and a learner is doing a different experiment
+/// Different absences, and a learner is doing a different experiment
 /// in each: a beaker of water was never going to burn, a candle in a
 /// nitrogen purge has fuel and no air, warm diesel is fuel and air and
 /// merely cool, and the fourth is the bench saying it does not know. They
@@ -869,6 +869,14 @@ pub enum DidNotIgniteReason {
     /// case `Event::BelowAutoignition` states in full. `gap_k` says by
     /// how much.
     BelowAutoignition,
+    /// The fuel is mixed with water, and at this temperature its vapour is
+    /// below its lower flammability limit: the liquid is under its flash
+    /// point. `gap_k` says how much warmer it would have to be, and is
+    /// absent when no temperature below the boil would do.
+    VapourTooThin,
+    /// The only thing here that oxidises is a metal whose oxide skin gives
+    /// far too little heat to keep it alight (copper, silver).
+    SurfaceOnly,
     /// A chemistry solver examined the vessel and found no reaction, and
     /// none of the three readings above explains it. The default,
     /// because it is the reading that claims least — an older event with
@@ -2546,7 +2554,15 @@ impl Event {
     /// floor belongs here, at the moment of *telling*, where it started as
     /// a question about what a learner should be shown.
     pub fn is_observable(&self) -> bool {
+        /// Half a millilitre of foam: a ring of bubbles at the glass. Below
+        /// it "foam rises" was said of peroxide standing with a little soap.
+        const OBSERVABLE_FOAM_LITERS: f64 = 5e-4;
         let amount = match self {
+            Event::FoamChanged {
+                volume_liters,
+                overflow_liters,
+                ..
+            } => return *volume_liters >= OBSERVABLE_FOAM_LITERS || *overflow_liters > 0.0,
             Event::Dissolved { moles, .. }
             | Event::Precipitated { moles, .. }
             | Event::GasEvolved { moles, .. }

@@ -132,6 +132,49 @@ pub const ODORS: &[Odor] = &[
         detect_molar: 1e-4,
     },
     Odor {
+        species: "isopropyl_acetate",
+        description: "fruity",
+        hazardous: false,
+        // the esters share ethyl acetate's floor.
+        detect_molar: 1e-4,
+    },
+    Odor {
+        species: "propyl_acetate",
+        description: "fruity, like pears",
+        hazardous: false,
+        detect_molar: 1e-4,
+    },
+    Odor {
+        species: "butyl_acetate",
+        description: "fruity, banana-like",
+        hazardous: false,
+        detect_molar: 1e-4,
+    },
+    Odor {
+        species: "pentyl_acetate",
+        description: "sweet, like ripe bananas",
+        hazardous: false,
+        detect_molar: 1e-4,
+    },
+    Odor {
+        species: "isoamyl_acetate",
+        description: "sweet, like ripe bananas",
+        hazardous: false,
+        detect_molar: 1e-4,
+    },
+    Odor {
+        species: "ethyl_propanoate",
+        description: "fruity, like pineapple",
+        hazardous: false,
+        detect_molar: 1e-4,
+    },
+    Odor {
+        species: "methyl_salicylate",
+        description: "wintergreen, like a muscle rub",
+        hazardous: false,
+        detect_molar: 1e-4,
+    },
+    Odor {
         species: "hexane",
         description: "faint petrol",
         hazardous: false,

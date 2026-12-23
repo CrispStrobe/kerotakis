@@ -1632,7 +1632,7 @@
     },
     {
       "id": "legacy/H3BO3",
-      "citation": "boric acid, the neutral member of the borate couple and the master species every thermodynamic dataset this lab routes already uses for the element boron. IDENTITY VERIFIED against PubChem CID 7628 on 2026-09-07 (PUG REST property record): molecular formula BH3O3, molecular weight 61.84, IUPAC name boric acid, InChIKey KGBXLFKZBHKPEV-UHFFFAOYSA-N. Molar mass 61.833 g/mol, which is B 10.811 + 3 H 1.008 + 3 O 15.9994 from IUPAC/CIAAW 2021 atomic weights and agrees with PubChem's 61.84. THIS ROW EXISTS BECAUSE THE DATABASES WERE ALREADY THERE AND NOTHING ASKED THEM. wateq4f.dat line 16 is `B  H3BO3  0  10.81  10.81`, minteq.v4.dat line 17 is `B  H3BO3  0  B  10.81` and pitzer.dat spells the same element `B  B(OH)3`; the dissociation `H3BO3 = H2BO3- + H+` is at minteq.v4 line 4912 (log_k -9.236, delta_h 13 kJ) and wateq4f line 335 (log_k -9.24), with the polyborates `H5(BO3)2-` and `H8(BO3)3-`, the Na/Mg/Ca/Sr/Ba/Ag borate pairs and Hfo sorption beside them. What was missing was a boron row in `derived.rs`, not a borate in a database - the registry's own note used to say `no shipped database is asked for it`, which was true about the wiring and shipped as a claim about the world. The phase is AQUEOUS and that is a claim about what this row is for rather than about boric acid, which is a real white powder: this pair is the aqueous booking couple for the element, the two names `derived::PROTONATION_SPLITS` divides a boron total between, and it carries the registry's shared conventions for a dissolved species - 0.0 J/(mol.K) for a heat capacity that is not modelled and the 1.0 g/mL placeholder every dissolved species here carries, because solution volume is carried by the liquid phase. WHAT IT SETTLES IS THE ACID-BASE BEHAVIOUR AND NOTHING ELSE: pKa 9.24 and therefore the pH of a borate solution. It says nothing about how borate crosslinks poly(vinyl alcohol), nothing about borax's solubility curve, and nothing about the thermal expansion of borosilicate glass.",
+      "citation": "boric acid, the neutral member of the borate couple and the master species every thermodynamic dataset this lab routes already uses for the element boron. IDENTITY VERIFIED against PubChem CID 7628 on 2026-09-07 (PUG REST property record): molecular formula BH3O3, molecular weight 61.84, IUPAC name boric acid, InChIKey KGBXLFKZBHKPEV-UHFFFAOYSA-N. Molar mass 61.833 g/mol, which is B 10.811 + 3 H 1.008 + 3 O 15.9994 from IUPAC/CIAAW 2021 atomic weights and agrees with PubChem's 61.84. THIS ROW EXISTS BECAUSE THE DATABASES WERE ALREADY THERE AND NOTHING ASKED THEM. wateq4f.dat line 16 is `B  H3BO3  0  10.81  10.81`, minteq.v4.dat line 17 is `B  H3BO3  0  B  10.81` and pitzer.dat spells the same element `B  B(OH)3`; the dissociation `H3BO3 = H2BO3- + H+` is at minteq.v4 line 4912 (log_k -9.236, delta_h 13 kJ) and wateq4f line 335 (log_k -9.24), with the polyborates `H5(BO3)2-` and `H8(BO3)3-`, the Na/Mg/Ca/Sr/Ba/Ag borate pairs and Hfo sorption beside them. What was missing was a boron row in `derived.rs`, not a borate in a database - the registry's own note used to say `no shipped database is asked for it`, which was true about the wiring and shipped as a claim about the world. The STANDARD phase is the solid, a white powder, since 2026-12-23: 10 g in 100 mL of water used to vanish because the row was an aqueous booking identity only. Dissolved boron still books here and under H2BO3-, the two names `derived::PROTONATION_SPLITS` divides a boron total between. Crystal heat capacity 81.34 J/(mol.K): Wagman et al., NBS tables, J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2, H3BO3(cr); density 1.435 g/mL at 15 C: CRC Handbook of Chemistry and Physics, 97th ed. How much dissolves is the routed database's phase, not a number here (`derived::foreign_phase_definition`). It says nothing about how borate crosslinks poly(vinyl alcohol), nothing about borax's solubility curve, and nothing about the thermal expansion of borosilicate glass.",
       "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
       "lane": "build_oracle",
       "origin": "crates/kerotakis-core/src/species.rs",
@@ -4687,7 +4687,7 @@
     {
       "id": "ethyl_acetate",
       "canonical_key": "XEKOWRVHYACXOJ-UHFFFAOYSA-N",
-      "name": "ethyl_acetate",
+      "name": "ethyl acetate",
       "identifiers": {
         "inchikey": "XEKOWRVHYACXOJ-UHFFFAOYSA-N"
       },
@@ -59506,7 +59506,7 @@
     {
       "id": "molar-mass/H3BO3",
       "species_id": "H3BO3",
-      "phase": "aqueous",
+      "phase": "solid",
       "property": "molar_mass",
       "quantity": {
         "value": 61.833,
@@ -59520,7 +59520,7 @@
           "ph": null,
           "ionic_strength": null,
           "medium": null,
-          "phase": "aqueous",
+          "phase": "solid",
           "notes": null
         },
         "uncertainty": {
@@ -59536,10 +59536,10 @@
     {
       "id": "heat-capacity/H3BO3",
       "species_id": "H3BO3",
-      "phase": "aqueous",
+      "phase": "solid",
       "property": "molar_heat_capacity",
       "quantity": {
-        "value": 0.0,
+        "value": 81.34,
         "unit": {
           "symbol": "J/(mol.K)",
           "dimension": "molar_heat_capacity"
@@ -59550,7 +59550,7 @@
           "ph": null,
           "ionic_strength": null,
           "medium": null,
-          "phase": "aqueous",
+          "phase": "solid",
           "notes": null
         },
         "uncertainty": {
@@ -59566,10 +59566,10 @@
     {
       "id": "density/H3BO3",
       "species_id": "H3BO3",
-      "phase": "aqueous",
+      "phase": "solid",
       "property": "mass_density",
       "quantity": {
-        "value": 1.0,
+        "value": 1.435,
         "unit": {
           "symbol": "g/mL",
           "dimension": "mass_density"
@@ -59580,7 +59580,7 @@
           "ph": null,
           "ionic_strength": null,
           "medium": null,
-          "phase": "aqueous",
+          "phase": "solid",
           "notes": null
         },
         "uncertainty": {
@@ -77899,6 +77899,22 @@
       "spectrum": [],
       "evidence": {
         "source_id": "legacy/octacalcium_phosphate",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "optical/H3BO3",
+      "species_id": "H3BO3",
+      "phase": "solid",
+      "appearance": "white powder",
+      "flame_colour": null,
+      "reflective_srgb": null,
+      "spectrum": [],
+      "evidence": {
+        "source_id": "legacy/H3BO3",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"

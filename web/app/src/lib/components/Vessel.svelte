@@ -51,7 +51,7 @@
   import IgnitionFlameCanvas from "./IgnitionFlameCanvas.svelte";
   import type { WebGpuMetricsRegistry } from "../webGpuMetricsRegistry";
   import VesselFx from "./VesselFx.svelte";
-  import { profileFor } from "../fx/glassProfile";
+  import { profileFor, WALL_THICKNESS } from "../fx/glassProfile";
   import { flamePlan, foamTarget, gasSource, grainFall, parseColour, vapourPlan, type FxPlan, type Rgb } from "../fx/fxPlan";
   import { enzymeReadouts } from "../persistentReadouts";
   import { corrosionReadouts } from "../corrosionReadouts";
@@ -760,6 +760,18 @@
     const rx = (glass.rimRight - glass.rimLeft) / 2 + 1;
     return { cx: (glass.rimLeft + glass.rimRight) / 2, y: glass.rimY, rx, ry: Math.min(2.4, rx * 0.12 + 0.6) };
   });
+  /** Spilled foam runs down the outside of the drawn wall, both sides. */
+  const foamStreaks = (scale: number): string[] => {
+    const glass = profileFor(geom);
+    const ends = Math.min(glass.floorY - 3, glass.rimY + 24 + scale * 40);
+    const off = WALL_THICKNESS + 1 + scale * 2;
+    const down = (inside: number, wall: (y: number) => number, side: number): string =>
+      `M ${(inside - side * 3).toFixed(2)} ${(glass.rimY - 1).toFixed(2)} ` + Array.from({ length: 9 }, (_, i) =>
+        glass.rimY + ((ends - glass.rimY) * i) / 8)
+        .map((y) => `L ${(wall(y) + side * off).toFixed(2)} ${y.toFixed(2)}`)
+        .join(" ");
+    return [down(glass.rimLeft, glass.left, -1), down(glass.rimRight, glass.right, 1)];
+  };
   /** A layer's surface between the walls at its own height. */
   const surfaceLip = (y: number, h: number): { lens: string; near: string } => {
     const glass = profileFor(geom);
@@ -1703,9 +1715,12 @@
     {#if vessel.foam && foamOverflow > 0}
       {@const spillScale = foamSpillScale(foamOverflow, FULL_AT_L)}
       <g class="foam-overflow" aria-hidden="true" style={`--spill:${spillScale};--foam-colour:${rgb(foamColour)}`}>
-        <ellipse cx="50" cy="7" rx={12 + spillScale * 13} ry={3 + spillScale * 3} />
-        <path d={`M ${38 - spillScale * 4} 8 Q ${28 - spillScale * 8} ${18 + spillScale * 8} ${30 - spillScale * 9} ${38 + spillScale * 30}`} />
-        <path d={`M ${62 + spillScale * 4} 8 Q ${72 + spillScale * 8} ${18 + spillScale * 8} ${70 + spillScale * 9} ${38 + spillScale * 30}`} />
+        {#if BOTTOM_Y - liquidH - foamH <= rim.y + 2}
+          <ellipse cx={rim.cx} cy={rim.y - 1} rx={rim.rx * (0.8 + spillScale * 0.2)} ry={3 + spillScale * 3} />
+        {/if}
+        {#each foamStreaks(spillScale) as d (d)}
+          <path {d} />
+        {/each}
       </g>
     {/if}
 
@@ -4278,6 +4293,7 @@
     fill: none;
     stroke-width: calc(2px + var(--spill) * 4px);
     stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .foam-overflow {
     animation: foam-spill 1.4s ease-in-out infinite alternate;

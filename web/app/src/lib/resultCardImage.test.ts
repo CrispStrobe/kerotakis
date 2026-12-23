@@ -3,6 +3,7 @@ import { resultCardFilename, resultCardSvg, wrapCardText, type ResultCardImageTe
 import type { ResultSummary } from "./resultSummary";
 
 const result: ResultSummary = {
+  event: "org_reacted",
   kind: "precipitation",
   vessel: 0,
   equation: "Ag⁺ + Cl⁻ → AgCl",

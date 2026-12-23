@@ -718,14 +718,14 @@
     "route": "wateq4f",
     "class": "refused",
     "phase": "Malachite",
-    "reason": "the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model"
+    "reason": "the phase saturates at ionic strength >= 147.64 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
   },
   {
     "solid": "Cu2(OH)2CO3",
     "route": "minteq.v4",
-    "class": "refused",
+    "class": "crystallises-with-priced-heat",
     "phase": "Malachite",
-    "reason": "the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model"
+    "reason": "PHREEQC phase saturation, delta_h 76.380 kJ/mol; solid priced"
   },
   {
     "solid": "Cu2(OH)2CO3",
@@ -1069,6 +1069,27 @@
     "class": "refused",
     "phase": null,
     "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "H3BO3",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "H3BO3",
+    "route": "minteq.v4",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "H3BO3",
+    "route": "pitzer",
+    "class": "solubility-only",
+    "phase": "Boric_acid,s",
+    "reason": "the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved"
   },
   {
     "solid": "I2",
