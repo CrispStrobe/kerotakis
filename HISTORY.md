@@ -29,6 +29,11 @@ Ribbon, strip and foil keep their area until they are gone, wire and nails get t
 Aluminium now dissolves in hydrochloric acid, at a rate that goes with acid and chloride
 (Hassan and Zaafarany 2013), so vinegar still leaves foil alone.
 
+**A reagent that has just run out no longer stops the clock.** Rounding could leave it
+4e-25 mol above the mark, and the next solve ended before it had moved: peroxide on
+manganese dioxide failed for some amounts and not for others. It is no longer watched
+that close to the mark.
+
 **Two lines of work joined.** Main and this branch had modelled the same gaps apart
 from each other. One model is kept per question: solubility curves, the borax table and
 the limit on dissolving from main; flash points, surface tension, ion volumes, oxalate

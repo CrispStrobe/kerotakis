@@ -21,6 +21,10 @@ use super::{
 };
 
 const DEPLETION_EVENT: f64 = DEPLETED * 10.0;
+/// A reagent this close to [`DEPLETION_EVENT`] has just run out: the solve that
+/// stopped there leaves it a rounding error above or below. Watched again, it
+/// would stop the next solve before that has moved.
+const JUST_DEPLETED: f64 = DEPLETION_EVENT * (1.0 + 1e-6);
 const MAX_EVENT_RESTARTS: usize = 128;
 /// Absolute tolerance on the heat the room takes, J: a microkelvin or less in
 /// a millilitre of water.
@@ -748,7 +752,7 @@ fn consumed_keys<'a>(
                 term.coefficient < 0.0 || (term.coefficient > 0.0 && reaction.reverse.is_some());
             if can_be_consumed
                 && !intermediates.contains(&(term.species, term.phase))
-                && phase_moles(vessel, term.species, term.phase) > DEPLETION_EVENT
+                && phase_moles(vessel, term.species, term.phase) > JUST_DEPLETED
                 && !keys.contains(&(term.species, term.phase))
             {
                 keys.push((term.species, term.phase));
@@ -1244,6 +1248,29 @@ mod tests {
         assert!(!reachable(&vessel, "iron-two-air-oxidation"));
         vessel.deposit(SpeciesId::new("Fe+2"), Moles(1e-4), Phase::Aqueous);
         assert!(reachable(&vessel, "iron-two-air-oxidation"));
+    }
+
+    /// The solve that ends when a reagent runs out can leave it a rounding error
+    /// above the mark. The next one has to get past that.
+    #[test]
+    fn a_reagent_that_just_ran_out_does_not_stop_the_next_solve() {
+        for over in [0.0, 3.8e-25, 1e-20, 9e-18] {
+            let mut vessel = Vessel::new(crate::VesselId(0), "beaker");
+            for (species, moles, phase) in [
+                ("water", 5.5, Phase::Liquid),
+                ("H2O2", DEPLETION_EVENT + over, Phase::Liquid),
+                ("MnO2", 0.01, Phase::Solid),
+            ] {
+                vessel.deposit(SpeciesId::new(species), Moles(moles), phase);
+            }
+            let done = advance_network_with_options(
+                &mut vessel,
+                3600.0,
+                &crate::kinetics::NETWORK,
+                IntegrationOptions::default(),
+            );
+            assert!(done.is_ok(), "{over:e}: {done:?}");
+        }
     }
 
     #[test]

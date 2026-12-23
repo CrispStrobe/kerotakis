@@ -205,6 +205,7 @@ Hand-entered against derived: peroxide decomposition is entered as 98.2 kJ per m
 | kinetics | `zinc-corrosion` | formation enthalpies (NBS tables) | 1 | 712.74 kJ |
 | kinetics | `iron-acid-dissolution` | formation enthalpies (NBS tables) | 1 | 89.1 kJ |
 | kinetics | `zinc-acid-dissolution` | formation enthalpies (NBS tables) | 1 | 153.89 kJ |
+| kinetics | `aluminium-acid-dissolution` | formation enthalpies (NBS tables) | 1 | 1062 kJ |
 | kinetics | `iron-sulfite-air-corrosion` | formation enthalpies (NBS tables) | 1 | 675.39 kJ |
 | kinetics | `iron-citrate-air-oxidation` | formation enthalpies (NBS tables) | 1 | 1227.75 kJ |
 | kinetics | `copper-citrate-air-oxidation` | formation enthalpies (NBS tables) | 1 | 327.94 kJ |

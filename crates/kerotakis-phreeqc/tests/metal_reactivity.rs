@@ -235,7 +235,7 @@ fn aluminium_in_excess_stops_when_the_base_is_spent() {
 }
 
 /// Without alkali the hydroxo route does not run: aluminium in water stays,
-/// and in acid it is still the series' unlisted metal.
+/// and in acid it waits for the clock, which has its rate.
 #[test]
 fn aluminium_in_water_or_acid_is_not_the_alkali_route() {
     let (bench, events) = run(&[("Al", 0.01)]);
@@ -247,7 +247,7 @@ fn aluminium_in_water_or_acid_is_not_the_alkali_route() {
     assert!((moles_of(&bench, "Al", Phase::Solid) - 0.01).abs() < 1e-12);
     assert!(keys(&events)
         .iter()
-        .any(|k| k == "not-modeled.metal-outside-series"));
+        .any(|k| k == "not-modeled.acid-on-pieces"));
 }
 
 /// Zinc in cold dilute caustic soda: thermodynamically downhill, kinetically
