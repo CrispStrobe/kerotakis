@@ -2936,6 +2936,7 @@ numerical-range = "der Aktivitätskoeffizient für Komponente {component} lässt
 "iron-corrosion" = "Eisenkorrosion"
 "zinc-corrosion" = "Zinkkorrosion"
 "iron-acid-dissolution" = "Auflösung von Eisen in Säure"
+"aluminium-acid-dissolution" = "Auflösung von Aluminium in Säure"
 "zinc-acid-dissolution" = "Auflösung von Zink in Säure"
 "peroxide-melanin-bleach" = "Melaninbleichung durch Peroxid"
 

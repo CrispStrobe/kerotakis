@@ -98852,7 +98852,8 @@
         "geometry": {
           "shape": "thin ribbon",
           "surface_area_m2": null,
-          "characteristic_length_m": 0.0006
+          "characteristic_length_m": 0.0006,
+          "piece": "sheet"
         }
       },
       "roles": [],
@@ -98915,7 +98916,8 @@
         "geometry": {
           "shape": "metal strip",
           "surface_area_m2": null,
-          "characteristic_length_m": 0.0015
+          "characteristic_length_m": 0.0015,
+          "piece": "sheet"
         }
       },
       "roles": [],
@@ -98977,7 +98979,8 @@
         "geometry": {
           "shape": "nail",
           "surface_area_m2": null,
-          "characteristic_length_m": 0.00375
+          "characteristic_length_m": 0.00375,
+          "piece": "wire"
         }
       },
       "roles": [],
@@ -99105,7 +99108,8 @@
         "geometry": {
           "shape": "wire",
           "surface_area_m2": null,
-          "characteristic_length_m": 0.0015
+          "characteristic_length_m": 0.0015,
+          "piece": "wire"
         }
       },
       "roles": [],
@@ -99172,13 +99176,15 @@
         "geometry": {
           "shape": "thin foil",
           "surface_area_m2": null,
-          "characteristic_length_m": null
+          "characteristic_length_m": 0.000048,
+          "piece": "sheet"
         }
       },
       "roles": [],
       "preparation": "idealised aluminium foil represented by the installed Al species",
       "lot_assumptions": [
-        "represented as elemental aluminium inventory; the native oxide layer and passivation kinetics are not yet modeled, so the engine must retain its explicit reaction boundary"
+        "represented as elemental aluminium inventory; the delay while acid gets through the native oxide layer is not modelled",
+        "foil taken as 0.016 mm thick, an estimate; reaction rates use the sphere of the same surface per volume, and `grind` sets another size"
       ],
       "substitutions": [],
       "confidence": "curated",
@@ -108370,7 +108376,8 @@
         "geometry": {
           "shape": "thin steel sewing needle",
           "surface_area_m2": null,
-          "characteristic_length_m": 0.04
+          "characteristic_length_m": 0.04,
+          "piece": "wire"
         }
       },
       "roles": [
@@ -108448,7 +108455,8 @@
         "geometry": {
           "shape": "thin flat razor blade",
           "surface_area_m2": null,
-          "characteristic_length_m": 0.04
+          "characteristic_length_m": 0.04,
+          "piece": "sheet"
         }
       },
       "roles": [
@@ -108524,7 +108532,8 @@
         "geometry": {
           "shape": "bent steel wire paper clip",
           "surface_area_m2": null,
-          "characteristic_length_m": 0.03
+          "characteristic_length_m": 0.03,
+          "piece": "wire"
         }
       },
       "roles": [

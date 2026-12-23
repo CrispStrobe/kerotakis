@@ -102,3 +102,37 @@ fn a_zinc_strip_dissolves_more_slowly_than_powder() {
     let (strip, powder) = (zinc("zinc_strip"), zinc("Zn"));
     assert!(strip > 1e-5 && strip < 0.3 * powder, "{strip} {powder}");
 }
+
+/// Hydrochloric acid eats foil within hours; vinegar and an acid without
+/// chloride leave it.
+#[test]
+fn aluminium_foil_needs_acid_and_chloride() {
+    let left = |acid: &str, wait: &str| {
+        moles(
+            &format!("add v1 water 50mL\nadd v1 {acid}\nadd v1 aluminium_foil 0.27g\nwait {wait}"),
+            "Al",
+        ) / 0.010_007
+    };
+    let soon = left("HCl 0.1mol", "5min");
+    assert!((0.5..0.98).contains(&soon), "{soon}");
+    assert!(left("HCl 0.1mol", "6h") < 0.05);
+    assert!(left("CH3COOH 0.05mol", "1h") > 0.999);
+    assert!(left("H2SO4 0.05mol", "1h") > 0.999);
+}
+
+/// A ribbon keeps its area: it goes at a steady pace and is gone at once at the
+/// end, in half-molar acid within five minutes.
+#[test]
+fn ribbon_goes_at_a_steady_pace() {
+    let gone = |wait: &str| {
+        1.0 - moles(
+            &format!(
+                "add v1 water 200mL\nadd v1 HCl 0.1mol\nadd v1 magnesium_ribbon 0.2g\nwait {wait}"
+            ),
+            "Mg",
+        ) / (0.2 / 24.305)
+    };
+    let (one, two) = (gone("45s"), gone("90s"));
+    assert!((1.7..2.05).contains(&(two / one)), "{one} {two}");
+    assert!(gone("5min") > 0.95);
+}

@@ -587,6 +587,7 @@ mod tests {
             hydrated_at: None,
             source: None,
             particle_size_um: None,
+            piece: Default::default(),
             suspended_fraction: None,
             heat_denatured: false,
         });

@@ -16,7 +16,9 @@
 //!
 //! **Size.** A lot's declared grain, from `grind` or a named form, or else the
 //! grain the bench assumes for any solid of undeclared size. Pieces that are
-//! not spheres are given the sphere of the same surface per volume, `6V/A`.
+//! not spheres are given the sphere of the same surface per volume, `6V/A`. A
+//! grain shrinks from every side, a wire gets thinner, and a sheet keeps its area
+//! until it is gone ([`PieceShape`]).
 //! One metal displaces another at once from powder and at this rate from
 //! larger pieces.
 //!
@@ -32,7 +34,7 @@
 //! own, lower diffusivity and feels no field.
 //!
 //! Where a surface rate in acid has been measured
-//! ([`crate::kinetics::acid_dissolution_row`]: iron, zinc), it is far slower than
+//! ([`crate::kinetics::acid_dissolution_row`]: iron, zinc, aluminium), it is far slower than
 //! transport. Pieces of such a metal are left to that rate, scaled to their
 //! surface by [`relative_surface`].
 //!
@@ -43,6 +45,7 @@
 use crate::mineral_rate::{bubble_transfer, kinematic_viscosity, mass_transfer, FINE_POWDER_UM};
 use crate::species::{self, Phase};
 use crate::vessel::{MaterialLot, Vessel};
+use kerotakis_data::PieceShape;
 
 const T0: f64 = 298.15;
 
@@ -102,7 +105,7 @@ pub(crate) fn relative_surface(vessel: &Vessel, metal: &str, present: f64) -> f6
     let surface: f64 = lots(true)
         .map(|lot| {
             let diameter = lot.particle_size_um.unwrap_or(FINE_POWDER_UM);
-            lot.moles.0 * left.powf(2.0 / 3.0) * FINE_POWDER_UM / diameter
+            lot.moles.0 * left.powf(lot.piece.surface_exponent()) * FINE_POWDER_UM / diameter
         })
         .sum();
     (surface + (present - pieces).max(0.0)) / present
@@ -165,17 +168,35 @@ fn hydrogen_stirring(gas_m_s: f64) -> f64 {
     5.5e-5 * (gas_m_s.max(0.0) / 1.68e-4).powf(0.59)
 }
 
+/// Width of a ribbon or a strip, m: an estimate, and the rate goes with its
+/// fourth root at most.
+const SHEET_WIDTH_M: f64 = 5e-3;
+
+/// `6V/A` over what it was, when this share of the amount is left.
+fn thinner(shape: PieceShape, left: f64) -> f64 {
+    left.powf(1.0 - shape.surface_exponent())
+}
+
 /// One population of equal pieces.
 #[derive(Debug, Clone, Copy)]
 struct Pieces {
     start_moles: f64,
     moles: f64,
     start_diameter_m: f64,
+    shape: PieceShape,
 }
 
 impl Pieces {
     fn diameter_m(&self) -> f64 {
-        self.start_diameter_m * (self.moles / self.start_moles).cbrt()
+        self.start_diameter_m * thinner(self.shape, self.moles / self.start_moles)
+    }
+
+    /// The length the liquid flows along.
+    fn flow_length_m(&self) -> f64 {
+        match self.shape {
+            PieceShape::Sheet => self.diameter_m().max(SHEET_WIDTH_M),
+            PieceShape::Grain | PieceShape::Wire => self.diameter_m(),
+        }
     }
 }
 
@@ -213,7 +234,7 @@ fn update_lots(vessel: &mut Vessel, metal: &str) -> (f64, f64) {
         };
         if left < 1.0 {
             lot.moles.0 *= left;
-            lot.particle_size_um = lot.particle_size_um.map(|d| d * left.cbrt());
+            lot.particle_size_um = lot.particle_size_um.map(|d| d * thinner(lot.piece, left));
         }
     }
     (present, powder * powder_left + pieces * pieces_left)
@@ -223,8 +244,10 @@ fn is_lot(lot: &MaterialLot, metal: &str) -> bool {
     lot.species.0 == metal && lot.phase == Phase::Solid && lot.moles.0 > 0.0
 }
 
+/// Larger than powder, or a wire or sheet however thin.
 fn is_coarse(lot: &MaterialLot) -> bool {
-    lot.particle_size_um.is_some_and(|d| d > FINE_POWDER_UM)
+    lot.particle_size_um
+        .is_some_and(|d| d > FINE_POWDER_UM || !lot.piece.is_grain())
 }
 
 /// Whether some of this metal is in pieces larger than powder.
@@ -300,6 +323,7 @@ fn pieces(vessel: &mut Vessel, metal: &str) -> Vec<Pieces> {
             start_moles: lot.moles.0,
             moles: lot.moles.0,
             start_diameter_m: lot.particle_size_um.unwrap_or(FINE_POWDER_UM) * 1e-6,
+            shape: lot.piece,
         });
     }
     let unnamed = present - named;
@@ -308,6 +332,7 @@ fn pieces(vessel: &mut Vessel, metal: &str) -> Vec<Pieces> {
             start_moles: unnamed,
             moles: unnamed,
             start_diameter_m: FINE_POWDER_UM * 1e-6,
+            shape: PieceShape::Grain,
         });
     }
     out
@@ -397,6 +422,7 @@ fn reach(
                     continue;
                 }
                 let diameter = piece.diameter_m();
+                let length = piece.flow_length_m();
                 // The film gains the metal that dissolves into it, which is
                 // what makes a still solution sink past the piece.
                 let gain = metal.molar_mass * concentration / metal.per_metal / 1000.0;
@@ -421,7 +447,7 @@ fn reach(
                                 - heavier_by("H+"));
                     }
                     let gain = (heavier / 1000.0).max(0.0);
-                    let still = |d: f64| mass_transfer(diameter, d, viscosity, gain, tip_speed_m_s);
+                    let still = |d: f64| mass_transfer(length, d, viscosity, gain, tip_speed_m_s);
                     let film = |gas: f64| -> f64 {
                         let bubbles = hydrogen_stirring(gas);
                         carriers
@@ -445,7 +471,7 @@ fn reach(
                     k_l
                 } else {
                     mass_transfer(
-                        diameter,
+                        length,
                         carriers[0].0 * faster,
                         viscosity,
                         gain,
@@ -513,6 +539,28 @@ mod tests {
         assert!((0.6..0.67).contains(&alone), "{alone}");
         assert!(migration(5.58, 2.0, 200.0).0 > 0.97);
         assert!((migration(1.0, 2.0, 0.0).0 - 1.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn a_sheet_keeps_its_area_and_a_wire_half_of_the_loss() {
+        for (shape, exponent) in [
+            (PieceShape::Grain, 2.0 / 3.0),
+            (PieceShape::Wire, 0.5),
+            (PieceShape::Sheet, 0.0),
+        ] {
+            let mut vessel = Vessel::new(crate::VesselId(0), "beaker");
+            vessel.deposit_lot(
+                SpeciesId::new("Fe"),
+                Moles(0.1),
+                Phase::Solid,
+                None,
+                Some(1000.0),
+            );
+            vessel.lots[0].piece = shape;
+            let surface = |n: f64| n * relative_surface(&vessel, "Fe", n);
+            let ratio: f64 = surface(0.025) / surface(0.1);
+            assert!((ratio - 0.25f64.powf(exponent)).abs() < 1e-12, "{shape:?}");
+        }
     }
 
     /// Roald 1950, table II, no stirring: mg of magnesium per cm² and minute.

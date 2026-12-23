@@ -2663,6 +2663,7 @@ numerical-range = "le coefficient d’activité du composant {component} ne peut
 "iron-corrosion" = "Corrosion du fer"
 "zinc-corrosion" = "Corrosion du zinc"
 "iron-acid-dissolution" = "Dissolution du fer dans l’acide"
+"aluminium-acid-dissolution" = "Dissolution de l’aluminium dans l’acide"
 "zinc-acid-dissolution" = "Dissolution du zinc dans l’acide"
 "peroxide-melanin-bleach" = "Blanchiment de la mélanine par le peroxyde"
 

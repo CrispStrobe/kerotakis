@@ -25,6 +25,9 @@ counts the field that holds protons back, the weight of the salt that gathers at
 metal, and the stirring by the hydrogen. It meets 9 rates measured in still hydrochloric
 acid between 0.02 and 1.1 mol/L (Roald, Lehigh University 1950) within 40 %. Weak acids
 are slower because their molecules are. The bench says when a piece needs waiting.
+Ribbon, strip and foil keep their area until they are gone, wire and nails get thinner.
+Aluminium now dissolves in hydrochloric acid, at a rate that goes with acid and chloride
+(Hassan and Zaafarany 2013), so vinegar still leaves foil alone.
 
 **Two lines of work joined.** Main and this branch had modelled the same gaps apart
 from each other. One model is kept per question: solubility curves, the borax table and

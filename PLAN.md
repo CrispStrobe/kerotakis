@@ -3305,14 +3305,15 @@ is removed, each stays out of the other's area and merges small and often.
   readback in `aqueous.rs` alone.
 - **Everything else:** metals in acid, open air and gases, missing species. Each item
   is a general model in its own pull request, branched from main:
-  - [ ] **Shape of a piece.** Every piece shrinks like a ball, so the last of it takes
-        too long. A ribbon or foil keeps its area until it is gone, a wire half way
-        between. Done when the shape comes from the registry and
-        `ribbon-in-half-molar-acid-is-gone-in-minutes` (`author.toml`) holds.
-  - [ ] **Metals in acid, second part.** Pieces in acid are done (`metal_attack.rs`).
-        Left: air reaches a metal under water only as fast as it dissolves
-        (`zinc-in-excess-acid-sets-the-gas`), and aluminium in acid
-        (`foil-in-hydrochloric-acid`); foil in vinegar must keep its skin.
+  - [ ] **Air under water.** Rusting and the other slow oxidations take oxygen from the
+        gas as if it were at the metal. It has to cross the surface first: with the
+        film `clock.rs` uses for carbon dioxide about 0.5 mmol a day in a still
+        beaker. Limit the sum of them by it, stirring included, but not for damp metal
+        that is not covered. Done when `zinc-in-excess-acid-sets-the-gas`
+        (`foundations.toml`) holds and the rusting lesson still tells salt from tap
+        water.
+  - [ ] **The oxide skin of aluminium.** Foil in hydrochloric acid starts at once; the
+        delay until the acid is through has no source yet. Done when it has one.
   - [ ] **Oxides that react with water.** Barium oxide does nothing in water. Done
         when one rule decides for every such oxide in the registry.
   - [ ] **Chlorate as an ion.** Done when potassium chlorate dissolves as ions; its
