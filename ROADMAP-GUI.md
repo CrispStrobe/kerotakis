@@ -4809,7 +4809,9 @@ Eighteen of the shipped lessons, played on the bench with the live engine.
 - [x] **GUI-139a — the engine names the cloud's colour.** An untracked coloured
   solid clouded the liquid without tinting it, so a fresh precipitate was
   "white and so cloudy" (`appearance.rs`). Only a white powder makes a white
-  cloud now. The scene's `srgb` and `colour_word` follow.
+  cloud now. The scene's `srgb` and `colour_word` follow. The rule replaces the
+  special case that browned the water around rusting iron, so that water is a
+  little browner; `scene-five.json` was blessed for those 60 values only.
 - [x] **GUI-139b — grains are seen through their liquid.** White starch turned
   blue-black starch-iodine grey. A cloud is no brighter than its liquid.
 - [x] **GUI-139c — heat is not a colour.** The heat of a reaction was a red wash

@@ -585,27 +585,6 @@ pub fn observe(vessel: &Vessel) -> Appearance {
         .max(emulsion_cloudiness)
         .max(colloid_cloudiness)
         .max(protein_cloudiness);
-    // Rusty iron: when iron metal and iron(III) oxide coexist in liquid, the
-    // metal has turned reddish-brown in places and the fine oxide cloud
-    // takes its rust colour instead of scattering pure white.
-    let iron_rusting = has_liquid
-        && vessel.contents.iter().any(|p| {
-            p.species.0 == "Fe" && p.phase == Phase::Solid && p.moles.0 > crate::OBSERVABLE_MOLES
-        })
-        && vessel.contents.iter().any(|p| {
-            p.species.0 == "Fe2O3" && p.phase == Phase::Solid && p.moles.0 > crate::OBSERVABLE_MOLES
-        });
-    if iron_rusting {
-        if let Some(colour) = &mut liquid {
-            let weight = 0.55 * cloudiness.clamp(0.0, 1.0);
-            let mix = |own: u8, tint: u8| -> u8 {
-                (own as f64 * (1.0 - weight) + tint as f64 * weight).round() as u8
-            };
-            colour.r = mix(colour.r, 145);
-            colour.g = mix(colour.g, 72);
-            colour.b = mix(colour.b, 50);
-        }
-    }
     let deposit = biggest.map(|(name, _, colour)| (name.to_string(), colour));
     // Ordered by how much of it there is, and cut where a solid stops being
     // worth mentioning: a tenth of the largest heap is still a heap, a
