@@ -17,6 +17,15 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
+**One long wait equals many short ones.** Two causes are gone. Carbon dioxide from
+the air was booked only after a first solve and only above a micromole, so pure water
+stayed at pH 7.00 for ever; the solvent path now reports a measured zero, unbooked
+uptake counts in the next interval, and the threshold follows the volume. Water
+standing open reaches pH 5.6. And a mixture that boils by its own heat now boils
+inside the kinetic solve: the temperature stands at the boiling point while the
+surplus makes steam (0.3 mol peroxide in 20 mL reached 276 °C before). Heat left when
+the last water goes is shared with the steam, not given to the residue alone.
+
 **Salts with too little water.** A salt with no more water than its crystals can hold
 now sets: the water is shared between the two neighbouring crystal forms by the lever
 rule, and hydration gives its heat (NBS formation enthalpies), so a few drops on

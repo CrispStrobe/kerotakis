@@ -2034,7 +2034,7 @@ impl PhreeqcEquilibrator {
             if !clock_applied.is_finite()
                 || (clock_applied != 0.0
                     && (owner_start.pending_co2_transfer_mol.abs()
-                        <= kerotakis_core::clock::CO2_TRANSFER_FLOOR_MOL
+                        <= kerotakis_core::clock::co2_spending_floor_mol(&owner_start)
                         || owner_start.pending_co2_transfer_mol != clock_applied))
             {
                 return Err(canonical_closure_error(
@@ -3362,6 +3362,9 @@ fn characterize_solvent_only(vessel: &mut Vessel) -> Result<Vec<Event>, SolveErr
     vessel.free_hydroxide = activity * solvent_kg.unwrap_or(0.0);
     vessel.bound_heat_j = Some(0.0);
     vessel.activity_range_refusal = None;
+    // Measured, not assumed: this path is only for water without carbon, so
+    // the room's carbon dioxide has its full driving force.
+    vessel.co2_partial_pressure_atm = Some(0.0);
     vessel.solution = Some(SolutionInfo {
         solvent_activity: None,
         scope: SolutionScope::SolventOnly,
@@ -4441,7 +4444,8 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
     // Outward transfer is clamped to the carbon actually present: a
     // solution cannot give back more than it holds, and an element total
     // driven negative is not a small error underneath PHREEQC.
-    if vessel.pending_co2_transfer_mol.abs() > kerotakis_core::clock::CO2_TRANSFER_FLOOR_MOL {
+    if vessel.pending_co2_transfer_mol.abs() > kerotakis_core::clock::co2_spending_floor_mol(vessel)
+    {
         let carbon_now: f64 = totals
             .iter()
             .filter(|(el, _)| el == "C" || el.starts_with("C("))
@@ -6414,7 +6418,7 @@ fn validate_clock_boundary(vessel: &Vessel, problem: Option<&Problem>) -> Result
             "nonfinite pending clock CO2 parcel",
         ));
     }
-    let spendable = pending.abs() > kerotakis_core::clock::CO2_TRANSFER_FLOOR_MOL;
+    let spendable = pending.abs() > kerotakis_core::clock::co2_spending_floor_mol(vessel);
     let applied = problem.map_or(0.0, |problem| problem.clock_co2_applied_mol);
     if !applied.is_finite()
         || (spendable && (problem.is_none() || applied != pending))
@@ -6499,7 +6503,8 @@ mod clock_co2_boundary_tests {
     fn clock_pose_keeps_parked_parcel_and_refuses_overdraw_or_ambiguous_carbon() {
         let mut vessel = Vessel::new(VesselId(4), "clock input");
         vessel.deposit(SpeciesId::new("water"), Moles(5.0), Phase::Liquid);
-        vessel.pending_co2_transfer_mol = 1e-7;
+        vessel.pending_co2_transfer_mol =
+            0.5 * kerotakis_core::clock::co2_spending_floor_mol(&vessel);
         let parked = partition(&vessel);
         assert_eq!(parked.as_ref().unwrap().clock_co2_applied_mol, 0.0);
         assert!(validate_clock_boundary(&vessel, parked.as_ref()).is_ok());

@@ -2130,6 +2130,54 @@ pub fn vessel_transitions(
     )
 }
 
+/// The boiling point of water in a vessel open to the room, K. `None` when it
+/// is closed, holds no liquid water, or lies outside the solvent model.
+pub(crate) fn open_water_boils_at(vessel: &Vessel) -> Option<f64> {
+    let open = matches!(vessel.headspace, crate::vessel::Headspace::Open);
+    let wet = vessel
+        .contents
+        .iter()
+        .any(|p| p.species.0 == SOLVENT && p.phase == Phase::Liquid && p.moles.0 > 1e-12);
+    if !(open && wet) {
+        return None;
+    }
+    let (t, _) = vessel_transitions(vessel);
+    (t.within_model_range() && t.boiling_k.is_finite()).then_some(t.boiling_k)
+}
+
+/// Say that `moles` of water have boiled out of an open vessel. The water and its latent heat are already booked.
+pub(crate) fn book_open_steam(
+    vessel: &mut Vessel,
+    moles: Moles,
+    boiling_k: f64,
+    events: &mut Vec<Event>,
+) {
+    if moles.0 <= crate::OBSERVABLE_MOLES {
+        return;
+    }
+    let solvent = SpeciesId::new(SOLVENT);
+    events.push(Event::GasEvolved {
+        vessel: vessel.id,
+        species: solvent.clone(),
+        moles,
+    });
+    events.push(Event::state_changed(
+        vessel.id,
+        solvent,
+        Phase::Liquid,
+        Phase::Gas,
+        Kelvin(boiling_k),
+        boiling_k - crate::states::WATER_BOILING_K,
+        moles,
+    ));
+    if let Some(ph) = vessel.solution.as_ref().map(|s| s.ph) {
+        if ph.is_finite() {
+            vessel.last_settled_ph = Some(ph);
+        }
+    }
+    vessel.solution = None;
+}
+
 /// The solvent's activity as the speciation that answered reports it.
 ///
 /// **P3s, 2026-09-11.** The colligative relation used to be ΔT = K·m, and
@@ -2975,15 +3023,23 @@ impl Equilibrator for StateEquilibrator {
             // to the pre-transition figure: that under-reports the final
             // temperature, and never the plateau itself, which is the
             // observation the curve is for.
+            //
+            // Heat from a reaction reaches the steam as well: it leaves as
+            // hot as what stays behind. A burner boils the water off first
+            // and only then heats the residue.
             let settled = if available_j < latent_total {
                 Kelvin(boiling_k)
             } else {
-                Kelvin(settle_from(
-                    vessel,
-                    boiling_k,
-                    available_j - latent_total,
-                    cp,
-                ))
+                let steam_left = matches!(vessel.headspace, crate::vessel::Headspace::Open);
+                let shares = steam_left && vessel.heat_input.is_none();
+                if shares {
+                    vessel.deposit(solvent.clone(), Moles(boiling), Phase::Gas);
+                }
+                let k = settle_from(vessel, boiling_k, available_j - latent_total, cp);
+                if shares {
+                    vessel.withdraw_phase(&solvent, Moles(boiling), Phase::Gas);
+                }
+                Kelvin(k)
             };
             vessel.temperature = settled;
 

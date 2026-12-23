@@ -3330,13 +3330,12 @@ listed for one experiment.
 - [ ] **Beaker rims.** A 250 mL beaker counts as full to the brim at 250 mL; real
       ones hold about a fifth more. Done when capacity to the rim is sourced and
       domes and overflow use it. Closes: `dome-with-salt-water`.
-- [ ] **Splitting a wait must not change it.** Reaction heat and cooling now share
-      one solve. Two cases are left. A mixture that boils on the way (0.3 mol of
-      peroxide on manganese dioxide in 20 mL) still releases all its heat first:
-      276 °C in one wait. And 5 g of potassium chloride in 50 mL left for 24 h
-      reads pH 6.95, but 5.75 in four waits of 6 h, because the carbon dioxide
-      taken from the air in the first interval is not booked. Done: equal within
-      the integrator's tolerance, and no open water above its boiling point.
+- [ ] **Splitting a wait must not change it: closed vessels and other liquids.**
+      Open water now boils inside the kinetic solve, and waits agree to 0.2 K. A
+      sealed vessel, or a mixture with ethanol or another liquid that boils,
+      still releases its heat first and boils afterwards: 0.1 mol of peroxide
+      under 500 mL ends at 56 °C after one wait of 10 min and at 49 °C after 20
+      short ones. Done: both kinds agree within 1 K.
 - [ ] **Changing database must not move the pH backwards.** Adding acid to
       concentrated potassium carbonate raises the pH where the route changes from
       pitzer to minteq.v4. Done: pH falls monotonically over the switch.

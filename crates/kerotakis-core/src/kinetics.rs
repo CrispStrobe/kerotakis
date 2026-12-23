@@ -3653,6 +3653,8 @@ pub struct ThermalIntegrationOptions {
     pub context: KineticContext,
     /// Heat conductance to the room, W/K; zero keeps all heat in the vessel.
     pub room_w_per_k: f64,
+    /// Let open water boil on the way instead of warming past its boiling point.
+    pub water_boils: bool,
 }
 
 /// What each curated reaction advanced by.
@@ -3724,6 +3726,7 @@ pub fn advance_network_thermally_coupled<'a>(
         options.context,
         enthalpies,
         options.room_w_per_k,
+        options.water_boils,
     )?;
     // A beaker that warmed and cooled again within the interval says both.
     let (low, high) = report.temperature_range_k;
@@ -3755,6 +3758,9 @@ pub fn advance_network_thermally_coupled<'a>(
         }
         from = to;
     }
+    if let Some((moles, boiling_k)) = report.steam {
+        crate::solve::book_open_steam(vessel, Moles(moles), boiling_k, events);
+    }
     Ok(ThermalIntegrationReport {
         extents: report.extents,
         statistics: report.statistics,
@@ -3771,10 +3777,10 @@ pub fn advance_network_thermally_coupled<'a>(
 /// zero explicit heat here; their existing post-integration narration still
 /// reports an unpriced heat boundary where applicable.
 ///
-/// The room takes heat inside the same solve, unless the vessel passes a
-/// melting or boiling point on the way: latent heat is the ambient clock's to
-/// pay, so then the interval is solved without the room, as a second attempt
-/// from the same start. The second value returned is what the room has already
+/// The room takes heat inside the same solve, and open water boils in it. If
+/// the vessel passes any other melting or boiling point on the way, that latent
+/// heat is the ambient clock's to pay: the interval is then solved again from
+/// the same start without the room and without boiling. The second value returned is what the room has already
 /// taken, if it took part.
 pub fn advance_with_context_thermally_coupled_excluding(
     vessel: &mut Vessel,
@@ -3815,7 +3821,7 @@ pub fn advance_with_context_thermally_coupled_excluding(
     let start = vessel.temperature.0;
     let room_w_per_k = if adiabatic
         && vessel.heat_capacity() > 0.0
-        && !crate::clock::crosses_a_paid_transition(vessel, start, room)
+        && !crate::clock::crosses_another_transition(vessel, start, room)
     {
         crate::clock::ambient_conductance_w_per_k(&vessel.label)
     } else {
@@ -3826,17 +3832,18 @@ pub fn advance_with_context_thermally_coupled_excluding(
         context,
         integration: IntegrationOptions::default(),
         room_w_per_k,
+        water_boils: adiabatic,
     };
     let mut trial = vessel.clone();
     let mut told = Vec::new();
     let mut report =
         advance_network_thermally_coupled(&mut trial, seconds, &network, &options, &mut told)?;
     let (low, high) = report.temperature_range_k;
-    if report.room_seconds > 0.0
-        && (crate::clock::crosses_a_paid_transition(vessel, low, high)
-            || crate::clock::crosses_a_paid_transition(&trial, low, high))
+    if crate::clock::crosses_another_transition(vessel, low, high)
+        || crate::clock::crosses_another_transition(&trial, low, high)
     {
         options.room_w_per_k = 0.0;
+        options.water_boils = false;
         trial = vessel.clone();
         told.clear();
         report =
@@ -4194,6 +4201,62 @@ mod tests {
             (whole_n - cut_n).abs() < 1e-3 * 0.2,
             "{whole_n} against {cut_n}"
         );
+    }
+
+    /// Heat beyond the boiling point makes steam inside the solve, so the
+    /// temperature stops there, the energy closes, and the cut of the wait
+    /// does not show.
+    #[test]
+    fn a_mixture_that_boils_on_the_way_does_not_depend_on_the_cut() {
+        const PEROXIDE: f64 = 0.3;
+        let run = |pieces: usize| {
+            let mut v = vessel_with(
+                &[
+                    ("H2O2", PEROXIDE, Phase::Liquid),
+                    ("water", 1.1, Phase::Liquid),
+                    ("MnO2", 0.01, Phase::Solid),
+                ],
+                25.0,
+            );
+            let mut events = Vec::new();
+            let mut room = 0.0;
+            for _ in 0..pieces {
+                let (_, booked) = advance_with_context_thermally_coupled_excluding(
+                    &mut v,
+                    60.0 / pieces as f64,
+                    KineticContext::default(),
+                    &[],
+                    &mut events,
+                )
+                .unwrap();
+                room += booked.map_or(0.0, |heat| heat.joules);
+            }
+            let hottest = events
+                .iter()
+                .filter_map(|e| match e {
+                    crate::ops::Event::TemperatureChanged { to, .. } => Some(to.0),
+                    _ => None,
+                })
+                .fold(0.0, f64::max);
+            assert!((372.0..375.0).contains(&hottest), "{hottest} K");
+            let water = phase_moles(&v, "water", Phase::Liquid);
+            let steam = 1.1 + PEROXIDE - water;
+            let reaction = lookup("peroxide-decomposition").unwrap();
+            let released =
+                crate::reaction_heat::kinetic_heat_released_j(reaction, PEROXIDE / 2.0).unwrap();
+            let warmed = v.energy_between(298.15, v.temperature.0);
+            // The steam was warmed to the boil before it left.
+            let spent = steam * (crate::states::WATER_H_VAP + 75.3 * 75.0) + warmed + room;
+            assert!(
+                (spent / released - 1.0).abs() < 0.03,
+                "{spent} of {released} J"
+            );
+            (v.temperature.0, water)
+        };
+        let (whole_t, whole_n) = run(1);
+        let (cut_t, cut_n) = run(30);
+        assert!((whole_t - cut_t).abs() < 0.2, "{whole_t} against {cut_t} K");
+        assert!((whole_n - cut_n).abs() < 2e-3, "{whole_n} against {cut_n}");
     }
 
     #[test]

@@ -5063,7 +5063,7 @@
     ]
   },
   "luminol-temperature": {
-    "event_count": 32,
+    "event_count": 31,
     "events_sample": [
       "v1: +20.000 g prepared luminol glow solution (0 known ingredient(s))",
       "v1: +5.000 g 3% hydrogen peroxide (2 known ingredient(s))",
@@ -5113,19 +5113,19 @@
       {
         "contents": [
           {
-            "moles": 0.00266533,
+            "moles": 0.00413429,
             "phase": "Liquid",
             "species": "H2O2"
           },
           {
-            "moles": 0.26904447,
+            "moles": 0.25850958,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 373.15
+        "temperature_k": 357.1274
       }
     ]
   },

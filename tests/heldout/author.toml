@@ -584,3 +584,82 @@ add v1 water 0.1mL
 [[case.amount]]
 species = "lactose_monohydrate"
 max = 0.0000001
+
+[[case]]
+id = "peroxide-boils-instead-of-overheating"
+status = "holds"
+why = "Heat of 0.3 mol peroxide in 20 mL: 29.5 kJ, of which about 8 kJ warm the liquid to 100 C. The rest boils off half a mole of water, in one long wait too."
+absent = ["276"]
+script = """
+add v1 water 20mL
+add v1 H2O2 0.3mol
+add v1 MnO2 1g
+wait 1h
+"""
+[[case.amount]]
+species = "water"
+min = 0.85
+max = 0.95
+
+[[case]]
+id = "peroxide-boils-the-same-in-short-waits"
+status = "holds"
+why = "The same mixture in six waits of ten minutes loses the same water."
+script = """
+add v1 water 20mL
+add v1 H2O2 0.3mol
+add v1 MnO2 1g
+wait 10min
+wait 10min
+wait 10min
+wait 10min
+wait 10min
+wait 10min
+"""
+[[case.amount]]
+species = "water"
+min = 0.85
+max = 0.95
+
+[[case]]
+id = "standing-water-turns-slightly-acid"
+status = "holds"
+why = "Open water comes to equilibrium with the carbon dioxide of the air: pH about 5.6, with up to 13.6 micromol/L dissolved gas."
+text = ["pH 5.6"]
+script = """
+add v1 water 50mL
+wait 24h
+"""
+[[case.amount]]
+species = "CO2(aq)"
+min = 0.0000005
+max = 0.0000008
+
+[[case]]
+id = "standing-salt-water-turns-acid-in-short-waits"
+status = "holds"
+why = "A neutral salt changes little, and four waits end where one does."
+text = ["pH 5.6"]
+script = """
+add v1 water 50mL
+add v1 NaCl 1g
+wait 6h
+wait 6h
+wait 6h
+wait 6h
+"""
+[[case.amount]]
+species = "CO2(aq)"
+min = 0.0000005
+max = 0.0000008
+
+[[case]]
+id = "sealed-water-stays-neutral"
+status = "holds"
+why = "Water sealed under 1 mL of air meets only 0.02 micromol of carbon dioxide."
+absent = ["pH 5.6", "pH 5.7"]
+script = """
+add v1 water 50mL
+seal v1 1mL
+wait 24h
+"""
