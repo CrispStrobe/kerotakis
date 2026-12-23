@@ -162,7 +162,7 @@ add v1 NaCl 1g
 add v1 NaHSO4 2g
 heat v1 3kJ
 """
-text = ["hydrochloric acid ↑"]
+text = ["hydrogen chloride ↑"]
 
 [[case]]
 id = "bisulfate-bromide"
@@ -889,7 +889,7 @@ max = 13.6
 
 [[case]]
 id = "dichromate-saturated-after-warming"
-status = "known-gap"
+status = "holds"
 why = "Potassium dichromate dissolves to about 15 g/100 mL near 22 C (13.2 at 20 C); 100 mL cannot hold 18 g of it."
 script = """
 add v1 water 100mL

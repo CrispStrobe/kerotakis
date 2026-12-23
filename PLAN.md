@@ -718,7 +718,7 @@ the same question, asked of every dataset:
 A dataset that *cannot* express the question (pitzer.dat has no silver)
 says so and names what it lacks, rather than being skipped or answering
 wrongly. The comparison should also say how much the datasets even
-share: only 21 of 690 mineral phases exist in all three, so three
+share: only 22 of 702 mineral phases exist in all three, so three
 answers are partly answers about *different admissible solids*, not
 three opinions about one activity model — a sentence the `explain`
 rendering now carries, fed by `derived::phase_coverage()`, whose numbers
@@ -1548,7 +1548,7 @@ aarch64-apple-darwin from one source.
   `GetSelectedOutputValue` from the work list; carrying moles forward,
   worth 2.8e-10). The real chain: dissolution enthalpy rode on the
   Dissolved event, no event was recorded for a phase the routed database
-  cannot name — and that is not a corner: **669 of 690 mineral phases
+  cannot name — and that is not a corner: **680 of 702 mineral phases
   exist in only some of the three databases** (Sylvite is pitzer-only;
   the figures were themselves corrected once, when the word "mineral"
   in the rendered sentence exposed 24 gas phases hiding in the count) —
@@ -3321,11 +3321,6 @@ listed for one experiment.
       is done (`anthocyanin_sulfite`). Still to read: Brouillard and El Hage
       Chahine 1980 itself, for its constant and the competing hydration.
 - [ ] **Gas pressure and suck-back** (8), with steam condensation below.
-- [ ] **Protein by composition** (8): coagulation by strong acid, alcohol and
-      heavy metals from one criterion. Closes: `egg-white-nitric-acid`,
-      `egg-white-isopropanol`.
-- [ ] **Organic reactions by functional group** (8). Closes: `iodoform-acetone`,
-      `ester-propanol`, `ester-propanol-named`.
 - [ ] **Metal ammines and hydroxo complexes** (6) in the aqueous solve. The heats
       (`hydroxide_heats`) and the NBS copper ammines are in. Left:
       `copper-nitrate-ammine`, where 5 % of the copper stays as hydroxide in
@@ -3349,13 +3344,6 @@ listed for one experiment.
 - [ ] **Beaker rims.** A 250 mL beaker counts as full to the brim at 250 mL; real
       ones hold about a fifth more. Done when capacity to the rim is sourced and
       domes and overflow use it. Closes: `dome-with-salt-water`.
-- [ ] **Flash point and flammability limits** (6). Closes:
-      `ethanol-diluted-does-not-burn`, `copper-does-not-burn`.
-- [ ] **A mineral must agree with its sourced solubility.** For a very soluble salt
-      the database constant lies outside its activity model: potassium dichromate
-      dissolves to 18 g/100 mL at 22 °C, and about 15 g is right. Scope: set the
-      phase's target from the sourced curve, evaluated in the same activity model.
-      Closes: `dichromate-saturated-after-warming`, `boric-acid-saturation-looked`.
 - [ ] **Splitting a wait must not change it.** Reaction heat and cooling now share
       one solve. Two cases are left. A mixture that boils on the way (0.3 mol of
       peroxide on manganese dioxide in 20 mL) still releases all its heat first:
@@ -3368,6 +3356,16 @@ listed for one experiment.
       pitzer to minteq.v4. Done: pH falls monotonically over the switch.
 - [ ] **Heat of iron(II) hydroxide and iron(II) ferrocyanide**: read formation
       enthalpies in the original, then price both air oxidations.
+
+- [ ] **Salts still without a decomposition.** Strontium carbonate and potassium
+      persulfate wait for strontium oxide and sulfur trioxide in the registry,
+      nickel carbonate for a formation enthalpy, atacamite and brochantite for
+      a step-by-step path. All but nickel carbonate say so when heated. Done when
+      each leaves its oxide or simpler salt, or says why not.
+- [ ] **Tin(II) in water.** The databases know Sn(OH)2, SnS and SnS2 and the shelf
+      has tin(II) chloride, but the registry has no tin ion, so nothing
+      precipitates. Done when tin(II) chloride with lye and with sulfide gives
+      its solid. Barium and lead sulfite lack constants too.
 
 ### Bench situations other engines would fix, 2026-12-22
 

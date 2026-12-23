@@ -221,7 +221,7 @@ max = 0.00501
 
 [[case]]
 id = "strontium-carbonate"
-status = "known-gap"
+status = "holds"
 why = "Strontium carbonate is as insoluble as calcium carbonate."
 script = """
 add v1 water 100mL
@@ -1205,7 +1205,7 @@ max = 0.0005
 
 [[case]]
 id = "malachite-nitric"
-status = "known-gap"
+status = "holds"
 why = "Malachite dissolves in acid to blue copper(II) with carbon dioxide."
 script = """
 add v1 water 100mL
@@ -1513,7 +1513,7 @@ max = 0.0401
 
 [[case]]
 id = "electrolysis-copper-nitrate"
-status = "known-gap"
+status = "holds"
 why = "1 mmol of electrons plates 0.5 mmol of copper."
 script = """
 add v1 water 100mL
@@ -1960,7 +1960,7 @@ max = 0.01001
 
 [[case]]
 id = "potassium-bicarbonate-heated"
-status = "known-gap"
+status = "holds"
 why = "Potassium bicarbonate decomposes to the carbonate like its sodium analogue."
 script = """
 add v1 KHCO3 0.02mol
@@ -2151,7 +2151,7 @@ max = 0.00015
 
 [[case]]
 id = "copper-does-not-burn"
-status = "known-gap"
+status = "holds"
 why = "A piece of copper does not burn when a flame is held to it."
 script = """
 add v1 Cu 0.02mol
@@ -2191,7 +2191,7 @@ max = 5e-05
 
 [[case]]
 id = "ethanol-diluted-does-not-burn"
-status = "known-gap"
+status = "holds"
 why = "Ten percent alcohol in water does not catch fire at room temperature."
 script = """
 add v1 water 90mL
@@ -2274,7 +2274,7 @@ max = 1e-06
 
 [[case]]
 id = "ammonia-solution-dries-clean"
-status = "known-gap"
+status = "holds"
 why = "Ammonia solution leaves nothing behind on drying."
 script = """
 add v1 SiO2 0.001mol
@@ -2322,7 +2322,7 @@ max = 0.00201
 
 [[case]]
 id = "iodoform-acetone"
-status = "known-gap"
+status = "holds"
 why = "Acetone gives yellow iodoform with iodine and alkali."
 script = """
 add v1 water 100mL
@@ -2484,7 +2484,7 @@ max = 2e-05
 
 [[case]]
 id = "ester-propanol"
-status = "known-gap"
+status = "holds"
 why = "Isopropanol and acetic acid also reach an ester equilibrium of roughly 60 to 70 percent."
 script = """
 add v1 isopropanol 0.1mol
@@ -2501,7 +2501,7 @@ max = 0.065
 
 [[case]]
 id = "ester-propanol-named"
-status = "known-gap"
+status = "holds"
 why = "Asked for the esterification by name, isopropanol gives its acetate as ethanol does."
 script = """
 add v1 isopropanol 0.1mol
@@ -2849,7 +2849,7 @@ absent = ["sink"]
 
 [[case]]
 id = "egg-floats-in-bromide-brine"
-status = "known-gap"
+status = "holds"
 why = "A strong potassium bromide solution is denser than an egg."
 script = """
 add v1 water 100mL
@@ -2922,7 +2922,7 @@ absent = ["sucked up", "goes out"]
 
 [[case]]
 id = "hydrogen-is-not-a-dense-layer"
-status = "known-gap"
+status = "holds"
 why = "Hydrogen is lighter than air and does not pool in an open beaker."
 script = """
 add v1 water 20mL
@@ -3065,7 +3065,7 @@ absent = ["coagulated"]
 
 [[case]]
 id = "egg-white-nitric-acid"
-status = "known-gap"
+status = "holds"
 why = "Strong mineral acid coagulates protein."
 script = """
 add v1 water 30mL
@@ -3077,7 +3077,7 @@ text = ["coagulated"]
 
 [[case]]
 id = "egg-white-isopropanol"
-status = "known-gap"
+status = "holds"
 why = "Plenty of alcohol coagulates protein, whichever alcohol it is."
 script = """
 add v1 water 10mL
@@ -3149,7 +3149,7 @@ text = ["lightened"]
 
 [[case]]
 id = "folded-copper-ferrocyanide-copy"
-status = "known-gap"
+status = "holds"
 why = "A folded sheet prints a mirror copy of any wet stain, here brown copper hexacyanoferrate."
 script = """
 new folded_paper
@@ -3235,7 +3235,7 @@ max = 1e-05
 
 [[case]]
 id = "limewater-sulfur-dioxide"
-status = "known-gap"
+status = "holds"
 why = "A little sulfur dioxide clouds limewater with calcium sulfite."
 script = """
 add v1 water 100mL
@@ -3355,7 +3355,7 @@ text = ["hydrogen sulfide"]
 
 [[case]]
 id = "boric-acid-saturation-looked"
-status = "known-gap"
+status = "holds"
 why = "About 5.7 g of boric acid dissolves in 100 mL at 25 C, so most of a further 4 g stays as solid at the bottom."
 script = """
 add v1 water 100mL
@@ -3403,7 +3403,7 @@ max = 0.01001
 
 [[case]]
 id = "citric-acid-ink-gently"
-status = "known-gap"
+status = "holds"
 why = "Citric acid ink browns on gently heated paper as other acid inks do."
 script = """
 new paper_sheet
@@ -3525,7 +3525,7 @@ max = 0.00101
 
 [[case]]
 id = "potassium-chloride-bisulfate-heated"
-status = "known-gap"
+status = "holds"
 why = "Any dry chloride gives hydrogen chloride when heated with a hydrogen sulfate, potassium chloride as well as sodium chloride."
 script = """
 add v1 KCl 0.01mol
@@ -3540,7 +3540,7 @@ max = 0.005
 
 [[case]]
 id = "sodium-chloride-potassium-bisulfate-heated"
-status = "known-gap"
+status = "holds"
 why = "Potassium hydrogen sulfate is as good an acid melt as the sodium salt and drives hydrogen chloride out of a chloride."
 script = """
 add v1 NaCl 0.01mol
@@ -3622,7 +3622,7 @@ max = 0.00501
 
 [[case]]
 id = "copper-oxide-carbon"
-status = "known-gap"
+status = "holds"
 why = "Carbon reduces strongly heated copper(II) oxide to copper."
 script = """
 add v1 CuO 0.01mol
@@ -3864,3 +3864,393 @@ look v1
 """
 text = ["green"]
 absent = ["colourless and clear", "adduct"]
+
+[[case]]
+id = "brandy-warmed-burns"
+status = "holds"
+why = "Alcohol of 40 percent by volume lights once warmed."
+script = """
+add v1 water 60mL
+add v1 ethanol 40mL
+heat v1 8kJ
+ignite v1
+"""
+[[case.amount]]
+species = "ethanol"
+max = 0.4
+
+[[case]]
+id = "propanone-in-water-burns"
+status = "holds"
+why = "A tenth of propanone in water has its flash point near room temperature."
+script = """
+add v1 water 80mL
+add v1 propanone 20mL
+ignite v1
+"""
+[[case.amount]]
+species = "propanone"
+max = 0.2
+
+[[case]]
+id = "glycol-cold-does-not-light"
+status = "holds"
+why = "Ethylene glycol flashes above 100 degrees."
+script = """
+add v1 ethylene_glycol 20mL
+ignite v1
+"""
+[[case.amount]]
+species = "ethylene_glycol"
+min = 0.35
+
+[[case]]
+id = "butanol-cold-does-not-light"
+status = "holds"
+why = "1-butanol flashes a few degrees above the room."
+script = """
+add v1 butan_1_ol 20mL
+ignite v1
+"""
+[[case.amount]]
+species = "butan_1_ol"
+min = 0.2
+
+[[case]]
+id = "hexane-on-water-burns"
+status = "holds"
+why = "Hexane floats on water and burns all the same."
+script = """
+add v1 water 50mL
+add v1 hexane 5mL
+ignite v1
+"""
+[[case.amount]]
+species = "hexane"
+max = 0.005
+
+[[case]]
+id = "silver-does-not-burn"
+status = "holds"
+why = "Silver does not burn in air."
+script = """
+add v1 Ag 0.01mol
+ignite v1
+"""
+[[case.amount]]
+species = "Ag"
+min = 0.0099
+
+[[case]]
+id = "iron-burns"
+status = "holds"
+why = "Iron held in a flame burns by its own heat, unlike copper."
+script = """
+add v1 Fe 0.01mol
+ignite v1
+"""
+[[case.amount]]
+species = "Fe"
+max = 0.005
+
+[[case]]
+id = "malachite-hydrochloric"
+status = "holds"
+why = "Malachite dissolves in hydrochloric acid with carbon dioxide."
+script = """
+add v1 water 100mL
+add v1 Cu2(OH)2CO3 0.002mol
+add v1 HCl 0.02mol
+look v1
+"""
+[[case.amount]]
+species = "Cu2(OH)2CO3"
+max = 0.0001
+
+[[case]]
+id = "malachite-water-stays"
+status = "holds"
+why = "Malachite does not dissolve in water."
+script = """
+add v1 water 100mL
+add v1 Cu2(OH)2CO3 0.002mol
+look v1
+"""
+[[case.amount]]
+species = "Cu2(OH)2CO3"
+min = 0.0018
+
+[[case]]
+id = "zinc-carbonate-excess-hydrochloric"
+status = "holds"
+why = "Zinc carbonate dissolves in acid."
+script = """
+add v1 water 100mL
+add v1 ZnCO3 0.002mol
+add v1 HCl 0.02mol
+look v1
+"""
+[[case.amount]]
+species = "ZnCO3"
+max = 0.0001
+
+[[case]]
+id = "lead-oxide-charcoal"
+status = "holds"
+why = "Charcoal reduces lead oxide to lead."
+script = """
+add v1 PbO 0.01mol
+add v1 C 0.01mol
+heat v1 3kJ
+"""
+[[case.amount]]
+species = "Pb"
+min = 0.005
+
+[[case]]
+id = "magnesium-oxide-charcoal"
+status = "holds"
+why = "Charcoal cannot reduce magnesium oxide on a burner."
+script = """
+add v1 MgO 0.01mol
+add v1 C 0.01mol
+heat v1 12kJ
+"""
+[[case.amount]]
+species = "MgO"
+min = 0.0099
+
+[[case]]
+id = "copper-oxide-charcoal-warm"
+status = "holds"
+why = "Below red heat charcoal leaves copper oxide alone."
+script = """
+new crucible
+add v2 CuO 0.01mol
+add v2 C 0.005mol
+heat v2 5kJ
+"""
+[[case.amount]]
+species = "CuO"
+min = 0.0099
+
+[[case]]
+id = "barium-carbonate-red-heat"
+status = "holds"
+why = "Barium carbonate stands heat that decomposes manganese carbonate."
+script = """
+new crucible
+add v2 BaCO3 0.01mol
+heat v2 20kJ
+"""
+[[case.amount]]
+species = "BaCO3"
+min = 0.0099
+
+[[case]]
+id = "manganese-carbonate-red-heat"
+status = "holds"
+why = "Manganese carbonate loses carbon dioxide at red heat."
+script = """
+new crucible
+add v2 MnCO3 0.01mol
+heat v2 20kJ
+"""
+[[case.amount]]
+species = "MnCO3"
+max = 0.001
+
+[[case]]
+id = "silver-carbonate-heated"
+status = "holds"
+why = "Silver carbonate leaves silver on strong heating."
+script = """
+new crucible
+add v2 Ag2CO3 0.005mol
+heat v2 20kJ
+"""
+[[case.amount]]
+species = "Ag"
+min = 0.009
+
+[[case]]
+id = "zinc-hydroxide-heated"
+status = "holds"
+why = "Zinc hydroxide loses water and leaves the oxide."
+script = """
+new crucible
+add v2 Zn(OH)2 0.01mol
+heat v2 15kJ
+"""
+[[case.amount]]
+species = "ZnO"
+min = 0.009
+
+[[case]]
+id = "ammonium-bicarbonate-heated"
+status = "holds"
+why = "Ammonium bicarbonate goes off without residue."
+script = """
+new crucible
+add v2 NH4HCO3 0.01mol
+heat v2 10kJ
+look v2
+"""
+text = ["nothing"]
+[[case.amount]]
+species = "NH4HCO3"
+max = 0.0005
+
+[[case]]
+id = "potassium-bicarbonate-warm"
+status = "holds"
+why = "Potassium bicarbonate stands a warm room."
+script = """
+new crucible
+add v2 KHCO3 0.01mol
+heat v2 0.5kJ
+"""
+[[case.amount]]
+species = "KHCO3"
+min = 0.0099
+
+[[case]]
+id = "copper-dilute-nitrate"
+status = "holds"
+why = "Copper lies unchanged in a neutral nitrate solution."
+script = """
+add v1 water 100mL
+add v1 KNO3 0.05mol
+add v1 Cu 0.005mol
+wait 1h
+"""
+[[case.amount]]
+species = "Cu"
+min = 0.00499
+
+[[case]]
+id = "folded-iron-thiocyanate-prussian"
+status = "holds"
+why = "Prussian blue still prints as a Berlin blue copy."
+script = """
+new folded_paper
+add v2 water 0.5mL
+add v2 FeCl3 0.03g
+add v2 K4Fe(CN)6 0.03g
+look v2
+"""
+text = ["Berlin blue copy"]
+
+[[case]]
+id = "folded-colourless-salt"
+status = "holds"
+why = "A colourless salt leaves no coloured copy."
+script = """
+new folded_paper
+add v2 water 0.5mL
+add v2 NaCl 0.03g
+look v2
+"""
+absent = ["mirror"]
+
+[[case]]
+id = "malic-acid-ink"
+status = "holds"
+why = "Malic acid writing browns like other acid inks."
+script = """
+new paper_sheet
+add v2 water 0.5mL
+add v2 malic_acid 0.02g
+evaporate v2 1.0
+heat v2 0.2kJ
+look v2
+"""
+text = ["brown"]
+
+[[case]]
+id = "cobalt-carbonate-precipitates"
+status = "holds"
+why = "Cobalt(II) and carbonate give the insoluble carbonate."
+script = """
+add v1 water 100mL
+add v1 CoCl2 0.002mol
+add v1 Na2CO3 0.002mol
+look v1
+"""
+text = ["bottom"]
+
+[[case]]
+id = "barium-fluoride-precipitates"
+status = "holds"
+why = "Barium fluoride is sparingly soluble."
+script = """
+add v1 water 100mL
+add v1 BaCl2 0.02mol
+add v1 NaF 0.04mol
+look v1
+"""
+text = ["bottom"]
+
+[[case]]
+id = "silver-sulfide-precipitates"
+status = "holds"
+why = "Silver and sulfide give black silver sulfide."
+script = """
+add v1 water 100mL
+add v1 AgNO3 0.002mol
+add v1 Na2S 0.001mol
+look v1
+"""
+text = ["black"]
+
+[[case]]
+id = "nickel-phosphate-precipitates"
+status = "holds"
+why = "Nickel and phosphate give an insoluble phosphate."
+script = """
+add v1 water 100mL
+add v1 NiSO4 0.003mol
+add v1 Na3PO4 0.002mol
+look v1
+"""
+text = ["bottom"]
+
+[[case]]
+id = "egg-white-propanone"
+status = "holds"
+why = "Egg white coagulates in propanone."
+script = """
+add v1 water 10mL
+add v1 egg_white 3g
+add v1 propanone 20mL
+look v1
+"""
+text = ["coagulated"]
+
+[[case]]
+id = "carbon-dioxide-pours"
+status = "holds"
+why = "Carbon dioxide is heavier than air and pours."
+script = """
+add v1 water 20mL
+add v1 NaHCO3 0.01mol
+add v1 HCl 0.01mol
+seal v1 200mL
+wait 10min
+new beaker
+pour_gas v1 v2 0.8
+look v2
+"""
+absent = ["no heavier than air"]
+
+[[case]]
+id = "salt-water-poured-to-a-dome"
+status = "holds"
+why = "Salt water poured past the brim domes as water does."
+script = """
+add v1 water 258mL
+add v1 KCl 2g
+look v1
+"""
+text = ["dome"]
+absent = ["collapses"]

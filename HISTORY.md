@@ -17,6 +17,34 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
+**A liquid burns when its vapour does.** Any alcohol in water burned completely. The
+vapour over the mixture (UNIFAC activities, Coast Guard vapour pressures) is now
+compared with the lower flammable limits by Le Chatelier's rule, so spirits light and
+wine does not, and the refusal says how many degrees are missing. Thirteen flash
+points, from ether at -45 °C to glycol at 111 °C, come out within 6 K without having
+been used. A metal burns on only if its oxide's heat takes it above 1800 K in air,
+which leaves out copper and silver.
+
+**Sparingly soluble solids and their solubilities.** 33 solids the databases already
+define had no counterpart on the shelf and never precipitated: phosphates, fluorides,
+sulfides, carbonates. They do now, as do calcium and silver sulfite and boric acid.
+For very soluble salts each database's constant is shifted so that its own activity
+model saturates at the measured solubility (`generate-solubility-anchors`). Basic
+salts such as malachite carry the hydroxide in their charge balance and dissolve in acid.
+
+**Heated salts decompose.** About twenty carbonates, hydroxides, sulfates and
+bicarbonates sat unchanged at 1500 °C, some without a word. Their products and heats
+come from the NBS tables, the onset from a reviewed temperature or from the point
+where the gas reaches one bar. Charcoal takes the oxygen out of a hot oxide where
+that is downhill: copper, lead and iron oxides, not magnesia.
+
+**Densities of solutions, egg white, gases and paper.** Ions carry partial molar
+volumes, so an egg floats on bromide brine. Protein coagulates by the permittivity of
+the mixture or strong acid. Only a gas heavier than air pours. Haloform and ester
+reactions go by functional group. Ammonia leaves a drying solution as gas. Weak nitric
+acid leaves copper alone, a sheet over a flame scorches instead of reaching 1500 °C,
+any wet coloured stain prints on folded paper, and gaseous HCl is hydrogen chloride.
+
 **Needles and domes follow the liquid they rest on.** Every liquid had the surface
 tension of water unless soap was in it, so a needle floated on alcohol. The tension
 now comes from the composition: Jasper's reviewed values for 19 pure liquids and the

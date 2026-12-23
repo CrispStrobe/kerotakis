@@ -274,6 +274,13 @@ const CATION_RESIDUE: &[&str] = &[
 /// solution, so a metal halide's stoichiometry fixes the metal's state.
 const HALIDE_RESIDUE: &[&str] = &["Cl", "Br", "I", "F"];
 
+/// Every metal of `RESIDUE_OK`. Cobalt and nickel are left out of
+/// `CATION_RESIDUE` because its oxide rule would let their dense oxides form
+/// where a beaker gives the hydroxide; a sulfide has no such rival.
+fn is_cation_residue(element: &str) -> bool {
+    RESIDUE_OK.contains(&element) && !HALIDE_RESIDUE.contains(&element)
+}
+
 /// Acids this lab can name but no shipped database can speciate.
 ///
 /// A carboxylic acid that dissolves and leaves the solution at pH 7.00 is
@@ -2275,7 +2282,7 @@ fn extract_sulfide(counts: &mut BTreeMap<String, f64>, indexes: [&DbIndex; 3]) -
     }
     if counts
         .keys()
-        .any(|el| el != "S" && el != "H" && !CATION_RESIDUE.contains(&el.as_str()))
+        .any(|el| el != "S" && el != "H" && !is_cation_residue(el))
     {
         return None;
     }
