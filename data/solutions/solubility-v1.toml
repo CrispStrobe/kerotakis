@@ -1,7 +1,7 @@
 # How much of a salt water holds, from 0 to 100 C.
 #
-# Read by crates/kerotakis-core/src/solubility.rs. The table prints grams of
-# the anhydrous salt in 1000 g of water, and those are the numbers here.
+# Read by crates/kerotakis-core/src/solubility.rs. Grams of the anhydrous salt
+# in 1000 g of water, as printed.
 # Between two of them the logarithm is interpolated. Nothing is fitted.
 #
 # Only salts whose saturation no equilibrium database describes well stand
@@ -19,6 +19,12 @@ id = "smithsonian-1920-165"
 citation = "F. E. Fowle (ed.), Smithsonian Physical Tables, 7th revised edition, Smithsonian Miscellaneous Collections 71 no. 1 (1920), Table 165, Solubility of Inorganic Salts in Water; Variation with the Temperature, pp. 169-170, compiled from Landolt-Boernstein-Meyerhoffer"
 url = "https://archive.org/details/smithsphystables00smitrich"
 licence = "public domain in the United States (published 1920)"
+
+[[source]]
+id = "seidell-1919"
+citation = "Atherton Seidell, Solubilities of Inorganic and Organic Compounds, 2nd edition, D. Van Nostrand Company (1919), solubility in water, pp. 113, 187, 207, 259, 337, 367, 370, 377, 401, 403, 531-533, 566, 754. Page images read 2026-12-23. Grams in 100 g of solution are converted to grams in 1000 g of water."
+url = "https://archive.org/details/2ndsolubilitieso00seiduoft"
+licence = "public domain in the United States (published 1919)"
 
 [[salt]]
 dissolves = "Ba(NO3)2"
@@ -218,3 +224,144 @@ crystal = "LiOH"
 ions = [["Li+", 1], ["OH-", 1]]
 grams_per_kg = [[0, 127], [10, 127], [20, 128], [30, 129], [40, 130], [50, 133], [60, 138], [70, 144], [80, 153], [100, 175]]
 source = "smithsonian-1920-165"
+
+[[salt]]
+dissolves = "KAl(SO4)2·12H2O"
+crystal = "KAl(SO4)2·12H2O"
+ions = [["K+", 1], ["Al+3", 1], ["SO4-2", 2]]
+grams_per_kg = [[0, 30], [30, 84], [60, 248], [100, 1540]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# Below 51 C the dihydrate, which is not on the shelf.
+dissolves = "NaBr"
+crystal = "NaBr"
+ions = [["Na+", 1], ["Br-", 1]]
+grams_per_kg = [[0, 795], [10, 845], [20, 903], [40, 1058], [50, 1160], [60, 1170], [80, 1185], [100, 1205]]
+source = "smithsonian-1920-165"
+
+[[salt]]
+# The monohydrate, which is not on the shelf.
+dissolves = "LiCl"
+crystal = "LiCl"
+ions = [["Li+", 1], ["Cl-", 1]]
+grams_per_kg = [[0, 670], [10, 720], [20, 785], [30, 845], [40, 905], [50, 970], [60, 1030], [80, 1150], [100, 1275]]
+source = "seidell-1919"
+
+[[salt]]
+# Hydrates, which are not on the shelf.
+dissolves = "LiBr"
+crystal = "LiBr"
+ions = [["Li+", 1], ["Br-", 1]]
+grams_per_kg = [[0, 1430], [10, 1660], [20, 1770], [30, 1910], [40, 2050], [50, 2140], [60, 2240], [80, 2450], [100, 2660]]
+source = "seidell-1919"
+
+[[salt]]
+# The monohydrate, which is not on the shelf.
+dissolves = "Li2SO4"
+crystal = "Li2SO4"
+ions = [["Li+", 2], ["SO4-2", 1]]
+grams_per_kg = [[0, 353], [10, 350], [20, 342], [30, 335], [40, 328], [50, 325], [60, 319], [80, 307], [100, 299]]
+source = "seidell-1919"
+
+[[salt]]
+# The tetrahydrate melts at 42.7 C; drier crystals take over above it.
+dissolves = "Ca(NO3)2"
+crystal = "Ca(NO3)2·4H2O"
+ions = [["Ca+2", 1], ["NO3-", 2]]
+grams_per_kg = [[0, 1020], [10, 1153], [20, 1293], [30, 1526], [40, 1959], [45, 2503], [50, 2815], [55, 3579], [80, 3587], [100, 3636]]
+source = "seidell-1919"
+
+[[salt]]
+# Above 58 C the dihydrate, which is not on the shelf.
+dissolves = "MnCl2"
+crystal = "MnCl2·4H2O"
+ions = [["Mn+2", 1], ["Cl-", 2]]
+grams_per_kg = [[0, 634], [10, 681], [20, 739], [30, 807.1], [40, 885.9], [50, 981.5], [60, 1086], [70, 1106], [80, 1127], [90, 1141], [100, 1153]]
+source = "seidell-1919"
+
+[[salt]]
+# Below 26 C richer hydrates, which are not on the shelf.
+dissolves = "MnSO4"
+crystal = "MnSO4·H2O"
+ions = [["Mn+2", 1], ["SO4-2", 1]]
+grams_per_kg = [[0, 532.3], [9, 593.3], [15, 610.8], [25, 647.8], [41.4, 608.7], [50, 581.7], [60, 550], [70, 520], [80, 480], [90, 425], [100, 340]]
+source = "seidell-1919"
+
+[[salt]]
+# Nothing was measured above 25 C, and it holds much more there.
+dissolves = "KSCN"
+crystal = "KSCN"
+ions = [["K+", 1], ["SCN-", 1]]
+grams_per_kg = [[0, 1770], [20, 2175], [25, 2390]]
+source = "seidell-1919"
+
+[[salt]]
+# Averages the compiler calls rough.
+dissolves = "K3Fe(CN)6"
+crystal = "K3Fe(CN)6"
+ions = [["K+", 3], ["Fe(CN)6-3", 1]]
+grams_per_kg = [[0, 310], [10, 360], [20, 430], [25, 460], [30, 500], [40, 600], [60, 660], [104.4, 826]]
+source = "seidell-1919"
+
+[[salt]]
+# The lower of the two limits the compiler gives, and Harkins and Pearce at 25 C.
+dissolves = "K4Fe(CN)6"
+crystal = "K4Fe(CN)6"
+ions = [["K+", 4], ["Fe(CN)6-4", 1]]
+grams_per_kg = [[0, 130], [10, 200], [25, 329.7], [40, 380], [60, 520], [80, 660], [100, 760]]
+source = "seidell-1919"
+
+[[salt]]
+# Above 55 C the trihydrate, which is not on the shelf.
+dissolves = "Co(NO3)2"
+crystal = "cobalt_nitrate_hexahydrate"
+ions = [["Co+2", 1], ["NO3-", 2]]
+grams_per_kg = [[0, 840], [18, 989], [41, 1271], [55, 1614], [62, 1694], [70, 1848], [84, 2209], [91, 3388]]
+source = "seidell-1919"
+
+[[salt]]
+# Above 39 C drier hydrates, which are not on the shelf.
+dissolves = "ZnSO4"
+crystal = "ZnSO4·7H2O"
+ions = [["Zn+2", 1], ["SO4-2", 1]]
+grams_per_kg = [[0.1, 419.3], [9.1, 470.9], [15, 508.8], [25, 579], [35, 666.1], [39, 700.5], [50, 768.4], [70, 887], [80, 866], [90, 837], [100, 808]]
+source = "seidell-1919"
+
+[[salt]]
+# Hydrates, which are not on the shelf.
+dissolves = "Ca(CH3COO)2"
+crystal = "Ca(CH3COO)2"
+ions = [["Ca+2", 1], ["CH3COO-", 2]]
+grams_per_kg = [[0, 374], [10, 360], [20, 347], [30, 338], [40, 332], [60, 327], [80, 335], [84, 338], [90, 311], [100, 297]]
+source = "seidell-1919"
+
+[[salt]]
+dissolves = "Ba(OH)2"
+crystal = "Ba(OH)2·8H2O"
+ions = [["Ba+2", 1], ["OH-", 2]]
+grams_per_kg = [[0, 16.7], [10, 24.8], [20, 38.9], [30, 55.9], [40, 82.2], [50, 131.2], [60, 209.4], [75, 635.1], [80, 1014]]
+source = "seidell-1919"
+
+[[salt]]
+# The hexahydrate melts at 37 C; drier crystals take over above it.
+dissolves = "FeCl3"
+crystal = "FeCl3·6H2O"
+ions = [["Fe+3", 1], ["Cl-", 3]]
+grams_per_kg = [[0, 743.9], [20, 918.5], [30, 1068], [37, 1500], [50, 3152], [55, 3448], [66, 5259], [75, 5114], [80, 5259], [100, 5358]]
+source = "seidell-1919"
+
+[[salt]]
+# The dihydrate, which is not on the shelf.
+dissolves = "KF"
+crystal = "KF"
+ions = [["K+", 1], ["F-", 1]]
+grams_per_kg = [[18, 923], [21, 963]]
+source = "seidell-1919"
+
+[[salt]]
+dissolves = "Zn(NO3)2·6H2O"
+crystal = "Zn(NO3)2·6H2O"
+ions = [["Zn+2", 1], ["NO3-", 2]]
+grams_per_kg = [[0, 948], [12.5, 1083], [18, 1151], [25, 1268], [36.4, 1750], [40, 2069], [43, 2253], [45.5, 3498]]
+source = "seidell-1919"

@@ -691,7 +691,9 @@ pub fn foreign_phase_definition(name: &str, db_tag: &str) -> Option<String> {
         ));
     }
     if !FOREIGN_POSABLE.contains(&name) {
-        return None;
+        return (db_tag == "pitzer")
+            .then(|| borrowed_for_strong_solutions(name))
+            .flatten();
     }
     let tag: &'static str = DB_TAGS.iter().find(|t| **t == db_tag).copied()?;
     let idx = index_for(tag);
@@ -720,6 +722,97 @@ pub fn foreign_phase_definition(name: &str, db_tag: &str) -> Option<String> {
     Some(format!(
         "PHASES\n    {name}\n        {base}(OH){state} + {state} H+ = {master} + {state} H2O\n        log_k {log_k}\n"
     ))
+}
+
+/// A mineral `pitzer.dat` leaves out, as its home database writes it.
+///
+/// `pitzer.dat` is a file about brines. It knows barium, strontium,
+/// manganese and ferrous iron in solution, but not their carbonates or
+/// hydroxides. A strong solution is solved there, and a solid that cannot be
+/// posed is dissolved whole: 20 g of barium carbonate vanished in a beaker of
+/// water. A solubility product is a statement about ion activities, so it
+/// carries over wherever the ions are the same species. That is the
+/// condition here: the solid dissolves to nothing but ions both files have as
+/// masters, and the entry comes with its own temperature terms. Redox
+/// reactions and complexes stay at home. Salts with a measured solubility
+/// (`solubility-v1.toml`) are held to that instead.
+fn borrowed_for_strong_solutions(name: &str) -> Option<String> {
+    static BORROWED: OnceLock<BTreeMap<String, String>> = OnceLock::new();
+    BORROWED
+        .get_or_init(|| {
+            let d = derived();
+            let homes = [databases::wateq4f(), databases::minteq_v4()].map(String::from_utf8_lossy);
+            let mut out = BTreeMap::new();
+            for phase in &d.all_phases {
+                if d.pitzer.has_phase(&phase.name)
+                    || d.db_best
+                        .contains_key(&(phase.species.to_string(), "pitzer"))
+                    || kerotakis_core::solubility::row_for(phase.species).is_some()
+                {
+                    continue;
+                }
+                let entry = homes
+                    .iter()
+                    .find_map(|text| phase_entry(text, &phase.name))
+                    .filter(|entry| dissolves_to_shared_ions(&entry[0], &d.pitzer));
+                if let Some(entry) = entry {
+                    out.insert(
+                        phase.name.clone(),
+                        format!(
+                            "PHASES\n    {}\n        {}\n",
+                            phase.name,
+                            entry.join("\n        ")
+                        ),
+                    );
+                }
+            }
+            out
+        })
+        .get(name)
+        .cloned()
+}
+
+/// The reaction and constants of a phase, line by line, as a database file
+/// writes them. `None` without a constant.
+fn phase_entry(database: &str, name: &str) -> Option<Vec<String>> {
+    let mut lines = database
+        .lines()
+        .skip_while(|line| line.trim() != "PHASES")
+        .map(|line| line.split('#').next().unwrap_or("").trim_end());
+    lines.find(|line| {
+        !line.starts_with(char::is_whitespace) && line.split_whitespace().next() == Some(name)
+    })?;
+    let mut lines = lines.map(str::trim).filter(|line| !line.is_empty());
+    let reaction = lines.next().filter(|line| line.contains('='))?;
+    let mut entry = vec![reaction.to_string()];
+    entry.extend(
+        lines
+            .take_while(|line| {
+                let word = line.trim_start_matches('-').to_ascii_lowercase();
+                ["log_k", "delta_h", "analytic"]
+                    .iter()
+                    .any(|key| word.starts_with(key))
+            })
+            .map(str::to_string),
+    );
+    (entry.len() > 1).then_some(entry)
+}
+
+/// Whether a dissolution reaction names only water, its ions and master
+/// species of `index`, apart from the solid it starts with.
+fn dissolves_to_shared_ions(reaction: &str, index: &DbIndex) -> bool {
+    let Some((left, right)) = reaction.split_once('=') else {
+        return false;
+    };
+    let shared = |term: &str| {
+        let species = term
+            .split_whitespace()
+            .last()
+            .unwrap_or("")
+            .trim_start_matches(|c: char| c.is_ascii_digit() || c == '.');
+        matches!(species, "H2O" | "H+" | "OH-") || index.species_element.contains_key(species)
+    };
+    left.split(" + ").skip(1).all(shared) && right.split(" + ").all(shared)
 }
 
 /// Element states whose registry name is a question about protonation

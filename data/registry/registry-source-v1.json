@@ -3384,6 +3384,15 @@
       "origin": "https://pubchem.ncbi.nlm.nih.gov/compound/24408",
       "revision": "HSDB via PubChem, accessed 2026-11-21",
       "retrieved": "2026-11-21"
+    },
+    {
+      "id": "literature/nbs-lc1017-copper",
+      "citation": "Standards for checking the calibration of spectrophotometers (200 to 1000 nm), National Bureau of Standards Letter Circular LC 1017, reissued January 1967, Table 4, p. 14: absorbance of 10 mm at 25 °C of 20.000 g/L CuSO4·5H2O with 10 mL/L sulfuric acid. Page image read 2026-12-23.",
+      "licence": "LicenseRef-US-Public-Domain",
+      "lane": "runtime",
+      "origin": "https://www.govinfo.gov/content/pkg/GOVPUB-C13-ab3350bb69a51f315374fd98faf82880/pdf/GOVPUB-C13-ab3350bb69a51f315374fd98faf82880.pdf",
+      "revision": "January 1967",
+      "retrieved": "2026-12-23"
     }
   ],
   "identities": [
@@ -70664,14 +70673,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 0.6,
+            "value": 0.0262,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -70688,10 +70697,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -70714,14 +70723,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 0.6462222222222223,
+            "value": 0.0187,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -70738,10 +70747,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -70764,14 +70773,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 0.7848888888888889,
+            "value": 0.0144,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -70788,10 +70797,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -70814,14 +70823,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 1.016,
+            "value": 0.0144,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -70838,10 +70847,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -70864,14 +70873,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 1.3395555555555556,
+            "value": 0.02,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -70888,10 +70897,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -70914,14 +70923,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 1.7555555555555555,
+            "value": 0.0399,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -70938,10 +70947,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -70964,14 +70973,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 2.264,
+            "value": 0.0836,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -70988,10 +70997,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -71014,14 +71023,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 2.8648888888888893,
+            "value": 0.166,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -71038,10 +71047,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -71064,14 +71073,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 3.558222222222222,
+            "value": 0.3171,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -71088,10 +71097,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -71114,14 +71123,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 4.343999999999999,
+            "value": 0.5668,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -71138,10 +71147,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -71164,14 +71173,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 5.222222222222221,
+            "value": 0.9769,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -71188,10 +71197,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -71214,14 +71223,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 6.192888888888888,
+            "value": 1.5948,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -71238,10 +71247,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -71264,14 +71273,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 7.256,
+            "value": 2.5218,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -71288,10 +71297,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -71314,14 +71323,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 8.411555555555557,
+            "value": 3.7827,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -71338,10 +71347,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -71364,14 +71373,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 9.659555555555556,
+            "value": 5.3119,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -71388,10 +71397,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -71414,14 +71423,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 11.0,
+            "value": 6.9848,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -71438,10 +71447,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         }

@@ -8346,6 +8346,28 @@ mod canonical_physical_closure_tests {
         assert_eq!(solver.engine_calls(), 0, "setup only");
     }
 
+    /// A strong solution is solved on `pitzer.dat`. A solid that file could
+    /// not pose would be dissolved whole there: 20 g of barium carbonate in
+    /// a beaker of water used to vanish.
+    #[test]
+    fn the_strong_route_can_pose_every_solid_of_its_elements() {
+        let pitzer = derived::index_for("pitzer");
+        let missing: Vec<&str> = species::REGISTRY
+            .iter()
+            .filter(|data| kerotakis_core::solubility::row_for(data.key).is_none())
+            .filter_map(|data| match derived::role(data.key)? {
+                DerivedRole::Mineral { phase, elements }
+                    if elements.iter().all(|(el, _)| pitzer.has_element(el))
+                        && posed_phase(phase, "pitzer").is_none() =>
+                {
+                    Some(data.key)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(missing, Vec::<&str>::new());
+    }
+
     #[test]
     fn original_bicarbonate_boundary_keeps_the_one_molal_route_selection() {
         let solver = PhreeqcEquilibrator::new().expect("native dataset constructor");

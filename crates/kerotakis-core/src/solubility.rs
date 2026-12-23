@@ -120,7 +120,9 @@ impl Row {
     }
 
     fn dry_g_per_mol(&self) -> f64 {
-        species::lookup_key(&self.dissolves).map_or(f64::NAN, |data| data.molar_mass)
+        species::lookup_key(&self.dissolves).map_or(f64::NAN, |data| {
+            data.molar_mass - crystal_water(&self.dissolves) * WATER_MOLAR_MASS_G_PER_MOL
+        })
     }
 
     /// Moles of the salt that the ions in solution make up.
@@ -332,7 +334,11 @@ pub fn crystallise(vessel: &mut Vessel) -> Vec<Crystals> {
         );
         if excess > there_is_water_for {
             // The crystals have drunk the solution dry. What the last drop
-            // cannot hold is left without water.
+            // cannot hold is left without water, where the shelf has the dry
+            // salt.
+            if crystal_water(&row.dissolves) > 0.0 {
+                break;
+            }
             let holds = vessel.crystal_limits.of(row) * row.grams_per_kg_at(vessel.temperature.0)
                 / 1000.0
                 * water_g(vessel);
@@ -358,13 +364,17 @@ mod tests {
                 assert!(pair[1].0 > pair[0].0, "{name}: temperatures");
                 assert!(pair[0].1 > 0.0 && pair[1].1 > 0.0, "{name}: grams");
             }
-            let dry = species::lookup_key(name).unwrap_or_else(|| panic!("{name} unknown"));
-            assert_eq!(crystal_water(name), 0.0, "{name} is not dry");
+            assert!(species::lookup_key(name).is_some(), "{name} unknown");
+            assert!(
+                crystal_water(name) == 0.0 || *name == row.crystal,
+                "{name} is neither dry nor the crystal"
+            );
+            let dry = row.dry_g_per_mol();
             let crystal = species::lookup_key(&row.crystal)
                 .unwrap_or_else(|| panic!("{} unknown", row.crystal));
             let water = crystal_water(&row.crystal) * WATER_MOLAR_MASS_G_PER_MOL;
             assert!(
-                (crystal.molar_mass - water - dry.molar_mass).abs() < 0.05,
+                (crystal.molar_mass - water - dry).abs() < 0.05,
                 "{name} is not {} without its water",
                 row.crystal
             );
@@ -376,7 +386,7 @@ mod tests {
                     data.molar_mass * count
                 })
                 .sum();
-            assert!((ions - dry.molar_mass).abs() < 0.05, "{name}: {ions}");
+            assert!((ions - dry).abs() < 0.05, "{name}: {ions}");
         }
     }
 
