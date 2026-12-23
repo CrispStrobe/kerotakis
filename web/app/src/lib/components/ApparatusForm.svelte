@@ -371,7 +371,7 @@
   @media (max-width: 700px) {
     .apparatus {
       position: fixed;
-      inset: auto 0.55rem calc(7.25rem + env(safe-area-inset-bottom)) 0.55rem;
+      inset: auto 0.55rem calc(7.25rem + var(--imprint-height) + env(safe-area-inset-bottom)) 0.55rem;
       max-height: min(62vh, 30rem);
       border-radius: 18px;
     }
@@ -382,7 +382,7 @@
      390 px viewport is 2.5 rem of a two-column control grid gone. */
   @media (max-width: 24rem) {
     .apparatus {
-      inset: auto 0 calc(7.25rem + env(safe-area-inset-bottom)) 0;
+      inset: auto 0 calc(7.25rem + var(--imprint-height) + env(safe-area-inset-bottom)) 0;
       border-radius: 16px 16px 0 0;
     }
   }

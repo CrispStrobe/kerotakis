@@ -4,6 +4,8 @@
    outside this palette. */
 :root {
   color-scheme: light;
+  /* The strip under the app that carries the legal notice. */
+  --imprint-height: 24px;
   --lab-bg: #f4faff;
   --surface: #ffffff;
   --surface-raised: #eaf4fb;
@@ -31,6 +33,18 @@
   --glass-core: #eaf5fb;
   --glass-specular: #ffffff;
   --glass-depth: #0a1c2c;
+  /* GUI-136. What a clear liquid is seen BY: the dark line where it meets
+     the glass, and the glass's own rim. On a dark bench both are lit. */
+  --liquid-edge: #1c4a63;
+  --glass-line: #54788f;
+  --glass-shine: #ffffff;
+  /* The counter: a pale resin top that takes a little of each room's colour.
+     The rooms' own trim is mid-tone, and mid-tone hides both the dark edge
+     and the bright highlight that glass is made of. */
+  --bench-mat: #eef4f6;
+  --room-discovery-deck: color-mix(in srgb, var(--room-discovery-trim) 24%, var(--bench-mat));
+  --room-research-deck: color-mix(in srgb, var(--room-research-trim) 30%, var(--bench-mat));
+  --room-orbital-deck: color-mix(in srgb, var(--room-orbital-trim) 22%, var(--bench-mat));
   --bench-front-color: #b9d4e2;
   --shadow: rgb(23 50 77 / 16%);
   --shadow-strong: rgb(23 50 77 / 24%);
@@ -105,12 +119,16 @@
     --glass-core: #cfe6f6;
     --glass-specular: #ffffff;
     --glass-depth: #000000;
+    --liquid-edge: #b5dcf0;
+    --glass-line: #8fb0c6;
+    --glass-shine: #f2faff;
+    --bench-mat: #1b2f40;
     --bench-front-color: #20394b;
     --shadow: rgb(0 0 0 / 28%);
     --shadow-strong: rgb(0 0 0 / 42%);
     --scrim: rgb(0 8 18 / 74%);
     --overlay-shadow: rgb(0 0 0 / 60%);
-    --room-discovery-wall: #746b35;
+    --room-discovery-wall: #51573f;
     --room-discovery-trim: #39b7bb;
     --room-discovery-front: #176775;
     --room-research-glow: #8ca4b1;
@@ -156,6 +174,10 @@
   --glass-core: #eaf5fb;
   --glass-specular: #ffffff;
   --glass-depth: #081c2c;
+  --liquid-edge: #06283d;
+  --glass-line: #17324d;
+  --glass-shine: #ffffff;
+  --bench-mat: #f7fafb;
   --bench-front-color: #afcad9;
   --shadow: rgb(8 28 44 / 20%);
   --shadow-strong: rgb(8 28 44 / 34%);
@@ -213,8 +235,9 @@ input {
 #app {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
+  /* The imprint has its own strip below; see `.imprint`. */
+  height: calc(100vh - var(--imprint-height) - env(safe-area-inset-bottom));
+  height: calc(100dvh - var(--imprint-height) - env(safe-area-inset-bottom));
   /* Installed as a PWA, the bench draws under the status bar and the home
      indicator — that is what `viewport-fit=cover` plus a translucent
      status bar buy. Spend the insets once here so every pane inherits a
@@ -224,8 +247,26 @@ input {
      `env(safe-area-inset-*)` as 0px on every side because it is not laid
      out edge-to-edge in the first place (see PACKAGING.md). So this is
      inert in the packaged app and load-bearing only on the web. */
-  padding: env(safe-area-inset-top) env(safe-area-inset-right)
-    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
+    env(safe-area-inset-left);
+}
+
+/* The legal notice has to stay reachable from every screen, which is why it
+   used to float over the corner — where it covered the journal tab on a phone
+   and the microphone on a desktop. A strip it owns is always visible and
+   covers nothing. The bottom inset belongs to it, being the lowest box. */
+.imprint {
+  box-sizing: content-box;
+  height: var(--imprint-height);
+  padding: 0 max(0.75rem, env(safe-area-inset-right)) env(safe-area-inset-bottom)
+    max(0.75rem, env(safe-area-inset-left));
+  text-align: right;
+  font-size: 0.72rem;
+}
+.imprint a {
+  display: inline-block;
+  line-height: var(--imprint-height);
+  color: var(--ink-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -301,6 +342,37 @@ input {
 /* Print = the lab notebook (GUI-022's PDF half, browser-native).
    Chrome goes away; the feed IS the document, charts and all. The
    provenance line each chart carries prints with it. */
+/* A row with more to the side fades there; see `lib/scrollCue.ts`. */
+[data-more] {
+  --fade: 34px;
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent);
+}
+[data-more="start"], [data-more="both"] { --fade-start: var(--fade); }
+[data-more="end"], [data-more="both"] { --fade-end: var(--fade); }
+
+/* A finger needs 44 px. The small controls keep their size and take the room
+   around them instead, on touch screens only. */
+@media (pointer: coarse) {
+  .brand,
+  .mode-pill,
+  .routing,
+  .clear-toggle,
+  .utility-toggle,
+  .panel-collapse,
+  .wall-cabinet,
+  .wall-safety,
+  .wall-utilities,
+  .guide-toggle,
+  .icon-btn {
+    position: relative;
+  }
+  :is(.brand, .mode-pill, .routing, .clear-toggle, .utility-toggle, .panel-collapse, .wall-cabinet, .wall-safety, .wall-utilities, .guide-toggle, .icon-btn, .placement-toggle)::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2));
+  }
+}
+
 @media print {
   header,
   .tabs,

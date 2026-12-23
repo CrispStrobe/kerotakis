@@ -64,6 +64,14 @@ describe("turbidity is the engine's number, drawn", () => {
     expect(opacityOf(milky)).toBeGreaterThan(opacityOf(faint) * 5);
   });
 
+  it("gives the wash the colour of the solid that makes it", () => {
+    const yellow = [{ ...deposit[0]!, species: "PbI2", srgb: [245, 208, 0] as [number, number, number] }];
+    const html = draw({ ...base, solids: yellow, liquid: { ...base.liquid!, srgb: [250, 252, 253], cloudiness: 1 } });
+    expect(html).toMatch(/class="turbidity-veil[^>]*fill="rgb\((2\d\d),(20\d|21\d),\d+\)"/);
+    // The stylesheet would win over the attribute.
+    expect(source.match(/\.turbidity-veil \{[^}]*\}/)?.[0]).not.toContain("fill:");
+  });
+
   it("veils the deposit that the suspension is standing over", () => {
     const html = draw({ ...base, solids: deposit, liquid: { ...base.liquid!, cloudiness: 0.6 } });
     expect(html).toContain('data-veils-deposit="true"');

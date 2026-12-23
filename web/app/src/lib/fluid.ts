@@ -246,11 +246,12 @@ export function project(g: FluidGrid, iters: number): void {
           }
           let sum = 0;
           let count = 0;
-          for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]] as const) {
-            if (solidAt(g, nx, ny)) continue; // Neumann wall
-            sum += p[cix(g, nx, ny)]!;
-            count++;
-          }
+          // Neumann wall: a solid neighbour contributes nothing. Written out,
+          // because an array per cell per sweep is what the frame went on.
+          if (x > 0 && g.solid[i - 1] !== 1) { sum += p[i - 1]!; count++; }
+          if (x < g.w - 1 && g.solid[i + 1] !== 1) { sum += p[i + 1]!; count++; }
+          if (y > 0 && g.solid[i - g.w] !== 1) { sum += p[i - g.w]!; count++; }
+          if (y < g.h - 1 && g.solid[i + g.w] !== 1) { sum += p[i + g.w]!; count++; }
           p[i] = count > 0 ? (sum - g.divergence[i]! * g.dx * g.dx) / count : 0;
         }
       }

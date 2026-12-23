@@ -7,6 +7,8 @@
  * uses as a CSS variable. 0 = minimum visible, 1 = maximum (clamp).
  */
 
+import type { LiquidState } from "./fx/liquidState";
+
 /** The shape of an engine event, loosely typed (serde JSON). */
 export type EngineEvent = Record<string, unknown>;
 
@@ -693,6 +695,10 @@ export interface HydrationRun {
 export const INSTRUMENT_READING_MS = 6000;
 
 /** A visual effect with magnitude, produced by {@link effectFromEvent}. */
+/** How long something just added is seen falling in and starting to spread;
+ *  `LiquidFx` draws it, so it has no row in the vessel's window table. */
+const ADDITION_MS = 900;
+
 /**
  * How long each kind of effect is drawn when the ENGINE did not say.
  *
@@ -768,7 +774,8 @@ export const EFFECT_WINDOW_MS: Readonly<Record<string, number>> = {
   osmosis: 6000,
   plate: 4200,
   polymer: 4200,
-  pour: 2200,
+  // Lifted, poured, set back: `POUR_MS` in `fx/pourMotion.ts`.
+  pour: 2700,
   precipitate: 1800,
   react: 5200,
   regulate: 4500,
@@ -849,6 +856,10 @@ export interface Effect {
   fluidColour?: string;
   /** Engine-scene solids left on the paper during a filtration. */
   filterResidue?: FilterResidue[];
+  /** Both liquids of a pour as the scene had them before it. */
+  liquidBefore?: { source: LiquidState; target: LiquidState };
+  /** What was just put in: enough to show it falling, and nothing else. */
+  addition?: { phase: "liquid" | "solid" | "none"; colour?: [number, number, number] };
   /** Boiling range, column and energy bill emitted by the VLE solver. */
   distillation?: DistillationRun;
   /** Engine-selected lower layer and its pre-drain scene colours. */
@@ -2604,6 +2615,25 @@ export function effectFromEvent(e: EngineEvent): Effect | null {
         settling: { seconds, populations },
       };
     }
+    case "added":
+      return {
+        kind: "add",
+        at: now,
+        durationMs: ADDITION_MS,
+        magnitude: scale(Math.log10(Math.max(1e-6, Number(e.moles ?? 0))), -4, 0),
+        species: String(e.species ?? ""),
+        addition: { phase: "none" },
+      };
+    case "material_added":
+      return {
+        kind: "add",
+        at: now,
+        durationMs: ADDITION_MS,
+        // Grams, millilitres or pieces: only the order of magnitude is used.
+        magnitude: scale(Math.log10(Math.max(1e-3, Number(e.total_amount ?? 0))), -2, 2),
+        species: String(e.material ?? ""),
+        addition: { phase: "none" },
+      };
     case "transferred":
       return {
         kind: "pour",

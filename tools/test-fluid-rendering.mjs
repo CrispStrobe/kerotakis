@@ -1,4 +1,14 @@
-/** Exercise the actual animated canvas, static scene and command path in Chrome. */
+/**
+ * Exercise the moving liquid, the still scene it starts from and returns to,
+ * and the command path, in Chrome.
+ *
+ * GUI-137 replaced the droplet overlay this gate was written for. What it
+ * asks is unchanged: the live picture uses the engine's colour inside the
+ * engine's fill bounds, on one persistent canvas, and activity that follows
+ * other activity is not cut short by it. It now also asks that the live and
+ * the still picture are the same picture where one hands over to the other,
+ * and that a pour moves glass, stream and level together.
+ */
 import assert from "node:assert/strict";
 import { serve, browser, waitFor } from "./lib/headless.mjs";
 
@@ -21,23 +31,63 @@ const command = async (line) => {
   await page.evaluate(`document.querySelector("form.bar").requestSubmit()`);
 };
 
+const canvas = (id = 0) => `document.querySelector('[data-vessel-id="${id}"] canvas[data-liquid-motion]')`;
+const live = (id = 0) => `${canvas(id)}?.dataset.liquidMotion === "live"`;
+
+/** The region the canvas covers, as `LiquidFx.svelte` states it. */
+const REGION = { x: -12, y: -34, w: 124, h: 168 };
+
+/** Canvas pixels in the liquid, above it and below the vessel, with the SVG's own numbers. */
 const audit = () => page.evaluate(`JSON.stringify((() => {
   const vessel = document.querySelector('[data-vessel-id="0"]');
   const layer = vessel?.querySelector('.scene-liquid-layer');
-  const canvas = vessel?.querySelector('foreignObject.visible canvas');
-  if (!layer || !canvas) return null;
-  const rect = { y: Number(layer.getAttribute('y')), height: Number(layer.getAttribute('height')) };
+  const canvas = ${canvas()};
+  if (!layer || canvas?.dataset.liquidMotion !== "live") return null;
+  const y = Number(layer.getAttribute('y')), height = Number(layer.getAttribute('height'));
   const context = canvas.getContext('2d');
-  const x = Math.floor(canvas.width * 0.3); // away from legitimate falling droplets
-  const y = Math.floor((rect.y + rect.height / 2) / 140 * canvas.height);
-  const airY = Math.max(0, Math.floor(rect.y / 140 * canvas.height) - 4);
+  const at = (px, py) => [...context.getImageData(
+    Math.floor((px - ${REGION.x}) / ${REGION.w} * canvas.width),
+    Math.floor((py - ${REGION.y}) / ${REGION.h} * canvas.height), 1, 1).data];
   return { sameCanvas: canvas === window.fluidCanvasBefore,
     colour: layer.getAttribute('data-srgb').split(',').map(Number),
-    liquid: [...context.getImageData(x, y, 1, 1).data],
-    air: [...context.getImageData(x, airY, 1, 1).data],
-    below: [...context.getImageData(x, canvas.height - 1, 1, 1).data],
-    liquidY: rect.y };
-})())`);
+    stillHidden: getComputedStyle(layer).opacity === "0",
+    liquid: at(34, y + height * 0.45), // away from the falling stream and the hollow
+    air: at(34, y - 12),
+    below: at(34, 133),
+    liquidY: y };
+})())`).then(JSON.parse);
+
+/** What a reader sees at these viewBox points, screen pixels. */
+const seen = async (points) => {
+  const before = await page.evaluate(live());
+  const { data } = await page.cdp.send("Page.captureScreenshot", { format: "png" }, page.sessionId);
+  const after = await page.evaluate(live());
+  const pixels = JSON.parse(await page.evaluate(`(async () => {
+    const image = await createImageBitmap(await (await fetch("data:image/png;base64,${data}")).blob());
+    const box = document.querySelector('[data-vessel-id="0"] .glassbtn > svg').getBoundingClientRect();
+    const sheet = new OffscreenCanvas(image.width, image.height).getContext("2d");
+    sheet.drawImage(image, 0, 0);
+    const k = image.width / innerWidth;
+    return JSON.stringify(${JSON.stringify(points)}.map(([x, y]) => [...sheet.getImageData(
+      Math.floor((box.left + x / 100 * box.width) * k), Math.floor((box.top + y / 140 * box.height) * k), 1, 1).data]));
+  })()`));
+  return { live: before && after, resting: !before && !after, pixels };
+};
+
+const far = (a, b) => Math.max(...a.slice(0, 3).map((value, i) => Math.abs(value - b[i])));
+
+/** The liquid's own colour under the depth ramp every liquid gets, no more. */
+const checkFrame = (result, when) => {
+  assert(result, `${when}: no live frame to read`);
+  assert(result.sameCanvas, `${when}: animation replaced its live canvas`);
+  assert(result.stillHidden, `${when}: the still liquid shows through the moving one`);
+  assert(result.liquid[3] > 200, `${when}: the liquid was not painted (${result.liquid})`);
+  assert(far(result.liquid, result.colour) <= 24,
+    `${when}: painted ${result.liquid}, engine ${result.colour}`);
+  // Above the surface there is glass and nothing else: a tint, not a liquid.
+  assert(result.air[3] < 60, `${when}: animation painted empty headspace (${result.air})`);
+  assert.equal(result.below[3], 0, `${when}: animation painted below the vessel`);
+};
 
 try {
   page = await browser();
@@ -49,59 +99,140 @@ try {
     localStorage.setItem("kerotakis.console.v1", "shown");
   })()`);
   await page.goto(`${origin}/app/`);
-  await requirePage(`document.querySelector("form.bar input") && document.querySelector('[data-vessel-id="0"] foreignObject canvas')`, "bench did not boot", 60000);
-  await page.evaluate(`window.fluidCanvasBefore = document.querySelector('[data-vessel-id="0"] foreignObject canvas')`);
+  await requirePage(`document.querySelector("form.bar input") && ${canvas()}`, "bench did not boot", 60000);
+  await page.evaluate(`window.fluidCanvasBefore = ${canvas()}`);
   await command("add v1 food_colour_blue 100mL");
   await requirePage(`document.querySelector('[data-vessel-id="0"] .scene-liquid-layer')`, "the material did not produce a liquid layer");
+  await requirePage(live(), "an accepted addition was not animated");
+
+  // Hand-over: the last moving picture and the first still one, on screen.
+  const y = await page.evaluate(`Number(document.querySelector('.scene-liquid-layer').getAttribute('y'))`);
+  assert(y > 80, "100mL unexpectedly occupies the whole beaker");
+  const points = [[34, y + 12], [62, y + 14], [34, y - 14], [62, y - 30]];
+  let moving = null;
+  let still = null;
+  for (let i = 0; i < 400 && !still; i += 1) {
+    const shot = await seen(points);
+    if (shot.live) moving = shot.pixels;
+    if (shot.resting) still = shot.pixels;
+  }
+  assert(moving && still, "the liquid never came to rest");
+  moving.forEach((pixel, i) => assert(far(pixel, still[i]) <= 4,
+    `the picture jumps at the hand-over: ${points[i]} was ${pixel}, is ${still[i]}`));
+  assert.equal(await page.evaluate(`${canvas()}.getContext('2d').getImageData(0, 0, ${canvas()}.width, ${canvas()}.height).data.some(Boolean)`),
+    false, "the resting layer left paint behind");
+  console.log("Fluid rendering: the moving and the still liquid agree where they meet");
+
   await command("stir v1 100rpm 1s");
-  await requirePage(`(() => {
-    const vessel = document.querySelector('[data-vessel-id="0"]');
-    const layer = vessel?.querySelector('.scene-liquid-layer');
-    const canvas = vessel?.querySelector('foreignObject.visible canvas');
-    if (!layer || !canvas) return false;
-    const y = Math.floor((Number(layer.getAttribute('y')) + Number(layer.getAttribute('height')) / 2) / 140 * canvas.height);
-    return canvas.getContext('2d').getImageData(Math.floor(canvas.width * .3), y, 1, 1).data[3] > 0;
-  })()`, "the running canvas never painted the accepted liquid");
-  const result = JSON.parse(await audit());
-  assert(result.sameCanvas, "animation replaced its live canvas");
-  assert(result.liquidY > 80, "100mL unexpectedly occupies the whole beaker");
-  assert.deepEqual(result.liquid.slice(0, 3), result.colour, "animation colour differs from engine layer colour");
-  assert.equal(result.air[3], 0, "animation painted empty headspace");
-  assert.equal(result.below[3], 0, "animation painted below the vessel");
+  await requirePage(`${live()} && getComputedStyle(document.querySelector('.scene-liquid-layer')).opacity === "0"`,
+    "the running canvas never painted the accepted liquid");
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  checkFrame(await audit(), "stirring");
   console.log("Fluid rendering: live canvas, accepted scene colour and fill boundaries pass");
 
-  await requirePage(`document.querySelector('[data-vessel-id="0"] foreignObject.visible.fading')`, "first animation never began fading");
-  await command("stir v1 120rpm 1s");
-  await requirePage(`document.querySelector('[data-vessel-id="0"] foreignObject.visible:not(.fading)')`, "replacement activity never started");
-  await new Promise((resolve) => setTimeout(resolve, 850));
-  assert(await page.evaluate(`Boolean(document.querySelector('[data-vessel-id="0"] foreignObject.visible:not(.fading)'))`),
-    "the preceding fade timer hid the new animation");
-  assert(await page.evaluate(`document.querySelector('[data-vessel-id="0"] foreignObject canvas') === window.fluidCanvasBefore`),
-    "replacement activity changed the live canvas node");
-  console.log("Fluid rendering: a superseded fade cannot hide replacement activity");
+  // The first stir lasts 1 s and spins down for 0.7 s; the second starts in
+  // the spin-down and has to outlive the moment the first would have ended.
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  assert(await page.evaluate(live()), "the first stir ended before it spun down");
+  await command("stir v1 120rpm 2s");
+  await new Promise((resolve) => setTimeout(resolve, 1300));
+  checkFrame(await audit(), "superseding stir");
+  console.log("Fluid rendering: a superseded animation cannot hide replacement activity");
 
-  await requirePage(`!document.querySelector('[data-vessel-id="0"] foreignObject.visible')`,
-    "replacement animation never finished");
-  // Deterministically reproduce the backing-store state left by economy mode.
-  // Keep the node: the next full-grid run must reset its actual dimensions.
-  await page.evaluate(`(() => {
-    const canvas = window.fluidCanvasBefore;
-    canvas.width = 34;
-    canvas.height = 48;
-  })()`);
+  await requirePage(`${canvas()}.dataset.liquidMotion === "rest"`, "replacement animation never finished");
+  // Reproduce the backing store a slow device is left with. Keep the node:
+  // the next run must restore its actual dimensions.
+  const size = JSON.parse(await page.evaluate(`JSON.stringify([${canvas()}.width, ${canvas()}.height])`));
+  await page.evaluate(`(() => { window.fluidCanvasBefore.width = 34; window.fluidCanvasBefore.height = 48; })()`);
   await command("stir v1 100rpm 1s");
-  await requirePage(`(() => {
-    const canvas = document.querySelector('[data-vessel-id="0"] foreignObject.visible canvas');
-    return canvas?.width === 50 && canvas?.height === 70 &&
-      canvas.getContext('2d').getImageData(15, 57, 1, 1).data[3] > 0;
-  })()`, "a new full-grid run did not restore its canvas backing store");
-  const restarted = JSON.parse(await audit());
-  assert(restarted.sameCanvas, "economy restart replaced the persistent canvas");
-  assert.deepEqual(restarted.liquid.slice(0, 3), restarted.colour,
-    "economy restart clipped or changed the accepted liquid colour");
-  assert.equal(restarted.air[3], 0, "economy restart painted headspace");
-  assert.equal(restarted.below[3], 0, "economy restart painted below the vessel");
+  await requirePage(live(), "a run after economy mode never started");
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.deepEqual(JSON.parse(await page.evaluate(`JSON.stringify([${canvas()}.width, ${canvas()}.height])`)), size,
+    "a new run did not restore its canvas backing store");
+  checkFrame(await audit(), "economy restart");
   console.log("Fluid rendering: a new run restores the canvas after economy mode");
+  await requirePage(`${canvas()}.dataset.liquidMotion === "rest"`, "the restarted animation never finished");
+
+  // A pour: the glass goes to the other one, and the level waits for it.
+  await command("new beaker");
+  await requirePage(canvas(1), "no second beaker");
+  await page.evaluate(`(() => { window.rocked = false; new MutationObserver(() => {
+    window.rocked ||= Boolean(document.querySelector('.glassbtn.pouring'));
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"] }); })()`);
+  await command("decant v1 v2 0.5");
+  await requirePage(`document.querySelector('[data-vessel-id="1"].awaiting-pour')`, "the target did not wait for the stream");
+  await requirePage(`(() => {
+    const source = document.querySelector('[data-vessel-id="0"] .glassbtn');
+    const angle = new DOMMatrix(getComputedStyle(source).transform);
+    const lip = document.querySelector('.pour-stage .stream')?.getBoundingClientRect();
+    const mouth = document.querySelector('[data-vessel-id="1"] .glassbtn > svg')?.getBoundingClientRect();
+    return Math.atan2(angle.b, angle.a) > 0.6 && lip?.height > 20
+      && lip.left > mouth.left && lip.right < mouth.right;
+  })()`, "the glass was not tipped over the target with a stream inside its mouth");
+  // The stream leaves from the lip, on this screen and at this moment.
+  const gap = await page.evaluate(`(() => {
+    const svg = document.querySelector('[data-vessel-id="0"] .glassbtn > svg');
+    const rim = svg.querySelector('.glass-rim');
+    const lip = new DOMPoint(rim.cx.baseVal.value + rim.rx.baseVal.value, rim.cy.baseVal.value).matrixTransform(rim.getScreenCTM());
+    const stream = document.querySelector('.pour-stage .stream').getBoundingClientRect();
+    return Math.hypot(lip.x - (stream.left + 2), lip.y - stream.top);
+  })()`);
+  assert(gap < 10, `the stream starts ${gap.toFixed(1)} px from the lip it leaves`);
+  await requirePage(`!document.querySelector('.awaiting-pour') && ${live(1)}`, "the stream never arrived");
+  await requirePage(`!document.querySelector('.pour-stage .stream')?.getAttribute('d')
+    && !document.querySelector('[data-vessel-id="0"] .glassbtn').style.transform
+    && !(${live(0)}) && !(${live(1)})`, "the glass was not set back");
+  console.log("Fluid rendering: a pour carries the glass, lands in the target and is set back");
+  // The still picture's gesture must not follow while the effect lives on.
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  assert.equal(await page.evaluate(`window.rocked`), false, "a glass that was carried rocked on the spot afterwards");
+
+  // Two pours from one glass, the second asked for while the first runs.
+  await command("new beaker");
+  await requirePage(canvas(2), "no third beaker");
+  await page.evaluate(`(() => {
+    window.pours = { seen: [], both: false };
+    const look = () => {
+      const lines = [...document.querySelectorAll('.pour-stage')].filter((stage) => stage.querySelector('.stream').getAttribute('d'));
+      window.pours.both ||= lines.length > 1;
+      const into = lines[0]?.dataset.pourInto;
+      if (into && window.pours.seen.at(-1) !== into) window.pours.seen.push(into);
+      requestAnimationFrame(look);
+    };
+    look();
+  })()`);
+  await command("decant v1 v2 0.5");
+  await command("decant v1 v3 0.5");
+  await requirePage(`window.pours.seen.length === 2 && !document.querySelector('.pour-stage')
+    && !document.querySelector('.awaiting-pour')`, "the second pour did not follow the first", 15000);
+  assert.deepEqual(JSON.parse(await page.evaluate(`JSON.stringify(window.pours)`)), { seen: ["1", "2"], both: false },
+    "two pours from one glass were not taken in turn");
+  console.log("Fluid rendering: a second pour from the same glass waits for the first");
+
+  // A reading appears by the glass without moving it.
+  const standing = `JSON.stringify([...document.querySelectorAll('.vessel .glassbtn > svg')].map((svg) => Math.round(svg.getBoundingClientRect().y)))`;
+  const before = await page.evaluate(standing);
+  await command("measure v1 balance");
+  await requirePage(`document.querySelector('.instrument-readout')`, "no reading appeared");
+  assert.equal(await page.evaluate(standing), before, "a measurement moved the glass");
+  console.log("Fluid rendering: a measurement leaves the glass where it stands");
+
+  // Asked for less motion, the bench goes straight to the engine's answer.
+  await page.cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }, page.sessionId);
+  await page.goto(`${origin}/app/`);
+  await requirePage(`document.querySelector("form.bar input") && ${canvas()}`, "bench did not boot with reduced motion", 60000);
+  await page.evaluate(`(() => { window.moved = false; new MutationObserver(() => {
+    window.moved ||= Boolean(document.querySelector('canvas[data-liquid-motion="live"], .pour-stage'));
+  }).observe(document.body, { subtree: true, childList: true, attributes: true }); })()`);
+  await command("add v1 food_colour_blue 100mL");
+  await requirePage(`document.querySelector('[data-vessel-id="0"] .scene-liquid-layer')`, "no liquid with reduced motion");
+  await command("new beaker");
+  await requirePage(canvas(1), "no second beaker with reduced motion");
+  await command("decant v1 v2 0.5");
+  await requirePage(`document.querySelector('[data-vessel-id="1"] .scene-liquid-layer')`, "no transfer with reduced motion");
+  await new Promise((resolve) => setTimeout(resolve, 800));
+  assert.equal(await page.evaluate(`window.moved`), false, "reduced motion still moved the liquid or the glass");
+  console.log("Fluid rendering: reduced motion shows the result and moves nothing");
 } finally {
   await page?.close();
   server.close();

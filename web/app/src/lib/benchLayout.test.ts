@@ -12,6 +12,7 @@ import {
   placeVessel,
   placementsOverlap,
   positionFor,
+  standingPosition,
   positionApparatus,
   positionVessel,
   tidyLayout,
@@ -28,6 +29,15 @@ describe("bench layout", () => {
     expect(zoneFor(moved, 3)).toBe("prepare");
     expect(positionFor(moved, 3).x).toBeCloseTo(1 / 6);
     expect(EMPTY_BENCH_LAYOUT.placements).toEqual({});
+  });
+
+  it("stands the second row in the gaps of the first, never straight in front", () => {
+    const back = [0, 1, 2, 3].map((id) => positionFor(EMPTY_BENCH_LAYOUT, id));
+    for (const front of [4, 5, 6, 7].map((id) => positionFor(EMPTY_BENCH_LAYOUT, id))) {
+      expect(front.y).toBeGreaterThan(back[0]!.y);
+      expect(front.x).toBeLessThanOrEqual(0.92);
+      for (const behind of back) expect(Math.abs(front.x - behind.x)).toBeGreaterThan(0.09);
+    }
   });
 
   it("migrates zone-only saves to coordinates", () => {
@@ -91,6 +101,14 @@ describe("bench layout", () => {
     const reversed = apparatusRoute({ x: 0.8, y: 0.5 }, { x: 0.3, y: 0.7 });
     expect(reversed.from.x).toBeLessThan(0.8);
     expect(reversed.to.x).toBeGreaterThan(0.3);
+  });
+
+  it("stands a lone vessel clear of the edge until it has company or is moved", () => {
+    const slot = positionFor(EMPTY_BENCH_LAYOUT, 0);
+    expect(standingPosition(EMPTY_BENCH_LAYOUT, 0, true)).toEqual({ zone: "react", x: 0.38, y: slot.y });
+    expect(standingPosition(EMPTY_BENCH_LAYOUT, 0, false)).toEqual(slot);
+    const moved = positionVessel(EMPTY_BENCH_LAYOUT, 0, 0.15, 0.6);
+    expect(standingPosition(moved, 0, true)).toEqual(positionFor(moved, 0));
   });
 
   it("places new glassware in a stable open slot instead of stacking it", () => {

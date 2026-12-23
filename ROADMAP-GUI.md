@@ -4660,6 +4660,171 @@ sampled viewports cannot answer a question about a continuum.
   single-pane mode with the cabinet not on screen at all. A sweep that
   cannot see its subject reports a clean zero, which reads exactly like a
   pass. The pane sweep asks the question the layout cannot hide.
+## Foam that behaves like foam (GUI-134)
+
+GUI-128 read the foam head off the engine and still drew it as a rectangle
+with circles on it, and an overflow as an ellipse with two strokes. The
+numbers were right and the picture was a diagram of them.
+
+- [x] **GUI-134 — a simulated, shaded layer over each vessel.**
+  `VesselFx.svelte` paints foam, fizz, boiling, vapour, falling and
+  dissolving solid, flame and a burst in WebGL2, over the unchanged SVG.
+
+  **The boundary is one file.** `fx/fxPlan.ts` turns the magnitudes the
+  bench already derives from engine events into areas, rates and heights.
+  It is pure and tested for order and bounds. Nothing downstream of it
+  can add a phenomenon, and nothing feeds back.
+
+  **Foam** (`fx/foamSim.ts`) is position-based dynamics on up to 1,500
+  polydisperse discs in the drawn glass profile. Gas arrives at the
+  liquid line, bubbles crowd up the walls, and foam taller than the mouth
+  can carry slumps over the rim, slides down the glass and heaps on the
+  bench. Total area follows the engine's foam and overflow volumes and the
+  simulation measures its own packing, so the head's HEIGHT lands on the
+  engine's: within 6 of the 140 drawing units in the tests. The cells on
+  screen are the power diagram of the discs, computed by the depth test.
+
+  **What is presentation only:** bubble size, coarsening, how foam finds
+  its way down the glass, and the shape of steam and flame. The engine
+  models none of them, so none is reported as a number.
+
+  **The SVG is still the answer everywhere else**: the server render, a
+  reader who asked for reduced motion, a browser without WebGL2 float
+  targets, a lost context, and a device that cannot keep up. Its marks
+  are made transparent only while the live layer is painting, and keep
+  their tooltips, labels and `data-*`. The layer publishes its own inputs
+  as `data-foam-inside-area`, `data-foam-spill-area`,
+  `data-gas-bubbles-per-second`, `data-vapour-puffs-per-second`,
+  `data-flame-height` and `data-visual-backend`.
+
+  **What it costs.** About 1.3 ms of simulation per step at 1,200 bubbles
+  on the authoring machine. Resolution drops when frames run late, and the
+  clock stops once a head has settled. Not yet measured on a tablet.
+
+  **Considered and not used:** Aphros (MIT), SoapFilm3D (MPL-2.0),
+  SPlisHSPlasH, GridFluidSim3D, Voro++ and d3-delaunay solve larger
+  problems than one glass in cross-section needs, and LBfoam is AGPL. No
+  third-party code or dependency was added.
+
+  Fixed in passing: the glass highlights were straight curves at fixed x,
+  which put a flask's outside its own shoulders. They follow the outline.
+## Four things a first visit ran into (GUI-135)
+
+- [x] **GUI-135a — the engine is told the register the dial opens on.** The
+  dial opens at lv1 and the engine's default is lv2, so until a reader
+  touched the dial they read "+4.4274 mol water" under a header saying
+  lv1. `connect()` sends it beside the locale.
+- [x] **GUI-135b — the imprint covers nothing.** It floated over the corner
+  and took the middle of the phone's journal tab, and the microphone on a
+  desktop. It has a 24 px strip under the app, still on every screen.
+- [x] **GUI-135c — pour's icon is visible.** `.pour` lost its accent
+  background to `.actions button` and kept its white icon.
+- [x] **GUI-135d — vessel names read on any counter.** They measured 1.3:1
+  to 3:1 on the discovery room's deck, and now carry their own plate.
+
+`test-ux-quality.mjs` asks all but the first at desktop size in three themes
+and at 390 px; the first is a session test. Against the build before this
+change the browser checks fail on the journal tab, the names and the icon.
+## A bench you can see glass on (GUI-136)
+
+The counter was the room's trim colour, a mid-tone. Glass is a dark edge and
+a bright highlight, and a mid-tone hides both: colourless ethanol in a beaker
+could not be told from an empty one.
+
+- [x] **GUI-136a — the counter.** Pale (dark in the dark theme) and tinted
+  by the room, whose own trim is now the far edge. It runs from side to
+  side and down to the lip; the pane's white used to show round it.
+- [x] **GUI-136b — glass and clear liquid.** Two-surface walls and a rim,
+  and a liquid drawn by its edge: strokes of the vessel's own silhouette,
+  so a cone's slopes. The surface is a lens between the walls at that
+  height. All neutral and at the margin, so the colour in the middle is
+  the engine's. No refractive index is modelled and none is claimed.
+- [x] **GUI-136c — selection is a ring on the counter** and a filled name.
+  It was an opaque card that hid the bench and the next vessel.
+- [x] **GUI-136d — a second row.** It stands in the gaps of the first, and
+  above four vessels the glass is drawn smaller so both rows and their
+  names fit. New vessels only: a saved arrangement keeps its places.
+
+`test-ux-quality.mjs` holds the outline at 3:1 against the counter in three
+themes, the counter to both edges, and the chosen vessel to no background.
+
+## Pouring, adding, stirring and mixing (GUI-137)
+
+A pour rocked the glass on the spot, drew a worm through two walls, and the
+levels and colours jumped. Now the liquid moves from the engine's old state to
+its new one, and the still picture takes over exactly where it stops.
+
+- [x] **GUI-137a — a pour is carried out.** The glass is lifted over the
+  other, turned as far as the liquid left in it needs, and set back
+  (`pourMotion.ts`, `PourStage.svelte`). The surface stays level because the
+  tilt is solved from the drawn volume. Source, stream and target share one
+  `PourRun` and one clock. `mixed` is two pours into the third vessel.
+- [x] **GUI-137b — colour spreads.** `liquidMix.ts` carries one number, how
+  much of the change a point has seen, on the `fluid.ts` solver, and turns it
+  into colour by Beer–Lambert between the engine's two colours. It passes
+  through both exactly. For a reaction that is an interpolation, not kinetics.
+- [x] **GUI-137c — additions fall in.** A stream, drops or grains, by what the
+  shelf says the substance is and how much the liquid rose. Dissolving solid
+  colours the liquid from the floor up. A substance the shelf does not know
+  shows nothing falling.
+- [x] **GUI-137d — stirring makes a hollow** of depth v²/2g, with v the tip
+  speed the engine computed; the bar turns at the asked rpm. Layers tumble
+  and lie down again. The hotplate is under the glass; it was drawn in it.
+- [x] **GUI-137e — effects wait for the liquid.** Foam, gas and precipitate in
+  the target start when the stream lands.
+
+Timing, splash and eddies are presentation. Every `data-*` value is the
+engine's from the first moment, and reduced motion keeps the still picture and
+the line. This replaces `FluidOverlay.svelte`, `fluidScene.ts` and the droplet
+half of `pour.ts`; their guarantees (bounds, colours, layer order, conserved
+volume, determinism, reduced motion) are held by `liquidMotion.test.ts` and
+`test-fluid-rendering.mjs`. Not yet measured on a real iPad.
+
+## What the live engine showed (GUI-138)
+
+GUI-134 to GUI-137 were built without the aqueous engine. Run against it, the
+bench had these left to fix.
+
+- [x] **GUI-138a — a cloud has the colour of its solid.** Lead iodide and iron
+  hydroxide drew as white milk: the turbidity wash was one theme colour. It is
+  now the mean colour of the solids the engine's own turbidity counts, and the
+  liquid's own where they do not explain it (milk, paint). The cloud spreads
+  with the change (`liquidMix.ts`), so it blooms where the stream lands.
+- [x] **GUI-138b — a mixture reacts once it is mixed.** Every effect that came
+  with a pour is kept until the stream arrives and then runs its full time.
+  Haze and foam follow the surface while it rises. A mixture that warms itself
+  no longer gets a hotplate; that is drawn for heat the bench delivered.
+- [x] **GUI-138c — pours take turns.** One glass is in one hand; a glass being
+  filled is not lifted; one in the air is not poured into; two from one side
+  wait for each other (`pourStart`). Past six seconds of waiting a pour is
+  shown as done.
+- [x] **GUI-138d — touch.** Small controls take 44 px of room on a touch
+  screen, and a row that scrolls fades on the side with more
+  (`scrollCue.ts`).
+
+## What the lessons showed (GUI-139)
+
+The opening steps of 25 shipped lessons, played on the bench with the live
+engine.
+
+- [x] **GUI-139a — the engine names the cloud's colour.** An untracked coloured
+  solid clouded the liquid without tinting it, so a fresh precipitate was
+  "white and so cloudy" (`appearance.rs`). Only a white powder makes a white
+  cloud now. The scene's `srgb` and `colour_word` follow. The rule replaces the
+  special case that browned the water around rusting iron, so that water is a
+  little browner; `scene-five.json` was blessed for those 60 values only.
+- [x] **GUI-139b — grains are seen through their liquid.** White starch turned
+  blue-black starch-iodine grey. A cloud is no brighter than its liquid.
+- [x] **GUI-139c — heat is not a colour.** The heat of a reaction was a red wash
+  over the liquid; it glows around the glass. The hotplate GUI-138b removed
+  came back once a mixture was warm, and is now drawn only for heat the bench
+  delivered.
+- [x] **GUI-139d — nothing on top of anything.** A lone, large vessel stands
+  clear of the add button; the settling readout and the metal-in-oxide plate
+  fit their own glass, and a measurement no longer lifts the glass it reads.
+
+Open: frame rate on a real iPad.
+
 ## The last two with no picture (GUI-131)
 
 GUI-129 emptied the effect surface except for two recorded gaps, each
