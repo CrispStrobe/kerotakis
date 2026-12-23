@@ -476,3 +476,111 @@ heat v1 0.9kJ
 [case.celsius]
 min = 231.0
 max = 233.0
+
+[[case]]
+id = "soda-with-too-little-water-is-dry"
+status = "holds"
+why = "28.3 mmol soda and 27.7 mmol water: at most one water each. The heat drives off a little of it as steam, so anhydrous salt stays beside the monohydrate and no liquid."
+script = """
+add v1 water 0.5mL
+add v1 Na2CO3 3g
+"""
+[[case.amount]]
+species = "Na2CO3·H2O"
+min = 0.0220
+max = 0.0280
+[[case.amount]]
+species = "water"
+max = 0.0001
+
+[[case]]
+id = "soda-cake-sets-after-cooling"
+status = "holds"
+why = "3.9 waters per soda lie between the monohydrate (1) and the decahydrate (10): lever rule (3.91 - 1) / 9 = 0.32 of the salt as decahydrate once the heat is gone."
+script = """
+add v1 water 2mL
+add v1 Na2CO3 3g
+wait 24h
+"""
+[[case.amount]]
+species = "Na2CO3·10H2O"
+min = 0.0089
+max = 0.0094
+[[case.amount]]
+species = "Na2CO3·H2O"
+min = 0.0188
+max = 0.0195
+
+[[case]]
+id = "soda-warms-the-water-it-binds"
+status = "holds"
+why = "Soda dissolves and forms its monohydrate with heat (NBS: -26.7 and -14.8 kJ/mol). 10 g in 10 mL warm by some tens of kelvin."
+script = """
+add v1 water 10mL
+add v1 Na2CO3 10g
+"""
+[case.celsius]
+min = 50.0
+max = 75.0
+
+[[case]]
+id = "glaubers-salt-holds-its-melting-point"
+status = "holds"
+why = "Sodium sulfate decahydrate melts in its own water at 32 C and takes up 78 kJ/mol. 5 g with 0.8 kJ are half melted and still at 32 C."
+script = """
+add v1 Na2SO4·10H2O 5g
+heat v1 0.8kJ
+"""
+[case.celsius]
+min = 31.0
+max = 34.0
+[[case.amount]]
+species = "Na2SO4·10H2O"
+min = 0.004
+max = 0.010
+
+[[case]]
+id = "washing-soda-melts-in-its-own-water"
+status = "holds"
+why = "The same for sodium carbonate decahydrate: at 32 C, leaving monohydrate and a strong solution."
+script = """
+add v1 Na2CO3·10H2O 10g
+heat v1 1.6kJ
+"""
+[case.celsius]
+min = 31.0
+max = 34.0
+[[case.amount]]
+species = "water"
+min = 0.05
+
+[[case]]
+id = "copper-sulfate-steams-with-a-few-drops"
+status = "holds"
+why = "Hydration gives 79 kJ/mol copper sulfate: 1.6 g and 0.4 mL reach the boil, and part of the water leaves as steam."
+script = """
+add v1 CuSO4 0.01mol
+add v1 water 0.4mL
+"""
+[case.celsius]
+min = 90.0
+max = 101.0
+[[case.amount]]
+species = "chalcanthite"
+min = 0.0030
+max = 0.0044
+[[case.amount]]
+species = "water"
+max = 0.0001
+
+[[case]]
+id = "sucrose-does-not-turn-into-a-hydrate-of-lactose"
+status = "holds"
+why = "Sucrose and lactose are isomers. A drop of water on sucrose makes no lactose monohydrate."
+script = """
+add v1 sucrose 0.01mol
+add v1 water 0.1mL
+"""
+[[case.amount]]
+species = "lactose_monohydrate"
+max = 0.0000001

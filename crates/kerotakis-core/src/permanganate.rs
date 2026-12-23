@@ -52,6 +52,7 @@ pub const SUBSTRATES: &[Substrate] = &[
     row("ethanol", Rate::OnContact),
     row("methanol", Rate::Unknown),
     row("propan_1_ol", Rate::Unknown),
+    row("isopropanol", Rate::Unknown),
     row("butan_1_ol", Rate::Unknown),
     row("butan_2_ol", Rate::Unknown),
     row("pentan_1_ol", Rate::Unknown),

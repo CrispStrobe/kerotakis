@@ -44,9 +44,9 @@
 //!   minutes at temperature; no kinetics is claimed.
 //! * **Water activity.** Whether an anhydrous salt takes water back as a
 //!   hydrate or simply dissolves is, in truth, a question about water
-//!   activity. This bench uses the stoichiometric proxy in
-//!   `REHYDRATION_WATER_HEADROOM` below and states it rather than pretending
-//!   to a phase diagram it does not have.
+//!   activity. Only one case needs no activity: with no more water than the
+//!   crystals can hold, no solution is left at equilibrium
+//!   (`hydrating_salts`). Everything wetter belongs to the aqueous engine.
 
 use std::collections::BTreeMap;
 
@@ -59,18 +59,21 @@ use crate::vessel::Vessel;
 /// Amounts below this are not chemistry, they are float dust.
 const TRACE: f64 = 1e-12;
 
-/// How much more water than the crystal formula asks for may be present
-/// before the bench stops calling the result a hydrate.
-///
-/// A stated model choice with a real justification: the school demonstration
-/// is a *drop* of water on a spatula of white powder, and the blue that
-/// appears is the hydrate, not a solution. Once there is enough water to
-/// dissolve the salt, dissolution is the honest answer and the aqueous
-/// engine owns it — chalcanthite and epsomite are both phases in the shipped
-/// USGS database, so crystallising them back out of solution is a computed
-/// solve, not this module's business. The proxy is stoichiometric because
-/// the real criterion is water activity and this bench does not compute it.
-pub const REHYDRATION_WATER_HEADROOM: f64 = 1.0;
+/// How close to its limit a crystal counts as no longer stable, K.
+const LIMIT_TOLERANCE_K: f64 = 1e-6;
+
+/// The normal boiling point of water, K, and its heat of vaporisation there,
+/// J/mol (NIST Chemistry WebBook).
+const WATER_BOILS_K: f64 = 373.15;
+const STEAM_J_PER_MOL: f64 = 40_660.0;
+
+const MOL_WATER_PER_KG: f64 = 55.508;
+/// The melt of a hydrate with few waters is stronger than any activity model
+/// here covers (the widest, Pitzer's, reaches some 6 mol/kg; iron(III)
+/// chloride hexahydrate makes 9), and its heat is far from that of a dilute
+/// solution. Such a crystal is left standing with the
+/// notice that its melting is not modelled.
+const MELT_MOLALITY_CEILING: f64 = 6.0;
 
 /// A hydrate the bench can take apart and put back together.
 ///
@@ -127,7 +130,7 @@ pub fn hydrate_pairs() -> Vec<HydratePair> {
         };
         let Some(partner) = crate::species::registry()
             .iter()
-            .find(|candidate| candidate.formula == anhydrous_formula)
+            .find(|c| c.formula == anhydrous_formula && same_salt(species, c))
         else {
             continue;
         };
@@ -139,6 +142,284 @@ pub fn hydrate_pairs() -> Vec<HydratePair> {
         });
     }
     pairs
+}
+
+/// Whether a hydrate and a salt of the matching formula are the same
+/// substance. An organic formula has isomers (lactose monohydrate is not
+/// sucrose and water), so there the name has to agree as well.
+fn same_salt(
+    hydrate: &crate::species::SpeciesData,
+    anhydrous: &crate::species::SpeciesData,
+) -> bool {
+    let organic = crate::stoich::parse_formula(anhydrous.formula)
+        .is_ok_and(|f| ["C", "H"].iter().all(|e| f.counts.contains_key(*e)));
+    !organic || hydrate.name.starts_with(anhydrous.name)
+}
+
+/// One solid form of a salt that hydrates.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CrystalForm {
+    pub key: &'static str,
+    /// Waters of crystallisation per formula unit; zero for the anhydrous salt.
+    pub waters: f64,
+    /// Above this temperature the crystal is no longer the stable form, K.
+    pub limit_k: f64,
+    /// Beyond the limit it leaves its water behind as a liquid. Only where a
+    /// database has the crystal's solubility, or all of it would dissolve.
+    pub melts: bool,
+}
+
+/// Every salt with a hydrate whose upper temperature limit is sourced: its
+/// solid forms, driest first. The limit is the dehydration temperature where
+/// there is one, else the temperature at which the crystal melts in its own
+/// water. A hydrate with neither is left out, and so is one without a
+/// formation enthalpy: taking up water can heat a salt by a hundred kelvin.
+pub fn hydrating_salts() -> &'static [Vec<CrystalForm>] {
+    static SALTS: std::sync::OnceLock<Vec<Vec<CrystalForm>>> = std::sync::OnceLock::new();
+    SALTS.get_or_init(|| {
+        let shelf = || {
+            crate::species::registry()
+                .iter()
+                .chain(crate::precision::bulk_registry())
+        };
+        let mut salts: Vec<Vec<CrystalForm>> = Vec::new();
+        for species in shelf() {
+            let Some(limit_k) = species
+                .transitions
+                .and_then(|t| t.dehydration_k.or(t.melting_k).or(t.decomposition_k))
+            else {
+                continue;
+            };
+            let Some((formula, waters)) = split_hydrate(species.formula) else {
+                continue;
+            };
+            let Some(anhydrous) = shelf().find(|c| {
+                c.formula == formula && c.standard_phase == Phase::Solid && same_salt(species, c)
+            }) else {
+                continue;
+            };
+            if [species.key, anhydrous.key]
+                .iter()
+                .any(|key| crate::formation::enthalpy_kj(key, Phase::Solid).is_none())
+            {
+                continue;
+            }
+            let hydrate = CrystalForm {
+                key: species.key,
+                waters,
+                limit_k,
+                melts: species
+                    .transitions
+                    .is_some_and(|t| t.dehydration_k.is_none() && limit_k < WATER_BOILS_K)
+                    && MOL_WATER_PER_KG / waters <= MELT_MOLALITY_CEILING
+                    && crate::precision::bulk_database_phases(species.key)
+                        .next()
+                        .is_some(),
+            };
+            match salts.iter_mut().find(|forms| forms[0].key == anhydrous.key) {
+                Some(forms) => forms.push(hydrate),
+                None => salts.push(vec![
+                    CrystalForm {
+                        key: anhydrous.key,
+                        waters: 0.0,
+                        limit_k: f64::INFINITY,
+                        melts: false,
+                    },
+                    hydrate,
+                ]),
+            }
+        }
+        for forms in &mut salts {
+            forms.sort_by(|a, b| a.waters.total_cmp(&b.waters));
+        }
+        salts
+    })
+}
+
+/// Whether the bench melts this hydrate in its own water.
+pub fn melts_in_own_water(key: &str) -> bool {
+    hydrating_salts()
+        .iter()
+        .flatten()
+        .any(|form| form.melts && form.key == key)
+}
+
+/// How a salt and `water` moles in all (crystal water and free water) divide
+/// between its solid forms at `now`, one amount per form: the lever rule
+/// between the two neighbours in water content. `None` when there is more
+/// water than the wettest stable crystal holds, because then a solution
+/// remains and the aqueous engine owns the answer.
+fn solid_field(forms: &[CrystalForm], salt: f64, water: f64, now: f64) -> Option<Vec<f64>> {
+    let stable: Vec<usize> = (0..forms.len())
+        .filter(|&i| now < forms[i].limit_k - LIMIT_TOLERANCE_K)
+        .collect();
+    let per_salt = water / salt;
+    let upper = stable
+        .iter()
+        .position(|&i| per_salt <= forms[i].waters * (1.0 + 1e-9))?;
+    let mut amounts = vec![0.0; forms.len()];
+    let wet = stable[upper];
+    let Some(dry) = upper.checked_sub(1).map(|i| stable[i]) else {
+        amounts[wet] = salt;
+        return Some(amounts);
+    };
+    let span = forms[wet].waters - forms[dry].waters;
+    amounts[wet] = ((water - forms[dry].waters * salt) / span).clamp(0.0, salt);
+    amounts[dry] = salt - amounts[wet];
+    Some(amounts)
+}
+
+/// What forms beside a crystal that is at its melting point: whatever is drier
+/// than the wettest crystal still stable takes up water to become that one, and
+/// the water left over is a solution's.
+fn next_drier_form(
+    forms: &[CrystalForm],
+    present: &[f64],
+    free_water: f64,
+    now: f64,
+) -> Option<Vec<f64>> {
+    let stable = |form: &CrystalForm| now < form.limit_k - LIMIT_TOLERANCE_K;
+    let melting = |(form, n): (&CrystalForm, &f64)| form.melts && *n > TRACE && !stable(form);
+    if !forms.iter().zip(present).any(melting) {
+        return None;
+    }
+    let next = forms.iter().rposition(|f| f.waters > 0.0 && stable(f))?;
+    let mut target = present.to_vec();
+    let mut taken = 0.0;
+    for drier in 0..next {
+        target[next] += target[drier];
+        taken += target[drier] * (forms[next].waters - forms[drier].waters);
+        target[drier] = 0.0;
+    }
+    (taken > TRACE && taken <= free_water).then_some(target)
+}
+
+/// Heat released by carrying out the conversions, J, by Hess's law over what
+/// they change.
+fn hydration_heat_j(vessel: &Vessel, forms: &[CrystalForm], steps: &[(usize, usize, f64)]) -> f64 {
+    let mut after = vessel.clone();
+    swap_forms(&mut after, forms, steps, 1.0);
+    enthalpy_j(vessel) - enthalpy_j(&after)
+}
+
+/// Formation enthalpy of the contents, J. A species without one is not part of
+/// a conversion (`hydrating_salts`, `Solute::of`) and cancels out.
+fn enthalpy_j(vessel: &Vessel) -> f64 {
+    vessel
+        .contents
+        .iter()
+        .filter_map(|p| {
+            Some(p.moles.0 * 1000.0 * crate::formation::enthalpy_kj(&p.species.0, p.phase)?)
+        })
+        .sum()
+}
+
+/// The dissolved salt as one more form of it. Never the stable one: the rule
+/// asks only where no solution is left.
+const DISSOLVED: CrystalForm = CrystalForm {
+    key: "",
+    waters: 0.0,
+    limit_k: f64::NEG_INFINITY,
+    melts: false,
+};
+
+/// The ions a salt leaves in water, read from what is dissolved.
+struct Solute {
+    /// Formula units of the salt the solution holds.
+    units: f64,
+    /// Ion and its count per formula unit; empty for clean water.
+    ions: Vec<(SpeciesId, f64)>,
+}
+
+impl Solute {
+    /// Another solute may be there up to this share of the salt, counted by
+    /// element, so that the hydrogencarbonate and hydroxide of a carbonate
+    /// solution are its own (some carbon dioxide from the air is not). More of
+    /// it lowers the water activity, and the crystals no longer take all the
+    /// water.
+    const FOREIGN: f64 = 0.02;
+
+    /// `None` when the solution is not one of this salt.
+    fn of(vessel: &Vessel, salt: &str) -> Option<Self> {
+        let formula =
+            |key: &str| crate::stoich::parse_formula(crate::species::lookup_key(key)?.formula).ok();
+        let dissolved: Vec<_> = vessel
+            .contents
+            .iter()
+            .filter(|p| p.phase == Phase::Aqueous && p.moles.0 > TRACE)
+            .collect();
+        if dissolved.is_empty() {
+            return Some(Self {
+                units: 0.0,
+                ions: Vec::new(),
+            });
+        }
+        let salt = formula(salt)?.counts;
+        let mut held: BTreeMap<String, f64> = BTreeMap::new();
+        for portion in &dissolved {
+            for (element, n) in formula(&portion.species.0)
+                .map(|f| f.counts)
+                .unwrap_or_default()
+            {
+                if !matches!(element.as_str(), "H" | "O") {
+                    *held.entry(element).or_default() += n * portion.moles.0;
+                }
+            }
+        }
+        let in_salt = |element: &str| salt.get(element).copied().unwrap_or(0.0);
+        let whole = salt
+            .iter()
+            .filter(|(e, _)| !matches!(e.as_str(), "H" | "O"))
+            .map(|(e, n)| held.get(e).copied().unwrap_or(0.0) / n)
+            .fold(f64::INFINITY, f64::min);
+        let foreign: f64 = held.iter().map(|(e, n)| n - whole * in_salt(e)).sum();
+        if foreign > Self::FOREIGN * whole {
+            return None;
+        }
+        let priced = |p: &&&crate::vessel::Portion| {
+            crate::formation::enthalpy_kj(&p.species.0, Phase::Aqueous).is_some()
+        };
+        for cation in dissolved.iter().filter(priced) {
+            let plus = formula(&cation.species.0)?;
+            for anion in dissolved.iter().filter(priced) {
+                let minus = formula(&anion.species.0)?;
+                if plus.charge <= 0.0 || minus.charge >= 0.0 {
+                    continue;
+                }
+                // Neutral, so one count fixes the other; the metal gives it.
+                let Some(cations) = plus
+                    .counts
+                    .iter()
+                    .find_map(|(e, n)| salt.get(e).map(|there| there / n))
+                else {
+                    continue;
+                };
+                let anions = -cations * plus.charge / minus.charge;
+                let mut made: BTreeMap<String, f64> = BTreeMap::new();
+                for (ion, count) in [(&plus, cations), (&minus, anions)] {
+                    for (element, n) in &ion.counts {
+                        *made.entry(element.clone()).or_default() += n * count;
+                    }
+                }
+                let same = made.len() == salt.len()
+                    && made
+                        .iter()
+                        .all(|(e, n)| salt.get(e).is_some_and(|m| (n - m).abs() < 1e-9));
+                if !same {
+                    continue;
+                }
+                let units = (cation.moles.0 / cations).min(anion.moles.0 / anions);
+                return Some(Self {
+                    units,
+                    ions: vec![
+                        (cation.species.clone(), cations),
+                        (anion.species.clone(), anions),
+                    ],
+                });
+            }
+        }
+        None
+    }
 }
 
 /// The solids that leave as vapour without melting first.
@@ -1484,50 +1765,268 @@ impl PhaseRouteEquilibrator {
                 });
                 release_gas(vessel, water.clone(), Moles(n * pair.waters), events);
                 moved = true;
-                continue;
             }
-            // Rehydration. Below the threshold, an anhydrous salt in contact
-            // with a little water takes it back into the crystal — but only
-            // a little: past the headroom, dissolving is what really happens
-            // and the aqueous engine owns that.
-            let salt = moles_in_phase(vessel, &anhydrous, Phase::Solid);
-            if salt <= TRACE {
+        }
+        self.set_solid(vessel, events) | moved
+    }
+
+    /// A salt and no more water than its crystals hold: no solution is left at
+    /// equilibrium, and the water is shared out by the lever rule.
+    fn set_solid(&self, vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+        let water = SpeciesId::new("water");
+        let free_water = moles_in_phase(vessel, &water, Phase::Liquid);
+        if free_water <= TRACE {
+            return self.melt_in_own_water(vessel, events);
+        }
+        // Water that is a guest in an organic liquid has an activity this rule
+        // does not know.
+        if crate::nonaqueous::water_fraction_among_solvents(vessel)
+            .is_some_and(|fraction| fraction < crate::nonaqueous::AQUEOUS_WATER_FRACTION_FLOOR)
+        {
+            return false;
+        }
+        let mut moved = false;
+        for forms in hydrating_salts() {
+            let mut present: Vec<f64> = forms
+                .iter()
+                .map(|form| moles_in_phase(vessel, &SpeciesId::new(form.key), Phase::Solid))
+                .collect();
+            // What is dissolved counts as salt too, if it is this salt and
+            // nothing else; another solute lowers the water activity, and then
+            // the aqueous engine has to answer.
+            let Some(solute) = Solute::of(vessel, forms[0].key) else {
                 continue;
-            }
-            // The stoichiometric rehydration proxy assumes bulk liquid water
-            // as the medium. In an organic-majority mixed solvent water is a
-            // minority guest whose activity is not modelled; do not let the
-            // proxy convert all of that trace water into a bulk crystal.
-            if crate::nonaqueous::water_fraction_among_solvents(vessel)
-                .is_some_and(|fraction| fraction < crate::nonaqueous::AQUEOUS_WATER_FRACTION_FLOOR)
-            {
-                continue;
-            }
+            };
+            let forms = &[forms.as_slice(), &[DISSOLVED]].concat();
+            present.push(solute.units);
+            let salt: f64 = present.iter().sum();
             let free_water = moles_in_phase(vessel, &water, Phase::Liquid);
-            if free_water <= TRACE {
+            if salt <= TRACE || free_water <= TRACE {
                 continue;
             }
-            let wanted = salt * pair.waters;
-            if free_water > wanted * (1.0 + REHYDRATION_WATER_HEADROOM) {
+            let bound: f64 = forms.iter().zip(&present).map(|(f, n)| f.waters * n).sum();
+            let now = vessel.temperature.0;
+            let Some(target) = solid_field(forms, salt, bound + free_water, now)
+                .or_else(|| next_drier_form(forms, &present, free_water, now))
+            else {
                 continue;
+            };
+            let steps = conversions(&present, &target);
+            // The heat may carry the vessel to the temperature where a crystal
+            // that is forming stops being stable. It stops there, and the next
+            // pass decides again with the forms that are left. If the water
+            // boils first, the rest of the heat drives off steam.
+            let limit = steps
+                .iter()
+                .map(|&(_, to, _)| forms[to].limit_k)
+                .fold(f64::INFINITY, f64::min);
+            let boiling = WATER_BOILS_K.max(vessel.temperature.0);
+            let mut share = share_until(vessel, forms, &steps, |t| t <= limit.min(boiling));
+            let mut steam = 0.0;
+            if share < 1.0 && boiling <= limit {
+                let taken: f64 = steps
+                    .iter()
+                    .map(|&(a, b, n)| n * (forms[b].waters - forms[a].waters))
+                    .sum();
+                let vaporised = hydration_heat_j(vessel, forms, &steps).max(0.0) / STEAM_J_PER_MOL;
+                let left = free_water - taken * share;
+                let more = (left / (taken + vaporised)).min(1.0 - share);
+                share += more;
+                steam = more * vaporised;
             }
-            let formula_units = (free_water / pair.waters).min(salt);
-            if formula_units <= TRACE {
-                continue;
+            let mut after = vessel.clone();
+            convert(&mut after, forms, &steps, share);
+            if steam > TRACE {
+                after.temperature = crate::units::Kelvin(boiling);
+                withdraw_phase(&mut after, &water, Phase::Liquid, steam);
             }
-            withdraw_phase(vessel, &anhydrous, Phase::Solid, formula_units);
-            withdraw_phase(vessel, &water, Phase::Liquid, formula_units * pair.waters);
-            vessel.deposit(hydrate.clone(), Moles(formula_units), Phase::Solid);
-            events.push(Event::Hydrated {
-                vessel: vessel.id,
-                anhydrous,
-                hydrate,
-                formula_units: Moles(formula_units),
-                water: Moles(formula_units * pair.waters),
-            });
-            moved = true;
+            let from = vessel.temperature;
+            *vessel = after;
+            for (source, to, units) in steps {
+                let units = units * share;
+                if units <= TRACE {
+                    continue;
+                }
+                moved = true;
+                events.push(Event::Hydrated {
+                    vessel: vessel.id,
+                    anhydrous: SpeciesId::new(if source == forms.len() - 1 {
+                        forms[0].key
+                    } else {
+                        forms[source].key
+                    }),
+                    hydrate: SpeciesId::new(forms[to].key),
+                    formula_units: Moles(units),
+                    water: Moles(units * (forms[to].waters - forms[source].waters)),
+                });
+            }
+            if steam > TRACE {
+                release_gas(vessel, water.clone(), Moles(steam), events);
+            }
+            report_temperature(vessel, from, events);
         }
         moved
+    }
+
+    /// The reverse: a crystal above the temperature where it melts leaves the
+    /// next drier form and liquid water. The melting takes up its heat, so the
+    /// vessel stays at the limit until the crystal is gone. What then dissolves
+    /// in that water is for the aqueous engine.
+    pub fn melt_in_own_water(&self, vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+        let mut moved = false;
+        for forms in hydrating_salts() {
+            for (index, form) in forms.iter().enumerate() {
+                let now = vessel.temperature.0;
+                if !form.melts || now < form.limit_k {
+                    continue;
+                }
+                let key = SpeciesId::new(form.key);
+                let units = moles_in_phase(vessel, &key, Phase::Solid);
+                let Some(drier) = (0..index).rev().find(|&i| now < forms[i].limit_k) else {
+                    continue;
+                };
+                if units <= TRACE {
+                    continue;
+                }
+                let steps = [(index, drier, units)];
+                let share = share_until(vessel, forms, &steps, |t| t >= form.limit_k);
+                if units * share <= TRACE {
+                    continue;
+                }
+                let from = vessel.temperature;
+                convert(vessel, forms, &steps, share);
+                events.push(Event::MeltedInOwnWater {
+                    vessel: vessel.id,
+                    hydrate: key,
+                    remaining: SpeciesId::new(forms[drier].key),
+                    formula_units: Moles(units * share),
+                    water: Moles(units * share * (form.waters - forms[drier].waters)),
+                    at: crate::units::Kelvin(form.limit_k),
+                });
+                report_temperature(vessel, from, events);
+                moved = true;
+            }
+        }
+        moved
+    }
+}
+
+fn report_temperature(vessel: &mut Vessel, from: crate::units::Kelvin, events: &mut Vec<Event>) {
+    if (vessel.temperature.0 - from.0).abs() > 1e-9 {
+        vessel.refresh_pressure();
+        events.push(Event::TemperatureChanged {
+            vessel: vessel.id,
+            from,
+            to: vessel.temperature,
+        });
+    }
+}
+
+/// The largest share of the conversions that leaves the vessel at a
+/// temperature `allowed`; the temperature moves one way with the share.
+fn share_until(
+    vessel: &Vessel,
+    forms: &[CrystalForm],
+    steps: &[(usize, usize, f64)],
+    allowed: impl Fn(f64) -> bool,
+) -> f64 {
+    let fits = |share: f64| {
+        let mut trial = vessel.clone();
+        convert(&mut trial, forms, steps, share);
+        allowed(trial.temperature.0)
+    };
+    if fits(1.0) {
+        return 1.0;
+    }
+    let (mut low, mut high) = (0.0, 1.0);
+    for _ in 0..50 {
+        let middle = 0.5 * (low + high);
+        if fits(middle) {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    low
+}
+
+/// Which form turns into which, `(from, to, formula units)`, for the amounts
+/// to go from `present` to `target`.
+fn conversions(present: &[f64], target: &[f64]) -> Vec<(usize, usize, f64)> {
+    let mut left: Vec<f64> = target.iter().zip(present).map(|(t, p)| t - p).collect();
+    let mut steps = Vec::new();
+    for to in 0..left.len() {
+        for from in 0..left.len() {
+            let units = left[to].min(-left[from]);
+            if units > TRACE {
+                left[to] -= units;
+                left[from] += units;
+                steps.push((from, to, units));
+            }
+        }
+    }
+    steps
+}
+
+/// Move the matter of `share` of the conversions, crystal water included.
+fn swap_forms(
+    vessel: &mut Vessel,
+    forms: &[CrystalForm],
+    steps: &[(usize, usize, f64)],
+    share: f64,
+) {
+    let water = SpeciesId::new("water");
+    let mut taken = 0.0;
+    for &(from, to, units) in steps {
+        let units = units * share;
+        if forms[from] == DISSOLVED {
+            let Some(solute) = Solute::of(vessel, forms[0].key) else {
+                continue;
+            };
+            for (ion, count) in &solute.ions {
+                withdraw_phase(vessel, ion, Phase::Aqueous, units * count);
+            }
+        } else {
+            withdraw_phase(
+                vessel,
+                &SpeciesId::new(forms[from].key),
+                Phase::Solid,
+                units,
+            );
+        }
+        vessel.deposit(SpeciesId::new(forms[to].key), Moles(units), Phase::Solid);
+        taken += units * (forms[to].waters - forms[from].waters);
+    }
+    if taken < 0.0 {
+        vessel.deposit(water, Moles(-taken), Phase::Liquid);
+    } else {
+        let free = moles_in_phase(vessel, &water, Phase::Liquid);
+        withdraw_phase(vessel, &water, Phase::Liquid, taken.min(free));
+    }
+}
+
+/// Carry out `share` of the conversions, with their water and their heat.
+fn convert(vessel: &mut Vessel, forms: &[CrystalForm], steps: &[(usize, usize, f64)], share: f64) {
+    let reference = crate::units::Kelvin::STANDARD.0;
+    let held = vessel.energy_between(reference, vessel.temperature.0);
+    let before = vessel.contents.clone();
+    let enthalpy = enthalpy_j(vessel);
+    swap_forms(vessel, forms, steps, share);
+    // During a wait the room carries most of the heat away.
+    let kept = vessel.step_start.as_ref().map_or(1.0, |s| s.heat_kept);
+    let heat = (enthalpy - enthalpy_j(vessel)) * kept;
+    if matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic)
+        && vessel.heat_capacity() > 0.0
+    {
+        let to = vessel.temperature_after_from(reference, held + heat);
+        vessel.temperature = crate::units::Kelvin(to.max(0.0));
+    }
+    if !vessel.contents.iter().any(|p| p.phase == Phase::Aqueous) {
+        vessel.invalidate_aqueous_diagnostics();
+        vessel.solute_charge = 0.0;
+    }
+    if let Some(start) = vessel.step_start.as_mut() {
+        start.rebase(&before, &vessel.contents);
     }
 }
 
@@ -1598,6 +2097,40 @@ mod tests {
         assert_eq!(split_hydrate("NaCl"), None);
         // A lone water without a count is one water, not zero.
         assert_eq!(split_hydrate("XY·H2O"), Some(("XY", 1.0)));
+    }
+
+    fn forms_of(anhydrous: &str) -> &'static [CrystalForm] {
+        hydrating_salts()
+            .iter()
+            .find(|forms| forms[0].key == anhydrous)
+            .unwrap()
+    }
+
+    #[test]
+    fn an_isomer_is_not_the_anhydrous_salt() {
+        assert!(crate::species::lookup_key("lactose_monohydrate").is_some());
+        assert!(!hydrating_salts().iter().any(|f| f[0].key == "sucrose"));
+        assert!(!hydrate_pairs().iter().any(|p| p.anhydrous == "sucrose"));
+    }
+
+    #[test]
+    fn water_is_shared_by_the_lever_rule() {
+        let soda = forms_of("Na2CO3");
+        let waters: Vec<f64> = soda.iter().map(|f| f.waters).collect();
+        assert_eq!(waters, [0.0, 1.0, 10.0]);
+        let share = |water, now| solid_field(soda, 1.0, water, now);
+        assert_eq!(share(0.25, 298.15), Some(vec![0.75, 0.25, 0.0]));
+        assert_eq!(share(5.5, 298.15), Some(vec![0.0, 0.5, 0.5]));
+        assert_eq!(share(10.0, 298.15), Some(vec![0.0, 0.0, 1.0]));
+        // More water than the wettest stable crystal holds: a solution stays.
+        assert_eq!(share(10.1, 298.15), None);
+        assert_eq!(share(5.5, 310.0), None);
+    }
+
+    #[test]
+    fn only_a_melt_the_activity_models_cover_is_melted() {
+        assert!(melts_in_own_water("Na2SO4·10H2O"));
+        assert!(!melts_in_own_water("FeCl3·6H2O"));
     }
 
     #[test]

@@ -1226,6 +1226,56 @@
    "database_phases": []
   },
   {
+   "key": "Na2CO3·H2O",
+   "name": "sodium carbonate monohydrate",
+   "name_de": "Natriumcarbonat-Monohydrat",
+   "name_fr": "carbonate de sodium monohydraté",
+   "formula": "Na2CO3·H2O",
+   "phase": "solid",
+   "molar_mass": 124.003,
+   "density": 2.25,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1431.26,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": 373.15,
+   "flame_colour": "bright yellow",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   },
+   "database_phases": [
+    "Thermonatrite"
+   ]
+  },
+  {
    "key": "Na2CO3·10H2O",
    "name": "sodium carbonate decahydrate",
    "name_de": "Natriumcarbonat-Decahydrat",
@@ -1235,7 +1285,7 @@
    "molar_mass": 286.138,
    "density": 1.46,
    "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "formation_enthalpy_kj": -4081.32,
    "melting_k": 305.17,
    "boiling_k": null,
    "decomposition_k": null,
@@ -1257,6 +1307,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
     },
     "transitions": {
      "tier": "secondary_quoted",
@@ -5855,7 +5909,7 @@
    "molar_mass": 225.64,
    "density": 2.71,
    "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "formation_enthalpy_kj": -921.3,
    "melting_k": 311.0,
    "boiling_k": null,
    "decomposition_k": null,
@@ -5877,6 +5931,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
     },
     "transitions": {
      "tier": "secondary_quoted",

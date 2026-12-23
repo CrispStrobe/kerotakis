@@ -1705,6 +1705,15 @@ pub enum Event {
         water: Moles,
         at: Kelvin,
     },
+    /// A hydrate warmed past its limit left a drier crystal and liquid water.
+    MeltedInOwnWater {
+        vessel: VesselId,
+        hydrate: SpeciesId,
+        remaining: SpeciesId,
+        formula_units: Moles,
+        water: Moles,
+        at: Kelvin,
+    },
     /// EXP-33: the water went back in and the colour came back with it.
     Hydrated {
         vessel: VesselId,

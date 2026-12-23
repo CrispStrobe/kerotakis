@@ -1449,6 +1449,28 @@ impl StepStart {
         }
     }
 
+    /// Move the snapshot past a change whose heat is fully charged, from
+    /// `before` to `after`, so that the step is priced only from there on.
+    pub fn rebase(&mut self, before: &[Portion], after: &[Portion]) {
+        for (portions, sign) in [(after, 1.0), (before, -1.0)] {
+            for portion in portions {
+                let moles = sign * portion.moles.0;
+                match self
+                    .contents
+                    .iter_mut()
+                    .find(|p| p.species == portion.species && p.phase == portion.phase)
+                {
+                    Some(held) => held.moles.0 += moles,
+                    None => self.contents.push(Portion {
+                        moles: Moles(moles),
+                        ..portion.clone()
+                    }),
+                }
+            }
+        }
+        self.contents.retain(|p| p.moles.0.abs() > 1e-15);
+    }
+
     /// The snapshot's ledger with every already-paid change applied: the
     /// state from which the REMAINING, unpaid part of the step begins.
     pub fn contents_after_paid(&self) -> Vec<Portion> {

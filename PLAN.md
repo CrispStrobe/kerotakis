@@ -3371,16 +3371,17 @@ listed for one experiment.
       parameters from a paper that permits it. Done: the NaCl-KCl minimum within
       10 K, pure salts unchanged, latent heat conserved. The licence of each
       thermodynamic database is settled separately from the program's.
-- [ ] **Salts with too little water for their hydrate.** Pitzer.dat has only the
-      decahydrate of sodium carbonate. 1.5 g soda in 2 mL of water stays a
-      solution of 8 mol/kg (saturation is near 2.8), 3 g gives no crystals at all,
-      and a paste that takes up carbon dioxide books 3 % more crystal water than
-      there is. 2 g sodium sulfate in 2 mL does not converge. Copper and magnesium
-      sulfate come out right. The drier member of each hydrate pair needs a
-      solubility constant from a source, and a mixture that lies inside the solid
-      field needs its water shared between the two solids by the lever rule.
-      Done: both salts give two solids or a saturated solution at every ratio from
-      1 to 100 g water per 10 g salt, atoms conserved.
+- [ ] **The strong melts of hydrates.** Hydrates with ten waters melt in their
+      own water and hold 32 °C. With eight waters or fewer (iron(III), calcium
+      nitrate, cobalt, thiosulfate, barium hydroxide) the melt is above 6 mol/kg,
+      where no activity model here holds: the crystal stays and says that its
+      melting is not modelled, and iron(III) chloride or calcium nitrate with a
+      few drops of water stops with "solver failed" at that temperature. Needed:
+      an activity model for melts with a permitted source. Also open: driving
+      water out of a hydrate by heat (copper, magnesium, calcium sulfate) costs
+      no energy, though taking it up gives heat. Done: thiosulfate melts at 48 °C
+      and stays there until it is liquid, and drying and wetting copper sulfate
+      gives back the heat it took.
 
 ## Open decisions
 

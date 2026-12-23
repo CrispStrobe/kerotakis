@@ -4503,7 +4503,7 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
             match register.level() {
                 1 => locale.fill(
                     "event.dehydrated.lv1",
-                    "The blue crystals turn white as the water is driven out of them. The water was never wet — it was locked inside the crystal, and now it has gone off as steam.",
+                    "The heat drives the water out of the crystals. The water was never wet: it was locked inside the crystal, and now it has gone off as steam.",
                     &[],
                 ),
                 2 => locale.fill(
@@ -4515,6 +4515,29 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                     "event.dehydrated.lv3",
                     "{vessel}: dehydration at {at} K — {units} mol {hydrate} → {units} mol {anhydrous} + {water} mol H2O ({water_g} g). One step, to the anhydrous salt: the intermediate hydrates are real and are not modelled here",
                     &[("vessel", &vessel.to_string()), ("at", &locale.number(format!("{:.1}", at.0))), ("units", &locale.number(format!("{:.6}", formula_units.0))), ("hydrate", hname), ("anhydrous", aname), ("water", &locale.number(format!("{:.6}", water.0))), ("water_g", &locale.number(format!("{water_g:.4}")))],
+                ),
+            }
+        }
+        Event::MeltedInOwnWater {
+            vessel,
+            hydrate,
+            remaining,
+            formula_units,
+            water,
+            at,
+        } => {
+            let hname = species_name(locale, hydrate);
+            let rname = species_name(locale, remaining);
+            match register.level() {
+                1 => locale.fill(
+                    "event.melted-in-own-water.lv1",
+                    "The crystals turn wet and slushy. The water was inside them all along, and the warmth has set it free.",
+                    &[],
+                ),
+                _ => locale.fill(
+                    "event.melted-in-own-water.lv2",
+                    "{vessel}: {hydrate} melts in its own water at {at} °C: {units} mol leave {remaining} and {water} mol of liquid water",
+                    &[("vessel", &vessel.to_string()), ("hydrate", hname), ("at", &locale.number(format!("{:.1}", at.0 - 273.15))), ("units", &locale.number(format!("{:.6}", formula_units.0))), ("remaining", rname), ("water", &locale.number(format!("{:.6}", water.0)))],
                 ),
             }
         }
@@ -4530,7 +4553,7 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
             match register.level() {
                 1 => locale.fill(
                     "event.hydrated.lv1",
-                    "A drop of water and the white powder goes blue again. The water has gone back into the crystal, exactly as much as came out.",
+                    "The salt took up the water and built it into its crystals. The water is still there, but it is no longer a liquid.",
                     &[],
                 ),
                 2 => locale.fill(
@@ -4540,7 +4563,7 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                 ),
                 _ => locale.fill(
                     "event.hydrated.lv3",
-                    "{vessel}: rehydration — {units} mol {anhydrous} + {water} mol H2O → {units} mol {hydrate}. Fired because the free water present is within the crystal's own stoichiometric demand; with more water than that, dissolution is the honest answer and the aqueous engine owns it",
+                    "{vessel}: rehydration — {units} mol {anhydrous} + {water} mol H2O → {units} mol {hydrate}. There is no more water here than the crystals can hold, so at equilibrium no solution is left; with more water the salt would dissolve to saturation",
                     &[("vessel", &vessel.to_string()), ("units", &locale.number(format!("{:.6}", formula_units.0))), ("anhydrous", aname), ("water", &locale.number(format!("{:.6}", water.0))), ("hydrate", hname)],
                 ),
             }

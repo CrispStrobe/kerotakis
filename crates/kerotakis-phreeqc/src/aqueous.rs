@@ -3442,70 +3442,78 @@ struct ExternalGas {
 /// probe that settled it: 0.1 mol of NaCl in 1 mL fails as totals and
 /// solves as `Halite 0 9.46e-2` beside `Na 5.0`, returning I = 6.13 m.
 ///
+/// Of the solids on offer, the one that brings the strongest solute lowest
+/// goes first: soda is posed as a soda hydrate, not as baking soda beside
+/// lye. A hydrate takes its water along.
+///
 /// Only reached after a failure, so nothing that already solves is
 /// disturbed by it.
 fn condense_supersaturated(problem: &Problem) -> Option<Problem> {
-    /// Past every shipped model's domain — pitzer, the widest, is good to
-    /// about 6 mol/kgw — so nothing that could have solved trips this.
-    const TRIGGER: f64 = 12.0;
-    /// Where to leave the solution: high enough to stay saturated, low
-    /// enough to speciate.
+    /// Where to leave the solution, mol/kgw: high enough to stay saturated,
+    /// low enough to speciate.
     const TARGET: f64 = 5.0;
+    /// A hydrate may take at most this share of the water that is left, so
+    /// that there is still a solution to speciate.
+    const WATER_SHARE: f64 = 0.7;
 
     if problem.kgw <= 0.0 {
         return None;
     }
-    if !problem
-        .totals
-        .iter()
-        .any(|(_, n)| n / problem.kgw > TRIGGER)
-    {
-        return None;
-    }
-
+    let strongest = |p: &Problem| p.totals.iter().map(|(_, n)| n / p.kgw).fold(0.0, f64::max);
     let mut out = problem.clone();
-    let ceiling = TARGET * problem.kgw;
-    // Allocations are computed against a running copy of the totals so two
-    // phases sharing an element cannot each claim all of it.
-    let mut moved: Vec<(String, f64)> = Vec::new();
-    for (name, _, _) in &out.phases {
-        let Some(dp) = derived::phase_by_name(name) else {
-            continue;
-        };
-        if dp.elements.is_empty() || dp.waters != 0.0 {
-            continue;
-        }
-        let take = dp
-            .elements
-            .iter()
-            .map(|(el, coeff)| {
-                let have = out
-                    .totals
-                    .iter()
-                    .find(|(e, _)| e == el)
-                    .map(|(_, n)| *n)
-                    .unwrap_or(0.0);
-                ((have - ceiling) / coeff).max(0.0)
-            })
-            .fold(f64::INFINITY, f64::min);
-        if take.is_finite() && take > 0.0 {
-            for (el, coeff) in &dp.elements {
-                if let Some(entry) = out.totals.iter_mut().find(|(e, _)| e == el) {
+    while strongest(&out) > TARGET * (1.0 + 1e-9) {
+        let mut best: Option<Problem> = None;
+        for index in 0..out.phases.len() {
+            let Some(solid) = derived::phase_by_name(&out.phases[index].0) else {
+                continue;
+            };
+            let water_kg = solid.waters.max(0.0) * WATER_MOLAR_MASS / 1000.0;
+            // `have - take * coeff = TARGET * (kgw - take * water)`, solved
+            // for the element that reaches the target first.
+            let take = solid
+                .elements
+                .iter()
+                .map(|(element, coeff)| {
+                    let have = out
+                        .totals
+                        .iter()
+                        .find(|(e, _)| e == element)
+                        .map_or(0.0, |(_, n)| *n);
+                    let excess = (have - TARGET * out.kgw).max(0.0);
+                    let slope = coeff - TARGET * water_kg;
+                    if slope > 0.0 {
+                        (excess / slope).min(0.95 * have / coeff)
+                    } else {
+                        0.95 * have / coeff
+                    }
+                })
+                .fold(f64::INFINITY, f64::min);
+            let take = if water_kg > 0.0 {
+                take.min(WATER_SHARE * out.kgw / water_kg)
+            } else {
+                take
+            };
+            if !take.is_finite() || take <= 0.0 {
+                continue;
+            }
+            let mut trial = out.clone();
+            for (element, coeff) in &solid.elements {
+                if let Some(entry) = trial.totals.iter_mut().find(|(e, _)| e == element) {
                     entry.1 -= take * coeff;
                 }
             }
-            moved.push((name.clone(), take));
+            trial.kgw -= take * water_kg;
+            trial.phases[index].1 += take;
+            if strongest(&trial) < strongest(best.as_ref().unwrap_or(&out)) * (1.0 - 1e-6) {
+                best = Some(trial);
+            }
+        }
+        match best {
+            Some(better) => out = better,
+            None => break,
         }
     }
-    if moved.is_empty() {
-        return None;
-    }
-    for (name, take) in moved {
-        if let Some(entry) = out.phases.iter_mut().find(|(n, ..)| *n == name) {
-            entry.1 += take;
-        }
-    }
-    Some(out)
+    (out.kgw != problem.kgw || out.totals != problem.totals).then_some(out)
 }
 
 /// Below this much solvent, "mol per kilogram of water" is a ratio against
@@ -3738,6 +3746,28 @@ fn hydrate_melting_k(species: &str) -> Option<f64> {
     species::lookup_key(species)?.transitions?.melting_k
 }
 
+/// Whether a hydrate can crystallise now. Above its melting point a salt
+/// hydrate gives up its water; the databases' van 't Hoff lines know nothing
+/// of that and precipitated washing soda decahydrate at 90 °C.
+fn hydrate_can_form(vessel: &Vessel, species: &str) -> bool {
+    hydrate_melting_k(species)
+        .is_none_or(|limit| !vessel.hydrates_withheld && vessel.temperature.0 < limit - 1e-6)
+}
+
+/// Whether the vessel's aqueous problem offers a hydrate that could be
+/// withheld.
+fn offers_meltable_hydrate(vessel: &Vessel) -> bool {
+    partition(vessel).is_some_and(|problem| {
+        problem.phases.iter().any(|(name, ..)| {
+            derived::phase_by_name(name).is_some_and(|phase| {
+                phase.waters > 0.0
+                    && hydrate_melting_k(phase.species).is_some()
+                    && hydrate_can_form(vessel, phase.species)
+            })
+        })
+    })
+}
+
 fn append_candidate_phases(
     vessel: &Vessel,
     elements: &[String],
@@ -3917,12 +3947,7 @@ fn append_candidate_phases(
             || species::lookup_key(cand.species)
                 .and_then(|d| d.forms_only_above_k)
                 .is_none_or(|floor| vessel.temperature.0 >= floor);
-        // Above its melting point a salt hydrate gives up its water rather
-        // than crystallise; the databases' van 't Hoff lines know nothing of
-        // that and precipitated washing soda decahydrate at 90 °C.
-        let below_melting = cand.waters <= 0.0
-            || hydrate_melting_k(cand.species)
-                .is_none_or(|limit| !vessel.hydrates_withheld && vessel.temperature.0 < limit);
+        let below_melting = cand.waters <= 0.0 || hydrate_can_form(vessel, cand.species);
         if all_present && state_reachable && !listed && reachable && below_melting {
             phases.push((cand.name.clone(), 0.0, 0.0));
         }
@@ -5124,69 +5149,78 @@ impl kerotakis_core::aqueous_continuation::TrustedAqueousReadback for PhreeqcEqu
     }
 }
 
-impl Equilibrator for PhreeqcEquilibrator {
-    fn trusted_aqueous_readback(
+/// The crystals in the vessel that melt in their own water.
+fn standing_hydrates(vessel: &Vessel) -> Vec<Portion> {
+    vessel
+        .contents
+        .iter()
+        .filter(|p| {
+            p.phase == Phase::Solid
+                && p.moles.0 > 1e-9
+                && kerotakis_core::phase_route::melts_in_own_water(&p.species.0)
+        })
+        .cloned()
+        .collect()
+}
+
+impl PhreeqcEquilibrator {
+    /// The solution beside a hydrate that is at its melting point. There the
+    /// crystal and the solution keep each other's temperature: colder, the
+    /// crystal would bind the water, warmer, it would melt, and no equilibrium
+    /// at one temperature describes the vessel. So the crystal stands by while
+    /// the rest settles. If that warms the vessel, more of the crystal melts
+    /// and the rest settles again.
+    fn settle_beside_hydrates(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
+        /// Each round melts what the last one's heat can pay for.
+        const ROUNDS: usize = 6;
+        let mut events = self.settle_with_hydrates_aside(vessel)?;
+        for _ in 1..ROUNDS {
+            let mut melted = Vec::new();
+            if !kerotakis_core::PhaseRouteEquilibrator.melt_in_own_water(vessel, &mut melted) {
+                break;
+            }
+            events.append(&mut melted);
+            events.extend(self.settle_with_hydrates_aside(vessel)?);
+        }
+        Ok(events)
+    }
+
+    fn settle_with_hydrates_aside(
         &mut self,
-    ) -> Option<&mut dyn kerotakis_core::aqueous_continuation::TrustedAqueousReadback> {
-        Some(self)
+        vessel: &mut Vessel,
+    ) -> Result<Vec<Event>, SolveError> {
+        let aside = standing_hydrates(vessel);
+        let from = vessel.temperature.0;
+        vessel.contents.retain(|p| !aside.contains(p));
+        if let Some(start) = vessel.step_start.as_mut() {
+            start.rebase(&aside, &[]);
+        }
+        vessel.hydrates_withheld = true;
+        let answered = self.settle(vessel);
+        vessel.hydrates_withheld = false;
+        let mut events = answered?;
+        let heat = vessel.energy_between(from, vessel.temperature.0);
+        // The next round prices only what it changes itself.
+        vessel.contents.extend(aside);
+        if let Some(start) = vessel.step_start.as_mut() {
+            let done = start.contents.clone();
+            start.rebase(&done, &vessel.contents);
+            start.free_hydroxide = vessel.free_hydroxide;
+            start.free_proton = vessel.free_proton;
+            start.bound_heat_j = vessel.bound_heat_j;
+        }
+        if matches!(vessel.thermal_mode, ThermalMode::Adiabatic) {
+            vessel.temperature = Kelvin(vessel.temperature_after_from(from, heat));
+            for event in &mut events {
+                if let Event::TemperatureChanged { to, .. } = event {
+                    *to = vessel.temperature;
+                }
+            }
+        }
+        Ok(events)
     }
 
-    fn name(&self) -> &'static str {
-        "phreeqc-aqueous"
-    }
-
-    fn applies(&self, vessel: &Vessel) -> bool {
-        // Above the ceiling the databases' temperature expressions have
-        // ended and a solve is an extrapolated crash waiting to happen
-        // (superheated water, curiosity th-022). The honesty pass names
-        // the boundary when this gate declines.
-        let inside_validity = vessel.temperature.0
-            <= kerotakis_core::solve::AQUEOUS_MODEL_CEILING_K
-            && kerotakis_core::nonaqueous::aqueous_model_admits(vessel);
-
-        // "Has this solver anything to say about this vessel?" — and having
-        // to say *no* is an answer, not a reason to stand down.
-        //
-        // `partition` declines a beaker of malic acid and water, because
-        // nothing in it speciates: the acid dissolves on the neutral-solute
-        // rung and the databases have no malate. Standing down there meant
-        // the stack skipped this solver entirely, so the one place that
-        // knows the acidity is missing never got to say so. The refusal is
-        // the whole point of carrying the substance at all.
-        inside_validity
-            && (partition(vessel).is_some()
-                || holds_unspeciated_acid(vessel)
-                || holds_unspeciated_solute(vessel))
-    }
-
-    fn chemistry_applies(&self, vessel: &Vessel) -> bool {
-        // Characterising water's own H+/OH- equilibrium is useful support
-        // state for meters, but it is not an answer that anything in the
-        // beaker reacted. Keep that distinction in the machine-readable
-        // route: coverage must not call an unrelated experiment "computed"
-        // merely because its setup included water.
-        self.applies(vessel)
-            && (has_solvent_only_basis(vessel)
-                || partition(vessel).is_some_and(|problem| !problem.solvent_only)
-                || holds_unspeciated_acid(vessel)
-                || holds_unspeciated_solute(vessel))
-    }
-
-    /// Solve, and keep solving until the temperature stops moving.
-    ///
-    /// Solubility depends on temperature and dissolution changes the
-    /// temperature, so the two have to be settled together. Solving once
-    /// and then applying the heat produces a vessel whose stated
-    /// composition and stated temperature describe *different* states:
-    /// 60 g of KCl in 100 mL used to report 0.4777 mol dissolved beside a
-    /// thermometer reading of 6.05 °C, when only ~0.40 mol will dissolve at
-    /// 6 °C. Twenty per cent out, at saturation, which is exactly where a
-    /// solubility lesson lives.
-    ///
-    /// The iteration is the physical statement T* = T₀ + q(T*)/c_p, and it
-    /// contracts: an endothermic salt that cools the beaker dissolves less,
-    /// which cools it less. Two or three passes settle it.
-    fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
+    fn settle(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
         // Each equilibration is its own question; a pe carried over from a
         // different vessel is a guess, not a memory. The warm start exists
         // for the temperature fixed point *inside* this call.
@@ -5286,7 +5320,7 @@ impl Equilibrator for PhreeqcEquilibrator {
         let mut previous_was_provisional = false;
         let mut full_strict_thermal = false;
         self.unpriced_bound_refused = false;
-        let mut hydrates_withheld = false;
+        let mut hydrates_withheld = vessel.hydrates_withheld;
         let mut plain_passes = 0;
         // Highest guess that wanted to be warmer, lowest that wanted cooler.
         let mut bracket = (f64::NEG_INFINITY, f64::INFINITY);
@@ -5307,7 +5341,24 @@ impl Equilibrator for PhreeqcEquilibrator {
                 if full_strict_thermal {
                     self.solve_at_temperature(&mut trial)?
                 } else {
-                    let seed = self.first_pose_at_temperature(&trial)?;
+                    let seed = match self.first_pose_at_temperature(&trial) {
+                        // Where the hydrate would bind all the water there is
+                        // no solution to solve for. If the heat of forming it
+                        // carries the vessel past its melting point, the
+                        // solution without it is the answer.
+                        Err(_)
+                            if !hydrates_withheld
+                                && standing_hydrates(&start).is_empty()
+                                && offers_meltable_hydrate(&trial) =>
+                        {
+                            hydrates_withheld = true;
+                            plain_passes = 0;
+                            bracket = (f64::NEG_INFINITY, f64::INFINITY);
+                            previous_guess = None;
+                            continue;
+                        }
+                        answer => answer?,
+                    };
                     if seed.pass.component_certificate == ComponentCertificate::ReservoirWithOpaque
                     {
                         // Only the new open-reservoir opaque class defers its
@@ -5466,13 +5517,19 @@ impl Equilibrator for PhreeqcEquilibrator {
                 && high.is_finite()
                 && low < high
             {
+                let narrow = high - low < HYDRATE_LIMIT_BRACKET_K;
                 let at_hydrate_limit = !hydrates_withheld
-                    && high - low < HYDRATE_LIMIT_BRACKET_K
+                    && narrow
                     && derived::candidate_phases().iter().any(|phase| {
                         phase.waters > 0.0
                             && hydrate_melting_k(phase.species)
                                 .is_some_and(|limit| low < limit && limit <= high)
                     });
+                if narrow && !standing_hydrates(&start).is_empty() {
+                    // The jump sits where the databases' constants melt the
+                    // crystal; `beside_standing_hydrate` answers there.
+                    break;
+                }
                 if high - low < THERMAL_FIXED_POINT_TOLERANCE_K
                     && last_temperature_residual < BRACKETED_RESIDUAL_K
                     && physical_volume_settled
@@ -5639,6 +5696,85 @@ impl Equilibrator for PhreeqcEquilibrator {
             events.push(kerotakis_core::clock::ammonia_film_notice(vessel.id));
         }
         Ok(events)
+    }
+}
+
+impl Equilibrator for PhreeqcEquilibrator {
+    fn trusted_aqueous_readback(
+        &mut self,
+    ) -> Option<&mut dyn kerotakis_core::aqueous_continuation::TrustedAqueousReadback> {
+        Some(self)
+    }
+
+    fn name(&self) -> &'static str {
+        "phreeqc-aqueous"
+    }
+
+    fn applies(&self, vessel: &Vessel) -> bool {
+        // Above the ceiling the databases' temperature expressions have
+        // ended and a solve is an extrapolated crash waiting to happen
+        // (superheated water, curiosity th-022). The honesty pass names
+        // the boundary when this gate declines.
+        let inside_validity = vessel.temperature.0
+            <= kerotakis_core::solve::AQUEOUS_MODEL_CEILING_K
+            && kerotakis_core::nonaqueous::aqueous_model_admits(vessel);
+
+        // "Has this solver anything to say about this vessel?" — and having
+        // to say *no* is an answer, not a reason to stand down.
+        //
+        // `partition` declines a beaker of malic acid and water, because
+        // nothing in it speciates: the acid dissolves on the neutral-solute
+        // rung and the databases have no malate. Standing down there meant
+        // the stack skipped this solver entirely, so the one place that
+        // knows the acidity is missing never got to say so. The refusal is
+        // the whole point of carrying the substance at all.
+        inside_validity
+            && (partition(vessel).is_some()
+                || holds_unspeciated_acid(vessel)
+                || holds_unspeciated_solute(vessel))
+    }
+
+    fn chemistry_applies(&self, vessel: &Vessel) -> bool {
+        // Characterising water's own H+/OH- equilibrium is useful support
+        // state for meters, but it is not an answer that anything in the
+        // beaker reacted. Keep that distinction in the machine-readable
+        // route: coverage must not call an unrelated experiment "computed"
+        // merely because its setup included water.
+        self.applies(vessel)
+            && (has_solvent_only_basis(vessel)
+                || partition(vessel).is_some_and(|problem| !problem.solvent_only)
+                || holds_unspeciated_acid(vessel)
+                || holds_unspeciated_solute(vessel))
+    }
+
+    /// Solve, and keep solving until the temperature stops moving.
+    ///
+    /// Solubility depends on temperature and dissolution changes the
+    /// temperature, so the two have to be settled together. Solving once
+    /// and then applying the heat produces a vessel whose stated
+    /// composition and stated temperature describe *different* states:
+    /// 60 g of KCl in 100 mL used to report 0.4777 mol dissolved beside a
+    /// thermometer reading of 6.05 °C, when only ~0.40 mol will dissolve at
+    /// 6 °C. Twenty per cent out, at saturation, which is exactly where a
+    /// solubility lesson lives.
+    ///
+    /// The iteration is the physical statement T* = T₀ + q(T*)/c_p, and it
+    /// contracts: an endothermic salt that cools the beaker dissolves less,
+    /// which cools it less. Two or three passes settle it.
+    fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
+        if standing_hydrates(vessel).is_empty() {
+            return self.settle(vessel);
+        }
+        let start = vessel.clone();
+        let refused = match self.settle(vessel) {
+            Err(refused) => refused,
+            answered => return answered,
+        };
+        *vessel = start.clone();
+        self.settle_beside_hydrates(vessel).map_err(|_| {
+            *vessel = start;
+            refused
+        })
     }
 
     fn mix(
@@ -15818,7 +15954,11 @@ fn build_input_at(
             let Some(posed) = posed_phase(phase, db_tag) else {
                 continue;
             };
-            writeln!(input, "    {posed} {target_si} {moles:.12e}").unwrap();
+            // A hydrate that is past its melting point may still dissolve.
+            let one_way = derived::phase_by_name(phase)
+                .is_some_and(|p| p.waters > 0.0 && !hydrate_can_form(vessel, p.species));
+            let direction = if one_way { " dissolve_only" } else { "" };
+            writeln!(input, "    {posed} {target_si} {moles:.12e}{direction}").unwrap();
         }
     }
     if !problem.gases.is_empty() {

@@ -17,6 +17,17 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
+**Salts with too little water.** A salt with no more water than its crystals can hold
+now sets: the water is shared between the two neighbouring crystal forms by the lever
+rule, and hydration gives its heat (NBS formation enthalpies), so a few drops on
+anhydrous copper sulfate reach the boil and steam. A hydrate stops forming at its
+melting point, and warmed past it, melts in its own water and holds that temperature;
+the solver settles the solution beside the standing crystal. Soda gained its
+monohydrate (constants of Harvie, Møller and Weare 1984). The restart for
+oversaturated mixtures picks the crystal that fits the solution best and counts its
+water. One rule for every salt replaces the former one for copper, magnesium and
+calcium sulfate. A name check keeps sucrose from turning into lactose monohydrate.
+
 **Tin.** The metal melts (Bureau of Mines Bulletin 672). minteq.v4 holds tin(II) and tin(IV) in one couple and oxidised tin(II) with no
 oxidant in the beaker; `tin.rs` gives each state an element of its own, constants
 unchanged. Tin(II) hydroxide falls and redissolves in lye, the sulfide falls, and

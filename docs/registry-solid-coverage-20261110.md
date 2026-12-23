@@ -22,7 +22,7 @@ Chromates are absent from every class below for a different reason: the registry
 chromate ion, so a chromate solid could be neither fed nor read back. The `unbookable`
 class lists every such case.
 
-Counts: bookable-unclaimed 163, declined 4, registry-solid 144, unbookable 289.
+Counts: bookable-unclaimed 162, declined 4, registry-solid 145, unbookable 289.
 
 ## Matched registry solids
 
@@ -111,6 +111,7 @@ Counts: bookable-unclaimed 163, declined 4, registry-solid 144, unbookable 289.
 | `MnO2` | MnO2 | minteq.v4:`Birnessite`, minteq.v4:`Nsutite`, minteq.v4:`Pyrolusite`, wateq4f:`Birnessite`, wateq4f:`Nsutite`, wateq4f:`Pyrolusite` |
 | `MnS` | MnS | minteq.v4:`MnS(grn)`, minteq.v4:`MnS(pnk)`, wateq4f:`MnS(Green)` |
 | `Na2CO3·10H2O` | Na2CO3:10H2O | minteq.v4:`Natron`, pitzer:`Natron`, wateq4f:`Natron` |
+| `Na2CO3·H2O` | Na2CO3:H2O | minteq.v4:`Thermonatrite`, wateq4f:`Thermonatrite` |
 | `Na2CrO4` | Na2CrO4 | minteq.v4:`Na2CrO4` |
 | `Na2SO4` | Na2SO4 | minteq.v4:`Thenardite`, pitzer:`Thenardite`, wateq4f:`Thenardite` |
 | `Na2SO4·10H2O` | Na2SO4:10H2O | minteq.v4:`Mirabilite`, pitzer:`Mirabilite`, wateq4f:`Mirabilite` |
@@ -290,7 +291,6 @@ Counts: bookable-unclaimed 163, declined 4, registry-solid 144, unbookable 289.
 | MnOOH | minteq.v4:`Manganite`, wateq4f:`Manganite` |
 | Na2(B4O5(OH)4):8H2O | pitzer:`Borax` |
 | Na2B(OH)4Cl | pitzer:`Teepleite` |
-| Na2CO3:H2O | minteq.v4:`Thermonatrite`, wateq4f:`Thermonatrite` |
 | Na2Ca(CO3)2:2H2O | pitzer:`Pirssonite` |
 | Na2Ca(SO4)2 | pitzer:`Glauberite` |
 | Na2Cr2O7 | minteq.v4:`Na2Cr2O7` |

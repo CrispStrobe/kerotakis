@@ -6,9 +6,9 @@
     "pitzer"
   ],
   "counts": {
-    "bookable-unclaimed": 163,
+    "bookable-unclaimed": 162,
     "declined": 4,
-    "registry-solid": 144,
+    "registry-solid": 145,
     "unbookable": 289
   },
   "registry_solids_matched": [
@@ -95,6 +95,7 @@
     "MnO2",
     "MnS",
     "Na2CO3·10H2O",
+    "Na2CO3·H2O",
     "Na2CrO4",
     "Na2SO4",
     "Na2SO4·10H2O",
@@ -1465,6 +1466,22 @@
         {
           "database": "wateq4f",
           "phase": "Natron"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "Na2CO3:H2O",
+      "registry_species": "Na2CO3·H2O",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Thermonatrite"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Thermonatrite"
         }
       ],
       "class": "registry-solid"
@@ -3989,22 +4006,6 @@
         {
           "database": "pitzer",
           "phase": "Teepleite"
-        }
-      ],
-      "class": "bookable-unclaimed"
-    },
-    {
-      "formula": "Na2CO3:H2O",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Thermonatrite"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Thermonatrite"
         }
       ],
       "class": "bookable-unclaimed"

@@ -164,17 +164,34 @@ FeCO3(fresh)
 ";
 
 /// The same, in pitzer.dat's spelling; replaces its entry without a heat.
-pub fn append_pitzer(database: &[u8]) -> Vec<u8> {
-    insert_before_end(
-        database,
-        &[b"
+const BORIC_ACID_PITZER: &[u8] = b"
 PHASES
 Boric_acid
         B(OH)3 = B(OH)3
         log_k -0.03
         delta_h 22.0 kJ
-"],
-    )
+";
+
+/// The two hydrates soda crystallises as, below and above 35 C. pitzer.dat has
+/// only the decahydrate, without a heat, so nothing held a warm or strong
+/// solution to its saturation. Constants and heats as in the vendored sit.dat,
+/// whose constants are those of the paper behind pitzer.dat: C. E. Harvie,
+/// N. Moller and J. H. Weare, Geochim. Cosmochim. Acta 1984, 48, 723 (chemical
+/// potentials read in C. E. Harvie's thesis, OSTI 6169450, Table 4).
+const SODA_HYDRATES_PITZER: &[u8] = b"
+PHASES
+Natron
+        Na2CO3:10H2O = CO3-2 + 2 Na+ + 10 H2O
+        log_k -0.825
+        delta_h 64.87 kJ
+Thermonatrite
+        Na2CO3:H2O = CO3-2 + 2 Na+ + H2O
+        log_k 0.482
+        delta_h -12.04 kJ
+";
+
+pub fn append_pitzer(database: &[u8]) -> Vec<u8> {
+    insert_before_end(database, &[BORIC_ACID_PITZER, SODA_HYDRATES_PITZER])
 }
 
 /// Append before the final END; bytes after END are not read by PHREEQC.
