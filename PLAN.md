@@ -718,7 +718,7 @@ the same question, asked of every dataset:
 A dataset that *cannot* express the question (pitzer.dat has no silver)
 says so and names what it lacks, rather than being skipped or answering
 wrongly. The comparison should also say how much the datasets even
-share: only 22 of 702 mineral phases exist in all three, so three
+share: only 22 of 703 mineral phases exist in all three, so three
 answers are partly answers about *different admissible solids*, not
 three opinions about one activity model — a sentence the `explain`
 rendering now carries, fed by `derived::phase_coverage()`, whose numbers
@@ -1548,7 +1548,7 @@ aarch64-apple-darwin from one source.
   `GetSelectedOutputValue` from the work list; carrying moles forward,
   worth 2.8e-10). The real chain: dissolution enthalpy rode on the
   Dissolved event, no event was recorded for a phase the routed database
-  cannot name — and that is not a corner: **680 of 702 mineral phases
+  cannot name — and that is not a corner: **681 of 703 mineral phases
   exist in only some of the three databases** (Sylvite is pitzer-only;
   the figures were themselves corrected once, when the word "mineral"
   in the rendered sentence exposed 24 gas phases hiding in the count) —
@@ -3350,17 +3350,12 @@ listed for one experiment.
       nickel carbonate for a formation enthalpy, atacamite and brochantite for
       a step-by-step path. All but nickel carbonate say so when heated. Done when
       each leaves its oxide or simpler salt, or says why not.
-- [ ] **Tin(II) in water.** The databases know Sn(OH)2, SnS and SnS2 and the shelf
-      has tin(II) chloride, but the registry has no tin ion, so nothing
-      precipitates. Done when tin(II) chloride with lye and with sulfide gives
-      its solid. Barium and lead sulfite lack constants too.
-
-### Bench situations other engines would fix, 2026-12-22
-
-Each entry names a script, what the bench prints for it today, and what done
-means. Done in this pass: water under pressure (IAPWS SR1-86 behind an Antoine
-form, 100 to 200 °C) and the boil in a rigid closed vessel.
-
+- [ ] **Fresh tin(IV) oxide.** Tin(IV) falls as crystalline SnO2, although a beaker
+      first gives the hydrous oxide, which strong acid takes up again. minteq.v4
+      has Sn(OH)4 but no tin(IV) chloride complexes. Its SnSO4 constant
+      (log K -56.97) makes that soluble salt look supersaturated by 46 orders.
+      Done: the fresh solid is used, 6 mol/L hydrochloric acid stays clear, and
+      the SnSO4 row is corrected from a source or not reported.
 - [ ] **Mixed liquids do not add up.** Ethanol and water contract
       (`liquid_expansion`, Osborne et al. 1913) and water expands with heat; every
       other liquid keeps one density and every other pair is added up silently.

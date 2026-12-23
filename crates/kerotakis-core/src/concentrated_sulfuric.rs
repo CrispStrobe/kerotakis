@@ -841,7 +841,7 @@ fn medium_admits(vessel: &Vessel, acid: &OxidisingAcid, r: &AcidReductant) -> bo
                 && acid_amount(vessel, acid)
                     > DILUTE_NITRIC_ONSET_MOLAL
                         * phase_moles(vessel, "water", &[Phase::Liquid])
-                        * 0.018_015
+                        * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL
         }
     }
 }

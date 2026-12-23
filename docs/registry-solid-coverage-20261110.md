@@ -22,7 +22,7 @@ Chromates are absent from every class below for a different reason: the registry
 chromate ion, so a chromate solid could be neither fed nor read back. The `unbookable`
 class lists every such case.
 
-Counts: bookable-unclaimed 155, declined 4, registry-solid 144, unbookable 297.
+Counts: bookable-unclaimed 163, declined 4, registry-solid 144, unbookable 289.
 
 ## Matched registry solids
 
@@ -254,6 +254,7 @@ Counts: bookable-unclaimed 155, declined 4, registry-solid 144, unbookable 297.
 | FeCr2O4 | minteq.v4:`FeCr2O4` |
 | FeOOH | minteq.v4:`Goethite`, minteq.v4:`Lepidocrocite`, wateq4f:`Goethite` |
 | FeS2 | minteq.v4:`Pyrite`, wateq4f:`Pyrite` |
+| H2Sn(OH)6 | minteq.v4:`H2Sn(OH)6` |
 | K2B4O7:4H2O | pitzer:`K2B4O7:4H2O` |
 | K2Ca(SO4)2:H2O | pitzer:`Syngenite` |
 | K2Ca5(SO4)6H2O | pitzer:`Goergeyite` |
@@ -329,6 +330,13 @@ Counts: bookable-unclaimed 155, declined 4, registry-solid 144, unbookable 297.
 | PbO2 | minteq.v4:`Plattnerite`, wateq4f:`Plattnerite` |
 | PbO:0.33H2O | minteq.v4:`PbO:0.3H2O`, wateq4f:`PbO:0.3H2O` |
 | PbOHCl | minteq.v4:`Laurionite`, wateq4f:`Laurionite` |
+| Sn | minteq.v4:`Snmetal(wht)` |
+| Sn(OH)4 | minteq.v4:`Sn(OH)4` |
+| Sn(SO4)2 | minteq.v4:`Sn(SO4)2` |
+| SnBr2 | minteq.v4:`SnBr2` |
+| SnBr4 | minteq.v4:`SnBr4` |
+| SnO | minteq.v4:`SnO` |
+| SnSO4 | minteq.v4:`SnSO4` |
 | Zn(BO2)2 | minteq.v4:`Zn(BO2)2`, wateq4f:`Zn(BO2)2` |
 | Zn2(OH)2SO4 | minteq.v4:`Zn2(OH)2SO4`, wateq4f:`Zn2(OH)2SO4` |
 | Zn2(OH)3Cl | minteq.v4:`Zn2(OH)3Cl`, wateq4f:`Zn2(OH)3Cl` |
@@ -467,7 +475,6 @@ Counts: bookable-unclaimed 155, declined 4, registry-solid 144, unbookable 297.
 | FeSe2 | minteq.v4:`Ferroselite`, wateq4f:`FeSe2` |
 | H2(UO2)2(PO4)2 | minteq.v4:`H-Autunite`, wateq4f:`H-Autunite` |
 | H2MoO4 | minteq.v4:`H2MoO4` |
-| H2Sn(OH)6 | minteq.v4:`H2Sn(OH)6` |
 | Hg | minteq.v4:`Hgmetal(l)` |
 | Hg(OH)2 | minteq.v4:`Hg(OH)2` |
 | Hg2(OH)2 | minteq.v4:`Hg2(OH)2` |
@@ -572,13 +579,6 @@ Counts: bookable-unclaimed 155, declined 4, registry-solid 144, unbookable 297.
 | Se | minteq.v4:`Semetal(am)`, minteq.v4:`Semetal(hex`, wateq4f:`Se(s)` |
 | SeO2 | minteq.v4:`SeO2`, wateq4f:`SeO2` |
 | SeO3 | minteq.v4:`SeO3` |
-| Sn | minteq.v4:`Snmetal(wht)` |
-| Sn(OH)4 | minteq.v4:`Sn(OH)4` |
-| Sn(SO4)2 | minteq.v4:`Sn(SO4)2` |
-| SnBr2 | minteq.v4:`SnBr2` |
-| SnBr4 | minteq.v4:`SnBr4` |
-| SnO | minteq.v4:`SnO` |
-| SnSO4 | minteq.v4:`SnSO4` |
 | SnSe | minteq.v4:`SnSe` |
 | SnSe2 | minteq.v4:`SnSe2` |
 | Sr(UO2)2(PO4)2 | minteq.v4:`Sr-Autunite`, wateq4f:`Sr-Autunite` |

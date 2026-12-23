@@ -53,6 +53,7 @@ pub const SUBSTRATES: &[Substrate] = &[
     row("methanol", Rate::Unknown),
     row("propan_1_ol", Rate::Unknown),
     row("butan_1_ol", Rate::Unknown),
+    row("butan_2_ol", Rate::Unknown),
     row("pentan_1_ol", Rate::Unknown),
     row("tert_butanol", Rate::Unknown),
     row("malic_acid", Rate::Unknown),

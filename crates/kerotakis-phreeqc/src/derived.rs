@@ -251,9 +251,12 @@ fn oxyanion_groups() -> &'static [(&'static str, &'static str)] {
 /// hydrolysis and complexes are the database's own; pitzer.dat has no
 /// nickel. Like aluminium it is not in `CATION_RESIDUE`: no nickel oxide is
 /// admitted to dissolve as water.
+///
+/// Tin joined 2026-12-23, as tin(II), the one state `Sn` has once
+/// `crate::tin` has given tin(IV) an element of its own.
 const RESIDUE_OK: &[&str] = &[
     "Na", "K", "Ca", "Mg", "Ag", "Li", "Sr", "Ba", "Cl", "Br", "I", "F", "Cu", "Mn", "Fe", "Zn",
-    "Pb", "Al", "Co", "Cr", "Ni",
+    "Pb", "Al", "Co", "Cr", "Ni", "Sn",
 ];
 
 /// The subset of `RESIDUE_OK` that forms simple cations.
@@ -390,6 +393,9 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     // admitted to a solve is chromium(III) (see `RESIDUE_OK`), so it books
     // back as Cr+3.
     ("Cr", "Cr+3"),
+    // minteq.v4 masters tin(II) as Sn(OH)2, which is a solid's name here.
+    ("Sn", "Sn+2"),
+    (crate::tin::TIN_FOUR, "Sn+4"),
     ("Cr(3)", "Cr+3"),
     // Chromium(VI) books on its master, chromate; the protonation split
     // below names the hydrogen chromate and dichromate shares.
@@ -943,6 +949,7 @@ const ION_ELEMENT_STATES: &[(&str, &str)] = &[
     ("S-2", "S(-2)"),
     ("Co+2", "Co(2)"),
     ("Cr+3", "Cr(3)"),
+    ("Sn+4", crate::tin::TIN_FOUR),
     // The conserved hexacyanoferrate anions are their own pseudo-elements.
     ("Fe(CN)6-4", "Ferrocyanide"),
     ("Fe(CN)6-3", "Ferricyanide"),
@@ -1550,6 +1557,7 @@ pub const PSEUDO_ELEMENT_ATOMS: &[(&str, &[(&str, f64)])] = &[
     ("Ferricyanide", &[("Fe", 1.0), ("C", 6.0), ("N", 6.0)]),
     ("Oxalate", &[("C", 2.0), ("O", 4.0)]),
     ("Sulfite", &[("S", 1.0), ("O", 3.0)]),
+    (crate::tin::TIN_FOUR, &[("Sn", 1.0)]),
 ];
 
 /// Expand pseudo-elements into atoms; also whether any was present.

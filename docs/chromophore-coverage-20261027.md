@@ -14,7 +14,7 @@ The refusal is the spectrophotometer's half of the shared instrument coverage di
 (`instrument_coverage::InstrumentCoverage`: supported / missing parameters / outside
 method); `instrument_coverage::disclosure_of` enumerates every instrument's status.
 
-Counts: missing_absorptivity 78, outside_method 141, parameterised 7, parameterised_ph 5, unclassified 40.
+Counts: missing_absorptivity 78, outside_method 143, parameterised 7, parameterised_ph 5, unclassified 40.
 
 | class | species | curated appearance |
 |---|---|---|
@@ -181,6 +181,8 @@ Counts: missing_absorptivity 78, outside_method 141, parameterised 7, parameteri
 | outside_method | PbSO4 | white |
 | outside_method | SO2 | colourless |
 | outside_method | SiO2 | colourless to white grains |
+| outside_method | Sn+2 | colourless |
+| outside_method | Sn+4 | colourless |
 | outside_method | Sr+2 | colourless |
 | outside_method | Zn(OH)2 | white |
 | outside_method | Zn+2 | colourless |

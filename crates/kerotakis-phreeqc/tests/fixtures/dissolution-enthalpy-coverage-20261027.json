@@ -222,12 +222,12 @@
   "Fe(OH)3": {
     "minteq.v4": "reference:minteq.v4:Ferrihydrite",
     "pitzer": "refused: the reviewed phase states no 25 C dissolution enthalpy",
-    "wateq4f": "refused: the reviewed phase states no 25 C dissolution enthalpy"
+    "wateq4f": "formation"
   },
   "Fe2O3": {
     "minteq.v4": "hydration:minteq.v4:Fe(OH)3",
     "pitzer": "refused: a reaction species is not defined on the routed database",
-    "wateq4f": "reference:wateq4f:Hematite"
+    "wateq4f": "hydration:minteq.v4:Fe(OH)3"
   },
   "Fe3O4": {
     "minteq.v4": "reference:minteq.v4:Magnetite",

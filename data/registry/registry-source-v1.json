@@ -1874,6 +1874,24 @@
       "retrieved": null
     },
     {
+      "id": "legacy/Sn+2",
+      "citation": "Kerotakis analytical aqueous basis ion for tin(II), 2026-12-23; identity PubChem CID 104883, InChIKey IUTCEZPPWBHGIX-UHFFFAOYSA-N. Molar mass 118.71 g/mol, IUPAC/CIAAW 2021. Aqueous partial heat capacities are not modeled (zero); density is an unused placeholder because solvent carries volume. minteq.v4.dat masters tin(II) as Sn(OH)2, with Sn+2, its hydrolysis and its chloride complexes as species, so all of these are the database's own; no equilibrium or kinetic constant is introduced here. APPEARANCE: colourless, a closed-shell ion.",
+      "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
+      "lane": "build_oracle",
+      "origin": "crates/kerotakis-core/src/species.rs",
+      "revision": null,
+      "retrieved": null
+    },
+    {
+      "id": "legacy/Sn+4",
+      "citation": "Kerotakis analytical aqueous basis ion for tin(IV), 2026-12-23; identity PubChem CID 4077523, InChIKey SYRHIZPPCHMRIT-UHFFFAOYSA-N. Molar mass 118.71 g/mol, IUPAC/CIAAW 2021. Aqueous partial heat capacities are not modeled (zero); density is an unused placeholder because solvent carries volume. minteq.v4.dat masters tin(IV) as Sn(OH)6-2, with Sn+4 and SnO3-2 as species; no equilibrium or kinetic constant is introduced here. APPEARANCE: colourless, a closed-shell ion.",
+      "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
+      "lane": "build_oracle",
+      "origin": "crates/kerotakis-core/src/species.rs",
+      "revision": null,
+      "retrieved": null
+    },
+    {
       "id": "legacy/KBr",
       "citation": "potassium bromide, KBr, the ANHYDROUS salt: added by the soluble-salt class lane (A2, 2026-11-21). IDENTITY VERIFIED against PubChem CID 253877: InChIKey IOLCXVTUBQKXJR-UHFFFAOYSA-M on 2026-11-21 (PUG REST property record). Molar mass 119.0023 g/mol from IUPAC/CIAAW 2021 standard atomic weights (39.0983 + 79.904). HEAT CAPACITY 52.30 J/(mol.K): Cp at 298.15 K of the crystal, NBS/Wagman 1982 (D. D. Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2, a United States Government work; NIST reprint https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf, read 2026-11-21), Table 100:K, KBr cr. DENSITY 2.75 g/mL: 2.75 at 77 F, National Toxicology Program Chemical Repository Database (1992), a United States Government work, as quoted by CAMEO Chemicals in PubChem CID 253877, read 2026-11-21. APPEARANCE `white crystals`: Merck Index 'colorless crystals or white granules or powder', as quoted by HSDB. The flame colour lilac is potassium's, as for KCl. In water the salt books as its ions through the existing formula-derived roles; hydrolysis and pH are the routed PHREEQC database's own. Its enthalpy of dissolution is recorded separately in literature/nbs-wagman-1982-dissolution. Hazards are screened in kerotakis-safety. NOT CLAIMED: aqueous solubility limit, melting point, tint.",
       "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
@@ -6794,6 +6812,38 @@
       "synonyms": [],
       "evidence": {
         "source_id": "legacy/Ni+2",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "Sn+2",
+      "canonical_key": "IUTCEZPPWBHGIX-UHFFFAOYSA-N",
+      "name": "tin(II) ion",
+      "identifiers": {
+        "inchikey": "IUTCEZPPWBHGIX-UHFFFAOYSA-N"
+      },
+      "synonyms": [],
+      "evidence": {
+        "source_id": "legacy/Sn+2",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "Sn+4",
+      "canonical_key": "SYRHIZPPCHMRIT-UHFFFAOYSA-N",
+      "name": "tin(IV) ion",
+      "identifiers": {
+        "inchikey": "SYRHIZPPCHMRIT-UHFFFAOYSA-N"
+      },
+      "synonyms": [],
+      "evidence": {
+        "source_id": "legacy/Sn+4",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
@@ -30273,6 +30323,136 @@
       },
       "evidence": {
         "source_id": "legacy/Ni+2",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "composition/Sn+2",
+      "species_id": "Sn+2",
+      "formula": "Sn+2",
+      "elements": [
+        {
+          "element": "Sn",
+          "count": {
+            "value": 1.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "legacy/Sn+2",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        }
+      ],
+      "net_charge": {
+        "value": 2.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "legacy/Sn+2",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      },
+      "evidence": {
+        "source_id": "legacy/Sn+2",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "composition/Sn+4",
+      "species_id": "Sn+4",
+      "formula": "Sn+4",
+      "elements": [
+        {
+          "element": "Sn",
+          "count": {
+            "value": 1.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "legacy/Sn+4",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        }
+      ],
+      "net_charge": {
+        "value": 4.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "legacy/Sn+4",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      },
+      "evidence": {
+        "source_id": "legacy/Sn+4",
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
@@ -62576,6 +62756,186 @@
       }
     },
     {
+      "id": "molar-mass/Sn+2",
+      "species_id": "Sn+2",
+      "phase": "aqueous",
+      "property": "molar_mass",
+      "quantity": {
+        "value": 118.71,
+        "unit": {
+          "symbol": "g/mol",
+          "dimension": "molar_mass"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/Sn+2",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "heat-capacity/Sn+2",
+      "species_id": "Sn+2",
+      "phase": "aqueous",
+      "property": "molar_heat_capacity",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "J/(mol.K)",
+          "dimension": "molar_heat_capacity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/Sn+2",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "density/Sn+2",
+      "species_id": "Sn+2",
+      "phase": "aqueous",
+      "property": "mass_density",
+      "quantity": {
+        "value": 1.0,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/Sn+2",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "molar-mass/Sn+4",
+      "species_id": "Sn+4",
+      "phase": "aqueous",
+      "property": "molar_mass",
+      "quantity": {
+        "value": 118.71,
+        "unit": {
+          "symbol": "g/mol",
+          "dimension": "molar_mass"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/Sn+4",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "heat-capacity/Sn+4",
+      "species_id": "Sn+4",
+      "phase": "aqueous",
+      "property": "molar_heat_capacity",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "J/(mol.K)",
+          "dimension": "molar_heat_capacity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/Sn+4",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "density/Sn+4",
+      "species_id": "Sn+4",
+      "phase": "aqueous",
+      "property": "mass_density",
+      "quantity": {
+        "value": 1.0,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/Sn+4",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
       "id": "molar-mass/KBr",
       "species_id": "KBr",
       "phase": "solid",
@@ -78226,6 +78586,38 @@
       }
     },
     {
+      "id": "optical/Sn+2",
+      "species_id": "Sn+2",
+      "phase": "aqueous",
+      "appearance": "colourless",
+      "flame_colour": null,
+      "reflective_srgb": null,
+      "spectrum": [],
+      "evidence": {
+        "source_id": "legacy/Sn+2",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "optical/Sn+4",
+      "species_id": "Sn+4",
+      "phase": "aqueous",
+      "appearance": "colourless",
+      "flame_colour": null,
+      "reflective_srgb": null,
+      "spectrum": [],
+      "evidence": {
+        "source_id": "legacy/Sn+4",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
       "id": "optical/KBr",
       "species_id": "KBr",
       "phase": "solid",
@@ -90729,6 +91121,72 @@
           "kind": "exact"
         },
         "source_id": "legacy/Ni+2",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      }
+    },
+    {
+      "id": "dissolves-without-speciation/Sn+2",
+      "subject": {
+        "kind": "species",
+        "id": "Sn+2"
+      },
+      "model": "legacy-runtime",
+      "parameter": "dissolves-without-speciation",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "legacy/Sn+2",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      }
+    },
+    {
+      "id": "dissolves-without-speciation/Sn+4",
+      "subject": {
+        "kind": "species",
+        "id": "Sn+4"
+      },
+      "model": "legacy-runtime",
+      "parameter": "dissolves-without-speciation",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "legacy/Sn+4",
         "method": {
           "kind": "derived",
           "detail": "parsed from the verbatim legacy declaration"

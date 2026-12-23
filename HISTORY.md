@@ -17,6 +17,15 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
+**Tin.** minteq.v4 holds tin(II) and tin(IV) in one couple and oxidised tin(II) with no
+oxidant in the beaker; `tin.rs` gives each state an element of its own, constants
+unchanged. Tin(II) hydroxide falls and redissolves in lye, the sulfide falls, and
+iron(III), the halogens, dichromate and permanganate take tin(II) to tin(IV). Three
+general rules came out of it. A metal's electrons go to hydrogen only after its
+overpotential on that metal, so zinc in an acid lead or tin solution plates before it
+fizzes. An oxidant takes a stronger reductant before it makes chlorine. The redox
+routes see metals of the bulk registry too.
+
 **A complex gives off its heat.** Dissolved complexes are booked as metal and ligand,
 so copper sulfate in ammonia warmed only by the salt. The balance now counts what
 ligands and protonation states bind before and after each step (`bound_heat_j`), from

@@ -5886,6 +5886,49 @@
    "database_phases": []
   },
   {
+   "key": "Sn",
+   "name": "tin",
+   "name_de": "Zinn",
+   "name_fr": "étain",
+   "formula": "Sn",
+   "phase": "solid",
+   "molar_mass": 118.71,
+   "density": 7.287,
+   "heat_capacity": 26.99,
+   "formation_enthalpy_kj": 0.0,
+   "melting_k": 505.08,
+   "boiling_k": 2875.0,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "silvery white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   },
+   "database_phases": []
+  },
+  {
    "key": "SnO2",
    "name": "tin(IV) oxide",
    "name_de": "Zinn(IV)-oxid",

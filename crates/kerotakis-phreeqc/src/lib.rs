@@ -36,6 +36,7 @@ mod phase_diagnostics;
 pub mod pourbaix;
 mod redox_isolation;
 pub mod solubility_anchor;
+pub mod tin;
 /// Held-split respeciation coverage surface (`docs/redox-respeciation-coverage-20261111.json`).
 pub use aqueous::{fast_redox_elements, posable_fast_redox_states, respeciation_safe_partners};
 pub use aqueous::{
@@ -496,7 +497,8 @@ SOLUTION_SPECIES
             // block the engine ignores loudly — it is one it never sees.
             // The element went in as a 0.0038 mol total and came back as
             // exactly 0.0, and the acid's mass left the ledger with it.
-            let text = MINTEQ_V4;
+            let split = super::tin::split(MINTEQ_V4);
+            let text = split.as_slice();
             let insert_at = find_last_end(text).unwrap_or(text.len());
             let mut bytes = Vec::with_capacity(
                 text.len()

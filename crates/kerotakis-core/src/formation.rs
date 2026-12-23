@@ -69,6 +69,9 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("Ag+", 105.579),
     aq("Zn+2", -153.89),
     aq("Pb+2", -1.7),
+    // In 3 mol/L perchlorate; the tables have no value at infinite dilution.
+    aq("Sn+2", -8.8),
+    aq("Sn+4", 30.5),
     // Anions.
     aq("F-", -332.63),
     aq("Cl-", -167.159),
@@ -118,9 +121,13 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     // Salts the ledger names whole although they are dissolved: the sum of
     // their ions.
     row("Fe(OH)2", Phase::Solid, -569.0, NBS),
+    row("Fe(OH)3", Phase::Solid, -823.0, NBS),
+    // Siderite; the tables have no value for the fresh precipitate.
+    row("FeCO3", Phase::Solid, -740.57, NBS),
     row("H2C2O4", Phase::Solid, -827.2, NBS),
     // The ion's -825.1 and the two proton steps of the minteq.v4 extension.
     aq("H2C2O4", -817.7),
+    aq("CO2(aq)", -413.80),
     aq("KI", -307.57),
     aq("KIO3", -473.6),
     aq("NaHSO4", -1127.46),

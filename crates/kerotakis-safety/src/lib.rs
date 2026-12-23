@@ -628,6 +628,8 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         | "CuCl2"
         | "Na3PO4"
         | "Al+3"
+        | "Sn+2"
+        | "Sn+4"
         // Missing-species lane (2026-11-24): magnesium chloride and its
         // hexahydrate read as CaCl2 does; magnetite is an insoluble oxide;
         // urea is a neutral molecular solute.
@@ -938,6 +940,8 @@ pub const COVERED_KEYS: &[&str] = &[
     "Na3PO4",
     "Al2(SO4)3",
     "Al+3",
+    "Sn+2",
+    "Sn+4",
     "Al(OH)3",
     "Ni(OH)2",
     "Ni+2",

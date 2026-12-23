@@ -6,10 +6,10 @@
     "pitzer"
   ],
   "counts": {
-    "bookable-unclaimed": 155,
+    "bookable-unclaimed": 163,
     "declined": 4,
     "registry-solid": 144,
-    "unbookable": 297
+    "unbookable": 289
   },
   "registry_solids_matched": [
     "Ag",
@@ -3518,6 +3518,18 @@
       "class": "bookable-unclaimed"
     },
     {
+      "formula": "H2Sn(OH)6",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "H2Sn(OH)6"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
       "formula": "K2B4O7:4H2O",
       "registry_species": null,
       "reason": null,
@@ -4537,6 +4549,90 @@
         {
           "database": "wateq4f",
           "phase": "Laurionite"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Sn",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Snmetal(wht)"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Sn(OH)4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Sn(OH)4"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "Sn(SO4)2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Sn(SO4)2"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "SnBr2",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "SnBr2"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "SnBr4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "SnBr4"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "SnO",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "SnO"
+        }
+      ],
+      "class": "bookable-unclaimed"
+    },
+    {
+      "formula": "SnSO4",
+      "registry_species": null,
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "SnSO4"
         }
       ],
       "class": "bookable-unclaimed"
@@ -6386,18 +6482,6 @@
       "class": "unbookable"
     },
     {
-      "formula": "H2Sn(OH)6",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "H2Sn(OH)6"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
       "formula": "Hg",
       "registry_species": null,
       "reason": null,
@@ -7737,90 +7821,6 @@
         {
           "database": "minteq.v4",
           "phase": "SeO3"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "Sn",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Snmetal(wht)"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "Sn(OH)4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Sn(OH)4"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "Sn(SO4)2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Sn(SO4)2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "SnBr2",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "SnBr2"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "SnBr4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "SnBr4"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "SnO",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "SnO"
-        }
-      ],
-      "class": "unbookable"
-    },
-    {
-      "formula": "SnSO4",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "SnSO4"
         }
       ],
       "class": "unbookable"

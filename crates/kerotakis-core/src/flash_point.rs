@@ -167,7 +167,10 @@ mod tests {
         let mix = |percent: f64| {
             vec![
                 ("ethanol".to_string(), percent * 0.789 / 46.07),
-                ("water".to_string(), (100.0 - percent) / 18.015),
+                (
+                    "water".to_string(),
+                    (100.0 - percent) / crate::constants::WATER_MOLAR_MASS_G_PER_MOL,
+                ),
             ]
         };
         let flash = |percent: f64| flash_point_k(&mix(percent)).unwrap() - 273.15;

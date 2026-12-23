@@ -11,7 +11,7 @@ A complex is any `SOLUTION_SPECIES` reaction whose left-hand master elements are
 - route-deciding, defined on wateq4f: 4
 - route-deciding, defined only on minteq.v4: 60
 - route-deciding, missing on every routed database (refused): 1
-- route-deciding, metal suppliable from the registry: 49
+- route-deciding, metal suppliable from the registry: 51
 
 ## Route-deciding families
 
@@ -71,8 +71,8 @@ A complex is any `SOLUTION_SPECIES` reaction whose left-hand master elements are
 | Pb | Acetate | acetate | yes | - | Pb(Acetate)+, Pb(Acetate)2 | - | routes to minteq.v4 | - |
 | Pb | Citrate | citrate | yes | - | Pb(Citrate)-, Pb(Citrate)2-4 | - | routes to minteq.v4 | - |
 | Pb | Edta | EDTA | yes | - | Pb(Edta)-2, PbH(Edta)-, PbH2(Edta) | - | routes to minteq.v4 | - |
-| Sn | Acetate | acetate | no | - | Sn(Acetate)+, Sn(Acetate)2, Sn(Acetate)3- | - | routes to minteq.v4 | - |
-| Sn | Edta | EDTA | no | - | Sn(Edta)-2, SnH(Edta)-, SnH2(Edta) | - | routes to minteq.v4 | - |
+| Sn | Acetate | acetate | yes | - | Sn(Acetate)+, Sn(Acetate)2, Sn(Acetate)3- | - | routes to minteq.v4 | - |
+| Sn | Edta | EDTA | yes | - | Sn(Edta)-2, SnH(Edta)-, SnH2(Edta) | - | routes to minteq.v4 | - |
 | Tl | Acetate | acetate | no | - | Tl(Acetate) | - | routes to minteq.v4 | - |
 | Tl | Citrate | citrate | no | - | Tl(Citrate)-2 | - | routes to minteq.v4 | - |
 | Tl | Edta | EDTA | no | - | Tl(Edta)-3, TlH(Edta)-2 | - | routes to minteq.v4 | - |
@@ -430,7 +430,7 @@ Counts of complex species per database.
 | Sb | S(-2) | background (S(-2)) | 0 | 1 | 0 |
 | Sn | Br | background (Br) | 0 | 3 | 0 |
 | Sn | Cl | background (Cl) | 0 | 3 | 0 |
-| Sn | F | background (F) | 0 | 4 | 0 |
+| Sn | F | background (F) | 0 | 3 | 0 |
 | Sn | N(5) | background (N(5)) | 0 | 1 | 0 |
 | Sn | OH | hydroxide | 0 | 1 | 0 |
 | Sn | Tartarate | background (Tartarate) | 0 | 1 | 0 |

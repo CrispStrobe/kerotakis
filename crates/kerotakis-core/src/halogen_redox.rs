@@ -359,7 +359,8 @@ pub fn registry_forms(ion: &str) -> Vec<String> {
 
 fn find_registry_forms(ion: &str) -> Vec<String> {
     let mut forms = Vec::new();
-    if crate::species::REGISTRY.iter().any(|s| s.key == ion) {
+    // The bulk registry counts too: tin is on that shelf.
+    if crate::species::lookup_key(ion).is_some_and(|s| s.key == ion) {
         forms.push(ion.to_string());
     }
     let Ok(ion_f) = crate::stoich::parse_formula(ion) else {

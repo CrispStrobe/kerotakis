@@ -6354,7 +6354,7 @@
     "metal": "Sn",
     "ligand": "Acetate",
     "family": "acetate",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
@@ -6370,7 +6370,7 @@
     "metal": "Sn",
     "ligand": "Br",
     "family": "background (Br)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -6386,7 +6386,7 @@
     "metal": "Sn",
     "ligand": "Cl",
     "family": "background (Cl)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -6402,7 +6402,7 @@
     "metal": "Sn",
     "ligand": "Edta",
     "family": "EDTA",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
@@ -6418,14 +6418,13 @@
     "metal": "Sn",
     "ligand": "F",
     "family": "background (F)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
         "SnF+",
         "SnF2",
-        "SnF3-",
-        "SnF6-2"
+        "SnF3-"
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
@@ -6435,7 +6434,7 @@
     "metal": "Sn",
     "ligand": "N(5)",
     "family": "background (N(5))",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -6449,7 +6448,7 @@
     "metal": "Sn",
     "ligand": "OH",
     "family": "hydroxide",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
@@ -6463,7 +6462,7 @@
     "metal": "Sn",
     "ligand": "Tartarate",
     "family": "background (Tartarate)",
-    "registry_supplies_metal": false,
+    "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [

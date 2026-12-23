@@ -141,6 +141,7 @@ Pb(CH3COO)2·3H2O	lead(II) acetate trihydrate	Blei(II)-acetat-Trihydrat	acétate
 Ag2SO4	silver sulfate	Silbersulfat	sulfate d'argent	Ag2SO4	s	5.45	S	131.38	-715.88	933				white	0.83	declined: displacement (core::displacement) reads only dissolved Ag+, so silver held as solid Ag2SO4 would drop out of the activity series order; pose after displacement can redissolve a sparingly soluble oxidant salt
 SnCl2	tin(II) chloride	Zinn(II)-chlorid	chlorure d'étain(II)	SnCl2	s	3.95	S		-325.1	520				white		SnCl2
 SnCl2·2H2O	tin(II) chloride dihydrate	Zinn(II)-chlorid-Dihydrat	chlorure d'étain(II) dihydraté	SnCl2·2H2O	s	2.71	S			311				white		
+Sn	tin	Zinn	étain	Sn	s	7.287	S	26.99	0	505.08	2875			silvery white		declined: the metals of the activity series react by displacement (core::displacement), not by an equilibrium with the element
 SnO2	tin(IV) oxide	Zinn(IV)-oxid	oxyde d'étain(IV)	SnO2	s	6.95	S	52.59	-580.7	1903				white		SnO2
 TiO2	titanium dioxide (rutile)	Titandioxid (Rutil)	dioxyde de titane (rutile)	TiO2	s	4.23	S	55.02	-944.0	2116				white		
 B2O3	boron trioxide	Bortrioxid	trioxyde de bore	B2O3	s	2.46	S	62.93	-1272.77	723				white		

@@ -23,7 +23,7 @@ Anything else is a whole-step refusal (`not-modeled.aqueous-heat-unpriced`) nami
 | minteq.v4 | 22 | 42 |
 | pitzer | 13 | 22 |
 
-Priced after this change: wateq4f 81/155, minteq.v4 95/155, pitzer 30/155.
+Priced after this change: wateq4f 82/155, minteq.v4 95/155, pitzer 30/155.
 
 The "before" column counts the routes that were already owned at ef9e9632 (curated, the CaO hydration row, the routed neutral mineral); those paths are unchanged, so it is read off this table rather than recomputed.
 
@@ -75,8 +75,8 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `CuSO4` | curated | curated | refused: a dissociation product the routed database does not define |
 | `Fe` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
 | `Fe(OH)2` | reference:llnl.dat:Fe(OH)2 | formation | reference:llnl.dat:Fe(OH)2 |
-| `Fe(OH)3` | refused: the reviewed phase states no 25 C dissolution enthalpy | reference:minteq.v4:Ferrihydrite | refused: the reviewed phase states no 25 C dissolution enthalpy |
-| `Fe2O3` | reference:wateq4f:Hematite | hydration:minteq.v4:Fe(OH)3 | refused: a reaction species is not defined on the routed database |
+| `Fe(OH)3` | formation | reference:minteq.v4:Ferrihydrite | refused: the reviewed phase states no 25 C dissolution enthalpy |
+| `Fe2O3` | hydration:minteq.v4:Fe(OH)3 | hydration:minteq.v4:Fe(OH)3 | refused: a reaction species is not defined on the routed database |
 | `Fe3O4` | reference:wateq4f:Magnetite | reference:minteq.v4:Magnetite | refused: a reaction species is not defined on the routed database |
 | `FeCl3` | refused: a product's convention differs between the reviewed source and the routed database | reference:llnl.dat:Molysite | refused: a reaction species is not defined on the routed database |
 | `FeS` | reference:llnl.dat:Troilite | refused: the reviewed phase states an exact-zero enthalpy placeholder | refused: the reviewed phase states no 25 C dissolution enthalpy |
@@ -208,6 +208,8 @@ Hand-entered against derived: peroxide decomposition is entered as 98.2 kJ per m
 | kinetics | `iron-citrate-air-oxidation` | formation enthalpies (NBS tables) | 1 | 1227.75 kJ |
 | kinetics | `copper-citrate-air-oxidation` | formation enthalpies (NBS tables) | 1 | 327.94 kJ |
 | kinetics | `iron-two-air-oxidation` | formation enthalpies (NBS tables) | 1 | 185.92 kJ |
+| kinetics | `iron-two-hydroxide-air-oxidation` | formation enthalpies (NBS tables) | 1 | 444.34 kJ |
+| kinetics | `iron-two-carbonate-air-oxidation` | formation enthalpies (NBS tables) | 1 | 269.94 kJ |
 | kinetics | `permanganate-sucrose` | formation enthalpies (NBS tables, NIST WebBook) | 1 | 33413.75 kJ |
 | kinetics | `permanganate-fructose` | formation enthalpies (NBS tables, NIST WebBook) | 1 | 16646.45 kJ |
 | combustion | `paraffin` | -dHc per mol fuel | 1 | 16224 kJ |

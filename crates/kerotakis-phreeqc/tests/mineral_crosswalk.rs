@@ -124,6 +124,7 @@ use kerotakis_phreeqc::derived::{self, mineral_crosswalk, solubility_gap, Solubi
 /// 2026-12-23: the oxalates, sulfites and the 33 sparingly soluble solids the
 /// databases already define join; malachite, cobalt sulfide and nickel sulfide
 /// become posable. Then dolomite, and iron(II) carbonate's fresh form.
+/// 2026-12-23: tin(II) and tin(IV) have ions, so the five tin solids are posable.
 /// Totals as the test printed.
 #[test]
 fn the_gap_is_counted_from_both_datasets() {
@@ -142,7 +143,7 @@ fn the_gap_is_counted_from_both_datasets() {
             not_a_database_phase: 83,
             phases_without_a_registry_solid: 508,
             several_phase_names: 27,
-            not_posable: 21,
+            not_posable: 16,
         },
         "the crosswalk has drifted from the shipped databases or registry"
     );
@@ -418,7 +419,7 @@ fn unbookable_database_phases_are_never_posed() {
         not_posable,
         vec![
             "Ag", "Al2O3", "CoO", "Cr2O3", "Cu", "Cu2O", "Cu2S", "Fe2O3", "Fe3O4", "MnO2", "NiO",
-            "Pb", "Pb(OH)2", "S", "SiO2", "Sn(OH)2", "SnCl2", "SnO2", "SnS", "SnS2", "Zn",
+            "Pb", "Pb(OH)2", "S", "SiO2", "Zn",
         ]
     );
     for key in &not_posable {

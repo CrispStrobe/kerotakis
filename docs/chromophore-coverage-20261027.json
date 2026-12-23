@@ -24,7 +24,7 @@
   ],
   "counts": {
     "missing_absorptivity": 78,
-    "outside_method": 141,
+    "outside_method": 143,
     "parameterised": 7,
     "parameterised_ph": 5,
     "unclassified": 40
@@ -843,6 +843,16 @@
     {
       "species": "SiO2",
       "appearance": "colourless to white grains",
+      "class": "outside_method"
+    },
+    {
+      "species": "Sn+2",
+      "appearance": "colourless",
+      "class": "outside_method"
+    },
+    {
+      "species": "Sn+4",
+      "appearance": "colourless",
       "class": "outside_method"
     },
     {

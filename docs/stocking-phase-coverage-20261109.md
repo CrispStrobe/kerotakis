@@ -15,7 +15,7 @@ and boiled, with its latent heat paid, by the vaporising route.
 After a non-burning `ignite`, whatever the flame melted is refrozen when the vessel is
 put back at its starting temperature (`phase_route::refreeze_flame_melts`).
 
-Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 113, not_condensed 95.
+Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 113, not_condensed 97.
 
 | basis | species | standard | mp / K | bp / K | fusion owner | 10 °C | 25 °C | 40 °C |
 |---|---|---|---|---|---|---|---|---|
@@ -263,6 +263,8 @@ Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 113, 
 | not_condensed | SO2 | gas | 197.68 | 263.14 | no | gas | gas | gas |
 | not_condensed | SO3-2 | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | SO4-2 | aqueous | — | — | no | aqueous | aqueous | aqueous |
+| not_condensed | Sn+2 | aqueous | — | — | no | aqueous | aqueous | aqueous |
+| not_condensed | Sn+4 | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | Sr+2 | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | Zn+2 | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | amylase | aqueous | — | — | no | aqueous | aqueous | aqueous |

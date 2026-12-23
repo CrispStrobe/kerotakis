@@ -211,6 +211,12 @@ fn held_out_variants_behave_like_the_chemistry_they_vary() {
     check("cases.toml");
 }
 
+/// Variants by the models' own author: a regression guard, not a measure.
+#[test]
+fn author_variants_keep_behaving_like_the_chemistry() {
+    check("author.toml");
+}
+
 /// Variants by a grader who wrote none of the models they test.
 #[test]
 fn independent_variants_behave_like_the_chemistry_they_vary() {
