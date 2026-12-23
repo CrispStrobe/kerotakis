@@ -4804,7 +4804,8 @@ bench had these left to fix.
 
 ## What the lessons showed (GUI-139)
 
-Eighteen of the shipped lessons, played on the bench with the live engine.
+The opening steps of 25 shipped lessons, played on the bench with the live
+engine.
 
 - [x] **GUI-139a — the engine names the cloud's colour.** An untracked coloured
   solid clouded the liquid without tinting it, so a fresh precipitate was
