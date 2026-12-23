@@ -4,6 +4,9 @@
   import type { Effect } from "../magnitudes";
   import Vessel from "./Vessel.svelte";
   import BenchEffect from "./BenchEffect.svelte";
+  import PourStage from "./PourStage.svelte";
+  import { pourId, pourRunFor } from "../fx/pourRun";
+  import type { PourRun } from "../fx/liquidMotion";
   import BenchIncident from "./BenchIncident.svelte";
   import { incidentEffects } from "../incidents";
   import StandaloneApparatus from "./StandaloneApparatus.svelte";
@@ -52,7 +55,6 @@
     titrationPlayback = null,
     onnewvessel,
     onbadge,
-    fluidLookup = null,
     transferFrom = null,
     transferDraft = null,
     ontransferfraction,
@@ -88,7 +90,6 @@
     titrationPlayback?: { vessel: number; delivered: number; total: number } | null;
     onnewvessel?: (kind: string) => void;
     onbadge?: (vessel: number, badge: { key: string; value: number; confidence: string }) => void;
-    fluidLookup?: ((key: string) => import("../fluidScene").FluidSpecies) | null;
     transferFrom?: number | null;
     /** The pour being composed, so its chooser can stand on the stage. */
     transferDraft?: TransferDraft | null;
@@ -150,6 +151,44 @@
         && Date.now() - effect.at < (effect.durationMs ?? 4000)
       ),
   );
+  /**
+   * GUI-137. A pour is acted out: the glass is carried over, tipped and set
+   * back. Each accepted transfer gets one run, shared by the vessel it
+   * leaves, the stream and the vessel it enters. With reduced motion, or
+   * before there is a frame clock, there are none and the line stays.
+   */
+  const calm = typeof matchMedia === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const runsSeen = new Map<string, PourRun | null>();
+  const pourRuns = $derived.by((): PourRun[] => {
+    if (calm) return [];
+    const runs: PourRun[] = [];
+    const wanted = spatialEffects.filter((effect) => effect.operation === "pour");
+    for (const key of [...runsSeen.keys()]) {
+      if (!wanted.some((effect) => pourId(effect) === key)) runsSeen.delete(key);
+    }
+    for (const effect of wanted) {
+      const key = pourId(effect);
+      if (!runsSeen.has(key)) {
+        runsSeen.set(key, pourRunFor($state.snapshot(effect) as typeof effect, (id) => {
+          const vessel = scene?.vessels.find((candidate) => candidate.id === id);
+          return vessel ? { kind: vessel.label, x: positionFor(layout, id).x } : null;
+        }, runs, { wall: Date.now(), frame: performance.now() }));
+      }
+      const run = runsSeen.get(key);
+      // One glass is in one hand: a later pour from it replaces the earlier.
+      const earlier = run ? runs.findIndex((other) => other.source === run.source) : -1;
+      if (earlier >= 0) runs.splice(earlier, 1);
+      if (run) runs.push(run);
+    }
+    return runs;
+  });
+  /** It has, or had, a run: one cut short by the next is over, not a line. */
+  const actedOut = (effect: Effect) => {
+    void pourRuns; // what fills `runsSeen`, and what a redraw has to follow
+    return Boolean(runsSeen.get(pourId(effect)));
+  };
+  const pourFrom = (id: number) => pourRuns.find((run) => run.source === id) ?? null;
+  const poursInto = (id: number) => pourRuns.filter((run) => run.target === id);
   const spatialLayoutKey = $derived(
     JSON.stringify({ placements: layout.placements, preview: dragPreview }),
   );
@@ -503,7 +542,12 @@
   {/if}
   {#if scene}
     {#each spatialEffects as effect (effect.at + ":" + effect.source + ":" + effect.target + ":" + effect.operation)}
-      <BenchEffect {effect} layoutKey={spatialLayoutKey} />
+      {#if !actedOut(effect)}
+        <BenchEffect {effect} layoutKey={spatialLayoutKey} />
+      {/if}
+    {/each}
+    {#each pourRuns as run (run.id)}
+      <PourStage {run} targetKind={scene.vessels.find((vessel) => vessel.id === run.target)?.label ?? "beaker"} />
     {/each}
     <div
       class="work-surface"
@@ -572,7 +616,8 @@
             {gpuMetricsRegistry}
             titrationPlayback={deployedTool !== "burette" && titrationPlayback?.vessel === vessel.id ? titrationPlayback : null}
             onbadge={(b) => onbadge?.(vessel.id, b)}
-            {fluidLookup}
+            pourOut={pourFrom(vessel.id)}
+            pourIn={poursInto(vessel.id)}
             deployedTool={vessel.id === deployedTarget && !FREESTANDING_TOOLS.includes(deployedTool ?? "") ? deployedTool : null}
             linkedTool={vessel.id === deployedTarget && FREESTANDING_TOOLS.includes(deployedTool ?? "") ? deployedTool : null}
             apparatusWorking={vessel.id === deployedTarget && apparatusWorking}
@@ -1214,6 +1259,9 @@
   .port-out { right: -4px; }
   .vessel-position:hover .connection-port,
   .vessel-position:has(:global(.vessel.selected)) .connection-port { opacity: 1; transform: scale(1.12); }
+  /* Handles for a glass standing here say nothing while it is in the air. */
+  .vessel-position:has(:global(.vessel.aloft)) .connection-port,
+  .vessel-position:has(:global(.vessel.aloft)) .placement-controls { opacity: 0; pointer-events: none; }
   .placement-controls {
     position: absolute;
     z-index: 8;

@@ -153,10 +153,10 @@ non-aqueous liquid frost at water's threshold.
 | `partitioned` | `fraction_lower` | nothing in the vessel | the solute's split across the two layers | missing | **done** (ANIM-7) |
 | `osmosis_changed` | `water_moles`, `mass_change_g` | nothing | the egg/potato swelling or shrinking | missing | **done** (ANIM-7) |
 | `diluted` | `volume`, `moles` | swirl, magnitude from the added volume | — | done | done |
-| `mixed` | `fraction_a`, `fraction_b`, `temperature_a`/`_b`/`_into` | swirl from the summed fractions; **the three temperatures unused** | thermal mixing visible as the streams meet | partial | **done** (ANIM-9) |
-| `transferred` | `fraction` | pour stream; angle and particle mass from the accepted fraction | — | done | done |
+| `mixed` | `fraction_a`, `fraction_b`, `temperature_a`/`_b`/`_into` | two pours at the engine's fractions into the third vessel (GUI-137) | thermal mixing visible as the streams meet | partial | **done** (ANIM-9) |
+| `transferred` | `fraction` | the glass is carried and tipped; tilt from the liquid left, stream and level from the accepted fraction (GUI-137) | — | done | done |
 | `drained` | `solvent`, `moles` | pour with the engine's lower/upper layer colours | — | done | done |
-| `stirred` | `rpm`, `tip_speed_m_s`, `resuspended_fraction`, `rate_coupled` | vortex, stirrer tempo and resuspended grains, all from the tip speed | — | done | done |
+| `stirred` | `rpm`, `tip_speed_m_s`, `resuspended_fraction`, `rate_coupled` | hollow of depth v²/2g from the tip speed, bar at the engine's rpm, resuspended grains (GUI-137) | — | done | done |
 | `titrated` | `curve`, `steps`, `total_volume`, `final_ph`, `concentration` | burette playback paced by the steps + the live curve chart; indicator colour arrives through the scene liquid `srgb` | — | done | done |
 
 ## Reaction, combustion, light
@@ -194,7 +194,9 @@ non-aqueous liquid frost at water's threshold.
 | `measured` | `value`, `unit`, per instrument | the instrument insets | done | done |
 | `transported` | destination | bench move | done | done |
 
-Events with no vessel visual **by design** — `added`, `material_added`,
+`added` and `material_added` are seen falling in since GUI-137 (stream, drops or
+grains, from the shelf's phase and the rise in level). Events with no vessel
+visual **by design** —
 `vessel_created`, `vessel_removed`, `vessel_opened`, `hazard_warning`,
 `safety_veto`, `solver_failed`, `not_yet_modelled`, `inert`,
 `inert_in_solvent`, `dissolved_in_solvent`, `solution`, `reaction`,

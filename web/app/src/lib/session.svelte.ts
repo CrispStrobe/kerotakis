@@ -62,6 +62,7 @@ import {
   type ProvenanceReport,
   type ProvenanceStep,
 } from "./provenance";
+import { liquidState } from "./fx/liquidState";
 import { incidentNotebookEvidence } from "./incidents";
 import { collapseTick, type TickRun } from "./tickCollapse";
 
@@ -1598,6 +1599,20 @@ export class Session {
         },
       };
     }
+    if (effect?.kind === "add" && effect.species) {
+      // The event names the substance; the shelf knows whether it is poured
+      // or tipped, and what it looks like. An unknown bottle shows nothing.
+      const item = this.shelf.find((candidate) => candidate.key === effect!.species);
+      const phase = item?.phase ?? "";
+      const colour = item?.srgb ?? item?.solution_srgb ?? undefined;
+      effect = {
+        ...effect,
+        addition: {
+          phase: phase === "solid" ? "solid" : /liquid|aqueous|aq|solution/.test(phase) ? "liquid" : "none",
+          ...(colour ? { colour } : {}),
+        },
+      };
+    }
     if (effect?.kind === "swirl" && effect.stir) {
       const vessel = this.scene?.vessels.find((candidate) => candidate.id === Number(event.vessel ?? 0));
       const solids = (vessel?.solids ?? [])
@@ -1676,6 +1691,35 @@ export class Session {
     }
     if (!effect) return;
     const vessel = vesselOf(event);
+    if (effect.operation === "pour") effect = this.withLiquidBefore(effect);
+    if (event.event === "mixed") {
+      // Two vessels emptied into a third: two pours, at the engine's shares.
+      for (const [id, share] of [[event.a, event.fraction_a], [event.b, event.fraction_b]] as const) {
+        const [from, fraction] = [Number(id), Number(share)];
+        if (from === effect.target || !(fraction > 0 && fraction <= 1)) continue;
+        this.keepEffect(from, this.withLiquidBefore({
+          kind: "pour", at: effect.at, magnitude: fraction, acceptedTransferFraction: fraction,
+          source: from, target: effect.target, operation: "pour",
+        }));
+      }
+    }
+    this.keepEffect(vessel, effect);
+  }
+
+  /** A pour is drawn between two states, and the scene is about to change. */
+  private withLiquidBefore(effect: Effect): Effect {
+    const find = (id?: number) => this.scene?.vessels.find((candidate) => candidate.id === id);
+    const source = liquidState(find(effect.source));
+    if (!(source.volumeL > 0)) return effect;
+    const top = source.layers[source.layers.length - 1]!.srgb;
+    return {
+      ...effect,
+      fluidColour: effect.fluidColour ?? `rgb(${top[0]} ${top[1]} ${top[2]})`,
+      liquidBefore: { source, target: liquidState(find(effect.target)) },
+    };
+  }
+
+  private keepEffect(vessel: number, effect: Effect): void {
     const now = Date.now();
     const list = (this.vesselEffects[vessel] ?? []).filter((e) => now - e.at < (e.durationMs ?? 4000));
     list.push(effect);

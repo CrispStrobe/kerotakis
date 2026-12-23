@@ -7,7 +7,7 @@
  * orders. Fixed step, seeded generator: the same ledger draws the same run.
  */
 
-import { mulberry32 } from "../pour";
+import { mulberry32 } from "../random";
 import type { FxPlan, GasSource, Rgb } from "./fxPlan";
 import type { GlassProfile } from "./glassProfile";
 import { WALL_THICKNESS } from "./glassProfile";

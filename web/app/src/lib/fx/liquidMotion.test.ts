@@ -1,0 +1,383 @@
+import { describe, expect, it } from "vitest";
+import { fillHeight, KINDS } from "../glassware";
+import type { Effect } from "../magnitudes";
+import { mulberry32 } from "../random";
+import { profileFor } from "./glassProfile";
+import { DYE_CELL, LiquidMix, liquidOpacity, palette, pathColour } from "./liquidMix";
+import { LiquidMotion, type LiquidPicture } from "./liquidMotion";
+import { areaAtHeight, below, downIn, outlineOf, polygonArea, shownHeight, surfaceDepth } from "./liquidShape";
+import { cameFrom, liquidState, sameLiquid, type LiquidState, type Srgb } from "./liquidState";
+import { CARRY_MS, fallMs, landed, POUR_MS, poured, pourPlan, resting, stream, tilt } from "./pourMotion";
+import { pourRunFor } from "./pourRun";
+import { SurfaceWaves } from "./surfaceWaves";
+import { EFFECT_WINDOW_MS } from "../magnitudes";
+
+const BLUE: Srgb = [20, 40, 220];
+const CLEAR: Srgb = [250, 252, 255];
+const AMBER: Srgb = [210, 100, 20];
+const wet = (volumeL: number, srgb: Srgb = CLEAR, cloudiness = 0): LiquidState =>
+  ({ volumeL, cloudiness, layers: [{ species: "water", volumeL, srgb }] });
+const kinds = Object.keys(KINDS);
+
+const transfer = (source: LiquidState, target: LiquidState, over: Partial<Effect> = {}): Effect => ({
+  kind: "pour", at: 1000, magnitude: 0.5, acceptedTransferFraction: 0.5,
+  source: 0, target: 1, operation: "pour", liquidBefore: { source, target }, ...over,
+});
+const beside = (id: number) => ({ kind: "beaker", x: id === 0 ? 0.2 : 0.6 });
+const clock = { wall: 1000, frame: 0 };
+
+/** Play to the end; every picture on the way, and the time it stopped. */
+function play(motion: LiquidMotion, from = 0, limit = 9000): { pictures: [number, LiquidPicture][]; restAt: number } {
+  const pictures: [number, LiquidPicture][] = [];
+  for (let at = from; at < limit; at += 1000 / 60) {
+    const picture = motion.frame(at);
+    if (!picture) return { pictures, restAt: at };
+    pictures.push([at, { ...picture, layers: picture.layers.map((layer) => ({ ...layer })) }]);
+  }
+  throw new Error("the liquid never came to rest");
+}
+
+describe("the tilted glass", () => {
+  it.each(kinds)("%s holds the same liquid at every angle", (kind) => {
+    const outline = outlineOf(KINDS[kind]!);
+    const area = polygonArea(outline) * 0.35;
+    for (const angle of [-1.4, -0.6, 0, 0.3, 0.9, 1.5]) {
+      const down = downIn(angle);
+      const body = below(outline, down, surfaceDepth(outline, down, area));
+      expect(polygonArea(body)).toBeCloseTo(area, 0);
+    }
+  });
+
+  it.each(kinds)("%s tips further the less is left, and never spills early", (kind) => {
+    const geometry = KINDS[kind]!;
+    const plan = pourPlan(geometry, geometry.fullAtL * 0.6, 1, 1);
+    for (let i = 1; i < plan.tilts.length; i += 1) expect(plan.tilts[i]!).toBeGreaterThanOrEqual(plan.tilts[i - 1]! - 1e-6);
+    expect(plan.tilts[0]!).toBeGreaterThan(0.1);
+    const other = pourPlan(geometry, geometry.fullAtL * 0.6, 1, -1);
+    expect(other.tilts[0]!).toBeCloseTo(-plan.tilts[0]!, 1);
+  });
+});
+
+describe("one pour", () => {
+  const plan = pourPlan(KINDS.beaker!, 0.2, 0.5, 1);
+
+  it("moves exactly the engine's fraction, and arrives after it leaves", () => {
+    expect(plan.movedL).toBeCloseTo(0.1, 9);
+    expect(poured(plan, CARRY_MS)).toBe(0);
+    expect(poured(plan, CARRY_MS + plan.runMs)).toBeCloseTo(1, 9);
+    for (let ms = 0; ms < plan.totalMs + 600; ms += 40) expect(landed(plan, ms, 100)).toBeLessThanOrEqual(poured(plan, ms));
+    expect(landed(plan, CARRY_MS + plan.runMs + fallMs(100), 100)).toBeCloseTo(1, 9);
+  });
+
+  it("starts and ends upright, inside the window the effect is given", () => {
+    expect(tilt(plan, 0)).toBe(0);
+    expect(tilt(plan, plan.totalMs)).toBeCloseTo(0, 6);
+    expect(resting(plan, plan.totalMs)).toBe(true);
+    expect(EFFECT_WINDOW_MS.pour).toBe(POUR_MS);
+    for (const kind of kinds) expect(pourPlan(KINDS[kind]!, KINDS[kind]!.fullAtL, 1, 1).totalMs).toBeLessThanOrEqual(POUR_MS);
+  });
+
+  it("the stream narrows as it falls, reaches the surface and no further", () => {
+    const points = stream(plan, CARRY_MS + plan.runMs / 2, 100);
+    expect(points[0]!.y).toBeCloseTo(0, 6);
+    expect(points[points.length - 1]!.y).toBeCloseTo(100, 3);
+    expect(points[points.length - 1]!.half).toBeLessThan(points[0]!.half * 0.6);
+    expect(stream(plan, CARRY_MS - 1, 100)).toEqual([]);
+    expect(stream(plan, plan.totalMs + 2000, 100)).toEqual([]);
+  });
+
+  it("a bigger transfer is a wider, longer stream", () => {
+    const small = pourPlan(KINDS.beaker!, 0.2, 0.1, 1);
+    expect(plan.width).toBeGreaterThan(small.width * 1.4);
+    expect(plan.runMs).toBeGreaterThan(small.runMs);
+  });
+});
+
+describe("which transfers are acted out", () => {
+  it("leaves by the rim that faces the target", () => {
+    const run = pourRunFor(transfer(wet(0.2, BLUE), wet(0.1)), beside, [], clock)!;
+    expect(run.plan.side).toBe(1);
+    expect(run.colour).toEqual(BLUE);
+    const back = pourRunFor(transfer(wet(0.2), wet(0.1), { source: 1, target: 0 }), beside, [], clock)!;
+    expect(back.plan.side).toBe(-1);
+  });
+
+  it("two glasses over one mouth take a side each", () => {
+    const place = (id: number) => ({ kind: "beaker", x: id * 0.2 });
+    const first = pourRunFor(transfer(wet(0.1), wet(0), { source: 0, target: 2 }), place, [], clock)!;
+    const second = pourRunFor(transfer(wet(0.1), wet(0), { source: 1, target: 2 }), place, [first], clock)!;
+    expect([first.plan.side, second.plan.side]).toEqual([1, -1]);
+  });
+
+  it("nothing accepted, nothing there, or nothing recent is not a pour", () => {
+    const dry: LiquidState = { volumeL: 0, cloudiness: 0, layers: [] };
+    expect(pourRunFor(transfer(dry, wet(0.1)), beside, [], clock)).toBeNull();
+    expect(pourRunFor(transfer(wet(0.1), wet(0.1), { acceptedTransferFraction: 0 }), beside, [], clock)).toBeNull();
+    expect(pourRunFor(transfer(wet(0.1), wet(0.1), { target: 0 }), beside, [], clock)).toBeNull();
+    expect(pourRunFor(transfer(wet(0.1), wet(0.1), { operation: "filter" }), beside, [], clock)).toBeNull();
+    expect(pourRunFor(transfer(wet(0.1), wet(0.1)), () => null, [], clock)).toBeNull();
+    expect(pourRunFor(transfer(wet(0.1), wet(0.1)), beside, [], { wall: 9000, frame: 0 })).toBeNull();
+  });
+});
+
+describe("the liquid runs from the engine's old state to its new one", () => {
+  const geometry = KINDS.beaker!;
+
+  it("the vessel poured into waits, fills, and stops at the engine's level and colour", () => {
+    const run = pourRunFor(transfer(wet(0.2, BLUE), wet(0.1)), beside, [], clock)!;
+    const motion = new LiquidMotion(geometry, 1, wet(0.1));
+    motion.pourIn([run]);
+    motion.setState(wet(0.2, [90, 110, 235]), 0, [], false);
+    const { pictures } = play(motion);
+    const [, first] = pictures[0]!;
+    expect(first.awaiting).toBe(true);
+    expect(first.height).toBeCloseTo(fillHeight(geometry, 0.1), 6);
+    expect(first.layers[0]!.colour).toEqual(CLEAR);
+    for (let i = 1; i < pictures.length; i += 1) {
+      expect(pictures[i]![1].height).toBeGreaterThanOrEqual(pictures[i - 1]![1].height - 1e-9);
+    }
+    const [, last] = pictures[pictures.length - 1]!;
+    expect(last.height).toBeCloseTo(fillHeight(geometry, 0.2), 6);
+    expect(last.layers[0]!.colour).toEqual([90, 110, 235]);
+  });
+
+  it("the vessel poured from empties while it is tilted and is set back upright", () => {
+    const run = pourRunFor(transfer(wet(0.2, BLUE), wet(0.1), { acceptedTransferFraction: 1 }), beside, [], clock)!;
+    run.travel = 60;
+    const motion = new LiquidMotion(geometry, 1, wet(0.2, BLUE));
+    motion.pourOut(run);
+    motion.setState({ volumeL: 0, cloudiness: 0, layers: [] }, 0, [], false);
+    const { pictures } = play(motion);
+    const aloft = pictures.filter(([, picture]) => picture.aloft);
+    expect(Math.max(...aloft.map(([, picture]) => picture.tilt))).toBeGreaterThan(1.2);
+    expect(aloft[0]![1].height).toBeCloseTo(fillHeight(geometry, 0.2), 6);
+    expect(aloft[aloft.length - 1]![1].height).toBeCloseTo(0, 6);
+    // The engine had already emptied it; the liquid in the air is still blue.
+    expect(aloft.every(([, picture]) => picture.layers[0]?.colour === BLUE)).toBe(true);
+  });
+
+  it("volume is conserved between the two at every moment", () => {
+    const run = pourRunFor(transfer(wet(0.2, BLUE), wet(0.1)), beside, [], clock)!;
+    for (let ms = 0; ms <= run.plan.totalMs + 500; ms += 50) {
+      const inFlight = run.plan.movedL * (poured(run.plan, ms) - landed(run.plan, ms, 90));
+      const left = 0.2 - run.plan.movedL * poured(run.plan, ms);
+      const arrived = 0.1 + run.plan.movedL * landed(run.plan, ms, 90);
+      expect(inFlight).toBeGreaterThanOrEqual(0);
+      expect(left + inFlight + arrived).toBeCloseTo(0.3, 12);
+    }
+  });
+
+  it("a second stream joining the first does not make the level jump", () => {
+    const place = (id: number) => ({ kind: "beaker", x: id * 0.2 });
+    const first = pourRunFor(transfer(wet(0.1, BLUE), wet(0.1), { source: 0, target: 2, acceptedTransferFraction: 1 }), place, [], clock)!;
+    const second = pourRunFor(transfer(wet(0.05, AMBER), wet(0.2, BLUE), { source: 1, target: 2, at: 2200, acceptedTransferFraction: 1 }),
+      place, [first], { wall: 2200, frame: 1200 })!;
+    const motion = new LiquidMotion(geometry, 1, wet(0.1));
+    motion.pourIn([first]);
+    motion.setState(wet(0.2, BLUE), 0, [], false);
+    let last = fillHeight(geometry, 0.1);
+    for (let at = 0; at < 7000; at += 1000 / 60) {
+      if (at >= 1200) {
+        motion.pourIn([first, second]);
+        motion.setState(wet(0.25, AMBER), at, [], false);
+      }
+      const picture = motion.frame(at);
+      if (!picture) break;
+      expect(picture.height).toBeGreaterThanOrEqual(last - 1e-6);
+      expect(picture.height - last).toBeLessThan(1.2);
+      last = picture.height;
+    }
+    expect(last).toBeCloseTo(fillHeight(geometry, 0.25), 1);
+  });
+
+  it("a state that did not change draws nothing", () => {
+    const motion = new LiquidMotion(geometry, 1, wet(0.2, BLUE));
+    motion.setState(wet(0.2, BLUE), 0, [], false);
+    expect(motion.frame(0)).toBeNull();
+  });
+
+  it("a little falls as drops and a lot as a stream, once", () => {
+    const add = (gainedL: number) => {
+      const motion = new LiquidMotion(geometry, 1, wet(0.1));
+      motion.setState(wet(0.1 + gainedL, BLUE), 0, [{ at: 5, phase: "liquid", colour: null, magnitude: 0.5 }], false);
+      return play(motion).pictures;
+    };
+    expect(add(0.001).some(([, picture]) => picture.falling)).toBe(false);
+    expect(add(0.001).some(([, picture]) => picture.drops.some((drop) => drop.r > 1.5) || picture.mix)).toBe(true);
+    expect(add(0.05).some(([, picture]) => picture.falling)).toBe(true);
+  });
+
+  it("a solid falls as grains of its own colour; an unknown bottle shows nothing falling", () => {
+    const drop = (phase: "solid" | "none") => {
+      const motion = new LiquidMotion(geometry, 1, wet(0.1));
+      motion.setState(wet(0.1), 0, [{ at: 5, phase, colour: AMBER, magnitude: 0.5 }], false);
+      const picture = motion.frame(17);
+      return picture ? { grains: picture.grains.length, colour: picture.grainColour } : null;
+    };
+    expect(drop("solid")!.grains).toBeGreaterThan(0);
+    expect(drop("solid")!.colour).toEqual(AMBER);
+    expect(drop("none")).toBeNull();
+  });
+
+  it("immiscible layers keep their order, their volumes and their own colours", () => {
+    const both = (top: number): LiquidState => ({
+      volumeL: 0.1 + top, cloudiness: 0,
+      layers: [{ species: "water", volumeL: 0.1, srgb: BLUE }, { species: "hexane", volumeL: top, srgb: AMBER }],
+    });
+    const motion = new LiquidMotion(geometry, 1, both(0.05));
+    motion.setState(both(0.1), 0, [{ at: 5, phase: "liquid", colour: null, magnitude: 0.5 }], false);
+    const { pictures } = play(motion);
+    for (const [, picture] of pictures) {
+      expect(picture.layers.map((layer) => layer.colour.map(Math.round))).toEqual([BLUE, AMBER]);
+      const water = picture.layers[0]!.share;
+      expect(water).toBeGreaterThanOrEqual(0.5 - 1e-9);
+      expect(water).toBeLessThanOrEqual(2 / 3 + 1e-9);
+    }
+    expect(pictures[pictures.length - 1]![1].layers[0]!.share).toBeCloseTo(0.5, 6);
+  });
+
+  it("the same change is drawn the same way twice", () => {
+    const once = () => {
+      const motion = new LiquidMotion(geometry, 4, wet(0.1));
+      motion.setState(wet(0.15, BLUE), 0, [{ at: 5, phase: "liquid", colour: null, magnitude: 0.5 }], false);
+      let sum = 0;
+      for (let at = 0; at < 1500; at += 1000 / 60) for (const drop of motion.frame(at)?.drops ?? []) sum += drop.x + drop.y;
+      return sum;
+    };
+    expect(once()).toBe(once());
+    const [a, b] = [mulberry32(7), mulberry32(7)];
+    for (let i = 0; i < 10; i += 1) expect(a()).toBe(b());
+  });
+});
+
+describe("stirring", () => {
+  const stirred = (rpm: number) => {
+    const tipSpeedMS = (Math.PI * rpm * 0.025) / 60;
+    const motion = new LiquidMotion(KINDS.beaker!, 1, wet(0.2, BLUE));
+    motion.stir({ at: 1, start: 0, durationMs: 1500, rpm, barLengthM: 0.025, tipSpeedMS, magnitude: 0.5 });
+    return play(motion).pictures;
+  };
+
+  it("the hollow follows the engine's tip speed and closes again", () => {
+    const deepest = (rpm: number) => Math.max(...stirred(rpm).map(([, picture]) => picture.vortex?.depth ?? 0));
+    expect(deepest(600)).toBeGreaterThan(deepest(200) * 5);
+    // v²/2g for 0.785 m/s is 31 mm.
+    expect(deepest(600)).toBeCloseTo(31, -1);
+    const run = stirred(600);
+    expect(run[run.length - 1]![1].vortex?.depth ?? 0).toBeLessThan(1);
+  });
+
+  it("changes neither the amount nor the colour", () => {
+    for (const [, picture] of stirred(600)) {
+      expect(picture.height).toBeCloseTo(fillHeight(KINDS.beaker!, 0.2), 6);
+      expect(picture.layers[0]!.colour).toEqual(BLUE);
+    }
+  });
+});
+
+describe("the surface", () => {
+  it("moves about the engine's level and never off it, and lies down again", () => {
+    const waves = new SurfaceWaves();
+    waves.poke(0.4, 300);
+    for (let i = 0; i < 300; i += 1) {
+      waves.step(1 / 60, 60, 5);
+      if (i % 20 === 0) {
+        let mean = 0;
+        for (let k = 0; k < 48; k += 1) mean += waves.at((k + 0.5) / 48) / 48;
+        expect(Math.abs(mean)).toBeLessThan(1e-3);
+        for (let k = 0; k <= 10; k += 1) expect(Math.abs(waves.at(k / 10))).toBeLessThan(6);
+      }
+    }
+    expect(waves.height).toBeLessThan(0.12);
+  });
+
+  it("starts and stops at the still picture's height, even for a trace", () => {
+    for (const kind of kinds) {
+      const geometry = KINDS[kind]!;
+      for (const [from, to] of [[0, 1e-4], [1e-4, 0.4], [0.3, 0.1], [0.2, 0]]) {
+        const [a, b] = [from! * geometry.fullAtL, to! * geometry.fullAtL];
+        expect(shownHeight(geometry, a, b, 0)).toBeCloseTo(a > 0 ? fillHeight(geometry, a) : 0, 6);
+        expect(shownHeight(geometry, a, b, 1)).toBeCloseTo(b > 0 ? fillHeight(geometry, b) : 0, 6);
+      }
+      expect(areaAtHeight(geometry, profileFor(geometry), 0)).toBe(0);
+    }
+  });
+});
+
+describe("a colour spreading", () => {
+  const path = { from: CLEAR, to: BLUE };
+
+  it("passes exactly through both of the engine's colours", () => {
+    expect(pathColour(path, 0)).toEqual(CLEAR);
+    expect(pathColour(path, 1)).toEqual(BLUE);
+    const half = pathColour(path, 0.5);
+    for (let k = 0; k < 3; k += 1) {
+      expect(half[k]).toBeLessThanOrEqual(Math.max(CLEAR[k]!, BLUE[k]!));
+      expect(half[k]).toBeGreaterThanOrEqual(Math.min(CLEAR[k]!, BLUE[k]!));
+    }
+    // Undiluted, a stream has the colour of the glass it came from.
+    expect(pathColour({ ...path, pure: AMBER, pureAt: 3 }, 3).map(Math.round)).toEqual(AMBER);
+  });
+
+  it("the whole liquid has seen as much of the change as has arrived, then all of it", () => {
+    const mix = new LiquidMix(profileFor(KINDS.beaker!), 3, false);
+    mix.reset(0);
+    const step = (target: number, settle: number) => mix.step(1 / 60, {
+      surfaceY: 85, target, settle, jet: target < 1 ? { x: 50, y: 85, radius: 2, reach: 25, speed: 90 } : null,
+    }, 4);
+    for (let i = 0; i < 40; i += 1) step(i / 40, 0);
+    expect(mix.mean()).toBeGreaterThan(0.3);
+    expect(mix.mean()).toBeLessThan(1.05);
+    expect(mix.unrest()).toBeGreaterThan(0.3);
+    for (let i = 0; i < 120; i += 1) step(1, 6);
+    expect(mix.unrest()).toBeLessThan(0.02);
+  });
+
+  it("paints the engine's colour and opacity once it has settled", () => {
+    const mix = new LiquidMix(profileFor(KINDS.beaker!), 3, false);
+    mix.reset(1);
+    const out = new Uint8ClampedArray(mix.w * mix.h * 4);
+    mix.paint(out, [{ top: 0, colours: palette(path) }]);
+    const at = (Math.floor((100 - mix.y0) / DYE_CELL) * mix.w + Math.floor((50 - mix.x0) / DYE_CELL)) * 4;
+    for (let k = 0; k < 3; k += 1) expect(Math.abs(out[at + k]! - BLUE[k]!)).toBeLessThanOrEqual(3);
+    expect(Math.abs(out[at + 3]! - liquidOpacity(BLUE) * 255)).toBeLessThanOrEqual(3);
+  });
+
+  it("paints each layer in its own colour, lower one below", () => {
+    const mix = new LiquidMix(profileFor(KINDS.beaker!), 3, true);
+    mix.reset(1);
+    const out = new Uint8ClampedArray(mix.w * mix.h * 4);
+    mix.paint(out, [{ top: 100, colours: palette({ from: BLUE, to: BLUE }) }, { top: 80, colours: palette({ from: AMBER, to: AMBER }) }]);
+    const pixel = (y: number) => {
+      const i = (Math.floor((y - mix.y0) / DYE_CELL) * mix.w + Math.floor((50 - mix.x0) / DYE_CELL)) * 4;
+      return [...out.slice(i, i + 3)];
+    };
+    expect(pixel(115)).toEqual([...BLUE]);
+    expect(pixel(88)).toEqual([...AMBER]);
+  });
+});
+
+describe("reading the scene", () => {
+  const vessel = (volume: number, layers?: { species: string; volume_l: number; srgb: Srgb }[]) =>
+    ({ liquid: { volume_l: volume, srgb: [20, 167, 64], cloudiness: 0 }, layers }) as unknown as Parameters<typeof liquidState>[0];
+
+  it("uses the engine's colours, and an unlayered liquid is one layer", () => {
+    expect(liquidState(vessel(0.1)).layers).toEqual([{ species: "solution", volumeL: 0.1, srgb: [20, 167, 64] }]);
+    const two = liquidState(vessel(0.2, [{ species: "water", volume_l: 0.1, srgb: BLUE }, { species: "hexane", volume_l: 0.1, srgb: AMBER }]));
+    expect(two.layers.map((layer) => layer.srgb)).toEqual([BLUE, AMBER]);
+  });
+
+  it("an empty or invalid liquid is no liquid", () => {
+    for (const volume of [0, -1, NaN, Infinity]) expect(liquidState(vessel(volume)).layers).toEqual([]);
+    expect(liquidState(undefined).volumeL).toBe(0);
+  });
+
+  it("follows a liquid through a change of name, and knows a new layer when it sees one", () => {
+    const water = wet(0.1);
+    const solution: LiquidState = { ...wet(0.1, BLUE), layers: [{ species: "solution", volumeL: 0.1, srgb: BLUE }] };
+    expect(sameLiquid(water, solution)).toBe(false);
+    expect(cameFrom(solution.layers[0]!, 0, solution, water)?.species).toBe("water");
+    const topped: LiquidState = { volumeL: 0.2, cloudiness: 0, layers: [...water.layers, { species: "hexane", volumeL: 0.1, srgb: AMBER }] };
+    expect(cameFrom(topped.layers[1]!, 1, topped, water)).toBeUndefined();
+  });
+});

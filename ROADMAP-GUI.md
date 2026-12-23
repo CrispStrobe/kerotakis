@@ -4747,6 +4747,39 @@ could not be told from an empty one.
 
 `test-ux-quality.mjs` holds the outline at 3:1 against the counter in three
 themes, the counter to both edges, and the chosen vessel to no background.
+
+## Pouring, adding, stirring and mixing (GUI-137)
+
+A pour rocked the glass on the spot, drew a worm through two walls, and the
+levels and colours jumped. Now the liquid moves from the engine's old state to
+its new one, and the still picture takes over exactly where it stops.
+
+- [x] **GUI-137a — a pour is carried out.** The glass is lifted over the
+  other, turned as far as the liquid left in it needs, and set back
+  (`pourMotion.ts`, `PourStage.svelte`). The surface stays level because the
+  tilt is solved from the drawn volume. Source, stream and target share one
+  `PourRun` and one clock. `mixed` is two pours into the third vessel.
+- [x] **GUI-137b — colour spreads.** `liquidMix.ts` carries one number, how
+  much of the change a point has seen, on the `fluid.ts` solver, and turns it
+  into colour by Beer–Lambert between the engine's two colours. It passes
+  through both exactly. For a reaction that is an interpolation, not kinetics.
+- [x] **GUI-137c — additions fall in.** A stream, drops or grains, by what the
+  shelf says the substance is and how much the liquid rose. Dissolving solid
+  colours the liquid from the floor up. A substance the shelf does not know
+  shows nothing falling.
+- [x] **GUI-137d — stirring makes a hollow** of depth v²/2g, with v the tip
+  speed the engine computed; the bar turns at the asked rpm. Layers tumble
+  and lie down again. The hotplate is under the glass; it was drawn in it.
+- [x] **GUI-137e — effects wait for the liquid.** Foam, gas and precipitate in
+  the target start when the stream lands.
+
+Timing, splash and eddies are presentation. Every `data-*` value is the
+engine's from the first moment, and reduced motion keeps the still picture and
+the line. This replaces `FluidOverlay.svelte`, `fluidScene.ts` and the droplet
+half of `pour.ts`; their guarantees (bounds, colours, layer order, conserved
+volume, determinism, reduced motion) are held by `liquidMotion.test.ts` and
+`test-fluid-rendering.mjs`. Not yet measured on a real iPad.
+
 ## The last two with no picture (GUI-131)
 
 GUI-129 emptied the effect surface except for two recorded gaps, each

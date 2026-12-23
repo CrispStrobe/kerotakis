@@ -11,6 +11,10 @@ flame. It reads the engine quantities the SVG already read and changes no
 chemistry. The SVG remains the fallback. Open: frame rate on a real iPad, and a
 run against the live aqueous engine; the authoring container had neither.
 
+GUI-137 does the same for pouring, adding, stirring and mixing: the glass is
+carried and tipped, colour spreads between the engine's two colours, and the
+still picture takes over where the motion stops. The same two points are open.
+
 ## Foundation repair after the December audit (2026-12-22)
 
 An audit of #975–#999 found main red since 2026-12-08 and support grades that

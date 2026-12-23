@@ -3,8 +3,8 @@
   import type { SceneVessel } from "../host/EngineHost";
   import { KINDS, depositDisplayHeight, solidLayers, fillHeight, graduationTicks } from "../glassware";
   import { footingY } from "../benchFooting";
-  import FluidOverlay from "./FluidOverlay.svelte";
-  import type { FluidSpecies } from "../fluidScene";
+  import LiquidFx from "./LiquidFx.svelte";
+  import type { PourRun } from "../fx/liquidMotion";
   import type { Effect } from "../magnitudes";
   import {
     FALLBACK_MOLAR_VOLUME_L,
@@ -66,7 +66,8 @@
     effects = [],
     titrationPlayback = null,
     onbadge,
-    fluidLookup = null,
+    pourOut = null,
+    pourIn = [],
     transferTarget = false,
     deployedTool = null,
     linkedTool = null,
@@ -85,9 +86,10 @@
     effects?: Effect[];
     titrationPlayback?: { vessel: number; delivered: number; total: number } | null;
     onbadge?: (badge: { key: string; value: number; confidence: string }) => void;
-    /** Species srgb+density lookup for the fluid overlay (GUI-065a);
-     * absent = no fluid animation, static render only. */
-    fluidLookup?: ((key: string) => FluidSpecies) | null;
+    /** GUI-137: the pour this glass is being emptied by, and those that are
+     * filling it. The bench owns them; here they only time the picture. */
+    pourOut?: PourRun | null;
+    pourIn?: PourRun[];
     transferTarget?: boolean;
     deployedTool?: string | null;
     /** A freestanding workstation associated with this sample. It contributes
@@ -729,7 +731,17 @@
     return { near, lens: `${near} Q ${(l + r) / 2} ${y - dip * 1.2} ${l} ${y} Z` };
   };
   const unit = (c: readonly [number, number, number]): Rgb => [c[0] / 255, c[1] / 255, c[2] / 255];
+  /** GUI-137: what the liquid layer is doing, and which pours have landed. */
+  let liquidPhase = $state({ live: false, awaiting: false, aloft: false });
+  let landedPours = $state<string[]>([]);
+  // Foam, gas and grains belong to the mixture, so they wait for the stream.
+  const awaitingPour = $derived(pourIn.some((run) => !landedPours.includes(run.id)));
+  let planBefore: FxPlan | null = null;
   const fxPlan = $derived.by((): FxPlan => {
+    if (awaitingPour && planBefore) return planBefore;
+    return (planBefore = currentPlan());
+  });
+  const currentPlan = (): FxPlan => {
     const glass = profileFor(geom);
     const surfaceY = BOTTOM_Y - liquidH;
     const wet = liquidH > 0;
@@ -786,7 +798,7 @@
         : null,
       burst: burst ? { at: burst.at, magnitude: burst.magnitude } : null,
     };
-  });
+  };
 
   const reducedMotion =
     typeof matchMedia !== "undefined" &&
@@ -811,6 +823,10 @@
   class:fx-grains={fxLive && fxPlan.grains.length > 0}
   class:fx-flame={fxLive && fxPlan.flame !== null}
   class:fx-burst={fxLive && fxPlan.burst !== null}
+  class:fx-liquid={liquidPhase.live}
+  class:awaiting-pour={awaitingPour}
+  class:awaiting-solid={awaitingPour && precipitateEffect !== undefined}
+  class:aloft={liquidPhase.aloft}
   data-vessel-id={vessel.id}
   data-temperature-k={vessel.temperature_k.toFixed(2)}
   data-boiling-k={boilingK.toFixed(2)}
@@ -818,7 +834,7 @@
 >
   <button
     class="glassbtn"
-    class:pouring={active("pour", effectWindowMs("pour"))}
+    class:pouring={active("pour", effectWindowMs("pour")) && !pourOut}
     aria-label={`${t(vessel.label)} v${vessel.id + 1}: ${t(vessel.words)}${transferTarget ? ` · ${t("transfer target")}` : ""}${apparatusRelationship ? ` · ${apparatusRelationship}` : ""}`}
     aria-pressed={selected}
     onclick={() => onselect?.(vessel.id)}
@@ -869,6 +885,14 @@
       <clipPath id={`vwet-${vessel.id}`}>
         <rect x="0" y={BOTTOM_Y - liquidH} width="100" height={liquidH + 4} />
       </clipPath>
+      <!-- While the liquid layer runs it lies behind this drawing, so what
+           stands behind the liquid has to be dimmed by the liquid here. -->
+      <mask id={`vbehind-${vessel.id}`} maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="180">
+        <rect x="-20" y="-20" width="140" height="180" fill="white" />
+        <g clip-path={`url(#vwet-${vessel.id})`}>
+          <path d={geom.inner} fill="black" fill-opacity={liquidH > 0 && stackedLayers[0] ? 1 - (1 - liquidOpacity(stackedLayers[0].srgb)) * (1 - 0.85 * (vessel.liquid?.cloudiness ?? 0)) : 0} />
+        </g>
+      </mask>
       <clipPath id={`inspect-clip-${vessel.id}`}>
         <circle cx="77" cy="39" r="18" />
       </clipPath>
@@ -956,6 +980,7 @@
     <!-- Which vessel the next action goes to. It is drawn on the counter
          and not around the figure: the panel that used to say it hid the
          bench and the neighbouring glass. -->
+    <g mask={liquidPhase.live && !liquidPhase.aloft ? `url(#vbehind-${vessel.id})` : undefined}>
     <ellipse
       class="selection-ring"
       cx="50"
@@ -972,6 +997,15 @@
       ry="3.4"
       aria-hidden="true"
     />
+    </g>
+
+    {#if active("swirl", effectWindowMs("swirl")) && liquidH > 0 && stirEffect?.stir && deployedTool !== "stir"}
+      <!-- Under the glass, where a stirrer stands; it used to be drawn in it. -->
+      <g class="stir-plate" aria-hidden="true">
+        <rect x="16" y={BOTTOM_Y + 2} width="68" height="8.5" rx="2.5" />
+        <circle cx="76" cy={BOTTOM_Y + 6.2} r="1.7" />
+      </g>
+    {/if}
 
     {#if vessel.chemiluminescence && glowStrength > 0.002}
       <g class="computed-glow" aria-hidden="true" style={`--glow-strength:${glowStrength}`}>
@@ -981,7 +1015,7 @@
 
     <g clip-path={`url(#vclip-${vessel.id})`}>
     <!-- The empty glass itself, before any contents. -->
-    <path d={geom.inner} fill={`url(#vglass-${vessel.id})`} />
+    <path class="glass-tint" d={geom.inner} fill={`url(#vglass-${vessel.id})`} />
     {#if vessel.liquid && liquidH > 0}
       <!-- Layers (GUI-058): the engine's computed phase split, drawn
            bottom-up — hexane floats on water because the LLE said so.
@@ -1040,6 +1074,7 @@
         />
       {/if}
       <rect
+        class="liquid-depth"
         x={INNER_X}
         y={BOTTOM_Y - liquidH}
         width={INNER_W}
@@ -1588,10 +1623,6 @@
         </path>
         <path class="gel-strand" d={`M ${INNER_X + 10} ${BOTTOM_Y - 9} Q 50 ${BOTTOM_Y - gelHeight - 2} ${INNER_X + INNER_W - 10} ${BOTTOM_Y - 9}`} aria-hidden="true" />
       </g>
-    {/if}
-
-    {#if fluidLookup}
-      <FluidOverlay {vessel} {effects} lookup={fluidLookup} />
     {/if}
 
     {#if incandescent}
@@ -2547,12 +2578,6 @@
     {#if active("swirl", effectWindowMs("swirl")) && liquidH > 0}
       {@const sMag = mag("swirl", effectWindowMs("swirl"))}
       {@const sScale = 0.4 + sMag * 0.6}
-      {#if deployedTool !== "stir"}
-        <g class="stir-plate" aria-hidden="true">
-          <ellipse cx="50" cy="122" rx="27" ry="5" />
-          <rect x="22" y="124" width="56" height="10" rx="3" />
-        </g>
-      {/if}
       <ellipse
         class="swirl"
         cx="50"
@@ -2564,6 +2589,7 @@
         <rect x="42" y={BOTTOM_Y - 8} width="16" height="4" rx="2" />
       </g>
       {#if stirEffect?.stir}
+        {@const plateY = Math.max(1, BOTTOM_Y - liquidH - 21)}
         <g
           class="stir-result"
           aria-label={t("stirring resuspended {percent}% at {speed} meters per second", {
@@ -2571,9 +2597,10 @@
             speed: stirEffect.stir.tipSpeedMS.toFixed(3),
           })}
         >
-          <rect x={INNER_X + 2} y={BOTTOM_Y - liquidH + 2} width="43" height="13" rx="3" />
-          <text x={INNER_X + 23.5} y={BOTTOM_Y - liquidH + 8} text-anchor="middle">↻ {Math.round(stirEffect.stir.resuspendedFraction * 100)}% · {stirEffect.stir.tipSpeedMS.toFixed(3)} m/s</text>
-          <text class="rate-boundary" x={INNER_X + 23.5} y={BOTTOM_Y - liquidH + 13} text-anchor="middle">
+          <!-- Above the surface: the hollow the bar draws is below it. -->
+          <rect x="18" y={plateY} width="64" height="13" rx="3" />
+          <text x="50" y={plateY + 6} text-anchor="middle">↻ {Math.round(stirEffect.stir.resuspendedFraction * 100)}% · {stirEffect.stir.tipSpeedMS.toFixed(3)} m/s</text>
+          <text class="rate-boundary" x="50" y={plateY + 11} text-anchor="middle">
             {t(stirEffect.stir.rateCoupled ? "reaction rates coupled" : "mixing only — rates unchanged")}
           </text>
           {#each stirEffect.stir.solids.slice(0, 3) as solid, solidIndex (solid.species)}
@@ -3319,6 +3346,17 @@
       </g>
     {/if}
   </svg>
+  <LiquidFx
+    {vessel}
+    geometry={geom}
+    {effects}
+    {pourOut}
+    {pourIn}
+    onphase={(phase) => {
+      liquidPhase = phase;
+      if (!phase.awaiting && pourIn.length > 0) landedPours = pourIn.map((run) => run.id);
+    }}
+  />
   <VesselFx
     plan={fxPlan}
     geometry={geom}
@@ -3575,6 +3613,9 @@
     display: block;
     border-radius: 12px;
     transform-origin: 52% 78%;
+    /* Not `transform`, which every button eases: a carried glass is placed
+       frame by frame and would trail 160 ms behind its own stream. */
+    transition: box-shadow 160ms ease;
     position: relative;
     /* The animated layer's back canvas sits at z -1: behind the drawing,
        never behind the bench. */
@@ -3595,6 +3636,33 @@
   .fx-grains .dissolving-grains .dissolving,
   .fx-flame .flame,
   .fx-burst .burst {
+    opacity: 0;
+    animation: none;
+  }
+  /* The liquid layer paints these while it runs, from the same numbers. */
+  .fx-liquid .glass-tint,
+  .fx-liquid .scene-liquid-layer,
+  .fx-liquid .meniscus,
+  .fx-liquid .meniscus-shade,
+  .fx-liquid .liquid-depth,
+  .fx-liquid .liquid-edge,
+  .fx-liquid .turbidity-veil,
+  .fx-liquid .spectral-gap,
+  .fx-liquid .partition-marker,
+  .fx-liquid .splash,
+  .fx-liquid .swirl,
+  .fx-liquid .stirrer,
+  /* What the mixture does cannot be seen before the mixture is there. */
+  .awaiting-pour .foam-fill,
+  .awaiting-pour .foam-cell,
+  .awaiting-pour .foam-overflow,
+  .awaiting-pour .gas-production .bubble,
+  .awaiting-pour .vent,
+  .awaiting-pour .steam,
+  .awaiting-pour .precipitating .falling,
+  .awaiting-pour .mix-thermal,
+  .awaiting-solid .scene-solid,
+  .awaiting-solid .solid-rim {
     opacity: 0;
     animation: none;
   }
@@ -3622,6 +3690,10 @@
   }
   .vessel:hover .selection-ring { opacity: 0.35; }
   .vessel.selected .selection-ring { opacity: 1; }
+  /* Both marks lie on the counter, and the glass has left it. */
+  .vessel.aloft .bench-footing,
+  .vessel.aloft .shadow,
+  .vessel.aloft .selection-ring { opacity: 0; }
   .vessel.selected .label {
     color: var(--on-accent);
     background: var(--action);
@@ -3894,7 +3966,7 @@
   }
   .apparatus-working .stirrer { animation: stir-tool var(--stir-duration, 1s) linear infinite; }
   .stirrer rect { fill: var(--surface); stroke: var(--edge-strong); stroke-width: 1.2; }
-  .stir-plate ellipse { fill: var(--surface); stroke: var(--edge-strong); stroke-width: 1.2; }
+  .stir-plate circle { fill: var(--action); }
   .stir-plate rect { fill: color-mix(in srgb, var(--instrument) 28%, var(--edge-strong)); stroke: var(--edge-strong); stroke-width: 1; }
   @keyframes stir-tool { to { transform: rotate(360deg); } }
   .heater rect { fill: color-mix(in srgb, var(--hot) 40%, var(--edge-strong)); }
@@ -4036,6 +4108,12 @@
       fill 0.5s ease,
       opacity 0.5s ease;
   }
+  /* The liquid's own movement is `LiquidFx`: a second one here would show as
+     a ghost of the old level, and as a blink when the layer hands back. */
+  svg .scene-liquid-layer,
+  svg .liquid-depth,
+  svg .turbidity-veil,
+  svg clipPath rect { transition: none; }
   @media (prefers-reduced-motion: reduce) {
     svg rect {
       transition: none;

@@ -57,8 +57,6 @@ function handledEvents(): Set<string> {
  * be checked rather than believed.
  */
 const DRAWN_FROM_THE_SCENE: Readonly<Record<string, string>> = {
-  added: "liquid",
-  material_added: "bulk_objects",
   browning_changed: "lemon_paper_mark",
   chemiluminescence_observed: "chemiluminescence",
   layers_formed: "layers",
@@ -158,10 +156,11 @@ describe("every computed event is drawn, or says why not", () => {
 
   it("every scene field named here is drawn by the vessel", () => {
     const vessel = readFileSync(join(import.meta.dirname, "components/Vessel.svelte"), "utf8");
-    // `added` points at `liquid`, which the vessel draws as the liquid
-    // column; the rest are the standing phenomena. A field nobody draws is
-    // the same defect wearing the scene's clothes.
-    const undrawn = [...new Set(Object.values(DRAWN_FROM_THE_SCENE))]
+    // The standing phenomena. A field nobody draws is the same defect
+    // wearing the scene's clothes. `liquid` and `bulk_objects` are what an
+    // addition leaves behind; it is now also seen falling in (GUI-137), and
+    // that does not excuse the vessel from drawing the result.
+    const undrawn = [...new Set([...Object.values(DRAWN_FROM_THE_SCENE), "liquid", "bulk_objects"])]
       .filter((field) => !vessel.includes(`vessel.${field}`)).sort();
     expect(undrawn).toEqual([]);
   });

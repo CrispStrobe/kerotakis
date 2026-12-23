@@ -1479,14 +1479,6 @@
       titrationPlayback={session.titrationPlayback}
       onnewvessel={(kind) => void addVessel(kind)}
       onbadge={(vessel, reading) => (inset = { vessel, reading })}
-      fluidLookup={(key) => {
-        const item = session.shelf.find((s) => s.key === key);
-        return {
-          key,
-          srgb: item?.srgb ?? item?.solution_srgb ?? [140, 160, 200],
-          density: item?.density ?? 1,
-        };
-      }}
       transferFrom={transfer?.from ?? null}
       transferDraft={transfer}
       ontransferfraction={(fraction) => (transfer = transfer && { ...transfer, fraction })}

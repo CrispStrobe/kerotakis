@@ -16,7 +16,7 @@
  * foam and the tests can assert on it.
  */
 
-import { mulberry32 } from "../pour";
+import { mulberry32 } from "../random";
 import { WALL_THICKNESS, type GlassProfile } from "./glassProfile";
 
 export const FOAM_STEP_S = 1 / 60;
