@@ -20,14 +20,36 @@
 //! One metal displaces another at once from powder and at this rate from
 //! larger pieces.
 //!
-//! **Bias.** The step at the surface is taken as fast, so the rate is an upper
-//! bound. Oxide films, alloying and hydrogen bubbles are not modelled.
+//! **Acid.** Protons reach a metal in the same way, with two additions. The metal
+//! ions leaving the film are slower than the protons coming in, which sets up a
+//! field that holds the protons back and gathers salt at the metal, which makes the
+//! film heavy ([`migration`], computed). And the hydrogen stirs the film, by the
+//! law for electrodes or by [`hydrogen_stirring`], whichever is more. B. Roald measured both ends
+//! for magnesium in still hydrochloric acid of 0.01 to 1.5 mol/L (*A Study of the
+//! Dissolution of Magnesium in Hydrochloric Acid*, Lehigh University 1950,
+//! table II) and found the rate to be that of the acid's transport. The model
+//! stays within 40 % of them; up to 0.2 mol/L nothing in it is fitted. An undissociated acid brings its proton at its
+//! own, lower diffusivity and feels no field.
+//!
+//! Where a surface rate in acid has been measured
+//! ([`crate::kinetics::acid_dissolution_row`]: iron, zinc), it is far slower than
+//! transport. Pieces of such a metal are left to that rate, scaled to their
+//! surface by [`relative_surface`].
+//!
+//! **Bias.** Without such a row the step at the surface is taken as fast, so the
+//! rate is an upper bound. Oxide films, alloying and the warming of the film are
+//! not modelled.
 
-use crate::mineral_rate::{kinematic_viscosity, mass_transfer, FINE_POWDER_UM};
+use crate::mineral_rate::{bubble_transfer, kinematic_viscosity, mass_transfer, FINE_POWDER_UM};
 use crate::species::{self, Phase};
 use crate::vessel::{MaterialLot, Vessel};
 
 const T0: f64 = 298.15;
+
+const PROTON: &str = crate::kinetics::PROTON;
+
+/// Hydrogen (m³ at 1 atm) from a mole of protons, per kelvin.
+const HYDROGEN_M3_PER_MOL_K: f64 = 0.5 * crate::constants::GAS_CONSTANT / 101_325.0;
 
 /// Of an ion at 25 °C, m²/s, from its limiting conductivity
 /// (Nernst–Einstein: `D = RTλ / z²F²`).
@@ -38,6 +60,109 @@ fn diffusivity(ion: &str) -> Option<f64> {
     let z = f64::from(crate::conductivity::ion_charge(ion));
     let f = crate::displacement::FARADAY;
     Some(crate::constants::GAS_CONSTANT * T0 * lambda * 1e-4 / (z * z * f * f))
+}
+
+/// What brings an oxidant to the metal: diffusivity at 25 °C in m²/s, and the
+/// share of the oxidant that travels this way.
+///
+/// The proton of an undissociated acid travels with its molecule. Such small
+/// neutral acids are given the diffusivity of hydrogencarbonate, an ion of their
+/// size; monocarboxylic acids are a little faster than their own anions (Dunn &
+/// Stokes 1965, Aust. J. Chem. 18, 285, abstract).
+fn carriers(vessel: &Vessel, oxidant: &str) -> Vec<(f64, f64)> {
+    let Some(free) = diffusivity(oxidant) else {
+        return Vec::new();
+    };
+    if oxidant != PROTON {
+        return vec![(free, 1.0)];
+    }
+    let bound = crate::displacement::bound_acid_share(vessel);
+    let mut out = vec![(free, 1.0 - bound)];
+    if let Some(molecule) = diffusivity("HCO3-") {
+        out.push((molecule, bound));
+    }
+    out
+}
+
+/// Surface of this metal over that of the same amount in the grains its rate
+/// rows were written for (100 µm), when `present` moles are left. Powder goes
+/// first and larger pieces shrink alike, as in [`update_lots`].
+pub(crate) fn relative_surface(vessel: &Vessel, metal: &str, present: f64) -> f64 {
+    let lots = |coarse: bool| {
+        vessel
+            .lots
+            .iter()
+            .filter(move |lot| is_lot(lot, metal) && is_coarse(lot) == coarse)
+    };
+    let pieces: f64 = lots(true).map(|lot| lot.moles.0).sum();
+    if present <= 0.0 || pieces <= 0.0 {
+        return 1.0;
+    }
+    let left = (present / pieces).min(1.0);
+    let surface: f64 = lots(true)
+        .map(|lot| {
+            let diameter = lot.particle_size_um.unwrap_or(FINE_POWDER_UM);
+            lot.moles.0 * left.powf(2.0 / 3.0) * FINE_POWDER_UM / diameter
+        })
+        .sum();
+    (surface + (present - pieces).max(0.0)) / present
+}
+
+/// How far the field in the film slows free protons on their way to a metal:
+/// their flux over the flux they would have by diffusion alone.
+///
+/// In the film protons (1, going in) meet the metal's ion (charge `z`, going out,
+/// `slower` times less mobile) while the anions stand still. No current flows, so
+/// the field follows from electroneutrality:
+/// `dphi/ds = J (slower - 1) / (c_an + c_H + z2 c_M + support)`. `support` is the
+/// sum of z2 c of every other ion over the protons; much of it removes the field.
+///
+/// Returns the flux and, per proton of the solution, the metal's ion and the
+/// anion at the metal.
+fn migration(slower: f64, z: f64, support: f64) -> (f64, f64, f64) {
+    const STEPS: usize = 60;
+    let (mut low, mut high) = (0.0, 1.0);
+    let mut at_metal = (0.0, 1.0);
+    for _ in 0..24 {
+        let flux = 0.5 * (low + high);
+        let (mut proton, mut metal, mut anion) = (1.0_f64, 0.0_f64, 1.0_f64);
+        let h = 1.0 / STEPS as f64;
+        for _ in 0..STEPS {
+            let field = flux * (slower - 1.0) / (anion + proton + z * z * metal + support);
+            proton -= h * (flux + proton * field);
+            metal += h * (flux * slower / z - z * metal * field);
+            anion += h * anion * field;
+            if proton < 0.0 {
+                break;
+            }
+        }
+        if proton < 0.0 {
+            high = flux;
+        } else {
+            low = flux;
+            at_metal = (metal, anion);
+        }
+    }
+    (low, at_metal.0, at_metal.1)
+}
+
+/// What a mole of this ion adds to the weight of a litre of water, kg.
+fn heavier_by(ion: &str) -> f64 {
+    let mass = crate::species::lookup_key(ion).map_or(0.0, |data| data.molar_mass);
+    let volume = crate::ion_volume::of(ion).map_or(0.0, |v| v.at_zero);
+    (mass - volume) / 1000.0
+}
+
+/// Mass-transfer coefficient (m/s) that hydrogen leaving a metal at `gas_m_s`
+/// (m³ per m² and second) gives a proton.
+///
+/// Roald 1950, eq. 9 and table II: `k = 0.33 V^0.59`, k in cm/min and V in mg of
+/// magnesium per cm² and minute, from 1 to 64 mg, where the bubbles do nearly all
+/// the stirring; 1 mg is 1.68e-4 m/s of hydrogen. The warming of the metal is in
+/// it. Below that the correlation for electrodes in [`crate::mineral_rate`] gives
+/// more; above it is up to four times too low.
+fn hydrogen_stirring(gas_m_s: f64) -> f64 {
+    5.5e-5 * (gas_m_s.max(0.0) / 1.68e-4).powf(0.59)
 }
 
 /// One population of equal pieces.
@@ -200,20 +325,28 @@ fn reach(
     tip_speed_m_s: f64,
 ) -> Vec<(&'static str, f64)> {
     let volume_m3 = vessel.liquid_volume().0 / 1000.0;
-    let Some(d0) = diffusivity(oxidant) else {
-        return Vec::new();
-    };
-    if seconds <= 0.0 || oxidant_moles <= 0.0 || volume_m3 <= 0.0 {
+    let carriers = carriers(vessel, oxidant);
+    if carriers.is_empty() || seconds <= 0.0 || oxidant_moles <= 0.0 || volume_m3 <= 0.0 {
         return Vec::new();
     }
     let temperature = vessel.temperature.0;
     let viscosity = kinematic_viscosity(temperature);
     // Stokes–Einstein carries the diffusivity over temperature.
-    let diffusivity = d0 * temperature / T0 * kinematic_viscosity(T0) / viscosity;
+    let faster = temperature / T0 * kinematic_viscosity(T0) / viscosity;
+    let gas_per_oxidant = if oxidant == PROTON {
+        HYDROGEN_M3_PER_MOL_K * temperature
+    } else {
+        0.0
+    };
 
     struct Metal {
         key: &'static str,
         per_metal: f64,
+        /// How much further than its ion a proton moves in the film, and the
+        /// ion's charge.
+        film_ratio: f64,
+        ion_charge: f64,
+        ion_heavier_by: f64,
         /// m³/mol and kg/mol.
         molar_volume: f64,
         molar_mass: f64,
@@ -224,9 +357,15 @@ fn reach(
         .iter()
         .filter_map(|&(key, per_metal)| {
             let data = species::lookup_key(key)?;
+            let ion = crate::displacement::couple_of_metal(key).map(|c| c.oxidised);
+            let mobility = ion.and_then(diffusivity).zip(diffusivity(PROTON));
             Some(Metal {
                 key,
                 per_metal,
+                // The film of a slower ion is thinner, as D^(1/3).
+                film_ratio: mobility.map_or(1.0, |(ion, proton)| (proton / ion).powf(2.0 / 3.0)),
+                ion_charge: ion.map_or(1.0, |i| f64::from(crate::conductivity::ion_charge(i))),
+                ion_heavier_by: ion.map_or(0.0, heavier_by),
                 molar_volume: data.molar_mass / data.density * 1e-6,
                 molar_mass: data.molar_mass / 1000.0,
                 pieces: pieces(vessel, key),
@@ -234,6 +373,13 @@ fn reach(
             })
         })
         .collect();
+
+    // Every ion in the solution, as the sum of z2 c, mol/m3. Dissolving metal
+    // hardly changes it: z protons leave for one ion of charge z.
+    let ions = vessel
+        .solution
+        .as_ref()
+        .map_or(0.0, |solution| 2000.0 * solution.ionic_strength);
 
     let mut oxidant_left = oxidant_moles;
     let mut left = seconds;
@@ -254,7 +400,58 @@ fn reach(
                 // The film gains the metal that dissolves into it, which is
                 // what makes a still solution sink past the piece.
                 let gain = metal.molar_mass * concentration / metal.per_metal / 1000.0;
-                let k_l = mass_transfer(diameter, diffusivity, viscosity, gain, tip_speed_m_s);
+                let k_l = if oxidant == PROTON {
+                    let free = carriers[0].0 * faster;
+                    let protons = concentration * carriers[0].1;
+                    let molecules = concentration - protons;
+                    let mut held_back = 1.0;
+                    // Slow ions of the metal gather in the film, and with them
+                    // the anion, taken as chloride.
+                    let slower = |d: f64| metal.film_ratio * (d / carriers[0].0).powf(2.0 / 3.0);
+                    let mut heavier = carriers.get(1).map_or(0.0, |&(d, _)| {
+                        molecules * slower(d) / metal.ion_charge * metal.ion_heavier_by
+                    });
+                    if protons > 0.0 {
+                        let support = (ions / protons - 2.0).max(0.0);
+                        let (flux, ion, anion) =
+                            migration(metal.film_ratio, metal.ion_charge, support);
+                        held_back = flux;
+                        heavier += protons
+                            * (ion * metal.ion_heavier_by + (anion - 1.0) * heavier_by("Cl-")
+                                - heavier_by("H+"));
+                    }
+                    let gain = (heavier / 1000.0).max(0.0);
+                    let still = |d: f64| mass_transfer(diameter, d, viscosity, gain, tip_speed_m_s);
+                    let film = |gas: f64| -> f64 {
+                        let bubbles = hydrogen_stirring(gas);
+                        carriers
+                            .iter()
+                            .enumerate()
+                            .map(|(i, &(d0, share))| {
+                                let d = d0 * faster;
+                                let slowed = if i == 0 { held_back } else { 1.0 };
+                                let still = still(d) * slowed;
+                                let bubbles = (bubbles * (d / free).powf(2.0 / 3.0))
+                                    .max(bubble_transfer(gas, d) * slowed);
+                                share * (still.powi(3) + bubbles.powi(3)).cbrt()
+                            })
+                            .sum()
+                    };
+                    // The gas depends on the rate and the rate on the gas.
+                    let mut k_l = film(0.0);
+                    for _ in 0..20 {
+                        k_l = film(k_l * concentration * gas_per_oxidant);
+                    }
+                    k_l
+                } else {
+                    mass_transfer(
+                        diameter,
+                        carriers[0].0 * faster,
+                        viscosity,
+                        gain,
+                        tip_speed_m_s,
+                    )
+                };
                 let area = 6.0 * piece.moles * metal.molar_volume / diameter;
                 let rate = k_l * area * concentration;
                 // The last thousandth of a piece goes at once.
@@ -308,6 +505,65 @@ mod tests {
             .first()
             .map_or(0.0, |(_, n)| *n)
             / 0.04
+    }
+
+    #[test]
+    fn the_field_holds_protons_back_unless_other_ions_carry_it() {
+        let (alone, ..) = migration(5.58, 2.0, 0.0);
+        assert!((0.6..0.67).contains(&alone), "{alone}");
+        assert!(migration(5.58, 2.0, 200.0).0 > 0.97);
+        assert!((migration(1.0, 2.0, 0.0).0 - 1.0).abs() < 1e-3);
+    }
+
+    /// Roald 1950, table II, no stirring: mg of magnesium per cm² and minute.
+    #[test]
+    fn magnesium_in_still_hydrochloric_acid_goes_at_the_measured_rate() {
+        for (molar, measured) in [
+            (0.021, 0.0229),
+            (0.0592, 0.139),
+            (0.1, 0.272),
+            (0.181, 0.625),
+            (0.27, 1.30),
+            (0.389, 3.00),
+            (0.59, 8.19),
+            (0.8, 16.9),
+            (1.08, 36.0),
+        ] {
+            let mut vessel = Vessel::new(crate::VesselId(0), "beaker");
+            vessel.deposit(SpeciesId::new("water"), Moles(55.34), Phase::Liquid);
+            // A short piece of 1 cm in a litre: it hardly changes in 10 s.
+            let moles = 1.0 * std::f64::consts::PI / 6.0 * 1.738 / 24.305;
+            vessel.deposit_lot(
+                SpeciesId::new("Mg"),
+                Moles(moles),
+                Phase::Solid,
+                None,
+                Some(1.0e4),
+            );
+            let protons = reach(&mut vessel, "H+", molar, &[("Mg", 2.0)], 10.0, 0.0)[0].1;
+            let rate = protons / 2.0 * 24_305.0 / std::f64::consts::PI * 6.0;
+            assert!(
+                (0.7..1.4).contains(&(rate / measured)),
+                "{molar} mol/L: {rate} against {measured}"
+            );
+        }
+    }
+
+    #[test]
+    fn surface_per_amount_falls_with_the_size_and_grows_as_pieces_shrink() {
+        let mut vessel = Vessel::new(crate::VesselId(0), "beaker");
+        assert_eq!(relative_surface(&vessel, "Fe", 0.1), 1.0);
+        vessel.deposit_lot(
+            SpeciesId::new("Fe"),
+            Moles(0.1),
+            Phase::Solid,
+            None,
+            Some(2000.0),
+        );
+        assert!((relative_surface(&vessel, "Fe", 0.1) - 0.05).abs() < 1e-12);
+        assert!((relative_surface(&vessel, "Fe", 0.0125) - 0.1).abs() < 1e-12);
+        // Powder beside the piece goes first and has all of its surface.
+        assert!((relative_surface(&vessel, "Fe", 0.2) - 0.525).abs() < 1e-12);
     }
 
     /// CRC gives 0.604e-9 m²/s for iron(III) itself.

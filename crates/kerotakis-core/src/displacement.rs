@@ -735,6 +735,17 @@ fn bound_protons(vessel: &Vessel) -> f64 {
         .sum()
 }
 
+/// Share of the unspent acidity that sits on undissociated molecules.
+pub(crate) fn bound_acid_share(vessel: &Vessel) -> f64 {
+    let bound = bound_protons(vessel);
+    let all = unspent_acidity(vessel);
+    if all > 0.0 {
+        (bound / all).min(1.0)
+    } else {
+        0.0
+    }
+}
+
 /// Σ z·n over the dissolved portions. Historically the whole of the
 /// vessel's unspent acidity; now the dissociated part of it, with
 /// `bound_protons` carrying the rest.
@@ -910,6 +921,26 @@ fn nobler_ions<'a>(
         .filter(|ox| oxidant_available(vessel, ox) > crate::OBSERVABLE_MOLES)
 }
 
+/// The hydrogen couple, when there is acid that `red` can take but only as fast
+/// as it gets to a piece. Not for a metal whose own rate in acid is known.
+fn acid_on_its_way(vessel: &Vessel, red: &Couple) -> Option<&'static Couple> {
+    let acid = couple_of_ion(HYDROGEN_ION)?;
+    (acid.e0_volts > red.e0_volts
+        && crate::kinetics::acid_dissolution_row(red.reduced).is_none()
+        && oxidant_available(vessel, acid) > 0.0
+        && clears_hydrogen_barrier(vessel, acid, red))
+    .then_some(acid)
+}
+
+/// Whether hydrogen forms on this metal in this acid, judged for metal without
+/// its ion around it.
+fn clears_hydrogen_barrier(vessel: &Vessel, acid: &Couple, red: &Couple) -> bool {
+    let (activity, _) = activity_of(vessel, HYDROGEN_ION).unwrap_or((1.0, false));
+    let e_h =
+        acid.e0_volts + nernst_slope(vessel.temperature) * activity.max(f64::MIN_POSITIVE).log10();
+    e_h - red.e0_volts > hydrogen_overpotential(red.reduced)
+}
+
 /// Before the solve of a timed step: how much of each metal ion gets to the
 /// larger pieces of a less noble metal (`Vessel::metal_reach`).
 pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64, tip_speed_m_s: f64) {
@@ -917,7 +948,7 @@ pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64, tip_speed_m_s: f6
     for red in SERIES.iter().filter(|c| {
         c.reduced_phase == Phase::Solid && crate::metal_attack::in_pieces(vessel, c.reduced)
     }) {
-        for ox in nobler_ions(vessel, red) {
+        for ox in nobler_ions(vessel, red).chain(acid_on_its_way(vessel, red)) {
             let metal = (red.reduced, ions_per_metal(ox, red));
             match attacks.iter_mut().find(|(o, _)| o.oxidised == ox.oxidised) {
                 Some((_, metals)) => metals.push(metal),
@@ -1076,6 +1107,15 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
             // barrier is not worth a sentence that reads as contradicting
             // the plating printed above it.
             let already_reacted = done.iter().any(|d| d.reductant.reduced == red.reduced);
+            // Pieces of a metal with such a row dissolve by it alone, however
+            // strong the acid: it is their surface that is slow.
+            if rate_owned
+                && crate::metal_attack::in_pieces(vessel, red.reduced)
+                && crate::metal_attack::powder_moles(vessel, red.reduced) <= TRACE
+            {
+                settled.push((red.reduced, ox.oxidised));
+                continue;
+            }
             if driving <= eta && already_reacted {
                 settled.push((red.reduced, ox.oxidised));
                 continue;
@@ -1177,11 +1217,10 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
             0.5 * (lo + hi)
         };
         settled.push((red.reduced, ox.oxidised));
-        // Metal ions have to diffuse to a strip or a nail; powder has them.
+        // Metal ions and acid have to diffuse to a strip or a nail; powder has
+        // them.
         let mut held_back = false;
-        let xi = if ox.reduced_phase == Phase::Solid
-            && crate::metal_attack::in_pieces(vessel, red.reduced)
-        {
+        let xi = if crate::metal_attack::in_pieces(vessel, red.reduced) {
             let ions_per_electron = ox.oxidised_per_reduced / ox.electrons;
             let powder = crate::metal_attack::powder_moles(vessel, red.reduced) * red.electrons;
             let reach = crate::metal_attack::allowance(vessel, ox.oxidised, red.reduced)
@@ -1410,6 +1449,25 @@ pub fn bystanders(vessel: &Vessel, just_plated: &[&str]) -> Vec<Event> {
                         ("name".to_string(), Slot::term("species", name)),
                         ("other".to_string(), Slot::term("species", other)),
                     ],
+                ),
+            ));
+            continue;
+        }
+        // Nor is a piece that acid is still getting to, or whose measured rate
+        // in acid the clock runs.
+        let acid_attacks = acid
+            && crate::metal_attack::in_pieces(vessel, c.reduced)
+            && couple_of_ion(HYDROGEN_ION).is_some_and(|h| {
+                oxidant_available(vessel, h) > 0.0 && clears_hydrogen_barrier(vessel, h, c)
+            });
+        if acid_attacks {
+            events.push(Event::not_modeled(
+                vessel.id,
+                crate::ops::NotModelledCause::RateNotModelled,
+                Phrase::new(
+                    "not-modeled.acid-on-pieces",
+                    "{name} in pieces of this size takes time to dissolve in this acid, so it takes waiting or stirring; its oxide film and the warming at its surface are not modelled",
+                    vec![("name".to_string(), Slot::term("species", name))],
                 ),
             ));
             continue;

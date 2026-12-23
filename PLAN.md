@@ -3305,9 +3305,10 @@ is removed, each stays out of the other's area and merges small and often.
   readback in `aqueous.rs` alone.
 - **Everything else:** metals in acid, open air and gases, missing species. Each item
   is a general model in its own pull request, branched from main:
-  - [ ] **Metals in acid.** Done when `zinc-in-excess-acid-sets-the-gas`,
-        `ribbon-in-weak-acid-is-slower` and `foil-in-hydrochloric-acid`
-        (`foundations.toml`) hold, and foil in vinegar still keeps its skin.
+  - [ ] **Metals in acid, second part.** Pieces in acid are done (`metal_attack.rs`).
+        Left: air reaches a metal under water only as fast as it dissolves
+        (`zinc-in-excess-acid-sets-the-gas`), and aluminium in acid
+        (`foil-in-hydrochloric-acid`); foil in vinegar must keep its skin.
   - [ ] **Oxides that react with water.** Barium oxide does nothing in water. Done
         when one rule decides for every such oxide in the registry.
   - [ ] **Chlorate as an ion.** Done when potassium chlorate dissolves as ions; its

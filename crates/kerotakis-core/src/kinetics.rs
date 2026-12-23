@@ -2890,6 +2890,16 @@ pub fn is_acid_dissolution_of(reaction: &KineticReaction<'_>, metal: &str) -> bo
         && has("H2", Phase::Gas, false)
 }
 
+/// The metal an acid-dissolution row eats.
+pub(crate) fn metal_in_acid<'a>(reaction: &KineticReaction<'a>) -> Option<&'a str> {
+    reaction
+        .stoichiometry
+        .iter()
+        .filter(|term| term.phase == Phase::Solid && term.coefficient < 0.0)
+        .map(|term| term.species)
+        .find(|metal| is_acid_dissolution_of(reaction, metal))
+}
+
 /// Whether `reaction_id` names any metal's acid-dissolution row.
 pub fn is_acid_dissolution_row(reaction_id: &str) -> bool {
     lookup(reaction_id).is_some_and(|reaction| {
@@ -3333,6 +3343,10 @@ impl<'a> KineticReaction<'a> {
             }
         }
         let mut rate = k;
+        if let Some(metal) = metal_in_acid(self) {
+            let present = phase_moles(vessel, metal, Phase::Solid);
+            rate *= crate::metal_attack::relative_surface(vessel, metal, present);
+        }
         for term in expression.orders {
             let Some(c) = term_concentration(vessel, term, litres) else {
                 return 0.0;

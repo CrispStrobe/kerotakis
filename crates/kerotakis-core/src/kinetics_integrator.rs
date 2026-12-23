@@ -434,6 +434,12 @@ impl<'a> ExtentSystem<'a> {
             }
         }
 
+        // The amount of metal stands for its surface; larger pieces have less.
+        if let Some(metal) = super::metal_in_acid(reaction) {
+            let present = self.amount(extents, metal, Phase::Solid);
+            rate *= crate::metal_attack::relative_surface(self.vessel, metal, present);
+        }
+
         for term in expression.orders {
             let concentration = if term.species == PROTON {
                 let initial_activity = self
