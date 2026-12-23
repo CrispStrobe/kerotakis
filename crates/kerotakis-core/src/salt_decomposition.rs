@@ -222,6 +222,15 @@ pub const ROWS: &[Row] = &[
         source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: BaCO3 -1216.3, BaO -553.5, CO2(g) -393.509. Onset: where the gas reaches one bar, from the same tables' entropies.",
     },
     Row {
+        salt: "CaMg(CO3)2",
+        residues: &[("CaCO3", 1.0), ("MgO", 1.0)],
+        gases: &[("CO2", 1.0)],
+        onset: Onset::Equilibrium { entropy_j: 178.4, floor_k: 973.15 },
+        catalyst: None,
+        heat_j_per_mol: 124_171.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: CaCO3·MgCO3 (dolomite) -2326.3, CaCO3 -1206.92, MgO -601.70, CO2(g) -393.509. The calcite left gives its own carbon dioxide at a higher temperature. Onset: where the gas reaches one bar, from the same tables' entropies, but not below about 700 °C, where crushed dolomite is seen to begin (Estimate).",
+    },
+    Row {
         salt: "MnCO3",
         residues: &[("MnO", 1.0)],
         gases: &[("CO2", 1.0)],

@@ -130,6 +130,7 @@ MnCl2	manganese(II) chloride	Mangan(II)-chlorid	chlorure de manganèse(II)	MnCl2
 MnCl2·4H2O	manganese(II) chloride tetrahydrate	Mangan(II)-chlorid-Tetrahydrat	chlorure de manganèse(II) tétrahydraté	MnCl2·4H2O	s	2.01	S		-1687.4@nbs-1982	331				pink	73.9@seidell-1919	MnCl2:4H2O
 MnO	manganese(II) oxide	Mangan(II)-oxid	oxyde de manganèse(II)	MnO	s	5.37	S	45.44	-385.22	2115				green		
 Mn(OH)2	manganese(II) hydroxide	Mangan(II)-hydroxid	hydroxyde de manganèse(II)	Mn(OH)2	s	3.26	S		-695.4					white		Pyrochroite
+CaMg(CO3)2	dolomite	Dolomit	dolomite	CaMg(CO3)2	s	2.86	S	157.53	-2326.3@nbs-1982				brick red	white		Dolomite(d),Dolomite,Dolomite(ordered),Dolomite(disordered)
 MnCO3	manganese(II) carbonate	Mangan(II)-carbonat	carbonate de manganèse(II)	MnCO3	s	3.7	S	81.5	-894.1					very pale pink		Rhodochrosite
 Cr2O3	chromium(III) oxide	Chrom(III)-oxid	oxyde de chrome(III)	Cr2O3	s	5.22	S	118.74	-1139.7	2708				green		Cr2O3
 CrCl3·6H2O	chromium(III) chloride hexahydrate	Chrom(III)-chlorid-Hexahydrat	chlorure de chrome(III) hexahydraté	CrCl3·6H2O	s	1.76	S			356				dark green-black crystals		
@@ -171,6 +172,7 @@ butyl_acetate	butyl acetate	Butylacetat	acétate de butyle	C6H12O2	l	0.88	S	225.
 pentyl_acetate	pentyl acetate	Pentylacetat	acétate de pentyle	C7H14O2	l	0.876	S	261.0		202	422			colourless		
 ethyl_formate	ethyl formate	Ethylformiat	formiate d'éthyle	C3H6O2	l	0.917	S	149.3	-371	193.8	327.4			colourless		
 methyl_salicylate	methyl salicylate	Methylsalicylat	salicylate de méthyle	C8H8O3	l	1.17	S	249.0		264	495			colourless		
+formic_acid	formic acid	Ameisensäure	acide formique	HCOOH	l	1.22	S	99.04	-424.72	281.5	374			colourless		
 propanoic_acid	propanoic acid	Propansäure	acide propanoïque	C3H6O2	l	0.99	S	152.8	-510.7	252	414			colourless		
 butanoic_acid	butanoic acid	Butansäure	acide butanoïque	C4H8O2	l	0.958	S	178.6	-533.8	268	437			colourless		
 acetic_anhydride	acetic anhydride	Essigsäureanhydrid	anhydride acétique	C4H6O3	l	1.08	S	168.2	-624.4	200	412.7			colourless		

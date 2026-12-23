@@ -5391,6 +5391,54 @@
    ]
   },
   {
+   "key": "CaMg(CO3)2",
+   "name": "dolomite",
+   "name_de": "Dolomit",
+   "name_fr": "dolomite",
+   "formula": "CaMg(CO3)2",
+   "phase": "solid",
+   "molar_mass": 184.399,
+   "density": 2.86,
+   "heat_capacity": 157.53,
+   "formation_enthalpy_kj": -2326.3,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "brick red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   },
+   "database_phases": [
+    "Dolomite(d)",
+    "Dolomite",
+    "Dolomite(ordered)",
+    "Dolomite(disordered)"
+   ]
+  },
+  {
    "key": "MnCO3",
    "name": "manganese(II) carbonate",
    "name_de": "Mangan(II)-carbonat",
@@ -7139,6 +7187,49 @@
      "source": "crc-97"
     },
     "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "formic_acid",
+   "name": "formic acid",
+   "name_de": "Ameisensäure",
+   "name_fr": "acide formique",
+   "formula": "HCOOH",
+   "phase": "liquid",
+   "molar_mass": 46.025,
+   "density": 1.22,
+   "heat_capacity": 99.04,
+   "formation_enthalpy_kj": -424.72,
+   "melting_k": 281.5,
+   "boiling_k": 374.0,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless",
+   "solubility_g_per_100g_20c": null,
+   "medium": "organic",
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
      "tier": "secondary_quoted",
      "source": "nbs-1982-via-crc"
     },

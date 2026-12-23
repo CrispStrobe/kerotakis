@@ -13,7 +13,9 @@
 //! above [`FINE_POWDER_UM`], from `grind` or from a named form such as
 //! `marble_chips`. Everything else is powder and stays with the equilibrium
 //! engine, as before. A lump is withheld from that engine ([`held_moles`])
-//! and only the amount this module releases reaches it.
+//! and only the amount this module releases reaches it. A mineral that comes
+//! only as crushed rock ([`MineralRate::rock`]) takes its time at any grain
+//! size, and the aqueous engine is never offered it as a precipitate.
 //!
 //! **Transport.** In strong acid the surface of calcite reacts faster than
 //! acid can diffuse to it. The liquid touching the grain is taken as bulk
@@ -62,6 +64,9 @@ pub enum LogK {
 pub struct MineralRate {
     pub species: &'static str,
     pub mineral: &'static str,
+    /// Only ever crushed rock on a bench: never precipitated from water at
+    /// room temperature, and slow to dissolve as a powder too.
+    pub rock: bool,
     /// Orders in the activity of H⁺ for `acid` and `base`, in the CO₂
     /// pressure (atm) for `carbon_dioxide`.
     pub acid: Option<Mechanism>,
@@ -208,8 +213,13 @@ pub fn lookup(key: &str) -> Option<&'static MineralRate> {
 pub(crate) fn is_lump(lot: &crate::vessel::MaterialLot) -> bool {
     lot.phase == Phase::Solid
         && lot.moles.0 > 0.0
-        && lot.particle_size_um.is_some_and(|d| d > FINE_POWDER_UM)
-        && lookup(&lot.species.0).is_some()
+        && lookup(&lot.species.0)
+            .is_some_and(|row| row.rock || lot.particle_size_um.is_some_and(|d| d > FINE_POWDER_UM))
+}
+
+/// A mineral that does not form from water on a bench.
+pub fn never_precipitates(key: &str) -> bool {
+    lookup(key).is_some_and(|row| row.rock)
 }
 
 fn solid_moles(vessel: &Vessel, key: &str) -> f64 {
@@ -430,17 +440,19 @@ pub fn advance(
         .filter(|(_, lot)| is_lump(lot))
         .filter_map(|(index, lot)| {
             let data = species::lookup(&lot.species)?;
-            let gas_kg = if lot.species.0.ends_with("CO3") {
-                0.044
-            } else {
-                0.0
-            };
+            let carbonate = |(ion, n): &(&str, f64)| if *ion == "CO3-2" { *n } else { 0.0 };
+            let gas_kg = 0.044
+                * lookup(&lot.species.0)?
+                    .products
+                    .iter()
+                    .map(carbonate)
+                    .sum::<f64>();
             Some(Grain {
                 lot: index,
                 row: lookup(&lot.species.0)?,
                 start_moles: lot.moles.0,
                 moles: lot.moles.0,
-                start_diameter_m: lot.particle_size_um? * 1e-6,
+                start_diameter_m: lot.particle_size_um.unwrap_or(FINE_POWDER_UM) * 1e-6,
                 molar_volume_m3: data.molar_mass / data.density * 1e-6,
                 mass_gain_kg: data.molar_mass / 1000.0 - gas_kg,
                 flux: Vec::new(),
@@ -546,8 +558,14 @@ pub fn advance(
         for (grain, rate) in grains.iter_mut().zip(&rates) {
             grain.moles -= rate * step;
             taken += rate * step;
-            // What is left of a lump this small is powder.
-            if grain.moles > 0.0 && grain.diameter_m() * 1e6 <= FINE_POWDER_UM {
+            // What is left of a lump this small is powder; the last of a rock
+            // grain is gone once it has shrunk to a twentieth.
+            let smallest_um = if grain.row.rock {
+                (0.05 * grain.start_diameter_m * 1e6).min(FINE_POWDER_UM)
+            } else {
+                FINE_POWDER_UM
+            };
+            if grain.moles > 0.0 && grain.diameter_m() * 1e6 <= smallest_um {
                 taken += grain.moles;
                 grain.moles = 0.0;
             }

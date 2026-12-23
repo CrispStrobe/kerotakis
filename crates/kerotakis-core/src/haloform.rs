@@ -25,7 +25,7 @@
 
 use crate::ops::{Event, NotModelledCause};
 use crate::phrase::Phrase;
-use crate::species::{Phase, SpeciesData, BASE_EQUIVALENTS};
+use crate::species::{Phase, BASE_EQUIVALENTS};
 use crate::units::Moles;
 use crate::vessel::Vessel;
 use crate::SpeciesId;
@@ -33,9 +33,8 @@ use crate::SpeciesId;
 /// The precipitate, a registry species.
 pub const IODOFORM: &str = "CHI3";
 
-/// Ethanol's cleavage product. Not in the reviewed registry: booked so the
-/// carbon atom the cleavage releases has somewhere to go. See
-/// [`PRODUCT_SPECIES`].
+/// Ethanol's cleavage product, booked so the
+/// carbon atom the cleavage releases has somewhere to go.
 pub const FORMIC_ACID: &str = "formic_acid";
 
 /// Editorial onset for an alcohol, which iodine must first oxidise: the test
@@ -120,39 +119,6 @@ pub const SUBSTRATES: &[Substrate] = &[
         equation: "C₂H₅OH + 4 I₂ + 5 OH⁻ → CHI₃↓ + HCOOH + 5 I⁻ + 4 H₂O",
     },
 ];
-
-pub static PRODUCT_SPECIES: &[SpeciesData] = &[SpeciesData {
-    key: FORMIC_ACID,
-    name: "formic acid",
-    formula: "HCOOH",
-    inchikey: "",
-    // CH2O2 from CIAAW 2021 standard atomic weights.
-    molar_mass: 46.025,
-    // Not priced: a dissolved product of a route that claims no heat.
-    heat_capacity: 0.0,
-    heat_capacity_polys: &[],
-    // Placeholder for dissolved-volume accounting only (as for gluconic
-    // acid); no pure-substance density is claimed.
-    density: 1.22,
-    standard_phase: Phase::Aqueous,
-    appearance: Some("colourless"),
-    flame_colour: None,
-    colour: None,
-    spectrum: None,
-    dissolution_enthalpy_kj: None,
-    dissolves_without_speciation: true,
-    aqueous_solubility_g_per_100_ml: None,
-    aqueous_solubility_g_per_100_ml_at_100c: None,
-    forms_only_above_k: None,
-    magnetic: false,
-    transitions: None,
-    electrical_resistivity: None,
-    provenance: "formic acid, HCOOH (PubChem CID 284, InChIKey BDAGIHXWWSANSR-UHFFFAOYSA-N); molar mass from CIAAW 2021 atomic weights. Booked only as the cleavage product of ethanol in the qualitative haloform route; held molecular, not speciated as formate, with no heat capacity or pure-phase density claim",
-}];
-
-pub(crate) fn species_data(key: &str) -> Option<&'static SpeciesData> {
-    PRODUCT_SPECIES.iter().find(|species| species.key == key)
-}
 
 pub fn substrate(key: &str) -> Option<&'static Substrate> {
     SUBSTRATES.iter().find(|s| s.key == key)

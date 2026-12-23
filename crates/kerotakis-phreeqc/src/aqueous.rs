@@ -3776,6 +3776,10 @@ fn append_candidate_phases(
         if matches!(cand.species, "antlerite" | "brochantite" | "langite") {
             continue;
         }
+        // Nor does a mineral that a bench only has as rock.
+        if kerotakis_core::mineral_rate::never_precipitates(cand.species) {
+            continue;
+        }
         // A solid already present as an inert redox spectator must not be
         // re-offered as a zero-amount precipitation candidate: its own
         // valence pool is held out of the solve, and offering the phase
