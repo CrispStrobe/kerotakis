@@ -776,6 +776,13 @@
   /** The suspended solid's own colour: lead iodide is a yellow cloud. */
   const cloudFill = $derived(`rgb(${cloudColour(vessel).join(",")})`);
   const unit = (c: readonly [number, number, number]): Rgb => [c[0] / 255, c[1] / 255, c[2] / 255];
+  /** The old gesture, for a pour that is not acted out: never after one that was. */
+  const carriedOut = new Set<number>();
+  const rocking = $derived.by(() => {
+    for (const run of pourOut) carriedOut.add(run.at);
+    return effects.some((effect) => effect.kind === "pour" && !carriedOut.has(effect.at)
+      && effectAlive(effect, effectWindowMs("pour"), effectClock));
+  });
   // Foam, gas and grains belong to the mixture, so they wait for the stream.
   let planBefore: FxPlan | null = null;
   const fxPlan = $derived.by((): FxPlan => {
@@ -875,7 +882,7 @@
 >
   <button
     class="glassbtn"
-    class:pouring={active("pour", effectWindowMs("pour")) && pourOut.length === 0}
+    class:pouring={rocking}
     aria-label={`${t(vessel.label)} v${vessel.id + 1}: ${t(vessel.words)}${transferTarget ? ` · ${t("transfer target")}` : ""}${apparatusRelationship ? ` · ${apparatusRelationship}` : ""}`}
     aria-pressed={selected}
     onclick={() => onselect?.(vessel.id)}

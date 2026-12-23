@@ -156,6 +156,9 @@ try {
   // A pour: the glass goes to the other one, and the level waits for it.
   await command("new beaker");
   await requirePage(canvas(1), "no second beaker");
+  await page.evaluate(`(() => { window.rocked = false; new MutationObserver(() => {
+    window.rocked ||= Boolean(document.querySelector('.glassbtn.pouring'));
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"] }); })()`);
   await command("decant v1 v2 0.5");
   await requirePage(`document.querySelector('[data-vessel-id="1"].awaiting-pour')`, "the target did not wait for the stream");
   await requirePage(`(() => {
@@ -180,6 +183,9 @@ try {
     && !document.querySelector('[data-vessel-id="0"] .glassbtn').style.transform
     && !(${live(0)}) && !(${live(1)})`, "the glass was not set back");
   console.log("Fluid rendering: a pour carries the glass, lands in the target and is set back");
+  // The still picture's gesture must not follow while the effect lives on.
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  assert.equal(await page.evaluate(`window.rocked`), false, "a glass that was carried rocked on the spot afterwards");
 
   // Two pours from one glass, the second asked for while the first runs.
   await command("new beaker");
