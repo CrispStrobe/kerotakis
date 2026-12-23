@@ -4660,6 +4660,54 @@ sampled viewports cannot answer a question about a continuum.
   single-pane mode with the cabinet not on screen at all. A sweep that
   cannot see its subject reports a clean zero, which reads exactly like a
   pass. The pane sweep asks the question the layout cannot hide.
+## Foam that behaves like foam (GUI-134)
+
+GUI-128 read the foam head off the engine and still drew it as a rectangle
+with circles on it, and an overflow as an ellipse with two strokes. The
+numbers were right and the picture was a diagram of them.
+
+- [x] **GUI-134 — a simulated, shaded layer over each vessel.**
+  `VesselFx.svelte` paints foam, fizz, boiling, vapour, falling and
+  dissolving solid, flame and a burst in WebGL2, over the unchanged SVG.
+
+  **The boundary is one file.** `fx/fxPlan.ts` turns the magnitudes the
+  bench already derives from engine events into areas, rates and heights.
+  It is pure and tested for order and bounds. Nothing downstream of it
+  can add a phenomenon, and nothing feeds back.
+
+  **Foam** (`fx/foamSim.ts`) is position-based dynamics on up to 1,500
+  polydisperse discs in the drawn glass profile. Gas arrives at the
+  liquid line, bubbles crowd up the walls, and foam taller than the mouth
+  can carry slumps over the rim, slides down the glass and heaps on the
+  bench. Total area follows the engine's foam and overflow volumes and the
+  simulation measures its own packing, so the head's HEIGHT lands on the
+  engine's: within 6 of the 140 drawing units in the tests. The cells on
+  screen are the power diagram of the discs, computed by the depth test.
+
+  **What is presentation only:** bubble size, coarsening, how foam finds
+  its way down the glass, and the shape of steam and flame. The engine
+  models none of them, so none is reported as a number.
+
+  **The SVG is still the answer everywhere else**: the server render, a
+  reader who asked for reduced motion, a browser without WebGL2 float
+  targets, a lost context, and a device that cannot keep up. Its marks
+  are made transparent only while the live layer is painting, and keep
+  their tooltips, labels and `data-*`. The layer publishes its own inputs
+  as `data-foam-inside-area`, `data-foam-spill-area`,
+  `data-gas-bubbles-per-second`, `data-vapour-puffs-per-second`,
+  `data-flame-height` and `data-visual-backend`.
+
+  **What it costs.** About 1.3 ms of simulation per step at 1,200 bubbles
+  on the authoring machine. Resolution drops when frames run late, and the
+  clock stops once a head has settled. Not yet measured on a tablet.
+
+  **Considered and not used:** Aphros (MIT), SoapFilm3D (MPL-2.0),
+  SPlisHSPlasH, GridFluidSim3D, Voro++ and d3-delaunay solve larger
+  problems than one glass in cross-section needs, and LBfoam is AGPL. No
+  third-party code or dependency was added.
+
+  Fixed in passing: the glass highlights were straight curves at fixed x,
+  which put a flask's outside its own shoulders. They follow the outline.
 ## The last two with no picture (GUI-131)
 
 GUI-129 emptied the effect surface except for two recorded gaps, each

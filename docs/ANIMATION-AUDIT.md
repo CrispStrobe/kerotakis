@@ -30,6 +30,12 @@ Three sources feed the stage, and the audit distinguishes them:
 - **Neither** — the engine computes it, the wire carries it, and nothing on
   the bench is a function of it.
 
+**Since 2026-12-23 (GUI-134)** foam, gas, vapour, falling solid, flame and
+burst also have a simulated WebGL2 layer. It moves no row below: it draws the
+same engine quantities through `web/app/src/lib/fx/fxPlan.ts`, and the SVG marks
+this audit scored remain underneath as the fallback and the accessible layer.
+Bubble size and the path foam takes are presentation, not results.
+
 ## Score
 
 | | before GUI-099 | after PR 1 | after PR 2 | after PR 3 | after PR 4 | after corrosion extent | after computed gas/foam motion | after ANIM-5 | after ANIM-6 | after ANIM-7 | after ANIM-8 | after ANIM-9 |

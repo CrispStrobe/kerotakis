@@ -3,6 +3,14 @@
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## Simulated foam, gas and flame on the bench (2026-12-23)
+
+GUI-134 ([ROADMAP-GUI](../ROADMAP-GUI.md)) adds a WebGL2 layer over each vessel:
+foam that climbs, overflows and slumps, bubble trains, steam, falling solid,
+flame. It reads the engine quantities the SVG already read and changes no
+chemistry. The SVG remains the fallback. Open: frame rate on a real iPad, and a
+run against the live aqueous engine; the authoring container had neither.
+
 ## Foundation repair after the December audit (2026-12-22)
 
 An audit of #975–#999 found main red since 2026-12-08 and support grades that

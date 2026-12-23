@@ -49,6 +49,9 @@
   import type { WebGpuEnvironmentSnapshot } from "../webGpuLifecycle";
   import IgnitionFlameCanvas from "./IgnitionFlameCanvas.svelte";
   import type { WebGpuMetricsRegistry } from "../webGpuMetricsRegistry";
+  import VesselFx from "./VesselFx.svelte";
+  import { profileFor } from "../fx/glassProfile";
+  import { flamePlan, foamTarget, gasSource, grainFall, parseColour, vapourPlan, type FxPlan, type Rgb } from "../fx/fxPlan";
   import { enzymeReadouts } from "../persistentReadouts";
   import { corrosionReadouts } from "../corrosionReadouts";
   import { adsorptionReadouts } from "../adsorptionReadouts";
@@ -676,6 +679,98 @@
         : t("{tool} installed: {state}", { tool: t(apparatusTitle), state: t(apparatusOperating ? "running…" : "ready") })
       : null,
   );
+
+  // The animated layer (GUI-134). Everything it is told comes from the
+  // values above, which are the engine's; `fxPlan.ts` turns them into areas
+  // and rates and is where that mapping is tested. While the layer is live
+  // the SVG marks it stands in for are made transparent, never removed: they
+  // still carry the labels, the tooltips and every data-* number.
+  let fxLive = $state(false);
+  let foamBornS = $state<number | null>(null);
+  let foamHalfLifeS = $state<number | undefined>(undefined);
+  $effect(() => {
+    if (!vessel.foam) {
+      foamBornS = null;
+      foamHalfLifeS = undefined;
+      return;
+    }
+    if (foamBornS === null || foamBornS > vessel.elapsed_s) foamBornS = vessel.elapsed_s;
+    const named = foamEffect?.foam?.halfLifeSeconds;
+    if (named !== undefined) foamHalfLifeS = named;
+  });
+  /** Highlights run down the drawn wall, so a flask's follow its shoulders. */
+  const sheenPaths = $derived.by(() => {
+    const glass = profileFor(geom);
+    const run = (from: number, to: number, x: (y: number) => number): string =>
+      Array.from({ length: 15 }, (_, i) => from + ((to - from) * i) / 14)
+        .map((y, i) => `${i === 0 ? "M" : "L"} ${x(y).toFixed(2)} ${y.toFixed(2)}`)
+        .join(" ");
+    const top = glass.rimY;
+    return {
+      left: run(top + 5, BOTTOM_Y - 8, (y) => glass.left(y) + 3.5),
+      right: run(top + 10, BOTTOM_Y - 14, (y) => glass.right(y) - 4),
+    };
+  });
+  const unit = (c: readonly [number, number, number]): Rgb => [c[0] / 255, c[1] / 255, c[2] / 255];
+  const fxPlan = $derived.by((): FxPlan => {
+    const glass = profileFor(geom);
+    const surfaceY = BOTTOM_Y - liquidH;
+    const wet = liquidH > 0;
+    const topLayer = stackedLayers[stackedLayers.length - 1];
+    const head = vessel.foam
+      ? foamTarget({
+          volumeLiters: vessel.foam.volume_liters,
+          overflowLiters: vessel.foam.overflow_liters,
+          srgb: foamColour,
+          liquidLiters: vessel.liquid?.volume_l ?? 0,
+          halfLifeSeconds: foamHalfLifeS,
+          ageSeconds: Math.max(0, vessel.elapsed_s - (foamBornS ?? vessel.elapsed_s)),
+          gasMs: ventEffect?.durationMs,
+        }, geom, glass, surfaceY)
+      : null;
+    const gas: FxPlan["gas"] = [];
+    if (wet && (vessel.bubbling || active("vent", effectWindowMs("vent")))) {
+      const strength = mag("vent", effectWindowMs("vent"));
+      const rate = ventEffect?.gasProduction?.molesPerSecond;
+      gas.push(gasSource("fizz", strength, rate === undefined ? 2.4 - strength * 1.2 : bubblePeriodS(rate)));
+    }
+    if (wet && boiling) gas.push(gasSource("boil", vapourMag, Math.max(0.5, 1.5 - vapourMag * 0.95)));
+    if (wet && fermentEffect?.fermentation) {
+      gas.push(gasSource("ferment", fermentEffect.magnitude, bubblePeriodS(fermentEffect.fermentation.molesPerSecond)));
+    }
+    if (wet && active("electrolyse", effectWindowMs("electrolyse"))) {
+      const run = electrolysisEffect?.electrolysis;
+      const pair = electrodePairBubbles(run?.coulombs ?? 0, run?.anodeMoles, run?.cathodeMoles);
+      if (pair.anode > 0) gas.push(gasSource("electrode", pair.anode / 8, 1.2, 30));
+      if (pair.cathode > 0) gas.push(gasSource("electrode", pair.cathode / 8, 1.2, 70));
+    }
+    const grains: FxPlan["grains"] = [];
+    if (wet && precipitateEffect && precipitateGrains.count > 0) {
+      grains.push(grainFall(precipitateEffect.at, precipitateGrains, parseColour(precipitateEffect.solid?.colour, [0.93, 0.95, 0.97]), false));
+    }
+    if (wet && dissolveEffect && dissolveGrains.count > 0) {
+      grains.push(grainFall(dissolveEffect.at + 0.5, dissolveGrains, parseColour(dissolveEffect.solid?.colour, [0.93, 0.95, 0.97]), true));
+    }
+    const burst = latestEffect("burst", effectWindowMs("burst"));
+    return {
+      surfaceY,
+      floorY: BOTTOM_Y,
+      depositY: BOTTOM_Y - solidH,
+      liquidColour: unit(topLayer?.srgb ?? [226, 238, 245]),
+      foam: head ? { ...head, tint: unit(foamColour) } : null,
+      gas,
+      // A lid keeps its vapour; the sealed vessel's own marks say so.
+      vapour: steaming && vessel.boundary === "open"
+        ? vapourPlan(vapourMag, !boiling && vessel.temperature_k < 283)
+        : null,
+      grains,
+      flame: burning && ignitionFallbackVisible
+        ? flamePlan(mag("ignite", effectWindowMs("ignite")), parseColour(latestFlameColour, [1, 0.549, 0]), scatter(vessel.id), glass, solidH > 0 && !wet ? BOTTOM_Y - solidH : surfaceY)
+        : null,
+      burst: burst ? { at: burst.at, magnitude: burst.magnitude } : null,
+    };
+  });
+
   const reducedMotion =
     typeof matchMedia !== "undefined" &&
     matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -693,6 +788,12 @@
   class:whirling={active("swirl", effectWindowMs("swirl"))}
   class:apparatus-working={apparatusOperating}
   class:bursting={active("burst", effectWindowMs("burst"))}
+  class:fx-foam={fxLive && fxPlan.foam !== null}
+  class:fx-gas={fxLive && fxPlan.gas.length > 0}
+  class:fx-vapour={fxLive && fxPlan.vapour !== null}
+  class:fx-grains={fxLive && fxPlan.grains.length > 0}
+  class:fx-flame={fxLive && fxPlan.flame !== null}
+  class:fx-burst={fxLive && fxPlan.burst !== null}
   data-vessel-id={vessel.id}
   data-temperature-k={vessel.temperature_k.toFixed(2)}
   data-boiling-k={boilingK.toFixed(2)}
@@ -2795,14 +2896,8 @@
     <!-- The glass, drawn over the contents, with a sheen that makes it
          read as glass rather than wireframe. -->
     <path class="glass" d={geom.glass} />
-    <path
-      class="sheen"
-      d={`M ${INNER_X + 3} 18 Q ${INNER_X + 1} ${BOTTOM_Y / 2} ${INNER_X + 4} ${BOTTOM_Y - 8}`}
-    />
-    <path
-      class="sheen faint"
-      d={`M ${INNER_X + INNER_W - 4} 24 Q ${INNER_X + INNER_W - 2} ${BOTTOM_Y / 2} ${INNER_X + INNER_W - 5} ${BOTTOM_Y - 14}`}
-    />
+    <path class="sheen" d={sheenPaths.left} />
+    <path class="sheen faint" d={sheenPaths.right} />
     {#if vessel.boundary !== "open" && headspace.volumeL > 0}
       <!-- GUI-099 ANIM-2: the gas above the liquid, drawn where it actually
            is. Held above atmospheric it reads denser; at one atmosphere it
@@ -3183,6 +3278,13 @@
       </g>
     {/if}
   </svg>
+  <VesselFx
+    plan={fxPlan}
+    geometry={geom}
+    benchY={FOOTING_Y + 2.5}
+    seed={vessel.id + 1}
+    onlive={(value) => (fxLive = value)}
+  />
   {#if ignitionEffect && gpuIgnition}
     {#if gpuMetricsRegistry}
       <span class="ignition-flame-gpu" aria-hidden="true">
@@ -3433,6 +3535,27 @@
     border-radius: 12px;
     transform-origin: 52% 78%;
     position: relative;
+    /* The animated layer's back canvas sits at z -1: behind the drawing,
+       never behind the bench. */
+    isolation: isolate;
+  }
+  /* Opacity rather than display: the marks keep their tooltips and labels,
+     and their animations are paused because nobody can see them. */
+  .fx-foam .foam-fill,
+  .fx-foam .foam-cell,
+  .fx-foam .foam-overflow,
+  .fx-gas .gas-production .bubble,
+  .fx-gas .rolling-boil .boil-bubble,
+  .fx-gas .fermenting .ferment-bubble,
+  .fx-gas .electrolysis-bubbles .bubble,
+  .fx-gas .vent,
+  .fx-vapour .steam,
+  .fx-grains .precipitating .falling,
+  .fx-grains .dissolving-grains .dissolving,
+  .fx-flame .flame,
+  .fx-burst .burst {
+    opacity: 0;
+    animation: none;
   }
   .ignition-flame-gpu {
     position: absolute;
