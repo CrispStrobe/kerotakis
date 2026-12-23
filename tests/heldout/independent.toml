@@ -2145,7 +2145,7 @@ text = ["blue"]
 
 [[case]]
 id = "cobalt-ink-dried"
-status = "known-gap"
+status = "holds"
 why = "Pink cobalt chloride writing turns blue when dried and heated."
 script = """
 new paper_sheet
@@ -3560,7 +3560,7 @@ max = 2e-05
 
 [[case]]
 id = "anthocyanin-paper-sulfite"
-status = "known-gap"
+status = "holds"
 why = "Sulfur dioxide bleaches anthocyanin on moist paper as it does in solution."
 script = """
 new paper_sheet
@@ -3570,3 +3570,121 @@ add v2 SO2 0.0005mol
 look v2
 """
 text = ["colourless"]
+
+[[case]]
+id = "silver-on-copper-wire-needs-time"
+status = "holds"
+why = "A silver tree grows on a copper wire over an hour or so; it is not there when the wire goes in."
+script = """
+add v1 water 100mL
+add v1 AgNO3 0.005mol
+add v1 copper_wire 3g
+"""
+absent = ["copper sits above silver", "stays as the metal"]
+[[case.amount]]
+species = "Ag"
+max = 1e-05
+
+[[case]]
+id = "silver-tree-overnight"
+status = "holds"
+why = "Left overnight, the copper wire has taken nearly all the silver, two for each copper."
+script = """
+add v1 water 100mL
+add v1 AgNO3 0.005mol
+add v1 copper_wire 3g
+wait 16h
+"""
+[[case.amount]]
+species = "Ag"
+min = 0.0045
+max = 0.00501
+[[case.amount]]
+species = "Cu+2"
+min = 0.00225
+max = 0.00251
+
+[[case]]
+id = "lead-tree-on-zinc-strip"
+status = "holds"
+why = "Lead plates onto a zinc strip over hours in a still beaker."
+script = """
+add v1 water 100mL
+add v1 Pb(NO3)2 0.003mol
+add v1 zinc_strip 5g
+wait 30min
+"""
+[[case.amount]]
+species = "Pb"
+min = 0.0002
+max = 0.0025
+
+[[case]]
+id = "coppered-nail-minutes"
+status = "holds"
+why = "A nail in copper sulfate has a thin copper coat after ten minutes, and nearly all the copper is still dissolved."
+script = """
+add v1 water 100mL
+add v1 CuSO4 0.005mol
+add v1 iron_nail 4g
+wait 10min
+"""
+[[case.amount]]
+species = "Cu"
+min = 2e-05
+max = 0.0006
+
+[[case]]
+id = "copper-wire-in-magnesium-salt"
+status = "holds"
+why = "Copper cannot displace magnesium however long it waits."
+script = """
+add v1 water 100mL
+add v1 MgSO4 0.01mol
+add v1 copper_wire 3g
+wait 24h
+"""
+absent = ["only as fast as"]
+[[case.amount]]
+species = "Mg"
+max = 1e-09
+
+[[case]]
+id = "cabbage-ink-bleached"
+status = "holds"
+why = "A little metabisulfite makes an invisible ink of cabbage dye on filter paper (doi:10.1021/acs.jchemed.2c01032)."
+script = """
+new filter_paper
+add v2 water 1mL
+add v2 anthocyanin 0.0000002mol
+add v2 Na2S2O5 0.00002mol
+look v2
+"""
+text = ["colourless"]
+
+[[case]]
+id = "cabbage-ink-shown-by-acid"
+status = "holds"
+why = "Strong acid turns the hydrogen sulfite into sulfur dioxide, so the ink shows red (same paper)."
+script = """
+new filter_paper
+add v2 water 1mL
+add v2 anthocyanin 0.000002mol
+add v2 Na2S2O5 0.000003mol
+add v2 HCl 0.005mol
+look v2
+"""
+text = ["The liquid is red"]
+
+[[case]]
+id = "sulfite-in-alkaline-cabbage-juice"
+status = "holds"
+why = "Alkaline cabbage juice has no red form for sulfite to add to: the green stays."
+script = """
+add v1 water 100mL
+add v1 anthocyanin 0.00001mol
+add v1 Na2SO3 0.002mol
+look v1
+"""
+text = ["green"]
+absent = ["colourless and clear", "adduct"]
