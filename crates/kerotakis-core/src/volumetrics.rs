@@ -352,16 +352,29 @@ pub fn liquid_volume<'a>(
     t_kelvin: f64,
 ) -> Liters {
     let mut liters = 0.0;
+    // Nearly always there is one liquid, and this is read at every step of the
+    // slow clocks: the list is only made for a second one.
+    let mut first: Option<(&str, f64)> = None;
     let mut grams: Vec<(&str, f64)> = Vec::new();
     for (data, moles) in liquids {
         let mass = moles * data.molar_mass;
         liters += mass / data.density / 1000.0 * relative_volume(data.key, t_kelvin);
-        if mass > 0.0 {
-            match grams.iter_mut().find(|(key, _)| *key == data.key) {
-                Some(entry) => entry.1 += mass,
-                None => grams.push((data.key, mass)),
-            }
+        if mass <= 0.0 {
+            continue;
         }
+        let alone = first.is_none();
+        let known = first
+            .iter_mut()
+            .chain(grams.iter_mut())
+            .find(|(key, _)| *key == data.key);
+        match (known, alone) {
+            (Some(entry), _) => entry.1 += mass,
+            (None, true) => first = Some((data.key, mass)),
+            (None, false) => grams.push((data.key, mass)),
+        }
+    }
+    if !grams.is_empty() {
+        grams.extend(first);
     }
     if grams.len() > 1 {
         let celsius = t_kelvin - ZERO_CELSIUS_K;

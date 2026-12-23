@@ -503,10 +503,10 @@ fn a_liquid_with_no_sourced_boil_is_refused_not_kept_silently() {
 
 #[test]
 fn a_solid_with_no_sourced_fusion_still_says_so() {
-    // Potassium nitrate (610 K) keeps its refusal: no row was invented.
+    // Potassium iodide (958 K) keeps its refusal: no row was invented.
     let mut bench = Bench::new();
     let mut s = stack();
-    add(&mut bench, &mut s, "KNO3", 0.01);
+    add(&mut bench, &mut s, "KI", 0.01);
     let events = heat(&mut bench, &mut s, 10_000.0);
     assert!(
         note_keys(&events)

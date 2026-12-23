@@ -91,10 +91,11 @@ fn allocation_budget() {
     // once on the first kinetics call. Budget moves to 8500. Six metal
     // oxalates (2026-12-23) add their share of the same table: 8638.
     // Dolomite, formic acid and the Coast Guard and boiling tables: 9260.
-    // All of it is built once, so the second call has its own, tight budget.
+    // The liquid expansion and mixing tables are read on the first volume:
+    // 11622. All of it is built once, so the second call has its own, tight budget.
     assert!(second < 30, "a repeated advance allocated {second} blocks");
     assert!(
-        stats.total_blocks < 9_500,
+        stats.total_blocks < 12_000,
         "combined workload allocated {} blocks — investigate hot spots",
         stats.total_blocks
     );

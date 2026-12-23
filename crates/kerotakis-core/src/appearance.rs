@@ -791,12 +791,11 @@ pub(crate) fn colour_word(c: &Colour, solid: bool) -> &'static str {
         h if h < 70.0 && solid && saturation < CREAM_MAX_SATURATION && max > 200.0 => "cream",
         h if h < 70.0 => "yellow",
         h if h < 160.0 => "green",
-        // Hue 180 is cyan/teal (the blue-green of a copper salt), but by
-        // hue 190-200 the red channel is gone and the colour is an azure
-        // blue: Cu2+ in a short-path tube (sRGB 0,155,225, hue 199) was
-        // named blue-green even though only its long-path beaker view read
-        // blue. Keep the word for the green-cyan side of the boundary.
-        h if h < 190.0 => "blue-green",
+        // Hue 180 is cyan/teal; the blue side begins past it, for a solution
+        // a little sooner. The mark is hydrated copper(II), the blue solution
+        // of every textbook: from its measured spectrum it stands at 187
+        // however thin it is, and moves on towards 210 as it deepens.
+        h if h < if solid { 190.0 } else { 185.0 } => "blue-green",
         h if h < 250.0 => "blue",
         _ if saturation < 0.7 => "pink",
         _ if dark => "deep purple",
