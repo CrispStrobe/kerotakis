@@ -76,7 +76,7 @@ Mg(NO3)2	magnesium nitrate	Magnesiumnitrat	nitrate de magnésium	Mg(NO3)2	s	2.3	
 CaF2	calcium fluoride	Calciumfluorid	fluorure de calcium	CaF2	s	3.18	S	67.03	-1219.6	1691			brick red	white	0.0016	Fluorite
 Ca(NO3)2	calcium nitrate	Calciumnitrat	nitrate de calcium	Ca(NO3)2	s	2.5	S	149.37	-938.39	834			brick red	white	121	
 Ca(NO3)2·4H2O	calcium nitrate tetrahydrate	Calciumnitrat-Tetrahydrat	nitrate de calcium tétrahydraté	Ca(NO3)2·4H2O	s	1.82	S		-2132.33@nbs-1982	316			brick red	colourless to white crystals	129.3@seidell-1919	
-CaC2O4·H2O	calcium oxalate monohydrate	Calciumoxalat-Monohydrat	oxalate de calcium monohydraté	CaC2O4·H2O	s	2.12	S						brick red	white	0.00067	
+CaC2O4·H2O	calcium oxalate monohydrate	Calciumoxalat-Monohydrat	oxalate de calcium monohydraté	CaC2O4·H2O	s	2.12	S						brick red	white	0.00067	Whewellite
 CaSO4	calcium sulfate (anhydrite)	Calciumsulfat (Anhydrit)	sulfate de calcium (anhydrite)	CaSO4	s	2.96	S	99.66	-1434.11	1733			brick red	white	0.205	Anhydrite
 CaC2	calcium carbide	Calciumcarbid	carbure de calcium	CaC2	s	2.22	S	62.72	-59.8	2433			brick red	grey		
 SrCl2	strontium chloride	Strontiumchlorid	chlorure de strontium	SrCl2	s	3.05	S	75.6	-828.9	1147			crimson red	white	53.8	
@@ -103,6 +103,12 @@ Cu(CH3COO)2·H2O	copper(II) acetate monohydrate	Kupfer(II)-acetat-Monohydrat	ac�
 CuI	copper(I) iodide	Kupfer(I)-iodid	iodure de cuivre(I)	CuI	s	5.67	S	54.06	-67.8	879			blue-green	white		CuI
 FeCl2	iron(II) chloride	Eisen(II)-chlorid	chlorure de fer(II)	FeCl2	s	3.16	S	76.65	-341.79	950				pale green	68.5	
 FeCl2·4H2O	iron(II) chloride tetrahydrate	Eisen(II)-chlorid-Tetrahydrat	chlorure de fer(II) tétrahydraté	FeCl2·4H2O	s	1.93	S		-1549.3@nbs-1982					pale green	66.2@seidell-1919	
+FeC2O4·2H2O	iron(II) oxalate dihydrate	Eisen(II)-oxalat-Dihydrat	oxalate de fer(II) dihydraté	FeC2O4·2H2O	s	2.28	W		-1482.4@nbs-1982					yellow		Humboldtine
+CuC2O4	copper(II) oxalate	Kupfer(II)-oxalat	oxalate de cuivre(II)	CuC2O4	s	4.0	E:molar volume of manganese(II) oxalate dihydrate less 18 mL per water							pale blue		Copper_oxalate
+ZnC2O4·2H2O	zinc oxalate dihydrate	Zinkoxalat-Dihydrat	oxalate de zinc dihydraté	ZnC2O4·2H2O	s	2.6	E:molar volume of manganese(II) oxalate dihydrate		-1564.8@nbs-1982					white		Zinc_oxalate
+MnC2O4·2H2O	manganese(II) oxalate dihydrate	Mangan(II)-oxalat-Dihydrat	oxalate de manganèse(II) dihydraté	MnC2O4·2H2O	s	2.43	W		-1628.4@nbs-1982					pale pink		Manganese_oxalate
+PbC2O4	lead(II) oxalate	Blei(II)-oxalat	oxalate de plomb(II)	PbC2O4	s	5.28	W		-851.4@nbs-1982					white		Lead_oxalate
+Ag2C2O4	silver oxalate	Silberoxalat	oxalate d'argent	Ag2C2O4	s	5.03	W		-673.2@nbs-1982					white		Silver_oxalate
 FeCl3·6H2O	iron(III) chloride hexahydrate	Eisen(III)-chlorid-Hexahydrat	chlorure de fer(III) hexahydraté	FeCl3·6H2O	s	1.82	S		-2223.8@nbs-1982	310				yellow-brown powder	91.85@seidell-1919	
 FeSO4·7H2O	iron(II) sulfate heptahydrate	Eisen(II)-sulfat-Heptahydrat	sulfate de fer(II) heptahydraté	FeSO4·7H2O	s	1.895	S		-3014.57@nbs-1982					pale green	26.56@seidell-1919	Melanterite
 Fe(NO3)3·9H2O	iron(III) nitrate nonahydrate	Eisen(III)-nitrat-Nonahydrat	nitrate de fer(III) nonahydraté	Fe(NO3)3·9H2O	s	1.68	S		-3285.3@nbs-1982	320				very pale pink		
@@ -139,7 +145,7 @@ TiO2	titanium dioxide (rutile)	Titandioxid (Rutil)	dioxyde de titane (rutile)	Ti
 B2O3	boron trioxide	Bortrioxid	trioxyde de bore	B2O3	s	2.46	S	62.93	-1272.77	723				white		
 Bi(NO3)3·5H2O	bismuth(III) nitrate pentahydrate	Bismut(III)-nitrat-Pentahydrat	nitrate de bismuth(III) pentahydraté	Bi(NO3)3·5H2O	s	2.83	S							white		
 Bi2O3	bismuth(III) oxide	Bismut(III)-oxid	oxyde de bismuth(III)	Bi2O3	s	8.9	S	113.51	-573.88	1090				pale yellow		
-oxalic_acid_dihydrate	oxalic acid dihydrate	Oxalsäure-Dihydrat	acide oxalique dihydraté	H2C2O4·2H2O	s	1.65	S			375				white	9.52@seidell-1919	
+oxalic_acid_dihydrate	oxalic acid dihydrate	Oxalsäure-Dihydrat	acide oxalique dihydraté	H2C2O4·2H2O	s	1.65	S			375				white	9.52@seidell-1919	Oxalic_acid_dihydrate
 benzoic_acid	benzoic acid	Benzoesäure	acide benzoïque	C7H6O2	s	1.27	S	146.8	-385.2	395.5	522.3			white	0.29	
 salicylic_acid	salicylic acid	Salicylsäure	acide salicylique	C7H6O3	s	1.44	S		-589.9	432				white	0.2	
 sulfamic_acid	sulfamic acid	Amidosulfonsäure	acide sulfamique	H3NSO3	s	2.15	S					478		white	14.7	

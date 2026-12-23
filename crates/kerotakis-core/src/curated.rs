@@ -390,16 +390,9 @@ pub const REACTIONS: &[CuratedReaction] = &[
     // ── EXP-39: the permanganate–oxalate standardisation ──────────
     //
     // The classic primary standard, and the one titration in the school
-    // canon whose endpoint you can see without an indicator. It rides a
-    // curated row rather than the aqueous engine for a stated reason:
-    // NO shipped PHREEQC database speciates oxalate. phreeqc.dat,
-    // wateq4f.dat, minteq.v4.dat and pitzer.dat carry no oxalate master
-    // species, no solution species, nothing — the only vendored database
-    // that spells C2O4-2 at all is llnl_organics.dat, which is not
-    // shipped and which writes oxalate as a redox reaction off acetate
-    // and O2 with no master species of its own. So the coupled solve
-    // cannot find this reaction, and pretending otherwise would be worse
-    // than curating it.
+    // canon whose endpoint you can see without an indicator. The aqueous
+    // engine holds oxalate as a ligand that does not decompose, so the
+    // redox reaction rides a curated row.
     //
     // The textbook equation is the acidic one:
     //

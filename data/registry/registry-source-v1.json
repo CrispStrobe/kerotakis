@@ -1263,7 +1263,7 @@
     },
     {
       "id": "legacy/H2C2O4",
-      "citation": "M from IUPAC/CIAAW 2021 atomic weights; Cp(s) 91.0 J/(mol.K) for the anhydrous acid: CRC Handbook of Chemistry and Physics, 97th ed.; density 1.90 g/mL (anhydrous, 17 C): GESTIS Substance Database, IFA; aqueous solubility 11.8 g/100 mL at 25 C: Apelblat and Manzurola, J. Chem. Thermodyn. 19 (1987) 317-320. No PHREEQC database this lab ships speciates oxalate, so the acid dissolves without speciation: its pKa1 1.25 and pKa2 4.28 are NOT modelled and it contributes nothing to pH or ionic strength. Enthalpy of solution is not claimed",
+      "citation": "M from IUPAC/CIAAW 2021 atomic weights; Cp(s) 91.0 J/(mol.K) for the anhydrous acid: CRC Handbook of Chemistry and Physics, 97th ed.; density 1.90 g/mL (anhydrous, 17 C): GESTIS Substance Database, IFA; aqueous solubility 11.8 g/100 mL at 25 C: Apelblat and Manzurola, J. Chem. Thermodyn. 19 (1987) 317-320. Both acid steps, the metal complexes and the sparingly soluble oxalates are solved on the minteq.v4 route with data/thermo/oxalate-minteq.dat. Enthalpy of solution is not claimed",
       "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
       "lane": "build_oracle",
       "origin": "crates/kerotakis-core/src/species.rs",

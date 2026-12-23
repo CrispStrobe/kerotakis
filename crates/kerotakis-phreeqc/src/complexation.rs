@@ -25,6 +25,52 @@ pub const BORROWED_MINTEQ: &[u8] =
 /// copper rows of [`EXTENSION`].
 pub const COPPER_AMMINES: &[u8] = include_bytes!("../../../data/thermo/nbs-copper-ammines.dat");
 
+/// Oxalate, its metal complexes and sparingly soluble salts, on the
+/// minteq.v4 route, from National Bureau of Standards data.
+pub const OXALATE: &[u8] = include_bytes!("../../../data/thermo/oxalate-minteq.dat");
+
+/// The oxalate constants the NBS data lack, each a cited value at 25 °C.
+///
+/// First acid step: log K1 -1.401, -0.7 kJ/mol, at infinite dilution
+/// (J. Chem. Eng. Data 1998, doi:10.1021/je970195z, abstract), added to the
+/// second step of [`OXALATE`]. Iron, aluminium and the calcium ion pair:
+/// Nawab, Yang and Honaker (2021), accepted manuscript OSTI 1977455, table 3,
+/// which does not state its ionic strength; used as zero. The iron(II) solid
+/// is written as the dihydrate, the form that comes out of water.
+/// Oxalic acid dihydrate: from the registry's solubility of the acid,
+/// 11.8 g in 100 mL (Apelblat and Manzurola 1987), solved on this route.
+pub const OXALATE_CITED: &[u8] = b"
+SOLUTION_SPECIES
+    2 H+ + Oxalate-2 = H2(Oxalate)
+        log_k 5.667
+        delta_h 7.4 kJ
+    Fe+3 + Oxalate-2 = Fe(Oxalate)+
+        log_k 9.15
+    Fe+3 + 2 Oxalate-2 = Fe(Oxalate)2-
+        log_k 15.45
+    Fe+3 + 3 Oxalate-2 = Fe(Oxalate)3-3
+        log_k 19.83
+    Fe+2 + Oxalate-2 = Fe(Oxalate)
+        log_k 3.97
+    Fe+2 + 2 Oxalate-2 = Fe(Oxalate)2-2
+        log_k 5.90
+    Al+3 + Oxalate-2 = Al(Oxalate)+
+        log_k 7.73
+    Al+3 + 2 Oxalate-2 = Al(Oxalate)2-
+        log_k 13.41
+    Al+3 + 3 Oxalate-2 = Al(Oxalate)3-3
+        log_k 17.09
+    Ca+2 + Oxalate-2 = Ca(Oxalate)
+        log_k 3.19
+PHASES
+Oxalic_acid_dihydrate
+        H2(Oxalate):2H2O = Oxalate-2 + 2 H+ + 2 H2O
+        log_k -5.64
+Humboldtine
+        Fe(Oxalate):2H2O = Fe+2 + Oxalate-2 + 2 H2O
+        log_k -6.69
+";
+
 pub const BORROWED_SOURCE_ID: &str = "shipped-complex-borrows";
 
 /// Translate exact native pseudo-component names to physical species names.
@@ -72,7 +118,7 @@ pub fn append_to(database: &[u8]) -> Vec<u8> {
 
 /// The minteq.v4-only borrows (after [`append_to`]).
 pub fn append_minteq_borrows(database: &[u8]) -> Vec<u8> {
-    insert_before_end(database, &[BORROWED_MINTEQ])
+    insert_before_end(database, &[BORROWED_MINTEQ, OXALATE, OXALATE_CITED])
 }
 
 fn insert_before_end(database: &[u8], blocks: &[&[u8]]) -> Vec<u8> {

@@ -295,10 +295,6 @@ const HALIDE_RESIDUE: &[&str] = &["Cl", "Br", "I", "F"];
 /// on the bench the caveat is about.
 pub const UNSPECIATED_ACIDS: &[(&str, &str)] = &[
     (
-        "H2C2O4",
-        "no shipped database defines an oxalate species, so its two acid protons are missing from this pH",
-    ),
-    (
         "ascorbic_acid",
         "no shipped database defines an ascorbate species, so its acid protons are missing from this pH",
     ),
@@ -410,6 +406,9 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     // protolytic states share that registry row, matching the malate
     // convention and the minteq.v4 protonation split below.
     ("Tartarate", "tartaric_acid"),
+    // Oxalate, on the same convention: salts and acid book as the acid, the
+    // key the permanganate titration reads.
+    ("Oxalate", "H2C2O4"),
     // `MOLECULAR_ACIDS`, on the same convention.
     ("Formate", "formic_acid"),
     ("Propionate", "propanoic_acid"),
@@ -790,6 +789,14 @@ pub const PROTONATION_SPLITS: &[(&str, &[(&str, &str)])] = &[
             ("H2(Tartarate)", "tartaric_acid"),
             ("H(Tartarate)-", "tartaric_acid"),
             ("Tartarate-2", "tartaric_acid"),
+        ],
+    ),
+    (
+        "Oxalate",
+        &[
+            ("H2(Oxalate)", "H2C2O4"),
+            ("H(Oxalate)-", "H2C2O4"),
+            ("Oxalate-2", "H2C2O4"),
         ],
     ),
     (
@@ -1456,15 +1463,17 @@ impl Derived {
             // exists for sparingly soluble salts such as borax. Keep the
             // guard for anything below 20 g/100 mL, and for any formula that
             // does not yield exactly one reviewed organic anion skeleton.
+            // Oxalic acid is below that line, but its dihydrate is a phase of
+            // the minteq.v4 extension, so the solve itself holds the bound.
             let free_soluble_organic_acid = s
                 .aqueous_solubility_g_per_100_ml
-                .is_some_and(|solubility| solubility >= 20.0)
+                .is_some_and(|solubility| solubility >= 20.0 || s.key == "H2C2O4")
                 && contribution.as_ref().is_some_and(|parts| {
                     parts.len() == 1
                         && parts[0].1 == 1.0
                         && matches!(
                             parts[0].0.as_str(),
-                            "Malate" | "Tartarate" | "Lactate" | "Citrate" | "Acetate"
+                            "Malate" | "Tartarate" | "Lactate" | "Citrate" | "Acetate" | "Oxalate"
                         )
                 });
             let bounded_solid = matches!(s.standard_phase, Phase::Solid | Phase::Liquid)
@@ -1504,6 +1513,7 @@ impl Derived {
 pub const PSEUDO_ELEMENT_ATOMS: &[(&str, &[(&str, f64)])] = &[
     ("Ferrocyanide", &[("Fe", 1.0), ("C", 6.0), ("N", 6.0)]),
     ("Ferricyanide", &[("Fe", 1.0), ("C", 6.0), ("N", 6.0)]),
+    ("Oxalate", &[("C", 2.0), ("O", 4.0)]),
 ];
 
 /// Expand pseudo-elements into atoms; also whether any was present.
@@ -2091,6 +2101,42 @@ fn extract_tetrathionate(counts: &mut BTreeMap<String, f64>) -> Option<f64> {
     Some(1.0)
 }
 
+/// Oxalate, by an exact rule: two carbons and four oxygens whose charge of -2
+/// the rest of the formula pays with metal ions, ammonium and protons.
+///
+/// A `C2O4` row among the greedy groups would reach into every salt with two
+/// carbonates (dolomite, azurite). The charge test also keeps calcium formate
+/// out, Ca(HCOO)2 being C2O4 with a metal ion AND two hydrogens.
+fn extract_oxalate(counts: &mut BTreeMap<String, f64>, indexes: [&DbIndex; 3]) -> Option<f64> {
+    let of = |el: &str| counts.get(el).copied().unwrap_or(0.0);
+    if of("C") != 2.0 || of("O") != 4.0 {
+        return None;
+    }
+    let ammonium = of("N");
+    let protons = of("H") - 4.0 * ammonium;
+    if protons < 0.0 {
+        return None;
+    }
+    let mut paid = ammonium + protons;
+    for (el, n) in counts.iter() {
+        match el.as_str() {
+            "C" | "O" | "H" | "N" => {}
+            metal if CATION_RESIDUE.contains(&metal) => {
+                paid += cation_charge(metal, indexes)? * n;
+            }
+            _ => return None,
+        }
+    }
+    if paid != 2.0 {
+        return None;
+    }
+    counts.remove("C");
+    counts.remove("O");
+    counts.insert("H".to_string(), 4.0 * ammonium);
+    counts.retain(|_, n| *n > 0.0);
+    Some(1.0)
+}
+
 /// Sulfite, by an exact rule for the same reason thiosulfate and
 /// hypochlorite have one, and with one extra case they do not.
 ///
@@ -2274,6 +2320,12 @@ fn contribution_from_counts(
 
     if let Some(n) = extract_sulfite(&mut counts) {
         contrib.push(("Sulfite".to_string(), n));
+    }
+
+    if indexes.iter().any(|idx| idx.has_element("Oxalate")) {
+        if let Some(n) = extract_oxalate(&mut counts, indexes) {
+            contrib.push(("Oxalate".to_string(), n));
+        }
     }
 
     // Reduced sulfur, by charge balance (see `extract_sulfide`). Runs
@@ -3027,14 +3079,16 @@ mod tests {
     /// minerals (the cobalt ammine complexes, jarosite and its
     /// hydronium/sodium family, the autunites) joined the index, each
     /// hand-verified against its formula.
+    ///
+    /// 690 → 699 on 2026-12-23: the nine oxalates of `oxalate-minteq.dat`.
     #[test]
     fn phase_coverage_reports_how_little_the_datasets_share() {
         let c = phase_coverage();
-        assert_eq!(c.total, 690, "distinct minerals across all three datasets");
+        assert_eq!(c.total, 699, "distinct minerals across all three datasets");
         assert_eq!(c.shared, 21, "minerals every dataset defines");
         assert_eq!(
             c.per_database,
-            vec![("wateq4f", 296), ("minteq.v4", 554), ("pitzer", 64)]
+            vec![("wateq4f", 296), ("minteq.v4", 563), ("pitzer", 64)]
         );
         // Gases are excluded, and one of them would otherwise land in the
         // shared count: all three datasets define CO2(g). Counting phases
@@ -3049,8 +3103,9 @@ mod tests {
         // counted here before polymorph dedupe.
         // The reviewed HBr gas adds one phase, not a shelf mineral; so
         // does the Goldberg-Parker SO2(g) on minteq.v4 (708 -> 709). The
-        // hexacyanoferrate slice adds seven precipitates (709 -> 716).
-        assert_eq!(every.len(), 716, "phases, gases included");
+        // hexacyanoferrate slice adds seven precipitates (709 -> 716), the
+        // oxalate slice nine (716 -> 725).
+        assert_eq!(every.len(), 725, "phases, gases included");
         assert_eq!(every.iter().filter(|n| n.ends_with("(g)")).count(), 26);
         assert!(
             idx.iter().all(|i| i.has_phase("CO2(g)")),
@@ -3129,6 +3184,33 @@ mod tests {
         // And lactic acid enters as ONE lactate, not as an acetate unit
         // plus a leftover the residue rules would have to swallow.
         assert_eq!(dissolves("lactic_acid"), vec![("Lactate".into(), 1.0)]);
+    }
+
+    #[test]
+    fn oxalate_is_read_from_its_salts_and_from_nothing_else() {
+        assert_eq!(dissolves("H2C2O4"), vec![("Oxalate".into(), 1.0)]);
+        let indexes = || ["wateq4f", "minteq.v4", "pitzer"].map(index_for);
+        for (formula, others) in [
+            ("Na2C2O4", vec![("Na", 2.0)]),
+            ("KHC2O4", vec![("K", 1.0)]),
+            ("(NH4)2C2O4", vec![("N(-3)", 2.0)]),
+            ("CaC2O4", vec![("Ca", 1.0)]),
+        ] {
+            let mut want = vec![("Oxalate".to_string(), 1.0)];
+            want.extend(others.into_iter().map(|(e, n)| (e.to_string(), n)));
+            want.sort_by(|a, b| a.0.cmp(&b.0));
+            let mut got = derive_contribution(formula, indexes()).expect(formula);
+            got.sort_by(|a, b| a.0.cmp(&b.0));
+            assert_eq!(got, want, "{formula}");
+        }
+        // Two carbonates, two formates and an acetate hold the same atoms.
+        for formula in ["CaMg(CO3)2", "Ca(HCO3)2", "Ca(HCOO)2", "NaCH3COO"] {
+            let got = derive_contribution(formula, indexes()).unwrap_or_default();
+            assert!(
+                !got.iter().any(|(e, _)| e == "Oxalate"),
+                "{formula}: {got:?}"
+            );
+        }
     }
 
     #[test]

@@ -317,8 +317,8 @@ licence = "LicenseRef-US-Government-Work"
 terms_url = "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications"
 source_url = "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf"
 version = "NBS Circular 500 (1952); NBS Tables/Wagman et al. (1982)"
-usage_en = "Selected public-domain formation and reaction enthalpies, dissolution enthalpies and phase-transition points used by the registry and curated reaction heat balances, and the formation constants of the copper(II) ammines."
-usage_de = "Ausgewählte gemeinfreie Bildungs- und Reaktionsenthalpien, Lösungsenthalpien und Phasenübergangspunkte für Registratur und kuratierte Reaktionswärmebilanzen sowie die Bildungskonstanten der Kupfer(II)-Ammine."
+usage_en = "Selected public-domain formation and reaction enthalpies, dissolution enthalpies and phase-transition points used by the registry and curated reaction heat balances, and the formation constants of the copper(II) ammines and of several metal oxalates."
+usage_de = "Ausgewählte gemeinfreie Bildungs- und Reaktionsenthalpien, Lösungsenthalpien und Phasenübergangspunkte für Registratur und kuratierte Reaktionswärmebilanzen sowie die Bildungskonstanten der Kupfer(II)-Ammine und mehrerer Metalloxalate."
 modifications_en = "Individual factual values are transcribed and converted to Kerotakis units and source rows; no source text or table is redistributed. NIST Standard Reference Data services are not used."
 modifications_de = "Einzelne Faktenwerte werden übertragen und in Kerotakis-Einheiten und Quellenzeilen umgerechnet; kein Quelltext und keine Tabelle wird weitergegeben. NIST Standard Reference Data wird nicht verwendet."
 evidence = [
@@ -326,6 +326,7 @@ evidence = [
     "data/registry/registry-source-v1.json",
     "crates/kerotakis-registry-export/src/lib.rs",
     "data/thermo/nbs-copper-ammines.dat",
+    "data/thermo/oxalate-minteq.dat",
 ]
 
 [[source]]

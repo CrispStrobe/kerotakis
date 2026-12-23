@@ -233,7 +233,7 @@ pub fn observe(vessel: &Vessel) -> Appearance {
                 strength: 0.0,
             });
         }
-        crate::tannin::TanninColour::Lightened => {
+        crate::tannin::TanninColour::Lightened | crate::tannin::TanninColour::HeldByOxalate => {
             liquid = Some(Colour {
                 r: 220,
                 g: 190,
@@ -495,10 +495,11 @@ pub fn observe(vessel: &Vessel) -> Appearance {
         // liquid: nickel(II) hydroxide shaken into water is a green cloud,
         // and with none of it settled yet, naming no colour at all said
         // "colourless and cloudy" — the cloud lost the only colour in the
-        // tube. Only tracked lots count; untracked solids keep the settled
-        // deposit wording they always had. Only a chromatic solid tints:
-        // a white or uncoloured powder's cloud is already the scattering
-        // white `liquid_colour_word` reports, and greying it would lose that.
+        // tube. An untracked solid, a fresh precipitate for one, tints by the
+        // amount it clouds with: copper(II) hydroxide or Prussian blue used
+        // to cloud the liquid white. Only a chromatic solid tints: a white or
+        // uncoloured powder's cloud is already the scattering white
+        // `liquid_colour_word` reports, and greying it would lose that.
         let chromatic = !matches!(colour_word(&colour, true), "white" | "grey" | "black");
         // A dark solid that counts towards the cloud darkens it, tracked or
         // not: carbon charred out of sugar by concentrated sulfuric acid made
@@ -508,21 +509,14 @@ pub fn observe(vessel: &Vessel) -> Appearance {
         // scatter white. Elemental metals are not a suspension (see above).
         let dark = matches!(colour_word(&colour, true), "grey" | "black")
             && !crate::displacement::is_elemental_metal(&p.species.0);
-        if has_liquid && !rises && dark {
+        let coloured_cloud =
+            dark || (chromatic && !crate::displacement::is_elemental_metal(&p.species.0));
+        if has_liquid && !rises && coloured_cloud {
             let m = p.moles.0 * tracked_suspension.unwrap_or(1.0);
             suspended_tint.0 += m;
             suspended_tint.1[0] += m * colour.r as f64;
             suspended_tint.1[1] += m * colour.g as f64;
             suspended_tint.1[2] += m * colour.b as f64;
-        }
-        if has_liquid && !rises && chromatic {
-            if let Some(fraction) = tracked_suspension {
-                let m = p.moles.0 * fraction;
-                suspended_tint.0 += m;
-                suspended_tint.1[0] += m * colour.r as f64;
-                suspended_tint.1[1] += m * colour.g as f64;
-                suspended_tint.1[2] += m * colour.b as f64;
-            }
         }
         let name = data.map(|d| d.name).unwrap_or(p.species.0.as_str());
         // Nothing is SUSPENDED in a beaker with no liquid in it.
@@ -555,8 +549,9 @@ pub fn observe(vessel: &Vessel) -> Appearance {
         } else if settled_moles >= crate::OBSERVABLE_MOLES {
             {
                 settled.push((name, settled_moles, colour));
-                if biggest.as_ref().is_none_or(|(_, m, _)| settled_moles > *m) {
-                    biggest = Some((name, settled_moles, colour));
+                let heap = (name, settled_moles, colour);
+                if biggest.is_none_or(|other| more_first(&heap, &other).is_lt()) {
+                    biggest = Some(heap);
                 }
             }
         }
@@ -623,7 +618,7 @@ pub fn observe(vessel: &Vessel) -> Appearance {
     // thousandth is a contaminant nobody would point at. `deposit` keeps its
     // single-value shape so the scene contract is unchanged; the extra names
     // reach the reader through the words.
-    settled.sort_by(|a, b| b.1.total_cmp(&a.1));
+    settled.sort_by(more_first);
     let visible_floor = settled.first().map(|(_, m, _)| m * 0.1).unwrap_or(0.0);
     let deposits: Vec<(String, Colour)> = settled
         .iter()
@@ -632,7 +627,7 @@ pub fn observe(vessel: &Vessel) -> Appearance {
         .map(|(name, _, colour)| ((*name).to_string(), *colour))
         .collect();
 
-    floating.sort_by(|a, b| b.1.total_cmp(&a.1));
+    floating.sort_by(more_first);
     let floats: Vec<(String, Colour)> = floating
         .iter()
         .take(3)
@@ -925,6 +920,16 @@ fn appearance_word_colour(word: &str) -> Option<Colour> {
 /// shows (one 1.5 mm bubble is about 0.002 mL), which is roughly where a
 /// learner watching the beaker would say anything is happening at all.
 pub const BUBBLES_VISIBLE_ML: f64 = 0.1;
+
+/// The larger heap first; equal ones by name. Amounts that agree to six
+/// figures are equal, or round-off from the order of adding would decide.
+fn more_first(a: &(&str, f64, Colour), b: &(&str, f64, Colour)) -> std::cmp::Ordering {
+    if (a.1 - b.1).abs() <= 1e-6 * a.1.abs().max(b.1.abs()) {
+        a.0.cmp(b.0)
+    } else {
+        b.1.total_cmp(&a.1)
+    }
+}
 
 /// Ideal-gas volume of `moles` at `t_k` and 101 325 Pa, mL.
 pub fn gas_volume_ml(moles: f64, t_k: f64) -> f64 {
@@ -1485,6 +1490,12 @@ fn describe(
         parts.push(Phrase::bare(
             "look.tannin-lightened",
             "the black ink has lightened and a fine brownish precipitate hangs in the liquid",
+        ));
+    }
+    if crate::tannin::colour(vessel) == crate::tannin::TanninColour::HeldByOxalate {
+        parts.push(Phrase::bare(
+            "look.tannin-iron-in-oxalate",
+            "the black ink has lightened because oxalate holds its iron in a soluble complex",
         ));
     }
     // KID-19b: and what is lighter than the liquid is at the top of it.

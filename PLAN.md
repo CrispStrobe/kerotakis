@@ -3336,9 +3336,13 @@ listed for one experiment.
       2 °C the NBS heats give. The balance needs the speciation before and after a
       step, also after pouring. Done when that mixture, and the same poured in the
       other order, warm by the same amount, and hydroxide heats are not counted twice.
-- [ ] **Oxalate and ascorbate species**: sourced constants as a minteq.v4 extension,
-      like malate, with calcium and iron oxalate. Then both leave
-      `UNSPECIATED_ACIDS`. Closes: `calcium-oxalate`, `tea-ink-oxalic-acid`.
+- [ ] **Ascorbate species** as a minteq.v4 extension, like oxalate (done, see
+      HISTORY), so that ascorbic acid leaves `UNSPECIATED_ACIDS`. Needs the two
+      acid constants from a source that can be read.
+- [ ] **Heat of oxalate reactions.** The solids and the acid have NBS formation
+      heats, the acid steps have theirs; the balance books every protonation state
+      as the acid and so declines. Done when sodium oxalate, oxalic acid and
+      calcium oxalate steps report a temperature change.
 - [ ] **Surface tension by composition**: domes and floating needles from the
       tension and density of the actual liquid. Closes: `needle-on-ethanol-sinks`,
       `heavy-needle-sinks`, `needle-then-ethanol-sinks`, `dome-with-salt-water`,

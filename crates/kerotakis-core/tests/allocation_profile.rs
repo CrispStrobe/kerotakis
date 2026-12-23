@@ -82,9 +82,10 @@ fn allocation_budget() {
     // (2026-12-03) added the 177-row bulk reagent set, which is on the shelf
     // (`all_species`) and therefore in the same one-time proton-donor
     // formula cache: 8094 blocks on CI, about 21 per new species, all built
-    // once on the first kinetics call. Budget moves to 8500.
+    // once on the first kinetics call. Budget moves to 8500. Six metal
+    // oxalates (2026-12-23) add their share of the same table: 8638.
     assert!(
-        stats.total_blocks < 8_500,
+        stats.total_blocks < 8_800,
         "combined workload allocated {} blocks — investigate hot spots",
         stats.total_blocks
     );

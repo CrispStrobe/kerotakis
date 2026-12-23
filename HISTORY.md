@@ -17,6 +17,19 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
+**Oxalate is solved.** Oxalic acid dissolved without its acidity and no oxalate
+ever precipitated. `oxalate-minteq.dat` adds the two acid steps, 21 metal complexes
+and nine sparingly soluble solids to the minteq.v4 route, so calcium, iron(II),
+copper, zinc, manganese, lead and silver oxalate come down and strong acid takes
+them up again; the acid stops at its solubility and crystallises as the dihydrate.
+Oxalate that holds the iron(III) bleaches tea ink; the solve decides, a trace does
+not. Magnesium oxalate stays supersaturated, as it does in a beaker, and that is said.
+
+**A coloured precipitate clouds the liquid in its own colour.** Only powder that had
+been stirred up lent its colour to the liquid; a fresh precipitate made it "white and
+so cloudy" with blue copper(II) hydroxide or Prussian blue at the bottom, and the step
+announced "blue to white". The full private replay showed it.
+
 **Hydroxide complexes keep their heat, copper ammines get better constants.** The
 databases state many hydroxide complexes and some hydroxides without a reaction
 heat, and PHREEQC reads that as zero, which makes warm lye dissolve far too little:

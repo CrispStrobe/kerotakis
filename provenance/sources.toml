@@ -423,7 +423,7 @@ name = "NBS tables: formation constants and heats of the copper(II) ammines"
 kind = "data"
 lane = "runtime-data"
 decision = "approved"
-licence = "LicenseRef-US-Government-Work"
+licence = "LicenseRef-NBS-Public-Domain"
 origin = "https://doi.org/10.18434/M32124"
 terms = "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications"
 copyright = "National Bureau of Standards; work of the United States Government"
@@ -438,6 +438,28 @@ notes = "Eleven formation values at 298.15 K give five log_k and four delta_h; t
 [[source.checksum]]
 path = "data/thermo/nbs-copper-ammines.dat"
 sha256 = "6dba795139e6ac1d92e0f27f4eb0df671da1debd89aa94628ce44f28215c8c77"
+
+[[source]]
+id = "oxalate-minteq"
+name = "NBS data: second acid step of oxalic acid, metal oxalate complexes and sparingly soluble oxalates"
+kind = "data"
+lane = "runtime-data"
+decision = "approved"
+licence = "LicenseRef-NBS-Public-Domain"
+origin = "https://doi.org/10.18434/M32124"
+terms = "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications"
+copyright = "National Bureau of Standards; work of the United States Government"
+retrieved = "2026-12-23"
+attribution = "D. D. Wagman et al., The NBS Tables of Chemical Thermodynamic Properties, corrected data file, doi:10.18434/M32124; G. D. Pinching and R. G. Bates (1948), J. Res. Natl. Bur. Stand. 40, 405."
+paths = ["data/thermo/oxalate-minteq.dat"]
+allowed_outputs = ["embedded-runtime-database", "web-runtime-database"]
+targets = ["native", "web", "ios", "android"]
+reviewer = "Kerotakis chemistry audit; each source is named in the file"
+notes = "Formation Gibbs energies at 298.15 K give the complexes and seven of the nine solids; differences only. The iron, aluminium and first-acid-step constants are cited journal values in complexation.rs. Data file SHA-256 cb8a8b8b94a287e6e8c82eed8bad2cf9b611d574d1cfd95c8528d318dfef4b44."
+
+[[source.checksum]]
+path = "data/thermo/oxalate-minteq.dat"
+sha256 = "00314bd494754b7d538d21e3ce78a1dfbfb70776e8d09d155226920c3f925c5b"
 
 [[source]]
 id = "sander-2023-hbr-reference"

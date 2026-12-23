@@ -2937,7 +2937,9 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [
+    "Whewellite"
+   ]
   },
   {
    "key": "CaSO4",
@@ -4176,6 +4178,256 @@
     }
    },
    "database_phases": []
+  },
+  {
+   "key": "FeC2O4·2H2O",
+   "name": "iron(II) oxalate dihydrate",
+   "name_de": "Eisen(II)-oxalat-Dihydrat",
+   "name_fr": "oxalate de fer(II) dihydraté",
+   "formula": "FeC2O4·2H2O",
+   "phase": "solid",
+   "molar_mass": 179.893,
+   "density": 2.28,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1482.4,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "yellow",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "wikipedia-pboh2"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": [
+    "Humboldtine"
+   ]
+  },
+  {
+   "key": "CuC2O4",
+   "name": "copper(II) oxalate",
+   "name_de": "Kupfer(II)-oxalat",
+   "name_fr": "oxalate de cuivre(II)",
+   "formula": "CuC2O4",
+   "phase": "solid",
+   "molar_mass": 151.564,
+   "density": 4.0,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pale blue",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "molar volume of manganese(II) oxalate dihydrate less 18 mL per water"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    }
+   },
+   "database_phases": [
+    "Copper_oxalate"
+   ]
+  },
+  {
+   "key": "ZnC2O4·2H2O",
+   "name": "zinc oxalate dihydrate",
+   "name_de": "Zinkoxalat-Dihydrat",
+   "name_fr": "oxalate de zinc dihydraté",
+   "formula": "ZnC2O4·2H2O",
+   "phase": "solid",
+   "molar_mass": 189.428,
+   "density": 2.6,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1564.8,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "molar volume of manganese(II) oxalate dihydrate"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": [
+    "Zinc_oxalate"
+   ]
+  },
+  {
+   "key": "MnC2O4·2H2O",
+   "name": "manganese(II) oxalate dihydrate",
+   "name_de": "Mangan(II)-oxalat-Dihydrat",
+   "name_fr": "oxalate de manganèse(II) dihydraté",
+   "formula": "MnC2O4·2H2O",
+   "phase": "solid",
+   "molar_mass": 178.986,
+   "density": 2.43,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1628.4,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pale pink",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "wikipedia-pboh2"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": [
+    "Manganese_oxalate"
+   ]
+  },
+  {
+   "key": "PbC2O4",
+   "name": "lead(II) oxalate",
+   "name_de": "Blei(II)-oxalat",
+   "name_fr": "oxalate de plomb(II)",
+   "formula": "PbC2O4",
+   "phase": "solid",
+   "molar_mass": 295.218,
+   "density": 5.28,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -851.4,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "wikipedia-pboh2"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": [
+    "Lead_oxalate"
+   ]
+  },
+  {
+   "key": "Ag2C2O4",
+   "name": "silver oxalate",
+   "name_de": "Silberoxalat",
+   "name_fr": "oxalate d'argent",
+   "formula": "Ag2C2O4",
+   "phase": "solid",
+   "molar_mass": 303.758,
+   "density": 5.03,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -673.2,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "wikipedia-pboh2"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": [
+    "Silver_oxalate"
+   ]
   },
   {
    "key": "FeCl3·6H2O",
@@ -5823,7 +6075,9 @@
      "source": "seidell-1919"
     }
    },
-   "database_phases": []
+   "database_phases": [
+    "Oxalic_acid_dihydrate"
+   ]
   },
   {
    "key": "benzoic_acid",

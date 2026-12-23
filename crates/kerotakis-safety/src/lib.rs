@@ -376,7 +376,9 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // deliberately NOT `AcidStrong`: pKa1 1.25 is a moderately strong
         // acid, not a dissociating one, and AcidStrong's mixture rules
         // describe the latter.
-        "H2C2O4" => &[ReducingAgent, ToxicSoluble],
+        "H2C2O4" | "oxalic_acid_dihydrate" | "Na2C2O4" | "K2C2O4·H2O" | "(NH4)2C2O4·H2O" => {
+            &[ReducingAgent, ToxicSoluble]
+        }
 
         // ── active metals (above H in activity series) ────────────
         "Al" => &[ActiveMetal],

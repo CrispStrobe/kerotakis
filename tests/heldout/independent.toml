@@ -506,7 +506,7 @@ max = 0.00201
 
 [[case]]
 id = "calcium-oxalate"
-status = "known-gap"
+status = "holds"
 why = "Oxalate precipitates calcium quantitatively near neutral pH."
 script = """
 add v1 water 100mL
@@ -517,6 +517,62 @@ add v1 NaOH 0.01mol
 [[case.amount]]
 species = "Ca+2"
 max = 0.0005
+
+[[case]]
+id = "calcium-oxalate-strong-acid"
+status = "holds"
+why = "Hydrochloric acid takes the oxalate as its acid and keeps calcium dissolved."
+script = """
+add v1 water 100mL
+add v1 CaCl2 0.001mol
+add v1 HCl 0.05mol
+add v1 Na2C2O4 0.001mol
+"""
+[[case.amount]]
+species = "Ca+2"
+min = 0.00095
+max = 0.00101
+
+[[case]]
+id = "lead-nitrate-potassium-oxalate"
+status = "holds"
+why = "Lead oxalate is sparingly soluble; potassium and nitrate stay dissolved."
+script = """
+add v1 water 100mL
+add v1 Pb(NO3)2 0.002mol
+add v1 K2C2O4·H2O 0.002mol
+"""
+[[case.amount]]
+species = "PbC2O4"
+min = 0.0019
+max = 0.00201
+
+[[case]]
+id = "copper-hydroxide-clouds-blue"
+status = "holds"
+why = "A fresh precipitate of copper(II) hydroxide makes the liquid a blue, not a white, suspension."
+script = """
+add v1 water 50mL
+add v1 CuSO4 0.002mol
+add v1 NaOH 0.004mol
+look v1
+"""
+text = ["blue"]
+absent = ["liquid is white"]
+
+[[case]]
+id = "tea-ink-trace-oxalic-acid"
+status = "holds"
+why = "Less oxalic acid than iron cannot bleach the ink."
+script = """
+add v1 water 30mL
+add v1 sweetened_tea 15mL
+add v1 FeCl3 0.0003mol
+add v1 H2C2O4 0.00005mol
+look v1
+"""
+text = ["black"]
+absent = ["lightened"]
 
 [[case]]
 id = "calcium-fluoride"
@@ -3004,7 +3060,7 @@ absent = ["liquid is black"]
 
 [[case]]
 id = "tea-ink-oxalic-acid"
-status = "known-gap"
+status = "holds"
 why = "Oxalic acid takes iron out of black ink, the classic ink stain remover."
 script = """
 add v1 water 30mL

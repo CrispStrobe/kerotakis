@@ -111,8 +111,16 @@ fn ammines_route_to_the_database_that_defines_them() {
 #[test]
 fn known_families_without_data_are_refused_not_ignored() {
     assert_eq!(
-        select(&els(&["Fe(3)", "Oxalate", "Na"])),
+        select(&els(&["Cr(3)", "Oxalate", "Na"])),
         LigandRoute::Undefined {
+            pairs: vec![pair("Cr", "Oxalate")]
+        }
+    );
+    // Iron oxalate has data since 2026-12-23, on one route.
+    assert_eq!(
+        select(&els(&["Fe(3)", "Oxalate", "Na"])),
+        LigandRoute::Route {
+            db: "minteq.v4",
             pairs: vec![pair("Fe", "Oxalate")]
         }
     );

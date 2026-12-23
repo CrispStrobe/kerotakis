@@ -76,11 +76,45 @@ fn citrate_present(vessel: &Vessel) -> bool {
         .any(|p| p.recipe_id == "household/lemon-juice-surrogate" && p.amount > 1e-6)
 }
 
+/// Share of the dissolved iron(III) from which the ink counts as bleached.
+/// Editorial: a tenth of the ink left is brown, not black. Kerotakis has no
+/// constant for iron(III) on tea tannin, so which ligand wins is not solved.
+const IRON_TAKEN: f64 = 0.9;
+
+/// The share of the dissolved iron(III) that the solve finds in oxalate
+/// complexes; zero without a characterised solution.
+fn iron_iii_share_in_oxalate(vessel: &Vessel) -> f64 {
+    let Some(solution) = vessel.solution.as_ref() else {
+        return 0.0;
+    };
+    // The iron(II) complexes are neutral and -2.
+    let held: f64 = solution
+        .species
+        .iter()
+        .filter(|s| {
+            matches!(
+                s.name.as_str(),
+                "Fe(Oxalate)+" | "Fe(Oxalate)2-" | "Fe(Oxalate)3-3"
+            )
+        })
+        .map(|s| s.molality)
+        .sum();
+    // Litres stand in for kilograms of water.
+    let kg = vessel.liquid_volume().0;
+    let total = iron_iii_moles(vessel);
+    if total <= TRACE || kg <= 0.0 {
+        return 0.0;
+    }
+    held * kg / total
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TanninColour {
     None,
     BlackInk,
     Lightened,
+    /// The solve finds the iron(III) in oxalate complexes.
+    HeldByOxalate,
 }
 
 /// The visible tannin-iron state in this vessel.
@@ -90,6 +124,8 @@ pub fn colour(vessel: &Vessel) -> TanninColour {
     }
     if citrate_present(vessel) {
         TanninColour::Lightened
+    } else if iron_iii_share_in_oxalate(vessel) >= IRON_TAKEN {
+        TanninColour::HeldByOxalate
     } else {
         TanninColour::BlackInk
     }
