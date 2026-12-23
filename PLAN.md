@@ -3371,10 +3371,16 @@ listed for one experiment.
       parameters from a paper that permits it. Done: the NaCl-KCl minimum within
       10 K, pure salts unchanged, latent heat conserved. The licence of each
       thermodynamic database is settled separately from the program's.
-- [ ] **A solution that sets solid.** 1.5 g soda in 2 mL of cold water that takes
-      up carbon dioxide turns wholly into decahydrate and hydrogen carbonate.
-      PHREEQC books 3 % more crystal water than there is, and the step is refused.
-      Done: the crystals stop at the water present, atoms conserved.
+- [ ] **Salts with too little water for their hydrate.** Pitzer.dat has only the
+      decahydrate of sodium carbonate. 1.5 g soda in 2 mL of water stays a
+      solution of 8 mol/kg (saturation is near 2.8), 3 g gives no crystals at all,
+      and a paste that takes up carbon dioxide books 3 % more crystal water than
+      there is. 2 g sodium sulfate in 2 mL does not converge. Copper and magnesium
+      sulfate come out right. The drier member of each hydrate pair needs a
+      solubility constant from a source, and a mixture that lies inside the solid
+      field needs its water shared between the two solids by the lever rule.
+      Done: both salts give two solids or a saturated solution at every ratio from
+      1 to 100 g water per 10 g salt, atoms conserved.
 
 ## Open decisions
 
