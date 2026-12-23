@@ -75,6 +75,22 @@ export function positionFor(layout: BenchLayout, vessel: number): BenchPlacement
   return layout.placements[vessel] ?? defaultPosition(vessel);
 }
 
+/** Where a vessel alone stands: clear of the button that adds another. */
+const LONE_X = 0.38;
+
+/**
+ * Where a vessel is drawn. One alone is drawn large, too large for the slot it
+ * was given near the edge, so it stands further in until it has company or
+ * someone moves it. The stored layout is not touched.
+ */
+export function standingPosition(layout: BenchLayout, vessel: number, alone: boolean): BenchPlacement {
+  const at = positionFor(layout, vessel);
+  const slot = defaultPosition(vessel);
+  return alone && at.x === slot.x && at.y === slot.y && at.x < LONE_X
+    ? { ...at, zone: zoneAt(LONE_X), x: LONE_X }
+    : at;
+}
+
 export function zoneFor(layout: BenchLayout, vessel: number): BenchZone {
   return positionFor(layout, vessel).zone;
 }

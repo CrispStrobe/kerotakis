@@ -4789,8 +4789,7 @@ bench had these left to fix.
   hydroxide drew as white milk: the turbidity wash was one theme colour. It is
   now the mean colour of the solids the engine's own turbidity counts, and the
   liquid's own where they do not explain it (milk, paint). The cloud spreads
-  with the change (`liquidMix.ts`), so it blooms where the stream lands. The
-  engine's sentence still says "white" for such a cloud.
+  with the change (`liquidMix.ts`), so it blooms where the stream lands.
 - [x] **GUI-138b — a mixture reacts once it is mixed.** Every effect that came
   with a pour is kept until the stream arrives and then runs its full time.
   Haze and foam follow the surface while it rises. A mixture that warms itself
@@ -4802,6 +4801,24 @@ bench had these left to fix.
 - [x] **GUI-138d — touch.** Small controls take 44 px of room on a touch
   screen, and a row that scrolls fades on the side with more
   (`scrollCue.ts`).
+
+## What the lessons showed (GUI-139)
+
+Eighteen of the shipped lessons, played on the bench with the live engine.
+
+- [x] **GUI-139a — the engine names the cloud's colour.** An untracked coloured
+  solid clouded the liquid without tinting it, so a fresh precipitate was
+  "white and so cloudy" (`appearance.rs`). Only a white powder makes a white
+  cloud now. The scene's `srgb` and `colour_word` follow.
+- [x] **GUI-139b — grains are seen through their liquid.** White starch turned
+  blue-black starch-iodine grey. A cloud is no brighter than its liquid.
+- [x] **GUI-139c — heat is not a colour.** The heat of a reaction was a red wash
+  over the liquid; it glows around the glass. The hotplate GUI-138b removed
+  came back once a mixture was warm, and is now drawn only for heat the bench
+  delivered.
+- [x] **GUI-139d — nothing on top of anything.** A lone, large vessel stands
+  clear of the add button; the settling readout and the metal-in-oxide plate
+  fit their own glass.
 
 Open: frame rate on a real iPad.
 

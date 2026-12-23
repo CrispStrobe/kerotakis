@@ -31,6 +31,7 @@
     BENCH_ZONES,
     apparatusPositionFor,
     positionFor,
+    standingPosition,
     positionApparatus,
     apparatusRoute,
     positionVessel,
@@ -269,8 +270,11 @@
             ? "wash bottle"
           : "burette and stand";
 
+  const standing = (vessel: number) =>
+    standingPosition(layout, vessel, scene?.vessels.length === 1);
+
   const placement = (vessel: number) =>
-    dragPreview?.vessel === vessel ? dragPreview : positionFor(layout, vessel);
+    dragPreview?.vessel === vessel ? dragPreview : standing(vessel);
 
   /** Put a freestanding machine in the clear lane above or below its target.
    * It remains visually aligned with the vessel without becoming vessel
@@ -298,7 +302,7 @@
 
   function vesselPlacementBlocked(vessel: number, candidate: { x: number; y: number }): boolean {
     const byVessel = scene?.vessels.some(
-      (other) => other.id !== vessel && placementsOverlap(candidate, positionFor(layout, other.id)),
+      (other) => other.id !== vessel && placementsOverlap(candidate, standing(other.id)),
     ) ?? false;
     if (byVessel) return true;
     if (deployedTarget === null || !deployedTool || !FREESTANDING_TOOLS.includes(deployedTool)) return false;
@@ -307,7 +311,7 @@
 
   function apparatusPlacementBlocked(candidate: { x: number; y: number }): boolean {
     return scene?.vessels.some(
-      (vessel) => placementsOverlap(candidate, positionFor(layout, vessel.id), 0.15, 0.22),
+      (vessel) => placementsOverlap(candidate, standing(vessel.id), 0.15, 0.22),
     ) ?? false;
   }
 
@@ -354,7 +358,7 @@
   });
 
   function nudge(vessel: number, dx: number, dy: number) {
-    const current = positionFor(layout, vessel);
+    const current = standing(vessel);
     placeAt(vessel, current.x + dx, current.y + dy);
   }
 

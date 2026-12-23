@@ -17,7 +17,11 @@ still picture takes over where the motion stops.
 
 GUI-138 ran all of it against the live aqueous engine and fixed what that
 showed: precipitates cloud in their own colour, reactions wait for the stream,
-and pours take turns. Open: frame rate on a real iPad.
+and pours take turns.
+
+GUI-139 played the shipped lessons on it. The engine now names a cloud by the
+powder in it (yellow lead iodide, not white), starch-iodine stays blue-black,
+and reaction heat no longer tints the liquid. Open: frame rate on a real iPad.
 
 ## Foundation repair after the December audit (2026-12-22)
 

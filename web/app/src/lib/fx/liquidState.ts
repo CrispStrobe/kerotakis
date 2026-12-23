@@ -27,10 +27,14 @@ const OPAQUE_AT = 0.05;
  * not a metal, whole until something has settled it, and so does this. What
  * they do not account for is milk, paint or an emulsion, whose colour the
  * engine has already put into the liquid.
+ *
+ * Grains are seen through the liquid they hang in, so none is brighter than it
+ * in any channel: white starch in blue-black starch-iodine is a dark cloud.
  */
 export function cloudColour(vessel: Pick<SceneVessel, "liquid" | "layers" | "solids">): Srgb {
   const { liquid } = vessel;
   if (!liquid || !(liquid.cloudiness > 0) || !(liquid.volume_l > 0)) return WHITE;
+  const own = (vessel.layers?.length ?? 0) > 1 ? WHITE : liquid.srgb;
   let moles = 0;
   const sum = [0, 0, 0];
   for (const solid of vessel.solids ?? []) {
@@ -39,10 +43,9 @@ export function cloudColour(vessel: Pick<SceneVessel, "liquid" | "layers" | "sol
     const m = solid.moles * (settled < 1 ? 1 - settled : 1);
     if (!(m > 0)) continue;
     moles += m;
-    solid.srgb.forEach((v, k) => { sum[k]! += v * m; });
+    solid.srgb.forEach((v, k) => { sum[k]! += Math.min(v, own[k]!) * m; });
   }
   const share = Math.min(1, moles / liquid.volume_l / OPAQUE_AT / liquid.cloudiness);
-  const own = (vessel.layers?.length ?? 0) > 1 ? WHITE : liquid.srgb;
   return [0, 1, 2].map((k) => Math.round((moles > 0 ? (sum[k]! / moles) * share : 0) + own[k]! * (1 - share))) as unknown as Srgb;
 }
 

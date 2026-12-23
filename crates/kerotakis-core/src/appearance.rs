@@ -491,38 +491,27 @@ pub fn observe(vessel: &Vessel) -> Appearance {
                     strength: 0.0,
                 })
         };
-        // A tracked suspension is the powder itself spread through the
-        // liquid: nickel(II) hydroxide shaken into water is a green cloud,
-        // and with none of it settled yet, naming no colour at all said
-        // "colourless and cloudy" — the cloud lost the only colour in the
-        // tube. Only tracked lots count; untracked solids keep the settled
-        // deposit wording they always had. Only a chromatic solid tints:
-        // a white or uncoloured powder's cloud is already the scattering
+        // The cloud is the powder itself spread through the liquid, so it has
+        // the powder's colour: nickel(II) hydroxide shaken into water is a
+        // green cloud and lead(II) iodide a yellow one. This takes exactly
+        // the solids `solid_moles` counted as cloud above, in the amounts it
+        // counted them, tracked or not. Until GUI-139 an untracked coloured
+        // solid clouded the liquid without tinting it, so every freshly made
+        // precipitate was "white and so cloudy" with its own colour named
+        // only at the bottom.
+        //
+        // A white powder does not tint: its cloud is already the scattering
         // white `liquid_colour_word` reports, and greying it would lose that.
-        let chromatic = !matches!(colour_word(&colour, true), "white" | "grey" | "black");
-        // A dark solid that counts towards the cloud darkens it, tracked or
-        // not: carbon charred out of sugar by concentrated sulfuric acid made
-        // the liquid "white and so cloudy" (sweep E, G-E15), because only
-        // tracked chromatic lots tinted and the cloud of an untracked solid
-        // fell back to scattering white. Black particles absorb; they do not
-        // scatter white. Elemental metals are not a suspension (see above).
-        let dark = matches!(colour_word(&colour, true), "grey" | "black")
-            && !crate::displacement::is_elemental_metal(&p.species.0);
-        if has_liquid && !rises && dark {
+        // A dark one does: black particles absorb, they do not scatter white
+        // (carbon charred out of sugar by sulfuric acid, sweep E, G-E15).
+        let white = colour_word(&colour, true) == "white";
+        if has_liquid && !rises && !white && !crate::displacement::is_elemental_metal(&p.species.0)
+        {
             let m = p.moles.0 * tracked_suspension.unwrap_or(1.0);
             suspended_tint.0 += m;
             suspended_tint.1[0] += m * colour.r as f64;
             suspended_tint.1[1] += m * colour.g as f64;
             suspended_tint.1[2] += m * colour.b as f64;
-        }
-        if has_liquid && !rises && chromatic {
-            if let Some(fraction) = tracked_suspension {
-                let m = p.moles.0 * fraction;
-                suspended_tint.0 += m;
-                suspended_tint.1[0] += m * colour.r as f64;
-                suspended_tint.1[1] += m * colour.g as f64;
-                suspended_tint.1[2] += m * colour.b as f64;
-            }
         }
         let name = data.map(|d| d.name).unwrap_or(p.species.0.as_str());
         // Nothing is SUSPENDED in a beaker with no liquid in it.
@@ -2041,6 +2030,27 @@ mod tests {
         assert!(a.cloudiness > 0.6, "cloudiness {}", a.cloudiness);
         assert!(!a.words.contains("white"), "{}", a.words);
         assert!(a.words.contains("black"), "{}", a.words);
+    }
+
+    /// GUI-139: a cloud is the colour of the powder that makes it, whether or
+    /// not anything has settled it yet, and only a white powder makes a white
+    /// one.
+    #[test]
+    fn a_coloured_precipitate_is_not_a_white_cloud() {
+        let word = |key: &str| {
+            let v = vessel_with(&[("water", 5.55, Phase::Liquid), (key, 0.01, Phase::Solid)]);
+            let a = observe(&v);
+            assert!(a.cloudiness > 0.6, "{key}: cloudiness {}", a.cloudiness);
+            seen_liquid_word(&v).unwrap_or_else(|| panic!("{key}: no colour in {}", a.words))
+        };
+        assert_eq!(word("PbI2"), "yellow");
+        assert_eq!(word("AgCl"), "white");
+        for key in ["Fe(OH)3", "Cu(OH)2", "Ni(OH)2"] {
+            assert!(
+                !["white", "colourless"].contains(&word(key).as_str()),
+                "{key}"
+            );
+        }
     }
 
     #[test]

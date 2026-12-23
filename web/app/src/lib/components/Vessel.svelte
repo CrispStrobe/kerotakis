@@ -1744,8 +1744,9 @@
     {/if}
     {#if hot > 0.02 || active("heat", effectWindowMs("heat"))}
       <g class="heater" aria-hidden="true">
-        {#if hot > 0.02 || latestEffect("heat", effectWindowMs("heat"))?.thermal}
-          <!-- The plate is apparatus: a mixture that warms itself has none. -->
+        {#if latestEffect("heat", effectWindowMs("heat"))?.thermal}
+          <!-- The plate is apparatus: it stands there while the engine reports
+               heat delivered. A warm mixture alone keeps only its warm air. -->
           <rect x="25" y="130" width="50" height="7" rx="2" />
         {/if}
         {#each [35, 50, 65] as x, i (x)}
@@ -1980,8 +1981,8 @@
           seconds: settlingEffect.settling?.seconds.toFixed(1) ?? "0",
         })}
       >
-        <rect class="settling-readout" x={INNER_X + 2} y={BOTTOM_Y - liquidH + 2} width="35" height="9" rx="3" />
-        <text x={INNER_X + 19.5} y={BOTTOM_Y - liquidH + 8} text-anchor="middle">↓{Math.round(strongest * 100)}% · {settlingEffect.settling?.seconds.toFixed(1)} s</text>
+        <rect class="settling-readout" x="26" y={BOTTOM_Y - liquidH + 2} width="48" height="9" rx="3" />
+        <text x="50" y={BOTTOM_Y - liquidH + 8} text-anchor="middle">↓{Math.round(strongest * 100)}% · {settlingEffect.settling?.seconds.toFixed(1)} s</text>
         {#each settlingEffect.settling?.populations ?? [] as population, populationIndex (population.species)}
           {@const travel = Math.max(3, Math.min(liquidH - 8, (population.distanceM / .04) * Math.max(4, liquidH - 8)))}
           {@const count = Math.max(1, Math.round(1 + population.separatedFraction * 4))}
@@ -2134,7 +2135,8 @@
     {#if exothermEffect?.exotherm && exothermEffect.magnitude > 0}
       <!-- GUI-099 ANIM-6: the heat a curated reaction let go. The same
            ramp the heat of mixing uses, because dissolving lye and a
-           hand warmer are the same claim about the same quantity. -->
+           hand warmer are the same claim about the same quantity. It glows
+           around the glass: a wash over the liquid read as its colour. -->
       {@const heat = exothermEffect.exotherm}
       <g
         class="exotherm"
@@ -2146,11 +2148,12 @@
       >
         <rect
           class="exotherm-halo"
-          x={INNER_X + 1}
+          x={INNER_X - 3}
           y={BOTTOM_Y - Math.max(4, liquidH)}
-          width={INNER_W - 2}
-          height={Math.max(4, liquidH)}
-          style={`opacity:${(0.08 + exothermEffect.magnitude * 0.42).toFixed(3)}`}
+          width={INNER_W + 6}
+          height={Math.max(4, liquidH) + 3}
+          rx="4"
+          style={`opacity:${(0.3 + exothermEffect.magnitude * 0.6).toFixed(3)}`}
         />
       </g>
     {/if}
@@ -4449,7 +4452,7 @@
   .reaction-readout, .adsorb-readout, .shear-readout { fill: color-mix(in srgb, var(--surface) 84%, transparent); stroke: var(--instrument); stroke-width: .5; }
   .reacting text, .adsorbing text, .thickening text { fill: var(--ink); font: 700 4.2px system-ui, sans-serif; }
   .reacting .reaction-catalyst, .adsorbing .adsorb-remainder { fill: var(--dim); font-size: 3.7px; }
-  .exotherm-halo { fill: var(--danger); pointer-events: none; }
+  .exotherm-halo { fill: none; stroke: var(--hot); stroke-width: 4; filter: blur(2px); pointer-events: none; }
   .neutralise-mark { fill: none; stroke: var(--instrument); stroke-width: .9; stroke-linecap: round; animation: neutralise-cancel 1.4s ease-out infinite; }
   @keyframes neutralise-cancel { from { opacity: .95; } to { opacity: 0; } }
   .rider { transform-box: fill-box; transform-origin: center; animation: bubble-ride-cycle 4s ease-in-out infinite; }
@@ -4940,7 +4943,11 @@
   @keyframes status-pulse { to { box-shadow: 0 0 0 6px transparent; } }
   .persistent-readout {
     width: 100%;
+    /* No wider than the glass: neighbours carry the same plates. */
+    max-width: 7.6rem;
     display: flex;
+    flex-wrap: wrap;
+    row-gap: 0;
     align-items: center;
     justify-content: center;
     gap: .35rem;

@@ -168,7 +168,7 @@ non-aqueous liquid frost at water's threshold.
 | `did_not_ignite` / `flame_starved` | `fuel`, `burned`, `oxygen_fraction` — **`did_not_ignite` carries none of them** | nothing | a flame that catches and gutters out at `oxygen_fraction` | missing | **done** (ANIM-7, `flame_starved` only) |
 | `below_autoignition` | `autoignition`, `temperature` — the gap between them | nothing | the gap itself, since the answer is that nothing burns | missing | **done** (ANIM-7) |
 | `reacted` | `moles`, `seconds`, `catalyst`, `activation_energy` | nothing in the vessel | reaction extent over the elapsed bench seconds | missing | **done** (ANIM-6) |
-| `reaction_heat_released` | `energy_j` | nothing | the exotherm, on the same ramp the heat of mixing uses | missing | **done** (ANIM-6) |
+| `reaction_heat_released` | `energy_j` | nothing | the exotherm, a glow around the glass that grows with the heat | missing | **done** (ANIM-6) |
 | `fermented` | `sucrose_moles`, `ethanol_moles`, `carbon_dioxide_moles`, `active_yeast_grams`, `seconds` | **nothing** | slow bubbling paced over `seconds`, sized by the CO₂ moles | missing | **done** (PR 3) |
 | `enzyme_hydrolysed` | `converted_fraction`, `seconds` | a caption percentage | the substrate visibly clearing | partial | **done** (ANIM-8) |
 | `electrolysed` | `amps`, `seconds`, `coulombs`, `electrons`, `moles`, `grams`, `per_ion`, **`anode_species`/`anode_moles`, `cathode_species`/`cathode_moles`** (PR 4) | bubbles at two electrodes, count from moles, duration from seconds; **both electrodes got the same count off one product's moles** | each electrode sized by what actually leaves *it* — twice as many bubbles at the cathode as at the anode when water splits | partial | **done** (PR 3 charge, PR 4 ratio) |

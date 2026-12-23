@@ -496,6 +496,10 @@ describe("a cloud has the colour of what is in it", () => {
     expect(cloudColour(vessel([255, 255, 255], 1, [solid([200, 0, 0], 0.01), solid([0, 100, 0], 0.01)]))).toEqual([100, 50, 0]);
   });
 
+  it("is no brighter than the liquid the grains are seen through", () => {
+    expect(cloudColour(vessel([15, 20, 48], 1, [solid([250, 250, 245], 0.01)]))).toEqual([15, 20, 48]);
+  });
+
   it("is the liquid's own where they do not: milk, paint, a plated metal", () => {
     expect(cloudColour(vessel([240, 235, 220], 0.9, []))).toEqual([240, 235, 220]);
     expect(cloudColour(vessel([240, 235, 220], 0.9, [solid([184, 115, 51], 1, { metallic: true })]))).toEqual([240, 235, 220]);
