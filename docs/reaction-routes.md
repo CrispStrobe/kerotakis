@@ -22,7 +22,8 @@ reagent) is booked as complete. Protons come from the represented acidity.
 Current rows: halogen preparation (MnO₂, KMnO₄, K₂Cr₂O₇ + Cl⁻/Br⁻/I⁻ in acid),
 halogen displacement (Cl₂/Br⁻, Cl₂/I⁻, Br₂/I⁻), and iron(II) oxidation (Cl₂,
 Br₂, HClO, Cr₂O₇²⁻), iodate with iodide, copper(II) with iodide, ascorbic acid
-(Fe³⁺, MnO₄⁻), and iron(III) on the metals Cu, Pb, Fe, Zn and Mg. A couple whose
+(Fe³⁺, MnO₄⁻), and iron(III) on the metals Cu, Pb, Sn, Fe, Zn, Mg and Al (Al only where
+a halide opens its oxide, `oxide_skin.rs`). A couple whose
 reduced member takes up an ion (`binds`: iodide in CuI) draws that ion from the
 reductant. Chlorine-making and chlorine-oxidant rows run inside
 `chlorine.rs` at their old place in its rule order; the rest run in the curated
@@ -80,6 +81,9 @@ prices, and it carries the dormant-row notes of families 1 and 2.
 
 This is the metal activity series (`SERIES`, CRC E° with NBS ΔfH°): metal +
 dissolved cation, and metal + acid → H₂.
+
+Aluminium takes part too, but only with ions whose potential lies above its
+pitting potential in the halide present (`oxide_skin.rs`).
 
 ## 5. Dry reactions decided by formation data — `crates/kerotakis-core/src/dry_reactions.rs`
 

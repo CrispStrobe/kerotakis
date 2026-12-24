@@ -189,6 +189,77 @@ pub fn owns(vessel: &Vessel, metal: &str) -> bool {
     of_metal(metal).is_some() && alkaline(vessel)
 }
 
+/// Aluminium that a square centimetre loses, mol/s, in alkali of this strength.
+///
+/// 0.2359 mL of hydrogen per cm2 and minute from pure aluminium in 2 M sodium
+/// hydroxide (Abdel-Gaber et al. 2008, 298 to 313 K, as tabled by McFarlane et al.,
+/// OSTI 1440837; taken here at 30 C and the gas at 25 C), with their 52.5 kJ/mol.
+/// From 0.5 M up it goes with the hydroxide (Porciuncula et al., Braz. J. Chem. Eng.
+/// 29 (2012) 337), from 0.01 to 0.5 M with its square root and below with the
+/// hydroxide again (Corrosion behaviour of aluminium in NaOH solutions, J.
+/// Electroanal. Chem. 1979, of which only extracts were read).
+fn aluminium_loss(hydroxide_molar: f64, temperature_k: f64) -> f64 {
+    const AT_2_MOLAR: f64 = 0.2359 / 24_465.0 / 60.0 * 2.0 / 3.0;
+    const E_OVER_R: f64 = 52_480.0 / crate::constants::GAS_CONSTANT;
+    let c = hydroxide_molar.max(0.0);
+    let strength = if c >= 0.5 {
+        c / 2.0
+    } else if c >= 0.01 {
+        0.25 * (c / 0.5).sqrt()
+    } else {
+        0.25 * (0.01_f64 / 0.5).sqrt() * c / 0.01
+    };
+    AT_2_MOLAR * strength * (E_OVER_R * (1.0 / 303.15 - 1.0 / temperature_k)).exp()
+}
+
+/// Surface of a mole of aluminium in grains of 100 um, cm2: `6 V/d`.
+const ALUMINIUM_POWDER_CM2_PER_MOL: f64 = 5996.0;
+
+/// Before the solve of a timed step: how much of its larger pieces of aluminium the
+/// alkali gets through (`Vessel::metal_reach`). The heat of the reaction stays in the
+/// liquid here, which is what makes foil in lye speed up; what the room takes away in
+/// the meantime is left out, so a long wait is a little too fast.
+pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64) {
+    const METAL: &str = "Al";
+    if seconds <= 0.0 || !alkaline(vessel) || !crate::metal_attack::in_pieces(vessel, METAL) {
+        return;
+    }
+    let Some(ph) = vessel.solution.as_ref().map(|s| s.ph) else {
+        return;
+    };
+    let base = free_base(vessel);
+    let present = moles_in(vessel, METAL, Phase::Solid);
+    let most = present.min(base);
+    let start = vessel.temperature.0;
+    let capacity = vessel.heat_capacity();
+    let warming = match of_metal(METAL).and_then(|a| a.enthalpy_kj_per_mol()) {
+        Some(dh) if capacity > 0.0 && matches!(vessel.thermal_mode, ThermalMode::Adiabatic) => {
+            -dh * 1000.0 / capacity
+        }
+        _ => 0.0,
+    };
+    let hydroxide = 10f64.powf(ph - PKW);
+    let mut gone = 0.0;
+    let mut left = seconds;
+    while left > 0.0 && gone < most * (1.0 - 1e-9) {
+        let metal = present - gone;
+        let area = metal
+            * crate::metal_attack::relative_surface(vessel, METAL, metal)
+            * ALUMINIUM_POWDER_CM2_PER_MOL;
+        let temperature = (start + warming * gone).min(373.15_f64.max(start));
+        let rate = area * aluminium_loss(hydroxide * (1.0 - gone / base), temperature);
+        if rate <= 0.0 {
+            break;
+        }
+        // Small steps in what is left, and in the warming.
+        let step = left.min(0.01 * most / rate);
+        gone = (gone + rate * step).min(most);
+        left -= step;
+    }
+    vessel.metal_reach.push(("OH-", METAL, gone));
+    vessel.resolved.invalidate();
+}
+
 /// Dissolve every amphoteric metal the alkali can take.
 pub fn dissolve(vessel: &mut Vessel) -> Vec<Event> {
     let mut events = Vec::new();
@@ -237,6 +308,30 @@ pub fn dissolve(vessel: &mut Vessel) -> Vec<Event> {
         let reacted = metal
             .min(water / c.electrons)
             .min(free_base(vessel) / a.hydroxide_per_metal());
+        // Larger pieces of aluminium go as fast as their surface does.
+        let reacted = if c.reduced == ALUMINIUM.reduced
+            && crate::metal_attack::in_pieces(vessel, c.reduced)
+        {
+            let powder = crate::metal_attack::powder_moles(vessel, c.reduced);
+            let reach = crate::metal_attack::allowance(vessel, "OH-", c.reduced);
+            if powder + reach <= crate::OBSERVABLE_MOLES {
+                events.push(Event::not_modeled(
+                    vessel.id,
+                    crate::ops::NotModelledCause::RateNotModelled,
+                    Phrase::new(
+                        "not-modeled.alkali-on-pieces",
+                        "{name} in pieces of this size takes time to dissolve in this alkali, so it takes waiting; the delay until its oxide skin is gone is not modelled",
+                        vec![("name".to_string(), Slot::term("species", name))],
+                    ),
+                ));
+                continue;
+            }
+            let reacted = reacted.min(powder + reach);
+            crate::metal_attack::spend(vessel, "OH-", c.reduced, (reacted - powder).max(0.0));
+            reacted
+        } else {
+            reacted
+        };
         if reacted <= crate::OBSERVABLE_MOLES {
             continue;
         }
@@ -363,6 +458,17 @@ mod tests {
         let [al, zn] = metals();
         assert_eq!(al.equation(), "2 Al + 2 OH- + 6 H2O → 2 Al(OH)4- + 3 H2");
         assert_eq!(zn.equation(), "Zn + 2 OH- + 2 H2O → Zn(OH)4-2 + H2");
+    }
+
+    #[test]
+    fn foil_in_lye_thins_by_two_thirds_of_a_micrometre_a_minute() {
+        // 2 M at 30 C, on each side: 10 cm3/mol of metal.
+        let um_per_min = |c, t| aluminium_loss(c, t) * 60.0 * 10.0 * 1e4;
+        assert!((um_per_min(2.0, 303.15) - 0.64).abs() < 0.02);
+        // Without a jump where the laws meet, and faster when warm.
+        assert!((um_per_min(0.5001, 303.15) / um_per_min(0.4999, 303.15) - 1.0).abs() < 1e-3);
+        assert!((um_per_min(0.010_01, 303.15) / um_per_min(0.009_99, 303.15) - 1.0).abs() < 3e-3);
+        assert!(um_per_min(2.0, 333.15) > 5.0 * um_per_min(2.0, 303.15));
     }
 
     #[test]

@@ -3305,8 +3305,11 @@ is removed, each stays out of the other's area and merges small and often.
   readback in `aqueous.rs` alone.
 - **Everything else:** metals in acid, open air and gases, missing species. Each item
   is a general model in its own pull request, branched from main:
-  - [ ] **The oxide skin of aluminium.** Foil in hydrochloric acid starts at once; the
-        delay until the acid is through has no source yet. Done when it has one.
+  - [ ] **The oxide skin of aluminium, second part.** Which oxidants get through is done
+        (`oxide_skin.rs`). Left: the delay until acid is through, how pits spread over
+        the surface, the hydrogen beside the copper, and the pitting potentials in
+        nitrate and perchlorate. In alkali: zinc has no rate, and the room does not cool
+        the liquid while the metal dissolves. Done for each when it has a source.
   - [ ] **Borax** is on `claude/inspiring-galileo-t50eyw`; nothing to do here.
   - [ ] **Iron(II) and tin(II) with nitrous acid.** The step is named, not taken: no rate
         in acid was found, and the brown nitrosyl complex is not in the registry. Done
@@ -3363,9 +3366,10 @@ listed for one experiment.
 - [ ] **Ascorbate species** as a minteq.v4 extension, like oxalate (done, see
       HISTORY), so that ascorbic acid leaves `UNSPECIATED_ACIDS`. Needs the two
       acid constants from a source that can be read.
-- [ ] **Beaker rims.** A 250 mL beaker counts as full to the brim at 250 mL; real
-      ones hold about a fifth more. Done when capacity to the rim is sourced and
-      domes and overflow use it.
+- [ ] **Beaker rims, second part.** Foam now has the 0.33 L that a 250 mL beaker holds
+      to its rim (ISO 3819). The dome of water still stands on the 250 mL mark, because
+      no script can fill to the rim without knowing its volume, and the other pieces are
+      estimates. Done when a verb fills to the rim and domes use it.
 - [ ] **Splitting a wait must not change it: closed vessels and other liquids.**
       Open water now boils inside the kinetic solve, and waits agree to 0.2 K. A
       sealed vessel, or a mixture with ethanol or another liquid that boils,

@@ -340,7 +340,7 @@ fn formation_molecule(key: &str, phase: Phase, db_tag: &str) -> Option<f64> {
 /// Only for [`heat_quote_with_metals`]: displacement charges its own heat, and
 /// the refusal of a metal is what keeps the step from being charged again.
 fn elemental_metal(key: &str, db_tag: &str) -> Option<f64> {
-    let couple = kerotakis_core::displacement::couple_of_metal(key)?;
+    let couple = kerotakis_core::displacement::displacing_couple(key)?;
     let ion = aqueous_enthalpy(couple.oxidised, db_tag)?;
     Some(couple.oxidised_per_reduced * (ion - couple.dfh_oxidised_kj))
 }
