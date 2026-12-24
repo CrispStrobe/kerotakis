@@ -70,7 +70,16 @@ General models from measured tables; every number and its source is in
 - **Boiling drives out gases** (`steam.rs`): steam and the hotplate carry off
   ammonia, carbon dioxide, sulfur dioxide and hydrogen sulfide by Henry's and
   Rayleigh's laws, and the solution remakes them as they go. Baking soda boils down to
-  washing soda. Acetic acid and hydrogen chloride have no row yet and stay.
+  washing soda.
+- **Acids boil off with their water** (`acid_vapour.rs`): hydrochloric, nitric and
+  acetic acid from measured vapours. Strong hydrochloric acid fumes first and weak
+  acid loses water first, and both end at the 20 % that boils unchanged at 108.6 °C;
+  nitric acid ends at 68 %. Ammonia water boils well below 100 °C.
+- **Brine boils to saturation and no further**: at 108.7 °C the salt falls out while
+  the water goes. After a boil the chemistry is asked again, so the pH is that of
+  what is left, and hard water leaves its lime.
+- **Oxalic acid** has one owner of its solubility, the database's crystal with a
+  constant fitted to the measured curve; two used to pull against each other.
 - **Sulfide in water** is hydrosulfide. The shipped databases counted polysulfides
   as if solid sulfur were always there, and called it sulfide ion beside free acid.
 - **Drying**: a solution boiled dry leaves the solids its ions belong to: lye its

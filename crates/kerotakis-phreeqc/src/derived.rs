@@ -1593,11 +1593,11 @@ impl Derived {
             // guard for anything below 20 g/100 mL, and for any formula that
             // does not yield exactly one reviewed organic anion skeleton.
             // Oxalic acid is below that line, but its dihydrate is a phase of
-            // the minteq.v4 extension, so the solve itself holds the bound.
-            let free_soluble_organic_acid = s
-                .aqueous_solubility_g_per_100_ml
-                .is_some_and(|solubility| solubility >= 20.0 || s.key == "H2C2O4")
-                && contribution.as_ref().is_some_and(|parts| {
+            // the minteq.v4 extension and the solve itself holds the bound.
+            let free_soluble_organic_acid =
+                s.aqueous_solubility_g_per_100_ml.is_some_and(|solubility| {
+                    solubility >= 20.0 || kerotakis_core::solubility::held_by_the_engine(s.key)
+                }) && contribution.as_ref().is_some_and(|parts| {
                     parts.len() == 1
                         && parts[0].1 == 1.0
                         && matches!(
@@ -1934,9 +1934,10 @@ pub(crate) fn bounded_by_saturation_ledger(key: &str) -> bool {
     let Some(data) = species::lookup_key(key) else {
         return false;
     };
-    // So is a molecule with a measured curve. Oxalic acid's crystal is a phase
-    // of the database, which holds the bound itself.
-    if kerotakis_core::solubility::is_molecule(key) && key != "H2C2O4" {
+    if kerotakis_core::solubility::held_by_the_engine(key) {
+        return false;
+    }
+    if kerotakis_core::solubility::is_molecule(key) {
         return data.standard_phase == Phase::Solid;
     }
     let Some(solubility) = data.aqueous_solubility_g_per_100_ml else {

@@ -24201,7 +24201,7 @@
       "outcome": {
         "events": [
           "material_added",
-          "dissolved"
+          "not_yet_modeled"
         ]
       },
       "scene": {
@@ -24209,7 +24209,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114848,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -24254,7 +24254,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140925
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -24266,10 +24266,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140925
+              "volume_l": 0.140914
             },
-            "mass_g": 152.22635,
-            "melting_point_k": 269.667878,
+            "mass_g": 152.25,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -24286,6 +24286,21 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000131,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000029
               }
             ],
             "temperature_k": 298.15,
@@ -24307,7 +24322,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114848,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -24352,7 +24367,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140925
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -24364,10 +24379,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140925
+              "volume_l": 0.140914
             },
-            "mass_g": 152.22635,
-            "melting_point_k": 269.667878,
+            "mass_g": 152.25,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -24384,6 +24399,21 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000131,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000029
               }
             ],
             "temperature_k": 298.15,
@@ -24405,7 +24435,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114848,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -24450,7 +24480,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140925
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -24462,10 +24492,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140925
+              "volume_l": 0.140914
             },
-            "mass_g": 152.22635,
-            "melting_point_k": 269.667878,
+            "mass_g": 152.25,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -24482,6 +24512,21 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000131,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000029
               }
             ],
             "temperature_k": 298.15,
@@ -24524,7 +24569,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114848,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -24569,7 +24614,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140925
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -24581,10 +24626,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140925
+              "volume_l": 0.140914
             },
-            "mass_g": 152.22635,
-            "melting_point_k": 269.667878,
+            "mass_g": 152.25,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -24601,6 +24646,21 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000131,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000029
               }
             ],
             "temperature_k": 298.15,
@@ -24691,7 +24751,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114848,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -24736,7 +24796,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140925
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -24748,10 +24808,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140925
+              "volume_l": 0.140914
             },
-            "mass_g": 152.22635,
-            "melting_point_k": 269.667878,
+            "mass_g": 152.25,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -24768,6 +24828,21 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000131,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000029
               }
             ],
             "temperature_k": 298.15,
@@ -24866,8 +24941,7 @@
       "outcome": {
         "events": [
           "material_added",
-          "dissolved",
-          "gel_formed"
+          "not_yet_modeled"
         ]
       },
       "scene": {
@@ -24875,7 +24949,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114848,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -24920,7 +24994,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140925
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -24932,10 +25006,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140925
+              "volume_l": 0.140914
             },
-            "mass_g": 152.22635,
-            "melting_point_k": 269.667878,
+            "mass_g": 152.25,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -24952,6 +25026,21 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000131,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000029
               }
             ],
             "temperature_k": 298.15,
@@ -24959,7 +25048,7 @@
           },
           {
             "badges": [],
-            "boiling_point_k": 374.116747,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -24992,13 +25081,6 @@
               }
             ],
             "elapsed_s": 0.0,
-            "gel": {
-              "crosslinker": "Na2B4O7",
-              "crosslinker_moles": 0.000655,
-              "gelled_fraction": 0.149145,
-              "polymer": "PVA",
-              "polymer_grams": 11.55
-            },
             "id": 1,
             "label": "beaker",
             "layers": [
@@ -25011,7 +25093,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140969
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -25023,35 +25105,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140969
+              "volume_l": 0.140914
             },
-            "mass_g": 152.33175,
-            "melting_point_k": 269.661052,
-            "notes": [
-              {
-                "en": "A translucent cohesive gel contains {percent}% of the {polymer} polymer.",
-                "key": "scene.gel",
-                "slots": [
-                  [
-                    "percent",
-                    {
-                      "number": {
-                        "text": "15"
-                      }
-                    }
-                  ],
-                  [
-                    "polymer",
-                    {
-                      "term": {
-                        "en": "PVA",
-                        "section": "polymer"
-                      }
-                    }
-                  ]
-                ]
-              }
-            ],
+            "mass_g": 152.45,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -25068,10 +25125,25 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000656,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000145
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. A translucent cohesive gel contains 15% of the PVA polymer."
+            "words": "The liquid is white and so cloudy you cannot see through it."
           }
         ]
       }
@@ -25089,7 +25161,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114848,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -25134,7 +25206,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140925
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -25146,10 +25218,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140925
+              "volume_l": 0.140914
             },
-            "mass_g": 152.22635,
-            "melting_point_k": 269.667878,
+            "mass_g": 152.25,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -25166,6 +25238,21 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000131,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000029
               }
             ],
             "temperature_k": 298.15,
@@ -25173,7 +25260,7 @@
           },
           {
             "badges": [],
-            "boiling_point_k": 374.116747,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -25206,13 +25293,6 @@
               }
             ],
             "elapsed_s": 10.0,
-            "gel": {
-              "crosslinker": "Na2B4O7",
-              "crosslinker_moles": 0.000655,
-              "gelled_fraction": 0.149145,
-              "polymer": "PVA",
-              "polymer_grams": 11.55
-            },
             "id": 1,
             "label": "beaker",
             "layers": [
@@ -25225,7 +25305,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140969
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -25237,35 +25317,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140969
+              "volume_l": 0.140914
             },
-            "mass_g": 152.33175,
-            "melting_point_k": 269.661052,
-            "notes": [
-              {
-                "en": "A translucent cohesive gel contains {percent}% of the {polymer} polymer.",
-                "key": "scene.gel",
-                "slots": [
-                  [
-                    "percent",
-                    {
-                      "number": {
-                        "text": "15"
-                      }
-                    }
-                  ],
-                  [
-                    "polymer",
-                    {
-                      "term": {
-                        "en": "PVA",
-                        "section": "polymer"
-                      }
-                    }
-                  ]
-                ]
-              }
-            ],
+            "mass_g": 152.45,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -25282,10 +25337,25 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000656,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000145
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. A translucent cohesive gel contains 15% of the PVA polymer."
+            "words": "The liquid is white and so cloudy you cannot see through it."
           }
         ]
       }
@@ -25303,7 +25373,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114848,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -25348,7 +25418,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140925
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -25360,10 +25430,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140925
+              "volume_l": 0.140914
             },
-            "mass_g": 152.22635,
-            "melting_point_k": 269.667878,
+            "mass_g": 152.25,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -25380,6 +25450,21 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000131,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000029
               }
             ],
             "temperature_k": 298.15,
@@ -25387,7 +25472,7 @@
           },
           {
             "badges": [],
-            "boiling_point_k": 374.116747,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -25420,13 +25505,6 @@
               }
             ],
             "elapsed_s": 10.0,
-            "gel": {
-              "crosslinker": "Na2B4O7",
-              "crosslinker_moles": 0.000655,
-              "gelled_fraction": 0.149145,
-              "polymer": "PVA",
-              "polymer_grams": 11.55
-            },
             "id": 1,
             "label": "beaker",
             "layers": [
@@ -25439,7 +25517,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140969
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -25451,35 +25529,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140969
+              "volume_l": 0.140914
             },
-            "mass_g": 152.33175,
-            "melting_point_k": 269.661052,
-            "notes": [
-              {
-                "en": "A translucent cohesive gel contains {percent}% of the {polymer} polymer.",
-                "key": "scene.gel",
-                "slots": [
-                  [
-                    "percent",
-                    {
-                      "number": {
-                        "text": "15"
-                      }
-                    }
-                  ],
-                  [
-                    "polymer",
-                    {
-                      "term": {
-                        "en": "PVA",
-                        "section": "polymer"
-                      }
-                    }
-                  ]
-                ]
-              }
-            ],
+            "mass_g": 152.45,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -25496,10 +25549,25 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000656,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000145
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. A translucent cohesive gel contains 15% of the PVA polymer."
+            "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
             "badges": [],
@@ -25538,7 +25606,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114848,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -25583,7 +25651,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140925
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -25595,10 +25663,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140925
+              "volume_l": 0.140914
             },
-            "mass_g": 152.22635,
-            "melting_point_k": 269.667878,
+            "mass_g": 152.25,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -25615,6 +25683,21 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000131,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000029
               }
             ],
             "temperature_k": 298.15,
@@ -25622,7 +25705,7 @@
           },
           {
             "badges": [],
-            "boiling_point_k": 374.116747,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -25655,13 +25738,6 @@
               }
             ],
             "elapsed_s": 10.0,
-            "gel": {
-              "crosslinker": "Na2B4O7",
-              "crosslinker_moles": 0.000655,
-              "gelled_fraction": 0.149145,
-              "polymer": "PVA",
-              "polymer_grams": 11.55
-            },
             "id": 1,
             "label": "beaker",
             "layers": [
@@ -25674,7 +25750,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140969
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -25686,35 +25762,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140969
+              "volume_l": 0.140914
             },
-            "mass_g": 152.33175,
-            "melting_point_k": 269.661052,
-            "notes": [
-              {
-                "en": "A translucent cohesive gel contains {percent}% of the {polymer} polymer.",
-                "key": "scene.gel",
-                "slots": [
-                  [
-                    "percent",
-                    {
-                      "number": {
-                        "text": "15"
-                      }
-                    }
-                  ],
-                  [
-                    "polymer",
-                    {
-                      "term": {
-                        "en": "PVA",
-                        "section": "polymer"
-                      }
-                    }
-                  ]
-                ]
-              }
-            ],
+            "mass_g": 152.45,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -25731,10 +25782,25 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000656,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000145
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. A translucent cohesive gel contains 15% of the PVA polymer."
+            "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
             "badges": [],
@@ -25821,7 +25887,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114848,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -25866,7 +25932,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140925
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -25878,10 +25944,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140925
+              "volume_l": 0.140914
             },
-            "mass_g": 152.22635,
-            "melting_point_k": 269.667878,
+            "mass_g": 152.25,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -25898,6 +25964,21 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000131,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000029
               }
             ],
             "temperature_k": 298.15,
@@ -25905,7 +25986,7 @@
           },
           {
             "badges": [],
-            "boiling_point_k": 374.116747,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -25938,13 +26019,6 @@
               }
             ],
             "elapsed_s": 10.0,
-            "gel": {
-              "crosslinker": "Na2B4O7",
-              "crosslinker_moles": 0.000655,
-              "gelled_fraction": 0.149145,
-              "polymer": "PVA",
-              "polymer_grams": 11.55
-            },
             "id": 1,
             "label": "beaker",
             "layers": [
@@ -25957,7 +26031,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140969
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -25969,35 +26043,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140969
+              "volume_l": 0.140914
             },
-            "mass_g": 152.33175,
-            "melting_point_k": 269.661052,
-            "notes": [
-              {
-                "en": "A translucent cohesive gel contains {percent}% of the {polymer} polymer.",
-                "key": "scene.gel",
-                "slots": [
-                  [
-                    "percent",
-                    {
-                      "number": {
-                        "text": "15"
-                      }
-                    }
-                  ],
-                  [
-                    "polymer",
-                    {
-                      "term": {
-                        "en": "PVA",
-                        "section": "polymer"
-                      }
-                    }
-                  ]
-                ]
-              }
-            ],
+            "mass_g": 152.45,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -26014,10 +26063,25 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000656,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000145
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. A translucent cohesive gel contains 15% of the PVA polymer."
+            "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
             "badges": [],
@@ -26112,8 +26176,7 @@
       "outcome": {
         "events": [
           "material_added",
-          "dissolved",
-          "gel_formed"
+          "not_yet_modeled"
         ]
       },
       "scene": {
@@ -26121,7 +26184,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114848,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -26166,7 +26229,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140925
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -26178,10 +26241,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140925
+              "volume_l": 0.140914
             },
-            "mass_g": 152.22635,
-            "melting_point_k": 269.667878,
+            "mass_g": 152.25,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -26198,6 +26261,21 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000131,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000029
               }
             ],
             "temperature_k": 298.15,
@@ -26205,7 +26283,7 @@
           },
           {
             "badges": [],
-            "boiling_point_k": 374.116747,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -26238,13 +26316,6 @@
               }
             ],
             "elapsed_s": 10.0,
-            "gel": {
-              "crosslinker": "Na2B4O7",
-              "crosslinker_moles": 0.000655,
-              "gelled_fraction": 0.149145,
-              "polymer": "PVA",
-              "polymer_grams": 11.55
-            },
             "id": 1,
             "label": "beaker",
             "layers": [
@@ -26257,7 +26328,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140969
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -26269,35 +26340,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140969
+              "volume_l": 0.140914
             },
-            "mass_g": 152.33175,
-            "melting_point_k": 269.661052,
-            "notes": [
-              {
-                "en": "A translucent cohesive gel contains {percent}% of the {polymer} polymer.",
-                "key": "scene.gel",
-                "slots": [
-                  [
-                    "percent",
-                    {
-                      "number": {
-                        "text": "15"
-                      }
-                    }
-                  ],
-                  [
-                    "polymer",
-                    {
-                      "term": {
-                        "en": "PVA",
-                        "section": "polymer"
-                      }
-                    }
-                  ]
-                ]
-              }
-            ],
+            "mass_g": 152.45,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -26314,14 +26360,29 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000656,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000145
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. A translucent cohesive gel contains 15% of the PVA polymer."
+            "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
             "badges": [],
-            "boiling_point_k": 374.133362,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -26354,13 +26415,6 @@
               }
             ],
             "elapsed_s": 0.0,
-            "gel": {
-              "crosslinker": "Na2B4O7",
-              "crosslinker_moles": 0.005238,
-              "gelled_fraction": 0.95,
-              "polymer": "PVA",
-              "polymer_grams": 11.55
-            },
             "id": 2,
             "label": "beaker",
             "layers": [
@@ -26373,7 +26427,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.141358
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -26385,35 +26439,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.141358
+              "volume_l": 0.140914
             },
-            "mass_g": 153.254,
-            "melting_point_k": 269.601343,
-            "notes": [
-              {
-                "en": "A translucent cohesive gel contains {percent}% of the {polymer} polymer.",
-                "key": "scene.gel",
-                "slots": [
-                  [
-                    "percent",
-                    {
-                      "number": {
-                        "text": "95"
-                      }
-                    }
-                  ],
-                  [
-                    "polymer",
-                    {
-                      "term": {
-                        "en": "PVA",
-                        "section": "polymer"
-                      }
-                    }
-                  ]
-                ]
-              }
-            ],
+            "mass_g": 154.2,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -26430,10 +26459,25 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.005244,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.001156
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. A translucent cohesive gel contains 95% of the PVA polymer."
+            "words": "The liquid is white and so cloudy you cannot see through it."
           }
         ]
       }
@@ -26451,7 +26495,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114848,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -26496,7 +26540,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140925
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -26508,10 +26552,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140925
+              "volume_l": 0.140914
             },
-            "mass_g": 152.22635,
-            "melting_point_k": 269.667878,
+            "mass_g": 152.25,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -26528,6 +26572,21 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000131,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000029
               }
             ],
             "temperature_k": 298.15,
@@ -26535,7 +26594,7 @@
           },
           {
             "badges": [],
-            "boiling_point_k": 374.116747,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -26568,13 +26627,6 @@
               }
             ],
             "elapsed_s": 10.0,
-            "gel": {
-              "crosslinker": "Na2B4O7",
-              "crosslinker_moles": 0.000655,
-              "gelled_fraction": 0.149145,
-              "polymer": "PVA",
-              "polymer_grams": 11.55
-            },
             "id": 1,
             "label": "beaker",
             "layers": [
@@ -26587,7 +26639,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140969
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -26599,35 +26651,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.140969
+              "volume_l": 0.140914
             },
-            "mass_g": 152.33175,
-            "melting_point_k": 269.661052,
-            "notes": [
-              {
-                "en": "A translucent cohesive gel contains {percent}% of the {polymer} polymer.",
-                "key": "scene.gel",
-                "slots": [
-                  [
-                    "percent",
-                    {
-                      "number": {
-                        "text": "15"
-                      }
-                    }
-                  ],
-                  [
-                    "polymer",
-                    {
-                      "term": {
-                        "en": "PVA",
-                        "section": "polymer"
-                      }
-                    }
-                  ]
-                ]
-              }
-            ],
+            "mass_g": 152.45,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -26644,14 +26671,29 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.000656,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.000145
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. A translucent cohesive gel contains 15% of the PVA polymer."
+            "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
             "badges": [],
-            "boiling_point_k": 374.133362,
+            "boiling_point_k": 374.114373,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -26684,13 +26726,6 @@
               }
             ],
             "elapsed_s": 10.0,
-            "gel": {
-              "crosslinker": "Na2B4O7",
-              "crosslinker_moles": 0.005238,
-              "gelled_fraction": 0.95,
-              "polymer": "PVA",
-              "polymer_grams": 11.55
-            },
             "id": 2,
             "label": "beaker",
             "layers": [
@@ -26703,7 +26738,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.141358
+                "volume_l": 0.140914
               }
             ],
             "liquid": {
@@ -26715,35 +26750,10 @@
                 255,
                 255
               ],
-              "volume_l": 0.141358
+              "volume_l": 0.140914
             },
-            "mass_g": 153.254,
-            "melting_point_k": 269.601343,
-            "notes": [
-              {
-                "en": "A translucent cohesive gel contains {percent}% of the {polymer} polymer.",
-                "key": "scene.gel",
-                "slots": [
-                  [
-                    "percent",
-                    {
-                      "number": {
-                        "text": "95"
-                      }
-                    }
-                  ],
-                  [
-                    "polymer",
-                    {
-                      "term": {
-                        "en": "PVA",
-                        "section": "polymer"
-                      }
-                    }
-                  ]
-                ]
-              }
-            ],
+            "mass_g": 154.2,
+            "melting_point_k": 269.669585,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -26760,10 +26770,25 @@
                   238
                 ],
                 "volume_l": 0.009706
+              },
+              {
+                "colour_word": "white",
+                "metallic": false,
+                "moles": 0.005244,
+                "name": "borax",
+                "represented_by_bulk_object": false,
+                "settled_fraction": 0.0,
+                "species": "Na2B4O7·10H2O",
+                "srgb": [
+                  220,
+                  220,
+                  220
+                ],
+                "volume_l": 0.001156
               }
             ],
             "temperature_k": 298.15,
-            "words": "The liquid is white and so cloudy you cannot see through it. A translucent cohesive gel contains 95% of the PVA polymer."
+            "words": "The liquid is white and so cloudy you cannot see through it."
           }
         ]
       }

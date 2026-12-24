@@ -1,0 +1,83 @@
+# What stands over the solutions of acids that boil off with their water.
+#
+# Partial pressures of the acid and of water at the two tabulated temperatures
+# either side of the boiling point at 760 mmHg, or the two compositions there.
+# Between the rows the bench reads the concentration, never a fitted equation.
+#
+# Every row was transcribed from a scan of the page and read against it.
+
+[[source]]
+id = "ict-1928-301"
+citation = "International Critical Tables, vol. III, McGraw-Hill, New York 1928, p. 301, F. C. Zeisberg, Partial vapor pressures of aqueous solutions of HCl"
+use = "partial pressures in mmHg against mass percent; the page gives 2 % for 15 to 30 % acid to 100 C, and 15 to 20 % at low strength or high temperature"
+
+[[source]]
+id = "ict-1928-304"
+citation = "International Critical Tables, vol. III, McGraw-Hill, New York 1928, pp. 304-305, Partial vapor pressures of aqueous solutions of HNO3"
+use = "partial pressures in mmHg against mass percent"
+
+[[source]]
+id = "ict-1928-310"
+citation = "International Critical Tables, vol. III, McGraw-Hill, New York 1928, p. 310, acetic acid and water at 760 mmHg, reference 38 of the section"
+use = "boiling point against the mole percent of acid in the liquid and in the vapour"
+
+[[source]]
+id = "webbook"
+citation = "NIST Chemistry WebBook, SRD 69, heat of formation of the gas: HCl -92.31 (CODATA), HNO3 -134.31, acetic acid -433 +/- 3 kJ/mol"
+use = "single values; less the heat of formation in much water, -167.16, -206.6 and -485.6 kJ/mol"
+
+# celsius, water and acid: the lower and the upper column.
+[[strong]]
+acid = "HCl"
+anion = "Cl-"
+source = "ict-1928-301"
+molar_mass = 36.461
+leaving_kj = 74.85
+rows = [
+  { percent = 6.0, celsius = [90.0, 100.0], water = [492.0, 715.0], acid = [0.44, 0.92] },
+  { percent = 10.0, celsius = [100.0, 110.0], water = [677.0, 960.0], acid = [2.9, 5.4] },
+  { percent = 14.0, celsius = [100.0, 110.0], water = [625.0, 892.0], acid = [9.0, 16.0] },
+  { percent = 18.0, celsius = [100.0, 110.0], water = [550.0, 783.0], acid = [28.0, 48.0] },
+  { percent = 20.0, celsius = [100.0, 110.0], water = [510.0, 729.0], acid = [49.0, 83.0] },
+  { percent = 22.0, celsius = [100.0, 110.0], water = [467.0, 670.0], acid = [90.0, 146.0] },
+  { percent = 24.0, celsius = [100.0, 110.0], water = [426.0, 611.0], acid = [157.0, 253.0] },
+  { percent = 26.0, celsius = [100.0, 110.0], water = [388.0, 554.0], acid = [276.0, 436.0] },
+  { percent = 28.0, celsius = [90.0, 100.0], water = [234.0, 349.0], acid = [309.0, 493.0] },
+  { percent = 30.0, celsius = [90.0, 100.0], water = [207.0, 310.0], acid = [542.0, 845.0] },
+  { percent = 32.0, celsius = [80.0, 90.0], water = [120.0, 184.0], acid = [623.0, 970.0] },
+  { percent = 34.0, celsius = [60.0, 70.0], water = [40.5, 66.5], acid = [450.0, 720.0] },
+  { percent = 36.0, celsius = [50.0, 60.0], water = [20.4, 34.8], acid = [535.0, 860.0] },
+  { percent = 38.0, celsius = [40.0, 45.0], water = [9.52, 13.0], acid = [598.0, 758.0] },
+  { percent = 40.0, celsius = [30.0, 35.0], water = [4.09, 5.68], acid = [627.0, 830.0] },
+  { percent = 42.0, celsius = [20.0, 25.0], water = [1.56, 2.30], acid = [709.0, 900.0] },
+]
+
+[[strong]]
+acid = "HNO3"
+anion = "NO3-"
+source = "ict-1928-304"
+molar_mass = 63.012
+leaving_kj = 72.3
+rows = [
+  { percent = 20.0, celsius = [100.0, 105.0], water = [675.0, 800.0], acid = [1.87, 2.50] },
+  { percent = 25.0, celsius = [100.0, 105.0], water = [628.0, 745.0], acid = [3.50, 4.65] },
+  { percent = 30.0, celsius = [100.0, 105.0], water = [580.0, 690.0], acid = [6.05, 7.90] },
+  { percent = 35.0, celsius = [105.0, 110.0], water = [631.0, 755.0], acid = [12.7, 16.5] },
+  { percent = 40.0, celsius = [110.0, 115.0], water = [688.0, 810.0], acid = [25.7, 32.5] },
+  { percent = 45.0, celsius = [110.0, 115.0], water = [625.0, 740.0], acid = [37.0, 46.0] },
+  { percent = 50.0, celsius = [115.0, 120.0], water = [665.0, 785.0], acid = [67.0, 84.0] },
+  { percent = 55.0, celsius = [115.0, 120.0], water = [575.0, 685.0], acid = [90.0, 110.0] },
+  { percent = 60.0, celsius = [120.0, 125.0], water = [590.0, 700.0], acid = [156.0, 187.0] },
+  { percent = 65.0, celsius = [120.0, 125.0], water = [490.0, 580.0], acid = [218.0, 260.0] },
+  { percent = 70.0, celsius = [120.0, 125.0], water = [393.0, 469.0], acid = [312.0, 372.0] },
+  { percent = 80.0, celsius = [115.0, 120.0], water = [185.0, 219.0], acid = [545.0, 640.0] },
+  { percent = 90.0, celsius = [100.0, 105.0], water = [35.0, 42.0], acid = [675.0, 790.0] },
+]
+
+[[weak]]
+acid = "CH3COOH"
+source = "ict-1928-310"
+leaving_kj = 52.6
+celsius = [100.50, 101.18, 102.05, 103.15, 104.33, 105.78, 108.95, 111.85]
+liquid = [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 75.0, 85.0]
+vapour = [6.3, 12.2, 18.5, 26.0, 34.0, 43.0, 60.0, 73.8]

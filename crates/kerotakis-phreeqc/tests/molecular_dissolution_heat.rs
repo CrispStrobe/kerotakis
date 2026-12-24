@@ -115,7 +115,8 @@ fn an_unpriced_molecule_declares_its_heat_and_keeps_the_temperature() {
             steps[2]
         );
     }
-    assert!(dissolved > 2, "{dissolved}");
+    // Two are left that have no sourced heat; there were more before 2026-12-24.
+    assert!(dissolved > 0, "{dissolved}");
 }
 
 /// Positive class: every registry molecular solute that carries an

@@ -447,17 +447,11 @@
     "complexes": {
       "minteq.v4": [
         "Ag(HS)2-",
-        "Ag(HS)S4-2",
-        "Ag(S4)2-3",
-        "AgHS",
-        "AgS4S5-3"
+        "AgHS"
       ],
       "wateq4f": [
         "Ag(HS)2-",
-        "Ag(S4)2-3",
-        "Ag(S4)S5-3",
-        "AgHS",
-        "AgHS(S4)-2"
+        "AgHS"
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
@@ -3500,9 +3494,7 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
-        "Cu(HS)3-",
-        "Cu(S4)2-3",
-        "CuS4S5-3"
+        "Cu(HS)3-"
       ],
       "wateq4f": [
         "Cu(HS)3-"

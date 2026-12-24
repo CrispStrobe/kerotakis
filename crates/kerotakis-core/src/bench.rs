@@ -4743,9 +4743,7 @@ impl Bench {
                 } else {
                     let leaving = Moles(present.0 * fraction);
                     // On the hotplate it boils, whatever the thermometer says.
-                    let boils = crate::solve::open_water_boils_at(v)
-                        .unwrap_or(crate::states::WATER_BOILING_K);
-                    let carried = crate::steam::carries(v, leaving.0, boils);
+                    let carried = crate::solve::carried_by_steam(v, leaving.0);
                     let removed = v.withdraw_phase(&water, leaving, Phase::Liquid);
                     events.extend(carried.leave(v));
                     // The hotplate also pays for parting the water from what

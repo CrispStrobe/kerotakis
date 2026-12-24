@@ -162,3 +162,20 @@ The Henry coefficients are carried from 25 to 100 °C by one constant heat. For 
 `wateq4f.dat` and `minteq.v4.dat` hold ten reactions marked `-no_check`, all polysulfides or their copper and silver complexes. `HS⁻ = S₅²⁻ + H⁺` leaves four sulfurs out: the constant is for a solution in contact with solid sulfur. Without any, the solver still made them, and 0.38 mol/kg sodium sulfide read as 0.003 % hydrosulfide. They are left out. Sulfur dissolving in sulfide to a yellow solution is not modelled.
 
 `docs/sulfide-coverage-20261119.md` describes the two databases as they were.
+
+## Acids at the boil (`data/solutions/acid-vapour-v1.toml`, 2026-12-24)
+
+| what | value | source |
+| --- | --- | --- |
+| HCl over 6 to 40 % acid | partial pressures of acid and water | International Critical Tables, vol. III (1928), p. 301 |
+| HNO₃ over its solutions | partial pressures of acid and water | same, pp. 304-305 |
+| acetic acid and water | boiling point, liquid and vapour at 760 mmHg | same, p. 310 |
+| heats of leaving | gas less dissolved acid | NIST Chemistry WebBook, single values |
+
+Transcribed from the scanned pages and read against them. Not used to make the rows, and met by them: the mixtures that boil unchanged, 20.2 % at 108.6 °C for hydrochloric acid and 68 % at 121 °C for nitric acid. Rayleigh's law put through the same rows outside the engine gives, for 10 g of HCl in 90 mL of water boiled down to 2.107 mol of water, 0.2225 mol of acid left (engine 0.2236); for 40 g of HNO₃ in 60 mL down to 1.017 mol, 0.4062 (0.4068); for 5 g of acetic acid in 100 mL after 180 kJ, 0.039 mol gone (0.0390).
+
+Beside salts the acid's vapour is read at the ionic strength of the whole solution, which is an estimate; above the strongest row it no longer grows.
+
+## Oxalic acid dihydrate (2026-12-24)
+
+Seidell's ten solubilities from 0 to 90 °C, solved as acid, hydrogen oxalate and oxalate with this route's constants, give log K = 58.1467 − 4061.453/T − 20.27729 log₁₀ T with none off by more than 0.012. At 25 °C that is −5.650; the solubility of Apelblat and Manzurola had given −5.64 independently.

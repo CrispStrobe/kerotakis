@@ -38,8 +38,10 @@ pub const OXALATE: &[u8] = include_bytes!("../../../data/thermo/oxalate-minteq.d
 /// Nawab, Yang and Honaker (2021), accepted manuscript OSTI 1977455, table 3,
 /// which does not state its ionic strength; used as zero. The iron(II) solid
 /// is written as the dihydrate, the form that comes out of water.
-/// Oxalic acid dihydrate: from the registry's solubility of the acid,
-/// 11.8 g in 100 mL (Apelblat and Manzurola 1987), solved on this route.
+/// Oxalic acid dihydrate: Seidell's solubilities of the acid from 0 to 90 °C
+/// (`data/solutions/solubility-v1.toml`), solved on this route and fitted. At
+/// 25 °C that is -5.65; the 11.8 g in 100 mL of Apelblat and Manzurola (1987)
+/// had given -5.64.
 /// The second calcium and nickel complexes, the third of iron(II) and those of
 /// magnesium (first), strontium and lead: the vendored sit.dat (ThermoChimie).
 pub const OXALATE_CITED: &[u8] = b"
@@ -84,8 +86,9 @@ SOLUTION_SPECIES
 PHASES
 Oxalic_acid_dihydrate
         H2(Oxalate):2H2O = Oxalate-2 + 2 H+ + 2 H2O
-        log_k -5.64
+        log_k -5.65
         delta_h 29.9 kJ
+        -analytical_expression 58.1467 0 -4061.453 -20.27729
 Humboldtine
         Fe(Oxalate):2H2O = Fe+2 + Oxalate-2 + 2 H2O
         log_k -6.69

@@ -660,6 +660,7 @@ fn basis_for_mass(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::constants::WATER_MOLAR_MASS_G_PER_MOL;
 
     fn hcl() -> &'static SpeciesData {
         species::lookup_key("HCl").unwrap()
@@ -862,7 +863,7 @@ mod tests {
         let p = resolve(sulfate, "100mL", Concentration::Molarity(1.0)).unwrap();
         assert!((p.solute_moles - 0.1).abs() < 1e-9);
         assert!(
-            (p.water_moles * 18.015 - 99.4).abs() < 1.0,
+            (p.water_moles * WATER_MOLAR_MASS_G_PER_MOL - 99.4).abs() < 1.0,
             "{}",
             p.water_moles
         );

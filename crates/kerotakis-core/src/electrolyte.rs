@@ -272,6 +272,14 @@ fn ln_activity_at_rise(rise: f64) -> f64 {
     WATER_H_VAP / GAS_CONSTANT * (1.0 / (WATER_BOILING_K + rise) - 1.0 / WATER_BOILING_K)
 }
 
+/// What an acid takes from the logarithm of the water's activity, per mole.
+fn water_beside(acid: &crate::acid_vapour::Acid) -> Vec<(f64, f64)> {
+    acid.points
+        .iter()
+        .map(|p| (p.molality, -p.ln_water_activity() / p.molality))
+        .collect()
+}
+
 fn tables() -> &'static Tables {
     static TABLES: OnceLock<Tables> = OnceLock::new();
     TABLES.get_or_init(|| {
@@ -307,6 +315,18 @@ fn tables() -> &'static Tables {
                 source: row.source.clone(),
                 points,
             });
+        }
+        // Beside an acid that leaves with it, the water's own share.
+        for acid in crate::acid_vapour::acids() {
+            if let Some(anion) = &acid.anion {
+                lowering.push(Pair {
+                    formula: acid.acid.clone(),
+                    cation: "H+".to_string(),
+                    anion: anion.clone(),
+                    source: acid.source.clone(),
+                    points: water_beside(acid),
+                });
+            }
         }
         for row in &file.vapour {
             let per_formula = equivalents_per_formula(&row.cation, &row.anion);
@@ -405,7 +425,7 @@ fn tables() -> &'static Tables {
                 }
             })
             .collect();
-        let molecules = file
+        let molecules: Vec<Molecule> = file
             .molecule_boiling
             .iter()
             .map(|row| Molecule {
@@ -422,6 +442,15 @@ fn tables() -> &'static Tables {
                     .collect(),
             })
             .collect();
+        let whole = crate::acid_vapour::acids()
+            .iter()
+            .filter(|acid| acid.anion.is_none())
+            .map(|acid| Molecule {
+                key: acid.acid.clone(),
+                source: acid.source.clone(),
+                points: water_beside(acid),
+            });
+        let molecules = whole.chain(molecules).collect::<Vec<_>>();
         Tables {
             sources: file.source,
             lowering,
@@ -736,6 +765,18 @@ impl Solutes {
                 (share > 0.0).then_some((c.as_str(), a.as_str(), share))
             })
         })
+    }
+
+    /// Take `moles` of a dissolved form out of the solution.
+    pub(crate) fn less(&mut self, key: &str, moles: f64) {
+        let lists = [&mut self.cations, &mut self.anions, &mut self.molecules];
+        let charge = charge_of(key).abs();
+        let amount = if charge > 0.0 { moles * charge } else { moles };
+        if let Some((_, there)) = lists.into_iter().flatten().find(|(at, _)| at == key) {
+            *there = (*there - amount).max(0.0);
+        } else if charge == 0.0 {
+            self.neutral = (self.neutral - moles).max(0.0);
+        }
     }
 
     /// Charge of one sign per kg, were `water` moles of the water left.
@@ -1091,7 +1132,13 @@ mod tests {
     fn weak_acids_and_ammonia_are_not_read_as_ions() {
         let vinegar = solution(&[("H+", 1.0), ("CH3COO-", 1.0)], 55.508);
         assert_eq!(vinegar.relative_enthalpy_j(55.508), 0.0);
-        assert!(vinegar.boiling_activity(55.508).is_none());
+        // A molecule: 1 mol/kg takes 0.018 off the water, not 0.036.
+        let water = vinegar
+            .boiling_activity(55.508)
+            .expect("its vapour is measured")
+            .ln_water_activity
+            .exp();
+        assert!((0.975..0.99).contains(&water), "{water}");
         let ammonia = solution(&[("NH4+", 1.0), ("OH-", 1.0)], 55.508);
         assert_eq!(ammonia.relative_enthalpy_j(55.508), 0.0);
     }

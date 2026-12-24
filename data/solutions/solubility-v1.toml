@@ -450,7 +450,9 @@ source = "thermoml-je101167z"
 also_from = "thermoml-fluid-2013-05-014"
 
 [[molecule]]
+# The crystal that comes out is the dihydrate.
 dissolves = "H2C2O4"
+held_by_the_engine = true
 grams_per_kg = [[0, 35.37], [10, 60.79], [20, 95.17], [30, 142.3], [40, 215.2], [50, 314.6], [60, 443.2], [70, 610.8], [80, 845], [90.2, 1206]]
 source = "seidell-1919"
 

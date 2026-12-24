@@ -196,7 +196,12 @@ fn salts_with_a_measured_curve_come_back_out() {
         hold(&mut bench, 20.0);
         go_on(&mut bench, &mut stack, "wait 1min");
         let water = moles(&bench, "water", Phase::Liquid) * 0.018015;
-        let dissolved = row.dissolved_moles(&bench.vessels[0]) * anhydrous / water;
+        let dissolved = row.dissolved_moles(&bench.vessels[0]);
+        // Borax and water make boric acid, and the table counts that water.
+        let water = water + dissolved * row.takes_up_water * 0.018015;
+        let dissolved = dissolved * anhydrous / water;
+        // The crystals of the last minute have warmed it a little.
+        let cold = row.grams_per_kg_at(bench.vessels[0].temperature.0);
         // Where the crystals drank all the water, the last drop is no measure.
         if water > 1e-3 && (dissolved / cold - 1.0).abs() > 0.01 {
             wrong.push(format!(

@@ -12,6 +12,8 @@
 //!   alkalinity and Q = [CO2][CO3]/[HCO3]², `u du / (1 − 2u)² = α Q dN/N`.
 //!   With α = 7900, the solver's Q of 5.5e-4 and an eighth of the water gone
 //!   the integral is 0.54, and u = 0.39.
+//! - Acids: the measured vapours (`data/solutions/acid-vapour-v1.toml`) put
+//!   through the same law outside the engine, in small steps of water.
 #![cfg(feature = "engine")]
 
 use kerotakis_core::*;
@@ -132,4 +134,101 @@ fn a_soda_solution_boils_near_a_hundred_degrees_to_the_last() {
         assert!((100.0..102.0).contains(&celsius), "{grams} g: {celsius} °C");
         assert!(moles(&bench, "water") > 4.0);
     }
+}
+
+fn celsius(bench: &Bench) -> f64 {
+    bench.vessel(VesselId(0)).unwrap().temperature.0 - 273.15
+}
+
+#[test]
+fn strong_acids_boil_down_towards_the_mixture_that_boils_unchanged() {
+    // A tenth of hydrochloric acid keeps its acid until the water is two
+    // fifths of what it was: 0.2225 mol of 0.274 by hand at 2.107 mol of water.
+    let (bench, events) = run(&["add v1 water 90mL", "add v1 HCl 10g", "heat v1 150kJ"]);
+    let (acid, water) = (moles(&bench, "Cl-"), moles(&bench, "water"));
+    let gone = evolved(&events, "HCl");
+    assert!((acid + gone - 0.2743).abs() < 1e-3, "{acid} + {gone}");
+    assert!((acid - 0.2225).abs() < 0.006, "{acid} at {water}");
+    let boils = celsius(&bench);
+    assert!((106.0..108.6).contains(&boils), "{boils}");
+
+    // Two fifths of nitric acid: 0.4062 mol by hand at 1.017 mol of water,
+    // on its way to 68 % and 121 °C.
+    let (bench, _) = run(&[
+        "add v1 water 60mL",
+        "add v1 HNO3 40g",
+        "heat v1 60kJ",
+        "heat v1 60kJ",
+    ]);
+    let (acid, water) = (moles(&bench, "NO3-"), moles(&bench, "water"));
+    assert!((acid - 0.4062).abs() < 0.015, "{acid} at {water}");
+    let boils = celsius(&bench);
+    assert!((118.0..121.5).contains(&boils), "{boils}");
+}
+
+#[test]
+fn concentrated_acid_fumes_before_its_water_goes() {
+    let (bench, events) = run(&["add v1 water 64mL", "add v1 HCl 36g", "heat v1 60kJ"]);
+    let gone = evolved(&events, "HCl");
+    assert!(gone > 0.4, "{gone}");
+    let water = moles(&bench, "water");
+    let share = moles(&bench, "Cl-") * 36.46 / (moles(&bench, "Cl-") * 36.46 + water * 18.015);
+    assert!((0.19..0.26).contains(&share), "{share}");
+}
+
+#[test]
+fn vinegar_loses_its_acid_a_little_slower_than_its_water() {
+    let (bench, events) = run(&["add v1 water 100mL", "add v1 CH3COOH 5g", "heat v1 180kJ"]);
+    let gone = evolved(&events, "CH3COOH");
+    let water = 1.0 - moles(&bench, "water") / 5.5343;
+    assert!((gone - 0.039).abs() < 0.003, "{gone}");
+    assert!(gone / 0.0833 < water, "{gone} with {water} of the water");
+}
+
+#[test]
+fn ammonia_water_boils_below_a_hundred_degrees_until_the_ammonia_is_out() {
+    let (bench, events) = run(&["add v1 water 90mL", "add v1 NH3 10g", "heat v1 30kJ"]);
+    assert!(evolved(&events, "NH3") > 0.05);
+    let first = celsius(&bench);
+    assert!((68.0..90.0).contains(&first), "{first}");
+}
+
+#[test]
+fn brine_boils_at_the_temperature_of_the_saturated_solution() {
+    // Saturated brine boils at 108.7 °C; it holds 39.8 g of salt in 100 g of
+    // water there, and the rest falls out as the water goes.
+    let (bench, events) = run(&["add v1 water 100mL", "add v1 NaCl 30g", "heat v1 150kJ"]);
+    let boils = celsius(&bench);
+    assert!((boils - 108.7).abs() < 0.4, "{boils}");
+    let water = moles(&bench, "water") * 18.015;
+    let salt = moles(&bench, "Na+") * 58.44;
+    assert!((salt / water - 0.398).abs() < 0.01, "{salt} in {water}");
+    assert!((moles(&bench, "NaCl") + moles(&bench, "Na+") - 0.5133).abs() < 1e-3);
+    assert!(evolved(&events, "HCl") < 1e-9);
+    // One change of temperature is told, from the start to the boil.
+    let told: Vec<_> = events
+        .iter()
+        .filter_map(|event| match event {
+            Event::TemperatureChanged { from, to, .. } => Some((from.0, to.0)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert!((told[0].1 - 273.15 - boils).abs() < 0.01, "{told:?}");
+}
+
+#[test]
+fn hard_water_leaves_its_lime_in_the_kettle() {
+    let (bench, events) = run(&[
+        "add v1 water 1000mL",
+        "add v1 CaCl2 0.004mol",
+        "add v1 NaHCO3 0.008mol",
+        "heat v1 500kJ",
+    ]);
+    let lime: f64 = ["CaCO3", "aragonite"]
+        .iter()
+        .map(|key| moles(&bench, key))
+        .sum();
+    assert!((0.0033..0.004).contains(&lime), "{lime}");
+    assert!(evolved(&events, "CO2") > 0.9 * lime);
 }

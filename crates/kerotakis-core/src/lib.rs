@@ -15,6 +15,7 @@
 pub const OBSERVABLE_MOLES: f64 = 1e-6;
 
 pub mod acid_endpoint;
+pub(crate) mod acid_vapour;
 pub mod adsorption;
 pub mod amount;
 pub mod amphoteric;

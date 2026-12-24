@@ -42,17 +42,26 @@ fn room_temperature_capacity_leaves_excess_sugar_as_crystals() {
     // per 100 mL; a vessel that is not at 20 °C gets a different number, and
     // that is the point rather than a regression. The water is weighed: 10 mL
     // by the registry's density, whatever a millilitre holds at 20 or 100 °C.
+    // Dissolving takes 5.5 kJ/mol out of the water since 2026-12-24, so the
+    // syrup ends cooler than its parts and holds a little less.
     let mut bench = Bench::new();
     step(&mut bench, "add v1 water 9.97g @ 20C");
     step(&mut bench, "add v1 table_sugar 30g @ 20C");
     let dissolved_g = phase_moles(&bench, Phase::Aqueous) * 342.2965;
     let solid_g = phase_moles(&bench, Phase::Solid) * 342.2965;
     assert!(
-        (dissolved_g - 20.0).abs() < 1e-9,
+        (dissolved_g - held_g(&bench)).abs() < 0.03,
         "dissolved {dissolved_g} g"
     );
-    assert!((solid_g - 10.0).abs() < 1e-9, "solid {solid_g} g");
+    assert!((19.5..20.0).contains(&dissolved_g), "{dissolved_g}");
+    assert!((solid_g - 10.0).abs() < 0.5, "solid {solid_g} g");
     assert!((dissolved_g + solid_g - 30.0).abs() < 1e-9);
+}
+
+/// Grams of sugar the table has for 9.97 g of water as warm as the bench's.
+fn held_g(bench: &Bench) -> f64 {
+    let kelvin = bench.vessels[0].temperature.0;
+    kerotakis_core::solubility::molecule_g_per_100_g("sucrose", kelvin).unwrap() * 0.0997
 }
 
 /// KID-7: hot water holds more, and the difference is the experiment.
@@ -62,16 +71,21 @@ fn the_same_sugar_and_the_same_water_go_further_when_hot() {
         let mut bench = Bench::new();
         step(&mut bench, &format!("add v1 water 9.97g @ {celsius}C"));
         step(&mut bench, &format!("add v1 table_sugar 60g @ {celsius}C"));
-        phase_moles(&bench, Phase::Aqueous) * 342.2965
+        let dissolved = phase_moles(&bench, Phase::Aqueous) * 342.2965;
+        assert!(
+            (dissolved / held_g(&bench) - 1.0).abs() < 2e-3,
+            "{dissolved}"
+        );
+        dissolved
     };
     let cold = capacity_at("20");
     let hot = capacity_at("100");
     assert!(
-        (cold - 20.0).abs() < 1e-9,
+        (19.5..20.0).contains(&cold),
         "20 °C holds the reviewed 20 g: {cold}"
     );
     assert!(
-        (hot - 48.7).abs() < 1e-9,
+        (46.0..48.7).contains(&hot),
         "100 °C holds the reviewed 48.7 g: {hot}"
     );
     // Nothing is lost either way: what does not dissolve is still there.

@@ -1826,7 +1826,7 @@ pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
         }
         // A salt with a measured curve is booked by its ions, and the engine
         // that takes it apart asks that curve itself.
-        if crate::solubility::row_for(&portion.species.0).is_some() {
+        if crate::solubility::held_by_the_engine(&portion.species.0) {
             continue;
         }
         let Some(limit) = data.aqueous_solubility_at(vessel.temperature.0) else {
@@ -2288,6 +2288,44 @@ struct BoilingCurve {
     solutes: Option<crate::electrolyte::Solutes>,
     pressure_shift: f64,
     water: f64,
+    /// What leaves with the steam, and the course that takes.
+    leaving: Option<crate::steam::Solution>,
+    course: std::cell::OnceCell<crate::steam::Course>,
+    /// The vessel, where something in it can reach the end of its solubility.
+    salts: Option<Vessel>,
+}
+
+/// Rounds in which the boiling point and what is dissolved there settle.
+const SATURATION_ROUNDS: usize = 4;
+
+/// The solution once some of its water has boiled away.
+struct Held<'a> {
+    solutes: Option<std::borrow::Cow<'a, crate::electrolyte::Solutes>>,
+    /// Dissolved particles, mol.
+    particles: f64,
+    /// Liquid water, less what went into crystals, mol.
+    water: f64,
+    crystals: Vec<crate::solubility::Crystals>,
+}
+
+impl Held<'_> {
+    fn less(&mut self, key: &str, moles: f64) {
+        if moles > 0.0 {
+            self.particles = (self.particles - moles).max(0.0);
+            if let Some(solutes) = &mut self.solutes {
+                solutes.to_mut().less(key, moles);
+            }
+        }
+    }
+}
+
+fn liquid_solvent_moles(vessel: &Vessel) -> f64 {
+    vessel
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == SOLVENT && p.phase == Phase::Liquid)
+        .map(|p| p.moles.0)
+        .sum()
 }
 
 /// One reading of a [`BoilingCurve`].
@@ -2303,18 +2341,18 @@ struct Boil {
 
 impl BoilingCurve {
     fn of(vessel: &Vessel, t: &crate::states::Transitions) -> Self {
-        let water: f64 = vessel
-            .contents
-            .iter()
-            .filter(|p| p.species.0 == SOLVENT && p.phase == Phase::Liquid)
-            .map(|p| p.moles.0)
-            .sum();
+        let water = liquid_solvent_moles(vessel);
+        let dissolves = |row: &crate::solubility::Row| row.dissolved_moles(vessel) > 1e-9;
+        let salts = crate::solubility::rows().iter().any(dissolves);
         Self {
             solvent: t.solvent,
             particles: t.solute_molality * water * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL,
             solutes: crate::electrolyte::Solutes::of(vessel),
             pressure_shift: t.pressure_shift_k,
             water,
+            leaving: crate::steam::Solution::of(vessel),
+            course: std::cell::OnceCell::new(),
+            salts: salts.then(|| vessel.clone()),
         }
     }
 
@@ -2324,8 +2362,140 @@ impl BoilingCurve {
 
     /// The boiling point with `water` moles left.
     fn at(&self, water: f64) -> Boil {
+        let Some(on_the_way) = self.on_the_way(water) else {
+            return self.of_water(water, &[]);
+        };
+        let mut boil = self.of_water(water, &on_the_way.gone);
+        boil.k -= on_the_way.lowered;
+        boil.elevation -= on_the_way.lowered;
+        boil
+    }
+
+    /// Where the solution has got to with `water` moles left, if anything
+    /// leaves it but water.
+    fn on_the_way(&self, water: f64) -> Option<crate::steam::Point> {
+        let leaving = self.leaving.as_ref()?;
+        let course = self
+            .course
+            .get_or_init(|| leaving.course(&|water, gone| self.raised(water, gone)));
+        Some(course.at(water))
+    }
+
+    fn raised(&self, water: f64, gone: &[f64]) -> crate::steam::Raised {
+        let boil = self.of_water(water, gone);
+        let held = self.held(water, gone, boil.k);
+        crate::steam::Raised {
+            dissolved: boil.elevation,
+            pressure: self.pressure_shift,
+            crystallised: held
+                .crystals
+                .iter()
+                .filter_map(|out| Some((out, crate::solubility::row_for(&out.solid.0)?)))
+                .flat_map(|(out, row)| {
+                    row.ions
+                        .iter()
+                        .map(|(ion, count)| (ion.clone(), out.moles.0 * count))
+                })
+                .collect(),
+        }
+    }
+
+    /// What `steam` moles of the water take with them.
+    fn carried(&self, steam: f64) -> crate::steam::Carried {
+        self.leaving
+            .as_ref()
+            .map_or_else(Default::default, |leaving| {
+                leaving.carried(steam, &|water, gone| self.raised(water, gone))
+            })
+    }
+
+    /// What is dissolved in `water` moles of the water, boiling at `k`, once
+    /// so much of each thing that leaves is gone and what the rest cannot
+    /// hold has crystallised.
+    fn held(&self, water: f64, gone: &[f64], k: f64) -> Held<'_> {
+        use std::borrow::Cow;
+        let mut held = Held {
+            solutes: self.solutes.as_ref().map(Cow::Borrowed),
+            particles: self.particles,
+            water,
+            crystals: Vec::new(),
+        };
+        let mut left = self.salts.clone();
+        let leaving = self
+            .leaving
+            .as_ref()
+            .filter(|_| gone.iter().any(|n| *n > 0.0));
+        for ((key, hydrogen), moles) in leaving.iter().flat_map(|l| l.leaving()).zip(gone) {
+            held.less(key, *moles);
+            held.less("H+", hydrogen * moles);
+            if let Some(vessel) = &mut left {
+                vessel.withdraw_phase(&SpeciesId::new(key), Moles(*moles), Phase::Aqueous);
+                let hydrogen = Moles(hydrogen * moles);
+                vessel.withdraw_phase(&SpeciesId::new("H+"), hydrogen, Phase::Aqueous);
+            }
+        }
+        let Some(mut vessel) = left else { return held };
+        vessel.temperature = Kelvin(k);
+        for portion in &mut vessel.contents {
+            if portion.species.0 == SOLVENT && portion.phase == Phase::Liquid {
+                portion.moles.0 *= water / self.water;
+            }
+        }
+        held.crystals = crate::solubility::crystallise(&mut vessel);
+        if !held.crystals.is_empty() {
+            held.water = liquid_solvent_moles(&vessel);
+            let row = |out: &crate::solubility::Crystals| crate::solubility::row_for(&out.solid.0);
+            for (out, row) in held
+                .crystals
+                .clone()
+                .iter()
+                .filter_map(|c| Some((c, row(c)?)))
+            {
+                for (ion, count) in &row.ions {
+                    held.less(ion, out.moles.0 * count);
+                }
+            }
+        }
+        held
+    }
+
+    /// Where the dissolved matter puts the water's own boiling point, with
+    /// `water` moles of it left and so much gone of each thing that leaves.
+    /// A solution that is saturated boils no hotter for losing more water.
+    fn of_water(&self, water: f64, gone: &[f64]) -> Boil {
+        let mut k = crate::states::WATER_BOILING_K + self.pressure_shift;
+        for _ in 0..SATURATION_ROUNDS {
+            let held = self.held(water, gone, k);
+            let boil = self.of_solution(&held);
+            if held.crystals.is_empty() || (boil.k - k).abs() < 0.01 {
+                return boil;
+            }
+            k = boil.k;
+        }
+        self.of_solution(&self.held(water, gone, k))
+    }
+
+    /// The crystals there are with `water` moles left at `k`, and the heat
+    /// they gave back, J.
+    fn crystal_heat_j(&self, water: f64, k: f64) -> f64 {
+        if self.salts.is_none() {
+            return 0.0;
+        }
+        let gone = self
+            .on_the_way(water)
+            .map_or(Vec::new(), |point| point.gone);
+        let price = |out: &crate::solubility::Crystals| {
+            let kj = crate::crystallisation::dissolution_enthalpy_kj(&out.solid.0);
+            out.moles.0 * kj.unwrap_or(0.0) * 1000.0
+        };
+        self.held(water, &gone, k).crystals.iter().map(price).sum()
+    }
+
+    fn of_solution(&self, held: &Held<'_>) -> Boil {
+        let water = held.water;
+        let solutes = held.solutes.as_deref();
         let kg = water.max(1e-12) * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
-        let molality = self.particles / kg;
+        let molality = held.particles / kg;
         // Past its range the activity model is held at the range's edge:
         // a real solution goes on boiling there, only a little hotter.
         let modelled = crate::states::boiling_point_from_activity(
@@ -2333,7 +2503,7 @@ impl BoilingCurve {
                 .water_activity(molality.min(self.solvent.ceiling_molality)),
         ) - crate::states::WATER_BOILING_K;
         let modelled_within = self.solvent.covers(molality);
-        let measured = self.solutes.as_ref().and_then(|solutes| {
+        let measured = solutes.and_then(|solutes| {
             let ((from, to), strength) = match self.solvent.route() {
                 crate::states::ActivityRoute::IonInteraction => {
                     (MEASURED_BOILING_FROM_PITZER, solutes.ionic_strength(water))
@@ -2375,8 +2545,11 @@ impl BoilingCurve {
         if self.pure() || !(self.water > 0.0) {
             return;
         }
-        let now = self.at(self.water);
-        t.boiling_k = now.k;
+        let now = self.of_water(self.water, &[]);
+        let lowered = self.leaving.as_ref().map_or(0.0, |leaving| {
+            leaving.lowered(&self.raised(self.water, &[]))
+        });
+        t.boiling_k = now.k - lowered;
         t.boiling_measured = now.measured;
     }
 
@@ -2405,12 +2578,22 @@ impl BoilingCurve {
     fn heat_with(
         &self,
         water: f64,
+        k: f64,
         booked: crate::hmix::SolutionHeat,
     ) -> crate::hmix::SolutionHeat {
         let Some(solutes) = &self.solutes else {
             return booked;
         };
-        let (then, now) = (solutes.heat_with(self.water), solutes.heat_with(water));
+        let gone = self
+            .on_the_way(water)
+            .map_or(Vec::new(), |point| point.gone);
+        let left = self.held(water, &gone, k);
+        let now = left
+            .solutes
+            .as_deref()
+            .unwrap_or(solutes)
+            .heat_with(left.water);
+        let then = solutes.heat_with(self.water);
         crate::hmix::SolutionHeat {
             held_j: booked.held_j + now.held_j - then.held_j,
             capacity_j_per_k: booked.capacity_j_per_k + now.capacity_j_per_k
@@ -2434,7 +2617,9 @@ impl BoilingCurve {
             let k = self.at(left).k;
             vessel.energy_between(k, now)
                 - gone * water_vaporisation_j(k, false)
-                - (self.heat_with(left, booked).at(k) - booked.at(k))
+                - (self.heat_with(left, k, booked).at(k) - booked.at(k))
+                + self.crystal_heat_j(left, k)
+                - self.on_the_way(left).map_or(0.0, |point| point.heat_j)
         };
         if spare(0.0) <= 0.0 {
             return 0.0;
@@ -2471,6 +2656,13 @@ fn water_vaporisation_j(t_k: f64, rigid: bool) -> f64 {
         0.0
     };
     (crate::states::WATER_H_VAP + warmed(Phase::Gas) - expansion - warmed(Phase::Liquid)).max(1.0)
+}
+
+/// What `steam` moles of a vessel's water take with them, boiled off by a
+/// hotplate.
+pub(crate) fn carried_by_steam(vessel: &Vessel, steam: f64) -> crate::steam::Carried {
+    let (t, _) = vessel_transitions(vessel);
+    BoilingCurve::of(vessel, &t).carried(steam)
 }
 
 /// The boiling point of water in a vessel open to the room, K. `None` when it
@@ -3075,9 +3267,13 @@ impl Equilibrator for StateEquilibrator {
         };
         // Ice in the vessel melts before anything boils.
         let melts = frozen_water && now > t.freezing_k;
+        // A solution whose chemistry has just been settled at the boil may
+        // stand a hair above it.
+        let settled = vessel.solution.is_some() && !curve.pure();
+        let boils_from = t.boiling_k + if settled { AT_THE_BOIL_K } else { 0.0 };
         let boils = liquid_water
             && !melts
-            && closed_boil.map_or(now >= t.boiling_k, |settled| settled < now);
+            && closed_boil.map_or(now >= boils_from, |settled| settled < now);
         // Boiling is not refused past the range. Liquid water above its
         // boiling point is energy delivered and never spent, so it boils at
         // the last temperature the model stands for, and the boundary is
@@ -3414,17 +3610,8 @@ impl Equilibrator for StateEquilibrator {
             let mut open_boiling = 0.0;
             let mut carried = crate::steam::Carried::default();
             if closed_boil.is_none() {
-                let steam = curve.boil_off(vessel, now);
-                let k = curve.at((liquid_moles - steam).max(liquid_moles * 1e-9)).k;
-                // The dissolved gases the steam takes along cost heat as
-                // well, and that much less water boils.
-                carried = crate::steam::carries(vessel, steam, k);
-                open_boiling = steam;
-                if carried.heat_j > 0.0 && steam < liquid_moles {
-                    let spent = carried.heat_j / water_vaporisation_j(k, false);
-                    open_boiling = (steam - spent).max(0.0);
-                    carried = crate::steam::carries(vessel, open_boiling, k);
-                }
+                open_boiling = curve.boil_off(vessel, now);
+                carried = curve.carried(open_boiling);
             }
             let rest = curve.at((liquid_moles - open_boiling).max(liquid_moles * 1e-9));
             let boiling_k = closed_boil.unwrap_or(rest.k);
@@ -3453,6 +3640,7 @@ impl Equilibrator for StateEquilibrator {
                 open_boiling
             };
             let latent_total = liquid_moles * latent_per_mole;
+            let crystals_j = curve.crystal_heat_j(liquid_moles * 1e-9, boiling_k);
             let boiled_dry = boiling >= liquid_moles;
 
             if boiling <= crate::OBSERVABLE_MOLES {
@@ -3462,8 +3650,10 @@ impl Equilibrator for StateEquilibrator {
             if !boiled_dry {
                 // What concentrating the solution cost was part of the
                 // balance above, so the ledger moves with it.
-                let left = curve.heat_with(liquid_moles - boiling, vessel.solution_heat());
+                let left =
+                    curve.heat_with(liquid_moles - boiling, boiling_k, vessel.solution_heat());
                 vessel.set_solution_heat(left);
+                vessel.temperature = Kelvin(boiling_k);
             } else {
                 vessel.temperature = Kelvin(boiling_k);
                 vessel.fold_solution_heat();
@@ -3476,6 +3666,17 @@ impl Equilibrator for StateEquilibrator {
             vessel
                 .contents
                 .retain(|p| p.species != solvent || p.phase != Phase::Liquid || p.moles.0 > 1e-12);
+            // What the water that is left cannot hold has come out of it.
+            if !boiled_dry && curve.salts.is_some() {
+                for out in crate::solubility::crystallise(vessel) {
+                    events.push(Event::Precipitated {
+                        vessel: vessel.id,
+                        species: out.solid,
+                        moles: out.moles,
+                        dry: false,
+                    });
+                }
+            }
             // Sealed, the steam is headspace and the pressure says so; open,
             // it leaves the room and the balance notices. Either way the
             // matter is accounted for rather than left behind as a liquid
@@ -3516,7 +3717,7 @@ impl Equilibrator for StateEquilibrator {
                 let k = settle_from(
                     vessel,
                     boiling_k,
-                    available_j - latent_total - carried.heat_j,
+                    available_j - latent_total - carried.heat_j + crystals_j,
                     cp,
                 );
                 if shares {
@@ -4051,6 +4252,18 @@ fn fold_passes(events: Vec<Event>) -> Vec<Event> {
                     species,
                     moles,
                 },
+            )
+            | (
+                Event::GasEvolved {
+                    vessel: v,
+                    species: s,
+                    moles: sum,
+                },
+                Event::GasEvolved {
+                    vessel,
+                    species,
+                    moles,
+                },
             ) if (&*v, &*s) == (vessel, species) => {
                 sum.0 += moles.0;
                 true
@@ -4263,7 +4476,12 @@ fn couple_phases_in_passes(
             }
             previous_fresh = fresh;
         }
+        let boiled = phase_events.iter().any(boils_away);
         events.append(&mut phase_events);
+        if boiled {
+            settle_after_boiling(chemistry, vessel, &mut events)?;
+            return Ok(events);
+        }
         if !transferred_water {
             // A real chemistry answer remains current only when this phase
             // pass did not change its solvent inventory. Near-liquidus
@@ -4298,11 +4516,7 @@ fn couple_phases_in_passes(
             return Ok(events);
         }
         // This pass has charged its heat and the ice has paid its own.
-        if let Some(charged) = vessel.step_start.as_ref().map(|start| start.heat_kept) {
-            let mut start = crate::vessel::StepStart::capture(vessel);
-            start.heat_kept = charged;
-            vessel.step_start = Some(start);
-        }
+        heat_is_charged(vessel);
         if pass + 1 == MAX_PASSES {
             return Err(SolveError::NotConverged {
                 reason: Some(Box::new(crate::phrase::Phrase::new(
@@ -4319,6 +4533,73 @@ fn couple_phases_in_passes(
         }
     }
     Ok(events)
+}
+
+/// Water leaving the vessel's liquid as steam.
+fn boils_away(event: &Event) -> bool {
+    matches!(
+        event,
+        Event::StateChanged { species, from: Phase::Liquid, to: Phase::Gas, .. }
+            if species.0 == SOLVENT
+    )
+}
+
+/// How far above its boiling point a solution counts as at it, K.
+const AT_THE_BOIL_K: f64 = 0.05;
+
+/// Rounds in which what has boiled down settles.
+const BOILING_ROUNDS: usize = 8;
+
+/// What is left once water has boiled away is another solution: stronger,
+/// without its gases, and perhaps with more salt than it can hold. Its
+/// chemistry is asked again, crystals come out by whichever route owns them,
+/// and as a solution that has lost its salt boils lower, some more water goes.
+///
+/// A solution no engine answers for at the boil stays as the steam left it,
+/// and the honesty pass says so.
+fn settle_after_boiling(
+    chemistry: &mut dyn Equilibrator,
+    vessel: &mut Vessel,
+    events: &mut Vec<Event>,
+) -> Result<(), SolveError> {
+    for _ in 0..BOILING_ROUNDS {
+        if !(liquid_solvent_moles(vessel) > crate::OBSERVABLE_MOLES && chemistry.applies(vessel)) {
+            break;
+        }
+        let as_boiled = vessel.clone();
+        heat_is_charged(vessel);
+        let Ok(more) = chemistry.equilibrate(vessel) else {
+            *vessel = as_boiled;
+            break;
+        };
+        for event in more {
+            // The bench announces the temperature the step ends at.
+            let passing = matches!(event, Event::TemperatureChanged { .. });
+            let said = matches!(event, Event::NotYetModeled { .. }) && events.contains(&event);
+            if !(passing || said) {
+                events.push(event);
+            }
+        }
+        let above = vessel.temperature.0 - vessel_transitions(vessel).0.boiling_k;
+        if !(above > AT_THE_BOIL_K) {
+            break;
+        }
+        let steam = StateEquilibrator.equilibrate(vessel)?;
+        if !steam.iter().any(boils_away) {
+            break;
+        }
+        events.extend(steam);
+    }
+    Ok(())
+}
+
+/// A pass has charged its heat; the next one counts from here.
+fn heat_is_charged(vessel: &mut Vessel) {
+    if let Some(charged) = vessel.step_start.as_ref().map(|start| start.heat_kept) {
+        let mut start = crate::vessel::StepStart::capture(vessel);
+        start.heat_kept = charged;
+        vessel.step_start = Some(start);
+    }
 }
 
 /// Liquid water standing at or above the boiling point this vessel's own

@@ -78,6 +78,11 @@ pub struct Row {
 #[serde(deny_unknown_fields)]
 pub struct Molecule {
     pub dissolves: String,
+    /// Its crystal is a phase of the aqueous engine's database, with a
+    /// constant fitted to this curve, and what goes in or comes out is that
+    /// engine's to say.
+    #[serde(default)]
+    pub held_by_the_engine: bool,
     /// Celsius and grams of the dry solid per kilogram of water.
     pub grams_per_kg: Vec<(f64, f64)>,
     pub source: String,
@@ -137,8 +142,19 @@ pub fn molecules() -> &'static [Molecule] {
     &file().molecule
 }
 
+/// Whether a solid dissolves whole and by its measured curve alone.
 pub fn is_molecule(key: &str) -> bool {
-    molecules().iter().any(|row| row.dissolves == key)
+    molecules()
+        .iter()
+        .any(|row| row.dissolves == key && !row.held_by_the_engine)
+}
+
+/// Whether the aqueous engine keeps the solubility of `key` itself.
+pub fn held_by_the_engine(key: &str) -> bool {
+    row_for(key).is_some()
+        || molecules()
+            .iter()
+            .any(|row| row.dissolves == key && row.held_by_the_engine)
 }
 
 /// Grams of a dissolved molecule that 100 g of water hold.

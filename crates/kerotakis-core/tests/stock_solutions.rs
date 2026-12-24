@@ -59,7 +59,7 @@ fn malformed_concentrations_are_refused() {
         "add v1 HCl 10mL as",
         "add v1 HCl 1cup 1M",
         "add v1 HCl 10mL 45%",
-        "add v1 NaCl 100mL 1M",
+        "add v1 CaCO3 100mL 1M",
         "add v1 hydrochloric_acid_37_percent 1spoon",
     ] {
         assert!(parse_op(line).is_err(), "{line} should be refused");

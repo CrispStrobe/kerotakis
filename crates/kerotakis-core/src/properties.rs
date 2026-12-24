@@ -149,6 +149,7 @@ pub fn water_permittivity(t_kelvin: f64) -> Result<PropertyResult, String> {
 const HENRY_PROV: &str =
     "Sander (2015), Atmos. Chem. Phys. 15 4399–4981; Hcp in mol/(L·atm); T° = 298.15 K";
 
+#[derive(Debug)]
 pub struct HenryCoefficient {
     pub gas: &'static str,
     pub formula: &'static str,

@@ -3,17 +3,23 @@
 //! A bubble at the boil is water vapour at the pressure of the room, and it
 //! takes up whatever gas the water around it gives off, in proportion to the
 //! gas's partial pressure over the solution. So boiling drives the ammonia
-//! out of ammonia water, the sulfur dioxide out of a sulfite in acid, and
-//! turns a solution of baking soda into one of washing soda.
+//! out of ammonia water, the sulfur dioxide out of a sulfite in acid, turns
+//! a solution of baking soda into one of washing soda, and brings weak and
+//! strong hydrochloric acid to the same constant-boiling mixture.
+//!
+//! What leaves with the water helps it boil: the solution does so where the
+//! water and its companions together hold the pressure of the room.
 //!
 //! # The law
 //!
 //! Rayleigh's for an open boil: for every mole of steam `dN` there leave
-//! `dn = (n / N) α dN` moles of a dissolved gas, `n` of it standing beside
-//! `N` moles of water, and by Henry's law `α = 1 / (H V P)` with `H` in
-//! mol/(L·atm) at the boil, `V` the litres of solution to a mole of its water
-//! and `P` the pressure of the room. For ammonia α is about 16, for carbon
-//! dioxide several thousand: the first bubbles take it all.
+//! `dn = Y dN` moles of a dissolved gas, `Y` being the ratio of the two
+//! partial pressures. The gas's is `n / (H V)` by Henry's law, `H` in
+//! mol/(L·atm) at the boil and `V` the litres of solution. For ammonia that
+//! makes the vapour some 16 times as rich as the liquid, for carbon dioxide
+//! several thousand times: the first bubbles take it all. For acids that come
+//! apart in water, and for acetic acid, `Y` was measured
+//! ([`crate::acid_vapour`]).
 //!
 //! What boils off is then remade. Two hydrogen carbonates give the next
 //! carbon dioxide and leave a carbonate, and the solution turns alkaline as
@@ -26,14 +32,15 @@
 //! # Its limits
 //!
 //! Only gases with a reviewed Henry coefficient
-//! ([`crate::properties::HENRY_COEFFICIENTS`]) leave. Acetic acid and
-//! hydrogen chloride boil off as well and have none here: they stay. A
-//! solution without a settled pH gives up the gas it holds as gas, and
-//! nothing is remade.
+//! ([`crate::properties::HENRY_COEFFICIENTS`]) and acids with a measured
+//! vapour leave; formic acid and other volatile solutes stay. A solution
+//! without a settled pH gives up the gas it holds as gas, and nothing is
+//! remade.
 
 use crate::constants::GAS_CONSTANT;
 use crate::ops::Event;
 use crate::species::{self, Phase, SpeciesId, BASE_EQUIVALENTS};
+use crate::states::{WATER_BOILING_K, WATER_H_VAP};
 use crate::stoich::{parse_formula, Formula};
 use crate::units::Moles;
 use crate::vessel::Vessel;
@@ -41,12 +48,75 @@ use crate::vessel::Vessel;
 const SOLVENT: &str = "water";
 const TRACE: f64 = 1e-12;
 
-/// The water is let go in this many parts, each a fixed share of what is left.
-const PARTS: usize = 48;
+/// Hydrogen ion beside which the water's own does not count, mol/kg.
+const COUNTED_ACID: f64 = 1e-4;
+
+/// No solution of the bench boils below this under a room's pressure.
+const COLDEST_BOIL_K: f64 = 200.0;
+
+/// The water is let go in this many parts, each a share of what is left.
+const PARTS: usize = 64;
+
+/// The size of the first part beside the even ones, and how many parts it
+/// takes to grow to them.
+const FIRST_PART: f64 = 1e-3;
+const GROWING_PARTS: f64 = 20.0;
 
 /// Boiled dry, the last of the water leaves at this share of the first. The
 /// drying of the residue takes over there.
 const LAST_WATER: f64 = 1e-3;
+
+/// A gas this many times as rich in the first steam as in the solution is
+/// gone before the water boils, and has no say in where it does.
+const GONE_BEFORE_THE_BOIL: f64 = 100.0;
+
+/// How a dissolved form leaves.
+#[derive(Debug, Clone, Copy)]
+enum Vapour {
+    /// By Henry's law.
+    Gas(&'static crate::properties::HenryCoefficient),
+    /// As measured over a strong acid: this is its anion, and a hydrogen ion
+    /// goes with it.
+    Ions(&'static crate::acid_vapour::Acid),
+    /// As measured over an acid that stays whole.
+    Molecules(&'static crate::acid_vapour::Acid),
+}
+
+impl Vapour {
+    fn of(key: &str) -> Option<Self> {
+        use crate::acid_vapour::acids;
+        if let Some(acid) = acids().iter().find(|a| a.anion.as_deref() == Some(key)) {
+            return Some(Self::Ions(acid));
+        }
+        if let Some(acid) = acids().iter().find(|a| a.anion.is_none() && a.acid == key) {
+            return Some(Self::Molecules(acid));
+        }
+        henry_of(key).map(Self::Gas)
+    }
+
+    /// Hydrogen ions a mole of it takes along.
+    fn takes_hydrogen(self) -> f64 {
+        match self {
+            Self::Ions(_) => 1.0,
+            _ => 0.0,
+        }
+    }
+
+    /// Heat it takes to drive a mole of it out, J.
+    fn leaving_j(self) -> f64 {
+        match self {
+            Self::Gas(row) => row.c_kelvin * GAS_CONSTANT,
+            Self::Ions(acid) | Self::Molecules(acid) => acid.leaving_j,
+        }
+    }
+
+    fn species(self, key: &str) -> SpeciesId {
+        match self {
+            Self::Gas(_) => gas_of(key),
+            Self::Ions(acid) | Self::Molecules(acid) => SpeciesId::new(&acid.acid),
+        }
+    }
+}
 
 /// One dissolved form of an acid or base.
 #[derive(Debug, Clone)]
@@ -55,8 +125,7 @@ struct Form {
     formula: Formula,
     /// Protons above the first form found of its family.
     protons: i32,
-    /// Relative volatility against water, where it is a gas with a row.
-    volatility: Option<f64>,
+    vapour: Option<Vapour>,
 }
 
 /// What boiling a solution does to it, besides taking its water.
@@ -77,13 +146,22 @@ pub struct Carried {
 }
 
 /// The dissolved acids, bases and gases of a solution.
-struct Solution {
+#[derive(Debug, Clone)]
+pub(crate) struct Solution {
     /// Forms that differ by protons alone stand together.
     families: Vec<Vec<Form>>,
+    /// Which of them leave with steam: family and place in it.
+    leaving: Vec<(usize, usize)>,
     kw: f64,
-    /// The pH the forms were read at. Without one no form is remade from
-    /// another.
-    read_at: Option<f64>,
+    /// Free hydrogen ion there is, over what the pH says.
+    hydrogen_per_activity: f64,
+    /// Whether there was a pH to read the forms at. Without one no form is
+    /// remade from another.
+    settled: bool,
+    litres_per_mole: f64,
+    /// Pressure of the room, atm.
+    pressure: f64,
+    start: State,
 }
 
 /// How much there is of each form, by family, and the pH and water beside.
@@ -92,6 +170,78 @@ struct State {
     moles: Vec<Vec<f64>>,
     ph: f64,
     water_kg: f64,
+}
+
+/// What the dissolved matter does to the boiling point of its water, and the
+/// room's pressure on top: kelvin above 100 °C with `water` moles left and
+/// so much gone of each thing that leaves.
+pub(crate) struct Raised {
+    pub dissolved: f64,
+    pub pressure: f64,
+    /// Ions that have gone into crystals by then, mol.
+    pub crystallised: Vec<(String, f64)>,
+}
+
+impl Raised {
+    /// How much of a form is still dissolved, of `moles` there would be.
+    fn still(&self, form: &Form, moles: f64) -> f64 {
+        let out = self.crystallised.iter().find(|(key, _)| *key == form.key);
+        (moles - out.map_or(0.0, |(_, out)| *out)).max(0.0)
+    }
+}
+
+/// A solution at its boiling point.
+struct Boil {
+    k: f64,
+    /// Of each thing that leaves, the moles beside a mole of steam at the
+    /// present amount, in the order of [`Solution::leaving`].
+    volatility: Vec<f64>,
+}
+
+/// The course of a solution as its water boils away.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Course {
+    points: Vec<Point>,
+}
+
+/// One point of it.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Point {
+    /// Water left, mol.
+    pub water: f64,
+    /// How far below the boiling point its dissolved matter gives it the
+    /// solution boils, for what leaves with the steam, K.
+    pub lowered: f64,
+    /// Heat spent so far on driving the gases out, J.
+    pub heat_j: f64,
+    /// Moles gone so far, in the order of [`Solution::leaving`].
+    pub gone: Vec<f64>,
+}
+
+impl Course {
+    /// The course where `water` moles are left.
+    pub fn at(&self, water: f64) -> Point {
+        let after = self.points.partition_point(|p| p.water > water);
+        if after == 0 || after == self.points.len() {
+            let mut end = self.points[after.min(self.points.len() - 1)].clone();
+            end.water = water;
+            return end;
+        }
+        let (a, b) = (&self.points[after - 1], &self.points[after]);
+        let along = (a.water / water).ln() / (a.water / b.water).ln();
+        let between = |x: f64, y: f64| x + along * (y - x);
+        Point {
+            water,
+            lowered: between(a.lowered, b.lowered),
+            heat_j: between(a.heat_j, b.heat_j),
+            gone: a
+                .gone
+                .iter()
+                .zip(&b.gone)
+                .map(|(x, y)| between(*x, *y))
+                .collect(),
+        }
+    }
 }
 
 fn dissolved_formula(key: &str) -> Option<Formula> {
@@ -117,6 +267,10 @@ fn a_proton_apart(acid: &Formula, base: &Formula) -> bool {
         })
     };
     differs_by(-1.0, 0.0) || differs_by(1.0, 1.0)
+}
+
+fn charge(form: &Form) -> f64 {
+    form.formula.charge
 }
 
 /// The gas a dissolved form leaves as.
@@ -149,17 +303,22 @@ fn henry_of(key: &str) -> Option<&'static crate::properties::HenryCoefficient> {
 }
 
 impl Solution {
-    /// The solution of a vessel, or `None` where it holds no gas.
-    fn of(vessel: &Vessel, boiling_k: f64) -> Option<(Self, State)> {
+    /// The solution of a vessel, or `None` where nothing in it leaves with
+    /// steam.
+    pub fn of(vessel: &Vessel) -> Option<Self> {
         let water = liquid_water(vessel);
-        let pressure_atm = vessel.pressure.0 / crate::constants::STANDARD_ATMOSPHERE;
-        if !(water > 0.0 && pressure_atm > 0.0) {
+        let pressure = vessel.pressure.0 / crate::constants::STANDARD_ATMOSPHERE;
+        let volatile = vessel.contents.iter().any(|p| {
+            p.phase == Phase::Aqueous && p.moles.0 > 0.0 && Vapour::of(&p.species.0).is_some()
+        });
+        if !(volatile && water > 0.0 && pressure > 0.0) {
             return None;
         }
         // Heat may have come ahead of the steam it makes.
         let mut at_the_boil = vessel.clone();
-        at_the_boil.temperature = crate::units::Kelvin(boiling_k);
+        at_the_boil.temperature = crate::units::Kelvin(WATER_BOILING_K);
         let litres_per_mole = at_the_boil.liquid_volume().0 / water;
+        let water_kg = water * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
         let mut loose: Vec<(Form, f64)> = Vec::new();
         for portion in &vessel.contents {
             let key = portion.species.0.as_str();
@@ -174,26 +333,32 @@ impl Solution {
             let Some(formula) = dissolved_formula(key) else {
                 continue;
             };
-            let volatility = henry_of(key).map(|row| {
-                let henry = crate::properties::henry_at_t(row, boiling_k).value;
-                1.0 / (henry * litres_per_mole * pressure_atm)
-            });
             let form = Form {
                 key: key.to_string(),
                 formula,
                 protons: 0,
-                volatility,
+                vapour: Vapour::of(key),
             };
             loose.push((form, portion.moles.0));
         }
-        if !loose.iter().any(|(form, _)| form.volatility.is_some()) {
-            return None;
-        }
+        let hydrogen: f64 = vessel
+            .contents
+            .iter()
+            .filter(|p| p.phase == Phase::Aqueous && p.species.0 == "H+")
+            .map(|p| p.moles.0 / water_kg)
+            .sum();
+        // Free acid is counted, and the pH of a strong one says more than
+        // there is. Without a solver's word the count is all there is.
         let read_at = vessel
             .solution
             .as_ref()
             .map(|solution| solution.ph)
-            .filter(|ph| ph.is_finite());
+            .filter(|ph| ph.is_finite())
+            .or_else(|| (hydrogen > COUNTED_ACID).then(|| -hydrogen.log10()));
+        let hydrogen_per_activity = match read_at {
+            Some(ph) if hydrogen > COUNTED_ACID => hydrogen / 10f64.powf(-ph),
+            _ => 1.0,
+        };
         let (mut families, mut moles) = (Vec::new(), Vec::new());
         while let Some((first, there)) = loose.pop() {
             let (mut family, mut amounts) = (vec![first], vec![there]);
@@ -219,23 +384,140 @@ impl Solution {
             families.push(family);
             moles.push(amounts);
         }
-        let state = State {
-            moles,
-            ph: read_at.unwrap_or(7.0),
-            water_kg: water * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL,
-        };
-        let solution = Self {
+        let mut leaving = Vec::new();
+        for (f, family) in families.iter().enumerate() {
+            for (i, form) in family.iter().enumerate() {
+                if form.vapour.is_some() {
+                    leaving.push((f, i));
+                }
+            }
+        }
+        Some(Self {
             families,
-            kw: 10f64.powf(crate::kinetics::log_kw(boiling_k)),
-            read_at,
+            leaving,
+            kw: 10f64.powf(crate::kinetics::log_kw(WATER_BOILING_K)),
+            hydrogen_per_activity,
+            settled: read_at.is_some(),
+            litres_per_mole,
+            pressure,
+            start: State {
+                moles,
+                ph: read_at.unwrap_or(7.0),
+                water_kg,
+            },
+        })
+    }
+
+    /// The dissolved forms that leave with steam: their keys, and how many
+    /// hydrogen ions go with a mole of each.
+    pub fn leaving(&self) -> impl Iterator<Item = (&str, f64)> {
+        self.leaving.iter().map(|&(f, i)| {
+            let form = &self.families[f][i];
+            let hydrogen = form.vapour.map_or(0.0, Vapour::takes_hydrogen);
+            (form.key.as_str(), hydrogen)
+        })
+    }
+
+    /// Free hydrogen ion, mol/kg.
+    fn hydrogen(&self, ph: f64) -> f64 {
+        10f64.powf(-ph) * self.hydrogen_per_activity
+    }
+
+    fn ionic_strength(&self, state: &State, raised: &Raised) -> f64 {
+        let ions: f64 = self
+            .families
+            .iter()
+            .flatten()
+            .zip(state.moles.iter().flatten())
+            .map(|(form, moles)| charge(form).powi(2) * raised.still(form, *moles))
+            .sum();
+        0.5 * (ions / state.water_kg + self.hydrogen(state.ph) + self.kw / 10f64.powf(-state.ph))
+    }
+
+    /// Partial pressure over the water's own, of a form that leaves as
+    /// measured; `None` for a gas under Henry's law.
+    fn measured_beside(
+        &self,
+        state: &State,
+        raised: &Raised,
+        (f, i): (usize, usize),
+    ) -> Option<f64> {
+        let form = &self.families[f][i];
+        let molality = raised.still(form, state.moles[f][i]) / state.water_kg;
+        match form.vapour? {
+            Vapour::Gas(_) => None,
+            Vapour::Ions(acid) => Some(acid.beside_of_ions(
+                self.hydrogen(state.ph),
+                molality,
+                self.ionic_strength(state, raised),
+            )),
+            Vapour::Molecules(acid) => Some(acid.beside_of_molecules(molality)),
+        }
+    }
+
+    /// Where the solution boils, and what stands beside its steam there.
+    fn boil(&self, state: &State, raised: &Raised) -> Boil {
+        // Vapour pressure of pure water in units of the room's.
+        let water_alone = |k: f64| {
+            let k = k - raised.pressure;
+            (WATER_H_VAP / GAS_CONSTANT * (1.0 / WATER_BOILING_K - 1.0 / k)).exp()
         };
-        Some((solution, state))
+        let top = WATER_BOILING_K + raised.dissolved;
+        let bound = 1.0 / water_alone(top + raised.pressure);
+        let water = state.water_kg / crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
+        let litres = self.litres_per_mole * water;
+        let gas = |row, moles: f64, k: f64| {
+            let henry = crate::properties::henry_at_t(row, k).value;
+            moles / (henry * litres * self.pressure)
+        };
+        let (mut measured, mut gases) = (1.0, Vec::new());
+        for &(f, i) in &self.leaving {
+            let moles = state.moles[f][i];
+            if let Some(Vapour::Gas(row)) = self.families[f][i].vapour {
+                if gas(row, 1.0, WATER_BOILING_K) * water < GONE_BEFORE_THE_BOIL {
+                    gases.push((row, moles));
+                }
+            } else {
+                measured += self.measured_beside(state, raised, (f, i)).unwrap_or(0.0);
+            }
+        }
+        let held = |k: f64| {
+            let gases: f64 = gases.iter().map(|&(row, moles)| gas(row, moles, k)).sum();
+            bound * water_alone(k) * measured + gases
+        };
+        let (mut low, mut high) = (COLDEST_BOIL_K, top + raised.pressure);
+        for _ in 0..40 {
+            let middle = 0.5 * (low + high);
+            if held(middle) < 1.0 {
+                low = middle;
+            } else {
+                high = middle;
+            }
+        }
+        let k = if held(top + raised.pressure) - 1.0 < 1e-9 {
+            top + raised.pressure
+        } else {
+            high
+        };
+        let volatility = self
+            .leaving
+            .iter()
+            .map(|&(f, i)| match self.families[f][i].vapour {
+                Some(Vapour::Gas(row)) => gas(row, 1.0, k) / (bound * water_alone(k)),
+                _ => 0.0,
+            })
+            .collect();
+        Boil { k, volatility }
+    }
+
+    /// How far below `raised` the solution boils as it stands.
+    pub fn lowered(&self, raised: &Raised) -> f64 {
+        WATER_BOILING_K + raised.dissolved + raised.pressure - self.boil(&self.start, raised).k
     }
 
     /// Hydrogen ion less hydroxide, mol.
     fn free_acid(&self, ph: f64, water_kg: f64) -> f64 {
-        let hydrogen = 10f64.powf(-ph);
-        (hydrogen - self.kw / hydrogen) * water_kg
+        (self.hydrogen(ph) - self.kw / 10f64.powf(-ph)) * water_kg
     }
 
     /// Protons held by the solution, over the first form of each family.
@@ -278,7 +560,7 @@ impl Solution {
 
     /// Bring the forms to where the solution holds `protons`.
     fn settled(&self, state: State, protons: f64) -> State {
-        if self.read_at.is_none() {
+        if !self.settled {
             return state;
         }
         // More hydrogen ion, more protons held.
@@ -298,7 +580,9 @@ impl Solution {
     /// The family gives them as a whole: which form is short is settled by
     /// the protons.
     fn without(&self, state: &State, (f, i): (usize, usize), gone: f64) -> State {
-        let held = f64::from(self.families[f][i].protons) * gone;
+        let form = &self.families[f][i];
+        let with_it = form.vapour.map_or(0.0, Vapour::takes_hydrogen);
+        let held = (f64::from(form.protons) + with_it) * gone;
         let protons = self.protons(state) - held;
         let mut trial = state.clone();
         let there: f64 = trial.moles[f].iter().sum();
@@ -307,90 +591,127 @@ impl Solution {
         }
         self.settled(trial, protons)
     }
-}
 
-/// What `steam` moles of the vessel's water take with them, boiling at
-/// `boiling_k` into the room. The vessel is not touched.
-pub fn carries(vessel: &Vessel, steam: f64, boiling_k: f64) -> Carried {
-    let mut out = Carried::default();
-    let water = liquid_water(vessel);
-    if !(steam > TRACE && water > 0.0) {
-        return out;
-    }
-    let Some((solution, before)) = Solution::of(vessel, boiling_k) else {
-        return out;
-    };
-    let left = (1.0 - steam / water).max(LAST_WATER);
-    let part = -left.ln() / PARTS as f64;
-    let mut volatile: Vec<((usize, usize), f64, f64)> = Vec::new();
-    for (f, family) in solution.families.iter().enumerate() {
-        for (i, form) in family.iter().enumerate() {
-            if let Some(volatility) = form.volatility {
-                volatile.push(((f, i), volatility * part, 0.0));
+    /// Let `steam` moles of the water boil away. `raised` reads the boiling
+    /// point off the water left and what has gone.
+    fn boiled(&self, steam: f64, raised: &dyn Fn(f64, &[f64]) -> Raised) -> (Course, State) {
+        let mut state = self.start.clone();
+        let mut gone = vec![0.0; self.leaving.len()];
+        let mut points = Vec::with_capacity(PARTS + 1);
+        let mut heat_j = 0.0;
+        let water = state.water_kg / crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
+        let left = (1.0 - steam / water).max(LAST_WATER);
+        // Strong acid and ammonia go mostly with the first of the steam, so
+        // the parts start small and grow to an even size.
+        let size = |step: usize| FIRST_PART.powf(1.0 - (step as f64 / GROWING_PARTS).min(1.0));
+        let whole: f64 = (0..PARTS).map(size).sum();
+        for step in 0..=PARTS {
+            let there = state.water_kg / crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
+            let above = raised(there, &gone);
+            let boil = self.boil(&state, &above);
+            points.push(Point {
+                water: there,
+                lowered: WATER_BOILING_K + above.dissolved + above.pressure - boil.k,
+                heat_j,
+                gone: gone.clone(),
+            });
+            if step == PARTS {
+                break;
             }
-        }
-    }
-    let mut state = before.clone();
-    for _ in 0..PARTS {
-        // The water leaves first, and its hydrogen ion and hydroxide with it.
-        let protons = solution.protons(&state);
-        state.water_kg *= (-part).exp();
-        state = solution.settled(state, protons);
-        for (which, share, lost) in &mut volatile {
-            let there: f64 = state.moles[which.0].iter().sum();
-            if there <= TRACE {
-                continue;
-            }
-            // The part is taken at its end, so that a gas which leaves at
-            // once empties the solution and no more.
-            let (mut low, mut high) = (0.0, there);
-            for _ in 0..36 {
-                let middle = 0.5 * (low + high);
-                let trial = solution.without(&state, *which, middle);
-                if middle < *share * trial.moles[which.0][which.1] {
-                    low = middle;
+            let part = -left.ln() * size(step) / whole;
+            let relative = |state: &State, (f, i): (usize, usize), volatility: f64| {
+                let there: f64 = state.moles[f].iter().sum();
+                let beside = self
+                    .measured_beside(state, &above, (f, i))
+                    .unwrap_or(volatility * state.moles[f][i]);
+                let water = state.water_kg / crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
+                if there > TRACE {
+                    beside * water / there
                 } else {
-                    high = middle;
+                    0.0
                 }
+            };
+            let at_first: Vec<f64> = self
+                .leaving
+                .iter()
+                .zip(&boil.volatility)
+                .map(|(&form, &volatility)| relative(&state, form, volatility))
+                .collect();
+            // The water leaves first, and its hydrogen ion and hydroxide
+            // with it.
+            let protons = self.protons(&state);
+            state.water_kg *= (-part).exp();
+            state = self.settled(state, protons);
+            for (at, &(f, i)) in self.leaving.iter().enumerate() {
+                let there: f64 = state.moles[f].iter().sum();
+                if there <= TRACE {
+                    continue;
+                }
+                // Rayleigh's law with the volatility of the middle of the part,
+                // or that of its end for a gas which leaves at once, so that
+                // it empties the solution and no more.
+                let first = 0.5 / (1.0 + (at_first[at] * part).powi(2));
+                let (mut low, mut high) = (0.0, there);
+                for _ in 0..36 {
+                    let middle = 0.5 * (low + high);
+                    let trial = self.without(&state, (f, i), middle);
+                    let last = relative(&trial, (f, i), boil.volatility[at]);
+                    let along = first * at_first[at] + (1.0 - first) * last;
+                    if middle < there * -(-part * along).exp_m1() {
+                        low = middle;
+                    } else {
+                        high = middle;
+                    }
+                }
+                state = self.without(&state, (f, i), low);
+                gone[at] += low;
+                heat_j += low * self.families[f][i].vapour.map_or(0.0, Vapour::leaving_j);
             }
-            state = solution.without(&state, *which, low);
-            *lost += low;
         }
+        (Course { points }, state)
     }
-    let oxygen = |form: &Form| form.formula.counts.get("O").copied().unwrap_or(0.0);
-    for ((f, i), _, lost) in volatile {
-        let form = &solution.families[f][i];
-        if lost < crate::OBSERVABLE_MOLES {
-            continue;
+
+    /// The whole course of boiling the solution dry.
+    pub fn course(&self, raised: &dyn Fn(f64, &[f64]) -> Raised) -> Course {
+        self.boiled(f64::INFINITY, raised).0
+    }
+
+    /// What `steam` moles of the water take with them, boiling into the room.
+    pub fn carried(&self, steam: f64, raised: &dyn Fn(f64, &[f64]) -> Raised) -> Carried {
+        let mut out = Carried::default();
+        if !(steam > TRACE) {
+            return out;
         }
-        if let Some(row) = henry_of(&form.key) {
-            out.heat_j += lost * row.c_kelvin * GAS_CONSTANT;
+        let (course, state) = self.boiled(steam, raised);
+        let end = course.points.last().cloned().unwrap_or_default();
+        let oxygen = |form: &Form| form.formula.counts.get("O").copied().unwrap_or(0.0);
+        for (&(f, i), &lost) in self.leaving.iter().zip(&end.gone) {
+            let form = &self.families[f][i];
+            let Some(vapour) = form.vapour.filter(|_| lost >= crate::OBSERVABLE_MOLES) else {
+                continue;
+            };
+            out.oxygen += lost * oxygen(form);
+            out.gases.push((vapour.species(&form.key), lost));
         }
-        out.oxygen += lost * oxygen(form);
-        out.gases.push((gas_of(&form.key), lost));
-    }
-    if out.gases.is_empty() {
-        return Carried::default();
-    }
-    let amounts = |state: &State| state.moles.iter().flatten().copied().collect::<Vec<_>>();
-    for ((form, was), is) in solution
-        .families
-        .iter()
-        .flatten()
-        .zip(amounts(&before))
-        .zip(amounts(&state))
-    {
-        if is != was {
-            out.oxygen += (is - was) * oxygen(form);
-            out.changes.push((form.key.clone(), is - was));
+        if out.gases.is_empty() {
+            return Carried::default();
         }
+        out.heat_j = end.heat_j;
+        let forms = self.families.iter().flatten();
+        let was = self.start.moles.iter().flatten();
+        for ((form, was), is) in forms.zip(was).zip(state.moles.iter().flatten()) {
+            if is != was {
+                out.oxygen += (is - was) * oxygen(form);
+                out.changes.push((form.key.clone(), is - was));
+            }
+        }
+        if self.settled {
+            out.acid = self.free_acid(state.ph, state.water_kg)
+                - self.free_acid(self.start.ph, self.start.water_kg);
+            out.ph = Some(state.ph);
+        }
+        out
     }
-    if solution.read_at.is_some() {
-        out.acid = solution.free_acid(state.ph, state.water_kg)
-            - solution.free_acid(before.ph, before.water_kg);
-        out.ph = Some(state.ph);
-    }
-    out
 }
 
 impl Carried {

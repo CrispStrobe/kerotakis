@@ -255,3 +255,25 @@ fn borax_is_a_buffer_over_its_own_crystals() {
     let p = ph(&bench, v);
     assert!((p - 9.3).abs() < 0.2, "pH {p}");
 }
+
+/// The slime lesson's picture: too little borax leaves the glue a liquid, five
+/// times as much begins to bind it, and a spoonful gels it.
+#[test]
+fn dissolved_borax_gels_the_glue_by_the_dose() {
+    for (borax, gelled) in [("0.05g", None), ("0.25g", Some(0.149)), ("2g", Some(0.95))] {
+        let (bench, v) = run(&[
+            "add v1 water 100mL",
+            "add v1 pva_glue 50mL",
+            &format!("add v1 borax {borax}"),
+            "stir v1",
+        ]);
+        let seen = scene(&bench);
+        let seen = seen.vessels.iter().find(|s| s.id == v).expect("the beaker");
+        let fraction = seen.gel.as_ref().map(|gel| gel.gelled_fraction);
+        match (fraction, gelled) {
+            (None, None) => {}
+            (Some(now), Some(then)) => assert!((now - then).abs() < 2e-3, "{borax}: {now}"),
+            _ => panic!("{borax}: {fraction:?}, {gelled:?}"),
+        }
+    }
+}

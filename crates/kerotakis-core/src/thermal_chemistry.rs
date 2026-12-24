@@ -1279,6 +1279,10 @@ fn basic_copper_carbonate(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool 
     true
 }
 
+/// Carbon dioxide that water keeps beside room air, some 1e-5 mol/kg, per mole
+/// of water.
+const AIRED_CO2_MOL_PER_MOL: f64 = 1.8e-7;
+
 /// Heating a carbonic-acid / dissolved-CO2 solution drives off carbon
 /// dioxide and shifts the carbonate equilibrium back toward bicarbonate /
 /// carbonate, raising pH. The model is a bounded classroom thermal degassing:
@@ -1320,14 +1324,17 @@ fn carbonic_acid_thermal_degas(vessel: &mut Vessel, events: &mut Vec<Event>) -> 
         return false;
     }
     let heat_share = ((vessel.temperature.0 - 333.15) / 40.0).clamp(0.15, 0.90);
-    // The micromole or less that plain water takes from room air is the
-    // aqueous solver's to keep: nobody sees it leave.
-    if carbon * heat_share < crate::OBSERVABLE_MOLES {
-        return false;
-    }
-    // The same share leaves again and again until nobody sees it, told once.
     let release = if neutral > TRACE {
-        carbon - crate::OBSERVABLE_MOLES
+        // The same share leaves again and again until the water has no more
+        // than it takes from room air, told once. That little is the aqueous
+        // solver's to keep.
+        let kept = AIRED_CO2_MOL_PER_MOL * moles(vessel, "water", &[Phase::Liquid]);
+        if carbon < 1.5 * kept {
+            return false;
+        }
+        carbon - kept
+    } else if carbon * heat_share < crate::OBSERVABLE_MOLES {
+        return false;
     } else {
         carbon * heat_share
     };

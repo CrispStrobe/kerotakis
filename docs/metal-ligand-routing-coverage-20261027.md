@@ -113,7 +113,7 @@ Counts of complex species per database.
 | Ag | Nta | background (Nta) | 0 | 1 | 0 |
 | Ag | OH | hydroxide | 2 | 2 | 0 |
 | Ag | Propylamine | background (Propylamine) | 0 | 2 | 0 |
-| Ag | S(-2) | background (S(-2)) | 5 | 5 | 0 |
+| Ag | S(-2) | background (S(-2)) | 2 | 2 | 0 |
 | Ag | S(6) | background (S(6)) | 1 | 1 | 0 |
 | Ag | Se(-2) | background (Se(-2)) | 0 | 2 | 0 |
 | Ag | Se(4) | background (Se(4)) | 0 | 2 | 0 |
@@ -278,7 +278,7 @@ Counts of complex species per database.
 | Cu | Phenylacetate | background (Phenylacetate) | 0 | 1 | 0 |
 | Cu | Phthalate | background (Phthalate) | 0 | 3 | 0 |
 | Cu | Propionate | background (Propionate) | 0 | 2 | 0 |
-| Cu | S(-2) | background (S(-2)) | 1 | 3 | 0 |
+| Cu | S(-2) | background (S(-2)) | 1 | 1 | 0 |
 | Cu | S(6) | background (S(6)) | 1 | 1 | 0 |
 | Cu | Salicylate | background (Salicylate) | 0 | 3 | 0 |
 | Cu | Tartarate | background (Tartarate) | 0 | 2 | 0 |
