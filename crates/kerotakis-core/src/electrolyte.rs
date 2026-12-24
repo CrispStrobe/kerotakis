@@ -575,10 +575,13 @@ pub fn ions_of(formula: &str) -> Option<(&'static str, &'static str)> {
         .map(|pair| (pair.cation.as_str(), pair.anion.as_str()))
 }
 
+/// Two ions with their number, the strongest solution, and the source.
+type WeighedSalt = ([(&'static str, f64); 2], f64, &'static str);
+
 /// The ions of a salt whose solutions were weighed, with the number of each in
 /// a formula unit, the strongest of those solutions in moles per kilogram of
 /// water, and the work they were read from.
-pub(crate) fn weighed_salt(formula: &str) -> Option<([(&'static str, f64); 2], f64, &'static str)> {
+pub(crate) fn weighed_salt(formula: &str) -> Option<WeighedSalt> {
     let pair = tables()
         .volume
         .iter()
@@ -676,7 +679,7 @@ impl Solutes {
         };
         for portion in &vessel.contents {
             let moles = portion.moles.0;
-            if !(moles > 0.0) {
+            if moles <= 0.0 {
                 continue;
             }
             if portion.species.0 == "water" {
@@ -706,7 +709,7 @@ impl Solutes {
             }
         }
         let ionic = !out.cations.is_empty() && !out.anions.is_empty();
-        if !(out.water > 0.0) || !(ionic || !out.molecules.is_empty()) {
+        if out.water <= 0.0 || (!ionic && out.molecules.is_empty()) {
             return None;
         }
         // Weak acids keep their proton, and ammonium beside hydroxide is
@@ -951,7 +954,7 @@ mod tests {
         let mut vessel = Vessel::new(VesselId(1), "beaker");
         vessel.deposit(SpeciesId::new("water"), Moles(water), Phase::Liquid);
         for (key, moles) in ions {
-            vessel.deposit(SpeciesId::new(*key), Moles(*moles), Phase::Aqueous);
+            vessel.deposit(SpeciesId::new(key), Moles(*moles), Phase::Aqueous);
         }
         vessel
     }

@@ -11,7 +11,7 @@ melt density is invented). This tool reads, from source:
   ranges      every `melting_range::MELTING_RANGES` material, and whether a
               pair covers it (a range material melts in the beaker, so it
               is the family this matters for)
-  wiring      `buoyancy::floats_in` reads `density_in_phase(.., Solid)`;
+  wiring      `buoyancy::floats_in` reads `phase_density::of_the_solid`;
               `buoyancy::liquid_density_g_per_ml` applies the pair's liquid
               density; `settle_range_melts` reports its transition clamped
               into the range
@@ -33,6 +33,7 @@ CORE = ROOT / "crates/kerotakis-core"
 PAIRS = CORE / "src/phase_density.rs"
 RANGES = CORE / "src/melting_range.rs"
 BUOY = CORE / "src/buoyancy.rs"
+VOLUMES = CORE / "src/volumetrics.rs"
 TEST = CORE / "tests/paraffin_melt_density.rs"
 MD = ROOT / "docs/phase-density-coverage-20261111.md"
 JS = ROOT / "docs/phase-density-coverage-20261111.json"
@@ -88,9 +89,11 @@ def main():
     ranges = [dict(species=s, pair=s in covered) for s in range_species()]
     buoy = BUOY.read_text(encoding="utf-8")
     melt = RANGES.read_text(encoding="utf-8")
+    volumes = VOLUMES.read_text(encoding="utf-8")
+    dens = PAIRS.read_text(encoding="utf-8")
     wiring = {
-        "floats_in reads the solid-phase density": "density_in_phase(species, crate::species::Phase::Solid)" in re.sub(r"\s+", " ", buoy).replace("( ", "(").replace(" )", ")") or "Phase::Solid)?" in buoy,
-        "liquid density applies the pair's melt density": "phase_density::pair(" in buoy and "pair.liquid_g_per_ml" in buoy,
+        "floats_in reads the solid-phase density": "phase_density::of_the_solid(species)" in buoy,
+        "liquid density applies the pair's melt density": "phase_density::of_the_melt(" in volumes and "return Some(pair.liquid_g_per_ml)" in dens,
         "range transition event clamped into the range": "t1.clamp(" in melt,
     }
     problems += [f"wiring: {k}" for k, ok in wiring.items() if not ok]

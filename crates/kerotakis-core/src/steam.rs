@@ -323,7 +323,7 @@ impl Solution {
         for portion in &vessel.contents {
             let key = portion.species.0.as_str();
             let dissolved = portion.phase == Phase::Aqueous && !species::is_acid_base_basis(key);
-            if !dissolved || !(portion.moles.0 > 0.0) {
+            if !dissolved || portion.moles.0 <= 0.0 {
                 continue;
             }
             if let Some((_, moles)) = loose.iter_mut().find(|(form, _)| form.key == key) {
@@ -679,7 +679,7 @@ impl Solution {
     /// What `steam` moles of the water take with them, boiling into the room.
     pub fn carried(&self, steam: f64, raised: &dyn Fn(f64, &[f64]) -> Raised) -> Carried {
         let mut out = Carried::default();
-        if !(steam > TRACE) {
+        if steam <= TRACE {
             return out;
         }
         let (course, state) = self.boiled(steam, raised);

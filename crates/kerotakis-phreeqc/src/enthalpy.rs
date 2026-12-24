@@ -1487,9 +1487,9 @@ mod tests {
 
     const DB: &str = "minteq.v4";
 
-    /// MnCl2·4H2O gives off heat as it dissolves: -220.75 - 2 x 167.16
-    /// - 4 x 285.83 + 1687.4 = -11 kJ/mol from the NBS tables. WATEQ4F says
-    /// +73, which froze the glass. Lead fluoride and the phosphates of
+    /// MnCl2·4H2O gives off 11 kJ/mol as it dissolves, by the NBS tables:
+    /// -220.75 - 2 x 167.16 - 4 x 285.83 + 1687.4. By WATEQ4F it takes up
+    /// 73, which froze the glass. Lead fluoride and the phosphates of
     /// magnesium and manganese are the other three.
     #[test]
     fn a_mistaken_database_heat_gives_way_to_the_formation_heats() {

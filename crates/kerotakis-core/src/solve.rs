@@ -2386,7 +2386,7 @@ impl BoilingCurve {
 
     /// Put the reading at the vessel's own concentration into `t`.
     fn apply(&self, t: &mut crate::states::Transitions) {
-        if self.pure() || !(self.water > 0.0) {
+        if self.pure() || self.water <= 0.0 {
             return;
         }
         let now = self.of_water(self.water, &[]);
@@ -2827,7 +2827,7 @@ fn condensing_moles(
     elevation_k: f64,
 ) -> Option<f64> {
     let steam = steam_moles(vessel, solvent);
-    if !(steam > 0.0) {
+    if steam <= 0.0 {
         return None;
     }
     let held = water_saturation_kpa((t_k - elevation_k).max(crate::states::WATER_FREEZING_K))?;
@@ -2856,7 +2856,7 @@ fn condensing_moles(
 fn condense(vessel: &mut Vessel) -> Option<Event> {
     let solvent = SpeciesId::new(SOLVENT);
     let now = vessel.temperature.0;
-    if !(steam_moles(vessel, &solvent) > 0.0) {
+    if steam_moles(vessel, &solvent) <= 0.0 {
         return None;
     }
     let wet = vessel
@@ -4451,7 +4451,7 @@ fn settle_after_boiling(
             }
         }
         let above = vessel.temperature.0 - vessel_transitions(vessel).0.boiling_k;
-        if !(above > AT_THE_BOIL_K) || round == BOILING_ROUNDS {
+        if above.is_nan() || above <= AT_THE_BOIL_K || round == BOILING_ROUNDS {
             break;
         }
         let steam = StateEquilibrator.equilibrate(vessel)?;

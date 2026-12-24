@@ -11712,7 +11712,7 @@ impl PhreeqcEquilibrator {
                     }
                 },
                 None => match self.run_raw(db_tag, input) {
-                    Ok(out) => match self.from_the_solid_side(vessel, problem, db_tag, &out) {
+                    Ok(out) => match self.pose_from_the_solid_side(vessel, problem, db_tag, &out) {
                         Some(answer) => answer,
                         None => (out, open_oxygen_pe_authority(vessel, db_tag, input)),
                     },
@@ -11736,8 +11736,9 @@ impl PhreeqcEquilibrator {
                         match from_solid {
                             Some(answer) => answer,
                             None => {
-                                let (out, authority, factor) =
-                                    self.from_within_reach(vessel, problem, db_tag).ok_or(e)?;
+                                let (out, authority, factor) = self
+                                    .pose_from_within_reach(vessel, problem, db_tag)
+                                    .ok_or(e)?;
                                 carried = factor;
                                 (out, authority)
                             }
@@ -11783,7 +11784,7 @@ impl PhreeqcEquilibrator {
     /// dilution are read off measurements elsewhere (`electrolyte.rs`), and
     /// `activity_range` withdraws the pH. Not for anything that may leave as
     /// a solid or a gas: added water would keep it in solution.
-    fn from_within_reach(
+    fn pose_from_within_reach(
         &mut self,
         vessel: &Vessel,
         problem: &Problem,
@@ -11824,7 +11825,7 @@ impl PhreeqcEquilibrator {
 
     /// A second opinion on an answer far beyond the model's fit, started from
     /// the solid. `None` when the first answer stands.
-    fn from_the_solid_side(
+    fn pose_from_the_solid_side(
         &mut self,
         vessel: &Vessel,
         problem: &Problem,
