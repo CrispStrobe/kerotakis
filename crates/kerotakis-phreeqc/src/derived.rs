@@ -3251,15 +3251,15 @@ mod tests {
     /// Thermonatrite joins pitzer and is then in all three. 705 with the
     /// crystals of ammonium chloride and sulfate on pitzer, 706 with ammonium
     /// hydrogencarbonate on the other two, 707 with calcium sulfite without water,
-    /// 708 with fresh copper(II) hydroxide.
+    /// 708 with fresh copper(II) hydroxide, 709 with silver iodate.
     #[test]
     fn phase_coverage_reports_how_little_the_datasets_share() {
         let c = phase_coverage();
-        assert_eq!(c.total, 708, "distinct minerals across all three datasets");
+        assert_eq!(c.total, 709, "distinct minerals across all three datasets");
         assert_eq!(c.shared, 23, "minerals every dataset defines");
         assert_eq!(
             c.per_database,
-            vec![("wateq4f", 300), ("minteq.v4", 570), ("pitzer", 68)]
+            vec![("wateq4f", 300), ("minteq.v4", 571), ("pitzer", 68)]
         );
         // Gases are excluded, and one of them would otherwise land in the
         // shared count: all three datasets define CO2(g). Counting phases
@@ -3279,8 +3279,8 @@ mod tests {
         // fresh iron(II) carbonate follow (725 -> 729), and
         // the two ammonium salts (729 -> 731), then the hydrogencarbonate (732)
         // and calcium sulfite without water (733), and fresh copper(II)
-        // hydroxide (734).
-        assert_eq!(every.len(), 734, "phases, gases included");
+        // hydroxide (734), and silver iodate (735).
+        assert_eq!(every.len(), 735, "phases, gases included");
         assert_eq!(every.iter().filter(|n| n.ends_with("(g)")).count(), 26);
         assert!(
             idx.iter().all(|i| i.has_phase("CO2(g)")),

@@ -227,6 +227,12 @@ Hand-entered against derived: peroxide decomposition is entered as 98.2 kJ per m
 | combustion | `glucose` | -dHc per mol fuel | 1 | 2803 kJ |
 | combustion | `fructose` | -dHc per mol fuel | 1 | 2810 kJ |
 | combustion | `ethyl_acetate` | -dHc per mol fuel | 1 | 2238 kJ |
+| combustion | `propan_1_ol` | -dHc per mol fuel | 1 | 2021 kJ |
+| combustion | `isopropanol` | -dHc per mol fuel | 1 | 2006 kJ |
+| combustion | `butan_1_ol` | -dHc per mol fuel | 1 | 2670 kJ |
+| combustion | `butan_2_ol` | -dHc per mol fuel | 1 | 2661 kJ |
+| combustion | `tert_butanol` | -dHc per mol fuel | 1 | 2644 kJ |
+| combustion | `pentan_1_ol` | -dHc per mol fuel | 1 | 3331 kJ |
 | gas-pack:h2-o2-skeletal-v1 | every reaction with formation enthalpies | per extent (sum of coefficient x dfH) | as written | derived |
 | gas-pack:co-h2-wet-v1 | every reaction with formation enthalpies | per extent (sum of coefficient x dfH) | as written | derived |
 | gas-pack:hydrocarbon-global-v1 | every reaction with formation enthalpies | per extent (sum of coefficient x dfH) | as written | derived |

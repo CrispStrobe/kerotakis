@@ -68907,7 +68907,7 @@
           "ionic_strength": null,
           "medium": null,
           "phase": "solid",
-          "notes": null
+          "notes": "+55.2 kJ/mol: NBS Technical Note 270-4 (1969), table 37(4), aqueous standard state -27.7 against the crystal at -40.9 kcal/mol."
         },
         "uncertainty": {
           "kind": "unestablished"
