@@ -5,9 +5,8 @@
 //!
 //! The bench could already rust iron. `kinetics::REGISTRY` carries
 //! `iron-corrosion` — `4 Fe + 3 O₂ → 2 Fe₂O₃`, gated on liquid water by
-//! its locality, stopping when the oxygen runs out, and accelerated by
-//! chloride through a curated catalyst so that brine visibly beats tap
-//! water. Three of the four things a corrosion question asks were
+//! its locality, as fast as oxygen reaches the metal, and faster in brine
+//! than in tap water. Three of the four things a corrosion question asks were
 //! therefore already modelled, with provenance, on the slow clock where
 //! they belong. **This module does not add a second rate model**, because
 //! a bench with two opinions about how fast a nail rusts is worse than a
@@ -72,12 +71,6 @@
 //!   zinc alone. `zinc-corrosion` runs at its own free-corrosion rate
 //!   either way, so the zinc lasts too long by the factor the coupling
 //!   would have cost it.
-//! * **Oxygen has to be in the vessel.** Deliberately the same rule
-//!   `iron-corrosion` already states in its validity note: an open beaker
-//!   does not yet draw oxygen from the room into its water. So a nail in
-//!   plain water with no `add O2` gets a typed *nothing rusts here, and
-//!   this is why* rather than a rate, and the two halves of the bench
-//!   agree about the same beaker.
 //! * **No pitting, no crevice corrosion, no differential aeration.** The
 //!   cell here is metal-versus-metal; the cell that rusts a lone nail
 //!   fastest at the waterline is a difference in oxygen, and neither this
@@ -269,13 +262,13 @@ fn has_liquid_water(vessel: &Vessel) -> bool {
         .any(|p| p.species.0 == "water" && p.phase == Phase::Liquid && p.moles.0 > 0.0)
 }
 
-/// Oxygen booked into this vessel, in any phase.
+/// Whether oxygen can get at the metal.
 ///
-/// Deliberately the same reading `iron-corrosion`'s oxygen order term
-/// makes — the vessel's own oxygen, wherever it sits — so the narration
-/// and the rate never disagree about whether a beaker can rust.
+/// The same reading the rate makes: an open vessel has the room's oxygen, any
+/// other its own.
 fn has_oxygen(vessel: &Vessel) -> bool {
-    vessel.moles_of(&SpeciesId::new("O2")).0 > crate::OBSERVABLE_MOLES
+    matches!(vessel.headspace, crate::vessel::Headspace::Open)
+        || vessel.moles_of(&SpeciesId::new("O2")).0 > crate::OBSERVABLE_MOLES
 }
 
 /// Whether the displacement route owns this vessel instead.
@@ -569,7 +562,7 @@ pub fn verdicts(vessel: &Vessel) -> Vec<Verdict> {
             });
             let reason = Phrase::new(
                 "corrosion.no-oxygen",
-                "nothing rusts in this vessel, because there is no oxygen in it. Corrosion needs three things at once — the metal, liquid water and oxygen — since it is a circuit: {name} would give up electrons at the anode, oxygen would take them at the cathode, and the water carries the ions between the two. This bench does not yet draw oxygen from the room into an open beaker, so the oxygen has to be put in the vessel for the slow clock to see it{and_then}",
+                "nothing rusts in this vessel, because there is no oxygen in it. Corrosion needs three things at once — the metal, liquid water and oxygen — since it is a circuit: {name} would give up electrons at the anode, oxygen would take them at the cathode, and the water carries the ions between the two.{and_then}",
                 vec![
                     ("name".to_string(), Slot::term("species", name)),
                     ("and_then".to_string(), clause(and_then)),

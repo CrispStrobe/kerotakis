@@ -99046,14 +99046,16 @@
         "geometry": {
           "shape": "porous bundle of fine metal fibres",
           "surface_area_m2": null,
-          "characteristic_length_m": null
+          "characteristic_length_m": 0.000075,
+          "piece": "wire"
         }
       },
       "roles": [],
       "preparation": "fine low-carbon steel fibres represented by 98% resolved iron and 2% conserved unresolved alloy/coating fraction",
       "lot_assumptions": [
         "grade, carbon, alloying elements, oil, soap and coatings vary; the 98% iron fraction is a bounded teaching surrogate, not a product specification",
-        "fibre geometry explains why steel wool can ignite more readily than a nail, but the current ignition operator applies an explicit hot-zone threshold rather than claiming a measured area-dependent rate"
+        "fibre geometry explains why steel wool can ignite more readily than a nail, but the current ignition operator applies an explicit hot-zone threshold rather than claiming a measured area-dependent rate",
+        "fibre taken as 0.05 mm thick, an estimate; reaction rates use the sphere of the same surface per volume, and `grind` sets another size"
       ],
       "substitutions": [],
       "confidence": "surrogate",

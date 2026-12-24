@@ -180,7 +180,8 @@ fn an_iron_anode_gives_iron_two_that_browns_in_air_and_its_iron_adds_up() {
         assert!((iron(&aired) + green - DISSOLVED).abs() < 1e-9);
         if script.len() == IRON_ANODE.len() + 1 {
             // Ten short waits draw parcels too small to be reported.
-            let ferric = brown + moles(&aired, "Fe+3");
+            // The nail itself rusts a little as well, six electrons an oxide.
+            let ferric = brown + moles(&aired, "Fe+3") + 6.0 * moles(&aired, "Fe2O3");
             assert!((4.0 * drawn(&events) / ferric - 1.0).abs() < 1e-3);
         }
         assert!(events.iter().any(|e| matches!(e,
@@ -318,4 +319,27 @@ fn iron_three_turns_the_pale_solid_blue_without_any_air() {
         let two = moles(&bench, "Fe+2") + 2.0 * moles(&bench, "iron_ii_ferrocyanide");
         assert!((two - 1e-3).abs() < 1e-8, "{two}");
     }
+}
+
+/// An open beaker rusts on the air of the room: a nail in salt water loses about
+/// 0.3 mm a year and one in plain water about a third of that (S235 steel,
+/// Materials 2024, doi:10.3390/ma17235979: 0.30 and 0.05 over the first months).
+#[test]
+fn a_nail_in_an_open_beaker_rusts_as_fast_as_measured() {
+    let mm_per_year = |salt: &str| {
+        let mut script = vec!["add v1 water 200mL", "add v1 iron_nail 3g", "wait 24h"];
+        if !salt.is_empty() {
+            script.insert(1, salt);
+        }
+        let (bench, _) = run(&script);
+        let molar_volume = 55.845 / 7.874 * 1e-6;
+        let surface = 6.0 * 3.0 / 55.845 * molar_volume / 3.75e-3;
+        2.0 * moles(&bench, "Fe2O3") * molar_volume / surface * 1000.0 * 365.25
+    };
+    let (salt, plain) = (mm_per_year("add v1 NaCl 7g"), mm_per_year(""));
+    assert!((0.2..0.4).contains(&salt), "{salt} mm a year in salt water");
+    assert!(
+        (0.04..0.2).contains(&plain),
+        "{plain} mm a year in plain water"
+    );
 }

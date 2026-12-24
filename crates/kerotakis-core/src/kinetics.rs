@@ -1193,66 +1193,36 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         // reason the model states, not because nobody wrote the branch.
         locality: Locality::Bulk(Phase::Aqueous),
         forward: RateExpression {
-            orders: &[
-                // Phase `None` counts the vessel's oxygen wherever it sits.
-                // A sealed vessel traps room air — about 4.3 mmol of O₂ per
-                // 500 mL — and that is the oxygen the classic stoppered-tube
-                // experiment consumes. Resolving the dissolved fraction and
-                // its transport into the water film would be a better model
-                // and is not this one; see the boundary note below.
-                OrderTerm {
-                    species: "O2",
-                    phase: None,
-                    order: 1.0,
-                },
-                // First order in the iron *inventory*, which stands in for
-                // the iron *area*. Stated plainly because it is wrong in a
-                // way a learner can notice: a nail and the same mass of
-                // filings corrode at the same rate here, and in a real
-                // beaker the filings win. Area-resolved solids are the
-                // honest fix and are tracked separately.
-                OrderTerm {
-                    species: "Fe",
-                    phase: Some(Phase::Solid),
-                    order: 1.0,
-                },
-            ],
+            orders: &[OrderTerm {
+                species: DISSOLVED_OXYGEN,
+                phase: None,
+                order: 1.0,
+            }],
+            // Not a chemical rate: `metal_attack::oxygen_transfer` multiplies
+            // this 1 by the litres per second that reach the metal.
             arrhenius: RateLaw {
-                // Calibrated so that a gram of iron under a sealed 500 mL of
-                // room air, in 100 mL of plain water, shows a little rust
-                // overnight and clearly nothing in the first hour — the two
-                // observations the experiment is run to make. Salt water
-                // then does visibly more in the same day.
-                pre_exponential: 2.0e2,
+                pre_exponential: 1.0,
                 temperature_exponent: 0.0,
-                activation_energy: 40_000.0,
+                activation_energy: 0.0,
             },
         },
         reverse: None,
         equilibrium: None,
         pressure_dependence: None,
-        catalysts: &[Catalyst {
-            species: "Cl-",
-            activation_energy: 36_000.0,
-            activity: CatalystActivity::Homogeneous {
-                order: 0.5,
-                reference_molar: 0.5,
-            },
-            provenance: "Chloride accelerates the aqueous corrosion of iron by breaking down the protective oxide film rather than by entering the net equation, so it is carried here as a catalyst — not consumed, and absent from the stoichiometry, which is what the chemistry says. Editorial judgement (Kerotakis): the 4 kJ/mol barrier reduction and the half-order dependence are a bounded teaching correlation chosen to reproduce the one observation the experiment makes — salt water rusts a nail several times faster than tap water, about fivefold at the 0.5 mol/L reference, which is roughly seawater. They are not a measured pitting model, and no claim is made about pitting potential, film breakdown thresholds, or crevice geometry",
-        }],
+        catalysts: &[],
         sites: &[],
         electrons: 0.0,
         validity: Validity {
             temperature_k: None,
             pressure_pa: None,
-            note: "calibrated near room temperature for iron under aerated water; oxygen must be present in the vessel, because an open vessel does not yet draw oxygen from the room",
+            note: "iron under still or stirred water; an open vessel takes its oxygen from the room",
         },
         uncertainty: Uncertainty {
-            relative: None,
-            note: "absolute rates are indicative. Iron amount stands in for iron area, so particle size and shape do not change the rate; the product is the registry's anhydrous iron(III) oxide, while real rust is a hydrated mixture whose water of hydration is not tracked; and the two half-reactions, their separation on the metal, and the differential-aeration cell that drives real corrosion are not resolved",
+            relative: Some(1.0),
+            note: "a factor of two for fresh metal. Rust that has grown on it is not counted as a barrier, so weeks come out too fast; the product is the registry's anhydrous iron(III) oxide, while real rust is hydrated; pits and crevices are not modelled",
         },
         source_ids: &["kerotakis:kinetics:iron-corrosion"],
-        provenance: "Rusting as the net oxidation 4 Fe + 3 O₂ → 2 Fe₂O₃, gated on liquid water by its locality so that air and water are needed together. Ea = 40 kJ/mol sits inside the 20–50 kJ/mol range corrosion texts report for oxygen-reduction-controlled aqueous corrosion of steel near room temperature. Editorial judgement (Kerotakis): the pre-exponential is chosen so the observation is watchable on a lesson clock — nothing in an hour, a little overnight — rather than measured, exactly as the peroxide entry above does. Real rust is a hydrated iron(III) oxide mixture whose composition depends on how it formed; the registry's reddish-brown iron(III) oxide is the reviewed stand-in, and a hydrated rust species with its own reviewed data is registry work rather than a rate question",
+        provenance: "Rusting as the net oxidation 4 Fe + 3 O2 -> 2 Fe2O3, gated on liquid water. The rate is the transport of dissolved oxygen to the metal (metal_attack::oxygen_transfer: surface of the pieces, Churchill and Ranz-Marshall correlations, D = 2.35e-9 m2/s from phreeqc.dat). In plain water a share of 0.29 of it, in 3 % salt water all of it, from S235 steel in drinking water and 3.5 % NaCl (Materials 2024, PMC11644010, CC BY: 0.028 and 0.098 mm a year when put in; 0.30 mm a year on average over the following twelve weeks in salt water, where transport gives 0.2 to 0.4)",
     },
     // BRD-023: the other half of galvanising, and the reason the corpus
     // kept asking. `iron-corrosion` above will happily rust a nail with
@@ -1301,55 +1271,36 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         ],
         locality: Locality::Bulk(Phase::Aqueous),
         forward: RateExpression {
-            orders: &[
-                OrderTerm {
-                    species: "O2",
-                    phase: None,
-                    order: 1.0,
-                },
-                OrderTerm {
-                    species: "Zn",
-                    phase: Some(Phase::Solid),
-                    order: 1.0,
-                },
-            ],
+            orders: &[OrderTerm {
+                species: DISSOLVED_OXYGEN,
+                phase: None,
+                order: 1.0,
+            }],
+            // Not a chemical rate: `metal_attack::oxygen_transfer` multiplies
+            // this 1 by the litres per second that reach the metal.
             arrhenius: RateLaw {
-                // A quarter of the iron entry's pre-exponential, at the
-                // same barrier. That ratio is the whole reason
-                // galvanising is worth doing: zinc's own free-corrosion
-                // rate in fresh water is several times lower than mild
-                // steel's, so a thin coat outlives the steel it is
-                // protecting. Editorial judgement (Kerotakis), calibrated
-                // against the iron entry rather than measured — the pair
-                // is meant to reproduce "the coat lasts", not to predict
-                // a coating life.
-                pre_exponential: 5.0e1,
+                pre_exponential: 1.0,
                 temperature_exponent: 0.0,
-                activation_energy: 40_000.0,
+                activation_energy: 0.0,
             },
         },
         reverse: None,
         equilibrium: None,
         pressure_dependence: None,
-        // No chloride catalyst, deliberately. Salt accelerates zinc too,
-        // and the iron entry's half-order correlation was fitted to the
-        // one observation a nail in brine makes. Copying it onto zinc
-        // would be asserting a second acceleration nobody measured, so
-        // the bench leaves zinc's salt response unmodelled and says so.
         catalysts: &[],
         sites: &[],
         electrons: 0.0,
         validity: Validity {
             temperature_k: None,
             pressure_pa: None,
-            note: "calibrated near room temperature for zinc under aerated water, relative to the iron entry; oxygen must be present in the vessel, because an open vessel does not yet draw oxygen from the room",
+            note: "zinc under still or stirred water; an open vessel takes its oxygen from the room",
         },
         uncertainty: Uncertainty {
             relative: None,
-            note: "absolute rates are indicative and the ratio to iron is the claim. Zinc amount stands in for zinc area, exactly as it does for iron. The largest omission is the coupling itself: a sacrificial zinc carries the protected iron's cathodic current as well as its own and therefore corrodes FASTER than this entry, which runs at the free-corrosion rate whether or not it is protecting anything — so the coat lasts too long here by roughly the factor the coupling would have cost it. Zinc's own acceleration by chloride is not modelled",
+            note: "the rate is a quarter of the oxygen that can reach the metal, an estimate so that zinc outlasts steel. Zinc that protects iron also carries the iron's current and corrodes faster than this. The effect of salt on zinc is not modelled",
         },
         source_ids: &["kerotakis:kinetics:zinc-corrosion"],
-        provenance: "Zinc's aqueous oxidation written as the net 2 Zn + O₂ + 2 H₂O → 2 Zn(OH)₂, the wet-storage-stain reaction of galvanised sheet. Ea is taken as the iron entry's 40 kJ/mol, inside the 20-50 kJ/mol range corrosion texts report for oxygen-reduction-controlled aqueous corrosion, because zinc's cathodic reaction is the same oxygen reduction. Editorial judgement (Kerotakis): the pre-exponential is set at a quarter of iron's so that zinc free-corrodes several times more slowly than mild steel in fresh water, which is the qualitative fact that makes a zinc coat a coating and not a sacrifice for its own sake; it is calibrated, not measured. The real white rust of galvanising is a basic zinc carbonate formed from this hydroxide and atmospheric CO₂, and that second step is not modelled",
+        provenance: "Zinc's oxidation in water as the net 2 Zn + O2 + 2 H2O -> 2 Zn(OH)2, the white stain on galvanised sheet that is stored wet. The rate is the transport of dissolved oxygen to the metal (metal_attack::oxygen_transfer) times a share of 0.25. UNSOURCED ESTIMATE: the share is chosen, not measured. Real white rust is a basic carbonate formed from this hydroxide and carbon dioxide; that second step is not modelled",
     },
     // BRD-023, bio-112. Peroxide bleaching of hair pigment, and it is
     // here rather than in `curated::REACTIONS` for a reason that is the
@@ -1750,14 +1701,14 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
                     phase: Some(Phase::Aqueous),
                     order: 1.0,
                 },
-                OrderTerm {
-                    species: "O2",
-                    phase: None,
+                OrderTerm { species: DISSOLVED_OXYGEN, phase: None,
                     order: 1.0,
                 },
             ],
             arrhenius: RateLaw {
-                pre_exponential: 2.0e3,
+                // Chosen for a sealed flask of room air: 157 times the value for
+                // oxygen counted in the gas, per litre of water.
+                pre_exponential: 3.1e5,
                 temperature_exponent: 0.0,
                 activation_energy: 45_000.0,
             },
@@ -1805,10 +1756,12 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         forward: RateExpression {
             orders: &[
                 OrderTerm { species: "Fe", phase: Some(Phase::Solid), order: 1.0 },
-                OrderTerm { species: "O2", phase: None, order: 1.0 },
+                OrderTerm { species: DISSOLVED_OXYGEN, phase: None, order: 1.0 },
             ],
             arrhenius: RateLaw {
-                pre_exponential: 5.0e4,
+                // Chosen for a sealed flask of room air: 157 times the value for
+                // oxygen counted in the gas, per litre of water.
+                pre_exponential: 7.9e6,
                 temperature_exponent: 0.0,
                 activation_energy: 120_000.0,
             },
@@ -1830,7 +1783,7 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         validity: Validity {
             temperature_k: None,
             pressure_pa: None,
-            note: "unsourced estimate for aerated citrate solutions; oxygen must be in the vessel (open-room oxygen is not drawn in automatically), and the rate is zero without dissolved citrate",
+            note: "unsourced estimate for aerated citrate solutions; the rate is zero without dissolved citrate",
         },
         uncertainty: Uncertainty {
             relative: None,
@@ -1852,10 +1805,12 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         forward: RateExpression {
             orders: &[
                 OrderTerm { species: "Cu", phase: Some(Phase::Solid), order: 1.0 },
-                OrderTerm { species: "O2", phase: None, order: 1.0 },
+                OrderTerm { species: DISSOLVED_OXYGEN, phase: None, order: 1.0 },
             ],
             arrhenius: RateLaw {
-                pre_exponential: 800.0,
+                // Chosen for a sealed flask of room air: 157 times the value for
+                // oxygen counted in the gas, per litre of water.
+                pre_exponential: 1.26e5,
                 temperature_exponent: 0.0,
                 activation_energy: 120_000.0,
             },
@@ -1877,7 +1832,7 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         validity: Validity {
             temperature_k: None,
             pressure_pa: None,
-            note: "unsourced estimate for aerated citrate solution; oxygen must be in the vessel and citrate must be dissolved",
+            note: "unsourced estimate for aerated citrate solution; citrate must be dissolved",
         },
         uncertainty: Uncertainty {
             relative: None,
@@ -2581,12 +2536,10 @@ pub fn lint_reaction(reaction: &KineticReaction<'_>) -> Vec<NetworkLintError> {
 /// equilibrium with the gas over the liquid. Used with `phase: None`.
 ///
 /// A row that states its oxygen dependence this way takes oxygen from the
-/// room when the vessel is open ([`room_supplies`]). Rows ordered on plain
-/// `O2` were parameterised on the moles of oxygen gas booked into the vessel
-/// per litre of liquid, which is a different quantity, and are unaffected.
+/// room when the vessel is open ([`room_supplies`]).
 pub const DISSOLVED_OXYGEN: &str = "O2(aq)";
 /// Oxygen in water at 25 °C (phreeqc.dat, USGS, public domain).
-const OXYGEN_DIFFUSIVITY_M2_PER_S: f64 = 2.35e-9;
+pub(crate) const OXYGEN_DIFFUSIVITY_M2_PER_S: f64 = 2.35e-9;
 
 /// Order-term name for the hydroxide activity Kw(T)/a(H+). Used with
 /// `phase: None`; an `OH-` term with a phase is the booked ion.
@@ -2607,6 +2560,36 @@ pub fn room_supplies(vessel: &Vessel, reaction: &KineticReaction<'_>) -> bool {
 
 fn is_oxygen_gas(species: &str, phase: Phase) -> bool {
     species == "O2" && phase == Phase::Gas
+}
+
+/// For a row in which oxygen attacks a metal under water: the metal, and the
+/// oxygen each mole of it takes. Its rate is the oxygen's transport.
+fn metal_in_air<'a>(reaction: &KineticReaction<'a>) -> Option<(&'a str, f64)> {
+    crate::corrosion::GATED_REACTIONS
+        .iter()
+        .find(|(id, _)| *id == reaction.id)?;
+    let metal = reaction
+        .stoichiometry
+        .iter()
+        .find(|term| term.coefficient < 0.0 && term.phase == Phase::Solid)?;
+    Some((
+        metal.species,
+        oxygen_per_extent(reaction) / -metal.coefficient,
+    ))
+}
+
+fn oxygen_per_extent(reaction: &KineticReaction<'_>) -> f64 {
+    reaction
+        .stoichiometry
+        .iter()
+        .filter(|term| is_oxygen_gas(term.species, term.phase))
+        .map(|term| (-term.coefficient).max(0.0))
+        .sum()
+}
+
+/// From water stripped of its oxygen, m3/s, to extents per litre and second.
+fn litres_per_second_to_extent(reaction: &KineticReaction<'_>, litres: f64) -> f64 {
+    1000.0 / litres / oxygen_per_extent(reaction).max(f64::MIN_POSITIVE)
 }
 
 /// Dissolved O2 (mol/L) in equilibrium with the gas over the liquid: room
@@ -3444,6 +3427,18 @@ impl<'a> KineticReaction<'a> {
         if let Some(metal) = metal_in_acid(self) {
             let present = phase_moles(vessel, metal, Phase::Solid);
             rate *= crate::metal_attack::relative_surface(vessel, metal, present);
+        }
+        if let Some((metal, oxygen_per_metal)) = metal_in_air(self) {
+            let gas = phase_moles(vessel, "O2", Phase::Gas);
+            rate *= crate::metal_attack::oxygen_transfer(
+                vessel,
+                metal,
+                phase_moles(vessel, metal, Phase::Solid),
+                1000.0 * dissolved_oxygen_molar(vessel, vessel.temperature.0, gas),
+                oxygen_per_metal,
+                vessel.temperature.0,
+                context.mixing_tip_speed_m_s,
+            ) * litres_per_second_to_extent(self, litres);
         }
         for term in expression.orders {
             let Some(c) = term_concentration(vessel, term, litres) else {

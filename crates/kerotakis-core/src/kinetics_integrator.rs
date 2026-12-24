@@ -447,6 +447,18 @@ impl<'a> ExtentSystem<'a> {
             let present = self.amount(extents, metal, Phase::Solid);
             rate *= crate::metal_attack::relative_surface(self.vessel, metal, present);
         }
+        if let Some((metal, oxygen_per_metal)) = super::metal_in_air(reaction) {
+            let gas = self.amount(extents, "O2", Phase::Gas);
+            rate *= crate::metal_attack::oxygen_transfer(
+                self.vessel,
+                metal,
+                self.amount(extents, metal, Phase::Solid),
+                1000.0 * dissolved_oxygen_molar(self.vessel, temperature_k, gas),
+                oxygen_per_metal,
+                temperature_k,
+                self.context.mixing_tip_speed_m_s,
+            ) * super::litres_per_second_to_extent(reaction, litres);
+        }
 
         for term in expression.orders {
             let concentration = if term.species == PROTON {
@@ -790,12 +802,14 @@ fn oxygen_exchange_per_s(vessel: &Vessel, context: KineticContext) -> f64 {
     if litres <= 0.0 {
         return 0.0;
     }
-    crate::clock::surface_transfer_m3_per_s(
+    let through_surface = crate::clock::surface_transfer_m3_per_s(
         vessel,
         super::OXYGEN_DIFFUSIVITY_M2_PER_S,
         context.mixing_tip_speed_m_s,
-    ) * 1000.0
-        / litres
+    );
+    let over_metal =
+        crate::metal_attack::transfer_over_wet_metal(vessel, super::OXYGEN_DIFFUSIVITY_M2_PER_S);
+    (through_surface + over_metal) * 1000.0 / litres
 }
 
 /// Spend `joules` on steam, as far as the liquid water goes, and add it to
