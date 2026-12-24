@@ -290,7 +290,7 @@ impl SolubilityCurve {
         let t_c = t_c.clamp(self.points.first()?.0, self.points.last()?.0);
         self.points.windows(2).find_map(|w| {
             let ((t0, s0), (t1, s1)) = (w[0], w[1]);
-            (t_c >= t0 && t_c <= t1).then(|| s0 + (s1 - s0) * (t_c - t0) / (t1 - t0))
+            (t_c >= t0 && t_c <= t1).then_some(s0 + (s1 - s0) * (t_c - t0) / (t1 - t0))
         })
     }
 

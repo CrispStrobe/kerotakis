@@ -464,7 +464,7 @@ pub fn teaching_solubility_g_per_100_ml(key: &str, t_k: f64) -> Option<f64> {
     let t = (t_k - 273.15).clamp(points[0].0, points[points.len() - 1].0);
     points.windows(2).find_map(|w| {
         let ((t0, s0), (t1, s1)) = (w[0], w[1]);
-        (t >= t0 && t <= t1).then(|| s0 + (s1 - s0) * (t - t0) / (t1 - t0))
+        (t >= t0 && t <= t1).then_some(s0 + (s1 - s0) * (t - t0) / (t1 - t0))
     })
 }
 

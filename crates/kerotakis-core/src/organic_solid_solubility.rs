@@ -108,7 +108,7 @@ fn mole_fraction_at(row: &OrganicSolubilityRow, t_k: f64) -> Option<f64> {
     points.windows(2).find_map(|pair| {
         let (t0, x0) = pair[0];
         let (t1, x1) = pair[1];
-        (t_k >= t0 && t_k <= t1).then(|| x0 + (x1 - x0) * (t_k - t0) / (t1 - t0))
+        (t_k >= t0 && t_k <= t1).then_some(x0 + (x1 - x0) * (t_k - t0) / (t1 - t0))
     })
 }
 

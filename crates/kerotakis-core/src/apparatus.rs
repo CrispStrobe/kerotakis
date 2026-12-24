@@ -756,6 +756,74 @@ pub fn recrystallize(
     }
 }
 
+// ── KIN-012: Batch and plug-flow apparatus models ─────────────────
+
+/// First-order batch reactor conversion: X = 1 - exp(-k*t).
+pub fn batch_conversion(rate_constant: f64, time_s: f64) -> f64 {
+    1.0 - (-rate_constant * time_s).exp()
+}
+
+/// First-order PFR conversion: X = 1 - exp(-k*τ).
+/// For first-order reactions, PFR and batch are equivalent.
+pub fn pfr_conversion(rate_constant: f64, residence_time_s: f64) -> f64 {
+    1.0 - (-rate_constant * residence_time_s).exp()
+}
+
+/// First-order CSTR (well-mixed) conversion: X = k*τ / (1 + k*τ).
+pub fn cstr_conversion(rate_constant: f64, residence_time_s: f64) -> f64 {
+    let kt = rate_constant * residence_time_s;
+    kt / (1.0 + kt)
+}
+
+/// Result of a reactor design calculation.
+#[derive(Debug, Clone)]
+pub struct ReactorResult {
+    /// Fractional conversion of the limiting reactant.
+    pub conversion: f64,
+    /// Exit concentration of the limiting reactant, mol/L.
+    pub exit_concentration: f64,
+    /// Space time (residence time), s.
+    pub residence_time_s: f64,
+}
+
+/// Design a batch reactor for a first-order reaction.
+pub fn batch_reactor(initial_concentration: f64, rate_constant: f64, time_s: f64) -> ReactorResult {
+    let x = batch_conversion(rate_constant, time_s);
+    ReactorResult {
+        conversion: x,
+        exit_concentration: initial_concentration * (1.0 - x),
+        residence_time_s: time_s,
+    }
+}
+
+/// Design a PFR for a first-order reaction.
+pub fn pfr_reactor(
+    initial_concentration: f64,
+    rate_constant: f64,
+    residence_time_s: f64,
+) -> ReactorResult {
+    let x = pfr_conversion(rate_constant, residence_time_s);
+    ReactorResult {
+        conversion: x,
+        exit_concentration: initial_concentration * (1.0 - x),
+        residence_time_s,
+    }
+}
+
+/// Design a CSTR for a first-order reaction.
+pub fn cstr_reactor(
+    initial_concentration: f64,
+    rate_constant: f64,
+    residence_time_s: f64,
+) -> ReactorResult {
+    let x = cstr_conversion(rate_constant, residence_time_s);
+    ReactorResult {
+        conversion: x,
+        exit_concentration: initial_concentration * (1.0 - x),
+        residence_time_s,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -978,73 +1046,5 @@ mod tests {
             x_cstr,
             x_pfr
         );
-    }
-}
-
-// ── KIN-012: Batch and plug-flow apparatus models ─────────────────
-
-/// First-order batch reactor conversion: X = 1 - exp(-k*t).
-pub fn batch_conversion(rate_constant: f64, time_s: f64) -> f64 {
-    1.0 - (-rate_constant * time_s).exp()
-}
-
-/// First-order PFR conversion: X = 1 - exp(-k*τ).
-/// For first-order reactions, PFR and batch are equivalent.
-pub fn pfr_conversion(rate_constant: f64, residence_time_s: f64) -> f64 {
-    1.0 - (-rate_constant * residence_time_s).exp()
-}
-
-/// First-order CSTR (well-mixed) conversion: X = k*τ / (1 + k*τ).
-pub fn cstr_conversion(rate_constant: f64, residence_time_s: f64) -> f64 {
-    let kt = rate_constant * residence_time_s;
-    kt / (1.0 + kt)
-}
-
-/// Result of a reactor design calculation.
-#[derive(Debug, Clone)]
-pub struct ReactorResult {
-    /// Fractional conversion of the limiting reactant.
-    pub conversion: f64,
-    /// Exit concentration of the limiting reactant, mol/L.
-    pub exit_concentration: f64,
-    /// Space time (residence time), s.
-    pub residence_time_s: f64,
-}
-
-/// Design a batch reactor for a first-order reaction.
-pub fn batch_reactor(initial_concentration: f64, rate_constant: f64, time_s: f64) -> ReactorResult {
-    let x = batch_conversion(rate_constant, time_s);
-    ReactorResult {
-        conversion: x,
-        exit_concentration: initial_concentration * (1.0 - x),
-        residence_time_s: time_s,
-    }
-}
-
-/// Design a PFR for a first-order reaction.
-pub fn pfr_reactor(
-    initial_concentration: f64,
-    rate_constant: f64,
-    residence_time_s: f64,
-) -> ReactorResult {
-    let x = pfr_conversion(rate_constant, residence_time_s);
-    ReactorResult {
-        conversion: x,
-        exit_concentration: initial_concentration * (1.0 - x),
-        residence_time_s,
-    }
-}
-
-/// Design a CSTR for a first-order reaction.
-pub fn cstr_reactor(
-    initial_concentration: f64,
-    rate_constant: f64,
-    residence_time_s: f64,
-) -> ReactorResult {
-    let x = cstr_conversion(rate_constant, residence_time_s);
-    ReactorResult {
-        conversion: x,
-        exit_concentration: initial_concentration * (1.0 - x),
-        residence_time_s,
     }
 }

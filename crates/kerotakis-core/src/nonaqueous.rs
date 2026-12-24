@@ -860,7 +860,7 @@ fn matrix_moles(vessel: &Vessel) -> (f64, f64, f64, f64) {
 pub fn water_fraction_among_solvents(vessel: &Vessel) -> Option<f64> {
     let (water, organic, peroxide, acid) = matrix_moles(vessel);
     ((organic > 0.0 && water > 0.0) || peroxide > 0.0 || acid > 0.0)
-        .then(|| water / (water + organic + peroxide + acid))
+        .then_some(water / (water + organic + peroxide + acid))
 }
 
 /// Below this water mole fraction the aqueous engine is not asked: the

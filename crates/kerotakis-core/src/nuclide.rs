@@ -186,32 +186,6 @@ impl NuclideLedger {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn c14_notation() {
-        let c14 = Nuclide::new("C", 14);
-        assert_eq!(c14.notation(), "C-14");
-    }
-
-    #[test]
-    fn activity_scales_with_amount() {
-        let mut ledger = NuclideLedger::default();
-        let c14 = Nuclide::new("C", 14);
-        let half_life = 5730.0 * 365.25 * 86400.0; // 5730 years in seconds
-
-        ledger.deposit(c14.clone(), 1e-12); // 1 picomole
-        let a1 = ledger.activity_bq(&c14, half_life);
-
-        ledger.deposit(c14.clone(), 1e-12); // now 2 picomoles
-        let a2 = ledger.activity_bq(&c14, half_life);
-
-        assert!((a2 / a1 - 2.0).abs() < 0.01, "activity should double");
-    }
-}
-
 // ── EXP-49: the nuclear bench ───────────────────────────────────────
 //
 // Transmutation is the one process on this bench where chemical
@@ -547,4 +521,30 @@ pub fn nucleon_moles(ledger: &NuclideLedger) -> f64 {
         .iter()
         .map(|(n, m)| n.mass_number as f64 * m)
         .sum()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn c14_notation() {
+        let c14 = Nuclide::new("C", 14);
+        assert_eq!(c14.notation(), "C-14");
+    }
+
+    #[test]
+    fn activity_scales_with_amount() {
+        let mut ledger = NuclideLedger::default();
+        let c14 = Nuclide::new("C", 14);
+        let half_life = 5730.0 * 365.25 * 86400.0; // 5730 years in seconds
+
+        ledger.deposit(c14.clone(), 1e-12); // 1 picomole
+        let a1 = ledger.activity_bq(&c14, half_life);
+
+        ledger.deposit(c14.clone(), 1e-12); // now 2 picomoles
+        let a2 = ledger.activity_bq(&c14, half_life);
+
+        assert!((a2 / a1 - 2.0).abs() < 0.01, "activity should double");
+    }
 }
