@@ -1038,25 +1038,25 @@ fn borax_crystallises_on_cooling_where_sugar_supersaturates() {
     let (out, err, ok) = run(&["run", lesson.to_str().expect("utf-8 path")]);
     assert!(ok, "lesson replays: {err}");
 
-    // Cold water holds almost none of it; hot water swallows it. Measured
-    // (`solubility-v1.toml`): 32 g of the dry salt in a kilogram of water at
-    // 25 C, 0.0157 mol here, and a little more once it has warmed the water;
-    // 451 g at 95 C, so all 25 g goes in.
+    // Cold water holds almost none of it; hot water swallows it. The lesson
+    // takes borax itself since 2026-12-24: the dry salt it used to take binds
+    // ten waters under its solution and warms the glass to 53 C. Measured
+    // (`solubility-v1.toml`), in grams of the dry salt per kilogram of water:
+    // 27 at 21.6 C, where 40 g have chilled it to, so 0.0138 mol here; 200
+    // and more at 73 C, where all of it is in.
     assert!(
-        out.contains("0.0162 mol sodium tetraborate (borax) dissolved"),
-        "25 g into cold water is mostly undissolved:\n{out}"
+        out.contains("0.0138 mol borax dissolved"),
+        "40 g into cold water is mostly undissolved:\n{out}"
     );
     assert!(
-        out.contains("0.1080 mol sodium tetraborate (borax) dissolved"),
+        out.contains("0.0910 mol borax dissolved"),
         "heating dissolves the rest:\n{out}"
     );
-    // And cooling gives it back, which is the experiment. The crystals are
-    // the decahydrate and take ten waters each, five of them from the boric
-    // acid. By hand, at the 15.7 C it comes to rest at, water holds 21.1 g/kg:
-    // (0.1242 - n) x 201.2 = 0.0211 x (5.534 - 10 n + 5 (0.1242 - n)) x 18.02,
-    // so n = 0.1158 mol.
+    // And cooling gives it back, which is the experiment. By hand, at the
+    // 12.3 C it comes to rest at, water holds 18.3 g/kg: of 0.1049 mol there
+    // stay 0.0183 x 5.58 x 18.02 / 201.2 = 0.0092 dissolved, 0.0957 come out.
     assert!(
-        out.contains("0.1160 mol borax precipitated"),
+        out.contains("0.0957 mol borax precipitated"),
         "cooling must return the solid:\n{out}"
     );
 
@@ -1068,39 +1068,36 @@ fn borax_crystallises_on_cooling_where_sugar_supersaturates() {
     );
 }
 
-/// K51: the refusal IS the deliverable.
+/// K51: the hand warmer clicks.
 ///
-/// A reusable hand warmer is a supersaturated sodium acetate solution, and
-/// the bench cooled one from 65 °C to 8 °C while saying nothing at all.
-/// It cannot be fixed by a datum or by another database — every `.dat`
-/// vendored with iphreeqc was searched and not one defines an acetate
-/// solid phase — so what the row wanted was for the silence to become a
-/// sentence.
+/// A reusable hand warmer is a supersaturated sodium acetate solution. Until
+/// 2026-12-24 the bench could only say that no PHREEQC database has an acetate
+/// solid. The solubility table has the trihydrate, and the salt is marked as
+/// one that waits for a seed.
 #[test]
-fn the_hand_warmer_says_why_it_cannot_click() {
+fn the_hand_warmer_waits_for_a_crystal_and_turns_warm() {
     let lesson = lessons_dir().join("hand-warmer.lab");
     let (out, err, ok) = run(&["run", lesson.to_str().expect("utf-8 path")]);
     assert!(ok, "lesson replays: {err}");
 
-    // It knows the solution is past its limit, and by how much.
+    // Cooled to the room, all of it is still dissolved.
+    let (waits, clicks) = out
+        .split_once("+735 µmol sodium acetate trihydrate")
+        .expect("a crystal is dropped in");
     assert!(
-        out.contains("the crystallisation of sodium acetate"),
-        "the refusal must name what it cannot do:\n{out}"
+        waits.contains("supersaturated") && !waits.contains("precipitated"),
+        "it waits:\n{waits}"
     );
-    assert!(
-        out.contains("0.488 mol is dissolved against a limit of 0.283 mol"),
-        "and say how far past saturation it is:\n{out}"
-    );
-    // And why: the phase, not the number, is what is missing.
-    assert!(
-        out.contains("trihydrate") && out.contains("acetate solid phase"),
-        "the cause is an absent phase, not an absent datum:\n{out}"
-    );
-    // The solution really is still liquid and still all there.
-    assert!(
-        out.contains("0.4876 mol  acetate ion"),
-        "nothing crystallised, and the ledger says so:\n{out}"
-    );
+    assert!(waits.contains("v1 thermometer: 25.00 °C"), "{waits}");
+    // By hand: the trihydrate melts with 36 kJ/mol, 0.17 mol of it give back
+    // 6.2 kJ, and in 94 g at 3 J/(g K) that is 22 K.
+    let warm: f64 = clicks
+        .split_once("v1 thermometer: ")
+        .and_then(|(_, rest)| rest.split_once(' '))
+        .and_then(|(reading, _)| reading.parse().ok())
+        .expect("a reading");
+    assert!((40.0..58.0).contains(&warm), "{warm}");
+    assert!(clicks.contains("sodium acetate trihydrate precipitated"));
 }
 
 /// K16: the green that comes back on a wet copper coin.
@@ -1403,7 +1400,13 @@ fn newly_guided_kids_rows_keep_their_evidence() {
             // 1472.90 mL on 2026-12-24: the salts in the vinegar and the
             // acetate made there lower its heat capacity by their measured
             // share, and it cools by 7.4 K, inside that range.
-            &["283.18 kPa", "1472.90 mL", "100.00 kPa"],
+            // 1476.57 mL later that day: the heat of the pair Na+ and acetate
+            // was charged twice, once by the database and once inside the
+            // measured heat of dilution. Without that it cools by 6.8 K, a
+            // little less than the balance above. The database's own heats
+            // for soda and carbonic acid explain it, being 2 and 1.5 kJ/mol
+            // smaller than the tabulated ones.
+            &["284.01 kPa", "1476.57 mL", "100.00 kPa"],
         ),
         (
             "grinding-rate-boundary.lab",

@@ -37,8 +37,19 @@ General models from measured tables; every number and its source is in
   heat capacities (62 rows) and densities (58 rows) of salts, acids and
   alkalis, mixed by charge. Sugar syrup boils where it was measured. The vessel holds the heat of its solution and
   settles it whenever the strength changes, so no route invents or loses heat.
-- **Solubility** (`solubility.rs`): curves from 0 to 100 °C for 42 salts. What
-  goes beyond them crystallises in one place, whatever the salt.
+- **Solubility** (`solubility.rs`): curves from 0 to 100 °C for 65 salts. What
+  goes beyond them crystallises in one place, whatever the salt. A curve runs on past
+  its last reading for a solution that boils above 100 °C. A hydrate comes out only
+  below its melting point and holds the solution there while its heat is given off; a
+  dry salt under its own solution turns into it. Sodium acetate stays dissolved
+  until a crystal drops in, so the hand warmer lesson clicks and turns warm.
+- **Heats checked against each other**: a database heat of solution more than
+  20 kJ/mol away from the NBS formation heats gives way to them. Four solids did;
+  manganese chloride used to freeze its glass. A salt whose ions have no name for
+  its electrons (persulfate, manganate) stays undissolved instead of leaving charge.
+- **Strong salts without a base** drop no hydroxide: past an ionic strength of 2
+  the activity equation of most metal ions no longer holds, and nickel nitrate
+  alone used to read pH 0.9.
 - **Liquids** (`volumetrics.rs`): expansion with heat, and volume and heat of
   mixing for measured pairs. A millilitre holds what it does at its own
   temperature. Distillate arrives mixed and does not warm its flask.
@@ -86,6 +97,10 @@ General models from measured tables; every number and its source is in
   hydroxide, a bicarbonate with lye its carbonate, borax one borax.
 - **Dissolving**: crystals bring their own water into the solution from the first
   step, and the hydroxides of the alkali metals dissolve as their salts do.
+- **Metals take the noblest ion**, also from a salt that lies undissolved: zinc in
+  silver nitrate with copper sulfate takes the silver out of the silver sulfate first.
+- **Iron(II) beside ammonium** can stand in air. The part that had rusted used to be
+  solved with electrons from nowhere, and the balance check stopped every such solution.
 - **Colour**: dilute copper(II) from a measured spectrum.
 
 Open: potassium and sodium chlorate wait for their ion; no curve was found for

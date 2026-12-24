@@ -341,15 +341,16 @@
     ]
   },
   "borax-snowflake": {
-    "event_count": 18,
+    "event_count": 19,
     "events_sample": [
       "v1: +5.5343 mol water",
-      "v1: +0.1242 mol sodium tetraborate (borax)",
-      "v1: not yet modelled — sodium tetraborate (borax) dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
-      "v1: 25.0 °C → 81.8 °C",
-      "v1: 25.00 kJ requested; 25.00 kJ delivered — time model not yet coupled",
-      "v1: 81.8 °C → -20.2 °C",
-      "v1: 45.00 kJ requested; 45.00 kJ removed — time model not yet coupled",
+      "v1: +0.1049 mol borax",
+      "v1: not yet modelled — borax in contact with liquid: no wired solver models this dissolution/reaction",
+      "v1: 25.0 °C → 98.3 °C",
+      "v1: 35.00 kJ requested; 35.00 kJ delivered — time model not yet coupled",
+      "v1: not yet modelled — no measured heat capacity is tabulated for borax, so its share of this heat balance uses an estimate by Kopp's rule (the sum of tabulated atomic contributions, Kopp 1865); the temperature reached is approximate to that extent",
+      "v1: 98.3 °C → 14.5 °C",
+      "v1: 40.00 kJ requested; 40.00 kJ removed — time model not yet coupled",
       "v2: new vessel",
       "v2: +5.5343 mol water",
       "v2: +0.7304 mol sucrose",
@@ -367,9 +368,9 @@
       {
         "contents": [
           {
-            "moles": 0.12424274,
+            "moles": 0.10488694,
             "phase": "Solid",
-            "species": "Na2B4O7"
+            "species": "Na2B4O7·10H2O"
           },
           {
             "moles": 5.53427699,
@@ -379,7 +380,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 252.9564
+        "temperature_k": 287.6693
       },
       {
         "contents": [
@@ -3378,34 +3379,44 @@
     ]
   },
   "hand-warmer": {
-    "event_count": 7,
+    "event_count": 12,
     "events_sample": [
-      "v1: +2.7671 mol water",
-      "v1: +0.4876 mol sodium acetate",
+      "v1: 25.0 °C → 60.0 °C",
+      "v1: +2.7287 mol water",
+      "v1: 60.0 °C → 53.8 °C",
+      "v1: +0.5486 mol sodium acetate",
       "v1: not yet modelled — sodium acetate in contact with liquid: no wired solver models this dissolution/reaction",
+      "v1 thermometer: 53.85 °C",
+      "v1: 100% of the suspended particles settle in 36000 s",
+      "v1: 53.8 °C → 25.0 °C",
       "v1 thermometer: 25.00 °C",
-      "v1: 25.0 °C → -23.2 °C",
-      "v1: 12.00 kJ requested; 12.00 kJ removed — time model not yet coupled",
-      "v1 thermometer: -23.24 °C"
+      "v1: +735 µmol sodium acetate trihydrate",
+      "v1: not yet modelled — sodium acetate trihydrate in contact with liquid: no wired solver models this dissolution/reaction",
+      "v1 thermometer: 25.00 °C"
     ],
     "lesson": "hand-warmer.lab",
     "vessels": [
       {
         "contents": [
           {
-            "moles": 0.4876027,
+            "moles": 0.00073487,
+            "phase": "Solid",
+            "species": "NaCH3COO·3H2O"
+          },
+          {
+            "moles": 0.54855304,
             "phase": "Solid",
             "species": "NaOAc"
           },
           {
-            "moles": 2.7671385,
+            "moles": 2.72872914,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 249.9074
+        "temperature_k": 298.15
       }
     ]
   },

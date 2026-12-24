@@ -114,7 +114,7 @@ def markdown(doc):
         "electron balance is the held couple's own. Without the O2 poise the input carries no",
         "pe authority, so the potential is withheld rather than published (`PeAuthority`). Admission requires every held state to be",
         "a master species of the routed database and every other redox element present to be",
-        f"one of {', '.join(doc['safe_partners'])} (slow couples not reduced at those potentials).",
+        f"one of {', '.join(doc['safe_partners'])} (sulfate and carbonate are not reduced at those potentials; the states of nitrogen are separate components with no reaction between them).",
         f"Anything else emits `{doc['refusal_key']}` (EN/DE/FR) instead of a silent view.",
         "",
         "The I2/I3- pool itself is not in the aqueous databases (iodine is I- only); it stays",

@@ -143,12 +143,13 @@ fn identical_states_hit_the_cache() {
     // one extra pose per equilibration, one of them free.
     let posed_per_run = eq.engine_calls() + eq.cache_hits();
     let hits_after_first = eq.cache_hits();
-    // Two since the acid's own heat of ionisation is charged: the thermal
-    // fixed point of that addition closes on a temperature already posed.
+    // It was two while the pair of sodium and acetate had a heat of its own,
+    // which moved the last trial onto a temperature already posed. That heat
+    // is part of the measured heat of dilution and is not charged again.
     assert_eq!(
-        hits_after_first, 2,
+        hits_after_first, 1,
         "the first run should reach the engine for every solve it poses \
-         except the two that repeat an earlier question"
+         except the one that repeats an earlier question"
     );
     let calls_after_first = eq.engine_calls();
     let second = run(&mut eq);

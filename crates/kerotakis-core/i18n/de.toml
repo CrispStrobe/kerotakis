@@ -2595,6 +2595,7 @@ yeast-unfermented-sugar = "Backhefe vergärt {sugar} nicht: Es steht nicht in de
 activity-range-ion-interaction = "der angegebene Gültigkeitsbereich des Lösungsmittel-Aktivitätsmodells, auf dem dieser Übergang beruht ({route}): der Ionenwechselwirkungs-Datensatz ist bis etwa I = {fitted} mol/kgw angepasst, was diese Lösung bei {ceiling} mol/kgw gelöster Teilchen erreicht — sie liegt bei {molality}"
 activity-range-ideal = "der angegebene Gültigkeitsbereich des Lösungsmittel-Aktivitätsmodells, auf dem dieser Übergang beruht ({route}): da kein Aktivitätsmodell diese Lösung abdeckt, rechnet das Labor nach dem Raoultschen Gesetz, und das trägt es nicht über {ceiling} mol/kgw gelöster Teilchen hinaus — diese Lösung liegt bei {molality}"
 boiling-beyond-measurements = "wie weit der Siedepunkt dieser Lösung steigt. Sie enthält {strength} mol gelöste Ladung je Kilogramm Wasser, mehr als die gemessenen Siedepunkte abdecken. Der Labortisch behält den letzten Wert, für den er einstehen kann; die echte Flüssigkeit siedet vielleicht heißer"
+no-answer-this-strong = "was in dieser Lösung ist: Sie enthält {particles} mol gelöste Teilchen je Kilogramm Wasser, und für eine so starke Lösung haben die Gleichungen des Modells keine Antwort gefunden. Wie viel sich löst, ist die gemessene Löslichkeit; pH-Wert, Aktivitäten und Lösungswärme werden nicht angegeben"
 no-water-left-in-model = "was in dieser Lösung ist: Sie enthält {particles} mol gelöste Teilchen je Kilogramm Wasser, und die Gleichungen des Modells enden bei etwa {limit}. Wie viel sich löst, ist die gemessene Löslichkeit; pH-Wert, Aktivitäten und Lösungswärme werden nicht angegeben"
 activity-model-outside-range = "der angegebene Gültigkeitsbereich des Aktivitätsmodells: die Pitzer-Parameter für {electrolyte} sind bis etwa {range} mol/kg Wasser angepasst, und diese Lösung enthält {molality} mol/kg davon — pH-Wert, Aktivitäten und Sättigungsindizes werden daher nicht angegeben (das Inventar bleibt unverändert)"
 alkali-beyond-activity-model = "Aktivitäten und Sättigungsindizes dieser Lauge: die Pitzer-Parameter für {electrolyte} sind bis etwa {range} mol/kg Wasser angepasst, und diese Lösung enthält {molality} mol/kg davon. Ihr pH-Wert ist mit gemessenen Siedepunkten und Verdünnungswärmen weitergeführt und stimmt auf etwa 0,2"
@@ -2610,7 +2611,6 @@ stranded-solutes = "das letzte Wasser ist fort, und {names} werden weiterhin als
 dry-residue-anhydrous = "der trockene Rückstand wird als {names} gebucht: Ein gelöstes Molekül trocknet zu seinem eigenen Feststoff ein, und Ionen mit nur einem gemeinsamen Partner können nur diese Salze bilden; der Rückstand wird wasserfrei gebucht, daher werden Kristallwasser, das eine echte Schale zurückhält, und die Kristallisationswärme beim Eintrocknen nicht modelliert"
 dry-residue-kopp-heat-capacity = "nach dem Verdampfen des Wassers werden {names} als der feste Rückstand erwärmt, der sie sind, mit einer nach der Koppschen Regel geschätzten Wärmekapazität (Summe tabellierter Atombeiträge, Kopp 1865) statt eines gemessenen Werts; Wärme, die der Rückstand unterhalb der Temperatur der Wärmequelle nicht aufnehmen kann, wird als nicht übertragen gemeldet"
 kopp-estimated-heat-capacity = "für {names} ist keine gemessene Wärmekapazität tabelliert, daher geht sein Anteil an dieser Wärmebilanz mit einer Schätzung nach der Koppschen Regel ein (Summe tabellierter Atombeiträge, Kopp 1865); die erreichte Temperatur ist insoweit nur näherungsweise"
-unavailable-crystallisation = "die Kristallisation von {salt}: {dissolved} mol sind gelöst, gegen eine Grenze von {capacity} mol bei dieser Temperatur, und {why}"
 crystallisation-heat-unpriced = "das Abkühlen sättigt diese Lösung mit {salt}, und die verwendete Engine kennt keine Lösungsenthalpie dafür; seine Kristallisation und die dabei frei werdende Wärme werden daher nicht berechnet, die Temperatur unten ist reine fühlbare Abkühlung"
 crystallisation-below-curve-domain = "dieses Abkühlen würde eine gesättigte {salt}-Lösung unter {floor} K führen, den tiefsten gemessenen Punkt ihrer Löslichkeitskurve, in Richtung des Salz-Eis-Eutektikums, das nicht modelliert ist; Kristallisation und Eisbildung werden dort nicht berechnet"
 crystallisation-above-curve-domain = "diese Lösung ist mit {salt} übersättigt, und die Wärme, die seine Kristallisation freisetzen würde, trüge sie über {ceiling} K, den höchsten gemessenen Punkt ihrer Löslichkeitskurve; seine Kristallisation wird daher nicht berechnet"
@@ -2697,10 +2697,6 @@ weak = "schwach"
 # `[inert-in-solvent]` introduced: the sentence has no holes, so a key
 # built out of its English orphans the German the moment somebody rewords
 # the row.
-
-# `solve::UNAVAILABLE_SOLID_PHASES`, by the salt it is about.
-[unavailable-solid]
-"sodium acetate" = "der Feststoff, als der es auskristallisieren würde, ist Natriumacetat-Trihydrat, und keine mit diesem Projekt ausgelieferte PHREEQC-Datenbank definiert überhaupt eine Acetat-Festphase — die wässrige Rechenmaschine hat also nichts zu fällen, und die Kristallisation, auf der ein Taschenwärmer beruht, lässt sich hier nicht berechnen"
 
 # `derived::UNSPECIATED_ACIDS`, by the registry key of the acid.
 [unspeciated-acid]

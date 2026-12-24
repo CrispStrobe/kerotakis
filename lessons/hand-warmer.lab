@@ -1,38 +1,41 @@
-#@title The hand warmer that will not click
+#@title The hand warmer: a click, and it gets hot
 #
 #@intro.1 A reusable hand warmer is a pouch of sodium acetate solution holding far
 # more salt than it should be able to. You bend a little metal disc inside
 # it, crystals race out from the click, and the pouch gets hot — that heat
 # is the solid forming, given back.
 #
-#@intro.2 This lesson is here because the bench CANNOT do the click, and the reason
-# is worth more than a demonstration would be.
+#@intro.2 Here is the same thing in a beaker. The click is a single crystal dropped
+# in from above.
 register lv2
 
 #@part.1 Make the solution the way the pouch is made: a lot of salt into hot water.
-add v1 water 50mL
-add v1 NaOAc 40g
+add v1 water 50mL @ 60C
+add v1 NaOAc 45g
+measure v1 thermometer
+
+#@part.2 Now leave it on the bench until it is as cool as the room, far past where
+# it should have crystallised. In a real pouch this is the state you carry
+# around in your coat all winter: liquid, cold, and loaded. The bench says how
+# far past its limit the solution is, and that it is waiting.
+wait 10h
+measure v1 thermometer
+
+#@part.3 Drop in one small crystal of sodium acetate trihydrate, a tenth of a gram.
+# It is what the solution would like to become, and now it has something to
+# begin on. Look at the thermometer.
+add v1 NaCH3COO·3H2O 0.1g
 measure v1 thermometer
 inspect v1
 
-#@part.2 Now cool it right down, past where it should have crystallised. In a real
-# pouch this is the state you carry around in your coat all winter: liquid,
-# cold, and loaded.
-cool v1 12kJ
-measure v1 thermometer
+#@part.4 Most hand warmers go further than this one, up to about 58 °C, because
+# they hold less water that has to be warmed along with the crystals. At 58 °C
+# it stops: there the crystals melt in their own water, and that is also how
+# the pouch is charged again, in a pan of hot water.
+#
+#@part.5 Compare this with borax, one lesson over: same idea, a solution past its
+# limit on cooling, but borax does not wait. Its crystals start by themselves.
 
-#@part.3 And here is the honest part. The bench knows the solution is past its
-# limit — it says how far past — and it tells you it cannot make the solid
-# appear. Not "nothing happened": *why* nothing happened.
-#
-#@part.4 The reason is not a missing number and not the wrong database. The solid
-# a hand warmer makes is sodium acetate trihydrate, and no PHREEQC database
-# shipped with this project defines any acetate solid at all — not
-# wateq4f, not minteq.v4, not pitzer, not llnl. There is nothing for the
-# aqueous engine to precipitate.
-#
-#@part.5 Compare that with borax, one lesson over: same idea, a solution past its
-# limit on cooling, and there the solid exists and comes straight out. The
-# difference between the two rows is not the chemistry a child sees. It is
-# whether anybody has written the phase down.
-inspect v1
+#@boundary What this does not model: the click itself. How a bent metal disc starts
+# the first crystal, and how fast the crystals run through the pouch, is not
+# computed. They are simply there at the end of the step.

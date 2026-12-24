@@ -558,6 +558,12 @@ fn pair_enthalpy(pair: &Pair, e: f64) -> f64 {
     read(&pair.points, e, f64::sqrt)
 }
 
+/// Whether the heat of diluting this pair of ions was measured. Whatever the
+/// two do to each other in a strong solution is then part of it.
+pub fn heat_was_measured(cation: &str, anion: &str) -> bool {
+    find(&tables().heat, cation, anion).is_some()
+}
+
 /// The two ions a dissolved strong electrolyte comes apart into, when the
 /// data names it.
 pub fn ions_of(formula: &str) -> Option<(&'static str, &'static str)> {

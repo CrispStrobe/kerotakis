@@ -243,11 +243,18 @@ fn the_extraction_books_boron_and_nothing_else_moves() {
 /// more boric acid than borate as the solution gets stronger. With them it is
 /// 9.41, above the forecast by as much as activity coefficients at 0.3 mol/kg
 /// can be off.
+///
+/// The crystals are borax: the dry salt under its solution takes up ten
+/// waters. That warms the glass, so it stands until it is back at 25 C, and
+/// the forecast holds for the water that the crystals leave.
 #[test]
 fn borax_is_a_buffer_over_its_own_crystals() {
-    let (bench, v) = run(&["add v1 water 100mL", "add v1 Na2B4O7 25g"]);
-    let left = moles(&bench, v, "Na2B4O7");
-    let dissolved = 25.0 / 201.22 - left;
+    let (bench, v) = run(&["add v1 water 100mL", "add v1 Na2B4O7 25g", "wait 20h"]);
+    let borax = moles(&bench, v, "Na2B4O7·10H2O");
+    assert!(borax > 0.1, "{borax} mol of borax");
+    let left = moles(&bench, v, "Na2B4O7") + borax;
+    let water = moles(&bench, v, "water") * 0.018_015;
+    let dissolved = (25.0 / 201.22 - left) * 0.1 / water;
     assert!(
         (dissolved - 0.0157).abs() < 0.0006,
         "{dissolved} mol dissolved"

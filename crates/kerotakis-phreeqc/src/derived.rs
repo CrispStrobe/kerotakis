@@ -1618,6 +1618,13 @@ impl Derived {
                 } else {
                     contrib
                 };
+                // Persulfate is not two sulfates: a salt that has other
+                // electrons than its ions is not dissolved as them.
+                if electrons_short(s.formula, &contrib, &bookings)
+                    .is_some_and(|short| short.abs() > 1e-9)
+                {
+                    continue;
+                }
                 roles.insert(s.key, DerivedRole::Dissolves(contrib));
             }
             // else: honestly unmappable — no role, the honesty pass speaks.
@@ -1992,7 +1999,12 @@ fn bulk_freely_soluble(s: &species::SpeciesData, indexes: [&DbIndex; 3]) -> bool
     });
     match measured {
         // A measured solubility says nothing about ions: a sugar has one too.
-        Some(g) => by_rule.is_some() && g >= FREELY_SOLUBLE_G_PER_100G,
+        // One with a measured curve is bounded by that, however little it is.
+        Some(g) => {
+            by_rule.is_some()
+                && (g >= FREELY_SOLUBLE_G_PER_100G
+                    || kerotakis_core::solubility::row_for(s.key).is_some())
+        }
         None => by_rule == Some(true),
     }
 }
@@ -2022,6 +2034,27 @@ fn pin_bulk_phase_valences(
             (state.unwrap_or(element), k)
         })
         .collect()
+}
+
+/// Electrons that a solid lacks once the ions it is booked as, water, H+ and
+/// OH- are taken out of it. `None` where an ion has no formula.
+fn electrons_short(
+    formula: &str,
+    contribution: &[(String, f64)],
+    bookings: &BTreeMap<String, &'static str>,
+) -> Option<f64> {
+    let parse = |formula: &str| kerotakis_core::stoich::parse_formula(formula).ok();
+    let whole = parse(formula)?;
+    let of = |counts: &BTreeMap<String, f64>, el: &str| counts.get(el).copied().unwrap_or(0.0);
+    let unpaired = |formula: &kerotakis_core::stoich::Formula| {
+        of(&formula.counts, "H") - 2.0 * of(&formula.counts, "O") - formula.charge
+    };
+    contribution
+        .iter()
+        .try_fold(unpaired(&whole), |short, (element, n)| {
+            let ion = parse(species::lookup_key(bookings.get(element)?)?.formula)?;
+            Some(short - n * unpaired(&ion))
+        })
 }
 
 /// Decompose a formula into element contributions: greedy oxyanion-group

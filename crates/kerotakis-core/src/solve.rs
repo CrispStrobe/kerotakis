@@ -1280,18 +1280,6 @@ impl Equilibrator for MixingEquilibrator {
                 }),
             }
         }
-        // K51: and the salts that are past saturation and cannot be made
-        // to come out. Silence here is the answer a learner cannot use.
-        for gap in unavailable_crystallisations(vessel) {
-            events.push(Event::not_modeled(
-                vessel.id,
-                // Not a gap in our gift: no PHREEQC database vendored with
-                // this project defines an acetate solid phase at all.
-                crate::ops::NotModelledCause::NotInAnyDatabase,
-                gap.phrase(),
-            ));
-        }
-
         Ok(events)
     }
 
@@ -1408,20 +1396,6 @@ impl Equilibrator for MixingEquilibrator {
                 }),
             }
         }
-        // ARCH-012: the delta path must say everything the direct path
-        // says, or a host that computes deltas gets a quieter bench than
-        // one that does not. K51's refusal is exactly the kind of line
-        // that would go missing.
-        for gap in unavailable_crystallisations(vessel) {
-            events.push(Event::not_modeled(
-                vessel.id,
-                // Not a gap in our gift: no PHREEQC database vendored with
-                // this project defines an acetate solid phase at all.
-                crate::ops::NotModelledCause::NotInAnyDatabase,
-                gap.phrase(),
-            ));
-        }
-
         Ok((delta, events))
     }
 }
@@ -1457,143 +1431,6 @@ pub enum SaturationMove {
     /// layer again (bromine under bromine water). Liquids do not
     /// supersaturate, so this is bookkeeping, not an event.
     Separate(SpeciesId, Moles),
-}
-
-/// What the saturation limit says about every solute with a reviewed one.
-///
-/// Before KID-7 this answered one question — how much more will dissolve —
-/// against a single room-temperature number. That made hot water hold no
-/// more sugar than cold water, so the one thing every crystal experiment is
-/// run to show could not happen. It now reads the limit at the vessel's own
-/// temperature and answers in both directions.
-/// K51: a salt that is over its solubility and cannot be made to come out,
-/// because no shipped database carries the solid it would come out as.
-///
-/// The reusable hand warmer is a sodium acetate solution held far past
-/// saturation; you click the disc, the trihydrate crystallises on the
-/// scratch, and the heat of crystallisation is the whole product. This
-/// bench cools such a solution from 65 °C to 8 °C and **nothing happens
-/// and nothing is said**, which is the worst of the three possible
-/// answers.
-///
-/// It cannot be fixed by a datum or by choosing another database. Every
-/// `.dat` vendored with iphreeqc — wateq4f, minteq.v4, minteq, pitzer,
-/// sit, llnl — was searched for an acetate solid in its `PHASES` section
-/// and there is not one, anywhere. That is not a shipping choice this
-/// project made; nobody's PHREEQC database carries one. `saturation_moves`
-/// cannot help either: it works on undissociated molecular solutes, and
-/// the aqueous engine has already split this salt into sodium and acetate
-/// ions, so there is no `NaOAc` portion for it to find.
-///
-/// So the refusal is the deliverable. The salt is reconstructed from its
-/// ions, compared against a curated solubility, and the bench says what it
-/// cannot do and why — which is what the learner needed from the moment
-/// the beaker refused to freeze.
-#[derive(Debug, Clone, PartialEq)]
-pub struct UnavailableCrystallisation {
-    pub salt: &'static str,
-    pub dissolved: Moles,
-    pub capacity: Moles,
-    pub reason: &'static str,
-}
-
-impl UnavailableCrystallisation {
-    /// The refusal as a RECIPE (I18N-10).
-    ///
-    /// The curated half — `reason` — is keyed by the ROW of
-    /// [`UNAVAILABLE_SOLID_PHASES`] it came from rather than by its own
-    /// English, the same decision `INERT_IN_SOLVENT` took in #626 and for
-    /// the same reason: a curated verdict has no holes, so a key built
-    /// out of its text orphans every translation the moment somebody
-    /// rewords it. The place a curated verdict lives is the row.
-    pub fn phrase(&self) -> Phrase {
-        let curated = Phrase::bare(&format!("unavailable-solid.{}", self.salt), self.reason);
-        Phrase::new(
-            "not-modeled.unavailable-crystallisation",
-            "the crystallisation of {salt}: {dissolved} mol is dissolved against a limit of {capacity} mol at this temperature, and {why}",
-            vec![
-                ("salt".to_string(), Slot::term("species", self.salt)),
-                (
-                    "dissolved".to_string(),
-                    Slot::number(format!("{:.3}", self.dissolved.0)),
-                ),
-                (
-                    "capacity".to_string(),
-                    Slot::number(format!("{:.3}", self.capacity.0)),
-                ),
-                ("why".to_string(), Slot::phrase(curated)),
-            ],
-        )
-    }
-}
-
-/// (cation key, anion key, salt name, g per 100 mL at 20 °C, g/mol, why).
-///
-/// Deliberately a short curated list rather than anything derived: a row
-/// here is a claim that the solid phase is absent from every shipped
-/// database, and that claim is only worth making where somebody has looked.
-const UNAVAILABLE_SOLID_PHASES: &[(&str, &str, &str, f64, f64, &str)] = &[(
-    "Na+",
-    "CH3COO-",
-    "sodium acetate",
-    46.5,
-    82.034,
-    "the solid it would crystallise as is sodium acetate trihydrate, and no PHREEQC database vendored with this project defines any acetate solid phase at all — so the aqueous engine has nothing to precipitate and the crystallisation a hand warmer is built on cannot be computed here",
-)];
-
-/// The salt named by each row of [`UNAVAILABLE_SOLID_PHASES`].
-///
-/// The table is private and its rows are the KEYS a catalogue translates
-/// the verdicts by, so the denominator a locale gate counts against has
-/// to come from here rather than from the catalogue — #505's scar.
-#[must_use]
-pub fn unavailable_solid_phase_salts() -> Vec<&'static str> {
-    UNAVAILABLE_SOLID_PHASES
-        .iter()
-        .map(|(_, _, salt, ..)| *salt)
-        .collect()
-}
-
-/// Salts held past saturation whose solid the bench cannot form.
-pub fn unavailable_crystallisations(vessel: &Vessel) -> Vec<UnavailableCrystallisation> {
-    let water_moles = vessel
-        .contents
-        .iter()
-        .filter(|portion| portion.species.0 == SOLVENT && portion.phase == Phase::Liquid)
-        .map(|portion| portion.moles.0)
-        .sum::<f64>();
-    if water_moles <= 0.0 {
-        return Vec::new();
-    }
-    let water_ml = species::lookup_key(SOLVENT)
-        .map(|water| water.liters_from_moles(Moles(water_moles)).0 * 1000.0)
-        .unwrap_or(0.0);
-    let dissolved_ion = |key: &str| {
-        vessel
-            .contents
-            .iter()
-            .filter(|p| p.species.0 == key && p.phase == Phase::Aqueous)
-            .map(|p| p.moles.0)
-            .sum::<f64>()
-    };
-    UNAVAILABLE_SOLID_PHASES
-        .iter()
-        .filter_map(
-            |(cation, anion, salt, grams_per_100ml, molar_mass, reason)| {
-                // The salt is only as present as its scarcer ion: a beaker of
-                // sodium chloride and a little acetate is not a concentrated
-                // acetate solution.
-                let paired = dissolved_ion(cation).min(dissolved_ion(anion));
-                let capacity = grams_per_100ml * water_ml / 100.0 / molar_mass;
-                (paired > capacity + 1e-12).then_some(UnavailableCrystallisation {
-                    salt,
-                    dissolved: Moles(paired),
-                    capacity: Moles(capacity),
-                    reason,
-                })
-            },
-        )
-        .collect()
 }
 
 /// Reviewed solubility, mol/L, above which what a salt of a metal and an
@@ -1792,6 +1629,13 @@ fn undissolved_phase_of(solute: &SpeciesId) -> Phase {
         .unwrap_or(Phase::Solid)
 }
 
+/// What the saturation limit says about every solute with a reviewed one.
+///
+/// Before KID-7 this answered one question — how much more will dissolve —
+/// against a single room-temperature number. That made hot water hold no
+/// more sugar than cold water, so the one thing every crystal experiment is
+/// run to show could not happen. It now reads the limit at the vessel's own
+/// temperature and answers in both directions.
 pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
     let water_moles = vessel
         .contents
@@ -2865,6 +2709,31 @@ fn dissolved_particles(vessel: &Vessel) -> (f64, f64) {
             Some(dissolved / water_kg)
         })
         .sum();
+    // No engine answers for a liquid far above its boiling point, where a
+    // burner's heat has put it before the steam takes that off again. What is
+    // dissolved there is still in the inventory, ion by ion, or as a whole
+    // salt that no engine has split yet.
+    let too_hot = vessel.temperature.0 > crate::states::WATER_BOILING_K;
+    let speciated = if vessel.solution.is_some() || !too_hot {
+        speciated
+    } else {
+        let booked = |p: &&crate::vessel::Portion| {
+            p.phase == Phase::Aqueous
+                && p.species != solvent
+                && species::lookup(&p.species).is_none_or(|d| !d.dissolves_without_speciation)
+        };
+        let moles: f64 = vessel
+            .contents
+            .iter()
+            .filter(booked)
+            .map(|p| {
+                let ions = crate::solubility::row_for(&p.species.0)
+                    .map_or(1.0, |row| row.ions.iter().map(|(_, n)| n).sum());
+                p.moles.0 * ions
+            })
+            .sum();
+        moles / water_kg
+    };
     (speciated, unspeciated)
 }
 
@@ -3670,12 +3539,7 @@ impl Equilibrator for StateEquilibrator {
             // What the water that is left cannot hold has come out of it.
             if !boiled_dry && curve.salts.is_some() {
                 for out in crate::solubility::crystallise(vessel) {
-                    events.push(Event::Precipitated {
-                        vessel: vessel.id,
-                        species: out.solid,
-                        moles: out.moles,
-                        dry: false,
-                    });
+                    events.push(out.event(vessel.id));
                 }
             }
             // Sealed, the steam is headspace and the pressure says so; open,
@@ -5201,6 +5065,7 @@ impl Equilibrator for HonestyEquilibrator {
         // A dry solid past its decomposition point that no route took
         // apart (sweep D, G-D1): said here, after every route has run.
         events.extend(crate::salt_decomposition::unsourced_decompositions(vessel));
+        events.extend(crate::solubility::waiting_for_a_seed(vessel));
         // What the reader was last told about each solid here, and what
         // will be standing when this pass ends. See `Vessel::honesty_said`:
         // these sentences answer the same question every step and used to
@@ -5527,6 +5392,7 @@ impl Equilibrator for HonestyEquilibrator {
         // A dry solid past its decomposition point that no route took
         // apart (sweep D, G-D1): said here, after every route has run.
         events.extend(crate::salt_decomposition::unsourced_decompositions(vessel));
+        events.extend(crate::solubility::waiting_for_a_seed(vessel));
 
         // Same order and same reason as `equilibrate` above: the solvent's
         // state is asked before a standing answer can short-circuit it.

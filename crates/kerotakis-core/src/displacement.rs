@@ -2522,6 +2522,45 @@ pub fn over(inner: &mut dyn Equilibrator, vessel: &mut Vessel) -> Result<Vec<Eve
     }
 }
 
+/// A metal takes the noblest ion there is, and one whose salt lies undissolved
+/// under its own saturated solution is there: the salt dissolves as fast as its
+/// ion plates out. What the metal leaves of it crystallises again when the
+/// solution is next settled.
+fn salts_of_nobler_metals_go_first(vessel: &mut Vessel) -> Vec<Event> {
+    let e0 = |key: &str| couple_of_ion(key).map(|couple| couple.e0_volts);
+    let Some(metal) = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Solid && p.moles.0 > TRACE)
+        .filter_map(|p| couple_of_metal(&p.species.0).map(|couple| couple.e0_volts))
+        .min_by(f64::total_cmp)
+    else {
+        return Vec::new();
+    };
+    let mut events = Vec::new();
+    for row in crate::solubility::rows() {
+        let nobler = row
+            .ions
+            .iter()
+            .any(|(ion, _)| e0(ion).is_some_and(|e0| e0 > metal));
+        let moles = moles_in(vessel, &row.dissolves, Phase::Solid);
+        if !nobler || moles <= TRACE || crate::solubility::crystal_water(&row.dissolves) > 0.0 {
+            continue;
+        }
+        let salt = SpeciesId::new(&row.dissolves);
+        vessel.withdraw_phase(&salt, Moles(moles), Phase::Solid);
+        for (ion, count) in &row.ions {
+            vessel.deposit(SpeciesId::new(ion), Moles(moles * count), Phase::Aqueous);
+        }
+        events.push(Event::Dissolved {
+            vessel: vessel.id,
+            species: salt,
+            moles: Moles(moles),
+        });
+    }
+    events
+}
+
 fn over_inner(inner: &mut dyn Equilibrator, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
     let t_start = vessel.temperature;
     let endpoint_possible = crate::acid_endpoint::may_apply(vessel);
@@ -2563,7 +2602,14 @@ fn over_inner(inner: &mut dyn Equilibrator, vessel: &mut Vessel) -> Result<Vec<E
         events.extend(amphoteric);
         return Ok(events);
     }
+    let before_salts = vessel.clone();
+    let salts = salts_of_nobler_metals_go_first(vessel);
     let (more, reacted) = displace(vessel);
+    if reacted.is_empty() && !salts.is_empty() {
+        *vessel = before_salts;
+    } else {
+        events.extend(salts);
+    }
     let any_reacted = !reacted.is_empty() || dissolved_in_alkali || !with_water.is_empty();
     if any_reacted {
         // The first solve described a state the step has now moved past:

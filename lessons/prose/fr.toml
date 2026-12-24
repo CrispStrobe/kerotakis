@@ -64,12 +64,12 @@ boundary = "Ce que ceci ne modélise pas : la chaleur restante du palier est ré
 ["borax-snowflake"]
 title = "Un flocon de neige en borax : pourquoi certaines choses cristallisent en refroidissant et d'autres non"
 intro = "Le borax est la raison pour laquelle cette expérience se fait avec du borax. L'eau froide n'en tient presque pas ; l'eau bouillante en tient vingt fois plus. Dissous-en autant que possible dans l'eau chaude, laisse refroidir, et l'eau doit en rendre la majeure partie — sous forme de cristaux."
-part.1 = "1. D'abord l'eau froide, pour voir combien peu elle en prend. Vingt-cinq grammes y entrent, et la plupart restent simplement là."
+part.1 = "1. D'abord l'eau froide, pour voir combien peu elle en prend. Quarante grammes de cristaux de borax y entrent, et la plupart restent simplement là."
 part.2 = "2. Chauffe-la. La même eau avale maintenant tout."
 part.3 = "3. Et refroidis-la tout à fait. Ce que l'eau ne peut plus tenir ressort — 0,10 mol, soit la majeure partie de ce qui s'était dissous. Les cristaux qui poussent dégagent de la chaleur : le bécher se réchauffe donc tout seul pendant que tu le refroidis."
-part.4 = "4. Le contraste qui fait tout l'argument, et la paillasse le dessine plus nettement que les chiffres seuls. La solubilité du sucre monte aussi avec la température — de 204 à 487 g pour 100 mL, un peu plus du double, contre 2,5 à 53 pour le borax, vingt et une fois plus. Mais regarde ce que font les deux en redescendant : le borax RESSORT, et le sirop de sucre devient SURSATURÉ et reste dissous à 1,25 fois ce que l'eau devrait tenir. C'est exactement la différence que voit une cuisine. Un flocon de borax pousse tout seul pendant la nuit ; le sucre candi reste là et refuse de commencer tant qu'on ne lui donne pas une ficelle sur laquelle pousser."
+part.4 = "4. Le contraste qui fait tout l'argument, et la paillasse le dessine plus nettement que les chiffres seuls. La solubilité du sucre monte aussi avec la température — de 204 à 487 g pour 100 mL, un peu plus du double, contre 2,5 à 53 pour le borax, vingt et une fois plus. Mais regarde ce que font les deux en redescendant : le borax RESSORT, et le sirop de sucre devient SURSATURÉ et reste dissous à 1,3 fois ce que l'eau devrait tenir. C'est exactement la différence que voit une cuisine. Un flocon de borax pousse tout seul pendant la nuit ; le sucre candi reste là et refuse de commencer tant qu'on ne lui donne pas une ficelle sur laquelle pousser."
 boundary.1 = "Ce que ceci ne modélise pas : le cristal. Pas de cure-pipe sur lequel pousser, pas de faciès, pas de symétrie senaire — la paillasse dit combien de solide revient, pas quelle forme il prend, et un flocon de neige, c'est entièrement une question de forme."
-boundary.2 = "Et une simplification : tu verses le sel sec, et ce qui repousse est le borax lui-même, Na2B4O7·10H2O, avec dix molécules d'eau dans le cristal. Au-dessus d'environ 61 °C, les vrais cristaux n'en contiennent que cinq ; ici, ce sont toujours ceux à dix."
+boundary.2 = "Et une simplification : les cristaux du borax, Na2B4O7·10H2O, contiennent dix molécules d'eau. Au-dessus d'environ 61 °C, ceux qui poussent n'en contiennent que cinq ; ils ne sont pas dans l'armoire ici."
 
 ["buffer"]
 title = "Tampons : pourquoi ton sang ne change pas de pH quand tu bois de la limonade"
@@ -272,14 +272,15 @@ title = "Les mêmes six moles et un net de 200 J par branche, groupées différe
 intro = "Garde v1 vide jusqu'à ce qu'il reçoive le mélange final de la branche de gauche."
 
 ["hand-warmer"]
-title = "La chaufferette de poche qui ne veut pas cliquer"
+title = "La chaufferette de poche : un clic, et elle chauffe"
 intro.1 = "Une chaufferette de poche réutilisable est un sachet de solution d'acétate de sodium qui tient bien plus de sel qu'elle ne le devrait. Tu plies un petit disque métallique à l'intérieur, des cristaux jaillissent depuis le clic, et le sachet devient chaud — cette chaleur, c'est le solide qui se forme, rendu."
-intro.2 = "Cette leçon est là parce que la paillasse NE PEUT PAS faire le clic, et la raison vaut plus qu'une démonstration ne le ferait."
+intro.2 = "Voici la même chose dans un bécher. Le clic, c'est un seul cristal qu'on laisse tomber dedans."
 part.1 = "Prépare la solution comme le sachet est préparé : beaucoup de sel dans de l'eau chaude."
-part.2 = "Refroidis-la maintenant tout à fait, au-delà du point où elle aurait dû cristalliser. Dans un vrai sachet, c'est l'état que tu trimballes dans ton manteau tout l'hiver : liquide, froid, et chargé."
-part.3 = "Et voici la partie honnête. La paillasse sait que la solution a dépassé sa limite — elle dit de combien — et elle te dit qu'elle ne peut pas faire apparaître le solide. Pas « il ne s'est rien passé » : *pourquoi* il ne s'est rien passé."
-part.4 = "La raison n'est ni un nombre manquant ni la mauvaise base de données. Le solide que forme une chaufferette est l'acétate de sodium trihydraté, et aucune base de données PHREEQC livrée avec ce projet ne définit le moindre solide acétate — ni wateq4f, ni minteq.v4, ni pitzer, ni llnl. Il n'y a rien que le moteur de solution aqueuse puisse précipiter."
-part.5 = "Compare cela au borax, une leçon plus loin : même idée, une solution qui dépasse sa limite en refroidissant, et là, le solide existe et ressort tout de suite. La différence entre les deux n'est pas la chimie que voit un enfant. C'est de savoir si quelqu'un a couché la phase par écrit."
+part.2 = "Laisse-la maintenant sur la paillasse jusqu'à ce qu'elle soit aussi fraîche que la pièce, bien au-delà du point où elle aurait dû cristalliser. Dans un vrai sachet, c'est l'état que tu trimballes dans ton manteau tout l'hiver : liquide, froid, et chargé. La paillasse dit de combien la solution a dépassé sa limite, et qu'elle attend."
+part.3 = "Laisse tomber un petit cristal d'acétate de sodium trihydraté, un dixième de gramme. C'est ce que la solution voudrait devenir, et elle a maintenant quelque chose pour commencer. Regarde le thermomètre."
+part.4 = "La plupart des chaufferettes vont plus loin que celle-ci, jusqu'à 58 °C environ, parce qu'elles contiennent moins d'eau à réchauffer avec les cristaux. À 58 °C, cela s'arrête : les cristaux y fondent dans leur propre eau, et c'est aussi comme cela qu'on recharge le sachet, dans une casserole d'eau chaude."
+part.5 = "Compare cela au borax, une leçon plus loin : même idée, une solution qui dépasse sa limite en refroidissant, mais le borax n'attend pas. Ses cristaux démarrent tout seuls."
+boundary = "Ce que ceci ne modélise pas : le clic lui-même. Comment un disque métallique plié déclenche le premier cristal, et à quelle vitesse les cristaux traversent le sachet, n'est pas calculé. Ils sont simplement là à la fin de l'étape."
 
 ["hard-water-soap-boundary"]
 title = "Eau dure et savon : le tartre n'est pas le dépôt calcaire de savon"

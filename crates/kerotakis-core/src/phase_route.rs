@@ -2005,6 +2005,16 @@ impl PhaseRouteEquilibrator {
                     continue;
                 }
                 moved = true;
+                // Dissolved salt with no water to go along comes out dry.
+                if source == forms.len() - 1 && forms[to].waters <= 0.0 {
+                    events.push(Event::Precipitated {
+                        vessel: vessel.id,
+                        species: SpeciesId::new(forms[to].key),
+                        moles: Moles(units),
+                        dry: false,
+                    });
+                    continue;
+                }
                 events.push(Event::Hydrated {
                     vessel: vessel.id,
                     anhydrous: SpeciesId::new(if source == forms.len() - 1 {

@@ -213,9 +213,15 @@ fn salts_with_a_measured_curve_come_back_out() {
         if out <= 0.0 {
             wrong.push(format!("{}: no {}", row.dissolves, row.crystal));
         }
-        // Counted by the metal: chromate and dichromate change places.
-        let (metal, count) = &row.ions[0];
+        // Counted by the metal: chromate and dichromate change places. Of
+        // ammonium some leaves the open glass as gas, so its salt is counted
+        // by the hydrogen phosphate.
+        let volatile = row.crystal == "(NH4)2HPO4";
+        let (metal, count) = &row.ions[usize::from(volatile)];
         let mut kept = out + moles(&bench, metal, Phase::Aqueous) / count;
+        if volatile {
+            kept += moles(&bench, "H2PO4-", Phase::Aqueous);
+        }
         if row.crystal != row.dissolves {
             kept += moles(&bench, &row.dissolves, Phase::Solid);
         }
@@ -224,6 +230,78 @@ fn salts_with_a_measured_curve_come_back_out() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Water holds 41 g of sodium fluoride a litre when it is cold and hardly more
+/// when it boils, and the rest lies on the bottom.
+#[test]
+fn boiling_water_dissolves_no_more_than_was_measured() {
+    let (bench, _) = run("add v1 water 100mL\nadd v1 NaF 60g\nheat v1 60kJ");
+    assert!(celsius(&bench) < 101.5, "{} °C", celsius(&bench));
+    let dissolved = moles(&bench, "F-", Phase::Aqueous);
+    assert!((0.08..0.15).contains(&dissolved), "{dissolved} mol");
+}
+
+/// Baryta crystals melt at 78 °C. The heat they give out as they form warms
+/// the solution to there and no further.
+#[test]
+fn crystals_warm_a_cold_solution_to_their_melting_point() {
+    let (bench, _) = run("add v1 water 100mL\nadd v1 Ba(OH)2 90g\nheat v1 60kJ\ncool v1 60kJ");
+    assert!(
+        (76.5..78.5).contains(&celsius(&bench)),
+        "{} °C",
+        celsius(&bench)
+    );
+    let crystals = moles(&bench, "Ba(OH)2·8H2O", Phase::Solid);
+    let dissolved = moles(&bench, "Ba+2", Phase::Aqueous);
+    assert!(crystals > 0.3 && dissolved > 0.03, "{crystals} {dissolved}");
+    let base = moles(&bench, "base_equivalents", Phase::Aqueous);
+    assert!((base - 2.0 * dissolved).abs() < 1e-3, "{base}");
+}
+
+/// Oxalate is booked by its acid, and still dissolves no further than the
+/// table goes, whatever the time.
+#[test]
+fn sodium_oxalate_comes_to_rest() {
+    let (mut bench, _) = run("add v1 water 100mL\nadd v1 Na2C2O4 60g\nwait 1h");
+    let solid = moles(&bench, "Na2C2O4", Phase::Solid);
+    go_on(&mut bench, &mut stack(), "wait 1h\nwait 1h");
+    let later = moles(&bench, "Na2C2O4", Phase::Solid);
+    assert!((solid - later).abs() < 1e-3, "{solid} then {later}");
+    assert!((60.0 - 134.0 * later) < 5.0, "{later} mol left");
+}
+
+/// Iron(II) beside ammonium rusts in air as it does alone: the iron keeps its
+/// books, and ammonium is not asked for electrons.
+#[test]
+fn iron_beside_ammonium_stands_in_air() {
+    for salts in [
+        "add v1 NH4Cl 5g\nadd v1 FeCl2 5g",
+        "add v1 (NH4)2Fe(SO4)2·6H2O 15g",
+    ] {
+        let (bench, _) = run(&format!("add v1 water 100g\n{salts}\nwait 1h\nwait 5h"));
+        let two = moles(&bench, "Fe+2", Phase::Aqueous);
+        let three = moles(&bench, "Fe+3", Phase::Aqueous) + moles(&bench, "Fe(OH)3", Phase::Solid);
+        assert!(three > 0.0 && three < 0.05 * two, "{two} {three}");
+        let solution = bench.vessels[0].solution.as_ref().expect("an answer");
+        assert!((2.0..7.0).contains(&solution.ph), "{}", solution.ph);
+    }
+}
+
+/// What two dissolved salts make together comes out in the same step.
+#[test]
+fn silver_nitrate_and_copper_sulfate_throw_out_silver_sulfate() {
+    let (bench, _) = run("add v1 water 100mL\nadd v1 AgNO3 0.01mol\nadd v1 CuSO4 0.01mol");
+    let solid = moles(&bench, "Ag2SO4", Phase::Solid);
+    assert!((0.002..0.003).contains(&solid), "{solid}");
+}
+
+/// Two neighbouring answers that the engine cannot tell apart are one answer.
+#[test]
+fn strong_sodium_sulfide_gets_an_answer() {
+    let (bench, _) = run("add v1 water 100mL\nadd v1 Na2S 40g\nheat v1 10kJ");
+    let ph = bench.vessels[0].solution.as_ref().expect("an answer").ph;
+    assert!(ph > 12.0, "{ph}");
 }
 
 /// Ice and salt come down together in many small rounds of computing. What is
@@ -311,4 +389,37 @@ fn sugar_stops_where_its_own_chill_leaves_the_syrup_full() {
     let grams = moles(&bench, "sucrose", Phase::Aqueous) * 342.2965;
     let expected = holds.unwrap() * 0.0997;
     assert!((grams / expected - 1.0).abs() < 5e-3, "{grams} {expected}");
+}
+
+/// Nickel nitrate and water hold no base, so nothing can make a hydroxide of
+/// more than a trace of it. A strong solution of a metal salt is sour, about
+/// pH 3 to 5, by the little water its ions split. The activity equation used
+/// to run away at this strength and gave pH 0.9 and solid nickel hydroxide.
+#[test]
+fn a_strong_metal_salt_alone_drops_no_hydroxide() {
+    for (salt, hydroxide) in [
+        ("Ni(NO3)2·6H2O 300g", "Ni(OH)2"),
+        ("ZnCl2 300g", "Zn(OH)2"),
+        ("CuCl2 60g", "atacamite"),
+    ] {
+        let mut stack = stack();
+        let mut bench = Bench::new();
+        go_on(
+            &mut bench,
+            &mut stack,
+            &format!("add v1 water 100g\nadd v1 {salt}"),
+        );
+        assert_eq!(moles(&bench, hydroxide, Phase::Solid), 0.0, "{salt}");
+        let ph = bench.vessels[0].solution.as_ref().expect("solved").ph;
+        assert!((2.5..6.0).contains(&ph), "{salt}: pH {ph}");
+        // With lye there is a base, and it does come out.
+        go_on(&mut bench, &mut stack, "add v1 NaOH 4g");
+        let solid: f64 = bench.vessels[0]
+            .contents
+            .iter()
+            .filter(|p| p.phase == Phase::Solid)
+            .map(|p| p.moles.0)
+            .sum();
+        assert!(solid > 0.01, "{salt} with lye: {solid} mol of solid");
+    }
 }

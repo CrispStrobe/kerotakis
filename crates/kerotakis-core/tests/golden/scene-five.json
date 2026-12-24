@@ -3027,7 +3027,7 @@
           },
           {
             "badges": [],
-            "boiling_point_k": 373.15,
+            "boiling_point_k": 374.86663,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -3087,7 +3087,7 @@
               "volume_l": 0.119294
             },
             "mass_g": 119.7,
-            "melting_point_k": 273.15,
+            "melting_point_k": 266.974332,
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 434.804922,
@@ -3313,7 +3313,7 @@
           },
           {
             "badges": [],
-            "boiling_point_k": 373.15,
+            "boiling_point_k": 374.86663,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -3373,7 +3373,7 @@
               "volume_l": 0.119294
             },
             "mass_g": 119.7,
-            "melting_point_k": 273.15,
+            "melting_point_k": 266.974332,
             "pressure_pa": 101325.0,
             "solids": [],
             "temperature_k": 434.804922,

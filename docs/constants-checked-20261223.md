@@ -179,3 +179,30 @@ Beside salts the acid's vapour is read at the ionic strength of the whole soluti
 ## Oxalic acid dihydrate (2026-12-24)
 
 Seidell's ten solubilities from 0 to 90 °C, solved as acid, hydrogen oxalate and oxalate with this route's constants, give log K = 58.1467 − 4061.453/T − 20.27729 log₁₀ T with none off by more than 0.012. At 25 °C that is −5.650; the solubility of Apelblat and Manzurola had given −5.64 independently.
+
+## Solubility of 21 more salts (`data/solutions/solubility-v1.toml`, 2026-12-24)
+
+| salts | value | source |
+| --- | --- | --- |
+| carbonate of lithium; fluoride, dihydrogen phosphate, phosphate, oxalate, disulfite, sulfide and acetate of sodium; bromide, both hydrogen phosphates, oxalate and thiocyanate of ammonium; magnesium, nickel nitrate; zinc, copper chloride; cobalt sulfate; lead acetate; silver sulfate | moles of anhydrous salt in 1000 g of water | International Critical Tables, vol. IV (1928), pp. 216-252 |
+| nickel chloride and sodium hydroxide above their last reading | same | same |
+| ammonium iron(II) sulfate | grams of anhydrous salt in 100 g of water | Seidell, 2nd ed. (1919), p. 67 |
+
+Transcribed from the scanned pages. The compiler of the critical tables gives rounded values for many salts and asks the reader to interpolate; the row of copper chloride says where that was done. Where a hydrate is missing from the shelf the row names it, and what comes out is the nearest crystal the registry has.
+
+Beyond the last reading the logarithm keeps the slope of the last two, up to 150 °C. This is an extrapolation; it decides at what strength a boiling solution is full, above 100 °C.
+
+The temperature above which a hydrate no longer comes out is the lower of its melting point in the registry and the point where its saturated solution holds no more water for each salt than the crystal does.
+
+## Heats of solution in the databases against the formation heats (2026-12-24)
+
+Every solid that has both was compared: the heat its database writes, and the one that follows from the NBS formation enthalpies of the solid and its ions. That gives 201 pairs over four databases. All but four solids agree within 20 kJ/mol, three quarters of the pairs within 4. Those four now take the formation value (`EVALUATIONS_KJ` in `enthalpy.rs`):
+
+| solid | database | heat of solution written, kJ/mol | from formation heats |
+| --- | --- | --- | --- |
+| MnCl2·4H2O | WATEQ4F | +72.7 | −11.0 |
+| Mn3(PO4)2 | WATEQ4F, MINTEQ | +8.9 | −100.3 |
+| Mg3(PO4)2 | MINTEQ | 0 (a placeholder) | −176.4 |
+| PbF2 | MINTEQ | +20 | −3.0 |
+
+Between 10 and 20 kJ/mol apart, and left as they were: the carbonate of iron, copper(II) chloride, tin(II) hydroxide and calcium sulfate. For iron carbonate it is the NBS value that is the odd one, so the distance alone does not say who is right there.

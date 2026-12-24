@@ -67,7 +67,7 @@
 //! the nearest available number. Charging a plausible enthalpy for the
 //! wrong substance is exactly how this went wrong before.
 
-use kerotakis_core::{species, stoich, Phase, Portion, SpeciesId};
+use kerotakis_core::{electrolyte, species, stoich, Phase, Portion, SpeciesId};
 use std::collections::BTreeMap;
 
 use crate::{dbindex, derived, dissolution_reference};
@@ -224,6 +224,9 @@ fn curated_solid(key: &str, db_tag: &str) -> Option<Result<f64, Unpriced>> {
     Some(Ok(sum - dissolution))
 }
 
+/// Two evaluations further apart than this do not both describe the salt.
+const EVALUATIONS_KJ: f64 = 20.0;
+
 /// The one ownership chain for a solid's enthalpy: curated, then a reviewed
 /// hydration through a priced hydroxide, then the routed mineral phase, then
 /// any reviewed vendored phase. The refusal names the reason of the last.
@@ -249,13 +252,32 @@ pub fn solid_route(key: &str, db_tag: &str) -> Result<PricedSolid, Unpriced> {
             });
         }
     }
-    if let Ok((_, solid)) = mineral_reference(key, db_tag) {
+    // Two careful evaluations of one salt lie a few kJ apart, up to 15 for the
+    // carbonates of iron and cobalt. The databases also have entries that are
+    // wrong: WATEQ4F lets MnCl2·4H2O take up 73 kJ/mol where it gives off 11,
+    // and MINTEQ writes 0 for Mg3(PO4)2. Those are left to the formation heats.
+    let formed = formation_solid(key, db_tag);
+    let is_mistaken = |kj: f64| formed.is_some_and(|formed| (kj - formed).abs() > EVALUATIONS_KJ);
+    if let Some(enthalpy_kj) = mineral_reference(key, db_tag)
+        .ok()
+        .map(|(_, solid)| solid)
+        .filter(|solid| !is_mistaken(*solid))
+    {
         return Ok(PricedSolid {
             route: SolidRoute::RoutedMineral,
-            enthalpy_kj: solid,
+            enthalpy_kj,
         });
     }
-    match dissolution_reference::reference(key, db_tag) {
+    let reference = dissolution_reference::reference(key, db_tag);
+    if let (Some(enthalpy_kj), Ok(r)) = (formed, &reference) {
+        if is_mistaken(r.solid_kj) {
+            return Ok(PricedSolid {
+                route: SolidRoute::Formation,
+                enthalpy_kj,
+            });
+        }
+    }
+    match reference {
         Ok(r) => Ok(PricedSolid {
             route: SolidRoute::Reference {
                 source: r.source,
@@ -263,7 +285,7 @@ pub fn solid_route(key: &str, db_tag: &str) -> Result<PricedSolid, Unpriced> {
             },
             enthalpy_kj: r.solid_kj,
         }),
-        Err(refusal) => formation_solid(key, db_tag)
+        Err(refusal) => formed
             .or_else(|| formation_molecule(key, Phase::Solid, db_tag))
             .map(|enthalpy_kj| PricedSolid {
                 route: SolidRoute::Formation,
@@ -320,6 +342,39 @@ fn ions_of(key: &str) -> Option<(Vec<(&'static str, f64)>, f64)> {
     let protons = open.remove("H").unwrap_or(0.0) - 2.0 * waters;
     let closed = |x: f64| x.abs() < 1e-6;
     (closed(charge + protons) && open.values().all(|x| closed(*x))).then_some((ions, waters))
+}
+
+/// Whether a solid takes up acid as it dissolves, by its own oxygen: oxides,
+/// hydroxides and basic salts. A carbonate does it with its ion instead.
+pub(crate) fn is_basic_solid(key: &str) -> bool {
+    ions_of(key).is_some_and(|(ions, _)| charge_of(&ions) > 1e-6)
+}
+
+/// Whether a solid goes into solution as nothing but metal ions and the
+/// anions of strong acids, with or without protons.
+pub(crate) fn is_salt_of_a_strong_acid(key: &str) -> bool {
+    ions_of(key).is_some_and(|(ions, _)| {
+        charge_of(&ions) < 1e-6 && ions.iter().all(|(ion, _)| takes_up_no_acid(ion))
+    })
+}
+
+/// Positive ions and the anions of strong acids.
+pub(crate) fn takes_up_no_acid(ion: &str) -> bool {
+    matches!(
+        ion,
+        "Cl-" | "Br-" | "I-" | "NO3-" | "SO4-2" | "ClO4-" | "ClO3-"
+    ) || species::lookup_key(ion)
+        .and_then(|data| kerotakis_core::stoich::parse_formula(data.formula).ok())
+        .is_some_and(|formula| formula.charge > 0.0)
+}
+
+fn charge_of(ions: &[(&'static str, f64)]) -> f64 {
+    ions.iter()
+        .filter_map(|(ion, n)| {
+            let formula = species::lookup_key(ion)?.formula;
+            Some(n * kerotakis_core::stoich::parse_formula(formula).ok()?.charge)
+        })
+        .sum()
 }
 
 /// A salt already in solution but named whole: the sum of its ions.
@@ -821,7 +876,8 @@ fn phase_of(key: u8) -> Phase {
 /// hydroxide are covered by the hydroxide balance. Pairs with a salt's own
 /// anion (sulfate, chloride) are weak and are part of the measured heat of
 /// solution of that salt. A species whose enthalpy the database does not state
-/// adds nothing.
+/// adds nothing, and neither does a pair of ions whose strong solutions were
+/// measured, because that heat is in `electrolyte.rs`.
 pub fn bound_heat_j(
     species: &[kerotakis_core::vessel::SpeciesDetail],
     water_kg: f64,
@@ -925,6 +981,13 @@ pub fn bound_heat_j(
                         z if z > 1 => format!("{metal}+{z}"),
                         _ => continue,
                     };
+                    // The measured heat of the strong solution has it.
+                    let measured = |booked: &str| electrolyte::heat_was_measured(&ion, booked);
+                    if own_split.iter().any(|(_, booked)| measured(booked))
+                        || derived::booking_ion(element).is_some_and(measured)
+                    {
+                        continue;
+                    }
                     match aqueous_enthalpy(&ion, db_tag) {
                         Some(free) => free * n,
                         None => continue,
@@ -1423,6 +1486,44 @@ mod tests {
     }
 
     const DB: &str = "minteq.v4";
+
+    /// MnCl2·4H2O gives off heat as it dissolves: -220.75 - 2 x 167.16
+    /// - 4 x 285.83 + 1687.4 = -11 kJ/mol from the NBS tables. WATEQ4F says
+    /// +73, which froze the glass. Lead fluoride and the phosphates of
+    /// magnesium and manganese are the other three.
+    #[test]
+    fn a_mistaken_database_heat_gives_way_to_the_formation_heats() {
+        for (salt, db) in [
+            ("MnCl2·4H2O", "wateq4f"),
+            ("PbF2", "minteq.v4"),
+            ("Mg3(PO4)2", "minteq.v4"),
+            ("Mn3(PO4)2", "wateq4f"),
+        ] {
+            let priced = solid_route(salt, db).unwrap();
+            assert_eq!(priced.route, SolidRoute::Formation, "{salt}");
+        }
+        // Lime is right in the database and keeps its own.
+        assert_ne!(
+            solid_route("CaCO3", "wateq4f").unwrap().route,
+            SolidRoute::Formation
+        );
+        let released = solid_route("MnCl2·4H2O", "wateq4f").unwrap().enthalpy_kj;
+        assert!((released - 11.0).abs() < 1.0, "{released}");
+    }
+
+    /// `sit.dat` writes `- H+ + H2O = OH-`; the proton in front was lost, and
+    /// with it the heat of everything written that way.
+    #[test]
+    fn every_database_has_the_heat_of_making_hydroxide() {
+        for tag in ["wateq4f", "minteq.v4", "pitzer", "sit"] {
+            let h = aqueous_enthalpy("OH-", tag);
+            assert!(h.is_some_and(|h| (h - 55.8).abs() < 0.6), "{tag}: {h:?}");
+        }
+        let idx = derived::index_for("sit");
+        let known = idx.species_basis_h_kj.len();
+        let lost = idx.species_basis_declined.len();
+        assert!(lost * 50 < known, "{lost} lost of {known}");
+    }
 
     /// The crystals a cooled solution gives back are priced by the same
     /// ions as the solution, whatever the acid or base among them.

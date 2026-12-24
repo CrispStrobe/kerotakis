@@ -52,12 +52,12 @@ boundary = "Was hier nicht abgebildet wird: Die am Plateau übrige Wärme wird a
 ["borax-snowflake"]
 title = "Eine Boraxschneeflocke: warum manches beim Abkühlen kristallisiert und anderes nicht"
 intro = "Borax ist der Grund, warum dieser Versuch mit Borax gemacht wird. Kaltes Wasser nimmt fast nichts davon auf; kochendes Wasser zwanzigmal so viel. Löse so viel du kannst in heißem Wasser, lass es abkühlen, und das Wasser muss das meiste davon wieder hergeben — als Kristalle."
-part.1 = "1. Zuerst kaltes Wasser, damit du siehst, wie wenig es aufnimmt. Fünfundzwanzig Gramm kommen hinein, und das meiste liegt einfach da."
+part.1 = "1. Zuerst kaltes Wasser, damit du siehst, wie wenig es aufnimmt. Vierzig Gramm Boraxkristalle kommen hinein, und die meisten liegen einfach da."
 part.2 = "2. Erwärme es. Jetzt schluckt dasselbe Wasser alles."
 part.3 = "3. Und kühle es richtig ab. Was das Wasser nicht mehr halten kann, kommt wieder heraus — 0,10 mol, also das meiste von dem, was sich gelöst hatte. Wachsende Kristalle geben Wärme ab, deshalb wärmt sich das Becherglas beim Kühlen selbst wieder an."
-part.4 = "4. Der Gegensatz, auf den es ankommt, und die Werkbank zeichnet ihn schärfer, als es die Zahlen allein tun. Auch die Löslichkeit von Zucker steigt mit der Temperatur — von 204 auf 487 g je 100 mL, gut das Doppelte, gegen 2,5 auf 53 bei Borax, das Einundzwanzigfache. Aber sieh, was die beiden auf dem Weg nach unten tun: Das Borax kommt HERAUS, und der Zuckersirup wird ÜBERSÄTTIGT und bleibt bei dem 1,25-Fachen dessen gelöst, was das Wasser halten sollte. Genau diesen Unterschied erlebt man auch in der Küche. Eine Boraxschneeflocke wächst über Nacht von allein; Kandiszucker liegt da und weigert sich anzufangen, bis man ihm eine Schnur zum Wachsen gibt."
+part.4 = "4. Der Gegensatz, auf den es ankommt, und die Werkbank zeichnet ihn schärfer, als es die Zahlen allein tun. Auch die Löslichkeit von Zucker steigt mit der Temperatur — von 204 auf 487 g je 100 mL, gut das Doppelte, gegen 2,5 auf 53 bei Borax, das Einundzwanzigfache. Aber sieh, was die beiden auf dem Weg nach unten tun: Das Borax kommt HERAUS, und der Zuckersirup wird ÜBERSÄTTIGT und bleibt bei dem 1,3-Fachen dessen gelöst, was das Wasser halten sollte. Genau diesen Unterschied erlebt man auch in der Küche. Eine Boraxschneeflocke wächst über Nacht von allein; Kandiszucker liegt da und weigert sich anzufangen, bis man ihm eine Schnur zum Wachsen gibt."
 boundary.1 = "Was hier nicht abgebildet wird: der Kristall. Es gibt keinen Pfeifenreiniger zum Anwachsen, keine Tracht, keine sechszählige Symmetrie — die Werkbank sagt, wie viel Feststoff zurückkommt, nicht welche Form er annimmt, und bei einer Schneeflocke geht es ausschließlich um die Form."
-boundary.2 = "Und eine Vereinfachung: Du schüttest das trockene Salz hinein, und zurück wächst der eigentliche Borax, Na2B4O7·10H2O, mit zehn Wassermolekülen im Kristall. Oberhalb von etwa 61 °C enthalten die echten Kristalle nur fünf; hier sind es immer die mit zehn."
+boundary.2 = "Und eine Vereinfachung: In den Kristallen des Borax, Na2B4O7·10H2O, stecken zehn Wassermoleküle. Oberhalb von etwa 61 °C enthalten die, die wachsen, nur fünf; die stehen hier nicht im Regal."
 
 ["buffer"]
 title = "Puffer: warum dein Blut den pH-Wert nicht ändert, wenn du Limonade trinkst"
@@ -260,14 +260,15 @@ title = "Dieselben sechs Mol und netto 200 J je Zweig, nur anders gruppiert."
 intro = "Lass v1 leer, bis es das fertige Gemisch des linken Zweigs aufnimmt."
 
 ["hand-warmer"]
-title = "Das Handwärmekissen, das nicht klicken will"
+title = "Das Handwärmekissen: ein Klick, und es wird heiß"
 intro.1 = "Ein wiederverwendbares Handwärmekissen ist ein Beutel mit Natriumacetatlösung, die weit mehr Salz hält, als sie eigentlich könnte. Man knickt eine kleine Metallscheibe darin, vom Klick aus rasen Kristalle los, und der Beutel wird heiß — diese Wärme ist der entstehende Feststoff, zurückgegeben."
-intro.2 = "Diese Lektion steht hier, weil die Werkbank den Klick NICHT kann, und der Grund dafür ist mehr wert als eine Vorführung."
+intro.2 = "Hier ist dasselbe im Becherglas. Der Klick ist ein einzelner Kristall, der von oben hineinfällt."
 part.1 = "Setz die Lösung so an, wie der Beutel angesetzt wird: viel Salz in heißes Wasser."
-part.2 = "Kühle sie nun richtig ab, über den Punkt hinaus, an dem sie hätte kristallisieren müssen. In einem echten Beutel ist das der Zustand, den man den ganzen Winter in der Jacke mit sich herumträgt: flüssig, kalt und geladen."
-part.3 = "Und hier kommt der ehrliche Teil. Die Werkbank weiß, dass die Lösung über ihrer Grenze liegt — sie sagt auch, wie weit — und sie sagt dir, dass sie den Feststoff nicht erscheinen lassen kann. Nicht „es ist nichts passiert“, sondern *warum* nichts passiert ist."
-part.4 = "Der Grund ist weder eine fehlende Zahl noch die falsche Datenbank. Der Feststoff, den ein Handwärmer bildet, ist Natriumacetat-Trihydrat, und keine mit diesem Projekt mitgelieferte PHREEQC-Datenbank kennt überhaupt einen Acetat-Feststoff — weder wateq4f noch minteq.v4, weder pitzer noch llnl. Es gibt nichts, was die wässrige Engine ausfällen könnte."
-part.5 = "Vergleiche das mit Borax, eine Lektion weiter: dieselbe Idee, eine Lösung, die beim Abkühlen über ihre Grenze gerät, und dort gibt es den Feststoff, und er kommt sofort heraus. Der Unterschied zwischen den beiden Fällen ist nicht die Chemie, die ein Kind sieht. Er liegt darin, ob irgendjemand die Phase aufgeschrieben hat."
+part.2 = "Lass sie nun auf der Werkbank stehen, bis sie so kühl ist wie der Raum, weit über den Punkt hinaus, an dem sie hätte kristallisieren müssen. In einem echten Beutel ist das der Zustand, den man den ganzen Winter in der Jacke mit sich herumträgt: flüssig, kalt und geladen. Die Werkbank sagt, wie weit die Lösung über ihrer Grenze liegt und dass sie wartet."
+part.3 = "Wirf einen kleinen Kristall Natriumacetat-Trihydrat hinein, ein Zehntelgramm. Er ist das, was die Lösung gern werden möchte, und nun hat sie etwas, womit sie anfangen kann. Schau auf das Thermometer."
+part.4 = "Die meisten Handwärmer kommen weiter als dieser hier, bis auf etwa 58 °C, weil sie weniger Wasser enthalten, das mit den Kristallen warm werden muss. Bei 58 °C ist Schluss: Dort schmelzen die Kristalle in ihrem eigenen Wasser, und genau so lädt man das Kissen auch wieder auf, in einem Topf mit heißem Wasser."
+part.5 = "Vergleiche das mit Borax, eine Lektion weiter: dieselbe Idee, eine Lösung, die beim Abkühlen über ihre Grenze gerät, aber Borax wartet nicht. Seine Kristalle fangen von selbst an."
+boundary = "Was hier nicht abgebildet wird: der Klick selbst. Wie eine geknickte Metallscheibe den ersten Kristall auslöst und wie schnell die Kristalle durch den Beutel laufen, wird nicht berechnet. Sie sind am Ende des Schritts einfach da."
 
 ["hard-water-soap-boundary"]
 title = "Hartes Wasser und Seife: Kesselstein ist nicht Kalkseife"

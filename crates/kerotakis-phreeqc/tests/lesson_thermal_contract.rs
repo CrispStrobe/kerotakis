@@ -143,17 +143,10 @@ fn minteq_reference_energy_j(vessel: &Vessel) -> f64 {
             p.moles.0 * h
         })
         .sum();
-    // Sodium held by acetate, 12 kJ/mol, is booked as its two ions.
-    let paired: f64 = vessel.solution.as_ref().map_or(0.0, |solution| {
-        let water_kg = solution.solvent_kg.expect("solvent mass");
-        solution
-            .species
-            .iter()
-            .filter(|s| s.name == "Na(Acetate)")
-            .map(|s| s.molality * water_kg * 12.0)
-            .sum()
-    });
-    (stock + paired + vessel.free_hydroxide * 55.81) * 1000.0
+    // Sodium held by acetate, 12 kJ/mol in MINTEQ, is not counted here since
+    // 2026-12-24: the measured heat of dilution of sodium acetate, which
+    // `in_solution` below takes in, already holds it.
+    (stock + vessel.free_hydroxide * 55.81) * 1000.0
 }
 
 fn integrated_sensible_j(vessel: &Vessel, from: f64, to: f64) -> f64 {
@@ -226,7 +219,6 @@ fn balloon_heat(mut before: Vessel, after: &Vessel, new_soda: bool) {
         serde_json::json!({"chemical_heat_j": chemical_heat,
         "sensible_change_j": sensible, "residual_j": residual})
     );
-    // The pair's amount is read from reported molalities, good to 3 umol here.
     assert!(
         residual.abs() <= 0.05,
         "balloon model heat residual {residual} J"

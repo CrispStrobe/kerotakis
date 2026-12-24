@@ -137,13 +137,17 @@ mod engine {
         );
     }
 
-    /// Nitrate is not a safe partner: at the iron couple's potential its
-    /// reduction is thermodynamically favoured, so posing the split would
-    /// publish a denitrification. The view refuses, typed.
+    /// At the iron couple's potential nitrate could be reduced, and until
+    /// 2026-12-24 the view refused beside it. Since the states of nitrogen are
+    /// components of their own (`redox_isolation`), no reaction joins them and
+    /// posing the split cannot publish a denitrification.
     #[test]
-    fn held_split_beside_nitrate_is_refused_typed() {
-        let (events, _) = held_split(&[("NaNO3", 0.001)]);
-        assert!(refused(&events), "{events:?}");
+    fn held_split_beside_nitrate_leaves_the_nitrate() {
+        let (events, redox) = held_split(&[("NaNO3", 0.001)]);
+        assert!(!refused(&events), "{events:?}");
+        let ferric = fraction(&redox, "Fe", 3);
+        assert!((ferric - 0.20).abs() < 0.01, "{ferric}: {redox:?}");
+        assert!((fraction(&redox, "N", 5) - 1.0).abs() < 1e-9, "{redox:?}");
     }
 
     /// A single held state is the existing `FAST_REDOX` pin, untouched: no

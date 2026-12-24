@@ -516,32 +516,33 @@ impl DbIndex {
 type SpeciesReaction = (Vec<(f64, String)>, Vec<(f64, String)>);
 
 /// One side of a PHREEQC reaction as `(coefficient, species)` terms.
-/// Terms are joined by `" + "` (a bare `+` would split `Na+`); the
-/// coefficient may stand apart (`10 H+`) or be written onto the name
-/// (`2H2O`).
+/// Terms are joined by a `+` or `-` that stands apart (a bare `+` would split
+/// `Na+`), and `sit.dat` begins many with one, `- H+ + H2O = OH-`. The
+/// coefficient may stand apart (`10 H+`) or be written onto the name (`2H2O`).
 pub(crate) fn reaction_terms(side: &str) -> Vec<(f64, String)> {
     let mut out = Vec::new();
-    for term in side.split(" + ") {
-        let mut parts = term.split_whitespace();
-        let (Some(a), b) = (parts.next(), parts.next()) else {
+    let mut coefficient = 1.0;
+    for token in side.split_whitespace() {
+        if token == "+" {
             continue;
+        }
+        if token == "-" {
+            coefficient = -coefficient;
+            continue;
+        }
+        if let Ok(n) = token.parse::<f64>() {
+            coefficient *= n;
+            continue;
+        }
+        let digits = token
+            .find(|c: char| !(c.is_ascii_digit() || c == '.'))
+            .unwrap_or(0);
+        let (n, name) = match token[..digits].parse::<f64>() {
+            Ok(n) => (n, &token[digits..]),
+            Err(_) => (1.0, token),
         };
-        let (coeff, name) = match b {
-            Some(name) => match a.parse::<f64>() {
-                Ok(n) => (n, name.to_string()),
-                Err(_) => (1.0, a.to_string()),
-            },
-            None => {
-                let digits = a
-                    .find(|c: char| !(c.is_ascii_digit() || c == '.'))
-                    .unwrap_or(0);
-                match a[..digits].parse::<f64>() {
-                    Ok(n) if digits > 0 => (n, a[digits..].to_string()),
-                    _ => (1.0, a.to_string()),
-                }
-            }
-        };
-        out.push((coeff, name));
+        out.push((coefficient * n, name.to_string()));
+        coefficient = 1.0;
     }
     out
 }
