@@ -240,7 +240,7 @@ pub struct VesselGeometry {
     pub water_column_has_risen: bool,
 }
 
-fn is_zero(value: &f64) -> bool {
+pub(crate) fn is_zero(value: &f64) -> bool {
     *value == 0.0
 }
 
