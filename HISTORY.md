@@ -17,6 +17,12 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-24
 
+**Neutral permanganate: thiosulfate and heat.** Thiosulfate goes to sulfate and leaves
+manganese dioxide, before iodide does. Nitrite is left alone, as measured. The dioxide has
+a price, from its formation enthalpy and the manganese(II) of each database, and hydroxide
+that a reaction made no longer stops the heat of a step. A wait charges the heat of
+permanganate with peroxide.
+
 **Oxygen has to cross the water.** Rusting and the other slow oxidations used the gas as
 if it lay on the metal, at a rate set by hand. Dissolved oxygen now comes through the
 surface, faster when stirred, and reaches the metal through the film round each piece.

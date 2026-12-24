@@ -23,7 +23,7 @@ Anything else is a whole-step refusal (`not-modeled.aqueous-heat-unpriced`) nami
 | minteq.v4 | 22 | 42 |
 | pitzer | 13 | 22 |
 
-Priced after this change: wateq4f 83/157, minteq.v4 100/157, pitzer 33/157.
+Priced after this change: wateq4f 84/157, minteq.v4 101/157, pitzer 36/157.
 
 The "before" column counts the routes that were already owned at ef9e9632 (curated, the CaO hydration row, the routed neutral mineral); those paths are unchanged, so it is read off this table rather than recomputed.
 
@@ -76,8 +76,8 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `CuSO4` | curated | curated | refused: a dissociation product the routed database does not define |
 | `Fe` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
 | `Fe(OH)2` | reference:llnl.dat:Fe(OH)2 | formation | reference:llnl.dat:Fe(OH)2 |
-| `Fe(OH)3` | formation | reference:minteq.v4:Ferrihydrite | refused: the reviewed phase states no 25 C dissolution enthalpy |
-| `Fe2O3` | hydration:minteq.v4:Fe(OH)3 | hydration:minteq.v4:Fe(OH)3 | refused: a reaction species is not defined on the routed database |
+| `Fe(OH)3` | formation | reference:minteq.v4:Ferrihydrite | formation |
+| `Fe2O3` | hydration:minteq.v4:Fe(OH)3 | hydration:minteq.v4:Fe(OH)3 | hydration:minteq.v4:Fe(OH)3 |
 | `Fe3O4` | reference:wateq4f:Magnetite | reference:minteq.v4:Magnetite | refused: a reaction species is not defined on the routed database |
 | `FeCl3` | refused: a product's convention differs between the reviewed source and the routed database | reference:llnl.dat:Molysite | refused: a reaction species is not defined on the routed database |
 | `FeS` | reference:llnl.dat:Troilite | refused: the reviewed phase states an exact-zero enthalpy placeholder | refused: the reviewed phase states no 25 C dissolution enthalpy |
@@ -107,7 +107,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `MgCl2` | curated | curated | curated |
 | `MgO` | hydration:minteq.v4:Mg(OH)2 | hydration:minteq.v4:Mg(OH)2 | hydration:minteq.v4:Mg(OH)2 |
 | `MgSO4` | reference:llnl.dat:MgSO4 | reference:llnl.dat:MgSO4 | reference:llnl.dat:MgSO4 |
-| `MnO2` | refused: the reviewed phase dissolves by redox, not by dissociation | refused: the reviewed phase states an exact-zero enthalpy placeholder | refused: the reviewed phase dissolves by redox, not by dissociation |
+| `MnO2` | formation | formation | formation |
 | `NH4Cl` | curated | curated | curated |
 | `NH4NO3` | curated | curated | refused: a dissociation product the routed database does not define |
 | `Na` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |

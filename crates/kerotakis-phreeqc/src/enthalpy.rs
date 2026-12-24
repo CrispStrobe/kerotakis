@@ -259,6 +259,7 @@ pub fn solid_route(key: &str, db_tag: &str) -> Result<PricedSolid, Unpriced> {
         }),
         Err(refusal) => formation_solid(key, db_tag)
             .or_else(|| formation_molecule(key, Phase::Solid, db_tag))
+            .or_else(|| formation_by_redox(key, Phase::Solid, db_tag))
             .map(|enthalpy_kj| PricedSolid {
                 route: SolidRoute::Formation,
                 enthalpy_kj,
@@ -329,7 +330,8 @@ fn dissolved_salt(key: &str, db_tag: &str) -> Option<f64> {
 fn formation_molecule(key: &str, phase: Phase, db_tag: &str) -> Option<f64> {
     let formed = |phase| kerotakis_core::formation::enthalpy_kj(key, phase);
     let trip = formed(Phase::Aqueous)? - formed(phase)?;
-    let dissolved = aqueous_enthalpy(key, db_tag).or_else(|| formation_solute(key, db_tag))?;
+    let dissolved = aqueous_enthalpy(key, db_tag)
+        .or_else(|| formation_by_redox(key, Phase::Aqueous, db_tag))?;
     Some(dissolved - trip)
 }
 
@@ -352,18 +354,25 @@ const REFERENCE_IONS: &[(&str, &str)] = &[
     ("S", "SO4-2"),
     ("Fe", "Fe+2"),
     ("Cu", "Cu+2"),
+    ("Mn", "Mn+2"),
 ];
 
-/// A dissolved species the routed database does not price, from formation
+/// A dissolved species the routed database does not price, or a solid that
+/// goes into solution only by redox (manganese dioxide), from formation
 /// enthalpies: `n ion + p H+ + w H2O -> species + e e-`. The proton, the
 /// electron and water are the zero of both scales, so only the ion's own
 /// value on the database basis is added.
-fn formation_solute(key: &str, db_tag: &str) -> Option<f64> {
+fn formation_by_redox(key: &str, phase: Phase, db_tag: &str) -> Option<f64> {
     use kerotakis_core::{formation, stoich};
-    let solute_kj = formation::enthalpy_kj(key, Phase::Aqueous)?;
+    let formed_kj = formation::enthalpy_kj(key, phase)?;
     let mut open = stoich::parse_formula(species::lookup_key(key)?.formula)
         .ok()?
         .counts;
+    // Metals and other solid elements belong to the owners that charge their
+    // own heat ([`elemental_metal`]).
+    if phase == Phase::Solid && open.len() < 2 {
+        return None;
+    }
     let mut ions = Vec::new();
     for (element, ion) in REFERENCE_IONS {
         if let Some(n) = open.remove(*element) {
@@ -378,7 +387,7 @@ fn formation_solute(key: &str, db_tag: &str) -> Option<f64> {
     if open.values().any(|n| n.abs() > 1e-9) {
         return None;
     }
-    let mut price = solute_kj - waters * formation::enthalpy_kj("water", Phase::Liquid)?;
+    let mut price = formed_kj - waters * formation::enthalpy_kj("water", Phase::Liquid)?;
     for (ion, n) in ions {
         price +=
             n * (aqueous_enthalpy(ion, db_tag)? - formation::enthalpy_kj(ion, Phase::Aqueous)?);
@@ -721,7 +730,8 @@ pub fn species_enthalpy(key: &str, phase: Phase, db_tag: &str) -> Result<f64, Un
                     })
                 });
             }
-            if let Some(h) = aqueous_enthalpy(key, db_tag).or_else(|| formation_solute(key, db_tag))
+            if let Some(h) = aqueous_enthalpy(key, db_tag)
+                .or_else(|| formation_by_redox(key, Phase::Aqueous, db_tag))
             {
                 return Ok(h);
             }
@@ -1198,6 +1208,27 @@ pub fn heat_quote_with_metals(
     quote_changes(before, oh_before, after, oh_after, gas_out, db_tag, true)
 }
 
+fn booked_hydroxide(portions: &[Portion]) -> f64 {
+    portions
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.species.0 == "OH-")
+        .map(|p| p.moles.0)
+        .sum()
+}
+
+/// Net charge of the dissolved ions other than hydroxide, mol; the hydroxide (positive) or acid
+/// (negative) the ledger does not write is what balances it.
+fn ionic_charge(portions: &[Portion]) -> f64 {
+    portions
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && !species::is_acid_base_basis(&p.species.0))
+        .filter_map(|p| {
+            let formula = species::lookup_key(&p.species.0)?.formula;
+            Some(p.moles.0 * kerotakis_core::stoich::parse_formula(formula).ok()?.charge)
+        })
+        .sum()
+}
+
 fn quote_changes(
     before: &[Portion],
     oh_before: f64,
@@ -1218,6 +1249,9 @@ fn quote_changes(
     }
     // The unwritten hydroxide. Free acid is H+, a master species, and
     // contributes nothing, so only the base side appears here.
+    // Hydroxide a reaction of this step has booked as ions is there already,
+    // and that reaction has charged for it.
+    let oh_before = oh_before + booked_hydroxide(before);
     let d_oh = oh_after - oh_before;
     // Hydroxide has to come from somewhere nameable.
     //
@@ -1268,12 +1302,17 @@ fn quote_changes(
     // worth at most 56 J, which is 0.13 K in a 100 g beaker and is charged
     // rather than refused — declining a real reaction's heat to avoid a
     // rounding error would be the worse trade.
+    //
+    // A reaction makes hydroxide too: permanganate without acid takes its
+    // hydrogen ions from water. Then the ions before the step carried no more
+    // charge than the hydroxide that was there, unlike the bare `Na+`.
     const HYDROXIDE_FROM_A_REAGENT: f64 = 1e-3;
     if d_oh > HYDROXIDE_FROM_A_REAGENT {
         let supplied = delta.iter().any(|((key, _), moved)| {
             *moved < -NEGLIGIBLE && hydroxide_equivalents(key, db_tag) > 0.0
         });
-        if !supplied {
+        let coherent = ionic_charge(before) - oh_before <= HYDROXIDE_FROM_A_REAGENT;
+        if !supplied && !coherent {
             return Err(Unpriced {
                 species: "OH-".to_string(),
                 why: "free hydroxide appeared with nothing in the vessel to supply it — \
@@ -2180,5 +2219,58 @@ mod tests {
             }
         }
         assert!(compared > 25, "{compared}");
+    }
+
+    /// Manganese dioxide goes into solution only by redox, so its price comes
+    /// from formation enthalpies on the manganese(II) of each database.
+    #[test]
+    fn manganese_dioxide_is_priced_beside_permanganate() {
+        // MnO2 + 4 H+ + 2 e- -> Mn+2 + 2 H2O: -220.75 - 571.66 + 520.03 kJ.
+        for db in ["minteq.v4", "wateq4f"] {
+            let ion = species_enthalpy("Mn+2", Phase::Aqueous, db).unwrap();
+            let solid = species_enthalpy("MnO2", Phase::Solid, db).unwrap();
+            assert!((ion - solid + 272.38).abs() < 0.01, "{db}: {}", ion - solid);
+        }
+        // The two scales meet: 2 MnO4- + 3 Mn+2 + 2 H2O -> 5 MnO2 + 4 H+.
+        let h = |key, phase| species_enthalpy(key, phase, "minteq.v4").unwrap();
+        let heat = 5.0 * h("MnO2", Phase::Solid)
+            - 2.0 * h("MnO4-", Phase::Aqueous)
+            - 3.0 * h("Mn+2", Phase::Aqueous);
+        let hess = 5.0 * -520.03 + 2.0 * 541.4 + 3.0 * 220.75 + 2.0 * 285.83;
+        assert!((heat - hess).abs() < 3.0, "{heat} against {hess}");
+    }
+
+    /// Hydroxide that a reaction made is priced; hydroxide that only balances
+    /// ions poured without their partner is not.
+    #[test]
+    fn hydroxide_from_a_reaction_is_priced_and_from_bare_ions_is_not() {
+        let portion = |key: &str, moles, phase| Portion {
+            species: SpeciesId::new(key),
+            moles: Moles(moles),
+            phase,
+        };
+        let aq = |key, moles| portion(key, moles, Phase::Aqueous);
+        let before = [
+            aq("Na+", 0.006),
+            aq("SO3-2", 0.003),
+            aq("K+", 0.002),
+            aq("MnO4-", 0.002),
+        ];
+        let after = [
+            aq("Na+", 0.006),
+            aq("SO4-2", 0.003),
+            aq("K+", 0.002),
+            portion("MnO2", 0.002, Phase::Solid),
+        ];
+        let quote = heat_quote(&before, 0.0, &after, 0.002, &[], "minteq.v4").unwrap();
+        assert!(quote.unpriced.is_none(), "{:?}", quote.unpriced);
+        // 476.4 kJ per permanganate from the formation enthalpies.
+        assert!(
+            (quote.released_j - 953.0).abs() < 10.0,
+            "{}",
+            quote.released_j
+        );
+        let bare = [aq("Na+", 0.002)];
+        assert!(heat_quote(&bare, 0.0, &bare, 0.002, &[], "minteq.v4").is_err());
     }
 }
