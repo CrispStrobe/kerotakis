@@ -1,4 +1,56 @@
 {
+  "alkali-flame-predictions": {
+    "event_count": 8,
+    "events_sample": [
+      "v1: +0.0171 mol sodium chloride",
+      "v1: flame test — sodium chloride colours the flame bright yellow",
+      "v2: new vessel",
+      "v2: +0.0134 mol potassium chloride",
+      "v2: flame test — potassium chloride colours the flame lilac",
+      "v3: new vessel",
+      "v3: +0.0236 mol lithium chloride",
+      "v3: flame test — lithium chloride colours the flame crimson red"
+    ],
+    "lesson": "alkali-flame-predictions.lab",
+    "vessels": [
+      {
+        "contents": [
+          {
+            "moles": 0.01711069,
+            "phase": "Solid",
+            "species": "NaCl"
+          }
+        ],
+        "headspace": "Open",
+        "label": "beaker",
+        "temperature_k": 298.15
+      },
+      {
+        "contents": [
+          {
+            "moles": 0.01341364,
+            "phase": "Solid",
+            "species": "KCl"
+          }
+        ],
+        "headspace": "Open",
+        "label": "crucible",
+        "temperature_k": 298.15
+      },
+      {
+        "contents": [
+          {
+            "moles": 0.02359047,
+            "phase": "Solid",
+            "species": "LiCl"
+          }
+        ],
+        "headspace": "Open",
+        "label": "crucible",
+        "temperature_k": 298.15
+      }
+    ]
+  },
   "antacid-suspension": {
     "event_count": 8,
     "events_sample": [
@@ -6530,7 +6582,7 @@
       "v1: not yet modelled — iodine dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
       "v1: the liquid turns from colourless to yellowish-brown",
       "v2: new vessel",
-      "v1 -> v2: 0.5000 mol hexane, divided across 4 ideal extraction stage(s) — iodine: 100.0% extracted (97.9% in one equal-total-solvent stage), K=26.000",
+      "v1 -> v2: 0.5000 mol hexane, divided across 4 ideal extraction stage(s) — iodine: 99.98% extracted (97.93% in one equal-total-solvent stage), K=26.000",
       "v1: the liquid turns from yellowish-brown to yellow"
     ],
     "lesson": "repeated-liquid-extraction.lab",
