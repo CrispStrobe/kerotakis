@@ -330,39 +330,42 @@ fn a_flame_really_burns_liquid_methanol() {
     );
 }
 
+/// Rubbing alcohol, 70 % isopropanol, lights at room temperature: its flash
+/// point is below that. Watered down far enough it does not.
 #[test]
-fn aqueous_rubbing_alcohol_keeps_an_explicit_combustion_boundary() {
-    let mut bench = Bench::new();
-    let mut stack = stack();
-    let add = kerotakis_core::script::parse_op("add v1 Isopropanol_70% 10mL")
-        .expect("valid rubbing-alcohol command")
-        .expect("operator");
-    bench
-        .step_with(add, &mut stack, &PermissiveScreen)
-        .expect("add rubbing alcohol");
-    let before = bench.vessels[0].moles_of(&SpeciesId::new("isopropanol"));
+fn rubbing_alcohol_burns_and_a_weak_solution_does_not_light() {
+    let light = |doses: &[&str]| {
+        let mut bench = Bench::new();
+        let mut stack = stack();
+        for dose in doses {
+            let add = kerotakis_core::script::parse_op(dose)
+                .expect("valid command")
+                .expect("operator");
+            bench
+                .step_with(add, &mut stack, &PermissiveScreen)
+                .expect("add");
+        }
+        let alcohol = |bench: &Bench| bench.vessels[0].moles_of(&SpeciesId::new("isopropanol")).0;
+        let before = alcohol(&bench);
+        let events = bench
+            .step_with(
+                Operator::Ignite {
+                    vessel: VesselId(0),
+                },
+                &mut stack,
+                &PermissiveScreen,
+            )
+            .expect("ignite");
+        (before, alcohol(&bench), events)
+    };
 
-    let events = bench
-        .step_with(
-            Operator::Ignite {
-                vessel: VesselId(0),
-            },
-            &mut stack,
-            &PermissiveScreen,
-        )
-        .expect("evaluate ignition boundary");
+    let (before, after, events) = light(&["add v1 Isopropanol_70% 10mL"]);
+    assert!(before > 0.09 && after < 1e-9, "{before} {after}");
+    assert!(events.iter().any(|e| matches!(e, Event::Ignited { .. })));
 
-    assert_eq!(
-        bench.vessels[0].moles_of(&SpeciesId::new("isopropanol")),
-        before,
-        "an unmodelled flame must not consume fuel"
-    );
-    assert!(events.iter().any(|event| matches!(event,
-        Event::NotYetModeled { what, .. } if what.contains("combustion")
-    )));
-    assert!(!events
-        .iter()
-        .any(|event| matches!(event, Event::Ignited { .. } | Event::DidNotIgnite { .. })));
+    let (before, after, events) = light(&["add v1 water 200mL", "add v1 Isopropanol_70% 10mL"]);
+    assert!((before - after).abs() < 1e-12, "{before} {after}");
+    assert!(!events.iter().any(|e| matches!(e, Event::Ignited { .. })));
 }
 
 #[test]
