@@ -84,7 +84,9 @@ fn repeated_fresh_portions_extract_more_and_conserve_every_species() {
         &repeated_events,
         kerotakis_core::render::Register::LV2,
     );
-    let expected = "iodine: 99.98% extracted (97.91% in one equal-total-solvent stage)";
+    // K = 26 on the volumes the two liquids have: 65.7 mL of hexane over
+    // 36.1 mL of water leave 1 / (1 + 47.3) of the iodine behind.
+    let expected = "iodine: 99.98% extracted (97.93% in one equal-total-solvent stage)";
     assert!(rendered.iter().any(|line| line.contains(expected)));
 
     assert!(single_events

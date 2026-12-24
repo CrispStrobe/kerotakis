@@ -1616,7 +1616,7 @@ min = 0.0995
 [[case]]
 id = "permanganate-ethanol-takes-minutes"
 status = "holds"
-why = "k = 1.67e-3 at 20 °C and 4.03e-3 M^-1 s^-1 at 30 °C (Barter and Littler). With 0.95 mol/L ethanol at 25 °C, 23 % of the permanganate is left after ten minutes."
+why = "k = 1.67e-3 at 20 °C and 4.03e-3 M^-1 s^-1 at 30 °C (Barter and Littler). The heat of mixing (9 kJ per mole of ethanol) warms the beaker by 2 °C and it stands near 26.8 °C, where k = 3.05e-3: with 0.95 mol/L ethanol 17 % of the permanganate is left after ten minutes, 23 % had it stayed at 25 °C."
 script = """
 add v1 water 100mL
 add v1 KMnO4 0.0002mol
@@ -1625,8 +1625,8 @@ wait 10min
 """
 [[case.amount]]
 species = "MnO4-"
-min = 0.00004
-max = 0.00005
+min = 0.000032
+max = 0.00004
 
 [[case]]
 id = "permanganate-solid-into-watery-ethanol"
@@ -1640,8 +1640,8 @@ wait 10min
 """
 [[case.amount]]
 species = "MnO4-"
-min = 0.00004
-max = 0.00005
+min = 0.000032
+max = 0.00004
 
 [[case]]
 id = "permanganate-methanol-is-slower"

@@ -17823,7 +17823,7 @@ pub(crate) fn parse_species_distribution(output: &str) -> Vec<SpeciesDetail> {
         // brine beside silver chloride nearly all the silver is in complexes.
         let floor = if kerotakis_core::displacement::SERIES
             .iter()
-            .any(|couple| couple.oxidised == tokens[0])
+            .any(|couple| couple.oxidised == tokens[0] && couple.oxidised != "H+")
         {
             1e-20
         } else {
