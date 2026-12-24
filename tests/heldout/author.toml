@@ -1483,3 +1483,20 @@ ignite v1
 [[case.amount]]
 species = "pentan_1_ol"
 min = 0.049
+
+[[case]]
+id = "potassium-iodate-dissolves-to-its-limit"
+status = "holds"
+why = "A kilogram of water holds 0.38 mol at 20 C and 0.49 mol at 30 C (International Critical Tables): of 30 g in 100 mL some 9 g dissolve."
+script = """
+add v1 water 100mL
+add v1 KIO3 30g
+"""
+[[case.amount]]
+species = "K+"
+min = 0.037
+max = 0.044
+[[case.amount]]
+species = "KIO3"
+min = 0.096
+max = 0.104
