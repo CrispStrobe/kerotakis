@@ -767,12 +767,57 @@ fn redox_distribution(
         redox_coupling(problem, db_tag).is_some(),
         &mut redox,
     );
+    add_units_of_their_own(problem, value, &mut redox);
     redox.sort_by(|a, b| {
         a.element
             .cmp(&b.element)
             .then(b.molality.total_cmp(&a.molality))
     });
     redox
+}
+
+/// Some ions are units of their own to the database: thiosulfate is not
+/// counted under sulfur, nor iodate under iodine. Beside another state of the
+/// same element they belong in its split, or sulfate next to twenty times as
+/// much thiosulfate reads "all sulfur as S(VI)".
+fn add_units_of_their_own(
+    problem: &Problem,
+    value: &dyn Fn(&str) -> Option<f64>,
+    redox: &mut Vec<kerotakis_core::RedoxState>,
+) {
+    for (unit, moles) in &problem.totals {
+        let Some((element, atoms, oxidation)) = oxyanion_unit(unit) else {
+            continue;
+        };
+        if !redox.iter().any(|state| state.element == element) {
+            continue;
+        }
+        let solvent_kg = value("mass_H2O").unwrap_or(problem.kgw);
+        let molality = value(unit).unwrap_or(moles / solvent_kg) * atoms;
+        if molality > 1e-12 {
+            redox.push(kerotakis_core::RedoxState {
+                element,
+                oxidation,
+                molality,
+            });
+        }
+    }
+}
+
+/// The element of a unit made of one element and oxygen, its atoms per ion and
+/// its (mean) oxidation state, from the ion's formula and charge.
+fn oxyanion_unit(unit: &str) -> Option<(String, f64, i32)> {
+    let ion = derived::booking_ion(unit)?;
+    let formula = kerotakis_core::stoich::parse_formula(species::lookup_key(ion)?.formula).ok()?;
+    let oxygens = formula.counts.get("O").copied()?;
+    let mut others = formula.counts.iter().filter(|(atom, _)| *atom != "O");
+    let (element, atoms) = others.next()?;
+    let base = unit.split('(').next().unwrap_or(unit);
+    if others.next().is_some() || base == element {
+        return None;
+    }
+    let oxidation = (formula.charge + 2.0 * oxygens) / atoms;
+    (oxidation.fract() == 0.0).then(|| (element.clone(), *atoms, oxidation as i32))
 }
 
 /// The reported split must be the split the vessel is booked in. With no
@@ -1328,6 +1373,26 @@ fn current_pe_authority(
 #[cfg(test)]
 mod uncoupled_redox_report_tests {
     use super::*;
+
+    #[test]
+    fn units_of_their_own_carry_the_oxidation_state_of_their_formula() {
+        for (unit, element, atoms, oxidation) in [
+            ("Thiosulfate", "S", 2.0, 2),
+            ("Iodate", "I", 1.0, 5),
+            ("Chlorate", "Cl", 1.0, 5),
+            ("Perchlorate", "Cl", 1.0, 7),
+            ("Hypochlorite", "Cl", 1.0, 1),
+        ] {
+            assert_eq!(
+                oxyanion_unit(unit),
+                Some((element.to_string(), atoms, oxidation)),
+                "{unit}"
+            );
+        }
+        for not_a_unit in ["S(6)", "Cl", "Na", "Thiocyanate", "Acetate"] {
+            assert_eq!(oxyanion_unit(not_a_unit), None, "{not_a_unit}");
+        }
+    }
 
     fn state(element: &str, oxidation: i32, molality: f64) -> kerotakis_core::RedoxState {
         kerotakis_core::RedoxState {

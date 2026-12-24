@@ -115,6 +115,8 @@ pub const E0_IO3: f64 = 1.195;
 /// Series) + 0.059 16 V × 11.896, from Ksp(CuI) 1.27e-12 (CRC solubility
 /// products). Copper(II) oxidises iodide only because the iodide is insoluble.
 pub const E0_CUI: f64 = 0.857;
+/// Two sulfate to one thiosulfate, the value of `halogen_redox::HALVES`.
+pub const E0_SULFATE_THIOSULFATE: f64 = 0.2843;
 /// Dehydroascorbic acid + 2 H⁺ + 2 e⁻ → ascorbic acid (CRC Electrochemical
 /// Series), the value `halogen_redox::HALVES` uses.
 pub const E0_DHA: f64 = 0.390;
@@ -290,6 +292,25 @@ pub const COUPLES: &[Couple] = &[
         water: 0.0,
         e0_v: E0_CO2_OXALIC,
         source: NBS_OXALIC,
+    },
+    Couple {
+        id: THIOSULFATE,
+        oxidised: "SO4-2",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "S2O3-2",
+        reduced_per_oxidised: 0.5,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: false,
+        binds: None,
+        electrons: 4.0,
+        protons: 5.0,
+        water: 2.5,
+        e0_v: E0_SULFATE_THIOSULFATE,
+        source: HALF_TABLE,
     },
     Couple {
         id: "Cr2O7-2/Cr+3",
@@ -835,6 +856,10 @@ const DICHROMATOMETRY: &str = "Vogel's Textbook of Quantitative Chemical Analysi
 
 const CUPROUS_IODIDE: &str = "derived from CRC Handbook of Chemistry and Physics: Electrochemical Series (Cu2+/Cu+ 0.153 V) and solubility products (CuI, Ksp 1.27e-12)";
 const OXALATE: &str = "CO2/H2C2O4";
+const THIOSULFATE: &str = "SO4-2/S2O3-2";
+/// Read. In acid the product is a mixture of sulfate and tetrathionate for
+/// which no yields were found, so there is no route there.
+const PERMANGANATE_ON_THIOSULFATE: &str = "Satapathy et al., Asian J. Chem. (received 2010, AJC-9026), preparation of manganese dioxide in neutral water: 8 MnO4- + 3 S2O3-2 + 2 H+ to 8 MnO2 + 6 SO4-2 + H2O";
 const NBS_OXALIC: &str =
     "NBS tables of chemical thermodynamic properties (Wagman et al. 1982), free energies of formation";
 const PERMANGANATE_ON_OXALIC: &str = "Vogel's Textbook of Quantitative Chemical Analysis, 6th ed., standardisation of permanganate with sodium oxalate in sulfuric acid";
@@ -1164,6 +1189,13 @@ pub const ROUTES: &[Route] = &[
         source: PERMANGANATE_ON_OXALIC,
         sink: None,
     },
+    // Some seventy times faster than iodide, so before it.
+    Route {
+        oxidant: "MnO4-/MnO2",
+        reductant: THIOSULFATE,
+        source: PERMANGANATE_ON_THIOSULFATE,
+        sink: None,
+    },
     Route {
         oxidant: "MnO4-/MnO2",
         reductant: "I2/I-",
@@ -1343,14 +1375,30 @@ pub fn covers(oxidant: &str, reductant: &str) -> bool {
 
 /// Pairs that also react without acid on the bench, by a path no route here
 /// writes. Their acid route does not price them once the acid is gone.
-const ALSO_WITHOUT_ACID: &[(&str, &str)] = &[("MnO4-", "ascorbic_acid"), ("MnO4-", "NO2-")];
+///
+/// Nitrite is not one of them: 4 to 9 mmol/L beside as much permanganate, in
+/// sodium hydroxide and in plain water, showed no reaction (PNNL-21728, read),
+/// and in potassium hydroxide the rate had to be measured at 60 °C (Obuchi,
+/// Okuwaki and Okabe, Nippon Kagaku Kaishi 1974, 1425, read).
+const ALSO_WITHOUT_ACID: &[(&str, &str)] = &[("MnO4-", "ascorbic_acid")];
 
-/// Whether [`covers`] holds in this vessel. Mixing a pair whose acid route
-/// cannot run must still be said, or the beaker stays silently unchanged.
+/// Whether [`covers`] holds in this vessel. Mixing a pair whose route cannot
+/// run must still be said, or the beaker stays silently unchanged: a pair that
+/// also reacts without acid once the acid is gone, and one whose only route
+/// takes its hydrogen ions from water while there is acid.
 pub fn covers_here(vessel: &Vessel, oxidant: &str, reductant: &str) -> bool {
-    covers(oxidant, reductant)
-        && (!ALSO_WITHOUT_ACID.contains(&(oxidant, reductant))
-            || reagent_acid(vessel) > crate::OBSERVABLE_MOLES)
+    if !covers(oxidant, reductant) {
+        return false;
+    }
+    if reagent_acid(vessel) > crate::OBSERVABLE_MOLES {
+        ROUTES.iter().any(|route| {
+            let (ox, red) = pair(route);
+            (ox.oxidised, red.reduced) == (oxidant, reductant)
+                && proton_source(route) != ProtonSource::Water
+        })
+    } else {
+        !ALSO_WITHOUT_ACID.contains(&(oxidant, reductant))
+    }
 }
 
 fn in_registry(key: &str) -> bool {
@@ -1919,6 +1967,14 @@ const MANGANESE_HYDROXIDE_K: f64 = 1.0e12;
 /// and second: 29, 6.9 and 2.7.
 const IODIDE_LOG_K: [(f64, f64); 3] = [(5.0, 1.462), (7.0, 0.839), (10.0, 0.431)];
 
+/// Permanganate with an inorganic reductant that gives two electrons at once:
+/// log10 k = 2.86 - 1.90 E0 per M and second, pH 5 to 9 (Song et al., Sep.
+/// Purif. Technol. 183 (2017) 350, doi:10.1016/j.seppur.2017.04.015, abstract
+/// read; its thiosulfate value was not open). The potential of the first step
+/// is that of tetrathionate, 0.08 V. For iodide the line gives 10 where 6.9
+/// was measured.
+const THIOSULFATE_LOG_K: f64 = 2.86 - 1.90 * 0.08;
+
 fn iodide_k(ph: f64) -> f64 {
     let [low, middle, high] = IODIDE_LOG_K;
     let ph = ph.clamp(low.0, high.0);
@@ -1959,6 +2015,10 @@ fn share_per_second(vessel: &Vessel, route: &Route) -> Option<f64> {
         let hydrogen = if hydrogen > 0.0 { hydrogen } else { 1.0e-7 };
         if route.reductant == "I2/I-" {
             return Some(iodide_k(-hydrogen.log10()) * permanganate.max(molar(&["I-", "KI"])));
+        }
+        if route.reductant == THIOSULFATE {
+            let thiosulfate = molar(&["S2O3-2", "Na2S2O3"]);
+            return Some(10f64.powf(THIOSULFATE_LOG_K) * permanganate.max(thiosulfate));
         }
         let manganese = molar(&["Mn+2", "MnSO4", "MnCO3"]);
         let k = (MANGANESE_ACID_K0 + MANGANESE_ACID_KH * hydrogen) * manganese
@@ -2659,5 +2719,32 @@ mod tests {
             equation(route),
             "2 MnO₄⁻ + 6 I⁻ + 4 H₂O → 2 MnO₂ + 3 I₂ + 8 OH⁻"
         );
+    }
+
+    #[test]
+    fn neutral_permanganate_takes_thiosulfate_to_sulfate() {
+        let route = route("MnO4-/MnO2", THIOSULFATE);
+        assert_eq!(
+            equation(route),
+            "8 MnO₄⁻ + 3 S₂O₃²⁻ + H₂O → 8 MnO₂ + 6 SO₄²⁻ + 2 OH⁻"
+        );
+        // The line the rate comes from, against the measured iodide constant.
+        let iodide = 10f64.powf(2.86 - 1.90 * 0.985);
+        assert!((0.5..2.0).contains(&(iodide / iodide_k(7.0))));
+    }
+
+    #[test]
+    fn a_pair_without_a_route_in_this_medium_is_still_named() {
+        let mut vessel = Vessel::new(crate::vessel::VesselId(1), "beaker");
+        vessel.deposit(SpeciesId::new("water"), Moles(5.5), Phase::Liquid);
+        assert!(covers_here(&vessel, "MnO4-", "S2O3-2"));
+        assert!(covers_here(&vessel, "MnO4-", "NO2-"));
+        assert!(!covers_here(&vessel, "MnO4-", "ascorbic_acid"));
+        // Sulfuric acid as the bench holds it: its sulfate, and the charge.
+        vessel.deposit(SpeciesId::new("SO4-2"), Moles(0.005), Phase::Aqueous);
+        vessel.solute_charge = crate::displacement::solute_charge(&vessel);
+        assert!(!covers_here(&vessel, "MnO4-", "S2O3-2"));
+        assert!(covers_here(&vessel, "MnO4-", "NO2-"));
+        assert!(covers_here(&vessel, "MnO4-", "ascorbic_acid"));
     }
 }

@@ -3384,11 +3384,15 @@ listed for one experiment.
       pairs, with and without acid) five hold manganese(II) sulfate and one iron(II) with
       sulfite. The charge misses by 1e-10 to 1e-7 eq in the ion readback of `aqueous.rs`,
       so this waits for `claude/inspiring-galileo-t50eyw`. Done when all 56 have one.
-- [ ] **Permanganate without acid, second part.** Thiosulfate, nitrite and vitamin C are
-      named, not taken: no rate or product was found for neutral water. Manganate should
-      fall apart into permanganate and the dioxide below pH 13. The dependence of the
-      manganese(II) rate on hydroxide is an assumption between pH 1 and 7. Done when each
-      has a source.
+- [ ] **Permanganate without acid, second part.** Vitamin C waits for its acidity
+      (`claude/inspiring-galileo-t50eyw`), which decides how far permanganate goes.
+      Manganate should fall apart into permanganate and the dioxide below pH 13. The
+      manganese(II) rate's dependence on hydroxide is an assumption between pH 1 and 7. In
+      acid, thiosulfate gives sulfate and tetrathionate in unknown shares, so it is named
+      and not taken. Done when each has a source.
+- [ ] **The browser snapshot is not in the Kaggle gate.** #1012 moved one last digit in
+      `tools/golden/gui003-dom-five.json` and main went red. Done when the gate compares it,
+      or a merge checks the lesson golden for changes first.
 - [ ] **The speed of permanganate with oxalate.** Cold, it takes minutes to start and then
       speeds up on its own manganese(II); here it is instant and says so. Done when an open
       source gives the constants of both steps.

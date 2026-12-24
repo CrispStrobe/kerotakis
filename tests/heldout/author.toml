@@ -1901,3 +1901,108 @@ absent = ["could not solve", "failed"]
 [[case.amount]]
 species = "MnO4-"
 min = 0.000199
+
+[[case]]
+id = "permanganate-thiosulfate-neutral"
+status = "holds"
+why = "Eight permanganate and three thiosulfate in plain water give eight manganese dioxide and six sulfate, by gentle shaking alone (preparation of manganese dioxide sols, Asian J. Chem., AJC-9026). The water supplies the hydrogen ions: 2 OH- for 8, so 0.05 mmol in 100 mL is pH 10.7."
+script = """
+add v1 water 100mL
+add v1 Na2S2O3 0.000075mol
+add v1 KMnO4 0.0002mol
+"""
+ph = { min = 10.4, max = 10.8 }
+[[case.amount]]
+species = "MnO2"
+min = 0.000198
+[[case.amount]]
+species = "SO4-2"
+min = 0.000148
+max = 0.000152
+[[case.amount]]
+species = "MnO4-"
+max = 2e-06
+
+[[case]]
+id = "permanganate-thiosulfate-in-soda-permanganate-first"
+status = "holds"
+why = "The textbook equation holds in faintly alkaline water and in either order. With too little thiosulfate (0.03 mmol takes 0.08) the rest of the permanganate stays."
+script = """
+add v1 water 100mL
+add v1 Na2CO3 0.001mol
+add v1 KMnO4 0.0002mol
+add v1 Na2S2O3 0.00003mol
+"""
+[[case.amount]]
+species = "MnO2"
+min = 0.000078
+max = 0.000082
+[[case.amount]]
+species = "MnO4-"
+min = 0.000118
+max = 0.000122
+
+[[case]]
+id = "permanganate-nitrite-neutral-keeps"
+status = "holds"
+why = "4.4 mmol/L nitrite with 8.7 mmol/L permanganate in plain water showed no reaction (PNNL-21728, reaction 7)."
+script = """
+add v1 water 100mL
+add v1 NaNO2 0.00044mol
+add v1 KMnO4 0.00087mol
+wait 10min
+"""
+[[case.amount]]
+species = "MnO4-"
+min = 0.00086
+
+[[case]]
+id = "permanganate-sulfite-neutral-warms"
+status = "holds"
+why = "Per permanganate 476 kJ from the NBS formation enthalpies (MnO2 -520.03, MnO4- -541.4, SO3-2 -635.5, SO4-2 -909.27, OH- -229.99, water -285.83), less 44 for dissolving the salt: 2 mmol in 100 mL is about 2 K."
+script = """
+add v1 water 100mL
+add v1 Na2SO3 0.003mol
+add v1 KMnO4 0.002mol
+"""
+celsius = { min = 26.6, max = 27.6 }
+
+[[case]]
+id = "permanganate-thiosulfate-neutral-warms"
+status = "holds"
+why = "Per permanganate 438 kJ from the NBS formation enthalpies (S2O3-2 -652.3), less 44 for dissolving the salt: 2 mmol in 100 mL is 1.9 K."
+script = """
+add v1 water 100mL
+add v1 Na2S2O3 0.00075mol
+add v1 KMnO4 0.002mol
+"""
+celsius = { min = 26.5, max = 27.3 }
+
+[[case]]
+id = "permanganate-peroxide-standing-warms-once"
+status = "holds"
+why = "A second is enough for 2 MnO4- + 3 H2O2, 208 kJ per permanganate; its hydroxide is in that heat already and must not cool the water a second time. 2 mmol in 100 mL is 1.0 K on 24.9."
+script = """
+add v1 water 100mL
+add v1 H2O2 0.003mol
+add v1 KMnO4 0.002mol
+wait 1s
+"""
+celsius = { min = 25.6, max = 26.1 }
+
+[[case]]
+id = "permanganate-iodide-thiosulfate-together"
+status = "holds"
+why = "Thiosulfate takes neutral permanganate some seventy times faster than iodide does (log k = 2.86 - 1.90 E0, Song et al. 2017, against 6.9 per M and second at pH 7), so no iodine is seen while thiosulfate is in excess."
+script = """
+add v1 water 100mL
+add v1 Na2S2O3 0.0005mol
+add v1 KI 0.0005mol
+add v1 KMnO4 0.0002mol
+"""
+[[case.amount]]
+species = "S4O6-2"
+max = 1e-06
+[[case.amount]]
+species = "SO4-2"
+min = 0.000148
