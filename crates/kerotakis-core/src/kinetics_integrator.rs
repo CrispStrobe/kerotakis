@@ -118,6 +118,7 @@ struct ExtentSystem<'a> {
     /// The contents boil: the temperature stands here, and heat beyond what
     /// the room takes makes steam.
     held_at_k: Option<f64>,
+    oxygen: Option<WaterOxygen>,
 }
 
 /// The species a network both produces and consumes in its forward
@@ -175,9 +176,12 @@ fn solution_species_moles(vessel: &Vessel, species: &str) -> f64 {
 }
 
 impl<'a> ExtentSystem<'a> {
-    /// Number of states: the extents, and the room's heat if it takes any.
+    /// Number of states: the extents, the room's heat if it takes any, and the
+    /// oxygen that came into the water if a reaction there uses it.
     fn states(&self) -> usize {
-        self.reactions.len() + usize::from(self.room_w_per_k > 0.0)
+        self.reactions.len()
+            + usize::from(self.room_w_per_k > 0.0)
+            + usize::from(self.oxygen.is_some())
     }
 
     fn taken_by_room<X>(&self, states: &X) -> f64
@@ -443,6 +447,18 @@ impl<'a> ExtentSystem<'a> {
             let present = self.amount(extents, metal, Phase::Solid);
             rate *= crate::metal_attack::relative_surface(self.vessel, metal, present);
         }
+        if let Some((metal, oxygen_per_metal)) = super::metal_in_air(reaction) {
+            let gas = self.amount(extents, "O2", Phase::Gas);
+            rate *= crate::metal_attack::oxygen_transfer(
+                self.vessel,
+                metal,
+                self.amount(extents, metal, Phase::Solid),
+                1000.0 * dissolved_oxygen_molar(self.vessel, temperature_k, gas),
+                oxygen_per_metal,
+                temperature_k,
+                self.context.mixing_tip_speed_m_s,
+            ) * super::litres_per_second_to_extent(reaction, litres);
+        }
 
         for term in expression.orders {
             let concentration = if term.species == PROTON {
@@ -536,6 +552,59 @@ impl<'a> ExtentSystem<'a> {
             output[index] =
                 (forward - reverse) * reaction_volume_litres(self.vessel, reaction.locality);
         }
+        self.share_oxygen(extents, temperature_k, output);
+    }
+
+    /// Slow the reactions under water to the oxygen that is dissolved there, and
+    /// let the air replace it. All of them are first order in oxygen and are
+    /// written for air-saturated water, so one factor serves them all.
+    fn share_oxygen<X, Y>(&self, states: &X, temperature_k: f64, output: &mut Y)
+    where
+        X: Index<usize, Output = f64>,
+        Y: IndexMut<usize, Output = f64>,
+    {
+        let Some(water) = self.oxygen else {
+            return;
+        };
+        let saturated = self.saturated_oxygen(states, temperature_k, water.litres);
+        let dissolved = self.oxygen_in_water(states).max(0.0);
+        let share = if saturated > 0.0 {
+            dissolved / saturated
+        } else {
+            0.0
+        };
+        for (index, reaction) in self.reactions.iter().enumerate() {
+            if oxygen_used_under_water(reaction) > 0.0 && output[index] > 0.0 {
+                output[index] *= share;
+            }
+        }
+        output[water.state] = water.exchange_per_s * (saturated - dissolved);
+    }
+
+    /// What the water would hold in equilibrium with the gas over it, mol.
+    fn saturated_oxygen<X>(&self, states: &X, temperature_k: f64, litres: f64) -> f64
+    where
+        X: Index<usize, Output = f64>,
+    {
+        let gas = self.amount(states, "O2", Phase::Gas);
+        dissolved_oxygen_molar(self.vessel, temperature_k, gas) * litres
+    }
+
+    /// Dissolved at the start, plus what came through the surface, less what the
+    /// reactions took, mol.
+    fn oxygen_in_water<X>(&self, states: &X) -> f64
+    where
+        X: Index<usize, Output = f64>,
+    {
+        self.oxygen.map_or(0.0, |water| {
+            let used: f64 = self
+                .reactions
+                .iter()
+                .enumerate()
+                .map(|(index, reaction)| oxygen_used_under_water(reaction) * states[index])
+                .sum();
+            water.start + states[water.state] - used
+        })
     }
 
     fn rhs_values<X>(&self, extents: &X) -> Vec<f64>
@@ -593,6 +662,13 @@ impl<'a> ExtentSystem<'a> {
                 tightest = tightest.min(amount / (along * coefficient));
             }
         }
+        if let Some(water) = self.oxygen {
+            let along = vector[water.state].abs();
+            if along > 0.0 && along.is_finite() {
+                let amount = self.oxygen_in_water(extents).max(DEPLETION_EVENT);
+                tightest = tightest.min(amount / along);
+            }
+        }
         tightest.is_finite().then(|| tightest * f64::EPSILON.sqrt())
     }
 
@@ -612,6 +688,7 @@ impl<'a> ExtentSystem<'a> {
             }
             return;
         }
+        let states = self.states();
         let epsilon = self.probe_step(extents, vector).unwrap_or_else(|| {
             // A direction touching only reactions with no stoichiometry
             // has nothing to scale by; the old absolute step is as good
@@ -619,19 +696,20 @@ impl<'a> ExtentSystem<'a> {
             let x_norm = (0..n).map(|i| extents[i].abs()).fold(0.0, f64::max);
             f64::EPSILON.sqrt() * (1.0 + x_norm) / v_norm
         });
-        let perturbed = (0..n)
+        let perturbed = (0..states)
             .map(|i| extents[i] + epsilon * vector[i])
             .collect::<Vec<_>>();
         let temperature_k = self.temperature(extents);
         let rates_at = |x: &Vec<f64>, t: f64| {
-            let mut values = vec![0.0; n];
+            let mut values = vec![0.0; states];
             self.rhs_at(x, t, &mut values);
             values
         };
-        let here: Vec<f64> = (0..n).map(|i| extents[i]).collect();
+        let here: Vec<f64> = (0..states).map(|i| extents[i]).collect();
+        let oxygen = self.oxygen.map(|water| water.state);
         let base = rates_at(&here, temperature_k);
         let shifted = rates_at(&perturbed, temperature_k);
-        for i in 0..n {
+        for i in (0..n).chain(oxygen) {
             output[i] = (shifted[i] - base[i]) / epsilon;
         }
         // Reaction heat, by the chain rule and with a probe of its own. The
@@ -656,11 +734,82 @@ impl<'a> ExtentSystem<'a> {
         if joules != 0.0 && capacity > 0.0 {
             let probe_k = temperature_k * f64::EPSILON.sqrt();
             let warmer = rates_at(&here, temperature_k + probe_k);
-            for i in 0..n {
+            for i in (0..n).chain(oxygen) {
                 output[i] += (warmer[i] - base[i]) / probe_k * joules / capacity;
             }
         }
     }
+}
+
+/// The oxygen dissolved in the water, when a reaction there can use it. One
+/// state follows what has come in through the surface.
+#[derive(Clone, Copy)]
+struct WaterOxygen {
+    state: usize,
+    litres: f64,
+    /// Dissolved at the start, mol.
+    start: f64,
+    /// Share of the shortfall that the surface makes good, 1/s.
+    exchange_per_s: f64,
+}
+
+/// Oxygen a reaction in the water takes per extent, mol.
+fn oxygen_used_under_water(reaction: &KineticReaction<'_>) -> f64 {
+    if reaction.locality != super::Locality::Bulk(Phase::Aqueous) {
+        return 0.0;
+    }
+    reaction
+        .stoichiometry
+        .iter()
+        .filter(|term| is_oxygen_gas(term.species, term.phase))
+        .map(|term| (-term.coefficient).max(0.0))
+        .sum()
+}
+
+/// What the water would hold in equilibrium with the gas over it, mol.
+fn dissolved_oxygen_in(vessel: &Vessel) -> f64 {
+    dissolved_oxygen_molar(
+        vessel,
+        vessel.temperature.0,
+        phase_moles(vessel, "O2", Phase::Gas),
+    ) * vessel.liquid_volume().0
+}
+
+/// The oxygen state a solve starts from; none if nothing here can use it.
+fn water_oxygen(
+    vessel: &Vessel,
+    reactions: &[KineticReaction<'_>],
+    context: KineticContext,
+) -> Option<WaterOxygen> {
+    let full = dissolved_oxygen_in(vessel);
+    let used = || {
+        reactions
+            .iter()
+            .zip(reachable_reactions(vessel, reactions))
+            .any(|(reaction, reachable)| reachable && oxygen_used_under_water(reaction) > 0.0)
+    };
+    (full > 0.0 && used()).then(|| WaterOxygen {
+        state: 0,
+        litres: vessel.liquid_volume().0,
+        // Never quite empty, or the solve would see no reaction to run.
+        start: full * (1.0 - vessel.oxygen_deficit).clamp(1e-6, 1.0),
+        exchange_per_s: oxygen_exchange_per_s(vessel, context),
+    })
+}
+
+fn oxygen_exchange_per_s(vessel: &Vessel, context: KineticContext) -> f64 {
+    let litres = vessel.liquid_volume().0;
+    if litres <= 0.0 {
+        return 0.0;
+    }
+    let through_surface = crate::clock::surface_transfer_m3_per_s(
+        vessel,
+        super::OXYGEN_DIFFUSIVITY_M2_PER_S,
+        context.mixing_tip_speed_m_s,
+    );
+    let over_metal =
+        crate::metal_attack::transfer_over_wet_metal(vessel, super::OXYGEN_DIFFUSIVITY_M2_PER_S);
+    (through_surface + over_metal) * 1000.0 / litres
 }
 
 /// Spend `joules` on steam, as far as the liquid water goes, and add it to
@@ -850,13 +999,11 @@ pub(super) fn advance_network_with_heats<'a>(
     let mut steam_joules = 0.0;
     let mut stopped_boiling = false;
     let mut range = (vessel.temperature.0, vessel.temperature.0);
-    let states = network.reactions.len() + usize::from(room_w_per_k > 0.0);
     let mut elapsed = 0.0;
     let mut totals = vec![0.0; network.reactions.len()];
     let mut statistics = IntegrationStatistics::default();
     let intermediates = intermediate_keys(network.reactions);
     // OPT-5: hoist allocations outside the event-restart loop
-    let zero = vec![0.0; states];
     let mut deltas_buf: Vec<(&str, Phase, f64)> = Vec::new();
     let mut proposed_buf = vec![0.0; network.reactions.len()];
 
@@ -891,7 +1038,15 @@ pub(super) fn advance_network_with_heats<'a>(
             enthalpies,
             room_w_per_k,
             held_at_k: None,
+            oxygen: None,
         };
+        system.oxygen =
+            water_oxygen(system.vessel, network.reactions, context).map(|water| WaterOxygen {
+                state: system.states(),
+                ..water
+            });
+        let states = system.states();
+        let zero = vec![0.0; states];
         if let Some(k) = boiling_k {
             let there = (vessel.temperature.0 - k).abs() <= 2.0 * BOIL_REACHED_K;
             if there && !stopped_boiling && system.net_power(&zero) > 0.0 {
@@ -931,10 +1086,10 @@ pub(super) fn advance_network_with_heats<'a>(
             .atol(
                 (0..states)
                     .map(|index| {
-                        if index < network.reactions.len() {
-                            options.absolute_tolerance_moles
-                        } else {
+                        if index == network.reactions.len() && room_w_per_k > 0.0 {
                             ROOM_HEAT_TOLERANCE_J
+                        } else {
+                            options.absolute_tolerance_moles
                         }
                     })
                     .collect::<Vec<_>>(),
@@ -1023,6 +1178,8 @@ pub(super) fn advance_network_with_heats<'a>(
         for (slot, index) in proposed_buf.iter_mut().zip(0..) {
             *slot = solver.state().y[index];
         }
+        let water = system.oxygen;
+        let came_in = water.map_or(0.0, |water| solver.state().y[water.state]);
         let taken_by_room = if room_w_per_k > 0.0 {
             solver.state().y[network.reactions.len()]
         } else {
@@ -1086,6 +1243,22 @@ pub(super) fn advance_network_with_heats<'a>(
             }
         }
 
+        if let Some(water) = water {
+            let used: f64 = network
+                .reactions
+                .iter()
+                .zip(proposed_buf.iter())
+                .map(|(reaction, extent)| oxygen_used_under_water(reaction) * extent)
+                .sum();
+            let left = water.start + came_in - used * accepted_fraction;
+            let full = dissolved_oxygen_in(vessel);
+            vessel.oxygen_deficit = if full > 0.0 {
+                (1.0 - left / full).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+        }
+
         if matches!(stop_reason, OdeSolverStopReason::RootFound(_, _)) {
             statistics.depletion_events += 1;
         }
@@ -1115,6 +1288,13 @@ pub(super) fn advance_network_with_heats<'a>(
         return Err(IntegrationError::TooManyEvents {
             network: network.id.to_string(),
         });
+    }
+
+    // With nothing left that uses it, the water fills up with oxygen again.
+    if vessel.oxygen_deficit > 0.0 {
+        let left = vessel.oxygen_deficit
+            * (-oxygen_exchange_per_s(vessel, context) * (seconds - elapsed).max(0.0)).exp();
+        vessel.oxygen_deficit = if left > 1e-6 { left } else { 0.0 };
     }
 
     // Heat the last of the water did not need, or the rounding above.
@@ -1169,6 +1349,7 @@ pub fn extent_rhs(
         enthalpies: &[],
         room_w_per_k: 0.0,
         held_at_k: None,
+        oxygen: None,
     };
     let ext_vec: Vec<f64> = extents.to_vec();
     let mut out_vec = output.to_vec();
@@ -1205,6 +1386,7 @@ pub fn amount_at_extents(
         enthalpies: &[],
         room_w_per_k: 0.0,
         held_at_k: None,
+        oxygen: None,
     };
     let ext_vec: Vec<f64> = extents.to_vec();
     system.amount(&ext_vec, species, phase)
@@ -1273,6 +1455,67 @@ mod tests {
         }
     }
 
+    fn zinc_under_air(water_mol: f64) -> Vessel {
+        let mut vessel = Vessel::new(crate::VesselId(0), "beaker");
+        vessel.headspace = crate::vessel::Headspace::Sealed {
+            volume: crate::units::Liters(1.0),
+        };
+        for (species, moles, phase) in [
+            ("water", water_mol, Phase::Liquid),
+            ("O2", 8.56e-3, Phase::Gas),
+            ("Zn", 0.5, Phase::Solid),
+        ] {
+            vessel.deposit(SpeciesId::new(species), Moles(moles), phase);
+        }
+        vessel
+    }
+
+    fn oxygen_used(vessel: &Vessel, seconds: f64, tip_speed: f64) -> (f64, Vessel) {
+        let mut after = vessel.clone();
+        let context = KineticContext {
+            mixing_tip_speed_m_s: tip_speed,
+        };
+        advance_network_with_context_and_options(
+            &mut after,
+            seconds,
+            &crate::kinetics::NETWORK,
+            IntegrationOptions::default(),
+            context,
+        )
+        .unwrap();
+        let gas = |v: &Vessel| phase_moles(v, "O2", Phase::Gas);
+        (gas(vessel) - gas(&after), after)
+    }
+
+    /// Plenty of metal takes what is dissolved and then what the surface lets
+    /// in: k·A·c, with the water nearly empty of oxygen.
+    #[test]
+    fn metal_under_water_gets_the_oxygen_that_crosses_the_surface() {
+        let start = zinc_under_air(5.55);
+        let full = dissolved_oxygen_in(&start);
+        let (first, after) = oxygen_used(&start, 6.0 * 3600.0, 0.0);
+        assert!(after.oxygen_deficit > 0.5, "{}", after.oxygen_deficit);
+        let (second, _) = oxygen_used(&after, 6.0 * 3600.0, 0.0);
+        let film = oxygen_exchange_per_s(&start, KineticContext::default()) * full * 6.0 * 3600.0;
+        assert!(second < film && second > 0.5 * film, "{second:e} {film:e}");
+        assert!(first > second && first < film + full, "{first:e}");
+        // Two waits are one wait.
+        let (whole, _) = oxygen_used(&start, 12.0 * 3600.0, 0.0);
+        assert!((whole / (first + second) - 1.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn stirring_and_a_thin_film_of_water_let_more_oxygen_in() {
+        let still = oxygen_used(&zinc_under_air(5.55), 3600.0, 0.0).0;
+        let stirred = oxygen_used(&zinc_under_air(5.55), 3600.0, 0.3).0;
+        assert!(stirred > 3.0 * still, "{stirred:e} {still:e}");
+        let rate = |water: f64| {
+            let vessel = zinc_under_air(water);
+            oxygen_exchange_per_s(&vessel, KineticContext::default()) * dissolved_oxygen_in(&vessel)
+        };
+        assert!(rate(0.01) > 5.0 * rate(5.55));
+    }
+
     #[test]
     fn heat_enters_the_jacobian_without_rounding_noise() {
         let mut vessel = Vessel::new(crate::VesselId(0), "flask");
@@ -1297,6 +1540,7 @@ mod tests {
             enthalpies: &enthalpies,
             room_w_per_k: 0.0,
             held_at_k: None,
+            oxygen: None,
         };
         let rate = |x: f64| {
             let mut extents = vec![0.0; n];
@@ -1344,6 +1588,7 @@ mod tests {
                 enthalpies: &[],
                 room_w_per_k: 0.0,
                 held_at_k: None,
+                oxygen: None,
             };
             drop_noise_extents(&system, 1e-12, &mut extents);
             assert_eq!(extents[absent], 0.0);

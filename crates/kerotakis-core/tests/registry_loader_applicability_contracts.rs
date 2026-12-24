@@ -111,6 +111,7 @@ fn same_runtime(doc: &Value) {
         // -1 (2026-12-23): boric acid is the crystalline acid with its
         // measured heat capacity, no longer an aqueous stand-in.
         // +2 (2026-12-24): dissolved silicic acid and hydrogen fluoride.
+        // +2 (2026-12-24): chlorate and perchlorate, ions again.
         80
     );
     let typed: RegistryDocument = serde_json::from_value(doc.clone()).unwrap();

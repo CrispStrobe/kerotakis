@@ -853,6 +853,9 @@ fn pin_uncoupled_fast_redox(
 /// It is what makes the round trip exact.
 const WATER_MOLAR_MASS: f64 = kerotakis_core::constants::WATER_MOLAR_MASS_G_PER_MOL;
 const TRACE: f64 = 1e-12;
+/// Below this molality, mol/kgw, an element cannot change the water activity
+/// (each mole per kilogram takes off 0.018), so it has no say in who computes it.
+const SECOND_OPINION_TRACE_MOLALITY: f64 = 1.0e-12;
 /// Dissolved particle molality below which asking a second dataset for the
 /// solvent's activity cannot buy anything.
 ///
@@ -1251,6 +1254,8 @@ struct PeSearch {
     last_sum: Option<f64>,
     saw_below: bool,
     saw_above: bool,
+    /// The balance is met, but no couple is there to set the pe.
+    unpoised: bool,
     mid: f64,
 }
 
@@ -1588,6 +1593,33 @@ mod pe_authority_tests {
         .unwrap();
         assert_eq!(legacy.entries[0].pe_authority, PeAuthority::Unwitnessed);
         assert!(legacy.neutralisation_kj_per_mol.is_empty());
+    }
+
+    /// Carbon dioxide that fizzes off takes no electrons of iron or copper with
+    /// it; oxygen would, and an unreadable gas is refused.
+    #[test]
+    fn a_fizz_leaves_the_electron_count_alone() {
+        let row = |cells: &[&str]| cells.iter().map(|c| c.to_string()).collect::<Vec<_>>();
+        let columns = row(&["Fe(2)", "Fe(3)"]);
+        let gas = |name: &str| {
+            solid_oxidation_delta(
+                &[row(&[name]), row(&["6.0e-5"])],
+                &[(name.to_string(), 0.0, 0.0)],
+                &columns,
+            )
+        };
+        assert_eq!(gas("CO2(g)"), Some(0.0));
+        assert_eq!(gas("O2(g)"), None);
+        assert_eq!(gas("nonsense"), None);
+    }
+
+    #[test]
+    fn a_pe_needs_one_element_in_two_states() {
+        let row = |cells: &[&str]| cells.iter().map(|c| c.to_string()).collect::<Vec<_>>();
+        let columns = row(&["Fe(2)", "Fe(3)", "Mn(2)"]);
+        let couple = |cells: &[&str]| holds_a_couple(&[columns.clone(), row(cells)], &columns);
+        assert!(couple(&["1e-4", "2e-6", "0"]));
+        assert!(!couple(&["1e-13", "2e-6", "1e-3"]));
     }
 
     #[test]
@@ -2629,7 +2661,11 @@ impl PhreeqcEquilibrator {
                 let warm_residual = warm
                     .last_sum
                     .map_or(f64::INFINITY, |s| (s - coupling.target).abs());
-                if warm.saw_below && warm.saw_above && warm_residual <= residual_tol {
+                if warm.saw_below
+                    && warm.saw_above
+                    && !warm.unpoised
+                    && warm_residual <= residual_tol
+                {
                     warm
                 } else {
                     self.bisect_pe(vessel, problem, db_tag, coupling, FULL.0, FULL.1, root_tol)?
@@ -2667,6 +2703,7 @@ impl PhreeqcEquilibrator {
             last_sum,
             saw_below,
             saw_above,
+            unpoised,
             mid,
         } = search;
         // A narrowed bracket is not a struck balance. When the root lies
@@ -2731,7 +2768,7 @@ impl PhreeqcEquilibrator {
             detail: "the electron balance did not converge".to_string(),
         })?;
         let mut out = Rc::unwrap_or_clone(rc);
-        out.pe_undetermined = !(saw_below && saw_above);
+        out.pe_undetermined = unpoised || !(saw_below && saw_above);
         if !out.pe_undetermined {
             // Only a genuinely bracketed root seeds the next warm start; an
             // asymptotic equivalence point has no pe worth starting from.
@@ -2769,6 +2806,7 @@ impl PhreeqcEquilibrator {
         // the Illinois weighting that stops one stale end from pinning it.
         let (mut r_lo, mut r_hi): (Option<f64>, Option<f64>) = (None, None);
         let mut last_side: Option<bool> = None;
+        let mut unpoised = false;
         // Failed evaluations have no residual sign. Keep the valid bounds
         // unchanged and try dyadic interior points: midpoint, quarters,
         // eighths, sixteenths. Both sides of a numerical hole are explored.
@@ -2823,6 +2861,16 @@ impl PhreeqcEquilibrator {
             if env_redox() {
                 eprintln!("  pe={mid:.3} sum={sum:.6e} target={:.6e}", coupling.target);
             }
+            // Where everything is already in its highest (or lowest) state, the
+            // balance is met by a moderate pe and flat beyond it: its exact root
+            // is at infinity, or set by traces. Chasing it ran to the ceiling,
+            // where the engine makes oxygen by the mole per kilogram and no two
+            // passes agree. Such a balance is met, and has no pe of its own.
+            let off = (sum - coupling.target).abs();
+            let steady =
+                last_sum.is_some_and(|before| (sum - before).abs() <= 1e-9 * coupling.scale);
+            unpoised = !holds_a_couple(&out.selected, &coupling.columns)
+                && (off <= 1e-8 * coupling.scale || (steady && off <= 1e-4 * coupling.scale));
             last_sum = Some(sum);
             best = Some(out);
             let residual = sum - coupling.target;
@@ -2850,6 +2898,9 @@ impl PhreeqcEquilibrator {
             if (sum - coupling.target).abs() <= residual_tol {
                 break;
             }
+            if unpoised {
+                break;
+            }
             if hi - lo < 1e-9 {
                 break;
             }
@@ -2859,6 +2910,7 @@ impl PhreeqcEquilibrator {
             last_sum,
             saw_below,
             saw_above,
+            unpoised,
             mid,
         })
     }
@@ -11358,8 +11410,20 @@ impl PhreeqcEquilibrator {
                 "an external gas DOSE is carried as a phase, not as a total",
             );
         }
+        // What is dissolved decides, not what is listed: a rounding residue of
+        // copper moves no water activity, and it comes and goes between passes.
+        let elements: Vec<String> = problem
+            .elements
+            .iter()
+            .filter(|el| {
+                value(el).is_none_or(|molality| {
+                    !(0.0..SECOND_OPINION_TRACE_MOLALITY).contains(&molality)
+                })
+            })
+            .cloned()
+            .collect();
         let brine = derived::index_for(SECOND);
-        if !problem.elements.iter().all(|el| brine.has_element(el)) {
+        if !elements.iter().all(|el| brine.has_element(el)) {
             return decline(
                 SecondaryDisposition::Declined(SecondaryDecline::Unsupported),
                 "pitzer.dat cannot express every element here",
@@ -11403,14 +11467,14 @@ impl PhreeqcEquilibrator {
         // A valence-tagged element would need `build_input`'s own merge to
         // be repeated here, and every such problem is a redox one that the
         // gate below declines anyway. Declining early keeps one rule.
-        if problem.elements.iter().any(|el| el.contains('(')) {
+        if elements.iter().any(|el| el.contains('(')) {
             return decline(
                 SecondaryDisposition::Declined(SecondaryDecline::Unsupported),
                 "a valence-tagged element belongs to a redox problem",
             );
         }
         let mut dissolved: Vec<(String, f64)> = Vec::new();
-        for el in &problem.elements {
+        for el in &elements {
             match value(el) {
                 Some(molality) => {
                     if !molality.is_finite() || molality < 0.0 {
@@ -11444,6 +11508,7 @@ impl PhreeqcEquilibrator {
         }
         let mut lean = problem.clone();
         lean.totals = dissolved;
+        lean.elements = elements;
         lean.kgw = solved_kgw;
         lean.phases.clear();
         lean.gases.clear();
@@ -13908,14 +13973,9 @@ fn project_gas_aware_components(
         if !FAST_REDOX.contains(&base) {
             return;
         }
-        let state = tagged_state(key)
+        let state = oxidation_state(key)
             .map(|state| state.to_string())
-            .unwrap_or_else(|| {
-                derived::booking_ion(base)
-                    .and_then(|ion| kerotakis_core::stoich::parse_formula(ion).ok())
-                    .map(|formula| (formula.charge as i32).to_string())
-                    .unwrap_or_default()
-            });
+            .unwrap_or_default();
         fast_states
             .entry(base.to_string())
             .or_default()
@@ -14047,10 +14107,119 @@ fn project_gas_aware_components(
             }
         }
     }
+    let oxygen_moves = problem
+        .external_gases
+        .iter()
+        .map(|gas| gas.species.as_str())
+        .chain(problem.gases.iter().map(|(_, species, _)| species.as_str()))
+        .any(|species| matches!(species, "O2" | "H2"));
+    if !oxygen_moves {
+        return_electrons_from_water(&targets, &grouped_bases, new_ions, new_phases);
+    }
     if let Some((phase_index, _, corrected_amount)) = exhausted_endpoint {
         new_phases[phase_index].1 = corrected_amount;
     }
     Ok(true)
+}
+
+/// Oxidation state a component key stands for: its tag, or for a bare element
+/// the charge of the ion it is booked as.
+fn oxidation_state(key: &str) -> Option<i32> {
+    tagged_state(key).or_else(|| {
+        derived::booking_ion(redox_base(key))
+            .and_then(|ion| kerotakis_core::stoich::parse_formula(ion).ok())
+            .map(|formula| formula.charge as i32)
+    })
+}
+
+/// Largest share of a fast-redox element that water may have oxidised or
+/// reduced before it counts as a reaction and not as a trace.
+const WATER_REDOX_TRACE: f64 = 1e-5;
+
+/// Fast couples keep their electrons as they keep their atoms.
+///
+/// At the potential iron(II) sets over its hydroxide the solve also holds a
+/// trace of hydrogen (about 1e-10 mol in a beaker), made from water by
+/// oxidising as much metal. That hydrogen is not booked, so its electrons go
+/// back to the couple they came from. A larger difference is left as it is:
+/// the charge ledger then refuses the solve.
+fn return_electrons_from_water(
+    targets: &BTreeMap<String, f64>,
+    bases: &BTreeSet<String>,
+    ions: &mut [(String, f64)],
+    solids: &mut [(String, f64)],
+) {
+    let held = |key: &str, amount: f64| {
+        (bases.contains(redox_base(key)))
+            .then(|| oxidation_state(key).map(|state| f64::from(state) * amount))
+            .flatten()
+            .unwrap_or(0.0)
+    };
+    let before: f64 = targets.iter().map(|(key, n)| held(key, *n)).sum();
+    let after: f64 = ions.iter().map(|(key, n)| held(key, *n)).sum();
+    let lost = after - before;
+    let metal: f64 = ions
+        .iter()
+        .filter(|(key, _)| bases.contains(redox_base(key)))
+        .map(|(_, n)| *n)
+        .sum();
+    if !lost.is_finite() || lost == 0.0 || lost.abs() > WATER_REDOX_TRACE * metal {
+        return;
+    }
+    // Into the dissolved state that lost most, from the state that gained:
+    // its hydroxide first, so that the dissolved trace stays at saturation.
+    let gained_from = |from: &str, to: &str| -> Option<f64> {
+        if redox_base(from) != redox_base(to) || !bases.contains(redox_base(from)) {
+            return None;
+        }
+        let step = oxidation_state(from)? - oxidation_state(to)?;
+        (step != 0 && lost / f64::from(step) > 0.0).then(|| lost / f64::from(step))
+    };
+    let hydroxide = |phase: &str| match derived::phase_by_name(phase)?.elements.as_slice() {
+        [(key, coefficient)] if *coefficient > 0.0 => Some((key.clone(), *coefficient)),
+        _ => None,
+    };
+    let mut best: Option<(usize, f64)> = None;
+    for (index, (to, amount)) in ions.iter().enumerate() {
+        let moved = ions
+            .iter()
+            .map(|(key, _)| key.clone())
+            .chain(
+                solids
+                    .iter()
+                    .filter_map(|(p, _)| hydroxide(p))
+                    .map(|(key, _)| key),
+            )
+            .find_map(|from| gained_from(&from, to));
+        if let Some(moved) = moved {
+            if best.is_none_or(|(held, _)| *amount > ions[held].1) {
+                best = Some((index, moved));
+            }
+        }
+    }
+    let Some((to, moved)) = best else {
+        return;
+    };
+    let target = ions[to].0.clone();
+    let mut left = moved;
+    for (phase, amount) in solids.iter_mut() {
+        let Some((key, coefficient)) = hydroxide(phase) else {
+            continue;
+        };
+        if left > 0.0 && gained_from(&key, &target).is_some_and(|m| m == moved) {
+            let taken = left.min((*amount * coefficient).max(0.0));
+            *amount -= taken / coefficient;
+            left -= taken;
+        }
+    }
+    for (from, amount) in ions.iter_mut() {
+        if left > 0.0 && gained_from(from, &target).is_some_and(|m| m == moved) {
+            let taken = left.min(*amount);
+            *amount -= taken;
+            left -= taken;
+        }
+    }
+    ions[to].1 += moved - left;
 }
 
 #[cfg(test)]
@@ -14671,6 +14840,39 @@ mod gas_component_projection_tests {
         .unwrap());
         assert!((amount(&inward, "C") - 0.023).abs() < 1e-16);
         assert!((amount(&inward, "Acetate") - 0.005).abs() < 1e-16);
+    }
+
+    /// Water takes a trace of electrons from iron(II) in the solve; the couple
+    /// gets them back. A real loss is not papered over.
+    #[test]
+    fn electrons_a_trace_of_hydrogen_took_go_back_to_the_metal() {
+        let targets: BTreeMap<String, f64> =
+            [("Fe(2)".to_string(), 9e-4), ("Fe(3)".to_string(), 1e-4)].into();
+        let bases: BTreeSet<String> = ["Fe".to_string()].into();
+        for (lost, kept) in [(1.6e-10, true), (-3e-10, true), (1e-6, false)] {
+            let mut ions = vec![
+                ("Fe(2)".to_string(), 9e-4 - lost),
+                ("Fe(3)".to_string(), 1e-4 + lost),
+                ("Na".to_string(), 1e-3),
+            ];
+            super::return_electrons_from_water(&targets, &bases, &mut ions, &mut []);
+            let off = (ions[0].1 - 9e-4).abs();
+            assert_eq!(off < 1e-15, kept, "{lost}: {off}");
+            assert!((ions[0].1 + ions[1].1 - 1e-3).abs() < 1e-15);
+            assert_eq!(ions[2].1, 1e-3);
+        }
+        // The hydroxide took more iron(III) than there was: it gives it back.
+        let targets: BTreeMap<String, f64> =
+            [("Fe(2)".to_string(), 1e-3), ("Fe(3)".to_string(), -1e-10)].into();
+        let mut ions = vec![
+            ("Fe(2)".to_string(), 1e-3 - 1.5e-10),
+            ("Fe(3)".to_string(), 5e-11),
+        ];
+        let mut solids = vec![("Ferrihydrite".to_string(), 3e-5)];
+        super::return_electrons_from_water(&targets, &bases, &mut ions, &mut solids);
+        assert!((ions[0].1 - 1e-3).abs() < 1e-15, "{:?}", ions);
+        assert_eq!(ions[1].1, 5e-11);
+        assert!((solids[0].1 - (3e-5 - 1.5e-10)).abs() < 1e-16);
     }
 
     #[test]
@@ -15891,7 +16093,47 @@ fn tagged_state(key: &str) -> Option<i32> {
 /// Solving its electron budget keeps a native reaction step from spending
 /// the excess oxidant on water while reporting the species distribution.
 fn redox_coupling(problem: &Problem, db_tag: &str) -> Option<RedoxCoupling> {
-    redox_coupling_totals(&problem.totals, db_tag)
+    let coupling = redox_coupling_totals(&problem.totals, db_tag)?;
+    // Solids take part too: tin(II) hydroxide gives electrons to dichromate.
+    (coupling.held_only || can_exchange_electrons(&phase_inclusive_totals(problem), db_tag))
+        .then_some(coupling)
+}
+
+/// Whether one element here can give electrons and another take them.
+/// Permanganate beside iron(III) and copper(II) cannot react: all three are in
+/// their highest states, and an electron search only finds the solvent.
+fn can_exchange_electrons(totals: &[(String, f64)], db_tag: &str) -> bool {
+    /// Smaller amounts leave no mark on the balance (its verdict is 1e-4).
+    const TRACE_SHARE: f64 = 1e-6;
+    let idx = derived::index_for(db_tag);
+    let held: Vec<(&str, i32, f64)> = totals
+        .iter()
+        .filter_map(|(key, moles)| {
+            let base = redox_base(key);
+            if !FAST_REDOX.contains(&base) || !idx.redox_elements.contains(base) {
+                return None;
+            }
+            let state = tagged_state(key).or_else(|| {
+                let ion = derived::booking_ion(base)?;
+                Some(kerotakis_core::stoich::parse_formula(ion).ok()?.charge as i32)
+            })?;
+            Some((base, state, *moles))
+        })
+        .collect();
+    let trace = TRACE_SHARE * held.iter().map(|(_, _, moles)| moles).sum::<f64>();
+    let other_states = |base: &str| {
+        idx.masters
+            .keys()
+            .filter(|master| master.contains('(') && redox_base(master) == base)
+            .filter_map(|master| tagged_state(master))
+            .collect::<Vec<_>>()
+    };
+    let any = |side: fn(&i32, &i32) -> bool| {
+        held.iter().any(|(base, state, moles)| {
+            *moles > trace && other_states(base).iter().any(|other| side(other, state))
+        })
+    };
+    any(|other, held| other > held) && any(|other, held| other < held)
 }
 
 /// Oxidation-state inventory used for admission and pinning, not solution input.
@@ -16031,7 +16273,16 @@ fn solid_oxidation_delta(
         if moved == 0.0 {
             continue;
         }
-        let phase = derived::phase_by_name(name)?;
+        let Some(phase) = derived::phase_by_name(name) else {
+            // A gas has no entry. Carbon dioxide that fizzes off carries no
+            // electrons of the coupled elements; oxygen or hydrogen would.
+            let gas = kerotakis_core::stoich::parse_formula(name.strip_suffix("(g)")?).ok()?;
+            let carries_electrons = gas.counts.len() == 1 || gas.counts.keys().any(|e| coupled(e));
+            if carries_electrons {
+                return None;
+            }
+            continue;
+        };
         for (element, coefficient) in &phase.elements {
             if !coupled(element) {
                 continue;
@@ -16053,6 +16304,29 @@ fn solved_water_kg(rows: &[Vec<String>]) -> Option<f64> {
     let i = header.iter().position(|h| h == "mass_H2O")?;
     let kg: f64 = last.get(i)?.parse().ok()?;
     (kg.is_finite() && kg > 0.0).then_some(kg)
+}
+
+/// Whether any coupled element is held in two oxidation states, each above what
+/// two passes can tell apart. Only then does the solution set its own pe.
+fn holds_a_couple(rows: &[Vec<String>], columns: &[String]) -> bool {
+    let (Some(header), Some(last)) = (rows.first(), rows.last()) else {
+        return false;
+    };
+    let present: Vec<&str> = columns
+        .iter()
+        .filter(|column| {
+            header
+                .iter()
+                .position(|h| h == *column)
+                .and_then(|i| last.get(i)?.parse::<f64>().ok())
+                .is_some_and(|molality| molality > 1e-10)
+        })
+        .filter_map(|column| column.split('(').next())
+        .collect();
+    present
+        .iter()
+        .enumerate()
+        .any(|(i, element)| present[..i].contains(element))
 }
 
 /// Σ (oxidation state × moles) read back from a solved distribution.

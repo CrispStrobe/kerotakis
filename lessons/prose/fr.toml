@@ -508,14 +508,16 @@ boundary = "Le contrôle apparié calcule honnêtement la dissolution acide-carb
 
 ["rusting"]
 title = "La rouille : le fer a besoin d'air ET d'eau, et le sel accélère le processus"
-intro = "Quatre clous, quatre conditions, une horloge. Tout ici est sûr, mais les récipients sont scellés exprès : l'oxygène qu'un clou peut atteindre est l'oxygène piégé au-dessus de lui, et l'épuiser est la moitié de la leçon."
+intro = "Quatre clous, quatre conditions, une seule horloge. Puis de la laine d'acier dans un bocal fermé, pour voir de quoi la rouille est faite."
 part.1 = "1. Sec. Fer et air, pas d'eau du tout. Prédis avant d'attendre."
 part.2 = "2. De l'eau dont l'air a été chassé. Une purge à l'azote est la version de la paillasse pour l'eau bouillie qu'utilise l'expérience de classe."
 part.3 = "3. Eau pure, scellée au-dessus de l'air ordinaire de la pièce."
 part.4 = "4. La même chose, dans l'eau salée. Le chlorure n'est pas consommé par la réaction et n'apparaît pas dans son équation — il rend la même réaction plus rapide."
-part.5 = "Un jour passe pour les quatre."
-part.6 = "Les récipients 1 et 2 sont les contrôles, et il manque une chose à chacun. Lis la ligne de l'oxygène dans les récipients 3 et 4 : celui au sel en a consommé presque tout, et quand l'oxygène est épuisé, la rouille s'arrête alors qu'il reste du fer dans le récipient. C'est pourquoi une boîte de conserve scellée ne rouille pas de l'intérieur."
-boundary = "Ce que ceci ne modélise pas : la quantité de fer tient lieu de surface de fer, de la limaille et un clou de même masse rouillent donc ici à la même vitesse ; le produit est l'oxyde de fer(III) anhydre du registre plutôt que la rouille hydratée d'un vrai clou ; et un récipient ouvert ne puise pas d'oxygène dans la pièce, c'est pourquoi chaque récipient ci-dessus est scellé au-dessus d'une quantité mesurée de celui-ci."
+part.5 = "Une semaine passe pour les quatre."
+part.6 = "Les récipients 1 et 2 sont les témoins, et il manque une chose à chacun. Compare l'oxyde de fer(III) des récipients 3 et 4 : le clou dans l'eau salée en a environ trois fois plus. Un clou a peu de surface ; après une semaine, presque tout le fer et presque tout l'oxygène sont encore là."
+part.7 = "5. Maintenant beaucoup de surface : un tampon de laine d'acier humide dans un bocal d'air. L'eau sur les fibres est mince, l'oxygène n'a donc presque aucun chemin à faire."
+part.8 = "L'oxygène a disparu, un cinquième de l'air, et la rouille s'est arrêtée alors que presque tout le fer est encore dans le bocal. C'est pourquoi une boîte de conserve fermée ne rouille pas de l'intérieur."
+boundary = "Ce que ce modèle ne montre pas : la rouille formée sur un clou freine l'oxygène ; sur des mois, un vrai clou rouille donc plus lentement qu'ici. Le produit est l'oxyde de fer(III) anhydre du registre, et non la rouille hydratée d'un vrai clou. De combien l'eau pure est plus lente que l'eau salée n'est connu qu'à un facteur deux près."
 
 ["saline-scaling-preserves-conductivity"]
 title = "Même concentration, portion plus grande : la conductivité est une grandeur intensive"

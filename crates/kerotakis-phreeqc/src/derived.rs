@@ -451,6 +451,8 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     // rather than optional: the master-species fallback would book matter
     // into `Hypochlorite-`, which nothing downstream can resolve.
     ("Hypochlorite", "ClO-"),
+    ("Chlorate", "ClO3-"),
+    ("Perchlorate", "ClO4-"),
     // Thiosulfate's master species in the borrowed block is
     // `Thiosulfate-2`, which PHREEQC insists on because a master species
     // must contain its element's name; the registry - and every chemist -
@@ -646,12 +648,12 @@ pub fn phase_in_db(name: &str, db_tag: &str) -> Option<&'static str> {
 /// amphoteric test dissolves it to zincate, Zn(OH)4 2-; the more soluble
 /// fresh solid redissolves through the very same Zn(OH)4-2 and ammine
 /// mass action, with no constant added. A hydroxide with a single entry
-/// (Cu(OH)2, Ni(OH)2) is unaffected, as is any oxide. Aluminium hydroxide
+/// (Ni(OH)2) is unaffected, as is any oxide. Aluminium hydroxide
 /// takes the same route: wateq4f `Al(OH)3(a)` and minteq.v4 `Al(OH)3(am)`
 /// (log K 10.8 each) over gibbsite (8.11 / 8.291).
 ///
-/// Iron(II) carbonate has no such entry in the databases; `complexation` adds
-/// `FeCO3(fresh)` with its source.
+/// Iron(II) carbonate and copper(II) hydroxide have no such entry in the
+/// databases; `complexation` adds `FeCO3(fresh)` and `Cu(OH)2(fresh)`.
 ///
 /// Silica, alumina and other oxides stay out: sand and corundum on the
 /// shelf are crystalline and kinetically inert, and those polymorph
@@ -1876,7 +1878,7 @@ fn soluble_by_ion_rules(contribution: &[(String, f64)]) -> Option<bool> {
     let pair_dissolves = |metal: &str, anion: &str| {
         let m = base(metal);
         match anion {
-            "N(5)" | "Acetate" => true,
+            "N(5)" | "Acetate" | "Chlorate" | "Perchlorate" => true,
             "Cl" | "Br" | "I" => !matches!(m.as_str(), "Ag" | "Pb"),
             "F" => !matches!(m.as_str(), "Pb" | "Fe" | "Mg" | "Ca" | "Sr" | "Ba"),
             "S(6)" => !matches!(m.as_str(), "Ag" | "Pb" | "Ca" | "Sr" | "Ba"),
@@ -2023,14 +2025,7 @@ fn bulk_freely_soluble(s: &species::SpeciesData, indexes: [&DbIndex; 3]) -> bool
     let (base, _) = split_hydrate(s.formula);
     let contribution = derive_contribution(s.formula, indexes);
     let by_rule = contribution.as_deref().and_then(|ions| {
-        // The hydroxide of a base is water and charge to the solver, so only
-        // its metal is on the list. The rules let the alkalis' dissolve.
-        let base_of_an_alkali = base.contains("OH")
-            && !ions.is_empty()
-            && ions
-                .iter()
-                .all(|(element, _)| ALKALI.contains(&element.as_str()));
-        soluble_by_ion_rules(ions).or(base_of_an_alkali.then_some(true))
+        soluble_by_ion_rules(ions).or_else(|| alkali_hydroxide(&base).then_some(true))
     });
     let measured = kerotakis_core::precision::solubility_g_per_100g_20c(s.key).or_else(|| {
         kerotakis_core::precision::bulk_registry()
@@ -2053,6 +2048,17 @@ fn bulk_freely_soluble(s: &species::SpeciesData, indexes: [&DbIndex; 3]) -> bool
                 || (contribution.is_some() && kerotakis_core::solubility::row_for(s.key).is_some())
         }
     }
+}
+
+/// A hydroxide of an alkali metal: a strong base, freely soluble. Its ions
+/// carry no anion for [`soluble_by_ion_rules`] to judge.
+fn alkali_hydroxide(formula: &str) -> bool {
+    parse_formula(formula).is_some_and(|f| {
+        f.len() == 3
+            && f.get("O") == Some(&1.0)
+            && f.get("H") == Some(&1.0)
+            && ["Li", "Na", "K"].iter().any(|m| f.get(*m) == Some(&1.0))
+    })
 }
 
 /// A bulk solid's phase books a redox-active metal at the valence it holds
@@ -2371,6 +2377,33 @@ fn extract_thiosulfate(counts: &mut BTreeMap<String, f64>) -> Option<f64> {
     Some(1.0)
 }
 
+/// Chlorate and perchlorate: chlorine with exactly three or four oxygens each,
+/// beside simple cations and at most the one proton of the free acid. A basic
+/// chloride has hydrogen for its oxygens and stays out.
+fn extract_halogen_oxyanion(counts: &mut BTreeMap<String, f64>) -> Option<(&'static str, f64)> {
+    let count = |el: &str| counts.get(el).copied().unwrap_or(0.0);
+    let (chlorine, oxygen, hydrogen) = (count("Cl"), count("O"), count("H"));
+    if chlorine < 1.0 {
+        return None;
+    }
+    let element = match oxygen / chlorine {
+        3.0 => "Chlorate",
+        4.0 => "Perchlorate",
+        _ => return None,
+    };
+    let cations = |el: &String| CATION_RESIDUE.contains(&el.as_str());
+    let others = counts
+        .keys()
+        .filter(|el| !["Cl", "O", "H"].contains(&el.as_str()));
+    let salt = others.clone().all(cations);
+    if !salt || hydrogen > 0.0 && (hydrogen != chlorine || others.count() > 0) {
+        return None;
+    }
+    counts.remove("Cl");
+    counts.remove("O");
+    Some((element, chlorine))
+}
+
 /// Tetrathionate, by an exact rule disjoint from thiosulfate and sulfite:
 /// EXACTLY four sulfurs and six oxygens, no hydrogen (tetrathionic acid is
 /// strong and no vendored database defines a protonated form), and nothing
@@ -2602,6 +2635,10 @@ fn contribution_from_counts(
 
     if let Some(n) = extract_hypochlorite(&mut counts) {
         contrib.push(("Hypochlorite".to_string(), n));
+    }
+
+    if let Some((element, n)) = extract_halogen_oxyanion(&mut counts) {
+        contrib.push((element.to_string(), n));
     }
 
     if let Some(n) = extract_thiosulfate(&mut counts) {
@@ -3007,10 +3044,10 @@ mod tests {
             routed_phase_for_solid("Zn(OH)2", "minteq.v4"),
             Some("Zn(OH)2(am)")
         );
-        // A single-entry hydroxide keeps its one phase.
+        // Copper(II) hydroxide has its fresh entry from `complexation`.
         assert_eq!(
             routed_phase_for_solid("Cu(OH)2", "wateq4f"),
-            Some("Cu(OH)2")
+            Some("Cu(OH)2(fresh)")
         );
         assert!(fresh_precipitate_rank("Zn(OH)2", "Zn(OH)2-a") < 0.0);
         assert_eq!(fresh_precipitate_rank("Zn(OH)2", "Zn(OH)2-e"), 0.0);
@@ -3409,15 +3446,16 @@ mod tests {
     /// crystals of ammonium chloride and sulfate on pitzer, 706 with ammonium
     /// hydrogencarbonate on the other two, 707 with calcium sulfite without water, 710 with the
     /// crystals of benzoic, salicylic and phthalic acid, 712 with aspirin and
-    /// silica gel, which is in all three.
+    /// silica gel, which is in all three, 713 with fresh
+    /// copper(II) hydroxide.
     #[test]
     fn phase_coverage_reports_how_little_the_datasets_share() {
         let c = phase_coverage();
-        assert_eq!(c.total, 712, "distinct minerals across all three datasets");
+        assert_eq!(c.total, 713, "distinct minerals across all three datasets");
         assert_eq!(c.shared, 25, "minerals every dataset defines");
         assert_eq!(
             c.per_database,
-            vec![("wateq4f", 300), ("minteq.v4", 574), ("pitzer", 70)]
+            vec![("wateq4f", 301), ("minteq.v4", 575), ("pitzer", 70)]
         );
         // Gases are excluded, and one of them would otherwise land in the
         // shared count: all three datasets define CO2(g). Counting phases
@@ -3437,8 +3475,8 @@ mod tests {
         // fresh iron(II) carbonate follow (725 -> 729), and
         // the two ammonium salts (729 -> 731), then the hydrogencarbonate (732)
         // and calcium sulfite without water (733), then three acids (736),
-        // aspirin and silica gel (738).
-        assert_eq!(every.len(), 738, "phases, gases included");
+        // aspirin and silica gel (738), and fresh copper(II) hydroxide (739).
+        assert_eq!(every.len(), 739, "phases, gases included");
         assert_eq!(every.iter().filter(|n| n.ends_with("(g)")).count(), 26);
         assert!(
             idx.iter().all(|i| i.has_phase("CO2(g)")),

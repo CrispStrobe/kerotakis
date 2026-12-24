@@ -111,6 +111,168 @@ pub(crate) fn relative_surface(vessel: &Vessel, metal: &str, present: f64) -> f6
     (surface + (present - pieces).max(0.0)) / present
 }
 
+/// Bare metal under water rusts as fast as oxygen reaches it in salt water. In
+/// plain water only this share of that, at the start.
+///
+/// S235 steel in still 3.5 % sodium chloride and in drinking water: 0.098 and
+/// 0.028 mm a year when put in, 0.344 and 0.045 after two weeks (polarisation
+/// resistance; Materials 2024, PMC11644010, CC BY). Transport alone gives 0.2 to
+/// 0.4. Another study, in aerated water, found a smaller difference, 0.2 against
+/// 0.3 mm a year (Ali and Fulazzaky 2020), so the share is good to a factor
+/// of two.
+const PLAIN_WATER_SHARE: f64 = 0.29;
+/// Chloride (mol/L) from which the whole surface takes part: the rate peaks near
+/// 3 % of salt. In between it goes with the square root, an assumption.
+const FULL_CHLORIDE_MOLAR: f64 = 0.5;
+/// Of zinc's surface under its hydroxide: an estimate, so that zinc outlasts steel.
+const ZINC_SHARE: f64 = 0.25;
+
+/// Share of the oxygen arriving at the metal that it uses.
+fn oxygen_share(metal: &str, chloride_molar: f64) -> f64 {
+    match metal {
+        "Fe" => {
+            let salt = (chloride_molar.max(0.0) / FULL_CHLORIDE_MOLAR).min(1.0);
+            PLAIN_WATER_SHARE + (1.0 - PLAIN_WATER_SHARE) * salt.sqrt()
+        }
+        "Zn" => ZINC_SHARE,
+        _ => 1.0,
+    }
+}
+
+/// Water (m3/s) that gives up its oxygen to this metal, when `present` moles of
+/// it are left: surface times mass-transfer coefficient, for every size of piece,
+/// times [`oxygen_share`]. The film is the one [`reach`] uses for other oxidants.
+/// Rust that has grown on the metal is not in the way here, so weeks of rusting
+/// come out too fast.
+pub(crate) fn oxygen_transfer(
+    vessel: &Vessel,
+    metal: &str,
+    present: f64,
+    oxygen_mol_m3: f64,
+    oxygen_per_metal: f64,
+    temperature_k: f64,
+    tip_speed_m_s: f64,
+) -> f64 {
+    let Some(data) = species::lookup_key(metal) else {
+        return 0.0;
+    };
+    // Metal under oil or hexane has air enough and does not rust.
+    if present <= 0.0 || water_moles(vessel) <= 0.0 {
+        return 0.0;
+    }
+    let viscosity = kinematic_viscosity(temperature_k);
+    let diffusivity = crate::kinetics::OXYGEN_DIFFUSIVITY_M2_PER_S * temperature_k / T0
+        * kinematic_viscosity(T0)
+        / viscosity;
+    let gain = data.molar_mass / 1000.0 * oxygen_mol_m3 / oxygen_per_metal / 1000.0;
+    let volume = data.molar_mass / data.density * 1e-6;
+    let through = |piece: &Pieces| {
+        let k = mass_transfer(
+            piece.flow_length_m(),
+            diffusivity,
+            viscosity,
+            gain,
+            tip_speed_m_s,
+        );
+        6.0 * piece.moles * volume / piece.diameter_m() * k
+    };
+    let litres = vessel.liquid_volume().0;
+    let chloride: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == "Cl-" && p.phase == Phase::Aqueous)
+        .map(|p| p.moles.0)
+        .sum();
+    let chloride = if litres > 0.0 { chloride / litres } else { 0.0 };
+    let total: f64 = populations(vessel, metal, present)
+        .iter()
+        .map(through)
+        .sum();
+    total * oxygen_share(metal, chloride)
+}
+
+/// The metal by size, when `present` moles of it are left, without touching the
+/// lots: powder goes first and larger pieces shrink alike, as in [`update_lots`].
+fn populations(vessel: &Vessel, metal: &str, present: f64) -> Vec<Pieces> {
+    let coarse = || {
+        vessel
+            .lots
+            .iter()
+            .filter(|lot| is_lot(lot, metal) && is_coarse(lot))
+    };
+    let pieces: f64 = coarse().map(|lot| lot.moles.0).sum();
+    let left = if pieces > 0.0 {
+        (present / pieces).min(1.0)
+    } else {
+        1.0
+    };
+    let mut out: Vec<Pieces> = coarse()
+        .map(|lot| Pieces {
+            start_moles: lot.moles.0,
+            moles: lot.moles.0 * left,
+            start_diameter_m: lot.particle_size_um.unwrap_or(FINE_POWDER_UM) * 1e-6,
+            shape: lot.piece,
+        })
+        .collect();
+    let powder = (present - pieces).max(0.0);
+    if powder > 0.0 {
+        out.push(Pieces {
+            start_moles: powder,
+            moles: powder,
+            start_diameter_m: FINE_POWDER_UM * 1e-6,
+            shape: PieceShape::Grain,
+        });
+    }
+    out
+}
+
+/// Share of a heap that is solid: grains lie close, wires thinner than
+/// [`WOOL_M`] make wool. Estimates; they only decide what stands out of the water.
+const HEAP_OF_GRAINS: f64 = 0.6;
+const HEAP_OF_WIRE: f64 = 0.3;
+const WOOL: f64 = 0.03;
+const WOOL_M: f64 = 2e-4;
+/// Water that clings to metal above the water line, m: an estimate.
+const CLINGING_FILM_M: f64 = 1e-4;
+
+fn water_moles(vessel: &Vessel) -> f64 {
+    vessel
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == "water" && p.phase == Phase::Liquid)
+        .map(|p| p.moles.0)
+        .sum()
+}
+
+/// How much water (m3/s) a gas saturates through the film on wet metal that
+/// stands out of the water. Damp steel wool takes its oxygen this way.
+pub(crate) fn transfer_over_wet_metal(vessel: &Vessel, diffusivity_m2_per_s: f64) -> f64 {
+    let water = vessel.liquid_volume().0 / 1000.0;
+    if water <= 0.0 || water_moles(vessel) <= 0.0 {
+        return 0.0;
+    }
+    let (mut surface, mut voids) = (0.0, 0.0);
+    for metal in crate::corrosion::GATED_REACTIONS.iter().map(|(_, m)| *m) {
+        let Some(data) = species::lookup_key(metal) else {
+            continue;
+        };
+        for piece in populations(vessel, metal, solid_moles(vessel, metal)) {
+            let volume = piece.moles * data.molar_mass / data.density * 1e-6;
+            let solid = match piece.shape {
+                PieceShape::Wire if piece.diameter_m() < WOOL_M => WOOL,
+                PieceShape::Wire | PieceShape::Sheet => HEAP_OF_WIRE,
+                PieceShape::Grain => HEAP_OF_GRAINS,
+            };
+            surface += 6.0 * volume / piece.diameter_m();
+            voids += volume * (1.0 - solid) / solid;
+        }
+    }
+    if voids <= water {
+        return 0.0;
+    }
+    (1.0 - water / voids) * surface * diffusivity_m2_per_s / CLINGING_FILM_M
+}
+
 /// How far the field in the film slows free protons on their way to a metal:
 /// their flux over the flux they would have by diffusion alone.
 ///

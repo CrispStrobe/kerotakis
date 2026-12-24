@@ -116,8 +116,8 @@ EXTENSIONS = {"minteq.v4": [ROOT / "data/thermo/shipped-complex-borrows-minteq.d
                             ROOT / "data/thermo/oxalate-minteq.dat"]}
 # Blocks written inline in the engine, by constant name.
 INLINE_SOURCE = ROOT / "crates/kerotakis-phreeqc/src/complexation.rs"
-INLINE = {"wateq4f": ["BORIC_ACID", "IRON_CARBONATE", "AMMONIUM_HYDROGENCARBONATE", "SILICA_GEL"],
-          "minteq.v4": ["BORIC_ACID", "IRON_CARBONATE", "AMMONIUM_HYDROGENCARBONATE", "SILICA_GEL", "OXALATE_CITED",
+INLINE = {"wateq4f": ["BORIC_ACID", "IRON_CARBONATE", "COPPER_HYDROXIDE", "AMMONIUM_HYDROGENCARBONATE", "SILICA_GEL"],
+          "minteq.v4": ["BORIC_ACID", "IRON_CARBONATE", "COPPER_HYDROXIDE", "AMMONIUM_HYDROGENCARBONATE", "SILICA_GEL", "OXALATE_CITED",
                         "AROMATIC_ACIDS", "SULFITE_SOLIDS"],
           "pitzer": ["BORIC_ACID_PITZER", "SODA_HYDRATES_PITZER", "AMMONIUM_PITZER", "SILICA_GEL"]}
 

@@ -9,7 +9,7 @@
     "monatomic cation": 23,
     "monatomic anion": 5,
     "small organic ion": 3,
-    "polyatomic inorganic ion": 25
+    "polyatomic inorganic ion": 27
   },
   "rows": [
     {
@@ -69,6 +69,18 @@
     {
       "species": "ClO-",
       "formula": "ClO-",
+      "ion_class": "polyatomic inorganic ion",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
+      "species": "ClO3-",
+      "formula": "ClO3-",
+      "ion_class": "polyatomic inorganic ion",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
+      "species": "ClO4-",
+      "formula": "ClO4-",
       "ion_class": "polyatomic inorganic ion",
       "hydrocarbon_rule": "retained in water"
     },

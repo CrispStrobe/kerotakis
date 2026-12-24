@@ -696,15 +696,15 @@
     "solid": "Cu(OH)2",
     "route": "wateq4f",
     "class": "refused",
-    "phase": "Cu(OH)2",
-    "reason": "the phase saturates at ionic strength >= 873031664.48 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+    "phase": "Cu(OH)2(fresh)",
+    "reason": "the phase saturates at ionic strength >= 4581735305.54 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
   },
   {
     "solid": "Cu(OH)2",
     "route": "minteq.v4",
     "class": "refused",
-    "phase": "Cu(OH)2",
-    "reason": "the phase saturates at ionic strength >= 944126082.53 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+    "phase": "Cu(OH)2(fresh)",
+    "reason": "the phase saturates at ionic strength >= 4581735305.54 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
   },
   {
     "solid": "Cu(OH)2",

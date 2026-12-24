@@ -921,7 +921,7 @@ max = 0.01001
 
 [[case]]
 id = "potassium-chlorate-crystallises"
-status = "known-gap"
+status = "holds"
 why = "100 g water holds over 40 g potassium chlorate near 85 C but only 8.5 g at 25 C: of 20 g some 11.5 g comes back as crystals."
 script = """
 add v1 water 100mL

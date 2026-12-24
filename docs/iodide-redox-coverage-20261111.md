@@ -21,7 +21,7 @@ by `not-modeled.redox-pair-outside-medium`.
 | IO3-/I- | rate_not_reviewed | 1.0975 | 0.4765 | refused |  | KIO3 |
 | ClO-/Cl- | admitted | 1.7186 | 1.0976 | complete_writer |  | ClO-, NaOCl |
 | HClO/Cl- | admitted | 1.4947 | 0.8737 | complete_writer |  | HClO |
-| ClO3-/Cl- | rate_not_reviewed | 1.4421 | 0.8211 | refused |  | KClO3 |
+| ClO3-/Cl- | rate_not_reviewed | 1.4421 | 0.8211 | refused |  | ClO3-, KClO3 |
 | Cl2/Cl- | rate_not_reviewed | 1.358 | 0.737 | refused |  | Cl2 |
 | Br2/Br- | rate_not_reviewed | 1.1038 | 0.4828 | refused |  | Br2 |
 | Br3-/Br- | no_registry_form | 1.0627 | 0.4417 | not_reachable |  | — |

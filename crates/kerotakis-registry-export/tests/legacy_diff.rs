@@ -42,7 +42,7 @@ const MOLAR_MASS_OUTSIDE_ITS_OWN_DERIVATION: &[&str] =
 /// How many molar masses the five-element table actually reaches. Written
 /// down so that widening the table, or changing a formula, moves a number a
 /// reader can see rather than moving silently.
-const MOLAR_MASSES_WITH_A_BAND: usize = 70;
+const MOLAR_MASSES_WITH_A_BAND: usize = 72;
 
 /// Heats of solution of organic solids, each with the source it was read in.
 const ORGANIC_DISSOLUTION: &[(&str, &str)] = &[
@@ -170,6 +170,8 @@ fn every_legacy_field_is_present_and_unchanged() {
                         | "HPO4-2"
                         | "PO4-3"
                         | "NO2-"
+                        | "ClO3-"
+                        | "ClO4-"
                         | "KSCN"
                         | "SCN-"
                         | "tartaric_acid"
@@ -366,11 +368,12 @@ fn every_legacy_field_is_present_and_unchanged() {
     assert_eq!(
         document.model_parameters.len(),
         REGISTRY.len()
-            // Eleven source-authored analytical identities (the aqueous basis,
-            // now including the HS-, S-2 and H2S(aq) sulfide split) have no dissolution
+            // Thirteen source-authored analytical identities (the aqueous basis,
+            // now including the HS-, S-2 and H2S(aq) sulfide split, and
+            // chlorate and perchlorate) have no dissolution
             // observation. Export must not turn an absent parameter into a
             // fictitious legacy measurement of zero.
-            - 11
+            - 13
             + REGISTRY
                 .iter()
                 .filter(|species| species.colour.is_some())
@@ -408,6 +411,8 @@ fn compare_species(document: &RegistryDocument, species: &SpeciesData) {
             | "HPO4-2"
             | "PO4-3"
             | "NO2-"
+            | "ClO3-"
+            | "ClO4-"
             | "KSCN"
             | "SCN-"
             | "HS-"

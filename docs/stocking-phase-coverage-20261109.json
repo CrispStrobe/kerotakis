@@ -9,7 +9,7 @@
     "derived": 32,
     "melting_point_without_latent_heat": 32,
     "no_melting_point": 113,
-    "not_condensed": 98
+    "not_condensed": 100
   },
   "species": [
     {
@@ -2484,6 +2484,32 @@
     },
     {
       "species": "ClO-",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
+      "species": "ClO3-",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
+      "species": "ClO4-",
       "standard_phase": "aqueous",
       "melting_k": null,
       "boiling_k": null,

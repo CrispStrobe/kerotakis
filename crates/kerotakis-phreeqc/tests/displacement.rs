@@ -146,6 +146,16 @@ fn localized_zinc_strip_reaches_the_displacement_solver() {
     let events = bench
         .step_with(strip, &mut solvers, &PermissiveScreen)
         .expect("computed strip addition");
+    // No air: over twelve hours its oxygen would take part of the zinc.
+    bench
+        .step_with(
+            script::parse_op("sweep v1 1bar")
+                .expect("sweep")
+                .expect("operator"),
+            &mut solvers,
+            &PermissiveScreen,
+        )
+        .expect("swept");
     // The ions have to diffuse to a strip (`displacement_rate`): stir it.
     // Zinc is in excess, or the last of both would take days to meet.
     let stirred = bench
@@ -1271,9 +1281,20 @@ fn zinc_dissolves_slowly_in_dilute_hydrochloric_acid() {
             _ => None,
         })
         .sum();
+    // Air takes a little of the zinc, two for each oxygen molecule.
+    let by_air: f64 = waited
+        .iter()
+        .filter_map(|e| match e {
+            Event::Reacted {
+                reaction, moles, ..
+            } if reaction == "zinc-corrosion" => Some(2.0 * moles.0),
+            _ => None,
+        })
+        .sum();
+    assert!(by_air < 0.05 * gone, "{by_air:e} of {gone:e}");
     assert!(
-        (h2 - gone).abs() < 1e-3 * gone,
-        "one H2 per Zn: {h2:e} vs {gone:e}"
+        (h2 + by_air - gone).abs() < 1e-3 * gone,
+        "one H2 per Zn: {h2:e} and {by_air:e} vs {gone:e}"
     );
 }
 

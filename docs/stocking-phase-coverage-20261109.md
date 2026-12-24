@@ -15,7 +15,7 @@ and boiled, with its latent heat paid, by the vaporising route.
 After a non-burning `ignite`, whatever the flame melted is refrozen when the vessel is
 put back at its starting temperature (`phase_route::refreeze_flame_melts`).
 
-Counts: derived 32, melting_point_without_latent_heat 32, no_melting_point 113, not_condensed 98.
+Counts: derived 32, melting_point_without_latent_heat 32, no_melting_point 113, not_condensed 100.
 
 | basis | species | standard | mp / K | bp / K | fusion owner | 10 °C | 25 °C | 40 °C |
 |---|---|---|---|---|---|---|---|---|
@@ -210,6 +210,8 @@ Counts: derived 32, melting_point_without_latent_heat 32, no_melting_point 113, 
 | not_condensed | Cl- | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | Cl2 | gas | 172.16 | 239.1 | no | gas | gas | gas |
 | not_condensed | ClO- | aqueous | — | — | no | aqueous | aqueous | aqueous |
+| not_condensed | ClO3- | aqueous | — | — | no | aqueous | aqueous | aqueous |
+| not_condensed | ClO4- | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | Co+2 | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | Cr+3 | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | Cr2O7-2 | aqueous | — | — | no | aqueous | aqueous | aqueous |

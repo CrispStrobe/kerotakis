@@ -274,7 +274,7 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // Potassium chlorate (2026-12-01 sweep, D8): a class 5.1 oxidiser
         // (UN 1485) that forms sensitive explosive mixtures with sulfur,
         // sugar, charcoal and other fuels (HSDB via PubChem CID 6426889).
-        "KClO3" => &[OxidizerStrong],
+        "KClO3" | "ClO3-" | "ClO4-" => &[OxidizerStrong],
         // H3 (2026-11-21). Dichromate and chromate are chromium(VI): strong
         // oxidisers (UN 3086/UN 1479, class 5.1) and soluble acute
         // toxicants whose hazard is the dissolved anion, the same argument
@@ -1025,6 +1025,8 @@ pub const COVERED_KEYS: &[&str] = &[
     "I-",
     "KIO3",
     "KClO3",
+    "ClO3-",
+    "ClO4-",
     "KMnO4",
     "K2Cr2O7",
     "K2CrO4",

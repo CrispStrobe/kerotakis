@@ -496,14 +496,16 @@ boundary = "Die zugehörige Kontrolle berechnet ehrlich das Auflösen von Carbon
 
 ["rusting"]
 title = "Rosten: Eisen braucht Luft UND Wasser, und Salz macht es schneller"
-intro = "Vier Nägel, vier Bedingungen, eine Uhr. Alles hier ist ungefährlich, doch die Gefäße sind mit Absicht verschlossen: Der Sauerstoff, den ein Nagel erreichen kann, ist der Sauerstoff, der über ihm eingeschlossen ist, und dass er ausgeht, ist die halbe Lektion."
+intro = "Vier Nägel, vier Bedingungen, eine Uhr. Danach Stahlwolle in einem verschlossenen Glas, um zu sehen, woraus der Rost entsteht."
 part.1 = "1. Trocken. Eisen und Luft, überhaupt kein Wasser. Sag es voraus, bevor du wartest."
 part.2 = "2. Wasser, aus dem die Luft vertrieben wurde. Ein Stickstoffstrom ist die Entsprechung der Werkbank für das abgekochte Wasser, das im Unterricht verwendet wird."
 part.3 = "3. Reines Wasser, verschlossen über gewöhnlicher Raumluft."
 part.4 = "4. Dasselbe, aber in Salzwasser. Chlorid wird von der Reaktion nicht verbraucht und taucht in ihrer Gleichung nicht auf — es macht dieselbe Reaktion nur schneller."
-part.5 = "Für alle vier vergeht ein Tag."
-part.6 = "Die Gefäße 1 und 2 sind die Kontrollen, und jedem fehlt eine Sache. Lies die Sauerstoffzeile in den Gefäßen 3 und 4: Das mit Salz hat fast allen verbraucht, und wenn der Sauerstoff weg ist, hört das Rosten auf, obwohl noch Eisen im Gefäß liegt. Deshalb rostet eine verschlossene Konservendose nicht von innen."
-boundary = "Was hier nicht abgebildet wird: Die Eisenmenge steht für die Eisenoberfläche, Späne und ein Nagel gleicher Masse rosten hier also gleich schnell; das Produkt ist das wasserfreie Eisen(III)-oxid aus dem Verzeichnis und nicht der wasserhaltige Rost eines echten Nagels; und ein offenes Gefäß zieht keinen Sauerstoff aus dem Raum nach, weshalb jedes Gefäß oben über einer abgemessenen Menge davon verschlossen ist."
+part.5 = "Für alle vier vergeht eine Woche."
+part.6 = "Die Gefäße 1 und 2 sind die Kontrollen, und jedem fehlt eine Sache. Vergleiche das Eisen(III)-oxid in den Gefäßen 3 und 4: Am Nagel im Salzwasser ist es etwa dreimal so viel. Ein Nagel hat wenig Oberfläche, deshalb sind nach einer Woche das meiste Eisen und der meiste Sauerstoff noch da."
+part.7 = "5. Jetzt viel Oberfläche: ein Bausch feuchter Stahlwolle in einem Glas mit Luft. Das Wasser auf den Fasern ist dünn, der Sauerstoff hat also fast keinen Weg."
+part.8 = "Der Sauerstoff ist verbraucht, ein Fünftel der Luft, und das Rosten hat aufgehört, obwohl das meiste Eisen noch im Glas ist. Deshalb rostet eine verschlossene Konservendose nicht von innen."
+boundary = "Was hier nicht abgebildet wird: Der Rost auf einem Nagel bremst den Sauerstoff, über Monate rostet ein echter Nagel also langsamer als hier. Das Produkt ist das wasserfreie Eisen(III)-oxid aus dem Verzeichnis und nicht der wasserhaltige Rost eines echten Nagels. Um wie viel langsamer es in reinem Wasser geht als in Salzwasser, ist nur auf einen Faktor zwei bekannt."
 
 ["saline-scaling-preserves-conductivity"]
 title = "Gleiche Konzentration, größere Portion: Leitfähigkeit ist eine intensive Größe"

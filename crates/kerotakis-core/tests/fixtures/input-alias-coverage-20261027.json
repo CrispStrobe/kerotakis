@@ -491,6 +491,16 @@
       "source": "name:de"
     },
     {
+      "alias": "Chlorat",
+      "canonical": "ClO3-",
+      "source": "ion-name:de"
+    },
+    {
+      "alias": "Chlorat-Ion",
+      "canonical": "ClO3-",
+      "source": "name:de"
+    },
+    {
       "alias": "Chlorgas",
       "canonical": "Cl2",
       "source": "name:de"
@@ -1611,6 +1621,16 @@
       "source": "charge-notation"
     },
     {
+      "alias": "Perchlorat",
+      "canonical": "ClO4-",
+      "source": "ion-name:de"
+    },
+    {
+      "alias": "Perchlorat-Ion",
+      "canonical": "ClO4-",
+      "source": "name:de"
+    },
+    {
       "alias": "Permanganat",
       "canonical": "MnO4-",
       "source": "ion-name:de"
@@ -2636,9 +2656,19 @@
       "source": "name:en"
     },
     {
+      "alias": "chlorate",
+      "canonical": "ClO3-",
+      "source": "ion-name:en"
+    },
+    {
       "alias": "chlorate de potassium",
       "canonical": "KClO3",
       "source": "name:fr"
+    },
+    {
+      "alias": "chlorate ion",
+      "canonical": "ClO3-",
+      "source": "name:en"
     },
     {
       "alias": "chloride",
@@ -3481,6 +3511,11 @@
       "source": "name:fr"
     },
     {
+      "alias": "ion chlorate",
+      "canonical": "ClO3-",
+      "source": "name:fr"
+    },
+    {
       "alias": "ion chlorure",
       "canonical": "Cl-",
       "source": "name:fr"
@@ -3638,6 +3673,11 @@
     {
       "alias": "ion nitrite",
       "canonical": "NO2-",
+      "source": "name:fr"
+    },
+    {
+      "alias": "ion perchlorate",
+      "canonical": "ClO4-",
       "source": "name:fr"
     },
     {
@@ -4314,6 +4354,16 @@
       "alias": "paraffine",
       "canonical": "paraffin",
       "source": "name:fr"
+    },
+    {
+      "alias": "perchlorate",
+      "canonical": "ClO4-",
+      "source": "ion-name:en"
+    },
+    {
+      "alias": "perchlorate ion",
+      "canonical": "ClO4-",
+      "source": "name:en"
     },
     {
       "alias": "permanganate",

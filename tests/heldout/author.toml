@@ -991,3 +991,276 @@ wait 5min
 [[case.amount]]
 species = "Mg"
 max = 0.0004
+
+[[case]]
+id = "iron-two-ferrocyanide-left-standing"
+status = "known-gap"
+why = "Left alone, the same mixture gets only the oxygen dissolved in its water and what crosses the still surface, some tens of micromoles in half an hour: it turns blue while most of the pale solid is still there."
+script = """
+add v1 water 50mL
+add v1 FeSO4 0.001mol
+add v1 K4Fe(CN)6 0.001mol
+wait 30min
+"""
+[[case.amount]]
+species = "Prussian_blue"
+min = 5e-6
+max = 6e-5
+[[case.amount]]
+species = "iron_ii_ferrocyanide"
+min = 2.5e-4
+
+[[case]]
+id = "barium-oxide-in-water"
+status = "holds"
+why = "Barium oxide slakes like quicklime and its hydroxide dissolves: 158 kJ per mole into 100 mL of water and the glass is about 3 K."
+script = """
+add v1 water 100mL
+add v1 BaO 0.01mol
+"""
+celsius = { min = 26.5, max = 29.0 }
+[[case.amount]]
+species = "BaO"
+max = 1e-06
+[[case.amount]]
+species = "Ba+2"
+min = 0.0095
+max = 0.01001
+
+[[case]]
+id = "sodium-oxide-in-water"
+status = "known-gap"
+why = "One sodium oxide makes two sodium hydroxide, 0.2 mol/L: pH 13.1 to 13.3. That is for 25 °C; the heat of dissolving was missing when this was written, and at the 31 °C it gives, water splits more easily and the pH is 12.97."
+script = """
+add v1 water 100mL
+add v1 Na2O 0.01mol
+"""
+text = ["pH 13."]
+[[case.amount]]
+species = "Na2O"
+max = 1e-06
+[[case.amount]]
+species = "Na+"
+min = 0.0199
+max = 0.0201
+
+[[case]]
+id = "sodium-oxide-in-water-cooled"
+status = "holds"
+why = "Back at 25 °C, 0.2 mol/L of sodium hydroxide has pH 13.1 to 13.3."
+script = """
+add v1 water 100mL
+add v1 Na2O 0.01mol
+wait 24h
+"""
+text = ["pH 13."]
+celsius = { min = 24.5, max = 25.5 }
+
+[[case]]
+id = "lithium-oxide-neutralises-acid"
+status = "holds"
+why = "Two hydroxide per oxide: 0.01 mol of lithium oxide and 0.02 mol of hydrochloric acid leave lithium chloride."
+script = """
+add v1 water 100mL
+add v1 HCl 0.02mol
+add v1 Li2O 0.01mol
+"""
+absent = ["pH 13.", "pH 12.", "pH 1.", "pH 2.0"]
+[[case.amount]]
+species = "Li2O"
+max = 1e-06
+[[case.amount]]
+species = "Li+"
+min = 0.0199
+max = 0.0201
+
+[[case]]
+id = "boron-oxide-gives-boric-acid"
+status = "holds"
+why = "Boron oxide takes three waters and is a weak acid in solution, 0.2 mol/L: about pH 5."
+script = """
+add v1 water 100mL
+add v1 B2O3 0.01mol
+"""
+text = ["pH 4."]
+[[case.amount]]
+species = "B2O3"
+max = 1e-06
+
+[[case]]
+id = "barium-oxide-meets-sulfate"
+status = "holds"
+why = "The barium the oxide brings into solution falls as sulfate."
+script = """
+add v1 water 100mL
+add v1 Na2SO4 0.01mol
+add v1 BaO 0.01mol
+"""
+[[case.amount]]
+species = "BaSO4"
+min = 0.0098
+max = 0.01001
+
+[[case]]
+id = "barium-oxide-short-of-water"
+status = "holds"
+why = "Two moles of oxide and one of water: half the oxide stays."
+script = """
+add v1 BaO 0.02mol
+add v1 water 0.01mol
+"""
+[[case.amount]]
+species = "BaO"
+min = 0.0099
+max = 0.0101
+
+[[case]]
+id = "alumina-stays-in-water"
+status = "holds"
+why = "Corundum has a stable hydroxide too and still lies in water unchanged."
+script = """
+add v1 water 100mL
+add v1 Al2O3 0.01mol
+wait 24h
+"""
+[[case.amount]]
+species = "Al2O3"
+min = 0.0099
+max = 0.01001
+
+[[case]]
+id = "lithium-hydroxide-dissolves"
+status = "holds"
+why = "A strong base: 0.1 mol/L gives pH 12.8 to 13.0."
+script = """
+add v1 water 100mL
+add v1 LiOH 0.01mol
+"""
+text = ["pH 12."]
+[[case.amount]]
+species = "Li+"
+min = 0.0099
+max = 0.01001
+
+[[case]]
+id = "potassium-chlorate-in-water"
+status = "holds"
+why = "0.01 mol is 1.2 g, well below the 7 g that 100 mL hold. It dissolves as ions, neutral, and takes 41 kJ per mole: nearly 1 K colder."
+script = """
+add v1 water 100mL
+add v1 KClO3 0.01mol
+"""
+celsius = { min = 23.8, max = 24.4 }
+[[case.amount]]
+species = "KClO3"
+max = 1e-06
+[[case.amount]]
+species = "ClO3-"
+min = 0.0099
+max = 0.01001
+[[case.amount]]
+species = "K+"
+min = 0.0099
+max = 0.01001
+
+[[case]]
+id = "chlorate-with-silver-nitrate"
+status = "holds"
+why = "Chlorate is not chloride: silver nitrate stays clear."
+script = """
+add v1 water 100mL
+add v1 NaClO3 0.01mol
+add v1 AgNO3 0.001mol
+"""
+[[case.amount]]
+species = "AgCl"
+max = 1e-08
+[[case.amount]]
+species = "ClO3-"
+min = 0.0099
+max = 0.01001
+
+[[case]]
+id = "perchlorate-dissolves-and-stays"
+status = "holds"
+why = "0.005 mol is 0.7 g, under the 1.7 g that 100 mL hold; a day in air changes nothing."
+script = """
+add v1 water 100mL
+add v1 KClO4 0.005mol
+wait 24h
+"""
+[[case.amount]]
+species = "ClO4-"
+min = 0.0049
+max = 0.00501
+[[case.amount]]
+species = "Cl-"
+max = 1e-08
+
+[[case]]
+id = "copper-hydroxide-in-strong-ammonia"
+status = "holds"
+why = "A fresh precipitate of copper hydroxide from lye goes into solution in 2 M ammonia."
+script = """
+add v1 water 100mL
+add v1 CuSO4 0.001mol
+add v1 NaOH 0.002mol
+add v1 NH3 0.2mol
+"""
+text = ["blue"]
+[[case.amount]]
+species = "Cu(OH)2"
+max = 1e-05
+
+[[case]]
+id = "copper-hydroxide-stays-with-little-ammonia"
+status = "holds"
+why = "Two ammonia for each copper ion: hydroxide, not ammine."
+script = """
+add v1 water 100mL
+add v1 CuSO4 0.005mol
+add v1 NH3 0.01mol
+"""
+[[case.amount]]
+species = "Cu(OH)2"
+min = 0.002
+
+[[case]]
+id = "ammonium-chloride-lime-paste"
+status = "holds"
+why = "0.093 mol of ammonia in 6 mL of brine under a sealed litre: Henry's law for plain water puts 9 mmol into the gas, calcium chloride holds some of it back."
+script = """
+add v1 NH4Cl 5g
+add v1 Ca(OH)2 5g
+add v1 water 5mL
+seal v1 1L
+wait 1h
+"""
+text = ["ammonia"]
+
+[[case]]
+id = "oil-over-water-protects-steel-wool"
+status = "holds"
+why = "Half a centimetre of oil lets oxygen through some twenty times slower than still water: open wool in 100 mL gets about 0.5 mmol of it a day, wool under oil a twentieth."
+script = """
+add v1 water 100mL
+add v1 steel_wool 5g
+add v1 vegetable_oil 20mL
+wait 168h
+"""
+[[case.amount]]
+species = "Fe2O3"
+max = 0.0003
+
+[[case]]
+id = "iron-in-hexane-does-not-rust"
+status = "holds"
+why = "Air is there, water is not."
+script = """
+add v1 hexane 50mL
+add v1 iron_nail 3g
+wait 168h
+"""
+[[case.amount]]
+species = "Fe2O3"
+max = 1e-12

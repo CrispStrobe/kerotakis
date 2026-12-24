@@ -58,6 +58,9 @@ General models from measured tables; every number and its source is in
   their melt, so a melt takes more room than its solid.
 - **Lye, lime and buffers**: strong caustic alkalis have a pH; slaked lime is less
   soluble hot; carbonate buffers read their certified pH.
+- **Chlorates by their measured solubility** (2026-12-24): with the chlorate ion of its own (#1010), potassium and
+  sodium chlorate dissolve and crystallise by the curve of the International Critical Tables, vol. IV (1928). The
+  held-out case `potassium-chlorate-crystallises` holds.
 - **Browser and desktop answer alike** (2026-12-24): all 522 held-out scripts were run through the wasm bench with
   the wasm PHREEQC and through `kero`. 515 told the same story at first, 520 now. The browser had no `sit.dat` and
   took another database for it, ran corrosion before the aqueous solver, and missed the melting of ice before a flame.

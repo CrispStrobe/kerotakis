@@ -145,7 +145,7 @@ fn the_gap_is_counted_from_both_datasets() {
             without_reviewed_solubility: 140,
             not_a_database_phase: 81,
             phases_without_a_registry_solid: 506,
-            several_phase_names: 27,
+            several_phase_names: 28,
             not_posable: 16,
         },
         "the crosswalk has drifted from the shipped databases or registry"
