@@ -1,4 +1,4 @@
-"""Independent closed-NaHCO3 law, version 1; no solver invocation.
+"""Independent closed-NaHCO3 law, versions 1 and 2; no solver invocation.
 
 Domain: the four unchanged 300 mL water/NaHCO3 dose protocols, open vessel,
 zero elapsed time, WATEQ4F speciation. This checks balances and mass action;
@@ -9,12 +9,20 @@ Reference data: vendor/iphreeqc at 47b459c4a5e3e20b9990fa304e207eca0dcc6ff1,
 database/wateq4f.dat (OH-, HCO3-, CO2, NaCO3-, NaHCO3 entries). The independent
 equations use activities, water activity, actual temperature and solvent mass.
 USGS PHREEQC manual: https://pubs.usgs.gov/wri/1999/4259/report.pdf
+
+Version 2 (2026-12-24) differs in how sodium holds on to carbonate and in
+nothing else. The pairs of wateq4f.dat put the buffer of 0.025 mol/kg each of
+sodium hydrogen carbonate and carbonate at pH 9.87; the National Bureau of
+Standards certified 10.012. The engine has the pair of the current
+phreeqc.dat in the same pinned tree instead, NaHCO3 with
+`-analytic -3.589 7.94e-3 273` and no NaCO3-, and this law takes it from that
+file. Version 1 stays the law of the evidence recorded before.
 """
 from __future__ import annotations
 
 import math
 
-MODEL = "wateq4f-closed-carbon-v1"
+MODELS = {"v1": "wateq4f-closed-carbon-v1", "v2": "wateq4f-closed-carbon-v2"}
 DATASET = ("wateq4f.dat plus USBM IC 9429 reference-temperature complexes, "
            "with the reviewed Sander HBr gas-uptake slice")
 ENGINE = "PHREEQC (IPhreeqc, USGS)"
@@ -43,6 +51,9 @@ FORMULAS = {
 }
 K_BIC = (107.8871, .03252849, -5151.79, -38.92561, 563713.9)
 K_CO2 = (464.1965, .09344813, -26986.16, -165.75951, 2248628.9)
+# phreeqc.dat's NaHCO3, which the engine states to three decimals.
+K_SODIUM_V2 = (-3.589, 7.94e-3, 273., 0., 0.)
+STATED_DECIMALS = 5e-4
 K_WATER = (-283.971, -.05069842, 13323, 102.24447, -1119669)
 
 
@@ -126,12 +137,17 @@ def _ledger(vessel):
     return result
 
 
-def check_rows(rows, expected_dose):
+def check_rows(rows, expected_dose, version="v1"):
     """Return evidence, or raise LawFailure; expected dose comes from manifest.
 
     The supplied dose is independent of the observed output. No caller may
     infer expected_dose from an output it is about to certify.
     """
+    require(version in MODELS, "unknown law version")
+    paired = version == "v1"
+    known = {name for name in SPECIES if paired or name != "NaCO3-"}
+    carbon, sodium, charges = (
+        [name for name in names if name in known] for names in (CARBON, SODIUM, CHARGES))
     require(expected_dose in DOSES, "dose outside versioned law domain")
     require(len(rows) == 4, "expected water, bicarbonate, measure, inspect rows")
     require([r.get("operator", {}).get("op") for r in rows]
@@ -191,7 +207,7 @@ def check_rows(rows, expected_dose):
         kg = finite(solution.get("solvent_kg"), "solvent mass")
         require(kg > 0, "invalid solvent mass")
         details = solution.get("species", [])
-        require(len(details) == len(SPECIES) and {x.get("name") for x in details} == SPECIES,
+        require(len(details) == len(known) and {x.get("name") for x in details} == known,
                 "missing, duplicate or unreviewed aqueous species")
         m = {x["name"]: rounded_interval(x.get("molality")) for x in details}
         activities = {x["name"]: rounded_interval(x.get("activity")) for x in details}
@@ -200,12 +216,12 @@ def check_rows(rows, expected_dose):
         aw = finite(next(x["activity"] for x in details if x["name"] == "H2O"), "water activity")
         require(0 < aw <= 1, "invalid water activity")
         activities["H2O"] = (math.nextafter(aw, 0.), math.nextafter(aw, math.inf))
-        for names in (CARBON, SODIUM):
+        for names in (carbon, sodium):
             total = linear_interval((kg, m[name]) for name in names)
             require(contains(total, expected_dose), "aqueous component census does not close")
-        charge = linear_interval((z, m[name]) for name, z in CHARGES.items())
+        charge = linear_interval((CHARGES[name], m[name]) for name in charges)
         require(contains(charge, 0.), "aqueous charge interval does not include zero")
-        strength = linear_interval((.5*z*z, m[name]) for name, z in CHARGES.items())
+        strength = linear_interval((.5*CHARGES[name]**2, m[name]) for name in charges)
         require(contains(strength, finite(solution.get("ionic_strength"), "ionic strength")),
                 "ionic strength inconsistent with species charges")
         ph = finite(solution.get("ph"), "pH")
@@ -232,9 +248,14 @@ def check_rows(rows, expected_dose):
         # NaCO3- log K(T): reference log K=1.27; delta H=8.91 kcal/mol.
         def sodium_k(t):
             return 1.27+(8.91*4184/(8.31446261815324*math.log(10)))*(1/298.15-1/t)
-        equations["NaCO3"] = (quotient({"NaCO3-": 1, "Na+": -1, "CO3-2": -1}),
-                              (sodium_k(temperature-TEMPERATURE_UNCERTAINTY_K),
-                               sodium_k(temperature+TEMPERATURE_UNCERTAINTY_K)))
+        if paired:
+            equations["NaCO3"] = (quotient({"NaCO3-": 1, "Na+": -1, "CO3-2": -1}),
+                                  (sodium_k(temperature-TEMPERATURE_UNCERTAINTY_K),
+                                   sodium_k(temperature+TEMPERATURE_UNCERTAINTY_K)))
+        else:
+            low, high = reference_interval(K_SODIUM_V2, temperature)
+            equations["NaHCO3"] = (equations["NaHCO3"][0],
+                                   (low-STATED_DECIMALS, high+STATED_DECIMALS))
         for name, (observed, reference) in equations.items():
             require(observed[0] <= reference[1] and reference[0] <= observed[1],
                     f"mass action interval excludes reference: {name}")
@@ -243,4 +264,4 @@ def check_rows(rows, expected_dose):
                          "provenance": provenance,
                          "scope_serialization": solution.get("scope", "omitted Complete variant"),
                          "charge_interval_molal": charge, "log_equations": equations})
-    return {"model": MODEL, "dose_mol": expected_dose, "rows": evidence}
+    return {"model": MODELS[version], "dose_mol": expected_dose, "rows": evidence}

@@ -687,13 +687,18 @@ impl Solution {
         let oxygen = |form: &Form| form.formula.counts.get("O").copied().unwrap_or(0.0);
         for (&(f, i), &lost) in self.leaving.iter().zip(&end.gone) {
             let form = &self.families[f][i];
-            let Some(vapour) = form.vapour.filter(|_| lost >= crate::OBSERVABLE_MOLES) else {
+            let Some(vapour) = form.vapour.filter(|_| lost > 0.0) else {
                 continue;
             };
             out.oxygen += lost * oxygen(form);
             out.gases.push((vapour.species(&form.key), lost));
         }
-        if out.gases.is_empty() {
+        // A trace that leaves beside a gas worth telling is booked like it.
+        if !out
+            .gases
+            .iter()
+            .any(|(_, moles)| *moles >= crate::OBSERVABLE_MOLES)
+        {
             return Carried::default();
         }
         out.heat_j = end.heat_j;

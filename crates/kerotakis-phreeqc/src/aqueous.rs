@@ -5748,6 +5748,10 @@ impl PhreeqcEquilibrator {
             let start = vessel.clone();
             let mut events = characterize_solvent_only(vessel)?;
             events.extend(molecular_dissolution_heat(&start, vessel));
+            // The reading is the one at the temperature it comes to.
+            if vessel.temperature != start.temperature {
+                events.extend(characterize_solvent_only(vessel)?);
+            }
             return Ok(events);
         }
         let component_charge_note = analytical_charge_note(vessel);

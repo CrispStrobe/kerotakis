@@ -18,6 +18,7 @@ ASSERTIONS = {
     "event-scalar-order", "event-present", "event-boundary-present",
     "event-components-total-order",
     "carbonate-closed-equilibrium-v1",
+    "carbonate-closed-equilibrium-v2",
 }
 RELATION_KINDS = {"conservation", "independent-law", "metamorphic", "boundary"}
 

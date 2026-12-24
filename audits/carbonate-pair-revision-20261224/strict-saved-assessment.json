@@ -1,0 +1,1763 @@
+{
+  "mode": "saved-only; no engine",
+  "cases": [
+    {
+      "id": "521-bicarbonate-dose-0.0005",
+      "sha256": "b51085d705cb3e8b25857e6ab3a8ef56904afc316b580f9c45ac63e25cbe2a40",
+      "evidence": {
+        "model": "wateq4f-closed-carbon-v2",
+        "dose_mol": 0.0005,
+        "rows": [
+          {
+            "row": 1,
+            "physical_ledger_mol": {
+              "Na": 0.0005,
+              "C": 0.0005,
+              "H": 33.20616194837635,
+              "O": 16.604330974188176
+            },
+            "physical_charge_eq": -3.5405977195229754e-19,
+            "provenance": {
+              "dataset": "wateq4f.dat plus USBM IC 9429 reference-temperature complexes, with the reviewed Sander HBr gas-uptake slice",
+              "dataset_phrase": {
+                "en": "{file}, with the reviewed Sander HBr gas-uptake slice",
+                "key": "provenance.dataset.with-gas-uptake-slice",
+                "slots": [
+                  [
+                    "file",
+                    {
+                      "phrase": {
+                        "phrase": {
+                          "en": "{file} plus USBM IC 9429 reference-temperature complexes",
+                          "key": "provenance.dataset.plus-reference-complexes",
+                          "slots": [
+                            [
+                              "file",
+                              {
+                                "text": {
+                                  "text": "wateq4f.dat"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                ]
+              },
+              "dataset_sources": [
+                "WATEQ4F, Alpers and others, 1989",
+                "log K from llnl.dat  Aug 23, 2005",
+                "Dzombak and Morel, 1990",
+                "usbm-ic9429-complexes-25c",
+                "sander-2023-hbr-reference"
+              ],
+              "engine": "PHREEQC (IPhreeqc, USGS)",
+              "model": "WATEQ Debye-H\u00fcckel extension (reliable to about I = 1 mol/kgw)",
+              "model_phrase": {
+                "en": "{name} extension (reliable to about I = {ionic_strength} mol/kgw)",
+                "key": "provenance.model.wateq-debye-huckel",
+                "slots": [
+                  [
+                    "name",
+                    {
+                      "text": {
+                        "text": "WATEQ Debye-H\u00fcckel"
+                      }
+                    }
+                  ],
+                  [
+                    "ionic_strength",
+                    {
+                      "number": {
+                        "text": "1"
+                      }
+                    }
+                  ]
+                ]
+              },
+              "routing": "the default inorganic aqueous dataset",
+              "routing_phrase": {
+                "en": "the default inorganic aqueous dataset",
+                "key": "routing.default-inorganic"
+              }
+            },
+            "scope_serialization": "omitted Complete variant",
+            "charge_interval_molal": [
+              -1.1869815000003526e-06,
+              8.340195000007006e-07
+            ],
+            "log_equations": {
+              "K2": [
+                [
+                  -10.329091934502285,
+                  -10.32841879767851
+                ],
+                [
+                  -10.328922694614658,
+                  -10.328903721718909
+                ]
+              ],
+              "CO2-association": [
+                [
+                  16.680332691245866,
+                  16.681043870886036
+                ],
+                [
+                  16.680772915322567,
+                  16.680853734643623
+                ]
+              ],
+              "Kw": [
+                [
+                  -13.999851368358849,
+                  -13.99953978769401
+                ],
+                [
+                  -13.99977312823293,
+                  -13.999729726741728
+                ]
+              ],
+              "NaHCO3": [
+                [
+                  -0.3064798805051488,
+                  -0.30557768071988706
+                ],
+                [
+                  -0.30657577449558215,
+                  -0.30557467337224486
+                ]
+              ]
+            }
+          },
+          {
+            "row": 2,
+            "physical_ledger_mol": {
+              "Na": 0.0005,
+              "C": 0.0005,
+              "H": 33.20616194837635,
+              "O": 16.604330974188176
+            },
+            "physical_charge_eq": -3.5405977195229754e-19,
+            "provenance": {
+              "dataset": "wateq4f.dat plus USBM IC 9429 reference-temperature complexes, with the reviewed Sander HBr gas-uptake slice",
+              "dataset_phrase": {
+                "en": "{file}, with the reviewed Sander HBr gas-uptake slice",
+                "key": "provenance.dataset.with-gas-uptake-slice",
+                "slots": [
+                  [
+                    "file",
+                    {
+                      "phrase": {
+                        "phrase": {
+                          "en": "{file} plus USBM IC 9429 reference-temperature complexes",
+                          "key": "provenance.dataset.plus-reference-complexes",
+                          "slots": [
+                            [
+                              "file",
+                              {
+                                "text": {
+                                  "text": "wateq4f.dat"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                ]
+              },
+              "dataset_sources": [
+                "WATEQ4F, Alpers and others, 1989",
+                "log K from llnl.dat  Aug 23, 2005",
+                "Dzombak and Morel, 1990",
+                "usbm-ic9429-complexes-25c",
+                "sander-2023-hbr-reference"
+              ],
+              "engine": "PHREEQC (IPhreeqc, USGS)",
+              "model": "WATEQ Debye-H\u00fcckel extension (reliable to about I = 1 mol/kgw)",
+              "model_phrase": {
+                "en": "{name} extension (reliable to about I = {ionic_strength} mol/kgw)",
+                "key": "provenance.model.wateq-debye-huckel",
+                "slots": [
+                  [
+                    "name",
+                    {
+                      "text": {
+                        "text": "WATEQ Debye-H\u00fcckel"
+                      }
+                    }
+                  ],
+                  [
+                    "ionic_strength",
+                    {
+                      "number": {
+                        "text": "1"
+                      }
+                    }
+                  ]
+                ]
+              },
+              "routing": "the default inorganic aqueous dataset",
+              "routing_phrase": {
+                "en": "the default inorganic aqueous dataset",
+                "key": "routing.default-inorganic"
+              }
+            },
+            "scope_serialization": "omitted Complete variant",
+            "charge_interval_molal": [
+              -1.1869815000003526e-06,
+              8.340195000007006e-07
+            ],
+            "log_equations": {
+              "K2": [
+                [
+                  -10.329091934502285,
+                  -10.32841879767851
+                ],
+                [
+                  -10.328922694614658,
+                  -10.328903721718909
+                ]
+              ],
+              "CO2-association": [
+                [
+                  16.680332691245866,
+                  16.681043870886036
+                ],
+                [
+                  16.680772915322567,
+                  16.680853734643623
+                ]
+              ],
+              "Kw": [
+                [
+                  -13.999851368358849,
+                  -13.99953978769401
+                ],
+                [
+                  -13.99977312823293,
+                  -13.999729726741728
+                ]
+              ],
+              "NaHCO3": [
+                [
+                  -0.3064798805051488,
+                  -0.30557768071988706
+                ],
+                [
+                  -0.30657577449558215,
+                  -0.30557467337224486
+                ]
+              ]
+            }
+          },
+          {
+            "row": 3,
+            "physical_ledger_mol": {
+              "Na": 0.0005,
+              "C": 0.0005,
+              "H": 33.20616194837635,
+              "O": 16.604330974188176
+            },
+            "physical_charge_eq": -3.5405977195229754e-19,
+            "provenance": {
+              "dataset": "wateq4f.dat plus USBM IC 9429 reference-temperature complexes, with the reviewed Sander HBr gas-uptake slice",
+              "dataset_phrase": {
+                "en": "{file}, with the reviewed Sander HBr gas-uptake slice",
+                "key": "provenance.dataset.with-gas-uptake-slice",
+                "slots": [
+                  [
+                    "file",
+                    {
+                      "phrase": {
+                        "phrase": {
+                          "en": "{file} plus USBM IC 9429 reference-temperature complexes",
+                          "key": "provenance.dataset.plus-reference-complexes",
+                          "slots": [
+                            [
+                              "file",
+                              {
+                                "text": {
+                                  "text": "wateq4f.dat"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                ]
+              },
+              "dataset_sources": [
+                "WATEQ4F, Alpers and others, 1989",
+                "log K from llnl.dat  Aug 23, 2005",
+                "Dzombak and Morel, 1990",
+                "usbm-ic9429-complexes-25c",
+                "sander-2023-hbr-reference"
+              ],
+              "engine": "PHREEQC (IPhreeqc, USGS)",
+              "model": "WATEQ Debye-H\u00fcckel extension (reliable to about I = 1 mol/kgw)",
+              "model_phrase": {
+                "en": "{name} extension (reliable to about I = {ionic_strength} mol/kgw)",
+                "key": "provenance.model.wateq-debye-huckel",
+                "slots": [
+                  [
+                    "name",
+                    {
+                      "text": {
+                        "text": "WATEQ Debye-H\u00fcckel"
+                      }
+                    }
+                  ],
+                  [
+                    "ionic_strength",
+                    {
+                      "number": {
+                        "text": "1"
+                      }
+                    }
+                  ]
+                ]
+              },
+              "routing": "the default inorganic aqueous dataset",
+              "routing_phrase": {
+                "en": "the default inorganic aqueous dataset",
+                "key": "routing.default-inorganic"
+              }
+            },
+            "scope_serialization": "omitted Complete variant",
+            "charge_interval_molal": [
+              -1.1869815000003526e-06,
+              8.340195000007006e-07
+            ],
+            "log_equations": {
+              "K2": [
+                [
+                  -10.329091934502285,
+                  -10.32841879767851
+                ],
+                [
+                  -10.328922694614658,
+                  -10.328903721718909
+                ]
+              ],
+              "CO2-association": [
+                [
+                  16.680332691245866,
+                  16.681043870886036
+                ],
+                [
+                  16.680772915322567,
+                  16.680853734643623
+                ]
+              ],
+              "Kw": [
+                [
+                  -13.999851368358849,
+                  -13.99953978769401
+                ],
+                [
+                  -13.99977312823293,
+                  -13.999729726741728
+                ]
+              ],
+              "NaHCO3": [
+                [
+                  -0.3064798805051488,
+                  -0.30557768071988706
+                ],
+                [
+                  -0.30657577449558215,
+                  -0.30557467337224486
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "522-bicarbonate-dose-0.001",
+      "sha256": "de42af18b9f8b9f6bf830351e5497276a0f4c682be07d400e3cdff5adc1a62ac",
+      "evidence": {
+        "model": "wateq4f-closed-carbon-v2",
+        "dose_mol": 0.001,
+        "rows": [
+          {
+            "row": 1,
+            "physical_ledger_mol": {
+              "Na": 0.001,
+              "C": 0.0009999999999999996,
+              "H": 33.20666194837636,
+              "O": 16.605830974188176
+            },
+            "physical_charge_eq": -1.7313353441877899e-18,
+            "provenance": {
+              "dataset": "wateq4f.dat plus USBM IC 9429 reference-temperature complexes, with the reviewed Sander HBr gas-uptake slice",
+              "dataset_phrase": {
+                "en": "{file}, with the reviewed Sander HBr gas-uptake slice",
+                "key": "provenance.dataset.with-gas-uptake-slice",
+                "slots": [
+                  [
+                    "file",
+                    {
+                      "phrase": {
+                        "phrase": {
+                          "en": "{file} plus USBM IC 9429 reference-temperature complexes",
+                          "key": "provenance.dataset.plus-reference-complexes",
+                          "slots": [
+                            [
+                              "file",
+                              {
+                                "text": {
+                                  "text": "wateq4f.dat"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                ]
+              },
+              "dataset_sources": [
+                "WATEQ4F, Alpers and others, 1989",
+                "log K from llnl.dat  Aug 23, 2005",
+                "Dzombak and Morel, 1990",
+                "usbm-ic9429-complexes-25c",
+                "sander-2023-hbr-reference"
+              ],
+              "engine": "PHREEQC (IPhreeqc, USGS)",
+              "model": "WATEQ Debye-H\u00fcckel extension (reliable to about I = 1 mol/kgw)",
+              "model_phrase": {
+                "en": "{name} extension (reliable to about I = {ionic_strength} mol/kgw)",
+                "key": "provenance.model.wateq-debye-huckel",
+                "slots": [
+                  [
+                    "name",
+                    {
+                      "text": {
+                        "text": "WATEQ Debye-H\u00fcckel"
+                      }
+                    }
+                  ],
+                  [
+                    "ionic_strength",
+                    {
+                      "number": {
+                        "text": "1"
+                      }
+                    }
+                  ]
+                ]
+              },
+              "routing": "the default inorganic aqueous dataset",
+              "routing_phrase": {
+                "en": "the default inorganic aqueous dataset",
+                "key": "routing.default-inorganic"
+              }
+            },
+            "scope_serialization": "omitted Complete variant",
+            "charge_interval_molal": [
+              -3.898665000011447e-07,
+              1.6311345000007758e-06
+            ],
+            "log_equations": {
+              "K2": [
+                [
+                  -10.32907755724601,
+                  -10.32869412815671
+                ],
+                [
+                  -10.32898137263008,
+                  -10.328962399059611
+                ]
+              ],
+              "CO2-association": [
+                [
+                  16.680651414569883,
+                  16.68109339336696
+                ],
+                [
+                  16.6808674702045,
+                  16.680948292576733
+                ]
+              ],
+              "Kw": [
+                [
+                  -14.000131213555822,
+                  -13.999818632931643
+                ],
+                [
+                  -13.999993240492943,
+                  -13.999949837423726
+                ]
+              ],
+              "NaHCO3": [
+                [
+                  -0.30618725111947326,
+                  -0.30581604473707097
+                ],
+                [
+                  -0.3066083939376613,
+                  -0.3056072928005203
+                ]
+              ]
+            }
+          },
+          {
+            "row": 2,
+            "physical_ledger_mol": {
+              "Na": 0.001,
+              "C": 0.0009999999999999996,
+              "H": 33.20666194837636,
+              "O": 16.605830974188176
+            },
+            "physical_charge_eq": -1.7313353441877899e-18,
+            "provenance": {
+              "dataset": "wateq4f.dat plus USBM IC 9429 reference-temperature complexes, with the reviewed Sander HBr gas-uptake slice",
+              "dataset_phrase": {
+                "en": "{file}, with the reviewed Sander HBr gas-uptake slice",
+                "key": "provenance.dataset.with-gas-uptake-slice",
+                "slots": [
+                  [
+                    "file",
+                    {
+                      "phrase": {
+                        "phrase": {
+                          "en": "{file} plus USBM IC 9429 reference-temperature complexes",
+                          "key": "provenance.dataset.plus-reference-complexes",
+                          "slots": [
+                            [
+                              "file",
+                              {
+                                "text": {
+                                  "text": "wateq4f.dat"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                ]
+              },
+              "dataset_sources": [
+                "WATEQ4F, Alpers and others, 1989",
+                "log K from llnl.dat  Aug 23, 2005",
+                "Dzombak and Morel, 1990",
+                "usbm-ic9429-complexes-25c",
+                "sander-2023-hbr-reference"
+              ],
+              "engine": "PHREEQC (IPhreeqc, USGS)",
+              "model": "WATEQ Debye-H\u00fcckel extension (reliable to about I = 1 mol/kgw)",
+              "model_phrase": {
+                "en": "{name} extension (reliable to about I = {ionic_strength} mol/kgw)",
+                "key": "provenance.model.wateq-debye-huckel",
+                "slots": [
+                  [
+                    "name",
+                    {
+                      "text": {
+                        "text": "WATEQ Debye-H\u00fcckel"
+                      }
+                    }
+                  ],
+                  [
+                    "ionic_strength",
+                    {
+                      "number": {
+                        "text": "1"
+                      }
+                    }
+                  ]
+                ]
+              },
+              "routing": "the default inorganic aqueous dataset",
+              "routing_phrase": {
+                "en": "the default inorganic aqueous dataset",
+                "key": "routing.default-inorganic"
+              }
+            },
+            "scope_serialization": "omitted Complete variant",
+            "charge_interval_molal": [
+              -3.898665000011447e-07,
+              1.6311345000007758e-06
+            ],
+            "log_equations": {
+              "K2": [
+                [
+                  -10.32907755724601,
+                  -10.32869412815671
+                ],
+                [
+                  -10.32898137263008,
+                  -10.328962399059611
+                ]
+              ],
+              "CO2-association": [
+                [
+                  16.680651414569883,
+                  16.68109339336696
+                ],
+                [
+                  16.6808674702045,
+                  16.680948292576733
+                ]
+              ],
+              "Kw": [
+                [
+                  -14.000131213555822,
+                  -13.999818632931643
+                ],
+                [
+                  -13.999993240492943,
+                  -13.999949837423726
+                ]
+              ],
+              "NaHCO3": [
+                [
+                  -0.30618725111947326,
+                  -0.30581604473707097
+                ],
+                [
+                  -0.3066083939376613,
+                  -0.3056072928005203
+                ]
+              ]
+            }
+          },
+          {
+            "row": 3,
+            "physical_ledger_mol": {
+              "Na": 0.001,
+              "C": 0.0009999999999999996,
+              "H": 33.20666194837636,
+              "O": 16.605830974188176
+            },
+            "physical_charge_eq": -1.7313353441877899e-18,
+            "provenance": {
+              "dataset": "wateq4f.dat plus USBM IC 9429 reference-temperature complexes, with the reviewed Sander HBr gas-uptake slice",
+              "dataset_phrase": {
+                "en": "{file}, with the reviewed Sander HBr gas-uptake slice",
+                "key": "provenance.dataset.with-gas-uptake-slice",
+                "slots": [
+                  [
+                    "file",
+                    {
+                      "phrase": {
+                        "phrase": {
+                          "en": "{file} plus USBM IC 9429 reference-temperature complexes",
+                          "key": "provenance.dataset.plus-reference-complexes",
+                          "slots": [
+                            [
+                              "file",
+                              {
+                                "text": {
+                                  "text": "wateq4f.dat"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                ]
+              },
+              "dataset_sources": [
+                "WATEQ4F, Alpers and others, 1989",
+                "log K from llnl.dat  Aug 23, 2005",
+                "Dzombak and Morel, 1990",
+                "usbm-ic9429-complexes-25c",
+                "sander-2023-hbr-reference"
+              ],
+              "engine": "PHREEQC (IPhreeqc, USGS)",
+              "model": "WATEQ Debye-H\u00fcckel extension (reliable to about I = 1 mol/kgw)",
+              "model_phrase": {
+                "en": "{name} extension (reliable to about I = {ionic_strength} mol/kgw)",
+                "key": "provenance.model.wateq-debye-huckel",
+                "slots": [
+                  [
+                    "name",
+                    {
+                      "text": {
+                        "text": "WATEQ Debye-H\u00fcckel"
+                      }
+                    }
+                  ],
+                  [
+                    "ionic_strength",
+                    {
+                      "number": {
+                        "text": "1"
+                      }
+                    }
+                  ]
+                ]
+              },
+              "routing": "the default inorganic aqueous dataset",
+              "routing_phrase": {
+                "en": "the default inorganic aqueous dataset",
+                "key": "routing.default-inorganic"
+              }
+            },
+            "scope_serialization": "omitted Complete variant",
+            "charge_interval_molal": [
+              -3.898665000011447e-07,
+              1.6311345000007758e-06
+            ],
+            "log_equations": {
+              "K2": [
+                [
+                  -10.32907755724601,
+                  -10.32869412815671
+                ],
+                [
+                  -10.32898137263008,
+                  -10.328962399059611
+                ]
+              ],
+              "CO2-association": [
+                [
+                  16.680651414569883,
+                  16.68109339336696
+                ],
+                [
+                  16.6808674702045,
+                  16.680948292576733
+                ]
+              ],
+              "Kw": [
+                [
+                  -14.000131213555822,
+                  -13.999818632931643
+                ],
+                [
+                  -13.999993240492943,
+                  -13.999949837423726
+                ]
+              ],
+              "NaHCO3": [
+                [
+                  -0.30618725111947326,
+                  -0.30581604473707097
+                ],
+                [
+                  -0.3066083939376613,
+                  -0.3056072928005203
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "523-bicarbonate-dose-0.002",
+      "sha256": "07a8bac476f5ec8bd174aefc803e4440df1d10f7fd95525e250a055817f1dffe",
+      "evidence": {
+        "model": "wateq4f-closed-carbon-v2",
+        "dose_mol": 0.002,
+        "rows": [
+          {
+            "row": 1,
+            "physical_ledger_mol": {
+              "Na": 0.002,
+              "C": 0.0020000000000000013,
+              "H": 33.20766194837635,
+              "O": 16.608830974188177
+            },
+            "physical_charge_eq": 5.739495250595139e-18,
+            "provenance": {
+              "dataset": "wateq4f.dat plus USBM IC 9429 reference-temperature complexes, with the reviewed Sander HBr gas-uptake slice",
+              "dataset_phrase": {
+                "en": "{file}, with the reviewed Sander HBr gas-uptake slice",
+                "key": "provenance.dataset.with-gas-uptake-slice",
+                "slots": [
+                  [
+                    "file",
+                    {
+                      "phrase": {
+                        "phrase": {
+                          "en": "{file} plus USBM IC 9429 reference-temperature complexes",
+                          "key": "provenance.dataset.plus-reference-complexes",
+                          "slots": [
+                            [
+                              "file",
+                              {
+                                "text": {
+                                  "text": "wateq4f.dat"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                ]
+              },
+              "dataset_sources": [
+                "WATEQ4F, Alpers and others, 1989",
+                "log K from llnl.dat  Aug 23, 2005",
+                "Dzombak and Morel, 1990",
+                "usbm-ic9429-complexes-25c",
+                "sander-2023-hbr-reference"
+              ],
+              "engine": "PHREEQC (IPhreeqc, USGS)",
+              "model": "WATEQ Debye-H\u00fcckel extension (reliable to about I = 1 mol/kgw)",
+              "model_phrase": {
+                "en": "{name} extension (reliable to about I = {ionic_strength} mol/kgw)",
+                "key": "provenance.model.wateq-debye-huckel",
+                "slots": [
+                  [
+                    "name",
+                    {
+                      "text": {
+                        "text": "WATEQ Debye-H\u00fcckel"
+                      }
+                    }
+                  ],
+                  [
+                    "ionic_strength",
+                    {
+                      "number": {
+                        "text": "1"
+                      }
+                    }
+                  ]
+                ]
+              },
+              "routing": "the default inorganic aqueous dataset",
+              "routing_phrase": {
+                "en": "the default inorganic aqueous dataset",
+                "key": "routing.default-inorganic"
+              }
+            },
+            "scope_serialization": "omitted Complete variant",
+            "charge_interval_molal": [
+              -6.355785000015881e-07,
+              1.3854225000003596e-06
+            ],
+            "log_equations": {
+              "K2": [
+                [
+                  -10.329238965519997,
+                  -10.329002621779052
+                ],
+                [
+                  -10.329098765126137,
+                  -10.329079790206013
+                ]
+              ],
+              "CO2-association": [
+                [
+                  16.68091657972517,
+                  16.681218507620297
+                ],
+                [
+                  16.681056653692515,
+                  16.681137482168054
+                ]
+              ],
+              "Kw": [
+                [
+                  -14.000490928552,
+                  -14.000173447074122
+                ],
+                [
+                  -14.000433532246365,
+                  -14.000390126020633
+                ]
+              ],
+              "NaHCO3": [
+                [
+                  -0.3064791436683852,
+                  -0.3060962172210377
+                ],
+                [
+                  -0.30667363313741797,
+                  -0.3056725319726655
+                ]
+              ]
+            }
+          },
+          {
+            "row": 2,
+            "physical_ledger_mol": {
+              "Na": 0.002,
+              "C": 0.0020000000000000013,
+              "H": 33.20766194837635,
+              "O": 16.608830974188177
+            },
+            "physical_charge_eq": 5.739495250595139e-18,
+            "provenance": {
+              "dataset": "wateq4f.dat plus USBM IC 9429 reference-temperature complexes, with the reviewed Sander HBr gas-uptake slice",
+              "dataset_phrase": {
+                "en": "{file}, with the reviewed Sander HBr gas-uptake slice",
+                "key": "provenance.dataset.with-gas-uptake-slice",
+                "slots": [
+                  [
+                    "file",
+                    {
+                      "phrase": {
+                        "phrase": {
+                          "en": "{file} plus USBM IC 9429 reference-temperature complexes",
+                          "key": "provenance.dataset.plus-reference-complexes",
+                          "slots": [
+                            [
+                              "file",
+                              {
+                                "text": {
+                                  "text": "wateq4f.dat"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                ]
+              },
+              "dataset_sources": [
+                "WATEQ4F, Alpers and others, 1989",
+                "log K from llnl.dat  Aug 23, 2005",
+                "Dzombak and Morel, 1990",
+                "usbm-ic9429-complexes-25c",
+                "sander-2023-hbr-reference"
+              ],
+              "engine": "PHREEQC (IPhreeqc, USGS)",
+              "model": "WATEQ Debye-H\u00fcckel extension (reliable to about I = 1 mol/kgw)",
+              "model_phrase": {
+                "en": "{name} extension (reliable to about I = {ionic_strength} mol/kgw)",
+                "key": "provenance.model.wateq-debye-huckel",
+                "slots": [
+                  [
+                    "name",
+                    {
+                      "text": {
+                        "text": "WATEQ Debye-H\u00fcckel"
+                      }
+                    }
+                  ],
+                  [
+                    "ionic_strength",
+                    {
+                      "number": {
+                        "text": "1"
+                      }
+                    }
+                  ]
+                ]
+              },
+              "routing": "the default inorganic aqueous dataset",
+              "routing_phrase": {
+                "en": "the default inorganic aqueous dataset",
+                "key": "routing.default-inorganic"
+              }
+            },
+            "scope_serialization": "omitted Complete variant",
+            "charge_interval_molal": [
+              -6.355785000015881e-07,
+              1.3854225000003596e-06
+            ],
+            "log_equations": {
+              "K2": [
+                [
+                  -10.329238965519997,
+                  -10.329002621779052
+                ],
+                [
+                  -10.329098765126137,
+                  -10.329079790206013
+                ]
+              ],
+              "CO2-association": [
+                [
+                  16.68091657972517,
+                  16.681218507620297
+                ],
+                [
+                  16.681056653692515,
+                  16.681137482168054
+                ]
+              ],
+              "Kw": [
+                [
+                  -14.000490928552,
+                  -14.000173447074122
+                ],
+                [
+                  -14.000433532246365,
+                  -14.000390126020633
+                ]
+              ],
+              "NaHCO3": [
+                [
+                  -0.3064791436683852,
+                  -0.3060962172210377
+                ],
+                [
+                  -0.30667363313741797,
+                  -0.3056725319726655
+                ]
+              ]
+            }
+          },
+          {
+            "row": 3,
+            "physical_ledger_mol": {
+              "Na": 0.002,
+              "C": 0.0020000000000000013,
+              "H": 33.20766194837635,
+              "O": 16.608830974188177
+            },
+            "physical_charge_eq": 5.739495250595139e-18,
+            "provenance": {
+              "dataset": "wateq4f.dat plus USBM IC 9429 reference-temperature complexes, with the reviewed Sander HBr gas-uptake slice",
+              "dataset_phrase": {
+                "en": "{file}, with the reviewed Sander HBr gas-uptake slice",
+                "key": "provenance.dataset.with-gas-uptake-slice",
+                "slots": [
+                  [
+                    "file",
+                    {
+                      "phrase": {
+                        "phrase": {
+                          "en": "{file} plus USBM IC 9429 reference-temperature complexes",
+                          "key": "provenance.dataset.plus-reference-complexes",
+                          "slots": [
+                            [
+                              "file",
+                              {
+                                "text": {
+                                  "text": "wateq4f.dat"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                ]
+              },
+              "dataset_sources": [
+                "WATEQ4F, Alpers and others, 1989",
+                "log K from llnl.dat  Aug 23, 2005",
+                "Dzombak and Morel, 1990",
+                "usbm-ic9429-complexes-25c",
+                "sander-2023-hbr-reference"
+              ],
+              "engine": "PHREEQC (IPhreeqc, USGS)",
+              "model": "WATEQ Debye-H\u00fcckel extension (reliable to about I = 1 mol/kgw)",
+              "model_phrase": {
+                "en": "{name} extension (reliable to about I = {ionic_strength} mol/kgw)",
+                "key": "provenance.model.wateq-debye-huckel",
+                "slots": [
+                  [
+                    "name",
+                    {
+                      "text": {
+                        "text": "WATEQ Debye-H\u00fcckel"
+                      }
+                    }
+                  ],
+                  [
+                    "ionic_strength",
+                    {
+                      "number": {
+                        "text": "1"
+                      }
+                    }
+                  ]
+                ]
+              },
+              "routing": "the default inorganic aqueous dataset",
+              "routing_phrase": {
+                "en": "the default inorganic aqueous dataset",
+                "key": "routing.default-inorganic"
+              }
+            },
+            "scope_serialization": "omitted Complete variant",
+            "charge_interval_molal": [
+              -6.355785000015881e-07,
+              1.3854225000003596e-06
+            ],
+            "log_equations": {
+              "K2": [
+                [
+                  -10.329238965519997,
+                  -10.329002621779052
+                ],
+                [
+                  -10.329098765126137,
+                  -10.329079790206013
+                ]
+              ],
+              "CO2-association": [
+                [
+                  16.68091657972517,
+                  16.681218507620297
+                ],
+                [
+                  16.681056653692515,
+                  16.681137482168054
+                ]
+              ],
+              "Kw": [
+                [
+                  -14.000490928552,
+                  -14.000173447074122
+                ],
+                [
+                  -14.000433532246365,
+                  -14.000390126020633
+                ]
+              ],
+              "NaHCO3": [
+                [
+                  -0.3064791436683852,
+                  -0.3060962172210377
+                ],
+                [
+                  -0.30667363313741797,
+                  -0.3056725319726655
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "524-bicarbonate-dose-0.004",
+      "sha256": "eb286a61ea5b9ad43cf674424fb41222f827431ff74072fe9d5f329bcb46a445",
+      "evidence": {
+        "model": "wateq4f-closed-carbon-v2",
+        "dose_mol": 0.004,
+        "rows": [
+          {
+            "row": 1,
+            "physical_ledger_mol": {
+              "Na": 0.004,
+              "C": 0.0039999999999999975,
+              "H": 33.20966194837636,
+              "O": 16.614830974188177
+            },
+            "physical_charge_eq": -1.0110185258427329e-17,
+            "provenance": {
+              "dataset": "wateq4f.dat plus USBM IC 9429 reference-temperature complexes, with the reviewed Sander HBr gas-uptake slice",
+              "dataset_phrase": {
+                "en": "{file}, with the reviewed Sander HBr gas-uptake slice",
+                "key": "provenance.dataset.with-gas-uptake-slice",
+                "slots": [
+                  [
+                    "file",
+                    {
+                      "phrase": {
+                        "phrase": {
+                          "en": "{file} plus USBM IC 9429 reference-temperature complexes",
+                          "key": "provenance.dataset.plus-reference-complexes",
+                          "slots": [
+                            [
+                              "file",
+                              {
+                                "text": {
+                                  "text": "wateq4f.dat"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                ]
+              },
+              "dataset_sources": [
+                "WATEQ4F, Alpers and others, 1989",
+                "log K from llnl.dat  Aug 23, 2005",
+                "Dzombak and Morel, 1990",
+                "usbm-ic9429-complexes-25c",
+                "sander-2023-hbr-reference"
+              ],
+              "engine": "PHREEQC (IPhreeqc, USGS)",
+              "model": "WATEQ Debye-H\u00fcckel extension (reliable to about I = 1 mol/kgw)",
+              "model_phrase": {
+                "en": "{name} extension (reliable to about I = {ionic_strength} mol/kgw)",
+                "key": "provenance.model.wateq-debye-huckel",
+                "slots": [
+                  [
+                    "name",
+                    {
+                      "text": {
+                        "text": "WATEQ Debye-H\u00fcckel"
+                      }
+                    }
+                  ],
+                  [
+                    "ionic_strength",
+                    {
+                      "number": {
+                        "text": "1"
+                      }
+                    }
+                  ]
+                ]
+              },
+              "routing": "the default inorganic aqueous dataset",
+              "routing_phrase": {
+                "en": "the default inorganic aqueous dataset",
+                "key": "routing.default-inorganic"
+              }
+            },
+            "scope_serialization": "omitted Complete variant",
+            "charge_interval_molal": [
+              -8.64312050000458e-06,
+              1.1557880500003298e-05
+            ],
+            "log_equations": {
+              "K2": [
+                [
+                  -10.329636321467365,
+                  -10.32914124018862
+                ],
+                [
+                  -10.329333700423799,
+                  -10.329314722803474
+                ]
+              ],
+              "CO2-association": [
+                [
+                  16.681055181244062,
+                  16.681540032854443
+                ],
+                [
+                  16.681435322768138,
+                  16.681516163454305
+                ]
+              ],
+              "Kw": [
+                [
+                  -14.001369968258453,
+                  -14.001043452831944
+                ],
+                [
+                  -14.00131440122806,
+                  -14.001270988687237
+                ]
+              ],
+              "NaHCO3": [
+                [
+                  -0.3067536749261404,
+                  -0.30594957680009144
+                ],
+                [
+                  -0.30680411523303946,
+                  -0.3058030140130465
+                ]
+              ]
+            }
+          },
+          {
+            "row": 2,
+            "physical_ledger_mol": {
+              "Na": 0.004,
+              "C": 0.0039999999999999975,
+              "H": 33.20966194837636,
+              "O": 16.614830974188177
+            },
+            "physical_charge_eq": -1.0110185258427329e-17,
+            "provenance": {
+              "dataset": "wateq4f.dat plus USBM IC 9429 reference-temperature complexes, with the reviewed Sander HBr gas-uptake slice",
+              "dataset_phrase": {
+                "en": "{file}, with the reviewed Sander HBr gas-uptake slice",
+                "key": "provenance.dataset.with-gas-uptake-slice",
+                "slots": [
+                  [
+                    "file",
+                    {
+                      "phrase": {
+                        "phrase": {
+                          "en": "{file} plus USBM IC 9429 reference-temperature complexes",
+                          "key": "provenance.dataset.plus-reference-complexes",
+                          "slots": [
+                            [
+                              "file",
+                              {
+                                "text": {
+                                  "text": "wateq4f.dat"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                ]
+              },
+              "dataset_sources": [
+                "WATEQ4F, Alpers and others, 1989",
+                "log K from llnl.dat  Aug 23, 2005",
+                "Dzombak and Morel, 1990",
+                "usbm-ic9429-complexes-25c",
+                "sander-2023-hbr-reference"
+              ],
+              "engine": "PHREEQC (IPhreeqc, USGS)",
+              "model": "WATEQ Debye-H\u00fcckel extension (reliable to about I = 1 mol/kgw)",
+              "model_phrase": {
+                "en": "{name} extension (reliable to about I = {ionic_strength} mol/kgw)",
+                "key": "provenance.model.wateq-debye-huckel",
+                "slots": [
+                  [
+                    "name",
+                    {
+                      "text": {
+                        "text": "WATEQ Debye-H\u00fcckel"
+                      }
+                    }
+                  ],
+                  [
+                    "ionic_strength",
+                    {
+                      "number": {
+                        "text": "1"
+                      }
+                    }
+                  ]
+                ]
+              },
+              "routing": "the default inorganic aqueous dataset",
+              "routing_phrase": {
+                "en": "the default inorganic aqueous dataset",
+                "key": "routing.default-inorganic"
+              }
+            },
+            "scope_serialization": "omitted Complete variant",
+            "charge_interval_molal": [
+              -8.64312050000458e-06,
+              1.1557880500003298e-05
+            ],
+            "log_equations": {
+              "K2": [
+                [
+                  -10.329636321467365,
+                  -10.32914124018862
+                ],
+                [
+                  -10.329333700423799,
+                  -10.329314722803474
+                ]
+              ],
+              "CO2-association": [
+                [
+                  16.681055181244062,
+                  16.681540032854443
+                ],
+                [
+                  16.681435322768138,
+                  16.681516163454305
+                ]
+              ],
+              "Kw": [
+                [
+                  -14.001369968258453,
+                  -14.001043452831944
+                ],
+                [
+                  -14.00131440122806,
+                  -14.001270988687237
+                ]
+              ],
+              "NaHCO3": [
+                [
+                  -0.3067536749261404,
+                  -0.30594957680009144
+                ],
+                [
+                  -0.30680411523303946,
+                  -0.3058030140130465
+                ]
+              ]
+            }
+          },
+          {
+            "row": 3,
+            "physical_ledger_mol": {
+              "Na": 0.004,
+              "C": 0.0039999999999999975,
+              "H": 33.20966194837636,
+              "O": 16.614830974188177
+            },
+            "physical_charge_eq": -1.0110185258427329e-17,
+            "provenance": {
+              "dataset": "wateq4f.dat plus USBM IC 9429 reference-temperature complexes, with the reviewed Sander HBr gas-uptake slice",
+              "dataset_phrase": {
+                "en": "{file}, with the reviewed Sander HBr gas-uptake slice",
+                "key": "provenance.dataset.with-gas-uptake-slice",
+                "slots": [
+                  [
+                    "file",
+                    {
+                      "phrase": {
+                        "phrase": {
+                          "en": "{file} plus USBM IC 9429 reference-temperature complexes",
+                          "key": "provenance.dataset.plus-reference-complexes",
+                          "slots": [
+                            [
+                              "file",
+                              {
+                                "text": {
+                                  "text": "wateq4f.dat"
+                                }
+                              }
+                            ]
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                ]
+              },
+              "dataset_sources": [
+                "WATEQ4F, Alpers and others, 1989",
+                "log K from llnl.dat  Aug 23, 2005",
+                "Dzombak and Morel, 1990",
+                "usbm-ic9429-complexes-25c",
+                "sander-2023-hbr-reference"
+              ],
+              "engine": "PHREEQC (IPhreeqc, USGS)",
+              "model": "WATEQ Debye-H\u00fcckel extension (reliable to about I = 1 mol/kgw)",
+              "model_phrase": {
+                "en": "{name} extension (reliable to about I = {ionic_strength} mol/kgw)",
+                "key": "provenance.model.wateq-debye-huckel",
+                "slots": [
+                  [
+                    "name",
+                    {
+                      "text": {
+                        "text": "WATEQ Debye-H\u00fcckel"
+                      }
+                    }
+                  ],
+                  [
+                    "ionic_strength",
+                    {
+                      "number": {
+                        "text": "1"
+                      }
+                    }
+                  ]
+                ]
+              },
+              "routing": "the default inorganic aqueous dataset",
+              "routing_phrase": {
+                "en": "the default inorganic aqueous dataset",
+                "key": "routing.default-inorganic"
+              }
+            },
+            "scope_serialization": "omitted Complete variant",
+            "charge_interval_molal": [
+              -8.64312050000458e-06,
+              1.1557880500003298e-05
+            ],
+            "log_equations": {
+              "K2": [
+                [
+                  -10.329636321467365,
+                  -10.32914124018862
+                ],
+                [
+                  -10.329333700423799,
+                  -10.329314722803474
+                ]
+              ],
+              "CO2-association": [
+                [
+                  16.681055181244062,
+                  16.681540032854443
+                ],
+                [
+                  16.681435322768138,
+                  16.681516163454305
+                ]
+              ],
+              "Kw": [
+                [
+                  -14.001369968258453,
+                  -14.001043452831944
+                ],
+                [
+                  -14.00131440122806,
+                  -14.001270988687237
+                ]
+              ],
+              "NaHCO3": [
+                [
+                  -0.3067536749261404,
+                  -0.30594957680009144
+                ],
+                [
+                  -0.30680411523303946,
+                  -0.3058030140130465
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "mutations": [
+    {
+      "case": "521-bicarbonate-dose-0.0005",
+      "mutation": "corrupt_activity",
+      "rejected": true,
+      "reason": "mass action interval excludes reference: K2"
+    },
+    {
+      "case": "521-bicarbonate-dose-0.0005",
+      "mutation": "corrupt_charge_preserving_components",
+      "rejected": true,
+      "reason": "aqueous charge interval does not include zero"
+    },
+    {
+      "case": "521-bicarbonate-dose-0.0005",
+      "mutation": "corrupt_provenance",
+      "rejected": true,
+      "reason": "unbound or changed thermodynamic provenance"
+    },
+    {
+      "case": "521-bicarbonate-dose-0.0005",
+      "mutation": "corrupt_dose",
+      "rejected": true,
+      "reason": "bicarbonate dose differs from manifest"
+    },
+    {
+      "case": "521-bicarbonate-dose-0.0005",
+      "mutation": "corrupt_water_ledger",
+      "rejected": true,
+      "reason": "Na/C/H/O physical inventory does not close"
+    },
+    {
+      "case": "521-bicarbonate-dose-0.0005",
+      "mutation": "corrupt_carbon_ledger",
+      "rejected": true,
+      "reason": "Na/C/H/O physical inventory does not close"
+    },
+    {
+      "case": "521-bicarbonate-dose-0.0005",
+      "mutation": "corrupt_ph",
+      "rejected": true,
+      "reason": "pH inconsistent with H+ activity"
+    },
+    {
+      "case": "521-bicarbonate-dose-0.0005",
+      "mutation": "corrupt_unsupported",
+      "rejected": true,
+      "reason": "external transfer or unsupported/failed execution"
+    },
+    {
+      "case": "521-bicarbonate-dose-0.0005",
+      "mutation": "corrupt_scope",
+      "rejected": true,
+      "reason": "incomplete solution scope"
+    },
+    {
+      "case": "521-bicarbonate-dose-0.0005",
+      "mutation": "corrupt_activity_model",
+      "rejected": true,
+      "reason": "unreviewed activity model or routing"
+    },
+    {
+      "case": "522-bicarbonate-dose-0.001",
+      "mutation": "corrupt_activity",
+      "rejected": true,
+      "reason": "mass action interval excludes reference: K2"
+    },
+    {
+      "case": "522-bicarbonate-dose-0.001",
+      "mutation": "corrupt_charge_preserving_components",
+      "rejected": true,
+      "reason": "aqueous charge interval does not include zero"
+    },
+    {
+      "case": "522-bicarbonate-dose-0.001",
+      "mutation": "corrupt_provenance",
+      "rejected": true,
+      "reason": "unbound or changed thermodynamic provenance"
+    },
+    {
+      "case": "522-bicarbonate-dose-0.001",
+      "mutation": "corrupt_dose",
+      "rejected": true,
+      "reason": "bicarbonate dose differs from manifest"
+    },
+    {
+      "case": "522-bicarbonate-dose-0.001",
+      "mutation": "corrupt_water_ledger",
+      "rejected": true,
+      "reason": "Na/C/H/O physical inventory does not close"
+    },
+    {
+      "case": "522-bicarbonate-dose-0.001",
+      "mutation": "corrupt_carbon_ledger",
+      "rejected": true,
+      "reason": "Na/C/H/O physical inventory does not close"
+    },
+    {
+      "case": "522-bicarbonate-dose-0.001",
+      "mutation": "corrupt_ph",
+      "rejected": true,
+      "reason": "pH inconsistent with H+ activity"
+    },
+    {
+      "case": "522-bicarbonate-dose-0.001",
+      "mutation": "corrupt_unsupported",
+      "rejected": true,
+      "reason": "external transfer or unsupported/failed execution"
+    },
+    {
+      "case": "522-bicarbonate-dose-0.001",
+      "mutation": "corrupt_scope",
+      "rejected": true,
+      "reason": "incomplete solution scope"
+    },
+    {
+      "case": "522-bicarbonate-dose-0.001",
+      "mutation": "corrupt_activity_model",
+      "rejected": true,
+      "reason": "unreviewed activity model or routing"
+    },
+    {
+      "case": "523-bicarbonate-dose-0.002",
+      "mutation": "corrupt_activity",
+      "rejected": true,
+      "reason": "mass action interval excludes reference: K2"
+    },
+    {
+      "case": "523-bicarbonate-dose-0.002",
+      "mutation": "corrupt_charge_preserving_components",
+      "rejected": true,
+      "reason": "aqueous charge interval does not include zero"
+    },
+    {
+      "case": "523-bicarbonate-dose-0.002",
+      "mutation": "corrupt_provenance",
+      "rejected": true,
+      "reason": "unbound or changed thermodynamic provenance"
+    },
+    {
+      "case": "523-bicarbonate-dose-0.002",
+      "mutation": "corrupt_dose",
+      "rejected": true,
+      "reason": "bicarbonate dose differs from manifest"
+    },
+    {
+      "case": "523-bicarbonate-dose-0.002",
+      "mutation": "corrupt_water_ledger",
+      "rejected": true,
+      "reason": "Na/C/H/O physical inventory does not close"
+    },
+    {
+      "case": "523-bicarbonate-dose-0.002",
+      "mutation": "corrupt_carbon_ledger",
+      "rejected": true,
+      "reason": "Na/C/H/O physical inventory does not close"
+    },
+    {
+      "case": "523-bicarbonate-dose-0.002",
+      "mutation": "corrupt_ph",
+      "rejected": true,
+      "reason": "pH inconsistent with H+ activity"
+    },
+    {
+      "case": "523-bicarbonate-dose-0.002",
+      "mutation": "corrupt_unsupported",
+      "rejected": true,
+      "reason": "external transfer or unsupported/failed execution"
+    },
+    {
+      "case": "523-bicarbonate-dose-0.002",
+      "mutation": "corrupt_scope",
+      "rejected": true,
+      "reason": "incomplete solution scope"
+    },
+    {
+      "case": "523-bicarbonate-dose-0.002",
+      "mutation": "corrupt_activity_model",
+      "rejected": true,
+      "reason": "unreviewed activity model or routing"
+    },
+    {
+      "case": "524-bicarbonate-dose-0.004",
+      "mutation": "corrupt_activity",
+      "rejected": true,
+      "reason": "mass action interval excludes reference: K2"
+    },
+    {
+      "case": "524-bicarbonate-dose-0.004",
+      "mutation": "corrupt_charge_preserving_components",
+      "rejected": true,
+      "reason": "aqueous charge interval does not include zero"
+    },
+    {
+      "case": "524-bicarbonate-dose-0.004",
+      "mutation": "corrupt_provenance",
+      "rejected": true,
+      "reason": "unbound or changed thermodynamic provenance"
+    },
+    {
+      "case": "524-bicarbonate-dose-0.004",
+      "mutation": "corrupt_dose",
+      "rejected": true,
+      "reason": "bicarbonate dose differs from manifest"
+    },
+    {
+      "case": "524-bicarbonate-dose-0.004",
+      "mutation": "corrupt_water_ledger",
+      "rejected": true,
+      "reason": "Na/C/H/O physical inventory does not close"
+    },
+    {
+      "case": "524-bicarbonate-dose-0.004",
+      "mutation": "corrupt_carbon_ledger",
+      "rejected": true,
+      "reason": "Na/C/H/O physical inventory does not close"
+    },
+    {
+      "case": "524-bicarbonate-dose-0.004",
+      "mutation": "corrupt_ph",
+      "rejected": true,
+      "reason": "pH inconsistent with H+ activity"
+    },
+    {
+      "case": "524-bicarbonate-dose-0.004",
+      "mutation": "corrupt_unsupported",
+      "rejected": true,
+      "reason": "external transfer or unsupported/failed execution"
+    },
+    {
+      "case": "524-bicarbonate-dose-0.004",
+      "mutation": "corrupt_scope",
+      "rejected": true,
+      "reason": "incomplete solution scope"
+    },
+    {
+      "case": "524-bicarbonate-dose-0.004",
+      "mutation": "corrupt_activity_model",
+      "rejected": true,
+      "reason": "unreviewed activity model or routing"
+    }
+  ]
+}

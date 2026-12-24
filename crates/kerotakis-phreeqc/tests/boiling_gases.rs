@@ -232,3 +232,43 @@ fn hard_water_leaves_its_lime_in_the_kettle() {
     assert!((0.0033..0.004).contains(&lime), "{lime}");
     assert!(evolved(&events, "CO2") > 0.9 * lime);
 }
+
+/// A trace of one acid leaving beside a tellable amount of another was taken
+/// out of the solution and booked nowhere.
+#[test]
+fn a_trace_that_leaves_with_the_steam_is_booked_like_the_rest() {
+    for (strong, element) in [("AgNO3", "N"), ("KBr", "Br"), ("NaCl", "Cl")] {
+        let salt = format!("add v1 {strong} 0.01mol");
+        let script = [
+            "add v1 water 100mL",
+            &salt,
+            "add v1 CH3COOH 0.05mol",
+            "evaporate v1 0.3",
+        ];
+        let (bench, events) = run(&script);
+        let atoms = |key: &str, moles: f64| {
+            let data = species::lookup_key(key).expect("a species");
+            let formula = stoich::parse_formula(data.formula).expect("a formula");
+            formula.counts.get(element).copied().unwrap_or(0.0) * moles
+        };
+        let held: f64 = bench
+            .vessel(VesselId(0))
+            .unwrap()
+            .contents
+            .iter()
+            .map(|p| atoms(&p.species.0, p.moles.0))
+            .sum();
+        let left: f64 = events
+            .iter()
+            .filter_map(|event| match event {
+                Event::GasEvolved { species, moles, .. } => Some(atoms(&species.0, moles.0)),
+                _ => None,
+            })
+            .sum();
+        assert!(evolved(&events, "CH3COOH") > 1e-3, "{strong}: no vinegar");
+        assert!(
+            (held + left - 0.01).abs() < 1e-12,
+            "{strong}: {held} mol of {element} held, {left} gone"
+        );
+    }
+}

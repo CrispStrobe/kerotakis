@@ -61,6 +61,9 @@ General models from measured tables; every number and its source is in
 - **Chlorates by their measured solubility** (2026-12-24): with the chlorate ion of its own (#1010), potassium and
   sodium chlorate dissolve and crystallise by the curve of the International Critical Tables, vol. IV (1928). The
   held-out case `potassium-chlorate-crystallises` holds.
+- **Closed-carbon law, version 2** (2026-12-24): the fleet's independent check of baking soda in water still asked for
+  the ion pair that puts the NBS carbonate buffer at pH 9.87. It now has the pair of the current `phreeqc.dat`;
+  version 1 stays with its evidence ([audit](../audits/carbonate-pair-revision-20261224/README.md)).
 - **Browser and desktop answer alike** (2026-12-24): all 522 held-out scripts were run through the wasm bench with
   the wasm PHREEQC and through `kero`. 515 told the same story at first, 520 now. The browser had no `sit.dat` and
   took another database for it, ran corrosion before the aqueous solver, and missed the melting of ice before a flame.

@@ -8,8 +8,13 @@ HERE = Path(__file__).resolve().parent
 
 
 def check():
+    for version in ('v1', 'v2'):
+        check_successor(version)
+
+
+def check_successor(version):
     original = HERE / 'source-fleets-2'
-    successor = HERE / 'source-fleets-2-closed-carbon-v1'
+    successor = HERE / f'source-fleets-2-closed-carbon-{version}'
     names = {p.name for p in original.glob('*.json')}
     if names != {p.name for p in successor.glob('*.json')} or len(names) != 12:
         raise ValueError('successor must retain every original family')
@@ -25,13 +30,13 @@ def check():
         if len(matches) != 1:
             raise ValueError('original forecast is missing or ambiguous')
         matches[0].update(
-            id='pc-bicarbonate-closed-carbon-v1',
-            assertion='carbonate-closed-equilibrium-v1',
+            id=f'pc-bicarbonate-closed-carbon-{version}',
+            assertion=f'carbonate-closed-equilibrium-{version}',
             parameters={'expected_doses': [.0005, .001, .002, .004]},
         )
         if json.loads(actual) != expected:
             raise ValueError('successor changes more than the reviewed relation')
-    print('12 families / 288 unchanged protocols / one independently reviewed law revision')
+    print(f'{version}: 12 families / 288 unchanged protocols / one independently reviewed law revision')
 
 
 if __name__ == '__main__':
