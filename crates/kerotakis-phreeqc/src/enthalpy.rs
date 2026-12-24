@@ -1493,6 +1493,9 @@ fn quote_changes(
             match species_enthalpy(key, phase_of(*phase), db_tag) {
                 Ok(h) => h,
                 Err(declined) => {
+                    if std::env::var("KERO_BAL").is_ok() {
+                        eprintln!("    [d] {key:<12} ph={phase} moved={moved:+.9} UNPRICED");
+                    }
                     unpriced_bound_kj += moved.abs() * unpriced_ceiling_kj(key, db_tag);
                     unpriced.get_or_insert(declined);
                     continue;

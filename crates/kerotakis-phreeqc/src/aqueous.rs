@@ -10819,6 +10819,8 @@ impl PhreeqcEquilibrator {
                     let (paid_elsewhere, reported) = match remainder {
                         Some(Ok(rest)) => match rest.unpriced {
                             None => (true, unpriced),
+                            // What is left is too little for a thermometer.
+                            _ if rest.unpriced_bound_j <= tolerance_j => (true, unpriced),
                             Some(rest_unpriced) => (false, rest_unpriced),
                         },
                         Some(Err(rest_unpriced)) => (false, rest_unpriced),

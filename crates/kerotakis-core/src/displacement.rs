@@ -2697,7 +2697,29 @@ fn over_inner(inner: &mut dyn Equilibrator, vessel: &mut Vessel) -> Result<Vec<E
     events.extend(water_events);
     events.extend(more);
     if any_reacted {
-        events.extend(inner.equilibrate(vessel)?);
+        // The gas the metals drove off has left, which the heat balance of
+        // this solve has to know. The caller books it for good, from the
+        // events, once the whole pass is through.
+        let left: Vec<(SpeciesId, f64)> = events
+            .iter()
+            .filter_map(|event| match event {
+                Event::GasEvolved { species, moles, .. } => Some((species.clone(), moles.0)),
+                Event::GasAbsorbed { species, moles, .. } => Some((species.clone(), -moles.0)),
+                _ => None,
+            })
+            .collect();
+        let note = |vessel: &mut Vessel, sign: f64| {
+            if let Some(start) = vessel.step_start.as_mut() {
+                for (species, moles) in &left {
+                    start.note_gas_out(species, sign * moles);
+                }
+                start.gas_out.retain(|(_, moles)| moles.0.abs() > 1e-15);
+            }
+        };
+        note(vessel, 1.0);
+        let solved = inner.equilibrate(vessel);
+        note(vessel, -1.0);
+        events.extend(solved?);
     }
     let plated: Vec<&str> = reacted.iter().map(|d| d.oxidant.reduced).collect();
     events.extend(bystanders(vessel, &plated));

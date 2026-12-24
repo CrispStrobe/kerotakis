@@ -1411,6 +1411,9 @@ pub struct StepStart {
     /// someone else already paid for; it never charges these again.
     #[serde(default)]
     pub heat_paid: Vec<(SpeciesId, Phase, Moles)>,
+    /// A dry reduction of this step left metal: a lump under its slag, or a
+    /// powder still bathed in the gas that made it. Air has not reached it.
+    pub metal_made: bool,
     /// Share of the heat a solver releases or takes up in this step that is
     /// still in the vessel at its end: 1 for a step without a duration, less
     /// for a wait, during which the room evens it out
@@ -1438,6 +1441,7 @@ impl StepStart {
             free_proton: vessel.free_proton,
             bound_heat_j: vessel.bound_heat_j,
             heat_paid: Vec::new(),
+            metal_made: false,
             heat_kept: 1.0,
         }
     }
@@ -1740,6 +1744,10 @@ pub struct Vessel {
     /// Never persisted; cleared after the step's solves.
     #[serde(skip)]
     pub ignition: bool,
+    /// Step-local, with [`Self::ignition`]: how warm the vessel was before
+    /// the spark was held to it, for a reaction that keeps its heat inside.
+    #[serde(skip)]
+    pub lit_from: Option<Kelvin>,
     /// Free hydroxide the aqueous solver last MEASURED, in moles.
     ///
     /// Kept beside `solute_charge` and for the same reason — the heat
@@ -2059,6 +2067,7 @@ impl Vessel {
             oxygen_deficit: 0.0,
             co2_film_boundary: false,
             ignition: false,
+            lit_from: None,
             free_hydroxide: 0.0,
             bound_heat_j: Some(0.0),
             free_proton: 0.0,

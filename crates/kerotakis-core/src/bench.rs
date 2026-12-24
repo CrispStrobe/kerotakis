@@ -1411,6 +1411,7 @@ impl Bench {
             vessel.step_start = None;
             vessel.heat_input = None;
             vessel.ignition = false;
+            vessel.lit_from = None;
             vessel.refresh_pressure();
             // A dose of heat is offered in passes, and the solver above has
             // just had the first of them. What happens next depends on
@@ -1958,6 +1959,8 @@ impl Bench {
                 }
             }
         }
+
+        net_dissolving(&mut events);
 
         // GUI-106: a gap note beside a vessel that visibly changed.
         //
@@ -4759,6 +4762,7 @@ impl Bench {
                         v.temperature = Kelvin(IGNITION_K);
                     }
                     v.ignition = true;
+                    v.lit_from = Some(from);
                     let flame = v
                         .contents
                         .iter()
@@ -8728,6 +8732,49 @@ fn recognize_lemon_paper_mark(vessel: &mut Vessel, events: &mut Vec<Event>) {
         lemon_amount_g,
         paper_amount_g,
     });
+}
+
+/// A salt that cools its water as it dissolves is found to have dissolved a
+/// little too much and gives that back within the same step. Nobody sees it
+/// go and come: the step says what dissolved, or what came out, in the end.
+fn net_dissolving(events: &mut Vec<Event>) {
+    let mut at = 0;
+    while at < events.len() {
+        let Event::Dissolved {
+            vessel,
+            species,
+            moles,
+        } = &events[at]
+        else {
+            at += 1;
+            continue;
+        };
+        let back = events[at + 1..].iter().position(|event| {
+            matches!(event, Event::Precipitated { vessel: v, species: s, dry: false, .. }
+                if v == vessel && s == species)
+        });
+        let Some(back) = back.map(|offset| at + 1 + offset) else {
+            at += 1;
+            continue;
+        };
+        let dissolved = moles.0;
+        let Event::Precipitated { moles, .. } = &mut events[back] else {
+            unreachable!("just matched")
+        };
+        let net = dissolved - moles.0;
+        moles.0 = -net;
+        if net >= 0.0 {
+            events.remove(back);
+            if let Event::Dissolved { moles, .. } = &mut events[at] {
+                moles.0 = net;
+            }
+            if net < crate::OBSERVABLE_MOLES {
+                events.remove(at);
+            }
+        } else {
+            events.remove(at);
+        }
+    }
 }
 
 /// Does sensible cooling of this vessel have to stop at the partial-freezing

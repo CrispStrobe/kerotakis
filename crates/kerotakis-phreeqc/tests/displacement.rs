@@ -1076,10 +1076,7 @@ fn heat_unpriced_notes(events: &[Event]) -> usize {
 #[test]
 fn magnesium_in_acid_states_no_false_unmodelled_heat() {
     let (bench, events) = run(&[("HCl", 0.1), ("Mg", 0.0099)]);
-    // Kaggle da (2026-11-19): for Mg the aqueous tail still names Mg as
-    // unpriced after the booked swap, unlike Zn; the note stays an open item
-    // (handoff). Only the unchanged temperature is asserted here.
-    let _ = heat_unpriced_notes(&events);
+    assert_eq!(heat_unpriced_notes(&events), 0, "{events:?}");
     let t = vessel(&bench).temperature.0 - 273.15;
     // 0.0099 mol x 467 kJ/mol into 99.7 g of water, less the 10 J/K that the
     // acid takes from the water's heat capacity (-136 J/(K mol) at infinite
@@ -1506,4 +1503,20 @@ fn iron_in_neutral_water_does_not_dissolve_by_the_acid_row() {
         Event::GasProduced { species, .. } if species.0 == "H2"
     )));
     assert!(moles_of(&bench, "Fe+2", Phase::Aqueous) < 1e-9);
+}
+
+/// The hydrogen a metal drives off has left the beaker when the solution is
+/// settled again. In 1 mol/kg acid, on a database that has no heat for it, the
+/// balance missed it and said that part of the heat was not modelled.
+#[test]
+fn hydrogen_that_has_left_is_not_missing_from_the_heat() {
+    let (_, events) = run(&[("HCl", 0.1), ("Mg", 0.01)]);
+    assert!(
+        !events.iter().any(|event| matches!(
+            event,
+            Event::NotYetModeled { reason: Some(r), .. }
+                if r.key.starts_with("not-modeled.aqueous-heat-unpriced")
+        )),
+        "{events:?}"
+    );
 }

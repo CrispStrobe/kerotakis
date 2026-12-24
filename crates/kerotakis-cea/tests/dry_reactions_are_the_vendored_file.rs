@@ -4,7 +4,8 @@
 
 use kerotakis_cea::nasa9::{self, Species};
 use kerotakis_core::dry_reactions::{
-    reduction, Reaction, ACID_SALTS, FORMATION, OXIDES, REDUCTANTS, VOLATILE_ACID_SALTS,
+    metal_reduction, reduction, Reaction, ACID_SALTS, FORMATION, METAL_OXIDES, METAL_REDUCTANTS,
+    OXIDES, REDUCTANTS, VOLATILE_ACID_SALTS,
 };
 
 /// The parsed record a row names, unless the file holds two under that name
@@ -72,6 +73,9 @@ fn every_dry_reaction_has_formation_data_and_balances() {
     let mut all: Vec<Reaction> = Vec::new();
     for oxide in OXIDES {
         all.extend(REDUCTANTS.iter().map(|r| reduction(oxide, r)));
+    }
+    for oxide in METAL_OXIDES {
+        all.extend(METAL_REDUCTANTS.iter().map(|m| metal_reduction(oxide, m)));
     }
     for salt in VOLATILE_ACID_SALTS {
         all.extend(ACID_SALTS.iter().map(|a| displacement(*salt, *a)));

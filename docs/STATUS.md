@@ -7,6 +7,37 @@
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## The 1.0.1 app and the open branches taken in (2026-12-24)
+
+- The app of the 1.0.1 release is merged: campus, periodic table, journal,
+  saved sessions and titration studies. So are the open requests it depended
+  on (#969 to #973, #882, #883): a voltmeter with a positive and a negative
+  lead, a finite dose of gas beside the clock, prepared kitchen objects, and
+  the benchmark of potassium chloride in strong hydrochloric acid.
+- **Shares** are read as a fraction or a percentage wherever a script takes one.
+- **Reference electrodes**: a metal beside its own sparingly soluble salt reads
+  as the electrode it is. Silver on silver chloride gives 0.288 V at 0.1 mol/kg
+  potassium chloride and 0.235 V at 1; lead on lead sulfate likewise.
+- **Crucibles**: thermal equilibrium counts the porcelain, so the heat already
+  in it pays for a decomposition with the powder. Magnesium hydroxide and
+  limestone now go to the end on the heat a burner gives them. A match still
+  reports the flame's temperature.
+- **Metal against metal oxide**: magnesium, aluminium, zinc and iron take the
+  oxygen from the oxides of copper, lead and iron where the formation energies
+  allow it, as in thermite. Lit, the charge gives its own heat to the crucible.
+  Metal won from its oxide is no longer burnt back in the same step.
+- **Basic copper carbonate** comes from the equilibrium solver whenever copper
+  meets carbonate that was put in the water, in either order.
+- **Bromine on double bonds** is one reaction-family record for every alkene
+  whose dibromide has a name here. It claims no heat and no bromohydrin share.
+- **Common ion**: the solubility model meets the Bureau of Mines measurements
+  of potassium chloride in 0 to 5.5 mol/kg hydrochloric acid within 5%, without
+  having seen them (`bulk_solubility.rs`).
+- The acceptance corpus runs on a local binary:
+  `python3 tools/acceptance_corpus.py local --binary B --out DIR`. 128 of its
+  145 cases hold. Its expectations are unchanged; some that fail give less heat
+  than a real crucible needs, and others mark open gaps.
+
 ## Simulated foam, gas and flame on the bench (2026-12-23)
 
 GUI-134 ([ROADMAP-GUI](../ROADMAP-GUI.md)) adds a WebGL2 layer over each vessel:

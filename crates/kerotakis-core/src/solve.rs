@@ -4520,9 +4520,14 @@ fn settle_after_boiling(
 
 /// A pass has charged its heat; the next one counts from here.
 fn heat_is_charged(vessel: &mut Vessel) {
-    if let Some(charged) = vessel.step_start.as_ref().map(|start| start.heat_kept) {
+    if let Some((charged, metal_made)) = vessel
+        .step_start
+        .as_ref()
+        .map(|start| (start.heat_kept, start.metal_made))
+    {
         let mut start = crate::vessel::StepStart::capture(vessel);
         start.heat_kept = charged;
+        start.metal_made = metal_made;
         vessel.step_start = Some(start);
     }
 }

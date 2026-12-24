@@ -93,3 +93,59 @@ fn a_match_gives_the_temperature_of_the_flame() {
     let v = run(&["new crucible", "add v2 Mg 0.01mol", "ignite v2"]);
     assert!(v.temperature.0 > 2800.0, "{}", v.temperature.0);
 }
+
+/// Thermite, and its relatives: the more active metal ends up with the oxygen
+/// and the other one is left as metal. What a lit charge gives off by itself is
+/// the difference of the two formation enthalpies, and the crucible keeps it.
+#[test]
+fn a_more_active_metal_takes_the_oxygen() {
+    let v = run(&[
+        "new crucible",
+        "add v2 Al 0.02mol",
+        "add v2 Fe2O3 0.01mol",
+        "ignite v2",
+    ]);
+    assert!((solid(&v, "Fe") - 0.02).abs() < 1e-9, "{:?}", v.contents);
+    assert!((solid(&v, "Al2O3") - 0.01).abs() < 1e-9, "{:?}", v.contents);
+    // 1675.7 - 824.25 kJ per mole of iron(III) oxide.
+    let held = v.enthalpy().0 / 1000.0;
+    assert!((held - 8.51).abs() < 0.02, "{held} kJ");
+
+    // A little magnesium takes its share first; aluminium takes the rest.
+    let v = run(&[
+        "new crucible",
+        "add v2 Al 0.02mol",
+        "add v2 Fe2O3 0.01mol",
+        "add v2 Mg 0.003mol",
+        "ignite v2",
+    ]);
+    assert!((solid(&v, "MgO") - 0.003).abs() < 1e-9, "{:?}", v.contents);
+    assert!(
+        (solid(&v, "Al2O3") - 0.009).abs() < 1e-9,
+        "{:?}",
+        v.contents
+    );
+    assert!((solid(&v, "Al") - 0.002).abs() < 1e-9, "{:?}", v.contents);
+
+    // Copper takes nothing from iron, and nothing starts in the cold.
+    for lines in [
+        ["add v2 Cu 0.03mol", "add v2 Fe2O3 0.01mol", "ignite v2"],
+        ["add v2 Al 0.02mol", "add v2 Fe2O3 0.01mol", "heat v2 5kJ"],
+    ] {
+        let v = run(&[&["new crucible"][..], &lines[..]].concat());
+        assert!((solid(&v, "Fe2O3") - 0.01).abs() < 1e-9, "{:?}", v.contents);
+    }
+}
+
+/// The metal a reduction leaves is not handed straight back to the air.
+#[test]
+fn copper_won_with_charcoal_stays_copper() {
+    let v = run(&[
+        "new crucible",
+        "add v2 C 0.005mol",
+        "add v2 CuO 0.01mol",
+        "heat v2 20kJ",
+    ]);
+    let copper = v.moles_of(&SpeciesId::new("Cu")).0;
+    assert!((copper - 0.01).abs() < 1e-9, "{:?}", v.contents);
+}

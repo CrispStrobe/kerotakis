@@ -919,6 +919,15 @@ fn charge(vessel: &Vessel) -> Option<Charge> {
         return None;
     }
 
+    // Metal just won from its oxide is not handed straight back to the air.
+    if vessel
+        .step_start
+        .as_ref()
+        .is_some_and(|start| start.metal_made)
+    {
+        return None;
+    }
+
     let mut budget: BTreeMap<String, f64> = BTreeMap::new();
     let mut mapped = Vec::new();
     let mut feeds = Vec::new();
