@@ -632,12 +632,12 @@ pub fn phase_in_db(name: &str, db_tag: &str) -> Option<&'static str> {
 /// amphoteric test dissolves it to zincate, Zn(OH)4 2-; the more soluble
 /// fresh solid redissolves through the very same Zn(OH)4-2 and ammine
 /// mass action, with no constant added. A hydroxide with a single entry
-/// (Cu(OH)2, Ni(OH)2) is unaffected, as is any oxide. Aluminium hydroxide
+/// (Ni(OH)2) is unaffected, as is any oxide. Aluminium hydroxide
 /// takes the same route: wateq4f `Al(OH)3(a)` and minteq.v4 `Al(OH)3(am)`
 /// (log K 10.8 each) over gibbsite (8.11 / 8.291).
 ///
-/// Iron(II) carbonate has no such entry in the databases; `complexation` adds
-/// `FeCO3(fresh)` with its source.
+/// Iron(II) carbonate and copper(II) hydroxide have no such entry in the
+/// databases; `complexation` adds `FeCO3(fresh)` and `Cu(OH)2(fresh)`.
 ///
 /// Silica, alumina and other oxides stay out: sand and corundum on the
 /// shelf are crystalline and kinetically inert, and those polymorph
@@ -2844,10 +2844,10 @@ mod tests {
             routed_phase_for_solid("Zn(OH)2", "minteq.v4"),
             Some("Zn(OH)2(am)")
         );
-        // A single-entry hydroxide keeps its one phase.
+        // Copper(II) hydroxide has its fresh entry from `complexation`.
         assert_eq!(
             routed_phase_for_solid("Cu(OH)2", "wateq4f"),
-            Some("Cu(OH)2")
+            Some("Cu(OH)2(fresh)")
         );
         assert!(fresh_precipitate_rank("Zn(OH)2", "Zn(OH)2-a") < 0.0);
         assert_eq!(fresh_precipitate_rank("Zn(OH)2", "Zn(OH)2-e"), 0.0);
@@ -3244,11 +3244,12 @@ mod tests {
     /// 703 with two sulfites, boric acid and fresh iron(II) carbonate.
     /// Thermonatrite joins pitzer and is then in all three. 705 with the
     /// crystals of ammonium chloride and sulfate on pitzer, 706 with ammonium
-    /// hydrogencarbonate on the other two, 707 with calcium sulfite without water.
+    /// hydrogencarbonate on the other two, 707 with calcium sulfite without water,
+    /// 708 with fresh copper(II) hydroxide.
     #[test]
     fn phase_coverage_reports_how_little_the_datasets_share() {
         let c = phase_coverage();
-        assert_eq!(c.total, 707, "distinct minerals across all three datasets");
+        assert_eq!(c.total, 708, "distinct minerals across all three datasets");
         assert_eq!(c.shared, 23, "minerals every dataset defines");
         assert_eq!(
             c.per_database,

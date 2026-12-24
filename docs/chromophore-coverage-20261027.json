@@ -27,7 +27,7 @@
     "outside_method": 144,
     "parameterised": 7,
     "parameterised_ph": 5,
-    "unclassified": 39
+    "unclassified": 41
   },
   "species": [
     {
@@ -1242,6 +1242,16 @@
     },
     {
       "species": "ClO-",
+      "appearance": null,
+      "class": "unclassified"
+    },
+    {
+      "species": "ClO3-",
+      "appearance": null,
+      "class": "unclassified"
+    },
+    {
+      "species": "ClO4-",
       "appearance": null,
       "class": "unclassified"
     },

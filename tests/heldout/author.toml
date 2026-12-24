@@ -995,8 +995,8 @@ max = 0.01001
 
 [[case]]
 id = "sodium-oxide-in-water"
-status = "holds"
-why = "One sodium oxide makes two sodium hydroxide, 0.2 mol/L: pH 13.1 to 13.3."
+status = "known-gap"
+why = "One sodium oxide makes two sodium hydroxide, 0.2 mol/L: pH 13.1 to 13.3. That is for 25 °C; the heat of dissolving was missing when this was written, and at the 31 °C it gives, water splits more easily and the pH is 12.97."
 script = """
 add v1 water 100mL
 add v1 Na2O 0.01mol
@@ -1009,6 +1009,18 @@ max = 1e-06
 species = "Na+"
 min = 0.0199
 max = 0.0201
+
+[[case]]
+id = "sodium-oxide-in-water-cooled"
+status = "holds"
+why = "Back at 25 °C, 0.2 mol/L of sodium hydroxide has pH 13.1 to 13.3."
+script = """
+add v1 water 100mL
+add v1 Na2O 0.01mol
+wait 24h
+"""
+text = ["pH 13."]
+celsius = { min = 24.5, max = 25.5 }
 
 [[case]]
 id = "lithium-oxide-neutralises-acid"

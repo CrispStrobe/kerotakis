@@ -1,9 +1,9 @@
 {
   "schema": "kerotakis.transition-point-coverage.v2",
   "counts": {
-    "boiling.no_data": 205,
+    "boiling.no_data": 207,
     "boiling.reported": 68,
-    "melting.no_data": 172,
+    "melting.no_data": 174,
     "melting.range": 5,
     "melting.reported": 96
   },
@@ -1016,6 +1016,26 @@
     },
     {
       "species": "ClO-",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "ClO3-",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "ClO4-",
       "standard_phase": "aqueous",
       "melting": {
         "basis": "no_data"

@@ -26,7 +26,7 @@ melt on their plateau.
 | batch3-diverse:th-004 | paraffin wax melting range; warning above it |
 | batch3-diverse:po-009 | PE / PP melting ranges; blend warning above them |
 
-Counts: boiling.no_data 205, boiling.reported 68, melting.no_data 172, melting.range 5, melting.reported 96.
+Counts: boiling.no_data 207, boiling.reported 68, melting.no_data 174, melting.range 5, melting.reported 96.
 
 ## Melting ranges
 
@@ -87,6 +87,8 @@ Counts: boiling.no_data 205, boiling.reported 68, melting.no_data 172, melting.r
 | Cl- | aqueous | no_data | no_data | — |
 | Cl2 | gas | melting 172.16 K | boiling 239.1 K | literature/transition-points/Cl2 |
 | ClO- | aqueous | no_data | no_data | — |
+| ClO3- | aqueous | no_data | no_data | — |
+| ClO4- | aqueous | no_data | no_data | — |
 | Co(NO3)2 | solid | no_data | no_data | — |
 | Co+2 | aqueous | no_data | no_data | — |
 | CoCl2 | solid | no_data | no_data | — |

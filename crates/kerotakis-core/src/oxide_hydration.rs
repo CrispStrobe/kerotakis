@@ -138,6 +138,7 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
             continue;
         }
         moved = true;
+        let before = vessel.contents.clone();
         vessel.withdraw_phase(&SpeciesId::new(h.oxide), Moles(x), Phase::Solid);
         vessel.withdraw_phase(&SpeciesId::new("water"), Moles(x * h.waters), Phase::Liquid);
         vessel.deposit(
@@ -145,6 +146,10 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
             Moles(x * h.products),
             Phase::Solid,
         );
+        // Its heat is charged here, so the step's balance starts from the product.
+        if let Some(start) = vessel.step_start.as_mut() {
+            start.rebase(&before, &vessel.contents);
+        }
         events.push(Event::ReactionOccurred {
             vessel: vessel.id,
             equation: equation(h),

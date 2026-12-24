@@ -823,6 +823,7 @@
       "delta_e_v": -2.3972,
       "status": "couple_rejected",
       "oxidant_forms": [
+        "ClO3-",
         "KClO3"
       ],
       "reductant_forms": [
@@ -837,6 +838,7 @@
       "delta_e_v": 1.1578,
       "status": "product_not_determined",
       "oxidant_forms": [
+        "ClO3-",
         "KClO3"
       ],
       "reductant_forms": [
@@ -851,6 +853,7 @@
       "delta_e_v": 1.5494,
       "status": "rate_not_reviewed",
       "oxidant_forms": [
+        "ClO3-",
         "KClO3"
       ],
       "reductant_forms": [
@@ -865,6 +868,7 @@
       "delta_e_v": 1.3362,
       "status": "rate_not_reviewed",
       "oxidant_forms": [
+        "ClO3-",
         "KClO3"
       ],
       "reductant_forms": [
@@ -879,6 +883,7 @@
       "delta_e_v": 0.6725,
       "status": "rate_not_reviewed",
       "oxidant_forms": [
+        "ClO3-",
         "KClO3"
       ],
       "reductant_forms": [
@@ -892,6 +897,7 @@
       "delta_e_v": 0.9066,
       "status": "rate_not_reviewed",
       "oxidant_forms": [
+        "ClO3-",
         "KClO3"
       ],
       "reductant_forms": [
@@ -906,6 +912,7 @@
       "delta_e_v": 1.0521,
       "status": "rate_not_reviewed",
       "oxidant_forms": [
+        "ClO3-",
         "KClO3"
       ],
       "reductant_forms": [

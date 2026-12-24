@@ -18,7 +18,7 @@ not a measured zero coefficient. Partition rows and their sources are in
 `docs/separation-coverage-20261109.md` (I2: K = 85; aqueous solubility Hartley & Campbell,
 J. Chem. Soc. Trans. 93 (1908) 741-745, doi:10.1039/CT9089300741).
 
-Counts: ion-stays-aqueous 55, neutral-refused 209, partitions 9.
+Counts: ion-stays-aqueous 57, neutral-refused 209, partitions 9.
 
 | class | species | basis |
 |---|---|---|
@@ -32,6 +32,8 @@ Counts: ion-stays-aqueous 55, neutral-refused 209, partitions 9.
 | ion-stays-aqueous | Ca+2 | — |
 | ion-stays-aqueous | Cl- | — |
 | ion-stays-aqueous | ClO- | — |
+| ion-stays-aqueous | ClO3- | — |
+| ion-stays-aqueous | ClO4- | — |
 | ion-stays-aqueous | Co+2 | — |
 | ion-stays-aqueous | Cr+3 | — |
 | ion-stays-aqueous | Cr2O7-2 | — |

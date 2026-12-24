@@ -5074,9 +5074,9 @@ mod tests {
                 species: Vec::new(),
                 provenance: None,
             });
-            // No air: a metal here would take oxygen from the room.
-            v.headspace = crate::vessel::Headspace::Swept {
-                pressure: crate::units::Pascal(101_325.0),
+            // Closed: a metal in an open vessel takes oxygen from the room.
+            v.headspace = crate::vessel::Headspace::Sealed {
+                volume: crate::units::Liters(1.0),
             };
             let before = v.clone();
             let moved = advance(&mut v, 600.0).unwrap();
