@@ -3308,12 +3308,11 @@ is removed, each stays out of the other's area and merges small and often.
   - [ ] **The oxide skin of aluminium.** Foil in hydrochloric acid starts at once; the
         delay until the acid is through has no source yet. Done when it has one.
   - [ ] **Borax** is on `claude/inspiring-galileo-t50eyw`; nothing to do here.
-  - [ ] **More partners for nitrite.** Iron(II) (the brown nitrosyl), peroxide, tin(II),
-        ammonium and urea. Done when each reacts at a sourced rate or says why not.
-  - [ ] **Alcohols with chromic acid and permanganate.** The step is named, not taken: no
-        open table of rate constants was found (Westheimer and Novick 1943; Barter and
-        Littler 1967 are closed). Done when a primary, a secondary and a tertiary alcohol
-        differ as they do on the bench.
+  - [ ] **Iron(II) and tin(II) with nitrous acid.** The step is named, not taken: no rate
+        in acid was found, and the brown nitrosyl complex is not in the registry. Done
+        when both react at a sourced rate.
+  - [ ] **Longer alcohols with chromic acid, propanols with permanganate.** The step is
+        named, not taken. Done when a source gives their constants.
   - [ ] **More oxides with water.** Strontium, potassium, phosphorus(V), sulfur(VI) and
         chromium(VI) oxide are not in the registry. Done when they are, with their
         hydroxide or acid, and `oxide_hydration` lists them.
@@ -3381,15 +3380,18 @@ listed for one experiment.
       solids lie within a few powers of ten of each other and the blue's constant
       comes from one table. Find a measured constant with its ionic strength. Done
       when `iron-two-ferrocyanide-left-standing` holds.
-- [ ] **Permanganate with manganese(II) gives manganese dioxide.** The aqueous solve is
-      never offered the dioxide, so away from strong acid it makes manganate, which has no
-      ion in the registry, and the charge ledger does not close. Wanted: the couple
-      MnO4-/MnO2 in `potential_redox`, with a rate from a source, slow in strong acid,
-      where the pink end point of a titration has to stand for minutes. Done when 56
-      mixtures of two redox salts, a carbonate and an acid have no solver error (18 had).
-- [ ] **Alcohols in general.** Ethanol burns, reduces permanganate and forms esters;
-      propan-2-ol only mixes. Neither makes egg white clot. Done when both, and a hand rub
-      of 80 % ethanol with glycerol and peroxide, follow one rule for each reaction.
+- [ ] **Six mixtures of two redox salts and soda have no answer.** Of 56 (eight salts in
+      pairs, with and without acid) five hold manganese(II) sulfate and one iron(II) with
+      sulfite. The charge misses by 1e-10 to 1e-7 eq in the ion readback of `aqueous.rs`,
+      so this waits for `claude/inspiring-galileo-t50eyw`. Done when all 56 have one.
+- [ ] **Permanganate without acid, second part.** Thiosulfate, nitrite and vitamin C are
+      named, not taken: no rate or product was found for neutral water. Manganate should
+      fall apart into permanganate and the dioxide below pH 13. The dependence of the
+      manganese(II) rate on hydroxide is an assumption between pH 1 and 7. Done when each
+      has a source.
+- [ ] **The speed of permanganate with oxalate.** Cold, it takes minutes to start and then
+      speeds up on its own manganese(II); here it is instant and says so. Done when an open
+      source gives the constants of both steps.
 - [ ] **Heat beside barium hydroxide.** Barium sulfate falling from it frees the
       hydroxide that was bound as BaOH+; the balance takes that for hydroxide from
       nowhere and gives no heat. Done when bound hydroxide counts on both sides.

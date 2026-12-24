@@ -276,7 +276,7 @@ pub fn fusion_j_per_mol(species: &str) -> Option<f64> {
     let per_kg = row.fusion_j_per_kg?;
     row.lower_k?;
     let molar_mass = species::lookup(&SpeciesId::new(species))?.molar_mass;
-    (molar_mass > 0.0).then(|| per_kg * molar_mass / 1000.0)
+    (molar_mass > 0.0).then_some(per_kg * molar_mass / 1000.0)
 }
 
 /// The liquid fraction of a range material at `t_k`: 0 at or below the

@@ -151,50 +151,45 @@ fn permanganate_in_ethanol_no_apology() {
     );
 }
 
-// ── Aqueous case: MnO4⁻ ion + ethanol ──────────────────────────────
+// ── Aqueous case: MnO4⁻ ion + ethanol, at its measured rate ────────
 
-#[test]
-fn permanganate_ion_plus_ethanol_fires_reaction() {
+fn aqueous_mixture() -> Bench {
     let mut bench = Bench::new();
     let mut s = stack();
     add(&mut bench, &mut s, "water", 55.0);
     add(&mut bench, &mut s, "MnO4-", 0.04);
-    let events = add(&mut bench, &mut s, "ethanol", 0.10);
-    assert!(
-        events
-            .iter()
-            .any(|e| matches!(e, Event::ReactionOccurred { equation, .. }
-                if equation.contains("MnO₄"))),
-        "aqueous permanganate + ethanol must react: {events:?}"
-    );
+    add(&mut bench, &mut s, "ethanol", 1.0);
+    bench
+}
+
+fn wait(bench: &mut Bench, seconds: f64) {
+    bench
+        .step_with(Operator::Wait { seconds }, &mut stack(), &PermissiveScreen)
+        .expect("wait");
+}
+
+#[test]
+fn permanganate_in_watery_ethanol_takes_its_time() {
+    let mut bench = aqueous_mixture();
+    assert!((total_moles(&bench, "MnO4-") - 0.04).abs() < 1e-12);
+    // k = 2.6e-3 per M and s at 25 C and close to 1 mol/L ethanol.
+    wait(&mut bench, 270.0);
+    let half = total_moles(&bench, "MnO4-") / 0.04;
+    assert!((0.4..0.6).contains(&half), "{half}");
 }
 
 #[test]
 fn permanganate_ion_conserves_elements() {
-    let mut bench = Bench::new();
-    let mut s = stack();
-    add(&mut bench, &mut s, "water", 55.0);
-    add(&mut bench, &mut s, "MnO4-", 0.04);
-    let mn_before = total_element(&bench, "Mn");
-    let o_before = total_element(&bench, "O");
-    let h_before = total_element(&bench, "H");
-    add(&mut bench, &mut s, "ethanol", 0.10);
-    let mn_after = total_element(&bench, "Mn");
-    let o_after = total_element(&bench, "O");
-    let h_after = total_element(&bench, "H");
-    // Adding 0.10 mol ethanol (C2H5OH) adds 0.10 O, 0.60 H, 0.20 C.
-    assert!(
-        (mn_after - mn_before).abs() < 1e-9,
-        "Mn changed: {mn_before} → {mn_after}"
-    );
-    assert!(
-        (o_after - (o_before + 0.10)).abs() < 1e-9,
-        "O: {o_before} + 0.10 ≠ {o_after}"
-    );
-    assert!(
-        (h_after - (h_before + 0.60)).abs() < 1e-9,
-        "H: {h_before} + 0.60 ≠ {h_after}"
-    );
+    let mut bench = aqueous_mixture();
+    let before: Vec<f64> = ["Mn", "O", "H", "C"]
+        .map(|e| total_element(&bench, e))
+        .to_vec();
+    wait(&mut bench, 600.0);
+    assert!(total_moles(&bench, "MnO2") > 0.02);
+    for (element, was) in ["Mn", "O", "H", "C"].iter().zip(before) {
+        let now = total_element(&bench, element);
+        assert!((now - was).abs() < 1e-9, "{element}: {was} -> {now}");
+    }
 }
 
 // ── Rendering ────────────────────────────────────────────────────────

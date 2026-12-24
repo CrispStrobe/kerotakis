@@ -308,15 +308,15 @@ fn iron_three_with_hexacyanoferrate_three_or_iron_two_with_two_is_not_this_route
         .all(|e| !e.contains("Fe(CN)")));
 }
 
-/// C1R-5: acidified dichromate and ethanol. The registry has no
-/// acetaldehyde, so no route is posed; the honesty tail names the gap
-/// instead of leaving a silent, unreacted beaker.
+/// Acidified dichromate and an alcohol without a measured rate: the honesty
+/// tail names the gap instead of leaving a silent, unreacted beaker. Ethanol
+/// has a rate and needs no such note.
 #[test]
-fn acidified_dichromate_and_ethanol_name_the_missing_acetaldehyde() {
+fn acidified_dichromate_names_the_alcohols_without_a_rate() {
     let mut v = water(0.555);
     put(&mut v, "K2Cr2O7", 0.0003, Phase::Solid);
     acid(&mut v, 0.01);
-    put(&mut v, "ethanol", 0.005, Phase::Liquid);
+    put(&mut v, "butan_1_ol", 0.005, Phase::Liquid);
     // The honesty tail reads the vessel after a solve, when the ledger
     // carries the acid as solute charge (as `run` books it).
     v.solute_charge = displacement::solute_charge(&v);
@@ -325,11 +325,18 @@ fn acidified_dichromate_and_ethanol_name_the_missing_acetaldehyde() {
         notes.contains(&"not-modeled.oxidation-product-unregistered".to_string()),
         "{notes:?}"
     );
-    // Without acid, or without ethanol, the note is not shown.
+    // Without acid the note is not shown.
     let mut neutral = water(0.555);
     put(&mut neutral, "K2Cr2O7", 0.0003, Phase::Solid);
-    put(&mut neutral, "ethanol", 0.005, Phase::Liquid);
+    put(&mut neutral, "butan_1_ol", 0.005, Phase::Liquid);
     neutral.solute_charge = displacement::solute_charge(&neutral);
     assert!(!note_keys(&potential_redox::dormant_notes(&neutral))
+        .contains(&"not-modeled.oxidation-product-unregistered".to_string()));
+    let mut ethanol = water(0.555);
+    put(&mut ethanol, "K2Cr2O7", 0.0003, Phase::Solid);
+    acid(&mut ethanol, 0.01);
+    put(&mut ethanol, "ethanol", 0.005, Phase::Liquid);
+    ethanol.solute_charge = displacement::solute_charge(&ethanol);
+    assert!(!note_keys(&potential_redox::dormant_notes(&ethanol))
         .contains(&"not-modeled.oxidation-product-unregistered".to_string()));
 }

@@ -6783,12 +6783,12 @@
             "species": "CO2"
           },
           {
-            "moles": 0.05353794,
+            "moles": 0.05353798,
             "phase": "Solid",
             "species": "Fe"
           },
           {
-            "moles": 0.00009109,
+            "moles": 0.00009107,
             "phase": "Solid",
             "species": "Fe2O3"
           },
@@ -6798,7 +6798,7 @@
             "species": "N2"
           },
           {
-            "moles": 0.00414493,
+            "moles": 0.00414495,
             "phase": "Gas",
             "species": "O2"
           },
@@ -6820,12 +6820,12 @@
             "species": "CO2"
           },
           {
-            "moles": 0.05353794,
+            "moles": 0.05353798,
             "phase": "Solid",
             "species": "Fe"
           },
           {
-            "moles": 0.00009109,
+            "moles": 0.00009107,
             "phase": "Solid",
             "species": "Fe2O3"
           },
@@ -6840,7 +6840,7 @@
             "species": "NaCl"
           },
           {
-            "moles": 0.00414493,
+            "moles": 0.00414495,
             "phase": "Gas",
             "species": "O2"
           },

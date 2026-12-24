@@ -81,9 +81,9 @@ pub fn nernst_reaction_quotient(
         && ln_q.is_finite()
         && temperature.0.is_finite()
         && temperature.0 > 0.0)
-        .then(|| {
-            e0 - constants::GAS_CONSTANT * temperature.0 * ln_q / (electrons * constants::FARADAY)
-        })
+        .then_some(
+            e0 - constants::GAS_CONSTANT * temperature.0 * ln_q / (electrons * constants::FARADAY),
+        )
 }
 
 // ── Arrhenius equation ───────────────────────────────────────────────

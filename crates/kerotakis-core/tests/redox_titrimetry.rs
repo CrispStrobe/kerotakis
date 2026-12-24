@@ -240,51 +240,25 @@ fn a_pre_exp39_payload_still_means_a_ph_titration() {
 
 // ── The curated chemistry ───────────────────────────────────────────
 
-/// The row this bench fires, and the textbook row it is the basic form
-/// of, balance as the same reaction.
-///
-/// The acidic equation is what a student writes; the row is written with
-/// six hydroxides instead of six protons, because a vessel here has no
-/// proton portion. Both must balance, and the difference between them
-/// must be exactly six waters — which is the definition of the two forms
-/// being one reaction.
+/// The bench writes the textbook equation, from the two half-reactions, and
+/// nothing beside the potential table makes the same products.
 #[test]
-fn the_oxalate_rows_balance_and_so_does_the_textbook_form() {
-    let acidic = stoich::parse_equation("2 MnO4- + 5 H2C2O4 + 6 H+ → 2 Mn+2 + 10 CO2 + 8 H2O")
-        .expect("parse the acidic textbook equation");
-    assert!(acidic.is_balanced(), "{:?}", acidic.element_imbalance());
-
-    let basic = stoich::parse_equation("2 MnO4- + 5 H2C2O4 → 2 Mn+2 + 10 CO2 + 2 H2O + 6 OH-")
-        .expect("parse the row as written");
-    assert!(basic.is_balanced(), "{:?}", basic.element_imbalance());
-
-    let from_the_salt =
-        stoich::parse_equation("2 KMnO4 + 5 H2C2O4 → 2 Mn+2 + 2 K+ + 10 CO2 + 2 H2O + 6 OH-")
-            .expect("parse the solid-titrant row");
-    assert!(
-        from_the_salt.is_balanced(),
-        "{:?}",
-        from_the_salt.element_imbalance()
-    );
-}
-
-/// Both rows are actually installed, and they name the species the
-/// registry knows rather than a plausible-looking string.
-#[test]
-fn both_oxalate_rows_are_installed() {
-    let rows: Vec<_> = curated::REACTIONS
+fn oxalate_is_titrated_by_the_textbook_equation() {
+    let route = potential_redox::ROUTES
         .iter()
-        .filter(|r| r.reactants.iter().any(|(k, _)| *k == "H2C2O4"))
-        .collect();
-    assert_eq!(rows.len(), 2, "the ion route and the solid route");
-    for row in rows {
-        for (key, _) in row.reactants {
-            assert!(species::lookup_key(key).is_some(), "reactant {key}");
-        }
-        for (key, _, _) in row.products {
-            assert!(species::lookup_key(key).is_some(), "product {key}");
-        }
-    }
+        .find(|r| r.oxidant == "MnO4-/Mn+2" && r.reductant == "CO2/H2C2O4")
+        .expect("the oxalate route");
+    let written = potential_redox::equation(route);
+    assert_eq!(
+        written,
+        "2 MnO₄⁻ + 6 H⁺ + 5 H₂C₂O₄ → 2 Mn²⁺ + 10 CO₂↑ + 8 H₂O"
+    );
+    let parsed = stoich::parse_equation("2 MnO4- + 6 H+ + 5 H2C2O4 → 2 Mn+2 + 10 CO2 + 8 H2O")
+        .expect("parse");
+    assert!(parsed.is_balanced(), "{:?}", parsed.element_imbalance());
+    assert!(curated::REACTIONS
+        .iter()
+        .all(|r| r.reactants.iter().all(|(k, _)| *k != "H2C2O4")));
 }
 
 /// The reaction fires, in the ratio the half-equations give: two
@@ -328,11 +302,10 @@ fn permanganate_oxidises_oxalic_acid_in_the_two_to_five_ratio() {
     );
 }
 
-/// Mass is the invariant, and the hydroxide form is what keeps it. Every
-/// element in the flask is where it was before the reaction, which is the
-/// whole reason the row is not written with a proton it cannot book.
+/// Every element in the flask is where it was before the reaction, although
+/// the hydrogen ions here come from the oxalic acid itself.
 #[test]
-fn the_curated_row_conserves_every_element() {
+fn the_oxalate_titration_conserves_every_element() {
     let mut bench = Bench::new();
     let mut stack = SolverStack::new(vec![
         Box::new(MixingEquilibrator),

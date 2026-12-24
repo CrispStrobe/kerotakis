@@ -416,6 +416,21 @@ pub const OXIDANT_TABLE: &[SivOxidant] = &[
     ),
 ];
 
+/// Permanganate once the acid is gone: manganese dioxide, with the hydrogen ions
+/// taken from the water (Greenwood and Earnshaw, Chemistry of the Elements, 2nd
+/// ed., section 24.3.1). In alkaline sulfite the rate is first order in both
+/// (Ernst, Cyfert and Wilgocki 1992, doi:10.1002/kin.550241008, stopped flow;
+/// abstract read), so on the bench it is over at once.
+pub const PERMANGANATE_WITHOUT_ACID: SivOxidant = ox(
+    "MnO4-",
+    &[("MnO2", 1.0)],
+    3.0,
+    4.0,
+    2.0,
+    [None, None, None],
+    Pricing::Stoichiometric,
+);
+
 /// The product Oblath 1981 reports for nitrite + hydrogen sulfite, named
 /// in the refusal (it is not a registry species).
 pub const NITRITE_PRODUCT: &str = "hydroxylamine disulfonate";
@@ -759,6 +774,9 @@ pub enum OtherGap {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct OtherRun {
     pub oxidant: &'static str,
+    /// Whether the water gives the hydrogen ions
+    /// ([`PERMANGANATE_WITHOUT_ACID`]).
+    pub without_acid: bool,
     /// S(IV) moles oxidised (spread over the forms by their amounts).
     pub s_iv: f64,
 }
@@ -838,6 +856,13 @@ pub fn other_plan(vessel: &Vessel) -> Option<OtherPlan> {
         return Some(OtherPlan { run: None, gaps });
     }
     let (o, n_ox) = runnable[0];
+    let acid = crate::displacement::unspent_acidity(vessel).max(0.0);
+    let without_acid = o.key == "MnO4-" && acid <= crate::OBSERVABLE_MOLES;
+    let o = if without_acid {
+        &PERMANGANATE_WITHOUT_ACID
+    } else {
+        o
+    };
     if o.pricing == Pricing::Rated {
         let litres = litres(vessel);
         let mut longest: f64 = 0.0;
@@ -868,10 +893,11 @@ pub fn other_plan(vessel: &Vessel) -> Option<OtherPlan> {
         .sum::<f64>()
         / s0;
     let mut s = reach;
-    if demand_per_s > 0.0 {
-        s = s.min(crate::displacement::unspent_acidity(vessel).max(0.0) / demand_per_s);
+    if demand_per_s > 0.0 && !without_acid {
+        s = s.min(acid / demand_per_s);
     }
-    if reach - s > TRACE {
+    // Permanganate goes on without acid in the next pass.
+    if reach - s > TRACE && o.key != "MnO4-" {
         gaps.push(OtherGap::AcidLimited {
             oxidant: o.key,
             left: reach - s,
@@ -879,6 +905,7 @@ pub fn other_plan(vessel: &Vessel) -> Option<OtherPlan> {
     }
     let run = (s > TRACE).then_some(OtherRun {
         oxidant: o.key,
+        without_acid,
         s_iv: s,
     });
     Some(OtherPlan { run, gaps })
@@ -912,6 +939,13 @@ pub fn generic_equation(ion: &SivIon, ox: &SivOxidant) -> String {
         ox.electrons
     };
     let (per, water_in, protons_in) = generic_path(ion, ox);
+    // Without acid the water gives the hydrogen ions and leaves hydroxide.
+    let hydroxide = if ox.products == PERMANGANATE_WITHOUT_ACID.products {
+        protons_in.max(0.0)
+    } else {
+        0.0
+    };
+    let (water_in, protons_in) = (water_in + hydroxide, protons_in - hydroxide);
     let mut lhs = vec![term(per * scale, ox.key), term(scale, ion.key)];
     let mut rhs = Vec::new();
     if water_in > 1e-9 {
@@ -924,6 +958,9 @@ pub fn generic_equation(ion: &SivIon, ox: &SivOxidant) -> String {
         rhs.push(term(per * k * scale, product));
     }
     rhs.push(term(scale, "SO4-2"));
+    if hydroxide > 1e-9 {
+        rhs.push(term(hydroxide * scale, "OH-"));
+    }
     if protons_in < -1e-9 {
         rhs.push(term(-protons_in * scale, "H+"));
     }
@@ -939,7 +976,11 @@ pub fn apply_other(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     let Some(OtherPlan { run: Some(run), .. }) = other_plan(vessel) else {
         return false;
     };
-    let Some(ox) = oxidant(run.oxidant) else {
+    let ox = if run.without_acid {
+        &PERMANGANATE_WITHOUT_ACID
+    } else if let Some(ox) = oxidant(run.oxidant) {
+        ox
+    } else {
         return false;
     };
     let pool = pool(vessel);
@@ -953,7 +994,11 @@ pub fn apply_other(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
         let (per, water_in, protons_in) = generic_path(ion, ox);
         withdraw(vessel, &form, x, phases_of(&form));
         withdraw_oxidant(vessel, ox, x * per);
-        if protons_in > 0.0 {
+        if protons_in > 0.0 && run.without_acid {
+            let made = Moles(x * protons_in);
+            vessel.withdraw_phase(&SpeciesId::new("water"), made, Phase::Liquid);
+            vessel.deposit(SpeciesId::new("OH-"), made, Phase::Aqueous);
+        } else if protons_in > 0.0 {
             crate::displacement::consume_acidity(vessel, x * protons_in);
         } else if protons_in < 0.0 {
             vessel.deposit(SpeciesId::new("H+"), Moles(-x * protons_in), Phase::Aqueous);
@@ -965,7 +1010,12 @@ pub fn apply_other(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
         }
         vessel.deposit(SpeciesId::new("SO4-2"), Moles(x), Phase::Aqueous);
         for (product, k) in ox.products {
-            vessel.deposit(SpeciesId::new(product), Moles(x * per * k), Phase::Aqueous);
+            let phase = if *product == "MnO2" {
+                Phase::Solid
+            } else {
+                Phase::Aqueous
+            };
+            vessel.deposit(SpeciesId::new(product), Moles(x * per * k), phase);
         }
         for (cation, k) in crate::halogen_redox::spectators_of(&form, ion.key) {
             vessel.deposit(SpeciesId::new(cation), Moles(x * k), Phase::Aqueous);

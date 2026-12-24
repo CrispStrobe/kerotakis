@@ -19,8 +19,8 @@ pub enum Rate {
     Measured(&'static str),
     /// A `kinetics::REGISTRY` row whose constant is an estimate.
     Estimated(&'static str),
-    /// Rows in `curated` react it on contact, with no rate claimed.
-    OnContact,
+    /// The same, measured near neutral, where manganese dioxide is left.
+    ToDioxide(&'static str),
     /// A `potential_redox` route reacts it on contact when there is acid.
     OnContactInAcid,
     /// Nothing on this bench does.
@@ -49,8 +49,8 @@ pub const SUBSTRATES: &[Substrate] = &[
     row("glucose", Rate::Unknown),
     row("maltose", Rate::Unknown),
     row("lactose", Rate::Unknown),
-    row("ethanol", Rate::OnContact),
-    row("methanol", Rate::Unknown),
+    row("ethanol", Rate::ToDioxide("permanganate-ethanol")),
+    row("methanol", Rate::ToDioxide("permanganate-methanol")),
     row("propan_1_ol", Rate::Unknown),
     row("isopropanol", Rate::Unknown),
     row("butan_1_ol", Rate::Unknown),
@@ -101,7 +101,16 @@ pub fn notices(vessel: &Vessel) -> Vec<Phrase> {
             )
         };
         match substrate.rate {
-            Rate::OnContact => continue,
+            Rate::ToDioxide(_) => {
+                if ph.is_some_and(|ph| ph <= MEASURED_PH_CEILING) {
+                    notices.push(Phrase::new(
+                        "not-modeled.permanganate-alcohol-in-acid",
+                        "permanganate and {substrate}: the rate was measured at pH 4.6. In strong acid the reaction is faster and goes on to nearly colourless manganese(II) instead of stopping at brown manganese dioxide",
+                        vec![name()],
+                    ));
+                }
+                continue;
+            }
             Rate::OnContactInAcid if ph.is_some_and(|ph| ph <= MEASURED_PH_CEILING) => continue,
             Rate::Unknown | Rate::OnContactInAcid => {
                 notices.push(Phrase::new(
@@ -165,7 +174,11 @@ mod tests {
                 Rate::Estimated(_) => {
                     assert_eq!(said, ["not-modeled.permanganate-rate-estimated"])
                 }
-                Rate::Measured(_) | Rate::OnContact => assert!(said.is_empty(), "{said:?}"),
+                Rate::Measured(_) => assert!(said.is_empty(), "{said:?}"),
+                Rate::ToDioxide(_) => {
+                    assert_eq!(said, ["not-modeled.permanganate-alcohol-in-acid"]);
+                    assert!(keys(substrate.species, Some(7.0)).is_empty());
+                }
                 Rate::OnContactInAcid => {
                     assert!(said.is_empty(), "{said:?}");
                     assert_eq!(

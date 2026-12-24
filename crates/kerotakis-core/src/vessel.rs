@@ -1705,6 +1705,11 @@ pub struct Vessel {
     /// cleared after the solve.
     #[serde(skip)]
     pub step_seconds: f64,
+    /// Seconds of this step that nitrous acid has already spent falling apart
+    /// (`nitrogen_oxides`): the step is solved more than once. Never
+    /// persisted; cleared after the solve.
+    #[serde(skip)]
+    pub nitrous_seconds: f64,
     /// How far the water is short of the oxygen it would hold in equilibrium
     /// with the gas over it, as a share: 0 is saturated. The gas in the ledger
     /// includes what is dissolved.
@@ -2036,6 +2041,7 @@ impl Vessel {
             zero_time_dose: false,
             metal_reach: Vec::new(),
             step_seconds: 0.0,
+            nitrous_seconds: 0.0,
             oxygen_deficit: 0.0,
             co2_film_boundary: false,
             ignition: false,

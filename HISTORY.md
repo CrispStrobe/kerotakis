@@ -62,6 +62,48 @@ iodide with permanganate, dichromate or iodate did nothing when acid was added l
 route that the solved acid sets free now runs in the same step: in 54 mixtures both
 orders give the same iodine, bromine, iron and temperature (21 differed).
 
+**Permanganate stops at the dioxide without acid.** The step to manganese dioxide is a
+couple of its own, its potential taken from the two beside it. Manganese(II), iodide and
+sulfite turn neutral or alkaline permanganate brown; in acid manganese(II) leaves it alone
+for hours (Rosseinsky and Nicol 1965). Such mixtures had no answer or stood unreacted.
+
+**Oxalate by its potential.** The listed reaction ran only if oxalate was there first and
+left hydroxide in acid, so the titration failed the other way round. Now the order does not
+matter, oxalic acid brings its own hydrogen ions, and neutral oxalate leaves permanganate
+alone.
+
+**Nitrous acid with peroxide, urea and ammonium.** Each at its measured rate. The rate laws
+ask for the protonated share of nitrite, one table for every acid-base pair of which the
+registry holds only the total. Whatever takes nitrous acid faster than it falls apart
+(Park and Lee 1988) has it first, so urea gives nitrogen and no brown gas. The published
+abstract's constant for ammonium was twelve times too fast at 90 °C once the pH of the hot
+mixture was used; the constant now comes from measured gas volumes (PMC10035020).
+
+**Nitrous acid falls apart at a rate.** The decomposition ran to its equilibrium at once, so
+the end depended on what was poured first: with acid before iodide half the iodine was
+missing. It now goes by the fourth power of the acid (Inorg. Chem. 51 (2012) 2178): half a
+mole per litre loses two thirds in a minute, 0.02 mol/L three per cent in an hour. Eight
+partners in all six orders of pouring end alike; six of them differed.
+
+**Idle reactions stay out of the solver.** Its error norm is a mean over all rows of the
+registry, so every new row loosened the tolerance in beakers it had nothing to do with.
+Only rows that can run in a vessel are integrated.
+
+**Alcohols with chromic acid and permanganate.** Methanol, ethanol and both propanols
+reduce dichromate at measured rates (Hassan and others 2011), a tertiary alcohol does not.
+Permanganate takes minutes with ethanol and hours with methanol; it used to be instant.
+
+**Left-over dichromate and permanganate stand.** Waiting puts the carbon dioxide of the
+room beside the liquid, and any gas switched off the search that keeps such an excess: the
+solution lost its colour or had no answer. Only oxygen and hydrogen do now.
+
+**A rate after boiling.** A liquid that had just boiled had no pH on record, so every rate
+that depends on acid stood still for the next wait. And acid poured last onto nitrite did
+nothing until the next step.
+
+**Sodium oxide was right.** The held-out case wanted the pH of 25 °C. At the 31 °C the heat
+gives, IAPWS and Pitzer put it at 12.97, and so does the bench.
+
 **Nitrite reacts.** It only ever decomposed. In acid it now takes the electron of iodide
 and of vitamin C and leaves as nitric oxide, and permanganate, dichromate and chlorine
 take it to nitrate; bromide and neutral water leave it alone, by the potentials.

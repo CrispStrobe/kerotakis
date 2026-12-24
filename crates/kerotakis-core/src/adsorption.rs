@@ -155,7 +155,7 @@ pub fn standing(vessel: &Vessel) -> Vec<StandingAdsorption> {
                 .map(|portion| portion.moles.0 * sorbate.molar_mass * 1_000.0)
                 .sum::<f64>();
             let grams = sorbent_grams(vessel, &entry.sorbent.0);
-            let loading_mg_per_g = (grams > 0.0).then(|| held_mg / grams);
+            let loading_mg_per_g = (grams > 0.0).then_some(held_mg / grams);
             let loading_fraction = loading_mg_per_g
                 .map(|loading| (loading / isotherm.capacity_mg_per_g).clamp(0.0, 1.0));
             let total_mg = held_mg + still_dissolved_mg;

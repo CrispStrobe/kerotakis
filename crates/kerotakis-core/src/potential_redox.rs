@@ -60,7 +60,7 @@ const TRACE: f64 = 1e-12;
 
 /// Relative equilibrium residue of the limiting reagent below which the
 /// route is booked as complete (the bench's resolution, not a datum).
-pub const RESOLUTION: f64 = 1e-9;
+pub const RESOLUTION: f64 = 1e-6;
 
 /// CRC "Electrochemical Series" standard potentials, V (see module notes).
 pub const E0_MNO2: f64 = 1.224;
@@ -70,6 +70,11 @@ pub const E0_MNO4: f64 = 1.507;
 /// 1985), as tabulated in Vanýsek's CRC Electrochemical Series. Some later
 /// CRC printings give 1.232 V and older textbooks 1.33 V; the critically
 /// evaluated IUPAC compilation is the primary source chosen (2026-11-25).
+/// The step between the two above: (5 x 1.507 - 2 x 1.224) / 3.
+pub const E0_MNO4_MNO2: f64 = (5.0 * E0_MNO4 - 2.0 * E0_MNO2) / 3.0;
+/// Carbon dioxide at one bar to oxalic acid: free energies of formation
+/// -394.359 (CO2, gas), -698.34 (HC2O4-) and p*K*a 1.25, kJ/mol.
+pub const E0_CO2_OXALIC: f64 = -0.431;
 pub const E0_CR2O7: f64 = 1.36;
 pub const E0_CL2: f64 = 1.358_27;
 pub const E0_BR2: f64 = 1.066;
@@ -215,7 +220,10 @@ pub const COUPLES: &[Couple] = &[
         oxidised_unit_activity: true,
         reduced: "Mn+2",
         reduced_per_oxidised: 1.0,
-        reduced_forms: &[],
+        reduced_forms: &[
+            form("MnSO4", &[("SO4-2", 1.0)]),
+            form("MnCO3", &[("CO3-2", 1.0)]),
+        ],
         reduced_acids: &[],
         reduced_phase: Phase::Aqueous,
         reduced_unit_activity: false,
@@ -244,6 +252,44 @@ pub const COUPLES: &[Couple] = &[
         water: 4.0,
         e0_v: E0_MNO4,
         source: CRC,
+    },
+    Couple {
+        id: "MnO4-/MnO2",
+        oxidised: "MnO4-",
+        oxidised_forms: &[form("KMnO4", &[("K+", 1.0)])],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "MnO2",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Solid,
+        reduced_unit_activity: true,
+        binds: None,
+        electrons: 3.0,
+        protons: 4.0,
+        water: 2.0,
+        e0_v: E0_MNO4_MNO2,
+        source: CRC,
+    },
+    Couple {
+        id: OXALATE,
+        oxidised: "CO2",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Gas,
+        oxidised_unit_activity: true,
+        reduced: "H2C2O4",
+        reduced_per_oxidised: 0.5,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: false,
+        binds: None,
+        electrons: 1.0,
+        protons: 1.0,
+        water: 0.0,
+        e0_v: E0_CO2_OXALIC,
+        source: NBS_OXALIC,
     },
     Couple {
         id: "Cr2O7-2/Cr+3",
@@ -788,6 +834,12 @@ const CHLORINE_ON_IRON: &str = "Health Canada, Guidelines for Canadian Drinking 
 const DICHROMATOMETRY: &str = "Vogel's Textbook of Quantitative Chemical Analysis, 6th ed., titrations with potassium dichromate (iron(II) in acid)";
 
 const CUPROUS_IODIDE: &str = "derived from CRC Handbook of Chemistry and Physics: Electrochemical Series (Cu2+/Cu+ 0.153 V) and solubility products (CuI, Ksp 1.27e-12)";
+const OXALATE: &str = "CO2/H2C2O4";
+const NBS_OXALIC: &str =
+    "NBS tables of chemical thermodynamic properties (Wagman et al. 1982), free energies of formation";
+const PERMANGANATE_ON_OXALIC: &str = "Vogel's Textbook of Quantitative Chemical Analysis, 6th ed., standardisation of permanganate with sodium oxalate in sulfuric acid";
+const PERMANGANATE_ON_MANGANESE: &str = "D. R. Rosseinsky and M. J. Nicol, Trans. Faraday Soc. 61 (1965) 2718, doi:10.1039/TF9656102718 (read), in acid; 3 Mn2+ + 2 MnO4- to 5 MnO2 near pH 7: Ilavsky, Barlokova and Prosnansky, Water 17 (2025) 1226";
+const PERMANGANATE_ON_IODIDE: &str = "Kinetic and mechanistic aspects of the reactions of iodide and hypoiodous acid with permanganate, Environ. Sci. Technol. 2016, doi:10.1021/acs.est.6b00320 (extract of the abstract read)";
 const DUSHMAN: &str = "G. Schmitz, Kinetics and mechanism of the iodate-iodide reaction and other related reactions, Phys. Chem. Chem. Phys. 1999, 1, 1909";
 const NBS_NITROGEN: &str = "NBS tables of chemical thermodynamic properties (Wagman et al. 1982), free energies of formation as in nitrogen_oxides";
 /// Abstracts read. Both are quick in acid; without it neither is seen.
@@ -1100,7 +1152,34 @@ pub const ROUTES: &[Route] = &[
         source: CHLORINE_ON_NITRITE,
         sink: None,
     },
+    Route {
+        oxidant: PEROXIDE_NITRITE.0,
+        reductant: PEROXIDE_NITRITE.1,
+        source: PEROXIDE_ON_NITROUS,
+        sink: None,
+    },
+    Route {
+        oxidant: "MnO4-/Mn+2",
+        reductant: OXALATE,
+        source: PERMANGANATE_ON_OXALIC,
+        sink: None,
+    },
+    Route {
+        oxidant: "MnO4-/MnO2",
+        reductant: "I2/I-",
+        source: PERMANGANATE_ON_IODIDE,
+        sink: None,
+    },
+    Route {
+        oxidant: "MnO4-/MnO2",
+        reductant: "MnO2/Mn+2",
+        source: PERMANGANATE_ON_MANGANESE,
+        sink: None,
+    },
 ];
+
+const PEROXIDE_NITRITE: (&str, &str) = ("H2O2/H2O", "NO3-/NO2-");
+const PEROXIDE_ON_NITROUS: &str = "Y.-N. Lee and J. A. Lind, J. Geophys. Res. 91 (1986) 2793, doi:10.1029/JD091iD02p02793 (abstract: nitrous acid and hydrogen peroxide give nitrate, first order in each and in hydrogen ion)";
 
 /// An oxidation the bench performs whose product the registry cannot write
 /// at all (no species, no potential, no volatility), so no route row can
@@ -1121,10 +1200,9 @@ pub struct Unwritten {
 /// Acidified dichromate takes two hydrogens off the carbon that carries the
 /// OH group: a primary alcohol gives an aldehyde (and on to the acid), a
 /// secondary one a ketone, and a tertiary one, which has no hydrogen there,
-/// nothing. The rate law is known (first order in chromium(VI) and in the
-/// alcohol, rising with the acid: Westheimer and Novick, J. Chem. Phys. 11
-/// (1943) 506, abstract), but no open table of its constants was found, so
-/// the step is named and not taken.
+/// nothing. Methanol, ethanol and the propanols have measured rates in
+/// `kinetics` (`chromium_on_alcohol`); for these longer ones no open source
+/// was found, so the step is named and not taken.
 const fn chromic(reductant: &'static str, product: &'static str) -> Unwritten {
     Unwritten {
         oxidant: "Cr2O7-2/Cr+3",
@@ -1135,14 +1213,25 @@ const fn chromic(reductant: &'static str, product: &'static str) -> Unwritten {
     }
 }
 
+/// Nitrous acid takes electrons from iron(II) and tin(II). Only rates for the
+/// near-neutral reaction on minerals or with ligands were found, none for the
+/// acid one, and the brown nitrosyl complex is not in the registry.
+const fn nitrous(reductant: &'static str, product: &'static str) -> Unwritten {
+    Unwritten {
+        oxidant: "NO2-/NO",
+        reductant,
+        product,
+        needs_acid: true,
+        source: "the standard potentials of this table; for iron(II) also Kopf, Henny and Newman, Environ. Sci. Technol. 47 (2013) 2602, PMC3604861, on its rapid oxidation by nitrite in strong acid",
+    }
+}
+
 pub const UNWRITTEN: &[Unwritten] = &[
-    chromic("methanol", "formaldehyde"),
-    chromic("ethanol", "acetaldehyde"),
-    chromic("propan_1_ol", "propanal"),
-    chromic("isopropanol", "acetone"),
     chromic("butan_1_ol", "butanal"),
     chromic("butan_2_ol", "butanone"),
     chromic("pentan_1_ol", "pentanal"),
+    nitrous("Fe+2", "iron(III)"),
+    nitrous("Sn+2", "tin(IV)"),
 ];
 
 fn unwritten_applies(vessel: &Vessel, row: &Unwritten) -> bool {
@@ -1189,6 +1278,38 @@ fn pair(route: &Route) -> (&'static Couple, &'static Couple) {
     )
 }
 
+/// Where a route that takes up hydrogen ions gets them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ProtonSource {
+    /// Acid that was added; without it nothing happens.
+    Acid,
+    /// Added acid and the reductant's own two protons (oxalic acid).
+    Reductant,
+    /// The water, which leaves hydroxide. Only once there is no acid: with it
+    /// permanganate goes on to manganese(II).
+    Water,
+}
+
+fn proton_source(route: &Route) -> ProtonSource {
+    if route.oxidant == "MnO4-/MnO2" {
+        ProtonSource::Water
+    } else if route.reductant == OXALATE {
+        ProtonSource::Reductant
+    } else {
+        ProtonSource::Acid
+    }
+}
+
+/// Hydroxide (mol) per mole of oxidant in a route that has only water to take
+/// hydrogen ions from.
+fn hydroxide_made(route: &Route) -> f64 {
+    let (ox, red) = pair(route);
+    match proton_source(route) {
+        ProtonSource::Water => per_oxidant(ox, red).2.max(0.0),
+        _ => 0.0,
+    }
+}
+
 /// Which routes a caller runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scope {
@@ -1222,7 +1343,7 @@ pub fn covers(oxidant: &str, reductant: &str) -> bool {
 
 /// Pairs that also react without acid on the bench, by a path no route here
 /// writes. Their acid route does not price them once the acid is gone.
-const ALSO_WITHOUT_ACID: &[(&str, &str)] = &[("MnO4-", "ascorbic_acid")];
+const ALSO_WITHOUT_ACID: &[(&str, &str)] = &[("MnO4-", "ascorbic_acid"), ("MnO4-", "NO2-")];
 
 /// Whether [`covers`] holds in this vessel. Mixing a pair whose acid route
 /// cannot run must still be said, or the beaker stays silently unchanged.
@@ -1454,6 +1575,8 @@ pub fn equation(route: &Route) -> String {
     let (ox, red) = pair(route);
     let l = lcm(ox.electrons, red.electrons);
     let (k, red_n, h, w) = per_oxidant(ox, red);
+    let hydroxide = hydroxide_made(route);
+    let (h, w) = (h - hydroxide, w - hydroxide);
     // Half the common electron count is enough when both halves make the
     // same product (iodine from iodate and iodide).
     let a = [0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
@@ -1505,6 +1628,9 @@ pub fn equation(route: &Route) -> String {
         .filter(|(_, n, _)| *n > 0.0)
         .map(|(key, n, gas)| term(*n, key, *gas))
         .collect();
+    if hydroxide > 0.0 {
+        right.push(term(a * hydroxide, "OH-", false));
+    }
     if w > 0.0 {
         right.push(term(a * w, "water", false));
     }
@@ -1525,7 +1651,17 @@ struct Start {
     protons: f64,
 }
 
-fn start(vessel: &Vessel, ox: &Couple, red: &Couple) -> Start {
+fn start(vessel: &Vessel, route: &Route) -> Start {
+    let (ox, red) = pair(route);
+    let acid = reagent_acid(vessel);
+    let protons = match proton_source(route) {
+        // Both protons of all the oxalic acid in the ledger, less those its
+        // salts lack.
+        ProtonSource::Reductant => {
+            acid + 2.0 * reductant_available(vessel, red) - vessel.solute_charge.max(0.0)
+        }
+        _ => acid,
+    };
     Start {
         ox: oxidant_available(vessel, ox),
         ox_reduced: amount(vessel, ox.reduced, &[Phase::Aqueous]),
@@ -1535,7 +1671,7 @@ fn start(vessel: &Vessel, ox: &Couple, red: &Couple) -> Start {
         } else {
             amount(vessel, red.oxidised, PHASES)
         },
-        protons: reagent_acid(vessel),
+        protons,
     }
 }
 
@@ -1572,6 +1708,7 @@ fn delta_e(
     ox: &Couple,
     red: &Couple,
     sink: Option<&Sink>,
+    water_gives: bool,
     x: f64,
     s0: Start,
 ) -> f64 {
@@ -1579,7 +1716,16 @@ fn delta_e(
     let slope = crate::relations::nernst_slope(vessel.temperature);
     let (k, red_n, h_net, _) = per_oxidant(ox, red);
     let taken_up = bound(ox, red);
-    let h = molal(s0.protons - h_net * x, w);
+    let left = s0.protons - h_net * x;
+    let h = if water_gives && left <= crate::OBSERVABLE_MOLES {
+        let solved = vessel
+            .solution
+            .as_ref()
+            .map_or(1.0e-7, |solution| 10f64.powf(-solution.ph));
+        solved.min(1.0e-14 / molal(-left, w).max(1.0e-7))
+    } else {
+        molal(left, w)
+    };
     let ox_m = if ox.oxidised_unit_activity {
         1.0
     } else {
@@ -1636,19 +1782,30 @@ pub fn extent(vessel: &Vessel, route: &Route) -> f64 {
     if !in_registry(ox.reduced) || !in_registry(red.oxidised) {
         return 0.0;
     }
-    let s0 = start(vessel, ox, red);
+    let s0 = start(vessel, route);
     let (_, red_n, h_net, _) = per_oxidant(ox, red);
     if s0.ox <= TRACE || s0.red <= TRACE {
         return 0.0;
     }
+    let source = proton_source(route);
+    let water_gives = source == ProtonSource::Water;
     let mut xmax = s0.ox.min(s0.red / (red_n + bound(ox, red)));
-    if h_net > 0.0 {
+    if water_gives && h_net > 0.0 {
+        if s0.protons > crate::OBSERVABLE_MOLES {
+            return 0.0;
+        }
+    } else if h_net > 0.0 {
+        // Oxalic acid gives up its own protons with its electrons.
+        let h_net = match source {
+            ProtonSource::Reductant => ox.protons,
+            _ => h_net,
+        };
         if s0.protons <= crate::OBSERVABLE_MOLES {
             return 0.0;
         }
         xmax = xmax.min(s0.protons / h_net);
     }
-    if delta_e(vessel, ox, red, route.sink.as_ref(), 0.0, s0) <= 0.0 {
+    if delta_e(vessel, ox, red, route.sink.as_ref(), water_gives, 0.0, s0) <= 0.0 {
         return 0.0;
     }
     // ΔE falls monotonically with extent.
@@ -1657,6 +1814,7 @@ pub fn extent(vessel: &Vessel, route: &Route) -> f64 {
         ox,
         red,
         route.sink.as_ref(),
+        water_gives,
         xmax * (1.0 - RESOLUTION),
         s0,
     ) >= 0.0
@@ -1666,7 +1824,7 @@ pub fn extent(vessel: &Vessel, route: &Route) -> f64 {
         let (mut lo, mut hi) = (0.0, xmax);
         for _ in 0..200 {
             let mid = 0.5 * (lo + hi);
-            if delta_e(vessel, ox, red, route.sink.as_ref(), mid, s0) >= 0.0 {
+            if delta_e(vessel, ox, red, route.sink.as_ref(), water_gives, mid, s0) >= 0.0 {
                 lo = mid;
             } else {
                 hi = mid;
@@ -1724,7 +1882,7 @@ fn floor(route: &Route) -> f64 {
 /// what makes the iodine clock wait.
 const IODATE_ON_IODIDE_K: f64 = 3.0e8;
 /// Handling takes about this long, s: what is faster is over when it is done.
-const HANDLING_SECONDS: f64 = 60.0;
+pub(crate) const HANDLING_SECONDS: f64 = 60.0;
 
 /// Dissociation constant of acetic acid at 25 C.
 const ACETIC_ACID_KA: f64 = 1.75e-5;
@@ -1742,26 +1900,81 @@ fn unsolved_acid_molar(vessel: &Vessel, litres: f64) -> f64 {
     strong + (ACETIC_ACID_KA * vinegar / litres).sqrt()
 }
 
-/// Whether this route needs longer than the step lasts. Only for a route whose
-/// rate is known; the others take no time.
-fn takes_too_long(vessel: &Vessel, route: &Route) -> bool {
-    if route.oxidant != "IO3-/I2" {
-        return false;
-    }
+/// Third-order constant of nitrous acid with hydrogen peroxide, M-2 s-1; the
+/// same number as the row `nitrous-acid-peroxide` in `kinetics`.
+const NITROUS_ON_PEROXIDE_K: f64 = 6.3e3;
+
+/// Permanganate with manganese(II) in acid, (k0 + kH [H+]) [Mn2+]^2 [MnO4-]
+/// (Rosseinsky and Nicol 1965, table 3, 24.4 C, ionic strength 3.31, hardly
+/// changing with temperature): 122.8 per M2 and 183.6 per M3 and minute. The
+/// product there is manganese(III), which goes on to the dioxide. So a pink
+/// end point stands for hours.
+const MANGANESE_ACID_K0: f64 = 122.8 / 60.0;
+const MANGANESE_ACID_KH: f64 = 183.6 / 60.0;
+/// Without acid: 1e5 per M and second at pH 7 (Manganese Removal from Drinking
+/// Water Sources, Curr. Pollut. Rep. 2016, doi:10.1007/s40726-016-0036-2,
+/// extract read), taken in proportion to the hydroxide, which is an assumption.
+const MANGANESE_HYDROXIDE_K: f64 = 1.0e12;
+/// log10 of the constant of permanganate with iodide at pH 5, 7 and 10, per M
+/// and second: 29, 6.9 and 2.7.
+const IODIDE_LOG_K: [(f64, f64); 3] = [(5.0, 1.462), (7.0, 0.839), (10.0, 0.431)];
+
+fn iodide_k(ph: f64) -> f64 {
+    let [low, middle, high] = IODIDE_LOG_K;
+    let ph = ph.clamp(low.0, high.0);
+    let (a, b) = if ph < middle.0 {
+        (low, middle)
+    } else {
+        (middle, high)
+    };
+    10f64.powf(a.1 + (b.1 - a.1) * (ph - a.0) / (b.0 - a.0))
+}
+
+/// Share of the scarcer reagent that reacts in a second, for the routes whose
+/// rate is known. The others take no time.
+fn share_per_second(vessel: &Vessel, route: &Route) -> Option<f64> {
+    let rated = matches!(route.oxidant, "IO3-/I2" | "MnO4-/MnO2")
+        || (route.oxidant, route.reductant) == PEROXIDE_NITRITE;
     let litres = vessel.liquid_volume().0;
-    if litres <= 0.0 {
-        return false;
+    if !rated || litres <= 0.0 {
+        return None;
     }
-    let iodide =
-        vessel.moles_of(&SpeciesId::new("I-")).0 + vessel.moles_of(&SpeciesId::new("KI")).0;
-    let iodide = iodide / litres;
+    let molar = |keys: &[&str]| {
+        keys.iter()
+            .map(|key| vessel.moles_of(&SpeciesId::new(key)).0)
+            .sum::<f64>()
+            / litres
+    };
     let solved = vessel.solution.as_ref().map_or_else(
         || (-vessel.solute_charge).max(0.0) / litres,
         |solution| 10f64.powf(-solution.ph),
     );
     let hydrogen = solved.max(unsolved_acid_molar(vessel, litres));
-    let share_per_second = IODATE_ON_IODIDE_K * (hydrogen * iodide).powi(2);
-    share_per_second * HANDLING_SECONDS.max(vessel.step_seconds) < 1.0
+    if route.oxidant == "IO3-/I2" {
+        return Some(IODATE_ON_IODIDE_K * (hydrogen * molar(&["I-", "KI"])).powi(2));
+    }
+    if route.oxidant == "MnO4-/MnO2" {
+        let permanganate = molar(&["MnO4-", "KMnO4"]);
+        // Nothing solved yet and no acid poured: plain water.
+        let hydrogen = if hydrogen > 0.0 { hydrogen } else { 1.0e-7 };
+        if route.reductant == "I2/I-" {
+            return Some(iodide_k(-hydrogen.log10()) * permanganate.max(molar(&["I-", "KI"])));
+        }
+        let manganese = molar(&["Mn+2", "MnSO4", "MnCO3"]);
+        let k = (MANGANESE_ACID_K0 + MANGANESE_ACID_KH * hydrogen) * manganese
+            + MANGANESE_HYDROXIDE_K * 1.0e-14 / hydrogen;
+        return Some(k * permanganate.max(manganese));
+    }
+    let ka = crate::nitrogen_oxides::nitrous_acid_ka(vessel.temperature.0);
+    let acid_share = hydrogen / (hydrogen + ka);
+    let excess = molar(&["H2O2"]).max(molar(&["NO2-", "NaNO2", "KNO2"]));
+    Some(NITROUS_ON_PEROXIDE_K * hydrogen * acid_share * excess)
+}
+
+/// Whether this route needs longer than the step lasts.
+fn takes_too_long(vessel: &Vessel, route: &Route) -> bool {
+    share_per_second(vessel, route)
+        .is_some_and(|share| share * HANDLING_SECONDS.max(vessel.step_seconds) < 1.0)
 }
 
 /// [`extent`], held to what can happen in the time of this step.
@@ -2012,7 +2225,17 @@ fn run_route(vessel: &mut Vessel, route: &Route, events: &mut Vec<Event>) -> boo
     }
     let (k, red_n, h_net, w_net) = per_oxidant(ox, red);
     if h_net > 0.0 {
-        spend_acid(vessel, x * h_net);
+        let need = x * h_net;
+        let from_acid = match proton_source(route) {
+            ProtonSource::Acid => need,
+            _ => need.min(acid_available(vessel)),
+        };
+        spend_acid(vessel, from_acid);
+        let from_water = need - from_acid;
+        if from_water > TRACE {
+            take(vessel, "water", from_water, &[Phase::Liquid]);
+            vessel.deposit(SpeciesId::new("OH-"), Moles(from_water), Phase::Aqueous);
+        }
     }
     take_oxidant(vessel, ox, x);
     take_reductant(vessel, red, x * (red_n + bound(ox, red)));
@@ -2082,7 +2305,9 @@ pub fn dormant_notes(vessel: &Vessel) -> Vec<Event> {
 pub fn acid_lets_one_go(vessel: &Vessel) -> bool {
     ROUTES.iter().any(|route| {
         let (ox, red) = pair(route);
-        per_oxidant(ox, red).2 > 0.0 && !is_metal(red) && worth(route, extent_now(vessel, route))
+        (per_oxidant(ox, red).2 > 0.0 || share_per_second(vessel, route).is_some())
+            && !is_metal(red)
+            && worth(route, extent_now(vessel, route))
     })
 }
 
@@ -2398,6 +2623,41 @@ mod tests {
         assert_eq!(
             crate::solve::aqueous_room(&water_beaker(2.775), &SpeciesId::new("no-such-species")),
             0.0
+        );
+    }
+
+    /// Iodide's constant passes through its three measured points and stays at
+    /// the ends beyond them.
+    #[test]
+    fn iodide_constant_follows_its_measured_points() {
+        for (ph, k) in [
+            (5.0, 29.0),
+            (7.0, 6.9),
+            (10.0, 2.7),
+            (2.0, 29.0),
+            (13.0, 2.7),
+        ] {
+            assert!((iodide_k(ph) / k - 1.0).abs() < 0.01, "pH {ph}");
+        }
+    }
+
+    /// The dioxide's potential closes the cycle of the two measured beside it.
+    #[test]
+    fn manganese_potentials_close_their_cycle() {
+        let direct = 5.0 * E0_MNO4;
+        assert!((3.0 * E0_MNO4_MNO2 + 2.0 * E0_MNO2 - direct).abs() < 1e-12);
+        assert!((1.68..1.71).contains(&E0_MNO4_MNO2));
+    }
+
+    #[test]
+    fn a_route_without_acid_writes_hydroxide() {
+        let route = ROUTES
+            .iter()
+            .find(|r| r.oxidant == "MnO4-/MnO2" && r.reductant == "I2/I-")
+            .unwrap();
+        assert_eq!(
+            equation(route),
+            "2 MnO₄⁻ + 6 I⁻ + 4 H₂O → 2 MnO₂ + 3 I₂ + 8 OH⁻"
         );
     }
 }
