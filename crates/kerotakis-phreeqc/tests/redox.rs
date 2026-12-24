@@ -286,17 +286,15 @@ fn the_potential_jumps_at_the_equivalence_point() {
     assert!(after > 17.0 && after < 25.5, "{after}");
 }
 
-/// A beaker whose coupling stood down says so in the stream.
+/// A beaker whose coupling stood down says so in the stream; otherwise its
+/// electrons are where they belong.
 ///
-/// It shows its elements in the states they went in as — permanganate still
-/// purple, iron still iron(II) — which looks like an ordinary answer. The
-/// reason it is not one used to live only in `explain`'s routing, and the
-/// reader most likely to be misled is exactly the one who does not know to
-/// ask for it. Excess permanganate under a sealed headspace is a case that
-/// still stands down: a finite gas phase keeps the search inside the
-/// stability field of water (the above-ceiling hold needs no gas exchange).
+/// A stood-down beaker shows its elements in the states they went in as, which
+/// looks like an ordinary answer. Excess permanganate under a sealed headspace
+/// stood down until 2026-12-24. No mixture of ten redox salts in pairs does now,
+/// so this holds the sealed flask to the rule from both sides.
 #[test]
-fn a_stood_down_coupling_is_announced_where_it_happens() {
+fn a_sealed_flask_couples_or_says_that_it_did_not() {
     let mut eq = PhreeqcEquilibrator::new().expect("engine");
     let mut bench = Bench::new();
     let v = VesselId(0);
@@ -325,12 +323,21 @@ fn a_stood_down_coupling_is_announced_where_it_happens() {
             &PermissiveScreen,
         )
         .expect("step");
-    assert!(
-        events.iter().any(|e| matches!(
+    let stood_down = events.iter().any(|e| {
+        matches!(
             e,
             Event::NotYetModeled { what, .. } if what.contains("have not reacted with each other")
-        )),
-        "the stand-down must appear in the event stream, not only in explain: {events:?}"
+        )
+    });
+    // 5 Fe(II) for each Mn(VII): 1 mmol of 1.5 is used.
+    let vessel = bench.vessel(v).expect("vessel");
+    let left = |key: &str| vessel.moles_of(&SpeciesId::new(key)).0;
+    let coupled = left("Fe+2") < 1e-5
+        && (left("MnO4-") - 0.0005).abs() < 5e-6
+        && (left("Mn+2") - 0.001).abs() < 5e-6;
+    assert!(
+        coupled != stood_down,
+        "coupled {coupled}, announced {stood_down}: {events:?}"
     );
 }
 

@@ -357,7 +357,7 @@ fn acid_permanganate_titrates_hydrogen_sulfite_stoichiometrically() {
 }
 
 #[test]
-fn neutral_permanganate_and_sulfite_is_acid_limited_and_typed() {
+fn neutral_permanganate_takes_sulfite_and_stops_at_the_dioxide() {
     let mut v = water();
     aq(&mut v, "MnO4-", 1e-5);
     aq(&mut v, "K+", 1e-5);
@@ -365,19 +365,16 @@ fn neutral_permanganate_and_sulfite_is_acid_limited_and_typed() {
     aq(&mut v, "Na+", 2e-5);
     v.solute_charge = displacement::solute_charge(&v);
     let plan = sulfur_iv::other_plan(&v).expect("permanganate and sulfite");
-    assert!(plan.run.is_none());
-    assert!(!sulfur_iv::fires(&v));
-    let keys = note_keys(&v);
-    assert!(
-        keys.contains(&"not-modeled.sulfite-oxidant-acid-limited".to_string()),
-        "{keys:?}"
-    );
-    assert!(
-        !keys.contains(&"not-modeled.redox-pair-unpriced".to_string()),
-        "{keys:?}"
-    );
-    assert!(react(&mut v).is_empty());
-    assert!((m(&v, "MnO4-") - 1e-5).abs() < 1e-18);
+    assert!(plan.run.is_some_and(|r| r.without_acid));
+    assert!(plan.gaps.is_empty(), "{:?}", plan.gaps);
+    assert!(!react(&mut v).is_empty());
+    // 2 MnO4- + 3 SO3-2 + H2O -> 2 MnO2 + 3 SO4-2 + 2 OH-
+    let third = 1e-5 / 3.0;
+    assert!((m(&v, "MnO2") - 2.0 * third).abs() < 1e-15);
+    assert!((m(&v, "MnO4-") - third).abs() < 1e-15);
+    assert!((m(&v, "SO4-2") - 1e-5).abs() < 1e-15);
+    assert!((m(&v, "OH-") - 2.0 * third).abs() < 1e-15);
+    assert_eq!(m(&v, "Mn+2"), 0.0);
 }
 
 #[test]

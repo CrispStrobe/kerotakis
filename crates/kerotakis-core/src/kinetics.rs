@@ -508,6 +508,97 @@ pub struct KineticContext {
 /// away a model that knows no copper.
 const ONLY_WITH_ITS_CATALYST: f64 = f64::INFINITY;
 
+/// Chromium(VI) in strong acid takes the two hydrogens at the C-OH group of an
+/// alcohol. `-d[Cr(VI)]/dt = k [Cr(VI)][alcohol] (c/8)^3` with `c` the acid in
+/// mol/L of hydrogen ion: `k` is measured per alcohol in 4 mol/L sulfuric acid
+/// at 24 C, and the third power comes from ethanol's rates in 2 and 4 mol/L.
+/// Chromium(VI) is held as hydrogen chromate and dichromate, which the source
+/// counts together, so each has a row and both have the same constant.
+macro_rules! chromium_on_alcohol {
+    ($id:literal, $eq:literal, $cr:literal, $n:literal, $water:literal,
+     $alcohol:literal, $product:literal, $phase:expr, $a:literal, $ea:literal) => {
+        KineticReaction {
+            id: $id,
+            equation: $eq,
+            stoichiometry: &[
+                StoichiometricTerm {
+                    species: $cr,
+                    coefficient: -$n,
+                    phase: Phase::Aqueous,
+                },
+                StoichiometricTerm {
+                    species: $alcohol,
+                    coefficient: -3.0,
+                    phase: Phase::Liquid,
+                },
+                StoichiometricTerm {
+                    species: PROTON,
+                    coefficient: -8.0,
+                    phase: Phase::Aqueous,
+                },
+                StoichiometricTerm {
+                    species: $product,
+                    coefficient: 3.0,
+                    phase: $phase,
+                },
+                StoichiometricTerm {
+                    species: "Cr+3",
+                    coefficient: 2.0,
+                    phase: Phase::Aqueous,
+                },
+                StoichiometricTerm {
+                    species: "water",
+                    coefficient: $water,
+                    phase: Phase::Liquid,
+                },
+            ],
+            locality: Locality::Bulk(Phase::Aqueous),
+            forward: RateExpression {
+                orders: &[
+                    OrderTerm {
+                        species: $cr,
+                        phase: Some(Phase::Aqueous),
+                        order: 1.0,
+                    },
+                    OrderTerm {
+                        species: $alcohol,
+                        phase: Some(Phase::Liquid),
+                        order: 1.0,
+                    },
+                    OrderTerm {
+                        species: ACID_EQUIVALENTS,
+                        phase: None,
+                        order: 3.0,
+                    },
+                ],
+                arrhenius: RateLaw {
+                    // k(297 K) / 60 s / $n / 8^3 * exp(Ea / (R 297 K)).
+                    pre_exponential: $a,
+                    temperature_exponent: 0.0,
+                    activation_energy: $ea,
+                },
+            },
+            reverse: None,
+            equilibrium: None,
+            pressure_dependence: None,
+            catalysts: &[],
+            sites: &[],
+            electrons: 0.0,
+            validity: Validity {
+                temperature_k: None,
+                pressure_pa: None,
+                note: "measured at 15-31 °C in 2 to 4 mol/L sulfuric acid with the alcohol in excess. In weaker acid the third power is an extrapolation. With chromium(VI) in excess an aldehyde goes on to the carboxylic acid, which is not modelled",
+            },
+            uncertainty: Uncertainty {
+                relative: Some(0.5),
+                note: "the source's rate in 3 mol/L acid is half of what the third power gives, and chloride slows the reaction, which is not in the rate",
+            },
+            source_ids: &["kerotakis:kinetics:chromium-on-alcohols"],
+            provenance: "M. Hassan, A. N. Al-Hakimi, M. D. Alahmadi, S. Afr. J. Chem. 64 (2011) 237-240: Table 1 (second-order constants at 297 K in 4 mol/L sulfuric acid), Table 2 (acid), Table 3 (activation energies)",
+        }
+    };
+}
+
 /// The reactions whose rates we model.
 ///
 /// Small on purpose. Each is a school experiment that exists to *measure* a
@@ -2267,6 +2358,472 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         source_ids: &["kerotakis:kinetics:permanganate-fructose"],
         provenance: "R. Azmat, R. Naz, N. Qamar, I. Malik, Natural Science 4(7) (2012) 466-478, doi:10.4236/ns.2012.47063: first order in permanganate and in fructose, pseudo-first-order 2.3-8.3e-3 s^-1 at 0.01-0.05 mol/L and 32 °C, activation energy 50.0 kJ/mol",
     },
+    // Nitrite reacts as nitrous acid. The registry holds the ion only, so the
+    // rate laws ask for its protonated share (`PROTONATIONS`).
+    KineticReaction {
+        id: "nitrous-acid-peroxide",
+        equation: "NO₂⁻ + H₂O₂ → NO₃⁻ + H₂O",
+        stoichiometry: &[
+            StoichiometricTerm {
+                species: "NO2-",
+                coefficient: -1.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "H2O2",
+                coefficient: -1.0,
+                phase: Phase::Liquid,
+            },
+            StoichiometricTerm {
+                species: "NO3-",
+                coefficient: 1.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "water",
+                coefficient: 1.0,
+                phase: Phase::Liquid,
+            },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        forward: RateExpression {
+            orders: &[
+                OrderTerm {
+                    species: PROTON,
+                    phase: None,
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: NITROUS_ACID,
+                    phase: None,
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: "H2O2",
+                    phase: Some(Phase::Liquid),
+                    order: 1.0,
+                },
+            ],
+            arrhenius: RateLaw {
+                // d[NO3-]/dt = k [H+][HNO2][H2O2], k = 6.3e3 M^-2 s^-1 at 25.1 C.
+                pre_exponential: 6.3000e+03,
+                temperature_exponent: 0.0,
+                activation_energy: 0.0,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "measured at 25.1 °C and extrapolated to zero ionic strength. No temperature dependence is claimed. Peroxynitrous acid, the short-lived intermediate, is not resolved",
+        },
+        uncertainty: Uncertainty {
+            relative: Some(0.24),
+            note: "the source gives 6.3 ± 1.5; another study has 3.0e3 at 20 °C",
+        },
+        source_ids: &["kerotakis:kinetics:nitrous-acid-peroxide"],
+        provenance: "Y.-N. Lee and J. A. Lind, J. Geophys. Res. 91 (1986) 2793, doi:10.1029/JD091iD02p02793, abstract only: third-order law and k = (6.3 ± 1.5)e3 M^-2 s^-1 at 25.1 °C",
+    },
+    KineticReaction {
+        id: "nitrous-acid-urea",
+        equation: "CO(NH₂)₂ + 2 NO₂⁻ + 2 H⁺ → CO₂↑ + 2 N₂↑ + 3 H₂O",
+        stoichiometry: &[
+            StoichiometricTerm {
+                species: "urea",
+                coefficient: -1.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "NO2-",
+                coefficient: -2.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: PROTON,
+                coefficient: -2.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "CO2",
+                coefficient: 1.0,
+                phase: Phase::Gas,
+            },
+            StoichiometricTerm {
+                species: "N2",
+                coefficient: 2.0,
+                phase: Phase::Gas,
+            },
+            StoichiometricTerm {
+                species: "water",
+                coefficient: 3.0,
+                phase: Phase::Liquid,
+            },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        forward: RateExpression {
+            orders: &[
+                OrderTerm {
+                    species: NITROUS_ACID,
+                    phase: None,
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: PROTONATED_UREA,
+                    phase: None,
+                    order: 1.0,
+                },
+            ],
+            arrhenius: RateLaw {
+                // -d[HNO2]/dt = k [HNO2][urea] K[H+]/(1 + K[H+]), k = 15.6 M^-1 min^-1
+                // and K = 1.38 M^-1 at 15 C; the last factor is the protonated share of
+                // the urea. One extent takes two nitrous acid: A = 0.13 exp(61000 / (R 288.15 K)).
+                pre_exponential: 1.4844e+10,
+                temperature_exponent: 0.0,
+                activation_energy: 61000.0,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "measured at 15-35 °C in acid at ionic strength 2 mol/L; hydrogen ion activity stands in for its concentration. With urea in excess part of its nitrogen stays behind as ammonium by way of cyanic acid, which is not resolved: the nitrogen shown is the upper limit",
+        },
+        uncertainty: Uncertainty {
+            relative: Some(0.2),
+            note: "15.6 ± 0.3 M^-1 min^-1 and 61 ± 5 kJ/mol in the source; the acid activity adds more",
+        },
+        source_ids: &["kerotakis:kinetics:nitrous-acid-urea"],
+        provenance: "K. N. Dvoeglazov and V. I. Marchenko, Radiokhimiya 47(1) (2005), abstract only (OSTI 20617469): rate law, k and K at 15 °C, activation energy 61 kJ/mol",
+    },
+    KineticReaction {
+        id: "ammonium-nitrite",
+        equation: "NH₄⁺ + NO₂⁻ → N₂↑ + 2 H₂O",
+        stoichiometry: &[
+            StoichiometricTerm {
+                species: "NH4+",
+                coefficient: -1.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "NO2-",
+                coefficient: -1.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "N2",
+                coefficient: 1.0,
+                phase: Phase::Gas,
+            },
+            StoichiometricTerm {
+                species: "water",
+                coefficient: 2.0,
+                phase: Phase::Liquid,
+            },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        forward: RateExpression {
+            orders: &[
+                OrderTerm {
+                    species: "NH4+",
+                    phase: Some(Phase::Aqueous),
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: FREE_NITRITE,
+                    phase: None,
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: NITROUS_ACID,
+                    phase: None,
+                    order: 1.0,
+                },
+            ],
+            arrhenius: RateLaw {
+                // d[N2]/dt = k [NH4+][NO2-][HNO2]. At 90 C and 2 mol/L of each
+                // salt 0.4566 mL of nitrogen a second came from 10 mL:
+                // 1.9e-3 mol/(L s). The pH there is 5.0, so [HNO2] = 0.013 and
+                // k = 0.036 M^-2 s^-1. The apparent 91.4 kJ/mol holds 19 for the
+                // nitrous acid that heat sets free, leaving 72.4.
+                pre_exponential: 9.3314e+08,
+                temperature_exponent: 0.0,
+                activation_energy: 72400.0,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "the law is for pH 5-7; hydrogen ion activity sets the nitrous acid. Measured at 50-90 °C with 1-5 mol/L of each salt; at room temperature it is an extrapolation. The nitrogen oxide that hot, concentrated or acidic mixtures also give is not modelled",
+        },
+        uncertainty: Uncertainty {
+            relative: Some(1.0),
+            note: "the pH of the hot mixture is computed, not measured. With half the nitrite the source has 1.4 times the rate of this law; with half the ammonium they agree",
+        },
+        source_ids: &["kerotakis:kinetics:ammonium-nitrite"],
+        provenance: "Initial nitrogen volumes at 90 °C (NaNO2/NH4Cl 4/4, 4/2 and 2/4 mol/L stock mixed 1:1) and activation energy 91.44 kJ/mol: Thermally Activated Nitrogen/Heat Generating Reaction: A Kinetic Study, PMC10035020. Form of the law, k[NH4+][NO2-][HNO2] at pH 5-7: OSTI 379371, abstract extract only",
+    },
+    // Permanganate and simple alcohols: second order, end product manganese
+    // dioxide. The aldehyde or formate on the way is oxidised faster.
+    KineticReaction {
+        id: "permanganate-ethanol",
+        equation: "4 MnO₄⁻ + 3 C₂H₅OH → 4 MnO₂↓ + 3 CH₃COOH + 4 OH⁻ + H₂O",
+        stoichiometry: &[
+            StoichiometricTerm {
+                species: "MnO4-",
+                coefficient: -4.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "ethanol",
+                coefficient: -3.0,
+                phase: Phase::Liquid,
+            },
+            StoichiometricTerm {
+                species: "MnO2",
+                coefficient: 4.0,
+                phase: Phase::Solid,
+            },
+            StoichiometricTerm {
+                species: "CH3COOH",
+                coefficient: 3.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "OH-",
+                coefficient: 4.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "water",
+                coefficient: 1.0,
+                phase: Phase::Liquid,
+            },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        forward: RateExpression {
+            orders: &[
+                OrderTerm {
+                    species: "MnO4-",
+                    phase: Some(Phase::Aqueous),
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: "ethanol",
+                    phase: Some(Phase::Liquid),
+                    order: 1.0,
+                },
+            ],
+            arrhenius: RateLaw {
+                // -d[MnO4-]/dt = k [MnO4-][ethanol], k = 1.67e-3 at 20 C and 4.03e-3 at
+                // 30 C (M^-1 s^-1), so Ea = 65.1 kJ/mol; one extent takes 4 permanganate.
+                pre_exponential: 1.6551e+08,
+                temperature_exponent: 0.0,
+                activation_energy: 65092.3,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "measured at pH 4.6, 20 and 30 °C. Taken for every acidity: in strong acid the reaction is faster and ends at manganese(II), in strong alkali it passes through green manganate, and neither is modelled",
+        },
+        uncertainty: Uncertainty {
+            relative: Some(0.3),
+            note: "two temperatures only; manganese dioxide speeds the reaction up as it forms, which is not modelled",
+        },
+        source_ids: &["kerotakis:kinetics:permanganate-ethanol"],
+        provenance: "k at 20 and 30 °C: Barter and Littler, J. Chem. Soc. B (1967), as tabulated in the thesis of R. H. Waldemer, Oregon Health and Science University (digitalcollections.ohsu.edu record 19); the original was not read",
+    },
+    KineticReaction {
+        id: "permanganate-methanol",
+        equation: "2 MnO₄⁻ + CH₃OH → 2 MnO₂↓ + CO₃²⁻ + 2 H₂O",
+        stoichiometry: &[
+            StoichiometricTerm {
+                species: "MnO4-",
+                coefficient: -2.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "methanol",
+                coefficient: -1.0,
+                phase: Phase::Liquid,
+            },
+            StoichiometricTerm {
+                species: "MnO2",
+                coefficient: 2.0,
+                phase: Phase::Solid,
+            },
+            StoichiometricTerm {
+                species: "CO3-2",
+                coefficient: 1.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "water",
+                coefficient: 2.0,
+                phase: Phase::Liquid,
+            },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        forward: RateExpression {
+            orders: &[
+                OrderTerm {
+                    species: "MnO4-",
+                    phase: Some(Phase::Aqueous),
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: "methanol",
+                    phase: Some(Phase::Liquid),
+                    order: 1.0,
+                },
+            ],
+            arrhenius: RateLaw {
+                // -d[MnO4-]/dt = k [MnO4-][methanol], k = 4.46e-5 at 20 C and 1.18e-4 at
+                // 30 C (M^-1 s^-1); one extent takes 2 permanganate.
+                pre_exponential: 1.4382e+08,
+                temperature_exponent: 0.0,
+                activation_energy: 71890.7,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "measured at pH 4.6, 20 and 30 °C. Taken for every acidity: in strong acid the reaction is faster and ends at manganese(II), in strong alkali it passes through green manganate, and neither is modelled",
+        },
+        uncertainty: Uncertainty {
+            relative: Some(0.3),
+            note: "two temperatures only; formaldehyde and formate on the way are taken as used up at once",
+        },
+        source_ids: &["kerotakis:kinetics:permanganate-methanol"],
+        provenance: "k at 20 and 30 °C: Barter and Littler, J. Chem. Soc. B (1967), as tabulated in the thesis of R. H. Waldemer, Oregon Health and Science University (digitalcollections.ohsu.edu record 19); the original was not read",
+    },
+    // Table 1 and 3 of the source: k 0.270, 5.781, 7.759 and 4.863 M^-1 min^-1
+    // and Ea 65.358, 48.460, 61.400 and 74.598 kJ/mol for methanol, ethanol,
+    // 1-propanol and 2-propanol.
+    chromium_on_alcohol!(
+        "hydrogen-chromate-methanol",
+        "2 HCrO₄⁻ + 3 CH₃OH + 8 H⁺ → 3 HCHO + 2 Cr³⁺ + 8 H₂O",
+        "HCrO4-",
+        2.0,
+        8.0,
+        "methanol",
+        "formaldehyde",
+        Phase::Aqueous,
+        1.3724e+06,
+        65358.0
+    ),
+    chromium_on_alcohol!(
+        "dichromate-methanol",
+        "Cr₂O₇²⁻ + 3 CH₃OH + 8 H⁺ → 3 HCHO + 2 Cr³⁺ + 7 H₂O",
+        "Cr2O7-2",
+        1.0,
+        7.0,
+        "methanol",
+        "formaldehyde",
+        Phase::Aqueous,
+        2.7448e+06,
+        65358.0
+    ),
+    chromium_on_alcohol!(
+        "hydrogen-chromate-ethanol",
+        "2 HCrO₄⁻ + 3 C₂H₅OH + 8 H⁺ → 3 CH₃CHO + 2 Cr³⁺ + 8 H₂O",
+        "HCrO4-",
+        2.0,
+        8.0,
+        "ethanol",
+        "acetaldehyde",
+        Phase::Aqueous,
+        3.1351e+04,
+        48460.0
+    ),
+    chromium_on_alcohol!(
+        "dichromate-ethanol",
+        "Cr₂O₇²⁻ + 3 C₂H₅OH + 8 H⁺ → 3 CH₃CHO + 2 Cr³⁺ + 7 H₂O",
+        "Cr2O7-2",
+        1.0,
+        7.0,
+        "ethanol",
+        "acetaldehyde",
+        Phase::Aqueous,
+        6.2702e+04,
+        48460.0
+    ),
+    chromium_on_alcohol!(
+        "hydrogen-chromate-propan-1-ol",
+        "2 HCrO₄⁻ + 3 C₃H₇OH + 8 H⁺ → 3 C₂H₅CHO + 2 Cr³⁺ + 8 H₂O",
+        "HCrO4-",
+        2.0,
+        8.0,
+        "propan_1_ol",
+        "propanal",
+        Phase::Aqueous,
+        7.9400e+06,
+        61400.0
+    ),
+    chromium_on_alcohol!(
+        "dichromate-propan-1-ol",
+        "Cr₂O₇²⁻ + 3 C₃H₇OH + 8 H⁺ → 3 C₂H₅CHO + 2 Cr³⁺ + 7 H₂O",
+        "Cr2O7-2",
+        1.0,
+        7.0,
+        "propan_1_ol",
+        "propanal",
+        Phase::Aqueous,
+        1.5880e+07,
+        61400.0
+    ),
+    chromium_on_alcohol!(
+        "hydrogen-chromate-isopropanol",
+        "2 HCrO₄⁻ + 3 (CH₃)₂CHOH + 8 H⁺ → 3 (CH₃)₂CO + 2 Cr³⁺ + 8 H₂O",
+        "HCrO4-",
+        2.0,
+        8.0,
+        "isopropanol",
+        "propanone",
+        Phase::Liquid,
+        1.0425e+09,
+        74598.0
+    ),
+    chromium_on_alcohol!(
+        "dichromate-isopropanol",
+        "Cr₂O₇²⁻ + 3 (CH₃)₂CHOH + 8 H⁺ → 3 (CH₃)₂CO + 2 Cr³⁺ + 7 H₂O",
+        "Cr2O7-2",
+        1.0,
+        7.0,
+        "isopropanol",
+        "propanone",
+        Phase::Liquid,
+        2.0849e+09,
+        74598.0
+    ),
 ];
 
 thread_local! {
@@ -2506,6 +3063,100 @@ pub(crate) const OXYGEN_DIFFUSIVITY_M2_PER_S: f64 = 2.35e-9;
 /// `phase: None`; an `OH-` term with a phase is the booked ion.
 pub const HYDROXIDE: &str = "OH-";
 
+/// Order keys for the two halves of a species that takes up a proton.
+pub const NITROUS_ACID: &str = "HNO2";
+pub const FREE_NITRITE: &str = "NO2- (free)";
+pub const PROTONATED_UREA: &str = "CO(NH2)2H+";
+/// Order key: the acid in the vessel, mol/L of hydrogen ion that a base could
+/// take, as a rate law in the nominal concentration of a strong acid means it.
+pub const ACID_EQUIVALENTS: &str = "H+ (equivalents)";
+
+/// A rate law may run on one side of an acid-base pair of which the registry
+/// holds only the total. Its share follows from the pH and the constant.
+struct Protonation {
+    held: &'static str,
+    acid: &'static str,
+    free: Option<&'static str>,
+    ka: fn(f64) -> f64,
+}
+
+const PROTONATIONS: &[Protonation] = &[
+    Protonation {
+        held: "NO2-",
+        acid: NITROUS_ACID,
+        free: Some(FREE_NITRITE),
+        ka: crate::nitrogen_oxides::nitrous_acid_ka,
+    },
+    // K = 1.38 M^-1 for urea + H+ (see `nitrous-acid-urea`), 15 C.
+    Protonation {
+        held: "urea",
+        acid: PROTONATED_UREA,
+        free: None,
+        ka: |_| 1.0 / 1.38,
+    },
+];
+
+/// The registry species behind an order key and the share of it that counts.
+fn protonation_share(key: &str, hydrogen: f64, temperature_k: f64) -> Option<(&'static str, f64)> {
+    PROTONATIONS.iter().find_map(|pair| {
+        let acid = hydrogen / (hydrogen + (pair.ka)(temperature_k));
+        if key == pair.acid {
+            Some((pair.held, acid))
+        } else if pair.free == Some(key) {
+            Some((pair.held, 1.0 - acid))
+        } else {
+            None
+        }
+    })
+}
+
+/// Whether a row whose reagents are all here has a rate that depends on the pH.
+pub(crate) fn a_rate_needs_the_ph(vessel: &Vessel) -> bool {
+    REGISTRY.iter().any(|reaction| {
+        reaction.direction_available(vessel, true)
+            && reaction.forward.orders.iter().any(|term| {
+                [PROTON, HYDROXIDE].contains(&term.species)
+                    || protonation_share(term.species, 1.0, vessel.temperature.0).is_some()
+            })
+    })
+}
+
+/// How fast the rows other than its own decomposition use up a dissolved
+/// species at this acidity, mol/(L s). The caller gives the acidity because it
+/// may ask before the solution has been solved.
+pub(crate) fn consumption_rate(vessel: &Vessel, species: &str, hydrogen: f64) -> f64 {
+    let litres = vessel.liquid_volume().0;
+    if litres <= 0.0 {
+        return 0.0;
+    }
+    REGISTRY
+        .iter()
+        .filter_map(|reaction| {
+            let used = -reaction
+                .stoichiometry
+                .iter()
+                .filter(|term| term.species == species)
+                .map(|term| term.coefficient)
+                .sum::<f64>();
+            (used > 0.0 && reaction.direction_available(vessel, true)).then_some((reaction, used))
+        })
+        .map(|(reaction, used)| {
+            let t = vessel.temperature.0;
+            let k = reaction.forward.arrhenius.rate_constant(t);
+            used * reaction.forward.orders.iter().fold(k, |rate, term| {
+                let c = if term.species == PROTON {
+                    hydrogen
+                } else if let Some((held, share)) = protonation_share(term.species, hydrogen, t) {
+                    share * phase_moles(vessel, held, Phase::Aqueous) / litres
+                } else {
+                    term_concentration(vessel, term, litres).unwrap_or(0.0)
+                };
+                rate * c.max(0.0).powf(term.order)
+            })
+        })
+        .sum()
+}
+
 /// Oxygen mole fraction of dry air.
 pub const AIR_OXYGEN_FRACTION: f64 = 0.2095;
 
@@ -2692,6 +3343,17 @@ fn term_concentration(vessel: &Vessel, term: &OrderTerm<'_>, litres: f64) -> Opt
         // unknown rather than zero, and the caller treats it as "cannot
         // proceed" rather than "does not react".
         return vessel.solution.as_ref().map(|s| 10f64.powf(-s.ph));
+    }
+    if term.species == ACID_EQUIVALENTS {
+        return Some(phase_moles(vessel, PROTON, Phase::Aqueous) / litres);
+    }
+    if PROTONATIONS
+        .iter()
+        .any(|pair| pair.acid == term.species || pair.free == Some(term.species))
+    {
+        let hydrogen = vessel.solution.as_ref().map(|s| 10f64.powf(-s.ph))?;
+        let (held, share) = protonation_share(term.species, hydrogen, vessel.temperature.0)?;
+        return Some(share * phase_moles(vessel, held, Phase::Aqueous) / litres);
     }
     if term.phase.is_none() && term.species == HYDROXIDE {
         return vessel
@@ -3099,6 +3761,10 @@ pub fn consumes(vessel: &Vessel, species: &SpeciesId) -> bool {
 /// species with a registered one-proton/lower-charge partner can carry a
 /// buffer reservoir. Formula matching can over-withhold ambiguous isomers;
 /// it must not be used to invent their equilibrium or rate constants.
+/// A donor whose constant is known holds on to its proton well below it, and
+/// is no buffer there: p*K*a at 25 C from the vendored wateq4f/minteq data.
+const DONOR_PKA: &[(&str, f64)] = &[("HCrO4-", 6.51), ("NH4+", 9.25)];
+
 fn registered_proton_donor_amount(vessel: &Vessel) -> f64 {
     type DonorCache = (usize, Vec<&'static str>);
     static CACHE: std::sync::OnceLock<std::sync::Mutex<DonorCache>> = std::sync::OnceLock::new();
@@ -3151,6 +3817,10 @@ fn registered_proton_donor_amount(vessel: &Vessel) -> f64 {
         .filter(|portion| {
             matches!(portion.phase, Phase::Aqueous | Phase::Liquid)
                 && cache.1.contains(&portion.species.0.as_str())
+                && !DONOR_PKA.iter().any(|(donor, pka)| {
+                    *donor == portion.species.0
+                        && vessel.solution.as_ref().is_some_and(|s| s.ph < pka - 3.0)
+                })
         })
         .map(|portion| portion.moles.0)
         .sum()
@@ -3242,7 +3912,8 @@ impl<'a> KineticReaction<'a> {
     pub(crate) fn rate_species_present(&self, vessel: &Vessel) -> bool {
         self.forward.orders.iter().all(|term| {
             term.order <= 0.0
-                || [PROTON, HYDROXIDE, DISSOLVED_OXYGEN].contains(&term.species)
+                || [PROTON, HYDROXIDE, DISSOLVED_OXYGEN, ACID_EQUIVALENTS].contains(&term.species)
+                || protonation_share(term.species, 1.0, vessel.temperature.0).is_some()
                 || self.stoichiometry.iter().any(|t| t.species == term.species)
                 || term
                     .phase
@@ -4504,6 +5175,12 @@ mod tests {
         ] {
             let mut vessel = thiosulfate(25.0, 0.001);
             vessel.deposit(SpeciesId::new(donor), Moles(0.01), Phase::Aqueous);
+            // Ammonium keeps its proton far below its pKa of 9.25: at pH 1.7
+            // it is no reservoir, at pH 7 it is one.
+            if donor == "NH4+" {
+                assert!(reaction.proton_consumption_boundary(&vessel).is_none());
+                vessel.solution.as_mut().unwrap().ph = 7.0;
+            }
             assert!(
                 reaction.proton_consumption_boundary(&vessel).is_some(),
                 "{donor}"

@@ -15,9 +15,9 @@ use diffsol::{
 
 use super::{
     acid_released_per_extent, apply_coupled_extents, dissolved_oxygen_molar, is_oxygen_gas, log_kw,
-    ph_after_acid, phase_moles, reaction_volume_litres, room_supplies, waits_for_solid,
-    withdraw_phase, KineticContext, KineticReaction, Moles, Phase, RateExpression, ReactionNetwork,
-    Vessel, DEPLETED, DISSOLVED_OXYGEN, HYDROXIDE, PROTON,
+    ph_after_acid, phase_moles, protonation_share, reaction_volume_litres, room_supplies,
+    waits_for_solid, withdraw_phase, KineticContext, KineticReaction, Moles, Phase, RateExpression,
+    ReactionNetwork, Vessel, ACID_EQUIVALENTS, DEPLETED, DISSOLVED_OXYGEN, HYDROXIDE, PROTON,
 };
 
 const DEPLETION_EVENT: f64 = DEPLETED * 10.0;
@@ -349,6 +349,35 @@ impl<'a> ExtentSystem<'a> {
         })
     }
 
+    /// Hydrogen ion activity. A catalytic dependency does not consume acid.
+    /// When the network does consume represented H+ equivalents, however, a
+    /// cached initial pH is not an infinite reservoir. The activity
+    /// coefficient is frozen within this kinetic step, not the activity:
+    /// depletion must slow the rate itself.
+    fn proton_activity<X>(&self, extents: &X) -> f64
+    where
+        X: Index<usize, Output = f64>,
+    {
+        let initial_activity = self
+            .vessel
+            .solution
+            .as_ref()
+            .map(|solution| 10f64.powf(-solution.ph))
+            .unwrap_or(0.0);
+        let consumes_protons = self.reactions.iter().any(|reaction| {
+            reaction
+                .stoichiometry
+                .iter()
+                .any(|entry| entry.species == PROTON && entry.coefficient < 0.0)
+        });
+        let initial = phase_moles(self.vessel, PROTON, Phase::Aqueous);
+        if consumes_protons && initial > 0.0 {
+            initial_activity * self.amount(extents, PROTON, Phase::Aqueous) / initial
+        } else {
+            initial_activity
+        }
+    }
+
     fn expression_rate<X>(
         &self,
         reaction: &KineticReaction<'a>,
@@ -469,29 +498,13 @@ impl<'a> ExtentSystem<'a> {
 
         for term in expression.orders {
             let concentration = if term.species == PROTON {
-                let initial_activity = self
-                    .vessel
-                    .solution
-                    .as_ref()
-                    .map(|solution| 10f64.powf(-solution.ph))
-                    .unwrap_or(0.0);
-                // A catalytic acid dependency does not consume acid. When
-                // the network does consume represented H+ equivalents,
-                // however, a cached initial pH is not an infinite reservoir.
-                // Freeze the activity coefficient within this kinetic step,
-                // not the activity: depletion must slow the rate itself.
-                let consumes_protons = self.reactions.iter().any(|reaction| {
-                    reaction
-                        .stoichiometry
-                        .iter()
-                        .any(|entry| entry.species == PROTON && entry.coefficient < 0.0)
-                });
-                let initial = phase_moles(self.vessel, PROTON, Phase::Aqueous);
-                if consumes_protons && initial > 0.0 {
-                    initial_activity * self.amount(extents, PROTON, Phase::Aqueous) / initial
-                } else {
-                    initial_activity
-                }
+                self.proton_activity(extents)
+            } else if term.species == ACID_EQUIVALENTS {
+                self.amount(extents, PROTON, Phase::Aqueous) / litres
+            } else if let Some((held, share)) =
+                protonation_share(term.species, self.proton_activity(extents), temperature_k)
+            {
+                share * self.amount(extents, held, Phase::Aqueous) / litres
             } else if term.species == HYDROXIDE && term.phase.is_none() {
                 self.hydroxide_activity(extents, temperature_k, litres)
             } else if term.species == DISSOLVED_OXYGEN {
@@ -830,7 +843,8 @@ fn boil_off(vessel: &mut Vessel, joules: &mut f64, steam: &mut Option<(f64, f64)
 }
 
 /// Clear extents that are the linear solver's rounding, not chemistry: below
-/// the absolute tolerance, on a reaction whose reagents were not there.
+/// the absolute tolerance, on a reaction whose reagents were not there or
+/// which stood still although they were (iron beside the zinc that guards it).
 ///
 /// The commit bounds the whole step by its most overdrawn reagent. Noise of
 /// 1e-27 mol on peroxide decomposition, in a vessel with no peroxide, is an
@@ -845,7 +859,14 @@ fn boil_off(vessel: &mut Vessel, joules: &mut f64, steam: &mut Option<(f64, f64)
 fn drop_noise_extents(system: &ExtentSystem<'_>, tolerance: f64, extents: &mut [f64]) {
     let start = vec![0.0; extents.len()];
     let reachable = reachable_reactions(system.vessel, system.reactions);
-    for ((reaction, extent), reachable) in system.reactions.iter().zip(extents).zip(reachable) {
+    let rates = system.rhs_values(&vec![0.0; system.states()]);
+    for (((reaction, extent), reachable), rate) in system
+        .reactions
+        .iter()
+        .zip(extents)
+        .zip(reachable)
+        .zip(rates)
+    {
         if !reachable {
             *extent = 0.0;
             continue;
@@ -855,7 +876,7 @@ fn drop_noise_extents(system: &ExtentSystem<'_>, tolerance: f64, extents: &mut [
         } else {
             reaction.reverse.is_some() && system.direction_available(reaction, &start, false)
         };
-        if extent.abs() <= tolerance && !could_run {
+        if extent.abs() <= tolerance && (!could_run || rate == 0.0) {
             *extent = 0.0;
         }
     }
@@ -870,7 +891,7 @@ fn reachable_reactions(vessel: &Vessel, reactions: &[KineticReaction<'_>]) -> Ve
         let mut grew = false;
         for (reaction, reachable) in reactions.iter().zip(reachable.iter_mut()) {
             for sign in [-1.0, 1.0] {
-                if sign > 0.0 && reaction.reverse.is_none() {
+                if sign > 0.0 && reaction.reverse.is_none() && reaction.equilibrium.is_none() {
                     continue;
                 }
                 let supplied = |term: &super::StoichiometricTerm| {
@@ -990,6 +1011,51 @@ pub(super) fn advance_network_with_heats<'a>(
             room_seconds: 0.0,
             room_joules: 0.0,
             steam: None,
+        });
+    }
+
+    // The solver's error norm is a mean over all its states. A row that cannot
+    // run here would loosen the tolerance of those that can.
+    let awake: Vec<usize> = reachable_reactions(vessel, network.reactions)
+        .into_iter()
+        .enumerate()
+        .filter_map(|(index, reachable)| reachable.then_some(index))
+        .collect();
+    if awake.len() < network.reactions.len() {
+        let reactions: Vec<_> = awake.iter().map(|i| network.reactions[*i]).collect();
+        let heats: Vec<f64> = awake
+            .iter()
+            .filter_map(|i| enthalpies.get(*i).copied())
+            .collect();
+        let part = ReactionNetwork {
+            id: network.id,
+            reactions: &reactions,
+        };
+        let report = advance_network_with_heats(
+            vessel,
+            seconds,
+            &part,
+            options,
+            context,
+            &heats,
+            room_w_per_k,
+            water_boils,
+        )?;
+        let extents = report
+            .extents
+            .iter()
+            .filter_map(|(reaction, extent)| {
+                let index = reactions.iter().position(|r| std::ptr::eq(r, *reaction))?;
+                Some((&network.reactions[awake[index]], *extent))
+            })
+            .collect();
+        return Ok(IntegrationReport {
+            extents,
+            statistics: report.statistics,
+            temperature_range_k: report.temperature_range_k,
+            room_seconds: report.room_seconds,
+            room_joules: report.room_joules,
+            steam: report.steam,
         });
     }
 

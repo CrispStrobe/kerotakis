@@ -370,89 +370,6 @@ pub const REACTIONS: &[CuratedReaction] = &[
         aqueous_overlap: None,
         reactant_phases: None,
     },
-    CuratedReaction {
-        equation: "4 MnO₄⁻ + 3 C₂H₅OH → 4 MnO₂↓ + 3 CH₃COOH + 4 OH⁻ + H₂O",
-        reactants: &[("MnO4-", 4.0), ("ethanol", 3.0)],
-        products: &[
-            ("MnO2", 4.0, Phase::Solid),
-            ("CH3COOH", 3.0, Phase::Aqueous),
-            ("OH-", 4.0, Phase::Aqueous),
-            ("water", 1.0, Phase::Liquid),
-        ],
-        solvent: None,
-        min_temp_k: None,
-        catalyst: None,
-        acid_protons: None,
-        post_aqueous: None,
-        aqueous_overlap: None,
-        reactant_phases: None,
-    },
-    // ── EXP-39: the permanganate–oxalate standardisation ──────────
-    //
-    // The classic primary standard, and the one titration in the school
-    // canon whose endpoint you can see without an indicator. The aqueous
-    // engine holds oxalate as a ligand that does not decompose, so the
-    // redox reaction rides a curated row.
-    //
-    // The textbook equation is the acidic one:
-    //
-    //     2 MnO4- + 5 H2C2O4 + 6 H+ -> 2 Mn2+ + 10 CO2 + 8 H2O
-    //
-    // and the six protons are the boundary this row states. A vessel on
-    // this bench has no proton portion — protons live in PHREEQC's
-    // charge balance, not in the inventory — so a curated aqueous row
-    // cannot consume H+ as matter. It is written in the equivalent basic
-    // form instead, which is the same reaction with 6 H2O added to both
-    // sides: the six protons leave as six hydroxides, and the sulfuric
-    // acid the practical puts in the flask neutralises them on the next
-    // solve. Same electrons, same mass, same acid consumed. It is the
-    // convention the aqueous permanganate–ethanol row above already
-    // uses, for the same reason.
-    //
-    // What this row therefore does NOT claim: that the reaction stops
-    // without acid. It fires on contact, where the real one needs the
-    // acidic medium and ~60 C to start. Both are conditions this bench
-    // does not gate on, and stating that is cheaper than a wrong gate.
-    CuratedReaction {
-        equation: "2 MnO₄⁻ + 5 H₂C₂O₄ → 2 Mn²⁺ + 10 CO₂↑ + 2 H₂O + 6 OH⁻",
-        reactants: &[("MnO4-", 2.0), ("H2C2O4", 5.0)],
-        products: &[
-            ("Mn+2", 2.0, Phase::Aqueous),
-            ("CO2", 10.0, Phase::Gas),
-            ("water", 2.0, Phase::Liquid),
-            ("OH-", 6.0, Phase::Aqueous),
-        ],
-        solvent: None,
-        min_temp_k: None,
-        catalyst: None,
-        acid_protons: None,
-        post_aqueous: None,
-        aqueous_overlap: None,
-        reactant_phases: None,
-    },
-    // The same reaction reached from the solid in the burette: the
-    // titrant is dosed as KMnO4 and the curated stage runs before the
-    // aqueous one, so the first thing this reaction ever sees is the
-    // undissolved salt. Potassium spectates and is booked as the ion the
-    // databases would have given it.
-    CuratedReaction {
-        equation: "2 KMnO₄ + 5 H₂C₂O₄ → 2 Mn²⁺ + 2 K⁺ + 10 CO₂↑ + 2 H₂O + 6 OH⁻",
-        reactants: &[("KMnO4", 2.0), ("H2C2O4", 5.0)],
-        products: &[
-            ("Mn+2", 2.0, Phase::Aqueous),
-            ("K+", 2.0, Phase::Aqueous),
-            ("CO2", 10.0, Phase::Gas),
-            ("water", 2.0, Phase::Liquid),
-            ("OH-", 6.0, Phase::Aqueous),
-        ],
-        solvent: None,
-        min_temp_k: None,
-        catalyst: None,
-        acid_protons: None,
-        post_aqueous: None,
-        aqueous_overlap: None,
-        reactant_phases: None,
-    },
     // ── silver metathesis in ethanol (CAP-23 rung 2b) ────────────
     // PHREEQC handles these in water; the curated entries fire only
     // in the organic solvent, drawing from the dissolved fraction.
@@ -969,6 +886,13 @@ pub fn fires(vessel: &Vessel, reaction: &CuratedReaction) -> bool {
         if vessel.temperature.0 < min_t {
             return false;
         }
+    }
+    // Permanganate under neat ethanol. In water the measured rate of
+    // `permanganate-ethanol` has it.
+    if reaction.equation.starts_with("4 KMnO4 + 3 C₂H₅OH")
+        && reactant_moles(vessel, "water", None) > reactant_moles(vessel, "ethanol", None)
+    {
+        return false;
     }
     if let Some(cat) = reaction.catalyst {
         if vessel.moles_of(&SpeciesId::new(cat)).0 <= TRACE {

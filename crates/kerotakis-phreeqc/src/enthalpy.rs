@@ -940,7 +940,7 @@ pub fn bound_heat_j(
                         amount += molality;
                         sum += molality * h;
                     }
-                    (amount > 0.0).then(|| sum / amount)
+                    (amount > 0.0).then_some(sum / amount)
                 }
             }
             None => derived::booking_ion(element)

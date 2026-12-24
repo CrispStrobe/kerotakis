@@ -1196,6 +1196,20 @@ impl Bench {
         let mut disposition = ApplyDisposition::Reequilibrate;
         let mut mixed_in = Vec::new();
         if let Operator::Wait { seconds } = &op {
+            for vessel in &mut self.vessels {
+                // A liquid that just boiled has no pH on record; a rate that
+                // depends on it would stand still for the whole wait. Take the pH
+                // just below the boil, where the liquid is once it cools.
+                if vessel.solution.is_none() && crate::kinetics::a_rate_needs_the_ph(vessel) {
+                    let mut trial = vessel.clone();
+                    trial.temperature.0 = (trial.temperature.0 - 0.1).min(373.0);
+                    trial.step_start = Some(crate::vessel::StepStart::capture(&trial));
+                    trial.zero_time_dose = false;
+                    if solver.applies(&trial) && solver.equilibrate(&mut trial).is_ok() {
+                        vessel.solution = trial.solution;
+                    }
+                }
+            }
             // Mixing is over in minutes and its precipitation is instant; the
             // rate laws of the wait then see the mixed liquid.
             for vessel in &mut self.vessels {
@@ -1345,11 +1359,13 @@ impl Bench {
             if solver.applies(vessel) {
                 vessel.zero_time_dose = zero_time;
                 let mut outcome = solver.equilibrate(vessel);
-                // The redox routes ran before anyone knew the acid of this
+                // The redox and nitrous acid rules ran before anyone knew the acid of this
                 // step. If it lets one of them go now, solve once more, and
                 // price that from here on: the heat so far is charged.
                 if let Ok(more) = &mut outcome {
-                    if crate::potential_redox::acid_lets_one_go(vessel) {
+                    if crate::potential_redox::acid_lets_one_go(vessel)
+                        || crate::nitrogen_oxides::fires(vessel)
+                    {
                         vessel.step_start = Some(crate::vessel::StepStart::capture(vessel));
                         match solver.equilibrate(vessel) {
                             Ok(mut then) => more.append(&mut then),
@@ -1391,6 +1407,7 @@ impl Bench {
             vessel.zero_time_dose = false;
             vessel.metal_reach.clear();
             vessel.step_seconds = 0.0;
+            vessel.nitrous_seconds = 0.0;
             vessel.step_start = None;
             vessel.heat_input = None;
             vessel.ignition = false;
