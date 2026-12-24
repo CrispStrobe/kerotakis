@@ -54,9 +54,18 @@ const PROTON: &str = crate::kinetics::PROTON;
 /// Hydrogen (m³ at 1 atm) from a mole of protons, per kelvin.
 const HYDROGEN_M3_PER_MOL_K: f64 = 0.5 * crate::constants::GAS_CONSTANT / 101_325.0;
 
+/// Measured where there is no limiting conductivity, m²/s. Tin(II): 6.5e-10 at
+/// 295 K in methanesulfonic acid, rotating disc, as given in a review of tin
+/// plating (Walsh and Low, Surf. Coat. Technol. 288 (2016) 79; only an extract was
+/// read), warmed to 25 °C by Stokes–Einstein.
+const MEASURED_DIFFUSIVITY: &[(&str, f64)] = &[("Sn+2", 7.0e-10)];
+
 /// Of an ion at 25 °C, m²/s, from its limiting conductivity
 /// (Nernst–Einstein: `D = RTλ / z²F²`).
 fn diffusivity(ion: &str) -> Option<f64> {
+    if let Some((_, d)) = MEASURED_DIFFUSIVITY.iter().find(|(key, _)| *key == ion) {
+        return Some(*d);
+    }
     let (_, lambda) = crate::conductivity::LIMITING_CONDUCTIVITY
         .iter()
         .find(|(key, _)| *key == ion)?;
@@ -544,7 +553,7 @@ fn reach(
         .iter()
         .filter_map(|&(key, per_metal)| {
             let data = species::lookup_key(key)?;
-            let ion = crate::displacement::couple_of_metal(key).map(|c| c.oxidised);
+            let ion = crate::displacement::displacing_couple(key).map(|c| c.oxidised);
             let mobility = ion.and_then(diffusivity).zip(diffusivity(PROTON));
             Some(Metal {
                 key,
@@ -693,6 +702,17 @@ mod tests {
             .first()
             .map_or(0.0, |(_, n)| *n)
             / 0.04
+    }
+
+    #[test]
+    fn every_ion_that_plates_out_has_a_diffusivity() {
+        for couple in crate::displacement::SERIES {
+            assert!(
+                diffusivity(couple.oxidised).is_some(),
+                "{}",
+                couple.oxidised
+            );
+        }
     }
 
     #[test]

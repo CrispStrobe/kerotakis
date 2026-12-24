@@ -911,6 +911,36 @@ fn ions_per_metal(ox: &Couple, red: &Couple) -> f64 {
 }
 
 /// The ions of nobler metals in this vessel.
+/// The metals of the series, and aluminium, which gives its electrons to
+/// another metal's ions where its skin is open.
+fn displacing_metals() -> impl Iterator<Item = &'static Couple> {
+    SERIES
+        .iter()
+        .filter(|c| c.reduced_phase == Phase::Solid)
+        .chain(std::iter::once(&crate::amphoteric::ALUMINIUM))
+}
+
+/// The couple of a metal that can displace another: the series, and aluminium.
+pub fn displacing_couple(metal: &str) -> Option<&'static Couple> {
+    displacing_metals().find(|c| c.reduced == metal)
+}
+
+/// Whether `ox` can get at the metal of `red`. Acid is another matter for a
+/// metal under a skin: the clock dissolves it at its measured rate.
+fn skin_lets_through(vessel: &Vessel, red: &Couple, ox: &Couple) -> bool {
+    if !crate::oxide_skin::covers(red.reduced) {
+        return true;
+    }
+    let activity = activity_of(vessel, ox.oxidised).map_or(0.0, |(a, _)| a);
+    ox.oxidised != HYDROGEN_ION
+        && activity > 0.0
+        && crate::oxide_skin::lets_through(
+            vessel,
+            red.reduced,
+            ox.e0_volts + nernst_slope(vessel.temperature) / ox.electrons * activity.log10(),
+        )
+}
+
 fn nobler_ions<'a>(
     vessel: &'a Vessel,
     red: &'a Couple,
@@ -919,6 +949,7 @@ fn nobler_ions<'a>(
         .iter()
         .filter(|ox| ox.reduced_phase == Phase::Solid && ox.e0_volts > red.e0_volts)
         .filter(|ox| oxidant_available(vessel, ox) > crate::OBSERVABLE_MOLES)
+        .filter(|ox| skin_lets_through(vessel, red, ox))
 }
 
 /// The hydrogen couple, when there is acid that `red` can take but only as fast
@@ -945,9 +976,7 @@ fn clears_hydrogen_barrier(vessel: &Vessel, acid: &Couple, red: &Couple) -> bool
 /// larger pieces of a less noble metal (`Vessel::metal_reach`).
 pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64, tip_speed_m_s: f64) {
     let mut attacks: Vec<(&'static Couple, Vec<(&'static str, f64)>)> = Vec::new();
-    for red in SERIES.iter().filter(|c| {
-        c.reduced_phase == Phase::Solid && crate::metal_attack::in_pieces(vessel, c.reduced)
-    }) {
+    for red in displacing_metals().filter(|c| crate::metal_attack::in_pieces(vessel, c.reduced)) {
         for ox in nobler_ions(vessel, red).chain(acid_on_its_way(vessel, red)) {
             let metal = (red.reduced, ions_per_metal(ox, red));
             match attacks.iter_mut().find(|(o, _)| o.oxidised == ox.oxidised) {
@@ -1012,11 +1041,9 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
     let mut waiting: Vec<&str> = Vec::new();
     let mut passed: Vec<&str> = Vec::new();
 
-    for _ in 0..SERIES.len() * SERIES.len() {
+    for _ in 0..SERIES.len() * (SERIES.len() + 1) {
         // The most reactive metal that is actually there.
-        let Some(red) = SERIES
-            .iter()
-            .filter(|c| c.reduced_phase == Phase::Solid)
+        let Some(red) = displacing_metals()
             .filter(|c| !passed.contains(&c.reduced))
             .filter(|c| moles_in(vessel, c.reduced, Phase::Solid) > TRACE)
             .min_by(|a, b| a.e0_volts.total_cmp(&b.e0_volts))
@@ -1039,9 +1066,10 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
             .filter(|c| c.e0_volts > red.e0_volts)
             .filter(|c| !settled.contains(&(red.reduced, c.oxidised)))
             .filter(|c| oxidant_available(vessel, c) > TRACE)
+            .filter(|c| skin_lets_through(vessel, red, c))
             .max_by(|a, b| reach(a).total_cmp(&reach(b)))
         else {
-            if waiting.contains(&red.reduced) {
+            if waiting.contains(&red.reduced) || crate::oxide_skin::covers(red.reduced) {
                 passed.push(red.reduced);
                 continue;
             }
@@ -1442,14 +1470,7 @@ pub fn bystanders(vessel: &Vessel, just_plated: &[&str]) -> Vec<Event> {
             events.push(Event::not_modeled(
                 vessel.id,
                 crate::ops::NotModelledCause::RateNotModelled,
-                Phrase::new(
-                    "not-modeled.displacement-on-pieces",
-                    "{other} plates out on {name} only as fast as its ions diffuse to a piece of this size, so it takes waiting or stirring; oxide films and the growing {other} coating are not modelled",
-                    vec![
-                        ("name".to_string(), Slot::term("species", name)),
-                        ("other".to_string(), Slot::term("species", other)),
-                    ],
-                ),
+                plating_on_pieces(name, other),
             ));
             continue;
         }
@@ -1661,11 +1682,34 @@ pub fn bystanders(vessel: &Vessel, just_plated: &[&str]) -> Vec<Event> {
 /// carries across steps so the sentence is said once.
 pub const METAL_OUTSIDE_SERIES_KEY: &str = "not-modeled.metal-outside-series";
 const ACID_ON_PIECES_KEY: &str = "not-modeled.acid-on-pieces";
+const PLATING_ON_PIECES_KEY: &str = "not-modeled.displacement-on-pieces";
+const CLOSED_SKIN_KEY: &str = "inert.closed-oxide-skin";
+const WEAK_ION_KEY: &str = "inert.ion-too-weak-for-oxide-skin";
 
 /// Whether [`metals_outside_the_series`] says this sentence, and so decides
 /// when it may be said again.
 pub(crate) fn owns_sentence(shape: &str) -> bool {
-    shape.starts_with(METAL_OUTSIDE_SERIES_KEY) || shape.starts_with(ACID_ON_PIECES_KEY)
+    [
+        METAL_OUTSIDE_SERIES_KEY,
+        ACID_ON_PIECES_KEY,
+        PLATING_ON_PIECES_KEY,
+        CLOSED_SKIN_KEY,
+        WEAK_ION_KEY,
+    ]
+    .iter()
+    .any(|key| shape.starts_with(key))
+}
+
+/// Another metal on its way to a larger piece of this one.
+fn plating_on_pieces(name: &str, other: &str) -> Phrase {
+    Phrase::new(
+        PLATING_ON_PIECES_KEY,
+        "{other} plates out on {name} only as fast as its ions diffuse to a piece of this size, so it takes waiting or stirring; oxide films and the growing {other} coating are not modelled",
+        vec![
+            ("name".to_string(), Slot::term("species", name)),
+            ("other".to_string(), Slot::term("species", other)),
+        ],
+    )
 }
 
 /// A metal that acid dissolves over time, before any time has passed.
@@ -1715,6 +1759,28 @@ pub fn metals_outside_the_series(vessel: &mut Vessel) -> Vec<Event> {
         let name = species::lookup(&metal)
             .map(|d| d.name)
             .unwrap_or(metal.0.as_str());
+        if crate::potential_redox::is_attacking(vessel, &metal.0) {
+            continue;
+        }
+        if let Some(event) = ion_at_the_skin(vessel, &metal, name) {
+            let (Event::NotYetModeled {
+                reason: Some(reason),
+                ..
+            }
+            | Event::Inert {
+                reason: Some(reason),
+                ..
+            }) = &event
+            else {
+                continue;
+            };
+            let shape = reason.shape();
+            if !vessel.honesty_said.contains(&shape) {
+                vessel.honesty_said.push(shape);
+                events.push(event);
+            }
+            continue;
+        }
         // The clock dissolves it at a measured rate: nothing shows until then.
         if crate::kinetics::acid_dissolution_row(&metal.0).is_some_and(|row| row.can_run(vessel)) {
             let reason = acid_on_pieces(name);
@@ -1749,6 +1815,58 @@ pub fn metals_outside_the_series(vessel: &mut Vessel) -> Vec<Event> {
         ));
     }
     events
+}
+
+/// What to say of a metal under an oxide skin beside the ion of a nobler metal:
+/// that ion is on its way, or the skin keeps it off.
+fn ion_at_the_skin(vessel: &Vessel, metal: &SpeciesId, name: &str) -> Option<Event> {
+    let red = displacing_couple(&metal.0).filter(|c| crate::oxide_skin::covers(c.reduced))?;
+    let other = |ox: &Couple| {
+        species::lookup_key(ox.reduced)
+            .map(|d| d.name)
+            .unwrap_or(ox.reduced)
+    };
+    let noblest = |a: &&Couple, b: &&Couple| a.e0_volts.total_cmp(&b.e0_volts);
+    if let Some(ox) = nobler_ions(vessel, red).max_by(noblest) {
+        return Some(Event::not_modeled(
+            vessel.id,
+            crate::ops::NotModelledCause::RateNotModelled,
+            plating_on_pieces(name, other(ox)),
+        ));
+    }
+    if crate::kinetics::acid_dissolution_row(&metal.0).is_some_and(|row| row.can_run(vessel)) {
+        return None;
+    }
+    let ox = SERIES
+        .iter()
+        .filter(|c| c.reduced_phase == Phase::Solid && c.e0_volts > red.e0_volts)
+        .filter(|c| oxidant_available(vessel, c) > crate::OBSERVABLE_MOLES)
+        .max_by(noblest)?;
+    let slots = vec![
+        ("name".to_string(), Slot::term("species", name)),
+        ("other".to_string(), Slot::term("species", other(ox))),
+    ];
+    let reason = if crate::oxide_skin::has_opener(vessel) {
+        Phrase::new(
+            WEAK_ION_KEY,
+            "{name} is the less noble metal, but {other} ions are too weak an oxidant to hold its oxide skin open, so they do not plate out on it",
+            slots,
+        )
+    } else {
+        Phrase::new(
+            CLOSED_SKIN_KEY,
+            "{name} is the less noble metal, but its oxide skin keeps the {other} ions off it in this solution; a chloride such as table salt opens the skin for ions of a metal as noble as copper",
+            slots,
+        )
+    };
+    Some(Event::Inert {
+        vessel: vessel.id,
+        species: metal.clone(),
+        why: reason.render(Locale::EN),
+        computed: true,
+        spent: None,
+        reason: Some(reason),
+    })
 }
 
 /// A metal in contact with its own ion is an electrode, and it — not the
@@ -2460,9 +2578,14 @@ impl DisplacementEquilibrator {
         DisplacementEquilibrator { inner }
     }
 
+    /// A metal of the series, or one whose skin lets a nobler ion at it.
     pub fn has_series_metal(vessel: &Vessel) -> bool {
         vessel.contents.iter().any(|p| {
-            p.phase == Phase::Solid && p.moles.0 > TRACE && couple_of_metal(&p.species.0).is_some()
+            p.phase == Phase::Solid
+                && p.moles.0 > TRACE
+                && displacing_couple(&p.species.0).is_some_and(|c| {
+                    !crate::oxide_skin::covers(c.reduced) || nobler_ions(vessel, c).next().is_some()
+                })
         })
     }
 }

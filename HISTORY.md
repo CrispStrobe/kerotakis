@@ -17,6 +17,16 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-24
 
+**Aluminium and its oxide skin.** Aluminium was left out of the activity series, so foil
+did nothing with any metal salt. It now gives its electrons to the ions that can hold it
+above its pitting potential, which a halide sets (`oxide_skin.rs`, Jackson 1975): copper,
+tin and lead plate out in salt water, zinc does not, and in sulfate nothing does.
+Iron(III) chloride etches foil, iron(III) sulfate does not. The ions arrive by diffusion, as
+for the other metals; that is an upper bound, because real attack spreads from pits.
+
+**Tin ions reach a metal.** They had no diffusivity, so tin never grew on zinc however long
+one waited. A test now asks for one for every ion of the series.
+
 **Neutral permanganate: thiosulfate and heat.** Thiosulfate goes to sulfate and leaves
 manganese dioxide, before iodide does. Nitrite is left alone, as measured. The dioxide has
 a price, from its formation enthalpy and the manganese(II) of each database, and hydroxide
