@@ -1360,6 +1360,13 @@ pub fn equation(route: &Route) -> String {
                 .all(|n| (a * n - (a * n).round()).abs() < 1e-9)
         })
         .unwrap_or(l / ox.electrons);
+    // Peroxide's own product is water: written once, with the rest of it.
+    let own_water = if ox.reduced == "water" {
+        ox.reduced_per_oxidised
+    } else {
+        0.0
+    };
+    let w = w + own_water;
     let mut left = vec![term(a, ox.oxidised, false)];
     if h > 0.0 {
         left.push(term(a * h, "H+", false));
@@ -1371,7 +1378,7 @@ pub fn equation(route: &Route) -> String {
     let mut products = [
         (
             ox.reduced,
-            a * ox.reduced_per_oxidised,
+            a * (ox.reduced_per_oxidised - own_water),
             ox.reduced_phase == Phase::Gas,
         ),
         (red.oxidised, a * k, red.oxidised_phase == Phase::Gas),
@@ -1494,14 +1501,17 @@ fn delta_e(
     } else {
         molal(s0.red_oxidised + k * x, w)
     };
+    // Sums of logarithms: without acid a power of the proton term would
+    // underflow to zero, although it cancels between the two halves.
     let e_ox = ox.e0_v
         - slope / ox.electrons
-            * (oxr_m.powf(ox.reduced_per_oxidised)
-                / (ox_m * h.powf(ox.protons) * red_m.powf(taken_up)))
-            .log10();
+            * (ox.reduced_per_oxidised * oxr_m.log10()
+                - ox_m.log10()
+                - ox.protons * h.log10()
+                - taken_up * red_m.log10());
     let e_red = red.e0_v
         - slope / red.electrons
-            * (red_m.powf(red.reduced_per_oxidised) / (redo_m * h.powf(red.protons))).log10();
+            * (red.reduced_per_oxidised * red_m.log10() - redo_m.log10() - red.protons * h.log10());
     e_ox - e_red
 }
 
@@ -2108,7 +2118,8 @@ mod tests {
                 let before = v.solute_charge;
                 assert!(apply_in(&mut v, &mut Vec::new(), Scope::Rest));
                 refresh_charge(&mut v);
-                let brown = phase_moles(&v, "Fe(OH)3", Phase::Solid);
+                let brown = phase_moles(&v, "Fe(OH)3", Phase::Solid)
+                    + phase_moles(&v, "Fe(OH)3", Phase::Aqueous);
                 assert!((brown - made).abs() < 1e-9, "{oxidant}: {brown}");
                 assert!((v.solute_charge - before).abs() < 1e-12);
             }

@@ -59,8 +59,8 @@ fn bicarbonate_solution_turns_to_iron_three_hydroxide_within_the_hour() {
         "add v1 water 100mL",
         "add v1 NaHCO3 0.5g",
         "add v1 FeSO4 0.0003mol",
-        "wait 600s",
-        "wait 3000s",
+        "stir v1 300rpm 600s",
+        "stir v1 300rpm 3000s",
     ]);
     assert!(moles(&bench, "Fe+2") < 3e-6, "{}", moles(&bench, "Fe+2"));
     assert!(moles(&bench, "Fe(OH)3") > 2.9e-4);
@@ -263,7 +263,7 @@ fn iron_two_and_hexacyanoferrate_two_give_a_pale_solid_that_air_turns_blue() {
     assert!(moles(&fresh, "Prussian_blue") < 1e-9);
     assert!((all_iron(&fresh) - 2e-3).abs() < 1e-8);
 
-    let (once, events) = run(&[&mix[..], &["wait 300s"]].concat());
+    let (once, events) = run(&[&mix[..], &["stir v1 600rpm 1800s"]].concat());
     let blue = moles(&once, "Prussian_blue");
     assert!((5e-5..1.2e-4).contains(&blue), "{blue}");
     assert!((all_iron(&once) - 2e-3).abs() < 1e-8);
@@ -272,7 +272,7 @@ fn iron_two_and_hexacyanoferrate_two_give_a_pale_solid_that_air_turns_blue() {
     let given = 4.0 * blue + moles(&once, "Fe(OH)3") + moles(&once, "Fe+3");
     assert!((given - 4.0 * drawn(&events)).abs() < 1e-8);
 
-    let (steps, _) = run(&[&mix[..], &["wait 60s"; 5]].concat());
+    let (steps, _) = run(&[&mix[..], &["stir v1 600rpm 360s"; 5]].concat());
     assert!((moles(&steps, "Prussian_blue") - blue).abs() < 0.02 * blue);
 }
 

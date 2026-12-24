@@ -3381,6 +3381,14 @@ listed for one experiment.
 - [ ] **Changing database must not move the pH backwards.** Adding acid to
       concentrated potassium carbonate raises the pH where the route changes from
       pitzer to minteq.v4. Done: pH falls monotonically over the switch.
+- [ ] **Prussian blue or iron(III) hydroxide.** Iron(II) ferrocyanide left standing
+      in air turns blue; here its iron ends as hydroxide at pH 3.8, because the two
+      solids lie within a few powers of ten of each other and the blue's constant
+      comes from one table. Find a measured constant with its ionic strength. Done
+      when `iron-two-ferrocyanide-left-standing` holds.
+- [ ] **Iron(III) with carbonate in open air.** `CuSO4` or `MnSO4` 1 mmol, `NaHCO3`
+      2 mmol, `FeCl3` 0.2 mmol in 50 mL: "did not close within 12 passes". Also
+      before the oxygen work. Done when a sweep over such mixtures has no error.
 - [ ] **Heat of iron(II) ferrocyanide**: read its formation enthalpy in the
       original, then price its air oxidation. Iron(II) hydroxide is priced.
 

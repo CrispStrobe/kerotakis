@@ -957,3 +957,21 @@ wait 5min
 [[case.amount]]
 species = "Mg"
 max = 0.0004
+
+[[case]]
+id = "iron-two-ferrocyanide-left-standing"
+status = "known-gap"
+why = "Left alone, the same mixture gets only the oxygen dissolved in its water and what crosses the still surface, some tens of micromoles in half an hour: it turns blue while most of the pale solid is still there."
+script = """
+add v1 water 50mL
+add v1 FeSO4 0.001mol
+add v1 K4Fe(CN)6 0.001mol
+wait 30min
+"""
+[[case.amount]]
+species = "Prussian_blue"
+min = 5e-6
+max = 6e-5
+[[case.amount]]
+species = "iron_ii_ferrocyanide"
+min = 2.5e-4
