@@ -23,8 +23,8 @@
     "brown"
   ],
   "counts": {
-    "missing_absorptivity": 78,
-    "outside_method": 144,
+    "missing_absorptivity": 79,
+    "outside_method": 143,
     "parameterised": 7,
     "parameterised_ph": 5,
     "unclassified": 41
@@ -312,6 +312,11 @@
     },
     {
       "species": "Ni(OH)2",
+      "appearance": "green",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Ni+2",
       "appearance": "green",
       "class": "missing_absorptivity"
     },
@@ -783,11 +788,6 @@
     {
       "species": "NaOH",
       "appearance": "white",
-      "class": "outside_method"
-    },
-    {
-      "species": "Ni+2",
-      "appearance": "colourless",
       "class": "outside_method"
     },
     {

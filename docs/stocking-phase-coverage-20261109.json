@@ -9,7 +9,7 @@
     "derived": 32,
     "melting_point_without_latent_heat": 32,
     "no_melting_point": 113,
-    "not_condensed": 96
+    "not_condensed": 98
   },
   "species": [
     {
@@ -2704,6 +2704,19 @@
       }
     },
     {
+      "species": "H4SiO4",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
       "species": "HBr",
       "standard_phase": "gas",
       "melting_k": 186.28,
@@ -2744,6 +2757,19 @@
     },
     {
       "species": "HCrO4-",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
+      "species": "HF",
       "standard_phase": "aqueous",
       "melting_k": null,
       "boiling_k": null,

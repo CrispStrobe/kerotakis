@@ -121,7 +121,8 @@ General models from measured tables; every number and its source is in
   silver nitrate with copper sulfate takes the silver out of the silver sulfate first.
 - **Iron(II) beside ammonium** can stand in air. The part that had rusted used to be
   solved with electrons from nowhere, and the balance check stopped every such solution.
-- **Colour**: dilute copper(II) from a measured spectrum.
+- **Colour**: dilute copper(II) from a measured spectrum. Nickel solutions are green, they
+  were colourless; cobalt chloride stays red until the acid is strong, then turns blue.
 
 Open: potassium and sodium chlorate wait for their ion; no curve was found for
 tripotassium phosphate, aluminium, iron(III) and chromium nitrates, chromium

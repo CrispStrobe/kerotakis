@@ -1166,7 +1166,7 @@
     "route": "minteq.v4",
     "class": "refused",
     "phase": "K2CrO4",
-    "reason": "the phase saturates at ionic strength >= 1.52 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+    "reason": "the phase saturates at ionic strength >= 3.63 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
   },
   {
     "solid": "K2CrO4",

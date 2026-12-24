@@ -1406,7 +1406,11 @@ fn newly_guided_kids_rows_keep_their_evidence() {
             // little less than the balance above. The database's own heats
             // for soda and carbonic acid explain it, being 2 and 1.5 kJ/mol
             // smaller than the tabulated ones.
-            &["284.01 kPa", "1476.57 mL", "100.00 kPa"],
+            // 287.26 kPa and 1482.85 mL later still: a neutral molecule now has
+            // the 0.1 I of the Davies equation, so the acetate solution holds
+            // a sixth less carbon dioxide than water does, 0.7 mmol of the 59
+            // in the bottle. Salt solutions are measured to do that.
+            &["287.26 kPa", "1482.85 mL", "100.00 kPa"],
         ),
         (
             "grinding-rate-boundary.lab",

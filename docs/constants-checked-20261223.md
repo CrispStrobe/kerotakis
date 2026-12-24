@@ -290,4 +290,22 @@ What this changed: silver phosphate and hydrochloric acid give silver chloride, 
 
 A solid that is less soluble than what was put in dissolves up to its limit; if an acid then uses up what it gave, there is room for more. The chemistry and the solids are now gone through again until neither changes. Strontium hydroxide, sodium oxalate, silver sulfate and sodium fluoride dissolve whole in enough hydrochloric acid.
 
-Strong cobalt chloride solutions are solved on `sit.dat`. Its phases stand in the first column of the file and were not read, so cobalt carbonate gave no gas and lye no hydroxide. They are read now, and a solid that only another database has is borrowed on the condition that holds everywhere else: it falls apart into ions both files have. `pitzer.dat` has the interaction of ammonium with hydrogencarbonate but not the crystal; the crystal is set from the same solubilities as in the other two files.
+Strong cobalt chloride solutions are solved on `sit.dat`. Its phases stand in the first column of the file and were not read, so cobalt carbonate gave no gas and lye no hydroxide. They are read now, and a solid that only another database has is borrowed on the condition that holds everywhere else: it falls apart into ions both files have. `sit.dat` also lets electrons alone make chlorine and perchlorate out of chloride, iodate out of iodide and polysulfides out of sulfide, the last still counted as sulfide. The bench holds the oxidation state of a total and the other databases have only the reduced forms, so these 29 entries are left out on loading.
+
+`pitzer.dat` has the interaction of ammonium with hydrogencarbonate but not the crystal; the crystal is set from the same solubilities as in the other two files.
+
+## Cobalt and nickel in colour (2026-12-24)
+
+Two papers of one laboratory (Yamamoto, Tabushi, Kitagawa and Shigematsu, [Bull. Inst. Chem. Res. Kyoto Univ. 38 (1960)](https://repository.kulib.kyoto-u.ac.jp/dspace/handle/2433/75766), 307 for nickel and 313 for cobalt) have the molar extinction coefficients in water and in mineral acids.
+
+| | acid, mol/L | measured at 688 nm, L/(mol cm) | before | now |
+| --- | --- | --- | --- | --- |
+| cobalt(II) in hydrochloric acid | 2.4 | 0.3, no band | 23 | 0.02 |
+| | 4.2 | 0.35, no band | 237 | 0.5 |
+| | 6 | 4.3 | 576 | 6 |
+| | 7.2 | 14 | 583 | 12 |
+| | 12 | 160 | 600 | 180 |
+
+`sit.dat` has the constant of CoCl₄²⁻ but no interaction coefficient with a cation. The constant (log K −5.2, was −2.09) and the coefficient with H⁺ (0.04) are fitted to the last three rows, taking 600 for the complex itself; the first two were not used beyond the check that the band is absent. The three lower chloro complexes are drawn pink, since no other band exists where they are most of the cobalt. A strong cobalt chloride solution used to read black; it is red now, and purple in 6 mol/L acid.
+
+Nickel had no colour in water at all. Its bands are 394 nm (4.72), 650 nm (1.80) and 718 nm (2.06), the same in water, perchloric and sulfuric acid; the widths are read off figure 2. The ion pairs are drawn like the ion.

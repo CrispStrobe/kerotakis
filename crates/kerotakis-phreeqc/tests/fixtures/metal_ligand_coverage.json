@@ -4496,7 +4496,8 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
-        "KHPO4-"
+        "KHPO4-",
+        "KPO4-2"
       ],
       "wateq4f": [
         "KHPO4-"
@@ -5333,7 +5334,8 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
-        "NaHPO4-"
+        "NaHPO4-",
+        "NaPO4-2"
       ],
       "wateq4f": [
         "NaHPO4-"

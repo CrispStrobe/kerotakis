@@ -1,10 +1,11 @@
 {
   "lane": "2026-11-11 solid reagent",
   "counts": {
-    "refused": 7,
+    "refused": 6,
     "registry-solubility": 14,
     "other-route": 4,
-    "reviewed-row": 2
+    "reviewed-row": 2,
+    "measured-curve": 1
   },
   "rows": [
     {
@@ -186,10 +187,11 @@
     },
     {
       "species": "tartaric_acid",
-      "cls": "refused",
-      "dissolves_by_route": false,
-      "g_per_100_ml": null,
-      "source": "no primary measurement read: not-modeled.organic-solid-no-solubility"
+      "cls": "measured-curve",
+      "dissolves_by_route": true,
+      "g_per_100_ml": 146.998,
+      "at_k": 298.15,
+      "source": "data/solutions/solubility-v1.toml"
     },
     {
       "species": "urea",

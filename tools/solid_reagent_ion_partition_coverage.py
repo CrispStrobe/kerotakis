@@ -6,6 +6,7 @@
    is classified:
      registry-solubility   the registry carries a reviewed figure
      reviewed-row          `organic_solid_solubility::ROWS` carries a cited series
+     measured-curve        `solubility-v1.toml` has its solubility against temperature
      other-route           dissolution owned by another route (named), or the
                            registry flag dissolves-without-speciation
      refused               `not-modeled.organic-solid-no-solubility`; a curated
@@ -23,11 +24,13 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import tomllib
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REG = ROOT / "data/registry/registry-source-v1.json"
+CURVES = ROOT / "data/solutions/solubility-v1.toml"
 SOL_SRC = ROOT / "crates/kerotakis-core/src/organic_solid_solubility.rs"
 ION_SRC = ROOT / "crates/kerotakis-core/src/ion_partition.rs"
 DOCS = ROOT / "docs"
@@ -111,6 +114,8 @@ def main():
     dws = {r["subject"]["id"]: r["quantity"]["value"] == 1.0 for r in reg["model_parameters"]
            if r["parameter"] == "dissolves-without-speciation"}
     rows = reviewed_rows()
+    curves = {r["dissolves"]: r["grams_per_kg"]
+              for r in tomllib.loads(CURVES.read_text(encoding="utf-8"))["molecule"] if "grams_per_kg" in r}
 
     # ---- 1. organic solids
     out = []
@@ -123,6 +128,11 @@ def main():
         if sid in sol:
             out.append(dict(species=sid, cls="registry-solubility", dissolves_by_route=True,
                             g_per_100_ml=sol[sid], source="registry model_parameters aqueous-solubility-g-per-100-ml"))
+        elif sid in curves:
+            t, g = next(point for point in curves[sid] if point[0] == 25)
+            out.append(dict(species=sid, cls="measured-curve", dissolves_by_route=True,
+                            g_per_100_ml=round(g / 10 * density["water"], 3), at_k=t + 273.15,
+                            source="data/solutions/solubility-v1.toml"))
         elif sid in rows:
             t, x = rows[sid]["points"][0]
             g = x / (1 - x) * mass[sid] / mass["water"] * 100 * density["water"]

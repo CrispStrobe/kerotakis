@@ -327,7 +327,7 @@ Counts of complex species per database.
 | K | C | background (C) | 1 | 1 | 0 |
 | K | Citrate | citrate | 0 | 1 | 0 |
 | K | Edta | EDTA | 0 | 1 | 0 |
-| K | P | background (P) | 1 | 1 | 0 |
+| K | P | background (P) | 1 | 2 | 0 |
 | K | Phthalate | background (Phthalate) | 0 | 1 | 0 |
 | K | S(6) | background (S(6)) | 1 | 1 | 0 |
 | K | Tartarate | background (Tartarate) | 0 | 1 | 0 |
@@ -376,7 +376,7 @@ Counts of complex species per database.
 | Na | Citrate | citrate | 0 | 3 | 0 |
 | Na | Edta | EDTA | 0 | 1 | 0 |
 | Na | F | background (F) | 1 | 1 | 0 |
-| Na | P | background (P) | 1 | 1 | 0 |
+| Na | P | background (P) | 1 | 2 | 0 |
 | Na | Phthalate | background (Phthalate) | 0 | 1 | 0 |
 | Na | S(6) | background (S(6)) | 1 | 1 | 0 |
 | Na | Tartarate | background (Tartarate) | 0 | 2 | 0 |

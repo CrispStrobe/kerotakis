@@ -1866,7 +1866,7 @@
     },
     {
       "id": "legacy/Ni+2",
-      "citation": "Kerotakis analytical aqueous basis ion for nickel, added with nickel(II) hydroxide (2026-11-27); identity PubChem CID 934, InChIKey VEQPNABPJHWNSG-UHFFFAOYSA-N. Molar mass 58.6934 g/mol, IUPAC/CIAAW 2021. Aqueous partial heat capacities are not modeled (zero); density is an unused placeholder because solvent carries volume. Ni+2 is the master species of Ni in wateq4f.dat and minteq.v4.dat, so its hydrolysis and complexes are the database's own; no equilibrium or kinetic constant is introduced here. APPEARANCE: the dilute ion's pale green tint is not modelled here (no reviewed absorptivity); `colourless` follows the Al+3 basis-ion convention of an untinted basis ion.",
+      "citation": "Kerotakis analytical aqueous basis ion for nickel, added with nickel(II) hydroxide (2026-11-27); identity PubChem CID 934, InChIKey VEQPNABPJHWNSG-UHFFFAOYSA-N. Molar mass 58.6934 g/mol, IUPAC/CIAAW 2021. Aqueous partial heat capacities are not modeled (zero); density is an unused placeholder because solvent carries volume. Ni+2 is the master species of Ni in wateq4f.dat and minteq.v4.dat, so its hydrolysis and complexes are the database's own; no equilibrium or kinetic constant is introduced here. APPEARANCE: green; its absorption bands are a cited row of kerotakis_core::complex_optics.",
       "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
       "lane": "build_oracle",
       "origin": "crates/kerotakis-core/src/species.rs",
@@ -79452,7 +79452,7 @@
       "id": "optical/Ni+2",
       "species_id": "Ni+2",
       "phase": "aqueous",
-      "appearance": "colourless",
+      "appearance": "green",
       "flame_colour": null,
       "reflective_srgb": null,
       "spectrum": [],

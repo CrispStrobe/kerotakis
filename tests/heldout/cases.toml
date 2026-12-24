@@ -916,13 +916,13 @@ text = ["pH meter: 2.3", "pH meter: 8.2"]
 [[case]]
 id = "ascorbic-acid-is-not-neutral"
 status = "holds"
-why = "Ascorbic acid is an acid; without ascorbate data the bench must say so instead of reading 7."
+why = "Ascorbic acid has pKa 4.1 to 4.2: 0.1 M of it reads 2.6."
 script = """
 add v1 water 100mL
 add v1 ascorbic_acid 0.01mol
 measure v1 ph
 """
-text = ["acidity is not modelled"]
+text = ["pH meter: 2.6"]
 absent = ["pH meter: 7"]
 
 [[case]]

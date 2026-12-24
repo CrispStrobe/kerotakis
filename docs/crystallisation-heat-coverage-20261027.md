@@ -241,7 +241,7 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `K2Cr2O7` | minteq.v4 | crystallises-with-priced-heat | K2Cr2O7 | PHREEQC phase saturation, delta_h 80.800 kJ/mol; solid priced |
 | `K2Cr2O7` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `K2CrO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
-| `K2CrO4` | minteq.v4 | refused | K2CrO4 | the phase saturates at ionic strength >= 1.52 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `K2CrO4` | minteq.v4 | refused | K2CrO4 | the phase saturates at ionic strength >= 3.63 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `K2CrO4` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `K2SO4` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `K2SO4` | minteq.v4 | refused | - | the routed database defines no phase for this solid |

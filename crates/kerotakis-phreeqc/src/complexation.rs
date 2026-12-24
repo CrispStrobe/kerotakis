@@ -236,6 +236,28 @@ SOLUTION_SPECIES
         -gamma 2.5 0
 ";
 
+/// The blue complex of cobalt with chloride, for `sit.dat`.
+///
+/// The file has its constant (log K -2.09, from solubilities at high strength)
+/// but no interaction coefficient of the complex with any cation, so nothing
+/// but the limiting law held it back: a sixth of the cobalt was blue in
+/// 2.4 mol/L of hydrochloric acid, where the solution is pink. Both numbers
+/// here are fitted to the absorption at 688 nm that Y. Yamamoto, M. Tabushi,
+/// T. Kitagawa and T. Shigematsu measured in 6, 7.2 and 12 mol/L of the acid
+/// (Bull. Inst. Chem. Res. Kyoto Univ. 38 (1960) 313, table 1 and figure 2:
+/// 4.3, 14 and 160 L/(mol cm)), taking 600 for the complex itself. They give
+/// 6, 12 and 180. Below 4.2 mol/L the paper has no blue band, and the fit
+/// less than a thousandth of the cobalt. The heat is the file's.
+pub const COBALT_CHLORIDE_SIT: &[u8] = b"
+SOLUTION_SPECIES
+Co+2 + 4 Cl- = CoCl4-2
+        log_k -5.2
+        delta_h 22.57 kJ
+SIT
+-epsilon
+CoCl4-2  H+  0.04
+";
+
 /// Ammonium hydrogencarbonate, missing in both databases. The heat follows from
 /// the formation enthalpies of the NBS tables; the constant given here only
 /// starts the search, and `solubility_anchor` sets it from the solubilities

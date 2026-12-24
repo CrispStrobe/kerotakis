@@ -116,7 +116,10 @@ pub mod databases {
     /// A route's database before [`crate::solubility_anchor`].
     pub(crate) fn unanchored(tag: &str) -> Vec<u8> {
         match tag {
-            "sit" => without_miscounted_states(SIT),
+            "sit" => super::complexation::insert_before_end(
+                &with_held_states(SIT),
+                &[super::complexation::COBALT_CHLORIDE_SIT],
+            ),
             _ => super::gas_phases::reconcile(tag, route_base(tag)),
         }
     }
@@ -787,53 +790,79 @@ K+ + HCO3- = KHCO3
     /// of the hydrosulfide, and the solution read as sulfide ion beside free
     /// acid. What sulfur dissolves in sulfide is not modelled.
     fn without_unbalanced(database: &[u8]) -> Vec<u8> {
-        let (out, dropped) = without(database, |_, line| line.trim() == "-no_check");
-        assert!(dropped >= 8, "{dropped} unbalanced reactions");
-        out
-    }
-
-    /// The same chains in `sit.dat`, written with electrons instead:
-    /// `5 HS- = S5-2 + 5 H+ + 8 e-`, and then counted as sulfide. The oxidation
-    /// state of a total is held, so these electrons come from nowhere, and in
-    /// oxygenated acid all of the hydrogen sulfide of a metal sulfide went into
-    /// them. The file notes which species it counts in a state that is not
-    /// theirs; persulfate and the polythionates are among them.
-    fn without_miscounted_states(database: &[u8]) -> Vec<u8> {
-        let (out, dropped) = without(database, |reaction, line| {
-            reaction.contains(" e- ") && line.contains("species will be in the S(")
-        });
-        assert_eq!(dropped, 7, "species counted in another state");
-        out
-    }
-
-    /// Leave out every definition with a marked line, given its reaction and
-    /// the line as it stands. Also says how many went.
-    fn without(database: &[u8], marked: impl Fn(&str, &str) -> bool) -> (Vec<u8>, usize) {
         let mut out: Vec<u8> = Vec::with_capacity(database.len());
         // Where the definition being read began, until the next one or the
         // next block.
         let mut from: Option<usize> = None;
-        let mut leave_out = false;
-        let mut reaction = String::new();
+        let mut unbalanced = false;
         let mut dropped = 0;
         for line in database.split_inclusive(|b| *b == b'\n') {
-            let raw = String::from_utf8_lossy(line);
-            let text = raw.split('#').next().unwrap_or("").trim_end();
+            let text = String::from_utf8_lossy(line);
+            let text = text.split('#').next().unwrap_or("").trim_end();
             let heading = text.starts_with(|c: char| c.is_ascii_uppercase())
                 && text.chars().all(|c| c.is_ascii_uppercase() || c == '_');
             if heading || text.contains('=') {
-                if let (true, Some(from)) = (leave_out, from) {
+                if let (true, Some(from)) = (unbalanced, from) {
                     out.truncate(from);
                     dropped += 1;
                 }
-                leave_out = false;
+                unbalanced = false;
                 from = (!heading).then_some(out.len());
-                reaction = text.to_string();
             }
-            leave_out |= marked(&reaction, &raw);
+            unbalanced |= text.trim() == "-no_check";
             out.extend_from_slice(line);
         }
-        (out, dropped)
+        assert!(dropped >= 8, "{dropped} unbalanced reactions");
+        out
+    }
+
+    /// `sit.dat` without the species that electrons alone would make.
+    ///
+    /// The bench holds the oxidation state of a total, and the other databases
+    /// have chloride, iodide and sulfide only as such. This one also lets
+    /// chloride become chlorine and perchlorate, iodide iodate, and sulfide the
+    /// chains `5 HS- = S5-2 + 5 H+ + 8 e-`, which it goes on counting as
+    /// sulfide. In oxygenated acid the hydrogen sulfide of a metal sulfide went
+    /// into those. Persulfate and the polythionates are counted likewise.
+    fn with_held_states(database: &[u8]) -> Vec<u8> {
+        const OXIDISED_HALOGENS: [&str; 9] = [
+            "Cl2",
+            "ClO4-",
+            "I3-",
+            "ICl2-",
+            "IO-",
+            "IO3-",
+            "IO4-",
+            "UO2(IO3)2",
+            "UO2IO3+",
+        ];
+        let text = String::from_utf8_lossy(database);
+        let mut dropped = 0;
+        let kept: Vec<&str> = text
+            .split("\n\n")
+            .filter(|entry| {
+                let equation = entry
+                    .lines()
+                    .find(|line| !line.starts_with('#') && line.contains('='))
+                    .unwrap_or("");
+                let mut words = equation.split_whitespace();
+                let leaves = words.any(|word| OXIDISED_HALOGENS.contains(&word))
+                    || (equation.contains(" e- ") && entry.contains("species will be in the S("));
+                dropped += usize::from(leaves);
+                !leaves
+            })
+            .collect();
+        assert_eq!(dropped, 29, "species made by electrons");
+        // Their master species and their interaction coefficients.
+        let names_one = |line: &&str| {
+            line.split_whitespace()
+                .take(2)
+                .any(|word| OXIDISED_HALOGENS.contains(&word))
+        };
+        let joined = kept.join("\n\n");
+        let mut out: Vec<&str> = joined.lines().filter(|line| !names_one(line)).collect();
+        out.push("");
+        out.join("\n").into_bytes()
     }
 
     /// Give the species of `minteq.v4.dat` the activity equation their constants

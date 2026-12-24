@@ -395,7 +395,9 @@ impl Row {
         self.ions
             .iter()
             .map(|(ion, count)| {
-                let all = in_solution(vessel, ion) + hydrolysed(vessel, ion);
+                let all = in_solution(vessel, ion)
+                    + hydrolysed(vessel, ion)
+                    + split_by_water(vessel, ion);
                 (all - from_its_base(vessel, ion)).max(0.0) / count
             })
             .fold(f64::INFINITY, f64::min)
@@ -499,6 +501,45 @@ fn in_solution(vessel: &Vessel, ion: &str) -> f64 {
     } else {
         booked
     }
+}
+
+/// The ion of which water makes two out of this one, Cr2O7-2 + H2O = 2 HCrO4-,
+/// for the anions of the table.
+fn half_with_water(ion: &str) -> Option<&'static str> {
+    static HALVES: OnceLock<Vec<(&'static str, &'static str)>> = OnceLock::new();
+    HALVES
+        .get_or_init(|| {
+            let mut found: Vec<(&'static str, &'static str)> = Vec::new();
+            for (ion, _) in rows().iter().flat_map(|row| &row.ions) {
+                let whole = species::lookup_key(ion)
+                    .and_then(|data| crate::stoich::parse_formula(data.formula).ok());
+                let Some(whole) = whole.filter(|whole| whole.charge <= -2.0) else {
+                    continue;
+                };
+                let mut wanted = whole.counts.clone();
+                *wanted.entry("H".to_string()).or_insert(0.0) += 2.0;
+                *wanted.entry("O".to_string()).or_insert(0.0) += 1.0;
+                wanted.values_mut().for_each(|count| *count /= 2.0);
+                let known = species::all_species();
+                let half = known.iter().find(|data| {
+                    data.standard_phase == Phase::Aqueous
+                        && crate::stoich::parse_formula(data.formula).is_ok_and(|half| {
+                            2.0 * half.charge == whole.charge && half.counts == wanted
+                        })
+                });
+                found.extend(half.map(|half| (ion.as_str(), half.key)));
+            }
+            found
+        })
+        .iter()
+        .find(|(whole, _)| *whole == ion)
+        .map(|(_, half)| *half)
+}
+
+/// Moles of `ion` that stand in the solution as two halves. They crystallise
+/// as the ion: a dichromate solution is a fifth hydrogen chromate.
+fn split_by_water(vessel: &Vessel, ion: &str) -> f64 {
+    half_with_water(ion).map_or(0.0, |half| in_solution(vessel, half) / 2.0)
 }
 
 /// The acid an anion turns into by taking a proton from water, for the anions
@@ -770,9 +811,15 @@ fn come_out(vessel: &mut Vessel, row: &Row, solid: &str, moles: f64, out: &mut V
             vessel.free_hydroxide = (vessel.free_hydroxide - missing).max(0.0);
             vessel.deposit(SpeciesId::new("water"), Moles(missing), Phase::Liquid);
         }
+        let split =
+            (wanted - missing - in_solution(vessel, ion)).clamp(0.0, split_by_water(vessel, ion));
+        if let Some(half) = half_with_water(ion).filter(|_| split > 0.0) {
+            vessel.withdraw_phase(&SpeciesId::new(half), Moles(2.0 * split), Phase::Aqueous);
+            vessel.deposit(SpeciesId::new("water"), Moles(split), Phase::Liquid);
+        }
         vessel.withdraw_phase(
             &SpeciesId::new(ion),
-            Moles(wanted - missing),
+            Moles(wanted - missing - split),
             Phase::Aqueous,
         );
     }
@@ -925,6 +972,17 @@ pub fn crystallise(vessel: &mut Vessel) -> Vec<Crystals> {
 
 #[cfg(test)]
 mod tests {
+    /// Only where the registry has the half; sulfate has none.
+    #[test]
+    fn water_splits_dichromate_and_nothing_else_of_the_table() {
+        let split: Vec<_> = rows()
+            .iter()
+            .flat_map(|row| &row.ions)
+            .filter_map(|(ion, _)| half_with_water(ion).map(|half| (ion.as_str(), half)))
+            .collect();
+        assert_eq!(split, [("Cr2O7-2", "HCrO4-")]);
+    }
+
     use super::*;
 
     /// Handbook figures the curves were not made from.

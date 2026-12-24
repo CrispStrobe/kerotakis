@@ -61,6 +61,17 @@ const GE_CO_NI: &str =
 (cobalt(II) octahedral complexes pink, tetrahedral CoCl4 2- deep blue; nickel ammines blue-violet)";
 const CO_AQUA: &str = "Davis & Gibson, NBS Misc. Publ. 114 (1931), Table 6: Co(H2O)6 2+ \
 epsilon(510 nm) = 4.75 L mol-1 cm-1 (the uvvis_absorptivity row)";
+const CO_CHLORO: &str = "Yamamoto, Tabushi, Kitagawa & Shigematsu, Bull. Inst. Chem. Res. Kyoto \
+Univ. 38 (1960) 313-317: with up to 4.2 mol/L of hydrochloric acid all of the cobalt absorbs near \
+515 nm, epsilon 3.9 rising to 6.4 L mol-1 cm-1 in 6 mol/L, and there is no band in the red. The \
+lower chloro complexes are therefore drawn pink like the aqua ion, a little stronger";
+const NI_AQUA: &str = "Shigematsu, Yamamoto, Tabushi & Kitagawa, Spectrophotometric determination \
+of nickel by mineral acid, Bull. Inst. Chem. Res. Kyoto Univ. 38 (1960) 307-312, table 1: \
+maxima at 394, 650 and 718 nm, molar extinction coefficients 4.72, 1.80 and 2.06, the same in \
+water, perchloric and sulfuric acid. Widths and the overlap of the two red bands from figure 2";
+/// Nickel in water: the gap between the violet and the red band is the green.
+const NI_BANDS: &[(f64, f64, f64)] =
+    &[(394.0, 4.72, 19.0), (650.0, 1.16, 28.0), (718.0, 2.0, 45.0)];
 const GE_FE3: &str = "Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed. (1997), ch. 25 \
 (aqueous iron(III) salts are yellow to brown from charge-transfer bands of the hydroxo and chloro \
 complexes rising into the violet; the band is drawn editorially, not from a measured epsilon)";
@@ -346,27 +357,62 @@ pub const TABLE: &[ComplexColour] = &[
     // --- cobalt(II) and nickel(II)
     ComplexColour {
         species: "Co+2",
-        bands: &[(510.0, 4.75, 55.0)],
+        bands: &[(510.0, 4.75, 37.0)],
         basis: Basis::Cited(CO_AQUA),
     },
     ComplexColour {
         species: "CoCl+",
-        bands: &[(510.0, 5.0, 60.0)],
-        basis: Basis::Editorial(GE_CO_NI),
+        bands: &[(512.0, 4.75, 37.0)],
+        basis: Basis::Editorial(CO_CHLORO),
     },
     ComplexColour {
         species: "CoCl2",
-        bands: &[(560.0, 60.0, 70.0)],
-        basis: Basis::Editorial(GE_CO_NI),
+        bands: &[(518.0, 6.4, 38.0)],
+        basis: Basis::Editorial(CO_CHLORO),
     },
     ComplexColour {
         species: "CoCl3-",
-        bands: &[(640.0, 200.0, 60.0)],
-        basis: Basis::Editorial(GE_CO_NI),
+        bands: &[(518.0, 6.4, 38.0)],
+        basis: Basis::Editorial(CO_CHLORO),
     },
     ComplexColour {
         species: "CoCl4-2",
         bands: &[(690.0, 600.0, 50.0)],
+        basis: Basis::Editorial(GE_CO_NI),
+    },
+    ComplexColour {
+        species: "CoSO4",
+        bands: &[(510.0, 4.75, 37.0)],
+        basis: Basis::Editorial(GE_CO_NI),
+    },
+    ComplexColour {
+        species: "CoNO3+",
+        bands: &[(510.0, 4.75, 37.0)],
+        basis: Basis::Editorial(GE_CO_NI),
+    },
+    ComplexColour {
+        species: "Co(NO3)2",
+        bands: &[(510.0, 4.75, 37.0)],
+        basis: Basis::Editorial(GE_CO_NI),
+    },
+    ComplexColour {
+        species: "CoOH+",
+        bands: &[(510.0, 4.75, 37.0)],
+        basis: Basis::Editorial(GE_CO_NI),
+    },
+    ComplexColour {
+        species: "CoHPO4",
+        bands: &[(510.0, 4.75, 37.0)],
+        basis: Basis::Editorial(GE_CO_NI),
+    },
+    ComplexColour {
+        species: "CoCO3",
+        bands: &[(510.0, 4.75, 37.0)],
+        basis: Basis::Editorial(GE_CO_NI),
+    },
+    ComplexColour {
+        species: "CoHCO3+",
+        bands: &[(510.0, 4.75, 37.0)],
         basis: Basis::Editorial(GE_CO_NI),
     },
     ComplexColour {
@@ -393,6 +439,91 @@ pub const TABLE: &[ComplexColour] = &[
         species: "Co(NH3)5+2",
         bands: &[(510.0, 5.0, 60.0)],
         basis: Basis::Editorial(GE_CO_NI),
+    },
+    ComplexColour {
+        species: "Ni+2",
+        bands: NI_BANDS,
+        basis: Basis::Cited(NI_AQUA),
+    },
+    ComplexColour {
+        species: "NiSO4",
+        bands: NI_BANDS,
+        basis: Basis::Cited(NI_AQUA),
+    },
+    ComplexColour {
+        species: "Ni(SO4)2-2",
+        bands: NI_BANDS,
+        basis: Basis::Editorial(NI_AQUA),
+    },
+    ComplexColour {
+        species: "NiNO3+",
+        bands: NI_BANDS,
+        basis: Basis::Editorial(NI_AQUA),
+    },
+    ComplexColour {
+        species: "NiCl+",
+        bands: NI_BANDS,
+        basis: Basis::Editorial(NI_AQUA),
+    },
+    ComplexColour {
+        species: "NiCl2",
+        bands: NI_BANDS,
+        basis: Basis::Editorial(NI_AQUA),
+    },
+    ComplexColour {
+        species: "NiBr+",
+        bands: NI_BANDS,
+        basis: Basis::Editorial(NI_AQUA),
+    },
+    ComplexColour {
+        species: "NiF+",
+        bands: NI_BANDS,
+        basis: Basis::Editorial(NI_AQUA),
+    },
+    ComplexColour {
+        species: "NiOH+",
+        bands: NI_BANDS,
+        basis: Basis::Editorial(NI_AQUA),
+    },
+    ComplexColour {
+        species: "Ni(OH)2",
+        bands: NI_BANDS,
+        basis: Basis::Editorial(NI_AQUA),
+    },
+    ComplexColour {
+        species: "Ni(OH)3-",
+        bands: NI_BANDS,
+        basis: Basis::Editorial(NI_AQUA),
+    },
+    ComplexColour {
+        species: "NiCO3",
+        bands: NI_BANDS,
+        basis: Basis::Editorial(NI_AQUA),
+    },
+    ComplexColour {
+        species: "NiHCO3+",
+        bands: NI_BANDS,
+        basis: Basis::Editorial(NI_AQUA),
+    },
+    ComplexColour {
+        species: "Ni(CO3)2-2",
+        bands: NI_BANDS,
+        basis: Basis::Editorial(NI_AQUA),
+    },
+    ComplexColour {
+        species: "NiHPO4",
+        bands: NI_BANDS,
+        basis: Basis::Editorial(NI_AQUA),
+    },
+    ComplexColour {
+        species: "NiH2PO4+",
+        bands: NI_BANDS,
+        basis: Basis::Editorial(NI_AQUA),
+    },
+    ComplexColour {
+        species: "NiPO4-",
+        bands: NI_BANDS,
+        basis: Basis::Editorial(NI_AQUA),
     },
     ComplexColour {
         species: "Ni(NH3)2+2",
