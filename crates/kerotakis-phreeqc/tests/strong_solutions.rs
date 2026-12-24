@@ -298,3 +298,17 @@ fn a_measured_volume_of_a_strong_solution_is_that_volume() {
     let stands = bench.vessels[0].liquid_volume().0 * 1000.0;
     assert!((88.0..90.5).contains(&stands), "{stands} mL");
 }
+
+/// Sugar cools its water as it dissolves, and stops where the cooler syrup is
+/// full (National Bureau of Standards Circular C440: 1.97 g to a gram of water
+/// at 15 °C, 2.04 at 20).
+#[test]
+fn sugar_stops_where_its_own_chill_leaves_the_syrup_full() {
+    let (bench, _) = run("add v1 water 9.97g @ 20C\nadd v1 table_sugar 30g @ 20C");
+    let cold = celsius(&bench);
+    assert!((14.5..18.0).contains(&cold), "{cold}");
+    let holds = kerotakis_core::solubility::molecule_g_per_100_g("sucrose", cold + 273.15);
+    let grams = moles(&bench, "sucrose", Phase::Aqueous) * 342.2965;
+    let expected = holds.unwrap() * 0.0997;
+    assert!((grams / expected - 1.0).abs() < 5e-3, "{grams} {expected}");
+}

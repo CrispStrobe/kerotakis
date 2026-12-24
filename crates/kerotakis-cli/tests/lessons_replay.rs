@@ -1051,11 +1051,12 @@ fn borax_crystallises_on_cooling_where_sugar_supersaturates() {
         "heating dissolves the rest:\n{out}"
     );
     // And cooling gives it back, which is the experiment. The crystals are
-    // the decahydrate and take ten waters each. By hand, at the 35.6 C it
-    // comes to rest at, water holds 51 g/kg: (0.1242 - n) x 201.2 =
-    // 0.0512 x (5.534 - 10 n) x 18.02, so n = 0.1036 mol.
+    // the decahydrate and take ten waters each, five of them from the boric
+    // acid. By hand, at the 15.7 C it comes to rest at, water holds 21.1 g/kg:
+    // (0.1242 - n) x 201.2 = 0.0211 x (5.534 - 10 n + 5 (0.1242 - n)) x 18.02,
+    // so n = 0.1158 mol.
     assert!(
-        out.contains("0.1035 mol borax precipitated"),
+        out.contains("0.1160 mol borax precipitated"),
         "cooling must return the solid:\n{out}"
     );
 

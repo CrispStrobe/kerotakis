@@ -3660,7 +3660,8 @@ impl Equilibrator for StateEquilibrator {
             }
             for p in vessel.contents.iter_mut() {
                 if p.species == solvent && p.phase == Phase::Liquid {
-                    p.moles = Moles((p.moles.0 - boiling).max(0.0));
+                    let left = if boiled_dry { 0.0 } else { p.moles.0 - boiling };
+                    p.moles = Moles(left.max(0.0));
                 }
             }
             vessel

@@ -961,7 +961,13 @@ mod tests {
 
     #[test]
     fn every_row_is_ordered_named_and_physical() {
-        let known: Vec<&str> = sources().iter().map(|s| s.id.as_str()).collect();
+        let mut known: Vec<&str> = sources().iter().map(|s| s.id.as_str()).collect();
+        // Over a volatile acid the water's activity is read off its vapour.
+        known.extend(
+            crate::acid_vapour::acids()
+                .iter()
+                .map(|a| a.source.as_str()),
+        );
         let t = tables();
         let rows = t.lowering.iter().chain(&t.heat).chain(&t.capacity);
         for pair in rows.chain(&t.volume) {
@@ -1132,13 +1138,7 @@ mod tests {
     fn weak_acids_and_ammonia_are_not_read_as_ions() {
         let vinegar = solution(&[("H+", 1.0), ("CH3COO-", 1.0)], 55.508);
         assert_eq!(vinegar.relative_enthalpy_j(55.508), 0.0);
-        // A molecule: 1 mol/kg takes 0.018 off the water, not 0.036.
-        let water = vinegar
-            .boiling_activity(55.508)
-            .expect("its vapour is measured")
-            .ln_water_activity
-            .exp();
-        assert!((0.975..0.99).contains(&water), "{water}");
+        assert!(vinegar.boiling_activity(55.508).is_none());
         let ammonia = solution(&[("NH4+", 1.0), ("OH-", 1.0)], 55.508);
         assert_eq!(ammonia.relative_enthalpy_j(55.508), 0.0);
     }

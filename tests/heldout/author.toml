@@ -804,15 +804,19 @@ min = 0.010
 [[case]]
 id = "lye-with-ammonium-sulfate-warms-by-its-heat-of-solution"
 status = "holds"
-why = "0.05 mol of NaOH gives 2.2 kJ to about 30 J/K of paste: some 70 K."
+# Corrected 2026-12-24. The paste cannot get as hot as its heat alone would make
+# it: 0.05 mol of ammonia in 5.8 g of water is 8.6 mol/kg, a 13 % solution, and
+# that boils near 70 C at one atmosphere, somewhat above it once ammonia has
+# left. The range was 80 to 102 C, reckoned without the boil.
+why = "0.05 mol of NaOH gives 2.2 kJ to about 30 J/K of paste, enough for some 70 K, but the ammonia it sets free boils out of the water from about 70 C."
 script = """
 add v1 (NH4)2SO4 5g
 add v1 NaOH 2g
 add v1 water 5mL
 """
 [case.celsius]
-min = 80.0
-max = 102.0
+min = 66.0
+max = 85.0
 
 # Corrected 2026-12-23. The two packs mixed at room temperature stood at
 # -16.8 C, reckoned with the 25.7 kJ/mol of a thin solution. Dissolving up to

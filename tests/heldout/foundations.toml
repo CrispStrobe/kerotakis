@@ -699,7 +699,7 @@ max = 0.0002
 
 [[case]]
 id = "ribbon-in-weak-acid-is-slower"
-status = "known-gap"
+status = "holds"
 why = "In 1 M acetic acid the same ribbon takes minutes: after 20 s at least half of its 4.1 mmol is still metal."
 script = """
 add v1 water 100mL
@@ -714,7 +714,7 @@ max = 0.004115
 
 [[case]]
 id = "foil-in-hydrochloric-acid"
-status = "known-gap"
+status = "holds"
 why = "0.01 mol aluminium gives 0.015 mol hydrogen in 2 M hydrochloric acid once the oxide skin is through."
 script = """
 add v1 water 25mL

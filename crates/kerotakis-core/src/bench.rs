@@ -4771,6 +4771,11 @@ impl Bench {
                     let carried = crate::solve::carried_by_steam(v, leaving.0);
                     let removed = v.withdraw_phase(&water, leaving, Phase::Liquid);
                     events.extend(carried.leave(v));
+                    if *fraction >= 1.0 {
+                        // Nor does what the gases gave back stay behind.
+                        let crumb = v.moles_of(&water);
+                        v.withdraw_phase(&water, crumb, Phase::Liquid);
+                    }
                     // The hotplate also pays for parting the water from what
                     // is dissolved in it.
                     crate::hmix::excess_taken_from(v);
