@@ -7,11 +7,12 @@ const source = (name: string) => readFileSync(resolve(components, name), "utf8")
 
 describe("learning navigation accessibility wiring", () => {
   it("offers the derived continuation and opens its existing district", () => {
-    const story = source("StoryMap.svelte");
-    expect(story).toContain("missionDistrictId(missions, completed, continuation)");
+    const story = source("GuidedLessons.svelte");
+    expect(story).toContain("missionDistrictId(missions, completed, nextMission)");
     expect(story).toContain('class="next-investigation"');
-    expect(story).toContain("t(continuationLabel(nextMission, active))");
+    expect(story).toContain('t("next investigation")');
     expect(story).toContain("onstart(nextMission.file)");
+    expect(source("Catalog.svelte")).toContain('class="continue-lesson go" onclick={onclose}');
   });
 
   // One catalogue, one card, one rail. Both promises now read the same

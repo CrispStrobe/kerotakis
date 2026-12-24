@@ -93,6 +93,58 @@ describe("what the runner will submit", () => {
 });
 
 describe("running an entry on the visible bench", () => {
+  it("compares typed measurements at the authored steps", async () => {
+    const bench = Object.assign(new FakeBench(), {
+      latestStep: { events: [] as unknown[] },
+      inspect: vi.fn(async () => {}),
+    });
+    const submit = bench.submit.bind(bench);
+    vi.spyOn(bench, "submit").mockImplementation(async (line) => {
+      const accepted = await submit(line);
+      bench.latestStep = { events: [{ event: "measured", value: 10 * bench.submitted.length, unit: "µS/cm" }] };
+      return accepted;
+    });
+    const outcome = await runCatalogEntry(bench, {
+      ...ENTRY,
+      setup: { script: ENTRY.setup.script.replace("add v1 HCl", "inspect v1\nadd v1 HCl") },
+      expect: { assertions: [{
+        kind: "increasing",
+        samples: [
+          { step: "after:1", metric: "event:measured.value" },
+          { step: "after:3", metric: "event:measured.value" },
+        ],
+      }] },
+    }, { pause: instantly });
+    expect(outcome.comparisons[0]?.cells.map(({ value, unit }) => [value, unit])).toEqual([[10, "µS/cm"], [30, "µS/cm"]]);
+    expect(outcome.result.allOk).toBe(true);
+    expect(bench.inspect).toHaveBeenCalledWith(0);
+  });
+
+  it("uses the current engine inventory to judge a comparison on a reactive bench", async () => {
+    const bench = Object.assign(new FakeBench(), {
+      scene: new Proxy({ vessels: [new Proxy({ id: 0 }, {}), new Proxy({ id: 1 }, {})] }, {}),
+      readComparisonSnapshot: async () => JSON.stringify({
+        vessels: [0, 1].map((id) => ({
+          id, contents: [{ species: "CaCO3", moles: id === 0 ? 0.003 : 0.002 }],
+        })),
+      }),
+    });
+    const outcome = await runCatalogEntry(bench, {
+      ...ENTRY,
+      expect: {
+        assertions: [{ kind: "equal", samples: [
+          { step: "final", metric: "moles:CaCO3", vessel: "v1" },
+          { step: "final", metric: "moles:CaCO3", vessel: "v2" },
+        ] }],
+      },
+    }, { pause: instantly });
+    expect(outcome.walked).toBe(true);
+    expect(outcome.comparisons[0]?.cells.map((cell) => cell.value)).toEqual([0.003, 0.002]);
+    expect(outcome.comparisons[0]?.holds).toBe(false);
+    expect(outcome.result.allOk).toBe(false);
+    expect(bench.marked).toEqual([]);
+  });
+
   it("captures only authored semantic checkpoints", async () => {
     const bench = new FakeBench();
     const without = await runCatalogEntry(bench, ENTRY, { pause: instantly });
@@ -154,7 +206,7 @@ describe("running an entry on the visible bench", () => {
     expect(outcome.refusedAt).toBeNull();
   });
 
-  it("pauses between steps but not after the last one", async () => {
+  it("pauses between steps and shows the verdict immediately when there is no effect", async () => {
     const bench = new FakeBench();
     const pause = vi.fn(async () => {});
     await runCatalogEntry(bench, ENTRY, { pause, paceMs: 42 });
@@ -194,6 +246,14 @@ describe("running an entry on the visible bench", () => {
       const pause = vi.fn(async () => {});
       await runCatalogEntry(bench, ENTRY, { pause, paceMs: 42 });
       expect(pause).toHaveBeenCalledWith(42);
+    });
+
+    it("keeps the final step visible before opening the verdict", async () => {
+      const bench = new SettlingBench();
+      bench.settleMs = () => bench.submitted.length === 3 ? 1500 : 0;
+      const pause = vi.fn(async () => {});
+      await runCatalogEntry(bench, ENTRY, { pause, paceMs: 42 });
+      expect(pause.mock.calls).toEqual([[42], [42], [1500]]);
     });
 
     it("caps what it will wait, because a run is not a film", async () => {
@@ -285,6 +345,23 @@ describe("walking a script one step at a time", () => {
     expect(seen.flatMap((s) => s.produced).some((line) => line.kind === "command")).toBe(false);
     expect(seen[1]?.produced).toEqual([{ kind: "line", text: "did add v1 HCl 0.01mol" }]);
     expect(seen.map((s) => s.more)).toEqual([true, true]);
+  });
+
+  it("carries warnings and solver provenance from the journal into the paused step", async () => {
+    const { seen, bench, onstepdone } = gate(["rest"]);
+    const result: RunnerFeedLine = {
+      kind: "line",
+      text: "v1: pH 7.00",
+      modelLimits: ["A separate observable is outside the model range"],
+      warnings: ["Example safety warning"],
+      solverProvenance: { vessel: 0, routes: [], sources: [], validity: [], gaps: [], headline: null, empty: false },
+    };
+    vi.spyOn(bench, "submit").mockImplementation(async (line) => {
+      bench.feed.push({ kind: "command", text: line }, result);
+      return true;
+    });
+    await runCatalogEntry(bench, ENTRY, { pause: instantly, onstepdone });
+    expect(seen[0]?.produced).toEqual([result]);
   });
 
   it("finishes the rest automatically when the learner stops asking", async () => {
@@ -511,6 +588,11 @@ describe("a bench with work on it is asked about, never wiped", () => {
     expect(runGate(staleEmpty, null), "so the gate has to ask").toBe("ask");
     // And a genuinely fresh bench still runs without a question.
     expect(runGate(bare, null)).toBe("ready");
+  });
+
+  it("asks when the only empty vessel is not the starting beaker", () => {
+    expect(runGate({ vessels: [{ id: 1, label: "beaker" }] }, null)).toBe("ask");
+    expect(runGate({ vessels: [{ id: 0, label: "tube" }] }, null)).toBe("ask");
   });
 
   it("clears only when the learner chose to", async () => {

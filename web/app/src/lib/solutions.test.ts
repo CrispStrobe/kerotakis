@@ -14,16 +14,20 @@ const readRepo = (path: string) =>
   readFileSync(fileURLToPath(new URL(`../../../../${path}`, import.meta.url)), "utf8");
 
 describe("stock solution commands", () => {
-  it("defaults the shelf bottle to the common stock below lv3", () => {
-    expect(defaultConcentration("lv1", "HCl")).toBe("37%");
-    expect(defaultConcentration("lv2", "NaOH")).toBe("1M");
-    expect(concentrationOptions("lv2", "HCl").map((o) => o.token)).not.toContain("");
+  it("defaults to working concentrations and keeps concentrated stock selectable", () => {
+    for (const register of ["lv1", "lv2", "lv3"]) {
+      expect(defaultConcentration(register, "HCl")).toBe("0.1M");
+      expect(defaultConcentration(register, "NaOH")).toBe("0.1M");
+      expect(defaultConcentration(register, "H2SO4")).toBe("0.1M");
+    }
+    expect(concentrationOptions("lv2", "HCl").map((o) => o.token)).toEqual(["0.1M", "37%", "6M", "1M"]);
     expect(concentrationOptions("lv3", "HCl").map((o) => o.token)).toContain("");
     expect(concentrationOptions("lv1", "NaCl")).toEqual([]);
   });
 
   it("emits the grammar the engine parses", () => {
     expect(solutionCommand(0, "HCl", "50mL", "37%")).toBe("add v1 HCl 50mL 37%");
+    expect(solutionCommand(0, "HCl", "10mL", "0.1 M")).toBe("add v1 HCl 10mL 0.1M");
     expect(solutionCommand(0, "HCl", "50mL", "37 % (w/w)")).toBe("add v1 HCl 50mL 37%");
     expect(solutionCommand(1, "NaOH", "100mL", "1 M")).toBe("add v2 NaOH 100mL 1M");
     expect(solutionCommand(0, "HCl", "0.1mol", "1M")).toBe("add v1 HCl 0.1mol as 1M");

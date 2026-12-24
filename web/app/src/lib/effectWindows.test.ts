@@ -23,15 +23,18 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  EFFECT_WINDOW_MS, INSTRUMENT_READING_MS, STIR_READOUT_MS, VENT_WISP_MS, effectWindowMs,
+  EFFECT_WINDOW_MS, INSTRUMENT_READING_MS, STIR_READOUT_MS, VENT_WISP_MS, effectFromEvent, effectWindowMs,
 } from "./magnitudes";
 
 const VESSEL = readFileSync(join(import.meta.dirname, "components/Vessel.svelte"), "utf8");
 
 /** Every kind the drawing asks for a window for. */
-const asked = (): string[] => [
-  ...new Set([...VESSEL.matchAll(/\b(?:latestEffect|active|mag)\(\s*"([a-z0-9_-]+)"/g)].map((m) => m[1]!)),
-].sort();
+const asked = (): string[] => {
+  const direct = [...VESSEL.matchAll(/\b(?:latestEffect|active|mag)\(\s*"([a-z0-9_-]+)"/g)].map((m) => m[1]!);
+  const vapour = VESSEL.match(/const vapourEffect = [\s\S]*?\[([^\]]+)\]\.includes\(effect\.kind\)/)?.[1] ?? "";
+  const phaseTransfers = [...vapour.matchAll(/"([a-z]+)"/g)].map((m) => m[1]!);
+  return [...new Set([...direct, ...phaseTransfers])].sort();
+};
 
 describe("the effect window table", () => {
   it("finds the call sites at all, so nothing below is vacuous", () => {
@@ -49,12 +52,12 @@ describe("the effect window table", () => {
     // rot without anyone noticing — the same failure as an exception
     // outliving its defect.
     const drawn = new Set(asked());
-    // `polymer` is drawn through its own `polymerEffect` derivation
-    // rather than an inline call, so it is named here rather than being
-    // reported as dead.
-    const reachedElsewhere = new Set(["polymer"]);
+    // The bench draws transfers using the duration supplied with the event.
+    const transfer = effectFromEvent({ event: "transferred", from: 0, to: 1, fraction: .5 });
+    expect(transfer).toMatchObject({ kind: "pour", durationMs: EFFECT_WINDOW_MS.pour });
+    drawn.add(transfer!.kind);
     const orphans = Object.keys(EFFECT_WINDOW_MS)
-      .filter((kind) => !drawn.has(kind) && !reachedElsewhere.has(kind)).sort();
+      .filter((kind) => !drawn.has(kind)).sort();
     expect(orphans).toEqual([]);
   });
 

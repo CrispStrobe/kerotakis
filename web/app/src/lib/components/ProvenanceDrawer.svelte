@@ -1,16 +1,7 @@
 <script lang="ts">
   /**
-   * GUI-052 — where this answer came from.
-   *
-   * The engine has always known which solver answered, on what data, within
-   * what bounds, and what it declined; none of it reached a reader. This is
-   * that record, and only that record. Every sentence with chemistry in it
-   * is the ENGINE's own, printed verbatim — the labels around them are the
-   * interface's and go through `t()`. The drawer never explains a result;
-   * it says who computed it and who did not.
-   *
-   * The model is built by `provenance.ts`, which is pure and unit-tested
-   * against the wire shapes. This file is layout.
+   * ProvenanceReport carries the engine's decisions for this step.
+   * The explanations below describe what each model can do in general.
    *
    * Registers (GUI-090's rule): lv1 gets the one line a learner can act on
    * — who answered, on what data. lv2 and lv3 get the whole chain, the
@@ -25,14 +16,16 @@
   let {
     report,
     register = "lv1",
+    showFullDetails = false,
     onclose,
   }: {
     report: ProvenanceReport;
     register?: string;
+    showFullDetails?: boolean;
     onclose: () => void;
   } = $props();
 
-  const detailed = $derived(register !== "lv1");
+  const detailed = $derived(showFullDetails || register !== "lv1");
 
   /**
    * `NotModelledCause`, as words. The kebab id is what a reader groups by
@@ -63,6 +56,73 @@
     if (route.outcome === "failed") return t("failed");
     return route.reason ? t("declined") : t("not applicable");
   }
+
+  const SOLVER_COPY: Readonly<Record<string, readonly [string, string]>> = {
+    "mixing-v0": [
+      "Mixing and temperature",
+      "Tracks the physical mixing of liquids, including whether they form layers and how a temperature-controlled bath affects the mixture.",
+    ],
+    "curated-reactions": [
+      "Documented reactions",
+      "Checks whether the ingredients match a specific reaction recorded in the lab and applies its known products.",
+    ],
+    "reaction-families": [
+      "Reaction families",
+      "Looks for a shared reaction pattern that can predict products for several related substances.",
+    ],
+    "phase-routes": [
+      "Documented phase changes",
+      "Applies specific phase changes known for a substance, such as a solid turning directly into gas or a crystal binding or releasing water.",
+    ],
+    "headspace-partition": [
+      "Vapour above the liquid",
+      "Calculates how supported volatile substances divide between the liquid and the gas above it.",
+    ],
+    "nonaqueous-curated": [
+      "Reactions outside water",
+      "Checks a list of supported reactions in dry mixtures and non-water solvents, including specific reactions between solids.",
+    ],
+    "heat-of-mixing": [
+      "Heat of mixing",
+      "Estimates how much heat liquids release or absorb during mixing when data for that mixture are available.",
+    ],
+    "cea-thermal": [
+      "High-temperature equilibrium",
+      "Uses thermodynamic data to estimate the equilibrium products and temperature of supported hot reactions, including some types of combustion.",
+    ],
+    "curated-combustion": [
+      "Documented combustion",
+      "Applies documented combustion reactions to supported fuels and oxidisers in the vessel.",
+    ],
+    "phase-coupled": [
+      "Phases and dissolved chemistry",
+      "Recalculates the liquid composition as solvent freezes, melts or changes phase, since the dissolved concentrations can change with it.",
+    ],
+    "corrosion": [
+      "Corrosion",
+      "Checks whether a metal can corrode in its surroundings and estimates the effects for supported metal and liquid combinations.",
+    ],
+    "adsorption": [
+      "Binding to surfaces",
+      "Estimates how much of a dissolved substance binds to a solid surface, such as activated carbon, when data are available for the pair.",
+    ],
+    "honesty": [
+      "Model limits",
+      "Reports missing data and unsupported conditions so the bench can show when a result is unavailable.",
+    ],
+    "phreeqc-aqueous": [
+      "Chemistry in water",
+      "Uses a thermodynamic database to work out pH, dissolved forms of substances and which minerals can dissolve or precipitate.",
+    ],
+    "phreeqc-aqueous (shipped results)": [
+      "Packaged water chemistry",
+      "Looks for a previously computed water-chemistry result that matches this vessel.",
+    ],
+    "states": [
+      "Changes of state",
+      "Tracks phase changes such as freezing, melting and vaporisation as the vessel gains or loses heat.",
+    ],
+  };
 
   const answered = $derived(report.routes.filter((route) => route.outcome === "answered").length);
 
@@ -101,7 +161,11 @@
   class="scrim"
   role="presentation"
   onclick={onclose}
-  onkeydown={(event) => event.key === "Escape" && onclose()}
+  onkeydown={(event) => {
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    onclose();
+  }}
 >
   <dialog
     open
@@ -155,16 +219,30 @@
           {:else}
             <ol class="chain">
               {#each report.routes as route, index (`${route.solver}-${index}`)}
+                {@const copy = SOLVER_COPY[route.solver]}
+                {@const name = copy ? t(copy[0]) : route.solver}
                 <li data-outcome={route.outcome}>
-                  <span class="route-head">
-                    <code>{route.solver}</code>
-                    <span class="kind" data-confidence={route.kind}>{t(route.kind)}</span>
-                    <b>{outcomeWord(route)}</b>
-                  </span>
-                  {#if route.outcome === "answered" && route.eventCount > 0}
-                    <small>{t("{count} events", { count: route.eventCount })}</small>
-                  {/if}
-                  {#if route.reason}
+                  <details class="solver-detail">
+                    <summary class="route-head" aria-label={`${t("About {solver}", { solver: name })} · ${outcomeWord(route)}`}>
+                      <strong>{name}</strong>
+                      <b>{outcomeWord(route)}</b>
+                      <span class="solver-info" aria-hidden="true">ⓘ</span>
+                    </summary>
+                    <div class="route-detail">
+                      {#if copy}<p>{t(copy[1])}</p>{:else}<p>{t("No explanation is available for this solver.")}</p>{/if}
+                      <div class="route-meta">
+                        <code>{route.solver}</code>
+                        <span class="kind" data-confidence={route.kind}>{t(route.kind)}</span>
+                        {#if route.outcome === "answered" && route.eventCount > 0}
+                          <small>{t("{count} events", { count: route.eventCount })}</small>
+                        {/if}
+                      </div>
+                      {#if route.reason && route.outcome !== "failed"}
+                        <p class="reason">{engineText(route.reason)}</p>
+                      {/if}
+                    </div>
+                  </details>
+                  {#if route.reason && route.outcome === "failed"}
                     <p class="reason">{engineText(route.reason)}</p>
                   {/if}
                 </li>
@@ -295,10 +373,19 @@
     background: var(--surface-raised);
     overflow-wrap: anywhere;
   }
-  .route-head { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+  .chain li { min-height: 0; padding-block: 0; }
+  .chain li > .reason { padding-block-end: .45rem; }
+  .solver-detail .route-head { min-height: 44px; display: flex; align-items: center; gap: .4rem; list-style: none; }
+  .route-head::-webkit-details-marker { display: none; }
+  .route-head strong { flex: 1; min-width: 0; color: var(--ink); font-size: .76rem; }
+  .solver-info { flex: none; display: grid; place-items: center; width: 23px; height: 23px; border: 1px solid var(--edge); border-radius: 6px; color: var(--ink); font-size: .82rem; }
+  .solver-detail[open] .solver-info { color: var(--on-accent); background: var(--action); }
+  .route-detail { display: grid; gap: .35rem; padding: 0 .1rem .55rem; }
+  .route-detail p { margin: 0; font-size: .72rem; line-height: 1.4; }
+  .route-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
   code { font-family: ui-monospace, SFMono-Regular, monospace; font-size: .7rem; }
   .kind { padding: .05rem .3rem; border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent); border-radius: 6px; color: var(--dim); font-size: .58rem; font-weight: 750; text-transform: uppercase; }
-  .route-head b { font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+  .route-head b { font-size: .6rem; font-weight: 800; }
   [data-outcome="answered"] .route-head b { color: var(--success); }
   [data-outcome="declined"] .route-head b { color: var(--dim); }
   [data-outcome="failed"] .route-head b { color: var(--danger); }

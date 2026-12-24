@@ -134,6 +134,22 @@ fn grams_amount(locale: Locale, value: f64) -> String {
     si_amount(locale, value, "g")
 }
 
+/// Render a share without rounding partial extraction to absence or completion.
+fn extraction_percent(locale: Locale, fraction: f64) -> String {
+    let percent = if fraction == 0.0 {
+        "0".to_string()
+    } else if fraction == 1.0 {
+        "100".to_string()
+    } else if fraction > 0.0 && fraction < 0.0001 {
+        "<0.01".to_string()
+    } else if fraction < 1.0 && fraction > 0.9999 {
+        ">99.99".to_string()
+    } else {
+        format!("{:.2}", fraction * 100.0)
+    };
+    locale.number(percent)
+}
+
 // ── The tables a coverage gate can walk ──────────────────────────────
 //
 // Four vocabularies below were written inline as `match` arms, which is
@@ -784,8 +800,47 @@ pub fn render_events_narrated(
     locale: Locale,
     narration: Narration,
 ) -> Vec<String> {
+    render_events_with_model_limits(events, register, locale, narration).0
+}
+
+/// Render the transcript and mark the indices of its model-limit lines.
+pub fn render_events_with_model_limits(
+    events: &[Event],
+    register: Register,
+    locale: Locale,
+    narration: Narration,
+) -> (Vec<String>, Vec<usize>) {
+    let (rendered, limits, _) = render_transcript(events, register, locale, narration, false);
+    (rendered, limits)
+}
+
+type JournalTranscript = (
+    Vec<String>,
+    Vec<usize>,
+    std::collections::BTreeMap<usize, String>,
+);
+
+/// The journal and notebook attach model assumptions to the rendered result.
+pub fn render_events_for_journal(
+    events: &[Event],
+    register: Register,
+    locale: Locale,
+    narration: Narration,
+) -> JournalTranscript {
+    render_transcript(events, register, locale, narration, true)
+}
+
+fn render_transcript(
+    events: &[Event],
+    register: Register,
+    locale: Locale,
+    narration: Narration,
+    journal: bool,
+) -> JournalTranscript {
     let mut out: Vec<String> = Vec::new();
+    let mut assumptions = std::collections::BTreeMap::new();
     let mut narrated_limits: Vec<&Event> = Vec::new();
+    let mut model_limit_lines = Vec::new();
     for event in events
         .iter()
         .filter(|e| e.is_observable())
@@ -796,7 +851,8 @@ pub fn render_events_narrated(
         // equal prose: different vessels, causes and localized reasons matter.
         // This is deliberately local to narration; events and later steps keep
         // their complete evidence, and repeated chemistry remains visible.
-        if matches!(event, Event::NotYetModeled { .. }) {
+        let is_model_limit = matches!(event, Event::NotYetModeled { .. });
+        if is_model_limit {
             if narrated_limits.contains(&event) {
                 continue;
             }
@@ -806,9 +862,91 @@ pub fn render_events_narrated(
         if register.level() == 1 && out.contains(&line) {
             continue;
         }
+        if is_model_limit {
+            model_limit_lines.push(out.len());
+        }
+        let line = if journal {
+            let (summary, assumption) = journal_result(event, &line, register, locale);
+            if let Some(assumption) = assumption {
+                assumptions.insert(out.len(), assumption);
+            }
+            if summary == line {
+                line
+            } else {
+                summary.into_owned()
+            }
+        } else {
+            line
+        };
         out.push(line);
     }
-    out
+    (out, model_limit_lines, assumptions)
+}
+
+/// Preserve actual current-efficiency results in the observation. Move ideal
+/// electrode assumptions into a disclosure attached to the same observation.
+fn journal_result<'a>(
+    event: &Event,
+    line: &'a str,
+    register: Register,
+    locale: Locale,
+) -> (std::borrow::Cow<'a, str>, Option<String>) {
+    let Event::Electrolysed {
+        species,
+        current_efficiency,
+        anode_species,
+        anode_moles,
+        ..
+    } = event
+    else {
+        return (line.into(), None);
+    };
+    if register.level() < 3 {
+        return (line.into(), None);
+    }
+    let gas_cell = anode_species.is_some()
+        && anode_moles.is_some()
+        && crate::species::lookup(species).is_some_and(|data| data.standard_phase == Phase::Gas);
+    let note = electrolysis_assumption(locale, gas_cell);
+    let efficiency = efficiency_clause(
+        locale,
+        register,
+        *current_efficiency,
+        species_name(locale, species),
+    );
+    let suffix = format!("{note}{efficiency}");
+    let Some(summary) = line.strip_suffix(&suffix) else {
+        return (line.into(), None);
+    };
+    if *current_efficiency < 1.0 - 1e-9 {
+        // The observed yield and current efficiency are separate facts.
+        return (
+            format!("{summary}{efficiency}").into(),
+            Some(note.trim().to_owned()),
+        );
+    }
+    let assumption = if gas_cell {
+        note.trim().to_owned()
+    } else {
+        format!("{note}{efficiency}").trim().to_owned()
+    };
+    (summary.into(), Some(assumption))
+}
+
+fn electrolysis_assumption(locale: Locale, gas_cell: bool) -> String {
+    if gas_cell {
+        locale.fill(
+            "event.electrolysed.gas.assumption",
+            " Inert electrodes assumed: no overpotential, gas crossover, membrane or cell efficiency is modelled",
+            &[],
+        )
+    } else {
+        locale.fill(
+            "event.electrolysed.assumption",
+            " Inert anode assumed: the water is oxidised there, so the oxygen leaves and the acid stays",
+            &[],
+        )
+    }
 }
 
 /// The net ionic equation as a line for the feed (GUI-092).
@@ -3009,8 +3147,8 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                         "{species}: {staged}% extracted ({single}% in one equal-total-solvent stage), K={k}",
                         &[
                             ("species", species_name(locale, &split.species)),
-                            ("staged", &locale.number(format!("{:.1}", split.staged_efficiency * 100.0))),
-                            ("single", &locale.number(format!("{:.1}", split.single_stage_efficiency * 100.0))),
+                            ("staged", &extraction_percent(locale, split.staged_efficiency)),
+                            ("single", &extraction_percent(locale, split.single_stage_efficiency)),
                             ("k", &locale.number(format!("{:.3}", split.partition_k))),
                         ],
                     )
@@ -4740,7 +4878,7 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                     ),
                     _ => locale.fill(
                         "event.electrolysed.gas.lv3",
-                        "{vessel}: I = {amps} A; t = {seconds} s; Q = It = {coulombs} C; n(e⁻) = Q/F = {electrons} mol; cathode n({name}) = n(e⁻)/{per_ion} = {moles} mol; anode n({anode_name}) = {anode_moles} mol. Inert electrodes assumed: no overpotential, gas crossover, membrane or cell efficiency is modelled",
+                        "{vessel}: I = {amps} A; t = {seconds} s; Q = It = {coulombs} C; n(e⁻) = Q/F = {electrons} mol; cathode n({name}) = n(e⁻)/{per_ion} = {moles} mol; anode n({anode_name}) = {anode_moles} mol.",
                         &[
                             ("vessel", &vessel.to_string()),
                             ("amps", &locale.number(format!("{amps:.6}"))),
@@ -4755,7 +4893,8 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                         ],
                     ),
                 };
-                return format!("{line}{efficiency}");
+                let assumption = if register.level() >= 3 { electrolysis_assumption(locale, true) } else { String::new() };
+                return format!("{line}{assumption}{efficiency}");
             }
             let line = match register.level() {
                 1 => locale.fill(
@@ -4781,7 +4920,7 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                 // than arithmetic marked: everything else is division.
                 _ => locale.fill(
                     "event.electrolysed.lv3",
-                    "{vessel}: I = {amps} A; t = {seconds} s; Q = It = {coulombs} C; n(e⁻) = Q/F = {electrons} mol; n({name}) = n(e⁻)/{per_ion} = {moles} mol; m = {grams} g — only the {per_ion} is chemistry. Inert anode assumed: the water is oxidised there, so the oxygen leaves and the acid stays",
+                    "{vessel}: I = {amps} A; t = {seconds} s; Q = It = {coulombs} C; n(e⁻) = Q/F = {electrons} mol; n({name}) = n(e⁻)/{per_ion} = {moles} mol; m = {grams} g — only the {per_ion} is chemistry.",
                     &[
                         ("vessel", &vessel.to_string()),
                         ("amps", &locale.number(format!("{amps:.6}"))),
@@ -4795,7 +4934,8 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                     ],
                 ),
             };
-            format!("{line}{efficiency}")
+            let assumption = if register.level() >= 3 { electrolysis_assumption(locale, false) } else { String::new() };
+            format!("{line}{assumption}{efficiency}")
         }
         Event::CellVoltage {
             anode,
@@ -6014,8 +6154,11 @@ mod dedupe_tests {
         for locale in [Locale::EN, Locale::parse("de")] {
             for register in [Register::LV1, Register::LV2, Register::LV3] {
                 for narration in [Narration::FULL, Narration::WITHOUT_ROUTING] {
+                    let (rendered, model_limit_lines) =
+                        render_events_with_model_limits(&events, register, locale, narration);
+                    assert_eq!(model_limit_lines, vec![0]);
                     assert_eq!(
-                        render_events_narrated(&events, register, locale, narration),
+                        rendered,
                         vec![
                             render_event_in(&note, register, locale),
                             render_event_in(&dissolved(), register, locale),
@@ -6145,6 +6288,28 @@ mod quantity_tests {
     use super::*;
     use crate::units::Moles;
     use crate::vessel::VesselId;
+
+    #[test]
+    fn extraction_percent_preserves_trace_and_residual_shares() {
+        for (fraction, expected) in [
+            (0.0, "0"),
+            (0.000_001, "<0.01"),
+            (0.0001, "0.01"),
+            (0.979_135, "97.91"),
+            (0.999_790, "99.98"),
+            (0.9999, "99.99"),
+            (0.999_999, ">99.99"),
+            (1.0, "100"),
+        ] {
+            assert_eq!(extraction_percent(Locale::EN, fraction), expected);
+            for locale in ["de", "fr"] {
+                assert_eq!(
+                    extraction_percent(Locale::parse(locale), fraction),
+                    expected.replace('.', ",")
+                );
+            }
+        }
+    }
 
     #[test]
     fn a_real_trace_amount_never_renders_as_zero() {

@@ -9,7 +9,8 @@ class VocabularyGate(unittest.TestCase):
         chip=(lint.ROOT/'web/app/src/lib/components/SpeciesChip.svelte').read_text(encoding="utf-8")
         vessel=(lint.ROOT/'web/app/src/lib/components/Vessel.svelte').read_text(encoding="utf-8")
         session=(lint.ROOT/'web/app/src/lib/session.svelte.ts').read_text(encoding="utf-8")
-        for needle in ('t(item.appearance)','hazards.map((h) => t(h))'): self.assertIn(needle,chip)
+        for needle in ('t(item.appearance)', 'hazards.map((h) => t(h).replaceAll("_", " "))'):
+            self.assertIn(needle, chip)
         for needle in ('t(layer.colour_word)','t(layer.name)','t(apparatusTitle)'): self.assertIn(needle,vessel)
         self.assertIn('t(missionTitle(name))',session)
     def test_a_new_emittable_species_fails(self):

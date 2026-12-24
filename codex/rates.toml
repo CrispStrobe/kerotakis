@@ -414,27 +414,75 @@ source = "Department for Education, National curriculum in England: science prog
 script = """
 add v1 water 100mL
 add v1 H2O2 0.1mol
+add v1 dish_soap 10mL
 new
 add v2 water 100mL
 add v2 H2O2 0.1mol
+add v2 dish_soap 10mL
 add v2 MnO2 0.5g
 new
 add v3 water 100mL
 add v3 H2O2 0.1mol
+add v3 dish_soap 10mL
 add v3 catalase 0.001g
 wait 1s
 """
 
 [reaction.expect]
-events = ["reacted:peroxide-decomposition"]
+events = ["reacted:peroxide-decomposition", "foam_changed"]
 absent = ["solver_failed"]
 
+[[reaction.expect.assertions]]
+kind = "ratio"
+ratio = 1.0
+tolerance = 1e-05
+
+[[reaction.expect.assertions.samples]]
+step = "after:3"
+metric = "moles:H2O2"
+vessel = "v1"
+
+[[reaction.expect.assertions.samples]]
+step = "final"
+metric = "moles:H2O2"
+vessel = "v1"
+
+[[reaction.expect.assertions]]
+kind = "ratio"
+ratio = 0.9825
+tolerance = 2e-05
+
+[[reaction.expect.assertions.samples]]
+step = "after:8"
+metric = "moles:H2O2"
+vessel = "v2"
+
+[[reaction.expect.assertions.samples]]
+step = "final"
+metric = "moles:H2O2"
+vessel = "v2"
+
+[[reaction.expect.assertions]]
+kind = "ratio"
+ratio = 0.0
+tolerance = 1e-06
+
+[[reaction.expect.assertions.samples]]
+step = "after:13"
+metric = "moles:H2O2"
+vessel = "v3"
+
+[[reaction.expect.assertions.samples]]
+step = "final"
+metric = "moles:H2O2"
+vessel = "v3"
+
 [reaction.expect.predict]
-question = "Three flasks of 1 mol/L hydrogen peroxide. One is left alone, one gets half a gram of manganese dioxide, one gets a milligram of catalase from liver. After one second, how much peroxide is left in each?"
+question = "Three beakers start with equal amounts of hydrogen peroxide and dish soap. One gets no catalyst, one gets manganese dioxide, and one gets catalase. After one simulated second, how much peroxide is left in each?"
 options = [
   "Roughly the same in all three — one second is not long enough for anything",
-  "99.8%, 11%, and none at all",
-  "99.8%, 50%, and 25% — each catalyst roughly halves what is left",
+  "About 100%, 98%, and none at all",
+  "About 100%, 50%, and 25% — each catalyst roughly halves what is left",
   "None in any of them — a catalyst makes the reaction happen, and it was going to happen anyway",
 ]
 answer = 1
@@ -456,9 +504,9 @@ reveals = "A catalyst is what makes the reaction go; without one it would not ha
 next = "Leave the plain flask alone for five days (`same-destination-different-journey`). It arrives at the same place, 0.0485 mol of oxygen and still climbing toward 0.0500. The catalyst decided when, not whether."
 
 [reaction.registers]
-lv1 = "Three flasks of the same peroxide. Leave one alone and after a second it has barely changed. Drop in a spatula of black powder and nine tenths of it has already gone. Drop in a speck of liver enzyme — a thousandth of a gram — and it is over before you have put the bottle down. Same liquid, same room, same second."
-lv2 = "Activation energies of 75, 58 and 23 kJ/mol for none, manganese dioxide and catalase. After one second the plain flask has done nothing the bench will even report — 4 × 10⁻⁷ mol of reaction, below the observable floor — while manganese dioxide has done 4 × 10⁻⁴ mol and catalase has finished, 5.0000 × 10⁻² mol, every molecule of peroxide gone. The peroxide left reads 0.1000, 0.0992 and 0.0000 mol. Same reaction, same temperature, same thermodynamics; three barriers."
-lv3 = "The speed-ups are exponential in the difference between barriers and depend on nothing else, which is why they are the durable numbers here while the absolute times are not. exp[(75 − 58) kJ·mol⁻¹ / RT] = 951 at 298.15 K, and exp[(58 − 23)/RT] = 1.36 × 10⁶ — so the mineral is about a thousand times better than nothing and the enzyme about a million times better than the mineral. Read the rates rather than the extents to see it: once a catalysed vessel saturates within the interval, its extent is bounded by the peroxide and no longer reports a rate at all. The pre-exponential is calibrated rather than measured, so the seconds are indicative; the ratios are not, because A cancels."
+lv1 = "After one simulated second, the control barely changes. The manganese dioxide beaker builds a small foam head, while the catalase beaker foams over the rim. The soap traps some of the oxygen as foam. Compare how much peroxide each beaker has left."
+lv2 = "The peroxide remaining in the control, manganese dioxide and catalase beakers is 0.1000, 0.0982 and approximately 0 mol, respectively. The two catalysed beakers release 0.000876 and 0.0500 mol of oxygen in the same one-second interval. The no-catalyst oxygen release is too small to see on the bench."
+lv3 = "The three branches use the same reaction stoichiometry but different kinetic models. The manganese dioxide rate depends on exposed catalyst surface and mixing. Catalase uses a bounded enzyme-activity model. The reported oxygen production rates are averages over the step. The catalase beaker reaches the peroxide inventory limit, so its average cannot tell you the peak rate."
 
 [reaction.provenance]
 source = "Ea ≈ 58 kJ/mol for manganese dioxide and ≈ 23 kJ/mol for catalase on hydrogen peroxide (standard physical chemistry texts); uncatalysed ≈ 75 kJ/mol. Editorial judgement (Kerotakis): modelling catalysis as a substituted activation energy rather than a rate multiplier is an engine decision recorded in `kinetics.rs`; the exponential speed-up factors quoted at lv3 are arithmetic performed on those curated barriers, not separately measured values."

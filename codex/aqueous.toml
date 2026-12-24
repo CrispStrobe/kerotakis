@@ -750,6 +750,15 @@ events = ["dissolved:NaOAc"]
 ph = { min = 9.0, max = 9.4 }
 temperature_c = { min = 27.5, max = 31.0 }
 
+[reaction.expect.predict]
+question = "On which side of neutral will the sodium acetate solution finish?"
+options = ["Basic.", "Acidic, because acetate comes from an acid."]
+answer = 0
+
+[[reaction.expect.predict.diagnosis]]
+option = 1
+reveals = "Acetate is the conjugate base of acetic acid. It can take up a proton from water. Check the final pH."
+
 [reaction.registers]
 lv1 = "The salt of vinegar dissolves, warms the jar slightly, and leaves water that is soapy rather than sour. The sour has become its opposite."
 lv2 = "Sodium acetate is the salt of a weak acid and a strong base, so its solution is alkaline: 1 mol/L reads pH ≈ 9.2. Dissolution is exothermic (−17.3 kJ/mol), warming 100 mL of water by about 4 °C."
@@ -982,6 +991,15 @@ add v1 AgCl 1g
 [reaction.expect]
 events = ["dissolved:AgCl"]
 ph = { min = 6.9, max = 7.1 }
+
+[reaction.expect.predict]
+question = "Does the model report any silver chloride dissolving in this water?"
+options = ["No, the dissolved amount is exactly zero.", "Yes, a small amount dissolves."]
+answer = 1
+
+[[reaction.expect.predict.diagnosis]]
+option = 0
+reveals = "Poorly soluble does not mean completely insoluble. Look for a nonzero dissolved amount in the journal."
 
 [reaction.registers]
 lv1 = "The white powder that appeared when silver met salt will not dissolve again in water. Almost none of it — but not quite none."
@@ -1420,6 +1438,15 @@ add v1 MgSO4 12.0g
 [reaction.expect]
 events = ["precipitated:gypsum", "dissolved:MgSO4"]
 ph = { min = 6.3, max = 6.7 }
+
+[reaction.expect.predict]
+question = "Does mixing these solutions produce a new solid?"
+options = ["Yes. The bench reports gypsum.", "No. Both starting salts dissolve, so everything stays in solution."]
+answer = 0
+
+[[reaction.expect.predict.diagnosis]]
+option = 1
+reveals = "Dissolved starting salts can supply ions that form another solid together. Check the identity of the precipitate."
 
 [reaction.registers]
 lv1 = "Two clear liquids meet and a white solid grows — and this one is plaster. The same stuff a broken arm gets set in, made in a beaker out of two things that looked like water."

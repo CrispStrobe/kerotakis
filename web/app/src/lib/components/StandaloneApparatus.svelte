@@ -2,6 +2,7 @@
   import { typesetFormula } from "../formula";
   import { t } from "../i18n.svelte";
   import type { Effect } from "../magnitudes";
+  import { centrifugeTracks, rotorPeriodSeconds, TUBE_INNER_X, TUBE_OUTER_X } from "../centrifugeMotion";
 
   let { tool, target, working = false, intensity = 0.5, values = {}, effect }: {
     tool: string;
@@ -13,16 +14,19 @@
   } = $props();
 
   const grindDuration = $derived(`${Math.max(0.18, 0.55 - intensity * 0.3)}s`);
-  const rotorDuration = $derived(`${Math.max(0.08, 0.65 - intensity * 0.5)}s`);
+  const spin = $derived(effect?.centrifuge);
   const rotorImbalance = $derived(
     effect?.centrifuge?.imbalanceG ?? Math.abs(Number(values.sampleMass ?? 0) - Number(values.counterbalance ?? 0)),
   );
   const centrifugeRpm = $derived(effect?.centrifuge?.rpm ?? Number(values.rpm ?? 3000));
+  const rotorDuration = $derived(`${rotorPeriodSeconds(centrifugeRpm)}s`);
   const centrifugeSeconds = $derived(effect?.centrifuge?.seconds ?? Number(values.seconds ?? 60));
   const centrifugeRadiusCm = $derived((effect?.centrifuge?.rotorRadiusM ?? Number(values.radius ?? 8) / 100) * 100);
   const centrifugeRcf = $derived(
     effect?.centrifuge?.rcf ?? 1.118e-5 * centrifugeRadiusCm * centrifugeRpm * centrifugeRpm,
   );
+  const centrifugePlayback = $derived((effect?.durationMs ?? 2200) / 1000);
+  const spinning = $derived(spin !== undefined && spin.rpm > 0 && spin.seconds > 0 && spin.imbalanceG <= .1);
   const buretteFraction = $derived(
     Number(values.total ?? 0) > 0
       ? Math.min(1, Math.max(0, Number(values.delivered ?? 0) / Number(values.total)))
@@ -105,26 +109,62 @@
 {:else if tool === "centrifuge"}
   <figure
     class="standalone centrifuge"
-    class:working
+    class:spinning
     style:--rotor-duration={rotorDuration}
+    style:--spin-playback={`${centrifugePlayback}s`}
+    style:--tube-liquid={effect?.fluidColour ?? "var(--cool)"}
     aria-label={t("mini centrifuge on the bench")}
   >
-    <svg viewBox="0 0 110 88" role="img" aria-label={t("mini centrifuge") }>
+    <svg viewBox={spin ? "0 0 110 119" : "0 0 110 88"} role="img" aria-label={t("mini centrifuge")}>
       <ellipse class="bench-footing" cx="55" cy="83" rx="47" ry="4.5" />
       <path class="centrifuge-base" d="M12 33 Q12 20 26 18 H84 Q98 20 98 33 L103 73 Q101 82 91 82 H19 Q9 82 7 73Z" />
       <ellipse class="lid" class:danger={rotorImbalance > 0.1} cx="55" cy="32" rx="39" ry="22" />
-      <g class="rotor">
-        <circle class="hub" cx="55" cy="32" r="6" />
-        <path class="rotor-arm" d="M24 32 H86 M55 10 V54" />
-        <g class="tube tube-a" transform="translate(25 27) rotate(-90 5 5)"><path d="M1 1 H9 V15 Q5 20 1 15Z" /></g>
-        <g class="tube tube-b" transform="translate(75 27) rotate(90 5 5)"><path d="M1 1 H9 V15 Q5 20 1 15Z" /></g>
-        {#each (effect?.centrifuge?.populations ?? []).slice(0, 3) as population, i (population.species)}
-          <circle class="centrifuge-pellet" cx={27 + i * 2.2} cy={32} r={1 + population.separatedFraction * 1.4} fill={population.colour ?? "var(--cloud)"} />
-        {/each}
+      <ellipse class="rotor-ring" cx="55" cy="32" rx="32" ry="17" />
+      <g transform="translate(0 14.08) scale(1 .56)">
+        <g class="rotor">
+          <path class="rotor-arm" d="M24 32 H86 M55 10 V54" />
+          <circle class="hub" cx="55" cy="32" r="6" />
+          <g class="tube tube-a" transform="translate(27 27) rotate(90 5 5)">
+            <path d="M1 1 H9 V15 Q5 20 1 15Z" /><path class="tube-cap" d="M0 1 H10" />
+          </g>
+          <g class="tube tube-b" transform="translate(73 27) rotate(-90 5 5)">
+            <path d="M1 1 H9 V15 Q5 20 1 15Z" /><path class="tube-cap" d="M0 1 H10" />
+          </g>
+        </g>
       </g>
       <rect class="display" x="27" y="60" width="56" height="16" rx="3" />
       <text x="55" y="67" text-anchor="middle">{centrifugeRpm.toFixed(0)} rpm</text>
       <text class="rcf" x="55" y="73" text-anchor="middle">{centrifugeRcf.toFixed(1)} × g</text>
+      {#if spin}
+        <!-- A stationary radial cutaway makes the reported travel readable
+             while the rotor turns. The closed end is farther from the axis. -->
+        <g class="sample-cutaway" aria-label={t("sample tube")}>
+          <path class="sample-wall" d="M94 90 H26 Q15 90 15 101 Q15 112 26 112 H94Z" />
+          <path class="tube-cap" d="M94 89 V113" />
+          <path class="sample-axis" d="M96 101 H103" /><circle class="sample-axis" cx="104" cy="101" r="2" />
+          {#each spin.populations.slice(0, 3) as population, index (index)}
+            {@const particles = centrifugeTracks(population, centrifugePlayback)}
+            {@const y = 95 + index * 6}
+            {@const r = Math.min(1.65, .52 + .28 * Math.log1p(population.particleDiameterUm))}
+            {@const outward = population.direction === "outward"}
+            {@const separated = population.separatedFraction * (population.suspendedFraction ?? 1)}
+            <g class="spin-population" data-species={population.species} data-direction={population.direction}
+              data-travel-m={population.distanceM} data-separated={population.separatedFraction}>
+              <title>{typesetFormula(t(population.species))} · {Math.round(population.separatedFraction * 100)}% · {(population.distanceM * 1000).toPrecision(3)} mm</title>
+              {#if separated > 0 && (outward || population.direction === "inward")}
+                <rect class="sample-concentrate" rx="1" x={outward ? TUBE_OUTER_X - 1 : TUBE_INNER_X - 1}
+                  y={y - 1.4} width="2.4" height="2.8" fill={population.colour ?? "var(--dim)"}
+                  style={`--concentration:${separated}`} />
+              {/if}
+              {#each particles as particle, i (i)}
+                <circle class="spin-particle" cx={particle.x} cy={y + (i % 3 - 1) * .9} {r}
+                  fill={population.colour ?? "var(--dim)"}
+                  style={`--spin-travel:${particle.travel}px;--particle-duration:${particle.duration}s`} />
+              {/each}
+            </g>
+          {/each}
+        </g>
+      {/if}
     </svg>
     <figcaption>
       <strong>{t("mini centrifuge")}</strong>
@@ -135,7 +175,7 @@
         <small class="coupling" class:forecast={!effect.centrifuge.stateCoupled}>
           {t(effect.centrifuge.stateCoupled ? "separation applied to vessel" : "visual forecast — vessel state unchanged")}
         </small>
-        {#each effect.centrifuge.populations.slice(0, 2) as population (population.species)}
+        {#each effect.centrifuge.populations.slice(0, 2) as population, index (index)}
           <small class="separation-result">
             {typesetFormula(t(population.species))} · {Math.round(population.separatedFraction * 100)}%
             {population.particleSizeAssumed ? ` · ${t("assumed particle size")}` : ""}
@@ -231,19 +271,27 @@
   .centrifuge-base { fill: color-mix(in srgb, var(--primary) 22%, var(--surface)); stroke: var(--edge-strong); stroke-width: 2; }
   .lid { fill: color-mix(in srgb, var(--cool) 18%, var(--surface)); stroke: var(--edge-strong); stroke-width: 2; }
   .rotor { transform-origin: 55px 32px; }
+  .rotor-ring { fill: none; stroke: color-mix(in srgb, var(--edge-strong) 70%, transparent); stroke-width: .8; }
   .rotor-arm { fill: none; stroke: var(--edge-strong); stroke-width: 5; stroke-linecap: round; }
   .hub { fill: var(--hot); stroke: var(--edge-strong); stroke-width: 2; }
-  .tube path { fill: color-mix(in srgb, var(--cool) 35%, var(--surface)); stroke: var(--edge-strong); stroke-width: 1.5; }
+  .tube path { fill: color-mix(in srgb, var(--edge) 54%, var(--surface)); stroke: var(--edge-strong); stroke-width: 1.5; }
+  .tube-a path { fill: color-mix(in srgb, var(--tube-liquid) 52%, var(--surface)); }
+  .tube-cap { fill: none; stroke: var(--edge-strong); stroke-width: 2; stroke-linecap: round; }
   .display { fill: var(--edge-strong); }
   .centrifuge text { fill: var(--surface); font-size: 7px; font-weight: 800; }
   .centrifuge text.rcf { font-size: 5px; fill: color-mix(in srgb, var(--success) 72%, white); }
-  .centrifuge-pellet { stroke: var(--edge-strong); stroke-width: .4; }
+  .sample-wall { fill: color-mix(in srgb, var(--tube-liquid) 27%, var(--surface)); stroke: var(--edge-strong); stroke-width: 1.25; }
+  .sample-axis { fill: none; stroke: var(--instrument); stroke-width: 1.1; }
+  .spin-particle { stroke: var(--edge-strong); stroke-width: .35; transform: translateX(var(--spin-travel)); }
+  .sample-concentrate { stroke: var(--edge-strong); stroke-width: .35; opacity: var(--concentration); }
+  .spinning .spin-particle { animation: radial-travel var(--particle-duration) linear both; }
+  .spinning .sample-concentrate { animation: concentrate var(--spin-playback) linear both; }
   .lid.danger { stroke: var(--danger); }
   .balance.danger { color: var(--danger); }
   .coupling { margin-top: .12rem; font-weight: 800; color: var(--success); }
   .coupling.forecast { color: var(--hot); }
   .separation-result { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .working .rotor { animation: spin var(--rotor-duration) linear infinite; }
+  .spinning .rotor { animation: spin var(--rotor-duration) linear infinite; }
   .burette-station { background: color-mix(in srgb, var(--surface) 90%, var(--cool)); }
   .stand-foot { fill: var(--shadow); opacity: .4; }
   .stand-base { fill: color-mix(in srgb, var(--edge-strong) 76%, var(--surface)); stroke: var(--edge-strong); stroke-width: 1.5; }
@@ -261,9 +309,11 @@
   @keyframes station-steam { 0% { opacity: 0; transform: translateY(4px); } 30% { opacity: calc(.35 + var(--evaporation-intensity) * .55); } 100% { opacity: 0; transform: translateY(-12px); } }
   @keyframes wash-flow { 0% { opacity: 0; stroke-dashoffset: 8; } 20%, 80% { opacity: .85; } 100% { opacity: 0; stroke-dashoffset: -8; } }
   @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes radial-travel { from { transform: translateX(0); } to { transform: translateX(var(--spin-travel)); } }
+  @keyframes concentrate { from { opacity: 0; } to { opacity: var(--concentration); } }
   @keyframes drip { from { transform: translateY(-5px); opacity: 1; } to { transform: translateY(5px); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
-    .working .pestle, .working .rotor, .burette-drop,
+    .working .pestle, .spinning .rotor, .spinning .spin-particle, .spinning .sample-concentrate, .burette-drop,
     .evaporation-steam, .wash-jet { animation: none; }
     .working .evaporation-steam {
       opacity: calc(.35 + var(--evaporation-intensity) * .55);

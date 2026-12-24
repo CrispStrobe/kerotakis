@@ -2,7 +2,12 @@
   import { t } from "../i18n.svelte";
   import type { ComparisonRow } from "../comparisonResults";
   let { rows }: { rows: readonly ComparisonRow[] } = $props();
-  const label = (value: string) => t(value.replaceAll("_", " "));
+  function label(value: string) {
+    if (value === "event:measured.value") return t("reading");
+    if (value === "event:acid_metal_cell_voltage.ph") return "pH";
+    if (value.startsWith("event:") && value.endsWith("volts")) return t("voltage");
+    return t(value.replaceAll("_", " "));
+  }
   const stepLabel = (value: string) => value.startsWith("after:") ? t("after step {step}", { step: value.slice(6) }) : t(value);
   const resultLabel = (holds: boolean | null) => holds === true
     ? t("relationship holds")

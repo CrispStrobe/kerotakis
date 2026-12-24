@@ -22,6 +22,7 @@
   import type { CatalogScope } from "../catalogScope";
   import type { LabMode } from "../worldState";
   import type { TwoVesselAction } from "../directActions";
+  import { KINDS } from "../glassware";
   import {
     EQUIPMENT_GROUPS,
     GATED_IDS,
@@ -46,12 +47,12 @@
     mode,
     scope = "all",
     missionVerbs = [],
-    reactAvailable,
     apparatusOut,
     buretteOut,
     transferVerb,
     mixActive,
     busy = false,
+    onvessel,
     onmeasure,
     onapparatus,
     ontransfer,
@@ -66,12 +67,12 @@
     mode: LabMode;
     scope?: CatalogScope;
     missionVerbs?: string[];
-    reactAvailable: boolean;
     apparatusOut: string | null;
     buretteOut: boolean;
     transferVerb: TwoVesselAction | null;
     mixActive: boolean;
     busy?: boolean;
+    onvessel: (kind: string) => void;
     onmeasure: (line: string) => void;
     onapparatus: (verb: string, preset?: Record<string, string | number>) => void;
     ontransfer: (verb: TwoVesselAction) => void;
@@ -116,15 +117,6 @@
   }
   $effect(() => () => clearTimeout(pinned));
 
-  /**
-   * The header fraction.
-   *
-   * Over every tool the learner can EVER have, `react` included whether or
-   * not this session has a curated reaction to offer — a denominator that
-   * changed when the engine's answer changed made the fraction unreadable.
-   * And it is printed only while something is still locked: in Sandbox,
-   * where everything is reachable, "34/34" is a fact rather than progress.
-   */
   const tally = $derived(cupboardTally((id) => equipmentAccess(catalog, id, mode).available));
   const accessOf = (entry: EquipmentEntry) => equipmentAccess(catalog, accessId(entry), mode);
   const inScope = (entry: EquipmentEntry) => {
@@ -165,8 +157,7 @@
   };
   const shown = $derived(
     SHELF_ENTRIES.filter((entry) =>
-      (accessId(entry) !== "react" || reactAvailable)
-      && inScope(entry)
+      inScope(entry)
       && equipmentMatches(
         { verb: accessId(entry), title: entry.name, blurb: entry.blurb },
         filter,
@@ -175,6 +166,16 @@
       )),
   );
   const inGroup = (group: EquipmentGroup) => shown.filter((entry) => entry.group === group);
+  const vesselNames = {
+    beaker: "beaker",
+    flask: "Erlenmeyer flask",
+    tube: "test tube",
+    cylinder: "cylinder",
+    crucible: "crucible",
+  };
+  const vessels = $derived(Object.entries(vesselNames).filter(([kind, name]) =>
+    equipmentMatches({ verb: kind, title: name, blurb: "vessels" }, filter, t(name), t("vessels")),
+  ));
   const deployment = $derived({ apparatusOut, buretteOut, transferVerb, mixActive });
   const requirementLabel = (id: string) => {
     const count = requirement(catalog, id);
@@ -210,8 +211,7 @@
     <header>
       <span class="mark" aria-hidden="true">▦</span>
       <span class="titles">
-        <small>{t("lab wall utility")}</small>
-        <h2 id="cupboard-title">{t("equipment cabinet")}</h2>
+        <h2 id="cupboard-title">{t("equipment")}</h2>
       </span>
       {#if tally.show}
         <b title={t("{available} of {total} instruments unlocked", { available: tally.available, total: tally.total })}>{tally.available}/{tally.total}</b>
@@ -220,12 +220,6 @@
     </header>
 
     <div class="controls">
-      {#if namesNextTarget}
-        <p class="target-card">
-          <span class="target-orbit" aria-hidden="true"><span></span></span>
-          <span><small>{t("next instrument installs on")}</small><strong>v{target + 1} · {t(targetLabel)}</strong></span>
-        </p>
-      {/if}
       <label class="equipment-search">
         <span aria-hidden="true">⌕</span>
         <input bind:value={filter} placeholder={t("filter…")} aria-label={`${t("filter…")} ${t("equipment")}`} />
@@ -237,6 +231,33 @@
     </div>
 
     <div class="shelves">
+      {#if vessels.length > 0}
+        <section class="shelf vessel-shelf" aria-labelledby="vessel-shelf-title">
+          <h3 id="vessel-shelf-title">{t("vessels")}</h3>
+          <div class="shelf-items">
+            {#each vessels as [kind, name] (kind)}
+              <button
+                class="item vessel-item"
+                data-vessel-kind={kind}
+                disabled={busy}
+                onclick={() => { onvessel(kind); onclose(); }}
+              >
+                <svg viewBox="0 0 100 140" aria-hidden="true">
+                  <path d={KINDS[kind]?.glass} />
+                </svg>
+                <span>{t(name)}</span>
+              </button>
+            {/each}
+          </div>
+          <span class="board" aria-hidden="true"></span>
+        </section>
+      {/if}
+      {#if namesNextTarget && shown.length > 0}
+        <p class="target-card">
+          <span class="target-orbit" aria-hidden="true"><span></span></span>
+          <span><small>{t("next instrument installs on")}</small><strong>v{target + 1} · {t(targetLabel)}</strong></span>
+        </p>
+      {/if}
       {#each EQUIPMENT_GROUPS as group (group)}
         {@const entries = inGroup(group)}
         {#if entries.length > 0}
@@ -289,11 +310,7 @@
                     {#if entryAccess.loaned}<span class="loaned-label">{t("mission kit")}</span>{/if}
                     {#if !entryAccess.available}<span class="locked-label">⌁ {requirementLabel(accessId(entry))}</span>{/if}
                     <span class="item-render">
-                      {#if entry.render.kind === "icon"}
-                        <ToolIcon name={entry.render.name} />
-                      {:else}
-                        <span class="glyph" class:word={entry.render.text.length > 1} aria-hidden="true">{entry.render.text}</span>
-                      {/if}
+                      <ToolIcon name={entry.render.name} />
                     </span>
                     {#if badge}<span class="deployed-label">{t(badge)}</span>{/if}
                   </button>
@@ -319,7 +336,7 @@
           </section>
         {/if}
       {/each}
-      {#if shown.length === 0}
+      {#if shown.length === 0 && vessels.length === 0}
         <p class="empty-scope">
           {#if scope === "mission" && missionVerbs.length === 0}
             {t("This mission needs no additional cabinet equipment.")}
@@ -339,12 +356,12 @@
   header { display: flex; align-items: center; gap: .75rem; padding: .9rem 1rem; background: linear-gradient(110deg, color-mix(in srgb, var(--action) 15%, var(--surface)), color-mix(in srgb, var(--instrument) 10%, var(--surface))); }
   .mark { width: 40px; height: 40px; display: grid; place-items: center; flex: none; border-radius: 12px; color: var(--on-accent); background: linear-gradient(145deg, var(--action), var(--instrument)); font-size: 1.2rem; }
   .titles { min-width: 0; display: grid; gap: .05rem; }
-  .titles small { color: var(--instrument); font-size: .55rem; font-weight: 850; letter-spacing: .11em; text-transform: uppercase; }
   h2 { margin: 0; font-size: 1.05rem; }
+  h2::first-letter { text-transform: uppercase; }
   header b { margin-left: auto; color: var(--instrument); font-size: .72rem; }
   .controls { display: grid; gap: .5rem; padding: .7rem 1rem .2rem; }
   .lead { margin: 0; color: var(--dim); font-size: .67rem; line-height: 1.35; }
-  .target-card { display: flex; align-items: center; gap: .6rem; margin: 0; padding: .5rem .6rem; border: 1px solid color-mix(in srgb, var(--instrument) 30%, var(--edge)); border-radius: 13px; background: color-mix(in srgb, var(--instrument) 8%, var(--surface-raised)); }
+  .target-card { display: flex; align-items: center; gap: .6rem; margin: 0 0 .65rem; padding: .5rem .6rem; border: 1px solid color-mix(in srgb, var(--instrument) 30%, var(--edge)); border-radius: 13px; background: color-mix(in srgb, var(--instrument) 8%, var(--surface-raised)); }
   .target-card > span:last-child { min-width: 0; display: flex; flex-direction: column; }
   .target-card small { color: var(--instrument); font-size: .55rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
   .target-card strong { overflow: hidden; font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
@@ -420,6 +437,10 @@
   .item.deployed { border-color: var(--action); background: color-mix(in srgb, var(--action) 9%, var(--surface)); }
   .item.locked, .item:disabled { opacity: .78; filter: saturate(.55); cursor: not-allowed; }
   .item.locked:hover { transform: none; border-color: var(--edge); box-shadow: none; }
+  .vessel-shelf .shelf-items { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.6rem), 1fr)); }
+  .vessel-item { align-items: center; justify-content: flex-end; gap: .15rem; min-height: 64px; padding: .3rem; text-align: center; font-size: .72rem; }
+  .vessel-item svg { width: 30px; height: 40px; color: var(--action); }
+  .vessel-item path { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
   /* The plate is the (i)'s corner as much as it is the caption, so its
      right padding is the 44 px square plus a hair. */
   .item-plate { min-height: 44px; display: block; padding: .18rem 2.85rem .1rem .25rem; }
@@ -434,16 +455,6 @@
   /* The device stands on something: a soft contact patch at the foot of
      the drawing, the same idea GUI-114 gave the bench. */
   .item-render::after { content: ""; position: absolute; left: 14%; right: 14%; bottom: -1px; height: 7px; border-radius: 50%; background: radial-gradient(closest-side, var(--shadow), transparent); }
-  /* pH and Bq are read rather than looked at; they want the steadier
-     typographic treatment a drawing does not. Since GUI-109 they are the
-     only two left — every other instrument is drawn. They grow with the
-     compartment like the drawings do, or two tiles in thirty-four would
-     have stayed at the old scale and read as a mistake — and they are
-     sized in `cqw` off the compartment rather than in `rem` off the root,
-     because the compartment is 117 px on the desktop grid and 144 px on a
-     mid-size phone. */
-  .glyph { font-size: 62cqw; line-height: 1; }
-  .glyph.word { font-size: 40cqw; font-weight: 800; letter-spacing: .01em; }
   /* Bottom left since GUI-115: the top right belongs to the (i), and the
      bottom right is where a right-handed thumb rests on a phone. */
   .deployed-label { position: absolute; bottom: .3rem; left: .3rem; padding: .12rem .3rem; border-radius: 999px; color: var(--on-accent); background: var(--action); font-size: .45rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }

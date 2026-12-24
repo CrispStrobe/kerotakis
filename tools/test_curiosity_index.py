@@ -11,15 +11,15 @@ SPEC.loader.exec_module(MODULE)
 
 
 class CuriosityIndexTest(unittest.TestCase):
-    def test_all_reviewed_prompts_are_browser_ready(self):
+    def test_exports_only_answered_questions_with_scripts(self):
         doc = MODULE.build(ROOT / "tests/coverage/curiosity-v1")
         self.assertEqual(doc["schema"], 1)
-        self.assertEqual(len(doc["prompts"]), 500)
-        self.assertEqual(len({row["id"] for row in doc["prompts"]}), 500)
-        self.assertTrue(all(row["question"] and row["support"] for row in doc["prompts"]))
+        self.assertEqual(len(doc["prompts"]), 436)
+        self.assertEqual(len({row["id"] for row in doc["prompts"]}), 436)
+        self.assertTrue(all(row["question"] and row["script"] for row in doc["prompts"]))
         self.assertEqual(
             set(row["support"] for row in doc["prompts"]),
-            {"computed", "curated", "qualitative", "boundary", "missing"},
+            {"computed", "curated", "qualitative"},
         )
 
 

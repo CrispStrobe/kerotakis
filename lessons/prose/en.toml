@@ -24,6 +24,13 @@
 # `intro.2` — never `intro` plus `intro.2`, because a dotted label makes its
 # stem a TOML table and the two cannot share one.
 
+["alkali-flame-predictions"]
+title = "Predict and compare three alkali flame colours"
+intro = "Compare three separate virtual samples of sodium, potassium and lithium chloride. Make your predictions in the periodic table, then return to the challenge to see the reference wavelengths."
+part.1 = "Observe the sodium chloride sample."
+part.2 = "Observe the potassium chloride sample on its own."
+part.3 = "Observe the lithium chloride sample on its own."
+
 ["antacid-suspension"]
 title = "An antacid suspension: neutralisation stops when the acid runs out"
 intro = "Excess sparingly soluble magnesium hydroxide remains. This is chemistry, not medical advice or a dose recommendation."
@@ -201,7 +208,7 @@ title = "Elephant toothpaste: catalyst dose changes how fast the foam arrives"
 intro = "Simulation activity. A real child-facing activity uses only household 3% hydrogen peroxide, adult supervision, fitted goggles and gloves. Potassium iodide demonstrations belong on a supervised school bench; stronger peroxide is virtual exploration here, not a home instruction."
 part.1 = "A fair comparison: equal peroxide, soap, vessels and elapsed time. Only the potassium iodide dose changes. The catalyst is retained in both vessels."
 part.2 = "One shared clock lets the first-order iodide dependence reach the visible gas/foam model without giving either vessel extra reaction time."
-boundary = "Prediction: v2 should make more oxygen, build a taller foam column and spill farther in the same ten seconds. Neither vessel consumes its KI inventory."
+boundary = "The higher dose produces more oxygen and builds a taller foam head in ten seconds. Both foam heads stay below the rim during this interval. Both vessels retain their potassium iodide."
 
 ["elephant-toothpaste"]
 title = "Elephant toothpaste: the soap catches oxygen; it does not make it"

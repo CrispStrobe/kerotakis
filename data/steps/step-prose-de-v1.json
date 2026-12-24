@@ -1021,17 +1021,20 @@
       "Auch das Filtrat wiegen, damit die Bilanz aufgeht. Auf dieser Werkbank liegt die Ausbeute praktisch bei 100 %; jeder Fehlbetrag im echten Versuch ist also Verlust an der Glasware — keine Chemie, die ausgeblieben wäre."
     ],
     "three-beakers-of-peroxide": [
-      "Der erste Kolben bekommt 100 mL Wasser — die Kontrolle, die sonst nichts erhält.",
+      "Der erste Becher bekommt Wasser für die Kontrolle ohne Katalysator.",
       "0,1 mol Wasserstoffperoxid lösen sich darin. Es ist schon jetzt instabil, aber hier treibt es nichts an.",
+      "Gib auch in den Kontrollbecher dieselbe Menge Spülmittel, damit in allen drei Bechern Blasen bestehen bleiben können.",
       "Ein zweiter Kolben kommt dazu, damit der Vergleich nebeneinander läuft und nicht nacheinander.",
       "Dieselben 100 mL Wasser: Zwischen den Kolben darf sich nur eines unterscheiden.",
       "Dieselben 0,1 mol Peroxid, damit jeder spätere Unterschied dem gehört, was jetzt folgt.",
+      "Gib dieselbe Menge Spülmittel in den zweiten Becher, bevor sein Katalysator hinzugefügt wird.",
       "Ein halbes Gramm Mangandioxid kommt hinein — ein Katalysator, der die Barriere senkt, ohne selbst verbraucht zu werden.",
       "Ein dritter Kolben, für den Katalysator, den Lebewesen benutzen.",
       "Noch einmal dasselbe Wasser.",
       "Und zum dritten Mal dasselbe Peroxid.",
+      "Gib dieselbe Menge Spülmittel in den dritten Becher, bevor sein Enzym hinzugefügt wird.",
       "Ein tausendstel Gramm Katalase ist alles, was der dritte Kolben bekommt — ein Hunderttausendstel der Peroxidmasse.",
-      "Eine Sekunde vergeht für alle drei. Der schlichte Kolben hat nichts getan, was die Werkbank melden würde, der Mangan-Kolben hat ein wenig zersetzt, und der Katalase-Kolben ist bereits fertig."
+      "Vergleiche nach einer simulierten Sekunde die kleine Schaumkrone im Mangandioxidbecher mit dem überlaufenden Schaum im Katalasebecher."
     ],
     "three-components-one-cut": [
       "Beginne im Ausgangsgefäß mit drei Mol Wasser.",

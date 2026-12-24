@@ -38,6 +38,15 @@ add v1 NaCl 2g
 events = ["dissolved:NaCl"]
 ph = { min = 6.5, max = 7.5 }
 
+[reaction.expect.predict]
+question = "What does dissolving table salt do to the pH of this water?"
+options = ["It shifts strongly toward acidic.", "It stays near neutral."]
+answer = 1
+
+[[reaction.expect.predict.diagnosis]]
+option = 0
+reveals = "Dissolving an ionic solid does not by itself make an acid. Compare the pH reading with neutral water."
+
 [reaction.registers]
 lv1 = "The salt disappears into the water. It hasn't gone away — taste it and it's still there, hiding as tiny pieces too small to see."
 lv2 = "Sodium chloride dissolves, separating into hydrated Na⁺ and Cl⁻ ions. The solution stays neutral because neither ion reacts with water."
@@ -79,7 +88,16 @@ add v1 NaCl 468g
 """
 
 [reaction.expect]
-events = ["dissolved:NaCl"]
+events = ["dissolved:NaCl", "precipitated:NaCl"]
+
+[reaction.expect.predict]
+question = "What happens when the salt dose exceeds what the water can dissolve?"
+options = ["Dissolved salt and solid salt can coexist.", "Once dissolution starts, the whole dose must dissolve."]
+answer = 0
+
+[[reaction.expect.predict.diagnosis]]
+option = 1
+reveals = "The start of dissolution does not guarantee that the whole dose fits in solution. Look for both dissolution and the return of salt to the solid phase."
 
 [reaction.registers]
 lv1 = "Keep stirring salt into the water and at some point it stops disappearing — the water is full. The rest just sits at the bottom."
@@ -115,6 +133,15 @@ add v1 AgNO3 1.70g
 [reaction.expect]
 events = ["precipitated:AgCl"]
 absent = ["hazard_warning"]
+
+[reaction.expect.predict]
+question = "What appears when the silver and chloride solutions meet?"
+options = ["The ions simply stay dissolved.", "Solid silver chloride."]
+answer = 1
+
+[[reaction.expect.predict.diagnosis]]
+option = 0
+reveals = "Soluble starting salts can supply ions that form a poorly soluble product. Check the precipitate reported by the bench."
 
 [reaction.registers]
 lv1 = "Two clear liquids — and the moment they meet, the water turns cloudy white! A brand-new solid has appeared out of nowhere."
@@ -155,6 +182,15 @@ add v1 HCl 0.001mol
 [reaction.expect]
 ph = { min = 2.8, max = 3.2 }
 
+[reaction.expect.predict]
+question = "What pH do you expect at the end of this dilute hydrochloric acid run?"
+options = ["About 3.", "About 1."]
+answer = 0
+
+[[reaction.expect.predict.diagnosis]]
+option = 1
+reveals = "Acid strength describes dissociation. The amount of acid per litre still sets the concentration. Read the final pH."
+
 [reaction.registers]
 lv1 = "This liquid is an acid. Acids taste sour — that's why lemons and vinegar are sour — but you never taste a chemical in a lab."
 lv2 = "Hydrochloric acid is a strong acid: it dissociates completely, so 0.001 mol in a litre gives [H⁺] = 10⁻³ and pH 3."
@@ -192,6 +228,15 @@ add v1 CH3COOH 0.1mol
 
 [reaction.expect]
 ph = { min = 2.7, max = 3.1 }
+
+[reaction.expect.predict]
+question = "What pH do you expect for the acetic acid solution in this run?"
+options = ["About 1, as if all the acid had dissociated.", "About 3."]
+answer = 1
+
+[[reaction.expect.predict.diagnosis]]
+option = 0
+reveals = "Acetic acid dissociates only partly. Its total concentration is larger than the concentration of free hydrogen ions."
 
 [reaction.registers]
 lv1 = "This is the acid in vinegar. It's sour too, but much gentler than the strong one — most of it stays whole instead of breaking apart."
@@ -232,6 +277,15 @@ add v1 HCl 0.01mol
 
 [reaction.expect]
 ph = { min = 4.3, max = 4.9 }
+
+[reaction.expect.predict]
+question = "Where will the buffer’s pH finish after the final addition of strong acid?"
+options = ["Near 4.5.", "Near 2, as if the acid went into plain water."]
+answer = 0
+
+[[reaction.expect.predict.diagnosis]]
+option = 1
+reveals = "Acetate takes up much of the added acid. Compare the pH just before and just after the final addition."
 
 [reaction.registers]
 lv1 = "Add acid to this liquid and — almost nothing happens. It's stubborn. Your blood does the same trick, which is why drinking lemonade doesn't hurt you."
@@ -278,6 +332,15 @@ add v1 CH3COOH 3.6g
 
 [reaction.expect]
 events = ["gas_evolved:CO2"]
+
+[reaction.expect.predict]
+question = "What gas accounts for the bubbles in this run?"
+options = ["Oxygen.", "Carbon dioxide."]
+answer = 1
+
+[[reaction.expect.predict.diagnosis]]
+option = 0
+reveals = "Acid turns bicarbonate into carbon dioxide. Read the identity of the gas that leaves the vessel."
 
 [reaction.registers]
 lv1 = "It fizzes! Bubbles everywhere. Put it on the scales before and after: the jar gets lighter, because the bubbles floated away and took some weight with them."
@@ -326,6 +389,15 @@ add v1 CaCl2 11.1g
 events = ["dissolved:CaCl2"]
 temperature_c = { min = 38.0, max = 52.0 }
 
+[reaction.expect.predict]
+question = "Which way will the temperature move when the calcium chloride dissolves?"
+options = ["It will rise.", "It will fall."]
+answer = 0
+
+[[reaction.expect.predict.diagnosis]]
+option = 1
+reveals = "Dissolution can warm or cool a vessel. Here the net heat of dissolution warms it. Compare the starting and final temperatures."
+
 [reaction.registers]
 lv1 = "Touch the beaker — it's got warm all by itself! Some things give out heat when they dissolve. That's how a hand-warmer works."
 lv2 = "Dissolving calcium chloride is strongly exothermic (ΔH ≈ −82.8 kJ/mol): 0.1 mol in 100 mL of water raises the temperature by about 20 °C."
@@ -370,6 +442,15 @@ add v1 KCl 7.5g
 [reaction.expect]
 events = ["dissolved:KCl"]
 temperature_c = { min = 15.0, max = 23.0 }
+
+[reaction.expect.predict]
+question = "Which way will the temperature move when the potassium chloride dissolves?"
+options = ["It will rise.", "It will fall."]
+answer = 1
+
+[[reaction.expect.predict.diagnosis]]
+option = 0
+reveals = "The net dissolution of potassium chloride in this run absorbs heat from the vessel. Compare the starting and final temperatures."
 
 [reaction.registers]
 lv1 = "This one goes cold instead! Dissolving can take heat in as well as give it out — that's an ice pack."
@@ -417,6 +498,15 @@ add v1 CaCl2 1.1g
 [reaction.expect]
 events = ["precipitated:CaCO3"]
 
+[reaction.expect.predict]
+question = "What solid does the bench report as limescale forms?"
+options = ["Calcium carbonate.", "Calcium chloride."]
+answer = 0
+
+[[reaction.expect.predict.diagnosis]]
+option = 1
+reveals = "The soluble chloride salt supplies calcium. The product reported here is calcium carbonate."
+
 [reaction.registers]
 lv1 = "The water goes cloudy and a white crust forms. This is what furs up a kettle in a hard-water town."
 lv2 = "Calcium ions meeting carbonate precipitate calcium carbonate — limescale. Hard water is water carrying dissolved calcium and magnesium."
@@ -462,6 +552,15 @@ heat v1 40kJ
 [reaction.expect]
 events = ["gas_evolved:CO2", "precipitated:CaO"]
 
+[reaction.expect.predict]
+question = "Which products does the bench report when the calcium carbonate is heated?"
+options = ["Solid calcium oxide and oxygen gas.", "Solid calcium oxide and carbon dioxide gas."]
+answer = 1
+
+[[reaction.expect.predict.diagnosis]]
+option = 0
+reveals = "The carbonate supplies carbon to the departing gas. Read both the solid product and the gas in the journal."
+
 [reaction.registers]
 lv1 = "Heat chalk until it glows and it turns into something new — quicklime. This is how people have made cement and mortar for thousands of years."
 lv2 = "Thermal decomposition: above about 900 °C calcium carbonate breaks into calcium oxide and carbon dioxide, and the gas escapes."
@@ -501,6 +600,15 @@ ignite v1
 [reaction.expect]
 events = ["ignited", "consumed:Mg", "precipitated:MgO"]
 temperature_c = { min = 2200.0, max = 3400.0 }
+
+[reaction.expect.predict]
+question = "What solid product will the bench report when magnesium burns?"
+options = ["Magnesium oxide.", "Magnesium carbonate."]
+answer = 0
+
+[[reaction.expect.predict.diagnosis]]
+option = 1
+reveals = "The simulated burn combines magnesium with oxygen. A carbonate would require a source of carbon in the reaction."
 
 [reaction.registers]
 lv1 = "It catches fire with a light so bright it hurts to look at, and leaves a white powder behind. Weigh it afterwards: it got HEAVIER. The extra weight came out of the air."
@@ -545,6 +653,15 @@ ignite v1
 [reaction.expect]
 events = ["flame_test:NaCl"]
 absent = ["consumed:NaCl"]
+
+[reaction.expect.predict]
+question = "Does the flame-test signal mean that the sodium chloride was consumed?"
+options = ["Yes. A flame-test signal means the salt itself burned.", "No. The bench reports a flame test without consuming the salt."]
+answer = 1
+
+[[reaction.expect.predict.diagnosis]]
+option = 0
+reveals = "Light from an excited species does not imply that the bulk sample burned. The journal tracks the flame signal and consumption separately."
 
 [reaction.registers]
 lv1 = "Salt doesn't burn — but hold it in a flame and the flame turns bright yellow! Every metal has its own colour, which is how you can tell them apart."

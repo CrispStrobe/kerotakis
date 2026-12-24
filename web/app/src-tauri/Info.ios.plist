@@ -36,6 +36,12 @@
     <string>UIStatusBarStyleLightContent</string>
     <key>UIViewControllerBasedStatusBarAppearance</key>
     <false/>
+    <!-- Files routes documents to apps that accept open-in-place URLs.
+         Kerotakis reads the supplied file into the bench. Saving a session
+         is an explicit export. -->
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <true/>
+
     <!-- Adopt the UIScene lifecycle. Tao supplies the scene configuration
          through application:configurationForConnectingSceneSession:options:.
          Build 9 used Tao 0.35.3, which could release the configuration before

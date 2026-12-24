@@ -215,7 +215,7 @@ export const ELEMENTS: ElementInfo[] = [
 ];
 
 /**
- * The inviting default table: familiar main-group chemistry plus transition
+ * The lab table: familiar main-group chemistry plus transition
  * metals with strong school/household experiments. This is intentionally not
  * "the first N elements" or a block-shaped subset: Fe/Cu/Zn matter more to a
  * young lab user than a visually tidy row containing arsenic and radon.

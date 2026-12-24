@@ -27,8 +27,8 @@ export function parseCapabilityIndex(raw: unknown): CapabilityPrompt[] {
   return (doc.prompts as CapabilityPrompt[]).filter((prompt) =>
     typeof prompt?.id === "string" &&
     typeof prompt?.question === "string" &&
-    typeof prompt?.support === "string" &&
-    Array.isArray(prompt?.script),
+    Array.isArray(prompt?.script) &&
+    capabilityRunnable(prompt),
   );
 }
 
@@ -43,7 +43,7 @@ const twin = (prompt: CapabilityPrompt, key: string): unknown =>
  * What one prompt says in the reader's language.
  *
  * The explorer's chrome was translated (#441) while its CONTENT — the
- * five hundred questions it exists to show, and the material class and
+  * questions it shows, and the material class and
  * concept tags under them — stayed the corpus's authored English. That
  * German cannot live in the corpus: it is a test artefact, joined to a
  * baseline by id and closed to unknown fields. It ships beside it, one
@@ -145,13 +145,9 @@ export function capabilityReasonText(prompt: Pick<CapabilityPrompt, "boundary" |
 /**
  * Can the bench actually run this question's script?
  *
- * SCRIPT PRESENCE, not support level — because they disagree. All sixty
- * `boundary` rows ship an EMPTY script (the refusal is the answer), and
- * the explorer gated its run button on `support !== "missing"` alone: it
- * therefore offered sixty rows a button that called the runner with an
- * empty string and produced nothing. A `missing` row has a script but no
- * science behind it yet, so it is excluded too.
+ * The public index requires both a reviewed outcome and a bench script.
+ * The same check excludes older cached boundary and missing entries.
  */
 export function capabilityRunnable(prompt: Pick<CapabilityPrompt, "support" | "script">): boolean {
-  return prompt.support !== "missing" && prompt.script.length > 0;
+  return ["computed", "curated", "qualitative"].includes(prompt.support) && prompt.script.length > 0;
 }

@@ -17,13 +17,13 @@ import {
   NORMAL_BOILING_K,
   VISIBLE_BUBBLE_MOLES,
   bubblePeriodS,
+  effervescenceStrength,
   compressedVolumeL,
   condensationFilm,
   corrosionBloom,
   depositParticles,
   decayTicks,
   dewPointK,
-  electrodeBubbles,
   exothermGlow,
   electrodePairBubbles,
   flameGutter,
@@ -150,6 +150,7 @@ describe("effectFromEvent", () => {
     expect(e).toMatchObject({ source: 0, target: 1, operation: "distil" });
     expect(e!.magnitude).toBeGreaterThan(.3);
     expect(e!.distillation).toEqual({
+      cutMoles: .6,
       waterMoles: .5,
       ethanolMoles: .1,
       startK: 351.4,
@@ -355,9 +356,10 @@ describe("effectFromEvent", () => {
     const warm = effectFromEvent({ event: "temperature_changed", vessel: 0, from: 293.15, to: 313.15 });
     const hot = effectFromEvent({ event: "temperature_changed", vessel: 0, from: 293.15, to: 493.15 });
     const cool = effectFromEvent({ event: "temperature_changed", vessel: 1, from: 293.15, to: 253.15 });
-    expect(warm).toMatchObject({ kind: "heat", temperatureK: 313.15 });
+    expect(warm).toMatchObject({ kind: "heat", temperatureFromK: 293.15, temperatureK: 313.15 });
     expect(hot!.magnitude).toBeGreaterThan(warm!.magnitude);
-    expect(cool).toMatchObject({ kind: "cool", temperatureK: 253.15 });
+    expect(cool).toMatchObject({ kind: "cool", temperatureFromK: 293.15, temperatureK: 253.15 });
+    expect(effectFromEvent({ event: "temperature_changed", vessel: 0, to: 313.15 })).toBeNull();
   });
 
   it("only creates an explosion for the engine's typed burst event", () => {
@@ -829,6 +831,15 @@ describe("the invisible ones (GUI-099 ANIM-3)", () => {
     expect(bubblePeriodS(VISIBLE_BUBBLE_MOLES)).toBeCloseTo(1, 6);
   });
 
+  it("draws the same molar gas report less vigorously at higher pressure", () => {
+    const gas = effectFromEvent({ event: "gas_produced", species: "O2", moles: .018, rate_moles_per_second: .013 })!;
+    const ambient = effervescenceStrength(gas, .2, 298.15, 101325);
+    const compressed = effervescenceStrength(gas, .2, 298.15, 202650);
+    expect(ambient).toBeGreaterThan(compressed);
+    expect(compressed).toBeGreaterThan(0);
+    expect(effervescenceStrength(gas, .2, 298.15)).toBe(ambient);
+  });
+
   it("UV attenuation is strongest when the least gets through", () => {
     const blocked = effectFromEvent({
       event: "uv_attenuated", vessel: 0, material: "sunscreen",
@@ -844,15 +855,13 @@ describe("the invisible ones (GUI-099 ANIM-3)", () => {
     expect(blocked!.uv).toMatchObject({ band: "UV-B", wavelengthNm: 308, transmittedFraction: 0.02 });
   });
 
-  it("electrode bubbling follows the charge, monotonically and bounded", () => {
-    const counts = [0.5, 1, 10, 100, 1000, 100_000].map(electrodeBubbles);
+  it("electrode bubbling follows the gas intensity, monotonically and bounded", () => {
+    const counts = [0, .1, .2, .4, .8, 1, 2].map((strength) => electrodePairBubbles(strength, .025).anode);
     for (let i = 1; i < counts.length; i += 1) {
       expect(counts[i]!).toBeGreaterThanOrEqual(counts[i - 1]!);
     }
     expect(counts[0]).toBeGreaterThanOrEqual(1);
-    expect(counts.at(-1)).toBeLessThanOrEqual(8);
-    expect(electrodeBubbles(0)).toBe(1);
-    expect(electrodeBubbles(-5)).toBe(1);
+    expect(counts.at(-1)).toBeLessThanOrEqual(12);
   });
 
   // ------------------------------------------------ GUI-099 engine numbers
@@ -860,19 +869,15 @@ describe("the invisible ones (GUI-099 ANIM-3)", () => {
   it("hydrogen bubbles twice as heavily as oxygen once both halves are on the wire", () => {
     // The observation the water-splitting cell exists for: 2 H2 per O2. The
     // ratio is drawn only because the engine now names both electrodes.
-    const split = electrodePairBubbles(900, 0.0023, 0.0047);
-    expect(split.source).toBe("moles");
+    const split = electrodePairBubbles(.6, 0.0023, 0.0047);
     expect(split.cathode).toBeGreaterThan(split.anode);
     expect(split.cathode / split.anode).toBeCloseTo(2, 0);
   });
 
-  it("without both halves the two electrodes fall back to the charge they shared", () => {
-    const shared = electrodePairBubbles(900);
-    expect(shared.source).toBe("charge");
-    expect(shared.anode).toBe(shared.cathode);
-    expect(shared.anode).toBe(electrodeBubbles(900));
-    // A half-reaction the engine could not resolve is not half a ratio.
-    expect(electrodePairBubbles(900, 0, 0.0047).source).toBe("charge");
+  it("draws bubbles only on an electrode with a positive gas report", () => {
+    expect(electrodePairBubbles(.6)).toEqual({ anode: 0, cathode: 0 });
+    expect(electrodePairBubbles(.6, .0047)).toEqual({ anode: 8, cathode: 0 });
+    expect(electrodePairBubbles(.6, 0, .0047)).toEqual({ anode: 0, cathode: 8 });
   });
 
   it("an electrolysis effect carries both electrodes when the engine names them", () => {

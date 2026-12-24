@@ -1,7 +1,7 @@
 export type CatalogScope = "mission" | "unlocked" | "all";
 
 const CABINET_VERBS = new Set([
-  "filter", "decant", "drain", "magnet", "cell", "distil", "mix", "transport", "react",
+  "filter", "decant", "drain", "magnet", "cell", "distil", "mix", "transport",
   "bunsen", "centrifuge", "dilute", "evaporate", "electrolyse", "grind", "heat", "irradiate", "regulate", "stir", "sweep",
 ]);
 

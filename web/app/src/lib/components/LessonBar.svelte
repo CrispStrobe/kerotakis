@@ -1,14 +1,16 @@
 <script lang="ts">
   import type { ShelfItem } from "../session.svelte";
+  import GuidePositionSelect from "./GuidePositionSelect.svelte";
   import KitStrip from "./KitStrip.svelte";
   import { t } from "../i18n.svelte";
   import { missionHint, missionObjective } from "../missionJournal";
   import { missionTitle } from "../storyProgress";
   import type { OutcomeMissionContract } from "../outcomeMission";
+  import type { LessonGuidePosition } from "../worldState";
 
   let {
     name, next, outcome = null, busy, deviation = 0, kit = [], register = "lv2", target = 0,
-    cursor = 0, total = 0, evidence = [], journalOpen = $bindable(false), onnext, onreturn, onexit, onadd,
+    cursor = 0, total = 0, evidence = [], journalOpen = $bindable(false), compact = $bindable(false), position, onposition, onnext, onreturn, onexit, onadd, onreport,
   }: {
     name: string; next: string | null;
     outcome?: { contract: OutcomeMissionContract; secured: string[] } | null;
@@ -16,8 +18,12 @@
     kit?: ShelfItem[]; register?: string; target?: number; cursor?: number; total?: number;
     evidence?: string[];
     journalOpen?: boolean;
+    compact?: boolean;
+    position: LessonGuidePosition;
+    onposition: (position: LessonGuidePosition) => void;
     onnext: () => void; onreturn?: () => void; onexit: () => void;
     onadd?: (line: string) => void;
+    onreport?: () => void;
   } = $props();
 
   let hintOpen = $state(false);
@@ -29,7 +35,8 @@
   const activeHint = $derived(outcome?.contract.hint ?? (next ? missionHint(next) : ""));
 </script>
 
-<div class="lesson" role="region" aria-label={t("lesson {name}", { name: t(missionTitle(name)) })}>
+<div class="lesson" class:side={position === "left" || position === "right"} role="region"
+  aria-label={t("lesson {name}", { name: t(missionTitle(name)) })}>
   <div class="mission-identity">
     <span class="mission-mark" aria-hidden="true">◆</span>
     <span><small>{t("mission in progress")}</small><strong>{t(missionTitle(name))}</strong></span>
@@ -52,7 +59,9 @@
       <span class="deviation">{t(deviation === 1 ? "off the script by {count} step" : "off the script by {count} steps", { count: deviation })} — {t("exploring is allowed")}</span>
       <button onclick={onreturn} disabled={busy}>{t("return to the script")}</button>
     {/if}
-    <button class="journal-button" aria-expanded={journalOpen} onclick={() => (journalOpen = !journalOpen)}>▤ {t("mission journal")}</button>
+    <button class="journal-button" aria-expanded={journalOpen} onclick={() => { journalOpen = !journalOpen; if (journalOpen) compact = false; }}>▤ {t("mission journal")}</button>
+    <GuidePositionSelect {position} onchange={onposition} {compact} controls="mission-guide-details" ontoggle={() => (compact = !compact)} />
+    {#if onreport}<button onclick={onreport}>{t("Lab report")}</button>{/if}
     {#if confirmingExit}
       <span class="leave-confirm">{t("End this mission? It will not be recorded as complete, and your bench keeps everything on it.")}</span>
       <button class="leave" onclick={() => { confirmingExit = false; onexit(); }}>{t("abandon mission")}</button>
@@ -61,6 +70,7 @@
       <button class="leave" onclick={() => (confirmingExit = true)}>{t("leave mission")}</button>
     {/if}
   </div>
+  <div id="mission-guide-details" hidden={compact}>
   {#if journalOpen}
     <section class="journal" aria-label={t("mission journal")}>
       <div class="instruction">
@@ -99,6 +109,7 @@
     </section>
   {/if}
   {#if kit.length > 0 && onadd}<KitStrip items={kit} {register} {target} {onadd} />{/if}
+  </div>
 </div>
 
 <style>
@@ -106,6 +117,11 @@
   .outcome-checks .route-head.alternative { margin-top: .35rem; }
   .lesson {
     display: grid;
+    flex: none;
+    min-width: 0;
+    max-height: 38dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
     grid-template-columns: auto minmax(8rem, 0.6fr) minmax(18rem, 1fr);
     align-items: center;
     gap: 0.9rem;
@@ -116,8 +132,25 @@
     font-size: 0.85rem;
     z-index: 10;
   }
-  .mission-identity { display: flex; align-items: center; gap: 0.55rem; }
-  .mission-identity > span:last-child { display: flex; flex-direction: column; line-height: 1.15; }
+  #mission-guide-details { grid-column: 1 / -1; min-width: 0; }
+  .lesson.side {
+    flex-basis: min(38%, clamp(8rem, 24%, 18rem));
+    max-height: none;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    border-bottom: 0;
+    border-inline: 1px solid var(--edge);
+  }
+  .side .controls { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; }
+  .side .mission-mark, .side .journal-icon { display: none; }
+  .side .mission-progress { display: flex; }
+  .side .mission-identity strong, .side .objective strong { white-space: normal; overflow-wrap: anywhere; }
+  .side .instruction, .side .journal { grid-template-columns: minmax(0, 1fr); }
+  .side .evidence-ledger { grid-column: 1; grid-row: auto; padding: .65rem 0 0; border: 0; border-top: 1px solid var(--edge); }
+  .side .solver-badge { white-space: normal; }
+  .mission-identity { display: flex; min-width: 0; align-items: center; gap: 0.55rem; }
+  .mission-identity > span:last-child { display: flex; min-width: 0; flex-direction: column; line-height: 1.15; }
   .mission-identity small, .objective small, .journal small { color: var(--discovery); font-size: 0.57rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
   .mission-identity strong { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; }
   .mission-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; color: var(--on-accent); background: var(--discovery); box-shadow: 0 5px 13px color-mix(in srgb, var(--discovery) 27%, transparent); }
@@ -158,8 +191,7 @@
   .evidence-ledger li, .evidence-ledger > p { margin: .25rem 0; color: var(--dim); font-size: .68rem; line-height: 1.35; }
   .lesson > :global(.kit-strip) { grid-column: 1 / -1; }
   @media (max-width: 820px) {
-    .lesson { grid-template-columns: 1fr auto; }
-    .mission-progress { display: none; }
+    .lesson { grid-template-columns: minmax(0, 1fr) auto; }
     .controls { grid-column: 1 / -1; justify-content: stretch; }
     .objective { flex: 1; }
     .journal { grid-template-columns: 1fr; }

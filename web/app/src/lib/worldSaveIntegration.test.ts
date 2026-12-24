@@ -12,7 +12,10 @@ describe("WORLD-001 App integration contract", () => {
     expect(app).toMatch(/new AppSaveModeStorage\(appSaveRepository, labMode,/);
     expect(app).toContain("new Session(");
     expect(app).toContain("modeStorage,");
-    for (const key of ["MODE_LAYOUT_KEY", "MODE_APPARATUS_KEY", "MODE_GUIDES_KEY", "MODE_ROOM_KEY"]) {
+    for (const key of [
+      "MODE_LAYOUT_KEY", "MODE_APPARATUS_KEY", "MODE_ROOM_KEY",
+      "MODE_CABINET_PANEL_KEY", "MODE_JOURNAL_PANEL_KEY",
+    ]) {
       expect(app).toContain(key);
     }
     expect(app).not.toContain("new ModeStorage(");
