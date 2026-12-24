@@ -232,7 +232,7 @@ fn clock_owner_refuses_unmapped_ion_acid_unknown_stock_and_finite_gas_dose_atomi
     // gave it real protolytic speciation; the remaining cases still lack a
     // certified clock projection.
     for (species, phase) in [
-        ("Na2B4O7", Phase::Aqueous),
+        ("methyl_orange", Phase::Aqueous),
         ("unknown_clock_stock", Phase::Solid),
         ("CO2", Phase::Gas), // a finite gas Dose is not the room's clock
     ] {
@@ -352,7 +352,7 @@ fn plant_clock_still_refuses_remaining_gas_unrepresented_ions_and_unknown_stock_
     let seed = bench.vessel(VesselId(0)).unwrap().clone();
     for (key, phase) in [
         ("CO2", Phase::Gas),
-        ("Na2B4O7", Phase::Aqueous),
+        ("methyl_orange", Phase::Aqueous),
         ("unknown_clock_stock", Phase::Solid),
         ("chlorophyll", Phase::Aqueous),
     ] {
