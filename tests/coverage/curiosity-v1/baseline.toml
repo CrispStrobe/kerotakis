@@ -101,8 +101,8 @@ reason_code = "typed-observation"
 [[observation]]
 id = "aq-017"
 owning_task = "BRD-023"
-outcome = "computed"
-reason_code = "computed-route"
+outcome = "qualitative"
+reason_code = "typed-observation"
 
 [[observation]]
 id = "aq-018"
