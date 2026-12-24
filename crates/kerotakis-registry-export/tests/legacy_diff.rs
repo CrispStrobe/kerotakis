@@ -44,6 +44,26 @@ const MOLAR_MASS_OUTSIDE_ITS_OWN_DERIVATION: &[&str] =
 /// reader can see rather than moving silently.
 const MOLAR_MASSES_WITH_A_BAND: usize = 70;
 
+/// Heats of solution of organic solids, each with the source it was read in.
+const ORGANIC_DISSOLUTION: &[(&str, &str)] = &[
+    ("ascorbic_acid", "literature/shalmashi-eliassi-2008"),
+    ("sucrose", "literature/ict-5-1929-heats-of-solution"),
+    ("glucose", "kerotakis/sugar-dissolution-enthalpies-v1"),
+    ("fructose", "kerotakis/sugar-dissolution-enthalpies-v1"),
+    (
+        "malic_acid",
+        "kerotakis/organic-acid-dissolution-enthalpies-v1",
+    ),
+    (
+        "citric_acid",
+        "kerotakis/organic-acid-dissolution-enthalpies-v1",
+    ),
+    (
+        "tartaric_acid",
+        "kerotakis/organic-acid-dissolution-enthalpies-v1",
+    ),
+];
+
 /// Dissolution enthalpies computed from the NBS/Wagman 1982 tables.
 const NBS_WAGMAN_DISSOLUTION: &[&str] = &[
     "KBr",
@@ -157,6 +177,8 @@ fn every_legacy_field_is_present_and_unchanged() {
                         | "lactose"
                         | "casein"
                         | "luminol"
+                        | "H4SiO4"
+                        | "HF"
                 )
             })
             .count()
@@ -322,6 +344,15 @@ fn every_legacy_field_is_present_and_unchanged() {
                         | "H2SO4"
                         // Sweep D (2026-12-02), NBS/Wagman 1982.
                         | "(NH4)2SO4"
+                        // Solutions (2026-12-24): Wagman, Goldberg & Tewari, Apelblat,
+                        // the 1929 tables and the slope of a measured curve.
+                        | "ascorbic_acid"
+                        | "sucrose"
+                        | "glucose"
+                        | "fructose"
+                        | "malic_acid"
+                        | "citric_acid"
+                        | "tartaric_acid"
                 ))
             .count()
     );
@@ -382,14 +413,21 @@ fn compare_species(document: &RegistryDocument, species: &SpeciesData) {
             | "HS-"
             | "S-2"
             | "H2S(aq)"
+            | "H4SiO4"
+            | "HF"
     ) {
+        let reviewed_in = match species.key {
+            "H4SiO4" => "kerotakis/silicic-acid-v1",
+            "HF" => "kerotakis/hydrofluoric-acid-v1",
+            _ => "kerotakis/aqueous-basis-v1",
+        };
         let identity = document
             .identities
             .iter()
             .find(|r| r.id == species.key)
             .unwrap();
         assert_eq!(identity.name, species.name);
-        assert_eq!(identity.evidence.source_id, "kerotakis/aqueous-basis-v1");
+        assert_eq!(identity.evidence.source_id, reviewed_in);
         let composition = document
             .compositions
             .iter()
@@ -407,8 +445,11 @@ fn compare_species(document: &RegistryDocument, species: &SpeciesData) {
                 .find(|r| r.species_id == species.key && r.property == property)
                 .unwrap();
             assert_eq!(row.quantity.value, value);
-            assert_eq!(row.quantity.source_id, "kerotakis/aqueous-basis-v1");
-            assert!(matches!(row.quantity.method, Method::Derived(_)));
+            assert_eq!(row.quantity.source_id, reviewed_in);
+            assert!(matches!(
+                row.quantity.method,
+                Method::Derived(_) | Method::Curated(_)
+            ));
         }
         return;
     }
@@ -700,6 +741,20 @@ fn compare_species(document: &RegistryDocument, species: &SpeciesData) {
                 assert!(sources[0]
                     .citation
                     .contains("primary paper was not directly accessible"));
+            } else if let Some((_, source_id)) = ORGANIC_DISSOLUTION
+                .iter()
+                .find(|(key, _)| *key == species.key)
+            {
+                assert_eq!(record.quantity.source_id, *source_id, "{}", species.key);
+                let temperature = record.quantity.conditions.temperature.as_ref().unwrap();
+                assert_eq!((temperature.lower, temperature.upper), (298.15, 298.15));
+                let sources: Vec<_> = document
+                    .sources
+                    .iter()
+                    .filter(|source| source.id == *source_id)
+                    .collect();
+                assert_eq!(sources.len(), 1, "one reviewed source");
+                assert_eq!(sources[0].lane, SourceLane::Runtime);
             } else if NBS_WAGMAN_DISSOLUTION.contains(&species.key) {
                 // NBS/Wagman 1982 formation-enthalpy differences: the soluble
                 // salt class (#900). Each row states
@@ -937,6 +992,18 @@ fn compare_optical(
         Some(bands) => {
             let values = *bands;
             assert_eq!(record.spectrum.len(), BAND_NM.len());
+            // 2026-12-23: copper's bands are a measured standard solution's.
+            if species.key == "Cu+2" {
+                for ((sample, wavelength), value) in record.spectrum.iter().zip(BAND_NM).zip(values)
+                {
+                    assert_eq!(sample.wavelength.value, wavelength);
+                    assert_eq!(sample.molar_absorptivity.value, value);
+                    let source = &sample.molar_absorptivity.source_id;
+                    assert_eq!(source, "literature/nbs-lc1017-copper");
+                    assert!(document.sources.iter().any(|known| known.id == *source));
+                }
+                return;
+            }
             for ((sample, wavelength), value) in record.spectrum.iter().zip(BAND_NM).zip(values) {
                 assert_imported_quantity(
                     &sample.wavelength,
@@ -1116,6 +1183,7 @@ fn reviewed_solubility(key: &str) -> Option<ReviewedSolubility> {
         "Mg(OH)2" => (MCGEE_1977, 298.15, false),
         // 2026-11-25: bromine, one HSDB 25 C point converted to g/100 mL.
         "Br2" => ("literature/hsdb-bromine-water", 298.15, false),
+        "urea" => ("literature/hsdb-urea-water", 298.15, false),
         _ => return None,
     };
     Some(ReviewedSolubility {
@@ -1321,7 +1389,7 @@ fn the_atomic_weight_table_reaches_the_molar_masses_it_is_said_to_reach() {
         .iter()
         .filter(|record| record.property == PhaseProperty::MolarMass)
         .collect();
-    assert_eq!(masses.len(), 273, "one molar mass per species");
+    assert_eq!(masses.len(), 275, "one molar mass per species");
     let with_band = masses
         .iter()
         .filter(|record| matches!(record.quantity.uncertainty, Uncertainty::Interval { .. }))

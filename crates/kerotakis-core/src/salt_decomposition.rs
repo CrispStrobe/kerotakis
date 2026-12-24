@@ -614,7 +614,7 @@ const UNSOURCED_MARGIN_K: f64 = 1.0;
 /// Solids with a decomposition point that the thermal engine takes apart on
 /// its own, out of formation enthalpies and entropies. `kerotakis-cea` holds
 /// this list against its data.
-pub const BY_THE_THERMAL_ENGINE: &[&str] = &["Ca(OH)2"];
+pub const BY_THE_THERMAL_ENGINE: &[&str] = &["Ca(OH)2", "FeSO4"];
 
 /// Whether some route of this bench takes `key` apart on heating: a row
 /// here, the nitrate rule, the thermal engine, or a curated thermal row whose

@@ -11,4 +11,5 @@ publish = false
 [dependencies]
 kerotakis-core = { path = "../kerotakis-core" }
 kerotakis-data = { path = "../kerotakis-data" }
+serde = { workspace = true }
 serde_json = { workspace = true }

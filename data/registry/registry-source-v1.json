@@ -41470,6 +41470,66 @@
       }
     },
     {
+      "id": "heat-capacity/H2PO4-",
+      "species_id": "H2PO4-",
+      "phase": "aqueous",
+      "property": "molar_heat_capacity",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "J/(mol.K)",
+          "dimension": "molar_heat_capacity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/H2PO4-",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "density/H2PO4-",
+      "species_id": "H2PO4-",
+      "phase": "aqueous",
+      "property": "mass_density",
+      "quantity": {
+        "value": 1.0,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "legacy/H2PO4-",
+        "method": {
+          "kind": "imported",
+          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
       "id": "molar-mass/H4SiO4",
       "species_id": "H4SiO4",
       "phase": "aqueous",
@@ -41479,6 +41539,66 @@
         "unit": {
           "symbol": "g/mol",
           "dimension": "molar_mass"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
+        }
+      }
+    },
+    {
+      "id": "heat-capacity/H4SiO4",
+      "species_id": "H4SiO4",
+      "phase": "aqueous",
+      "property": "molar_heat_capacity",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "J/(mol.K)",
+          "dimension": "molar_heat_capacity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
+        }
+      }
+    },
+    {
+      "id": "density/H4SiO4",
+      "species_id": "H4SiO4",
+      "phase": "aqueous",
+      "property": "mass_density",
+      "quantity": {
+        "value": 1.0,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
         },
         "conditions": {
           "temperature": null,
@@ -41530,66 +41650,6 @@
       }
     },
     {
-      "id": "heat-capacity/H2PO4-",
-      "species_id": "H2PO4-",
-      "phase": "aqueous",
-      "property": "molar_heat_capacity",
-      "quantity": {
-        "value": 0.0,
-        "unit": {
-          "symbol": "J/(mol.K)",
-          "dimension": "molar_heat_capacity"
-        },
-        "conditions": {
-          "temperature": null,
-          "pressure": null,
-          "ph": null,
-          "ionic_strength": null,
-          "medium": null,
-          "phase": "aqueous",
-          "notes": null
-        },
-        "uncertainty": {
-          "kind": "unestablished"
-        },
-        "source_id": "legacy/H2PO4-",
-        "method": {
-          "kind": "imported",
-          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
-        }
-      }
-    },
-    {
-      "id": "heat-capacity/H4SiO4",
-      "species_id": "H4SiO4",
-      "phase": "aqueous",
-      "property": "molar_heat_capacity",
-      "quantity": {
-        "value": 0.0,
-        "unit": {
-          "symbol": "J/(mol.K)",
-          "dimension": "molar_heat_capacity"
-        },
-        "conditions": {
-          "temperature": null,
-          "pressure": null,
-          "ph": null,
-          "ionic_strength": null,
-          "medium": null,
-          "phase": "aqueous",
-          "notes": null
-        },
-        "uncertainty": {
-          "kind": "unestablished"
-        },
-        "source_id": "kerotakis/silicic-acid-v1",
-        "method": {
-          "kind": "curated",
-          "detail": "the row of the source"
-        }
-      }
-    },
-    {
       "id": "heat-capacity/HF",
       "species_id": "HF",
       "phase": "aqueous",
@@ -41613,66 +41673,6 @@
           "kind": "unestablished"
         },
         "source_id": "kerotakis/hydrofluoric-acid-v1",
-        "method": {
-          "kind": "curated",
-          "detail": "the row of the source"
-        }
-      }
-    },
-    {
-      "id": "density/H2PO4-",
-      "species_id": "H2PO4-",
-      "phase": "aqueous",
-      "property": "mass_density",
-      "quantity": {
-        "value": 1.0,
-        "unit": {
-          "symbol": "g/mL",
-          "dimension": "mass_density"
-        },
-        "conditions": {
-          "temperature": null,
-          "pressure": null,
-          "ph": null,
-          "ionic_strength": null,
-          "medium": null,
-          "phase": "aqueous",
-          "notes": null
-        },
-        "uncertainty": {
-          "kind": "unestablished"
-        },
-        "source_id": "legacy/H2PO4-",
-        "method": {
-          "kind": "imported",
-          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
-        }
-      }
-    },
-    {
-      "id": "density/H4SiO4",
-      "species_id": "H4SiO4",
-      "phase": "aqueous",
-      "property": "mass_density",
-      "quantity": {
-        "value": 1.0,
-        "unit": {
-          "symbol": "g/mL",
-          "dimension": "mass_density"
-        },
-        "conditions": {
-          "temperature": null,
-          "pressure": null,
-          "ph": null,
-          "ionic_strength": null,
-          "medium": null,
-          "phase": "aqueous",
-          "notes": null
-        },
-        "uncertainty": {
-          "kind": "unestablished"
-        },
-        "source_id": "kerotakis/silicic-acid-v1",
         "method": {
           "kind": "curated",
           "detail": "the row of the source"
@@ -48375,6 +48375,43 @@
       }
     },
     {
+      "id": "dissolution-enthalpy/ascorbic_acid",
+      "species_id": "ascorbic_acid",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 21.9,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C6H8O6(cr) -> C6H8O6(aq), near saturation. The slope of ln x against 1/T of the seven measured solubilities from 293 to 323 K (NIST ThermoML deposit), by van 't Hoff's relation; no calorimetric value was found."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "literature/shalmashi-eliassi-2008",
+        "method": {
+          "kind": "curated",
+          "detail": "van 't Hoff slope of a measured solubility curve"
+        }
+      }
+    },
+    {
       "id": "molar-mass/I2",
       "species_id": "I2",
       "phase": "solid",
@@ -53065,6 +53102,43 @@
       }
     },
     {
+      "id": "dissolution-enthalpy/sucrose",
+      "species_id": "sucrose",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 5.52,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "Table 1, p. 150: Sucrose, -5.52 kJ evolved per mole at infinite dilution, 23 C."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "literature/ict-5-1929-heats-of-solution",
+        "method": {
+          "kind": "curated",
+          "detail": "One measured enthalpy of solution, read from the page named in `notes`."
+        }
+      }
+    },
+    {
       "id": "molar-mass/Fe2O3",
       "species_id": "Fe2O3",
       "phase": "solid",
@@ -54839,6 +54913,43 @@
       }
     },
     {
+      "id": "dissolution-enthalpy/glucose",
+      "species_id": "glucose",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 10.85,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C6H12O6(cr, alpha) -> C6H12O6(aq). Table 11, measurements 134 to 143; the value the review settles on is the observed less its residual, 11.1 - 0.254."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/sugar-dissolution-enthalpies-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "One measured enthalpy of solution, read from the page named in `notes`."
+        }
+      }
+    },
+    {
       "id": "molar-mass/fructose",
       "species_id": "fructose",
       "phase": "solid",
@@ -54927,6 +55038,43 @@
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "dissolution-enthalpy/fructose",
+      "species_id": "fructose",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 10.08,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C6H12O6(cr) -> C6H12O6(aq). Table 11, measurement 162, which the review takes over with no residual."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/sugar-dissolution-enthalpies-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "One measured enthalpy of solution, read from the page named in `notes`."
         }
       }
     },
@@ -55056,6 +55204,43 @@
         "method": {
           "kind": "curated",
           "detail": "EXP-33 transition value, re-sourced 2026-11-11: transcribed from the primary measurement or public-domain table named in the source citation"
+        }
+      }
+    },
+    {
+      "id": "dissolution-enthalpy/malic_acid",
+      "species_id": "malic_acid",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 21.8,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C4H6O5(cr) -> C4H6O5(aq). Measured at 0.0318 mol/kg. A tenth of the acid is ionised there; the shipped constants of malic acid state no heat for that step, so none is taken off."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/organic-acid-dissolution-enthalpies-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "One measured enthalpy of solution, brought to the un-ionised acid by the arithmetic in `notes`."
         }
       }
     },
@@ -55314,6 +55499,43 @@
         "method": {
           "kind": "curated",
           "detail": "EXP-33 transition value, re-sourced 2026-11-11: transcribed from the primary measurement or public-domain table named in the source citation"
+        }
+      }
+    },
+    {
+      "id": "dissolution-enthalpy/citric_acid",
+      "species_id": "citric_acid",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 17.5,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C6H8O7(cr) -> C6H8O7(aq, un-ionised). Measured 18.211 +/- 0.069 kJ/mol at 0.0200 mol/kg, where about 17 per cent of the acid has given up its first proton (pK 3.13, +4.06 kJ/mol, minteq.v4.dat): 18.21 - 0.17 x 4.06 = 17.5."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/organic-acid-dissolution-enthalpies-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "One measured enthalpy of solution, brought to the un-ionised acid by the arithmetic in `notes`."
         }
       }
     },
@@ -64860,300 +65082,6 @@
       }
     },
     {
-      "id": "dissolution-enthalpy/citric_acid",
-      "species_id": "citric_acid",
-      "phase": "solid",
-      "property": "enthalpy_of_dissolution",
-      "quantity": {
-        "value": 17.5,
-        "unit": {
-          "symbol": "kJ/mol",
-          "dimension": "molar_energy"
-        },
-        "conditions": {
-          "temperature": {
-            "lower": 298.15,
-            "upper": 298.15,
-            "unit": {
-              "symbol": "K",
-              "dimension": "temperature"
-            }
-          },
-          "pressure": null,
-          "ph": null,
-          "ionic_strength": null,
-          "medium": "water, infinite-dilution standard state",
-          "phase": "solid",
-          "notes": "C6H8O7(cr) -> C6H8O7(aq, un-ionised). Measured 18.211 +/- 0.069 kJ/mol at 0.0200 mol/kg, where about 17 per cent of the acid has given up its first proton (pK 3.13, +4.06 kJ/mol, minteq.v4.dat): 18.21 - 0.17 x 4.06 = 17.5."
-        },
-        "uncertainty": {
-          "kind": "unestablished"
-        },
-        "source_id": "literature/nbs-wagman-1982-dissolution",
-        "method": {
-          "kind": "curated",
-          "detail": "One standard dissolution enthalpy computed from two (or more) tabulated standard formation enthalpies of the NBS/Wagman 1982 tables, each read from the NIST reprint page; the arithmetic is in `notes`."
-        }
-      },
-      "source_id": "kerotakis/organic-acid-dissolution-enthalpies-v1",
-      "method": {
-        "kind": "curated",
-        "detail": "One measured enthalpy of solution, brought to the un-ionised acid by the arithmetic in `notes`."
-      }
-    },
-    {
-      "id": "dissolution-enthalpy/ascorbic_acid",
-      "species_id": "ascorbic_acid",
-      "phase": "solid",
-      "property": "enthalpy_of_dissolution",
-      "quantity": {
-        "value": 21.9,
-        "unit": {
-          "symbol": "kJ/mol",
-          "dimension": "molar_energy"
-        },
-        "conditions": {
-          "temperature": {
-            "lower": 298.15,
-            "upper": 298.15,
-            "unit": {
-              "symbol": "K",
-              "dimension": "temperature"
-            }
-          },
-          "pressure": null,
-          "ph": null,
-          "ionic_strength": null,
-          "medium": "water, infinite-dilution standard state",
-          "phase": "solid",
-          "notes": "C6H8O6(cr) -> C6H8O6(aq), near saturation. The slope of ln x against 1/T of the seven measured solubilities from 293 to 323 K (NIST ThermoML deposit), by van 't Hoff's relation; no calorimetric value was found."
-        },
-        "uncertainty": {
-          "kind": "unestablished"
-        },
-        "source_id": "literature/shalmashi-eliassi-2008",
-        "method": {
-          "kind": "curated",
-          "detail": "Least-squares slope of the source's solubilities; the arithmetic is in `notes`."
-        }
-      },
-      "source_id": "literature/shalmashi-eliassi-2008",
-      "method": {
-        "kind": "curated",
-        "detail": "van 't Hoff slope of a measured solubility curve"
-      }
-    },
-    {
-      "id": "dissolution-enthalpy/malic_acid",
-      "species_id": "malic_acid",
-      "phase": "solid",
-      "property": "enthalpy_of_dissolution",
-      "quantity": {
-        "value": 21.8,
-        "unit": {
-          "symbol": "kJ/mol",
-          "dimension": "molar_energy"
-        },
-        "conditions": {
-          "temperature": {
-            "lower": 298.15,
-            "upper": 298.15,
-            "unit": {
-              "symbol": "K",
-              "dimension": "temperature"
-            }
-          },
-          "pressure": null,
-          "ph": null,
-          "ionic_strength": null,
-          "medium": "water, infinite-dilution standard state",
-          "phase": "solid",
-          "notes": "C4H6O5(cr) -> C4H6O5(aq). Measured at 0.0318 mol/kg. A tenth of the acid is ionised there; the shipped constants of malic acid state no heat for that step, so none is taken off."
-        },
-        "uncertainty": {
-          "kind": "unestablished"
-        },
-        "source_id": "literature/nbs-wagman-1982-dissolution",
-        "method": {
-          "kind": "curated",
-          "detail": "One standard dissolution enthalpy computed from two (or more) tabulated standard formation enthalpies of the NBS/Wagman 1982 tables, each read from the NIST reprint page; the arithmetic is in `notes`."
-        }
-      },
-      "source_id": "kerotakis/organic-acid-dissolution-enthalpies-v1",
-      "method": {
-        "kind": "curated",
-        "detail": "One measured enthalpy of solution, brought to the un-ionised acid by the arithmetic in `notes`."
-      }
-    },
-    {
-      "id": "dissolution-enthalpy/tartaric_acid",
-      "species_id": "tartaric_acid",
-      "phase": "solid",
-      "property": "enthalpy_of_dissolution",
-      "quantity": {
-        "value": 15.2,
-        "unit": {
-          "symbol": "kJ/mol",
-          "dimension": "molar_energy"
-        },
-        "conditions": {
-          "temperature": {
-            "lower": 298.15,
-            "upper": 298.15,
-            "unit": {
-              "symbol": "K",
-              "dimension": "temperature"
-            }
-          },
-          "pressure": null,
-          "ph": null,
-          "ionic_strength": null,
-          "medium": "water, infinite-dilution standard state",
-          "phase": "solid",
-          "notes": "C4H6O6(cr) -> C4H6O6(aq, un-ionised). Measured 15.7 kJ/mol at 0.0310 mol/kg, where about 16 per cent of the acid has given up its first proton (pK 3.04, +2.93 kJ/mol, minteq.v4.dat): 15.7 - 0.16 x 2.93 = 15.2."
-        },
-        "uncertainty": {
-          "kind": "unestablished"
-        },
-        "source_id": "literature/nbs-wagman-1982-dissolution",
-        "method": {
-          "kind": "curated",
-          "detail": "One standard dissolution enthalpy computed from two (or more) tabulated standard formation enthalpies of the NBS/Wagman 1982 tables, each read from the NIST reprint page; the arithmetic is in `notes`."
-        }
-      },
-      "source_id": "kerotakis/organic-acid-dissolution-enthalpies-v1",
-      "method": {
-        "kind": "curated",
-        "detail": "One measured enthalpy of solution, brought to the un-ionised acid by the arithmetic in `notes`."
-      }
-    },
-    {
-      "id": "dissolution-enthalpy/glucose",
-      "species_id": "glucose",
-      "phase": "solid",
-      "property": "enthalpy_of_dissolution",
-      "quantity": {
-        "value": 10.85,
-        "unit": {
-          "symbol": "kJ/mol",
-          "dimension": "molar_energy"
-        },
-        "conditions": {
-          "temperature": {
-            "lower": 298.15,
-            "upper": 298.15,
-            "unit": {
-              "symbol": "K",
-              "dimension": "temperature"
-            }
-          },
-          "pressure": null,
-          "ph": null,
-          "ionic_strength": null,
-          "medium": "water, infinite-dilution standard state",
-          "phase": "solid",
-          "notes": "C6H12O6(cr, alpha) -> C6H12O6(aq). Table 11, measurements 134 to 143; the value the review settles on is the observed less its residual, 11.1 - 0.254."
-        },
-        "uncertainty": {
-          "kind": "unestablished"
-        },
-        "source_id": "literature/nbs-wagman-1982-dissolution",
-        "method": {
-          "kind": "curated",
-          "detail": "One standard dissolution enthalpy computed from two (or more) tabulated standard formation enthalpies of the NBS/Wagman 1982 tables, each read from the NIST reprint page; the arithmetic is in `notes`."
-        }
-      },
-      "source_id": "kerotakis/sugar-dissolution-enthalpies-v1",
-      "method": {
-        "kind": "curated",
-        "detail": "One measured enthalpy of solution, read from the page named in `notes`."
-      }
-    },
-    {
-      "id": "dissolution-enthalpy/fructose",
-      "species_id": "fructose",
-      "phase": "solid",
-      "property": "enthalpy_of_dissolution",
-      "quantity": {
-        "value": 10.08,
-        "unit": {
-          "symbol": "kJ/mol",
-          "dimension": "molar_energy"
-        },
-        "conditions": {
-          "temperature": {
-            "lower": 298.15,
-            "upper": 298.15,
-            "unit": {
-              "symbol": "K",
-              "dimension": "temperature"
-            }
-          },
-          "pressure": null,
-          "ph": null,
-          "ionic_strength": null,
-          "medium": "water, infinite-dilution standard state",
-          "phase": "solid",
-          "notes": "C6H12O6(cr) -> C6H12O6(aq). Table 11, measurement 162, which the review takes over with no residual."
-        },
-        "uncertainty": {
-          "kind": "unestablished"
-        },
-        "source_id": "literature/nbs-wagman-1982-dissolution",
-        "method": {
-          "kind": "curated",
-          "detail": "One standard dissolution enthalpy computed from two (or more) tabulated standard formation enthalpies of the NBS/Wagman 1982 tables, each read from the NIST reprint page; the arithmetic is in `notes`."
-        }
-      },
-      "source_id": "kerotakis/sugar-dissolution-enthalpies-v1",
-      "method": {
-        "kind": "curated",
-        "detail": "One measured enthalpy of solution, read from the page named in `notes`."
-      }
-    },
-    {
-      "id": "dissolution-enthalpy/sucrose",
-      "species_id": "sucrose",
-      "phase": "solid",
-      "property": "enthalpy_of_dissolution",
-      "quantity": {
-        "value": 5.52,
-        "unit": {
-          "symbol": "kJ/mol",
-          "dimension": "molar_energy"
-        },
-        "conditions": {
-          "temperature": {
-            "lower": 298.15,
-            "upper": 298.15,
-            "unit": {
-              "symbol": "K",
-              "dimension": "temperature"
-            }
-          },
-          "pressure": null,
-          "ph": null,
-          "ionic_strength": null,
-          "medium": "water, infinite-dilution standard state",
-          "phase": "solid",
-          "notes": "Table 1, p. 150: Sucrose, -5.52 kJ evolved per mole at infinite dilution, 23 C."
-        },
-        "uncertainty": {
-          "kind": "unestablished"
-        },
-        "source_id": "literature/nbs-wagman-1982-dissolution",
-        "method": {
-          "kind": "curated",
-          "detail": "One standard dissolution enthalpy computed from two (or more) tabulated standard formation enthalpies of the NBS/Wagman 1982 tables, each read from the NIST reprint page; the arithmetic is in `notes`."
-        }
-      },
-      "source_id": "literature/ict-5-1929-heats-of-solution",
-      "method": {
-        "kind": "curated",
-        "detail": "One measured enthalpy of solution, read from the page named in `notes`."
-      }
-    },
-    {
       "id": "molar-mass/Co(NO3)2",
       "species_id": "Co(NO3)2",
       "phase": "solid",
@@ -65895,12 +65823,12 @@
       }
     },
     {
-      "id": "boiling-point/Br2",
+      "id": "melting-point/Br2",
       "species_id": "Br2",
       "phase": "liquid",
-      "property": "boiling_temperature",
+      "property": "melting_temperature",
       "quantity": {
-        "value": 332.62,
+        "value": 265.9,
         "unit": {
           "symbol": "K",
           "dimension": "temperature"
@@ -65932,12 +65860,12 @@
       }
     },
     {
-      "id": "melting-point/Br2",
+      "id": "boiling-point/Br2",
       "species_id": "Br2",
       "phase": "liquid",
-      "property": "melting_temperature",
+      "property": "boiling_temperature",
       "quantity": {
-        "value": 265.9,
+        "value": 332.62,
         "unit": {
           "symbol": "K",
           "dimension": "temperature"
@@ -68561,6 +68489,43 @@
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "dissolution-enthalpy/tartaric_acid",
+      "species_id": "tartaric_acid",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 15.2,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C4H6O6(cr) -> C4H6O6(aq, un-ionised). Measured 15.7 kJ/mol at 0.0310 mol/kg, where about 16 per cent of the acid has given up its first proton (pK 3.04, +2.93 kJ/mol, minteq.v4.dat): 15.7 - 0.16 x 2.93 = 15.2."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/organic-acid-dissolution-enthalpies-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "One measured enthalpy of solution, brought to the un-ionised acid by the arithmetic in `notes`."
         }
       }
     },
@@ -92681,7 +92646,14 @@
           "dimension": "mass_concentration"
         },
         "conditions": {
-          "temperature": null,
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
           "pressure": null,
           "ph": null,
           "ionic_strength": null,
@@ -92692,10 +92664,10 @@
         "uncertainty": {
           "kind": "unestablished"
         },
-        "source_id": "legacy/urea",
+        "source_id": "literature/hsdb-urea-water",
         "method": {
-          "kind": "imported",
-          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+          "kind": "derived",
+          "detail": "545 g/L at 25 C from HSDB, converted by an exact factor to 54.5 g/100 mL."
         }
       }
     },

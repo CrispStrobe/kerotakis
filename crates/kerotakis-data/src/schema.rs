@@ -754,6 +754,7 @@ impl SourceLane {
 
 /// Bibliographic and distribution identity for one source.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SourceRecord {
     pub id: String,
     pub citation: String,
@@ -770,6 +771,7 @@ pub struct SourceRecord {
 
 /// Stable names and non-numeric identifiers only.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct IdentityRecord {
     pub id: String,
     pub canonical_key: String,
@@ -783,6 +785,7 @@ pub struct IdentityRecord {
 
 /// Formula, elemental makeup, and net charge.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CompositionRecord {
     pub id: String,
     pub species_id: String,
@@ -827,6 +830,7 @@ pub enum Phase {
 /// was and the difference between "we have a curve" and "we do not" is
 /// visible in the data rather than hidden in an extrapolation.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct HeatCapacityPolynomialRecord {
     pub id: String,
     pub species_id: String,
@@ -889,6 +893,7 @@ pub struct HeatCapacityInterval {
 /// A single phase-specific thermodynamic fact. One property per record keeps
 /// its conditions, uncertainty, source, and method indivisible.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PhaseThermodynamicRecord {
     pub id: String,
     pub species_id: String,
@@ -948,6 +953,7 @@ impl PhaseProperty {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TransportRecord {
     pub id: String,
     pub species_id: String,
@@ -983,6 +989,7 @@ impl TransportProperty {
 
 /// Human-visible properties and, where available, quantitative spectra.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OpticalRecord {
     pub id: String,
     pub species_id: String,
@@ -1086,6 +1093,7 @@ pub enum MicrostateKind {
 
 /// A model-specific number that is not an intrinsic species property.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ModelParameterRecord {
     pub id: String,
     pub subject: ModelSubject,
@@ -1149,6 +1157,7 @@ pub struct Unit {
 /// it. Conditions inherit this record's source and method; they are not
 /// free-standing property claims.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct NumericRecord {
     pub value: f64,
     pub unit: Unit,

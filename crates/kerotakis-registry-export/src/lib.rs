@@ -5,7 +5,7 @@
 //! crate. Its output remains an oracle-side review artefact until each legacy
 //! provenance statement has been cleared into the runtime source lane.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use kerotakis_core::{
     heat_capacity::CpForm,
@@ -635,123 +635,72 @@ pub fn export_current_registry() -> Result<RegistryDocument, String> {
         "../../../data/registry/registry-source-v1.json"
     ))
     .map_err(|error| error.to_string())?;
-    const BASIS: &str = "kerotakis/aqueous-basis-v1";
-    // Grown 2026-09-21 by the two papers that carry the precipitating
-    // solids' reviewed solubilities. The overlay is what keeps a curated
-    // `source_id` and a `measured` method from being relabelled as a
-    // legacy import on the next export, and a source added to the registry
-    // without being added here would vanish from the generated document.
-    const REVIEWED_PARAMETER_SOURCES: &[&str] = &[
-        "literature/hartley-campbell-iodine-water",
-        "literature/melcher-barium-sulphate-1910",
-        "literature/almkvist-metal-hydroxide-solubility-1918",
-        "literature/pechet-cupric-oxide-solubility-1940",
-        "literature/mcgee-hostetler-brucite-1977",
-        // 2026-09-21, the second tranche: the five solids #699 sourced and
-        // held back because `saturation_moves` was solution-blind. Melcher
-        // carries silver chloride and gypsum and is already listed above.
-        "literature/bates-bower-smith-calcium-hydroxide-1956",
-        "literature/berkeley-saturated-solutions-1904",
-        // 2026-11-25, redox species (ported from the 2026-11-21 species batch):
-        // bromine's bounded water solubility.
-        "literature/hsdb-bromine-water",
-    ];
-    // Runtime SpeciesData carries the scalar but cannot retain its per-field
-    // uncertainty, conditions or source. Preserve explicitly reviewed heat
-    // records instead of exporting those claims as generic legacy data.
-    const REVIEWED_THERMO_SOURCES: &[&str] = &[
-        "literature/berg-vanderzee-anhydrous-carbonate-dissolution",
-        // 2026-11-11: 28 % aqueous ammonia at 20 C, International Critical
-        // Tables vol. 3 p. 59 (replaces the unsourced legacy 0.91 g/mL).
-        "literature/ict-vol3-aqueous-ammonia-density",
-        // 2026-11-21, soluble-salt class (A2): KBr, CuCl2, Na3PO4 and
-        // Al2(SO4)3 dissolution enthalpies from the NBS/Wagman 1982 tables.
-        "literature/nbs-wagman-1982-dissolution",
-        // 2026-11-24, missing-species lane: urea's bounded water solubility.
-        "literature/hsdb-urea-water",
-    ];
-    for record in reviewed
-        .phase_thermodynamics
+    // A source of the contract that nothing above has written is one whose
+    // records were reviewed there. Runtime SpeciesData carries their numbers
+    // but not their sources, conditions or methods.
+    let written: BTreeSet<&str> = document.sources.iter().map(|s| s.id.as_str()).collect();
+    let own: BTreeSet<String> = reviewed
+        .sources
         .iter()
-        .filter(|r| REVIEWED_THERMO_SOURCES.contains(&r.quantity.source_id.as_str()))
-    {
-        let out = document
-            .phase_thermodynamics
-            .iter_mut()
-            .find(|candidate| candidate.id == record.id)
-            .ok_or_else(|| {
-                format!(
-                    "reviewed thermodynamic row {} has no runtime scalar",
-                    record.id
-                )
-            })?;
-        *out = record.clone();
-    }
-    for record in reviewed
+        .map(|source| source.id.clone())
+        .filter(|id| !id.starts_with("legacy/") && !written.contains(id.as_str()))
+        .collect();
+    let mut cited = BTreeSet::new();
+    keep_reviewed(
+        &mut document.identities,
+        &reviewed.identities,
+        |r| &r.id,
+        &own,
+        &mut cited,
+    )?;
+    keep_reviewed(
+        &mut document.compositions,
+        &reviewed.compositions,
+        |r| &r.id,
+        &own,
+        &mut cited,
+    )?;
+    keep_reviewed(
+        &mut document.phase_thermodynamics,
+        &reviewed.phase_thermodynamics,
+        |r| &r.id,
+        &own,
+        &mut cited,
+    )?;
+    keep_reviewed(
+        &mut document.optical,
+        &reviewed.optical,
+        |r| &r.id,
+        &own,
+        &mut cited,
+    )?;
+    keep_reviewed(
+        &mut document.model_parameters,
+        &reviewed.model_parameters,
+        |r| &r.id,
+        &own,
+        &mut cited,
+    )?;
+    // Absent source parameters mean unknown/default, not measured zero. Do
+    // not invent a legacy observation when exporting that default.
+    for record in document
         .identities
         .iter()
-        .filter(|r| r.evidence.source_id == BASIS)
+        .filter(|r| own.contains(&r.evidence.source_id))
     {
+        let legacy = format!("legacy/{}", record.id);
+        document.sources.retain(|source| source.id != legacy);
         document
+            .model_parameters
+            .retain(|parameter| parameter.quantity.source_id != legacy);
+    }
+    // An orphan source record is a claim nobody made.
+    document.sources.extend(
+        reviewed
             .sources
-            .retain(|s| s.id != format!("legacy/{}", record.id));
-        // Absent source parameters mean unknown/default, not measured zero.
-        // Do not invent a legacy observation when exporting that default.
-        document
-            .model_parameters
-            .retain(|p| p.quantity.source_id != format!("legacy/{}", record.id));
-        if let Some(out) = document.identities.iter_mut().find(|r| r.id == record.id) {
-            *out = record.clone();
-        }
-    }
-    for record in reviewed
-        .compositions
-        .iter()
-        .filter(|r| r.evidence.source_id == BASIS)
-    {
-        if let Some(out) = document.compositions.iter_mut().find(|r| r.id == record.id) {
-            *out = record.clone();
-        }
-    }
-    for record in reviewed
-        .phase_thermodynamics
-        .iter()
-        .filter(|r| r.quantity.source_id == BASIS)
-    {
-        if let Some(out) = document
-            .phase_thermodynamics
-            .iter_mut()
-            .find(|r| r.id == record.id)
-        {
-            *out = record.clone();
-        }
-    }
-    // Scalar properties newly reviewed after the legacy table was retired
-    // keep their source and method from the source contract. The runtime
-    // SpeciesData projection intentionally has no per-field provenance, so
-    // exporting it alone would otherwise relabel the value as a legacy fact.
-    for record in reviewed
-        .model_parameters
-        .iter()
-        .filter(|record| REVIEWED_PARAMETER_SOURCES.contains(&record.quantity.source_id.as_str()))
-    {
-        if let Some(out) = document
-            .model_parameters
-            .iter_mut()
-            .find(|candidate| candidate.id == record.id)
-        {
-            *out = record.clone();
-        } else {
-            document.model_parameters.push(record.clone());
-        }
-    }
-    document
-        .sources
-        .extend(reviewed.sources.into_iter().filter(|source| {
-            source.id == BASIS
-                || REVIEWED_PARAMETER_SOURCES.contains(&source.id.as_str())
-                || REVIEWED_THERMO_SOURCES.contains(&source.id.as_str())
-        }));
+            .into_iter()
+            .filter(|source| cited.contains(&source.id)),
+    );
     // LAST, deliberately: after the reviewed overlay rather than inside the
     // per-species export. Nine molar masses arrive from the aqueous basis
     // and would otherwise be rebuilt and thrown away, and a pass that runs
@@ -760,6 +709,48 @@ pub fn export_current_registry() -> Result<RegistryDocument, String> {
     apply_molar_mass_intervals(&mut document)?;
     document.validate().map_err(|error| error.to_string())?;
     Ok(document)
+}
+
+/// Put the reviewed record in place of the exported one of the same id, where
+/// it cites one of `own`; one the runtime table has no field for is added.
+/// `cited` collects the sources those records name.
+fn keep_reviewed<T: Clone + serde::Serialize>(
+    exported: &mut Vec<T>,
+    reviewed: &[T],
+    id: impl Fn(&T) -> &str,
+    own: &BTreeSet<String>,
+    cited: &mut BTreeSet<String>,
+) -> Result<(), String> {
+    for record in reviewed {
+        let value = serde_json::to_value(record).map_err(|error| error.to_string())?;
+        let mut names = Vec::new();
+        source_ids(&value, &mut names);
+        names.retain(|name| own.contains(name));
+        if names.is_empty() {
+            continue;
+        }
+        cited.extend(names);
+        match exported.iter_mut().find(|other| id(other) == id(record)) {
+            Some(other) => *other = record.clone(),
+            None => exported.push(record.clone()),
+        }
+    }
+    Ok(())
+}
+
+fn source_ids(value: &serde_json::Value, out: &mut Vec<String>) {
+    match value {
+        serde_json::Value::Object(fields) => {
+            for (key, field) in fields {
+                match field.as_str() {
+                    Some(name) if key == "source_id" => out.push(name.to_string()),
+                    _ => source_ids(field, out),
+                }
+            }
+        }
+        serde_json::Value::Array(items) => items.iter().for_each(|item| source_ids(item, out)),
+        _ => {}
+    }
 }
 
 /// Give every molar mass the interval its own derivation implies, where the
