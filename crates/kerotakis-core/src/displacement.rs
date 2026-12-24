@@ -1813,7 +1813,8 @@ pub fn metals_outside_the_series(vessel: &mut Vessel) -> Vec<Event> {
                     vessel: vessel.id,
                     species: metal.clone(),
                     why: reason.render(Locale::EN),
-                    computed: true,
+                    // A known range of pH, not a result of this lab.
+                    computed: false,
                     spent: None,
                     reason: Some(reason),
                 });
