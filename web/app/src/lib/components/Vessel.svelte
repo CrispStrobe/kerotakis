@@ -950,7 +950,7 @@
     titrationPlayback ? Math.min(1, titrationPlayback.delivered / (titrationPlayback.total || 1)) : 0,
   );
   const glassWidth = $derived(roomy
-    ? `clamp(96px,min(26vw,30vh),${Math.round(geom.svgW * 2.6)}px)`
+    ? `clamp(96px,min(26vw,28vh),${Math.round(geom.svgW * 2.6)}px)`
     : `min(clamp(64px,14vw,${geom.svgW}px),var(--comparison-glass-max,104px))`);
 </script>
 

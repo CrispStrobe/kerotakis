@@ -489,7 +489,11 @@
      be in. Browsers without `::details-content` never had the bug: there
      the body IS the flex child, and both rules say the same thing. */
   .result-card::details-content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-  .result-body { flex: 1 1 auto; min-height: 0; max-height: 8rem; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: .45rem; padding: 0 .7rem 8px .6rem; overflow-y: auto; overflow-wrap: anywhere; overscroll-behavior: contain; border-top: 1px solid color-mix(in srgb, var(--success) 22%, transparent); }
+  .result-body { flex: 1 1 auto; min-height: 0; max-height: 8rem; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: .45rem; padding: 0 .7rem 0 .6rem; overflow-y: auto; overflow-wrap: anywhere; overscroll-behavior: contain; border-top: 1px solid color-mix(in srgb, var(--success) 22%, transparent); }
+  /* The space under the last line scrolls with the content. As padding it was
+     a height the body could not go below, and at 200% text zoom that pushed
+     7 px of it out of the card. */
+  .result-body::after { content: ""; height: 1px; }
   .replay-animation { justify-self: start; min-height: 36px; margin-block-start: 4px; padding: 4px 8px; border: 1px solid var(--edge); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-size: .73rem; cursor: pointer; }
   .replay-animation:hover { border-color: var(--primary); color: var(--primary); }
   @media (pointer: coarse) { .replay-animation { min-height: 44px; } }

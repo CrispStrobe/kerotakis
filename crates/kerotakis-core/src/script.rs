@@ -1508,11 +1508,7 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
                 return Err(usage("collect_gas|pour_gas <from> <to> [fraction]"));
             }
             let fraction = if let Some(raw) = words.get(3) {
-                raw.parse::<f64>().map_err(|_| {
-                    Refusal::new("error.bad-quantity", "bad {what} '{raw}'")
-                        .with("what", "fraction")
-                        .with("raw", *raw)
-                })?
+                parse_fraction(raw)?
             } else {
                 1.0
             };
@@ -1571,11 +1567,7 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
             }
             Operator::Evaporate {
                 vessel: parse_vessel(words[1])?,
-                fraction: words[2].parse().map_err(|_| {
-                    Refusal::new("error.bad-quantity", "bad {what} '{raw}'")
-                        .with("what", "fraction")
-                        .with("raw", words[2])
-                })?,
+                fraction: parse_fraction(words[2])?,
             }
         }
         "decant" => {
@@ -1585,11 +1577,7 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
             Operator::Decant {
                 from: parse_vessel(words[1])?,
                 to: parse_vessel(words[2])?,
-                fraction: words[3].parse().map_err(|_| {
-                    Refusal::new("error.bad-quantity", "bad {what} '{raw}'")
-                        .with("what", "fraction")
-                        .with("raw", words[3])
-                })?,
+                fraction: parse_fraction(words[3])?,
             }
         }
         // `pour <from> <to> [fraction]`: the liquid of one vessel into
@@ -1602,11 +1590,7 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
             }
             let fraction = match words.get(3) {
                 None => 1.0,
-                Some(raw) => raw.parse().map_err(|_| {
-                    Refusal::new("error.bad-quantity", "bad {what} '{raw}'")
-                        .with("what", "fraction")
-                        .with("raw", *raw)
-                })?,
+                Some(raw) => parse_fraction(raw)?,
             };
             Operator::Decant {
                 from: parse_vessel(words[1])?,
@@ -1686,11 +1670,7 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
                 })?;
                 (None, Some(Joules(v)))
             } else {
-                let f: f64 = words[3].parse().map_err(|_| {
-                    Refusal::new("error.bad-quantity", "bad {what} '{raw}'")
-                        .with("what", "fraction")
-                        .with("raw", words[3])
-                })?;
+                let f: f64 = parse_fraction(words[3])?;
                 (Some(f), None)
             };
             let stages = match &words[4..] {
@@ -1760,11 +1740,7 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
             }
             let fraction = match words.get(3) {
                 None => 1.0,
-                Some(raw) => raw.parse::<f64>().map_err(|_| {
-                    Refusal::new("error.bad-quantity", "bad {what} '{raw}'")
-                        .with("what", "fraction")
-                        .with("raw", *raw)
-                })?,
+                Some(raw) => parse_fraction(raw)?,
             };
             Operator::WipeSurface {
                 from: parse_vessel(words[1])?,
@@ -2065,17 +2041,9 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
                 ));
             }
             let a = parse_vessel(words[1])?;
-            let fraction_a: f64 = words[2].parse().map_err(|_| {
-                Refusal::new("error.bad-quantity", "bad {what} '{raw}'")
-                    .with("what", "fraction")
-                    .with("raw", words[2])
-            })?;
+            let fraction_a: f64 = parse_fraction(words[2])?;
             let b = parse_vessel(words[3])?;
-            let fraction_b: f64 = words[4].parse().map_err(|_| {
-                Refusal::new("error.bad-quantity", "bad {what} '{raw}'")
-                    .with("what", "fraction")
-                    .with("raw", words[4])
-            })?;
+            let fraction_b: f64 = parse_fraction(words[4])?;
             if words[5] != "into" {
                 return Err(usage(
                     "mix <vessel-a> <frac-a> <vessel-b> <frac-b> into <target>",
@@ -2303,6 +2271,19 @@ fn finite_operator_quantities(op: &Operator) -> Result<(), Refusal> {
         finite(number, "operator quantity")?;
     }
     Ok(())
+}
+
+/// A share of what a vessel holds: `0.5`, or the same thing as `50%`.
+fn parse_fraction(raw: &str) -> Result<f64, Refusal> {
+    let bad = || {
+        Refusal::new("error.bad-quantity", "bad {what} '{raw}'")
+            .with("what", "fraction")
+            .with("raw", raw)
+    };
+    match raw.strip_suffix('%') {
+        Some(percent) => Ok(percent.parse::<f64>().map_err(|_| bad())? / 100.0),
+        None => raw.parse().map_err(|_| bad()),
+    }
 }
 
 pub fn parse_vessel(word: &str) -> Result<VesselId, Refusal> {
@@ -3113,6 +3094,17 @@ mod grammar_inventory {
             "the inventory lost verbs: {}",
             VERBS.len()
         );
+    }
+
+    #[test]
+    fn a_share_reads_as_a_fraction_or_as_a_percentage() {
+        let fraction = |line: &str| match parse_op(line) {
+            Ok(Some(Operator::Decant { fraction, .. })) => fraction,
+            other => panic!("not a decant: {other:?}"),
+        };
+        assert_eq!(fraction("decant v1 v2 50%"), fraction("decant v1 v2 0.5"));
+        assert_eq!(fraction("pour v1 v2 25%"), 0.25);
+        assert!(parse_op("decant v1 v2 half%").is_err());
     }
 
     #[test]

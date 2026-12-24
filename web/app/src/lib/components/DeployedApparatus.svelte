@@ -155,7 +155,7 @@
         {#if working && effect?.electrolysis}<path class={`lead-current ${lead.polarity}`} d={lead.d} />{/if}
       {/each}
       <rect class="power" x="34" y="2" width="32" height="16" rx="4" />
-      <text x="50" y="13" text-anchor="middle">{amps.toFixed(2)} A</text>
+      <text class="supply-reading" x="50" y="13" text-anchor="middle">{amps.toFixed(2)} A</text>
       <text x="26" y="13" text-anchor="middle">+</text>
       <text x="74" y="13" text-anchor="middle">−</text>
       {#each [electrodes.anodeX, electrodes.cathodeX] as x (x)}
@@ -246,6 +246,7 @@
   .water-stream { fill: none; stroke-width: 2; stroke-dasharray: 5 3; animation: flow .65s linear infinite; }
   .drop { animation: drop 0.8s ease-in infinite; }
   .dish, .bowl { fill: color-mix(in srgb, var(--surface) 84%, var(--cool)); stroke: var(--edge-strong); stroke-width: 1.2; }
+  .supply-reading { fill: var(--surface); font-weight: 700; }
   .base, .power { fill: color-mix(in srgb, var(--instrument) 28%, var(--edge-strong)); stroke: var(--edge-strong); stroke-width: 1; }
   .dial { fill: var(--hot); }
   .heat { fill: none; stroke: var(--hot); stroke-width: 1.5; opacity: 0; }

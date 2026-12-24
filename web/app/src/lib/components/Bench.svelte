@@ -811,7 +811,11 @@
      equation block or reaches the dock, and never loses the counter. */
   .bench {
     flex: 1;
-    display: block;
+    /* A column, so that the counter takes what the row of wall controls
+       leaves. As a block it took the whole height below that row, and the
+       names under the glassware were always 56 px out of view. */
+    display: flex;
+    flex-direction: column;
     min-height: 384px;
     /* No gutter at the sides and none above the lip: the counter runs from
        edge to edge, and any gap there showed the pane's white through it. */
@@ -1049,7 +1053,8 @@
     z-index: 2;
     width: 100%;
     min-width: 42rem;
-    min-height: max(29rem, 100%);
+    flex: 1 0 auto;
+    min-height: 24rem;
     overflow: hidden;
   }
   @supports (width: 1cqw) {
