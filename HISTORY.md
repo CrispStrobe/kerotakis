@@ -69,6 +69,16 @@ registry holds only the total. Whatever takes nitrous acid faster than it falls 
 abstract's constant for ammonium was twelve times too fast at 90 °C once the pH of the hot
 mixture was used; the constant now comes from measured gas volumes (PMC10035020).
 
+**Nitrous acid falls apart at a rate.** The decomposition ran to its equilibrium at once, so
+the end depended on what was poured first: with acid before iodide half the iodine was
+missing. It now goes by the fourth power of the acid (Inorg. Chem. 51 (2012) 2178): half a
+mole per litre loses two thirds in a minute, 0.02 mol/L three per cent in an hour. Eight
+partners in all six orders of pouring end alike; six of them differed.
+
+**Idle reactions stay out of the solver.** Its error norm is a mean over all rows of the
+registry, so every new row loosened the tolerance in beakers it had nothing to do with.
+Only rows that can run in a vessel are integrated.
+
 **Alcohols with chromic acid and permanganate.** Methanol, ethanol and both propanols
 reduce dichromate at measured rates (Hassan and others 2011), a tertiary alcohol does not.
 Permanganate takes minutes with ethanol and hours with methanol; it used to be instant.

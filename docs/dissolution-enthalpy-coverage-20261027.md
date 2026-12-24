@@ -215,6 +215,8 @@ Hand-entered against derived: peroxide decomposition is entered as 98.2 kJ per m
 | kinetics | `iron-two-carbonate-air-oxidation` | formation enthalpies (NBS tables) | 1 | 269.94 kJ |
 | kinetics | `permanganate-sucrose` | formation enthalpies (NBS tables, NIST WebBook) | 1 | 33413.75 kJ |
 | kinetics | `permanganate-fructose` | formation enthalpies (NBS tables, NIST WebBook) | 1 | 16646.45 kJ |
+| kinetics | `nitrous-acid-peroxide` | formation enthalpies (NBS tables) | 1 | 195.06 kJ |
+| kinetics | `ammonium-nitrite` | formation enthalpies (NBS tables) | 1 | 334.55 kJ |
 | combustion | `paraffin` | -dHc per mol fuel | 1 | 16224 kJ |
 | combustion | `cellulose` | -dHc per mol fuel | 1 | 2810 kJ |
 | combustion | `sucrose` | -dHc per mol fuel | 1 | 5640 kJ |
