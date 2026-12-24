@@ -162,6 +162,7 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("ClO-", -107.1),
     aq("ClO3-", -103.97),
     aq("ClO4-", -129.33),
+    aq("IO3-", -221.3),
     aq("S4O6-2", -1224.2),
     aq("Cu+1", 71.67),
     aq("Fe(CN)6-3", 561.9),

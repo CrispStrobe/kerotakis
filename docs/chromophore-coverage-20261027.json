@@ -24,10 +24,10 @@
   ],
   "counts": {
     "missing_absorptivity": 78,
-    "outside_method": 144,
+    "outside_method": 145,
     "parameterised": 7,
     "parameterised_ph": 5,
-    "unclassified": 41
+    "unclassified": 42
   },
   "species": [
     {
@@ -432,6 +432,11 @@
     },
     {
       "species": "AgCl",
+      "appearance": "white",
+      "class": "outside_method"
+    },
+    {
+      "species": "AgIO3",
       "appearance": "white",
       "class": "outside_method"
     },
@@ -1302,6 +1307,11 @@
     },
     {
       "species": "I-",
+      "appearance": null,
+      "class": "unclassified"
+    },
+    {
+      "species": "IO3-",
       "appearance": null,
       "class": "unclassified"
     },

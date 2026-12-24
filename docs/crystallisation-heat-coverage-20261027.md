@@ -69,9 +69,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 <!-- coverage:begin -->
 | route | crystallises-with-priced-heat | solubility-only | refused |
 |---|---|---|---|
-| wateq4f | 20 | 2 | 138 |
-| minteq.v4 | 27 | 5 | 128 |
-| pitzer | 13 | 3 | 144 |
+| wateq4f | 20 | 2 | 139 |
+| minteq.v4 | 28 | 5 | 128 |
+| pitzer | 13 | 3 | 145 |
 
 | solid | route | class | phase | reason |
 |---|---|---|---|---|
@@ -105,6 +105,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `AgI` | wateq4f | crystallises-with-priced-heat | Iodyrite | PHREEQC phase saturation, delta_h 112.215 kJ/mol; solid priced |
 | `AgI` | minteq.v4 | crystallises-with-priced-heat | Iodyrite | PHREEQC phase saturation, delta_h 110.000 kJ/mol; solid priced |
 | `AgI` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `AgIO3` | wateq4f | refused | - | the routed database defines no phase for this solid |
+| `AgIO3` | minteq.v4 | crystallises-with-priced-heat | AgIO3 | PHREEQC phase saturation, delta_h 55.200 kJ/mol; solid priced |
+| `AgIO3` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `AgNO3` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `AgNO3` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `AgNO3` | pitzer | refused | - | the routed database defines no phase for this solid |

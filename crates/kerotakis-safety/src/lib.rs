@@ -267,7 +267,7 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // substance IS.
         "NH4NO3" => &[OxidizerStrong],
         "H2O2" => &[OxidizerStrong],
-        "KMnO4" | "KIO3" => &[OxidizerStrong],
+        "KMnO4" | "KIO3" | "IO3-" | "AgIO3" => &[OxidizerStrong],
         // Potassium chlorate (2026-12-01 sweep, D8): a class 5.1 oxidiser
         // (UN 1485) that forms sensitive explosive mixtures with sulfur,
         // sugar, charcoal and other fuels (HSDB via PubChem CID 6426889).
@@ -918,6 +918,7 @@ pub const COVERED_KEYS: &[&str] = &[
     "Ag",
     "Ag+",
     "AgCl",
+    "AgIO3",
     "AgBr",
     "AgI",
     "Ag2CO3",
@@ -1022,6 +1023,7 @@ pub const COVERED_KEYS: &[&str] = &[
     "KClO3",
     "ClO3-",
     "ClO4-",
+    "IO3-",
     "KMnO4",
     "K2Cr2O7",
     "K2CrO4",

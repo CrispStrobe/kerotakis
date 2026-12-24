@@ -128,6 +128,7 @@ use kerotakis_phreeqc::derived::{self, mineral_crosswalk, solubility_gap, Solubi
 /// Soda's monohydrate joins, then ammonium chloride and sulfate
 /// and ammonium hydrogencarbonate, boric acid as its own crystal and calcium
 /// sulfite without water. Totals as the test printed.
+/// 2026-12-24: silver iodate, a new solid with a phase of its own.
 #[test]
 fn the_gap_is_counted_from_both_datasets() {
     // 2026-12-19: five teaching solids (tartaric_acid, ammonium carbonate,
@@ -138,10 +139,10 @@ fn the_gap_is_counted_from_both_datasets() {
     assert_eq!(
         solubility_gap(),
         SolubilityGap {
-            registry_solids: 230,
-            database_phases: 149,
+            registry_solids: 231,
+            database_phases: 150,
             with_reviewed_solubility: 14,
-            without_reviewed_solubility: 135,
+            without_reviewed_solubility: 136,
             not_a_database_phase: 81,
             phases_without_a_registry_solid: 506,
             several_phase_names: 28,
@@ -210,6 +211,7 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "Ag3PO4",
             "AgBr",
             "AgI",
+            "AgIO3",
             "Al(OH)3",
             "Al2O3",
             "Ba(OH)2·8H2O",

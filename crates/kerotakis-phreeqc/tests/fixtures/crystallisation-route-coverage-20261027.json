@@ -210,6 +210,27 @@
     "reason": "the routed database defines no phase for this solid"
   },
   {
+    "solid": "AgIO3",
+    "route": "wateq4f",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
+    "solid": "AgIO3",
+    "route": "minteq.v4",
+    "class": "crystallises-with-priced-heat",
+    "phase": "AgIO3",
+    "reason": "PHREEQC phase saturation, delta_h 55.200 kJ/mol; solid priced"
+  },
+  {
+    "solid": "AgIO3",
+    "route": "pitzer",
+    "class": "refused",
+    "phase": null,
+    "reason": "the routed database defines no phase for this solid"
+  },
+  {
     "solid": "AgNO3",
     "route": "wateq4f",
     "class": "refused",

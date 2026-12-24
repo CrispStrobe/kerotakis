@@ -9,7 +9,7 @@
     "monatomic cation": 23,
     "monatomic anion": 5,
     "small organic ion": 3,
-    "polyatomic inorganic ion": 27
+    "polyatomic inorganic ion": 28
   },
   "rows": [
     {
@@ -202,6 +202,12 @@
       "species": "I-",
       "formula": "I-",
       "ion_class": "monatomic anion",
+      "hydrocarbon_rule": "retained in water"
+    },
+    {
+      "species": "IO3-",
+      "formula": "IO3-",
+      "ion_class": "polyatomic inorganic ion",
       "hydrocarbon_rule": "retained in water"
     },
     {

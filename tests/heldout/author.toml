@@ -1230,3 +1230,222 @@ wait 168h
 [[case.amount]]
 species = "Fe2O3"
 max = 1e-12
+
+[[case]]
+id = "permanganate-iodide-acid-last"
+status = "holds"
+why = "Permanganate takes five electrons: 0.2 mmol gives 0.5 mmol of iodine, also when the acid comes last."
+script = """
+add v1 water 100mL
+add v1 KI 0.01mol
+add v1 KMnO4 0.0002mol
+add v1 HCl 0.02mol
+"""
+[[case.amount]]
+species = "I2"
+min = 0.00049
+max = 0.00051
+
+[[case]]
+id = "dichromate-iodide-sulfuric-acid-last"
+status = "holds"
+why = "Dichromate takes six electrons: 0.3 mmol gives 0.9 mmol of iodine."
+script = """
+add v1 water 150mL
+add v1 K2Cr2O7 0.0003mol
+add v1 KI 0.02mol
+add v1 H2SO4 0.01mol
+"""
+[[case.amount]]
+species = "I2"
+min = 0.00088
+max = 0.00092
+
+[[case]]
+id = "iodate-iodide-neutral-for-a-day"
+status = "holds"
+why = "At pH 7 the fourth order in acid and iodide leaves nothing to see: 3e8 x (1e-7)^2 x 0.1^2 per second is a millionth in a year."
+script = """
+add v1 water 100mL
+add v1 KI 0.01mol
+add v1 KIO3 0.0005mol
+wait 24h
+"""
+[[case.amount]]
+species = "I2"
+max = 1e-6
+
+[[case]]
+id = "iodine-clock-still-clear"
+status = "holds"
+why = "While bisulfite is left, it takes every iodine back."
+script = """
+add v1 water 100mL
+add v1 NaHSO3 0.0006mol
+add v1 KIO3 0.001mol
+add v1 starch 0.1g
+wait 10s
+"""
+[[case.amount]]
+species = "I2"
+max = 1e-6
+
+[[case]]
+id = "iodine-clock-strikes"
+status = "holds"
+why = "With bisulfite gone, iodate left over turns the 0.2 mmol of iodide into 0.12 mmol of iodine."
+script = """
+add v1 water 100mL
+add v1 NaHSO3 0.0006mol
+add v1 KIO3 0.001mol
+add v1 starch 0.1g
+wait 30min
+"""
+text = ["blue"]
+[[case.amount]]
+species = "I2"
+min = 0.000114
+max = 0.000126
+
+[[case]]
+id = "bromine-water-with-sulfite-turns-acid"
+status = "holds"
+why = "Br2 + SO3-2 + H2O gives two protons: 1 mmol leaves 2 mmol of acid in 100 mL, pH 1.7 to 1.8."
+script = """
+add v1 water 100mL
+add v1 Br2 0.001mol
+add v1 Na2SO3 0.001mol
+"""
+[[case.amount]]
+species = "H+"
+min = 0.0015
+max = 0.0021
+
+[[case]]
+id = "nitrite-iodide-vinegar"
+status = "holds"
+why = "Vinegar is acid enough for nitrous acid: two nitrites make one iodine, so 1 mmol gives 0.5 mmol."
+script = """
+add v1 water 200mL
+add v1 KI 0.02mol
+add v1 NaNO2 0.001mol
+add v1 CH3COOH 0.03mol
+wait 5min
+"""
+[[case.amount]]
+species = "I2"
+min = 0.00047
+max = 0.00051
+
+[[case]]
+id = "nitrite-iodide-without-acid"
+status = "holds"
+why = "Without acid there is no nitrous acid and no iodine."
+script = """
+add v1 water 200mL
+add v1 KI 0.02mol
+add v1 NaNO2 0.001mol
+wait 1h
+"""
+[[case.amount]]
+species = "I2"
+max = 1e-6
+
+[[case]]
+id = "nitrite-bromide-in-acid"
+status = "holds"
+why = "Bromide holds its electron too tightly (1.07 V against 1.04 V): no bromine, which is how nitrite tells the two halides apart."
+script = """
+add v1 water 100mL
+add v1 KBr 0.01mol
+add v1 NaNO2 0.001mol
+add v1 H2SO4 0.005mol
+wait 1min
+"""
+[[case.amount]]
+species = "Br2"
+max = 2e-5
+
+[[case]]
+id = "permanganate-bleached-by-nitrite"
+status = "holds"
+why = "Two permanganate ions take five nitrites: 0.2 mmol is gone with 0.6 mmol of nitrite."
+script = """
+add v1 water 100mL
+add v1 NaNO2 0.0006mol
+add v1 KMnO4 0.0002mol
+add v1 H2SO4 0.005mol
+"""
+[[case.amount]]
+species = "MnO4-"
+max = 1e-6
+[[case.amount]]
+species = "Mn+2"
+min = 0.000195
+max = 0.000201
+
+[[case]]
+id = "bleach-takes-nitrite-to-nitrate"
+status = "holds"
+why = "One hypochlorite per nitrite."
+script = """
+add v1 water 100mL
+add v1 ClO- 0.002mol
+add v1 NaNO2 0.001mol
+wait 5min
+"""
+[[case.amount]]
+species = "NO3-"
+min = 0.00098
+max = 0.00102
+
+[[case]]
+id = "silver-iodate-falls"
+status = "holds"
+why = "Ksp 3.2e-8: equal amounts leave about 0.2 mmol/L dissolved, a little more for the salt around it."
+script = """
+add v1 water 100mL
+add v1 AgNO3 0.001mol
+add v1 KIO3 0.001mol
+"""
+[[case.amount]]
+species = "AgIO3"
+min = 0.00096
+max = 0.00099
+
+[[case]]
+id = "dilute-silver-and-iodate-stay-clear"
+status = "holds"
+why = "1e-4 mol/L of each is a third of the solubility product's root: nothing falls."
+script = """
+add v1 water 1L
+add v1 AgNO3 0.0001mol
+add v1 KIO3 0.0001mol
+"""
+[[case.amount]]
+species = "AgIO3"
+max = 1e-9
+
+[[case]]
+id = "rubbing-alcohol-burns"
+status = "holds"
+why = "Three carbons: 0.05 mol gives 0.15 mol of carbon dioxide and 100 kJ."
+script = """
+add v1 isopropanol 0.05mol
+ignite v1
+"""
+[[case.amount]]
+species = "isopropanol"
+max = 1e-6
+
+[[case]]
+id = "cold-pentanol-does-not-light"
+status = "holds"
+why = "Its flash point is 33 C; a match over a dish at room temperature finds too little vapour."
+script = """
+add v1 pentan_1_ol 0.05mol
+ignite v1
+"""
+[[case.amount]]
+species = "pentan_1_ol"
+min = 0.049

@@ -1332,6 +1332,18 @@ impl Bench {
             if solver.applies(vessel) {
                 vessel.zero_time_dose = zero_time;
                 let mut outcome = solver.equilibrate(vessel);
+                // The redox routes ran before anyone knew the acid of this
+                // step. If it lets one of them go now, solve once more, and
+                // price that from here on: the heat so far is charged.
+                if let Ok(more) = &mut outcome {
+                    if crate::potential_redox::acid_lets_one_go(vessel) {
+                        vessel.step_start = Some(crate::vessel::StepStart::capture(vessel));
+                        match solver.equilibrate(vessel) {
+                            Ok(mut then) => more.append(&mut then),
+                            Err(error) => outcome = Err(error),
+                        }
+                    }
+                }
                 if let (Some(dose), Ok(more)) = (carbonate_dose, &mut outcome) {
                     if let Some(aqueous) = solver.trusted_aqueous_readback() {
                         match crate::carbonate_endpoint::run(vessel, dose, aqueous, more) {
@@ -1365,6 +1377,7 @@ impl Bench {
             crate::food::sequester_hardness_after_solve(vessel, &mut events);
             vessel.zero_time_dose = false;
             vessel.metal_reach.clear();
+            vessel.step_seconds = 0.0;
             vessel.step_start = None;
             vessel.heat_input = None;
             vessel.ignition = false;
@@ -2106,6 +2119,7 @@ impl Bench {
                     ))
                 }
             }
+            vessel.step_seconds = seconds;
             crate::potential_redox::expose_metals(vessel, seconds, tip_speed);
             crate::displacement::expose_metals(vessel, seconds, tip_speed);
         }

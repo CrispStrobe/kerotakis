@@ -13828,7 +13828,7 @@ mod gas_component_projection_tests {
             ComponentCertificate::ReservoirWithOpaque,
         ));
         changed = vessel.clone();
-        changed.deposit(SpeciesId::new("KIO3"), Moles(0.001), Phase::Aqueous);
+        changed.deposit(SpeciesId::new("Na2B4O7"), Moles(0.001), Phase::Aqueous);
         assert!(!reservoir_opaque_component_owner(
             &changed,
             &problem,
@@ -13957,11 +13957,11 @@ mod gas_component_projection_tests {
         vessel
             .contents
             .retain(|portion| portion.species.0 != "unmapped_reactive_ion");
-        // The current registered ionic gap is iodate: KIO3 has a real
-        // formula but no derived role on the routed native datasets.
-        assert!(species::lookup_key("KIO3").is_some());
-        assert!(derived::role("KIO3").is_none());
-        vessel.deposit(SpeciesId::new("KIO3"), Moles(0.001), Phase::Aqueous);
+        // The current registered ionic gap is borax: it has a real formula
+        // but no derived role on the routed native datasets.
+        assert!(species::lookup_key("Na2B4O7").is_some());
+        assert!(derived::role("Na2B4O7").is_none());
+        vessel.deposit(SpeciesId::new("Na2B4O7"), Moles(0.001), Phase::Aqueous);
         assert!(!opaque_clock_component_owner(
             &vessel,
             &problem,
@@ -13971,7 +13971,7 @@ mod gas_component_projection_tests {
         assert!(!project(&vessel, &problem, &mut ions, &[], &[], false,).unwrap());
         vessel
             .contents
-            .retain(|portion| portion.species.0 != "KIO3");
+            .retain(|portion| portion.species.0 != "Na2B4O7");
         problem.external_gases[0].kind = ExternalGasKind::Dose;
         let mut ions = readback(0.02 + 1e-10);
         assert!(!project(&vessel, &problem, &mut ions, &[], &[], false,).unwrap());
