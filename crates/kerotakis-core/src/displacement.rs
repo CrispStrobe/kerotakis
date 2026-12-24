@@ -648,7 +648,7 @@ pub fn room_air_acidity_mol(vessel: &Vessel) -> f64 {
     if !matches!(vessel.headspace, crate::vessel::Headspace::Open) {
         return 0.0;
     }
-    let volume_l = vessel.liquid_volume().0;
+    let volume_l = vessel.solvent_volume().0;
     if volume_l <= 0.0 {
         return 0.0;
     }

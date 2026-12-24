@@ -157,6 +157,7 @@ impl Liquid {
 struct Mixture {
     species: String,
     with: String,
+    source: String,
     /// `(Celsius, [(mass fraction of species, excess volume mL/g)])`.
     rows: Vec<(f64, Vec<(f64, f64)>)>,
 }
@@ -253,6 +254,7 @@ fn tables() -> &'static Tables {
                 Mixture {
                     species: row.species.clone(),
                     with: row.with.clone(),
+                    source: row.source.clone(),
                     rows,
                 }
             })
@@ -346,6 +348,15 @@ pub fn moles_at_room(data: &SpeciesData, volume: Liters) -> Moles {
     ))
 }
 
+/// The work the densities of these two liquids together were read from.
+pub(crate) fn mixture_source(a: &str, b: &str) -> Option<&'static str> {
+    tables()
+        .mixtures
+        .iter()
+        .find(|m| (m.species == a && m.with == b) || (m.species == b && m.with == a))
+        .map(|m| m.source.as_str())
+}
+
 /// Volume of the liquids together, `(species, moles)`, at one temperature.
 pub fn liquid_volume<'a>(
     liquids: impl Iterator<Item = (&'a SpeciesData, f64)>,
@@ -358,7 +369,9 @@ pub fn liquid_volume<'a>(
     let mut grams: Vec<(&str, f64)> = Vec::new();
     for (data, moles) in liquids {
         let mass = moles * data.molar_mass;
-        liters += mass / data.density / 1000.0 * relative_volume(data.key, t_kelvin);
+        let density = crate::phase_density::of_the_melt(data, t_kelvin)
+            .unwrap_or_else(|| data.density / relative_volume(data.key, t_kelvin));
+        liters += mass / density / 1000.0;
         if mass <= 0.0 {
             continue;
         }

@@ -617,11 +617,17 @@ fn apply_with(vessel: &mut Vessel, events: &mut Vec<Event>, beside_fuel: bool) -
 /// missing one.
 const UNSOURCED_MARGIN_K: f64 = 1.0;
 
+/// Solids with a decomposition point that the thermal engine takes apart on
+/// its own, out of formation enthalpies and entropies. `kerotakis-cea` holds
+/// this list against its data.
+pub const BY_THE_THERMAL_ENGINE: &[&str] = &["Ca(OH)2"];
+
 /// Whether some route of this bench takes `key` apart on heating: a row
-/// here, the nitrate rule, or a curated thermal row whose only reactant
-/// is the salt (2 NaHCO3 ->Δ ...).
-fn has_decomposition_route(key: &str) -> bool {
+/// here, the nitrate rule, the thermal engine, or a curated thermal row whose
+/// only reactant is the salt (2 NaHCO3 ->Δ ...).
+pub fn has_decomposition_route(key: &str) -> bool {
     ROWS.iter().any(|row| row.salt == key)
+        || BY_THE_THERMAL_ENGINE.contains(&key)
         || crate::nitrate_decomposition::decomposition(key).is_some()
         || crate::curated::REACTIONS.iter().any(|reaction| {
             reaction.min_temp_k.is_some()

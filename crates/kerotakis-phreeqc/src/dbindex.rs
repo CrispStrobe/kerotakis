@@ -616,6 +616,7 @@ const ANCHORED: &[(&str, &str, &str, f64, f64)] = &[
     ("Hypochlorite-", "ClO-", "Cl-", 1.0, 0.0),
     ("Sulfite-2", "SO3-2", "SO4-2", 1.0, 0.0),
     ("Thiosulfate-2", "S2O3-2", "SO4-2", 2.0, 0.0),
+    ("Tetrathionate-2", "S4O6-2", "SO4-2", 4.0, 0.0),
     ("HS-", "HS-", "SO4-2", 1.0, 0.0),
     ("MnO4-", "MnO4-", "Mn+2", 1.0, 0.0),
     ("Cr(OH)2+", "Cr+3", "CrO4-2", 1.0, 129.62),

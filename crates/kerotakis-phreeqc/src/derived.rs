@@ -1020,11 +1020,8 @@ pub const PROTONATION_SPLITS: &[(&str, &[(&str, &str)])] = &[
     // gas key `hydrogen_sulfide`: the gas has no derived role, so booking
     // the dissolved share there would lose the element on the next step.
     //
-    // The second constant is route-dependent and stays so: wateq4f writes
-    // `HS- = S-2 + H+` log K -12.918, minteq.v4 -17.3. The split is the
-    // solve's own, so each route reports its own S-2 share (tens of percent
-    // near pH 12.5 on wateq4f, a trace on minteq.v4). That disagreement is
-    // documented in docs/sulfide-coverage-20261119.md, not reconciled here.
+    // Both routes have the second constant of minteq.v4, log K -17.3
+    // (`databases::hydrosulfide_as_revised`): bare S-2 is a trace.
     // pitzer carries no S(-2): all-or-nothing falls back to `HS-`.
     (
         "S(-2)",
@@ -1582,10 +1579,9 @@ impl Derived {
             //
             // The curated limit is the registry's own statement that this
             // bench bounds the dissolution itself. It is not evidence
-            // against speciating the DISSOLVED part — that is a separate
-            // and better change, and it wants `saturation_moves` to be
-            // able to see a dissolved amount that has been booked onto
-            // ions, which it cannot today.
+            // against speciating the DISSOLVED part. A salt whose curve
+            // names its ions (`solubility::row_for`) is speciated and
+            // bounded at once, and borax itself is one since 2026-12-23.
             // The same holds for a bounded LIQUID (bromine, 2026-11-25): its
             // dissolved part is the molecule, and a `Dissolves` role would
             // book its element total as bromide, a silent reduction.
@@ -1611,6 +1607,7 @@ impl Derived {
                 });
             let bounded_solid = matches!(s.standard_phase, Phase::Solid | Phase::Liquid)
                 && s.aqueous_solubility_g_per_100_ml.is_some()
+                && kerotakis_core::solubility::row_for(s.key).is_none()
                 && !free_soluble_organic_acid;
             if bounded_solid {
                 continue;
@@ -1927,7 +1924,7 @@ const DAVIES_SATURATION_MOLAL: f64 = 0.25;
 /// how much gets into solution (`solve::saturation_moves`). What that ledger
 /// left on the bottom is not the aqueous engine's to dissolve.
 ///
-/// It is a very soluble salt whose only phase stands on a route without a
+/// It is a molecule that dissolves whole, or a very soluble salt whose only phase stands on a route without a
 /// brine model ([`DAVIES_SATURATION_MOLAL`]).
 pub(crate) fn bounded_by_saturation_ledger(key: &str) -> bool {
     if kerotakis_core::precision::is_bulk(key) || kerotakis_core::solubility::row_for(key).is_some()
@@ -1937,6 +1934,11 @@ pub(crate) fn bounded_by_saturation_ledger(key: &str) -> bool {
     let Some(data) = species::lookup_key(key) else {
         return false;
     };
+    // So is a molecule with a measured curve. Oxalic acid's crystal is a phase
+    // of the database, which holds the bound itself.
+    if kerotakis_core::solubility::is_molecule(key) && key != "H2C2O4" {
+        return data.standard_phase == Phase::Solid;
+    }
     let Some(solubility) = data.aqueous_solubility_g_per_100_ml else {
         return false;
     };

@@ -1706,24 +1706,11 @@ const DOSE_INERT: &[(&str, &str)] = &[
         "self-heating raises the temperature by an amount independent of \
          mass, because the power and the heat capacity both scale with it",
     ),
-    // Starch, amylase and iodine. The same substance gap as `aq-018`: twice
-    // the iodine changes nothing on any surface, so "will the iodine colour
-    // fade after amylase digests starch?" cannot be answered by this
-    // script whatever the engine does.
-    (
-        "bio-033",
-        "starch, amylase and iodine are not characterised, so twice the \
-         iodine is still nothing the bench can see",
-    ),
-    // The same gap as above, seen from the other side: twice the sucrose is
-    // also indistinguishable. Worth keeping separately, because a substance
-    // the bench cannot see at all and a substance whose dose it cannot
-    // resolve are different failures, and this row happens to be both.
-    (
-        "aq-018",
-        "twice a sucrose the bench cannot see at all is still a sucrose it \
-         cannot see",
-    ),
+    // `bio-033` (starch, amylase, iodine) stood here until 2026-12-24. Iodine
+    // now stops dissolving at its solubility and the rest clouds the liquid,
+    // so twice the dose is seen.
+    // `aq-018` (sucrose in water) stood here until 2026-12-24. Dissolved sugar
+    // now takes room, so twice the dose stands higher in the glass.
 ];
 
 fn recorded_departures(rule: Rule) -> BTreeMap<&'static str, &'static str> {

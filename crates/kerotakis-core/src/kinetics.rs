@@ -2544,7 +2544,7 @@ fn dissolved_oxygen_molar(vessel: &Vessel, temperature_k: f64, booked_moles: f64
 
 /// log10 Kw(T) from log K(25 C) = -14.000 and dH = 13.362 kcal/mol, the
 /// values phreeqc.dat (USGS, public domain) carries, by van 't Hoff.
-fn log_kw(temperature_k: f64) -> f64 {
+pub(crate) fn log_kw(temperature_k: f64) -> f64 {
     const ENTHALPY_J: f64 = 13_362.0 * 4.184;
     -14.0
         - ENTHALPY_J / (crate::constants::GAS_CONSTANT * std::f64::consts::LN_10)
@@ -4603,7 +4603,8 @@ mod tests {
         );
         let reaction = lookup("peroxide-decomposition").unwrap();
         let ratio = reaction.rate_now(&high) / reaction.rate_now(&low);
-        assert!((ratio - 2.0).abs() < 1e-9, "measured enzyme ratio {ratio}");
+        // The enzyme takes a nanolitre of room itself.
+        assert!((ratio - 2.0).abs() < 1e-7, "measured enzyme ratio {ratio}");
     }
 
     fn yeast_catalase(celsius: f64, hydrated_seconds: f64) -> Vessel {

@@ -14,7 +14,8 @@
 #     A bulk solid takes part in equilibrium only through a phase declared here; tests/bulk_database_phases.rs
 #     checks every declaration against the shipped databases and refuses undeclared composition matches.
 #     A cell 'declined: <reason>' records a reviewed decision NOT to pose the composition-matching phase.
-key	name	de	fr	formula	phase	density	dtier	cp	dhf	mp	bp	dec	flame	appearance	sol20	dbphase
+#  dhsol kJ/mol, value@source: heat taken up as a mole of the solid dissolves in much water near 25 C.
+key	name	de	fr	formula	phase	density	dtier	cp	dhf	mp	bp	dec	flame	appearance	sol20	dbphase	dhsol
 LiCl	lithium chloride	Lithiumchlorid	chlorure de lithium	LiCl	s	2.07	S		-408.61	883			crimson red	white	83.2	
 LiBr	lithium bromide	Lithiumbromid	bromure de lithium	LiBr	s	3.46	S		-351.2	823			crimson red	white	166	
 LiOH	lithium hydroxide	Lithiumhydroxid	hydroxyde de lithium	LiOH	s	1.46	S	49.66	-484.93	735			crimson red	white	12.8	
@@ -45,7 +46,7 @@ Na2CO3·10H2O	sodium carbonate decahydrate	Natriumcarbonat-Decahydrat	carbonate 
 Na2SO4·10H2O	sodium sulfate decahydrate (Glauber's salt)	Natriumsulfat-Decahydrat (Glaubersalz)	sulfate de sodium décahydraté (sel de Glauber)	Na2SO4·10H2O	s	1.46	S		-4327.26@nbs-1982	305			bright yellow	colourless to white crystals	19.4@seidell-1919	Mirabilite
 NaCH3COO·3H2O	sodium acetate trihydrate	Natriumacetat-Trihydrat	acétate de sodium trihydraté	NaCH3COO·3H2O	s	1.45	S		-1603.3@nbs-1982	331			bright yellow	colourless to white crystals	46.5@seidell-1919	
 Na3C6H5O7·2H2O	trisodium citrate dihydrate	Trinatriumcitrat-Dihydrat	citrate trisodique dihydraté	Na3C6H5O7·2H2O	s	1.76	S						bright yellow	white		
-sodium_benzoate	sodium benzoate	Natriumbenzoat	benzoate de sodium	NaC7H5O2	s	1.44	S						bright yellow	white	62.9	
+sodium_benzoate	sodium benzoate	Natriumbenzoat	benzoate de sodium	NaC7H5O2	s	1.44	S						bright yellow	white	62.9		-3.3@ict-5-1929
 KF	potassium fluoride	Kaliumfluorid	fluorure de potassium	KF	s	2.48	S	49.04	-567.27	1131			lilac	white	94.9	
 KIO4	potassium periodate	Kaliumperiodat	periodate de potassium	KIO4	s	3.62	S						lilac	white	0.42	
 K2CO3	potassium carbonate	Kaliumcarbonat	carbonate de potassium	K2CO3	s	2.29	S	114.43	-1151.02	1164			lilac	white	111	
@@ -149,25 +150,25 @@ TiO2	titanium dioxide (rutile)	Titandioxid (Rutil)	dioxyde de titane (rutile)	Ti
 B2O3	boron trioxide	Bortrioxid	trioxyde de bore	B2O3	s	2.46	S	62.93	-1272.77	723				white		
 Bi(NO3)3·5H2O	bismuth(III) nitrate pentahydrate	Bismut(III)-nitrat-Pentahydrat	nitrate de bismuth(III) pentahydraté	Bi(NO3)3·5H2O	s	2.83	S							white		
 Bi2O3	bismuth(III) oxide	Bismut(III)-oxid	oxyde de bismuth(III)	Bi2O3	s	8.9	S	113.51	-573.88	1090				pale yellow		
-oxalic_acid_dihydrate	oxalic acid dihydrate	Oxalsäure-Dihydrat	acide oxalique dihydraté	H2C2O4·2H2O	s	1.65	S			375				white	9.52@seidell-1919	Oxalic_acid_dihydrate
-benzoic_acid	benzoic acid	Benzoesäure	acide benzoïque	C7H6O2	s	1.27	S	146.8	-385.2	395.5	522.3			white	0.29	
-salicylic_acid	salicylic acid	Salicylsäure	acide salicylique	C7H6O3	s	1.44	S		-589.9	432				white	0.2	
+oxalic_acid_dihydrate	oxalic acid dihydrate	Oxalsäure-Dihydrat	acide oxalique dihydraté	H2C2O4·2H2O	s	1.65	S			375				white	9.52@seidell-1919	Oxalic_acid_dihydrate	35.5@ict-5-1929
+benzoic_acid	benzoic acid	Benzoesäure	acide benzoïque	C7H6O2	s	1.27	S	146.8	-385.2	395.5	522.3			white	0.29		27.2@ict-5-1929
+salicylic_acid	salicylic acid	Salicylsäure	acide salicylique	C7H6O3	s	1.44	S		-589.9	432				white	0.2		26.57@ict-5-1929
 sulfamic_acid	sulfamic acid	Amidosulfonsäure	acide sulfamique	H3NSO3	s	2.15	S					478		white	14.7	
-glycine	glycine	Glycin	glycine	C2H5NO2	s	1.61	S	99.2	-528.5			506		white	25	
-phenol	phenol	Phenol	phénol	C6H6O	s	1.07	S	127.4	-165.1	314.0	455.0			colourless to white crystals	8.3	
+glycine	glycine	Glycin	glycine	C2H5NO2	s	1.61	S	99.2	-528.5			506		white	25		14.98@ict-5-1929
+phenol	phenol	Phenol	phénol	C6H6O	s	1.07	S	127.4	-165.1	314.0	455.0			colourless to white crystals	8.3		10.9@ict-5-1929
 acetanilide	acetanilide	Acetanilid	acétanilide	C8H9NO	s	1.22	S			387.4	577			white	0.54	
 aspirin	acetylsalicylic acid (aspirin)	Acetylsalicylsäure (Aspirin)	acide acétylsalicylique (aspirine)	C9H8O4	s	1.4	S		-815.6	408				white	0.3	
 paracetamol	paracetamol	Paracetamol	paracétamol	C8H9NO2	s	1.26	S			442				white	1.4	
-caffeine	caffeine	Koffein	caféine	C8H10N4O2	s	1.23	S			511				white	2.2	
-vanillin	vanillin	Vanillin	vanilline	C8H8O3	s	1.06	S			355				white	1.0	
+caffeine	caffeine	Koffein	caféine	C8H10N4O2	s	1.23	S			511				white	2.2		11.47@ict-5-1929
+vanillin	vanillin	Vanillin	vanilline	C8H8O3	s	1.06	S			355				white	1.0		21.8@ict-5-1929
 menthol	menthol	Menthol	menthol	C10H20O	s	0.89	S			316				colourless to white crystals		
 camphor	camphor	Campher	camphre	C10H16O	s	0.99	S			452	480			white		
 stearic_acid	stearic acid	Stearinsäure	acide stéarique	C18H36O2	s	0.94	S							white		
 palmitic_acid	palmitic acid	Palmitinsäure	acide palmitique	C16H32O2	s	0.85	S			336				white		
 cholesterol	cholesterol	Cholesterin	cholestérol	C27H46O	s	1.05	S			421				white		
-lactose_monohydrate	lactose monohydrate	Lactose-Monohydrat	lactose monohydraté	C12H22O11·H2O	s	1.53	S					475		white		
+lactose_monohydrate	lactose monohydrate	Lactose-Monohydrat	lactose monohydraté	C12H22O11·H2O	s	1.53	S					475		white			15.5@ict-5-1929
 sorbitol	D-sorbitol	D-Sorbit	D-sorbitol	C6H14O6	s	1.49	S			368				white		
-galactose	D-galactose	D-Galactose	D-galactose	C6H12O6	s	1.5	S			441				white		
+galactose	D-galactose	D-Galactose	D-galactose	C6H12O6	s	1.5	S			441				white			17.14@goldberg-tewari-1989
 naphthol	2-naphthol	2-Naphthol	2-naphtol	C10H8O	s	1.28	S			396				white		
 methyl_acetate	methyl acetate	Methylacetat	acétate de méthyle	C3H6O2	l	0.932	S	141.9	-445.9	175	330.0			colourless		
 isopropyl_acetate	isopropyl acetate	Isopropylacetat	acétate d'isopropyle	C5H10O2	l	0.874	N	196.6@nist-chris-acetates			361.7			colourless		

@@ -94,7 +94,11 @@ fn mixed_partial_spectrum_is_preserved_but_not_reported_complete() {
     let supported = Spectrophotometer::default().measure_spectrum(&v);
     assert!(supported.iter().any(|a| *a > 0.0));
     v.deposit(SpeciesId::new("methyl_orange"), Moles(1e-6), Phase::Aqueous);
-    assert_eq!(Spectrophotometer::default().measure_spectrum(&v), supported);
+    // The indicator takes a few parts per million of the volume itself.
+    let with_it = Spectrophotometer::default().measure_spectrum(&v);
+    for (now, before) in with_it.iter().zip(&supported) {
+        assert!((now - before).abs() <= 1e-5 * before, "{now} was {before}");
+    }
     assert!(Spectrophotometer::default().measure(&v).is_none());
     unchanged(&v);
 }

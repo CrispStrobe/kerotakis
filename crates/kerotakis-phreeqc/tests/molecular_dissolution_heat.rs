@@ -73,25 +73,33 @@ fn aqueous(bench: &Bench, key: &str) -> f64 {
         .sum()
 }
 
-/// Negative class: a sugar with no reviewed enthalpy of dissolution says so
+/// The molecular solids without a reviewed enthalpy of dissolution. The
+/// sugars were among them until 2026-12-24.
+fn unpriced_solids() -> Vec<&'static str> {
+    species::REGISTRY
+        .iter()
+        .filter(|s| s.standard_phase == Phase::Solid)
+        .filter(|s| matches!(molecular_dissolution_route(s.key), Some(Err(_))))
+        .map(|s| s.key)
+        .collect()
+}
+
+/// Negative class: a molecule with no reviewed enthalpy of dissolution says so
 /// on the step it dissolves, keeps the supplied temperature, and is silent
 /// once it has dissolved.
 #[test]
-fn an_unpriced_sugar_declares_its_heat_and_keeps_the_temperature() {
-    for (key, grams) in [("glucose", 5.0), ("sucrose", 5.0)] {
-        assert_eq!(
-            molecular_dissolution_route(key).map(|r| r.is_err()),
-            Some(true),
-            "{key} is a molecular solute without a reviewed enthalpy"
-        );
+fn an_unpriced_molecule_declares_its_heat_and_keeps_the_temperature() {
+    let mut dissolved = 0;
+    for (key, grams) in unpriced_solids().into_iter().map(|key| (key, 0.1)) {
         let add = format!("add v1 {key} {grams}g");
         let (bench, steps) = run(&["add v1 water 100mL", &add, "wait 10s"]);
         let data = species::lookup_key(key).unwrap();
         let n = grams / data.molar_mass;
-        assert!(
-            (aqueous(&bench, key) - n).abs() < 1e-9 * n.max(1.0),
-            "{key} dissolves whole: {steps:#?}"
-        );
+        if (aqueous(&bench, key) - n).abs() > 1e-9 * n.max(1.0) {
+            // Bounded below the dose: nothing, or not all of it, dissolved.
+            continue;
+        }
+        dissolved += 1;
         assert!(
             unpriced_for(&steps[1], key),
             "{key} dissolved with neither a heat nor a note: {:#?}",
@@ -107,6 +115,7 @@ fn an_unpriced_sugar_declares_its_heat_and_keeps_the_temperature() {
             steps[2]
         );
     }
+    assert!(dissolved > 2, "{dissolved}");
 }
 
 /// Positive class: every registry molecular solute that carries an
@@ -150,16 +159,17 @@ fn the_ledger_term_prices_only_a_pure_phase_move() {
         moles: Moles(moles),
         phase,
     };
-    let solid = [p("glucose", 0.01, Phase::Solid)];
-    let dissolved = [p("glucose", 0.01, Phase::Aqueous)];
+    let unpriced = unpriced_solids()[0];
+    let solid = [p(unpriced, 0.01, Phase::Solid)];
+    let dissolved = [p(unpriced, 0.01, Phase::Aqueous)];
     let moved = enthalpy::molecular_dissolution(&solid, &dissolved);
     assert!(moved.priced.is_empty());
     assert_eq!(
         moved.unpriced.as_ref().map(|u| u.species.as_str()),
-        Some("glucose")
+        Some(unpriced)
     );
     // Half of it consumed by something else: not a dissolution.
-    let consumed = [p("glucose", 0.005, Phase::Aqueous)];
+    let consumed = [p(unpriced, 0.005, Phase::Aqueous)];
     let reacted = enthalpy::molecular_dissolution(&solid, &consumed);
     assert!(reacted.unpriced.is_none() && reacted.priced.is_empty());
     // A salt the engine speciates is not a molecular solute.

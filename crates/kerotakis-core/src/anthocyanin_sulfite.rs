@@ -65,7 +65,7 @@ fn adduct_at_equilibrium(dye: f64, sulfur: f64, strength: f64) -> f64 {
 pub(crate) fn settle(vessel: &mut Vessel, events: &mut Vec<Event>) {
     let (free, held) = (dissolved(vessel, PIGMENT), dissolved(vessel, ADDUCT));
     let dye = free + held;
-    let litres = vessel.liquid_volume().0;
+    let litres = vessel.solvent_volume().0;
     let Some(ph) = vessel.solution.as_ref().map(|s| s.ph) else {
         return;
     };

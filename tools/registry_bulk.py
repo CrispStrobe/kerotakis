@@ -35,6 +35,8 @@ SOURCES = {
     "crc-97": "CRC Handbook of Chemistry and Physics, 97th ed. (2016), 'Physical Constants of Inorganic Compounds' / 'Physical Constants of Organic Compounds' and 'Aqueous Solubility of Inorganic Compounds at Various Temperatures'.",
     "nbs-1982-via-crc": "D. D. Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11, Suppl. 2 (1982), as reproduced in CRC Handbook 97th ed., 'Standard Thermodynamic Properties of Chemical Substances' (298.15 K, 1 bar).",
     "nbs-1982": "D. D. Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11, Suppl. 2 (1982), doi:10.18434/M32124 (298.15 K, 1 bar). Single values read from the scanned pages: docs/constants-checked-20261222.md.",
+    "goldberg-tewari-1989": "R. N. Goldberg and Y. B. Tewari, J. Phys. Chem. Ref. Data 18 (1989) 809, Table 11 (single values), https://srd.nist.gov/jpcrdreprint/1.555831.pdf",
+    "ict-5-1929": "International Critical Tables, vol. V (1929), Heats of solution of organic substances, Table 1, pp. 148-150, public domain, https://archive.org/details/international-critical-tables_1929_5",
     "seidell-1919": "A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (Van Nostrand, New York, 1919), public domain, https://archive.org/details/2ndsolubilitieso00seiduoft . Temperatures of the single values: docs/constants-checked-20261222.md.",
     "kopp-1865": "Estimate: Kopp's rule (Neumann-Kopp additivity of tabulated atomic heat capacities, H. Kopp, Ann. Chem. Pharm. Suppl. 3 (1864-65) 1, 289), applied at runtime by heat_capacity::kopp_solid_heat_capacity.",
     "chueh-swanson-1973": "Estimate: C. F. Chueh, A. C. Swanson, 'Estimation of liquid heat capacity', Can. J. Chem. Eng. 51 (1973) 596, group contributions CH3 36.82, CH2 30.38, CH 20.92, -COO- 60.67 J/(mol K).",
@@ -101,7 +103,9 @@ def rows():
     header = lines[0].split("\t")
     for l in lines[1:]:
         cells = [c.strip() for c in l.split("\t")]
-        assert len(cells) == len(header), l
+        # The last column is left out where it is empty.
+        assert len(cells) in (len(header) - 1, len(header)), l
+        cells += [""] * (len(header) - len(cells))
         yield dict(zip(header, cells))
 
 # Curated InChIKeys for bulk rows that a reaction family must be able to
@@ -203,6 +207,12 @@ def build():
             sys.exit(f"{key}: unknown solubility source {source}")
         if sol is not None:
             t["solubility_20c"] = tier("secondary_quoted", source or "crc-97")
+        cell, _, source = (r.get("dhsol") or "").partition("@")
+        dhsol = num(cell)
+        if dhsol is not None:
+            if source not in SOURCES:
+                sys.exit(f"{key}: unknown source {source} of a heat of solution")
+            t["dissolution_enthalpy"] = tier("secondary_quoted", source)
         species.append({
             "key": key, "name": r["name"], "name_de": r["de"], "name_fr": r["fr"],
             "formula": f, "phase": phase, "molar_mass": molar_mass(f),
@@ -213,6 +223,8 @@ def build():
             "medium": "organic" if phase == "liquid" else None, "tiers": t,
             "database_phases": [] if r.get("dbphase", "").startswith("declined:") else [x.strip() for x in r.get("dbphase", "").split(",") if x.strip()],
         })
+        if dhsol is not None:
+            species[-1]["dissolution_enthalpy_kj"] = dhsol
         if key in INCHIKEYS:
             species[-1]["inchikey"] = INCHIKEYS[key]
     return {"schema": 1, "generator": "tools/registry_bulk.py", "sources": SOURCES, "species": species}

@@ -905,9 +905,12 @@ fn magnesium_in_acid_states_no_false_unmodelled_heat() {
     // (handoff). Only the unchanged temperature is asserted here.
     let _ = heat_unpriced_notes(&events);
     let t = vessel(&bench).temperature.0 - 273.15;
+    // 0.0099 mol x 467 kJ/mol into 99.7 g of water, less the 10 J/K that the
+    // acid takes from the water's heat capacity (-136 J/(K mol) at infinite
+    // dilution): 25 + 4620 / 407 = 36.35 C. It was 36.05 C with the water's own.
     assert!(
-        (t - 36.05).abs() < 0.15,
-        "Mg + 2H+ heat alone, unchanged: expected ~36.05 C, got {t:.3} C"
+        (t - 36.35).abs() < 0.15,
+        "Mg + 2H+ heat alone, unchanged: expected ~36.35 C, got {t:.3} C"
     );
 }
 

@@ -69,9 +69,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 <!-- coverage:begin -->
 | route | crystallises-with-priced-heat | solubility-only | refused |
 |---|---|---|---|
-| wateq4f | 20 | 2 | 138 |
-| minteq.v4 | 27 | 5 | 128 |
-| pitzer | 13 | 3 | 144 |
+| wateq4f | 21 | 2 | 137 |
+| minteq.v4 | 28 | 5 | 127 |
+| pitzer | 15 | 1 | 144 |
 
 | solid | route | class | phase | reason |
 |---|---|---|---|---|
@@ -147,9 +147,9 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `Ca(CH3COO)2` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `Ca(CH3COO)2` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `Ca(CH3COO)2` | pitzer | refused | - | the routed database defines no phase for this solid |
-| `Ca(OH)2` | wateq4f | refused | Portlandite | the phase saturates at ionic strength >= 126191468896039863320576.00 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
-| `Ca(OH)2` | minteq.v4 | refused | Portlandite | the phase saturates at ionic strength >= 127359104181582925135872.00 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
-| `Ca(OH)2` | pitzer | solubility-only | Portlandite | the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved |
+| `Ca(OH)2` | wateq4f | crystallises-with-priced-heat | Portlandite | PHREEQC phase saturation, delta_h -16.730 kJ/mol; solid priced |
+| `Ca(OH)2` | minteq.v4 | crystallises-with-priced-heat | Portlandite | PHREEQC phase saturation, delta_h -16.730 kJ/mol; solid priced |
+| `Ca(OH)2` | pitzer | crystallises-with-priced-heat | Portlandite | PHREEQC phase saturation, delta_h -16.730 kJ/mol; solid priced |
 | `Ca3(PO4)2` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `Ca3(PO4)2` | minteq.v4 | crystallises-with-priced-heat | Ca3(PO4)2(beta) | PHREEQC phase saturation, delta_h 54.000 kJ/mol; solid priced |
 | `Ca3(PO4)2` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -341,7 +341,7 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `NaCl` | pitzer | crystallises-with-priced-heat | Halite | PHREEQC phase saturation, delta_h 3.736 kJ/mol; solid priced |
 | `NaHCO3` | wateq4f | crystallises-with-priced-heat | Nahcolite | PHREEQC phase saturation, delta_h 15.564 kJ/mol; solid priced |
 | `NaHCO3` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
-| `NaHCO3` | pitzer | solubility-only | Nahcolite | the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved |
+| `NaHCO3` | pitzer | crystallises-with-priced-heat | Nahcolite | PHREEQC phase saturation, delta_h 33.550 kJ/mol; solid priced |
 | `NaHSO3` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `NaHSO3` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `NaHSO3` | pitzer | refused | - | the routed database defines no phase for this solid |

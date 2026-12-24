@@ -100,17 +100,16 @@ fn solid_paraffin_still_floats_on_water() {
 fn a_species_without_a_pair_keeps_its_registry_density() {
     for key in ["PP", "hexadecane", "water"] {
         assert!(phase_density::pair(key).is_none(), "{key}");
-        let registry = species::lookup(&SpeciesId::new(key)).unwrap().density;
-        for phase in [Phase::Solid, Phase::Liquid] {
-            assert_eq!(
-                phase_density::density_in_phase(&SpeciesId::new(key), phase),
-                Some(registry),
-                "{key} {phase:?}"
-            );
-        }
+        let data = species::lookup(&SpeciesId::new(key)).unwrap();
+        assert_eq!(
+            phase_density::of_the_solid(&SpeciesId::new(key)),
+            Some(data.density),
+            "{key}"
+        );
+        assert_eq!(phase_density::of_the_melt(data, 300.0), None, "{key}");
     }
     assert_eq!(
-        phase_density::density_in_phase(&SpeciesId::new("not-a-species"), Phase::Solid),
+        phase_density::of_the_solid(&SpeciesId::new("not-a-species")),
         None
     );
 }

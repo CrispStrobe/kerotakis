@@ -92,10 +92,12 @@ fn allocation_budget() {
     // oxalates (2026-12-23) add their share of the same table: 8638.
     // Dolomite, formic acid and the Coast Guard and boiling tables: 9260.
     // The liquid expansion and mixing tables are read on the first volume:
-    // 11622. All of it is built once, so the second call has its own, tight budget.
+    // 11622. The measured strong solutions (58 rows of points) are read there
+    // too: 33818, and with the solubility curves of molecules and borax 36884. All of it is built once, so the second call has its own,
+    // tight budget.
     assert!(second < 30, "a repeated advance allocated {second} blocks");
     assert!(
-        stats.total_blocks < 12_000,
+        stats.total_blocks < 40_000,
         "combined workload allocated {} blocks — investigate hot spots",
         stats.total_blocks
     );

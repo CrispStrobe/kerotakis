@@ -948,7 +948,7 @@ pub fn same_bronsted_family(a: &str, b: &str) -> bool {
 impl SpeciesData {
     /// KID-7: how much of this solute 100 mL of water holds at `t_k`.
     ///
-    /// Van 't Hoff between the reviewed 20 °C and 100 °C points (the
+    /// A measured curve where there is one ([`crate::solubility`]). Else van 't Hoff between the reviewed 20 °C and 100 °C points (the
     /// logarithm of the solubility is linear in 1/T) and held flat outside
     /// them. A straight line in the solubility itself put 18.8 g of
     /// potassium dichromate into 100 mL at 25 °C, where 15 g dissolves. A
@@ -965,8 +965,16 @@ impl SpeciesData {
         {
             return Some(limit);
         }
-        if let Some(limit) = crate::borax_solubility::g_per_100_g(self.key, t_k) {
-            return Some(limit);
+        let measured = crate::solubility::molecule_g_per_100_g(self.key, t_k).or_else(|| {
+            // A salt's is only given in place of a rougher figure: whether it
+            // has one at all decides who dissolves it.
+            self.aqueous_solubility_g_per_100_ml?;
+            let row = crate::solubility::row_for(self.key)?;
+            Some(row.grams_per_kg_at(t_k) / 10.0)
+        });
+        if let Some(limit) = measured {
+            let water = lookup_key("water").map_or(1.0, |water| water.density);
+            return Some(limit * water);
         }
         let Some(cold) = self.aqueous_solubility_g_per_100_ml else {
             return crate::organic_solid_solubility::g_per_100_ml(self.key, t_k);

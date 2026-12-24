@@ -216,7 +216,11 @@ fn balloon_heat(mut before: Vessel, after: &Vessel, new_soda: bool) {
     }
     let chemical_heat = minteq_reference_energy_j(&before) - minteq_reference_energy_j(after);
     let sensible = integrated_sensible_j(after, 298.15, after.temperature.0) - initial_sensible;
-    let residual = chemical_heat - sensible;
+    // What the dissolved salts hold: heat of dilution, and what they take from
+    // the heat capacity of the water around them.
+    let in_solution = after.solution_heat().at(after.temperature.0)
+        - before.solution_heat().at(before.temperature.0);
+    let residual = chemical_heat - sensible - in_solution;
     eprintln!(
         "{}",
         serde_json::json!({"chemical_heat_j": chemical_heat,

@@ -3372,7 +3372,7 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                 ),
                 _ => locale.fill(
                     "event.supersaturated.lv3",
-                    "{vessel}: {name} supersaturated by {excess} mol ({dissolved} dissolved against {capacity} held at this vessel's temperature, from the two-point limit); metastable — this bench crystallises it only onto a seed of the same solid, and models neither spontaneous nucleation nor the induction time before it",
+                    "{vessel}: {name} supersaturated by {excess} mol ({dissolved} dissolved against {capacity} held at this vessel's temperature); metastable — this bench crystallises it only onto a seed of the same solid, and models neither spontaneous nucleation nor the induction time before it",
                     &[("vessel", &vessel.to_string()), ("name", name), ("excess", &locale.number(format!("{excess:.6}"))), ("dissolved", &locale.number(format!("{:.6}", dissolved.0))), ("capacity", &locale.number(format!("{:.6}", capacity.0)))],
                 ),
             }

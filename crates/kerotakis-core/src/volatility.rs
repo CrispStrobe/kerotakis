@@ -308,7 +308,7 @@ pub fn partitions(vessel: &Vessel) -> Vec<Partition> {
         return Vec::new();
     }
     let gas_capacity = v_gas / (R_LITRE_ATM * t);
-    let v_liq = vessel.liquid_volume().0;
+    let v_liq = vessel.solvent_volume().0;
     let water_present = vessel
         .contents
         .iter()
@@ -561,7 +561,7 @@ pub fn settle_open_vessel_gas(vessel: &mut Vessel, made: &[(SpeciesId, f64)]) ->
         .contents
         .iter()
         .any(|p| p.species.0 == "water" && p.phase == Phase::Liquid && p.moles.0 > 0.0);
-    let v_liq = vessel.liquid_volume().0;
+    let v_liq = vessel.solvent_volume().0;
     for (species, moles) in merged {
         // One boundary (`gas_boundary`): the gas, not the rate law that
         // made it, decides where it goes.
@@ -783,7 +783,7 @@ mod tests {
     #[test]
     fn h6_only_the_excess_over_the_threshold_escapes() {
         let mut v = open_water_beaker();
-        let litres = v.liquid_volume().0;
+        let litres = v.solvent_volume().0;
         let capacity = henry_at_t(henry_lookup("SO2").unwrap(), v.temperature.0).value * litres;
         let made = capacity + 0.05;
         v.deposit(SpeciesId::new("SO2"), Moles(made), Phase::Gas);
@@ -861,7 +861,7 @@ mod tests {
         assert!(!v.contents.iter().any(|p| p.species.0 == "hydrogen_sulfide"));
         // Far above the threshold only the excess escapes, as the gas key.
         let mut v = open_water_beaker();
-        let litres = v.liquid_volume().0;
+        let litres = v.solvent_volume().0;
         let capacity = henry_at_t(henry_lookup("H2S").unwrap(), v.temperature.0).value * litres;
         v.deposit(
             SpeciesId::new("hydrogen_sulfide"),

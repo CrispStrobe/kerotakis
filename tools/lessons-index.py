@@ -153,8 +153,8 @@ COLLECTIONS = {
     },
     "borax-snowflake": {
         "collection": "crystal lab",
-        "outcome_note": "computed cooling yield with a declared phase stand-in",
-        "boundary_note": "no snowflake shape; anhydrous borax stands in for the decahydrate",
+        "outcome_note": "computed cooling yield of the crystals with ten waters",
+        "boundary_note": "no snowflake shape; the crystals are always the ones with ten waters",
     },
     "blue-crystals": {
         "collection": "crystal lab",

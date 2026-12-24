@@ -47,8 +47,10 @@ fn repository_source_manifest_passes_the_live_gate() {
     // vapour pressures add two more distributed slices: 17 and 14.
     // The NBS tables supply the copper and nickel ammines, the metal oxalates and the
     // densities of spirits: 21, 18.
-    assert!(stdout.contains("21 sources valid"), "{stdout}");
-    assert!(stdout.contains("18 distributed"), "{stdout}");
+    // The spirits then moved into the table of mixed liquids, whose rows carry
+    // their source and licence themselves: 20, 17.
+    assert!(stdout.contains("20 sources valid"), "{stdout}");
+    assert!(stdout.contains("17 distributed"), "{stdout}");
 }
 
 #[test]

@@ -1320,12 +1320,17 @@ fn carbonic_acid_thermal_degas(vessel: &mut Vessel, events: &mut Vec<Event>) -> 
         return false;
     }
     let heat_share = ((vessel.temperature.0 - 333.15) / 40.0).clamp(0.15, 0.90);
-    let release = (carbon * heat_share).min(carbon * 0.90);
     // The micromole or less that plain water takes from room air is the
     // aqueous solver's to keep: nobody sees it leave.
-    if release < crate::OBSERVABLE_MOLES {
+    if carbon * heat_share < crate::OBSERVABLE_MOLES {
         return false;
     }
+    // The same share leaves again and again until nobody sees it, told once.
+    let release = if neutral > TRACE {
+        carbon - crate::OBSERVABLE_MOLES
+    } else {
+        carbon * heat_share
+    };
     // Release neutral carbon species as CO2; if the source is bicarbonate,
     // one proton is left behind per mole along with water.
     let from_neutral = neutral.min(release);

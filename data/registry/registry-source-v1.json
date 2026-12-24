@@ -1362,7 +1362,7 @@
     },
     {
       "id": "legacy/Na2B4O7",
-      "citation": "Anhydrous sodium tetraborate as the formula unit. Household borax is the decahydrate; the ten waters are not carried here, so a dose given in grams of this species is grams of the anhydrous salt rather than of the box. Molar mass from IUPAC/CIAAW 2021 atomic weights; density and the Kopp's-rule heat capacity are explicit teaching approximations. Borate speciation IS modelled - the sentence that used to stand here said `no shipped database is asked for it`, which was true about this lab's wiring and shipped as a claim about the databases. wateq4f.dat line 16 and minteq.v4.dat line 17 both define the element as `B  H3BO3`, both carry `H3BO3 = H2BO3- + H+` (log_k -9.24 and -9.236) and minteq adds the polyborates, the Na/Mg/Ca/Sr/Ba/Ag borate pairs and Hfo sorption; pitzer spells the same element `B  B(OH)3`. What this SALT does not do is hand its dissolved part to the engine, and the reason is the two solubilities above it: an aqueous role is phase-blind, so it would enter the crystals on the bottom of the beaker into solution together with the part that dissolved, and no dataset this lab routes spells a sodium borate solid that could bound it instead (minteq.v4 and wateq4f have Pb, Zn, Cd and Co metaborates between them and nothing more). The curated bound is therefore the only bound there is, this dissolves without contributing to pH or ionic strength, and the bench says so",
+      "citation": "Anhydrous sodium tetraborate as the formula unit; household borax is the decahydrate, which has its own entry. Molar mass from IUPAC/CIAAW 2021 atomic weights; density and the Kopp's-rule heat capacity are explicit teaching approximations. It dissolves as boric acid and borate (H3BO3 = H2BO3- + H+, log_k -9.24 in wateq4f.dat and -9.236 in minteq.v4.dat), and its measured solubility is in data/solutions/solubility-v1.toml",
       "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
       "lane": "build_oracle",
       "origin": "crates/kerotakis-core/src/species.rs",
@@ -3384,6 +3384,33 @@
       "origin": "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf",
       "revision": "J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2",
       "retrieved": "2026-11-21"
+    },
+    {
+      "id": "kerotakis/organic-acid-dissolution-enthalpies-v1",
+      "citation": "Kerotakis table of the enthalpies of solution of three organic acids, each a single measured value from A. Apelblat and E. Manzurola, Enthalpy of solution of oxalic, succinic, adipic, maleic, malic, tartaric, and citric acids, oxalic acid dihydrate, and citric acid monohydrate in water at 298.15 K, J. Chem. Thermodyn. 18 (1986), doi:10.1016/0021-9614(86)90080-7. Three measured values, read from the published abstract as a search index quotes it; the full text was not opened.",
+      "licence": "CC-BY-4.0",
+      "lane": "runtime",
+      "origin": "https://doi.org/10.1016/0021-9614(86)90080-7",
+      "revision": "J. Chem. Thermodyn. 18 (1986)",
+      "retrieved": "2026-12-23"
+    },
+    {
+      "id": "kerotakis/sugar-dissolution-enthalpies-v1",
+      "citation": "Kerotakis table of the enthalpies of solution of three sugars, single values of Table 11 of R. N. Goldberg and Y. B. Tewari (National Institute of Standards and Technology), Thermodynamic and transport properties of carbohydrates and their monophosphates: the pentoses and hexoses, J. Phys. Chem. Ref. Data 18 (1989) 809-880, NIST reprint https://srd.nist.gov/jpcrdreprint/1.555831.pdf (SHA-256 7e1c4a05263d0a5c6e3c63429291c6e307755a0f777bf650b73565babb439e8e).",
+      "licence": "CC-BY-4.0",
+      "lane": "runtime",
+      "origin": "https://srd.nist.gov/jpcrdreprint/1.555831.pdf",
+      "revision": "J. Phys. Chem. Ref. Data 18 (1989) 809",
+      "retrieved": "2026-12-23"
+    },
+    {
+      "id": "literature/ict-5-1929-heats-of-solution",
+      "citation": "International Critical Tables of Numerical Data, Physics, Chemistry and Technology, vol. V (National Research Council, McGraw-Hill, 1929), Heats of solution of organic substances, E. Anderson, Table 1, pp. 148-150; heats evolved per mole of solute at infinite dilution. In the public domain by age. Each value read from the page image.",
+      "licence": "LicenseRef-US-Public-Domain",
+      "lane": "runtime",
+      "origin": "https://archive.org/details/international-critical-tables_1929_5",
+      "revision": "vol. V, 1929",
+      "retrieved": "2026-12-23"
     },
     {
       "id": "literature/hsdb-urea-water",
@@ -64383,6 +64410,258 @@
       }
     },
     {
+      "id": "dissolution-enthalpy/citric_acid",
+      "species_id": "citric_acid",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 17.5,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C6H8O7(cr) -> C6H8O7(aq, un-ionised). Measured 18.211 +/- 0.069 kJ/mol at 0.0200 mol/kg, where about 17 per cent of the acid has given up its first proton (pK 3.13, +4.06 kJ/mol, minteq.v4.dat): 18.21 - 0.17 x 4.06 = 17.5."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "literature/nbs-wagman-1982-dissolution",
+        "method": {
+          "kind": "curated",
+          "detail": "One standard dissolution enthalpy computed from two (or more) tabulated standard formation enthalpies of the NBS/Wagman 1982 tables, each read from the NIST reprint page; the arithmetic is in `notes`."
+        }
+      },
+      "source_id": "kerotakis/organic-acid-dissolution-enthalpies-v1",
+      "method": {
+        "kind": "curated",
+        "detail": "One measured enthalpy of solution, brought to the un-ionised acid by the arithmetic in `notes`."
+      }
+    },
+    {
+      "id": "dissolution-enthalpy/malic_acid",
+      "species_id": "malic_acid",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 21.8,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C4H6O5(cr) -> C4H6O5(aq). Measured at 0.0318 mol/kg. A tenth of the acid is ionised there; the shipped constants of malic acid state no heat for that step, so none is taken off."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "literature/nbs-wagman-1982-dissolution",
+        "method": {
+          "kind": "curated",
+          "detail": "One standard dissolution enthalpy computed from two (or more) tabulated standard formation enthalpies of the NBS/Wagman 1982 tables, each read from the NIST reprint page; the arithmetic is in `notes`."
+        }
+      },
+      "source_id": "kerotakis/organic-acid-dissolution-enthalpies-v1",
+      "method": {
+        "kind": "curated",
+        "detail": "One measured enthalpy of solution, brought to the un-ionised acid by the arithmetic in `notes`."
+      }
+    },
+    {
+      "id": "dissolution-enthalpy/tartaric_acid",
+      "species_id": "tartaric_acid",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 15.2,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C4H6O6(cr) -> C4H6O6(aq, un-ionised). Measured 15.7 kJ/mol at 0.0310 mol/kg, where about 16 per cent of the acid has given up its first proton (pK 3.04, +2.93 kJ/mol, minteq.v4.dat): 15.7 - 0.16 x 2.93 = 15.2."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "literature/nbs-wagman-1982-dissolution",
+        "method": {
+          "kind": "curated",
+          "detail": "One standard dissolution enthalpy computed from two (or more) tabulated standard formation enthalpies of the NBS/Wagman 1982 tables, each read from the NIST reprint page; the arithmetic is in `notes`."
+        }
+      },
+      "source_id": "kerotakis/organic-acid-dissolution-enthalpies-v1",
+      "method": {
+        "kind": "curated",
+        "detail": "One measured enthalpy of solution, brought to the un-ionised acid by the arithmetic in `notes`."
+      }
+    },
+    {
+      "id": "dissolution-enthalpy/glucose",
+      "species_id": "glucose",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 10.85,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C6H12O6(cr, alpha) -> C6H12O6(aq). Table 11, measurements 134 to 143; the value the review settles on is the observed less its residual, 11.1 - 0.254."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "literature/nbs-wagman-1982-dissolution",
+        "method": {
+          "kind": "curated",
+          "detail": "One standard dissolution enthalpy computed from two (or more) tabulated standard formation enthalpies of the NBS/Wagman 1982 tables, each read from the NIST reprint page; the arithmetic is in `notes`."
+        }
+      },
+      "source_id": "kerotakis/sugar-dissolution-enthalpies-v1",
+      "method": {
+        "kind": "curated",
+        "detail": "One measured enthalpy of solution, read from the page named in `notes`."
+      }
+    },
+    {
+      "id": "dissolution-enthalpy/fructose",
+      "species_id": "fructose",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 10.08,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C6H12O6(cr) -> C6H12O6(aq). Table 11, measurement 162, which the review takes over with no residual."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "literature/nbs-wagman-1982-dissolution",
+        "method": {
+          "kind": "curated",
+          "detail": "One standard dissolution enthalpy computed from two (or more) tabulated standard formation enthalpies of the NBS/Wagman 1982 tables, each read from the NIST reprint page; the arithmetic is in `notes`."
+        }
+      },
+      "source_id": "kerotakis/sugar-dissolution-enthalpies-v1",
+      "method": {
+        "kind": "curated",
+        "detail": "One measured enthalpy of solution, read from the page named in `notes`."
+      }
+    },
+    {
+      "id": "dissolution-enthalpy/sucrose",
+      "species_id": "sucrose",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 5.52,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "Table 1, p. 150: Sucrose, -5.52 kJ evolved per mole at infinite dilution, 23 C."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "literature/nbs-wagman-1982-dissolution",
+        "method": {
+          "kind": "curated",
+          "detail": "One standard dissolution enthalpy computed from two (or more) tabulated standard formation enthalpies of the NBS/Wagman 1982 tables, each read from the NIST reprint page; the arithmetic is in `notes`."
+        }
+      },
+      "source_id": "literature/ict-5-1929-heats-of-solution",
+      "method": {
+        "kind": "curated",
+        "detail": "One measured enthalpy of solution, read from the page named in `notes`."
+      }
+    },
+    {
       "id": "molar-mass/Co(NO3)2",
       "species_id": "Co(NO3)2",
       "phase": "solid",
@@ -103251,10 +103530,10 @@
       "bulk_density": null,
       "components": [
         {
-          "species_id": "Na2B4O7",
+          "species_id": "Na2B4O7·10H2O",
           "fraction": {
-            "lower": 0.527,
-            "upper": 0.527
+            "lower": 1.0,
+            "upper": 1.0
           },
           "evidence": {
             "source_id": "kerotakis/material-recipes-v1",
@@ -103265,18 +103544,14 @@
           }
         }
       ],
-      "unresolved_fraction": {
-        "lower": 0.473,
-        "upper": 0.473
-      },
+      "unresolved_fraction": null,
       "physical_form": {
         "kind": "powder"
       },
       "roles": [],
-      "preparation": "household borax as sold: the decahydrate, so a little over half its mass is the anhydrous salt and the rest is water of crystallisation",
+      "preparation": "household borax as sold: the decahydrate, so nearly half its mass is water of crystallisation, which joins the solution as it dissolves",
       "lot_assumptions": [
-        "borax is sold as the decahydrate Na2B4O7·10H2O; 52.7% of that mass is the anhydrous salt, and the ten waters stay in the conserved remainder rather than being released as free water, because dehydrating a hydrate is a phase change this recipe does not perform",
-        "the dissolved borax is not handed to the aqueous engine, and the reason written here before was wrong about why. It said \"no shipped database is asked for it\", which was a true sentence about this lab's wiring that read as a claim about the databases: all three routed datasets define boron, two of them carry `H3BO3 = H2BO3- + H+` at pKa 9.24, and the bench speciates boric acid and borate from those rows today. What borax has that a dissolved borate does not is a curated solubility bound - 2.5 g/100 mL at 20 degC, 27.4 at 100 - and an aqueous role is phase-blind: handing this salt one would enter the crystals sitting on the bottom of the beaker into solution along with the part that actually dissolved. The bound could move to the engine instead if any routed dataset spelled a sodium borate SOLID, and none does (minteq.v4 and wateq4f between them have Pb, Zn, Cd and Co metaborates and nothing else). So the bound stays curated, the salt keeps its own key, and it still contributes no pH and no ionic strength - which the bench still says out loud",
+        "borax is sold as the decahydrate Na2B4O7·10H2O. What dissolves of it is half boric acid and half borate, a buffer at about pH 9.2, and no more goes in than the measured solubility allows",
         "borax is a mild irritant and not for eating; the L0 screen classes it by what it does to other substances, which is nothing it knows"
       ],
       "substitutions": [],

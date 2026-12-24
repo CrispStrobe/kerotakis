@@ -68,10 +68,10 @@ title = "A borax snowflake: why some things crystallise on cooling and some do n
 intro = "Borax is the reason this experiment is done with borax. Cold water holds almost none of it; boiling water holds twenty times as much. Dissolve all you can in hot water, let it cool, and the water has to give most of it back — as crystals."
 part.1 = "1. Cold water first, so you can see how little it takes. Twenty-five grams goes in and most of it just sits there."
 part.2 = "2. Heat it. Now the same water swallows all of it."
-part.3 = "3. And cool it right down. What the water can no longer hold comes back out — 0.115 mol of it, which is most of what dissolved."
-part.4 = "4. The contrast that makes the point, and the bench draws it sharper than the numbers alone do. Sugar's solubility also rises with temperature — 200 to 487 g per 100 mL, a bit over double, against borax's 2.5 to 53, twenty-one times. But watch what the two do on the way down: the borax comes OUT, and the sugar syrup goes SUPERSATURATED and stays dissolved at 1.25 times what the water should hold. That is the same difference a kitchen sees. A borax snowflake grows overnight on its own; rock candy sits there refusing to start until you give it a string to grow on."
+part.3 = "3. And cool it right down. What the water can no longer hold comes back out — 0.10 mol of it, which is most of what dissolved. Growing crystals give off heat, so the beaker warms itself again while you cool it."
+part.4 = "4. The contrast that makes the point, and the bench draws it sharper than the numbers alone do. Sugar's solubility also rises with temperature — 204 to 487 g per 100 mL, a bit over double, against borax's 2.5 to 53, twenty-one times. But watch what the two do on the way down: the borax comes OUT, and the sugar syrup goes SUPERSATURATED and stays dissolved at 1.25 times what the water should hold. That is the same difference a kitchen sees. A borax snowflake grows overnight on its own; rock candy sits there refusing to start until you give it a string to grow on."
 boundary.1 = "What this does not model: the crystal. There is no pipe cleaner to grow on, no habit, no six-fold symmetry — the bench says how much solid comes back, not what shape it takes, and a snowflake is entirely about shape."
-boundary.2 = "And a stated substitution: handbook solubilities for borax are for the decahydrate, Na2B4O7·10H2O, which is also what really crystallises out of a cooling solution. This registry has only the anhydrous salt, so it stands in for the decahydrate at the decahydrate's solubility, scaled by the mass ratio. The amounts are right; the solid that carries them is a stand-in."
+boundary.2 = "And one simplification: you pour in the dry salt, and what grows back is borax itself, Na2B4O7·10H2O, with ten waters built into the crystal. Above about 61 °C the real crystals hold only five; here they are always the ones with ten."
 
 ["buffer"]
 title = "Buffers: why your blood does not change pH when you drink lemonade"
@@ -496,11 +496,11 @@ part.1 = "At lv3 the result also names the coefficient direction, mass balance, 
 title = "Rock candy: why the sugar comes back, and why it waits to be asked"
 intro = "Hot water holds far more sugar than cold water does. Dissolve as much as hot water will take, let it cool, and the water is now holding more than it can — but it does not let go until something gives the first crystal somewhere to start. That is why the experiment needs a string, and why the jar can sit clear on a shelf for a day and then turn solid in a minute."
 part.1 = "1. Cold water first, so the difference has something to be measured against."
-part.2 = "2. The same sugar into hot water. Far more of it goes in."
+part.2 = "2. The same sugar into hot water, kept on the stove until the last of it is gone. Far more of it goes in. The stove is needed: cold sugar, and dissolving it, cool the water a lot."
 part.3 = "3. Cool the hot one. Nothing comes out — and the bench says why rather than quietly crystallising it, because a syrup that crystallises on its own is not the experiment."
 part.4 = "4. Now give it a seed: one crystal of the same sugar is all it takes."
 boundary.1 = "The solution ends at exactly the limit for its temperature, and everything above that is now crystal. That is the yield of the experiment, and nobody had to be told it — it is the difference between two solubilities."
-boundary.2 = "What this does not model: the limit is a straight line between reviewed values at 20 °C and 100 °C, so the middle of the range is a few percent low; crystals grow instantly rather than over days, with no size, habit or purity; and nothing here nucleates spontaneously, so a real syrup's unpredictability — the reason one jar sets overnight and the next does not — is outside this model."
+boundary.2 = "What this does not model: crystals grow instantly rather than over days, with no size, habit or purity; and nothing here nucleates spontaneously, so a real syrup's unpredictability — the reason one jar sets overnight and the next does not — is outside this model."
 
 ["rubbery-bone-boundary"]
 title = "Chalk in vinegar: why this is not a rubbery-bone model"

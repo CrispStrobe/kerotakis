@@ -179,8 +179,14 @@ fn salts_with_a_measured_curve_come_back_out() {
         if warm < 1.25 * cold {
             continue;
         }
-        // Between the two limits: all of it dissolves warm.
-        let grams = 0.1 * (cold + 0.8 * (warm - cold));
+        // Between the two limits: all of it dissolves warm. What the shelf
+        // has as crystals brings water along, and past a strength it would
+        // dissolve in that alone.
+        let anhydrous = row.dry_g_per_mol();
+        let brings = dry.molar_mass - anhydrous;
+        let strength = (0.001 * (cold + 0.8 * (warm - cold))).min(0.8 * anhydrous / brings);
+        let added = 100.0 * strength / (anhydrous - strength * brings);
+        let grams = added * dry.molar_mass;
         let mut stack = stack();
         let mut bench = Bench::new();
         go_on(&mut bench, &mut stack, "add v1 water 100g");
@@ -190,7 +196,7 @@ fn salts_with_a_measured_curve_come_back_out() {
         hold(&mut bench, 20.0);
         go_on(&mut bench, &mut stack, "wait 1min");
         let water = moles(&bench, "water", Phase::Liquid) * 0.018015;
-        let dissolved = row.dissolved_moles(&bench.vessels[0]) * dry.molar_mass / water;
+        let dissolved = row.dissolved_moles(&bench.vessels[0]) * anhydrous / water;
         // Where the crystals drank all the water, the last drop is no measure.
         if water > 1e-3 && (dissolved / cold - 1.0).abs() > 0.01 {
             wrong.push(format!(
@@ -208,12 +214,8 @@ fn salts_with_a_measured_curve_come_back_out() {
         if row.crystal != row.dissolves {
             kept += moles(&bench, &row.dissolves, Phase::Solid);
         }
-        if (kept - grams / dry.molar_mass).abs() > 1e-3 * kept {
-            wrong.push(format!(
-                "{}: {kept} mol of {}",
-                row.dissolves,
-                grams / dry.molar_mass
-            ));
+        if (kept - added).abs() > 1e-3 * kept {
+            wrong.push(format!("{}: {kept} mol of {added}", row.dissolves));
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
@@ -272,4 +274,22 @@ fn crystals_bring_their_water() {
         (strength - 0.3 / (water * 0.018015)).abs() < 0.02,
         "{strength}"
     );
+}
+
+/// What was measured out in a cylinder is what stands in the beaker, whatever
+/// share of it is dissolved.
+#[test]
+fn a_measured_volume_of_a_strong_solution_is_that_volume() {
+    for (add, ml) in [
+        ("add v1 HCl 10mL 37%", 10.0),
+        ("add v1 NaOH 100mL 10M", 100.0),
+    ] {
+        let (bench, _) = run(add);
+        let stands = bench.vessels[0].liquid_volume().0 * 1000.0;
+        assert!((stands / ml - 1.0).abs() < 0.015, "{add}: {stands} mL");
+    }
+    // 125 g of 40 % potash, 1.417 g/mL at 15 C, warmed by its own dissolving.
+    let (bench, _) = run("add v1 water 75g\nadd v1 K2CO3 50g");
+    let stands = bench.vessels[0].liquid_volume().0 * 1000.0;
+    assert!((88.0..90.5).contains(&stands), "{stands} mL");
 }

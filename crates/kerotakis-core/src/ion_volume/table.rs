@@ -8,6 +8,8 @@ pub const ION_VOLUMES: &[IonVolume] = &[
     IonVolume { ion: "AlOH+2", charge: 2, at_zero: -27.874, radius: 5.400, slope: 0.0000, power: 1.0000 }, // phreeqc.dat
     IonVolume { ion: "Ba+2", charge: 2, at_zero: -13.739, radius: 5.180, slope: 1.7561, power: 0.5850 }, // phreeqc.dat
     IonVolume { ion: "Br-", charge: -1, at_zero: 24.529, radius: 0.000, slope: -0.1041, power: 1.0000 }, // phreeqc.dat
+    IonVolume { ion: "CH4", charge: 0, at_zero: 35.455, radius: 0.000, slope: 0.0000, power: 1.0000 }, // phreeqc.dat
+    IonVolume { ion: "CO2", charge: 0, at_zero: 34.794, radius: 0.000, slope: 0.0000, power: 1.0000 }, // phreeqc.dat
     IonVolume { ion: "CO3-2", charge: -2, at_zero: -4.811, radius: 1.395, slope: 2.4926, power: 0.7010 }, // phreeqc.dat
     IonVolume { ion: "Ca+2", charge: 2, at_zero: -18.255, radius: 5.000, slope: 0.3567, power: 1.0000 }, // phreeqc.dat
     IonVolume { ion: "CaHCO3+", charge: 1, at_zero: 9.641, radius: 5.400, slope: 0.0000, power: 1.0000 }, // phreeqc.dat
@@ -23,7 +25,11 @@ pub const ION_VOLUMES: &[IonVolume] = &[
     IonVolume { ion: "Fe+2", charge: 2, at_zero: -22.249, radius: 6.000, slope: 0.5238, power: 1.0000 }, // phreeqc.dat
     IonVolume { ion: "H+", charge: 1, at_zero: 0.000, radius: 0.000, slope: 0.0000, power: 1.0000 }, // convention
     IonVolume { ion: "H2PO4-", charge: -1, at_zero: 33.177, radius: 0.000, slope: 1.1364, power: 1.0000 }, // phreeqc.dat
+    IonVolume { ion: "H2S", charge: 0, at_zero: 36.272, radius: 0.000, slope: 0.0000, power: 1.0000 }, // phreeqc.dat
+    IonVolume { ion: "H3BO3", charge: 0, at_zero: 39.231, radius: 0.000, slope: 0.0000, power: 1.0000 }, // phreeqc.dat
+    IonVolume { ion: "H3PO4", charge: 0, at_zero: 47.409, radius: 0.000, slope: 0.0000, power: 1.0000 }, // phreeqc.dat
     IonVolume { ion: "H3SiO4-", charge: -1, at_zero: 27.944, radius: 0.000, slope: 0.0000, power: 1.0000 }, // phreeqc.dat
+    IonVolume { ion: "H4SiO4", charge: 0, at_zero: 52.078, radius: 0.000, slope: 0.0000, power: 1.0000 }, // phreeqc.dat
     IonVolume { ion: "HCO3-", charge: -1, at_zero: 24.513, radius: 6.978, slope: 4.4371, power: 0.8020 }, // phreeqc.dat
     IonVolume { ion: "HF2-", charge: -1, at_zero: 22.031, radius: 0.000, slope: 0.0000, power: 1.0000 }, // phreeqc.dat
     IonVolume { ion: "HPO4-2", charge: -2, at_zero: 6.591, radius: 0.000, slope: 0.0000, power: 1.0000 }, // phreeqc.dat
@@ -41,6 +47,8 @@ pub const ION_VOLUMES: &[IonVolume] = &[
     IonVolume { ion: "Mn+2", charge: 2, at_zero: -24.237, radius: 6.000, slope: 7.0107, power: 0.1180 }, // phreeqc.dat
     IonVolume { ion: "MnCl+", charge: 1, at_zero: -3.120, radius: 5.000, slope: 0.0000, power: 1.0000 }, // phreeqc.dat
     IonVolume { ion: "MnCl3-", charge: -1, at_zero: 43.315, radius: 0.000, slope: 2.5254, power: 1.0000 }, // phreeqc.dat
+    IonVolume { ion: "N2", charge: 0, at_zero: 29.288, radius: 0.000, slope: 0.0000, power: 1.0000 }, // phreeqc.dat
+    IonVolume { ion: "NH3", charge: 0, at_zero: 24.418, radius: 0.000, slope: 0.0000, power: 1.0000 }, // phreeqc.dat
     IonVolume { ion: "NH4+", charge: 1, at_zero: 17.860, radius: 2.500, slope: 0.1977, power: 0.5690 }, // phreeqc.dat
     IonVolume { ion: "NH4SO4-", charge: -1, at_zero: 32.982, radius: 0.000, slope: 6.9190, power: 0.4750 }, // phreeqc.dat
     IonVolume { ion: "NO2-", charge: -1, at_zero: 24.937, radius: 0.000, slope: 0.0000, power: 1.0000 }, // phreeqc.dat
@@ -48,6 +56,7 @@ pub const ION_VOLUMES: &[IonVolume] = &[
     IonVolume { ion: "Na+", charge: 1, at_zero: -1.522, radius: 4.000, slope: 0.8077, power: 0.5660 }, // phreeqc.dat
     IonVolume { ion: "NaHPO4-", charge: -1, at_zero: 33.390, radius: 0.000, slope: 70.1502, power: 1.0000 }, // phreeqc.dat
     IonVolume { ion: "NaSO4-", charge: -1, at_zero: 16.419, radius: 25.000, slope: 6.4472, power: 0.5476 }, // phreeqc.dat
+    IonVolume { ion: "O2", charge: 0, at_zero: 30.401, radius: 0.000, slope: 0.0000, power: 1.0000 }, // phreeqc.dat
     IonVolume { ion: "OH-", charge: -1, at_zero: -4.138, radius: 0.000, slope: 1.0900, power: 1.0000 }, // phreeqc.dat
     IonVolume { ion: "PO4-3", charge: -3, at_zero: -23.509, radius: 0.000, slope: -0.9891, power: 1.0000 }, // phreeqc.dat
     IonVolume { ion: "Pb+2", charge: 2, at_zero: -15.658, radius: 4.500, slope: 0.0000, power: 1.0000 }, // phreeqc.dat

@@ -1,4 +1,4 @@
-# How much of a salt water holds, from 0 to 100 C.
+# How much of a salt or a sugar water holds, from 0 to 100 C.
 #
 # Read by crates/kerotakis-core/src/solubility.rs. Grams of the anhydrous salt
 # in 1000 g of water, as printed.
@@ -25,9 +25,45 @@ licence = "public domain in the United States (published 1920)"
 
 [[source]]
 id = "seidell-1919"
-citation = "Atherton Seidell, Solubilities of Inorganic and Organic Compounds, 2nd edition, D. Van Nostrand Company (1919), solubility in water, pp. 113, 187, 207, 259, 337, 367, 370, 377, 401, 403, 528-529, 531-533, 566, 754. Page images read 2026-12-23. Grams in 100 g of solution are converted to grams in 1000 g of water."
+citation = "Atherton Seidell, Solubilities of Inorganic and Organic Compounds, 2nd edition, D. Van Nostrand Company (1919), solubility in water, pp. 113, 187, 207, 259, 325, 337, 367, 370, 377, 401, 403, 468, 528-529, 531-533, 566, 754. Page images read 2026-12-23. Grams in 100 g of solution are converted to grams in 1000 g of water."
 url = "https://archive.org/details/2ndsolubilitieso00seiduoft"
 licence = "public domain in the United States (published 1919)"
+
+[[source]]
+id = "nbs-c440-1942"
+citation = "F. J. Bates and associates, Polarimetry, Saccharimetry and the Sugars, Circular of the National Bureau of Standards C440 (1942): Table 134 (sucrose, Herzfeld), p. 676; Table 137 (dextrose), p. 679; Table 138 (levulose), p. 680. Pages read 2026-12-23."
+url = "https://archive.org/details/circularofbureau440bate"
+licence = "public domain (work of the United States Government)"
+
+[[source]]
+id = "thermoml-je401053y"
+citation = "NIST ThermoML deposit for doi:10.1021/je401053y, J. Chem. Eng. Data (2014), urea in water, mass ratio of solute to solvent, 274.95-333.15 K"
+url = "https://trc.nist.gov/ThermoML/10.1021/je401053y.html"
+licence = "NIST open data; measured values only"
+
+[[source]]
+id = "thermoml-fluid-2014-06-017"
+citation = "NIST ThermoML deposit for doi:10.1016/j.fluid.2014.06.017, Solubility of DL-malic acid in water, ethanol and in mixtures of ethanol + water, Fluid Phase Equilibria (2014), mole fraction, 298.15-333.15 K"
+url = "https://trc.nist.gov/ThermoML/10.1016/j.fluid.2014.06.017.html"
+licence = "NIST open data; measured values only"
+
+[[source]]
+id = "thermoml-je101167z"
+citation = "NIST ThermoML deposit for doi:10.1021/je101167z, J. Chem. Eng. Data (2011), citric acid monohydrate in water, mole fraction, 288.15-309.15 K"
+url = "https://trc.nist.gov/ThermoML/10.1021/je101167z.html"
+licence = "NIST open data; measured values only"
+
+[[source]]
+id = "thermoml-fluid-2013-05-014"
+citation = "NIST ThermoML deposit for doi:10.1016/j.fluid.2013.05.014, Solubility of citric acid in water, ethanol, n-propanol and in mixtures of ethanol + water, Fluid Phase Equilibria (2013), dry citric acid, mole fraction, 313.4-333.1 K"
+url = "https://trc.nist.gov/ThermoML/10.1016/j.fluid.2013.05.014.html"
+licence = "NIST open data; measured values only"
+
+[[source]]
+id = "us-borax-2024"
+citation = "U.S. Borax, Borax Decahydrate, product data sheet (9/2024), table Solubility in water: per cent by weight of the decahydrate, 0 to 100 C in steps of 5. Converted to the dry salt, the crystal's water counted as water."
+url = "https://borax.com/resources/data-sheets/borax-decahydrate"
+licence = "single measured values from a published data sheet"
 
 [[salt]]
 dissolves = "Ba(NO3)2"
@@ -356,4 +392,69 @@ dissolves = "Zn(NO3)2·6H2O"
 crystal = "Zn(NO3)2·6H2O"
 ions = [["Zn+2", 1], ["NO3-", 2]]
 grams_per_kg = [[0, 948], [12.5, 1083], [18, 1151], [25, 1268], [36.4, 1750], [40, 2069], [43, 2253], [45.5, 3498]]
+source = "seidell-1919"
+
+[[salt]]
+# Above about 61 C, where the curve bends, the crystals are the pentahydrate,
+# which is not on the shelf. In solution the tetraborate is boric acid and
+# borate, half and half, and takes up water to become so.
+dissolves = "Na2B4O7"
+crystal = "Na2B4O7·10H2O"
+ions = [["Na+", 2], ["H3BO3", 2], ["H2BO3-", 2]]
+takes_up_water = 5
+grams_per_kg = [[0, 10.61], [5, 13.15], [10, 16.57], [15, 20.4], [20, 25.43], [25, 31.57], [30, 39.49], [35, 49.97], [40, 62.92], [45, 81.05], [50, 104.4], [55, 139.6], [60, 190.4], [65, 217.7], [70, 242.1], [75, 269], [80, 305.1], [85, 344.1], [90, 390], [95, 451.3], [100, 529.7]]
+source = "us-borax-2024"
+
+# Molecules that dissolve whole. Between two readings, and beyond the last one,
+# the logarithm of the mole fraction runs with 1/T; crates/kerotakis-core/src/
+# solubility.rs says how a curve ends. Readings printed as grams in 100 g of
+# solution, as mole fraction or as a ratio of masses are converted to grams of
+# the dry solid in 1000 g of water, the crystal's own water counted as water.
+
+[[molecule]]
+dissolves = "sucrose"
+grams_per_kg = [[0, 1792], [5, 1847], [10, 1905], [15, 1970], [20, 2039], [25, 2114], [30, 2195], [35, 2284], [40, 2381], [45, 2487], [50, 2604], [55, 2731], [60, 2873], [65, 3029], [70, 3205], [75, 3399], [80, 3621], [85, 3868], [90, 4157], [95, 4486], [100, 4872]]
+source = "nbs-c440-1942"
+
+[[molecule]]
+# Up to 50 C beside crystals with a molecule of water, above that beside dry ones.
+dissolves = "glucose"
+grams_per_kg = [[0.5, 543.2], [22.98, 975.1], [28.07, 1127.2], [30, 1204.6], [35, 1382.1], [40.4, 1640.6], [45, 1916.3], [50, 2437.6], [55.22, 2617], [64.75, 3230], [70.2, 3593], [80.5, 4402], [90.8, 5623]]
+source = "nbs-c440-1942"
+
+[[molecule]]
+dissolves = "fructose"
+grams_per_kg = [[20, 3747.8], [40, 5386.3], [55, 7403.2]]
+source = "nbs-c440-1942"
+
+[[molecule]]
+# The paper checked its apparatus with urea in water. Four other deposits agree.
+dissolves = "urea"
+grams_per_kg = [[1.8, 702.1], [10.3, 859.5], [15.5, 968.8], [21, 1101], [25.5, 1208], [30.5, 1351], [39.7, 1641], [50.1, 2050], [60, 2592]]
+source = "thermoml-je401053y"
+
+[[molecule]]
+# The racemate, which is what is sold as a food acid.
+dissolves = "malic_acid"
+grams_per_kg = [[25, 1314], [30, 1428], [35, 1612], [40, 1815], [45, 2014], [50, 2211], [55, 2468], [60, 2767]]
+source = "thermoml-fluid-2014-06-017"
+
+[[salt]]
+# Up to 36 C beside crystals with a molecule of water, which are not on the
+# shelf, above that beside dry ones.
+dissolves = "citric_acid"
+crystal = "citric_acid"
+ions = [["C6H5O7-3", 1], ["H+", 3]]
+grams_per_kg = [[15, 1325], [21, 1503], [26, 1660], [30, 1801], [36, 2022], [40.25, 2203], [49.05, 2443], [59.95, 2769]]
+source = "thermoml-je101167z"
+also_from = "thermoml-fluid-2013-05-014"
+
+[[molecule]]
+dissolves = "H2C2O4"
+grams_per_kg = [[0, 35.37], [10, 60.79], [20, 95.17], [30, 142.3], [40, 215.2], [50, 314.6], [60, 443.2], [70, 610.8], [80, 845], [90.2, 1206]]
+source = "seidell-1919"
+
+[[molecule]]
+dissolves = "I2"
+grams_per_kg = [[18, 0.2765], [25, 0.3395], [35, 0.4661], [45, 0.6474], [55, 0.9222]]
 source = "seidell-1919"

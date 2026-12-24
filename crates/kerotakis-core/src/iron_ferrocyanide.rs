@@ -55,7 +55,7 @@ pub fn settle(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     if solid <= TRACE && (iron <= TRACE || anion <= TRACE) {
         return traded;
     }
-    let litres = vessel.liquid_volume().0;
+    let litres = vessel.solvent_volume().0;
     if litres <= 0.0 {
         return traded;
     }
@@ -121,7 +121,7 @@ pub fn settle(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
 fn trade_for_iron_three(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     let solid = held(vessel, KEY, Phase::Solid);
     let ferric = held(vessel, IRON_THREE, Phase::Aqueous);
-    let litres = vessel.liquid_volume().0;
+    let litres = vessel.solvent_volume().0;
     if solid <= TRACE || ferric <= TRACE || litres <= 0.0 {
         return false;
     }

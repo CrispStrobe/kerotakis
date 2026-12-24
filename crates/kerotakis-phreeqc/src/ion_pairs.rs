@@ -7,7 +7,9 @@
 //! little of either is left free.
 //!
 //! The databases say so themselves. Every species is defined by a reaction,
-//! and the protons in it count off which form of the acid went in.
+//! and the protons in it count off which form of the acid went in. An ion of
+//! several units may hold two forms: `B4O5(OH)4-2` gave off two protons for
+//! four borons, so it is two boric acids and two borates.
 
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
@@ -20,10 +22,8 @@ use crate::{derived, ligand_routing};
 pub struct IonPair {
     /// The database's name of it.
     pub name: String,
-    /// The registry's key of the form it holds.
-    pub holds: &'static str,
-    /// How many of them.
-    pub count: f64,
+    /// The registry's key of each form it holds, and how many of them.
+    pub holds: Vec<(&'static str, f64)>,
     /// What else has to be in the solution for it to form.
     others: Vec<String>,
 }
@@ -144,21 +144,24 @@ fn build(tag: &str) -> BTreeMap<&'static str, Vec<IonPair>> {
                 let whole = forms
                     .iter()
                     .find(|(atoms, protons, _)| same(*atoms, n) && same(*protons, made.protons))
-                    .map(|form| (form.2, 1.0));
+                    .map(|form| vec![(form.2, 1.0)]);
                 let several = || {
-                    forms
-                        .iter()
-                        .find(|(atoms, protons, _)| {
-                            same(*atoms, 1.0) && same(protons * n, made.protons)
-                        })
-                        .map(|form| (form.2, n))
+                    let mut single: Vec<_> = forms.iter().filter(|f| same(f.0, 1.0)).collect();
+                    single.sort_by(|a, b| a.1.total_cmp(&b.1));
+                    let each = made.protons / n;
+                    if let Some(form) = single.iter().find(|form| same(form.1, each)) {
+                        return Some(vec![(form.2, n)]);
+                    }
+                    let above = single.iter().position(|form| form.1 > each)?;
+                    let (less, more) = (single[above.checked_sub(1)?], single[above]);
+                    let share = (each - less.1) / (more.1 - less.1);
+                    Some(vec![(less.2, n * (1.0 - share)), (more.2, n * share)])
                 };
-                let (holds, count) = whole.or_else(several)?;
+                let holds = whole.or_else(several)?;
                 let others = made.elements.keys().filter(|e| e != state).cloned();
                 Some(IonPair {
                     name: name.clone(),
                     holds,
-                    count,
                     others: others.collect(),
                 })
             })
@@ -189,10 +192,23 @@ mod tests {
     use super::*;
 
     fn held(tag: &str, state: &str, name: &str) -> Option<(&'static str, f64)> {
-        holding(tag, state)
-            .iter()
-            .find(|pair| pair.name == name)
-            .map(|pair| (pair.holds, pair.count))
+        let pair = holding(tag, state).iter().find(|pair| pair.name == name)?;
+        assert_eq!(pair.holds.len(), 1, "{name}");
+        Some(pair.holds[0])
+    }
+
+    #[test]
+    fn a_polyborate_is_part_acid_and_part_borate() {
+        for (name, acid, borate) in [("B3O3(OH)4-", 2.0, 1.0), ("B4O5(OH)4-2", 2.0, 2.0)] {
+            let pair = holding("pitzer", "B")
+                .iter()
+                .find(|pair| pair.name == name)
+                .unwrap_or_else(|| panic!("{name}"));
+            for (form, count) in [("H3BO3", acid), ("H2BO3-", borate)] {
+                let has = pair.holds.iter().find(|(key, _)| *key == form).unwrap().1;
+                assert!((has - count).abs() < 1e-9, "{name}: {has} of {form}");
+            }
+        }
     }
 
     #[test]

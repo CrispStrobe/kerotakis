@@ -8,8 +8,13 @@
 //! One generic mechanism for every solute:
 //! * a reviewed density table (`data/solutions/stock-solutions.toml`) turns
 //!   a solution volume into a mass and a molarity into a mass fraction;
-//! * without a table, a molarity of a *liquid* solute uses the ideal-dilution
-//!   (additive-volume) approximation and says so in the result;
+//! * without a table the bottle is weighed the way the bench weighs a beaker
+//!   ([`crate::buoyancy`]): 58 salts, acids and alkalis, the ion volumes of the
+//!   solver's databases, and liquids whose mixtures with water were measured;
+//! * where that knows no volume either, volumes are taken as additive
+//!   (ideal dilution) and the result says so;
+//! * no more goes into the bottle than dissolves at 20 °C, where that was
+//!   measured;
 //! * everything else that needs data we do not have is refused, typed.
 
 use std::sync::OnceLock;
@@ -17,7 +22,9 @@ use std::sync::OnceLock;
 use serde::{Deserialize, Serialize};
 
 use crate::refusal::Refusal;
-use crate::species::{self, Phase, SpeciesData};
+use crate::species::{self, Phase, SpeciesData, SpeciesId};
+use crate::units::{Kelvin, Moles};
+use crate::vessel::{Vessel, VesselId};
 
 /// Density of water at 20 °C, g/mL (CRC, see the data file).
 pub const WATER_DENSITY_20C: f64 = 0.99820;
@@ -296,6 +303,211 @@ fn needs_data(solute: &SpeciesData, what: &str) -> Refusal {
     refusal.with("species", solute.key)
 }
 
+/// What a bottle without a table of its own holds.
+struct Bottle {
+    solute: &'static str,
+    /// What a mole of the solute is in water, its crystal water apart.
+    parts: Vec<(String, Phase, f64)>,
+    grams_per_mole: f64,
+    crystal_water: f64,
+    /// Most moles in a kilogram of water, its crystal water counted with it.
+    limit: Option<f64>,
+    /// Whether no more than that dissolves, or no more was weighed.
+    saturated: bool,
+    basis: SolutionDensityBasis,
+}
+
+/// Bottles are filled at 20 °C.
+const BOTTLED_K: f64 = 293.15;
+
+impl Bottle {
+    /// `None` for a solid of which nothing says that it dissolves.
+    fn of(solute: &SpeciesData) -> Option<Self> {
+        let crystal_water = crate::solubility::crystal_water(solute.key);
+        let dry = solute.formula.split('·').next().unwrap_or(solute.formula);
+        let curve = crate::solubility::row_for(solute.key);
+        let weighed = [solute.key, dry]
+            .into_iter()
+            .find_map(crate::electrolyte::weighed_salt);
+        let curve_limit = curve
+            .map(|row| row.grams_per_kg_at(BOTTLED_K) / row.dry_g_per_mol())
+            .or_else(|| {
+                let grams = solute.aqueous_solubility_at(BOTTLED_K)?;
+                Some(grams * 10.0 / solute.molar_mass)
+            });
+        let bottle = |parts, limit, basis| Self {
+            solute: solute.key,
+            parts,
+            grams_per_mole: solute.molar_mass,
+            crystal_water,
+            limit,
+            saturated: curve_limit.is_some(),
+            basis,
+        };
+        let ions = |ions: &[(&str, f64)]| {
+            ions.iter()
+                .map(|(ion, count)| (ion.to_string(), Phase::Aqueous, *count))
+                .collect::<Vec<_>>()
+        };
+        if let Some((parts, strongest, source)) = weighed {
+            return Some(bottle(
+                ions(&parts),
+                curve_limit.or(Some(strongest)),
+                SolutionDensityBasis::Reviewed {
+                    source: source.to_string(),
+                },
+            ));
+        }
+        if let Some(row) = curve {
+            let parts: Vec<_> = row
+                .ions
+                .iter()
+                .map(|(ion, count)| (ion.clone(), Phase::Aqueous, *count))
+                .collect();
+            let known = parts
+                .iter()
+                .all(|(ion, ..)| crate::ion_volume::of(ion).is_some());
+            let basis = if known {
+                SolutionDensityBasis::Reviewed {
+                    source: "phreeqc-ion-volumes".to_string(),
+                }
+            } else {
+                SolutionDensityBasis::IdealDilution
+            };
+            return Some(bottle(parts, curve_limit, basis));
+        }
+        let itself = |phase| vec![(solute.key.to_string(), phase, 1.0)];
+        if solute.standard_phase == Phase::Liquid {
+            let basis = match crate::volumetrics::mixture_source(solute.key, WATER_KEY) {
+                Some(source) => SolutionDensityBasis::Reviewed {
+                    source: source.to_string(),
+                },
+                None => SolutionDensityBasis::IdealDilution,
+            };
+            return Some(bottle(itself(Phase::Liquid), None, basis));
+        }
+        if curve_limit.is_none() {
+            solute.dissolution_enthalpy_kj?;
+        }
+        Some(bottle(
+            itself(Phase::Aqueous),
+            curve_limit,
+            SolutionDensityBasis::IdealDilution,
+        ))
+    }
+
+    /// Moles of solute and of water in a gram of solution.
+    fn moles(&self, w: f64) -> (f64, f64) {
+        let water = species::lookup_key(WATER_KEY).expect("water is a registry species");
+        let solute = w / self.grams_per_mole;
+        (
+            solute,
+            (1.0 - w) / water.molar_mass + solute * self.crystal_water,
+        )
+    }
+
+    /// Density of the solution, g/mL: a gram of it, weighed as the bench does.
+    fn density(&self, w: f64) -> Option<f64> {
+        let (solute, water) = self.moles(w);
+        let mut vessel = Vessel::new(VesselId(0), "bottle");
+        vessel.temperature = Kelvin(BOTTLED_K);
+        vessel.deposit(SpeciesId::new(WATER_KEY), Moles(water), Phase::Liquid);
+        for (key, phase, count) in &self.parts {
+            vessel.deposit(SpeciesId::new(key), Moles(solute * count), *phase);
+        }
+        crate::buoyancy::liquid_density_g_per_ml(&vessel)
+    }
+
+    /// The strongest solution there is, as a mass fraction.
+    fn strongest(&self) -> f64 {
+        let Some(limit) = self.limit else {
+            return 1.0;
+        };
+        let water = species::lookup_key(WATER_KEY)
+            .expect("water is a registry species")
+            .molar_mass;
+        // n mol of solute in 1 kg of water of which it brought its own share.
+        let poured = 1000.0 - limit * self.crystal_water * water;
+        let solute = limit * self.grams_per_mole;
+        if poured > 0.0 {
+            solute / (solute + poured)
+        } else {
+            1.0
+        }
+    }
+
+    /// The mass fraction with `load` grams of solute in a millilitre.
+    fn fraction_with(&self, load: f64) -> Option<f64> {
+        let at = |w: f64| self.density(w).map(|rho| rho * w);
+        let (mut lo, mut hi) = (0.0, self.strongest().min(1.0 - 1e-6));
+        if at(hi)? < load * (1.0 - 1e-9) {
+            return None;
+        }
+        for _ in 0..50 {
+            let mid = 0.5 * (lo + hi);
+            if at(mid)? < load {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        Some(0.5 * (lo + hi))
+    }
+
+    fn too_strong(&self, concentration: Concentration) -> Refusal {
+        Refusal::new(
+            "error.solution-beyond-solubility",
+            "no {concentration} solution of {species}: at 20 °C it goes up to {percent}% w/w",
+        )
+        .with("concentration", concentration.label())
+        .with("species", self.solute)
+        .with("percent", two_digits_down(self.strongest() * 100.0))
+    }
+}
+
+/// Rounded down to two digits, or to a tenth from ten on.
+fn two_digits_down(x: f64) -> String {
+    if x <= 0.0 {
+        return "0".to_string();
+    }
+    let unit = 10f64.powf(x.log10().floor().min(0.0) - 1.0);
+    trim((x / unit).floor() * unit)
+}
+
+/// A dissolved salt as it stands in its bottle: its ions, and the water its
+/// crystals brought. `None` for what is not known to come apart, and for acids
+/// and alkalis, whose hydrogen and hydroxide are the solver's to count.
+pub(crate) fn as_ions(
+    solute: &SpeciesData,
+    moles: f64,
+) -> Option<(Vec<(SpeciesId, Moles)>, Moles)> {
+    if solute.standard_phase != Phase::Solid {
+        return None;
+    }
+    let bottle = Bottle::of(solute)?;
+    let salt = bottle.parts.len() > 1
+        && bottle.parts.iter().all(|(ion, ..)| {
+            !matches!(ion.as_str(), "H+" | "OH-") && species::lookup_key(ion).is_some()
+        });
+    salt.then(|| {
+        let ions = bottle
+            .parts
+            .iter()
+            .map(|(ion, _, count)| (SpeciesId::new(ion), Moles(count * moles)))
+            .collect();
+        (ions, Moles(bottle.crystal_water * moles))
+    })
+}
+
+fn beyond_table(molarity: f64, species: &str) -> Refusal {
+    Refusal::new(
+        "error.solution-beyond-table",
+        "{molarity} M {species} lies outside the reviewed density table",
+    )
+    .with("molarity", trim(molarity))
+    .with("species", species)
+}
+
 /// The mass fraction and (when known) solution density for a concentration.
 fn fraction_and_density(
     solute: &SpeciesData,
@@ -313,10 +525,21 @@ fn fraction_and_density(
     };
     match concentration {
         Concentration::MassFraction(w) => {
-            if table(solute.key).is_none() && solute.standard_phase != Phase::Liquid {
-                return Err(needs_data(solute, "solubility"));
+            if table(solute.key).is_some() {
+                return Ok((w, reviewed(w)));
             }
-            Ok((w, reviewed(w)))
+            let bottle = Bottle::of(solute).ok_or_else(|| needs_data(solute, "solubility"))?;
+            let inside = w <= bottle.strongest() * (1.0 + 1e-9);
+            if !inside && bottle.saturated {
+                return Err(bottle.too_strong(concentration));
+            }
+            // Additive volumes are for thin solutions; a percentage of
+            // something never weighed gets no density.
+            let density = (inside && bottle.basis != SolutionDensityBasis::IdealDilution)
+                .then(|| bottle.density(w))
+                .flatten()
+                .map(|rho| (rho, bottle.basis.clone()));
+            Ok((w, density))
         }
         Concentration::Molarity(m) => {
             let target = m * solute.molar_mass / 1000.0; // g solute per mL solution
@@ -331,12 +554,7 @@ fn fraction_and_density(
                     Some(std::cmp::Ordering::Less | std::cmp::Ordering::Equal)
                 ) || target < load(lo0) - 1e-12
                 {
-                    return Err(Refusal::new(
-                        "error.solution-beyond-table",
-                        "{molarity} M {species} lies outside the reviewed density table",
-                    )
-                    .with("molarity", trim(m))
-                    .with("species", solute.key));
+                    return Err(beyond_table(m, solute.key));
                 }
                 let (mut lo, mut hi) = (lo0, hi0);
                 for _ in 0..200 {
@@ -350,26 +568,15 @@ fn fraction_and_density(
                 let w = 0.5 * (lo + hi);
                 return Ok((w, reviewed(w)));
             }
-            if solute.standard_phase != Phase::Liquid || solute.density <= 0.0 {
-                return Err(needs_data(solute, "solubility"));
-            }
-            // Ideal dilution per mL of solution: the solute occupies
-            // target/rho_solute mL and water fills the rest.
-            let water_ml = 1.0 - target / solute.density;
-            if water_ml <= 0.0 {
-                return Err(Refusal::new(
-                    "error.solution-beyond-table",
-                    "{molarity} M {species} lies outside the reviewed density table",
-                )
-                .with("molarity", trim(m))
-                .with("species", solute.key));
-            }
-            let water_g = water_ml * WATER_DENSITY_20C;
-            let rho = target + water_g;
-            Ok((
-                target / rho,
-                Some((rho, SolutionDensityBasis::IdealDilution)),
-            ))
+            let bottle = Bottle::of(solute).ok_or_else(|| needs_data(solute, "solubility"))?;
+            let w = bottle.fraction_with(target).ok_or_else(|| {
+                if bottle.saturated {
+                    bottle.too_strong(concentration)
+                } else {
+                    beyond_table(m, solute.key)
+                }
+            })?;
+            Ok((w, bottle.density(w).map(|rho| (rho, bottle.basis))))
         }
     }
 }
@@ -605,11 +812,8 @@ mod tests {
         // Kitchen measures are not solution amounts.
         assert!(resolve(hcl(), "1cup", Concentration::Molarity(1.0)).is_err());
         assert!(resolve(hcl(), "-1mL", Concentration::Molarity(1.0)).is_err());
-        // A solid with no reviewed table has no known solubility.
-        let solid = crate::species::registry()
-            .iter()
-            .find(|s| s.standard_phase == Phase::Solid && table(s.key).is_none())
-            .unwrap();
+        // Of cellulose nothing says that it dissolves.
+        let solid = species::lookup_key("cellulose").unwrap();
         let err = resolve(solid, "10mL", Concentration::Molarity(1.0)).unwrap_err();
         assert_eq!(err.key, "error.solution-needs-solubility");
     }
@@ -619,7 +823,10 @@ mod tests {
         let liquid = crate::species::registry()
             .iter()
             .find(|s| {
-                s.standard_phase == Phase::Liquid && table(s.key).is_none() && s.key != "water"
+                s.standard_phase == Phase::Liquid
+                    && table(s.key).is_none()
+                    && s.key != "water"
+                    && Bottle::of(s).unwrap().basis == SolutionDensityBasis::IdealDilution
             })
             .unwrap();
         let p = resolve(liquid, "100mL", Concentration::Molarity(0.1)).unwrap();
@@ -627,5 +834,60 @@ mod tests {
         assert!((p.solute_moles - 0.01).abs() < 1e-9);
         // w/w by volume without a table is refused, not approximated.
         assert!(resolve(liquid, "100mL", Concentration::MassFraction(0.1)).is_err());
+    }
+
+    /// Densities at 20 °C and strengths a school shelf has.
+    #[test]
+    fn a_bottle_without_a_table_is_weighed() {
+        // CRC Handbook, concentrative properties of aqueous solutions.
+        for (key, percent, handbook) in [
+            ("NaCl", 10.0, 1.0707),
+            ("CuSO4", 10.0, 1.1070),
+            ("AgNO3", 10.0, 1.0882),
+            ("KI", 20.0, 1.1660),
+            ("ethanol", 40.0, 0.9352),
+            ("MgSO4", 10.0, 1.1034),
+        ] {
+            let solute = species::lookup_key(key).unwrap();
+            let bottle = Bottle::of(solute).unwrap();
+            let got = bottle.density(percent / 100.0).unwrap();
+            assert!((got - handbook).abs() < 0.006, "{key} {percent} %: {got}");
+        }
+        // Twice as strong as the strongest that was weighed.
+        let acid = Bottle::of(species::lookup_key("HNO3").unwrap()).unwrap();
+        let got = acid.density(0.70).unwrap();
+        assert!((got - 1.4134).abs() < 0.02, "{got}");
+        // 1 mol/L: exactly that much salt, and water for the rest.
+        let sulfate = species::lookup_key("CuSO4").unwrap();
+        let p = resolve(sulfate, "100mL", Concentration::Molarity(1.0)).unwrap();
+        assert!((p.solute_moles - 0.1).abs() < 1e-9);
+        assert!(
+            (p.water_moles * 18.015 - 99.4).abs() < 1.0,
+            "{}",
+            p.water_moles
+        );
+        // The blue crystals bring five waters, so the rest is less.
+        let crystals = species::lookup_key("chalcanthite").unwrap();
+        let q = resolve(crystals, "100mL", Concentration::Molarity(1.0)).unwrap();
+        assert!((p.water_moles - q.water_moles - 0.5).abs() < 1e-3);
+    }
+
+    #[test]
+    fn no_bottle_is_stronger_than_saturated() {
+        // 17 % at 20 °C.
+        let sulfate = species::lookup_key("CuSO4").unwrap();
+        let err = resolve(sulfate, "100mL", Concentration::Molarity(2.0)).unwrap_err();
+        assert_eq!(err.key, "error.solution-beyond-solubility");
+        assert!(resolve(sulfate, "10g", Concentration::MassFraction(0.30)).is_err());
+        // 26.4 %.
+        let salt = species::lookup_key("NaCl").unwrap();
+        assert!(resolve(salt, "10mL", Concentration::MassFraction(0.26)).is_ok());
+        assert!(resolve(salt, "10mL", Concentration::MassFraction(0.27)).is_err());
+        let chalk = species::lookup_key("CaCO3").unwrap();
+        assert!(resolve(chalk, "10mL", Concentration::Molarity(1.0)).is_err());
+        let syrup = species::lookup_key("sucrose").unwrap();
+        assert!(resolve(syrup, "100mL", Concentration::Molarity(1.0)).is_ok());
+        assert_eq!(two_digits_down(17.54), "17.5");
+        assert_eq!(two_digits_down(0.001_39), "0.0013");
     }
 }

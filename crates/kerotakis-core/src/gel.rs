@@ -19,6 +19,10 @@ use crate::vessel::Vessel;
 pub struct GelPair {
     pub polymer: &'static str,
     pub crosslinker: &'static str,
+    /// The ion that does the bridging once the crosslinker is dissolved, and
+    /// how many of them it gives. Boric acid has none until lye makes some,
+    /// and acid takes them away again.
+    pub bridging_ion: (&'static str, f64),
     /// Moles of crosslinker per gram of polymer at which the mixture first
     /// stops behaving like a liquid.
     pub onset_moles_per_gram: f64,
@@ -32,6 +36,7 @@ pub struct GelPair {
 pub const GEL_PAIRS: &[GelPair] = &[GelPair {
     polymer: "PVA",
     crosslinker: "Na2B4O7",
+    bridging_ion: ("H2BO3-", 2.0),
     // Calibrated to the familiar classroom ratio — roughly 50 mL of school
     // glue to a few millilitres of dilute borax solution — so that the
     // amount a recipe card gives lands inside the response rather than at
@@ -75,7 +80,8 @@ pub fn observe(vessel: &Vessel) -> Option<GelObservation> {
         if polymer_grams <= 1e-9 {
             return None;
         }
-        let crosslinker_moles = moles(pair.crosslinker);
+        let (ion, per_crosslinker) = pair.bridging_ion;
+        let crosslinker_moles = moles(pair.crosslinker) + moles(ion) / per_crosslinker;
         let dose = crosslinker_moles / polymer_grams;
         let progress = ((dose - pair.onset_moles_per_gram)
             / (pair.full_moles_per_gram - pair.onset_moles_per_gram))

@@ -160,7 +160,7 @@ pub fn speciate(vessel: &Vessel) -> Option<TriiodideSplit> {
     Some(split(
         aqueous(vessel, IODINE),
         dissolved_iodide(vessel),
-        vessel.liquid_volume().0.max(1e-9),
+        vessel.solvent_volume().0.max(1e-9),
     ))
 }
 
@@ -215,12 +215,13 @@ pub(crate) fn iodine_to_dissolve(vessel: &Vessel) -> Option<Moles> {
 }
 
 /// The split the optics read: dissolved iodine and iodide less the share
-/// bound in the starch complex (`complex` mol, one I2 and one I⁻ each).
-fn optical_parts(vessel: &Vessel, litres: f64, complex: f64) -> TriiodideSplit {
+/// bound in the starch complex (`complex` mol, one I2 and one I⁻ each). It
+/// settles in the water, whatever the light then passes through.
+fn optical_parts(vessel: &Vessel, complex: f64) -> TriiodideSplit {
     split(
         (aqueous(vessel, IODINE) - complex).max(0.0),
         (dissolved_iodide(vessel) - complex).max(0.0),
-        litres,
+        vessel.solvent_volume().0.max(1e-9),
     )
 }
 
@@ -232,8 +233,7 @@ pub fn optical_split(vessel: &Vessel) -> Option<TriiodideSplit> {
     if liquid_water(vessel) <= 0.0 {
         return None;
     }
-    let litres = vessel.liquid_volume().0.max(1e-9);
-    let parts = optical_parts(vessel, litres, crate::starch_iodine::complex_moles(vessel));
+    let parts = optical_parts(vessel, crate::starch_iodine::complex_moles(vessel));
     (parts.iodine + parts.triiodide > 0.0).then_some(parts)
 }
 
@@ -251,7 +251,7 @@ pub fn add_absorbance(
         return;
     }
     let litres = litres.max(1e-12);
-    let parts = optical_parts(vessel, litres, complex);
+    let parts = optical_parts(vessel, complex);
     for (moles, band) in [(parts.iodine, I2_BAND), (parts.triiodide, I3_BAND)] {
         if moles <= 0.0 {
             continue;
@@ -495,7 +495,7 @@ pub fn couple_extent(vessel: &Vessel, h: &crate::halogen_redox::Half) -> f64 {
     if hi <= TRACE && -lo <= TRACE {
         return 0.0;
     }
-    let litres = vessel.liquid_volume().0.max(1e-9);
+    let litres = vessel.solvent_volume().0.max(1e-9);
     let ln_k = couple_log_k(h) * std::f64::consts::LN_10;
     // g(x) = ln Q(x) - ln K, increasing in x; Q uses FREE I2 and I⁻ from
     // the triiodide split (iodide bound as I3⁻ is not available).
@@ -772,8 +772,7 @@ pub fn iodine_inventory(vessel: &Vessel) -> IodineInventory {
     }
     let (complex, parts) = if has_water {
         let complex = crate::starch_iodine::complex_moles(vessel);
-        let litres = vessel.liquid_volume().0.max(1e-9);
-        (complex, optical_parts(vessel, litres, complex))
+        (complex, optical_parts(vessel, complex))
     } else {
         (
             0.0,

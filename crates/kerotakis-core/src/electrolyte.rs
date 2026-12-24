@@ -459,6 +459,58 @@ fn find<'a>(pairs: &'a [Pair], cation: &str, anion: &str) -> Option<&'a Pair> {
         .find(|pair| pair.cation == cation && pair.anion == anion)
 }
 
+/// Millilitres the ions of a vessel take beyond what `ion_ml`, the volume of a
+/// mole of each, says of them. Ions are measured at modest strength; a strong
+/// solution is weighed. Zero for pairs without a row, and fading out below the
+/// weakest solution that was weighed. The clocks read a volume at every step,
+/// so this goes over the contents without making a list of them.
+pub(crate) fn volume_beyond_ions_ml(vessel: &Vessel, ion_ml: impl Fn(&str) -> f64) -> f64 {
+    let ions =
+        |sign: f64| {
+            vessel.contents.iter().filter_map(move |portion| {
+                let key = match portion.species.0.as_str() {
+                    crate::species::BASE_EQUIVALENTS => "OH-",
+                    key => key,
+                };
+                let charge = sign * charge_of(key);
+                (portion.phase == Phase::Aqueous && charge > 0.0 && portion.moles.0 > 0.0)
+                    .then_some((key, charge, portion.moles.0 * charge))
+            })
+        };
+    let water: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Liquid && p.species.0 == "water")
+        .map(|p| p.moles.0 * WATER_MOLAR_MASS_KG_PER_MOL)
+        .sum();
+    let cations: f64 = ions(1.0).map(|ion| ion.2).sum();
+    let anions: f64 = ions(-1.0).map(|ion| ion.2).sum();
+    let equivalents = cations.min(anions);
+    let e = equivalents / water;
+    if !(e > 0.0 && e.is_finite()) {
+        return 0.0;
+    }
+    let mut beyond = 0.0;
+    for (cation, cation_charge, cation_eq) in ions(1.0) {
+        for (anion, anion_charge, anion_eq) in ions(-1.0) {
+            let share = (cation_eq / cations) * (anion_eq / anions);
+            if share < TRACE_SHARE {
+                continue;
+            }
+            let Some(pair) = find(&tables().volume, cation, anion) else {
+                continue;
+            };
+            let of_the_ions = ion_ml(cation) / cation_charge + ion_ml(anion) / anion_charge;
+            let weight = (e / pair.points[0].0).min(1.0);
+            beyond += share * weight * (read(&pair.points, e, f64::sqrt) - of_the_ions);
+        }
+    }
+    equivalents * beyond
+}
+
+/// A pair of ions with less of the charge than this has no say in the volume.
+const TRACE_SHARE: f64 = 1e-6;
+
 /// −ln a(water) of a row at concentration `e`, and whether that is inside the
 /// measurements.
 fn lowering_at(points: &[(f64, f64)], e: f64) -> (f64, bool) {
@@ -488,6 +540,24 @@ pub fn ions_of(formula: &str) -> Option<(&'static str, &'static str)> {
         .map(|pair| (pair.cation.as_str(), pair.anion.as_str()))
 }
 
+/// The ions of a salt whose solutions were weighed, with the number of each in
+/// a formula unit, the strongest of those solutions in moles per kilogram of
+/// water, and the work they were read from.
+pub(crate) fn weighed_salt(formula: &str) -> Option<([(&'static str, f64); 2], f64, &'static str)> {
+    let pair = tables()
+        .volume
+        .iter()
+        .find(|pair| pair.formula == formula)?;
+    let per_formula = equivalents_per_formula(&pair.cation, &pair.anion);
+    let count = |ion: &'static str| (ion, per_formula / charge_of(ion).abs());
+    let strongest = pair.points[pair.points.len() - 1].0 / per_formula;
+    Some((
+        [count(&pair.cation), count(&pair.anion)],
+        strongest,
+        &pair.source,
+    ))
+}
+
 /// Heat a solution of `moles` of this electrolyte in `water` moles of water
 /// still holds back against infinite dilution, J. Zero for a solute without
 /// a row.
@@ -500,6 +570,34 @@ pub fn stock_enthalpy_j(formula: &str, moles: f64, water: f64) -> f64 {
     }
     let equivalents = moles * equivalents_per_formula(&pair.cation, &pair.anion);
     equivalents * pair_enthalpy(pair, equivalents / (water * WATER_MOLAR_MASS_KG_PER_MOL))
+}
+
+/// Heat that `moles` of this acid bring along when they join a vessel already
+/// dissolved, at the strength they then have in it, J. Two halves bring what
+/// the whole does.
+pub fn joining_enthalpy_j(vessel: &Vessel, formula: &str, moles: f64) -> f64 {
+    let Some(pair) = tables().heat.iter().find(|pair| pair.formula == formula) else {
+        return 0.0;
+    };
+    let dissolved = |key: &str| -> f64 {
+        vessel
+            .contents
+            .iter()
+            .filter(|p| p.phase == Phase::Aqueous && p.species.0 == key)
+            .map(|p| p.moles.0)
+            .sum()
+    };
+    let halfway = if pair.anion == "SO4-2" {
+        dissolved("HSO4-")
+    } else {
+        0.0
+    };
+    let charge = charge_of(&pair.anion).abs();
+    let equivalents = (dissolved(&pair.cation) + 2.0 * halfway)
+        .min(charge * dissolved(&pair.anion) + 2.0 * halfway);
+    let there = equivalents / equivalents_per_formula(&pair.cation, &pair.anion);
+    let water = vessel.moles_of(&crate::SpeciesId::new("water")).0;
+    stock_enthalpy_j(formula, there + moles, water) - stock_enthalpy_j(formula, there, water)
 }
 
 /// What is dissolved, by the charge it carries.
@@ -689,8 +787,11 @@ impl Solutes {
                 measured &= inside;
             }
         }
+        // Raoult's law whole, not its first term: with the last of the water
+        // going, a trace of anything outnumbers it.
+        let diluted = (self.neutral / water.max(1e-12)).ln_1p();
         Some(Reading {
-            ln_water_activity: -lowering - self.neutral / water.max(1e-12),
+            ln_water_activity: -lowering - diluted,
             measured,
         })
     }
@@ -708,27 +809,6 @@ impl Solutes {
             .filter_map(|(cation, anion, share)| {
                 let pair = find(&tables().capacity, cation, anion)?;
                 Some(share * read(&pair.points, e, f64::sqrt))
-            })
-            .sum();
-        self.totals().2 * per_equivalent
-    }
-
-    /// Millilitres the ions take beyond what `ion_ml`, the volume of a mole of
-    /// each, says of them. Ions are measured at modest strength; a strong
-    /// solution is weighed. Zero for pairs without a row, and fading out below
-    /// the weakest solution that was weighed.
-    pub fn volume_beyond_ions_ml(&self, water: f64, ion_ml: impl Fn(&str) -> f64) -> f64 {
-        let e = self.equivalents_per_kg(water);
-        if !(e > 0.0 && e.is_finite()) {
-            return 0.0;
-        }
-        let per_equivalent: f64 = self
-            .pairs()
-            .filter_map(|(cation, anion, share)| {
-                let points = &find(&tables().volume, cation, anion)?.points;
-                let ions = ion_ml(cation) / charge_of(cation) - ion_ml(anion) / charge_of(anion);
-                let weight = (e / points[0].0).min(1.0);
-                Some(share * weight * (read(points, e, f64::sqrt) - ions))
             })
             .sum();
         self.totals().2 * per_equivalent
@@ -820,13 +900,17 @@ mod tests {
     use super::*;
     use crate::{Moles, SpeciesId, VesselId};
 
-    fn solution(ions: &[(&str, f64)], water: f64) -> Solutes {
+    fn vessel(ions: &[(&str, f64)], water: f64) -> Vessel {
         let mut vessel = Vessel::new(VesselId(1), "beaker");
         vessel.deposit(SpeciesId::new("water"), Moles(water), Phase::Liquid);
         for (key, moles) in ions {
             vessel.deposit(SpeciesId::new(*key), Moles(*moles), Phase::Aqueous);
         }
-        Solutes::of(&vessel).expect("a solution")
+        vessel
+    }
+
+    fn solution(ions: &[(&str, f64)], water: f64) -> Solutes {
+        Solutes::of(&vessel(ions, water)).expect("a solution")
     }
 
     fn boil_c(solutes: &Solutes) -> f64 {
@@ -857,7 +941,8 @@ mod tests {
             );
         }
         for pair in &t.capacity {
-            let sane = |cp: f64| cp.is_finite() && cp.abs() < 160.0;
+            // The acetates, with a methyl group each, hold the most: to 190.
+            let sane = |cp: f64| cp.is_finite() && cp.abs() < 200.0;
             assert!(pair.points.iter().all(|p| sane(p.1)), "{}", pair.formula);
         }
         for pair in &t.volume {
@@ -946,15 +1031,18 @@ mod tests {
     fn a_strong_solution_takes_the_room_that_was_measured() {
         let n = 40.0 / 138.205;
         let water = 60.0 / WATER_G;
-        let potash = solution(&[("K+", 2.0 * n), ("CO3-2", n)], water);
+        let salt = [("K+", 2.0 * n), ("CO3-2", n)];
         let ions = |ion: &str| if ion == "K+" { 9.0 } else { -4.0 };
-        let taken = 14.0 * n + potash.volume_beyond_ions_ml(water, ions);
+        let taken = 14.0 * n + volume_beyond_ions_ml(&vessel(&salt, water), ions);
         let density = 100.0 / (60.0 / 0.99910 + taken);
         assert!((density - 1.417).abs() < 1e-3, "{density}");
         // A thin one is left to its ions.
-        let beyond = potash.volume_beyond_ions_ml(1e5 * water, ions);
+        let beyond = volume_beyond_ions_ml(&vessel(&salt, 1e5 * water), ions);
         assert!(beyond.abs() < 1e-3, "{beyond}");
-        assert!(potash.weighed("K+") && !solution(&[("K+", 1.0), ("F-", 1.0)], 50.0).weighed("F-"));
+        assert!(
+            solution(&salt, water).weighed("K+")
+                && !solution(&[("K+", 1.0), ("F-", 1.0)], 50.0).weighed("F-")
+        );
     }
 
     #[test]

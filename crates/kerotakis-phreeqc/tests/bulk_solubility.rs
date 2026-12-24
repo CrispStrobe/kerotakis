@@ -45,7 +45,8 @@ fn saturation_keeps_the_excess_and_every_atom() {
     let bench = run("add v1 water 50mL\nadd v1 BaCl2·2H2O 40g\nwait 1h");
     let added = 40.0 / species::lookup_key(salt).unwrap().molar_mass;
     let left = solid(&bench, salt);
-    // 35.7 g BaCl2 per 100 g of water, the hydrate's own water included.
+    // 35.7 g BaCl2 per 100 g of water at 20 C and 38.2 g at 30 C, the
+    // hydrate's own water included; the beaker stands at the room's 25 C.
     let dissolved = added - left;
     let water_g = contents(&bench)
         .iter()
@@ -54,7 +55,7 @@ fn saturation_keeps_the_excess_and_every_atom() {
         .sum::<f64>();
     let grams = dissolved * 208.23;
     assert!(
-        (grams / water_g - 0.357).abs() < 0.003,
+        (grams / water_g - 0.369).abs() < 0.003,
         "{grams} g in {water_g} g"
     );
     assert!((element(&bench, "Ba") - added).abs() < 1e-6 * added);

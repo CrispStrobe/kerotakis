@@ -102,9 +102,12 @@ const WATER: (&str, f64) = ("water", 5.55);
 
 #[test]
 fn glucose_dissolves_up_to_its_limit_and_the_excess_stays_solid() {
-    // 90.9 g per 100 mL of water is 0.0909 kg of glucose in this beaker,
-    // which at 180.156 g/mol is 0.5046 mol of capacity. Ask for twice
-    // that and half of it has to still be sitting on the bottom.
+    // 103 g per 100 g of water at 25 C (NBS Circular C440, table 137, between
+    // 97.5 at 23 C and 112.7 at 28 C) is 0.568 mol in this beaker. Until
+    // 2026-12-23 one figure, 90.9 g, stood for every temperature. Dissolving
+    // costs 10.85 kJ/mol, so the beaker cools, and stops where the colder
+    // syrup is full: 84 g per 100 g at 17 C. Ask for more and the rest has to
+    // still be sitting on the bottom.
     let asked = 1.0;
     let (bench, _) = run(&[WATER, ("glucose", asked)]);
 
@@ -112,8 +115,8 @@ fn glucose_dissolves_up_to_its_limit_and_the_excess_stays_solid() {
     let solid = phase_moles(&bench, "glucose", Phase::Solid);
 
     assert!(
-        (dissolved - 0.5046).abs() < 0.02,
-        "glucose should dissolve to its 90.9 g/100 mL capacity (~0.505 mol here), got {dissolved}"
+        (dissolved - 0.47).abs() < 0.02,
+        "glucose should dissolve to what the cooled water holds (~0.47 mol here), got {dissolved}"
     );
     assert!(
         solid > 0.4,

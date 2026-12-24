@@ -1,4 +1,5 @@
-//! What room a dissolved ion takes: its partial molar volume at 25 °C.
+//! What room a dissolved ion takes: its partial molar volume at 25 °C. The table
+//! has the gases and weak acids that dissolve as whole molecules as well.
 //!
 //! `V = V0 + z²/2 · A √I / (1 + B a √I) + s I^p`, the model PHREEQC uses for the
 //! density of a solution, with its parameters (`tools/ion_volumes.py`). A small
@@ -8,8 +9,12 @@
 
 mod table;
 
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
 pub use table::ION_VOLUMES;
 
+use crate::species::{self, Phase};
 use crate::vessel::Vessel;
 
 #[derive(Debug, Clone, Copy)]
@@ -45,6 +50,39 @@ pub fn of(ion: &str) -> Option<&'static IonVolume> {
         .binary_search_by(|row| row.ion.cmp(ion))
         .ok()
         .map(|index| &ION_VOLUMES[index])
+}
+
+/// Room the anion of a weak acid takes that has no row, mL/mol: that of the
+/// acid itself, whose crystal or liquid was weighed. Its hydrogen counts for
+/// nothing here, as it does in the rows above.
+pub(crate) fn of_the_acid(anion: &str) -> Option<f64> {
+    static ACIDS: OnceLock<HashMap<&'static str, f64>> = OnceLock::new();
+    ACIDS
+        .get_or_init(|| {
+            let parse =
+                |data: &species::SpeciesData| crate::stoich::parse_formula(data.formula).ok();
+            let weighed: Vec<_> = species::registry()
+                .iter()
+                .filter(|data| {
+                    matches!(data.standard_phase, Phase::Solid | Phase::Liquid)
+                        && data.density > 0.0
+                })
+                .filter_map(|data| Some((parse(data).filter(|f| f.charge == 0.0)?, data)))
+                .collect();
+            species::registry()
+                .iter()
+                .filter(|data| data.standard_phase == Phase::Aqueous && of(data.key).is_none())
+                .filter_map(|data| {
+                    let mut acid = parse(data).filter(|f| f.charge < 0.0)?;
+                    acid.counts.get("C")?;
+                    *acid.counts.entry("H".to_string()).or_insert(0.0) -= acid.charge;
+                    let (_, whole) = weighed.iter().find(|(f, _)| f.counts == acid.counts)?;
+                    Some((data.key, whole.molar_mass / whole.density))
+                })
+                .collect()
+        })
+        .get(anion)
+        .copied()
 }
 
 /// Highest ionic strength used in the terms above: past it the powers run

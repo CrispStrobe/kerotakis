@@ -390,8 +390,11 @@ pub fn freezing_point_from_activity(water_activity: f64) -> f64 {
 /// false for a volatile solute, which is distillation's question rather
 /// than this one's.
 pub fn boiling_point_from_activity(water_activity: f64) -> f64 {
+    // Water so bound that no heat of the bench would free it. Past an
+    // activity of 2e-6 the relation has no temperature left to give.
+    const NEVER_K: f64 = 3000.0;
     let a = clamp_activity(water_activity);
-    1.0 / (1.0 / WATER_BOILING_K + (R / WATER_H_VAP) * a.ln())
+    1.0 / (1.0 / WATER_BOILING_K + (R / WATER_H_VAP) * a.ln()).max(1.0 / NEVER_K)
 }
 
 /// An activity outside (0, 1] is not a solvent activity. Rather than

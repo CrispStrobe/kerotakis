@@ -210,6 +210,9 @@ fn colour_word_without(v: &Vessel, drop: impl Fn(&LiquidKey, f64) -> bool) -> &'
     liquid_colour_word_of(&seen)
 }
 
+/// Least rise of the gelled share of a polymer that is worth a sentence.
+const GEL_VISIBLY_FIRMER: f64 = 0.01;
+
 /// Relative margin below which an amount counts as unchanged.
 const COLOUR_ENDPOINT_MARGIN: f64 = 1e-9;
 
@@ -1722,7 +1725,10 @@ impl Bench {
             let Some(after) = self.vessel(id).ok().and_then(crate::gel::observe) else {
                 continue;
             };
-            if after.gelled_fraction > before + 1e-9 {
+            // Said when it sets and when it sets visibly firmer. The share of
+            // borate moves by a hair with every solve.
+            let set = before <= 1e-9 && after.gelled_fraction > 1e-9;
+            if set || after.gelled_fraction > before + GEL_VISIBLY_FIRMER {
                 events.push(Event::GelFormed {
                     vessel: id,
                     polymer: SpeciesId::new(after.polymer),
@@ -2672,9 +2678,8 @@ impl Bench {
                 // arriving dissolved, at the strength it has in this water, so
                 // it brings the heat it still holds there.
                 if arriving == Phase::Liquid && data.dissolution_enthalpy_kj.is_none() {
-                    let water = v.moles_of(&SpeciesId::new("water")).0;
                     v.excess_enthalpy_j +=
-                        crate::electrolyte::stock_enthalpy_j(&sid.0, moles.0, water);
+                        crate::electrolyte::joining_enthalpy_j(v, &sid.0, moles.0);
                 }
                 let total_after = v.moles_of(sid);
                 events.push(Event::Added {
@@ -2726,6 +2731,22 @@ impl Bench {
                     })
                     .collect::<Result<Vec<_>, BenchError>>()?;
                 let held_j = crate::hmix::as_bottled(&mut portions);
+                // It is called a solution, so the solute is in it dissolved, and
+                // a salt has come apart.
+                if water_moles.0 > 0.0 && portions[0].1 == Phase::Solid {
+                    portions[0].1 = Phase::Aqueous;
+                }
+                let mut in_bottle = portions.clone();
+                let apart = species::lookup(solute)
+                    .filter(|_| water_moles.0 > 0.0)
+                    .and_then(|data| crate::solution_stock::as_ions(data, solute_moles.0));
+                if let Some((ions, crystal_water)) = apart {
+                    in_bottle[1].2 .0 += crystal_water.0;
+                    let ions = ions
+                        .into_iter()
+                        .map(|(ion, moles)| (ion, Phase::Aqueous, moles));
+                    in_bottle.splice(..1, ions);
+                }
 
                 // One bottle: the screen sees the solute with its water,
                 // exactly as a reviewed material recipe is screened.
@@ -2771,7 +2792,7 @@ impl Bench {
                 if matches!(v.thermal_mode, ThermalMode::Adiabatic) {
                     let t_new = adiabatic_mix_into(v, t_in, |t| {
                         portions_enthalpy(
-                            portions
+                            in_bottle
                                 .iter()
                                 .map(|(sid, phase, moles)| (sid, moles.0, *phase)),
                             t_in.0,
@@ -2790,7 +2811,7 @@ impl Bench {
                 // What the bottled solution still holds at its own strength
                 // comes out as the vessel's water dilutes it.
                 v.excess_enthalpy_j += held_j;
-                for (sid, phase, moles) in &portions {
+                for (sid, phase, moles) in &in_bottle {
                     v.deposit_lot(
                         sid.clone(),
                         *moles,
@@ -4720,8 +4741,13 @@ impl Bench {
                         ),
                     ));
                 } else {
-                    let removed =
-                        v.withdraw_phase(&water, Moles(present.0 * fraction), Phase::Liquid);
+                    let leaving = Moles(present.0 * fraction);
+                    // On the hotplate it boils, whatever the thermometer says.
+                    let boils = crate::solve::open_water_boils_at(v)
+                        .unwrap_or(crate::states::WATER_BOILING_K);
+                    let carried = crate::steam::carries(v, leaving.0, boils);
+                    let removed = v.withdraw_phase(&water, leaving, Phase::Liquid);
+                    events.extend(carried.leave(v));
                     // The hotplate also pays for parting the water from what
                     // is dissolved in it.
                     crate::hmix::excess_taken_from(v);
@@ -7121,16 +7147,8 @@ impl Bench {
                         "a liquid medium is required".to_string(),
                     ));
                 }
-                let liquid_mass_g: f64 = v
-                    .contents
-                    .iter()
-                    .filter(|portion| portion.phase == Phase::Liquid)
-                    .filter_map(|portion| {
-                        species::lookup(&portion.species)
-                            .map(|data| portion.moles.0 * data.molar_mass)
-                    })
-                    .sum();
-                let fluid_density_kg_m3 = liquid_mass_g / liquid_volume_l;
+                let fluid_density_kg_m3 =
+                    1000.0 * crate::buoyancy::liquid_density_g_per_ml(v).unwrap_or(1.0);
                 let viscosity_cp = crate::properties::water_viscosity_cp(v.temperature.0)
                     .map_err(BenchError::CentrifugeUnavailable)?
                     .value;

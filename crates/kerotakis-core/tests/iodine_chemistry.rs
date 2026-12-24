@@ -68,7 +68,7 @@ fn triiodide_split_meets_k_and_closes_both_pools() {
     let s = iodine::speciate(&v).expect("aqueous");
     assert!((s.iodine + s.triiodide - 3e-4).abs() <= 1e-18);
     assert!((s.iodide + s.triiodide - 3e-3).abs() <= 1e-18);
-    let litres = v.liquid_volume().0;
+    let litres = v.solvent_volume().0;
     let k = (s.triiodide / litres) / ((s.iodine / litres) * (s.iodide / litres));
     assert!((k / iodine::TRIIODIDE_K - 1.0).abs() < 1e-8, "{k}");
     // At 0.1 M iodide most dissolved iodine is triiodide.
@@ -143,8 +143,9 @@ fn iodine_absorbance_is_beer_lambert_over_the_split() {
     let mut v = water(100.0);
     aq(&mut v, "I2", 1e-5);
     aq(&mut v, "KI", 1e-3);
+    // The equilibrium counts in the water, the light passes all of the liquid.
+    let s = iodine::split(1e-5, 1e-3, v.solvent_volume().0);
     let litres = v.liquid_volume().0;
-    let s = iodine::split(1e-5, 1e-3, litres);
     let i2 = spectrum::bands(&[iodine::I2_BAND]);
     let i3 = spectrum::bands(&[iodine::I3_BAND]);
     let a = solution_optics::absorbance(&v, 1.0);
@@ -253,7 +254,7 @@ fn ferric_iron_oxidises_iodide_to_its_equilibrium_with_exact_closure() {
     assert!((charge(&v) - charge_before).abs() < 1e-16, "charge closure");
     // Mostly converted, and at K with free species from the triiodide split.
     assert!(fe2 > 0.9 * 4e-4, "{fe2}");
-    let litres = v.liquid_volume().0;
+    let litres = v.solvent_volume().0;
     let s = iodine::split(i2, iodide, litres);
     let q = (fe2 / litres).powi(2) * (s.iodine / litres)
         / ((fe3 / litres).powi(2) * (s.iodide / litres).powi(2));
@@ -301,7 +302,7 @@ fn iodine_and_ferrous_iron_run_back_only_to_the_same_equilibrium() {
     let iodide = m(&v, "I-", Phase::Aqueous);
     assert!((fe3 + fe2 - 4e-4).abs() < 1e-16);
     assert!((iodide + 2.0 * i2 - 4e-4).abs() < 1e-16);
-    let litres = v.liquid_volume().0;
+    let litres = v.solvent_volume().0;
     let s = iodine::split(i2, iodide, litres);
     let q = (fe2 / litres).powi(2) * (s.iodine / litres)
         / ((fe3 / litres).powi(2) * (s.iodide / litres).powi(2));

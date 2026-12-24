@@ -219,7 +219,7 @@ pub(crate) fn emit_chlorine(vessel: &mut Vessel, n: f64, events: &mut Vec<Event>
     let keep = match vessel.headspace {
         Headspace::Sealed { .. } | Headspace::PressureControlled { .. } => n,
         Headspace::Open => {
-            let cap = henry(vessel.temperature.0) * vessel.liquid_volume().0;
+            let cap = henry(vessel.temperature.0) * vessel.solvent_volume().0;
             (cap - chlorine_pool(vessel)).clamp(0.0, n)
         }
         Headspace::Swept { .. } => 0.0,
@@ -458,7 +458,7 @@ fn pretty_dye(key: &str) -> String {
 /// dissolved amount for an open vessel (`None` for an owned headspace).
 fn dissolved_share(vessel: &Vessel) -> (f64, Option<f64>) {
     let h = henry(vessel.temperature.0);
-    let v_l = vessel.liquid_volume().0;
+    let v_l = vessel.solvent_volume().0;
     match vessel.headspace_volume() {
         Some(v_hs) => {
             let held = h * v_l;

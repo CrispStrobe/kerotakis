@@ -92,8 +92,8 @@ fn an_open_beaker_of_sodium_sulfide_keeps_its_sulfide() {
         "sulfide must be kept as reduced sulfur: {sulfide}\n{steps:#?}"
     );
     // At pH 12-13 the split is HS- and S-2; the neutral share is a trace.
-    // How much is S-2 depends on the route's HS-/S-2 constant (wateq4f
-    // -12.918, minteq.v4 -17.3), so only its sign is pinned here.
+    // Both routes have log K -17.3 for the second proton (since 2026-12-24),
+    // so nearly all of it is HS-.
     assert!(
         moles(&bench, "H2S(aq)") < 0.01 * sulfide,
         "an alkaline sulfide solution holds almost no H2S(aq)"
@@ -101,7 +101,7 @@ fn an_open_beaker_of_sodium_sulfide_keeps_its_sulfide() {
     let ion = moles(&bench, "HS-");
     let bare = moles(&bench, "S-2");
     assert!(
-        ion + bare > 0.99 * sulfide && ion > 0.0,
+        ion + bare > 0.99 * sulfide && ion > 0.99 * sulfide,
         "alkaline sulfide is HS- and S-2: HS- {ion}, S-2 {bare} of {sulfide}"
     );
     assert!(moles(&bench, "Na2S") < 1e-12, "the salt dissolves");

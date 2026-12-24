@@ -168,6 +168,22 @@ Boric_acid
         delta_h 22.0 kJ
 ";
 
+/// Boric acid and borate join into larger ions in all but dilute solutions,
+/// which holds a borax solution near pH 9.2 whatever its strength.
+/// wateq4f.dat has none of them; these are the vendored minteq.v4.dat's own,
+/// from NIST database 46.4 at zero ionic strength.
+pub(crate) const POLYBORATES: &[u8] = b"
+SOLUTION_SPECIES
+        2 H3BO3 = H5(BO3)2- + H+
+        log_k -9.306
+        delta_h 8.4 kJ
+        -gamma 2.5 0
+        3 H3BO3 = H8(BO3)3- + H+
+        log_k -7.306
+        delta_h 29.4 kJ
+        -gamma 2.5 0
+";
+
 /// Ammonium hydrogencarbonate, missing in both databases. The heat follows from
 /// the formation enthalpies of the NBS tables; the constant given here only
 /// starts the search, and `solubility_anchor` sets it from the solubilities

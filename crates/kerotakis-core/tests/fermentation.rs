@@ -420,8 +420,10 @@ fn the_lactic_rate_reproduces_the_fermentation_it_was_fitted_to() {
     const WIDTH_K: f64 = 15.0;
     const AMBIENT_K: f64 = 298.15;
 
+    // The water 100 mL of milk carries: the litres the constant was solved for.
+    const FITTED_LITRES: f64 = 0.08961;
+
     let envelope = (-((AMBIENT_K - OPTIMUM_K) / WIDTH_K).powi(2)).exp();
-    let expected = 1.0 - (1.0 - CITED_EXTENT_AT_OPTIMUM).powf(envelope);
 
     // `bio-069` exactly. No `@`, so the milk is poured at room temperature
     // and the eight hours are genuinely isothermal.
@@ -429,6 +431,7 @@ fn the_lactic_rate_reproduces_the_fermentation_it_was_fitted_to() {
     run(&mut bench, "add v1 milk 100mL");
     let solids_before = milk_solids(&bench);
     run(&mut bench, "add v1 yoghurt_culture 1g");
+    let litres = bench.vessels[0].liquid_volume().0;
     run(&mut bench, "wait 8h");
     let solids_after = milk_solids(&bench);
 
@@ -450,12 +453,18 @@ fn the_lactic_rate_reproduces_the_fermentation_it_was_fitted_to() {
     let converted = (solids_before - solids_after) / (solids_before * share);
 
     // HALF A PER CENT, AND WHAT LIVES INSIDE IT. The shipped constant is
-    // quoted to three figures, which the cited inputs do not beat, and it
-    // was solved against 0.08961 L — the water 100 mL of milk carries, by
-    // mass — where the bench's own liquid volume is a little larger because
-    // the serum ions occupy space too. Those two together are about 0.2%.
+    // quoted to three figures, which the cited inputs do not beat. It was
+    // solved against the water in the milk, by mass, where the bench's own
+    // liquid is a little larger: water at 25 C, and since 2026-12-24 the
+    // serum's salts at their own volume. That makes the culture as much more
+    // dilute, so it is carried here and bounded on its own.
     // Anything that actually moved the model would move this by far more:
     // the constant this replaced was fifty-one times out.
+    assert!(
+        (1.0..1.008).contains(&(litres / FITTED_LITRES)),
+        "100 mL of milk carry {litres} L of serum"
+    );
+    let expected = 1.0 - (1.0 - CITED_EXTENT_AT_OPTIMUM).powf(envelope * FITTED_LITRES / litres);
     assert!(
         (converted / expected - 1.0).abs() < 5e-3,
         "eight counter-top hours should convert {:.4}% of the milk's lactose - \

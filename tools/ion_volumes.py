@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generate the table of ion volumes from the vendored PHREEQC databases.
+"""Generate the table of ion volumes from the vendored PHREEQC databases, and
+of the uncharged molecules that dissolve as such.
 
 The `-Vm` entries of SOLUTION_SPECIES in phreeqc.dat, then pitzer.dat for ions
 it lacks, evaluated at 25 °C and 1 atm with the formula of `calc_vm`
@@ -19,6 +20,9 @@ OUT = ROOT / "crates/kerotakis-core/src/ion_volume/table.rs"
 FILES = ["phreeqc.dat", "pitzer.dat"]
 # PHREEQC writes ammonium as a decoupled element.
 RENAMED = {"AmmH+": "NH4+"}
+
+# Not the ion pairs: undissociated salts are spoken of as their ions.
+MOLECULES = ["CH4", "CO2", "H2S", "H3BO3", "H3PO4", "H4SiO4", "N2", "NH3", "O2"]
 
 CAL = 41.84004
 PRESSURE = 2600.0 + 1.01325
@@ -63,8 +67,8 @@ def rows():
                 p = [float(x) for x in line.split()[1:11]]
                 p += [0.0] * (9 - len(p)) + ([1.0] if len(p) < 10 else [])
                 key = RENAMED.get(name, name)
-                if charge(key) and key not in found and file == "phreeqc.dat":
-                    found[key] = (p, file)
+                if key in MOLECULES and file == "phreeqc.dat":
+                    found.setdefault(key, (p, file))
                 elif charge(key):
                     found.setdefault(key, (p, file))
     return found

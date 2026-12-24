@@ -2356,23 +2356,23 @@
       "v2: +6.02 mmol potassium iodide",
       "v2: 6.02 mmol potassium iodide dissolved",
       "v1: 25.0 °C → 25.1 °C",
-      "v1: 0.000141 mol O2 produced (1.413e-5 mol/s)",
-      "v1: peroxide-decomposition released 27.76 J",
+      "v1: 0.000141 mol O2 produced (1.412e-5 mol/s)",
+      "v1: peroxide-decomposition released 27.74 J",
       "v1: 141 µmol reacted in 10 s, sped up by potassium iodide  —  2 H₂O₂ → 2 H₂O + O₂↑",
       "v1: 141 µmol oxygen ↑ (gas escapes the open vessel)",
       "v1: foam 0.003 L, 0.1 cm high, overflow 0.000 L",
       "v2: 25.0 °C → 25.2 °C",
-      "v2: 0.000567 mol O2 produced (5.665e-5 mol/s)",
-      "v2: peroxide-decomposition released 111.27 J",
-      "v2: 567 µmol reacted in 10 s, sped up by potassium iodide  —  2 H₂O₂ → 2 H₂O + O₂↑",
-      "v2: 567 µmol oxygen ↑ (gas escapes the open vessel)"
+      "v2: 0.000565 mol O2 produced (5.649e-5 mol/s)",
+      "v2: peroxide-decomposition released 110.94 J",
+      "v2: 565 µmol reacted in 10 s, sped up by potassium iodide  —  2 H₂O₂ → 2 H₂O + O₂↑",
+      "v2: 565 µmol oxygen ↑ (gas escapes the open vessel)"
     ],
     "lesson": "elephant-toothpaste-catalyst-dose.lab",
     "vessels": [
       {
         "contents": [
           {
-            "moles": 0.08880879,
+            "moles": 0.088809,
             "phase": "Liquid",
             "species": "H2O2"
           },
@@ -2382,19 +2382,19 @@
             "species": "KI"
           },
           {
-            "moles": 5.89592517,
+            "moles": 5.89592496,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.2113
+        "temperature_k": 298.2112
       },
       {
         "contents": [
           {
-            "moles": 0.08795838,
+            "moles": 0.08796171,
             "phase": "Liquid",
             "species": "H2O2"
           },
@@ -2404,14 +2404,14 @@
             "species": "KI"
           },
           {
-            "moles": 5.89677558,
+            "moles": 5.89677226,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.3954
+        "temperature_k": 298.3947
       }
     ]
   },
@@ -6832,12 +6832,12 @@
             "species": "CO2"
           },
           {
-            "moles": 0.01471032,
+            "moles": 0.01473634,
             "phase": "Solid",
             "species": "Fe"
           },
           {
-            "moles": 0.00159819,
+            "moles": 0.00158518,
             "phase": "Solid",
             "species": "Fe2O3"
           },
@@ -6852,7 +6852,7 @@
             "species": "NaCl"
           },
           {
-            "moles": 0.00188427,
+            "moles": 0.00190378,
             "phase": "Gas",
             "species": "O2"
           },
@@ -6864,7 +6864,7 @@
         ],
         "headspace": "Sealed { volume: Liters(0.5) }",
         "label": "beaker",
-        "temperature_k": 298.2033
+        "temperature_k": 298.2032
       }
     ]
   },
@@ -8902,10 +8902,10 @@
       "v3: +10.000 g granulated table sugar (1 known ingredient(s))",
       "v3: 0.0292 mol sucrose dissolved",
       "v3: +1.000 g dry yeast (1 known ingredient(s))",
-      "v3: 0.004286 mol CO2 produced (7.144e-6 mol/s)",
-      "v3: yeast fermented 0.001072 mol sucrose in 600 s → 0.004286 mol ethanol + 0.004286 mol CO2 (0.734 g effective yeast)",
+      "v3: 0.004037 mol CO2 produced (6.728e-6 mol/s)",
+      "v3: yeast fermented 0.001009 mol sucrose in 600 s → 0.004037 mol ethanol + 0.004037 mol CO2 (0.734 g effective yeast)",
       "v3: 25.0 °C → 25.1 °C",
-      "v3: heat of mixing released 39.3 J"
+      "v3: heat of mixing released 37.0 J"
     ],
     "lesson": "yeast-fermentation.lab",
     "vessels": [
@@ -8946,7 +8946,7 @@
       {
         "contents": [
           {
-            "moles": 0.00428621,
+            "moles": 0.00403702,
             "phase": "Gas",
             "species": "CO2"
           },
@@ -8956,24 +8956,24 @@
             "species": "catalase"
           },
           {
-            "moles": 0.00428621,
+            "moles": 0.00403702,
             "phase": "Aqueous",
             "species": "ethanol"
           },
           {
-            "moles": 0.02814289,
+            "moles": 0.02820518,
             "phase": "Aqueous",
             "species": "sucrose"
           },
           {
-            "moles": 5.53320544,
+            "moles": 5.53326774,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.241
+        "temperature_k": 298.2357
       }
     ]
   }

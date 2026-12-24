@@ -1369,7 +1369,7 @@ pub fn co2_spending_floor_mol(vessel: &Vessel) -> f64 {
     let held = crate::properties::henry_lookup("CO2").map_or(f64::INFINITY, |coeff| {
         crate::properties::henry_at_t(coeff, crate::units::Kelvin::STANDARD.0).value
             * ATMOSPHERIC_CO2_ATM
-            * vessel.liquid_volume().0
+            * vessel.solvent_volume().0
     });
     CO2_TRANSFER_FLOOR_MOL.min(SHARE * held)
 }
@@ -1476,7 +1476,7 @@ impl Clock for GasExchangeClock {
         let Some(p_solution) = vessel.co2_partial_pressure_atm else {
             return Ok(());
         };
-        let volume_l = vessel.liquid_volume().0;
+        let volume_l = vessel.solvent_volume().0;
         if volume_l <= 0.0 {
             return Ok(());
         }
@@ -1634,7 +1634,7 @@ fn ammonia_film_outflux(vessel: &mut Vessel, seconds: f64) {
     if crate::properties::henry_lookup("NH3").is_none() {
         return;
     }
-    let volume_l = vessel.liquid_volume().0;
+    let volume_l = vessel.solvent_volume().0;
     let available = vessel
         .contents
         .iter()
@@ -1684,7 +1684,7 @@ pub fn heat_share_kept(vessel: &Vessel, seconds: f64) -> f64 {
         return 1.0;
     }
     let y = if vessel.pending_nh3_transfer_mol < 0.0 {
-        seconds / film_time_s(vessel.liquid_volume().0, &vessel.label)
+        seconds / film_time_s(vessel.solvent_volume().0, &vessel.label)
     } else {
         0.0
     };
@@ -1888,19 +1888,11 @@ pub(crate) fn settle_vessel_under_gravity(
     vessel: &mut Vessel,
     seconds: f64,
 ) -> Vec<CentrifugeSeparation> {
-    if seconds <= 0.0 || vessel.liquid_volume().0 <= 0.0 {
+    if seconds <= 0.0 || vessel.solvent_volume().0 <= 0.0 {
         return Vec::new();
     }
-    let liquid_volume_l = vessel.liquid_volume().0;
-    let liquid_mass_g: f64 = vessel
-        .contents
-        .iter()
-        .filter(|portion| portion.phase == Phase::Liquid)
-        .filter_map(|portion| {
-            species::lookup(&portion.species).map(|data| portion.moles.0 * data.molar_mass)
-        })
-        .sum();
-    let fluid_density_kg_m3 = liquid_mass_g / liquid_volume_l;
+    let fluid_density_kg_m3 =
+        1000.0 * crate::buoyancy::liquid_density_g_per_ml(vessel).unwrap_or(1.0);
     let Ok(viscosity) = crate::properties::water_viscosity_cp(vessel.temperature.0) else {
         return Vec::new();
     };
@@ -2265,7 +2257,7 @@ mod tests {
         v.co2_partial_pressure_atm = Some(0.0);
         let mut events = Vec::new();
         advance(&mut v, 3600.0, ClockContext::default(), &mut events).expect("advances");
-        let volume_l = v.liquid_volume().0;
+        let volume_l = v.solvent_volume().0;
         let tau = volume_l / (STILL_SURFACE_K_L_M_PER_S * area * 1000.0);
         let to_equilibrium = k_h * ATMOSPHERIC_CO2_ATM * volume_l;
         let expected = to_equilibrium * (1.0 - (-3600.0 / tau).exp());
@@ -2307,7 +2299,7 @@ mod tests {
             original.temperature.0,
         )
         .value;
-        original.co2_partial_pressure_atm = Some(neutral / (henry * original.liquid_volume().0));
+        original.co2_partial_pressure_atm = Some(neutral / (henry * original.solvent_volume().0));
         let mut short = original.clone();
         let mut long = original.clone();
         let mut events = Vec::new();
@@ -2360,7 +2352,7 @@ mod tests {
         // registry's density for water; 200 g is near enough 0.2 L but not
         // exactly, and a ceiling checked against a rounder number than the
         // one the code used is a test that fails for arithmetic reasons.
-        let volume_l = v.liquid_volume().0;
+        let volume_l = v.solvent_volume().0;
         let mut events = Vec::new();
         advance(
             &mut v,
@@ -2423,7 +2415,7 @@ mod tests {
             298.15,
         )
         .value;
-        let henry_only = k_h * ATMOSPHERIC_CO2_ATM * v.liquid_volume().0;
+        let henry_only = k_h * ATMOSPHERIC_CO2_ATM * v.solvent_volume().0;
         assert!(
             v.pending_co2_transfer_mol > henry_only * 100.0,
             "the hydroxide sink must lift the ceiling: took {} against a \

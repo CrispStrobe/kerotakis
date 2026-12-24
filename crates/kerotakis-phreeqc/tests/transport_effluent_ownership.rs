@@ -21,6 +21,9 @@ fn check(script: &str) {
         PhreeqcEquilibrator::new().expect("native engine"),
     )]));
     let mut checked = false;
+    // The plugs have to be equal amounts of water. A cylinder of it holds less
+    // at 60 C than at 20 C, so they are weighed.
+    let script = script.replace("water 20mL", "water 20g");
     for line in script.lines() {
         let Some(op) = kerotakis_core::script::parse_op(line).unwrap() else {
             continue;

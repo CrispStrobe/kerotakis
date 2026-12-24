@@ -12,16 +12,19 @@ add v1 water 100mL
 add v1 table_sugar 300g
 inspect v1
 
-#@part.2 2. The same sugar into hot water. Far more of it goes in.
+#@part.2 2. The same sugar into hot water, kept on the stove until the last of it is
+#    gone. Far more of it goes in. The stove is needed: cold sugar, and
+#    dissolving it, cool the water a lot.
 new beaker
 add v2 water 100mL @ 95C
 add v2 table_sugar 300g
+heat v2 30kJ
 inspect v2
 
 #@part.3 3. Cool the hot one. Nothing comes out — and the bench says why rather
 #    than quietly crystallising it, because a syrup that crystallises on its
 #    own is not the experiment.
-cool v2 30kJ
+cool v2 55kJ
 look v2
 inspect v2
 
@@ -34,9 +37,7 @@ inspect v2
 # above that is now crystal. That is the yield of the experiment, and nobody
 # had to be told it — it is the difference between two solubilities.
 
-#@boundary.2 What this does not model: the limit is a straight line between reviewed
-# values at 20 °C and 100 °C, so the middle of the range is a few percent
-# low; crystals grow instantly rather than over days, with no size, habit or
-# purity; and nothing here nucleates spontaneously, so a real syrup's
-# unpredictability — the reason one jar sets overnight and the next does not —
-# is outside this model.
+#@boundary.2 What this does not model: crystals grow instantly rather than over days,
+# with no size, habit or purity; and nothing here nucleates spontaneously, so
+# a real syrup's unpredictability — the reason one jar sets overnight and the
+# next does not — is outside this model.

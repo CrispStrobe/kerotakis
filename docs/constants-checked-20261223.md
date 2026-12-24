@@ -100,6 +100,10 @@ Smithsonian Physical Tables, 7th ed. (1920), Table 108, pp. 122-123, for 58 salt
 | calcium bromide 25 % (2.250), potassium ferricyanide 15 % (1.070) | misprints by their neighbours |
 | copper(II) chloride | the room its ions take falls and rises again, as in no other salt |
 
+The litres of the bench are those of the whole solution since 2026-12-24. What was measured per litre of liquid (rates, absorbances, conductance) uses them. What settles between the water and something else keeps the volume of the water alone: gases by Henry's law, triiodide, adsorption, bisulfite adducts, solubility products outside the databases. Dissolved gases without an ion volume are given 34 mL/mol, an estimate: carbon dioxide, oxygen and nitrogen all lie near it, and a saturated liter holds a few hundredths of a mole at most.
+
+The milk culture's constant was solved for the 89.61 mL of water in 100 mL of milk. The serum with its salts is up to 0.8 % more, so the culture is that much slower than the citation, less than the third figure of the constant.
+
 ## Heats of dissolution for five solids of `pitzer.dat`
 
 The file gives slaked lime, baking soda, washing soda, potassium hydrogen carbonate and boric acid a solubility at 25 °C and no change with temperature. The heat of each reaction now stands beside it, as the difference of heats of formation from the NBS tables of 1982 (single values; the ions are the engine's own).
@@ -117,3 +121,44 @@ The table gives the absorbance of 20.000 g/L copper sulfate pentahydrate in dilu
 ## Minerals the strong-solution database does not list
 
 `pitzer.dat` has no barium, strontium, manganese or iron carbonate, so in a strong solution they had nothing to stay solid as. Such a solid now keeps the reaction and constant that `wateq4f.dat`, or else `minteq.v4.dat`, gives it, but only when it dissolves to ions both files write the same way and has no measured solubility here. The constant was fitted beside another activity model, so it is a borrowed value and not a calibrated one.
+
+## Molecules: solubility curves, volumes, heats of dissolving (2026-12-24)
+
+| substance | constant | source |
+|---|---|---|
+| sucrose, glucose, fructose | solubility, 0 to 100 °C | NBS Circular C440 (1942) |
+| urea, malic, oxalic, citric acid, iodine | solubility against temperature | ThermoML deposits (NIST) and Seidell 1919; each row of `data/solutions/solubility-v1.toml` names its own |
+| borax | solubility, 0 to 100 °C | U.S. Borax data sheet (9/2024), the values the bench had before |
+| CO₂, NH₃, H₃BO₃ and six other dissolved molecules | room they take in water | `-Vm` in `phreeqc.dat` |
+| citric, malic, tartaric acid | 17.5, 21.8, 15.2 kJ/mol | Apelblat and Manzurola 1986, less the heat of the first proton |
+| glucose, fructose, galactose | 10.85, 10.08, 17.14 kJ/mol | Goldberg and Tewari, J. Phys. Chem. Ref. Data 18 (1989) 809, Table 11 |
+| sucrose and nine more organic solids | −3.3 to 35.5 kJ/mol | International Critical Tables, vol. V (1929), pp. 148-150 |
+| boric acid (solid), borate | formation −1094.33, −1058.20 kJ/mol | NBS Technical Note 270-3 (1968), Table 28(3) |
+
+The registry's 54.5 g (urea) and 55.8 g (malic acid) per 100 mL were per cent of solution read as grams per 100 mL of water. The curves replace them.
+
+`pitzer.dat` and `minteq.v4.dat` write a zero where they have no heat of reaction. Such a zero is no longer taken for a measurement where formation enthalpies give the value: borate from boric acid takes 14.1 kJ/mol. How far the borates form at another temperature was fixed by the same zeros in `pitzer.dat`; it now has 13.49 kJ/mol for borate (`wateq4f.dat`) and 29.4 kJ/mol for the ion of three (`minteq.v4.dat`). For the ion of four nobody states a heat: 26.98 kJ/mol, twice the first, is an estimate.
+
+The abstract of Apelblat and Manzurola was read as a search index quotes it, the paper itself was not opened. The critical tables of 1929 give 22.6 (citric), 13.8 (malic, the natural form) and 14.4 kJ/mol (tartaric) for comparison.
+
+## Density of melts (2026-12-24)
+
+| substance | constant | source |
+|---|---|---|
+| molten salts | ρ = a − bT between the measured temperatures | Janz and others, NSRDS-NBS 15 (1968), Table 176 |
+| sulfur, copper, iron, sodium, potassium, tin, zinc, silver, lead | ρ of the liquid metal or element | Smithsonian Physical Tables, 7th ed. (1920), Table 95 |
+
+A melt had the density of its solid. Molten sodium chloride is more than a quarter lighter than the crystal, 1.55 against 2.17 g/mL. Outside the measured temperatures a melt keeps the value of the nearer end, and a substance without a row keeps its solid's density.
+
+## Gases at the boil, and sulfide in water (2026-12-24)
+
+| quantity | constant | source |
+|---|---|---|
+| gases driven out by steam | Henry coefficients at 25 °C and their temperature terms, already in `properties.rs` | Sander 2015; NIST WebBook for SO₂ and H₂S |
+| HS⁻ ⇌ S²⁻ + H⁺ | log K −17.3, 49.4 kJ/mol in both databases (`wateq4f.dat` had −12.918) | `minteq.v4.dat`, which cites NIST database 2.1.1 |
+
+The Henry coefficients are carried from 25 to 100 °C by one constant heat. For carbon dioxide that gives 0.0067 mol/(L·atm) at the boil; how far off it is matters little, because the gas leaves with the first bubbles either way. For ammonia the relative volatility against water comes out as 16.
+
+`wateq4f.dat` and `minteq.v4.dat` hold ten reactions marked `-no_check`, all polysulfides or their copper and silver complexes. `HS⁻ = S₅²⁻ + H⁺` leaves four sulfurs out: the constant is for a solution in contact with solid sulfur. Without any, the solver still made them, and 0.38 mol/kg sodium sulfide read as 0.003 % hydrosulfide. They are left out. Sulfur dissolving in sulfide to a yellow solution is not modelled.
+
+`docs/sulfide-coverage-20261119.md` describes the two databases as they were.

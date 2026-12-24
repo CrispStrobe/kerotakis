@@ -219,6 +219,12 @@ fn assert_current_pitzer(vessel: &Vessel) {
     assert!(provenance.model.contains("Pitzer"));
 }
 
+/// What the dissolved salts hold: heat of dilution, and what they take from the
+/// heat capacity of the water around them.
+fn in_solution_j(vessel: &Vessel) -> f64 {
+    vessel.solution_heat().at(vessel.temperature.0)
+}
+
 #[test]
 fn original_cabbage_v4_closes_modeled_heat_and_zero_time_native_stock() {
     let mut bench = Bench::new();
@@ -331,7 +337,7 @@ fn original_cabbage_v4_closes_modeled_heat_and_zero_time_native_stock() {
             .map(|portion| (&portion.species, portion.moles.0, portion.phase)),
         298.15,
         final_state.temperature.0,
-    );
+    ) + in_solution_j(&final_state);
     assert!(
         (sensible - quote).abs() <= PHASE_HEAT_BUDGET_J,
         "original v4 modeled sensible {sensible:.9} J vs native references {quote:.9} J"
@@ -487,7 +493,7 @@ fn plain_carbonate_water_closes_modeled_heat_and_zero_time_native_stock() {
             .map(|portion| (&portion.species, portion.moles.0, portion.phase)),
         298.15,
         carbonate.temperature.0,
-    );
+    ) + in_solution_j(&carbonate);
     assert!(
         (sensible - quote).abs() <= PHASE_HEAT_BUDGET_J,
         "carbonate modeled sensible {sensible:.9} J vs native references {quote:.9} J"

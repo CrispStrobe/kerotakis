@@ -4362,20 +4362,16 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             ]),
             basis: MaterialBasis::MassFraction,
             bulk_density: None,
-            components: vec![component("Na2B4O7", 0.527)],
-            unresolved_fraction: Some(FractionRange {
-                lower: 0.473,
-                upper: 0.473,
-            }),
+            components: vec![component("Na2B4O7·10H2O", 1.0)],
+            unresolved_fraction: None,
             physical_form: MaterialPhysicalForm::Powder,
             roles: Vec::new(),
             preparation: Some(
-                "household borax as sold: the decahydrate, so a little over half its mass is the anhydrous salt and the rest is water of crystallisation"
+                "household borax as sold: the decahydrate, so nearly half its mass is water of crystallisation, which joins the solution as it dissolves"
                     .to_string(),
             ),
             lot_assumptions: vec![
-                "borax is sold as the decahydrate Na2B4O7·10H2O; 52.7% of that mass is the anhydrous salt, and the ten waters stay in the conserved remainder rather than being released as free water, because dehydrating a hydrate is a phase change this recipe does not perform".to_string(),
-                "the dissolved borax is not handed to the aqueous engine, and the reason written here before was wrong about why. It said \"no shipped database is asked for it\", which was a true sentence about this lab's wiring that read as a claim about the databases: all three routed datasets define boron, two of them carry `H3BO3 = H2BO3- + H+` at pKa 9.24, and the bench speciates boric acid and borate from those rows today. What borax has that a dissolved borate does not is a curated solubility bound - 2.5 g/100 mL at 20 degC, 27.4 at 100 - and an aqueous role is phase-blind: handing this salt one would enter the crystals sitting on the bottom of the beaker into solution along with the part that actually dissolved. The bound could move to the engine instead if any routed dataset spelled a sodium borate SOLID, and none does (minteq.v4 and wateq4f between them have Pb, Zn, Cd and Co metaborates and nothing else). So the bound stays curated, the salt keeps its own key, and it still contributes no pH and no ionic strength - which the bench still says out loud".to_string(),
+                "borax is sold as the decahydrate Na2B4O7·10H2O. What dissolves of it is half boric acid and half borate, a buffer at about pH 9.2, and no more goes in than the measured solubility allows".to_string(),
                 "borax is a mild irritant and not for eating; the L0 screen classes it by what it does to other substances, which is nothing it knows".to_string(),
             ],
             substitutions: Vec::new(),

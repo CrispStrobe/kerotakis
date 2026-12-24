@@ -71,10 +71,8 @@ pub struct BubbleRide {
 /// dissolved in it counts, which is why sugar syrup lifts a raisin that
 /// water does not.
 ///
-/// `Vessel::liquid_volume` deliberately excludes solute volume — the
-/// solution's volume is carried by its solvent, and a dissolved solid is
-/// treated as taking none. That is a fine approximation for a pH and a
-/// disastrous one here: 200 g of sugar in 100 mL of water came out at
+/// `Vessel::solvent_volume` excludes solute volume. That is disastrous
+/// here: 200 g of sugar in 100 mL of water came out at
 /// **2.33 g/mL**, denser than any syrup that has ever existed, because
 /// all of the sugar's mass and none of its volume was counted. So the
 /// solute volume is added back from each species' own density, which is
@@ -84,9 +82,13 @@ pub fn liquid_density_g_per_ml(vessel: &Vessel) -> Option<f64> {
     liquid_mass_and_volume(vessel).map(|(grams, ml)| grams / ml)
 }
 
+/// Room a dissolved gas takes in water, mL/mol: carbon dioxide, oxygen and
+/// nitrogen all lie within a few of it. Its density as a gas says nothing here.
+const DISSOLVED_GAS_ML: f64 = 34.0;
+
 /// Mass (g) and volume (mL) of the liquid with what is dissolved in it.
 pub(crate) fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
-    let mut volume_ml = vessel.liquid_volume().0 * 1000.0;
+    let mut volume_ml = vessel.solvent_volume().0 * 1000.0;
     if volume_ml <= 0.0 {
         return None;
     }
@@ -97,7 +99,9 @@ pub(crate) fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
             crate::species::BASE_EQUIVALENTS => "OH-",
             other => other,
         };
-        crate::ion_volume::of(key).map(|row| row.at(ionic_strength))
+        crate::ion_volume::of(key)
+            .map(|row| row.at(ionic_strength))
+            .or_else(|| crate::ion_volume::of_the_acid(key))
     };
     for portion in &vessel.contents {
         let dissolved = portion.phase == crate::species::Phase::Aqueous;
@@ -114,30 +118,18 @@ pub(crate) fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
             // for ions is a structural 1.0 g/mL.
             if let Some(vm) = ion_ml(&portion.species.0) {
                 volume_ml += portion.moles.0 * vm;
+            } else if data.standard_phase == crate::species::Phase::Gas {
+                volume_ml += portion.moles.0 * DISSOLVED_GAS_ML;
             } else if data.density > 0.0 {
                 volume_ml += grams / data.density;
             }
         }
-        // A melt with a sourced liquid density occupies THAT volume, not
-        // the registry's (solid) one `liquid_volume` counted it at (th-004).
-        if !dissolved && data.density > 0.0 {
-            if let Some(pair) = crate::phase_density::pair(portion.species.0.as_str()) {
-                volume_ml += grams / pair.liquid_g_per_ml
-                    - grams / data.density
-                        * crate::volumetrics::relative_volume(
-                            &portion.species.0,
-                            vessel.temperature.0,
-                        );
-            }
-        }
     }
-    if let Some(solutes) = crate::electrolyte::Solutes::of(vessel) {
-        volume_ml += solutes.volume_beyond_ions_ml(solutes.water(), |ion| {
-            ion_ml(ion).unwrap_or_else(|| {
-                crate::species::lookup_key(ion).map_or(0.0, |data| data.molar_mass / data.density)
-            })
-        });
-    }
+    volume_ml += crate::electrolyte::volume_beyond_ions_ml(vessel, |ion| {
+        ion_ml(ion).unwrap_or_else(|| {
+            crate::species::lookup_key(ion).map_or(0.0, |data| data.molar_mass / data.density)
+        })
+    });
     (volume_ml > 0.0).then_some((mass_g, volume_ml))
 }
 
@@ -188,11 +180,11 @@ pub fn ionic_volume_unaccounted(vessel: &Vessel) -> bool {
 /// meter states.
 ///
 /// The solid's density is read for the SOLID phase
-/// (`phase_density::density_in_phase`): where a substance has a sourced
+/// (`phase_density::of_the_solid`): where a substance has a sourced
 /// solid/liquid pair, a lump of it in its own melt is compared at two
 /// measured densities, so solid paraffin sinks in molten paraffin.
 pub fn floats_in(species: &crate::SpeciesId, liquid_density_g_per_ml: f64) -> Option<bool> {
-    let density = crate::phase_density::density_in_phase(species, crate::species::Phase::Solid)?;
+    let density = crate::phase_density::of_the_solid(species)?;
     (density > 0.0 && liquid_density_g_per_ml > 0.0).then_some(density < liquid_density_g_per_ml)
 }
 

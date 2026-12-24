@@ -2638,11 +2638,21 @@ impl Vessel {
         )
     }
 
-    /// The room the liquids take at the vessel's own temperature, with the
-    /// shrinkage of those that dissolve in one another
-    /// ([`crate::volumetrics`]). Solids, gases and dissolved species are
-    /// excluded: the solution's volume is carried by its liquid phase.
+    /// The room the liquid takes with what is dissolved in it: what a
+    /// measuring cylinder reads, and the litres of a mol/L.
     pub fn liquid_volume(&self) -> Liters {
+        match crate::buoyancy::liquid_mass_and_volume(self) {
+            Some((_, ml)) => Liters(ml / 1000.0),
+            None => Liters(0.0),
+        }
+    }
+
+    /// The room the liquids alone would take at the vessel's own temperature,
+    /// with the shrinkage of those that dissolve in one another
+    /// ([`crate::volumetrics`]). Solids, gases and dissolved species are
+    /// excluded. It is what gases dissolve into: Henry's constants count per
+    /// amount of water.
+    pub fn solvent_volume(&self) -> Liters {
         crate::volumetrics::liquid_volume(
             self.contents
                 .iter()
@@ -2663,7 +2673,7 @@ impl Vessel {
     pub fn liquid_expansion(&self) -> f64 {
         let reference = self.reference_liquid_volume().0;
         if reference > 0.0 {
-            self.liquid_volume().0 / reference
+            self.solvent_volume().0 / reference
         } else {
             1.0
         }

@@ -43,11 +43,38 @@ General models from measured tables; every number and its source is in
   mixing for measured pairs. A millilitre holds what it does at its own
   temperature. Distillate arrives mixed and does not warm its flask.
 - **Melts** (`melts.rs`): molten salts lower one another's melting point; heats of
-  fusion for 19 salts.
+  fusion for 19 salts. Molten salts, sulfur and eight metals have the density of
+  their melt, so a melt takes more room than its solid.
 - **Lye, lime and buffers**: strong caustic alkalis have a pH; slaked lime is less
   soluble hot; carbonate buffers read their certified pH.
 - **Minerals in strong solutions**: carbonates and hydroxides `pitzer.dat` does not
   list keep the constant of a sister database, so barium carbonate stays solid.
+- **Volume of a solution**: what is dissolved takes room. The bench's litres used
+  to be those of the water alone, so 10 mL of 37 % hydrochloric acid stood as
+  7.5 mL and every mol/L of a strong solution was too high. Gases still dissolve
+  into the water's own volume.
+- **Bottles**: a bottle of any solution whose strength can be weighed is on the
+  shelf (`copper sulfate 100mL 1M`), measured, or refused with the most that
+  dissolves.
+- **Molecules dissolve along measured curves** (sugars, urea, malic, oxalic and
+  citric acid, iodine), and what chills the water stops where the cold solution
+  is full: 100 g of urea in 100 mL of water leaves a third undissolved near 0 °C.
+- **Heat of dissolving** for three plant acids, sugars, boric acid, borax and
+  nine more organic solids. Citric acid with baking soda now turns cold.
+- **Borax** dissolves as boric acid and borate (pH 9.2), is held to its curve, and
+  comes back as crystals with ten waters.
+- **Quicklime with little water** slakes to a hot dry powder; it used to fail.
+- **Past the equations**: from 59 mol of particles per kilogram of water the
+  engine has no answer. A salt with a measured solubility dissolves there all the
+  same; pH, activities and heat are withheld with the reason.
+- **Boiling drives out gases** (`steam.rs`): steam and the hotplate carry off
+  ammonia, carbon dioxide, sulfur dioxide and hydrogen sulfide by Henry's and
+  Rayleigh's laws, and the solution remakes them as they go. Baking soda boils down to
+  washing soda. Acetic acid and hydrogen chloride have no row yet and stay.
+- **Sulfide in water** is hydrosulfide. The shipped databases counted polysulfides
+  as if solid sulfur were always there, and called it sulfide ion beside free acid.
+- **Drying**: a solution boiled dry leaves the solids its ions belong to: lye its
+  hydroxide, a bicarbonate with lye its carbonate, borax one borax.
 - **Dissolving**: crystals bring their own water into the solution from the first
   step, and the hydroxides of the alkali metals dissolve as their salts do.
 - **Colour**: dilute copper(II) from a measured spectrum.

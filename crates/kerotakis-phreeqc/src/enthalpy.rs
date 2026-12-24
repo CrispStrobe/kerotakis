@@ -135,9 +135,16 @@ pub const DISSOCIATION: &[(&str, &[(&str, f64)])] = &[
     // without a change here — the number is read, never copied.
     ("KMnO4", &[("K+", 1.0), ("MnO4-", 1.0)]),
     ("NH4Cl", &[("NH4+", 1.0), ("Cl-", 1.0)]),
+    // To the whole acid; what it gives off then is the database's own.
+    ("oxalic_acid_dihydrate", &[("H2C2O4", 1.0)]),
     ("NH4NO3", &[("NH4+", 1.0), ("NO3-", 1.0)]),
     // Sweep-D (2026-12-02), NBS/Wagman 1982 cr -> ai, the registry row.
     ("(NH4)2SO4", &[("NH4+", 2.0), ("SO4-2", 1.0)]),
+    // Acids that dissolve whole: what the molecule then gives off is the
+    // database's own heat of ionisation.
+    ("citric_acid", &[("H3(Citrate)", 1.0)]),
+    ("tartaric_acid", &[("H2(Tartarate)", 1.0)]),
+    ("malic_acid", &[("Malate-2", 1.0)]),
     // Below here the registry names a substance that is ALREADY in
     // solution and that the database spells only as its ions. These carry
     // no enthalpy of dissolution — there is no dissolution left to do —
@@ -351,6 +358,7 @@ const REFERENCE_IONS: &[(&str, &str)] = &[
     ("S", "SO4-2"),
     ("Fe", "Fe+2"),
     ("Cu", "Cu+2"),
+    ("B", "H3BO3"),
 ];
 
 /// A dissolved species the routed database does not price, from formation
@@ -359,6 +367,16 @@ const REFERENCE_IONS: &[(&str, &str)] = &[
 /// value on the database basis is added.
 fn formation_solute(key: &str, db_tag: &str) -> Option<f64> {
     use kerotakis_core::{formation, stoich};
+    // By the registry's name: B(OH)4- is H2BO3-.
+    let key = derived::PROTONATION_SPLITS
+        .iter()
+        .flat_map(|(_, forms)| forms.iter())
+        .find(|(name, _)| derived::native_spellings(name).any(|spelling| spelling == key))
+        .map_or(key, |(_, form)| form);
+    // The others are counted from these, so nothing is left to count them from.
+    if REFERENCE_IONS.iter().any(|(_, ion)| *ion == key) {
+        return None;
+    }
     let solute_kj = formation::enthalpy_kj(key, Phase::Aqueous)?;
     let mut open = stoich::parse_formula(species::lookup_key(key)?.formula)
         .ok()?
@@ -440,31 +458,45 @@ pub(crate) fn aqueous_enthalpy(key: &str, db_tag: &str) -> Option<f64> {
     if key == "water" || key == "H2O" {
         return Some(0.0);
     }
+    // The registry and the database do not always spell the same substance
+    // the same way: `CH3COOH` is `H(Acetate)` in minteq.v4, boric acid is
+    // `B(OH)3` in pitzer.dat, and the citrate ion is `Citrate-3`.
+    let known = |name: &str| {
+        idx.species_delta_h_kj.contains_key(name) || idx.species_element.contains_key(name)
+    };
+    let split_form = || {
+        derived::PROTONATION_SPLITS
+            .iter()
+            .flat_map(|(_, pairs)| pairs.iter())
+            .filter(|(_, registry_name)| *registry_name == key)
+            .flat_map(|(db_name, _)| derived::native_spellings(db_name))
+            .find(|name| known(name))
+    };
+    let booked = || {
+        idx.masters
+            .iter()
+            .find(|(element, _)| derived::booking_ion(element) == Some(key))
+            .map(|(_, master)| master.species.as_str())
+    };
+    let key = if known(key) {
+        key
+    } else {
+        split_form().or_else(booked).unwrap_or(key)
+    };
     // Relative to the primary basis, never to whatever the defining
     // reaction happened to start from (see `species_basis_h_kj`). A
     // species with an enthalpy whose chain cannot be closed declines.
-    if idx.species_delta_h_kj.contains_key(key) {
-        return basis_enthalpy(idx, key);
+    if let Some(stated) = idx.species_delta_h_kj.get(key) {
+        // Where the files have no value they write a zero (minteq.v4 for most
+        // of its complexes, pitzer.dat for the borates).
+        let measured = (*stated == 0.0).then(|| formation_solute(key, db_tag));
+        return measured.flatten().or_else(|| basis_enthalpy(idx, key));
     }
     // A master species is the basis, unless it is another oxidation state of
     // an element whose basis is a different ion.
     let master = |name: &str| {
         crate::dbindex::anchored_enthalpy(name, |ion| aqueous_enthalpy(ion, db_tag)).unwrap_or(0.0)
     };
-    // The registry and the database do not always spell the same substance
-    // the same way — `CH3COOH` is `H(Acetate)` in minteq.v4.
-    for (_, pairs) in derived::PROTONATION_SPLITS {
-        for (db_name, registry_name) in *pairs {
-            if *registry_name == key {
-                if idx.species_delta_h_kj.contains_key(*db_name) {
-                    return basis_enthalpy(idx, db_name);
-                }
-                if idx.species_element.contains_key(*db_name) {
-                    return Some(master(db_name));
-                }
-            }
-        }
-    }
     idx.species_element.contains_key(key).then(|| master(key))
 }
 
@@ -691,7 +723,11 @@ pub fn species_enthalpy(key: &str, phase: Phase, db_tag: &str) -> Result<f64, Un
             // dissolved. A native ion pair with the same spelling is not
             // automatically that amount, and no solid dissolution remains
             // to be charged. Curated mappings keep their existing priority.
+            let dissolves_whole = derived::PROTONATION_SPLITS
+                .iter()
+                .any(|(_, forms)| forms.iter().any(|(_, form)| *form == key));
             if phase == Phase::Aqueous
+                && !dissolves_whole
                 && !DISSOCIATION.iter().any(|(name, _)| *name == key)
                 && !idx.species_delta_h_kj.contains_key(key)
                 && matches!(
@@ -854,10 +890,15 @@ pub fn bound_heat_j(
             let metal = match metals[..] {
                 // The ligand alone, in one of its protonation states. States
                 // that are booked under names of their own balance out.
-                [] if ligands == 1.0 && own_split.iter().any(|(n, _)| n == name) => {
+                [] if ligands == 1.0
+                    && (own_split.is_empty() || own_split.iter().any(|(n, _)| n == name)) =>
+                {
                     let booked_as = own_split.iter().find(|(n, _)| n == name).map(|(_, r)| *r);
-                    let own =
-                        booked_as.and_then(|n| species_enthalpy(n, Phase::Aqueous, db_tag).ok());
+                    // Citrate has no names for its acids and is booked by the ion.
+                    let own = match booked_as {
+                        Some(n) => species_enthalpy(n, Phase::Aqueous, db_tag).ok(),
+                        None => Some(booked),
+                    };
                     if let Some(own) = own {
                         total_kj += molality * (h - own);
                     }
@@ -1342,10 +1383,21 @@ fn quote_changes(
 /// both sides answers. This is the pricer the crystallisation ledger in
 /// `kerotakis_core::crystallisation` charges crystallisation heat with;
 /// see [`register_crystallisation_pricer`].
+///
+/// A salt with a solubility curve is priced as the ions the curve books it
+/// as, which for borax are boric acid and borate.
 pub fn dissolution_enthalpy_kj(key: &str) -> Option<f64> {
+    let row = kerotakis_core::solubility::row_for(key);
     crate::derived::DB_TAGS.iter().find_map(|tag| {
         let solid = species_enthalpy(key, Phase::Solid, tag).ok()?;
-        let dissolved = species_enthalpy(key, Phase::Aqueous, tag).ok()?;
+        let dissolved = match row {
+            Some(row) => row
+                .ions
+                .iter()
+                .map(|(ion, n)| Some(n * species_enthalpy(ion, Phase::Aqueous, tag).ok()?))
+                .sum::<Option<f64>>()?,
+            None => species_enthalpy(key, Phase::Aqueous, tag).ok()?,
+        };
         let dh = dissolved - solid;
         dh.is_finite().then_some(dh)
     })
@@ -1371,6 +1423,25 @@ mod tests {
     }
 
     const DB: &str = "minteq.v4";
+
+    /// The crystals a cooled solution gives back are priced by the same
+    /// ions as the solution, whatever the acid or base among them.
+    #[test]
+    fn crystals_give_back_what_dissolving_took() {
+        // Formation enthalpies (NBS 1982, TN 270-3): 2 Na+ -480.24,
+        // 2 H3BO3 -2144.64, 2 B(OH)4- -2688.06, 3 H2O -857.49, less the
+        // decahydrate's -6288.6. The databases give up 13.49 kJ per borate
+        // where these formation values have 14.1: 116.9.
+        let borax = dissolution_enthalpy_kj("Na2B4O7·10H2O").unwrap();
+        assert!((borax - 118.2).abs() < 1.5, "{borax}");
+        for row in kerotakis_core::solubility::rows() {
+            let key = row.crystal.as_str();
+            let Some(heat) = dissolution_enthalpy_kj(key) else {
+                continue;
+            };
+            assert!((-100.0..130.0).contains(&heat), "{key}: {heat}");
+        }
+    }
 
     /// A species is priced against the PRIMARY master basis, not against
     /// whatever its defining reaction happens to start from.

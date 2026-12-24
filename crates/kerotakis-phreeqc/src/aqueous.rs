@@ -5300,7 +5300,8 @@ impl kerotakis_core::aqueous_continuation::TrustedAqueousReadback for PhreeqcEqu
 const NO_WATER_LEFT: f64 = 1.0 / 0.017;
 
 /// A salt goes on dissolving where the equations have ended: iron(III)
-/// chloride at 80 C, five times the mass of the water. How much is measured;
+/// chloride at 80 C, five times the mass of the water. How much is measured, and
+/// so is what comes out again;
 /// what is in the solution and the heat of it are not known here, and said so.
 fn dissolve_past_the_equations(vessel: &mut Vessel) -> Option<Vec<Event>> {
     let mut trial = vessel.clone();
@@ -5331,6 +5332,15 @@ fn dissolve_past_the_equations(vessel: &mut Vessel) -> Option<Vec<Event>> {
             moles,
         });
     }
+    // Cooled, it lets go by the same table, often with all of its water.
+    for out in kerotakis_core::solubility::crystallise(&mut trial) {
+        events.push(Event::Precipitated {
+            vessel: vessel.id,
+            species: out.solid,
+            moles: out.moles,
+            dry: false,
+        });
+    }
     if vessel.activity_range_refusal.as_ref() != Some(&reason) {
         events.push(Event::not_modeled(
             vessel.id,
@@ -5341,6 +5351,112 @@ fn dissolve_past_the_equations(vessel: &mut Vessel) -> Option<Vec<Event>> {
     trial.activity_range_refusal = Some(reason);
     *vessel = trial;
     Some(events)
+}
+
+/// Oxides of the metals whose hydroxides are bases take up water as solids.
+/// With much water the equations carry this as a solution does it. With hardly
+/// more than the oxide binds there is none, and the powder slakes dry: one
+/// solid becomes the other, and the heat of it stays in the powder.
+fn slake_without_a_solution(vessel: &mut Vessel) -> Option<Vec<Event>> {
+    const BASE_METALS: [&str; 8] = ["Li", "Na", "K", "Rb", "Cs", "Ca", "Sr", "Ba"];
+    let before = vessel.contents.clone();
+    let mut events = Vec::new();
+    for solid in before.iter().filter(|p| p.phase == Phase::Solid) {
+        let Some(oxide) = species::lookup(&solid.species) else {
+            continue;
+        };
+        let Ok(formula) = kerotakis_core::stoich::parse_formula(oxide.formula) else {
+            continue;
+        };
+        let (Some(oxygens), 2) = (formula.counts.get("O"), formula.counts.len()) else {
+            continue;
+        };
+        let Some((metal, metals)) = formula
+            .counts
+            .iter()
+            .find(|(element, _)| BASE_METALS.contains(&element.as_str()))
+        else {
+            continue;
+        };
+        let hydroxyls = 2.0 * oxygens / metals;
+        // A peroxide or superoxide gives off oxygen as well.
+        let valence = if matches!(metal.as_str(), "Ca" | "Sr" | "Ba") {
+            2.0
+        } else {
+            1.0
+        };
+        if hydroxyls != valence {
+            continue;
+        }
+        let hydroxide_formula = if valence == 1.0 {
+            format!("{metal}OH")
+        } else {
+            format!("{metal}(OH)2")
+        };
+        let Some(hydroxide) = species::lookup_key(&hydroxide_formula) else {
+            continue;
+        };
+        let extent = solid.moles.0.min(water_moles(vessel) / oxygens);
+        if extent <= 1e-9 {
+            continue;
+        }
+        vessel.withdraw_phase(&solid.species, Moles(extent), Phase::Solid);
+        vessel.withdraw_phase(
+            &SpeciesId::new("water"),
+            Moles(extent * oxygens),
+            Phase::Liquid,
+        );
+        vessel.deposit(
+            SpeciesId::new(hydroxide.key),
+            Moles(extent * metals),
+            Phase::Solid,
+        );
+        let count = |n: f64| {
+            if n == 1.0 {
+                String::new()
+            } else {
+                format!("{n} ")
+            }
+        };
+        events.push(Event::ReactionOccurred {
+            vessel: vessel.id,
+            equation: format!(
+                "{} + {}H2O → {}{hydroxide_formula}",
+                oxide.formula,
+                count(*oxygens),
+                count(*metals),
+            ),
+        });
+    }
+    if events.is_empty() {
+        return None;
+    }
+    let heat =
+        enthalpy::heat_released_j(&before, 0.0, &vessel.contents, 0.0, &[], "wateq4f").ok()?;
+    if !matches!(
+        vessel.thermal_mode,
+        kerotakis_core::ThermalMode::Thermostatted(_)
+    ) {
+        let from = vessel.temperature;
+        let to = Kelvin(vessel.temperature_after(heat));
+        vessel.temperature = to;
+        events.push(Event::TemperatureChanged {
+            vessel: vessel.id,
+            from,
+            to,
+        });
+    }
+    vessel.invalidate_aqueous_diagnostics();
+    Some(events)
+}
+
+fn water_moles(vessel: &Vessel) -> f64 {
+    vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Liquid && p.species.0 == "water")
+        .map(|p| p.moles.0)
+        .sum()
 }
 
 /// The crystals in the vessel that melt in their own water.
@@ -5514,6 +5630,19 @@ impl PhreeqcEquilibrator {
                 ),
             });
         }
+        if partition(vessel).is_none()
+            && (holds_unspeciated_acid(vessel) || holds_unspeciated_solute(vessel))
+        {
+            // Nothing here has an equation. What it says of itself is said,
+            // and what only went into solution has its heat all the same.
+            let start = vessel.clone();
+            let mut events = unspeciated_acid_notes(&start);
+            events.extend(unspeciated_solute_notes(&start));
+            events.extend(component_charge_note);
+            book_excess_enthalpy(vessel);
+            events.extend(molecular_dissolution_heat(&start, vessel));
+            return Ok(events);
+        }
         // Each thermal guess starts with the same unspent clock input. The
         // private aqueous answer records what was actually posed and spent;
         // only that settled answer may produce the one public clock event.
@@ -5559,7 +5688,13 @@ impl PhreeqcEquilibrator {
             }
             // What the solution can no longer hold at this temperature comes
             // out first, and its heat goes into the balance of this pass.
+            let before_crystals = trial.contents.clone();
             let crystals = kerotakis_core::solubility::crystallise(&mut trial);
+            if !crystals.is_empty() {
+                if let Some(start) = trial.step_start.as_mut() {
+                    start.rebase(&before_crystals, &trial.contents);
+                }
+            }
             let mut crystals_unpriced = None;
             let crystals_j = crystals
                 .iter()
@@ -6062,6 +6197,16 @@ impl Equilibrator for PhreeqcEquilibrator {
             answered => return answered,
         };
         *vessel = start;
+        if let Some(mut events) = slake_without_a_solution(vessel) {
+            // What water is over settles over the hydroxide. A trace of it is
+            // no solution, and the heat is about to drive it off.
+            let slaked = vessel.clone();
+            match self.settle_with_crystals(vessel) {
+                Ok(settled) => events.extend(settled),
+                Err(_) => *vessel = slaked,
+            }
+            return Ok(events);
+        }
         dissolve_past_the_equations(vessel).ok_or(refused)
     }
 
@@ -11955,8 +12100,10 @@ impl PhreeqcEquilibrator {
                     continue;
                 };
                 let m = checked_component_readback(&pair.name, m)?;
-                if let Some(form) = weights.iter_mut().find(|(key, _)| *key == pair.holds) {
-                    form.1 += m * pair.count * split_atoms(pair.holds, el);
+                for (held, count) in &pair.holds {
+                    if let Some(form) = weights.iter_mut().find(|(key, _)| key == held) {
+                        form.1 += m * count * split_atoms(held, el);
+                    }
                 }
             }
             let sum: f64 = weights.iter().map(|(_, m)| m).sum();

@@ -1923,11 +1923,23 @@ pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
             continue;
         }
         let mut dissolves = solid.min((capacity - aqueous).max(0.0));
-        // What the salt's own chill would push out again never goes in.
-        if let Some(room) = curve.and_then(|curve| {
-            crate::crystallisation::dissolvable_moles_chilled(vessel, curve.salt, solid)
-        }) {
-            dissolves = dissolves.min(room);
+        // What its own chill would push out again never goes in.
+        if let Some(curve) = curve {
+            if let Some(room) =
+                crate::crystallisation::dissolvable_moles_chilled(vessel, curve.salt, solid)
+            {
+                dissolves = dissolves.min(room);
+            }
+        } else if dissolves > 1e-15 {
+            dissolves = crate::crystallisation::dissolving_until_chilled(
+                vessel,
+                data.key,
+                dissolves,
+                |kelvin, moles| {
+                    data.aqueous_solubility_at(kelvin)
+                        .is_some_and(|then| aqueous + moles <= capacity * then / limit)
+                },
+            );
         }
         if dissolves > 1e-15 {
             out.push(SaturationMove::Dissolve(
@@ -3399,11 +3411,21 @@ impl Equilibrator for StateEquilibrator {
             // Open or held at one pressure, water boils at that pressure's
             // boiling point. Shut in a fixed space, it boils until its own
             // steam holds it, at the temperature `closed_boil_k` solves for.
-            let open_boiling = if closed_boil.is_none() {
-                curve.boil_off(vessel, now)
-            } else {
-                0.0
-            };
+            let mut open_boiling = 0.0;
+            let mut carried = crate::steam::Carried::default();
+            if closed_boil.is_none() {
+                let steam = curve.boil_off(vessel, now);
+                let k = curve.at((liquid_moles - steam).max(liquid_moles * 1e-9)).k;
+                // The dissolved gases the steam takes along cost heat as
+                // well, and that much less water boils.
+                carried = crate::steam::carries(vessel, steam, k);
+                open_boiling = steam;
+                if carried.heat_j > 0.0 && steam < liquid_moles {
+                    let spent = carried.heat_j / water_vaporisation_j(k, false);
+                    open_boiling = (steam - spent).max(0.0);
+                    carried = crate::steam::carries(vessel, open_boiling, k);
+                }
+            }
             let rest = curve.at((liquid_moles - open_boiling).max(liquid_moles * 1e-9));
             let boiling_k = closed_boil.unwrap_or(rest.k);
             let latent_per_mole = water_vaporisation_j(boiling_k, closed_boil.is_some());
@@ -3436,6 +3458,7 @@ impl Equilibrator for StateEquilibrator {
             if boiling <= crate::OBSERVABLE_MOLES {
                 return Ok(events);
             }
+            events.extend(carried.leave(vessel));
             if !boiled_dry {
                 // What concentrating the solution cost was part of the
                 // balance above, so the ledger moves with it.
@@ -3490,7 +3513,12 @@ impl Equilibrator for StateEquilibrator {
                 if shares {
                     vessel.deposit(solvent.clone(), Moles(boiling), Phase::Gas);
                 }
-                let k = settle_from(vessel, boiling_k, available_j - latent_total, cp);
+                let k = settle_from(
+                    vessel,
+                    boiling_k,
+                    available_j - latent_total - carried.heat_j,
+                    cp,
+                );
                 if shares {
                     vessel.withdraw_phase(&solvent, Moles(boiling), Phase::Gas);
                 }

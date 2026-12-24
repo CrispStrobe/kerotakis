@@ -498,7 +498,7 @@ SOLUTION_SPECIES
             // block the engine ignores loudly — it is one it never sees.
             // The element went in as a 0.0038 mol total and came back as
             // exactly 0.0, and the acid's mass left the ledger with it.
-            let split = super::tin::split(MINTEQ_V4);
+            let split = super::tin::split(&without_unbalanced(MINTEQ_V4));
             let text = split.as_slice();
             let insert_at = find_last_end(text).unwrap_or(text.len());
             let mut bytes = Vec::with_capacity(
@@ -544,7 +544,12 @@ SOLUTION_SPECIES
         static EXTENDED: OnceLock<Vec<u8>> = OnceLock::new();
         EXTENDED.get_or_init(|| {
             let extended = super::ligand_heats::complete(&super::aqueous_gases::append_to(
-                &super::complexation::append_to(WATEQ4F),
+                &super::complexation::insert_before_end(
+                    &super::complexation::append_to(&hydrosulfide_as_revised(&without_unbalanced(
+                        WATEQ4F,
+                    ))),
+                    &[super::complexation::POLYBORATES],
+                ),
             ));
             carbonate_with_sodium_and_potassium(&lime_by_its_own_ions(extended))
         })
@@ -561,9 +566,9 @@ SOLUTION_SPECIES
         use std::sync::OnceLock;
         static EXTENDED: OnceLock<Vec<u8>> = OnceLock::new();
         EXTENDED.get_or_init(|| {
-            super::aqueous_gases::append_to(&super::complexation::append_pitzer(&with_phase_heats(
-                PITZER,
-            )))
+            super::aqueous_gases::append_to(&super::complexation::append_pitzer(
+                &with_borate_heats(&with_phase_heats(PITZER)),
+            ))
         })
     }
 
@@ -660,6 +665,90 @@ K+ + HCO3- = KHCO3
             }
         }
         assert_eq!(dropped, 2, "the pairs of sodium with carbonate are missing");
+        out
+    }
+
+    /// Borate and its larger ions: `pitzer.dat` writes a zero for their heats,
+    /// so its borax buffer kept one pH from freezing to boiling. In kJ/mol for
+    /// the reactions as the file writes them: borate from `wateq4f.dat`, the
+    /// ion of three from `minteq.v4.dat` (NIST database 46.4). Nobody states
+    /// the ion of four; twice the first is an estimate.
+    const BORATE_HEATS: &[(&str, f64)] = &[
+        ("B(OH)3 + H2O = B(OH)4- + H+", 13.489),
+        ("3 B(OH)3 = B3O3(OH)4- + 2 H2O + H+", 29.4),
+        ("4 B(OH)3 = B4O5(OH)4-2 + 3 H2O + 2 H+", 26.978),
+    ];
+
+    /// Leave out the species whose reactions do not balance, which the files
+    /// mark `-no_check`: polysulfides and their complexes, and nothing else.
+    /// `HS- = S5-2 + H+` takes its other four sulfurs from solid sulfur, there
+    /// or not. In alkaline sulfide without any, the five ions took nearly all
+    /// of the hydrosulfide, and the solution read as sulfide ion beside free
+    /// acid. What sulfur dissolves in sulfide is not modelled.
+    fn without_unbalanced(database: &[u8]) -> Vec<u8> {
+        let mut out: Vec<u8> = Vec::with_capacity(database.len());
+        // Where the definition being read began, until the next one or the
+        // next block.
+        let mut from: Option<usize> = None;
+        let mut unbalanced = false;
+        let mut dropped = 0;
+        for line in database.split_inclusive(|b| *b == b'\n') {
+            let text = String::from_utf8_lossy(line);
+            let text = text.split('#').next().unwrap_or("").trim_end();
+            let heading = text.starts_with(|c: char| c.is_ascii_uppercase())
+                && text.chars().all(|c| c.is_ascii_uppercase() || c == '_');
+            if heading || text.contains('=') {
+                if let (true, Some(from)) = (unbalanced, from) {
+                    out.truncate(from);
+                    dropped += 1;
+                }
+                unbalanced = false;
+                from = (!heading).then_some(out.len());
+            }
+            unbalanced |= text.trim() == "-no_check";
+            out.extend_from_slice(line);
+        }
+        assert!(dropped >= 8, "{dropped} unbalanced reactions");
+        out
+    }
+
+    /// The second proton of hydrogen sulfide as `minteq.v4.dat` has it (NIST
+    /// database 2.1.1). `wateq4f.dat` keeps the older log K of -12.918, by
+    /// which a third of the sulfide in a strong solution would be bare; no
+    /// later measurement found any.
+    fn hydrosulfide_as_revised(database: &[u8]) -> Vec<u8> {
+        let text = String::from_utf8_lossy(database);
+        let old = "log_k -12.918\n\tdelta_h 12.1 kcal\n";
+        let old = if text.contains(old) {
+            old.to_string()
+        } else {
+            old.replace('\t', "        ")
+        };
+        assert_eq!(text.matches(&old).count(), 1, "HS- = S-2 + H+");
+        text.replace(&old, "log_k -17.3\n\tdelta_h 49.4 kJ\n")
+            .into_bytes()
+    }
+
+    /// Put [`BORATE_HEATS`] in place of the zeros.
+    fn with_borate_heats(database: &[u8]) -> Vec<u8> {
+        let mut out = Vec::with_capacity(database.len());
+        let mut heat = None;
+        let mut placed = 0;
+        for line in database.split_inclusive(|b| *b == b'\n') {
+            let text = String::from_utf8_lossy(line);
+            let text = text.trim();
+            if let Some((_, kj)) = BORATE_HEATS.iter().find(|(reaction, _)| *reaction == text) {
+                heat = Some(*kj);
+            } else if text == "delta_h 0 kcal" {
+                if let Some(kj) = heat.take() {
+                    out.extend_from_slice(format!("\tdelta_h {kj} kJ\n").as_bytes());
+                    placed += 1;
+                    continue;
+                }
+            }
+            out.extend_from_slice(line);
+        }
+        assert_eq!(placed, BORATE_HEATS.len(), "borates without a heat");
         out
     }
 
