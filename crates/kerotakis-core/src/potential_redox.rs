@@ -133,6 +133,7 @@ pub const E0_SN4: f64 = 0.151;
 pub const E0_FE: f64 = -0.447;
 pub const E0_ZN: f64 = -0.7618;
 pub const E0_MG: f64 = -2.372;
+pub const E0_AL: f64 = crate::amphoteric::ALUMINIUM.e0_volts;
 
 /// One registry form that delivers a couple member, and the spectator ions
 /// it releases per unit of the member.
@@ -791,6 +792,25 @@ pub const COUPLES: &[Couple] = &[
         e0_v: E0_MG,
         source: CRC,
     },
+    Couple {
+        id: "Al+3/Al",
+        oxidised: "Al+3",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "Al",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Solid,
+        reduced_unit_activity: true,
+        binds: None,
+        electrons: 3.0,
+        protons: 0.0,
+        water: 0.0,
+        e0_v: E0_AL,
+        source: CRC,
+    },
 ];
 
 /// One reaction: the oxidant couple's oxidised member takes electrons from
@@ -1138,6 +1158,13 @@ pub const ROUTES: &[Route] = &[
     Route {
         oxidant: "Fe+3/Fe+2",
         reductant: "Mg+2/Mg",
+        source: IRON_ON_METAL,
+        sink: None,
+    },
+    // Only where a halide has opened the skin (`oxide_skin`).
+    Route {
+        oxidant: "Fe+3/Fe+2",
+        reductant: "Al+3/Al",
         source: IRON_ON_METAL,
         sink: None,
     },
@@ -2047,11 +2074,33 @@ fn extent_now(vessel: &Vessel, route: &Route) -> f64 {
     if x <= 0.0 || !is_metal(red) {
         return x;
     }
+    if !gets_through_skin(vessel, ox, red) {
+        return 0.0;
+    }
     x.min(crate::metal_attack::allowance(
         vessel,
         ox.oxidised,
         red.reduced,
     ))
+}
+
+/// Whether the oxidant gets past the oxide skin of the metal, if it has one. The
+/// potential is that at equal amounts of both members, less the dilution.
+fn gets_through_skin(vessel: &Vessel, ox: &Couple, red: &Couple) -> bool {
+    let molal = oxidant_available(vessel, ox) / kgw(vessel);
+    let slope = crate::relations::nernst_slope(vessel.temperature) / ox.electrons;
+    crate::oxide_skin::lets_through(vessel, red.reduced, ox.e0_v + slope * molal.log10())
+}
+
+/// Whether an oxidant in this solution is attacking this metal.
+pub(crate) fn is_attacking(vessel: &Vessel, metal: &str) -> bool {
+    ROUTES
+        .iter()
+        .filter(|route| pair(route).1.reduced == metal)
+        .any(|route| {
+            let (ox, red) = pair(route);
+            worth(route, extent(vessel, route)) && gets_through_skin(vessel, ox, red)
+        })
 }
 
 /// Whether a dissolved oxidant attacks this metal at a rate its size sets.
@@ -2071,6 +2120,7 @@ pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64, tip_speed_m_s: f6
         .filter(|route| is_metal(pair(route).1))
         .filter(|route| worth(route, extent(vessel, route)))
         .map(pair)
+        .filter(|(ox, red)| gets_through_skin(vessel, ox, red))
         .collect();
     let mut oxidants: Vec<&Couple> = Vec::new();
     for (ox, _) in &attacks {

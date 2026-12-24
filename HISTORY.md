@@ -17,6 +17,24 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-24
 
+**Aluminium and its oxide skin.** Aluminium was left out of the activity series, so foil
+did nothing with any metal salt. It now gives its electrons to the ions that can hold it
+above its pitting potential, which a halide sets (`oxide_skin.rs`, Jackson 1975): copper,
+tin and lead plate out in salt water, zinc does not, and in sulfate nothing does.
+Iron(III) chloride etches foil, iron(III) sulfate does not. The ions arrive by diffusion, as
+for the other metals; that is an upper bound, because real attack spreads from pits.
+
+**Foil in lye takes its time.** Alkali finished any aluminium on contact. Pieces now lose
+what their surface loses at a measured rate (0.64 um a minute on each side in 2 M at 30 C,
+52.5 kJ/mol), and the heat of the reaction speeds it up. Powder still goes at once.
+In plain water the bench says that the oxide skin protects the metal.
+
+**Foam has the whole beaker.** It ran over at the 250 mL mark; the rim of that beaker is
+at 0.33 L (ISO 3819, table 1). The scene and the event now ask the same table.
+
+**Tin ions reach a metal.** They had no diffusivity, so tin never grew on zinc however long
+one waited. A test now asks for one for every ion of the series.
+
 **Neutral permanganate: thiosulfate and heat.** Thiosulfate goes to sulfate and leaves
 manganese dioxide, before iodide does. Nitrite is left alone, as measured. The dioxide has
 a price, from its formation enthalpy and the manganese(II) of each database, and hydroxide

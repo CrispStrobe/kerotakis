@@ -2007,3 +2007,176 @@ max = 1e-06
 [[case.amount]]
 species = "SO4-2"
 min = 0.000148
+
+[[case]]
+id = "aluminium-copper-sulfate-stays"
+status = "holds"
+why = "In sulfate aluminium has no pits up to +3 V (Galvele and De Micheli 1970); its oxide keeps copper off the foil."
+script = """
+add v1 water 50mL
+add v1 CuSO4 0.006mol
+add v1 aluminium_foil 0.5g
+wait 24h
+"""
+[[case.amount]]
+species = "Cu"
+max = 1e-06
+
+[[case]]
+id = "aluminium-copper-sulfate-salt-plates"
+status = "holds"
+why = "0.7 M chloride puts the pitting potential near -0.51 V (Jackson 1975), far below copper: an hour is ample where a plate in 0.2 M copper chloride shows copper in five minutes (Fischer and Oetken 2019)."
+script = """
+add v1 water 50mL
+add v1 CuSO4 0.006mol
+add v1 NaCl 0.034mol
+add v1 aluminium_foil 0.5g
+wait 1h
+"""
+[[case.amount]]
+species = "Cu"
+min = 0.001
+
+[[case]]
+id = "aluminium-copper-chloride-plates"
+status = "holds"
+why = "0.2 M copper chloride brings its own chloride; five minutes give visible copper on aluminium (Fischer and Oetken, Chimia 73 (2019) 945)."
+script = """
+add v1 water 50mL
+add v1 CuCl2 0.01mol
+add v1 aluminium_foil 0.5g
+wait 5min
+"""
+[[case.amount]]
+species = "Cu"
+min = 2e-05
+
+[[case]]
+id = "aluminium-copper-sulfate-bromide-plates"
+status = "holds"
+why = "Bromide opens the skin at -0.40 V in 1 mol/L (Jackson 1975), below copper."
+script = """
+add v1 water 50mL
+add v1 CuSO4 0.006mol
+add v1 KBr 0.034mol
+add v1 aluminium_foil 0.5g
+wait 1h
+"""
+[[case.amount]]
+species = "Cu"
+min = 0.0005
+
+[[case]]
+id = "aluminium-zinc-sulfate-salt-stays"
+status = "holds"
+why = "Zinc at -0.8 V cannot hold aluminium above its pitting potential in salt water, so nothing plates though zinc is the nobler metal."
+script = """
+add v1 water 50mL
+add v1 ZnSO4 0.006mol
+add v1 NaCl 0.034mol
+add v1 aluminium_foil 0.5g
+wait 1h
+"""
+[[case.amount]]
+species = "Zn"
+max = 1e-06
+
+[[case]]
+id = "aluminium-tin-chloride-plates"
+status = "holds"
+why = "Tin(II) at -0.17 V lies above the pitting potential in its own chloride: tin grows on the foil."
+script = """
+add v1 water 50mL
+add v1 HCl 0.002mol
+add v1 SnCl2 0.005mol
+add v1 aluminium_foil 0.5g
+wait 1h
+"""
+[[case.amount]]
+species = "Sn"
+min = 0.0003
+
+[[case]]
+id = "aluminium-iron-three-chloride-etches"
+status = "holds"
+why = "Iron(III) chloride brings the chloride that opens the skin and an oxidant far above the pitting potential (-0.5 V, Jackson 1975): the foil is etched."
+script = """
+add v1 water 50mL
+add v1 FeCl3 0.01mol
+add v1 aluminium_foil 0.5g
+wait 1h
+"""
+[[case.amount]]
+species = "Fe+2"
+min = 0.001
+
+[[case]]
+id = "aluminium-iron-three-sulfate-stays"
+status = "holds"
+why = "Sulfate does not open the skin (Galvele and De Micheli 1970), so iron(III) does not get at the foil."
+script = """
+add v1 water 50mL
+add v1 Fe2(SO4)3 0.005mol
+add v1 aluminium_foil 0.5g
+wait 1h
+"""
+[[case.amount]]
+species = "Fe+2"
+max = 1e-05
+
+[[case]]
+id = "zinc-strip-in-tin-chloride-grows-tin"
+status = "holds"
+why = "The tin tree: tin(II) diffuses about as fast as copper(II) (6.5e-10 against 7.1e-10 m2/s), so a zinc strip gathers tin within the hour."
+script = """
+add v1 water 50mL
+add v1 HCl 0.002mol
+add v1 SnCl2 0.005mol
+add v1 zinc_strip 5g
+wait 1h
+"""
+[[case.amount]]
+species = "Sn"
+min = 0.0003
+
+[[case]]
+id = "aluminium-foil-in-lye-starts-slowly"
+status = "holds"
+why = "Pure aluminium loses 0.64 um a minute on each side in 2 M sodium hydroxide at 30 C (Abdel-Gaber et al. 2008); in 1 M a 16 um foil is nearly whole after a minute."
+script = """
+add v1 water 50mL
+add v1 NaOH 0.05mol
+add v1 aluminium_foil 0.5g
+wait 1min
+"""
+[[case.amount]]
+species = "Al"
+min = 0.015
+
+[[case]]
+id = "aluminium-foil-in-lye-is-gone-in-an-hour"
+status = "holds"
+why = "At 0.2 um a minute and more as it warms, the 8 um on each side last less than 40 minutes."
+script = """
+add v1 water 50mL
+add v1 NaOH 0.05mol
+add v1 aluminium_foil 0.5g
+wait 1h
+"""
+[[case.amount]]
+species = "Al"
+max = 0.0001
+
+[[case]]
+id = "aluminium-foil-in-weak-lye-lasts"
+status = "holds"
+why = "In 0.01 M sodium hydroxide the rate is some 35 times lower than in 2 M (Corrosion behaviour of aluminium in NaOH solutions, 1979): ten minutes take a small part of the foil."
+script = """
+add v1 water 50mL
+add v1 NaOH 0.0005mol
+add v1 aluminium_foil 0.5g
+wait 10min
+"""
+[[case.amount]]
+species = "Al"
+min = 0.0175

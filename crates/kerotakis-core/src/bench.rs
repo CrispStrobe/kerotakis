@@ -2180,6 +2180,7 @@ impl Bench {
             vessel.step_seconds = seconds;
             crate::potential_redox::expose_metals(vessel, seconds, tip_speed);
             crate::displacement::expose_metals(vessel, seconds, tip_speed);
+            crate::amphoteric::expose_metals(vessel, seconds);
         }
     }
 
