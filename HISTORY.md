@@ -15,6 +15,43 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ---
 
+## 2026-12-24
+
+**Oxygen has to cross the water.** Rusting and the other slow oxidations used the gas as
+if it lay on the metal, at a rate set by hand. Dissolved oxygen now comes through the
+surface, faster when stirred, and reaches the metal through the film round each piece.
+A nail in 3.5 % salt water loses 0.32 mm a year (measured: 0.30). Metal that stands out of
+the water takes its oxygen through the film on it, so damp steel wool uses up the air in a
+jar in a day and a covered nail does not. Oil on the water is a second film, some twenty
+times tighter. An open beaker draws its oxygen from the room.
+
+**Iron(II) by its potentials.** Peroxide, bleach and hypochlorous acid oxidise dissolved
+iron(II) and its hydroxide by one rule; the listed reaction is gone. The solver's trace of
+hydrogen gives its electrons back.
+
+**Oxides take up water.** One rule for barium, sodium, lithium and boron oxide
+(`oxide_hydration.rs`): the partner and the amounts come from the formulas, the heat from
+the NBS tables. Lithium hydroxide dissolves.
+
+**Chlorate and perchlorate are ions.** They used to lie in water as solids.
+
+**Copper hydroxide falls fresh.** Its solubility is that of the fresh solid (log K 9.36,
+Hidmi and Edwards 1999), so excess ammonia takes all of it into solution.
+
+**Metals react beside a fizz.** The electron balance refused every answer in which carbon
+dioxide left, so metals that could react stood side by side unreacted. And where all was
+oxidised already, the search for a potential ran to its ceiling and never came to rest;
+now it stops where the balance is met. Sixteen of 145 mixtures of a metal salt, a
+carbonate and iron(III) or aluminium had no answer; three are left.
+
+Of 56 mixtures of two redox salts, a carbonate and an acid 28 had no answer, now 10: where
+every metal is already in its highest state, no electrons are looked for.
+
+**Traces do not choose the model.** An hour in brine gave copper 4e-19 mol of hydroxide,
+and the brine model stood aside for it. Oxygen now takes copper and iron this way only
+where citrate is dissolved, and only what is dissolved in amounts that can move the water
+activity decides who computes it.
+
 ## 2026-12-23
 
 **Pieces of metal take their time in acid.** A nail lost half its iron the moment it

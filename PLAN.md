@@ -718,7 +718,7 @@ the same question, asked of every dataset:
 A dataset that *cannot* express the question (pitzer.dat has no silver)
 says so and names what it lacks, rather than being skipped or answering
 wrongly. The comparison should also say how much the datasets even
-share: only 23 of 707 mineral phases exist in all three, so three
+share: only 23 of 708 mineral phases exist in all three, so three
 answers are partly answers about *different admissible solids*, not
 three opinions about one activity model — a sentence the `explain`
 rendering now carries, fed by `derived::phase_coverage()`, whose numbers
@@ -1548,7 +1548,7 @@ aarch64-apple-darwin from one source.
   `GetSelectedOutputValue` from the work list; carrying moles forward,
   worth 2.8e-10). The real chain: dissolution enthalpy rode on the
   Dissolved event, no event was recorded for a phase the routed database
-  cannot name — and that is not a corner: **684 of 707 mineral phases
+  cannot name — and that is not a corner: **685 of 708 mineral phases
   exist in only some of the three databases** (Sylvite is pitzer-only;
   the figures were themselves corrected once, when the word "mineral"
   in the rendered sentence exposed 24 gas phases hiding in the count) —
@@ -3305,22 +3305,18 @@ is removed, each stays out of the other's area and merges small and often.
   readback in `aqueous.rs` alone.
 - **Everything else:** metals in acid, open air and gases, missing species. Each item
   is a general model in its own pull request, branched from main:
-  - [ ] **Air under water.** Rusting and the other slow oxidations take oxygen from the
-        gas as if it were at the metal. It has to cross the surface first: with the
-        film `clock.rs` uses for carbon dioxide about 0.5 mmol a day in a still
-        beaker. Limit the sum of them by it, stirring included, but not for damp metal
-        that is not covered. Done when `zinc-in-excess-acid-sets-the-gas`
-        (`foundations.toml`) holds and the rusting lesson still tells salt from tap
-        water.
   - [ ] **The oxide skin of aluminium.** Foil in hydrochloric acid starts at once; the
         delay until the acid is through has no source yet. Done when it has one.
-  - [ ] **Oxides that react with water.** Barium oxide does nothing in water. Done
-        when one rule decides for every such oxide in the registry.
-  - [ ] **Chlorate as an ion.** Done when potassium chlorate dissolves as ions; its
-        solubility curve belongs to the other session.
-  - [ ] **Copper in ammonia**: see "Metal ammines" below.
-  - [ ] **Ammonia out of a paste.** Ammonium chloride with slaked lime and little
-        water gives far too little gas. Done when the gas matches the balance.
+  - [ ] **Iodate as an ion.** Chlorate and perchlorate are; potassium iodate still lies
+        in the solver as an undissociated salt, and the iodine clock and its tests rest on
+        that key. Done when iodate is conserved like them and the clock keeps its times.
+  - [ ] **More oxides with water.** Strontium, potassium, phosphorus(V), sulfur(VI) and
+        chromium(VI) oxide are not in the registry. Done when they are, with their
+        hydroxide or acid, and `oxide_hydration` lists them.
+  - [ ] **Rust in plain water.** A nail in water without salt loses 0.10 mm a year here;
+        the S235 steel of Materials 2024, 17, 5979 lost 0.05 over the first weeks. The
+        share of the oxygen limit it takes (0.29) is that steel's on the first day. Done
+        when a source with several waters settles it.
 
 ### Gaps the independent grader measured, 2026-12-22
 
@@ -3361,11 +3357,6 @@ listed for one experiment.
       is done (`anthocyanin_sulfite`). Still to read: Brouillard and El Hage
       Chahine 1980 itself, for its constant and the competing hydration.
 - [ ] **Gas pressure and suck-back** (8). Steam now condenses in a cooling closed vessel.
-- [ ] **Metal ammines and hydroxo complexes** (6) in the aqueous solve. The heats
-      (`hydroxide_heats`) and the NBS copper ammines are in. Left:
-      `copper-nitrate-ammine`, where 5 % of the copper stays as hydroxide in
-      1 M ammonia; 0.04 in a log K decides it, less than the constants are known
-      to. Done when a measured solubility of Cu(OH)2 in ammonia settles it.
 - [ ] **Ascorbate species** as a minteq.v4 extension, like oxalate (done, see
       HISTORY), so that ascorbic acid leaves `UNSPECIATED_ACIDS`. Needs the two
       acid constants from a source that can be read.
@@ -3381,6 +3372,23 @@ listed for one experiment.
 - [ ] **Changing database must not move the pH backwards.** Adding acid to
       concentrated potassium carbonate raises the pH where the route changes from
       pitzer to minteq.v4. Done: pH falls monotonically over the switch.
+- [ ] **Prussian blue or iron(III) hydroxide.** Iron(II) ferrocyanide left standing
+      in air turns blue; here its iron ends as hydroxide at pH 3.8, because the two
+      solids lie within a few powers of ten of each other and the blue's constant
+      comes from one table. Find a measured constant with its ionic strength. Done
+      when `iron-two-ferrocyanide-left-standing` holds.
+- [ ] **Permanganate with manganese(II) gives manganese dioxide.** The aqueous solve is
+      never offered the dioxide, so away from strong acid it makes manganate, which has no
+      ion in the registry, and the charge ledger does not close. Wanted: the couple
+      MnO4-/MnO2 in `potential_redox`, with a rate from a source, slow in strong acid,
+      where the pink end point of a titration has to stand for minutes. Done when 56
+      mixtures of two redox salts, a carbonate and an acid have no solver error (18 had).
+- [ ] **Alcohols in general.** Ethanol burns, reduces permanganate and forms esters;
+      propan-2-ol only mixes. Neither makes egg white clot. Done when both, and a hand rub
+      of 80 % ethanol with glycerol and peroxide, follow one rule for each reaction.
+- [ ] **Heat beside barium hydroxide.** Barium sulfate falling from it frees the
+      hydroxide that was bound as BaOH+; the balance takes that for hydroxide from
+      nowhere and gives no heat. Done when bound hydroxide counts on both sides.
 - [ ] **Heat of iron(II) ferrocyanide**: read its formation enthalpy in the
       original, then price its air oxidation. Iron(II) hydroxide is priced.
 

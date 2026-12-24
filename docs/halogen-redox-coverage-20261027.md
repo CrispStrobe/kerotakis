@@ -68,13 +68,13 @@ Counts: admitted 15, couple_rejected 7, equilibrium_limited 1, no_registry_form 
 | HClO/Cl- | Fe+3/Fe+2 | +0.725 | rate_not_reviewed | HClO | Fe+2 |  |
 | HClO/Cl- | I2/I- | +0.959 | admitted | HClO | I-, KI | iodometric determination of available chlorine in acidified iodide (Vogel, hypochlorite) |
 | HClO/Cl- | DHA/ascorbic_acid | +1.105 | admitted | HClO | ascorbic_acid | HOCl + ascorbate ~6e6 /M/s (Folkes, Candeias & Wardman, Arch. Biochem. Biophys. 323, 120 (1995)) |
-| ClO3-/Cl- | S4O6-2/S2O3-2 | -2.397 | couple_rejected | KClO3 | S2O3-2, Na2S2O3 |  |
-| ClO3-/Cl- | SO4-2/S2O3-2 | +1.158 | product_not_determined | KClO3 | S2O3-2, Na2S2O3 |  |
-| ClO3-/Cl- | SO4-2/SO3-2 | +1.549 | rate_not_reviewed | KClO3 | SO3-2, Na2SO3 |  |
-| ClO3-/Cl- | SO4-2/HSO3- | +1.336 | rate_not_reviewed | KClO3 | HSO3-, NaHSO3 |  |
-| ClO3-/Cl- | Fe+3/Fe+2 | +0.672 | rate_not_reviewed | KClO3 | Fe+2 |  |
-| ClO3-/Cl- | I2/I- | +0.907 | rate_not_reviewed | KClO3 | I-, KI |  |
-| ClO3-/Cl- | DHA/ascorbic_acid | +1.052 | rate_not_reviewed | KClO3 | ascorbic_acid |  |
+| ClO3-/Cl- | S4O6-2/S2O3-2 | -2.397 | couple_rejected | ClO3-, KClO3 | S2O3-2, Na2S2O3 |  |
+| ClO3-/Cl- | SO4-2/S2O3-2 | +1.158 | product_not_determined | ClO3-, KClO3 | S2O3-2, Na2S2O3 |  |
+| ClO3-/Cl- | SO4-2/SO3-2 | +1.549 | rate_not_reviewed | ClO3-, KClO3 | SO3-2, Na2SO3 |  |
+| ClO3-/Cl- | SO4-2/HSO3- | +1.336 | rate_not_reviewed | ClO3-, KClO3 | HSO3-, NaHSO3 |  |
+| ClO3-/Cl- | Fe+3/Fe+2 | +0.672 | rate_not_reviewed | ClO3-, KClO3 | Fe+2 |  |
+| ClO3-/Cl- | I2/I- | +0.907 | rate_not_reviewed | ClO3-, KClO3 | I-, KI |  |
+| ClO3-/Cl- | DHA/ascorbic_acid | +1.052 | rate_not_reviewed | ClO3-, KClO3 | ascorbic_acid |  |
 | Cl2/Cl- | S4O6-2/S2O3-2 | -2.481 | couple_rejected | Cl2 | S2O3-2, Na2S2O3 |  |
 | Cl2/Cl- | SO4-2/S2O3-2 | +1.074 | admitted | Cl2 | S2O3-2, Na2S2O3 | thiosulfate dechlorination (White, Handbook of Chlorination; Standard Methods 4500-Cl) |
 | Cl2/Cl- | SO4-2/SO3-2 | +1.465 | admitted | Cl2 | SO3-2, Na2SO3 | sulfite dechlorination is instantaneous (White, Handbook of Chlorination; Standard Methods 4500-Cl) |

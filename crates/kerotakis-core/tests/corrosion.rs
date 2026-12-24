@@ -100,9 +100,46 @@ fn iron_water_and_oxygen_together_still_rust() {
     );
 }
 
+/// Damp steel wool in a closed jar takes all the oxygen, a fifth of the air; under
+/// water the same wool has to wait for it.
+#[test]
+fn damp_steel_wool_uses_up_the_air_and_covered_wool_does_not() {
+    let left = |water: &str| {
+        let (bench, _) = run(&["add v1 steel_wool 10g", water, "seal v1 500mL", "wait 24h"]);
+        amount(&bench, "O2")
+    };
+    let (damp, covered) = (left("add v1 water 5mL"), left("add v1 water 200mL"));
+    assert!(damp < 5e-5, "{damp}");
+    assert!(covered > 2e-3, "{covered}");
+}
+
+/// Oil on the water keeps the air from it: what the water held at the start is
+/// used up, and little follows. Without water nothing rusts at all.
+#[test]
+fn oil_on_the_water_protects_the_iron() {
+    let rust = |script: &[&str]| amount(&run(script).0, "Fe2O3");
+    let open = rust(&["add v1 water 100mL", "add v1 steel_wool 5g", "wait 168h"]);
+    let oiled = rust(&[
+        "add v1 water 100mL",
+        "add v1 steel_wool 5g",
+        "add v1 vegetable_oil 20mL",
+        "wait 168h",
+    ]);
+    assert!(oiled > 0.0 && oiled < 0.15 * open, "{oiled} beside {open}");
+    assert_eq!(
+        rust(&["add v1 hexane 20mL", "add v1 iron_nail 3g", "wait 168h"]),
+        0.0
+    );
+}
+
 #[test]
 fn taking_the_oxygen_away_stops_it_and_says_so() {
-    let (bench, events) = run(&["add v1 Fe 2g", "add v1 water 20mL", "wait 1h"]);
+    let (bench, events) = run(&[
+        "sweep v1 1bar",
+        "add v1 Fe 2g",
+        "add v1 water 20mL",
+        "wait 1h",
+    ]);
     assert_eq!(
         amount(&bench, "Fe2O3"),
         0.0,
@@ -316,7 +353,7 @@ fn a_complete_paint_film_stops_it() {
 /// lukewarm, and one long wait is the same as several short ones.
 #[test]
 fn rusting_loses_its_heat_to_the_room_as_it_goes() {
-    let setup = ["add v1 Fe 2g", "add v1 water 20mL", "add v1 O2 0.01mol"];
+    let setup = ["add v1 steel_wool 10g", "add v1 water 5mL"];
     let whole: Vec<&str> = setup.into_iter().chain(["wait 1h"]).collect();
     let parts: Vec<&str> = setup.into_iter().chain(["wait 10min"; 6]).collect();
     let ((one, events), (many, _)) = (run(&whole), run(&parts));

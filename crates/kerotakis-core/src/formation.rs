@@ -160,6 +160,8 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("Cl2", -23.4),
     aq("HClO", -120.9),
     aq("ClO-", -107.1),
+    aq("ClO3-", -103.97),
+    aq("ClO4-", -129.33),
     aq("S4O6-2", -1224.2),
     aq("Cu+1", 71.67),
     aq("Fe(CN)6-3", 561.9),
@@ -203,6 +205,9 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row("Na2S2O3", Phase::Solid, -1123.0, NBS),
     row("NaHSO4", Phase::Solid, -1125.5, NBS),
     row("Ba(OH)2", Phase::Solid, -944.7, NBS),
+    row("NaOH", Phase::Solid, -425.609, NBS),
+    row("H3BO3", Phase::Solid, -1094.33, NBS),
+    row("KClO3", Phase::Solid, -397.73, NBS),
     row("Cu(NO3)2", Phase::Solid, -302.9, NBS),
     row("cobalt_nitrate_hexahydrate", Phase::Solid, -2211.2, NBS),
     // Solids that kinetic rows form.

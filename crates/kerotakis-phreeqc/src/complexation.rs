@@ -198,6 +198,19 @@ FeCO3(fresh)
         delta_h -25.7 kJ
 ";
 
+/// Copper(II) hydroxide as it falls from water. The databases have the aged
+/// crystal (log K 8.64); while it is fresh, "for minutes to days", 9.36 describes
+/// the solubility best, falling to the oxide's 7.6 with age (L. Hidmi and
+/// M. Edwards, Environ. Sci. Technol. 1999, 33, 2607, doi:10.1021/es981121q,
+/// abstract). The heat is that of wateq4f's crystal.
+const COPPER_HYDROXIDE: &[u8] = b"
+PHASES
+Cu(OH)2(fresh)
+        Cu(OH)2 + 2 H+ = Cu+2 + 2 H2O
+        log_k 9.36
+        delta_h -63.8 kJ
+";
+
 /// The same, in pitzer.dat's spelling; replaces its entry without a heat.
 const BORIC_ACID_PITZER: &[u8] = b"
 PHASES
@@ -319,6 +332,7 @@ pub fn append_to(database: &[u8]) -> Vec<u8> {
             BORROWED,
             BORIC_ACID,
             IRON_CARBONATE,
+            COPPER_HYDROXIDE,
             AMMONIUM_HYDROGENCARBONATE,
         ],
     )
@@ -455,6 +469,7 @@ mod tests {
                 BORROWED,
                 BORIC_ACID,
                 IRON_CARBONATE,
+                COPPER_HYDROXIDE,
                 AMMONIUM_HYDROGENCARBONATE,
             ]
             .iter()

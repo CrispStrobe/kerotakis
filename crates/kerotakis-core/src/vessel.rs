@@ -1700,6 +1700,11 @@ pub struct Vessel {
     /// duration. Never persisted; cleared after the solve.
     #[serde(skip)]
     pub metal_reach: Vec<(&'static str, &'static str, f64)>,
+    /// How far the water is short of the oxygen it would hold in equilibrium
+    /// with the gas over it, as a share: 0 is saturated. The gas in the ledger
+    /// includes what is dissolved.
+    #[serde(default, skip_serializing_if = "crate::apparatus_geometry::is_zero")]
+    pub oxygen_deficit: f64,
     /// Step-local ownership of open-vessel CO2 film transfer. The clock
     /// supplies a finite signed parcel; the aqueous pass may additionally
     /// release bubbles above total pressure, but cannot relax that same
@@ -2025,6 +2030,7 @@ impl Vessel {
             hydrates_withheld: false,
             zero_time_dose: false,
             metal_reach: Vec::new(),
+            oxygen_deficit: 0.0,
             co2_film_boundary: false,
             ignition: false,
             free_hydroxide: 0.0,

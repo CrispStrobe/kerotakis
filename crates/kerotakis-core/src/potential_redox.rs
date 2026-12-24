@@ -76,6 +76,20 @@ pub const E0_BR2: f64 = 1.066;
 pub const E0_I2: f64 = 0.5355;
 pub const E0_FE3: f64 = 0.771;
 pub const E0_HCLO: f64 = 1.482;
+/// ClO⁻ + 2 H⁺ + 2 e⁻ → Cl⁻ + H₂O, the value `halogen_redox::HALVES` derives.
+pub const E0_CLO: f64 = 1.7186;
+/// Volts per decade at 25 °C, to turn the database's constants into potentials.
+const VOLT_PER_LOG_K: f64 = 0.059_16;
+/// minteq.v4: Fe³⁺ + e⁻ = Fe²⁺, `Ferrihydrite` + 3 H⁺ and `Fe(OH)2` + 2 H⁺.
+/// The solver takes the same three, so a route and the next solve agree on
+/// which iron is stable.
+const LOG_K_FE3: f64 = 13.032;
+const LOG_K_FERRIHYDRITE: f64 = 3.191;
+const LOG_K_FEOH2: f64 = 13.564;
+/// Fe(OH)₃ + 3 H⁺ + e⁻ → Fe²⁺ + 3 H₂O.
+pub const E0_FEOH3_FE2: f64 = VOLT_PER_LOG_K * (LOG_K_FE3 + LOG_K_FERRIHYDRITE);
+/// Fe(OH)₃ + H⁺ + e⁻ → Fe(OH)₂ + H₂O.
+pub const E0_FEOH3_FEOH2: f64 = VOLT_PER_LOG_K * (LOG_K_FE3 + LOG_K_FERRIHYDRITE - LOG_K_FEOH2);
 /// O₂(g) + 2 H⁺ + 2 e⁻ → H₂O₂: 0.695 V, CRC Electrochemical Series
 /// (Vanýsek). Hydrogen peroxide is the REDUCTANT of this couple: oxidised to
 /// oxygen by an oxidant stronger than itself (acidified dichromate).
@@ -183,6 +197,10 @@ pub struct Couple {
 }
 
 const CRC: &str = "CRC Handbook of Chemistry and Physics, Electrochemical Series (P. Vanýsek)";
+
+const HALF_TABLE: &str =
+    "halogen_redox::HALVES (derived from the solver's databases, docs/halogen-redox-coverage)";
+const MINTEQ: &str = "minteq.v4.dat: Fe+3/Fe+2, Ferrihydrite and Fe(OH)2";
 
 pub const COUPLES: &[Couple] = &[
     Couple {
@@ -348,6 +366,64 @@ pub const COUPLES: &[Couple] = &[
         water: 0.0,
         e0_v: E0_FE3,
         source: CRC,
+    },
+    Couple {
+        id: "ClO-/Cl-",
+        oxidised: "ClO-",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "Cl-",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: false,
+        binds: None,
+        electrons: 2.0,
+        protons: 2.0,
+        water: 1.0,
+        e0_v: E0_CLO,
+        source: HALF_TABLE,
+    },
+    // Iron(II) without acid: what forms is the hydroxide, and no proton is spent.
+    Couple {
+        id: "Fe(OH)3/Fe(OH)2",
+        oxidised: "Fe(OH)3",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Solid,
+        oxidised_unit_activity: true,
+        reduced: "Fe(OH)2",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Solid,
+        reduced_unit_activity: true,
+        binds: None,
+        electrons: 1.0,
+        protons: 1.0,
+        water: 1.0,
+        e0_v: E0_FEOH3_FEOH2,
+        source: MINTEQ,
+    },
+    Couple {
+        id: "Fe(OH)3/Fe+2",
+        oxidised: "Fe(OH)3",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Solid,
+        oxidised_unit_activity: true,
+        reduced: "Fe+2",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[form("FeSO4", &[("SO4-2", 1.0)])],
+        reduced_acids: &[],
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: false,
+        binds: None,
+        electrons: 1.0,
+        protons: 3.0,
+        water: 3.0,
+        e0_v: E0_FEOH3_FE2,
+        source: MINTEQ,
     },
     Couple {
         id: "Fe(CN)6-3/Fe(CN)6-4",
@@ -664,6 +740,9 @@ const PEROXIDE_ON_DICHROMATE: &str = "Greenwood & Earnshaw, Chemistry of the Ele
 const TURNBULL: &str = "Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., §25.3.3 (Prussian blue and Turnbull's blue are the same compound: Fe(II) with [Fe(CN)6]3- gives Fe(III) and [Fe(CN)6]4- by electron transfer)";
 /// Hydrogen peroxide oxidises iron(II) to iron(III) in acid (G-D7).
 const PEROXIDE_ON_IRON: &str = "Greenwood & Earnshaw, Chemistry of the Elements, 2nd ed., §14.5.4 and §25.3.2 (hydrogen peroxide in acid solution oxidises Fe(II) to Fe(III), E° H2O2/H2O 1.776 V against Fe3+/Fe2+ 0.771 V); Vogel's Textbook of Quantitative Chemical Analysis, 6th ed. (iron(II) oxidised with hydrogen peroxide before iron(III) determinations)";
+/// Without acid the iron(III) comes down as hydroxide.
+const PEROXIDE_ON_IRON_HYDROXIDE: &str = "W. H. Koppenol, Dalton Trans. 2022, doi:10.1039/D2DT03168J (54 per molar and second at 25 C in acid, so seconds to minutes on the bench; faster near neutral)";
+const CHLORINE_ON_IRON: &str = "Health Canada, Guidelines for Canadian Drinking Water Quality: Iron, section 5 (free chlorine takes 2 mg/L of iron(II) below 0.1 mg/L in 6 to 8 seconds at pH 6.5 and 25 C, faster at higher pH, after Knocke et al. 1990; 0.64 mg of chlorine per mg of iron)";
 const DICHROMATOMETRY: &str = "Vogel's Textbook of Quantitative Chemical Analysis, 6th ed., titrations with potassium dichromate (iron(II) in acid)";
 
 const CUPROUS_IODIDE: &str = "derived from CRC Handbook of Chemistry and Physics: Electrochemical Series (Cu2+/Cu+ 0.153 V) and solubility products (CuI, Ksp 1.27e-12)";
@@ -817,6 +896,42 @@ pub const ROUTES: &[Route] = &[
         oxidant: "H2O2/H2O",
         reductant: "Fe+3/Fe+2",
         source: PEROXIDE_ON_IRON,
+        sink: None,
+    },
+    Route {
+        oxidant: "H2O2/H2O",
+        reductant: "Fe(OH)3/Fe(OH)2",
+        source: PEROXIDE_ON_IRON_HYDROXIDE,
+        sink: None,
+    },
+    Route {
+        oxidant: "H2O2/H2O",
+        reductant: "Fe(OH)3/Fe+2",
+        source: PEROXIDE_ON_IRON_HYDROXIDE,
+        sink: None,
+    },
+    Route {
+        oxidant: "HClO/Cl-",
+        reductant: "Fe(OH)3/Fe(OH)2",
+        source: CHLORINE_ON_IRON,
+        sink: None,
+    },
+    Route {
+        oxidant: "HClO/Cl-",
+        reductant: "Fe(OH)3/Fe+2",
+        source: CHLORINE_ON_IRON,
+        sink: None,
+    },
+    Route {
+        oxidant: "ClO-/Cl-",
+        reductant: "Fe(OH)3/Fe(OH)2",
+        source: CHLORINE_ON_IRON,
+        sink: None,
+    },
+    Route {
+        oxidant: "ClO-/Cl-",
+        reductant: "Fe(OH)3/Fe+2",
+        source: CHLORINE_ON_IRON,
         sink: None,
     },
     Route {
@@ -1245,6 +1360,13 @@ pub fn equation(route: &Route) -> String {
                 .all(|n| (a * n - (a * n).round()).abs() < 1e-9)
         })
         .unwrap_or(l / ox.electrons);
+    // Peroxide's own product is water: written once, with the rest of it.
+    let own_water = if ox.reduced == "water" {
+        ox.reduced_per_oxidised
+    } else {
+        0.0
+    };
+    let w = w + own_water;
     let mut left = vec![term(a, ox.oxidised, false)];
     if h > 0.0 {
         left.push(term(a * h, "H+", false));
@@ -1256,7 +1378,7 @@ pub fn equation(route: &Route) -> String {
     let mut products = [
         (
             ox.reduced,
-            a * ox.reduced_per_oxidised,
+            a * (ox.reduced_per_oxidised - own_water),
             ox.reduced_phase == Phase::Gas,
         ),
         (red.oxidised, a * k, red.oxidised_phase == Phase::Gas),
@@ -1379,14 +1501,17 @@ fn delta_e(
     } else {
         molal(s0.red_oxidised + k * x, w)
     };
+    // Sums of logarithms: without acid a power of the proton term would
+    // underflow to zero, although it cancels between the two halves.
     let e_ox = ox.e0_v
         - slope / ox.electrons
-            * (oxr_m.powf(ox.reduced_per_oxidised)
-                / (ox_m * h.powf(ox.protons) * red_m.powf(taken_up)))
-            .log10();
+            * (ox.reduced_per_oxidised * oxr_m.log10()
+                - ox_m.log10()
+                - ox.protons * h.log10()
+                - taken_up * red_m.log10());
     let e_red = red.e0_v
         - slope / red.electrons
-            * (red_m.powf(red.reduced_per_oxidised) / (redo_m * h.powf(red.protons))).log10();
+            * (red.reduced_per_oxidised * red_m.log10() - redo_m.log10() - red.protons * h.log10());
     e_ox - e_red
 }
 
@@ -1461,13 +1586,21 @@ pub fn extent(vessel: &Vessel, route: &Route) -> f64 {
     equilibrium_extent
 }
 
+/// Whether the reductant is a piece of metal: only that waits for the oxidant
+/// to reach its surface. A fresh precipitate is fine enough to react at once.
+fn is_metal(c: &Couple) -> bool {
+    c.reduced_phase == Phase::Solid
+        && charge_of(c.reduced) == 0.0
+        && crate::stoich::parse_formula(c.reduced).is_ok_and(|f| f.counts.len() == 1)
+}
+
 /// Smallest extent worth booking: an acid-driven crossing near zero
 /// (dilute acid) is booked as nothing, and so is a trace on a metal; any other
 /// proton-neutral displacement runs on whatever is there.
 fn floor(route: &Route) -> f64 {
     let (ox, red) = pair(route);
     // A trace of iron(III) from the air nibbles at any metal; nobody sees it.
-    if per_oxidant(ox, red).2 > 0.0 || red.reduced_phase == Phase::Solid {
+    if per_oxidant(ox, red).2 > 0.0 || is_metal(red) {
         crate::OBSERVABLE_MOLES
     } else {
         TRACE
@@ -1478,7 +1611,7 @@ fn floor(route: &Route) -> f64 {
 fn extent_now(vessel: &Vessel, route: &Route) -> f64 {
     let x = extent(vessel, route);
     let (ox, red) = pair(route);
-    if x <= 0.0 || red.reduced_phase != Phase::Solid {
+    if x <= 0.0 || !is_metal(red) {
         return x;
     }
     x.min(crate::metal_attack::allowance(
@@ -1493,7 +1626,7 @@ pub fn attacks_metal(key: &str) -> bool {
     ROUTES
         .iter()
         .map(pair)
-        .any(|(_, red)| red.reduced_phase == Phase::Solid && red.reduced == key)
+        .any(|(_, red)| is_metal(red) && red.reduced == key)
 }
 
 /// Before the solve of a timed step: how much of each oxidant gets to the
@@ -1502,7 +1635,7 @@ pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64, tip_speed_m_s: f6
     vessel.metal_reach.clear();
     let attacks: Vec<(&Couple, &Couple)> = ROUTES
         .iter()
-        .filter(|route| pair(route).1.reduced_phase == Phase::Solid)
+        .filter(|route| is_metal(pair(route).1))
         .filter(|route| worth(route, extent(vessel, route)))
         .map(pair)
         .collect();
@@ -1604,7 +1737,7 @@ fn ideal_note(events: &mut Vec<Event>, vessel: &Vessel, route: &Route) {
             "{oxidant} made chlorine from chloride in acid until the two electrode potentials met (CRC standard potentials, molality standing in for activity, chlorine at one atmosphere); activity coefficients in concentrated acid and the rate of this reaction are not modelled",
             vec![("oxidant".to_string(), Slot::text(pretty(ox.oxidised)))],
         )
-    } else if red.reduced_phase == Phase::Solid {
+    } else if is_metal(red) {
         Phrase::new(
             "not-modeled.potential-redox-on-metal",
             "{oxidant} attacked {reductant} as fast as it could diffuse to clean metal, in pieces of the declared size or else of 0.1 mm; the reaction at the surface itself, oxide films and rough surfaces are not modelled, so a real piece can be slower",
@@ -1616,7 +1749,7 @@ fn ideal_note(events: &mut Vec<Event>, vessel: &Vessel, route: &Route) {
     } else {
         Phrase::new(
             "not-modeled.potential-redox-ideal",
-            "{oxidant} oxidised {reductant} to {product} until the two electrode potentials met or a reagent ran out (CRC standard potentials, molality standing in for activity); activity coefficients and the rate of this reaction are not modelled",
+            "{oxidant} oxidised {reductant} to {product} until the two electrode potentials met or a reagent ran out (standard potentials, molality standing in for activity); activity coefficients and the rate of this reaction are not modelled",
             vec![
                 ("oxidant".to_string(), Slot::text(pretty(ox.oxidised))),
                 ("reductant".to_string(), Slot::text(pretty(red.reduced))),
@@ -1723,7 +1856,7 @@ fn run_route(vessel: &mut Vessel, route: &Route, events: &mut Vec<Event>) -> boo
     }
     take_oxidant(vessel, ox, x);
     take_reductant(vessel, red, x * (red_n + bound(ox, red)));
-    if red.reduced_phase == Phase::Solid {
+    if is_metal(red) {
         crate::metal_attack::spend(vessel, ox.oxidised, red.reduced, x);
     }
     if w_net < 0.0 {
@@ -1958,6 +2091,46 @@ mod tests {
             (left - 0.001).abs() < 1e-6,
             "half the peroxide spent: {left}"
         );
+    }
+
+    /// Without acid the iron ends as hydroxide, whatever the oxidant: two
+    /// irons to each peroxide or hypochlorite, and no proton is spent.
+    #[test]
+    fn iron_two_goes_to_the_hydroxide_without_acid() {
+        assert_eq!(
+            equation(route("H2O2/H2O", "Fe(OH)3/Fe(OH)2")),
+            "H₂O₂ + 2 Fe(OH)₂ → 2 Fe(OH)₃"
+        );
+        assert_eq!(
+            equation(route("ClO-/Cl-", "Fe(OH)3/Fe(OH)2")),
+            "ClO⁻ + 2 Fe(OH)₂ + H₂O → 2 Fe(OH)₃ + Cl⁻"
+        );
+        assert_eq!(
+            equation(route("HClO/Cl-", "Fe(OH)3/Fe+2")),
+            "HClO + 2 Fe²⁺ + 5 H₂O → 2 Fe(OH)₃ + Cl⁻ + 5 H⁺"
+        );
+        for (oxidant, phase) in [("H2O2", Phase::Liquid), ("ClO-", Phase::Aqueous)] {
+            for (given, made) in [(0.0005, 0.001), (0.002, 0.002)] {
+                let mut v = water_beaker(2.767);
+                v.deposit(SpeciesId::new("Fe(OH)2"), Moles(0.002), Phase::Solid);
+                v.deposit(SpeciesId::new(oxidant), Moles(given), phase);
+                refresh_charge(&mut v);
+                let before = v.solute_charge;
+                assert!(apply_in(&mut v, &mut Vec::new(), Scope::Rest));
+                refresh_charge(&mut v);
+                let brown = phase_moles(&v, "Fe(OH)3", Phase::Solid)
+                    + phase_moles(&v, "Fe(OH)3", Phase::Aqueous);
+                assert!((brown - made).abs() < 1e-9, "{oxidant}: {brown}");
+                assert!((v.solute_charge - before).abs() < 1e-12);
+            }
+        }
+    }
+
+    /// Only metal waits for the oxidant to reach its surface.
+    #[test]
+    fn a_precipitate_is_not_a_piece_of_metal() {
+        assert!(attacks_metal("Cu") && attacks_metal("Fe"));
+        assert!(!attacks_metal("Fe(OH)2"));
     }
 
     /// Negative: with no acid beyond room air the proton-consuming route

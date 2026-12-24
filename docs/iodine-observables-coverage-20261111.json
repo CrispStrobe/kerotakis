@@ -2,7 +2,7 @@
   "schema": "kerotakis/iodine-observables-coverage-v1",
   "solvent": "hexane",
   "counts": {
-    "ion-stays-aqueous": 55,
+    "ion-stays-aqueous": 57,
     "neutral-refused": 209,
     "partitions": 9
   },
@@ -83,6 +83,16 @@
     },
     {
       "species": "ClO-",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
+      "species": "ClO3-",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
+      "species": "ClO4-",
       "class": "ion-stays-aqueous",
       "basis": null
     },

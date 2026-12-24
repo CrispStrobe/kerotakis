@@ -174,8 +174,8 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `Cu(NO3)2` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `Cu(NO3)2` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `Cu(NO3)2` | pitzer | refused | - | the routed database defines no phase for this solid |
-| `Cu(OH)2` | wateq4f | refused | Cu(OH)2 | the phase saturates at ionic strength >= 873031664.48 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
-| `Cu(OH)2` | minteq.v4 | refused | Cu(OH)2 | the phase saturates at ionic strength >= 944126082.53 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `Cu(OH)2` | wateq4f | refused | Cu(OH)2(fresh) | the phase saturates at ionic strength >= 4581735305.54 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `Cu(OH)2` | minteq.v4 | refused | Cu(OH)2(fresh) | the phase saturates at ionic strength >= 4581735305.54 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Cu(OH)2` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `Cu2(OH)2CO3` | wateq4f | refused | Malachite | the phase saturates at ionic strength >= 147.64 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Cu2(OH)2CO3` | minteq.v4 | crystallises-with-priced-heat | Malachite | PHREEQC phase saturation, delta_h 76.380 kJ/mol; solid priced |

@@ -793,8 +793,16 @@
           "phase": "Cu(OH)2"
         },
         {
+          "database": "minteq.v4",
+          "phase": "Cu(OH)2(fresh)"
+        },
+        {
           "database": "wateq4f",
           "phase": "Cu(OH)2"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Cu(OH)2(fresh)"
         }
       ],
       "class": "registry-solid"

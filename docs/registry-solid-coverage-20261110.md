@@ -69,7 +69,7 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 150, unbookable 289.
 | `Cr(OH)3` | Cr(OH)3 | minteq.v4:`Cr(OH)3`, minteq.v4:`Cr(OH)3(am)` |
 | `Cr2O3` | Cr2O3 | minteq.v4:`Cr2O3` |
 | `Cu` | Cu | minteq.v4:`Cumetal`, wateq4f:`CuMetal` |
-| `Cu(OH)2` | Cu(OH)2 | minteq.v4:`Cu(OH)2`, wateq4f:`Cu(OH)2` |
+| `Cu(OH)2` | Cu(OH)2 | minteq.v4:`Cu(OH)2`, minteq.v4:`Cu(OH)2(fresh)`, wateq4f:`Cu(OH)2`, wateq4f:`Cu(OH)2(fresh)` |
 | `Cu2(OH)2CO3` | Cu2(OH)2CO3 | minteq.v4:`Malachite`, wateq4f:`Malachite` |
 | `Cu2Fe(CN)6` | Cu2(Ferrocyanide) | minteq.v4:`Cu_hexacyanoferrate_II` |
 | `Cu2O` | Cu2O | minteq.v4:`Cuprite`, wateq4f:`Cuprite` |

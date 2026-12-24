@@ -2860,6 +2860,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             3.75e-3,
             "nail taken as 2.5 mm thick",
         ),
+        sized(
         MaterialRecipe {
             id: "household/steel-wool-iron-surrogate".to_string(),
             version: 1,
@@ -2901,6 +2902,10 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             expansion_policy: MaterialExpansionPolicy::Fixed,
             evidence: evidence(),
         },
+            PieceShape::Wire,
+            7.5e-5,
+            "fibre taken as 0.05 mm thick",
+        ),
         sized(
             familiar_solid(
                 "school/copper-wire",

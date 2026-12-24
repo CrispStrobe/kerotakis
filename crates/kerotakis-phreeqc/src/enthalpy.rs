@@ -401,9 +401,20 @@ pub fn hydroxide_equivalents(key: &str, db_tag: &str) -> f64 {
             return h.hydroxides * per;
         }
     }
-    dissolution_reference::reference(key, db_tag)
-        .map(|r| r.base_equivalents.max(0.0))
-        .unwrap_or(0.0)
+    if let Ok(reference) = dissolution_reference::reference(key, db_tag) {
+        return reference.base_equivalents.max(0.0);
+    }
+    // A solid priced from formation enthalpies: the hydroxide that closes the
+    // charge of its ions.
+    ions_of(key).map_or(0.0, |(ions, _)| {
+        ions.iter()
+            .filter_map(|(ion, n)| {
+                let formula = species::lookup_key(ion)?.formula;
+                Some(n * kerotakis_core::stoich::parse_formula(formula).ok()?.charge)
+            })
+            .sum::<f64>()
+            .max(0.0)
+    })
 }
 
 /// A species the balance cannot price, named so the refusal can say which.
@@ -435,6 +446,8 @@ pub(crate) fn aqueous_enthalpy(key: &str, db_tag: &str) -> Option<f64> {
     let key = match key {
         "SCN-" => "Thiocyanate-",
         "S2O3-2" => "Thiosulfate-2",
+        "ClO3-" => "Chlorate-",
+        "ClO4-" => "Perchlorate-",
         other => other,
     };
     if key == "water" || key == "H2O" {

@@ -437,18 +437,22 @@ fn rusting_needs_air_and_water_and_salt_makes_it_faster() {
         "salt water must rust visibly faster than plain: {salty} vs {plain}"
     );
 
-    // The oxygen is consumed, which is why a sealed tin does not rust from
-    // the inside — and it is what makes the water rise in the real tube.
-    let oxygen_left = arm("v4")
+    // A nail under water takes a little oxygen in a week. Damp wool in the
+    // same half litre takes all of it in a day, a fifth of the air, which is
+    // why the water rises in the real jar, and most of the wool is left.
+    let oxygen_in = |vessel: &str| {
+        arm(vessel)
+            .lines()
+            .find(|line| line.contains("  oxygen"))
+            .map_or(0.0, moles_in)
+    };
+    assert!(oxygen_in("v4") > 3e-3, "{}", arm("v4"));
+    assert!(oxygen_in("v5") < 5e-5, "{}", arm("v5"));
+    let iron_left = arm("v5")
         .lines()
-        .find(|line| line.contains("  oxygen"))
-        .map(moles_in)
-        .unwrap_or(0.0);
-    assert!(
-        oxygen_left > 0.0 && oxygen_left < 2e-4,
-        "the salt arm should run its trapped oxygen down to a tenth of a millimole: {oxygen_left} mol\n{}",
-        arm("v4")
-    );
+        .find(|line| line.split_whitespace().any(|word| word == "iron"))
+        .map_or(0.0, moles_in);
+    assert!(iron_left > 0.16, "{}", arm("v5"));
 }
 
 /// KID-6: heat is not temperature, and the bench has to be able to say so.

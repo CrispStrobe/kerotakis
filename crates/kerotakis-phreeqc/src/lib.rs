@@ -335,6 +335,22 @@ SOLUTION_SPECIES
         log_k 0
 ";
 
+    /// Chlorate and perchlorate, the anions of strong acids: identities only, no
+    /// constant. They are elements of their own for the reason
+    /// [`HYPOCHLORITE_EXTENSION`] gives; llnl.dat has both as states of chlorine
+    /// (`Cl(5)`, `Cl(7)`), which an open beaker's pe would turn into chloride,
+    /// while in water without a catalyst they last for years.
+    const HALOGEN_OXYANION_EXTENSION: &[u8] = b"
+SOLUTION_MASTER_SPECIES
+    Chlorate      Chlorate-      0   83.4509   83.4509
+    Perchlorate   Perchlorate-   0   99.4503   99.4503
+SOLUTION_SPECIES
+    Chlorate- = Chlorate-
+        log_k 0
+    Perchlorate- = Perchlorate-
+        log_k 0
+";
+
     /// One reviewed anion added to minteq.v4: sulfite, and unlike the three
     /// above it MOVES THE pH OF EVERY VESSEL THAT HAS EVER HELD THE SALT.
     ///
@@ -507,7 +523,8 @@ SOLUTION_SPECIES
                     + HYPOCHLORITE_EXTENSION.len()
                     + THIOSULFATE_EXTENSION.len()
                     + SULFITE_EXTENSION.len()
-                    + TETRATHIONATE_EXTENSION.len(),
+                    + TETRATHIONATE_EXTENSION.len()
+                    + HALOGEN_OXYANION_EXTENSION.len(),
             );
             bytes.extend_from_slice(&text[..insert_at]);
             bytes.extend_from_slice(LACTATE_EXTENSION);
@@ -516,6 +533,7 @@ SOLUTION_SPECIES
             bytes.extend_from_slice(THIOSULFATE_EXTENSION);
             bytes.extend_from_slice(SULFITE_EXTENSION);
             bytes.extend_from_slice(TETRATHIONATE_EXTENSION);
+            bytes.extend_from_slice(HALOGEN_OXYANION_EXTENSION);
             bytes.extend_from_slice(&text[insert_at..]);
             // The reviewed neutral S(IV)/SO2(g) slice extends the Sulfite
             // pseudo-element defined above, so it goes on this route only.

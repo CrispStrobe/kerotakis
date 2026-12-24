@@ -113,6 +113,7 @@ pub mod nuclide;
 pub mod ops;
 pub mod orchestrator;
 pub mod organic_solid_solubility;
+pub mod oxide_hydration;
 pub mod packs;
 pub mod packs_manifest;
 pub mod paper;

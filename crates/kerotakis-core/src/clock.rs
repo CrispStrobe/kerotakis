@@ -1031,6 +1031,48 @@ pub fn free_surface_area_m2(label: &str) -> f64 {
     std::f64::consts::PI * g.diameter_m * g.diameter_m / 4.0
 }
 
+/// How much water a dissolving gas saturates per second through the surface, m³/s.
+///
+/// Still water has the film of [`STILL_SURFACE_K_L_M_PER_S`], or its own depth
+/// if that is thinner: over damp metal a gas has next to nothing to cross.
+/// Stirring renews the surface about once in the time the liquid takes across
+/// the vessel, and each renewal takes up gas by diffusion (penetration theory).
+/// The surface is taken to move as fast as the stirrer's tip, an upper bound.
+///
+/// Oil floating on still water is a second film in series with the water's: its
+/// thickness over [`OIL_PERMEABILITY_M2_PER_S`]. Stirring breaks it into drops.
+pub(crate) fn surface_transfer_m3_per_s(
+    vessel: &Vessel,
+    diffusivity_m2_per_s: f64,
+    tip_speed_m_s: f64,
+) -> f64 {
+    let area = free_surface_area_m2(&vessel.label);
+    let depth = vessel.liquid_volume().0 / 1000.0 / area;
+    if depth <= 0.0 {
+        return 0.0;
+    }
+    let across = 2.0 * (area / std::f64::consts::PI).sqrt();
+    let stirred = 2.0
+        * (diffusivity_m2_per_s * tip_speed_m_s.max(0.0) / (std::f64::consts::PI * across)).sqrt();
+    let film = STILL_SURFACE_K_L_M_PER_S
+        .max(diffusivity_m2_per_s / depth)
+        .max(stirred);
+    let oil_m = if tip_speed_m_s > 0.0 {
+        0.0
+    } else {
+        crate::material::floating_oil_l(vessel) / 1000.0 / area
+    };
+    area / (1.0 / film + oil_m / OIL_PERMEABILITY_M2_PER_S)
+}
+
+/// Oxygen through oil, m2/s, counted in water: its diffusivity in olive oil at
+/// 298 K, 2.3e-10 m2/s, times how much more of it oil dissolves than water,
+/// 1.69e-3 cm3 (STP) per cm3 and kPa over water's 2.79e-4 (Table 3, values from
+/// a molecular simulation, of "Antioxidant Behavior Affected by Polarity in the
+/// Olive Oil", ACS Omega 2021, 6, 7119, doi:10.1021/acsomega.1c00120). A measurement gives five times for
+/// sunflower oil (HAL hal-01530780, abstract). Used for every oil.
+const OIL_PERMEABILITY_M2_PER_S: f64 = 2.3e-10 * 1.69e-3 / 2.79e-4;
+
 /// What the empty vessel itself can hold, J/K.
 pub fn wall_heat_capacity_j_per_k(label: &str) -> f64 {
     glassware_thermal(label).wall_mass_g * WALL_SPECIFIC_HEAT_J_PER_G_K

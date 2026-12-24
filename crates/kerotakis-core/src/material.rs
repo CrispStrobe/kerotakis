@@ -367,6 +367,23 @@ pub fn immiscible_liquid_layers(vessel: &crate::Vessel) -> Vec<ImmiscibleLiquidL
     layers
 }
 
+/// Litres of unresolved oil floating on the water.
+pub fn floating_oil_l(vessel: &crate::Vessel) -> f64 {
+    vessel
+        .unresolved_materials
+        .iter()
+        .filter_map(|portion| {
+            let recipe = lookup_versioned(&portion.recipe_id, portion.recipe_version)?;
+            let oil = recipe
+                .roles
+                .iter()
+                .any(|role| matches!(role, MaterialRole::AqueousImmiscibleLiquid { .. }));
+            let floats = recipe.bulk_density.as_ref().is_some_and(|d| d.value < 1.0);
+            (oil && floats).then(|| portion_volume_l(portion, &recipe))
+        })
+        .sum()
+}
+
 /// Unresolved volume that belongs to the ordinary mixed liquid rather than a
 /// separate material layer. It is render/geometry state only and deliberately
 /// does not enter aqueous concentrations.

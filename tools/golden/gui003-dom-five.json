@@ -244,7 +244,7 @@
         "liquids": [],
         "solids": [
           {
-            "moles": "0.017907",
+            "moles": "0.053720",
             "species": "Fe",
             "srgb": "120,120,125"
           }
@@ -271,7 +271,7 @@
         ],
         "solids": [
           {
-            "moles": "0.017907",
+            "moles": "0.053720",
             "species": "Fe",
             "srgb": "120,120,125"
           }
@@ -285,57 +285,25 @@
         ]
       },
       {
-        "boiling-k": "369.71",
-        "temperature-k": "298.20",
+        "boiling-k": "372.96",
+        "temperature-k": "298.15",
         "vessel-id": "2",
-        "label": "beaker v3: The liquid is brown and cloudy, the iron turns reddish-brown in places where it rusts, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 18% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
+        "label": "beaker v3: The liquid is colourless and very slightly hazy, the iron turns reddish-brown in places where it rusts, there is grey iron at the bottom. 0% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
         "liquids": [
           {
             "species": "solution",
-            "srgb": "220,195,191",
-            "volume-l": "0.100001"
-          }
-        ],
-        "solids": [
-          {
-            "moles": "0.014710",
-            "species": "Fe",
-            "srgb": "120,120,125"
-          },
-          {
-            "moles": "0.001598",
-            "species": "Fe2O3",
-            "srgb": "145,66,54"
-          }
-        ],
-        "facts": [
-          {
-            "kind": "corrosion-readout persistent-readout",
-            "text": "Fe · metal in oxide 18%",
-            "corroded-fraction": "0.1785"
-          }
-        ]
-      },
-      {
-        "boiling-k": "367.30",
-        "temperature-k": "298.16",
-        "vessel-id": "3",
-        "label": "beaker v4: The liquid is brown and cloudy, the iron turns reddish-brown in places where it rusts, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 32% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
-        "liquids": [
-          {
-            "species": "solution",
-            "srgb": "193,148,141",
+            "srgb": "253,252,251",
             "volume-l": "0.100000"
           }
         ],
         "solids": [
           {
-            "moles": "0.012232",
+            "moles": "0.053538",
             "species": "Fe",
             "srgb": "120,120,125"
           },
           {
-            "moles": "0.002837",
+            "moles": "0.000091",
             "species": "Fe2O3",
             "srgb": "145,66,54"
           }
@@ -343,8 +311,72 @@
         "facts": [
           {
             "kind": "corrosion-readout persistent-readout",
-            "text": "Fe · metal in oxide 32%",
-            "corroded-fraction": "0.3169"
+            "text": "Fe · metal in oxide 0%",
+            "corroded-fraction": "0.0034"
+          }
+        ]
+      },
+      {
+        "boiling-k": "373.10",
+        "temperature-k": "298.15",
+        "vessel-id": "3",
+        "label": "beaker v4: The liquid is colourless and very slightly hazy, the iron turns reddish-brown in places where it rusts, there is grey iron at the bottom. 1% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
+        "liquids": [
+          {
+            "species": "solution",
+            "srgb": "249,244,244",
+            "volume-l": "0.100000"
+          }
+        ],
+        "solids": [
+          {
+            "moles": "0.053161",
+            "species": "Fe",
+            "srgb": "120,120,125"
+          },
+          {
+            "moles": "0.000280",
+            "species": "Fe2O3",
+            "srgb": "145,66,54"
+          }
+        ],
+        "facts": [
+          {
+            "kind": "corrosion-readout persistent-readout",
+            "text": "Fe · metal in oxide 1%",
+            "corroded-fraction": "0.0104"
+          }
+        ]
+      },
+      {
+        "boiling-k": "366.75",
+        "temperature-k": "298.15",
+        "vessel-id": "4",
+        "label": "beaker v5: The liquid is brown and so cloudy you cannot see through it, the iron turns reddish-brown in places where it rusts, there is grey iron at the bottom. 3% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
+        "liquids": [
+          {
+            "species": "solution",
+            "srgb": "145,66,54",
+            "volume-l": "0.005000"
+          }
+        ],
+        "solids": [
+          {
+            "moles": "0.169800",
+            "species": "Fe",
+            "srgb": "120,120,125"
+          },
+          {
+            "moles": "0.002843",
+            "species": "Fe2O3",
+            "srgb": "145,66,54"
+          }
+        ],
+        "facts": [
+          {
+            "kind": "corrosion-readout persistent-readout",
+            "text": "Fe · metal in oxide 3%",
+            "corroded-fraction": "0.0324"
           }
         ]
       }
