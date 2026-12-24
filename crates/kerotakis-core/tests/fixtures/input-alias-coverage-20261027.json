@@ -1011,6 +1011,16 @@
       "source": "name:de"
     },
     {
+      "alias": "Iodat",
+      "canonical": "IO3-",
+      "source": "ion-name:de"
+    },
+    {
+      "alias": "Iodat-Ion",
+      "canonical": "IO3-",
+      "source": "name:de"
+    },
+    {
       "alias": "Iodid",
       "canonical": "I-",
       "source": "ion-name:de"
@@ -1773,6 +1783,11 @@
     {
       "alias": "Silberchromat",
       "canonical": "Ag2CrO4",
+      "source": "name:de"
+    },
+    {
+      "alias": "Silberiodat",
+      "canonical": "AgIO3",
       "source": "name:de"
     },
     {
@@ -3416,9 +3431,24 @@
       "source": "name:en"
     },
     {
+      "alias": "iodate",
+      "canonical": "IO3-",
+      "source": "ion-name:en"
+    },
+    {
+      "alias": "iodate d'argent",
+      "canonical": "AgIO3",
+      "source": "name:fr"
+    },
+    {
       "alias": "iodate de potassium",
       "canonical": "KIO3",
       "source": "name:fr"
+    },
+    {
+      "alias": "iodate ion",
+      "canonical": "IO3-",
+      "source": "name:en"
     },
     {
       "alias": "iodide",
@@ -3623,6 +3653,11 @@
     {
       "alias": "ion hypochlorite",
       "canonical": "ClO-",
+      "source": "name:fr"
+    },
+    {
+      "alias": "ion iodate",
+      "canonical": "IO3-",
       "source": "name:fr"
     },
     {
@@ -4638,6 +4673,11 @@
     {
       "alias": "silver chromate",
       "canonical": "Ag2CrO4",
+      "source": "name:en"
+    },
+    {
+      "alias": "silver iodate",
+      "canonical": "AgIO3",
       "source": "name:en"
     },
     {

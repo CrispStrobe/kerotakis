@@ -718,7 +718,7 @@ the same question, asked of every dataset:
 A dataset that *cannot* express the question (pitzer.dat has no silver)
 says so and names what it lacks, rather than being skipped or answering
 wrongly. The comparison should also say how much the datasets even
-share: only 25 of 713 mineral phases exist in all three, so three
+share: only 25 of 714 mineral phases exist in all three, so three
 answers are partly answers about *different admissible solids*, not
 three opinions about one activity model — a sentence the `explain`
 rendering now carries, fed by `derived::phase_coverage()`, whose numbers
@@ -1548,7 +1548,7 @@ aarch64-apple-darwin from one source.
   `GetSelectedOutputValue` from the work list; carrying moles forward,
   worth 2.8e-10). The real chain: dissolution enthalpy rode on the
   Dissolved event, no event was recorded for a phase the routed database
-  cannot name — and that is not a corner: **688 of 713 mineral phases
+  cannot name — and that is not a corner: **689 of 714 mineral phases
   exist in only some of the three databases** (Sylvite is pitzer-only;
   the figures were themselves corrected once, when the word "mineral"
   in the rendered sentence exposed 24 gas phases hiding in the count) —
@@ -3307,9 +3307,13 @@ is removed, each stays out of the other's area and merges small and often.
   is a general model in its own pull request, branched from main:
   - [ ] **The oxide skin of aluminium.** Foil in hydrochloric acid starts at once; the
         delay until the acid is through has no source yet. Done when it has one.
-  - [ ] **Iodate as an ion.** Chlorate and perchlorate are; potassium iodate still lies
-        in the solver as an undissociated salt, and the iodine clock and its tests rest on
-        that key. Done when iodate is conserved like them and the clock keeps its times.
+  - [ ] **Borax** is on `claude/inspiring-galileo-t50eyw`; nothing to do here.
+  - [ ] **More partners for nitrite.** Iron(II) (the brown nitrosyl), peroxide, tin(II),
+        ammonium and urea. Done when each reacts at a sourced rate or says why not.
+  - [ ] **Alcohols with chromic acid and permanganate.** The step is named, not taken: no
+        open table of rate constants was found (Westheimer and Novick 1943; Barter and
+        Littler 1967 are closed). Done when a primary, a secondary and a tertiary alcohol
+        differ as they do on the bench.
   - [ ] **More oxides with water.** Strontium, potassium, phosphorus(V), sulfur(VI) and
         chromium(VI) oxide are not in the registry. Done when they are, with their
         hydroxide or acid, and `oxide_hydration` lists them.

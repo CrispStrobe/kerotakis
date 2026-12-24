@@ -23,7 +23,7 @@ Anything else is a whole-step refusal (`not-modeled.aqueous-heat-unpriced`) nami
 | minteq.v4 | 22 | 42 |
 | pitzer | 13 | 22 |
 
-Priced after this change: wateq4f 90/156, minteq.v4 111/156, pitzer 42/156.
+Priced after this change: wateq4f 90/157, minteq.v4 113/157, pitzer 42/157.
 
 The "before" column counts the routes that were already owned at ef9e9632 (curated, the CaO hydration row, the routed neutral mineral); those paths are unchanged, so it is read off this table rather than recomputed.
 
@@ -41,6 +41,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `AgBr` | routed | routed | refused: a reaction species is not defined on the routed database |
 | `AgCl` | curated | curated | refused: a dissociation product the routed database does not define |
 | `AgI` | routed | routed | refused: a reaction species is not defined on the routed database |
+| `AgIO3` | refused: a dissociation product the routed database does not define | curated | refused: a dissociation product the routed database does not define |
 | `AgNO3` | curated | curated | refused: a dissociation product the routed database does not define |
 | `Al` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
 | `Al(OH)3` | reference:wateq4f:Gibbsite | reference:minteq.v4:Gibbsite | refused: a reaction species is not defined on the routed database |
@@ -95,7 +96,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `KClO3` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `KHSO4` | formation | formation | formation |
 | `KI` | formation | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
-| `KIO3` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
+| `KIO3` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `KMnO4` | curated | curated | refused: a dissociation product the routed database does not define |
 | `KNO2` | formation | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `KNO3` | reference:llnl.dat:Niter | reference:llnl.dat:Niter | refused: a product's convention differs between the reviewed source and the routed database |
@@ -226,6 +227,12 @@ Hand-entered against derived: peroxide decomposition is entered as 98.2 kJ per m
 | combustion | `glucose` | -dHc per mol fuel | 1 | 2803 kJ |
 | combustion | `fructose` | -dHc per mol fuel | 1 | 2810 kJ |
 | combustion | `ethyl_acetate` | -dHc per mol fuel | 1 | 2238 kJ |
+| combustion | `propan_1_ol` | -dHc per mol fuel | 1 | 2021 kJ |
+| combustion | `isopropanol` | -dHc per mol fuel | 1 | 2006 kJ |
+| combustion | `butan_1_ol` | -dHc per mol fuel | 1 | 2670 kJ |
+| combustion | `butan_2_ol` | -dHc per mol fuel | 1 | 2661 kJ |
+| combustion | `tert_butanol` | -dHc per mol fuel | 1 | 2644 kJ |
+| combustion | `pentan_1_ol` | -dHc per mol fuel | 1 | 3331 kJ |
 | gas-pack:h2-o2-skeletal-v1 | every reaction with formation enthalpies | per extent (sum of coefficient x dfH) | as written | derived |
 | gas-pack:co-h2-wet-v1 | every reaction with formation enthalpies | per extent (sum of coefficient x dfH) | as written | derived |
 | gas-pack:hydrocarbon-global-v1 | every reaction with formation enthalpies | per extent (sum of coefficient x dfH) | as written | derived |

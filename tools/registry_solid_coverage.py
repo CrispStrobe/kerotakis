@@ -107,13 +107,14 @@ def split_hydrate(f: str):
 # Conserved pseudo-elements of the shipped-complex-borrows slice
 # (crates/kerotakis-phreeqc/src/derived.rs PSEUDO_ELEMENT_ATOMS): a phase
 # written over one is matched by the real atoms it holds.
-PSEUDO_ELEMENTS = {"Ferrocyanide": "Fe(CN)6", "Ferricyanide": "Fe(CN)6", "Oxalate": "C2O4",
+PSEUDO_ELEMENTS = {"Ferrocyanide": "Fe(CN)6", "Ferricyanide": "Fe(CN)6", "Oxalate": "C2O4", "Iodate": "IO3",
                    "Sulfite": "SO3", "Acetylsalicylate": "C9H7O4", "Benzoate": "C7H5O2", "Salicylate": "C7H4O3",
                    "Phthalate": "C8H4O4"}
 
 # Phase blocks the runtime appends to a routed database before it runs.
 EXTENSIONS = {"minteq.v4": [ROOT / "data/thermo/shipped-complex-borrows-minteq.dat",
-                            ROOT / "data/thermo/oxalate-minteq.dat"]}
+                            ROOT / "data/thermo/oxalate-minteq.dat",
+                            ROOT / "data/thermo/halogen-oxyanions-minteq.dat"]}
 # Blocks written inline in the engine, by constant name.
 INLINE_SOURCE = ROOT / "crates/kerotakis-phreeqc/src/complexation.rs"
 INLINE = {"wateq4f": ["BORIC_ACID", "IRON_CARBONATE", "COPPER_HYDROXIDE", "AMMONIUM_HYDROGENCARBONATE", "SILICA_GEL"],

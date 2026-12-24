@@ -1002,56 +1002,12 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
     },
     KineticReaction {
         id: "iodate-bisulfite-clock",
-        // RE-KEYED ONTO THE ION THE VESSEL ACTUALLY HOLDS, and this is the
-        // half of the sulfite borrow that would have gone silent.
-        // `NaHSO3` named the BOTTLE in both the stoichiometry and the rate
-        // orders. Once `databases::minteq_v4()` speciates sulfite a solved
-        // beaker holds `Na+` and `HSO3-` and no `NaHSO3` at all, so this
-        // law would have matched in a dry vessel, failed in every wet one,
-        // and said nothing either way. `curated_reactants_survive_a_solve`
-        // guards curated reactions; NOTHING guards rate laws, which is why
-        // this is the second time in three days the same fix is made by
-        // hand - see `kinetics_reactants_survive_a_solve.rs`, added here so
-        // it is the last time.
-        //
-        // The IODATE side is deliberately left as the bottle. `KIO3` does
-        // NOT speciate: no routed dataset defines iodate and
-        // `oxyanion_groups()` has no row for it, so `KIO3` is still what
-        // the vessel holds after a solve. Re-keying it to `IO3-` would have
-        // produced a reaction that can never fire - the mirror image of the
-        // bug being fixed.
-        //
-        // THE SODIUM STAYS ON THE ARROW, and that is the opposite of what
-        // #536 did for thiosulfate. It is not a style choice; the first
-        // version of this row wrote the products ionically and MINTED FREE
-        // PROTONS, `KIO3 + 3 HSO3- -> KI + 3 SO4-2 + 3 H+`, which balances
-        // perfectly on paper and broke three unit tests in `kerotakis-core`
-        // that have nothing to do with sulfite:
-        // `ledger::kinetics_conserves_elements` reported hydrogen and
-        // charge each CREATED at 2 x extent in a vessel holding only water,
-        // thiosulfate and sodium - no iodate, no sulfite, so this reaction
-        // never fired there at all. What it perturbed was the shared
-        // represented-strong-acid bookkeeping, which derives spendable acid
-        // from the charge balance: a rate law that PRODUCES `H+` is a new
-        // thing for it, and the thiosulfate clock's own proton consumption
-        // stopped being applied.
-        //
-        // So the protons stay bound. `NaHSO4` is the product the school
-        // equation always named, and the sodium is written explicitly on
-        // the left because the vessel genuinely holds it - a solved
-        // bisulfite solution is `Na+` and `HSO3-` - and because without it
-        // sodium would be created from nothing. Thiosulfate could drop its
-        // spectator sodium because its products were `S`, `SO2` and water,
-        // none of which carry any. Balanced K1 I1 Na3 H3 S3 O12, charge 0
-        // both sides.
-        //
-        // The acidification a real Landolt mixture shows is therefore NOT
-        // modelled here, and that is a smaller lie than the one the free
-        // protons told: it was already not modelled before this change.
-        equation: "KIO₃ + 3 HSO₃⁻ + 3 Na⁺ → KI + 3 NaHSO₄",
+        // Written on the ions a solved beaker holds, so the salts they came
+        // with make no difference. The mixture turns acid, as it does on a bench.
+        equation: "IO₃⁻ + 3 HSO₃⁻ → I⁻ + 3 SO₄²⁻ + 3 H⁺",
         stoichiometry: &[
             StoichiometricTerm {
-                species: "KIO3",
+                species: "IO3-",
                 coefficient: -1.0,
                 phase: Phase::Aqueous,
             },
@@ -1061,17 +1017,17 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
                 phase: Phase::Aqueous,
             },
             StoichiometricTerm {
-                species: "KI",
+                species: "I-",
                 coefficient: 1.0,
                 phase: Phase::Aqueous,
             },
             StoichiometricTerm {
-                species: "Na+",
-                coefficient: -3.0,
+                species: "SO4-2",
+                coefficient: 3.0,
                 phase: Phase::Aqueous,
             },
             StoichiometricTerm {
-                species: "NaHSO4",
+                species: PROTON,
                 coefficient: 3.0,
                 phase: Phase::Aqueous,
             },
@@ -1085,7 +1041,7 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         forward: RateExpression {
             orders: &[
                 OrderTerm {
-                    species: "KIO3",
+                    species: "IO3-",
                     phase: Some(Phase::Aqueous),
                     order: 1.0,
                 },

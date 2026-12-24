@@ -12,6 +12,9 @@ ethanol 40 0.304 170 13.48 https://cameochemicals.noaa.gov/chris/EAL.pdf
 propan_1_ol 0 0.014 125 1.6 https://cameochemicals.noaa.gov/chris/PAL.pdf
 isopropanol 40 0.223 180 14.65 https://cameochemicals.noaa.gov/chris/IPA.pdf
 butan_1_ol 55 0.049 155 1.85 https://cameochemicals.noaa.gov/chris/BAN.pdf
+butan_2_ol 40 0.072 210 14.200 https://cameochemicals.noaa.gov/chris/BAS.pdf
+tert_butanol 80 0.908 155 8.281 https://cameochemicals.noaa.gov/chris/BAT.pdf
+pentan_1_ol 20 0.007 170 1.604 https://cameochemicals.noaa.gov/chris/AAN.pdf
 propanone -20 0.245 130 13.85 https://cameochemicals.noaa.gov/chris/ACT.pdf
 ethyl_acetate 70 1.452 170 14.88 https://cameochemicals.noaa.gov/chris/ETA.pdf
 hexane 0 0.312 160 15.84 https://cameochemicals.noaa.gov/chris/HXA.pdf

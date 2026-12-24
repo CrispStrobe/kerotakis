@@ -14521,7 +14521,11 @@ mod gas_component_projection_tests {
             ComponentCertificate::ReservoirWithOpaque,
         ));
         changed = vessel.clone();
-        changed.deposit(SpeciesId::new("KIO3"), Moles(0.001), Phase::Aqueous);
+        changed.deposit(
+            SpeciesId::new("methyl_orange"),
+            Moles(0.001),
+            Phase::Aqueous,
+        );
         assert!(!reservoir_opaque_component_owner(
             &changed,
             &problem,
@@ -14650,11 +14654,15 @@ mod gas_component_projection_tests {
         vessel
             .contents
             .retain(|portion| portion.species.0 != "unmapped_reactive_ion");
-        // The current registered ionic gap is iodate: KIO3 has a real
-        // formula but no derived role on the routed native datasets.
-        assert!(species::lookup_key("KIO3").is_some());
-        assert!(derived::role("KIO3").is_none());
-        vessel.deposit(SpeciesId::new("KIO3"), Moles(0.001), Phase::Aqueous);
+        // The registered ionic gap is a dye: methyl orange is a sodium salt
+        // with a real formula and no derived role on the routed datasets.
+        assert!(species::lookup_key("methyl_orange").is_some());
+        assert!(derived::role("methyl_orange").is_none());
+        vessel.deposit(
+            SpeciesId::new("methyl_orange"),
+            Moles(0.001),
+            Phase::Aqueous,
+        );
         assert!(!opaque_clock_component_owner(
             &vessel,
             &problem,
@@ -14664,7 +14672,7 @@ mod gas_component_projection_tests {
         assert!(!project(&vessel, &problem, &mut ions, &[], &[], false,).unwrap());
         vessel
             .contents
-            .retain(|portion| portion.species.0 != "KIO3");
+            .retain(|portion| portion.species.0 != "methyl_orange");
         problem.external_gases[0].kind = ExternalGasKind::Dose;
         let mut ions = readback(0.02 + 1e-10);
         assert!(!project(&vessel, &problem, &mut ions, &[], &[], false,).unwrap());

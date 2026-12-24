@@ -109,6 +109,7 @@ pub const DISSOCIATION: &[(&str, &[(&str, f64)])] = &[
     ("ZnSO4", &[("Zn+2", 1.0), ("SO4-2", 1.0)]),
     ("AgNO3", &[("Ag+", 1.0), ("NO3-", 1.0)]),
     ("AgCl", &[("Ag+", 1.0), ("Cl-", 1.0)]),
+    ("AgIO3", &[("Ag+", 1.0), ("IO3-", 1.0)]),
     ("Pb(NO3)2", &[("Pb+2", 1.0), ("NO3-", 2.0)]),
     // Soluble-salt class (A2): NBS/Wagman 1982 standard dissolution
     // enthalpies to the fully ionised state. Hydrolysis of PO4-3 and Al+3
@@ -529,6 +530,7 @@ pub(crate) fn aqueous_enthalpy(key: &str, db_tag: &str) -> Option<f64> {
         "S2O3-2" => "Thiosulfate-2",
         "ClO3-" => "Chlorate-",
         "ClO4-" => "Perchlorate-",
+        "IO3-" => "Iodate-",
         other => other,
     };
     if key == "water" || key == "H2O" {

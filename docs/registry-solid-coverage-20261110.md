@@ -22,7 +22,7 @@ Chromates are absent from every class below for a different reason: the registry
 chromate ion, so a chromate solid could be neither fed nor read back. The `unbookable`
 class lists every such case.
 
-Counts: bookable-unclaimed 162, declined 3, registry-solid 155, unbookable 289.
+Counts: bookable-unclaimed 162, declined 3, registry-solid 156, unbookable 289.
 
 ## Matched registry solids
 
@@ -40,6 +40,7 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 155, unbookable 289.
 | `AgBr` | AgBr | minteq.v4:`Bromyrite`, wateq4f:`Bromyrite` |
 | `AgCl` | AgCl | minteq.v4:`Cerargyrite`, wateq4f:`Cerargyrite` |
 | `AgI` | AgI | minteq.v4:`Iodyrite`, wateq4f:`Iodyrite` |
+| `AgIO3` | Ag(Iodate) | minteq.v4:`AgIO3` |
 | `Al(OH)3` | Al(OH)3 | minteq.v4:`Al(OH)3(am)`, minteq.v4:`Gibbsite`, wateq4f:`Al(OH)3(a)`, wateq4f:`Gibbsite` |
 | `Al2O3` | Al2O3 | minteq.v4:`Al2O3` |
 | `Ba(OH)2·8H2O` | Ba(OH)2:8H2O | minteq.v4:`Ba(OH)2:8H2O` |

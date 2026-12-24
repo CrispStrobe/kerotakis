@@ -49,6 +49,11 @@
     "pitzer": "refused: a reaction species is not defined on the routed database",
     "wateq4f": "routed"
   },
+  "AgIO3": {
+    "minteq.v4": "curated",
+    "pitzer": "refused: a dissociation product the routed database does not define",
+    "wateq4f": "refused: a dissociation product the routed database does not define"
+  },
   "AgNO3": {
     "minteq.v4": "curated",
     "pitzer": "refused: a dissociation product the routed database does not define",
@@ -320,7 +325,7 @@
     "wateq4f": "formation"
   },
   "KIO3": {
-    "minteq.v4": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "minteq.v4": "formation",
     "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },

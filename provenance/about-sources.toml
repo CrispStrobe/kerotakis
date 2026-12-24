@@ -329,6 +329,7 @@ evidence = [
     "data/thermo/nbs-copper-ammines.dat",
     "data/thermo/nbs-nickel-ammines.dat",
     "data/thermo/oxalate-minteq.dat",
+    "data/thermo/halogen-oxyanions-minteq.dat",
 ]
 
 [[source]]

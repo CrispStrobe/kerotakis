@@ -8,7 +8,7 @@
   "counts": {
     "bookable-unclaimed": 162,
     "declined": 3,
-    "registry-solid": 155,
+    "registry-solid": 156,
     "unbookable": 289
   },
   "registry_solids_matched": [
@@ -24,6 +24,7 @@
     "AgBr",
     "AgCl",
     "AgI",
+    "AgIO3",
     "Al(OH)3",
     "Al2O3",
     "Ba(OH)2·8H2O",
@@ -340,6 +341,18 @@
         {
           "database": "wateq4f",
           "phase": "Iodyrite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "Ag(Iodate)",
+      "registry_species": "AgIO3",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "AgIO3"
         }
       ],
       "class": "registry-solid"

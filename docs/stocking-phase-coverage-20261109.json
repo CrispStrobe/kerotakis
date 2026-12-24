@@ -8,8 +8,8 @@
   "counts": {
     "derived": 32,
     "melting_point_without_latent_heat": 32,
-    "no_melting_point": 113,
-    "not_condensed": 100
+    "no_melting_point": 114,
+    "not_condensed": 101
   },
   "species": [
     {
@@ -898,6 +898,19 @@
     },
     {
       "species": "Ag2O",
+      "standard_phase": "solid",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "no_melting_point",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "AgIO3",
       "standard_phase": "solid",
       "melting_k": null,
       "boiling_k": null,
@@ -2848,6 +2861,19 @@
     },
     {
       "species": "I-",
+      "standard_phase": "aqueous",
+      "melting_k": null,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "not_condensed",
+      "stocked": {
+        "10C": "aqueous",
+        "25C": "aqueous",
+        "40C": "aqueous"
+      }
+    },
+    {
+      "species": "IO3-",
       "standard_phase": "aqueous",
       "melting_k": null,
       "boiling_k": null,

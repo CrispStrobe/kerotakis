@@ -1712,6 +1712,11 @@ pub struct Vessel {
     /// duration. Never persisted; cleared after the solve.
     #[serde(skip)]
     pub metal_reach: Vec<(&'static str, &'static str, f64)>,
+    /// How long this step lasts, s; 0 for one without duration. Routes with a
+    /// measured rate compare it with the time they need. Never persisted;
+    /// cleared after the solve.
+    #[serde(skip)]
+    pub step_seconds: f64,
     /// How far the water is short of the oxygen it would hold in equilibrium
     /// with the gas over it, as a share: 0 is saturated. The gas in the ledger
     /// includes what is dissolved.
@@ -2044,6 +2049,7 @@ impl Vessel {
             crystal_limits: Default::default(),
             zero_time_dose: false,
             metal_reach: Vec::new(),
+            step_seconds: 0.0,
             oxygen_deficit: 0.0,
             co2_film_boundary: false,
             ignition: false,

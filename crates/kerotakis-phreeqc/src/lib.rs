@@ -368,20 +368,14 @@ SOLUTION_SPECIES
 ";
 
     /// Chlorate and perchlorate, the anions of strong acids: identities only, no
-    /// constant. They are elements of their own for the reason
+    /// constant. Iodate with the acid it is weak enough to show, pKa 0.8 from
+    /// `PHREEQC_ThermoddemV1.10_15Dec2020.dat`, `HIO3`. They are elements of their own for the reason
     /// [`HYPOCHLORITE_EXTENSION`] gives; llnl.dat has both as states of chlorine
-    /// (`Cl(5)`, `Cl(7)`), which an open beaker's pe would turn into chloride,
-    /// while in water without a catalyst they last for years.
-    const HALOGEN_OXYANION_EXTENSION: &[u8] = b"
-SOLUTION_MASTER_SPECIES
-    Chlorate      Chlorate-      0   83.4509   83.4509
-    Perchlorate   Perchlorate-   0   99.4503   99.4503
-SOLUTION_SPECIES
-    Chlorate- = Chlorate-
-        log_k 0
-    Perchlorate- = Perchlorate-
-        log_k 0
-";
+    /// (`Cl(5)`, `Cl(7)`) and iodate as one of iodine, which an open beaker's pe
+    /// would turn into halide, while in water without a catalyst they last for
+    /// years. What does take iodate's oxygen has its own routes in the core.
+    const HALOGEN_OXYANION_EXTENSION: &[u8] =
+        include_bytes!("../../../data/thermo/halogen-oxyanions-minteq.dat");
 
     /// One reviewed anion added to minteq.v4: sulfite, and unlike the three
     /// above it MOVES THE pH OF EVERY VESSEL THAT HAS EVER HELD THE SALT.

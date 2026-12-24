@@ -2,8 +2,8 @@
   "schema": "kerotakis/iodine-observables-coverage-v1",
   "solvent": "hexane",
   "counts": {
-    "ion-stays-aqueous": 57,
-    "neutral-refused": 211,
+    "ion-stays-aqueous": 58,
+    "neutral-refused": 212,
     "partitions": 9
   },
   "cases": [
@@ -197,6 +197,11 @@
       "basis": null
     },
     {
+      "species": "IO3-",
+      "class": "ion-stays-aqueous",
+      "basis": null
+    },
+    {
       "species": "K+",
       "class": "ion-stays-aqueous",
       "basis": null
@@ -368,6 +373,11 @@
     },
     {
       "species": "AgI",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "AgIO3",
       "class": "neutral-refused",
       "basis": null
     },

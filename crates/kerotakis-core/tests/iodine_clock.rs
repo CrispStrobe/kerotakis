@@ -58,12 +58,12 @@ fn iodide_peroxide_vessel(celsius: f64, ki: f64, h2o2: f64) -> Vessel {
 /// vessel reads as holding base. `NaHSO3` splits one-for-one, so one `Na+`
 /// per `HSO3-` is the whole of the correction here.
 ///
-/// `KIO3` stays as the bottle deliberately: no routed dataset defines
-/// iodate, so it is what a solved vessel still holds.
+/// Iodate likewise, with its potassium.
 fn landolt_vessel(celsius: f64, kio3: f64, nahso3: f64) -> Vessel {
     let mut v = Vessel::new(VesselId(0), "beaker");
     v.deposit(SpeciesId::new("water"), Moles(5.5343), Phase::Liquid);
-    v.deposit(SpeciesId::new("KIO3"), Moles(kio3), Phase::Aqueous);
+    v.deposit(SpeciesId::new("IO3-"), Moles(kio3), Phase::Aqueous);
+    v.deposit(SpeciesId::new("K+"), Moles(kio3), Phase::Aqueous);
     v.deposit(SpeciesId::new("HSO3-"), Moles(nahso3), Phase::Aqueous);
     v.deposit(SpeciesId::new("Na+"), Moles(nahso3), Phase::Aqueous);
     v.temperature = Kelvin(273.15 + celsius);
@@ -213,11 +213,11 @@ fn landolt_warmer_is_faster() {
 fn landolt_produces_ki_and_bisulfate() {
     let mut v = landolt_vessel(25.0, 0.002, 0.006);
     advance(&mut v, 120.0).unwrap();
-    assert!(moles_of(&v, "KI") > 0.0, "must produce KI");
-    // `NaHSO4`, with the proton still bound. Writing the products as
-    // sulfate plus free `H+` balances on paper and perturbs the shared
-    // represented-acid bookkeeping - see the note on the reaction.
-    assert!(moles_of(&v, "NaHSO4") > 0.0, "must produce NaHSO₄");
+    let iodide = moles_of(&v, "I-");
+    assert!(iodide > 0.0, "must produce iodide");
+    // Three sulfates and three protons with each iodide: the mixture turns acid.
+    assert!((moles_of(&v, "SO4-2") - 3.0 * iodide).abs() < 1e-9);
+    assert!((moles_of(&v, "H+") - 3.0 * iodide).abs() < 1e-9);
 }
 
 /// One long step must cost the same as ten short ones.
@@ -243,7 +243,7 @@ fn the_clock_agrees_with_itself_over_one_step_and_ten() {
         advance(&mut ten, 2.0).unwrap();
     }
 
-    for key in ["HSO3-", "KIO3", "KI", "NaHSO4", "Na+"] {
+    for key in ["HSO3-", "IO3-", "I-", "SO4-2", "H+"] {
         let a = moles_of(&one, key);
         let b = moles_of(&ten, key);
         let scale = a.abs().max(b.abs()).max(1e-9);

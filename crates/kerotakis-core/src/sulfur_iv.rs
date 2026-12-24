@@ -533,8 +533,7 @@ fn litres(vessel: &Vessel) -> f64 {
 }
 
 /// Free proton concentration (mol/L): the ledger's H⁺ row, or the
-/// anion charge excess where released protons are booked as charge (the
-/// halogen writers' convention).
+/// anion charge excess where that is larger.
 fn proton_molar(vessel: &Vessel) -> f64 {
     let row = amount(vessel, "H+", &[Phase::Aqueous]);
     let charge = (-crate::displacement::solute_charge(vessel)).max(0.0);
@@ -956,6 +955,8 @@ pub fn apply_other(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
         withdraw_oxidant(vessel, ox, x * per);
         if protons_in > 0.0 {
             crate::displacement::consume_acidity(vessel, x * protons_in);
+        } else if protons_in < 0.0 {
+            vessel.deposit(SpeciesId::new("H+"), Moles(-x * protons_in), Phase::Aqueous);
         }
         if water_in > 0.0 {
             vessel.withdraw_phase(&SpeciesId::new("water"), Moles(x * water_in), Phase::Liquid);
@@ -1078,7 +1079,7 @@ fn apply_competing(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
                 continue;
             }
             withdraw(vessel, &form, x, phases_of(&form));
-            let (water_in, water_out, _protons) = if oxidant == "I2" {
+            let (water_in, water_out, protons) = if oxidant == "I2" {
                 withdraw(vessel, "I2", x, IODINE_PHASES);
                 let (w, h) = iodine_path(ion);
                 (w, 0.0, h)
@@ -1097,9 +1098,9 @@ fn apply_competing(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
             if oxidant == "I2" {
                 vessel.deposit(SpeciesId::new("I-"), Moles(2.0 * x), Phase::Aqueous);
             }
-            // Released protons stay in the charge balance (the ledger's
-            // strong-acid convention, as in `halogen_redox`); `protons` is
-            // the equation's count and is checked by the closure test.
+            if protons > 0.0 {
+                vessel.deposit(SpeciesId::new("H+"), Moles(x * protons), Phase::Aqueous);
+            }
             for (cation, k) in &spectators {
                 vessel.deposit(SpeciesId::new(cation), Moles(x * k), Phase::Aqueous);
             }

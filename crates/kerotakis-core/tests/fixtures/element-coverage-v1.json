@@ -4,13 +4,13 @@
   "property_backed": 35,
   "schema": 1,
   "selected_example_counts": {
-    "Ag": 14,
+    "Ag": 15,
     "Cu": 27,
     "Fe": 39,
     "H": 395,
     "Mn": 18,
     "Na": 74,
-    "O": 496,
+    "O": 498,
     "Pb": 17,
     "Zn": 17
   }

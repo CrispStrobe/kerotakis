@@ -121,3 +121,10 @@ it takes the place of the upper vapour-pressure row.
 | [EET](https://cameochemicals.noaa.gov/chris/EET.pdf) | 1.85 | -49 | -70: 0.112, 90: 13.93 | `7e04215745fca13e7720119cb0c816e7951397aa7537e92542439a3f7c8b6030` |
 | [AAC](https://cameochemicals.noaa.gov/chris/AAC.pdf) | 4.0 | 103 | 70: 0.234, 240: 13.67 | `ac45873590a261983e40b7977a70c94013b7dabf451ae29daffe2ed0a587e8fe` |
 | [EGL](https://cameochemicals.noaa.gov/chris/EGL.pdf) | 3.2 | 232 | 120: 0.012, 300: 3.029 | `88a758f23c84165d96a10b9c1cc8e5e07844a103ad4f6abea94634de523898a9` |
+
+## Added 2026-12-24
+
+2-Butanol (BAS), 2-methylpropan-2-ol (BAT) and 1-pentanol (AAN): sections 4.1, 4.2
+and 9.25, first and last printed vapour pressure row, read from the text layer of the
+sheets. Section 4.7 (ignition temperature) of these and of PAL, IPA and BAN stands in
+`combustion.rs`.

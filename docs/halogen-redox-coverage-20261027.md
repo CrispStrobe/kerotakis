@@ -47,13 +47,13 @@ Counts: admitted 15, couple_rejected 7, equilibrium_limited 1, no_registry_form 
 | I3-/I- | Fe+3/Fe+2 | -0.229 | no_registry_form | — | Fe+2 |  |
 | I3-/I- | I2/I- | +0.005 | no_registry_form | — | I-, KI |  |
 | I3-/I- | DHA/ascorbic_acid | +0.150 | no_registry_form | — | ascorbic_acid |  |
-| IO3-/I- | S4O6-2/S2O3-2 | -2.742 | couple_rejected | KIO3 | S2O3-2, Na2S2O3 |  |
-| IO3-/I- | SO4-2/S2O3-2 | +0.813 | product_not_determined | KIO3 | S2O3-2, Na2S2O3 |  |
-| IO3-/I- | SO4-2/SO3-2 | +1.205 | rate_not_reviewed | KIO3 | SO3-2, Na2SO3 |  |
-| IO3-/I- | SO4-2/HSO3- | +0.992 | owned_elsewhere | KIO3 | HSO3-, NaHSO3 |  |
-| IO3-/I- | Fe+3/Fe+2 | +0.328 | rate_not_reviewed | KIO3 | Fe+2 |  |
-| IO3-/I- | I2/I- | +0.562 | rate_not_reviewed | KIO3 | I-, KI |  |
-| IO3-/I- | DHA/ascorbic_acid | +0.708 | rate_not_reviewed | KIO3 | ascorbic_acid |  |
+| IO3-/I- | S4O6-2/S2O3-2 | -2.742 | couple_rejected | IO3-, KIO3 | S2O3-2, Na2S2O3 |  |
+| IO3-/I- | SO4-2/S2O3-2 | +0.813 | product_not_determined | IO3-, KIO3 | S2O3-2, Na2S2O3 |  |
+| IO3-/I- | SO4-2/SO3-2 | +1.205 | rate_not_reviewed | IO3-, KIO3 | SO3-2, Na2SO3 |  |
+| IO3-/I- | SO4-2/HSO3- | +0.992 | owned_elsewhere | IO3-, KIO3 | HSO3-, NaHSO3 |  |
+| IO3-/I- | Fe+3/Fe+2 | +0.328 | rate_not_reviewed | IO3-, KIO3 | Fe+2 |  |
+| IO3-/I- | I2/I- | +0.562 | rate_not_reviewed | IO3-, KIO3 | I-, KI |  |
+| IO3-/I- | DHA/ascorbic_acid | +0.708 | rate_not_reviewed | IO3-, KIO3 | ascorbic_acid |  |
 | ClO-/Cl- | S4O6-2/S2O3-2 | -2.121 | couple_rejected | ClO-, NaOCl | S2O3-2, Na2S2O3 |  |
 | ClO-/Cl- | SO4-2/S2O3-2 | +1.434 | admitted | ClO-, NaOCl | S2O3-2, Na2S2O3 | thiosulfate antichlor, to sulfate with excess hypochlorite, 4:1 (White, Handbook of Chlorination; Standard Methods 4500-Cl); writer applies the 4:1 sulfate equation at every ratio |
 | ClO-/Cl- | SO4-2/SO3-2 | +1.826 | admitted | ClO-, NaOCl | SO3-2, Na2SO3 | Cl+ transfer, second order >= 1e4 /M/s (Fogelman, Walker & Margerum, Inorg. Chem. 28, 986 (1989)); sulfite dechlorination (White, Handbook of Chlorination) |

@@ -1,9 +1,9 @@
 {
   "schema": "kerotakis.transition-point-coverage.v2",
   "counts": {
-    "boiling.no_data": 208,
+    "boiling.no_data": 210,
     "boiling.reported": 69,
-    "melting.no_data": 175,
+    "melting.no_data": 177,
     "melting.range": 5,
     "melting.reported": 97
   },
@@ -614,6 +614,16 @@
         "outcome": "boiling",
         "kelvin": 1777.0,
         "source": "literature/transition-points/AgI"
+      }
+    },
+    {
+      "species": "AgIO3",
+      "standard_phase": "solid",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
       }
     },
     {
@@ -1675,6 +1685,16 @@
         "outcome": "boiling",
         "kelvin": 457.2,
         "source": "literature/transition-points/I2"
+      }
+    },
+    {
+      "species": "IO3-",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
       }
     },
     {

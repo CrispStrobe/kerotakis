@@ -453,6 +453,8 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     ("Hypochlorite", "ClO-"),
     ("Chlorate", "ClO3-"),
     ("Perchlorate", "ClO4-"),
+    // Without a split, as thiosulfate: only strong acid protonates it.
+    ("Iodate", "IO3-"),
     // Thiosulfate's master species in the borrowed block is
     // `Thiosulfate-2`, which PHREEQC insists on because a master species
     // must contain its element's name; the registry - and every chemist -
@@ -1693,6 +1695,7 @@ pub const PSEUDO_ELEMENT_ATOMS: &[(&str, &[(&str, f64)])] = &[
     ("Benzoate", &[("C", 7.0), ("H", 5.0), ("O", 2.0)]),
     ("Salicylate", &[("C", 7.0), ("H", 4.0), ("O", 3.0)]),
     ("Phthalate", &[("C", 8.0), ("H", 4.0), ("O", 4.0)]),
+    ("Iodate", &[("I", 1.0), ("O", 3.0)]),
     ("Sulfite", &[("S", 1.0), ("O", 3.0)]),
     (crate::tin::TIN_FOUR, &[("Sn", 1.0)]),
 ];
@@ -1879,6 +1882,7 @@ fn soluble_by_ion_rules(contribution: &[(String, f64)]) -> Option<bool> {
         let m = base(metal);
         match anion {
             "N(5)" | "Acetate" | "Chlorate" | "Perchlorate" => true,
+            "Iodate" => !matches!(m.as_str(), "Ag" | "Pb" | "Ca" | "Sr" | "Ba"),
             "Cl" | "Br" | "I" => !matches!(m.as_str(), "Ag" | "Pb"),
             "F" => !matches!(m.as_str(), "Pb" | "Fe" | "Mg" | "Ca" | "Sr" | "Ba"),
             "S(6)" => !matches!(m.as_str(), "Ag" | "Pb" | "Ca" | "Sr" | "Ba"),
@@ -2377,31 +2381,33 @@ fn extract_thiosulfate(counts: &mut BTreeMap<String, f64>) -> Option<f64> {
     Some(1.0)
 }
 
-/// Chlorate and perchlorate: chlorine with exactly three or four oxygens each,
-/// beside simple cations and at most the one proton of the free acid. A basic
+/// Chlorate, perchlorate and iodate: a halogen with exactly three or four oxygens
+/// each, beside simple cations and at most the one proton of the free acid. A basic
 /// chloride has hydrogen for its oxygens and stays out.
 fn extract_halogen_oxyanion(counts: &mut BTreeMap<String, f64>) -> Option<(&'static str, f64)> {
     let count = |el: &str| counts.get(el).copied().unwrap_or(0.0);
-    let (chlorine, oxygen, hydrogen) = (count("Cl"), count("O"), count("H"));
-    if chlorine < 1.0 {
+    let halogen = if count("I") >= 1.0 { "I" } else { "Cl" };
+    let (central, oxygen, hydrogen) = (count(halogen), count("O"), count("H"));
+    if central < 1.0 {
         return None;
     }
-    let element = match oxygen / chlorine {
-        3.0 => "Chlorate",
-        4.0 => "Perchlorate",
+    let element = match (halogen, oxygen / central) {
+        ("Cl", 3.0) => "Chlorate",
+        ("Cl", 4.0) => "Perchlorate",
+        ("I", 3.0) => "Iodate",
         _ => return None,
     };
     let cations = |el: &String| CATION_RESIDUE.contains(&el.as_str());
     let others = counts
         .keys()
-        .filter(|el| !["Cl", "O", "H"].contains(&el.as_str()));
+        .filter(|el| ![halogen, "O", "H"].contains(&el.as_str()));
     let salt = others.clone().all(cations);
-    if !salt || hydrogen > 0.0 && (hydrogen != chlorine || others.count() > 0) {
+    if !salt || hydrogen > 0.0 && (hydrogen != central || others.count() > 0) {
         return None;
     }
-    counts.remove("Cl");
+    counts.remove(halogen);
     counts.remove("O");
-    Some((element, chlorine))
+    Some((element, central))
 }
 
 /// Tetrathionate, by an exact rule disjoint from thiosulfate and sulfite:
@@ -3447,15 +3453,15 @@ mod tests {
     /// hydrogencarbonate on the other two, 707 with calcium sulfite without water, 710 with the
     /// crystals of benzoic, salicylic and phthalic acid, 712 with aspirin and
     /// silica gel, which is in all three, 713 with fresh
-    /// copper(II) hydroxide.
+    /// copper(II) hydroxide, 714 with silver iodate.
     #[test]
     fn phase_coverage_reports_how_little_the_datasets_share() {
         let c = phase_coverage();
-        assert_eq!(c.total, 713, "distinct minerals across all three datasets");
+        assert_eq!(c.total, 714, "distinct minerals across all three datasets");
         assert_eq!(c.shared, 25, "minerals every dataset defines");
         assert_eq!(
             c.per_database,
-            vec![("wateq4f", 301), ("minteq.v4", 575), ("pitzer", 70)]
+            vec![("wateq4f", 301), ("minteq.v4", 576), ("pitzer", 70)]
         );
         // Gases are excluded, and one of them would otherwise land in the
         // shared count: all three datasets define CO2(g). Counting phases
@@ -3475,8 +3481,9 @@ mod tests {
         // fresh iron(II) carbonate follow (725 -> 729), and
         // the two ammonium salts (729 -> 731), then the hydrogencarbonate (732)
         // and calcium sulfite without water (733), then three acids (736),
-        // aspirin and silica gel (738), and fresh copper(II) hydroxide (739).
-        assert_eq!(every.len(), 739, "phases, gases included");
+        // aspirin and silica gel (738), and fresh copper(II) hydroxide (739),
+        // and silver iodate (740).
+        assert_eq!(every.len(), 740, "phases, gases included");
         assert_eq!(every.iter().filter(|n| n.ends_with("(g)")).count(), 26);
         assert!(
             idx.iter().all(|i| i.has_phase("CO2(g)")),

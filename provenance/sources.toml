@@ -484,6 +484,28 @@ path = "data/thermo/oxalate-minteq.dat"
 sha256 = "00314bd494754b7d538d21e3ce78a1dfbfb70776e8d09d155226920c3f925c5b"
 
 [[source]]
+id = "nbs-tn270-4-silver-iodate"
+name = "National Bureau of Standards Technical Note 270-4: silver iodate"
+kind = "data"
+lane = "runtime-data"
+decision = "approved"
+licence = "LicenseRef-NBS-Public-Domain"
+origin = "https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote270-4.pdf"
+terms = "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications"
+copyright = "National Bureau of Standards; work of the United States Government"
+retrieved = "2026-12-24"
+attribution = "D. D. Wagman et al. (1969), Selected Values of Chemical Thermodynamic Properties, NBS Technical Note 270-4, table 37(4)."
+paths = ["data/thermo/halogen-oxyanions-minteq.dat"]
+allowed_outputs = ["embedded-runtime-database", "web-runtime-database"]
+targets = ["native", "web", "ios", "android"]
+reviewer = "Kerotakis chemistry audit; read from the page image"
+notes = "The solid's constant and heat are differences of the tabulated values. The protonation of iodate in the same file is the row of the vendored Thermoddem database, which has its own entry; chlorate and perchlorate are identities without a constant."
+
+[[source.checksum]]
+path = "data/thermo/halogen-oxyanions-minteq.dat"
+sha256 = "98c0f7a61b6c9faaa873af17c4204f3ce0fece4704fc9f7a2a70ad799b60fdf3"
+
+[[source]]
 id = "sander-2023-hbr-reference"
 name = "Sander 2023 hydrogen bromide dissociative Henry constant and local slope"
 kind = "data"
@@ -569,8 +591,8 @@ notes = "Two printed vapour-pressure rows per substance, and for thirteen liquid
 
 [[source.checksum]]
 path = "data/thermo/uscg-chris-vapour-pressure.tsv"
-sha256 = "19487df84151a85832321de72cca6e32014d9ebb7a12197f572fcf00b5982707"
+sha256 = "683edaae2f9638c426653ec015ea7f1fe3f107f0a56168e525419b9f6fff05db"
 
 [[source.checksum]]
 path = "data/thermo/uscg-chris-flammability.tsv"
-sha256 = "3dd0ef63a159bcb62d897c6bab5f15a54fa76f607cd23878465145e7f30e603b"
+sha256 = "fa0c95a0d8eadf1c9351cf5bbed61026953903bf8b151ece273be1188519acd9"
