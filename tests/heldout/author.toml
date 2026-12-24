@@ -1502,6 +1502,7 @@ species = "KIO3"
 min = 0.096
 max = 0.104
 
+[[case]]
 id = "nitrous-acid-with-peroxide"
 status = "holds"
 why = "Nitrous acid and hydrogen peroxide give nitrate, k = 6.3e3 M^-2 s^-1 (Lee and Lind 1986). At pH 2 with 10 mmol/L of each that is over in seconds, long before nitrous acid falls apart into nitrogen monoxide."

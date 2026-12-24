@@ -570,6 +570,8 @@ calcium = "Calcium"
 "glycerol" = "Glycerin"
 "cyclohexane" = "Cyclohexan"
 "cyclohexene" = "Cyclohexen"
+"1,2-dibromocyclohexane" = "1,2-Dibromcyclohexan"
+"(1,2-dibromoethyl)benzene" = "(1,2-Dibromethyl)benzol"
 "cyclohexanol" = "Cyclohexanol"
 "toluene" = "Toluol"
 "benzene" = "Benzol"
@@ -1155,7 +1157,7 @@ calcium = "Calcium"
 "nuclide-spiked.lv3" = "{vessel}: {nuclide}-Tracer, {moles} mol, A₀ = {activity_bq} Bq (λN, Halbwertszeit nach NUBASE2020). Modellgrenze: Tracer-Maßstab, in diesem Modell chemisch inert; Strahlenschutzpraxis ist real, nicht simuliert"
 "observed.lv1" = "Du siehst dir {vessel} genau an. {appearance}"
 "observed.lv2" = "{vessel}: {appearance}"
-"org-reacted.lv2" = "{vessel}: {name} abgelaufen — {equation} ({extent} mol umgesetzt)"
+"org-reacted.lv2" = "{vessel}: {name} abgelaufen — {equation} ({extent} umgesetzt)"
 "partitioned.lv1" = "Ein Teil des {species} in {vessel} wandert in jede Schicht."
 "partitioned.lv2" = "{vessel}: {species} auf die Schichten verteilt — {fraction_lower}% in der unteren, der Rest gelöst in der oberen"
 "partitioned.lv3" = "{vessel}: {species} verteilt bei K aus dem UNIFAC-γ∞-Verhältnis; Anteil in der unteren Schicht {fraction_lower} (Aufteilung bei gleicher Aktivität über die Schichtgrößen)"
@@ -1970,8 +1972,6 @@ full-stop = "."
 #
 # The English is still generated from the same template, from the same
 # pre-formatted numbers, so there is one sentence and not two.
-basic-copper-carbonate-wet = "ein hellblauer Niederschlag von basischem Kupfer(II)-carbonat liegt am Boden"
-basic-copper-carbonate-dry = "es gibt einen hellblauen Niederschlag von basischem Kupfer(II)-carbonat"
 plaster-set-hard = "die Gipsmasse ist zu einem völlig harten Feststoff abgebunden"
 plaster-thick-paste = "der Gips mit wenig Wasser bildet eine dicke weiße Paste"
 lime-paste-hard = "die weiße Kalkpaste ist zu geformten harten Mörtelkugeln abgebunden"
@@ -3010,6 +3010,7 @@ numerical-range = "der Aktivitätskoeffizient für Komponente {component} lässt
 "alcohol" = "Alkohol"
 "carboxylic acid" = "Carbonsäure"
 "ester" = "Ester"
+"alkene" = "Alken"
 
 [family-species]
 "ethyl_acetate" = "Ethylacetat"
@@ -3252,3 +3253,4 @@ refused-non-aqueous = "dies ist keine wässrige Lösung, daher gilt die Hautreib
 [reaction]
 "fischer-esterification" = "Fischer-Veresterung"
 "alkaline-ester-hydrolysis" = "alkalische Esterhydrolyse"
+"alkene-bromination" = "Addition von Brom an die Doppelbindung"

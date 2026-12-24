@@ -285,6 +285,11 @@ fn organic_reaction_name(locale: Locale, name: &str) -> String {
             "alkaline ester hydrolysis",
             &[],
         ),
+        "alkene-bromination" => locale.fill(
+            "reaction.alkene-bromination",
+            "addition of bromine to the double bond",
+            &[],
+        ),
         other => other.to_string(),
     }
 }
@@ -2664,8 +2669,8 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
             ),
             2 => locale.fill(
                 "event.org-reacted.lv2",
-                "{vessel}: {name} ran — {equation} ({extent} mol reacted)",
-                &[("vessel", &vessel.to_string()), ("name", &organic_reaction_name(locale, name)), ("equation", &organic_equation(locale, equation)), ("extent", &locale.number(format!("{:.3}", extent.0)))],
+                "{vessel}: {name} ran — {equation} ({extent} reacted)",
+                &[("vessel", &vessel.to_string()), ("name", &organic_reaction_name(locale, name)), ("equation", &organic_equation(locale, equation)), ("extent", &si_amount(locale, extent.0, "mol"))],
             ),
             _ => locale.fill(
                 "event.org-reacted.lv3",

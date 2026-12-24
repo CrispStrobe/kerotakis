@@ -1677,25 +1677,6 @@ fn thermal_clauses(vessel: &Vessel) -> Vec<Phrase> {
             .map(|p| p.moles.0)
             .sum()
     };
-    let liquid_present = vessel
-        .contents
-        .iter()
-        .any(|p| matches!(p.phase, Phase::Liquid | Phase::Aqueous) && p.moles.0 > 0.0);
-    if solid_moles("Cu2(OH)2CO3") > crate::OBSERVABLE_MOLES {
-        out.push(Phrase::new(
-            if liquid_present {
-                "look.basic-copper-carbonate-wet"
-            } else {
-                "look.basic-copper-carbonate-dry"
-            },
-            if liquid_present {
-                "a sky-blue precipitate of alkaline copper(II) carbonate is at the bottom"
-            } else {
-                "there is a sky-blue precipitate of alkaline copper(II) carbonate"
-            },
-            Vec::new(),
-        ));
-    }
     if crate::thermal_chemistry::gypsum_paste_hardened(vessel) {
         out.push(Phrase::bare(
             "look.plaster-set-hard",

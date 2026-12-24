@@ -59,3 +59,37 @@ fn small_charges_decompose_to_their_cited_products() {
         assert!(solid(&v, product) > 0.0, "{species}: {:?}", v.contents);
     }
 }
+
+/// The crucible is as hot as its charge, and its porcelain pays for the
+/// decomposition with it. Thermal equilibrium used to charge the reaction to
+/// the gram of powder alone: 10 kJ then took magnesium hydroxide to 475 °C and
+/// left two thirds of it, at 183 °C.
+#[test]
+fn the_porcelain_pays_for_the_decomposition_too() {
+    for (species, joules, product, kj_per_mol) in [
+        ("Mg(OH)2", 10.0, "MgO", 81.0),
+        ("CaCO3", 20.0, "CaO", 178.0),
+    ] {
+        let v = run(&[
+            "new crucible",
+            &format!("add v2 {species} 0.01mol"),
+            &format!("heat v2 {joules}kJ"),
+        ]);
+        assert!((solid(&v, product) - 0.01).abs() < 1e-6, "{:?}", v.contents);
+        // What was delivered is in the hot porcelain and powder, in the
+        // reaction, and in the little the gas took with it.
+        let held = v.enthalpy().0 / 1000.0 + 0.01 * kj_per_mol;
+        assert!(
+            held < joules && held > 0.95 * joules,
+            "{species}: {held} kJ of {joules}"
+        );
+    }
+}
+
+/// A match lights a spot: what magnesium reaches then is the flame's
+/// temperature, not that of the crucible under it.
+#[test]
+fn a_match_gives_the_temperature_of_the_flame() {
+    let v = run(&["new crucible", "add v2 Mg 0.01mol", "ignite v2"]);
+    assert!(v.temperature.0 > 2800.0, "{}", v.temperature.0);
+}

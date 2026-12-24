@@ -4081,6 +4081,38 @@ fn is_strong_and_has_no_base(vessel: &Vessel) -> bool {
     charges / 2.0 > DAVIES_ENDS * water_kg
 }
 
+/// Copper(II) and carbonate meeting in water give the basic carbonate,
+/// Cu2(OH)2CO3, not the hydroxide: what the bench holds of carbonate is then
+/// comparable with its copper, and not the little that water takes from air.
+/// Copper hydroxide that is there already stays, as does copper that tartrate
+/// holds.
+fn basic_copper_carbonate_forms(vessel: &Vessel) -> bool {
+    let (mut copper, mut carbonate) = (0.0, 0.0);
+    for portion in &vessel.contents {
+        let key = portion.species.0.as_str();
+        if matches!(key, "Cu(OH)2" | "CuO") && portion.phase == Phase::Solid
+            || key.to_ascii_lowercase().contains("tartrate")
+        {
+            return false;
+        }
+        if portion.phase == Phase::Gas {
+            continue;
+        }
+        let formula = species::lookup(&portion.species).map_or(key, |d| d.formula);
+        let Ok(parsed) = kerotakis_core::stoich::parse_formula(formula) else {
+            continue;
+        };
+        copper += portion.moles.0 * parsed.counts.get("Cu").copied().unwrap_or(0.0);
+        carbonate += portion.moles.0
+            * match key {
+                "CO3-2" | "HCO3-" | "Na2CO3" | "NaHCO3" | "K2CO3" | "KHCO3" | "(NH4)2CO3"
+                | "NH4HCO3" | "Cu2(OH)2CO3" => 1.0,
+                _ => 0.0,
+            };
+    }
+    copper > 0.0 && carbonate > 0.05 * copper
+}
+
 fn append_candidate_phases(
     vessel: &Vessel,
     elements: &[String],
@@ -4128,6 +4160,7 @@ fn append_candidate_phases(
     });
     let competition = phase_competition(vessel);
     let no_hydroxides = is_strong_and_has_no_base(vessel);
+    let basic_carbonate = basic_copper_carbonate_forms(vessel);
     for cand in derived::candidate_phases() {
         if no_hydroxides && enthalpy::is_basic_solid(cand.species) {
             continue;
@@ -4147,13 +4180,11 @@ fn append_candidate_phases(
         // participates through its own Mineral role.
         // Malachite likewise: it is the stable copper(II) solid in contact
         // with air, but fresh copper hydroxide does not turn into it in a
-        // lesson. Copper meeting dissolved carbonate has its own route
-        // (`kerotakis_core::thermal_chemistry`); a portion on the bottom
-        // dissolves in acid here.
-        if matches!(
-            cand.species,
-            "antlerite" | "brochantite" | "langite" | "Cu2(OH)2CO3"
-        ) {
+        // lesson. Copper meeting carbonate that was put in the water comes
+        // down as the basic carbonate at once.
+        if matches!(cand.species, "antlerite" | "brochantite" | "langite")
+            || (cand.species == "Cu2(OH)2CO3" && !basic_carbonate)
+        {
             continue;
         }
         // Nor does a mineral that a bench only has as rock.
@@ -4286,6 +4317,7 @@ fn append_candidate_phases(
                     && matches!(p.phase, Phase::Aqueous | Phase::Liquid)
             });
         let reachable = peroxide_oxidant
+            || (basic_carbonate && cand.species == "Cu2(OH)2CO3")
             || species::lookup_key(cand.species)
                 .and_then(|d| d.forms_only_above_k)
                 .is_none_or(|floor| vessel.temperature.0 >= floor);
@@ -17785,7 +17817,17 @@ pub(crate) fn parse_species_distribution(output: &str) -> Vec<SpeciesDetail> {
         }
         // A species appears once per element section it contains (AgCl is
         // listed under both Ag and Cl); keep it once.
-        if molality > 1e-9 && !result.iter().any(|r| r.name == tokens[0]) {
+        // A metal's free ion sets an electrode's potential at any amount: in
+        // brine beside silver chloride nearly all the silver is in complexes.
+        let floor = if kerotakis_core::displacement::SERIES
+            .iter()
+            .any(|couple| couple.oxidised == tokens[0])
+        {
+            1e-20
+        } else {
+            1e-9
+        };
+        if molality > floor && !result.iter().any(|r| r.name == tokens[0]) {
             result.push(SpeciesDetail {
                 name: tokens[0].to_string(),
                 molality,

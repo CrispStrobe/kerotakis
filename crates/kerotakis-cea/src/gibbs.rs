@@ -693,6 +693,18 @@ pub struct OpenAtmosphere {
     /// The temperature the admitted gas was valued at when the reactants'
     /// enthalpy was totalled.
     pub inlet_k: f64,
+    /// Heat capacity of the vessel the charge lies in, J/K: a crucible's
+    /// porcelain. It was at `inlet_k` with the charge and ends at the charge's
+    /// temperature, so it pays for a calcination and takes up a burn's heat
+    /// both ways, as its own matter does.
+    pub wall_j_per_k: f64,
+}
+
+/// What the balance has to leave out of the solved enthalpy: the heat the room
+/// would be handing over, less what the vessel's wall has taken up.
+fn atmosphere_credit(atmosphere: Option<&OpenAtmosphere>, eq: &Equilibrium) -> f64 {
+    let wall = atmosphere.map_or(0.0, |a| a.wall_j_per_k * (eq.temperature - a.inlet_k));
+    room_credit(atmosphere, eq) - wall
 }
 
 /// Heat the atmosphere would be HANDING the charge at this temperature, J,
@@ -703,7 +715,7 @@ pub struct OpenAtmosphere {
 /// of formation is the reaction's business. Everything else enters at
 /// `inlet_k` and leaves at `t`, so its sensible change is what the charge
 /// gained or lost by having it there.
-fn atmosphere_credit(atmosphere: Option<&OpenAtmosphere>, eq: &Equilibrium) -> f64 {
+fn room_credit(atmosphere: Option<&OpenAtmosphere>, eq: &Equilibrium) -> f64 {
     let Some(atmosphere) = atmosphere else {
         return 0.0;
     };
@@ -1190,6 +1202,7 @@ mod tests {
         let atmosphere = OpenAtmosphere {
             admitted: admitted_air(),
             inlet_k: t,
+            wall_j_per_k: 0.0,
         };
         let as_a_room = equilibrate_hp_open(&b, &pool, chalk + air, 1.0, Some(&atmosphere))
             .expect("open answer");
@@ -1242,6 +1255,7 @@ mod tests {
         let atmosphere = OpenAtmosphere {
             admitted: budget(&[("N2", 7.52), ("O2", 2.0)]),
             inlet_k: 298.15,
+            wall_j_per_k: 0.0,
         };
         let open = equilibrate_hp_open(&b, &species, h_cold, 1.0, Some(&atmosphere))
             .expect("flame in a room");

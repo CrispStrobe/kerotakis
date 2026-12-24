@@ -7113,7 +7113,7 @@ impl Bench {
                         // A valid equal-potential pair has a signed zero reading.
                         // Keep the legacy cell refusal and every electrode guard.
                         let equal_electrodes = matches!(op, Operator::Voltmeter { .. })
-                            && matches!((crate::displacement::electrode(va), crate::displacement::electrode(vb)),
+                            && matches!((crate::displacement::open_circuit_electrode(va), crate::displacement::open_circuit_electrode(vb)),
                                 (Some(ea), Some(eb)) if (ea.volts - eb.volts).abs() < 1e-12);
                         if equal_electrodes {
                             events.push(Event::VoltmeterRead {

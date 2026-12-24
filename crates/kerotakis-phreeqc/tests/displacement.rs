@@ -697,6 +697,40 @@ fn a_vessel_exposes_its_electrode() {
     assert!(displacement::electrode(vessel(&bench)).is_none());
 }
 
+/// A silver wire beside silver chloride is the reference electrode: the salt
+/// holds the free silver at Ksp / a(Cl-), whatever little of it there is.
+/// E° is 0.2223 V, and the mean activity coefficient of potassium chloride is
+/// 0.770 at 0.1 mol/kg and 0.604 at 1 (Robinson and Stokes), which makes
+/// 0.288 V and 0.235 V. Lead on lead sulfate, E° = -0.359 V, is the same
+/// thing in a car battery. A skin of hydroxide does not make one.
+#[test]
+fn a_metal_beside_its_own_salt_is_a_reference_electrode() {
+    for (chloride, expected) in [(0.01, 0.288), (0.1, 0.235)] {
+        let (bench, _) = run(&[("KCl", chloride), ("AgCl", 0.005), ("Ag", 0.01)]);
+        let e = displacement::open_circuit_electrode(vessel(&bench)).expect("a silver electrode");
+        assert!(
+            (e.volts - expected).abs() < 0.006,
+            "{chloride} mol KCl: {} V, measured {expected}",
+            e.volts
+        );
+    }
+    let (bench, _) = run(&[("KCl", 0.01), ("AgCl", 0.005), ("Ag", 0.01)]);
+    let e = displacement::open_circuit_electrode(vessel(&bench)).expect("a silver electrode");
+    assert_eq!(e.label(), "Ag | AgCl | Ag+");
+    assert!(
+        displacement::electrode(vessel(&bench)).is_none(),
+        "read on a trace, never plated from one"
+    );
+
+    let (bench, _) = run(&[("Na2SO4", 0.01), ("PbSO4", 0.005), ("Pb", 0.01)]);
+    let e = displacement::open_circuit_electrode(vessel(&bench)).expect("a lead electrode");
+    assert!((-0.34..-0.29).contains(&e.volts), "{}", e.volts);
+
+    let (bench, _) = run(&[("NaCl", 0.01), ("Mg(OH)2", 0.005), ("Mg", 0.01)]);
+    let e = displacement::open_circuit_electrode(vessel(&bench));
+    assert!(e.is_none_or(|e| e.salt.is_none()));
+}
+
 /// Two copper electrodes, two strengths of copper sulfate: E° cancels
 /// exactly and what is left is the Nernst term alone — a few tens of
 /// millivolts, with the dilute side as the anode, because copper there

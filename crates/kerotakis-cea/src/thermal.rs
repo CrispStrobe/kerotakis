@@ -1313,6 +1313,13 @@ impl Equilibrator for ThermalEquilibrator {
         let atmosphere = OpenAtmosphere {
             admitted: charge.air.clone(),
             inlet_k: t,
+            // A match lights a spot: what is solved then is the flame, and the
+            // crucible has not come to its temperature.
+            wall_j_per_k: if vessel.ignition {
+                0.0
+            } else {
+                vessel.wall_heat_capacity()
+            },
         };
         let adiabatic = matches!(vessel.thermal_mode, ThermalMode::Adiabatic);
         // A paid core plateau may require a phase fraction which a TP
@@ -2005,6 +2012,7 @@ mod phase_feed_tests {
         let atmosphere = OpenAtmosphere {
             admitted: charge.air.clone(),
             inlet_k: 1200.0,
+            wall_j_per_k: 0.0,
         };
         let eq = crate::gibbs::equilibrate_hp_open(
             &charge.budget,
@@ -2208,6 +2216,7 @@ mod phase_feed_tests {
             let atmosphere = OpenAtmosphere {
                 admitted: charge.air.clone(),
                 inlet_k: t,
+                wall_j_per_k: 0.0,
             };
             let eq = crate::gibbs::equilibrate_hp_open(
                 &charge.budget,

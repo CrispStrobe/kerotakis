@@ -1768,12 +1768,22 @@ pub struct Electrode {
     pub activity: f64,
     /// Electrode potential vs SHE, V, by Nernst at the vessel temperature.
     pub volts: f64,
+    /// The sparingly soluble salt of the metal that holds the ion at its
+    /// activity, for an electrode of the second kind (silver beside silver
+    /// chloride). `None` for a metal in a solution of its ion.
+    pub salt: Option<SpeciesId>,
 }
 
 impl Electrode {
-    /// `Zn | Zn+2` — the half-cell as it is written.
+    /// `Zn | Zn+2` — the half-cell as it is written, or `Ag | AgCl | Ag+`.
     pub fn label(&self) -> String {
-        format!("{} | {}", self.couple.reduced, self.couple.oxidised)
+        match &self.salt {
+            Some(salt) => format!(
+                "{} | {} | {}",
+                self.couple.reduced, salt.0, self.couple.oxidised
+            ),
+            None => format!("{} | {}", self.couple.reduced, self.couple.oxidised),
+        }
     }
 }
 
@@ -1797,7 +1807,59 @@ pub fn electrode(vessel: &Vessel) -> Option<Electrode> {
         couple,
         activity,
         volts,
+        salt: None,
     })
+}
+
+/// A metal beside its own sparingly soluble salt: silver on silver chloride,
+/// lead on lead sulfate.
+///
+/// The salt holds the free ion at an activity far too low to weigh and still
+/// perfectly defined, `Ksp / a(anion)`, which is why these make reference
+/// electrodes. It is read, never acted on: [`electrode`] keeps asking for a
+/// weighable amount of ion, so nothing plates or dissolves on a trace.
+///
+/// The salt has to carry an anion of its own. An oxide or hydroxide skin on
+/// aluminium or magnesium is the layer that keeps the metal from showing the
+/// potential its ion would give it.
+fn second_kind_electrode(vessel: &Vessel) -> Option<Electrode> {
+    let slope = nernst_slope(vessel.temperature);
+    SERIES
+        .iter()
+        .filter(|c| c.reduced_phase == Phase::Solid)
+        .filter(|c| moles_in(vessel, c.reduced, Phase::Solid) > crate::OBSERVABLE_MOLES)
+        .filter_map(|couple| {
+            let salt = vessel.contents.iter().find(|portion| {
+                portion.phase == Phase::Solid
+                    && portion.moles.0 > crate::OBSERVABLE_MOLES
+                    && portion.species.0 != couple.reduced
+                    && species::lookup(&portion.species)
+                        .and_then(|data| crate::stoich::parse_formula(data.formula).ok())
+                        .is_some_and(|formula| {
+                            formula.charge == 0.0
+                                && formula.counts.contains_key(couple.reduced)
+                                && formula.counts.keys().any(|element| {
+                                    element != couple.reduced
+                                        && !matches!(element.as_str(), "O" | "H")
+                                })
+                        })
+            })?;
+            let activity = vessel
+                .resolved_aqueous_activity(&SpeciesId::new(couple.oxidised))
+                .filter(|activity| activity.is_finite() && *activity > 0.0)?;
+            Some(Electrode {
+                couple,
+                activity,
+                volts: couple.e0_volts + slope / couple.electrons * activity.log10(),
+                salt: Some(salt.species.clone()),
+            })
+        })
+        .min_by(|a, b| a.volts.total_cmp(&b.volts))
+}
+
+/// The electrode a voltmeter finds in a vessel, of either kind.
+pub fn open_circuit_electrode(vessel: &Vessel) -> Option<Electrode> {
+    electrode(vessel).or_else(|| second_kind_electrode(vessel))
 }
 
 /// What a current does to the SOLUTION when there is no metal half-cell.
@@ -2336,11 +2398,16 @@ impl Cell {
     /// Cell notation, anode on the left as it is written.
     pub fn notation(&self) -> String {
         format!(
-            "{} | {} ‖ {} | {}",
-            self.anode.couple.reduced,
-            self.anode.couple.oxidised,
-            self.cathode.couple.oxidised,
-            self.cathode.couple.reduced
+            "{} ‖ {}",
+            self.anode.label(),
+            self.cathode
+                .label()
+                .split(" | ")
+                .collect::<Vec<_>>()
+                .into_iter()
+                .rev()
+                .collect::<Vec<_>>()
+                .join(" | ")
         )
     }
 }
@@ -2348,8 +2415,8 @@ impl Cell {
 /// Wire two vessels as a cell. The more negative electrode is the anode —
 /// that is not a choice, it is what the potentials say.
 pub fn cell(a: &Vessel, b: &Vessel) -> Result<Cell, String> {
-    let ea = electrode(a).ok_or_else(|| why_no_electrode(a))?;
-    let eb = electrode(b).ok_or_else(|| why_no_electrode(b))?;
+    let ea = open_circuit_electrode(a).ok_or_else(|| why_no_electrode(a))?;
+    let eb = open_circuit_electrode(b).ok_or_else(|| why_no_electrode(b))?;
     if ea.couple.reduced == eb.couple.reduced {
         // A concentration cell. Real, small, and not nothing: two copper
         // electrodes in copper sulfate of different strengths give a few
@@ -2388,6 +2455,7 @@ pub fn pin_electrode(vessel: &mut Vessel) -> Option<(&'static Couple, f64)> {
         couple,
         activity,
         volts: e,
+        salt: _,
     } = electrode(vessel)?;
     let pe = e / slope;
     let info = vessel.solution.as_mut()?;

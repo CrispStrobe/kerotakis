@@ -8,6 +8,7 @@ Expectations follow the physics; they are never relaxed to match the engine.
 
     acceptance_corpus.py lint   [--corpus F] [SCRIPT.lab ...]
     acceptance_corpus.py run    --base URL --out DIR [--key-file F] [--only ID,...]
+    acceptance_corpus.py local  --binary target/debug/kero --out DIR [--only ID,...]
     acceptance_corpus.py grade  --out DIR [--json REPORT.json]
 
 `run` stores one raw response per experiment (DIR/<id>.raw.json) and never
@@ -164,9 +165,14 @@ def g_ph(body, x):
     return _in(x, ph)
 
 
+# Mineral names in the corpus and the registry key of the same solid.
+MINERALS = {"whewellite": "CaC2O4·H2O"}
+
+
 def _moles(vessel: dict | None, names: list[str], phase: str) -> float:
     if vessel is None:
         return 0.0
+    names = names + [MINERALS[n] for n in names if n in MINERALS]
     total = 0.0
     for c in vessel.get("contents", []):
         if c["species"] in names and (phase == "any" or c["phase"] == phase):
@@ -359,6 +365,31 @@ def run(corpus: dict, base: str, out: Path, key: str, only: set[str] | None, pau
         time.sleep(pause)
 
 
+def run_local(corpus: dict, binary: Path, out: Path, only: set[str] | None, jobs: int) -> None:
+    """Run the corpus through a `kero` binary, in the shape the API answers."""
+    import subprocess
+    import tempfile
+    from concurrent.futures import ThreadPoolExecutor
+
+    out.mkdir(parents=True, exist_ok=True)
+    binary = binary.resolve(strict=True)
+
+    def one(exp: dict) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            lab = Path(d) / "input.lab"
+            lab.write_text(exp["script"], encoding="utf-8")
+            r = subprocess.run([str(binary), "run", str(lab), "--json"], capture_output=True,
+                               text=True, timeout=300, check=False)
+        body = {"execution_status": "completed" if r.returncode == 0 else "refused",
+                "exit_status": r.returncode, "diagnostics": r.stderr,
+                "observations": [json.loads(line) for line in r.stdout.splitlines()]}
+        (out / f"{exp['id']}.raw.json").write_text(
+            json.dumps({"status": 200, "body": json.dumps(body)}), encoding="utf-8")
+
+    with ThreadPoolExecutor(jobs) as pool:
+        list(pool.map(one, [e for e in corpus["experiments"] if not only or e["id"] in only]))
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--corpus", default=str(CORPUS))
@@ -371,6 +402,11 @@ def main(argv=None) -> int:
     pr.add_argument("--key-file")
     pr.add_argument("--only")
     pr.add_argument("--pause", type=float, default=1.0)
+    pb = sub.add_parser("local")
+    pb.add_argument("--binary", required=True)
+    pb.add_argument("--out", required=True)
+    pb.add_argument("--only")
+    pb.add_argument("--jobs", type=int, default=4)
     pg = sub.add_parser("grade")
     pg.add_argument("--out", required=True)
     pg.add_argument("--json")
@@ -393,6 +429,10 @@ def main(argv=None) -> int:
             return 1
         run(corpus, a.base, Path(a.out), _key(a.key_file),
             set(a.only.split(",")) if a.only else None, a.pause)
+        return 0
+    if a.cmd == "local":
+        run_local(corpus, Path(a.binary), Path(a.out),
+                  set(a.only.split(",")) if a.only else None, a.jobs)
         return 0
     rep = grade_dir(corpus, Path(a.out))
     print_report(rep)

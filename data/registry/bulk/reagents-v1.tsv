@@ -2,7 +2,7 @@
 #   python3 tools/registry_bulk.py
 # to regenerate data/registry/bulk-reagents-v1.json and the generated locale blocks.
 # Columns (tab separated). Empty cell = not curated.
-#  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W = secondary-quoted (Wikipedia citing primary), N = secondary-quoted (NIST WebBook and USCG CHRIS)
+#  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W = secondary-quoted (Wikipedia citing primary), N = secondary-quoted (NIST WebBook and USCG CHRIS), B = secondary-quoted (the dibromides)
 #  cp J/(mol K) at 298.15 K and dhf kJ/mol: NBS/Wagman 1982 values as reproduced in the CRC Handbook (secondary-quoted),
 #     or value@nbs-1982 where the table itself was read.
 #     A solid with no cp is charged by Kopp's rule at runtime (estimated tier, learner note already shipped).
@@ -191,6 +191,8 @@ ethylene_glycol	ethylene glycol	Ethylenglycol	éthylène glycol	C2H6O2	l	1.11	S	
 glycerol	glycerol	Glycerin	glycérol	C3H8O3	l	1.26	S	218.9	-668.5	291	563			colourless, syrupy		
 cyclohexane	cyclohexane	Cyclohexan	cyclohexane	C6H12	l	0.779	S	156.0	-156.4	279.6	353.9			colourless		
 cyclohexene	cyclohexene	Cyclohexen	cyclohexène	C6H10	l	0.811	S	148.3	-38.5	169.7	356.1			colourless		
+dibromocyclohexane	1,2-dibromocyclohexane	1,2-Dibromcyclohexan	1,2-dibromocyclohexane	C6H10Br2	l	1.79	B	215.9E						colourless		
+styrene_dibromide	(1,2-dibromoethyl)benzene	(1,2-Dibromethyl)benzol	(1,2-dibromoéthyl)benzène	C8H8Br2	s	1.74	B			346.2				white		
 cyclohexanol	cyclohexanol	Cyclohexanol	cyclohexanol	C6H12O	l	0.962	S	213.6	-348.2	298.9	434.3			colourless		
 toluene	toluene	Toluol	toluène	C7H8	l	0.867	S	157.3	12.4	178	383.8			colourless		
 benzene	benzene	Benzol	benzène	C6H6	l	0.877	S	136.0	49.1	278.7	353.2			colourless		

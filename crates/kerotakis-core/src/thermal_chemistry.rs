@@ -1210,98 +1210,6 @@ fn hot_water_starch_dispersion(vessel: &mut Vessel, events: &mut Vec<Event>) -> 
     true
 }
 
-/// Basic copper(II) carbonate (malachite) precipitation at room temperature
-/// from alkaline copper(II) and carbonate/bicarbonate solution:
-/// with CO3^2-: 2 Cu^2+ + 2 CO3^2- + H2O -> Cu2(OH)2CO3↓ + CO2↑
-/// with HCO3-:  2 Cu^2+ + 4 HCO3- -> Cu2(OH)2CO3↓ + 3 CO2↑ + H2O.
-/// The combined stoichiometry conserves Cu, C, H, O and charge. The school
-/// sky-blue basic carbonate is the expected room-temperature precipitate
-/// instead of Cu(OH)2; the ledger books the green mineral malachite as the
-/// solid phase while appearance reports the textbook sky-blue colour.
-fn basic_copper_carbonate(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
-    if !has_liquid_water(vessel) {
-        return false;
-    }
-    let ph = vessel
-        .solution
-        .as_ref()
-        .map(|s| s.ph)
-        .filter(|p| p.is_finite());
-    // The pH is the last solve's: acid poured in since then is still booked
-    // as the neutral acid, and must stop this as well.
-    let acidic = ph.is_some_and(|p| p < 5.0)
-        || crate::curated::thermal_acid_reserve(vessel) > crate::OBSERVABLE_MOLES;
-    if acidic {
-        return false;
-    }
-    // A citrate/tartrate complexing medium (Fehling/Benedict reagent, copper
-    // citrate solution) holds copper(II) in solution instead of throwing
-    // down the basic carbonate at room temperature.
-    let complexed = vessel.contents.iter().any(|p| {
-        matches!(p.phase, Phase::Aqueous | Phase::Liquid)
-            && p.moles.0 > TRACE
-            && (p.species.0 == "citrate"
-                || p.species.0 == "C6H5O7-3"
-                || p.species.0 == "citric_acid"
-                || p.species.0.contains("Citrate")
-                || p.species.0.contains("tartrate")
-                || p.species.0.contains("Tartrate"))
-    });
-    if complexed {
-        return false;
-    }
-    // Ammonia/ammonium is a copper(II) ligand: it keeps copper in solution
-    // as the blue copper-ammine complex instead of precipitating basic
-    // copper carbonate. Also let peroxide-owned copper chemistry choose its
-    // own phase (black oxide in the lower-peroxide regime; soluble blue
-    // carbonate-peroxide complex in the large-excess regime).
-    let ammoniacal = vessel.contents.iter().any(|p| {
-        matches!(p.phase, Phase::Aqueous | Phase::Liquid)
-            && p.moles.0 > TRACE
-            && matches!(p.species.0.as_str(), "NH3" | "NH4+" | "ammonia_solution")
-    });
-    let peroxide = vessel.contents.iter().any(|p| {
-        matches!(p.phase, Phase::Aqueous | Phase::Liquid)
-            && p.moles.0 > TRACE
-            && p.species.0 == "H2O2"
-    });
-    if ammoniacal || peroxide {
-        return false;
-    }
-    let cu = dissolved(vessel, "Cu+2");
-    let co3 = dissolved(vessel, "CO3-2");
-    let hco3 = dissolved(vessel, "HCO3-");
-    if cu <= TRACE || (co3 <= TRACE && hco3 <= TRACE) {
-        return false;
-    }
-    let extent = (cu / 2.0).min((2.0 * co3 + hco3) / 4.0);
-    if extent <= TRACE {
-        return false;
-    }
-    let c = (2.0 * extent).min(co3);
-    let h = (4.0 * extent - 2.0 * c).max(0.0).min(hco3);
-    withdraw_any(vessel, "Cu+2", 2.0 * extent, &[Phase::Aqueous]);
-    withdraw_any(vessel, "CO3-2", c, &[Phase::Aqueous]);
-    withdraw_any(vessel, "HCO3-", h, &[Phase::Aqueous]);
-    let co2 = c + h - extent;
-    let water_net = extent - h / 2.0;
-    if water_net >= 0.0 {
-        withdraw_any(vessel, "water", water_net, &[Phase::Liquid]);
-    } else {
-        vessel.deposit(SpeciesId::new("water"), Moles(-water_net), Phase::Liquid);
-    }
-    vessel.deposit(SpeciesId::new("Cu2(OH)2CO3"), Moles(extent), Phase::Solid);
-    if co2 > TRACE {
-        crate::gas_boundary::release(vessel, SpeciesId::new("CO2"), Moles(co2), events);
-    }
-    event_reaction(
-        vessel,
-        events,
-        "2 Cu²⁺ + CO₃²⁻ / HCO₃⁻ + H₂O → Cu₂(OH)₂CO₃↓ (sky-blue basic copper carbonate)",
-    );
-    true
-}
-
 /// Carbon dioxide that water keeps beside room air, some 1e-5 mol/kg, per mole
 /// of water.
 const AIRED_CO2_MOL_PER_MOL: f64 = 1.8e-7;
@@ -1776,7 +1684,6 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     moved |= protein_thermal_and_alkali(vessel, events);
     moved |= boiling_temporary_hardness(vessel, events);
     moved |= carbonic_acid_thermal_degas(vessel, events);
-    moved |= basic_copper_carbonate(vessel, events);
     moved |= sucrose_acid_inversion(vessel, events);
     moved |= starch_acid_hydrolysis(vessel, events);
     moved |= hot_water_starch_dispersion(vessel, events);
@@ -1866,9 +1773,6 @@ pub fn fires(vessel: &Vessel) -> bool {
                     && !has("Na2CO3", &[Phase::Solid])
                     && !has("K2CO3", &[Phase::Solid])
                     && !has("NaHCO3", &[Phase::Solid]))))
-        || (liquid
-            && has("Cu+2", &[Phase::Aqueous])
-            && (has("CO3-2", &[Phase::Aqueous]) || has("HCO3-", &[Phase::Aqueous])))
         || (t >= 350.0 && liquid && has("sucrose", &[Phase::Aqueous, Phase::Liquid]))
         || (t >= 350.0
             && liquid

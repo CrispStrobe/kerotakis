@@ -332,28 +332,6 @@ fn acid_sugar_inversion_and_starch_gelatinisation() {
 }
 
 #[test]
-fn malachite_precipitates_from_alkaline_copper_carbonate_but_not_in_fehling_citrate() {
-    let mut v = vessel("tube");
-    water(&mut v, 4.0);
-    v.deposit(SpeciesId::new("Cu+2"), Moles(3e-4), Phase::Aqueous);
-    v.deposit(SpeciesId::new("CO3-2"), Moles(3e-4), Phase::Aqueous);
-    let events = run(&mut v);
-    assert!(solid(&v, "Cu2(OH)2CO3") > 1e-4);
-    assert!(reaction(&events, "Cu₂(OH)₂CO₃"));
-    let look = appearance::observe(&v);
-    assert!(look.words.contains("sky-blue"), "{}", look.words);
-
-    let mut fehling = vessel("tube");
-    water(&mut fehling, 4.0);
-    fehling.deposit(SpeciesId::new("Cu+2"), Moles(3e-4), Phase::Aqueous);
-    fehling.deposit(SpeciesId::new("CO3-2"), Moles(3e-4), Phase::Aqueous);
-    fehling.deposit(SpeciesId::new("C6H5O7-3"), Moles(5e-4), Phase::Aqueous);
-    let _ = run(&mut fehling);
-    assert!(solid(&fehling, "Cu2(OH)2CO3") <= TRACE);
-    assert!(aq(&fehling, "Cu+2") > 2e-4);
-}
-
-#[test]
 fn protein_pyrolyses_to_char_and_releases_ammonia_with_alkali() {
     let mut v = vessel("tube");
     v.unresolved_materials.push(UnresolvedMaterialPortion {

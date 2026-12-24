@@ -91,3 +91,23 @@ ea_kj_per_mol = 48.37
 source = """Tsujikawa, H.; Inoue, H. Bull. Chem. Soc. Jpn. 39 (1966) 1837-1842, doi:10.1246/bcsj.39.1837: \
 initial second-order rate constant 0.1120 L mol⁻¹ s⁻¹ at 25 °C; activation energy 11.56 kcal/mol \
 (48.37 kJ/mol)"""
+
+[[family]]
+id = "alkene-bromination"
+version = 1
+smirks = "[C:1]=[C:2].[Br:3][Br:4]>>[C:1]([Br:3])[C:2][Br:4]"
+substrates = ["cyclohexene", "Br2"]
+priority = 0
+confidence = "curated_family"
+outcome = "to_completion"
+provenance = """Electrophilic addition of bromine across a carbon-carbon double bond through the bromonium \
+ion, the bromine-water test for unsaturation: March's Advanced Organic Chemistry, addition of halogens \
+to double bonds. Fast at room temperature and in the dark, and irreversible there."""
+refusal_domain = """Claims only bromine meeting an isolated C=C whose dibromide the registry can name; it runs \
+the limiting reagent to completion at once. In water a part of the product is the bromohydrin with \
+hydrogen bromide, a share this record does not resolve and counts as dibromide. No heat of reaction, no \
+stereochemistry, no aromatic rings (they need a catalyst), no conjugated dienes, no light-driven \
+substitution of alkanes, no chlorine or iodine."""
+
+[family.gates]
+required_groups = ["alkene"]
