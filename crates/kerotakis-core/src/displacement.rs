@@ -1705,7 +1705,7 @@ pub(crate) fn owns_sentence(shape: &str) -> bool {
 /// Another metal on its way to a larger piece of this one.
 fn plating_on_pieces(name: &str, other: &str) -> Phrase {
     Phrase::new(
-        PLATING_ON_PIECES_KEY,
+        "not-modeled.displacement-on-pieces",
         "{other} plates out on {name} only as fast as its ions diffuse to a piece of this size, so it takes waiting or stirring; oxide films and the growing {other} coating are not modelled",
         vec![
             ("name".to_string(), Slot::term("species", name)),
@@ -1802,7 +1802,7 @@ pub fn metals_outside_the_series(vessel: &mut Vessel) -> Vec<Event> {
         }
         if crate::oxide_skin::covers(&metal.0) && crate::oxide_skin::lasts(vessel) {
             let reason = Phrase::new(
-                WHOLE_SKIN_KEY,
+                "inert.whole-oxide-skin",
                 "{name} stays as the metal: its oxide skin keeps the water off it, and nothing here opens that skin",
                 vec![("name".to_string(), Slot::term("species", name))],
             );
@@ -1870,13 +1870,13 @@ fn ion_at_the_skin(vessel: &Vessel, metal: &SpeciesId, name: &str) -> Option<Eve
     ];
     let reason = if crate::oxide_skin::has_opener(vessel) {
         Phrase::new(
-            WEAK_ION_KEY,
+            "inert.ion-too-weak-for-oxide-skin",
             "{name} is the less noble metal, but {other} ions are too weak an oxidant to hold its oxide skin open, so they do not plate out on it",
             slots,
         )
     } else {
         Phrase::new(
-            CLOSED_SKIN_KEY,
+            "inert.closed-oxide-skin",
             "{name} is the less noble metal, but its oxide skin keeps the {other} ions off it in this solution; a chloride such as table salt opens the skin for ions of a metal as noble as copper",
             slots,
         )
