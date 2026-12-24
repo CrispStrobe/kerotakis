@@ -1521,25 +1521,42 @@ fn describe(
             place.as_ref(),
         ));
     }
-    // Whole coherent objects (a naked egg, etc.) live in material_objects
-    // rather than the unresolved-material list; a density comparison still
-    // tells whether the piece floats or sits at the bottom.
+    // Whole coherent objects (a naked egg, a slice of apple) live in
+    // material_objects rather than the unresolved-material list. A density
+    // comparison still tells whether the piece floats or sits at the bottom;
+    // without one it is named, with no colour or buoyancy invented.
     for object in &vessel.material_objects {
-        let Some(recipe) =
-            crate::material::lookup_versioned(&object.recipe_id, object.recipe_version)
-        else {
-            continue;
-        };
-        let Some(density) = recipe.bulk_density.map(|density| density.value) else {
-            continue;
-        };
-        let position = liquid_density.map(|liquid| density < liquid);
+        let recipe = crate::material::lookup_versioned(&object.recipe_id, object.recipe_version);
+        let name = recipe
+            .as_ref()
+            .map_or_else(|| object.material.clone(), |recipe| recipe.name.clone());
+        let position = recipe
+            .as_ref()
+            .and_then(|recipe| recipe.bulk_density.as_ref())
+            .and_then(|density| liquid_density.map(|liquid| density.value < liquid));
         parts.push(piece_clause(
             has_liquid,
             position,
-            Slot::term("material", recipe.name),
+            Slot::term("material", name),
             place.as_ref(),
         ));
+        // A fresh cut has nothing to report yet.
+        let percent = (object.state.browned_fraction * 100.0).round();
+        let browns = recipe.as_ref().is_some_and(|recipe| {
+            recipe
+                .roles
+                .iter()
+                .any(|role| matches!(role, crate::material::MaterialRole::BrowningSurface))
+        });
+        if browns && percent >= 1.0 {
+            // This is the stored bounded surface response, not an inferred
+            // RGB colour, enzyme mechanism or food-safety assessment.
+            parts.push(Phrase::new(
+                "look.prepared-surface-browned",
+                "its cut surface is {percent}% browned",
+                vec![("percent".to_string(), Slot::number(format!("{percent:.0}")))],
+            ));
+        }
     }
     // A vessel that is not empty and has nothing to look at.
     //

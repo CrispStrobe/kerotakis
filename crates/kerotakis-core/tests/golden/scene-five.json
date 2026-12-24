@@ -25330,7 +25330,7 @@
             "id": 4,
             "label": "beaker",
             "liquid": null,
-            "mass_g": 9.8,
+            "mass_g": 10.0,
             "notes": [
               {
                 "en": "{percent}% of the tracked {metal} is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
@@ -26263,7 +26263,7 @@
               ],
               "volume_l": 0.005
             },
-            "mass_g": 14.785,
+            "mass_g": 14.985,
             "melting_point_k": 273.15,
             "notes": [
               {
@@ -27198,7 +27198,7 @@
               ],
               "volume_l": 0.005
             },
-            "mass_g": 15.374711,
+            "mass_g": 15.574711,
             "melting_point_k": 273.15,
             "notes": [
               {
@@ -28147,7 +28147,7 @@
               ],
               "volume_l": 0.005
             },
-            "mass_g": 15.374711,
+            "mass_g": 15.574711,
             "melting_point_k": 273.15,
             "notes": [
               {
@@ -29102,7 +29102,7 @@
               ],
               "volume_l": 0.005
             },
-            "mass_g": 15.374711,
+            "mass_g": 15.574711,
             "melting_point_k": 273.15,
             "notes": [
               {
@@ -32108,7 +32108,7 @@
               ],
               "volume_l": 0.1
             },
-            "mass_g": 104.45,
+            "mass_g": 104.7,
             "melting_point_k": 273.15,
             "pressure_pa": 101325.0,
             "solids": [
@@ -32206,7 +32206,7 @@
               ],
               "volume_l": 0.1
             },
-            "mass_g": 104.45,
+            "mass_g": 104.7,
             "melting_point_k": 273.15,
             "pressure_pa": 101325.0,
             "solids": [
@@ -32298,7 +32298,7 @@
             "id": 0,
             "label": "beaker",
             "liquid": null,
-            "mass_g": 4.7488,
+            "mass_g": 4.9988,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -32456,7 +32456,7 @@
             "id": 0,
             "label": "beaker",
             "liquid": null,
-            "mass_g": 4.7488,
+            "mass_g": 4.9988,
             "pressure_pa": 101325.0,
             "solids": [
               {
