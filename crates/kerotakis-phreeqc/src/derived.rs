@@ -3253,7 +3253,7 @@ mod tests {
         assert_eq!(c.shared, 23, "minerals every dataset defines");
         assert_eq!(
             c.per_database,
-            vec![("wateq4f", 299), ("minteq.v4", 569), ("pitzer", 68)]
+            vec![("wateq4f", 300), ("minteq.v4", 570), ("pitzer", 68)]
         );
         // Gases are excluded, and one of them would otherwise land in the
         // shared count: all three datasets define CO2(g). Counting phases
@@ -3272,8 +3272,9 @@ mod tests {
         // oxalate slice nine (716 -> 725); two sulfites, boric acid and
         // fresh iron(II) carbonate follow (725 -> 729), and
         // the two ammonium salts (729 -> 731), then the hydrogencarbonate (732)
-        // and calcium sulfite without water (733).
-        assert_eq!(every.len(), 733, "phases, gases included");
+        // and calcium sulfite without water (733), and fresh copper(II)
+        // hydroxide (734).
+        assert_eq!(every.len(), 734, "phases, gases included");
         assert_eq!(every.iter().filter(|n| n.ends_with("(g)")).count(), 26);
         assert!(
             idx.iter().all(|i| i.has_phase("CO2(g)")),

@@ -822,8 +822,14 @@ fn boil_off(vessel: &mut Vessel, joules: &mut f64, steam: &mut Option<(f64, f64)
     *steam = Some((steam.map_or(0.0, |(before, _)| before) + gone, boiling_k));
 }
 
-/// Clear extents that are the linear solver's rounding, not chemistry: below
-/// the absolute tolerance, on a reaction whose reagents were not there.
+/// Clear extents that are the linear solver's rounding, not chemistry: those
+/// below the absolute tolerance, which it cannot tell from nothing.
+///
+/// Except where it feeds a chain: a trace of something another reaction here
+/// consumes can start it, so there only a reaction without its reagents is
+/// cleared. Elsewhere such a trace does harm. Copper in brine got 4e-19 mol of
+/// hydroxide in an hour, and the brine model, which knows no copper, had to
+/// stand aside.
 ///
 /// The commit bounds the whole step by its most overdrawn reagent. Noise of
 /// 1e-27 mol on peroxide decomposition, in a vessel with no peroxide, is an
@@ -843,12 +849,16 @@ fn drop_noise_extents(system: &ExtentSystem<'_>, tolerance: f64, extents: &mut [
             *extent = 0.0;
             continue;
         }
+        let feeds_a_chain = reaction.stoichiometry.iter().any(|term| {
+            term.coefficient * *extent > 0.0
+                && system.intermediates.contains(&(term.species, term.phase))
+        });
         let could_run = if *extent > 0.0 {
             system.direction_available(reaction, &start, true)
         } else {
             reaction.reverse.is_some() && system.direction_available(reaction, &start, false)
         };
-        if extent.abs() <= tolerance && !could_run {
+        if extent.abs() <= tolerance && !(could_run && feeds_a_chain) {
             *extent = 0.0;
         }
     }

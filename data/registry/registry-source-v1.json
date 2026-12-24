@@ -59429,7 +59429,9 @@
           "notes": null
         },
         "uncertainty": {
-          "kind": "unestablished"
+          "kind": "interval",
+          "lower": 83.44309,
+          "upper": 83.456859
         },
         "source_id": "kerotakis/aqueous-basis-v1",
         "method": {
@@ -59519,7 +59521,9 @@
           "notes": null
         },
         "uncertainty": {
-          "kind": "unestablished"
+          "kind": "interval",
+          "lower": 99.442119,
+          "upper": 99.456629
         },
         "source_id": "kerotakis/aqueous-basis-v1",
         "method": {

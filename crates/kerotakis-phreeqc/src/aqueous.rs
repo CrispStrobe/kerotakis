@@ -840,6 +840,9 @@ fn pin_uncoupled_fast_redox(
 /// It is what makes the round trip exact.
 const WATER_MOLAR_MASS: f64 = kerotakis_core::constants::WATER_MOLAR_MASS_G_PER_MOL;
 const TRACE: f64 = 1e-12;
+/// Below this molality, mol/kgw, an element cannot change the water activity
+/// (each mole per kilogram takes off 0.018), so it has no say in who computes it.
+const SECOND_OPINION_TRACE_MOLALITY: f64 = 1.0e-12;
 /// Dissolved particle molality below which asking a second dataset for the
 /// solvent's activity cannot buy anything.
 ///
@@ -7407,20 +7410,7 @@ fn canonical_physical_delta(
             .map(|species| species.activity)
     };
     let mut stable = true;
-    // Traces set the pe where no element holds two oxidation states above what
-    // can be told apart here. It then wanders between passes, or is withheld by
-    // one of them, while the composition below, which must still agree, stands.
-    let poised = |info: &SolutionInfo| {
-        info.redox.iter().any(|a| {
-            a.molality > molality
-                && info.redox.iter().any(|b| {
-                    b.element == a.element && b.oxidation != a.oxidation && b.molality > molality
-                })
-        })
-    };
-    if poised(before_info) && poised(after_info) {
-        stable &= stable_optional_coordinate(before_info.pe, after_info.pe, 1e-6)?;
-    }
+    stable &= stable_optional_coordinate(before_info.pe, after_info.pe, 1e-6)?;
     let redox_coordinates =
         |info: &SolutionInfo| -> Result<BTreeMap<(String, i32), f64>, SolveError> {
             let mut coordinates = BTreeMap::new();
@@ -10872,8 +10862,20 @@ impl PhreeqcEquilibrator {
                 "an external gas DOSE is carried as a phase, not as a total",
             );
         }
+        // What is dissolved decides, not what is listed: a rounding residue of
+        // copper moves no water activity, and it comes and goes between passes.
+        let elements: Vec<String> = problem
+            .elements
+            .iter()
+            .filter(|el| {
+                value(el).is_none_or(|molality| {
+                    !(0.0..SECOND_OPINION_TRACE_MOLALITY).contains(&molality)
+                })
+            })
+            .cloned()
+            .collect();
         let brine = derived::index_for(SECOND);
-        if !problem.elements.iter().all(|el| brine.has_element(el)) {
+        if !elements.iter().all(|el| brine.has_element(el)) {
             return decline(
                 SecondaryDisposition::Declined(SecondaryDecline::Unsupported),
                 "pitzer.dat cannot express every element here",
@@ -10917,14 +10919,14 @@ impl PhreeqcEquilibrator {
         // A valence-tagged element would need `build_input`'s own merge to
         // be repeated here, and every such problem is a redox one that the
         // gate below declines anyway. Declining early keeps one rule.
-        if problem.elements.iter().any(|el| el.contains('(')) {
+        if elements.iter().any(|el| el.contains('(')) {
             return decline(
                 SecondaryDisposition::Declined(SecondaryDecline::Unsupported),
                 "a valence-tagged element belongs to a redox problem",
             );
         }
         let mut dissolved: Vec<(String, f64)> = Vec::new();
-        for el in &problem.elements {
+        for el in &elements {
             match value(el) {
                 Some(molality) => {
                     if !molality.is_finite() || molality < 0.0 {
@@ -10958,6 +10960,7 @@ impl PhreeqcEquilibrator {
         }
         let mut lean = problem.clone();
         lean.totals = dissolved;
+        lean.elements = elements;
         lean.kgw = solved_kgw;
         lean.phases.clear();
         lean.gases.clear();
@@ -15401,7 +15404,47 @@ fn tagged_state(key: &str) -> Option<i32> {
 /// Solving its electron budget keeps a native reaction step from spending
 /// the excess oxidant on water while reporting the species distribution.
 fn redox_coupling(problem: &Problem, db_tag: &str) -> Option<RedoxCoupling> {
-    redox_coupling_totals(&problem.totals, db_tag)
+    let coupling = redox_coupling_totals(&problem.totals, db_tag)?;
+    // Solids take part too: tin(II) hydroxide gives electrons to dichromate.
+    (coupling.held_only || can_exchange_electrons(&phase_inclusive_totals(problem), db_tag))
+        .then_some(coupling)
+}
+
+/// Whether one element here can give electrons and another take them.
+/// Permanganate beside iron(III) and copper(II) cannot react: all three are in
+/// their highest states, and an electron search only finds the solvent.
+fn can_exchange_electrons(totals: &[(String, f64)], db_tag: &str) -> bool {
+    /// Smaller amounts leave no mark on the balance (its verdict is 1e-4).
+    const TRACE_SHARE: f64 = 1e-6;
+    let idx = derived::index_for(db_tag);
+    let held: Vec<(&str, i32, f64)> = totals
+        .iter()
+        .filter_map(|(key, moles)| {
+            let base = redox_base(key);
+            if !FAST_REDOX.contains(&base) || !idx.redox_elements.contains(base) {
+                return None;
+            }
+            let state = tagged_state(key).or_else(|| {
+                let ion = derived::booking_ion(base)?;
+                Some(kerotakis_core::stoich::parse_formula(ion).ok()?.charge as i32)
+            })?;
+            Some((base, state, *moles))
+        })
+        .collect();
+    let trace = TRACE_SHARE * held.iter().map(|(_, _, moles)| moles).sum::<f64>();
+    let other_states = |base: &str| {
+        idx.masters
+            .keys()
+            .filter(|master| master.contains('(') && redox_base(master) == base)
+            .filter_map(|master| tagged_state(master))
+            .collect::<Vec<_>>()
+    };
+    let any = |side: fn(&i32, &i32) -> bool| {
+        held.iter().any(|(base, state, moles)| {
+            *moles > trace && other_states(base).iter().any(|other| side(other, state))
+        })
+    };
+    any(|other, held| other > held) && any(|other, held| other < held)
 }
 
 /// Oxidation-state inventory used for admission and pinning, not solution input.

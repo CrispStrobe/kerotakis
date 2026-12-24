@@ -110,7 +110,8 @@ fn same_runtime(doc: &Value) {
         // Kopp-estimable solids; +2 (2026-12-22): Li+ and F-, ions again.
         // -1 (2026-12-23): boric acid is the crystalline acid with its
         // measured heat capacity, no longer an aqueous stand-in.
-        78
+        // +2 (2026-12-24): chlorate and perchlorate, ions again.
+        80
     );
     let typed: RegistryDocument = serde_json::from_value(doc.clone()).unwrap();
     assert!(typed.validate().is_ok());

@@ -3377,10 +3377,15 @@ listed for one experiment.
       solids lie within a few powers of ten of each other and the blue's constant
       comes from one table. Find a measured constant with its ionic strength. Done
       when `iron-two-ferrocyanide-left-standing` holds.
-- [ ] **Permanganate and dichromate beside a carbonate.** 18 of 56 mixtures of two
-      redox salts, a carbonate and an acid have no answer: the charge ledger does not
-      close, or the electrons do not balance below pe 17. Iron(II) with ammonium
-      hydrogencarbonate fails the first way too. Done when such a sweep has no error.
+- [ ] **Permanganate with manganese(II) gives manganese dioxide.** The aqueous solve is
+      never offered the dioxide, so away from strong acid it makes manganate, which has no
+      ion in the registry, and the charge ledger does not close. Wanted: the couple
+      MnO4-/MnO2 in `potential_redox`, with a rate from a source, slow in strong acid,
+      where the pink end point of a titration has to stand for minutes. Done when 56
+      mixtures of two redox salts, a carbonate and an acid have no solver error (18 had).
+- [ ] **Alcohols in general.** Ethanol burns, reduces permanganate and forms esters;
+      propan-2-ol only mixes. Neither makes egg white clot. Done when both, and a hand rub
+      of 80 % ethanol with glycerol and peroxide, follow one rule for each reaction.
 - [ ] **Heat beside barium hydroxide.** Barium sulfate falling from it frees the
       hydroxide that was bound as BaOH+; the balance takes that for hydroxide from
       nowhere and gives no heat. Done when bound hydroxide counts on both sides.

@@ -63,6 +63,7 @@
       "halogen_status": "rate_not_reviewed",
       "handling": "refused",
       "oxidant_forms": [
+        "ClO3-",
         "KClO3"
       ],
       "e0_v": 1.4421,

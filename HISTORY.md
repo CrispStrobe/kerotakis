@@ -44,6 +44,14 @@ oxidised already, the search for a potential ran to its ceiling and never came t
 now it stops where the balance is met. Sixteen of 145 mixtures of a metal salt, a
 carbonate and iron(III) or aluminium had no answer; three are left.
 
+Of 56 mixtures of two redox salts, a carbonate and an acid 28 had no answer, now 10: where
+every metal is already in its highest state, no electrons are looked for.
+
+**Traces do not choose the model.** An hour in brine gave copper 4e-19 mol of hydroxide,
+less than the integrator resolves, and the brine model stood aside for it. Extents below
+the tolerance are now nothing unless they feed a chain, and only what is dissolved in
+amounts that can move the water activity decides who computes it.
+
 ## 2026-12-23
 
 **Pieces of metal take their time in acid.** A nail lost half its iron the moment it
