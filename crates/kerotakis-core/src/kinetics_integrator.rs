@@ -843,7 +843,8 @@ fn boil_off(vessel: &mut Vessel, joules: &mut f64, steam: &mut Option<(f64, f64)
 }
 
 /// Clear extents that are the linear solver's rounding, not chemistry: below
-/// the absolute tolerance, on a reaction whose reagents were not there.
+/// the absolute tolerance, on a reaction whose reagents were not there or
+/// which stood still although they were (iron beside the zinc that guards it).
 ///
 /// The commit bounds the whole step by its most overdrawn reagent. Noise of
 /// 1e-27 mol on peroxide decomposition, in a vessel with no peroxide, is an
@@ -858,7 +859,14 @@ fn boil_off(vessel: &mut Vessel, joules: &mut f64, steam: &mut Option<(f64, f64)
 fn drop_noise_extents(system: &ExtentSystem<'_>, tolerance: f64, extents: &mut [f64]) {
     let start = vec![0.0; extents.len()];
     let reachable = reachable_reactions(system.vessel, system.reactions);
-    for ((reaction, extent), reachable) in system.reactions.iter().zip(extents).zip(reachable) {
+    let rates = system.rhs_values(&vec![0.0; system.states()]);
+    for (((reaction, extent), reachable), rate) in system
+        .reactions
+        .iter()
+        .zip(extents)
+        .zip(reachable)
+        .zip(rates)
+    {
         if !reachable {
             *extent = 0.0;
             continue;
@@ -868,7 +876,7 @@ fn drop_noise_extents(system: &ExtentSystem<'_>, tolerance: f64, extents: &mut [
         } else {
             reaction.reverse.is_some() && system.direction_available(reaction, &start, false)
         };
-        if extent.abs() <= tolerance && !could_run {
+        if extent.abs() <= tolerance && (!could_run || rate == 0.0) {
             *extent = 0.0;
         }
     }
@@ -883,7 +891,7 @@ fn reachable_reactions(vessel: &Vessel, reactions: &[KineticReaction<'_>]) -> Ve
         let mut grew = false;
         for (reaction, reachable) in reactions.iter().zip(reachable.iter_mut()) {
             for sign in [-1.0, 1.0] {
-                if sign > 0.0 && reaction.reverse.is_none() {
+                if sign > 0.0 && reaction.reverse.is_none() && reaction.equilibrium.is_none() {
                     continue;
                 }
                 let supplied = |term: &super::StoichiometricTerm| {
@@ -929,47 +937,6 @@ fn consumed_keys<'a>(
         }
     }
     keys
-}
-
-/// The rows that can run in this vessel: all they consume is there, comes from
-/// the room or the water itself, or is made by another such row.
-fn awake_reactions(vessel: &Vessel, reactions: &[KineticReaction<'_>]) -> Vec<usize> {
-    let mut there: std::collections::BTreeSet<&str> = vessel
-        .contents
-        .iter()
-        .filter(|portion| portion.moles.0 > 0.0)
-        .map(|portion| portion.species.0.as_str())
-        .collect();
-    there.extend([PROTON, HYDROXIDE]);
-    let mut awake = vec![false; reactions.len()];
-    loop {
-        let mut woke = false;
-        for (index, reaction) in reactions.iter().enumerate() {
-            if awake[index] {
-                continue;
-            }
-            let has = |sign: f64| {
-                reaction
-                    .stoichiometry
-                    .iter()
-                    .filter(|term| term.coefficient * sign < 0.0)
-                    .all(|term| {
-                        there.contains(term.species)
-                            || (term.species == "O2" && room_supplies(vessel, reaction))
-                    })
-            };
-            let reversible = reaction.reverse.is_some() || reaction.equilibrium.is_some();
-            if has(1.0) || (reversible && has(-1.0)) {
-                awake[index] = true;
-                woke = true;
-                there.extend(reaction.stoichiometry.iter().map(|term| term.species));
-            }
-        }
-        if !woke {
-            break;
-        }
-    }
-    (0..reactions.len()).filter(|i| awake[*i]).collect()
 }
 
 fn validate_options(options: IntegrationOptions) -> Result<(), IntegrationError> {
@@ -1049,7 +1016,11 @@ pub(super) fn advance_network_with_heats<'a>(
 
     // The solver's error norm is a mean over all its states. A row that cannot
     // run here would loosen the tolerance of those that can.
-    let awake = awake_reactions(vessel, network.reactions);
+    let awake: Vec<usize> = reachable_reactions(vessel, network.reactions)
+        .into_iter()
+        .enumerate()
+        .filter_map(|(index, reachable)| reachable.then_some(index))
+        .collect();
     if awake.len() < network.reactions.len() {
         let reactions: Vec<_> = awake.iter().map(|i| network.reactions[*i]).collect();
         let heats: Vec<f64> = awake
