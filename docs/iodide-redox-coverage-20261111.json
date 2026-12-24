@@ -31,6 +31,7 @@
       "halogen_status": "rate_not_reviewed",
       "handling": "refused",
       "oxidant_forms": [
+        "IO3-",
         "KIO3"
       ],
       "e0_v": 1.0975,

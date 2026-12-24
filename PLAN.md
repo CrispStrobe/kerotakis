@@ -3307,9 +3307,12 @@ is removed, each stays out of the other's area and merges small and often.
   is a general model in its own pull request, branched from main:
   - [ ] **The oxide skin of aluminium.** Foil in hydrochloric acid starts at once; the
         delay until the acid is through has no source yet. Done when it has one.
-  - [ ] **Iodate as an ion.** Chlorate and perchlorate are; potassium iodate still lies
-        in the solver as an undissociated salt, and the iodine clock and its tests rest on
-        that key. Done when iodate is conserved like them and the clock keeps its times.
+  - [ ] **Borax.** The last salt of the registry the solver cannot place, though boric
+        acid and its anion are. Done when it falls apart into them and buffers at pH 9.2.
+  - [ ] **Silver iodate.** Hardly soluble, but no solid of iodate is in the registry, so
+        silver nitrate stays clear beside it. Done when it falls.
+  - [ ] **Iodide with nitrite in acid** gives iodine at once; here nothing happens. Done
+        when the pair has a route.
   - [ ] **More oxides with water.** Strontium, potassium, phosphorus(V), sulfur(VI) and
         chromium(VI) oxide are not in the registry. Done when they are, with their
         hydroxide or acid, and `oxide_hydration` lists them.

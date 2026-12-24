@@ -25,6 +25,12 @@
       "class": "other-pool"
     },
     {
+      "species": "IO3-",
+      "formula": "IO3-",
+      "iodine_atoms": 1.0,
+      "class": "other-pool"
+    },
+    {
       "species": "KIO3",
       "formula": "KIO3",
       "iodine_atoms": 1.0,

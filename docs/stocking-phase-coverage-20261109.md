@@ -15,7 +15,7 @@ and boiled, with its latent heat paid, by the vaporising route.
 After a non-burning `ignite`, whatever the flame melted is refrozen when the vessel is
 put back at its starting temperature (`phase_route::refreeze_flame_melts`).
 
-Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 114, not_condensed 98.
+Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 114, not_condensed 99.
 
 | basis | species | standard | mp / K | bp / K | fusion owner | 10 °C | 25 °C | 40 °C |
 |---|---|---|---|---|---|---|---|---|
@@ -236,6 +236,7 @@ Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 114, 
 | not_condensed | HS- | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | HSO3- | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | I- | aqueous | — | — | no | aqueous | aqueous | aqueous |
+| not_condensed | IO3- | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | K+ | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | KSCN | aqueous | — | — | no | aqueous | aqueous | aqueous |
 | not_condensed | Li+ | aqueous | — | — | no | aqueous | aqueous | aqueous |

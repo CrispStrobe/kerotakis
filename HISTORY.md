@@ -52,6 +52,19 @@ and the brine model stood aside for it. Oxygen now takes copper and iron this wa
 where citrate is dissolved, and only what is dissolved in amounts that can move the water
 activity decides who computes it.
 
+**The iodine clock runs on the bench.** Potassium iodate never dissolved, so the clock
+worked only in unit tests. Iodate is an ion now, the clock is written in ions and turns
+the mixture acid, and iodate takes iodide at its measured rate (fourth order in acid and
+iodide): 6 mmol/L of bisulfite with 10 mmol/L of iodate turn blue after two minutes.
+
+**Acid may come last.** The redox routes ran before the acid of a step was solved, so
+iodide with permanganate, dichromate or iodate did nothing when acid was added last. A
+route that the solved acid sets free now runs in the same step: in 54 mixtures both
+orders give the same iodine, bromine, iron and temperature (21 differed).
+
+**Acid from sulfite is kept.** Halogens, hypochlorite and peroxide turned sulfite into
+sulfate and dropped the protons. The pH was right, the ledger was not.
+
 ## 2026-12-23
 
 **Pieces of metal take their time in acid.** A nail lost half its iron the moment it

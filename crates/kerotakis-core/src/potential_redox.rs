@@ -1957,6 +1957,14 @@ pub fn dormant_notes(vessel: &Vessel) -> Vec<Event> {
     events
 }
 
+/// Whether a route that takes up acid can go now that the acid is solved.
+pub fn acid_lets_one_go(vessel: &Vessel) -> bool {
+    ROUTES.iter().any(|route| {
+        let (ox, red) = pair(route);
+        per_oxidant(ox, red).2 > 0.0 && !is_metal(red) && worth(route, extent_now(vessel, route))
+    })
+}
+
 /// Whether any route in `scope` would react in this vessel.
 pub fn fires_in(vessel: &Vessel, scope: Scope) -> bool {
     ROUTES

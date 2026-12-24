@@ -23,43 +23,11 @@ fn analytical_proton_and_hydroxide_are_not_unsupported_ionic_feeds() {
     }
 }
 
-/// The unrepresented ionic salt here is IODATE. It has been thiosulfate,
-/// then sulfite, and now potassium iodate, and each move was this test
-/// doing its job rather than being worked around: a subject stops being a
-/// subject when the bench learns to place it.
-///
-/// `Na2S2O3` went first, when `databases::minteq_v4()` borrowed llnl.dat's
-/// thiosulfate couple. `Na2SO3` replaced it, and the comment that stood
-/// here said in so many words that sulfite was the honest choice only
-/// UNTIL somebody reviewed the borrow - pKa 7.20 sits inside the range a
-/// bench works in, so speciating it would move the pH of every vessel that
-/// had ever held the salt, and that wanted its own change. That change is
-/// the one that rewrote this comment, so sulfite is placed now too.
-///
-/// **`KIO3` is the honest successor, and the standard it meets is worth
-/// stating exactly, because it is the WEAKER of the two standards this
-/// file has used.** Iodate is absent from the three datasets this lab
-/// ROUTES - `IO3-` appears zero times in minteq.v4, wateq4f and pitzer -
-/// and `oxyanion_groups()` has no row for it, so the bench genuinely
-/// cannot place it. But it is NOT absent outright: llnl.dat, sit.dat and
-/// the Thermoddem database, all vendored in this repository, define it.
-/// So iodate sits exactly where sulfite sat, and could be borrowed by the
-/// same three-line move if somebody reviews the constants.
-///
-/// **The stronger standard was searched for and is not available**, which
-/// is the part worth recording so the next person does not repeat the
-/// search. Of the registry's ionic salts, every anion - iodate,
-/// permanganate, nitrate, tetraborate, thiosulfate, sulfite, sulfate,
-/// bisulfate, hypochlorite - is defined in at least one vendored database.
-/// The single registry species that IS absent from every vendored file is
-/// `methyl_orange`, an azo dye no geochemical database carries. Its
-/// `dissolves_without_speciation` flag admits dissolution, not neutral
-/// chemistry: its sodium-bearing formula can also raise the unmapped-ion
-/// warning. Iodate remains this test's unchanged subject; sucrose is the
-/// independently neutral contrast below.
-///
-/// So: the property is unchanged and still needs a subject, the subject is
-/// the best available rather than the ideal one, and the file says which.
+/// The unrepresented ionic salt here is BORAX. It has been thiosulfate, then
+/// sulfite, then iodate, and each move was this test doing its job: a subject
+/// stops being one when the bench learns to place it. Boric acid and its first
+/// anion are placed; the tetraborate that falls apart into them is not yet, and
+/// it is the last salt of the registry without a role.
 #[test]
 fn unknown_ionic_feed_is_distinct_from_a_neutral_molecular_solute() {
     let mut eq = PhreeqcEquilibrator::new().unwrap();
@@ -67,7 +35,11 @@ fn unknown_ionic_feed_is_distinct_from_a_neutral_molecular_solute() {
         for acid in [0.0, 1e-4] {
             let mut v = Vessel::new(VesselId(0), "beaker");
             v.deposit(SpeciesId::new("water"), Moles(5.55 * scale), Phase::Liquid);
-            v.deposit(SpeciesId::new("KIO3"), Moles(0.001 * scale), Phase::Aqueous);
+            v.deposit(
+                SpeciesId::new("Na2B4O7"),
+                Moles(0.001 * scale),
+                Phase::Aqueous,
+            );
             if acid > 0.0 {
                 v.deposit(SpeciesId::new("HCl"), Moles(acid * scale), Phase::Aqueous);
             }
@@ -87,18 +59,18 @@ fn unknown_ionic_feed_is_distinct_from_a_neutral_molecular_solute() {
                 .expect("an unmapped ionic feed must retain its typed coverage warning");
             assert_eq!(
                 reason.slots,
-                vec![("name".to_string(), Slot::term("species", "KIO3"))],
+                vec![("name".to_string(), Slot::term("species", "Na2B4O7"))],
                 "canonical chemical identity belongs in the typed warning"
             );
             assert_eq!(*what, reason.render(i18n::Locale::EN));
             for (code, name) in [
-                ("en", "potassium iodate"),
-                ("de", "Kaliumiodat"),
-                ("fr", "iodate de potassium"),
+                ("en", "sodium tetraborate"),
+                ("de", "Natriumtetraborat"),
+                ("fr", "tétraborate de sodium"),
             ] {
                 let displayed = reason.render(i18n::Locale::parse(code));
                 assert!(
-                    displayed.starts_with(name) && !displayed.contains("KIO3"),
+                    displayed.starts_with(name) && !displayed.contains("Na2B4O7"),
                     "{code} must display the registered localized name: {displayed}"
                 );
             }
@@ -110,7 +82,7 @@ fn unknown_ionic_feed_is_distinct_from_a_neutral_molecular_solute() {
             assert!(v
                 .contents
                 .iter()
-                .any(|p| p.species.0 == "KIO3" && (p.moles.0 - 0.001 * scale).abs() < 1e-12));
+                .any(|p| p.species.0 == "Na2B4O7" && (p.moles.0 - 0.001 * scale).abs() < 1e-12));
         }
         // The contrast this test is named for: a neutral molecular solute is
         // not accused of being an unmapped ion and does not prevent the
@@ -264,7 +236,7 @@ fn solvent_characterization_preserves_honesty_for_unmodelled_spectators() {
 /// the indicator table from the solved pH, so the bench says which readings
 /// leave it out instead of calling the whole solution incomplete. The rule
 /// is the indicator table's membership, not the dye's name: any indicator
-/// row follows it, and a non-indicator unmapped salt (KIO3, above) keeps the
+/// row follows it, and a non-indicator unmapped salt (borax, above) keeps the
 /// warning.
 #[test]
 fn an_indicator_dye_is_a_scoped_limitation_not_an_unmapped_ion() {

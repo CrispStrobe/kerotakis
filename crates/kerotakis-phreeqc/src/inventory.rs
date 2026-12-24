@@ -1003,7 +1003,7 @@ mod reservoir_opaque_immutable_certificate_tests {
     fn reservoir_owner_checks_signed_gas_and_rejects_unknown_ions_or_clock() {
         let original = reporter();
         let mut ionic = original.clone();
-        ionic.deposit(SpeciesId::new("KIO3"), Moles(0.001), Phase::Aqueous);
+        ionic.deposit(SpeciesId::new("Na2B4O7"), Moles(0.001), Phase::Aqueous);
         assert!(!valid_reservoir_immutable_spectators(&ionic));
         assert!(certify_reservoir_opaque_inventory(&ionic, &ionic, &[], &[]).is_err());
 
@@ -1182,7 +1182,7 @@ mod gas_aware_certificate_tests {
             .phase = Phase::Aqueous;
         assert!(certify_opaque_clock_stock(&before, &changed).is_err());
         for (species, phase) in [
-            ("KIO3", Phase::Aqueous),
+            ("Na2B4O7", Phase::Aqueous),
             ("ascorbic_acid", Phase::Aqueous),
             ("phenolphthalein", Phase::Aqueous),
             ("unknown_clock_ion", Phase::Solid),

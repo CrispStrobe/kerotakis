@@ -1,9 +1,9 @@
 {
   "schema": "kerotakis.transition-point-coverage.v2",
   "counts": {
-    "boiling.no_data": 207,
+    "boiling.no_data": 208,
     "boiling.reported": 68,
-    "melting.no_data": 174,
+    "melting.no_data": 175,
     "melting.range": 5,
     "melting.reported": 96
   },
@@ -1645,6 +1645,16 @@
         "outcome": "boiling",
         "kelvin": 457.2,
         "source": "literature/transition-points/I2"
+      }
+    },
+    {
+      "species": "IO3-",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
       }
     },
     {

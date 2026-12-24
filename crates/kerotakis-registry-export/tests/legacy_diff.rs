@@ -152,6 +152,7 @@ fn every_legacy_field_is_present_and_unchanged() {
                         | "NO2-"
                         | "ClO3-"
                         | "ClO4-"
+                        | "IO3-"
                         | "KSCN"
                         | "SCN-"
                         | "tartaric_acid"
@@ -337,12 +338,12 @@ fn every_legacy_field_is_present_and_unchanged() {
     assert_eq!(
         document.model_parameters.len(),
         REGISTRY.len()
-            // Thirteen source-authored analytical identities (the aqueous basis,
+            // Fourteen source-authored analytical identities (the aqueous basis,
             // now including the HS-, S-2 and H2S(aq) sulfide split, and
-            // chlorate and perchlorate) have no dissolution
+            // chlorate, perchlorate and iodate) have no dissolution
             // observation. Export must not turn an absent parameter into a
             // fictitious legacy measurement of zero.
-            - 13
+            - 14
             + REGISTRY
                 .iter()
                 .filter(|species| species.colour.is_some())
@@ -382,6 +383,7 @@ fn compare_species(document: &RegistryDocument, species: &SpeciesData) {
             | "NO2-"
             | "ClO3-"
             | "ClO4-"
+            | "IO3-"
             | "KSCN"
             | "SCN-"
             | "HS-"
@@ -1326,7 +1328,7 @@ fn the_atomic_weight_table_reaches_the_molar_masses_it_is_said_to_reach() {
         .iter()
         .filter(|record| record.property == PhaseProperty::MolarMass)
         .collect();
-    assert_eq!(masses.len(), 275, "one molar mass per species");
+    assert_eq!(masses.len(), 276, "one molar mass per species");
     let with_band = masses
         .iter()
         .filter(|record| matches!(record.quantity.uncertainty, Uncertainty::Interval { .. }))

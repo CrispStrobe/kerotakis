@@ -1230,3 +1230,93 @@ wait 168h
 [[case.amount]]
 species = "Fe2O3"
 max = 1e-12
+
+[[case]]
+id = "permanganate-iodide-acid-last"
+status = "holds"
+why = "Permanganate takes five electrons: 0.2 mmol gives 0.5 mmol of iodine, also when the acid comes last."
+script = """
+add v1 water 100mL
+add v1 KI 0.01mol
+add v1 KMnO4 0.0002mol
+add v1 HCl 0.02mol
+"""
+[[case.amount]]
+species = "I2"
+min = 0.00049
+max = 0.00051
+
+[[case]]
+id = "dichromate-iodide-sulfuric-acid-last"
+status = "holds"
+why = "Dichromate takes six electrons: 0.3 mmol gives 0.9 mmol of iodine."
+script = """
+add v1 water 150mL
+add v1 K2Cr2O7 0.0003mol
+add v1 KI 0.02mol
+add v1 H2SO4 0.01mol
+"""
+[[case.amount]]
+species = "I2"
+min = 0.00088
+max = 0.00092
+
+[[case]]
+id = "iodate-iodide-neutral-for-a-day"
+status = "holds"
+why = "At pH 7 the fourth order in acid and iodide leaves nothing to see: 3e8 x (1e-7)^2 x 0.1^2 per second is a millionth in a year."
+script = """
+add v1 water 100mL
+add v1 KI 0.01mol
+add v1 KIO3 0.0005mol
+wait 24h
+"""
+[[case.amount]]
+species = "I2"
+max = 1e-6
+
+[[case]]
+id = "iodine-clock-still-clear"
+status = "holds"
+why = "While bisulfite is left, it takes every iodine back."
+script = """
+add v1 water 100mL
+add v1 NaHSO3 0.0006mol
+add v1 KIO3 0.001mol
+add v1 starch 0.1g
+wait 10s
+"""
+[[case.amount]]
+species = "I2"
+max = 1e-6
+
+[[case]]
+id = "iodine-clock-strikes"
+status = "holds"
+why = "With bisulfite gone, iodate left over turns the 0.2 mmol of iodide into 0.12 mmol of iodine."
+script = """
+add v1 water 100mL
+add v1 NaHSO3 0.0006mol
+add v1 KIO3 0.001mol
+add v1 starch 0.1g
+wait 30min
+"""
+text = ["blue"]
+[[case.amount]]
+species = "I2"
+min = 0.000114
+max = 0.000126
+
+[[case]]
+id = "bromine-water-with-sulfite-turns-acid"
+status = "holds"
+why = "Br2 + SO3-2 + H2O gives two protons: 1 mmol leaves 2 mmol of acid in 100 mL, pH 1.7 to 1.8."
+script = """
+add v1 water 100mL
+add v1 Br2 0.001mol
+add v1 Na2SO3 0.001mol
+"""
+[[case.amount]]
+species = "H+"
+min = 0.0015
+max = 0.0021

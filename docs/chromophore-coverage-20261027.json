@@ -27,7 +27,7 @@
     "outside_method": 144,
     "parameterised": 7,
     "parameterised_ph": 5,
-    "unclassified": 41
+    "unclassified": 42
   },
   "species": [
     {
@@ -1302,6 +1302,11 @@
     },
     {
       "species": "I-",
+      "appearance": null,
+      "class": "unclassified"
+    },
+    {
+      "species": "IO3-",
       "appearance": null,
       "class": "unclassified"
     },

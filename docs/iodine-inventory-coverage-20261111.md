@@ -21,6 +21,7 @@ so the bound amount is an upper-bounded editorial estimate, not a measured quant
 | AgI | AgI | 1 | other-pool |
 | CHI3 | CHI3 | 3 | other-pool |
 | HI | HI | 1 | other-pool |
+| IO3- | IO3- | 1 | other-pool |
 | KIO3 | KIO3 | 1 | other-pool |
 | PbI2 | PbI2 | 2 | other-pool |
 | I- | I- | 1 | split-iodide (aqueous) |
