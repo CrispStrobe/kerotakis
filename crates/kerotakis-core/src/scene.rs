@@ -1179,13 +1179,7 @@ pub fn scene_vessel(v: &Vessel) -> SceneVessel {
         }
     }
     let foam = (v.foam.volume_liters > 1e-9).then(|| {
-        let (capacity_l, area_cm2) = match v.label.as_str() {
-            "tube" => (0.030, 3.0),
-            "cylinder" => (0.100, 8.0),
-            "flask" => (0.250, 20.0),
-            "crucible" => (0.050, 18.0),
-            _ => (0.250, 28.0),
-        };
+        let (capacity_l, area_cm2) = crate::foam::geometry(&v.label);
         SceneFoam {
             trapped_gas_liters: v.foam.trapped_gas_liters,
             volume_liters: v.foam.volume_liters,
@@ -1738,12 +1732,12 @@ mod tests {
     #[test]
     fn persistent_foam_is_part_of_the_scene_and_accessible_words() {
         let mut v = vessel_with(&[("water", 5.55, Phase::Liquid)]);
-        v.foam.trapped_gas_liters = 0.20;
-        v.foam.volume_liters = 0.22;
-        v.foam.peak_volume_liters = 0.22;
+        v.foam.trapped_gas_liters = 0.28;
+        v.foam.volume_liters = 0.30;
+        v.foam.peak_volume_liters = 0.30;
         let scene = scene_vessel(&v);
         let foam = scene.foam.expect("foam render target");
-        assert!((foam.volume_liters - 0.22).abs() < 1e-12);
+        assert!((foam.volume_liters - 0.30).abs() < 1e-12);
         assert!(foam.height_cm > 0.0);
         assert!(foam.overflow_liters > 0.0);
         assert!(scene.words.contains("spilling over"));

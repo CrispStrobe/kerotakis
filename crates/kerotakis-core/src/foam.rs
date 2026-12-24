@@ -207,12 +207,18 @@ pub fn agitate_air(vessel: &mut Vessel, seconds: f64) -> Option<FoamObservation>
     })
 }
 
-fn geometry(label: &str) -> (f64, f64) {
+/// Capacity to the rim (L) and cross-section (cm2).
+///
+/// The beaker is the 250 mL low form of ISO 3819:2015, table 1: 70 mm across with
+/// a wall of 1.1 mm, 95 mm high (97 at most). That is 36 cm2, and 0.33 L to the
+/// rim after the base and its rounded edge; the 250 mL are only a mark. The other
+/// pieces are estimates.
+pub(crate) fn geometry(label: &str) -> (f64, f64) {
     match label {
         "tube" => (0.030, 3.0),
         "cylinder" => (0.100, 8.0),
         "flask" => (0.250, 20.0),
         "crucible" => (0.050, 18.0),
-        _ => (0.250, 28.0),
+        _ => (0.330, 36.0),
     }
 }

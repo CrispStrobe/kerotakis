@@ -24,6 +24,9 @@ tin and lead plate out in salt water, zinc does not, and in sulfate nothing does
 Iron(III) chloride etches foil, iron(III) sulfate does not. The ions arrive by diffusion, as
 for the other metals; that is an upper bound, because real attack spreads from pits.
 
+**Foam has the whole beaker.** It ran over at the 250 mL mark; the rim of that beaker is
+at 0.33 L (ISO 3819, table 1). The scene and the event now ask the same table.
+
 **Tin ions reach a metal.** They had no diffusivity, so tin never grew on zinc however long
 one waited. A test now asks for one for every ion of the series.
 

@@ -3365,9 +3365,10 @@ listed for one experiment.
 - [ ] **Ascorbate species** as a minteq.v4 extension, like oxalate (done, see
       HISTORY), so that ascorbic acid leaves `UNSPECIATED_ACIDS`. Needs the two
       acid constants from a source that can be read.
-- [ ] **Beaker rims.** A 250 mL beaker counts as full to the brim at 250 mL; real
-      ones hold about a fifth more. Done when capacity to the rim is sourced and
-      domes and overflow use it.
+- [ ] **Beaker rims, second part.** Foam now has the 0.33 L that a 250 mL beaker holds
+      to its rim (ISO 3819). The dome of water still stands on the 250 mL mark, because
+      no script can fill to the rim without knowing its volume, and the other pieces are
+      estimates. Done when a verb fills to the rim and domes use it.
 - [ ] **Splitting a wait must not change it: closed vessels and other liquids.**
       Open water now boils inside the kinetic solve, and waits agree to 0.2 K. A
       sealed vessel, or a mixture with ethanol or another liquid that boils,
