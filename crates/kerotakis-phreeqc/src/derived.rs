@@ -155,6 +155,7 @@ fn oxyanion_groups() -> &'static [(&'static str, &'static str)] {
         ("NH3", "N(-3)"),
         // Before the smaller skeletons that fit inside them: C7H5O2 lies in
         // potassium hydrogen phthalate and in salicylic acid.
+        ("C9H7O4", "Acetylsalicylate"),
         ("C8H4O4", "Phthalate"),
         ("C7H4O3", "Salicylate"),
         ("C7H5O2", "Benzoate"),
@@ -310,14 +311,6 @@ fn is_cation_residue(element: &str) -> bool {
 /// on the bench the caveat is about.
 pub const UNSPECIATED_ACIDS: &[(&str, &str)] = &[
     (
-        "ascorbic_acid",
-        "no shipped database defines an ascorbate species, so its acid protons are missing from this pH",
-    ),
-    (
-        "aspirin",
-        "no shipped database defines an acetylsalicylate species, so its acid proton is missing from this pH",
-    ),
-    (
         "gluconic_acid",
         "no shipped database defines a gluconate species, so its acid proton is missing from this pH",
     ),
@@ -342,6 +335,8 @@ const MOLECULAR_ACIDS: &[(&str, &str)] = &[
     ("butanoic_acid", "Butyrate"),
     // The zwitterion is minteq.v4's H(Glycine), pKa 2.35 and 9.78.
     ("glycine", "Glycine"),
+    // By key, because half the sugar acids share its formula.
+    ("ascorbic_acid", "Ascorbate"),
 ];
 
 /// Substances no shipped database can speciate AT ALL.
@@ -438,6 +433,8 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     ("Propionate", "propanoic_acid"),
     ("Butyrate", "butanoic_acid"),
     ("Glycine", "glycine"),
+    ("Ascorbate", "ascorbic_acid"),
+    ("Acetylsalicylate", "aspirin"),
     ("Benzoate", "benzoic_acid"),
     ("Salicylate", "salicylic_acid"),
     ("Phthalate", "phthalic_acid"),
@@ -513,7 +510,11 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
 // Keep the database match visible in the crosswalk without posing it as
 // an aqueous equilibrium solid. Pb(OH)2(aq) is a separate native species.
 // https://doi.org/10.1351/PAC-REP-09-03-05
-const UNADMITTED_AQUEOUS_SOLIDS: &[&str] = &["Pb(OH)2"];
+//
+// Sand neither dissolves in lye nor grows out of water glass in an afternoon,
+// and no other silica the databases have is the grain on the shelf. What falls
+// out of a silicate solution is `silica_gel`.
+const UNADMITTED_AQUEOUS_SOLIDS: &[&str] = &["Pb(OH)2", "SiO2"];
 
 pub struct Derived {
     pub wateq4f: DbIndex,
@@ -919,6 +920,30 @@ pub const PROTONATION_SPLITS: &[(&str, &[(&str, &str)])] = &[
             ("H2(Glycine)+", "glycine"),
             ("H(Glycine)", "glycine"),
             ("Glycine-", "glycine"),
+        ],
+    ),
+    // Silica: every state books as the acid, like malate.
+    (
+        "Si",
+        &[
+            ("H4SiO4", "H4SiO4"),
+            ("H3SiO4-", "H4SiO4"),
+            ("H2SiO4-2", "H4SiO4"),
+        ],
+    ),
+    (
+        "Ascorbate",
+        &[
+            ("H2(Ascorbate)", "ascorbic_acid"),
+            ("H(Ascorbate)-", "ascorbic_acid"),
+            ("Ascorbate-2", "ascorbic_acid"),
+        ],
+    ),
+    (
+        "Acetylsalicylate",
+        &[
+            ("H(Acetylsalicylate)", "aspirin"),
+            ("Acetylsalicylate-", "aspirin"),
         ],
     ),
     (
@@ -1571,7 +1596,7 @@ impl Derived {
             // index does the bounding. This guard is for the other case,
             // and boron is what put it here. Every one of the three
             // datasets defines the element (`B  H3BO3`) and two of them
-            // carry `H3BO3 = H2BO3- + H+`, so `extract_borate` now derives
+            // carry `H3BO3 = H2BO3- + H+`, so `extract_acid_oxide` now derives
             // a contribution for `Na2B4O7` where nothing did before — and
             // NONE of the three spells a sodium borate SOLID. minteq.v4
             // and wateq4f have `Pb(BO2)2`, `Zn(BO2)2`, `Cd(BO2)2` and
@@ -1658,6 +1683,7 @@ pub const PSEUDO_ELEMENT_ATOMS: &[(&str, &[(&str, f64)])] = &[
     ("Ferrocyanide", &[("Fe", 1.0), ("C", 6.0), ("N", 6.0)]),
     ("Ferricyanide", &[("Fe", 1.0), ("C", 6.0), ("N", 6.0)]),
     ("Oxalate", &[("C", 2.0), ("O", 4.0)]),
+    ("Acetylsalicylate", &[("C", 9.0), ("H", 7.0), ("O", 4.0)]),
     ("Benzoate", &[("C", 7.0), ("H", 5.0), ("O", 2.0)]),
     ("Salicylate", &[("C", 7.0), ("H", 4.0), ("O", 3.0)]),
     ("Phthalate", &[("C", 8.0), ("H", 4.0), ("O", 4.0)]),
@@ -2243,35 +2269,40 @@ fn extract_hypochlorite(counts: &mut BTreeMap<String, f64>) -> Option<f64> {
 /// already spoken for, and AFTER the free-acid guard because that guard
 /// counts fitted group units and this is not a fit: B₂O₃ is two borons
 /// because it has two borons, not because two units happened to fit.
-fn extract_borate(counts: &mut BTreeMap<String, f64>) -> Option<f64> {
-    let b = counts.get("B").copied().unwrap_or(0.0);
-    if b <= 0.0 {
+///
+/// Silicon(IV) follows the same rule with two oxygens to each: sodium
+/// metasilicate is `Na2O` and `SiO2`, and gives silicic acid and two hydroxides.
+fn extract_acid_oxide(
+    counts: &mut BTreeMap<String, f64>,
+    element: &str,
+    oxygens: f64,
+) -> Option<f64> {
+    let atoms = counts.get(element).copied().unwrap_or(0.0);
+    if atoms <= 0.0 {
         return None;
     }
     let o = counts.get("O").copied().unwrap_or(0.0);
-    // 1.5 oxygens per boron: the oxide unit is B2O3, and boron(III) is the
-    // only oxidation state any of these datasets speciates.
-    let needed = 1.5 * b;
+    let needed = oxygens * atoms;
     if o < needed {
         return None;
     }
-    // Nothing but boron, its oxygen, hydrogen and simple cations may be
+    // Nothing but the element, its oxygen, hydrogen and simple cations may be
     // present. Anything else means the oxygen is contested and this rule
     // has no business deciding whose it is.
     if counts
         .keys()
-        .any(|el| el != "B" && el != "O" && el != "H" && !CATION_RESIDUE.contains(&el.as_str()))
+        .any(|el| el != element && el != "O" && el != "H" && !CATION_RESIDUE.contains(&el.as_str()))
     {
         return None;
     }
-    counts.remove("B");
+    counts.remove(element);
     let rest = o - needed;
     if rest > 0.0 {
         counts.insert("O".to_string(), rest);
     } else {
         counts.remove("O");
     }
-    Some(b)
+    Some(atoms)
 }
 
 /// Thiosulfate, by an exact rule for the reason `extract_hypochlorite`
@@ -2732,13 +2763,15 @@ fn contribution_from_counts(
     // Borate, after the guard above rather than before it: the guard
     // counts fitted group units and refuses a no-cation formula that
     // yielded more than one, which is right for glucose-as-three-acetates
-    // and wrong for B2O3-as-two-borons. See `extract_borate` for why this
+    // and wrong for B2O3-as-two-borons. See `extract_acid_oxide` for why this
     // is not an `oxyanion_groups` row and for what it excludes.
-    if let Some(n) = extract_borate(&mut counts) {
-        if !indexes.iter().any(|idx| idx.has_element("B")) {
-            return None;
+    for (element, oxygens) in [("B", 1.5), ("Si", 2.0)] {
+        if let Some(n) = extract_acid_oxide(&mut counts, element, oxygens) {
+            if !indexes.iter().any(|idx| idx.has_element(element)) {
+                return None;
+            }
+            contrib.push((element.to_string(), n));
         }
-        contrib.push(("B".to_string(), n));
     }
 
     // Hydroxide pairs and acid protons drop out: they live in the water /
@@ -3371,15 +3404,16 @@ mod tests {
     /// Thermonatrite joins pitzer and is then in all three. 705 with the
     /// crystals of ammonium chloride and sulfate on pitzer, 706 with ammonium
     /// hydrogencarbonate on the other two, 707 with calcium sulfite without water, 710 with the
-    /// crystals of benzoic, salicylic and phthalic acid.
+    /// crystals of benzoic, salicylic and phthalic acid, 712 with aspirin and
+    /// silica gel, which is in all three.
     #[test]
     fn phase_coverage_reports_how_little_the_datasets_share() {
         let c = phase_coverage();
-        assert_eq!(c.total, 710, "distinct minerals across all three datasets");
-        assert_eq!(c.shared, 23, "minerals every dataset defines");
+        assert_eq!(c.total, 712, "distinct minerals across all three datasets");
+        assert_eq!(c.shared, 24, "minerals every dataset defines");
         assert_eq!(
             c.per_database,
-            vec![("wateq4f", 299), ("minteq.v4", 572), ("pitzer", 68)]
+            vec![("wateq4f", 300), ("minteq.v4", 574), ("pitzer", 69)]
         );
         // Gases are excluded, and one of them would otherwise land in the
         // shared count: all three datasets define CO2(g). Counting phases
@@ -3398,8 +3432,9 @@ mod tests {
         // oxalate slice nine (716 -> 725); two sulfites, boric acid and
         // fresh iron(II) carbonate follow (725 -> 729), and
         // the two ammonium salts (729 -> 731), then the hydrogencarbonate (732)
-        // and calcium sulfite without water (733), then three acids (736).
-        assert_eq!(every.len(), 736, "phases, gases included");
+        // and calcium sulfite without water (733), then three acids (736),
+        // aspirin and silica gel (738).
+        assert_eq!(every.len(), 738, "phases, gases included");
         assert_eq!(every.iter().filter(|n| n.ends_with("(g)")).count(), 26);
         assert!(
             idx.iter().all(|i| i.has_phase("CO2(g)")),

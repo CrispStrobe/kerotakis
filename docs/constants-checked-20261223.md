@@ -237,7 +237,7 @@ Trisodium phosphate: the table's 61 kJ/mol includes 14 given off as part of the 
 
 The registry's potassium ferrocyanide is the trihydrate. With the value of the dry salt 5 g of it would have warmed 100 mL of water by 23 °C; it cools it by 1.6. `no_salt_has_an_impossible_heat_of_solution` now bounds every salt.
 
-Left out because sources disagree or none was found: sodium disulfite (8.6 against 22 kJ/mol), sodium hydrogen sulfite, dry calcium sulfite, chromium(III) nitrate, dipotassium hydrogen phosphate, ammonium carbonate, trisodium citrate, potassium hydrogen phthalate, ascorbic acid, maltose, acetanilide, aspirin, paracetamol.
+Left out because sources disagree or none was found: sodium disulfite (8.6 against 22 kJ/mol), sodium hydrogen sulfite, dry calcium sulfite, chromium(III) nitrate, dipotassium hydrogen phosphate, ammonium carbonate, trisodium citrate, potassium hydrogen phthalate, maltose, acetanilide, paracetamol.
 
 ## Organic solids in water (2026-12-24)
 
@@ -257,4 +257,17 @@ Not used to make them, and met by them: benzoic acid in 1, 2, 3 and 4 g/L of sod
 
 Any other molecular solid of the bulk shelf dissolves up to the one figure its row has, and where the row has a heat of solution too, that is the slope with temperature. How far this holds away from 20 °C was not checked.
 
-Aspirin's acidity is in no shipped database. It dissolves, and the pH is withheld.
+## Vitamin C, aspirin and silica (2026-12-24)
+
+| substance | constant | source |
+| --- | --- | --- |
+| ascorbic acid | pKa 4.2 and 11.6 | Wagner and Buettner 2023, a review |
+| ascorbic acid | heat of solution 21.9 kJ/mol | slope of the solubilities of Shalmashi and Eliassi 2008, 20 to 50 °C (NIST ThermoML) |
+| aspirin | pKa 3.49, log K of the crystal −5.20, heat 22.9 kJ/mol | Danil de Namor and others 2022, who quote the pKa and measured 3.76 |
+| tartaric acid | solubility, 0 to 100 °C | Leidie, in Seidell, 2nd ed. (1919), p. 710 |
+| silica gel | log K −2.71 with its slope | amorphous silica of `wateq4f.dat`, the same in the other two databases |
+| silicic acid | formation enthalpy −1468.6 kJ/mol | NBS tables (Wagman and others 1982) |
+
+Tenth-molar vitamin C reads pH 2.6. A saturated aspirin solution reads pH 2.6 too, and baking soda takes the tablet up with a fizz. For neither acid was a heat of ionisation found, so their constants do not move with temperature.
+
+A silicate falls apart into its oxides, as a borate does: metasilicate gives one silicic acid and two hydroxides. Acid drops the silica as gel, which is written with two molecules of water and holds far more in the beaker. Quartz neither dissolves nor grows. Dissolved silica is counted as single molecules; commercial water glass (3.3 SiO₂ to one Na₂O) is mostly chains, so that bottle is not on the shelf.

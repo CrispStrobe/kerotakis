@@ -145,6 +145,7 @@ pub const DISSOCIATION: &[(&str, &[(&str, f64)])] = &[
     ("citric_acid", &[("H3(Citrate)", 1.0)]),
     ("tartaric_acid", &[("H2(Tartarate)", 1.0)]),
     ("malic_acid", &[("Malate-2", 1.0)]),
+    ("ascorbic_acid", &[("Ascorbate-2", 1.0)]),
     // Below here the registry names a substance that is ALREADY in
     // solution and that the database spells only as its ions. These carry
     // no enthalpy of dissolution — there is no dissolution left to do —
@@ -1012,6 +1013,7 @@ pub fn bound_heat_j(
 /// under, and the symbol it has in a species' formula.
 const BOUND_LIGANDS: &[(&str, &str)] = &[
     ("N(-3)", "N"),
+    ("Si", "Si"),
     ("Oxalate", "Oxalate"),
     ("Citrate", "Citrate"),
     ("Tartarate", "Tartarate"),
@@ -1020,6 +1022,8 @@ const BOUND_LIGANDS: &[(&str, &str)] = &[
     ("Propionate", "Propionate"),
     ("Butyrate", "Butyrate"),
     ("Glycine", "Glycine"),
+    ("Ascorbate", "Ascorbate"),
+    ("Acetylsalicylate", "Acetylsalicylate"),
     ("Benzoate", "Benzoate"),
     ("Salicylate", "Salicylate"),
     ("Phthalate", "Phthalate"),

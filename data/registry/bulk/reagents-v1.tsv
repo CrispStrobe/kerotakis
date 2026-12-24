@@ -32,6 +32,7 @@ Na3PO4·12H2O	trisodium phosphate dodecahydrate	Trinatriumphosphat-Dodecahydrat	
 Na4P2O7	sodium pyrophosphate	Natriumdiphosphat	pyrophosphate de sodium	Na4P2O7	s	2.53	S						bright yellow	white	6.23@seidell-1919	
 Na2C2O4	sodium oxalate	Natriumoxalat	oxalate de sodium	Na2C2O4	s	2.34	S		-1318.0			523	bright yellow	white	3.7	
 Na2SiO3	sodium metasilicate	Natriummetasilicat	métasilicate de sodium	Na2SiO3	s	2.61	S	111.8	-1554.9	1361			bright yellow	white		
+silica_gel	silica gel	Kieselgel	gel de silice	SiO2·2H2O	s	2.2	S							white, jelly-like		Silica_gel(fresh)	
 Na2S2O5	sodium metabisulfite	Natriumdisulfit	métabisulfite de sodium	Na2S2O5	s	1.48	S					423	bright yellow	white	65	
 Na2O	sodium oxide	Natriumoxid	oxyde de sodium	Na2O	s	2.27	S	69.12	-414.22				bright yellow	white		
 Na2O2	sodium peroxide	Natriumperoxid	peroxyde de sodium	Na2O2	s	2.81	S	89.24	-510.87	948			bright yellow	pale yellow		
@@ -158,7 +159,7 @@ sulfamic_acid	sulfamic acid	Amidosulfonsäure	acide sulfamique	H3NSO3	s	2.15	S		
 glycine	glycine	Glycin	glycine	C2H5NO2	s	1.61	S	99.2	-528.5			506		white	25		14.98@ict-5-1929
 phenol	phenol	Phenol	phénol	C6H6O	s	1.07	S	127.4	-165.1	314.0	455.0			colourless to white crystals	8.3		10.9@ict-5-1929
 acetanilide	acetanilide	Acetanilid	acétanilide	C8H9NO	s	1.22	S			387.4	577			white	0.54	
-aspirin	acetylsalicylic acid (aspirin)	Acetylsalicylsäure (Aspirin)	acide acétylsalicylique (aspirine)	C9H8O4	s	1.4	S		-815.6	408				white	0.3	
+aspirin	acetylsalicylic acid (aspirin)	Acetylsalicylsäure (Aspirin)	acide acétylsalicylique (aspirine)	C9H8O4	s	1.4	S		-815.6	408				white	0.3	Aspirin	22.9@danil-de-namor-2022
 paracetamol	paracetamol	Paracetamol	paracétamol	C8H9NO2	s	1.26	S			442				white	1.4	
 caffeine	caffeine	Koffein	caféine	C8H10N4O2	s	1.23	S			511				white	2.2		11.47@ict-5-1929
 vanillin	vanillin	Vanillin	vanilline	C8H8O3	s	1.06	S			355				white	1.0		21.8@ict-5-1929

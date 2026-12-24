@@ -27,7 +27,7 @@
     "outside_method": 144,
     "parameterised": 7,
     "parameterised_ph": 5,
-    "unclassified": 39
+    "unclassified": 40
   },
   "species": [
     {
@@ -1262,6 +1262,11 @@
     },
     {
       "species": "H2S(aq)",
+      "appearance": null,
+      "class": "unclassified"
+    },
+    {
+      "species": "H4SiO4",
       "appearance": null,
       "class": "unclassified"
     },

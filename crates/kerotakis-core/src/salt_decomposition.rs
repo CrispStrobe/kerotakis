@@ -435,7 +435,11 @@ pub fn equation(row: &Row) -> String {
         } else {
             format!("{n} ")
         };
-        format!("{lead}{}{}", subscript(key), if gas { "↑" } else { "" })
+        format!(
+            "{lead}{}{}",
+            crate::ionic::subscript(key),
+            if gas { "↑" } else { "" }
+        )
     };
     let rhs: Vec<String> = row
         .residues
@@ -444,16 +448,6 @@ pub fn equation(row: &Row) -> String {
         .chain(row.gases.iter().map(|(key, n)| term(*n, key, true)))
         .collect();
     format!("{} →Δ {}", term(1.0, row.salt, false), rhs.join(" + "))
-}
-
-fn subscript(formula: &str) -> String {
-    formula
-        .chars()
-        .map(|c| match c {
-            '0'..='9' => char::from_u32(0x2080 + c as u32 - '0' as u32).unwrap_or(c),
-            other => other,
-        })
-        .collect()
 }
 
 /// Whether the vessel holds liquid water: then the salt is in solution and

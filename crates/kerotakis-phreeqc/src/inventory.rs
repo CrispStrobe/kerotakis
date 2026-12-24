@@ -127,6 +127,8 @@ fn neutral_organic(key: &str) -> bool {
     !derived::UNSPECIATED_ACIDS
         .iter()
         .any(|(acid, _)| *acid == key)
+        // One the engine has the protons of is no bystander either.
+        && derived::role(key).is_none()
         && kerotakis_core::indicator::lookup(key).is_none()
         && kerotakis_core::indicator::lookup_ladder(key).is_none()
         && species::lookup_key(key).is_some_and(|row| {
@@ -1183,7 +1185,7 @@ mod gas_aware_certificate_tests {
         assert!(certify_opaque_clock_stock(&before, &changed).is_err());
         for (species, phase) in [
             ("KIO3", Phase::Aqueous),
-            ("ascorbic_acid", Phase::Aqueous),
+            ("gluconic_acid", Phase::Aqueous),
             ("phenolphthalein", Phase::Aqueous),
             ("unknown_clock_ion", Phase::Solid),
         ] {

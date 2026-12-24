@@ -28,6 +28,7 @@ pub const CURATED_STRUCTURES: &[(&str, &str)] = &[
     ("HCl", "Cl"),
     ("H2SO4", "OS(=O)(=O)O"),
     ("H3PO4", "OP(=O)(O)O"),
+    ("H4SiO4", "O[Si](O)(O)O"),
     ("CH3COOH", "CC(=O)O"),
     // EXP-39's primary standard: the diacid whose two carboxyls are
     // bonded straight to each other, which is why it is a reductant.

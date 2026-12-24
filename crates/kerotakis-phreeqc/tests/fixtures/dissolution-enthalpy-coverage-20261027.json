@@ -605,9 +605,9 @@
     "wateq4f": "refused: the reviewed phase states no 25 C dissolution enthalpy"
   },
   "ascorbic_acid": {
-    "minteq.v4": "refused: a molecular solute with no reviewed enthalpy of dissolution",
-    "pitzer": "refused: a molecular solute with no reviewed enthalpy of dissolution",
-    "wateq4f": "refused: a molecular solute with no reviewed enthalpy of dissolution"
+    "minteq.v4": "curated",
+    "pitzer": "refused: a dissociation product the routed database does not define",
+    "wateq4f": "refused: a dissociation product the routed database does not define"
   },
   "atacamite": {
     "minteq.v4": "reference:minteq.v4:Atacamite",

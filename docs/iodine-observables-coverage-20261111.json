@@ -3,7 +3,7 @@
   "solvent": "hexane",
   "counts": {
     "ion-stays-aqueous": 55,
-    "neutral-refused": 209,
+    "neutral-refused": 210,
     "partitions": 9
   },
   "cases": [
@@ -618,6 +618,11 @@
     },
     {
       "species": "H3PO4",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "H4SiO4",
       "class": "neutral-refused",
       "basis": null
     },

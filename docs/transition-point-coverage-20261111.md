@@ -26,7 +26,7 @@ melt on their plateau.
 | batch3-diverse:th-004 | paraffin wax melting range; warning above it |
 | batch3-diverse:po-009 | PE / PP melting ranges; blend warning above them |
 
-Counts: boiling.no_data 204, boiling.reported 69, melting.no_data 171, melting.range 5, melting.reported 97.
+Counts: boiling.no_data 205, boiling.reported 69, melting.no_data 172, melting.range 5, melting.reported 97.
 
 ## Melting ranges
 
@@ -129,6 +129,7 @@ Counts: boiling.no_data 204, boiling.reported 69, melting.no_data 171, melting.r
 | H2SO4 | liquid | melting 283.51 K | boiling 608.6 K | literature/transition-points/H2SO4 |
 | H3BO3 | solid | no_data | no_data | — |
 | H3PO4 | liquid | no_data | no_data | — |
+| H4SiO4 | aqueous | no_data | no_data | — |
 | HBr | gas | melting 186.28 K | boiling 206.43 K | literature/transition-points/HBr |
 | HCO3- | aqueous | no_data | no_data | — |
 | HCl | liquid | no_data | no_data | — |

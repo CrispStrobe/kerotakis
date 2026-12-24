@@ -29,7 +29,7 @@ licence = "public domain in the United States (published 1920)"
 
 [[source]]
 id = "seidell-1919"
-citation = "Atherton Seidell, Solubilities of Inorganic and Organic Compounds, 2nd edition, D. Van Nostrand Company (1919), solubility in water, pp. 67, 113, 133, 187, 207, 259, 325, 337, 367, 370, 377, 401, 403, 468, 528-529, 531-533, 566, 588, 681, 696, 754. Page images read 2026-12-23. Grams in 100 g of solution are converted to grams in 1000 g of water."
+citation = "Atherton Seidell, Solubilities of Inorganic and Organic Compounds, 2nd edition, D. Van Nostrand Company (1919), solubility in water, pp. 67, 113, 133, 187, 207, 259, 325, 337, 367, 370, 377, 401, 403, 468, 528-529, 531-533, 566, 588, 681, 696, 710, 754. Page images read 2026-12-23. Grams in 100 g of solution are converted to grams in 1000 g of water."
 url = "https://archive.org/details/2ndsolubilitieso00seiduoft"
 licence = "public domain in the United States (published 1919)"
 
@@ -632,6 +632,12 @@ source = "thermoml-je401053y"
 dissolves = "malic_acid"
 grams_per_kg = [[25, 1314], [30, 1428], [35, 1612], [40, 1815], [45, 2014], [50, 2211], [55, 2468], [60, 2767]]
 source = "thermoml-fluid-2014-06-017"
+
+[[molecule]]
+# The dextro acid of the wine cask (Leidie 1882), not the racemate.
+dissolves = "tartaric_acid"
+grams_per_kg = [[0, 1150.4], [10, 1257.2], [20, 1394.4], [25, 1474.4], [30, 1562], [40, 1760], [50, 1950], [60, 2175.5], [70, 2436.6], [80, 2733.3], [90, 3065.6], [100, 3433.5]]
+source = "seidell-1919"
 
 [[salt]]
 # Up to 36 C beside crystals with a molecule of water, which are not on the

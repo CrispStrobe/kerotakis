@@ -3386,6 +3386,15 @@
       "retrieved": "2026-11-21"
     },
     {
+      "id": "literature/shalmashi-eliassi-2008",
+      "citation": "A. Shalmashi and A. Eliassi, Solubility of L-(+)-ascorbic acid in water and seven other solvents, J. Chem. Eng. Data 53 (2008) 1332-1334, values in water as deposited in NIST ThermoML.",
+      "licence": "CC-BY-4.0",
+      "lane": "runtime",
+      "origin": "https://doi.org/10.1021/je800056h",
+      "revision": "J. Chem. Eng. Data 53 (2008) 1332",
+      "retrieved": "2026-12-24"
+    },
+    {
       "id": "kerotakis/organic-acid-dissolution-enthalpies-v1",
       "citation": "Kerotakis table of the enthalpies of solution of three organic acids, each a single measured value from A. Apelblat and E. Manzurola, Enthalpy of solution of oxalic, succinic, adipic, maleic, malic, tartaric, and citric acids, oxalic acid dihydrate, and citric acid monohydrate in water at 298.15 K, J. Chem. Thermodyn. 18 (1986), doi:10.1016/0021-9614(86)90080-7. Three measured values, read from the published abstract as a search index quotes it; the full text was not opened.",
       "licence": "CC-BY-4.0",
@@ -3393,6 +3402,15 @@
       "origin": "https://doi.org/10.1016/0021-9614(86)90080-7",
       "revision": "J. Chem. Thermodyn. 18 (1986)",
       "retrieved": "2026-12-23"
+    },
+    {
+      "id": "kerotakis/silicic-acid-v1",
+      "citation": "Orthosilicic acid, H4SiO4, the master species of silicon in wateq4f.dat, minteq.v4.dat and pitzer.dat; books all dissolved silica, its two anions included. Molar mass from CIAAW 2021 atomic weights. No heat capacity, as for the other solutes.",
+      "licence": "CC-BY-4.0",
+      "lane": "runtime",
+      "origin": "vendor/iphreeqc/database/wateq4f.dat",
+      "revision": "v1",
+      "retrieved": "2026-12-24"
     },
     {
       "id": "kerotakis/sugar-dissolution-enthalpies-v1",
@@ -4028,6 +4046,22 @@
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "H4SiO4",
+      "canonical_key": "RMAQACBXLXPBSY-UHFFFAOYSA-N",
+      "name": "silicic acid",
+      "identifiers": {
+        "inchikey": "RMAQACBXLXPBSY-UHFFFAOYSA-N"
+      },
+      "synonyms": [],
+      "evidence": {
+        "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
         }
       }
     },
@@ -11521,6 +11555,125 @@
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "composition/H4SiO4",
+      "species_id": "H4SiO4",
+      "formula": "H4SiO4",
+      "elements": [
+        {
+          "element": "H",
+          "count": {
+            "value": 4.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "kerotakis/silicic-acid-v1",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        },
+        {
+          "element": "O",
+          "count": {
+            "value": 4.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "kerotakis/silicic-acid-v1",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        },
+        {
+          "element": "Si",
+          "count": {
+            "value": 1.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "kerotakis/silicic-acid-v1",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        }
+      ],
+      "net_charge": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      },
+      "evidence": {
+        "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
         }
       }
     },
@@ -41200,6 +41353,36 @@
       }
     },
     {
+      "id": "molar-mass/H4SiO4",
+      "species_id": "H4SiO4",
+      "phase": "aqueous",
+      "property": "molar_mass",
+      "quantity": {
+        "value": 96.113,
+        "unit": {
+          "symbol": "g/mol",
+          "dimension": "molar_mass"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
+        }
+      }
+    },
+    {
       "id": "heat-capacity/H2PO4-",
       "species_id": "H2PO4-",
       "phase": "aqueous",
@@ -41230,6 +41413,36 @@
       }
     },
     {
+      "id": "heat-capacity/H4SiO4",
+      "species_id": "H4SiO4",
+      "phase": "aqueous",
+      "property": "molar_heat_capacity",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "J/(mol.K)",
+          "dimension": "molar_heat_capacity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
+        }
+      }
+    },
+    {
       "id": "density/H2PO4-",
       "species_id": "H2PO4-",
       "phase": "aqueous",
@@ -41256,6 +41469,36 @@
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "density/H4SiO4",
+      "species_id": "H4SiO4",
+      "phase": "aqueous",
+      "property": "mass_density",
+      "quantity": {
+        "value": 1.0,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
         }
       }
     },
@@ -64452,6 +64695,48 @@
       }
     },
     {
+      "id": "dissolution-enthalpy/ascorbic_acid",
+      "species_id": "ascorbic_acid",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 21.9,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C6H8O6(cr) -> C6H8O6(aq), near saturation. The slope of ln x against 1/T of the seven measured solubilities from 293 to 323 K (NIST ThermoML deposit), by van 't Hoff's relation; no calorimetric value was found."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "literature/shalmashi-eliassi-2008",
+        "method": {
+          "kind": "curated",
+          "detail": "Least-squares slope of the source's solubilities; the arithmetic is in `notes`."
+        }
+      },
+      "source_id": "literature/shalmashi-eliassi-2008",
+      "method": {
+        "kind": "curated",
+        "detail": "van 't Hoff slope of a measured solubility curve"
+      }
+    },
+    {
       "id": "dissolution-enthalpy/malic_acid",
       "species_id": "malic_acid",
       "phase": "solid",
@@ -81651,6 +81936,39 @@
           "kind": "exact"
         },
         "source_id": "legacy/H2PO4-",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      }
+    },
+    {
+      "id": "dissolves-without-speciation/H4SiO4",
+      "subject": {
+        "kind": "species",
+        "id": "H4SiO4"
+      },
+      "model": "legacy-runtime",
+      "parameter": "dissolves-without-speciation",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "kerotakis/silicic-acid-v1",
         "method": {
           "kind": "derived",
           "detail": "parsed from the verbatim legacy declaration"

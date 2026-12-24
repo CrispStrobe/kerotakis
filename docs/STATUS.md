@@ -93,6 +93,10 @@ General models from measured tables; every number and its source is in
 - **Benzoic, salicylic and phthalic acid, their salts, and glycine** have their own pH
   and buffers. A strong acid drops the crystals out of a benzoate solution, lye takes them
   back, and hydrogen phthalate reads pH 4.0 as the standard does.
+- **Vitamin C and aspirin** are acids with a pH; both used to dissolve without one.
+  Tartaric acid and vitamin C leave what the water cannot hold.
+- **Silicate** dissolves to a strong alkali, and acid throws it out as silica gel.
+  Lye takes the gel back and leaves sand alone. Metasilicate used to lie in water unchanged.
 - **A solid one database lacks** borrows its constant from a sister database whenever both
   know its ions, on all three databases. Nickel carbonate no longer dissolves
   as a pair with a misprinted constant.

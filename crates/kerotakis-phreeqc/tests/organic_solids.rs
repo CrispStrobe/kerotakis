@@ -123,6 +123,45 @@ fn glycine_buffers_on_both_sides() {
     assert!((ph(&base) - 9.7).abs() < 0.15, "{}", ph(&base));
 }
 
+/// Vitamin C and the wine acid stop at the curve, whatever they ionise.
+#[test]
+fn acids_that_dissolve_whole_leave_the_rest_on_the_bottom() {
+    for (acid, grams, holds) in [
+        ("ascorbic_acid", 60.0, 33.5),
+        ("tartaric_acid", 250.0, 147.4),
+    ] {
+        let bench = kept_at(25.0, &[(acid, grams / molar_mass(acid))]);
+        let solution = moles(&bench, acid, Phase::Aqueous) * molar_mass(acid);
+        assert!((solution / holds - 1.0).abs() < 0.02, "{acid}: {solution}");
+        let left = moles(&bench, acid, Phase::Solid) * molar_mass(acid);
+        assert!(
+            (solution + left - grams).abs() < 1e-6,
+            "{acid}: {left} left"
+        );
+    }
+}
+
+/// Tenth-molar vitamin C reads pH 2.6 by its first constant, and pH 4.1 half
+/// neutralised.
+#[test]
+fn vitamin_c_is_an_acid() {
+    let acid = kept_at(25.0, &[("ascorbic_acid", 0.01)]);
+    assert!((ph(&acid) - 2.6).abs() < 0.05, "{}", ph(&acid));
+    let half = kept_at(25.0, &[("ascorbic_acid", 0.01), ("NaOH", 0.005)]);
+    assert!((ph(&half) - 4.1).abs() < 0.1, "{}", ph(&half));
+}
+
+/// A tablet leaves most of itself on the bottom; baking soda takes it up.
+#[test]
+fn aspirin_dissolves_in_baking_soda() {
+    let tablet = kept_at(25.0, &[("aspirin", 0.005)]);
+    let dissolved = moles(&tablet, "aspirin", Phase::Aqueous);
+    assert!((dissolved - 0.00221).abs() < 0.00005, "{dissolved}");
+    let soda = kept_at(25.0, &[("aspirin", 0.005), ("NaHCO3", 0.01)]);
+    assert!(moles(&soda, "aspirin", Phase::Solid) < 1e-9);
+    assert!((6.0..7.0).contains(&ph(&soda)), "{}", ph(&soda));
+}
+
 /// Every molecule on the shelf whose solubility is known goes into solution
 /// that far and no further.
 #[test]

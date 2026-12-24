@@ -8,7 +8,7 @@
   "counts": {
     "bookable-unclaimed": 162,
     "declined": 3,
-    "registry-solid": 153,
+    "registry-solid": 155,
     "unbookable": 289
   },
   "registry_solids_matched": [
@@ -151,6 +151,7 @@
     "ZnSO4",
     "ZnSO4·7H2O",
     "antlerite",
+    "aspirin",
     "atacamite",
     "benzoic_acid",
     "bischofite",
@@ -163,7 +164,8 @@
     "octacalcium_phosphate",
     "oxalic_acid_dihydrate",
     "phthalic_acid",
-    "salicylic_acid"
+    "salicylic_acid",
+    "silica_gel"
   ],
   "formulas": [
     {
@@ -2463,6 +2465,18 @@
       "class": "registry-solid"
     },
     {
+      "formula": "H(Acetylsalicylate)",
+      "registry_species": "aspirin",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Aspirin"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
       "formula": "Cu2(OH)3Cl",
       "registry_species": "atacamite",
       "reason": null,
@@ -2650,6 +2664,26 @@
         {
           "database": "minteq.v4",
           "phase": "Salicylic_acid"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "SiO2:2H2O",
+      "registry_species": "silica_gel",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Silica_gel(fresh)"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Silica_gel(fresh)"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Silica_gel(fresh)"
         }
       ],
       "class": "registry-solid"

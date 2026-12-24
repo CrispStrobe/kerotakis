@@ -172,8 +172,7 @@ pub fn is_molecule(key: &str) -> bool {
     match molecules().iter().find(|row| row.dissolves == key) {
         Some(row) => !row.held_by_the_engine,
         None => {
-            crate::precision::is_bulk(key)
-                && row_for(key).is_none()
+            row_for(key).is_none()
                 && crate::organic_solid_solubility::g_per_100_ml(key, 293.15).is_some()
         }
     }

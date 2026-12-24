@@ -14315,7 +14315,7 @@ mod gas_component_projection_tests {
         ));
         changed = vessel.clone();
         changed.deposit(
-            SpeciesId::new("ascorbic_acid"),
+            SpeciesId::new("gluconic_acid"),
             Moles(0.001),
             Phase::Aqueous,
         );

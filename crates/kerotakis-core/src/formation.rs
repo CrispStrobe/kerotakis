@@ -97,6 +97,7 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row("water", Phase::Liquid, -285.830, NBS),
     aq("OH-", -229.994),
     aq("H2O2", -191.17),
+    aq("H4SiO4", -1468.6),
     // Cations.
     aq("Li+", -278.49),
     aq("Na+", -240.12),

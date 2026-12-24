@@ -179,16 +179,6 @@ fn note_once(events: &mut Vec<Event>, vessel: &Vessel, phrase: Phrase) {
     }
 }
 
-fn subscript(formula: &str) -> String {
-    formula
-        .chars()
-        .map(|c| match c {
-            '0'..='9' => char::from_u32(0x2080 + c as u32 - '0' as u32).unwrap_or(c),
-            other => other,
-        })
-        .collect()
-}
-
 /// The written equation, `Fe + S →Δ FeS`.
 pub fn equation(row: &SynthesisRow) -> String {
     let lead = if row.metal_per_sulfide == 1.0 {
@@ -196,7 +186,11 @@ pub fn equation(row: &SynthesisRow) -> String {
     } else {
         format!("{} ", row.metal_per_sulfide)
     };
-    format!("{lead}{} + S →Δ {}", row.metal, subscript(row.sulfide))
+    format!(
+        "{lead}{} + S →Δ {}",
+        row.metal,
+        crate::ionic::subscript(row.sulfide)
+    )
 }
 
 /// Withdraw up to `moles` of `key` from its solid, then its melt.

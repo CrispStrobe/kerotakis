@@ -102,6 +102,11 @@ Humboldtine
 /// fit to all the temperatures of the row and lies within 6 % of each. The
 /// heat at 25 C is the calorimetric heat of solution of the acid
 /// (International Critical Tables, vol. V, 1929) less that of its protonation.
+///
+/// Aspirin has one temperature and a slope: 0.0221 mol/kg at 25 C, falling and
+/// rising by 22.9 kJ/mol (Danil de Namor and others, Int. J. Mol. Sci. 23
+/// (2022) 11750, the slope quoted there from Apelblat). At 25 C 0.0027 of the
+/// 0.0221 is ions, which leaves the molecule 24.3 kJ/mol.
 pub const AROMATIC_ACIDS: &[u8] = b"
 PHASES
 Benzoic_acid
@@ -114,11 +119,28 @@ Salicylic_acid
         log_k -18.718
         delta_h 65.4 kJ
         -analytical_expression -96.3302 0 313.627 30.94043
+Aspirin
+        H(Acetylsalicylate) = Acetylsalicylate- + H+
+        log_k -5.20
+        delta_h 24.3 kJ
 Phthalic_acid
         H2(Phthalate) = Phthalate-2 + 2 H+
         log_k -9.807
         delta_h 15.5 kJ
         -analytical_expression -147.1597 0 5131.936 48.55259
+";
+
+/// The gel that acid throws out of water glass: the amorphous silica of
+/// `wateq4f.dat`, whose constant and temperature term the other two files have
+/// too. It holds far more water than this in the beaker; the two molecules
+/// written are those that make one of silicic acid.
+pub const SILICA_GEL: &[u8] = b"
+PHASES
+Silica_gel(fresh)
+        SiO2:2H2O = H4SiO4
+        log_k -2.71
+        delta_h 14.0 kJ
+        -analytical_expression -0.26 0 -731 0 0
 ";
 
 pub const BORROWED_SOURCE_ID: &str = "shipped-complex-borrows";
@@ -351,7 +373,12 @@ PITZER
 pub fn append_pitzer(database: &[u8]) -> Vec<u8> {
     insert_before_end(
         database,
-        &[BORIC_ACID_PITZER, SODA_HYDRATES_PITZER, AMMONIUM_PITZER],
+        &[
+            BORIC_ACID_PITZER,
+            SODA_HYDRATES_PITZER,
+            AMMONIUM_PITZER,
+            SILICA_GEL,
+        ],
     )
 }
 
@@ -366,6 +393,7 @@ pub fn append_to(database: &[u8]) -> Vec<u8> {
             BORIC_ACID,
             IRON_CARBONATE,
             AMMONIUM_HYDROGENCARBONATE,
+            SILICA_GEL,
         ],
     )
 }
@@ -503,6 +531,7 @@ mod tests {
                 BORIC_ACID,
                 IRON_CARBONATE,
                 AMMONIUM_HYDROGENCARBONATE,
+                SILICA_GEL,
             ]
             .iter()
             .map(|block| String::from_utf8_lossy(block).matches("delta_h").count())

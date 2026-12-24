@@ -188,6 +188,34 @@ SOLUTION_SPECIES
         log_k 8.60
 ";
 
+    /// Two more acids of the kitchen and the medicine chest that no vendored
+    /// database has, added like malate.
+    ///
+    /// Ascorbic acid: pKa 4.2 at 25 C and no ionic strength, and 11.6 (Wagner
+    /// and Buettner, Adv. Redox Res. 9 (2023) 100077, a review). The total is
+    /// the reduced acid only; what oxidises it is decided elsewhere.
+    /// Acetylsalicylic acid: 3.49 (as collected by Danil de Namor and others,
+    /// Int. J. Mol. Sci. 23 (2022) 11750, who measured 3.76 themselves).
+    ///
+    /// No source for either gives a heat of ionisation, so none is stated and
+    /// the constants keep their value when the beaker is warmed.
+    const MEDICINE_ACIDS: &[u8] = b"
+SOLUTION_MASTER_SPECIES
+    Ascorbate   Ascorbate-2  2   174.108   174.108
+    Acetylsalicylate   Acetylsalicylate-  1   179.150   179.150
+SOLUTION_SPECIES
+    Ascorbate-2 = Ascorbate-2
+        log_k 0
+    H+ + Ascorbate-2 = H(Ascorbate)-
+        log_k 11.6
+    2 H+ + Ascorbate-2 = H2(Ascorbate)
+        log_k 15.8
+    Acetylsalicylate- = Acetylsalicylate-
+        log_k 0
+    H+ + Acetylsalicylate- = H(Acetylsalicylate)
+        log_k 3.49
+";
+
     /// One reviewed couple added to minteq.v4: hypochlorite / hypochlorous
     /// acid, which is what household bleach is.
     ///
@@ -505,6 +533,7 @@ SOLUTION_SPECIES
                 text.len()
                     + LACTATE_EXTENSION.len()
                     + MALATE_EXTENSION.len()
+                    + MEDICINE_ACIDS.len()
                     + HYPOCHLORITE_EXTENSION.len()
                     + THIOSULFATE_EXTENSION.len()
                     + SULFITE_EXTENSION.len()
@@ -513,6 +542,7 @@ SOLUTION_SPECIES
             bytes.extend_from_slice(&text[..insert_at]);
             bytes.extend_from_slice(LACTATE_EXTENSION);
             bytes.extend_from_slice(MALATE_EXTENSION);
+            bytes.extend_from_slice(MEDICINE_ACIDS);
             bytes.extend_from_slice(HYPOCHLORITE_EXTENSION);
             bytes.extend_from_slice(THIOSULFATE_EXTENSION);
             bytes.extend_from_slice(SULFITE_EXTENSION);
