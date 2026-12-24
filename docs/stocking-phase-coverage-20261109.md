@@ -15,7 +15,7 @@ and boiled, with its latent heat paid, by the vaporising route.
 After a non-burning `ignite`, whatever the flame melted is refrozen when the vessel is
 put back at its starting temperature (`phase_route::refreeze_flame_melts`).
 
-Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 114, not_condensed 99.
+Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 115, not_condensed 99.
 
 | basis | species | standard | mp / K | bp / K | fusion owner | 10 °C | 25 °C | 40 °C |
 |---|---|---|---|---|---|---|---|---|
@@ -87,6 +87,7 @@ Counts: derived 25, melting_point_without_latent_heat 38, no_melting_point 114, 
 | no_melting_point | Ag2CO3 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | Ag2CrO4 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | Ag2O | solid | — | — | no | solid | solid | solid |
+| no_melting_point | AgIO3 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | Al(OH)3 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | Al2(SO4)3 | solid | — | — | no | solid | solid | solid |
 | no_melting_point | Al2O3 | solid | — | — | no | solid | solid | solid |

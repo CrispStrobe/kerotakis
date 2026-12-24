@@ -1558,6 +1558,7 @@ pub const PSEUDO_ELEMENT_ATOMS: &[(&str, &[(&str, f64)])] = &[
     ("Ferrocyanide", &[("Fe", 1.0), ("C", 6.0), ("N", 6.0)]),
     ("Ferricyanide", &[("Fe", 1.0), ("C", 6.0), ("N", 6.0)]),
     ("Oxalate", &[("C", 2.0), ("O", 4.0)]),
+    ("Iodate", &[("I", 1.0), ("O", 3.0)]),
     ("Sulfite", &[("S", 1.0), ("O", 3.0)]),
     (crate::tin::TIN_FOUR, &[("Sn", 1.0)]),
 ];

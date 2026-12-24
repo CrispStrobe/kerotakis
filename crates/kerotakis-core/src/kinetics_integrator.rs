@@ -142,6 +142,9 @@ struct ExtentSystem<'a> {
 /// steps are classified by their forward direction alone: a reverse
 /// expression makes everything nominally producible, and would make the
 /// word mean nothing.
+///
+/// Acid is never one, though one reaction makes it and others use it: it is a
+/// stock that can run out, and a rate must stop when it does.
 fn intermediate_keys<'a>(reactions: &'a [KineticReaction<'a>]) -> BTreeSet<(&'a str, Phase)> {
     let mut produced = BTreeSet::new();
     let mut consumed = BTreeSet::new();
@@ -154,7 +157,11 @@ fn intermediate_keys<'a>(reactions: &'a [KineticReaction<'a>]) -> BTreeSet<(&'a 
             }
         }
     }
-    produced.intersection(&consumed).copied().collect()
+    produced
+        .intersection(&consumed)
+        .copied()
+        .filter(|(species, _)| *species != PROTON)
+        .collect()
 }
 
 /// Moles of a catalyst species carried in the solved aqueous speciation

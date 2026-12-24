@@ -62,6 +62,15 @@ iodide with permanganate, dichromate or iodate did nothing when acid was added l
 route that the solved acid sets free now runs in the same step: in 54 mixtures both
 orders give the same iodine, bromine, iron and temperature (21 differed).
 
+**Nitrite reacts.** It only ever decomposed. In acid it now takes the electron of iodide
+and of vitamin C and leaves as nitric oxide, and permanganate, dichromate and chlorine
+take it to nitrate; bromide and neutral water leave it alone, by the potentials.
+
+**All six simple alcohols burn**, not ethanol and methanol alone, with measured heats and
+flash points; 1-pentanol refuses at room temperature.
+
+**Silver iodate falls**, from the NBS free energies.
+
 **Acid from sulfite is kept.** Halogens, hypochlorite and peroxide turned sulfite into
 sulfate and dropped the protons. The pH was right, the ledger was not.
 

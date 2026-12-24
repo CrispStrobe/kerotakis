@@ -342,6 +342,8 @@ SOLUTION_SPECIES
     /// (`Cl(5)`, `Cl(7)`) and iodate as one of iodine, which an open beaker's pe
     /// would turn into halide, while in water without a catalyst they last for
     /// years. What does take iodate's oxygen has its own routes in the core.
+    /// Silver iodate: NBS Technical Note 270-4 (1969), table 37(4), crystal
+    /// (-40.9, -22.4) against its ions (-27.7, -12.2) in kcal/mol.
     const HALOGEN_OXYANION_EXTENSION: &[u8] = b"
 SOLUTION_MASTER_SPECIES
     Chlorate      Chlorate-      0   83.4509   83.4509
@@ -357,6 +359,11 @@ SOLUTION_SPECIES
     H+ + Iodate- = H(Iodate)
         log_k 0.806
         delta_h 9.868 kJ
+PHASES
+AgIO3
+    Ag(Iodate) = Ag+ + Iodate-
+        log_k -7.48
+        delta_h 55.2 kJ
 ";
 
     /// One reviewed anion added to minteq.v4: sulfite, and unlike the three

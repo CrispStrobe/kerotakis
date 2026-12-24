@@ -578,7 +578,7 @@ mod tests {
     fn a_product_the_reaction_does_not_make_is_caught() {
         let claim = "the reaction produces Na₂SO₄";
         assert!(!problems(Some("iodate-bisulfite-clock"), claim).is_empty());
-        let truth = "the reaction produces KI";
+        let truth = "the reaction produces SO₄²⁻";
         assert!(
             problems(Some("iodate-bisulfite-clock"), truth).is_empty(),
             "{:?}",

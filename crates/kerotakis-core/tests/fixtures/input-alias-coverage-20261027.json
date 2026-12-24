@@ -1781,6 +1781,11 @@
       "source": "name:de"
     },
     {
+      "alias": "Silberiodat",
+      "canonical": "AgIO3",
+      "source": "name:de"
+    },
+    {
       "alias": "Silberiodid",
       "canonical": "AgI",
       "source": "name:de"
@@ -3406,6 +3411,11 @@
       "source": "ion-name:en"
     },
     {
+      "alias": "iodate d'argent",
+      "canonical": "AgIO3",
+      "source": "name:fr"
+    },
+    {
       "alias": "iodate de potassium",
       "canonical": "KIO3",
       "source": "name:fr"
@@ -4633,6 +4643,11 @@
     {
       "alias": "silver chromate",
       "canonical": "Ag2CrO4",
+      "source": "name:en"
+    },
+    {
+      "alias": "silver iodate",
+      "canonical": "AgIO3",
       "source": "name:en"
     },
     {

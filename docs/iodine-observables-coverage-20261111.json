@@ -3,7 +3,7 @@
   "solvent": "hexane",
   "counts": {
     "ion-stays-aqueous": 58,
-    "neutral-refused": 209,
+    "neutral-refused": 210,
     "partitions": 9
   },
   "cases": [
@@ -373,6 +373,11 @@
     },
     {
       "species": "AgI",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "AgIO3",
       "class": "neutral-refused",
       "basis": null
     },

@@ -3307,12 +3307,13 @@ is removed, each stays out of the other's area and merges small and often.
   is a general model in its own pull request, branched from main:
   - [ ] **The oxide skin of aluminium.** Foil in hydrochloric acid starts at once; the
         delay until the acid is through has no source yet. Done when it has one.
-  - [ ] **Borax.** The last salt of the registry the solver cannot place, though boric
-        acid and its anion are. Done when it falls apart into them and buffers at pH 9.2.
-  - [ ] **Silver iodate.** Hardly soluble, but no solid of iodate is in the registry, so
-        silver nitrate stays clear beside it. Done when it falls.
-  - [ ] **Iodide with nitrite in acid** gives iodine at once; here nothing happens. Done
-        when the pair has a route.
+  - [ ] **Borax** is on `claude/inspiring-galileo-t50eyw`; nothing to do here.
+  - [ ] **More partners for nitrite.** Iron(II) (the brown nitrosyl), peroxide, tin(II),
+        ammonium and urea. Done when each reacts at a sourced rate or says why not.
+  - [ ] **Alcohols with chromic acid and permanganate.** The step is named, not taken: no
+        open table of rate constants was found (Westheimer and Novick 1943; Barter and
+        Littler 1967 are closed). Done when a primary, a secondary and a tertiary alcohol
+        differ as they do on the bench.
   - [ ] **More oxides with water.** Strontium, potassium, phosphorus(V), sulfur(VI) and
         chromium(VI) oxide are not in the registry. Done when they are, with their
         hydroxide or acid, and `oxide_hydration` lists them.

@@ -19,6 +19,7 @@ so the bound amount is an upper-bounded editorial estimate, not a measured quant
 | species | formula | I atoms | pool class |
 |---|---|---|---|
 | AgI | AgI | 1 | other-pool |
+| AgIO3 | AgIO3 | 1 | other-pool |
 | CHI3 | CHI3 | 3 | other-pool |
 | HI | HI | 1 | other-pool |
 | IO3- | IO3- | 1 | other-pool |

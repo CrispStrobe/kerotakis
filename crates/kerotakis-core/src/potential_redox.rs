@@ -113,6 +113,10 @@ pub const E0_CUI: f64 = 0.857;
 /// Dehydroascorbic acid + 2 H⁺ + 2 e⁻ → ascorbic acid (CRC Electrochemical
 /// Series), the value `halogen_redox::HALVES` uses.
 pub const E0_DHA: f64 = 0.390;
+/// NO₂⁻ + 2 H⁺ + e⁻ → NO(g) + H₂O and NO₃⁻ + 2 H⁺ + 2 e⁻ → NO₂⁻ + H₂O, from
+/// the NBS free energies `nitrogen_oxides` lets nitrous acid decompose by.
+pub const E0_NO2_NO: f64 = 1.226_9;
+pub const E0_NO3_NO2: f64 = 0.832_2;
 /// Metal couples (CRC Electrochemical Series), as in `displacement::SERIES`.
 pub const E0_CU: f64 = 0.3419;
 pub const E0_PB: f64 = -0.1262;
@@ -385,6 +389,44 @@ pub const COUPLES: &[Couple] = &[
         water: 1.0,
         e0_v: E0_CLO,
         source: HALF_TABLE,
+    },
+    Couple {
+        id: "NO2-/NO",
+        oxidised: "NO2-",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "NO",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Gas,
+        reduced_unit_activity: true,
+        binds: None,
+        electrons: 1.0,
+        protons: 2.0,
+        water: 1.0,
+        e0_v: E0_NO2_NO,
+        source: NBS_NITROGEN,
+    },
+    Couple {
+        id: "NO3-/NO2-",
+        oxidised: "NO3-",
+        oxidised_forms: &[],
+        oxidised_phase: Phase::Aqueous,
+        oxidised_unit_activity: false,
+        reduced: "NO2-",
+        reduced_per_oxidised: 1.0,
+        reduced_forms: &[],
+        reduced_acids: &[],
+        reduced_phase: Phase::Aqueous,
+        reduced_unit_activity: false,
+        binds: None,
+        electrons: 2.0,
+        protons: 2.0,
+        water: 1.0,
+        e0_v: E0_NO3_NO2,
+        source: NBS_NITROGEN,
     },
     // Iron(II) without acid: what forms is the hydroxide, and no proton is spent.
     Couple {
@@ -747,6 +789,16 @@ const DICHROMATOMETRY: &str = "Vogel's Textbook of Quantitative Chemical Analysi
 
 const CUPROUS_IODIDE: &str = "derived from CRC Handbook of Chemistry and Physics: Electrochemical Series (Cu2+/Cu+ 0.153 V) and solubility products (CuI, Ksp 1.27e-12)";
 const DUSHMAN: &str = "G. Schmitz, Kinetics and mechanism of the iodate-iodide reaction and other related reactions, Phys. Chem. Chem. Phys. 1999, 1, 1909";
+const NBS_NITROGEN: &str = "NBS tables of chemical thermodynamic properties (Wagman et al. 1982), free energies of formation as in nitrogen_oxides";
+/// Abstracts read. Both are quick in acid; without it neither is seen.
+const NITROUS_ON_IODIDE: &str =
+    "Mechanism of the nitrite-iodide reaction, Inorg. Chim. Acta 1976 (abstract)";
+const NITROUS_ON_ASCORBIC: &str = "J. Chem. Soc., Perkin Trans. 2 1995, 1251, doi:10.1039/P29950001251 (abstract: ascorbic acid and nitrous acid in 0.01-0.1 mol/L acid give nitric oxide)";
+const PERMANGANATE_ON_NITRITE: &str = "Vogel's Textbook of Quantitative Chemical Analysis, 6th ed., determination of nitrites with permanganate";
+const CHROMIUM_ON_NITROUS: &str =
+    "The oxidation of nitrous acid by chromium(VI), J. Inorg. Nucl. Chem. 1971 (abstract)";
+/// One to one, 7.4e3 L/(mol s) at pH 7.2 and 25 °C.
+const CHLORINE_ON_NITRITE: &str = "Oxidative modification and nitration of human low-density lipoproteins by the reaction of hypochlorous acid with nitrite (abstract); Kinetics of oxidation of nitrite by aqueous chlorine, Aust. J. Chem. 1973, 26, 1857 (abstract)";
 const COPPER_IODOMETRY: &str = "Vogel's Textbook of Quantitative Chemical Analysis, 6th ed., iodometric determination of copper";
 /// The source calls the reaction in acid sluggish: the note that the rate is
 /// not modelled matters here.
@@ -1012,6 +1064,42 @@ pub const ROUTES: &[Route] = &[
         source: IRON_ON_METAL,
         sink: None,
     },
+    Route {
+        oxidant: "NO2-/NO",
+        reductant: "I2/I-",
+        source: NITROUS_ON_IODIDE,
+        sink: None,
+    },
+    Route {
+        oxidant: "NO2-/NO",
+        reductant: "dehydroascorbic_acid/ascorbic_acid",
+        source: NITROUS_ON_ASCORBIC,
+        sink: None,
+    },
+    Route {
+        oxidant: "MnO4-/Mn+2",
+        reductant: "NO3-/NO2-",
+        source: PERMANGANATE_ON_NITRITE,
+        sink: None,
+    },
+    Route {
+        oxidant: "Cr2O7-2/Cr+3",
+        reductant: "NO3-/NO2-",
+        source: CHROMIUM_ON_NITROUS,
+        sink: None,
+    },
+    Route {
+        oxidant: "HClO/Cl-",
+        reductant: "NO3-/NO2-",
+        source: CHLORINE_ON_NITRITE,
+        sink: None,
+    },
+    Route {
+        oxidant: "Cl2/Cl-",
+        reductant: "NO3-/NO2-",
+        source: CHLORINE_ON_NITRITE,
+        sink: None,
+    },
 ];
 
 /// An oxidation the bench performs whose product the registry cannot write
@@ -1030,16 +1118,32 @@ pub struct Unwritten {
     pub source: &'static str,
 }
 
-/// C1R-5: acidified dichromate oxidises ethanol to acetaldehyde (and on to
-/// acetic acid). Without an acetaldehyde species the distillate, the smell
-/// and the aldehyde tests (silver mirror) cannot be computed.
-pub const UNWRITTEN: &[Unwritten] = &[Unwritten {
-    oxidant: "Cr2O7-2/Cr+3",
-    reductant: "ethanol",
-    product: "acetaldehyde",
-    needs_acid: true,
-    source: "Vogel's Textbook of Practical Organic Chemistry, 5th ed., aliphatic aldehydes (acetaldehyde by oxidising ethanol with acidified dichromate and distilling it off as formed)",
-}];
+/// Acidified dichromate takes two hydrogens off the carbon that carries the
+/// OH group: a primary alcohol gives an aldehyde (and on to the acid), a
+/// secondary one a ketone, and a tertiary one, which has no hydrogen there,
+/// nothing. The rate law is known (first order in chromium(VI) and in the
+/// alcohol, rising with the acid: Westheimer and Novick, J. Chem. Phys. 11
+/// (1943) 506, abstract), but no open table of its constants was found, so
+/// the step is named and not taken.
+const fn chromic(reductant: &'static str, product: &'static str) -> Unwritten {
+    Unwritten {
+        oxidant: "Cr2O7-2/Cr+3",
+        reductant,
+        product,
+        needs_acid: true,
+        source: "Vogel's Textbook of Practical Organic Chemistry, 5th ed., aldehydes and ketones by oxidising alcohols with acidified dichromate",
+    }
+}
+
+pub const UNWRITTEN: &[Unwritten] = &[
+    chromic("methanol", "formaldehyde"),
+    chromic("ethanol", "acetaldehyde"),
+    chromic("propan_1_ol", "propanal"),
+    chromic("isopropanol", "acetone"),
+    chromic("butan_1_ol", "butanal"),
+    chromic("butan_2_ol", "butanone"),
+    chromic("pentan_1_ol", "pentanal"),
+];
 
 fn unwritten_applies(vessel: &Vessel, row: &Unwritten) -> bool {
     let Some(ox) = couple(row.oxidant) else {
@@ -1057,10 +1161,17 @@ fn unwritten_note(events: &mut Vec<Event>, vessel: &Vessel, row: &Unwritten) {
     let ox = couple(row.oxidant).expect("unwritten oxidant couple");
     let phrase = Phrase::new(
         "not-modeled.oxidation-product-unregistered",
-        "{oxidant} would oxidise {reductant} to {product} here, but this bench holds no reviewed potential for that step, so they are left unreacted and no test that needs the {product}, such as a silver mirror, can be computed. That is a gap in the model, not evidence that nothing happens",
+        "{oxidant} would oxidise {reductant} to {product} here, but this bench holds no reviewed rate for that step, so they are left unreacted and no test that needs the {product} can be computed. That is a gap in the model, not evidence that nothing happens",
         vec![
             ("oxidant".to_string(), Slot::text(pretty(ox.oxidised))),
-            ("reductant".to_string(), Slot::text(pretty(row.reductant))),
+            (
+                "reductant".to_string(),
+                Slot::term(
+                    "species",
+                    crate::species::lookup_key(row.reductant)
+                        .map_or(row.reductant, |data| data.name),
+                ),
+            ),
             ("product".to_string(), Slot::text(row.product.to_string())),
         ],
     );
@@ -1915,11 +2026,21 @@ fn run_route(vessel: &mut Vessel, route: &Route, events: &mut Vec<Event>) -> boo
         vessel: vessel.id,
         equation: equation(route),
     });
-    vessel.deposit(
-        SpeciesId::new(ox.reduced),
-        Moles(x * ox.reduced_per_oxidised),
-        ox.reduced_phase,
-    );
+    if ox.reduced_phase == Phase::Gas {
+        emit_product(
+            vessel,
+            ox.reduced,
+            x * ox.reduced_per_oxidised,
+            Phase::Gas,
+            events,
+        );
+    } else {
+        vessel.deposit(
+            SpeciesId::new(ox.reduced),
+            Moles(x * ox.reduced_per_oxidised),
+            ox.reduced_phase,
+        );
+    }
     if w_net > 0.0 {
         vessel.deposit(SpeciesId::new("water"), Moles(x * w_net), Phase::Liquid);
     }
@@ -2056,6 +2177,16 @@ mod tests {
             // dichromate make chlorine only from concentrated acid, which is
             // what the Nernst crossing decides.
         }
+    }
+
+    #[test]
+    fn nitrogen_potentials_are_the_free_energies_of_the_decomposition() {
+        use crate::nitrogen_oxides::{NBS_NO2_ION, NBS_NO3_ION, NBS_NO_G, NBS_WATER_L};
+        let faraday = 96.485_33;
+        let nitrous = -(NBS_NO_G.0 + NBS_WATER_L.0 - NBS_NO2_ION.0) / faraday;
+        let nitrate = -(NBS_NO2_ION.0 + NBS_WATER_L.0 - NBS_NO3_ION.0) / (2.0 * faraday);
+        assert!((nitrous - E0_NO2_NO).abs() < 1e-4, "{nitrous}");
+        assert!((nitrate - E0_NO3_NO2).abs() < 1e-4, "{nitrate}");
     }
 
     #[test]
