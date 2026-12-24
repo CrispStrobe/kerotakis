@@ -943,7 +943,7 @@ mod protocol_conformance {
         )
         .is_err());
         assert_eq!(ask(&mut lab, json!({"cmd": "snapshot"})), original);
-        assert_eq!(lab.register, Register::LV1);
+        assert_eq!(lab.register, Register::default());
 
         let prepared = ask(
             &mut lab,
@@ -955,7 +955,7 @@ mod protocol_conformance {
             Some(2)
         );
         assert_eq!(ask(&mut lab, json!({"cmd": "snapshot"})), original);
-        assert_eq!(lab.register, Register::LV1);
+        assert_eq!(lab.register, Register::default());
 
         ask(
             &mut lab,

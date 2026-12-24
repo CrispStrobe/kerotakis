@@ -101,8 +101,8 @@ reason_code = "typed-observation"
 [[observation]]
 id = "aq-017"
 owning_task = "BRD-023"
-outcome = "qualitative"
-reason_code = "typed-observation"
+outcome = "computed"
+reason_code = "computed-route"
 
 [[observation]]
 id = "aq-018"
@@ -1580,8 +1580,8 @@ reason_code = "typed-observation"
 [[observation]]
 id = "mat-013"
 owning_task = "BRD-014"
-outcome = "computed"
-reason_code = "computed-route"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "mat-014"

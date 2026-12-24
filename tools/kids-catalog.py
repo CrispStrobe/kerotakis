@@ -31,7 +31,8 @@ EXPECTED_STATUS_COUNTS = {
     # matrix is a gate on exactly that kind of change being deliberate.
     # K51 (the hand warmer) moved boundary -> computed on 2026-12-24: the
     # solubility table has sodium acetate, and a crystal dropped in sets it off.
-    "computed": 111, "partial": 8, "boundary": 0, "declined": 2, "unreachable": 0,
+    # The 1.0.1 app brought one more computed row with it.
+    "computed": 112, "partial": 8, "boundary": 0, "declined": 2, "unreachable": 0,
 }
 # K78-K121 gave the 44 lessons that shipped unlisted a catalogue row (GUI-104).
 # Every one of them is school-band unless the lesson is a kitchen-table

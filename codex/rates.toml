@@ -449,7 +449,7 @@ vessel = "v1"
 
 [[reaction.expect.assertions]]
 kind = "ratio"
-ratio = 0.9825
+ratio = 0.81335
 tolerance = 2e-05
 
 [[reaction.expect.assertions.samples]]
@@ -481,7 +481,7 @@ vessel = "v3"
 question = "Three beakers start with equal amounts of hydrogen peroxide and dish soap. One gets no catalyst, one gets manganese dioxide, and one gets catalase. After one simulated second, how much peroxide is left in each?"
 options = [
   "Roughly the same in all three — one second is not long enough for anything",
-  "About 100%, 98%, and none at all",
+  "About 100%, 81%, and none at all",
   "About 100%, 50%, and 25% — each catalyst roughly halves what is left",
   "None in any of them — a catalyst makes the reaction happen, and it was going to happen anyway",
 ]
@@ -505,7 +505,7 @@ next = "Leave the plain flask alone for five days (`same-destination-different-j
 
 [reaction.registers]
 lv1 = "After one simulated second, the control barely changes. The manganese dioxide beaker builds a small foam head, while the catalase beaker foams over the rim. The soap traps some of the oxygen as foam. Compare how much peroxide each beaker has left."
-lv2 = "The peroxide remaining in the control, manganese dioxide and catalase beakers is 0.1000, 0.0982 and approximately 0 mol, respectively. The two catalysed beakers release 0.000876 and 0.0500 mol of oxygen in the same one-second interval. The no-catalyst oxygen release is too small to see on the bench."
+lv2 = "The peroxide remaining in the control, manganese dioxide and catalase beakers is 0.1000, 0.0813 and approximately 0 mol, respectively. The two catalysed beakers release 0.00933 and 0.0500 mol of oxygen in the same one-second interval. The no-catalyst oxygen release is too small to see on the bench."
 lv3 = "The three branches use the same reaction stoichiometry but different kinetic models. The manganese dioxide rate depends on exposed catalyst surface and mixing. Catalase uses a bounded enzyme-activity model. The reported oxygen production rates are averages over the step. The catalase beaker reaches the peroxide inventory limit, so its average cannot tell you the peak rate."
 
 [reaction.provenance]

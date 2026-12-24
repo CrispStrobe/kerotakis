@@ -14,8 +14,8 @@ class CuriosityIndexTest(unittest.TestCase):
     def test_exports_only_answered_questions_with_scripts(self):
         doc = MODULE.build(ROOT / "tests/coverage/curiosity-v1")
         self.assertEqual(doc["schema"], 1)
-        self.assertEqual(len(doc["prompts"]), 436)
-        self.assertEqual(len({row["id"] for row in doc["prompts"]}), 436)
+        self.assertEqual(len(doc["prompts"]), 437)
+        self.assertEqual(len({row["id"] for row in doc["prompts"]}), 437)
         self.assertTrue(all(row["question"] and row["script"] for row in doc["prompts"]))
         self.assertEqual(
             set(row["support"] for row in doc["prompts"]),

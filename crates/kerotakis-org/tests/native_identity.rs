@@ -110,7 +110,10 @@ fn the_tranche_only_grows_deliberately() {
         //
         // 136 -> 138 for silicic acid, which books dissolved silica, and for
         // dissolved hydrogen fluoride.
-        138,
+        //
+        // 138 -> 142 for bromine on double bonds: bromine, styrene and the two
+        // dibromides, whose keys are PubChem's.
+        142,
         "structures were added or removed — update this pin and say why \
          in the same commit"
     );

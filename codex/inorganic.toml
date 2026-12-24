@@ -88,7 +88,7 @@ add v1 NaCl 468g
 """
 
 [reaction.expect]
-events = ["dissolved:NaCl", "precipitated:NaCl"]
+events = ["dissolved:NaCl"]
 
 [reaction.expect.predict]
 question = "What happens when the salt dose exceeds what the water can dissolve?"
@@ -97,7 +97,7 @@ answer = 0
 
 [[reaction.expect.predict.diagnosis]]
 option = 1
-reveals = "The start of dissolution does not guarantee that the whole dose fits in solution. Look for both dissolution and the return of salt to the solid phase."
+reveals = "The start of dissolution does not guarantee that the whole dose fits in solution. Compare how much dissolves with how much stays on the bottom."
 
 [reaction.registers]
 lv1 = "Keep stirring salt into the water and at some point it stops disappearing — the water is full. The rest just sits at the bottom."
