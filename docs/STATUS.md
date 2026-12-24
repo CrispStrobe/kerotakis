@@ -64,6 +64,8 @@ General models from measured tables; every number and its source is in
 - **Closed-carbon law, version 2** (2026-12-24): the fleet's independent check of baking soda in water still asked for
   the ion pair that puts the NBS carbonate buffer at pH 9.87. It now has the pair of the current `phreeqc.dat`;
   version 1 stays with its evidence ([audit](../audits/carbonate-pair-revision-20261224/README.md)).
+  Sugar as a conductivity control now allows for the cold of its dissolving
+  ([audit](../audits/sugar-conductivity-as-cooled-20261224/README.md)).
 - **Browser and desktop answer alike** (2026-12-24): all 522 held-out scripts were run through the wasm bench with
   the wasm PHREEQC and through `kero`. 515 told the same story at first, 520 now. The browser had no `sit.dat` and
   took another database for it, ran corrosion before the aqueous solver, and missed the melting of ice before a flame.

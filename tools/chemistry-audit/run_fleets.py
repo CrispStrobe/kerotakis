@@ -25,7 +25,7 @@ SERIES = [
      ["source_fleets_2.py", "analyse_source_fleets_2.py", "analyse_source_fleets.py",
       "peroxide_open_boundary.py", "carbonate_closed_equilibrium.py", "review_closed_carbon_contract.py",
       "test_carbonate_closed_equilibrium.py", "generate_source_fleets_2a.py",
-      "generate_source_fleets_2b.py", "SOURCE-FLEETS-2.md"], "source-fleets-2-closed-carbon-v2"),
+      "generate_source_fleets_2b.py", "SOURCE-FLEETS-2.md"], "source-fleets-2-reviewed-20261224"),
     ("_3", "source-fleets-3", ["generate_source_fleets_3.py"],
      ["source_fleets_3.py", "analyse_source_fleets_3.py", "generate_source_fleets_3.py",
       "SOURCE-FLEETS-3.md"], "source-fleets-3"),

@@ -125,7 +125,7 @@
   ],
   "relations": [
     {
-      "id": "v2b-household-biochemistry-sugar-conductivity",
+      "id": "v2b-household-biochemistry-sugar-conductivity-as-cooled",
       "kind": "metamorphic",
       "assertion": "event-scalar-equal",
       "cases": [
@@ -139,7 +139,7 @@
         "field": "value",
         "occurrence": "last",
         "atol": 1e-06,
-        "rtol": 1e-05
+        "rtol": 0.0012
       }
     },
     {

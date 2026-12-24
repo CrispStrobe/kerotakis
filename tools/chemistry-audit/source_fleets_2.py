@@ -12,7 +12,7 @@ import subprocess
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-MANIFEST_DIR = Path(__file__).with_name("source-fleets-2-closed-carbon-v2")
+MANIFEST_DIR = Path(__file__).with_name("source-fleets-2-reviewed-20261224")
 SCHEMA = "kerotakis-source-fleet-v2"
 FIRST_ID, LAST_ID = 489, 776
 FAMILIES = (
