@@ -3764,7 +3764,8 @@ impl Equilibrator for StateEquilibrator {
                 },
                 Moles(boiling),
             ));
-            if !rest.within {
+            // Boiled dry, there is no solution left to wonder about.
+            if !rest.within && !boiled_dry {
                 events.push(Event::not_modeled(
                     vessel.id,
                     crate::ops::NotModelledCause::ModelBoundary,
@@ -4477,11 +4478,11 @@ fn couple_phases_in_passes(
             previous_fresh = fresh;
         }
         let boiled = phase_events.iter().any(boils_away);
-        events.append(&mut phase_events);
         if boiled {
-            settle_after_boiling(chemistry, vessel, &mut events)?;
+            settle_after_boiling(chemistry, vessel, phase_events, &mut events)?;
             return Ok(events);
         }
+        events.append(&mut phase_events);
         if !transferred_water {
             // A real chemistry answer remains current only when this phase
             // pass did not change its solvent inventory. Near-liquidus
@@ -4556,13 +4557,17 @@ const BOILING_ROUNDS: usize = 8;
 /// and as a solution that has lost its salt boils lower, some more water goes.
 ///
 /// A solution no engine answers for at the boil stays as the steam left it,
-/// and the honesty pass says so.
+/// and the honesty pass says so. `steam` is what the boil said.
 fn settle_after_boiling(
     chemistry: &mut dyn Equilibrator,
     vessel: &mut Vessel,
+    steam: Vec<Event>,
     events: &mut Vec<Event>,
 ) -> Result<(), SolveError> {
-    for _ in 0..BOILING_ROUNDS {
+    let is_doubt = |event: &Event| matches!(event, Event::NotYetModeled { .. });
+    let mut doubts: Vec<Event> = steam.iter().filter(|e| is_doubt(e)).cloned().collect();
+    events.extend(steam);
+    for round in 1..=BOILING_ROUNDS {
         if !(liquid_solvent_moles(vessel) > crate::OBSERVABLE_MOLES && chemistry.applies(vessel)) {
             break;
         }
@@ -4581,14 +4586,20 @@ fn settle_after_boiling(
             }
         }
         let above = vessel.temperature.0 - vessel_transitions(vessel).0.boiling_k;
-        if !(above > AT_THE_BOIL_K) {
+        if !(above > AT_THE_BOIL_K) || round == BOILING_ROUNDS {
             break;
         }
         let steam = StateEquilibrator.equilibrate(vessel)?;
         if !steam.iter().any(boils_away) {
             break;
         }
+        doubts.extend(steam.iter().filter(|e| is_doubt(e)).cloned());
         events.extend(steam);
+    }
+    // A doubt about how hot it boils is no doubt any more once the crystals
+    // are out and what is left was measured.
+    if vessel.solution.is_some() && vessel_transitions(vessel).0.boiling_within_range() {
+        events.retain(|event| !doubts.contains(event));
     }
     Ok(())
 }
@@ -4832,8 +4843,9 @@ pub const AQUEOUS_MODEL_CEILING_K: f64 = 573.15;
 /// composition with a stopwatch running on it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SolventState {
-    /// Liquid water below its boiling point: the aqueous engines' home
-    /// ground, and the only state that reports a solution.
+    /// Liquid water below its boiling point, or at rest there with its
+    /// chemistry answered: the aqueous engines' home ground, and the only
+    /// state that reports a solution.
     Settled,
     /// The solvent is in a state that has no solution to report — ice, or
     /// on the boil — but nothing is dissolved in it anyway, so there is
@@ -4935,6 +4947,15 @@ pub fn solvent_state(vessel: &Vessel) -> SolventState {
         // two agree, and liquid and vapour at coexistence in a closed
         // vessel is an equilibrium the engine is entitled to solve. It
         // keeps its pH.
+        //
+        // Nor is an open one whose heat is spent: what the steam left was
+        // asked again (`settle_after_boiling`), the boil withdrew the answer
+        // before it, and an answer that stands belongs to what is there.
+        let answered =
+            vessel.solution.is_some() && vessel.temperature.0 <= t.boiling_k + 2.0 * AT_THE_BOIL_K;
+        if answered {
+            return SolventState::Settled;
+        }
         if vessel.temperature.0 >= t.boiling_k - 1e-9 && !vessel.owns_headspace_gas() {
             return if characterisable {
                 SolventState::Boiling
@@ -5205,11 +5226,9 @@ impl Equilibrator for HonestyEquilibrator {
         // That order is the whole point. `StateEquilibrator` withdraws
         // `vessel.solution` the moment it freezes or boils anything, but
         // the phase-coupled loop then runs the chemistry again over
-        // whatever liquid is left and hands a fresh pH straight back — so
-        // a beaker on the boil arrives here with an answer standing, and
-        // an early return would let it stand. The state pass has already
-        // decided this vessel is not a settled solution; this is where
-        // that decision reaches the reader and the meter.
+        // whatever liquid is left. For ice that answer means nothing, and an
+        // early return would let it stand; for a boil whose heat is spent it
+        // is the answer (`solvent_state`).
         if let Some(boundary) = crate::nonaqueous::non_water_matrix_boundary(vessel) {
             events.push(boundary);
             return Ok(events);

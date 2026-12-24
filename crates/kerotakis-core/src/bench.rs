@@ -1751,6 +1751,21 @@ impl Bench {
             let Ok(actual) = self.vessel(id).map(|v| v.temperature) else {
                 continue;
             };
+            // Nor was a boiling solution ever as hot as the heat on its way
+            // into steam would have made it: only the start and the end are
+            // temperatures it had.
+            let boiled = events.iter().any(|e| {
+                matches!(e, Event::StateChanged { vessel, from: Phase::Liquid, to: Phase::Gas, .. }
+                    if *vessel == id)
+            });
+            if boiled {
+                let mut first = true;
+                events.retain(|e| {
+                    let told =
+                        matches!(e, Event::TemperatureChanged { vessel, .. } if *vessel == id);
+                    !told || std::mem::take(&mut first)
+                });
+            }
             // A coupled solver can leave a trailing provisional event whose
             // `from` already equals the settled temperature.  Correcting
             // that event turns it into a no-op; after removing it, the

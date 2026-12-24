@@ -3293,12 +3293,6 @@ are not repeated here. These four are not started.
       belonged (#630). The headline went 208 → 252, and GUI-105 (#638) then
       put the 500 answered questions in the same index.
 
-### Known on main, being fixed elsewhere (2026-12-24)
-
-Two checks are red on main since #1007 (the structure count in
-`native_identity.rs`, `melted_in_own_water` in the app's `magnitudes.ts`). Both
-are fixed on the metals-in-acid branch and arrive with it.
-
 ### Who models what, 2026-12-23
 
 Two sessions work on the engine, and both solved some gaps twice. Until this section
