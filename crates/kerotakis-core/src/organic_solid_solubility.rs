@@ -96,11 +96,41 @@ fn mole_fraction_at(row: &OrganicSolubilityRow, t_k: f64) -> Option<f64> {
     crate::solubility::mole_fraction_on(points.len(), |i| points[i], row.species, t_k)
 }
 
+/// The saturation mole fraction of a molecular solid of the bulk shelf, whose
+/// row gives what 100 g of water hold at 20 C.
+///
+/// Where the row has the heat of solution too, that is the slope of ln x
+/// against 1/T. Without it the one figure stands at every temperature.
+fn shelf_mole_fraction_at(key: &str, t_k: f64) -> Option<f64> {
+    const MEASURED_AT_K: f64 = 293.15;
+    const FURTHER_K: f64 = 313.15;
+    let solute = species::lookup_key(key)?;
+    // A crystal the aqueous engine has a constant for is that engine's.
+    if solute.standard_phase != crate::species::Phase::Solid
+        || !is_organic_molecular(solute)
+        || crate::precision::bulk_database_phases(key).next().is_some()
+    {
+        return None;
+    }
+    let grams = crate::precision::solubility_g_per_100g_20c(key).filter(|g| *g > 0.0)?;
+    let ratio = grams / 100.0 / solute.molar_mass * crate::constants::WATER_MOLAR_MASS_G_PER_MOL;
+    let x = ratio / (1.0 + ratio);
+    let mut points = vec![(MEASURED_AT_K, x)];
+    if let Some(heat_kj) = solute.dissolution_enthalpy_kj {
+        let per_kelvin = heat_kj * 1000.0 / crate::constants::GAS_CONSTANT;
+        let rise = per_kelvin * (1.0 / MEASURED_AT_K - 1.0 / FURTHER_K);
+        points.push((FURTHER_K, x * rise.exp()));
+    }
+    crate::solubility::mole_fraction_on(points.len(), |i| points[i], key, t_k)
+}
+
 /// Grams of `key` that 100 mL of pure water holds at `t_k`, from a
-/// reviewed row; `None` where there is no row (never a guess).
+/// reviewed row or the bulk shelf's figure for 20 C; `None` where there is no row (never a guess).
 pub fn g_per_100_ml(key: &str, t_k: f64) -> Option<f64> {
-    let row = row(key)?;
-    let x = mole_fraction_at(row, t_k)?;
+    let x = match row(key) {
+        Some(row) => mole_fraction_at(row, t_k)?,
+        None => shelf_mole_fraction_at(key, t_k)?,
+    };
     if !(0.0..1.0).contains(&x) {
         return None;
     }
@@ -113,10 +143,13 @@ pub fn g_per_100_ml(key: &str, t_k: f64) -> Option<f64> {
 }
 
 /// A registry organic molecular solid: neutral, carbon AND hydrogen, and
-/// built only from non-metals. Salts of organic acids (sodium acetate) and
-/// metal complexes (chlorophyll) are not in this family — their
+/// built only from non-metals. Salts of organic acids (sodium acetate) and of
+/// ammonium and metal complexes (chlorophyll) are not in this family — their
 /// dissolution belongs to the ionic routes.
 pub fn is_organic_molecular(data: &SpeciesData) -> bool {
+    if data.formula.contains("NH4") {
+        return false;
+    }
     const NON_METALS: &[&str] = &["C", "H", "O", "N", "S", "P", "F", "Cl", "Br", "I"];
     let Ok(parsed) = crate::stoich::parse_formula(data.formula) else {
         return false;

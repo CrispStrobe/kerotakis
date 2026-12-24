@@ -153,6 +153,11 @@ fn oxyanion_groups() -> &'static [(&'static str, &'static str)] {
         // simulating both tables over all 141 registry compositions on
         // 2026-09-03: exactly one formula changes, and it is this one.
         ("NH3", "N(-3)"),
+        // Before the smaller skeletons that fit inside them: C7H5O2 lies in
+        // potassium hydrogen phthalate and in salicylic acid.
+        ("C8H4O4", "Phthalate"),
+        ("C7H4O3", "Salicylate"),
+        ("C7H5O2", "Benzoate"),
         // Tartrate: tartaric acid C4H6O6 is a dicarboxylate whose C4H4O6
         // unit is mastered by minteq.v4 as Tartarate-2 (with both reviewed
         // protonation constants in the vendored USGS database). Try it
@@ -309,6 +314,10 @@ pub const UNSPECIATED_ACIDS: &[(&str, &str)] = &[
         "no shipped database defines an ascorbate species, so its acid protons are missing from this pH",
     ),
     (
+        "aspirin",
+        "no shipped database defines an acetylsalicylate species, so its acid proton is missing from this pH",
+    ),
+    (
         "gluconic_acid",
         "no shipped database defines a gluconate species, so its acid proton is missing from this pH",
     ),
@@ -331,6 +340,8 @@ const MOLECULAR_ACIDS: &[(&str, &str)] = &[
     ("formic_acid", "Formate"),
     ("propanoic_acid", "Propionate"),
     ("butanoic_acid", "Butyrate"),
+    // The zwitterion is minteq.v4's H(Glycine), pKa 2.35 and 9.78.
+    ("glycine", "Glycine"),
 ];
 
 /// Substances no shipped database can speciate AT ALL.
@@ -426,6 +437,10 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     ("Formate", "formic_acid"),
     ("Propionate", "propanoic_acid"),
     ("Butyrate", "butanoic_acid"),
+    ("Glycine", "glycine"),
+    ("Benzoate", "benzoic_acid"),
+    ("Salicylate", "salicylic_acid"),
+    ("Phthalate", "phthalic_acid"),
     // minteq.v4's citrate master species is `Citrate-3`, which is not a
     // registry key; the registry books the fully deprotonated ion under
     // its formula, exactly as acetate books as CH3COO-. Without this the
@@ -681,102 +696,63 @@ pub fn fresh_precipitate_rank(registry_key: &str, phase_name: &str) -> f64 {
     }
 }
 
-/// Phases a routed database may pose even though it does not define them,
-/// reviewed one by one. An injected definition carries the home database's
-/// log K and no enthalpy — a phase whose home entry has a real delta_h
-/// would silently lose its temperature dependence, so membership requires
-/// checking the source entry. Fe(OH)2 (minteq.v4, `delta_h -0 kJ`) loses
-/// nothing, and without it ferrous iron plus lye stays silent on the
-/// default route: wateq4f spells no ferrous hydroxide at all.
-const FOREIGN_POSABLE: &[&str] = &["Fe(OH)2"];
-
-/// A `PHASES` input block defining `name` for a database that lacks it —
-/// `None` unless the phase is reviewed foreign-posable, absent from the
-/// routed database under every polymorph name, and of the shape the
-/// synthesis covers: an anhydrous single-metal hydroxide M(OH)n, whose
-/// dissolution `M(OH)n + n H+ = M^n+ + n H2O` can be written in the routed
-/// database's own master-species spelling.
-pub fn foreign_phase_definition(name: &str, db_tag: &str) -> Option<String> {
-    if !FOREIGN_POSABLE.contains(&name) {
-        return (db_tag == "pitzer")
-            .then(|| borrowed_for_strong_solutions(name))
-            .flatten();
-    }
-    let tag: &'static str = DB_TAGS.iter().find(|t| **t == db_tag).copied()?;
-    let idx = index_for(tag);
-    if idx.has_phase(name) {
-        return None; // native — nothing to inject
-    }
-    let d = derived();
-    let p = d.all_phases.iter().find(|p| p.name == name)?;
-    if d.db_best.contains_key(&(p.species.to_string(), tag)) {
-        return None; // the database has its own polymorph — pose that
-    }
-    if p.waters != 0.0 || p.elements.len() != 1 {
-        return None;
-    }
-    let (el_key, count) = &p.elements[0];
-    if *count != 1.0 {
-        return None;
-    }
-    let (base, rest) = el_key.split_once('(')?;
-    let state: i32 = rest.trim_end_matches(')').parse().ok()?;
-    if state <= 0 {
-        return None;
-    }
-    let master = &idx.masters.get(el_key)?.species;
-    let log_k = p.log_k?;
-    Some(format!(
-        "PHASES\n    {name}\n        {base}(OH){state} + {state} H+ = {master} + {state} H2O\n        log_k {log_k}\n"
-    ))
-}
-
-/// A mineral `pitzer.dat` leaves out, as its home database writes it.
+/// A `PHASES` input block for a solid the routed database lacks under every
+/// name, as the database that has it writes it.
 ///
-/// `pitzer.dat` is a file about brines. It knows barium, strontium,
-/// manganese and ferrous iron in solution, but not their carbonates or
-/// hydroxides. A strong solution is solved there, and a solid that cannot be
-/// posed is dissolved whole: 20 g of barium carbonate vanished in a beaker of
-/// water. A solubility product is a statement about ion activities, so it
-/// carries over wherever the ions are the same species. That is the
+/// A solid that cannot be posed is dissolved whole: 20 g of barium carbonate
+/// vanished in a beaker of water on `pitzer.dat`, and 5 g of magnesium fluoride
+/// on `wateq4f.dat`. A solubility product is a statement about ion activities,
+/// so it carries over wherever the ions are the same species. That is the
 /// condition here: the solid dissolves to nothing but ions both files have as
 /// masters, and the entry comes with its own temperature terms. Redox
 /// reactions and complexes stay at home. Salts with a measured solubility
 /// (`solubility-v1.toml`) are held to that instead.
-fn borrowed_for_strong_solutions(name: &str) -> Option<String> {
-    static BORROWED: OnceLock<BTreeMap<String, String>> = OnceLock::new();
+pub fn foreign_phase_definition(name: &str, db_tag: &str) -> Option<String> {
+    static BORROWED: OnceLock<BTreeMap<&'static str, BTreeMap<String, String>>> = OnceLock::new();
     BORROWED
         .get_or_init(|| {
-            let d = derived();
-            let homes = [databases::wateq4f(), databases::minteq_v4()].map(String::from_utf8_lossy);
-            let mut out = BTreeMap::new();
-            for phase in &d.all_phases {
-                if d.pitzer.has_phase(&phase.name)
-                    || d.db_best
-                        .contains_key(&(phase.species.to_string(), "pitzer"))
-                    || kerotakis_core::solubility::row_for(phase.species).is_some()
-                {
-                    continue;
-                }
-                let entry = homes
-                    .iter()
-                    .find_map(|text| phase_entry(text, &phase.name))
-                    .filter(|entry| dissolves_to_shared_ions(&entry[0], &d.pitzer));
-                if let Some(entry) = entry {
-                    out.insert(
-                        phase.name.clone(),
-                        format!(
-                            "PHASES\n    {}\n        {}\n",
-                            phase.name,
-                            entry.join("\n        ")
-                        ),
-                    );
-                }
-            }
-            out
+            DB_TAGS
+                .iter()
+                .map(|tag| (*tag, borrowed_phases(tag)))
+                .collect()
         })
+        .get(db_tag)?
         .get(name)
         .cloned()
+}
+
+fn borrowed_phases(tag: &'static str) -> BTreeMap<String, String> {
+    let d = derived();
+    let routed = index_for(tag);
+    let homes = [databases::wateq4f(), databases::minteq_v4()].map(String::from_utf8_lossy);
+    let mut out = BTreeMap::new();
+    for phase in &d.all_phases {
+        if routed.has_phase(&phase.name)
+            || d.db_best.contains_key(&(phase.species.to_string(), tag))
+            || kerotakis_core::solubility::row_for(phase.species).is_some()
+            || !matches!(
+                d.roles.get(phase.species),
+                Some(DerivedRole::Mineral { .. })
+            )
+        {
+            continue;
+        }
+        let entry = homes
+            .iter()
+            .find_map(|text| phase_entry(text, &phase.name))
+            .filter(|entry| dissolves_to_shared_ions(&entry[0], routed));
+        if let Some(entry) = entry {
+            out.insert(
+                phase.name.clone(),
+                format!(
+                    "PHASES\n    {}\n        {}\n",
+                    phase.name,
+                    entry.join("\n        ")
+                ),
+            );
+        }
+    }
+    out
 }
 
 /// The reaction and constants of a phase, line by line, as a database file
@@ -935,6 +911,37 @@ pub const PROTONATION_SPLITS: &[(&str, &[(&str, &str)])] = &[
         &[
             ("H(Butyrate)", "butanoic_acid"),
             ("Butyrate-", "butanoic_acid"),
+        ],
+    ),
+    (
+        "Glycine",
+        &[
+            ("H2(Glycine)+", "glycine"),
+            ("H(Glycine)", "glycine"),
+            ("Glycine-", "glycine"),
+        ],
+    ),
+    (
+        "Benzoate",
+        &[
+            ("H(Benzoate)", "benzoic_acid"),
+            ("Benzoate-", "benzoic_acid"),
+        ],
+    ),
+    (
+        "Salicylate",
+        &[
+            ("H2(Salicylate)", "salicylic_acid"),
+            ("H(Salicylate)-", "salicylic_acid"),
+            ("Salicylate-2", "salicylic_acid"),
+        ],
+    ),
+    (
+        "Phthalate",
+        &[
+            ("H2(Phthalate)", "phthalic_acid"),
+            ("H(Phthalate)-", "phthalic_acid"),
+            ("Phthalate-2", "phthalic_acid"),
         ],
     ),
     // Hypochlorite, and here the split is not a convenience: pKa 7.57 sits
@@ -1651,6 +1658,9 @@ pub const PSEUDO_ELEMENT_ATOMS: &[(&str, &[(&str, f64)])] = &[
     ("Ferrocyanide", &[("Fe", 1.0), ("C", 6.0), ("N", 6.0)]),
     ("Ferricyanide", &[("Fe", 1.0), ("C", 6.0), ("N", 6.0)]),
     ("Oxalate", &[("C", 2.0), ("O", 4.0)]),
+    ("Benzoate", &[("C", 7.0), ("H", 5.0), ("O", 2.0)]),
+    ("Salicylate", &[("C", 7.0), ("H", 4.0), ("O", 3.0)]),
+    ("Phthalate", &[("C", 8.0), ("H", 4.0), ("O", 4.0)]),
     ("Sulfite", &[("S", 1.0), ("O", 3.0)]),
     (crate::tin::TIN_FOUR, &[("Sn", 1.0)]),
 ];
@@ -1934,8 +1944,7 @@ const DAVIES_SATURATION_MOLAL: f64 = 0.25;
 /// It is a molecule that dissolves whole, or a very soluble salt whose only phase stands on a route without a
 /// brine model ([`DAVIES_SATURATION_MOLAL`]).
 pub(crate) fn bounded_by_saturation_ledger(key: &str) -> bool {
-    if kerotakis_core::precision::is_bulk(key) || kerotakis_core::solubility::row_for(key).is_some()
-    {
+    if kerotakis_core::solubility::row_for(key).is_some() {
         return false;
     }
     let Some(data) = species::lookup_key(key) else {
@@ -1946,6 +1955,9 @@ pub(crate) fn bounded_by_saturation_ledger(key: &str) -> bool {
     }
     if kerotakis_core::solubility::is_molecule(key) {
         return data.standard_phase == Phase::Solid;
+    }
+    if kerotakis_core::precision::is_bulk(key) {
+        return false;
     }
     let Some(solubility) = data.aqueous_solubility_g_per_100_ml else {
         return false;
@@ -2005,7 +2017,11 @@ fn bulk_freely_soluble(s: &species::SpeciesData, indexes: [&DbIndex; 3]) -> bool
                 && (g >= FREELY_SOLUBLE_G_PER_100G
                     || kerotakis_core::solubility::row_for(s.key).is_some())
         }
-        None => by_rule == Some(true),
+        // A curve is a measurement like any other.
+        None => {
+            by_rule == Some(true)
+                || (contribution.is_some() && kerotakis_core::solubility::row_for(s.key).is_some())
+        }
     }
 }
 
@@ -2099,6 +2115,12 @@ fn derive_contribution(formula: &str, indexes: [&DbIndex; 3]) -> Option<Vec<(Str
     // turn malic acid into acetate plus carbon dioxide.
     if counts.len() == 2 && counts.get("C") == Some(&1.0) && counts.get("O") == Some(&2.0) {
         return Some(vec![("C".into(), 1.0)]);
+    }
+    // Nitrogen beside carbon is an amine, an amide or a dye's, unless the
+    // formula writes an ammonium: caffeine holds none, and betanin's empirical
+    // formula can be cut into three phthalates, ammonia and water.
+    if counts.contains_key("C") && counts.contains_key("N") && !base.contains("NH4") {
+        return None;
     }
     contribution_from_counts(counts, indexes, neutral_formula)
 }
@@ -3348,15 +3370,16 @@ mod tests {
     /// 703 with two sulfites, boric acid and fresh iron(II) carbonate.
     /// Thermonatrite joins pitzer and is then in all three. 705 with the
     /// crystals of ammonium chloride and sulfate on pitzer, 706 with ammonium
-    /// hydrogencarbonate on the other two, 707 with calcium sulfite without water.
+    /// hydrogencarbonate on the other two, 707 with calcium sulfite without water, 710 with the
+    /// crystals of benzoic, salicylic and phthalic acid.
     #[test]
     fn phase_coverage_reports_how_little_the_datasets_share() {
         let c = phase_coverage();
-        assert_eq!(c.total, 707, "distinct minerals across all three datasets");
+        assert_eq!(c.total, 710, "distinct minerals across all three datasets");
         assert_eq!(c.shared, 23, "minerals every dataset defines");
         assert_eq!(
             c.per_database,
-            vec![("wateq4f", 299), ("minteq.v4", 569), ("pitzer", 68)]
+            vec![("wateq4f", 299), ("minteq.v4", 572), ("pitzer", 68)]
         );
         // Gases are excluded, and one of them would otherwise land in the
         // shared count: all three datasets define CO2(g). Counting phases
@@ -3375,8 +3398,8 @@ mod tests {
         // oxalate slice nine (716 -> 725); two sulfites, boric acid and
         // fresh iron(II) carbonate follow (725 -> 729), and
         // the two ammonium salts (729 -> 731), then the hydrogencarbonate (732)
-        // and calcium sulfite without water (733).
-        assert_eq!(every.len(), 733, "phases, gases included");
+        // and calcium sulfite without water (733), then three acids (736).
+        assert_eq!(every.len(), 736, "phases, gases included");
         assert_eq!(every.iter().filter(|n| n.ends_with("(g)")).count(), 26);
         assert!(
             idx.iter().all(|i| i.has_phase("CO2(g)")),

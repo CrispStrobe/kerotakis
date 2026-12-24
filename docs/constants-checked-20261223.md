@@ -196,13 +196,65 @@ The temperature above which a hydrate no longer comes out is the lower of its me
 
 ## Heats of solution in the databases against the formation heats (2026-12-24)
 
-Every solid that has both was compared: the heat its database writes, and the one that follows from the NBS formation enthalpies of the solid and its ions. That gives 201 pairs over four databases. All but four solids agree within 20 kJ/mol, three quarters of the pairs within 4. Those four now take the formation value (`EVALUATIONS_KJ` in `enthalpy.rs`):
+Every solid that has both was compared: the heat its database writes, and the one that follows from the NBS formation enthalpies of the solid and its ions. That gives 201 pairs over four databases. All but six solids agree within 20 kJ/mol, three quarters of the pairs within 4. The six are corrected in the databases the engine loads (`WATEQ4F_VALUES`, `MINTEQ_VALUES` in `lib.rs`), so that the heat of the step and the change of solubility with temperature follow the same number:
 
-| solid | database | heat of solution written, kJ/mol | from formation heats |
+| solid | database | heat of solution written, kJ/mol | now |
 | --- | --- | --- | --- |
+| Ni(OH)2, in acid | WATEQ4F | +127.4 | −96.0 (`minteq.v4.dat`; NBS −97) |
+| Cu2O, in acid | MINTEQ | −124.0 | +26.1 (`wateq4f.dat`; NBS +27) |
 | MnCl2·4H2O | WATEQ4F | +72.7 | −11.0 |
 | Mn3(PO4)2 | WATEQ4F, MINTEQ | +8.9 | −100.3 |
 | Mg3(PO4)2 | MINTEQ | 0 (a placeholder) | −176.4 |
 | PbF2 | MINTEQ | +20 | −3.0 |
+| MgCO3 | MINTEQ | +20 | −25.8 (`wateq4f.dat`; NBS −48.6, `llnl.dat` −44.5) |
+
+Until then only the heat of the step was replaced. In lye warmed by its own dissolving, from 25 to 33 °C, the wrong sign let ten times too much nickel hydroxide dissolve. Magnesium carbonate keeps a value 23 kJ/mol from the NBS solid's; the two databases describe less well-ordered solids, and the sign is what matters here.
 
 Between 10 and 20 kJ/mol apart, and left as they were: the carbonate of iron, copper(II) chloride, tin(II) hydroxide and calcium sulfate. For iron carbonate it is the NBS value that is the odd one, so the distance alone does not say who is right there.
+
+## Nickel in the default database (2026-12-24)
+
+| constant | was, log K | now | source |
+| --- | --- | --- | --- |
+| Ni²⁺ + CO₃²⁻ = NiCO₃(aq) | 6.87 | 4.5718 | `minteq.v4.dat` (NIST 46); `sit.dat` has 4.20 |
+| Ni²⁺ + 2 CO₃²⁻ | 10.11 | 6.2 | `sit.dat` (Baeyens and others 2003) |
+| Ni(OH)₂ + 2 H⁺ = Ni²⁺ + 2 H₂O | 10.8, the aged crystal | 12.794, the fresh solid | `minteq.v4.dat` |
+
+6.87 is the solubility product of the carbonate with its sign turned, so a mole of it per litre would have dissolved as the pair alone. All metal pairs that several of the shipped databases have were compared. Two more differ by over two powers of ten and were left as they are, because no lesson rests on them: FeHPO₄⁺ (17.78 in `wateq4f.dat`, 22.3 in `minteq.v4.dat`) and Cu(OH)₂(aq) (−13.68, −16.19).
+
+A solid that the database in use does not list keeps the constant of a sister database if it falls apart into ions both know. That rule held for strong solutions only and now holds for all three databases.
+
+## Heats of solution of 22 more salts (2026-12-24)
+
+| salts | value | source |
+| --- | --- | --- |
+| dihydrogen phosphate of sodium, phosphate and hydrogen sulfate of potassium, both hexacyanoferrates of potassium, hydrogen phosphate and thiocyanate of ammonium; acetates of zinc, copper and lead, manganese(II) sulfate, magnesium chloride (6 H₂O), iron(III) chloride | formation enthalpy of the solid | NBS tables (Wagman and others 1982), single values |
+| chrome alum, green chromium(III) chloride | formation of the solid less that in 800 mol of water; 41.1 and −0.2 kJ/mol | same |
+| ammonium iron(II) and iron(III) sulfate, trisodium phosphate (12 H₂O) | 41, 69, 47 kJ/mol | International Critical Tables, vol. V (1929), pp. 191-206 |
+| Rochelle salt | 51.64 kJ/mol | same, p. 150 |
+
+Trisodium phosphate: the table's 61 kJ/mol includes 14 given off as part of the phosphate takes a proton from the water, which the engine works out by itself.
+
+The registry's potassium ferrocyanide is the trihydrate. With the value of the dry salt 5 g of it would have warmed 100 mL of water by 23 °C; it cools it by 1.6. `no_salt_has_an_impossible_heat_of_solution` now bounds every salt.
+
+Left out because sources disagree or none was found: sodium disulfite (8.6 against 22 kJ/mol), sodium hydrogen sulfite, dry calcium sulfite, chromium(III) nitrate, dipotassium hydrogen phosphate, ammonium carbonate, trisodium citrate, potassium hydrogen phthalate, ascorbic acid, maltose, acetanilide, aspirin, paracetamol.
+
+## Organic solids in water (2026-12-24)
+
+| substance | constant | source |
+| --- | --- | --- |
+| benzoic acid | solubility, 0 to 100 °C | Seidell, 2nd ed. (1919), p. 133 |
+| salicylic acid | the same, 0 to 80 °C, g/L turned into g/kg of water | same, p. 588, the averaged curve |
+| phthalic acid | the same, 25 to 85 °C | International Critical Tables, vol. IV (1928), p. 252 |
+| lactose monohydrate | the same, 0 to 89 °C, after a week | Seidell, p. 696 (Hudson 1908) |
+| galactose | 68.3 g in 100 g of water at 20 to 25 °C | Seidell, p. 305 |
+| sodium benzoate, potassium hydrogen phthalate | solubility, 0 to 100 and 25 to 35 °C | International Critical Tables, vol. IV, pp. 216-249 |
+| protonation of benzoate, salicylate, phthalate, glycinate | log K and heats | `minteq.v4.dat` (NIST 46), unchanged |
+
+From the three curves the crystals of the acids get a constant on `minteq.v4.dat`: the undissociated part of the saturated solution times the acid's own constant, fitted as A + C/T + D log₁₀ T. Benzoic acid lies within 5 % of each reading, salicylic within 6.5, phthalic within 0.3. The slope of the benzoic curve at 25 °C is a heat of solution of 24.0 kJ/mol; the calorimeter has 27.2.
+
+Not used to make them, and met by them: benzoic acid in 1, 2, 3 and 4 g/L of sodium acetate at 25 °C dissolves to 4.65, 5.70, 6.70 and 7.60 g/L (Noyes and Chapin 1898, Philip 1905, in Seidell p. 134), and the engine is within 3 % of each. A 0.05 mol/kg solution of potassium hydrogen phthalate reads pH 3.99; the standard is 4.005. Not met: common salt lowers the solubility of benzoic acid by a sixth at 0.5 mol/L, and the engine leaves it unchanged, because the database has no salting-out for this molecule.
+
+Any other molecular solid of the bulk shelf dissolves up to the one figure its row has, and where the row has a heat of solution too, that is the slope with temperature. How far this holds away from 20 °C was not checked.
+
+Aspirin's acidity is in no shipped database. It dissolves, and the pH is withheld.

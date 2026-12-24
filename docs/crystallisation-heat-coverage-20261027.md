@@ -71,7 +71,7 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 |---|---|---|---|
 | wateq4f | 21 | 2 | 137 |
 | minteq.v4 | 28 | 5 | 127 |
-| pitzer | 15 | 1 | 144 |
+| pitzer | 16 | 0 | 144 |
 
 | solid | route | class | phase | reason |
 |---|---|---|---|---|
@@ -289,7 +289,7 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `Mg(OH)2` | minteq.v4 | refused | Brucite | the phase saturates at ionic strength >= 139646480815435024.00 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Mg(OH)2` | pitzer | crystallises-with-priced-heat | Brucite | PHREEQC phase saturation, delta_h 20.292 kJ/mol; solid priced |
 | `MgCO3` | wateq4f | crystallises-with-priced-heat | Magnesite | PHREEQC phase saturation, delta_h -25.811 kJ/mol; solid priced |
-| `MgCO3` | minteq.v4 | crystallises-with-priced-heat | Magnesite | PHREEQC phase saturation, delta_h 20.000 kJ/mol; solid priced |
+| `MgCO3` | minteq.v4 | crystallises-with-priced-heat | Magnesite | PHREEQC phase saturation, delta_h -25.810 kJ/mol; solid priced |
 | `MgCO3` | pitzer | crystallises-with-priced-heat | Magnesite | PHREEQC phase saturation, delta_h -6.169 kJ/mol; solid priced |
 | `MgCl2` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `MgCl2` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
@@ -360,7 +360,7 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `NaOH` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `NaOH` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `NaOH` | pitzer | refused | - | the routed database defines no phase for this solid |
-| `Ni(OH)2` | wateq4f | refused | Ni(OH)2 | the phase saturates at ionic strength >= 126191468896.04 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
+| `Ni(OH)2` | wateq4f | refused | Ni(OH)2 | the phase saturates at ionic strength >= 12446005703383.25 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Ni(OH)2` | minteq.v4 | refused | Ni(OH)2 | the phase saturates at ionic strength >= 12446005703383.25 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Ni(OH)2` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `PE` | wateq4f | refused | - | this registry form is excluded from aqueous mineral posing by the physical phase-owner rule |
@@ -452,7 +452,7 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `bassanite` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `bischofite` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `bischofite` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
-| `bischofite` | pitzer | solubility-only | Bischofite | PHREEQC phase saturation, but the solid is unpriced (bischofite: the reviewed phase states no 25 C dissolution enthalpy) |
+| `bischofite` | pitzer | crystallises-with-priced-heat | Bischofite | PHREEQC phase saturation, delta_h -21.174 kJ/mol; solid priced |
 | `brochantite` | wateq4f | refused | Brochantite | the phase saturates at ionic strength >= 3857.91 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `brochantite` | minteq.v4 | refused | Brochantite | the phase saturates at ionic strength >= 3653.86 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `brochantite` | pitzer | refused | - | the routed database defines no phase for this solid |

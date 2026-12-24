@@ -37,7 +37,7 @@ General models from measured tables; every number and its source is in
   heat capacities (62 rows) and densities (58 rows) of salts, acids and
   alkalis, mixed by charge. Sugar syrup boils where it was measured. The vessel holds the heat of its solution and
   settles it whenever the strength changes, so no route invents or loses heat.
-- **Solubility** (`solubility.rs`): curves from 0 to 100 °C for 65 salts. What
+- **Solubility** (`solubility.rs`): curves from 0 to 100 °C for 67 salts. What
   goes beyond them crystallises in one place, whatever the salt. A curve runs on past
   its last reading for a solution that boils above 100 °C. A hydrate comes out only
   below its melting point and holds the solution there while its heat is given off; a
@@ -68,7 +68,8 @@ General models from measured tables; every number and its source is in
   shelf (`copper sulfate 100mL 1M`), measured, or refused with the most that
   dissolves.
 - **Molecules dissolve along measured curves** (sugars, urea, malic, oxalic and
-  citric acid, iodine), and what chills the water stops where the cold solution
+  citric acid, lactose, iodine), the rest of the shelf up to its one measured
+  figure, and what chills the water stops where the cold solution
   is full: 100 g of urea in 100 mL of water leaves a third undissolved near 0 °C.
 - **Heat of dissolving** for three plant acids, sugars, boric acid, borax and
   nine more organic solids. Citric acid with baking soda now turns cold.
@@ -89,6 +90,13 @@ General models from measured tables; every number and its source is in
 - **Brine boils to saturation and no further**: at 108.7 °C the salt falls out while
   the water goes. After a boil the chemistry is asked again, so the pH is that of
   what is left, and hard water leaves its lime.
+- **Benzoic, salicylic and phthalic acid, their salts, and glycine** have their own pH
+  and buffers. A strong acid drops the crystals out of a benzoate solution, lye takes them
+  back, and hydrogen phthalate reads pH 4.0 as the standard does.
+- **A solid one database lacks** borrows its constant from a sister database whenever both
+  know its ions, on all three databases. Nickel carbonate no longer dissolves
+  as a pair with a misprinted constant.
+- **Heats of solution** for 22 more salts, and a bound no salt may exceed.
 - **Oxalic acid** has one owner of its solubility, the database's crystal with a
   constant fitted to the measured curve; two used to pull against each other.
 - **Sulfide in water** is hydrosulfide. The shipped databases counted polysulfides

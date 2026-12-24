@@ -5336,6 +5336,9 @@ impl Equilibrator for HonestyEquilibrator {
                         continue;
                     }
                 }
+                if saturated_with(vessel, &p.species) {
+                    continue;
+                }
                 let named = vec![("name".to_string(), Slot::term("species", name))];
                 // The sentence is about water; a melt or a spirit is not it.
                 let in_water = vessel
@@ -5518,6 +5521,9 @@ impl Equilibrator for HonestyEquilibrator {
                         continue;
                     }
                 }
+                if saturated_with(vessel, &p.species) {
+                    continue;
+                }
                 let named = vec![("name".to_string(), Slot::term("species", name))];
                 // The sentence is about water; a melt or a spirit is not it.
                 let in_water = vessel
@@ -5555,6 +5561,20 @@ impl Equilibrator for HonestyEquilibrator {
 
         Ok((delta, events))
     }
+}
+
+/// Whether a solid lies under as much of itself as its measured solubility
+/// lets into the water: that dissolution is modelled, and finished.
+fn saturated_with(vessel: &Vessel, species: &SpeciesId) -> bool {
+    let Some(data) = species::lookup(species) else {
+        return false;
+    };
+    crate::solubility::is_molecule(data.key)
+        && !data.dissolves_without_speciation
+        && vessel
+            .contents
+            .iter()
+            .any(|p| p.species == *species && p.phase == Phase::Aqueous && p.moles.0 > 0.0)
 }
 
 /// D3-AN-004: an organic molecular solid the bench has no reviewed aqueous

@@ -8,6 +8,7 @@
   "nbs-1982": "D. D. Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11, Suppl. 2 (1982), doi:10.18434/M32124 (298.15 K, 1 bar). Single values read from the scanned pages: docs/constants-checked-20261222.md.",
   "goldberg-tewari-1989": "R. N. Goldberg and Y. B. Tewari, J. Phys. Chem. Ref. Data 18 (1989) 809, Table 11 (single values), https://srd.nist.gov/jpcrdreprint/1.555831.pdf",
   "ict-5-1929": "International Critical Tables, vol. V (1929), Heats of solution of organic substances, Table 1, pp. 148-150, public domain, https://archive.org/details/international-critical-tables_1929_5",
+  "ict-5-1929-salts": "F. R. Bichowsky, Thermochemistry, International Critical Tables, vol. V (1929), pp. 169-212, public domain, https://archive.org/details/international-critical-tables_1929_5 . Heats of solution of the hydrates near 18 C; the phosphate's 61 kJ/mol less 14 for its hydrolysis in that solution, from the NBS tables: docs/constants-checked-20261223.md.",
   "seidell-1919": "A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (Van Nostrand, New York, 1919), public domain, https://archive.org/details/2ndsolubilitieso00seiduoft . Temperatures of the single values: docs/constants-checked-20261222.md.",
   "kopp-1865": "Estimate: Kopp's rule (Neumann-Kopp additivity of tabulated atomic heat capacities, H. Kopp, Ann. Chem. Pharm. Suppl. 3 (1864-65) 1, 289), applied at runtime by heat_capacity::kopp_solid_heat_capacity.",
   "chueh-swanson-1973": "Estimate: C. F. Chueh, A. C. Swanson, 'Estimation of liquid heat capacity', Can. J. Chem. Eng. 51 (1973) 596, group contributions CH3 36.82, CH2 30.38, CH 20.92, -COO- 60.67 J/(mol K).",
@@ -483,7 +484,7 @@
    "molar_mass": 119.976,
    "density": 2.36,
    "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "formation_enthalpy_kj": -1536.8,
    "melting_k": null,
    "boiling_k": null,
    "decomposition_k": null,
@@ -505,6 +506,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
     },
     "flame_colour": {
      "tier": "secondary_quoted",
@@ -653,9 +658,14 @@
     "solubility_20c": {
      "tier": "secondary_quoted",
      "source": "seidell-1919"
+    },
+    "dissolution_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "ict-5-1929-salts"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "dissolution_enthalpy_kj": 47.0
   },
   {
    "key": "Na4P2O7",
@@ -1887,7 +1897,7 @@
    "molar_mass": 212.264,
    "density": 2.56,
    "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "formation_enthalpy_kj": -1950.2,
    "melting_k": 1653.0,
    "boiling_k": null,
    "decomposition_k": null,
@@ -1909,6 +1919,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
     },
     "transitions": {
      "tier": "secondary_quoted",
@@ -2196,9 +2210,14 @@
     "solubility_20c": {
      "tier": "secondary_quoted",
      "source": "seidell-1919"
+    },
+    "dissolution_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "dissolution_enthalpy_kj": 41.1
   },
   {
    "key": "KNaC4H4O6·4H2O",
@@ -2240,9 +2259,14 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "dissolution_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "ict-5-1929"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "dissolution_enthalpy_kj": 51.64
   },
   {
    "key": "NH4Br",
@@ -2398,7 +2422,7 @@
    "molar_mass": 132.056,
    "density": 1.62,
    "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "formation_enthalpy_kj": -1566.91,
    "melting_k": null,
    "boiling_k": null,
    "decomposition_k": 428.0,
@@ -2420,6 +2444,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
     },
     "transitions": {
      "tier": "secondary_quoted",
@@ -2512,9 +2540,14 @@
     "solubility_20c": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    },
+    "dissolution_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "ict-5-1929-salts"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "dissolution_enthalpy_kj": 41.0
   },
   {
    "key": "NH4Fe(SO4)2·12H2O",
@@ -2552,9 +2585,14 @@
     "solubility_20c": {
      "tier": "secondary_quoted",
      "source": "seidell-1919"
+    },
+    "dissolution_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "ict-5-1929-salts"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "dissolution_enthalpy_kj": 69.0
   },
   {
    "key": "NH4SCN",
@@ -2566,7 +2604,7 @@
    "molar_mass": 76.117,
    "density": 1.3,
    "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "formation_enthalpy_kj": -78.7,
    "melting_k": 422.0,
    "boiling_k": null,
    "decomposition_k": null,
@@ -2588,6 +2626,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
     },
     "transitions": {
      "tier": "secondary_quoted",
@@ -3638,7 +3680,7 @@
    "molar_mass": 265.754,
    "density": 1.9,
    "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "formation_enthalpy_kj": -3352.2,
    "melting_k": null,
    "boiling_k": null,
    "decomposition_k": null,
@@ -3660,6 +3702,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
     },
     "flame_colour": {
      "tier": "secondary_quoted",
@@ -3954,7 +4000,7 @@
    "molar_mass": 219.498,
    "density": 1.735,
    "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "formation_enthalpy_kj": -1672.3,
    "melting_k": null,
    "boiling_k": null,
    "decomposition_k": null,
@@ -3976,6 +4022,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
     },
     "solubility_20c": {
      "tier": "secondary_quoted",
@@ -4143,7 +4193,7 @@
    "molar_mass": 199.649,
    "density": 1.88,
    "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "formation_enthalpy_kj": -1189.1,
    "melting_k": null,
    "boiling_k": null,
    "decomposition_k": null,
@@ -4165,6 +4215,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
     },
     "flame_colour": {
      "tier": "secondary_quoted",
@@ -5314,7 +5368,7 @@
    "molar_mass": 169.009,
    "density": 2.95,
    "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "formation_enthalpy_kj": -1376.5,
    "melting_k": null,
    "boiling_k": null,
    "decomposition_k": null,
@@ -5336,6 +5390,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
     }
    },
    "database_phases": []
@@ -5692,9 +5750,14 @@
     "transitions": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    },
+    "dissolution_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "dissolution_enthalpy_kj": -0.2
   },
   {
    "key": "Cr(NO3)3·9H2O",
@@ -5838,7 +5901,7 @@
    "molar_mass": 379.333,
    "density": 2.55,
    "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "formation_enthalpy_kj": -1851.5,
    "melting_k": 348.0,
    "boiling_k": null,
    "decomposition_k": null,
@@ -5860,6 +5923,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
     },
     "transitions": {
      "tier": "secondary_quoted",
@@ -6362,7 +6429,9 @@
      "source": "ict-5-1929"
     }
    },
-   "database_phases": [],
+   "database_phases": [
+    "Benzoic_acid"
+   ],
    "dissolution_enthalpy_kj": 27.2
   },
   {
@@ -6415,9 +6484,58 @@
      "source": "ict-5-1929"
     }
    },
-   "database_phases": [],
+   "database_phases": [
+    "Salicylic_acid"
+   ],
    "dissolution_enthalpy_kj": 26.57,
    "inchikey": "YGSDEFSMJLZEOE-UHFFFAOYSA-N"
+  },
+  {
+   "key": "phthalic_acid",
+   "name": "phthalic acid",
+   "name_de": "Phthalsäure",
+   "name_fr": "acide phtalique",
+   "formula": "C8H6O4",
+   "phase": "solid",
+   "molar_mass": 166.132,
+   "density": 1.59,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": null,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": 0.6,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "dissolution_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "ict-5-1929"
+    }
+   },
+   "database_phases": [
+    "Phthalic_acid"
+   ],
+   "dissolution_enthalpy_kj": 20.38
   },
   {
    "key": "sulfamic_acid",
@@ -7098,7 +7216,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "white",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 68.3,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -7118,6 +7236,10 @@
     "transitions": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     },
     "dissolution_enthalpy": {
      "tier": "secondary_quoted",

@@ -8,7 +8,7 @@
   "counts": {
     "bookable-unclaimed": 162,
     "declined": 3,
-    "registry-solid": 150,
+    "registry-solid": 153,
     "unbookable": 289
   },
   "registry_solids_matched": [
@@ -152,6 +152,7 @@
     "ZnSO4·7H2O",
     "antlerite",
     "atacamite",
+    "benzoic_acid",
     "bischofite",
     "brochantite",
     "chalcanthite",
@@ -160,7 +161,9 @@
     "hydroxylapatite",
     "langite",
     "octacalcium_phosphate",
-    "oxalic_acid_dihydrate"
+    "oxalic_acid_dihydrate",
+    "phthalic_acid",
+    "salicylic_acid"
   ],
   "formulas": [
     {
@@ -2476,6 +2479,18 @@
       "class": "registry-solid"
     },
     {
+      "formula": "H(Benzoate)",
+      "registry_species": "benzoic_acid",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Benzoic_acid"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
       "formula": "MgCl2:6H2O",
       "registry_species": "bischofite",
       "reason": null,
@@ -2611,6 +2626,30 @@
         {
           "database": "minteq.v4",
           "phase": "Oxalic_acid_dihydrate"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "H2(Phthalate)",
+      "registry_species": "phthalic_acid",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Phthalic_acid"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "H2(Salicylate)",
+      "registry_species": "salicylic_acid",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Salicylic_acid"
         }
       ],
       "class": "registry-solid"

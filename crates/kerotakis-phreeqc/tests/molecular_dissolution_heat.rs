@@ -86,11 +86,12 @@ fn unpriced_solids() -> Vec<&'static str> {
 
 /// Negative class: a molecule with no reviewed enthalpy of dissolution says so
 /// on the step it dissolves, keeps the supplied temperature, and is silent
-/// once it has dissolved.
+/// once it has dissolved. A gram, because a tenth of one could not move the
+/// thermometer whatever its heat, and is passed over.
 #[test]
 fn an_unpriced_molecule_declares_its_heat_and_keeps_the_temperature() {
     let mut dissolved = 0;
-    for (key, grams) in unpriced_solids().into_iter().map(|key| (key, 0.1)) {
+    for (key, grams) in unpriced_solids().into_iter().map(|key| (key, 1.0)) {
         let add = format!("add v1 {key} {grams}g");
         let (bench, steps) = run(&["add v1 water 100mL", &add, "wait 10s"]);
         let data = species::lookup_key(key).unwrap();

@@ -169,9 +169,14 @@ pub fn molecules() -> &'static [Molecule] {
 
 /// Whether a solid dissolves whole and by its measured curve alone.
 pub fn is_molecule(key: &str) -> bool {
-    molecules()
-        .iter()
-        .any(|row| row.dissolves == key && !row.held_by_the_engine)
+    match molecules().iter().find(|row| row.dissolves == key) {
+        Some(row) => !row.held_by_the_engine,
+        None => {
+            crate::precision::is_bulk(key)
+                && row_for(key).is_none()
+                && crate::organic_solid_solubility::g_per_100_ml(key, 293.15).is_some()
+        }
+    }
 }
 
 /// Whether the aqueous engine keeps the solubility of `key` itself.

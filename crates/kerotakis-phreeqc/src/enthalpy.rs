@@ -253,9 +253,9 @@ pub fn solid_route(key: &str, db_tag: &str) -> Result<PricedSolid, Unpriced> {
         }
     }
     // Two careful evaluations of one salt lie a few kJ apart, up to 15 for the
-    // carbonates of iron and cobalt. The databases also have entries that are
-    // wrong: WATEQ4F lets MnCl2·4H2O take up 73 kJ/mol where it gives off 11,
-    // and MINTEQ writes 0 for Mg3(PO4)2. Those are left to the formation heats.
+    // carbonates of iron and cobalt. The databases also had entries that are
+    // wrong; `databases` corrects those that were found. One that comes with a
+    // new database or phase is left to the formation heats.
     let formed = formation_solid(key, db_tag);
     let is_mistaken = |kj: f64| formed.is_some_and(|formed| (kj - formed).abs() > EVALUATIONS_KJ);
     if let Some(enthalpy_kj) = mineral_reference(key, db_tag)
@@ -287,6 +287,7 @@ pub fn solid_route(key: &str, db_tag: &str) -> Result<PricedSolid, Unpriced> {
         }),
         Err(refusal) => formed
             .or_else(|| formation_molecule(key, Phase::Solid, db_tag))
+            .or_else(|| measured_solid(key, db_tag))
             .map(|enthalpy_kj| PricedSolid {
                 route: SolidRoute::Formation,
                 enthalpy_kj,
@@ -312,6 +313,12 @@ fn formation_solid(key: &str, db_tag: &str) -> Option<f64> {
     }
     let water_kj = formation::enthalpy_kj("water", Phase::Liquid)?;
     Some(on_basis - (formed + waters * water_kj - solid_kj))
+}
+
+/// A solid whose heat of solution was measured: its ions less that heat.
+fn measured_solid(key: &str, db_tag: &str) -> Option<f64> {
+    let heat = species::lookup_key(key)?.dissolution_enthalpy_kj?;
+    Some(dissolved_salt(key, db_tag)? - heat)
 }
 
 /// The ions a salt goes into solution as, one per dissolved element, and the
@@ -1012,6 +1019,10 @@ const BOUND_LIGANDS: &[(&str, &str)] = &[
     ("Formate", "Formate"),
     ("Propionate", "Propionate"),
     ("Butyrate", "Butyrate"),
+    ("Glycine", "Glycine"),
+    ("Benzoate", "Benzoate"),
+    ("Salicylate", "Salicylate"),
+    ("Phthalate", "Phthalate"),
     ("Acetate", "Acetate"),
     ("Lactate", "Lactate"),
     ("Thiosulfate", "Thiosulfate"),
@@ -1175,6 +1186,10 @@ pub fn molecular_dissolution_route(key: &str) -> Option<Result<f64, Unpriced>> {
     Some(
         species::lookup_key(key)
             .and_then(|d| d.dissolution_enthalpy_kj)
+            .or_else(|| {
+                let formed = |phase| kerotakis_core::formation::enthalpy_kj(key, phase);
+                Some(formed(Phase::Aqueous)? - formed(Phase::Solid)?)
+            })
             .filter(|h| h.is_finite())
             .ok_or(Unpriced {
                 species: key.to_string(),
@@ -1194,7 +1209,14 @@ pub struct MolecularDissolution {
     /// The first molecule that went into (or out of) solution with no
     /// reviewed enthalpy.
     pub unpriced: Option<Unpriced>,
+    /// The most such molecules can take up or give off here, J.
+    pub unpriced_bound_j: f64,
 }
+
+/// More than a mole of any molecular solid takes up as it dissolves, kJ: the
+/// largest on the shelf is citric acid's 29, and what they take up is mostly
+/// their heat of fusion.
+const MOLECULE_DISSOLVES_WITHIN_KJ: f64 = 60.0;
 
 /// Price every molecular solute that only changed PHASE between `before`
 /// and `after`: `-Δn(aq) × ΔH_dissolution`. A molecule whose total amount
@@ -1237,6 +1259,7 @@ pub fn molecular_dissolution(before: &[Portion], after: &[Portion]) -> Molecular
             }
             Some(Err(declined)) => {
                 out.unpriced.get_or_insert(declined);
+                out.unpriced_bound_j += d_aqueous.abs() * MOLECULE_DISSOLVES_WITHIN_KJ * 1000.0;
             }
             None => {}
         }
@@ -1360,7 +1383,8 @@ fn quote_changes(
     const HYDROXIDE_FROM_A_REAGENT: f64 = 1e-3;
     if d_oh > HYDROXIDE_FROM_A_REAGENT {
         let supplied = delta.iter().any(|((key, _), moved)| {
-            *moved < -NEGLIGIBLE && hydroxide_equivalents(key, db_tag) > 0.0
+            *moved < -NEGLIGIBLE
+                && (hydroxide_equivalents(key, db_tag) > 0.0 || is_basic_solid(key))
         });
         // A strong carbonate makes more than that by hydrolysis alone. Such
         // hydroxide has the charge of the other ions behind it: what they
@@ -1487,26 +1511,36 @@ mod tests {
 
     const DB: &str = "minteq.v4";
 
-    /// MnCl2·4H2O gives off 11 kJ/mol as it dissolves, by the NBS tables:
-    /// -220.75 - 2 x 167.16 - 4 x 285.83 + 1687.4. By WATEQ4F it takes up
-    /// 73, which froze the glass. Lead fluoride and the phosphates of
-    /// magnesium and manganese are the other three.
+    /// Each database heat of a solid that has formation heats too agrees with
+    /// them. `databases` corrects the entries that did not: by WATEQ4F
+    /// MnCl2·4H2O took up 73 kJ/mol, which froze the glass, and nickel
+    /// hydroxide dissolved in lye ten times over when that got warm.
     #[test]
-    fn a_mistaken_database_heat_gives_way_to_the_formation_heats() {
-        for (salt, db) in [
-            ("MnCl2·4H2O", "wateq4f"),
-            ("PbF2", "minteq.v4"),
-            ("Mg3(PO4)2", "minteq.v4"),
-            ("Mn3(PO4)2", "wateq4f"),
-        ] {
-            let priced = solid_route(salt, db).unwrap();
-            assert_eq!(priced.route, SolidRoute::Formation, "{salt}");
+    fn no_database_heat_contradicts_the_formation_heats() {
+        let mut compared = 0;
+        for data in species::REGISTRY
+            .iter()
+            .chain(kerotakis_core::precision::bulk_registry())
+            .filter(|data| data.standard_phase == Phase::Solid)
+        {
+            for tag in crate::derived::DB_TAGS {
+                let (Ok((_, written)), Some(formed)) = (
+                    mineral_reference(data.key, tag),
+                    formation_solid(data.key, tag),
+                ) else {
+                    continue;
+                };
+                compared += 1;
+                let apart = written - formed;
+                assert!(
+                    apart.abs() <= EVALUATIONS_KJ,
+                    "{} on {tag}: {apart} kJ/mol apart",
+                    data.key
+                );
+            }
         }
-        // Lime is right in the database and keeps its own.
-        assert_ne!(
-            solid_route("CaCO3", "wateq4f").unwrap().route,
-            SolidRoute::Formation
-        );
+        assert!(compared >= 50, "{compared}");
+        // -220.75 - 2 x 167.16 - 4 x 285.83 + 1687.4, by the NBS tables.
         let released = solid_route("MnCl2·4H2O", "wateq4f").unwrap().enthalpy_kj;
         assert!((released - 11.0).abs() < 1.0, "{released}");
     }
@@ -2138,19 +2172,19 @@ mod tests {
         }
     }
 
-    /// Negative: ammonium thiocyanate has neither a reviewed dissolution
+    /// Negative: potassium hydrogen phthalate has neither a reviewed dissolution
     /// reaction nor a formation enthalpy here, so a step that dissolves it
     /// declines whole.
     #[test]
     fn an_unsupported_solid_is_refused_whole() {
         for db in ["wateq4f", "minteq.v4"] {
-            let before = [portion("NH4SCN", 0.1, Phase::Solid)];
+            let before = [portion("KHP", 0.1, Phase::Solid)];
             let after = [
-                portion("NH4+", 0.1, Phase::Aqueous),
-                portion("SCN-", 0.1, Phase::Aqueous),
+                portion("K+", 0.1, Phase::Aqueous),
+                portion("phthalic_acid", 0.1, Phase::Aqueous),
             ];
             let err = heat_released_j(&before, 0.0, &after, 0.0, &[], db).expect_err("refused");
-            assert_eq!(err.species, "NH4SCN", "{db}");
+            assert_eq!(err.species, "KHP", "{db}");
         }
     }
 
@@ -2265,10 +2299,11 @@ mod tests {
             zero.why,
             "the reviewed phase states an exact-zero enthalpy placeholder"
         );
-        let unlinked = solid_route("FeCl3", "wateq4f").expect_err("Fe+3 convention");
+        // The reference phase of iron(III) chloride has iron on another
+        // convention than the route; its formation heats price it instead.
         assert_eq!(
-            unlinked.why,
-            "a product's convention differs between the reviewed source and the routed database"
+            solid_route("FeCl3", "wateq4f").unwrap().route,
+            SolidRoute::Formation
         );
         // Elemental solids are owned by displacement, never by this path.
         assert!(solid_route("Zn", "wateq4f").is_err());

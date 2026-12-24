@@ -22,7 +22,7 @@ Chromates are absent from every class below for a different reason: the registry
 chromate ion, so a chromate solid could be neither fed nor read back. The `unbookable`
 class lists every such case.
 
-Counts: bookable-unclaimed 162, declined 3, registry-solid 150, unbookable 289.
+Counts: bookable-unclaimed 162, declined 3, registry-solid 153, unbookable 289.
 
 ## Matched registry solids
 
@@ -169,6 +169,7 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 150, unbookable 289.
 | `ZnSO4·7H2O` | ZnSO4:7H2O | minteq.v4:`Goslarite`, wateq4f:`Goslarite` |
 | `antlerite` | Cu3(OH)4SO4 | minteq.v4:`Antlerite`, wateq4f:`Antlerite` |
 | `atacamite` | Cu2(OH)3Cl | minteq.v4:`Atacamite`, wateq4f:`Atacamite` |
+| `benzoic_acid` | H(Benzoate) | minteq.v4:`Benzoic_acid` |
 | `bischofite` | MgCl2:6H2O | pitzer:`Bischofite` |
 | `brochantite` | Cu4(OH)6SO4 | minteq.v4:`Brochantite`, wateq4f:`Brochantite` |
 | `chalcanthite` | CuSO4:5H2O | minteq.v4:`Chalcanthite`, wateq4f:`Chalcanthite` |
@@ -178,6 +179,8 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 150, unbookable 289.
 | `langite` | Cu4(OH)6SO4:H2O | minteq.v4:`Langite`, wateq4f:`Langite` |
 | `octacalcium_phosphate` | Ca4H(PO4)3:3H2O | minteq.v4:`Ca4H(PO4)3:3H2O` |
 | `oxalic_acid_dihydrate` | H2(Oxalate):2H2O | minteq.v4:`Oxalic_acid_dihydrate` |
+| `phthalic_acid` | H2(Phthalate) | minteq.v4:`Phthalic_acid` |
+| `salicylic_acid` | H2(Salicylate) | minteq.v4:`Salicylic_acid` |
 
 ## Common laboratory precipitates declined in this lane
 

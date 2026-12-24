@@ -1502,7 +1502,7 @@
     "route": "minteq.v4",
     "class": "crystallises-with-priced-heat",
     "phase": "Magnesite",
-    "reason": "PHREEQC phase saturation, delta_h 20.000 kJ/mol; solid priced"
+    "reason": "PHREEQC phase saturation, delta_h -25.810 kJ/mol; solid priced"
   },
   {
     "solid": "MgCO3",
@@ -1999,7 +1999,7 @@
     "route": "wateq4f",
     "class": "refused",
     "phase": "Ni(OH)2",
-    "reason": "the phase saturates at ionic strength >= 126191468896.04 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+    "reason": "the phase saturates at ionic strength >= 12446005703383.25 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
   },
   {
     "solid": "Ni(OH)2",
@@ -2641,9 +2641,9 @@
   {
     "solid": "bischofite",
     "route": "pitzer",
-    "class": "solubility-only",
+    "class": "crystallises-with-priced-heat",
     "phase": "Bischofite",
-    "reason": "PHREEQC phase saturation, but the solid is unpriced (bischofite: the reviewed phase states no 25 C dissolution enthalpy)"
+    "reason": "PHREEQC phase saturation, delta_h -21.174 kJ/mol; solid priced"
   },
   {
     "solid": "brochantite",

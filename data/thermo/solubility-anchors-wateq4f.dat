@@ -24,8 +24,8 @@ Mirabilite
         delta_h 79.4 kJ
 MnCl2:4H2O
         MnCl2:4H2O = Mn+2 + 2 Cl- + 4 H2O
-        log_k -0.176
-        delta_h 72.7 kJ
+        log_k -0.426
+        delta_h -11.0 kJ
 Retgersite
         NiSO4:6H2O = Ni+2 + SO4-2 + 6 H2O
         log_k -1.914

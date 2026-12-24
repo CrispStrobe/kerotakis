@@ -127,7 +127,7 @@ use kerotakis_phreeqc::derived::{self, mineral_crosswalk, solubility_gap, Solubi
 /// 2026-12-23: tin(II) and tin(IV) have ions, so the five tin solids are posable.
 /// Soda's monohydrate joins, then ammonium chloride and sulfate
 /// and ammonium hydrogencarbonate, boric acid as its own crystal and calcium
-/// sulfite without water. Totals as the test printed.
+/// sulfite without water, and three aromatic acids. Totals as the test printed.
 #[test]
 fn the_gap_is_counted_from_both_datasets() {
     // 2026-12-19: five teaching solids (tartaric_acid, ammonium carbonate,
@@ -138,10 +138,10 @@ fn the_gap_is_counted_from_both_datasets() {
     assert_eq!(
         solubility_gap(),
         SolubilityGap {
-            registry_solids: 230,
-            database_phases: 149,
+            registry_solids: 233,
+            database_phases: 152,
             with_reviewed_solubility: 14,
-            without_reviewed_solubility: 135,
+            without_reviewed_solubility: 138,
             not_a_database_phase: 81,
             phases_without_a_registry_solid: 506,
             several_phase_names: 27,
@@ -326,6 +326,7 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "ZnSO4·7H2O",
             "antlerite",
             "atacamite",
+            "benzoic_acid",
             "bischofite",
             "brochantite",
             "chalcanthite",
@@ -334,6 +335,8 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "langite",
             "octacalcium_phosphate",
             "oxalic_acid_dihydrate",
+            "phthalic_acid",
+            "salicylic_acid",
         ],
         "the gap: database phases the routing cap counts in full"
     );

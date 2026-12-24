@@ -6807,7 +6807,11 @@ fn molecular_dissolution_heat(start: &Vessel, vessel: &mut Vessel) -> Vec<Event>
     };
     let quote = enthalpy::molecular_dissolution(&before, &vessel.contents);
     if let Some(unpriced) = &quote.unpriced {
-        return vec![unpriced_heat_note(vessel.id, unpriced)];
+        // A trace that no thermometer would show is nothing to report.
+        let readable = vessel.heat_capacity() * kerotakis_core::instrument::THERMOMETER_PRECISION_K;
+        if quote.unpriced_bound_j > readable {
+            return vec![unpriced_heat_note(vessel.id, unpriced)];
+        }
     }
     if quote.priced.is_empty() || quote.released_j == 0.0 {
         return Vec::new();

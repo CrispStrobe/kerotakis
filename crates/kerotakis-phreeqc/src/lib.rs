@@ -527,7 +527,8 @@ SOLUTION_SPECIES
                     )),
                 ),
             ));
-            carbonate_with_sodium_and_potassium(&lime_by_its_own_ions(extended))
+            let own = carbonate_with_sodium_and_potassium(&lime_by_its_own_ions(extended));
+            with_values(&own, MINTEQ_VALUES)
         })
     }
 
@@ -551,7 +552,8 @@ SOLUTION_SPECIES
                     &[super::complexation::POLYBORATES],
                 ),
             ));
-            carbonate_with_sodium_and_potassium(&lime_by_its_own_ions(extended))
+            let own = carbonate_with_sodium_and_potassium(&lime_by_its_own_ions(extended));
+            with_values(&own, WATEQ4F_VALUES)
         })
     }
 
@@ -566,9 +568,10 @@ SOLUTION_SPECIES
         use std::sync::OnceLock;
         static EXTENDED: OnceLock<Vec<u8>> = OnceLock::new();
         EXTENDED.get_or_init(|| {
-            super::aqueous_gases::append_to(&super::complexation::append_pitzer(
-                &with_borate_heats(&with_phase_heats(PITZER)),
-            ))
+            super::aqueous_gases::append_to(&super::complexation::append_pitzer(&with_values(
+                &with_phase_heats(PITZER),
+                PITZER_VALUES,
+            )))
         })
     }
 
@@ -668,15 +671,83 @@ K+ + HCO3- = KHCO3
         out
     }
 
+    /// The pairs of nickel with carbonate. `wateq4f.dat` gives the first log K
+    /// 6.87, which is the solubility product of the solid with its sign
+    /// turned: a mole of nickel carbonate per litre would dissolve as the pair
+    /// alone. `minteq.v4.dat` (NIST 46) has 4.57 and `sit.dat` 4.20. For the
+    /// second pair, 10.11 here, only `sit.dat` has another value, 6.2 (Baeyens
+    /// and others 2003). A comparison of every complex the files share found no
+    /// other metal pair this far off that a solid here depends on.
+    ///
+    /// The hydroxide is the third: 10.8 in `wateq4f.dat` is the aged crystal
+    /// (`sit.dat` has 11.02 for it), 12.794 in `minteq.v4.dat` the solid that
+    /// falls out of a beaker. With the crystal, a tenth-molar nickel salt went
+    /// cloudy at pH 5.9 instead of 6.9, and nickel carbonate turned into it.
+    ///
+    /// Its heat, 127 kJ/mol taken up, is the wrong way round: the NBS formation
+    /// heats and `minteq.v4.dat` have 96 given off. So is that of the first
+    /// salt after it, 73 against 11 given off, and the phosphate's is 109 off.
+    const WATEQ4F_VALUES: &[Value] = &[
+        ("Ni+2 + CO3-2 = NiCO3", LOG_K, 4.5718),
+        ("Ni+2 + 2 CO3-2 = Ni(CO3)2-2", LOG_K, 6.2),
+        ("Ni(OH)2 + 2 H+ = Ni+2 + 2 H2O", LOG_K, 12.794),
+        ("Ni(OH)2 + 2 H+ = Ni+2 + 2 H2O", HEAT, -95.96),
+        ("MnCl2:4H2O = Mn+2 + 2 Cl- + 4 H2O", HEAT, -11.0),
+        ("Mn3(PO4)2 = 3 Mn+2 + 2 PO4-3", HEAT, -100.3),
+    ];
+
+    /// Heats in `minteq.v4.dat` that the NBS formation heats contradict, by
+    /// 150 kJ/mol for copper(I) oxide, where `wateq4f.dat` agrees with them.
+    /// The magnesium phosphate's is a zero that stands for none. Magnesite's
+    /// is from `wateq4f.dat`; the NBS solid gives off more.
+    const MINTEQ_VALUES: &[Value] = &[
+        ("Cu2O + 2 H+ = 2 Cu+ + H2O", HEAT, 26.13),
+        ("Mg3(PO4)2 = 3 Mg+2 + 2 PO4-3", HEAT, -176.4),
+        ("Mn3(PO4)2 = 3 Mn+2 + 2 PO4-3", HEAT, -100.3),
+        ("PbF2 = Pb+2 + 2 F-", HEAT, -3.0),
+        ("MgCO3 = Mg+2 + CO3-2", HEAT, -25.81),
+    ];
+
+    /// A reaction as the file writes it, the line under it, and what goes there.
+    type Value = (&'static str, &'static str, f64);
+    const LOG_K: &str = "log_k";
+    /// In kJ/mol.
+    const HEAT: &str = "delta_h";
+
+    /// Put measured values in place of the file's own.
+    fn with_values(database: &[u8], values: &[Value]) -> Vec<u8> {
+        let mut out = Vec::with_capacity(database.len());
+        let (mut reaction, mut placed) = (String::new(), 0);
+        for line in database.split_inclusive(|b| *b == b'\n') {
+            let text = String::from_utf8_lossy(line);
+            let text = text.trim();
+            if text.contains(" = ") {
+                reaction = text.to_string();
+            }
+            let value = values
+                .iter()
+                .find(|(of, field, _)| *of == reaction && text.starts_with(field));
+            let Some((_, field, value)) = value else {
+                out.extend_from_slice(line);
+                continue;
+            };
+            let unit = if *field == HEAT { " kJ" } else { "" };
+            out.extend_from_slice(format!("\t{field} {value}{unit}\n").as_bytes());
+            placed += 1;
+        }
+        assert_eq!(placed, values.len(), "a reaction to correct is missing");
+        out
+    }
+
     /// Borate and its larger ions: `pitzer.dat` writes a zero for their heats,
     /// so its borax buffer kept one pH from freezing to boiling. In kJ/mol for
     /// the reactions as the file writes them: borate from `wateq4f.dat`, the
     /// ion of three from `minteq.v4.dat` (NIST database 46.4). Nobody states
     /// the ion of four; twice the first is an estimate.
-    const BORATE_HEATS: &[(&str, f64)] = &[
-        ("B(OH)3 + H2O = B(OH)4- + H+", 13.489),
-        ("3 B(OH)3 = B3O3(OH)4- + 2 H2O + H+", 29.4),
-        ("4 B(OH)3 = B4O5(OH)4-2 + 3 H2O + 2 H+", 26.978),
+    const PITZER_VALUES: &[Value] = &[
+        ("B(OH)3 + H2O = B(OH)4- + H+", HEAT, 13.489),
+        ("3 B(OH)3 = B3O3(OH)4- + 2 H2O + H+", HEAT, 29.4),
+        ("4 B(OH)3 = B4O5(OH)4-2 + 3 H2O + 2 H+", HEAT, 26.978),
     ];
 
     /// Leave out the species whose reactions do not balance, which the files
@@ -727,29 +798,6 @@ K+ + HCO3- = KHCO3
         assert_eq!(text.matches(&old).count(), 1, "HS- = S-2 + H+");
         text.replace(&old, "log_k -17.3\n\tdelta_h 49.4 kJ\n")
             .into_bytes()
-    }
-
-    /// Put [`BORATE_HEATS`] in place of the zeros.
-    fn with_borate_heats(database: &[u8]) -> Vec<u8> {
-        let mut out = Vec::with_capacity(database.len());
-        let mut heat = None;
-        let mut placed = 0;
-        for line in database.split_inclusive(|b| *b == b'\n') {
-            let text = String::from_utf8_lossy(line);
-            let text = text.trim();
-            if let Some((_, kj)) = BORATE_HEATS.iter().find(|(reaction, _)| *reaction == text) {
-                heat = Some(*kj);
-            } else if text == "delta_h 0 kcal" {
-                if let Some(kj) = heat.take() {
-                    out.extend_from_slice(format!("\tdelta_h {kj} kJ\n").as_bytes());
-                    placed += 1;
-                    continue;
-                }
-            }
-            out.extend_from_slice(line);
-        }
-        assert_eq!(placed, BORATE_HEATS.len(), "borates without a heat");
-        out
     }
 
     /// Put each of [`PHASE_HEATS`] behind the `log_k` of its phase.

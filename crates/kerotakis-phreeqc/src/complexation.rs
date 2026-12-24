@@ -94,6 +94,33 @@ Humboldtine
         log_k -6.69
 ";
 
+/// Crystals of the aromatic acids minteq.v4 has the ions of.
+///
+/// Each is the measured solubility of the acid in water
+/// (`data/solutions/solubility-v1.toml`), less the part that database's own
+/// protonation constant ionises there, times that constant. The curve is a
+/// fit to all the temperatures of the row and lies within 6 % of each. The
+/// heat at 25 C is the calorimetric heat of solution of the acid
+/// (International Critical Tables, vol. V, 1929) less that of its protonation.
+pub const AROMATIC_ACIDS: &[u8] = b"
+PHASES
+Benzoic_acid
+        H(Benzoate) = Benzoate- + H+
+        log_k -5.780
+        delta_h 27.7 kJ
+        -analytical_expression -121.4472 0 4062.923 41.23752
+Salicylic_acid
+        H2(Salicylate) = Salicylate-2 + 2 H+
+        log_k -18.718
+        delta_h 65.4 kJ
+        -analytical_expression -96.3302 0 313.627 30.94043
+Phthalic_acid
+        H2(Phthalate) = Phthalate-2 + 2 H+
+        log_k -9.807
+        delta_h 15.5 kJ
+        -analytical_expression -147.1597 0 5131.936 48.55259
+";
+
 pub const BORROWED_SOURCE_ID: &str = "shipped-complex-borrows";
 
 /// Translate exact native pseudo-component names to physical species names.
@@ -352,6 +379,7 @@ pub fn append_minteq_borrows(database: &[u8]) -> Vec<u8> {
             NICKEL_AMMINES,
             OXALATE,
             OXALATE_CITED,
+            AROMATIC_ACIDS,
             SULFITE_SOLIDS,
         ],
     )

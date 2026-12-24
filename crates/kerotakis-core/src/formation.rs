@@ -191,6 +191,7 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row("ZnSO4", Phase::Solid, -982.8, NBS),
     row("CuCl2", Phase::Solid, -220.1, NBS),
     row("FeSO4", Phase::Solid, -928.4, NBS),
+    row("FeCl3", Phase::Solid, -399.49, NBS),
     row("Na2B4O7", Phase::Solid, -3291.1, NBS),
     row("H3BO3", Phase::Solid, -1094.33, TN_270_3),
     // The microcrystalline beta form, which heating in air gives.
@@ -208,6 +209,12 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row("Na2S2O3", Phase::Solid, -1123.0, NBS),
     row("NaHSO4", Phase::Solid, -1125.5, NBS),
     row("Ba(OH)2", Phase::Solid, -944.7, NBS),
+    row("KHSO4", Phase::Solid, -1160.6, NBS),
+    // The registry's salt is the trihydrate the bottle holds, though its key
+    // does not say so.
+    row("K4Fe(CN)6", Phase::Solid, -1466.5, NBS),
+    row("K3Fe(CN)6", Phase::Solid, -249.8, NBS),
+    row("bischofite", Phase::Solid, -2499.02, NBS),
     row("Cu(NO3)2", Phase::Solid, -302.9, NBS),
     row("cobalt_nitrate_hexahydrate", Phase::Solid, -2211.2, NBS),
     // Solids that kinetic rows form.

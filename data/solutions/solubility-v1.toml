@@ -29,7 +29,7 @@ licence = "public domain in the United States (published 1920)"
 
 [[source]]
 id = "seidell-1919"
-citation = "Atherton Seidell, Solubilities of Inorganic and Organic Compounds, 2nd edition, D. Van Nostrand Company (1919), solubility in water, pp. 67, 113, 187, 207, 259, 325, 337, 367, 370, 377, 401, 403, 468, 528-529, 531-533, 566, 754. Page images read 2026-12-23. Grams in 100 g of solution are converted to grams in 1000 g of water."
+citation = "Atherton Seidell, Solubilities of Inorganic and Organic Compounds, 2nd edition, D. Van Nostrand Company (1919), solubility in water, pp. 67, 113, 133, 187, 207, 259, 325, 337, 367, 370, 377, 401, 403, 468, 528-529, 531-533, 566, 588, 681, 696, 754. Page images read 2026-12-23. Grams in 100 g of solution are converted to grams in 1000 g of water."
 url = "https://archive.org/details/2ndsolubilitieso00seiduoft"
 licence = "public domain in the United States (published 1919)"
 
@@ -462,6 +462,23 @@ moles_per_kg = [[15, 0.237], [100, 0.472]]
 source = "ict-1928-4"
 
 [[salt]]
+# Benzoate and phthalate are booked as oxalate is.
+dissolves = "sodium_benzoate"
+crystal = "sodium_benzoate"
+ions = [["Na+", 1], ["benzoic_acid", 1], ["base_equivalents", 1]]
+takes_up_water = 1
+moles_per_kg = [[0, 4.36], [50, 4.40], [75, 4.68], [100, 5.15]]
+source = "ict-1928-4"
+
+[[salt]]
+dissolves = "KHP"
+crystal = "KHP"
+ions = [["K+", 1], ["phthalic_acid", 1], ["base_equivalents", 1]]
+takes_up_water = 1
+moles_per_kg = [[25, 0.502], [35, 0.621]]
+source = "ict-1928-4"
+
+[[salt]]
 dissolves = "Na2S2O5"
 crystal = "Na2S2O5"
 ions = [["Na+", 2], ["HSO3-", 2]]
@@ -580,6 +597,14 @@ ions = [["NH4+", 2], ["Fe+2", 1], ["SO4-2", 2]]
 grams_per_kg = [[0, 125], [15, 200], [40, 330], [50, 400], [70, 520]]
 source = "seidell-1919"
 
+[[salt]]
+# Printed as per cent of SrO in the solution.
+dissolves = "Sr(OH)2·8H2O"
+crystal = "Sr(OH)2·8H2O"
+ions = [["Sr+2", 1], ["OH-", 2]]
+moles_per_kg = [[0, 0.0339], [10, 0.0466], [20, 0.0662], [30, 0.0977], [40, 0.145], [50, 0.211], [60, 0.303], [70, 0.442], [80, 0.686], [90, 1.35], [100, 2.3]]
+source = "seidell-1919"
+
 [[molecule]]
 dissolves = "sucrose"
 grams_per_kg = [[0, 1792], [5, 1847], [10, 1905], [15, 1970], [20, 2039], [25, 2114], [30, 2195], [35, 2284], [40, 2381], [45, 2487], [50, 2604], [55, 2731], [60, 2873], [65, 3029], [70, 3205], [75, 3399], [80, 3621], [85, 3868], [90, 4157], [95, 4486], [100, 4872]]
@@ -623,6 +648,34 @@ also_from = "thermoml-fluid-2013-05-014"
 dissolves = "H2C2O4"
 held_by_the_engine = true
 grams_per_kg = [[0, 35.37], [10, 60.79], [20, 95.17], [30, 142.3], [40, 215.2], [50, 314.6], [60, 443.2], [70, 610.8], [80, 845], [90.2, 1206]]
+source = "seidell-1919"
+
+[[molecule]]
+dissolves = "benzoic_acid"
+held_by_the_engine = true
+grams_per_kg = [[0, 1.70], [10, 2.10], [20, 2.90], [25, 3.45], [30, 4.10], [40, 5.55], [50, 7.75], [60, 11.55], [80, 27.15], [100, 58.75]]
+source = "seidell-1919"
+
+[[molecule]]
+# Printed in grams per litre of solution.
+dissolves = "salicylic_acid"
+held_by_the_engine = true
+grams_per_kg = [[0, 0.801], [10, 1.202], [20, 1.806], [25, 2.211], [30, 2.719], [40, 3.743], [50, 5.495], [60, 8.41], [70, 13.69], [80, 21.55]]
+source = "seidell-1919"
+
+[[molecule]]
+# The reading at 95 C, 219.5, is left out: it is 2.6 times that at 85 C.
+dissolves = "phthalic_acid"
+held_by_the_engine = true
+grams_per_kg = [[25, 7.064], [45, 14.67], [65, 33.55], [85, 83.27]]
+source = "ict-1928-4"
+
+[[molecule]]
+# Printed as dry sugar in 100 g of solution. The crystal's water is part of the
+# solid here. These are the solubilities after a week; fresh crystals stop at
+# less than half of them for some minutes.
+dissolves = "lactose_monohydrate"
+grams_per_kg = [[0, 125.6], [15, 180.1], [25, 230.6], [39, 338], [49, 457.1], [64, 717.9], [74, 950.7], [89, 1582]]
 source = "seidell-1919"
 
 [[molecule]]

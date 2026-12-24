@@ -108,7 +108,9 @@ def split_hydrate(f: str):
 # (crates/kerotakis-phreeqc/src/derived.rs PSEUDO_ELEMENT_ATOMS): a phase
 # written over one is matched by the real atoms it holds.
 PSEUDO_ELEMENTS = {"Ferrocyanide": "Fe(CN)6", "Ferricyanide": "Fe(CN)6", "Oxalate": "C2O4",
-                   "Sulfite": "SO3"}
+                   "Sulfite": "SO3", "Benzoate": "C7H5O2", "Salicylate": "C7H4O3",
+                   "Phthalate": "C8H4O4"}
+
 # Phase blocks the runtime appends to a routed database before it runs.
 EXTENSIONS = {"minteq.v4": [ROOT / "data/thermo/shipped-complex-borrows-minteq.dat",
                             ROOT / "data/thermo/oxalate-minteq.dat"]}
@@ -116,7 +118,7 @@ EXTENSIONS = {"minteq.v4": [ROOT / "data/thermo/shipped-complex-borrows-minteq.d
 INLINE_SOURCE = ROOT / "crates/kerotakis-phreeqc/src/complexation.rs"
 INLINE = {"wateq4f": ["BORIC_ACID", "IRON_CARBONATE", "AMMONIUM_HYDROGENCARBONATE"],
           "minteq.v4": ["BORIC_ACID", "IRON_CARBONATE", "AMMONIUM_HYDROGENCARBONATE", "OXALATE_CITED",
-                        "SULFITE_SOLIDS"],
+                        "AROMATIC_ACIDS", "SULFITE_SOLIDS"],
           "pitzer": ["BORIC_ACID_PITZER", "SODA_HYDRATES_PITZER", "AMMONIUM_PITZER"]}
 
 
