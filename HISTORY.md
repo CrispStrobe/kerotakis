@@ -21,7 +21,8 @@ it had while it was open, which is why a few numbers appear twice below.
 manganese dioxide, before iodide does. Nitrite is left alone, as measured. The dioxide has
 a price, from its formation enthalpy and the manganese(II) of each database, and hydroxide
 that a reaction made no longer stops the heat of a step. A wait charges the heat of
-permanganate with peroxide.
+permanganate with peroxide. Thiosulfate beside sulfate now counts in the split of sulfur, as
+iodate and chlorate do in theirs.
 
 **Oxygen has to cross the water.** Rusting and the other slow oxidations used the gas as
 if it lay on the metal, at a rate set by hand. Dissolved oxygen now comes through the
