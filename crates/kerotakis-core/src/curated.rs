@@ -370,23 +370,6 @@ pub const REACTIONS: &[CuratedReaction] = &[
         aqueous_overlap: None,
         reactant_phases: None,
     },
-    CuratedReaction {
-        equation: "4 MnO₄⁻ + 3 C₂H₅OH → 4 MnO₂↓ + 3 CH₃COOH + 4 OH⁻ + H₂O",
-        reactants: &[("MnO4-", 4.0), ("ethanol", 3.0)],
-        products: &[
-            ("MnO2", 4.0, Phase::Solid),
-            ("CH3COOH", 3.0, Phase::Aqueous),
-            ("OH-", 4.0, Phase::Aqueous),
-            ("water", 1.0, Phase::Liquid),
-        ],
-        solvent: None,
-        min_temp_k: None,
-        catalyst: None,
-        acid_protons: None,
-        post_aqueous: None,
-        aqueous_overlap: None,
-        reactant_phases: None,
-    },
     // ── EXP-39: the permanganate–oxalate standardisation ──────────
     //
     // The classic primary standard, and the one titration in the school
@@ -405,9 +388,7 @@ pub const REACTIONS: &[CuratedReaction] = &[
     // form instead, which is the same reaction with 6 H2O added to both
     // sides: the six protons leave as six hydroxides, and the sulfuric
     // acid the practical puts in the flask neutralises them on the next
-    // solve. Same electrons, same mass, same acid consumed. It is the
-    // convention the aqueous permanganate–ethanol row above already
-    // uses, for the same reason.
+    // solve. Same electrons, same mass, same acid consumed.
     //
     // What this row therefore does NOT claim: that the reaction stops
     // without acid. It fires on contact, where the real one needs the
@@ -969,6 +950,13 @@ pub fn fires(vessel: &Vessel, reaction: &CuratedReaction) -> bool {
         if vessel.temperature.0 < min_t {
             return false;
         }
+    }
+    // Permanganate under neat ethanol. In water the measured rate of
+    // `permanganate-ethanol` has it.
+    if reaction.equation.starts_with("4 KMnO4 + 3 C₂H₅OH")
+        && reactant_moles(vessel, "water", None) > reactant_moles(vessel, "ethanol", None)
+    {
+        return false;
     }
     if let Some(cat) = reaction.catalyst {
         if vessel.moles_of(&SpeciesId::new(cat)).0 <= TRACE {

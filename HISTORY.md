@@ -62,6 +62,28 @@ iodide with permanganate, dichromate or iodate did nothing when acid was added l
 route that the solved acid sets free now runs in the same step: in 54 mixtures both
 orders give the same iodine, bromine, iron and temperature (21 differed).
 
+**Nitrous acid with peroxide, urea and ammonium.** Each at its measured rate. The rate laws
+ask for the protonated share of nitrite, one table for every acid-base pair of which the
+registry holds only the total. Whatever takes nitrous acid faster than it falls apart
+(Park and Lee 1988) has it first, so urea gives nitrogen and no brown gas. The published
+abstract's constant for ammonium was twelve times too fast at 90 °C once the pH of the hot
+mixture was used; the constant now comes from measured gas volumes (PMC10035020).
+
+**Alcohols with chromic acid and permanganate.** Methanol, ethanol and both propanols
+reduce dichromate at measured rates (Hassan and others 2011), a tertiary alcohol does not.
+Permanganate takes minutes with ethanol and hours with methanol; it used to be instant.
+
+**Left-over dichromate and permanganate stand.** Waiting puts the carbon dioxide of the
+room beside the liquid, and any gas switched off the search that keeps such an excess: the
+solution lost its colour or had no answer. Only oxygen and hydrogen do now.
+
+**A rate after boiling.** A liquid that had just boiled had no pH on record, so every rate
+that depends on acid stood still for the next wait. And acid poured last onto nitrite did
+nothing until the next step.
+
+**Sodium oxide was right.** The held-out case wanted the pH of 25 °C. At the 31 °C the heat
+gives, IAPWS and Pitzer put it at 12.97, and so does the bench.
+
 **Nitrite reacts.** It only ever decomposed. In acid it now takes the electron of iodide
 and of vitamin C and leaves as nitric oxide, and permanganate, dichromate and chlorine
 take it to nitrate; bromide and neutral water leave it alone, by the potentials.

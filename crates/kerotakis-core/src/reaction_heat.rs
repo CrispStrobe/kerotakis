@@ -252,13 +252,25 @@ mod tests {
             .filter(|r| kinetic_heat_released_j(r, 1.0).is_none())
             .map(|r| r.id)
             .collect();
-        // No formation enthalpy: melanin and its oxidation product, and
-        // iron(II) ferrocyanide.
+        // No formation enthalpy: melanin and its oxidation product, iron(II)
+        // ferrocyanide, urea in water, and the alcohols with their oxidation
+        // products, hydrogen chromate and manganese dioxide.
         assert_eq!(
             unpriced,
             [
                 "peroxide-melanin-bleach",
                 "iron-two-ferrocyanide-air-oxidation",
+                "nitrous-acid-urea",
+                "permanganate-ethanol",
+                "permanganate-methanol",
+                "hydrogen-chromate-methanol",
+                "dichromate-methanol",
+                "hydrogen-chromate-ethanol",
+                "dichromate-ethanol",
+                "hydrogen-chromate-propan-1-ol",
+                "dichromate-propan-1-ol",
+                "hydrogen-chromate-isopropanol",
+                "dichromate-isopropanol",
             ]
         );
         // kJ per extent, worked out by hand from the tables.
@@ -269,6 +281,7 @@ mod tests {
             ("iron-corrosion", 1648.4),
             ("thiosulfate-acid", -69.64),
             ("iodide-peroxide-clock", 247.51),
+            ("ammonium-nitrite", 334.55),
         ] {
             let r = kinetics::lookup(id).expect("curated");
             let heat = kinetic_heat_released_j(r, 1.0).unwrap() / 1000.0;

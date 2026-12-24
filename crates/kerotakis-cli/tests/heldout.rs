@@ -31,6 +31,8 @@ struct Case {
     amount: Vec<Amount>,
     /// Final temperature, °C.
     celsius: Option<Range>,
+    /// Final pH.
+    ph: Option<Range>,
     reacts_or_says: Option<ReactsOrSays>,
 }
 
@@ -194,6 +196,12 @@ fn failures(case: &Case) -> Vec<String> {
             wrong.push(format!("{t:.2} °C, wanted {}..{}", range.min, range.max));
         }
     }
+    if let Some(range) = &case.ph {
+        match at_end(&json, case.vessel)["solution"]["ph"].as_f64() {
+            Some(ph) if (range.min..=range.max).contains(&ph) => {}
+            ph => wrong.push(format!("pH {ph:?}, wanted {}..{}", range.min, range.max)),
+        }
+    }
     if let Some(rule) = &case.reacts_or_says {
         let n = left(&json, case.vessel, &rule.species);
         if n > rule.max && !transcript.contains(&rule.text) {
@@ -238,6 +246,7 @@ fn check(file: &str) {
                 && case.absent.is_empty()
                 && case.amount.is_empty()
                 && case.celsius.is_none()
+                && case.ph.is_none()
                 && case.reacts_or_says.is_none()),
             "{} checks nothing",
             case.id

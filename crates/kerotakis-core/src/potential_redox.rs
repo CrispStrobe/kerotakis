@@ -1100,7 +1100,16 @@ pub const ROUTES: &[Route] = &[
         source: CHLORINE_ON_NITRITE,
         sink: None,
     },
+    Route {
+        oxidant: PEROXIDE_NITRITE.0,
+        reductant: PEROXIDE_NITRITE.1,
+        source: PEROXIDE_ON_NITROUS,
+        sink: None,
+    },
 ];
+
+const PEROXIDE_NITRITE: (&str, &str) = ("H2O2/H2O", "NO3-/NO2-");
+const PEROXIDE_ON_NITROUS: &str = "Y.-N. Lee and J. A. Lind, J. Geophys. Res. 91 (1986) 2793, doi:10.1029/JD091iD02p02793 (abstract: nitrous acid and hydrogen peroxide give nitrate, first order in each and in hydrogen ion)";
 
 /// An oxidation the bench performs whose product the registry cannot write
 /// at all (no species, no potential, no volatility), so no route row can
@@ -1121,10 +1130,9 @@ pub struct Unwritten {
 /// Acidified dichromate takes two hydrogens off the carbon that carries the
 /// OH group: a primary alcohol gives an aldehyde (and on to the acid), a
 /// secondary one a ketone, and a tertiary one, which has no hydrogen there,
-/// nothing. The rate law is known (first order in chromium(VI) and in the
-/// alcohol, rising with the acid: Westheimer and Novick, J. Chem. Phys. 11
-/// (1943) 506, abstract), but no open table of its constants was found, so
-/// the step is named and not taken.
+/// nothing. Methanol, ethanol and the propanols have measured rates in
+/// `kinetics` (`chromium_on_alcohol`); for these longer ones no open source
+/// was found, so the step is named and not taken.
 const fn chromic(reductant: &'static str, product: &'static str) -> Unwritten {
     Unwritten {
         oxidant: "Cr2O7-2/Cr+3",
@@ -1135,14 +1143,25 @@ const fn chromic(reductant: &'static str, product: &'static str) -> Unwritten {
     }
 }
 
+/// Nitrous acid takes electrons from iron(II) and tin(II). Only rates for the
+/// near-neutral reaction on minerals or with ligands were found, none for the
+/// acid one, and the brown nitrosyl complex is not in the registry.
+const fn nitrous(reductant: &'static str, product: &'static str) -> Unwritten {
+    Unwritten {
+        oxidant: "NO2-/NO",
+        reductant,
+        product,
+        needs_acid: true,
+        source: "the standard potentials of this table; for iron(II) also Kopf, Henny and Newman, Environ. Sci. Technol. 47 (2013) 2602, PMC3604861, on its rapid oxidation by nitrite in strong acid",
+    }
+}
+
 pub const UNWRITTEN: &[Unwritten] = &[
-    chromic("methanol", "formaldehyde"),
-    chromic("ethanol", "acetaldehyde"),
-    chromic("propan_1_ol", "propanal"),
-    chromic("isopropanol", "acetone"),
     chromic("butan_1_ol", "butanal"),
     chromic("butan_2_ol", "butanone"),
     chromic("pentan_1_ol", "pentanal"),
+    nitrous("Fe+2", "iron(III)"),
+    nitrous("Sn+2", "tin(IV)"),
 ];
 
 fn unwritten_applies(vessel: &Vessel, row: &Unwritten) -> bool {
@@ -1724,7 +1743,7 @@ fn floor(route: &Route) -> f64 {
 /// what makes the iodine clock wait.
 const IODATE_ON_IODIDE_K: f64 = 3.0e8;
 /// Handling takes about this long, s: what is faster is over when it is done.
-const HANDLING_SECONDS: f64 = 60.0;
+pub(crate) const HANDLING_SECONDS: f64 = 60.0;
 
 /// Dissociation constant of acetic acid at 25 C.
 const ACETIC_ACID_KA: f64 = 1.75e-5;
@@ -1742,26 +1761,42 @@ fn unsolved_acid_molar(vessel: &Vessel, litres: f64) -> f64 {
     strong + (ACETIC_ACID_KA * vinegar / litres).sqrt()
 }
 
-/// Whether this route needs longer than the step lasts. Only for a route whose
-/// rate is known; the others take no time.
-fn takes_too_long(vessel: &Vessel, route: &Route) -> bool {
-    if route.oxidant != "IO3-/I2" {
-        return false;
-    }
+/// Third-order constant of nitrous acid with hydrogen peroxide, M-2 s-1; the
+/// same number as the row `nitrous-acid-peroxide` in `kinetics`.
+const NITROUS_ON_PEROXIDE_K: f64 = 6.3e3;
+
+/// Share of the scarcer reagent that reacts in a second, for the routes whose
+/// rate is known. The others take no time.
+fn share_per_second(vessel: &Vessel, route: &Route) -> Option<f64> {
+    let rated = route.oxidant == "IO3-/I2" || (route.oxidant, route.reductant) == PEROXIDE_NITRITE;
     let litres = vessel.liquid_volume().0;
-    if litres <= 0.0 {
-        return false;
+    if !rated || litres <= 0.0 {
+        return None;
     }
-    let iodide =
-        vessel.moles_of(&SpeciesId::new("I-")).0 + vessel.moles_of(&SpeciesId::new("KI")).0;
-    let iodide = iodide / litres;
+    let molar = |keys: &[&str]| {
+        keys.iter()
+            .map(|key| vessel.moles_of(&SpeciesId::new(key)).0)
+            .sum::<f64>()
+            / litres
+    };
     let solved = vessel.solution.as_ref().map_or_else(
         || (-vessel.solute_charge).max(0.0) / litres,
         |solution| 10f64.powf(-solution.ph),
     );
     let hydrogen = solved.max(unsolved_acid_molar(vessel, litres));
-    let share_per_second = IODATE_ON_IODIDE_K * (hydrogen * iodide).powi(2);
-    share_per_second * HANDLING_SECONDS.max(vessel.step_seconds) < 1.0
+    if route.oxidant == "IO3-/I2" {
+        return Some(IODATE_ON_IODIDE_K * (hydrogen * molar(&["I-", "KI"])).powi(2));
+    }
+    let ka = crate::nitrogen_oxides::nitrous_acid_ka(vessel.temperature.0);
+    let acid_share = hydrogen / (hydrogen + ka);
+    let excess = molar(&["H2O2"]).max(molar(&["NO2-", "NaNO2", "KNO2"]));
+    Some(NITROUS_ON_PEROXIDE_K * hydrogen * acid_share * excess)
+}
+
+/// Whether this route needs longer than the step lasts.
+fn takes_too_long(vessel: &Vessel, route: &Route) -> bool {
+    share_per_second(vessel, route)
+        .is_some_and(|share| share * HANDLING_SECONDS.max(vessel.step_seconds) < 1.0)
 }
 
 /// [`extent`], held to what can happen in the time of this step.
@@ -2082,7 +2117,9 @@ pub fn dormant_notes(vessel: &Vessel) -> Vec<Event> {
 pub fn acid_lets_one_go(vessel: &Vessel) -> bool {
     ROUTES.iter().any(|route| {
         let (ox, red) = pair(route);
-        per_oxidant(ox, red).2 > 0.0 && !is_metal(red) && worth(route, extent_now(vessel, route))
+        (per_oxidant(ox, red).2 > 0.0 || share_per_second(vessel, route).is_some())
+            && !is_metal(red)
+            && worth(route, extent_now(vessel, route))
     })
 }
 

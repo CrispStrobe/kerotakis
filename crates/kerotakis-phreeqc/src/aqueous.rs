@@ -2612,8 +2612,12 @@ impl PhreeqcEquilibrator {
         let top = coupling
             .water_inert_ceiling
             .filter(|_| {
-                problem.gases.is_empty()
-                    && problem.external_gases.is_empty()
+                // A gas may stand by if it takes no electrons here: carbon
+                // dioxide from the room, not oxygen, whose reaction the
+                // search above the ceiling holds.
+                let inert = |phase: &str| !matches!(phase, "O2(g)" | "H2(g)");
+                problem.gases.iter().all(|(phase, ..)| inert(phase))
+                    && problem.external_gases.iter().all(|gas| inert(&gas.phase))
                     && !problem
                         .phases
                         .iter()

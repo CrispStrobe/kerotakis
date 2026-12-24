@@ -995,13 +995,14 @@ max = 0.01001
 
 [[case]]
 id = "sodium-oxide-in-water"
-status = "known-gap"
-why = "One sodium oxide makes two sodium hydroxide, 0.2 mol/L: pH 13.1 to 13.3. That is for 25 °C; the heat of dissolving was missing when this was written, and at the 31 °C it gives, water splits more easily and the pH is 12.97."
+status = "holds"
+why = "One sodium oxide makes two sodium hydroxide, 0.2 mol/kg, and the heat of dissolving brings it to 31 °C. There pKw is 13.80 (IAPWS R11-24) and the activity coefficient of sodium hydroxide 0.733 (Pitzer and Mayorga 1973), so the pH is 12.97. Until 2026-12-24 this case wanted 13.1 to 13.3, which is right only at 25 °C."
 script = """
 add v1 water 100mL
 add v1 Na2O 0.01mol
 """
-text = ["pH 13."]
+ph = { min = 12.92, max = 13.02 }
+celsius = { min = 30.0, max = 32.0 }
 [[case.amount]]
 species = "Na2O"
 max = 1e-06
@@ -1449,3 +1450,269 @@ ignite v1
 [[case.amount]]
 species = "pentan_1_ol"
 min = 0.049
+
+[[case]]
+id = "nitrous-acid-with-peroxide"
+status = "holds"
+why = "Nitrous acid and hydrogen peroxide give nitrate, k = 6.3e3 M^-2 s^-1 (Lee and Lind 1986). At pH 2 with 10 mmol/L of each that is over in seconds, long before nitrous acid falls apart into nitrogen monoxide."
+script = """
+add v1 water 100mL
+add v1 NaNO2 0.001mol
+add v1 H2O2 0.001mol
+add v1 HCl 0.002mol
+wait 1min
+"""
+absent = ["nitrogen monoxide ↑"]
+[[case.amount]]
+species = "NO3-"
+min = 0.00095
+[[case.amount]]
+species = "NO2-"
+max = 5e-05
+
+[[case]]
+id = "nitrite-with-peroxide-without-acid"
+status = "holds"
+why = "The same pair without acid: the rate falls with the square of the hydrogen ion, so nothing happens in an hour."
+script = """
+add v1 water 100mL
+add v1 NaNO2 0.001mol
+add v1 H2O2 0.001mol
+wait 1h
+"""
+[[case.amount]]
+species = "NO2-"
+min = 0.00098
+
+[[case]]
+id = "urea-destroys-nitrous-acid"
+status = "holds"
+why = "Urea turns nitrous acid into nitrogen and carbon dioxide. With 0.1 mol/L of each and 0.3 mol/L acid the law of Dvoeglazov and Marchenko (2005) leaves about 0.05 mol/L of the urea and a few per cent of the nitrite after ten minutes; no brown gas."
+script = """
+add v1 water 100mL
+add v1 urea 0.01mol
+add v1 NaNO2 0.01mol
+add v1 HCl 0.03mol
+wait 10min
+"""
+text = ["nitrogen ↑"]
+absent = ["nitrogen monoxide ↑"]
+[[case.amount]]
+species = "urea"
+min = 0.0048
+max = 0.0058
+[[case.amount]]
+species = "NO2-"
+max = 0.0015
+
+[[case]]
+id = "acid-last-onto-nitrite"
+status = "holds"
+why = "Acid poured onto nitrite makes it fizz at once, not only when the next thing is done."
+script = """
+add v1 water 100mL
+add v1 NaNO2 0.01mol
+add v1 HCl 0.03mol
+"""
+text = ["nitrogen monoxide ↑"]
+
+[[case]]
+id = "ammonium-nitrite-hot"
+status = "holds"
+why = "Ammonium chloride and sodium nitrite, 2 mol/L each, gave 0.457 mL of nitrogen a second from 10 mL at 90 °C, activation energy 91 kJ/mol (PMC10035020). At the 94 to 97 °C of this mixture that is 0.26 to 0.33 mmol in 10 s; a factor of two is allowed."
+script = """
+add v1 water 10mL
+add v1 NH4Cl 0.02mol
+add v1 NaNO2 0.02mol
+heat v1 3.6kJ
+wait 10s
+"""
+text = ["nitrogen ↑"]
+[[case.amount]]
+species = "NH4+"
+min = 0.0193
+max = 0.01987
+
+[[case]]
+id = "ammonium-nitrite-after-boiling"
+status = "holds"
+why = "The same mixture heated until it boils must not stop reacting because the boil left no pH reading: hotter than above, more than 0.3 mmol goes in 10 s."
+script = """
+add v1 water 10mL
+add v1 NH4Cl 0.02mol
+add v1 NaNO2 0.02mol
+heat v1 4.3kJ
+wait 10s
+"""
+[[case.amount]]
+species = "NO2-"
+max = 0.0197
+
+[[case]]
+id = "ammonium-nitrite-cold"
+status = "holds"
+why = "Cold, the same salts keep: at 91 kJ/mol the rate at 20 °C is about a thousandth of that at 90 °C."
+script = """
+add v1 water 100mL
+add v1 NH4Cl 0.1mol
+add v1 NaNO2 0.1mol
+wait 10min
+"""
+[[case.amount]]
+species = "NO2-"
+min = 0.0995
+
+[[case]]
+id = "permanganate-ethanol-takes-minutes"
+status = "holds"
+why = "k = 1.67e-3 at 20 °C and 4.03e-3 M^-1 s^-1 at 30 °C (Barter and Littler). With 0.95 mol/L ethanol at 25 °C, 23 % of the permanganate is left after ten minutes."
+script = """
+add v1 water 100mL
+add v1 KMnO4 0.0002mol
+add v1 ethanol 0.1mol
+wait 10min
+"""
+[[case.amount]]
+species = "MnO4-"
+min = 0.00004
+max = 0.00005
+
+[[case]]
+id = "permanganate-solid-into-watery-ethanol"
+status = "holds"
+why = "The same mixture made the other way round, with the crystals last, takes the same time."
+script = """
+add v1 water 100mL
+add v1 ethanol 0.1mol
+add v1 KMnO4 0.0002mol
+wait 10min
+"""
+[[case.amount]]
+species = "MnO4-"
+min = 0.00004
+max = 0.00005
+
+[[case]]
+id = "permanganate-methanol-is-slower"
+status = "holds"
+why = "Methanol: 4.46e-5 at 20 °C and 1.18e-4 M^-1 s^-1 at 30 °C (same source), 78 % left after an hour."
+script = """
+add v1 water 100mL
+add v1 KMnO4 0.0002mol
+add v1 methanol 0.1mol
+wait 1h
+"""
+[[case.amount]]
+species = "MnO4-"
+min = 0.00015
+max = 0.00016
+
+[[case]]
+id = "dichromate-ethanol-weak-acid-is-slow"
+status = "holds"
+why = "k2 = 5.781 M^-1 min^-1 in 4 mol/L sulfuric acid at 24 °C, third order in the acid, 48.5 kJ/mol (Hassan and others 2011). In 0.5 mol/L acid with 0.9 mol/L ethanol 0.0002 mol of dichromate, 0.0004 of chromium, is a third to two thirds reduced after an hour between 27 and 36 °C."
+script = """
+add v1 water 100mL
+add v1 H2SO4 0.05mol
+add v1 K2Cr2O7 0.0002mol
+add v1 ethanol 0.09mol
+wait 1h
+"""
+absent = ["have not reacted with each other"]
+[[case.amount]]
+species = "Cr+3"
+min = 0.00015
+max = 0.00029
+
+[[case]]
+id = "dichromate-ethanol-strong-acid"
+status = "holds"
+why = "In 2 mol/L acid the same mixture is 64 times as fast and warm from the acid: all of it turns green within ten minutes."
+script = """
+add v1 water 100mL
+add v1 H2SO4 0.2mol
+add v1 K2Cr2O7 0.0002mol
+add v1 ethanol 0.09mol
+wait 10min
+"""
+absent = ["could not solve"]
+[[case.amount]]
+species = "Cr+3"
+min = 0.00039
+
+[[case]]
+id = "dichromate-leaves-a-tertiary-alcohol"
+status = "holds"
+why = "A tertiary alcohol has no hydrogen at the carbon with the OH group, so dichromate does nothing to it."
+script = """
+add v1 water 100mL
+add v1 H2SO4 0.2mol
+add v1 K2Cr2O7 0.0002mol
+add v1 tert_butanol 0.01mol
+wait 10min
+"""
+[[case.amount]]
+species = "Cr+3"
+max = 1e-07
+
+[[case]]
+id = "excess-dichromate-stands"
+status = "holds"
+why = "Dichromate left over after a little peroxide keeps in acid (it is a primary standard): waiting changes neither its amount nor its colour."
+script = """
+add v1 water 100mL
+add v1 H2SO4 0.05mol
+add v1 K2Cr2O7 0.0002mol
+add v1 H2O2 0.0001mol
+wait 10min
+"""
+absent = ["could not solve", "have not reacted with each other", "to blue"]
+[[case.amount]]
+species = "Cr+3"
+min = 0.000065
+max = 0.000068
+
+[[case]]
+id = "excess-permanganate-stands"
+status = "holds"
+why = "Permanganate past the end point with iron(II) keeps its purple while it stands; 0.0002 mol minus a fifth of 0.0005 mol iron leaves 0.0001."
+script = """
+add v1 water 100mL
+add v1 H2SO4 0.05mol
+add v1 KMnO4 0.0002mol
+add v1 FeSO4 0.0005mol
+wait 10min
+"""
+absent = ["could not solve", "failed"]
+[[case.amount]]
+species = "MnO4-"
+min = 0.00009
+max = 0.000105
+
+[[case]]
+id = "hand-rub-sets-egg-white"
+status = "holds"
+why = "A hand rub of about 80 % ethanol with a little glycerol and peroxide denatures protein; that is how it kills germs."
+script = """
+add v1 water 15mL
+add v1 ethanol 80mL
+add v1 glycerol 0.02mol
+add v1 H2O2 0.004mol
+add v1 egg_white 5g
+look v1
+"""
+text = ["denatured and coagulated"]
+
+[[case]]
+id = "isopropanol-rub-sets-egg-white"
+status = "holds"
+why = "The other common hand rub, 75 % isopropanol, does the same."
+script = """
+add v1 water 20mL
+add v1 isopropanol 75mL
+add v1 glycerol 0.02mol
+add v1 H2O2 0.004mol
+add v1 egg_white 5g
+look v1
+"""
+text = ["denatured and coagulated"]

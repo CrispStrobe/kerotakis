@@ -30,8 +30,9 @@
 //!    headspace, or against one atmosphere in an open vessel (the bench's
 //!    bubbling convention: gas leaves when its equilibrium pressure would
 //!    exceed the atmosphere). Rule 2 followed by rule 3 is the textbook
-//!    overall `3 NO₂ + H₂O → 2 HNO₃ + NO`. No rate is claimed: acidified
-//!    nitrite decomposes over minutes to hours, and the note says so.
+//!    overall `3 NO₂ + H₂O → 2 HNO₃ + NO`. It takes its time
+//!    ([`decomposition_rate`]): strong solutions fizz at once, 0.02 mol/L
+//!    stands for hours, and whatever reacts with nitrous acid faster has it.
 //!
 //! **Dimerisation** `2 NO₂ ⇌ N₂O₄` is not a writer: the registry has no
 //! N₂O₄ row, so the headspace `NO2` portion is one pool counted in NO₂
@@ -515,7 +516,86 @@ fn absorb(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
 
 // ── 3. nitrous acid decomposition ────────────────────────────────────
 
-fn decomposition_extent(vessel: &Vessel) -> f64 {
+/// `2 HNO₂ ⇌ NO + NO₂ + H₂O` is a fast equilibrium and the hydrolysis of the
+/// nitrogen dioxide is slow, so `3 HNO₂ → HNO₃ + 2 NO + H₂O` goes at
+/// `k [HNO₂]⁴/[NO]²`: k = 1.34e-6 M⁻¹ s⁻¹ at 25 °C with 107 kJ/mol, Accurate
+/// Rate Constants for Decomposition of Aqueous Nitrous Acid, Inorg. Chem. 51
+/// (2012) 2178, doi:10.1021/ic202081z, abstract only. The constants of the
+/// separate steps (J.-Y. Park and Y.-N. Lee, J. Phys. Chem. 92 (1988) 6294,
+/// abstract, OSTI 6299175: 13.4, 1.6e8 and 8.4e7 M⁻¹ s⁻¹ at 22 °C) give
+/// 5.9e-7 there, against 8.6e-7 from this one.
+const DECOMPOSITION_K: f64 = 1.34e-6;
+const DECOMPOSITION_EA: f64 = 107_000.0;
+/// Nitrogen monoxide in water under one bar of it at 25 °C, mol/L: its Henry
+/// constant in R. Sander's compilation, Atmos. Chem. Phys. 15 (2015) 4399.
+/// Taken at every temperature.
+const NO_SATURATED: f64 = 1.9e-3;
+
+/// Nitric acid formed by the decomposition, mol/(L s), in water in equilibrium
+/// with this pressure of nitrogen monoxide. The quick burst in fresh acid,
+/// before the water holds that much of it, is left out.
+fn decomposition_rate(hno2: f64, no_bar: f64, t: f64) -> f64 {
+    let k = DECOMPOSITION_K
+        * (-DECOMPOSITION_EA / crate::constants::GAS_CONSTANT * (1.0 / t - 1.0 / 298.15)).exp();
+    k * hno2.powi(4) / (NO_SATURATED * no_bar).powi(2)
+}
+
+/// Whether something else in the water takes the nitrous acid at a measured
+/// rate that is faster than its decomposition. Then that rate law has it, and
+/// what it leaves decomposes afterwards.
+fn outpaced(vessel: &Vessel) -> bool {
+    let w = kgw(vessel);
+    let (ht, n3) = (free_acid(vessel) / w, nitrite(vessel) / w);
+    let hno2 = hno2_molal(ht, n3, nitrous_acid_ka(vessel.temperature.0));
+    let taken = crate::kinetics::consumption_rate(vessel, NITRITE, (ht - hno2).max(0.0));
+    taken > 3.0 * decomposition_rate(hno2, ATM_BAR, vessel.temperature.0)
+}
+
+/// How far the decomposition goes in what is left of this step, mol, and the
+/// seconds it takes: to its equilibrium, or as far as its rate allows. A step
+/// without a duration counts as the minute that handling takes.
+fn decomposition_extent(vessel: &Vessel) -> (f64, f64) {
+    let limit = decomposition_equilibrium(vessel);
+    let left =
+        crate::potential_redox::HANDLING_SECONDS.max(vessel.step_seconds) - vessel.nitrous_seconds;
+    if limit <= 0.0 || left <= 0.0 {
+        return (0.0, 0.0);
+    }
+    const STEPS: usize = 400;
+    let (t, w) = (vessel.temperature.0, kgw(vessel));
+    let (p0, n0, ka) = (free_acid(vessel), nitrite(vessel), nitrous_acid_ka(t));
+    let litres = vessel.liquid_volume().0;
+    let pressure = nitric_oxide_pressure(vessel);
+    let dx = limit / STEPS as f64;
+    let mut spent = 0.0;
+    for step in 0..STEPS {
+        let x = (step as f64 + 0.5) * dx;
+        let hno2 = hno2_molal((p0 - 2.0 * x) / w, (n0 - 3.0 * x) / w, ka);
+        let seconds = dx / (litres * decomposition_rate(hno2, pressure(x), t));
+        if spent + seconds >= left {
+            return (dx * (step as f64 + (left - spent) / seconds), left);
+        }
+        spent += seconds;
+    }
+    (limit, spent)
+}
+
+/// Pressure of nitrogen monoxide over the liquid after `x` mol of the
+/// decomposition, bar. Open: gas leaves once its equilibrium pressure passes
+/// one atmosphere. Swept: the purge carries it away at its own pressure.
+fn nitric_oxide_pressure(vessel: &Vessel) -> impl Fn(f64) -> f64 {
+    let owned = match (vessel.owns_headspace_gas(), vessel.headspace_volume()) {
+        (true, Some(v)) if v.0 > 0.0 => Some((gas(vessel, NO), v.0)),
+        _ => None,
+    };
+    let t = vessel.temperature.0;
+    move |x| match owned {
+        Some((n_no, litres)) => (n_no + 2.0 * x) * R_L_BAR * t / litres,
+        None => ATM_BAR,
+    }
+}
+
+fn decomposition_equilibrium(vessel: &Vessel) -> f64 {
     if !aqueous_domain(vessel) {
         return 0.0;
     }
@@ -523,20 +603,14 @@ fn decomposition_extent(vessel: &Vessel) -> f64 {
     if !(p0 > TRACE && n0 > TRACE) {
         return 0.0;
     }
+    if outpaced(vessel) {
+        return 0.0;
+    }
     let t = vessel.temperature.0;
     let w = kgw(vessel);
     let ka = nitrous_acid_ka(t);
     let ln_k = constant(decomposition_kj(), t).ln();
-    // Open: gas leaves once its equilibrium pressure passes 1 atm.
-    // Swept: the purge carries it away at its own pressure.
-    let owned = match (vessel.owns_headspace_gas(), vessel.headspace_volume()) {
-        (true, Some(v)) if v.0 > 0.0 => Some((gas(vessel, NO), v.0)),
-        _ => None,
-    };
-    let pressure = |x: f64| match owned {
-        Some((n_no, litres)) => (n_no + 2.0 * x) * R_L_BAR * t / litres,
-        None => ATM_BAR,
-    };
+    let pressure = nitric_oxide_pressure(vessel);
     let hi = (n0 / 3.0).min(p0 / 2.0);
     bisect(hi * (1.0 - 1e-12), |x| {
         let ht = (p0 - 2.0 * x) / w;
@@ -550,10 +624,11 @@ fn decomposition_extent(vessel: &Vessel) -> f64 {
 }
 
 fn decompose(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
-    let x = decomposition_extent(vessel);
+    let (x, seconds) = decomposition_extent(vessel);
     if x <= tolerance(nitrite(vessel)) {
         return false;
     }
+    vessel.nitrous_seconds += seconds;
     // Protons first, while the charge still counts the nitrite.
     refresh_charge(vessel);
     crate::displacement::consume_acidity(vessel, 2.0 * x);
@@ -583,7 +658,7 @@ fn decompose(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
         vessel,
         Phrase::new(
             "not-modeled.nitrous-acid-decomposition",
-            "nitrous acid (pKa 3.2) is unstable: {amount} mol of it decomposed to nitric acid and nitrogen monoxide (3 HNO₂ → HNO₃ + 2 NO + H₂O), solved to its NBS constant against the nitrogen monoxide pressure (one atmosphere in an open vessel) with molality standing in for activity; the real decomposition takes minutes to hours and no rate or reaction heat is claimed",
+            "nitrous acid (pKa 3.2) is unstable: {amount} mol of it decomposed to nitric acid and nitrogen monoxide (3 HNO₂ → HNO₃ + 2 NO + H₂O), at the rate measured in water that holds all the nitrogen monoxide it can, and no further than its NBS constant allows, with molality standing in for activity. A step without a duration counts as one minute; the quick first burst and the reaction heat are not modelled",
             vec![("amount".to_string(), Slot::number(format!("{:.3e}", 3.0 * x)))],
         ),
     );
@@ -632,7 +707,7 @@ fn condensation_note(vessel: &Vessel, events: &mut Vec<Event>) {
 pub fn fires(vessel: &Vessel) -> bool {
     oxidation_extent(vessel) > TRACE
         || absorption_extent(vessel) > tolerance(gas(vessel, NO2))
-        || decomposition_extent(vessel) > tolerance(nitrite(vessel))
+        || decomposition_extent(vessel).0 > tolerance(nitrite(vessel))
 }
 
 /// Run every rule once, in order. Returns whether anything happened; the

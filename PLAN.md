@@ -3308,12 +3308,11 @@ is removed, each stays out of the other's area and merges small and often.
   - [ ] **The oxide skin of aluminium.** Foil in hydrochloric acid starts at once; the
         delay until the acid is through has no source yet. Done when it has one.
   - [ ] **Borax** is on `claude/inspiring-galileo-t50eyw`; nothing to do here.
-  - [ ] **More partners for nitrite.** Iron(II) (the brown nitrosyl), peroxide, tin(II),
-        ammonium and urea. Done when each reacts at a sourced rate or says why not.
-  - [ ] **Alcohols with chromic acid and permanganate.** The step is named, not taken: no
-        open table of rate constants was found (Westheimer and Novick 1943; Barter and
-        Littler 1967 are closed). Done when a primary, a secondary and a tertiary alcohol
-        differ as they do on the bench.
+  - [ ] **Iron(II) and tin(II) with nitrous acid.** The step is named, not taken: no rate
+        in acid was found, and the brown nitrosyl complex is not in the registry. Done
+        when both react at a sourced rate.
+  - [ ] **Longer alcohols with chromic acid, propanols with permanganate.** The step is
+        named, not taken. Done when a source gives their constants.
   - [ ] **More oxides with water.** Strontium, potassium, phosphorus(V), sulfur(VI) and
         chromium(VI) oxide are not in the registry. Done when they are, with their
         hydroxide or acid, and `oxide_hydration` lists them.
@@ -3387,9 +3386,6 @@ listed for one experiment.
       MnO4-/MnO2 in `potential_redox`, with a rate from a source, slow in strong acid,
       where the pink end point of a titration has to stand for minutes. Done when 56
       mixtures of two redox salts, a carbonate and an acid have no solver error (18 had).
-- [ ] **Alcohols in general.** Ethanol burns, reduces permanganate and forms esters;
-      propan-2-ol only mixes. Neither makes egg white clot. Done when both, and a hand rub
-      of 80 % ethanol with glycerol and peroxide, follow one rule for each reaction.
 - [ ] **Heat beside barium hydroxide.** Barium sulfate falling from it frees the
       hydroxide that was bound as BaOH+; the balance takes that for hydroxide from
       nowhere and gives no heat. Done when bound hydroxide counts on both sides.
