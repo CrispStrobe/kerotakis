@@ -4319,6 +4319,13 @@ fn held_moles(vessel: &Vessel, p: &Portion) -> f64 {
         .min(p.moles.0)
 }
 
+/// A solid the databases know as a mineral, handed to them as dissolved: its
+/// limit is the measured solubility, or the solution does not offer it.
+fn mineral_enters_totals(vessel: &Vessel, species: &str, elements: &[(String, f64)]) -> bool {
+    kerotakis_core::solubility::row_for(species).is_some()
+        || phase_blocked(phase_competition(vessel), elements, species)
+}
+
 fn partition(vessel: &Vessel) -> Option<Problem> {
     let mut kgw = 0.0;
     let mut totals: Vec<(String, f64)> = Vec::new();
@@ -4549,9 +4556,7 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
                     note_element(el);
                 }
                 if p.phase == Phase::Solid {
-                    if kerotakis_core::solubility::row_for(&p.species.0).is_some()
-                        || phase_blocked(phase_competition(vessel), els, &p.species.0)
-                    {
+                    if mineral_enters_totals(vessel, &p.species.0, els) {
                         // The solution conditions do not offer this solid;
                         // let its conserved elements re-equilibrate into
                         // the aqueous totals instead of keeping the phase.
@@ -12917,10 +12922,15 @@ impl PhreeqcEquilibrator {
         // Freely-soluble solids (no mineral phase) dissolved entirely.
         for p in &vessel.contents {
             let dissolved = p.moles.0 - held_moles(vessel, p);
-            if p.phase == Phase::Solid
-                && matches!(derived::role(&p.species.0), Some(DerivedRole::Dissolves(_)))
-                && dissolved > 0.0
-            {
+            let posed_dissolved = match derived::role(&p.species.0) {
+                Some(DerivedRole::Dissolves(_)) => true,
+                Some(DerivedRole::Mineral { elements, .. }) => {
+                    !spectator_redox_solid(vessel, &p.species.0)
+                        && mineral_enters_totals(vessel, &p.species.0, elements)
+                }
+                _ => false,
+            };
+            if p.phase == Phase::Solid && posed_dissolved && dissolved > 0.0 {
                 events.push(Event::Dissolved {
                     vessel: vessel.id,
                     species: p.species.clone(),

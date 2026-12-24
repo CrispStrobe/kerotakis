@@ -423,3 +423,47 @@ fn a_strong_metal_salt_alone_drops_no_hydroxide() {
         assert!(solid > 0.01, "{salt} with lye: {solid} mol of solid");
     }
 }
+
+/// Salts the databases know as a mineral went into the solution unannounced.
+#[test]
+fn every_salt_with_a_measured_curve_says_that_it_dissolves() {
+    use kerotakis_core::*;
+    let mut stack = SolverStack::new(kerotakis_stack::standard_solvers(vec![Box::new(
+        kerotakis_phreeqc::PhreeqcEquilibrator::new().expect("engine"),
+    )]));
+    let mut silent = Vec::new();
+    for solid in solubility::rows()
+        .iter()
+        .flat_map(|row| [&row.dissolves, &row.crystal])
+        .collect::<std::collections::BTreeSet<_>>()
+    {
+        // Thiocyanate is stocked as an aqueous reagent.
+        if species::lookup_key(solid).is_none_or(|data| data.standard_phase != Phase::Solid) {
+            continue;
+        }
+        let mut bench = Bench::new();
+        let mut told = 0.0;
+        for line in [
+            "add v1 water 500mL".to_string(),
+            format!("add v1 {solid} 0.001mol"),
+        ] {
+            let op = script::parse_op(&line).unwrap().unwrap();
+            let events = bench.step_with(op, &mut stack, &PermissiveScreen).unwrap();
+            for event in &events {
+                if let Event::Dissolved { species, moles, .. } = event {
+                    if species.0 == *solid {
+                        told += moles.0;
+                    }
+                }
+                // Metabisulfite tells what water makes of it.
+                if matches!(event, Event::ReactionOccurred { .. }) {
+                    told = 0.001;
+                }
+            }
+        }
+        if (told - 0.001).abs() > 1e-6 {
+            silent.push(format!("{solid}: {told}"));
+        }
+    }
+    assert!(silent.is_empty(), "{silent:#?}");
+}
