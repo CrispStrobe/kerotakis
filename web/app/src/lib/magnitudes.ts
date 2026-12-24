@@ -2812,6 +2812,30 @@ export function effectFromEvent(e: EngineEvent): Effect | null {
         },
       };
     }
+    case "melted_in_own_water": {
+      // The crystal turns to slush in the water it held: a melt, sized by
+      // the water set free.
+      const atK = Number(e.at ?? 0);
+      const waterMoles = Math.max(0, Number(e.water ?? 0));
+      return {
+        kind: "melt",
+        at: now,
+        durationMs: 3200,
+        magnitude: vapourIntensity(waterMoles),
+        temperatureK: atK,
+        reading: waterMoles,
+        unit: "mol",
+        phase: {
+          species: String(e.hydrate ?? ""),
+          from: "solid",
+          to: "liquid",
+          atK,
+          shiftedByK: 0,
+          kind: "melting",
+          moles: Math.max(0, Number(e.formula_units ?? 0)),
+        },
+      };
+    }
     case "boiling_point_routed": {
       // Emitted only when the boil did NOT use the normal boiling point —
       // a partial vacuum, a pressurised vessel, a salted solvent. It names

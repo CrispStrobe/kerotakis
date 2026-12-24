@@ -319,7 +319,7 @@ const BUBBLE_DIAMETER_M: f64 = 0.5e-3;
 /// in the Grashof number, Gr = 18 gas d / nu (Sepahi, Verzicco, Lohse & Krug
 /// 2024, J. Fluid Mech., arXiv:2310.13113, eqs. 3.6-3.8, CC BY 4.0). Found for
 /// gas-evolving electrodes; nothing in it is electrical.
-fn bubble_transfer(gas_m_s: f64, diffusivity: f64) -> f64 {
+pub(crate) fn bubble_transfer(gas_m_s: f64, diffusivity: f64) -> f64 {
     let grashof_schmidt = 18.0 * gas_m_s.max(0.0) * BUBBLE_DIAMETER_M / diffusivity;
     0.9 * grashof_schmidt.cbrt() * diffusivity / BUBBLE_DIAMETER_M
 }

@@ -3041,11 +3041,14 @@ impl Bench {
                         }
                     }
                 } else {
-                    let lump_um = match &recipe.physical_form {
+                    let (lump_um, piece) = match &recipe.physical_form {
                         kerotakis_data::MaterialPhysicalForm::CompositeObject {
                             geometry: Some(geometry),
-                        } => geometry.characteristic_length_m.map(|m| m * 1e6),
-                        _ => None,
+                        } => (
+                            geometry.characteristic_length_m.map(|m| m * 1e6),
+                            geometry.piece,
+                        ),
+                        _ => Default::default(),
                     };
                     v.excess_enthalpy_j += held_j;
                     for (sid, phase, _, moles) in &components {
@@ -3057,10 +3060,16 @@ impl Bench {
                             // The rate models read a grain of a mineral or a metal.
                             (*phase == Phase::Solid
                                 && (crate::mineral_rate::lookup(&sid.0).is_some()
-                                    || crate::potential_redox::attacks_metal(&sid.0)))
+                                    || crate::potential_redox::attacks_metal(&sid.0)
+                                    || crate::kinetics::acid_dissolution_row(&sid.0).is_some()))
                             .then_some(lump_um)
                             .flatten(),
                         );
+                        if let Some(lot) = v.lots.last_mut() {
+                            if lot.particle_size_um.is_some() {
+                                lot.piece = piece;
+                            }
+                        }
                     }
                 }
                 if !coherent && expansion.unresolved_amount > 0.0 {
@@ -3543,6 +3552,7 @@ impl Bench {
                                 hydrated_at: None,
                                 source: Some("legacy vessel state".to_string()),
                                 particle_size_um: None,
+                                piece: Default::default(),
                                 suspended_fraction: Some(resuspended_fraction),
                                 heat_denatured: false,
                             });
@@ -7084,6 +7094,7 @@ impl Bench {
                 for lot in &mut v.lots {
                     if lot.species == *species && lot.phase == Phase::Solid {
                         lot.particle_size_um = Some(*diameter_um);
+                        lot.piece = Default::default();
                         found_lot = true;
                     }
                 }
@@ -7098,6 +7109,7 @@ impl Bench {
                         hydrated_at: None,
                         source: Some("legacy vessel state".to_string()),
                         particle_size_um: Some(*diameter_um),
+                        piece: Default::default(),
                         suspended_fraction: Some(if has_liquid { 1.0 } else { 0.0 }),
                         heat_denatured: false,
                     });
@@ -7217,6 +7229,7 @@ impl Bench {
                             hydrated_at: None,
                             source: Some("solver-created solid".to_string()),
                             particle_size_um: Some(separation.particle_diameter_um),
+                            piece: Default::default(),
                             suspended_fraction: Some(remaining),
                             heat_denatured: false,
                         });

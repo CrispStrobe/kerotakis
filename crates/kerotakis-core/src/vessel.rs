@@ -1,5 +1,6 @@
 //! Vessel state: contents, temperature, pressure, thermal mode.
 
+use kerotakis_data::PieceShape;
 use serde::{Deserialize, Serialize};
 
 use crate::enzyme::EnzymeFamily;
@@ -1329,6 +1330,10 @@ pub struct MaterialLot {
     /// Particle-size metadata for solids, if relevant (mean diameter in µm).
     #[serde(default)]
     pub particle_size_um: Option<f64>,
+    /// How its pieces shrink. `particle_size_um` is then the sphere of the same
+    /// surface per volume.
+    #[serde(default, skip_serializing_if = "PieceShape::is_grain")]
+    pub piece: PieceShape,
     /// Fraction of this solid lot currently suspended in its liquid medium.
     /// `None` preserves legacy state whose suspension was never tracked.
     #[serde(default)]
@@ -2183,6 +2188,7 @@ impl Vessel {
             hydrated_at: None,
             source,
             particle_size_um,
+            piece: Default::default(),
             suspended_fraction,
             heat_denatured: false,
         });

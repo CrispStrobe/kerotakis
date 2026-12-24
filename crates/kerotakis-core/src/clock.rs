@@ -402,7 +402,8 @@ impl Clock for CuratedKineticsClock {
                     vessel.contents.iter().any(|p| {
                         p.species.0 == term.species && p.phase == term.phase && p.moles.0 > 0.0
                     })
-                });
+                })
+                && reaction.rate_species_present(vessel);
             if other_reactants_present {
                 if let Some(reason) = reaction.proton_consumption_boundary(vessel) {
                     events.push(Event::not_modeled(

@@ -1619,6 +1619,88 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
         source_ids: &["kerotakis:kinetics:zinc-acid-dissolution"],
         provenance: "T. Pesha, V. L. Mulaudzi, P. P. Mkhonto, M. P. Mothapo, T. Mothlathlo, 'Inhibition of zinc corrosion by glycerol stearate in 1.0M hydrochloric acid medium with experimental, theoretical, and electrochemical techniques', J. Anal. Pharm. Res. 12(2) (2023) 60-66, doi:10.15406/japlr.2023.12.00424: blank 1.0 M HCl, weight-loss corrosion rate 15.56 × 10⁻³ g cm⁻² h⁻¹ at 318 K (Table 1) and Ea = 30.85 kJ/mol (Table 3). Proton activity of 1 m HCl from the mean activity coefficient 0.809 (Robinson & Stokes, Electrolyte Solutions, 2nd ed., Butterworths 1959). Stoichiometry Zn + 2 H+ -> Zn2+ + H2 is the standard non-oxidising-acid reaction. Editorial judgement (Kerotakis): the 100 µm particle geometry that turns flux per area into a rate per mole",
     },
+    // Aluminium in hydrochloric acid. Chloride has to open the oxide skin, so
+    // the rate goes with acid and chloride together: foil in vinegar, or in an
+    // acid without chloride, stays foil.
+    KineticReaction {
+        id: "aluminium-acid-dissolution",
+        equation: "2 Al + 6 H⁺ → 2 Al³⁺ + 3 H₂↑",
+        stoichiometry: &[
+            StoichiometricTerm {
+                species: "Al",
+                coefficient: -2.0,
+                phase: Phase::Solid,
+            },
+            StoichiometricTerm {
+                species: PROTON,
+                coefficient: -6.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "Al+3",
+                coefficient: 2.0,
+                phase: Phase::Aqueous,
+            },
+            StoichiometricTerm {
+                species: "H2",
+                coefficient: 3.0,
+                phase: Phase::Gas,
+            },
+        ],
+        locality: Locality::Bulk(Phase::Aqueous),
+        // extent/s = k·n(Al)·a(H+)·[Cl-], over the surface of the pieces.
+        forward: RateExpression {
+            orders: &[
+                OrderTerm {
+                    species: "Al",
+                    phase: Some(Phase::Solid),
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: PROTON,
+                    phase: None,
+                    order: 1.0,
+                },
+                OrderTerm {
+                    species: "Cl-",
+                    phase: Some(Phase::Aqueous),
+                    order: 1.0,
+                },
+            ],
+            arrhenius: RateLaw {
+                // k(313.15 K) = r·S/(2·a(H+)·[Cl-]) with
+                //   r = 1.46 mL H2 cm⁻² min⁻¹ in 4 mol/L HCl at 40 °C (Hassan
+                //     and Zaafarany 2013, Table 1), the gas taken at 25 °C and
+                //     1 atm: 6.63e-7 mol Al cm⁻² s⁻¹;
+                //   S = 6·V_m/d = 5996 cm²/mol for spheres of 100 µm
+                //     (V_m = 26.98/2.70 cm³/mol), as in the rows above;
+                //   a(H+) = 21.7, this bench's own reading of 4 mol/L HCl, and
+                //     [Cl-] = 4 mol/L;
+                // giving 2.29e-5, and with Ea = 33.51 kJ/mol (Table 4)
+                // A = k·exp(Ea/RT) = 8.90.
+                pre_exponential: 8.90,
+                temperature_exponent: 0.0,
+                activation_energy: 33_510.0,
+            },
+        },
+        reverse: None,
+        equilibrium: None,
+        pressure_dependence: None,
+        catalysts: &[],
+        sites: &[],
+        electrons: 0.0,
+        validity: Validity {
+            temperature_k: None,
+            pressure_pa: None,
+            note: "measured in 2 to 5 mol/L HCl at 30 to 40 °C; weaker acid and other temperatures are extrapolated. The delay until the acid is through the oxide skin is not modelled. Withheld (with the proton-consumption boundary notice) where a buffer or weak acid would replenish protons",
+        },
+        uncertainty: Uncertainty {
+            relative: None,
+            note: "acid and chloride share the order: at constant ionic strength the measured rates in 2, 3 and 4 mol/L go with the 1.9th power of the HCl, taken as first order in each. In 1 mol/L HCl at 25 °C this gives 0.42 mg cm⁻² h⁻¹ where Udabe et al. (Materials 12 (2019) 2620) weighed 0.24 for pure aluminium; other laboratories' corrosion currents scatter more. Alloying and pits change the rate",
+        },
+        source_ids: &["kerotakis:kinetics:aluminium-acid-dissolution"],
+        provenance: "R. M. Hassan and I. A. Zaafarany, 'Kinetics of Corrosion Inhibition of Aluminum in Acidic Media by Water-Soluble Natural Polymeric Pectates as Anionic Polyelectrolyte Inhibitors', Materials 6 (2013) 2436-2451, doi:10.3390/ma6062436 (CC BY 3.0): hydrogen evolved without inhibitor, Tables 1 and 2, activation energy Table 4. Editorial judgement (Kerotakis): the split of the order between acid and chloride, and the 100 µm geometry that turns flux per area into a rate per mole",
+    },
     // corpus B / acid-rain sulfur(IV) attack on iron: iron metal reduces
     // dissolved sulfur dioxide with atmospheric oxygen to iron(II) sulfate
     // (Fe + SO2 + O2 -> Fe2+ + SO4^2-), the overall acidic sulfite/air
@@ -2890,6 +2972,16 @@ pub fn is_acid_dissolution_of(reaction: &KineticReaction<'_>, metal: &str) -> bo
         && has("H2", Phase::Gas, false)
 }
 
+/// The metal an acid-dissolution row eats.
+pub(crate) fn metal_in_acid<'a>(reaction: &KineticReaction<'a>) -> Option<&'a str> {
+    reaction
+        .stoichiometry
+        .iter()
+        .filter(|term| term.phase == Phase::Solid && term.coefficient < 0.0)
+        .map(|term| term.species)
+        .find(|metal| is_acid_dissolution_of(reaction, metal))
+}
+
 /// Whether `reaction_id` names any metal's acid-dissolution row.
 pub fn is_acid_dissolution_row(reaction_id: &str) -> bool {
     lookup(reaction_id).is_some_and(|reaction| {
@@ -3198,6 +3290,20 @@ impl<'a> KineticReaction<'a> {
         })
     }
 
+    /// Whether everything the forward rate depends on is there. A row can
+    /// depend on a species it does not use up, as aluminium's does on
+    /// chloride; without it the rate is nil and the row does not apply.
+    pub(crate) fn rate_species_present(&self, vessel: &Vessel) -> bool {
+        self.forward.orders.iter().all(|term| {
+            term.order <= 0.0
+                || [PROTON, HYDROXIDE, DISSOLVED_OXYGEN].contains(&term.species)
+                || self.stoichiometry.iter().any(|t| t.species == term.species)
+                || term
+                    .phase
+                    .is_none_or(|phase| phase_moles(vessel, term.species, phase) > DEPLETED)
+        })
+    }
+
     pub fn can_run(&self, vessel: &Vessel) -> bool {
         // BRD-023: the galvanic gate. A metal that is cathodically
         // protected, or behind a coating, does not corrode — and saying
@@ -3208,7 +3314,7 @@ impl<'a> KineticReaction<'a> {
         // passes straight through.
         crate::corrosion::allows_reaction(self.id, vessel)
             && self.in_validity_domain(vessel, vessel.temperature.0)
-            && (self.direction_available(vessel, true)
+            && ((self.direction_available(vessel, true) && self.rate_species_present(vessel))
                 || (self.reverse.is_some() && self.direction_available(vessel, false)))
     }
 
@@ -3333,6 +3439,10 @@ impl<'a> KineticReaction<'a> {
             }
         }
         let mut rate = k;
+        if let Some(metal) = metal_in_acid(self) {
+            let present = phase_moles(vessel, metal, Phase::Solid);
+            rate *= crate::metal_attack::relative_surface(vessel, metal, present);
+        }
         for term in expression.orders {
             let Some(c) = term_concentration(vessel, term, litres) else {
                 return 0.0;
@@ -4308,6 +4418,7 @@ mod tests {
         let iron = acid_dissolution_row("Fe").expect("iron has a measured row");
         assert_eq!(iron.id, "iron-acid-dissolution");
         assert!(is_acid_dissolution_row("iron-acid-dissolution"));
+        assert!(acid_dissolution_row("Al").is_some());
         assert!(acid_dissolution_row("Pb").is_none());
         assert!(acid_dissolution_row("Cu").is_none());
         assert!(acid_dissolution_row("Zn").is_some());
@@ -4625,6 +4736,7 @@ mod tests {
             hydrated_at: Some(0.0),
             source: Some(crate::vessel::DRY_YEAST_RECIPE_SOURCE.to_string()),
             particle_size_um: None,
+            piece: Default::default(),
             suspended_fraction: None,
             heat_denatured: false,
         });

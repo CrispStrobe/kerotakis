@@ -1507,6 +1507,17 @@ describe("the invisible ones (GUI-099 ANIM-3)", () => {
     expect(back!.hydration!.drivingOff).toBe(false);
     expect(back!.hydration!.atK).toBeUndefined();
   });
+
+  it("a hydrate that melts in its own water melts, sized by that water", () => {
+    const melt = (water: number) => effectFromEvent({
+      event: "melted_in_own_water", vessel: 0, hydrate: "Na2SO4:10H2O", remaining: "Na2SO4",
+      formula_units: water / 10, water, at: 305.5,
+    })!;
+    expect(melt(0.2).kind).toBe("melt");
+    expect(melt(0.2).temperatureK).toBe(305.5);
+    expect(melt(0.2).phase).toMatchObject({ species: "Na2SO4:10H2O", from: "solid", to: "liquid" });
+    expect(melt(0.2).magnitude).toBeGreaterThan(melt(0.05).magnitude);
+  });
 });
 
 /**

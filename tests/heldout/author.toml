@@ -958,3 +958,32 @@ add v1 KHCO3 8g
 [[case.amount]]
 species = "NH4HCO3"
 min = 0.02
+
+[[case]]
+id = "nail-in-acid-for-an-hour"
+status = "holds"
+why = "A nail in 0.5 M acid bubbles for hours: after one hour well over nine tenths of its 0.0537 mol of iron is left."
+script = """
+add v1 water 100mL
+add v1 HCl 0.05mol
+add v1 iron_nail 3g
+wait 1h
+"""
+[[case.amount]]
+species = "Fe"
+min = 0.0520
+max = 0.0537
+
+[[case]]
+id = "ribbon-in-half-molar-acid-is-gone-in-minutes"
+status = "holds"
+why = "Magnesium ribbon in 0.5 M hydrochloric acid is gone within five minutes; 8.2 mmol metal takes 16.5 of 100 mmol acid."
+script = """
+add v1 water 200mL
+add v1 HCl 0.1mol
+add v1 magnesium_ribbon 0.2g
+wait 5min
+"""
+[[case.amount]]
+species = "Mg"
+max = 0.0004
