@@ -525,7 +525,6 @@ fn event_reaction(vessel: &Vessel, events: &mut Vec<Event>, equation: &str) {
     });
 }
 
-#[allow(dead_code)]
 fn heat_release(vessel: &mut Vessel, events: &mut Vec<Event>, joules: f64) {
     if !joules.is_finite() || joules == 0.0 || vessel.heat_capacity() <= 0.0 {
         return;
@@ -650,11 +649,35 @@ fn permanganate_peroxide_neutral(
     true
 }
 
+/// Per mole of manganese dioxide in MnO4- + 1.5 H2O2 -> MnO2 + OH- + 1.5 O2 +
+/// H2O, by Hess's law.
+fn neutral_peroxide_enthalpy_kj() -> Option<f64> {
+    [
+        ("MnO4-", Phase::Aqueous, -1.0),
+        ("H2O2", Phase::Liquid, -1.5),
+        ("MnO2", Phase::Solid, 1.0),
+        ("OH-", Phase::Aqueous, 1.0),
+        ("O2", Phase::Gas, 1.5),
+        ("water", Phase::Liquid, 1.0),
+    ]
+    .iter()
+    .try_fold(0.0, |sum, (key, phase, n)| {
+        Some(sum + n * crate::formation::enthalpy_kj(key, *phase)?)
+    })
+}
+
 /// Permanganate and peroxide left standing without acid. On contact the pair
 /// is left alone in plain water, so that acid added next still finds it; it
 /// does not survive a wait.
 pub(crate) fn permanganate_peroxide_on_standing(vessel: &mut Vessel, events: &mut Vec<Event>) {
+    let dioxide = solid(vessel, "MnO2");
     if permanganate_peroxide_neutral(vessel, true, events) {
+        // A wait's own reactions charge their heat; the solve after it prices
+        // only what changes from here on.
+        let formed = solid(vessel, "MnO2") - dioxide;
+        if let Some(kj) = neutral_peroxide_enthalpy_kj() {
+            heat_release(vessel, events, -kj * 1000.0 * formed);
+        }
         vessel.solute_charge = crate::displacement::solute_charge(vessel);
         events.push(Event::not_modeled(
             vessel.id,

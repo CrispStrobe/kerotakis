@@ -169,6 +169,7 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     // Salts the ledger names whole although they are dissolved: the sum of
     // their ions.
     row("Fe(OH)2", Phase::Solid, -569.0, NBS),
+    row("MnO2", Phase::Solid, -520.03, NBS),
     row("Fe(OH)3", Phase::Solid, -823.0, NBS),
     // Siderite; the tables have no value for the fresh precipitate.
     row("FeCO3", Phase::Solid, -740.57, NBS),
