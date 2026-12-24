@@ -1,5 +1,5 @@
-//! Two metals lying in salt water. A trace below what the integrator resolves
-//! must not decide which model answers for the brine.
+//! Two metals lying in salt water. Copper makes no hydroxide there, not even a
+//! trace, and no trace decides which model answers for the brine.
 
 #![cfg(feature = "engine")]
 use kerotakis_core::*;

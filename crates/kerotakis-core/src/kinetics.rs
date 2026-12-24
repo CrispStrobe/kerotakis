@@ -503,6 +503,11 @@ pub struct KineticContext {
     pub mixing_tip_speed_m_s: f64,
 }
 
+/// The barrier of a reaction that does not go at all without its catalyst. Any
+/// finite one leaves a trace, and a trace of copper in brine is enough to turn
+/// away a model that knows no copper.
+const ONLY_WITH_ITS_CATALYST: f64 = f64::INFINITY;
+
 /// The reactions whose rates we model.
 ///
 /// Small on purpose. Each is a school experiment that exists to *measure* a
@@ -1763,7 +1768,7 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
                 // oxygen counted in the gas, per litre of water.
                 pre_exponential: 7.9e6,
                 temperature_exponent: 0.0,
-                activation_energy: 120_000.0,
+                activation_energy: ONLY_WITH_ITS_CATALYST,
             },
         },
         reverse: None,
@@ -1812,7 +1817,7 @@ pub const REGISTRY: &[KineticReaction<'static>] = &[
                 // oxygen counted in the gas, per litre of water.
                 pre_exponential: 1.26e5,
                 temperature_exponent: 0.0,
-                activation_energy: 120_000.0,
+                activation_energy: ONLY_WITH_ITS_CATALYST,
             },
         },
         reverse: None,

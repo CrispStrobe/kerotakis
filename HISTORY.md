@@ -48,9 +48,9 @@ Of 56 mixtures of two redox salts, a carbonate and an acid 28 had no answer, now
 every metal is already in its highest state, no electrons are looked for.
 
 **Traces do not choose the model.** An hour in brine gave copper 4e-19 mol of hydroxide,
-less than the integrator resolves, and the brine model stood aside for it. Extents below
-the tolerance are now nothing unless they feed a chain, and only what is dissolved in
-amounts that can move the water activity decides who computes it.
+and the brine model stood aside for it. Oxygen now takes copper and iron this way only
+where citrate is dissolved, and only what is dissolved in amounts that can move the water
+activity decides who computes it.
 
 ## 2026-12-23
 
