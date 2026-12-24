@@ -588,7 +588,7 @@ max = 0.7241
 
 [[case]]
 id = "zinc-in-excess-acid-sets-the-gas"
-status = "known-gap"
+status = "holds"
 why = "0.04 mol acid makes 0.02 mol hydrogen and uses 0.02 of the 0.03 mol zinc."
 script = """
 add v1 water 20mL

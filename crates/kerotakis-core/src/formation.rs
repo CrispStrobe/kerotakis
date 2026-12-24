@@ -220,7 +220,6 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row("K3Fe(CN)6", Phase::Solid, -249.8, NBS),
     row("bischofite", Phase::Solid, -2499.02, NBS),
     row("NaOH", Phase::Solid, -425.609, NBS),
-    row("H3BO3", Phase::Solid, -1094.33, NBS),
     row("KClO3", Phase::Solid, -397.73, NBS),
     row("Cu(NO3)2", Phase::Solid, -302.9, NBS),
     row("cobalt_nitrate_hexahydrate", Phase::Solid, -2211.2, NBS),
