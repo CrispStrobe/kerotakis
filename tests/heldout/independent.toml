@@ -716,7 +716,7 @@ max = 0.0001
 
 [[case]]
 id = "copper-nitrate-ammine"
-status = "known-gap"
+status = "holds"
 why = "Excess ammonia turns any copper(II) salt into the deep-blue ammine with no hydroxide left."
 script = """
 add v1 water 100mL

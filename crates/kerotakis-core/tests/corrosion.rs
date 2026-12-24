@@ -113,6 +113,25 @@ fn damp_steel_wool_uses_up_the_air_and_covered_wool_does_not() {
     assert!(covered > 2e-3, "{covered}");
 }
 
+/// Oil on the water keeps the air from it: what the water held at the start is
+/// used up, and little follows. Without water nothing rusts at all.
+#[test]
+fn oil_on_the_water_protects_the_iron() {
+    let rust = |script: &[&str]| amount(&run(script).0, "Fe2O3");
+    let open = rust(&["add v1 water 100mL", "add v1 steel_wool 5g", "wait 168h"]);
+    let oiled = rust(&[
+        "add v1 water 100mL",
+        "add v1 steel_wool 5g",
+        "add v1 vegetable_oil 20mL",
+        "wait 168h",
+    ]);
+    assert!(oiled > 0.0 && oiled < 0.15 * open, "{oiled} beside {open}");
+    assert_eq!(
+        rust(&["add v1 hexane 20mL", "add v1 iron_nail 3g", "wait 168h"]),
+        0.0
+    );
+}
+
 #[test]
 fn taking_the_oxygen_away_stops_it_and_says_so() {
     let (bench, events) = run(&[

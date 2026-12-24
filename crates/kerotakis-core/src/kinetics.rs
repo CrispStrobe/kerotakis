@@ -5074,6 +5074,10 @@ mod tests {
                 species: Vec::new(),
                 provenance: None,
             });
+            // No air: a metal here would take oxygen from the room.
+            v.headspace = crate::vessel::Headspace::Swept {
+                pressure: crate::units::Pascal(101_325.0),
+            };
             let before = v.clone();
             let moved = advance(&mut v, 600.0).unwrap();
             assert!(!moved.is_empty(), "{} did not run at all", r.id);

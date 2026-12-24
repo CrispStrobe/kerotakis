@@ -439,6 +439,8 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     // rather than optional: the master-species fallback would book matter
     // into `Hypochlorite-`, which nothing downstream can resolve.
     ("Hypochlorite", "ClO-"),
+    ("Chlorate", "ClO3-"),
+    ("Perchlorate", "ClO4-"),
     // Thiosulfate's master species in the borrowed block is
     // `Thiosulfate-2`, which PHREEQC insists on because a master species
     // must contain its element's name; the registry - and every chemist -
@@ -1732,7 +1734,7 @@ fn soluble_by_ion_rules(contribution: &[(String, f64)]) -> Option<bool> {
     let pair_dissolves = |metal: &str, anion: &str| {
         let m = base(metal);
         match anion {
-            "N(5)" | "Acetate" => true,
+            "N(5)" | "Acetate" | "Chlorate" | "Perchlorate" => true,
             "Cl" | "Br" | "I" => !matches!(m.as_str(), "Ag" | "Pb"),
             "F" => !matches!(m.as_str(), "Pb" | "Fe" | "Mg" | "Ca" | "Sr" | "Ba"),
             "S(6)" => !matches!(m.as_str(), "Ag" | "Pb" | "Ca" | "Sr" | "Ba"),
@@ -1865,7 +1867,9 @@ fn bulk_freely_soluble(s: &species::SpeciesData, indexes: [&DbIndex; 3]) -> bool
     let (base, _) = split_hydrate(s.formula);
     let by_rule = derive_contribution(s.formula, indexes)
         .as_deref()
-        .and_then(soluble_by_ion_rules);
+        .and_then(|ions| {
+            soluble_by_ion_rules(ions).or_else(|| alkali_hydroxide(&base).then_some(true))
+        });
     let measured = kerotakis_core::precision::solubility_g_per_100g_20c(s.key).or_else(|| {
         kerotakis_core::precision::bulk_registry()
             .iter()
@@ -1878,6 +1882,17 @@ fn bulk_freely_soluble(s: &species::SpeciesData, indexes: [&DbIndex; 3]) -> bool
         Some(g) => by_rule.is_some() && g >= FREELY_SOLUBLE_G_PER_100G,
         None => by_rule == Some(true),
     }
+}
+
+/// A hydroxide of an alkali metal: a strong base, freely soluble. Its ions
+/// carry no anion for [`soluble_by_ion_rules`] to judge.
+fn alkali_hydroxide(formula: &str) -> bool {
+    parse_formula(formula).is_some_and(|f| {
+        f.len() == 3
+            && f.get("O") == Some(&1.0)
+            && f.get("H") == Some(&1.0)
+            && ["Li", "Na", "K"].iter().any(|m| f.get(*m) == Some(&1.0))
+    })
 }
 
 /// A bulk solid's phase books a redox-active metal at the valence it holds
@@ -2164,6 +2179,33 @@ fn extract_thiosulfate(counts: &mut BTreeMap<String, f64>) -> Option<f64> {
     Some(1.0)
 }
 
+/// Chlorate and perchlorate: chlorine with exactly three or four oxygens each,
+/// beside simple cations and at most the one proton of the free acid. A basic
+/// chloride has hydrogen for its oxygens and stays out.
+fn extract_halogen_oxyanion(counts: &mut BTreeMap<String, f64>) -> Option<(&'static str, f64)> {
+    let count = |el: &str| counts.get(el).copied().unwrap_or(0.0);
+    let (chlorine, oxygen, hydrogen) = (count("Cl"), count("O"), count("H"));
+    if chlorine < 1.0 {
+        return None;
+    }
+    let element = match oxygen / chlorine {
+        3.0 => "Chlorate",
+        4.0 => "Perchlorate",
+        _ => return None,
+    };
+    let cations = |el: &String| CATION_RESIDUE.contains(&el.as_str());
+    let others = counts
+        .keys()
+        .filter(|el| !["Cl", "O", "H"].contains(&el.as_str()));
+    let salt = others.clone().all(cations);
+    if !salt || hydrogen > 0.0 && (hydrogen != chlorine || others.count() > 0) {
+        return None;
+    }
+    counts.remove("Cl");
+    counts.remove("O");
+    Some((element, chlorine))
+}
+
 /// Tetrathionate, by an exact rule disjoint from thiosulfate and sulfite:
 /// EXACTLY four sulfurs and six oxygens, no hydrogen (tetrathionic acid is
 /// strong and no vendored database defines a protonated form), and nothing
@@ -2395,6 +2437,10 @@ fn contribution_from_counts(
 
     if let Some(n) = extract_hypochlorite(&mut counts) {
         contrib.push(("Hypochlorite".to_string(), n));
+    }
+
+    if let Some((element, n)) = extract_halogen_oxyanion(&mut counts) {
+        contrib.push((element.to_string(), n));
     }
 
     if let Some(n) = extract_thiosulfate(&mut counts) {

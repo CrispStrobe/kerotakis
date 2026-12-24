@@ -156,7 +156,8 @@ pub(crate) fn oxygen_transfer(
     let Some(data) = species::lookup_key(metal) else {
         return 0.0;
     };
-    if present <= 0.0 {
+    // Metal under oil or hexane has air enough and does not rust.
+    if present <= 0.0 || water_moles(vessel) <= 0.0 {
         return 0.0;
     }
     let viscosity = kinematic_viscosity(temperature_k);
@@ -234,11 +235,20 @@ const WOOL_M: f64 = 2e-4;
 /// Water that clings to metal above the water line, m: an estimate.
 const CLINGING_FILM_M: f64 = 1e-4;
 
+fn water_moles(vessel: &Vessel) -> f64 {
+    vessel
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == "water" && p.phase == Phase::Liquid)
+        .map(|p| p.moles.0)
+        .sum()
+}
+
 /// How much water (m3/s) a gas saturates through the film on wet metal that
 /// stands out of the water. Damp steel wool takes its oxygen this way.
 pub(crate) fn transfer_over_wet_metal(vessel: &Vessel, diffusivity_m2_per_s: f64) -> f64 {
     let water = vessel.liquid_volume().0 / 1000.0;
-    if water <= 0.0 {
+    if water <= 0.0 || water_moles(vessel) <= 0.0 {
         return 0.0;
     }
     let (mut surface, mut voids) = (0.0, 0.0);

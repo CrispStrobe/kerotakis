@@ -1114,6 +1114,7 @@ impl Equilibrator for CuratedEquilibrator {
             || crate::nitrate_decomposition::fires(vessel)
             || crate::salt_decomposition::fires(vessel)
             || crate::sulfide_synthesis::fires(vessel)
+            || crate::oxide_hydration::fires(vessel)
             || crate::food::solid_chemistry_fires(vessel)
             || crate::thermal_chemistry::fires(vessel)
     }
@@ -1350,6 +1351,9 @@ impl Equilibrator for CuratedEquilibrator {
             // row per metal (D6, 2026-12-01 sweep). It consumes the limiting
             // reagent at once, so it cannot loop.
             if crate::sulfide_synthesis::apply(vessel, &mut events) {
+                progressed = true;
+            }
+            if crate::oxide_hydration::apply(vessel, &mut events) {
                 progressed = true;
             }
             if !progressed {
