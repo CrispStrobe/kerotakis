@@ -116,7 +116,7 @@ pub mod databases {
     /// A route's database before [`crate::solubility_anchor`].
     pub(crate) fn unanchored(tag: &str) -> Vec<u8> {
         match tag {
-            "sit" => SIT.to_vec(),
+            "sit" => without_miscounted_states(SIT),
             _ => super::gas_phases::reconcile(tag, route_base(tag)),
         }
     }
@@ -526,7 +526,7 @@ SOLUTION_SPECIES
             // block the engine ignores loudly — it is one it never sees.
             // The element went in as a 0.0038 mol total and came back as
             // exactly 0.0, and the acid's mass left the ledger with it.
-            let split = super::tin::split(&without_unbalanced(MINTEQ_V4));
+            let split = super::tin::split(&by_the_davies_equation(&without_unbalanced(MINTEQ_V4)));
             let text = split.as_slice();
             let insert_at = find_last_end(text).unwrap_or(text.len());
             let mut bytes = Vec::with_capacity(
@@ -787,29 +787,80 @@ K+ + HCO3- = KHCO3
     /// of the hydrosulfide, and the solution read as sulfide ion beside free
     /// acid. What sulfur dissolves in sulfide is not modelled.
     fn without_unbalanced(database: &[u8]) -> Vec<u8> {
+        let (out, dropped) = without(database, |_, line| line.trim() == "-no_check");
+        assert!(dropped >= 8, "{dropped} unbalanced reactions");
+        out
+    }
+
+    /// The same chains in `sit.dat`, written with electrons instead:
+    /// `5 HS- = S5-2 + 5 H+ + 8 e-`, and then counted as sulfide. The oxidation
+    /// state of a total is held, so these electrons come from nowhere, and in
+    /// oxygenated acid all of the hydrogen sulfide of a metal sulfide went into
+    /// them. The file notes which species it counts in a state that is not
+    /// theirs; persulfate and the polythionates are among them.
+    fn without_miscounted_states(database: &[u8]) -> Vec<u8> {
+        let (out, dropped) = without(database, |reaction, line| {
+            reaction.contains(" e- ") && line.contains("species will be in the S(")
+        });
+        assert_eq!(dropped, 7, "species counted in another state");
+        out
+    }
+
+    /// Leave out every definition with a marked line, given its reaction and
+    /// the line as it stands. Also says how many went.
+    fn without(database: &[u8], marked: impl Fn(&str, &str) -> bool) -> (Vec<u8>, usize) {
         let mut out: Vec<u8> = Vec::with_capacity(database.len());
         // Where the definition being read began, until the next one or the
         // next block.
         let mut from: Option<usize> = None;
-        let mut unbalanced = false;
+        let mut leave_out = false;
+        let mut reaction = String::new();
         let mut dropped = 0;
         for line in database.split_inclusive(|b| *b == b'\n') {
-            let text = String::from_utf8_lossy(line);
-            let text = text.split('#').next().unwrap_or("").trim_end();
+            let raw = String::from_utf8_lossy(line);
+            let text = raw.split('#').next().unwrap_or("").trim_end();
             let heading = text.starts_with(|c: char| c.is_ascii_uppercase())
                 && text.chars().all(|c| c.is_ascii_uppercase() || c == '_');
             if heading || text.contains('=') {
-                if let (true, Some(from)) = (unbalanced, from) {
+                if let (true, Some(from)) = (leave_out, from) {
                     out.truncate(from);
                     dropped += 1;
                 }
-                unbalanced = false;
+                leave_out = false;
                 from = (!heading).then_some(out.len());
+                reaction = text.to_string();
             }
-            unbalanced |= text.trim() == "-no_check";
+            leave_out |= marked(&reaction, &raw);
             out.extend_from_slice(line);
         }
-        assert!(dropped >= 8, "{dropped} unbalanced reactions");
+        (out, dropped)
+    }
+
+    /// Give the species of `minteq.v4.dat` the activity equation their constants
+    /// were made with.
+    ///
+    /// Over 1150 of them carry `-gamma 0 0`. In the EPA's file two zeros stand for no
+    /// ion size, and the program falls back on the Davies equation: "All such
+    /// activity coefficients used in this database review were computed from
+    /// the Davies Equation" (MINTEQA2 User Manual Supplement for Version 4.0,
+    /// section 5.2, 1999). PHREEQC takes the zeros as they stand and is left
+    /// with the bare limiting law, which only fits below 0.01 mol/kg. In 2 mol/kg
+    /// of acid it held AgCl4-3 for 10^8 times as stable as it is, so silver
+    /// phosphate gave no silver chloride, and in lye phosphate read as hydrogen
+    /// phosphate. The free ions of the same file have no such line and always
+    /// went by Davies. Without the line PHREEQC goes by Davies too, and by
+    /// 0.1 times the ionic strength for a neutral molecule.
+    fn by_the_davies_equation(database: &[u8]) -> Vec<u8> {
+        let mut out: Vec<u8> = Vec::with_capacity(database.len());
+        let mut dropped = 0;
+        for line in database.split_inclusive(|b| *b == b'\n') {
+            if line.trim_ascii() == b"-gamma 0 0" {
+                dropped += 1;
+            } else {
+                out.extend_from_slice(line);
+            }
+        }
+        assert_eq!(dropped, 1152, "species without an ion size");
         out
     }
 

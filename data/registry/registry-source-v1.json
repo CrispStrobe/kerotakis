@@ -3413,6 +3413,15 @@
       "retrieved": "2026-12-24"
     },
     {
+      "id": "kerotakis/hydrofluoric-acid-v1",
+      "citation": "Undissociated hydrofluoric acid, HF, a species of wateq4f.dat, minteq.v4.dat and phreeqc.dat. Molar mass from CIAAW 2021 atomic weights. No heat capacity, as for the other solutes.",
+      "licence": "CC-BY-4.0",
+      "lane": "runtime",
+      "origin": "vendor/iphreeqc/database/wateq4f.dat",
+      "revision": "v1",
+      "retrieved": "2026-12-24"
+    },
+    {
       "id": "kerotakis/sugar-dissolution-enthalpies-v1",
       "citation": "Kerotakis table of the enthalpies of solution of three sugars, single values of Table 11 of R. N. Goldberg and Y. B. Tewari (National Institute of Standards and Technology), Thermodynamic and transport properties of carbohydrates and their monophosphates: the pentoses and hexoses, J. Phys. Chem. Ref. Data 18 (1989) 809-880, NIST reprint https://srd.nist.gov/jpcrdreprint/1.555831.pdf (SHA-256 7e1c4a05263d0a5c6e3c63429291c6e307755a0f777bf650b73565babb439e8e).",
       "licence": "CC-BY-4.0",
@@ -4059,6 +4068,22 @@
       "synonyms": [],
       "evidence": {
         "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
+        }
+      }
+    },
+    {
+      "id": "HF",
+      "canonical_key": "KRHYYFGTRYWZRS-UHFFFAOYSA-N",
+      "name": "dissolved hydrogen fluoride",
+      "identifiers": {
+        "inchikey": "KRHYYFGTRYWZRS-UHFFFAOYSA-N"
+      },
+      "synonyms": [],
+      "evidence": {
+        "source_id": "kerotakis/hydrofluoric-acid-v1",
         "method": {
           "kind": "curated",
           "detail": "the row of the source"
@@ -11671,6 +11696,98 @@
       },
       "evidence": {
         "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
+        }
+      }
+    },
+    {
+      "id": "composition/HF",
+      "species_id": "HF",
+      "formula": "HF",
+      "elements": [
+        {
+          "element": "F",
+          "count": {
+            "value": 1.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "kerotakis/hydrofluoric-acid-v1",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        },
+        {
+          "element": "H",
+          "count": {
+            "value": 1.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "kerotakis/hydrofluoric-acid-v1",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        }
+      ],
+      "net_charge": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "kerotakis/hydrofluoric-acid-v1",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      },
+      "evidence": {
+        "source_id": "kerotakis/hydrofluoric-acid-v1",
         "method": {
           "kind": "curated",
           "detail": "the row of the source"
@@ -41383,6 +41500,36 @@
       }
     },
     {
+      "id": "molar-mass/HF",
+      "species_id": "HF",
+      "phase": "aqueous",
+      "property": "molar_mass",
+      "quantity": {
+        "value": 20.006,
+        "unit": {
+          "symbol": "g/mol",
+          "dimension": "molar_mass"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/hydrofluoric-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
+        }
+      }
+    },
+    {
       "id": "heat-capacity/H2PO4-",
       "species_id": "H2PO4-",
       "phase": "aqueous",
@@ -41443,6 +41590,36 @@
       }
     },
     {
+      "id": "heat-capacity/HF",
+      "species_id": "HF",
+      "phase": "aqueous",
+      "property": "molar_heat_capacity",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "J/(mol.K)",
+          "dimension": "molar_heat_capacity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/hydrofluoric-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
+        }
+      }
+    },
+    {
       "id": "density/H2PO4-",
       "species_id": "H2PO4-",
       "phase": "aqueous",
@@ -41496,6 +41673,36 @@
           "kind": "unestablished"
         },
         "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
+        }
+      }
+    },
+    {
+      "id": "density/HF",
+      "species_id": "HF",
+      "phase": "aqueous",
+      "property": "mass_density",
+      "quantity": {
+        "value": 1.0,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/hydrofluoric-acid-v1",
         "method": {
           "kind": "curated",
           "detail": "the row of the source"
@@ -81969,6 +82176,39 @@
           "kind": "exact"
         },
         "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      }
+    },
+    {
+      "id": "dissolves-without-speciation/HF",
+      "subject": {
+        "kind": "species",
+        "id": "HF"
+      },
+      "model": "legacy-runtime",
+      "parameter": "dissolves-without-speciation",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "kerotakis/hydrofluoric-acid-v1",
         "method": {
           "kind": "derived",
           "detail": "parsed from the verbatim legacy declaration"

@@ -595,6 +595,20 @@ pub fn undissolvable_moles(vessel: &Vessel, solid: &str) -> Option<f64> {
     Some((there - room).max(0.0))
 }
 
+/// Whether some of this solid lies in a solution that could hold more of it.
+pub fn has_room_for_more(vessel: &Vessel, solid: &str) -> bool {
+    holds(vessel, solid)
+        && undissolvable_moles(vessel, solid).is_some_and(|stays| {
+            let there: f64 = vessel
+                .contents
+                .iter()
+                .filter(|p| p.phase == Phase::Solid && p.species.0 == solid)
+                .map(|p| p.moles.0)
+                .sum();
+            stays < there
+        })
+}
+
 /// Dissolve what the water has room for in a solution of this one salt, by the
 /// table alone. Returns the salt, the moles that went in (none, where it is
 /// dissolved or saturated already) and the dissolved

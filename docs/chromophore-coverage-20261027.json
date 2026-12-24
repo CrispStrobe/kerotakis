@@ -27,7 +27,7 @@
     "outside_method": 144,
     "parameterised": 7,
     "parameterised_ph": 5,
-    "unclassified": 40
+    "unclassified": 41
   },
   "species": [
     {
@@ -1277,6 +1277,11 @@
     },
     {
       "species": "HClO",
+      "appearance": null,
+      "class": "unclassified"
+    },
+    {
+      "species": "HF",
       "appearance": null,
       "class": "unclassified"
     },

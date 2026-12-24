@@ -115,7 +115,7 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 155, unbookable 289.
 | `MnO2` | MnO2 | minteq.v4:`Birnessite`, minteq.v4:`Nsutite`, minteq.v4:`Pyrolusite`, wateq4f:`Birnessite`, wateq4f:`Nsutite`, wateq4f:`Pyrolusite` |
 | `MnS` | MnS | minteq.v4:`MnS(grn)`, minteq.v4:`MnS(pnk)`, wateq4f:`MnS(Green)` |
 | `NH4Cl` | NH4Cl | pitzer:`Salammoniac` |
-| `NH4HCO3` | NH4HCO3 | minteq.v4:`Teschemacherite`, wateq4f:`Teschemacherite` |
+| `NH4HCO3` | NH4HCO3 | minteq.v4:`Teschemacherite`, pitzer:`Teschemacherite`, wateq4f:`Teschemacherite` |
 | `Na2CO3·10H2O` | Na2CO3:10H2O | minteq.v4:`Natron`, pitzer:`Natron`, wateq4f:`Natron` |
 | `Na2CO3·H2O` | Na2CO3:H2O | minteq.v4:`Thermonatrite`, pitzer:`Thermonatrite`, wateq4f:`Thermonatrite` |
 | `Na2CrO4` | Na2CrO4 | minteq.v4:`Na2CrO4` |

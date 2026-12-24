@@ -97,6 +97,14 @@ General models from measured tables; every number and its source is in
   Tartaric acid and vitamin C leave what the water cannot hold.
 - **Silicate** dissolves to a strong alkali, and acid throws it out as silica gel.
   Lye takes the gel back and leaves sand alone. Metasilicate used to lie in water unchanged.
+- **`minteq.v4.dat` runs on its own activity equation**, Davies. PHREEQC read the ion size
+  of zero in 1152 of its lines as a limiting law with no end, and in strong acid and lye
+  the highly charged complexes won. Silver phosphate with hydrochloric acid now gives
+  silver chloride, lye takes the last proton of phosphate, and salt drives benzoic acid out.
+- **Acid dissolves a sparingly soluble base whole**: what it uses up makes room for more.
+- **Hydrogen fluoride** is told from fluoride; a sodium fluoride solution reads pH 8.2.
+- **Strong cobalt chloride solutions** have their solids and gases: the carbonate fizzes in
+  acid, lye drops the hydroxide. Sulfide there no longer turns into polysulfide by itself.
 - **A solid one database lacks** borrows its constant from a sister database whenever both
   know its ions, on all three databases. Nickel carbonate no longer dissolves
   as a pair with a misprinted constant.
@@ -117,7 +125,11 @@ General models from measured tables; every number and its source is in
 
 Open: potassium and sodium chlorate wait for their ion; no curve was found for
 tripotassium phosphate, aluminium, iron(III) and chromium nitrates, chromium
-chloride, copper acetate or iron(III) sulfate.
+chloride, copper acetate or iron(III) sulfate. Lead(II) hydroxide lies in acid and lye unchanged, because
+the pure solid is not established (IUPAC 2009); what lye throws out of a lead salt is the
+oxide. Barium salts in strong lye get no pH, the parameters end at 0.1 mol/kg. Potassium
+dichromate in hydrochloric acid stops at what dissolved first. The oxides of manganese(II),
+iron(II), cobalt and nickel, lithium fluoride and dolomite stay solid in acid.
 
 ## Held-out known gaps closed (2026-12-23)
 

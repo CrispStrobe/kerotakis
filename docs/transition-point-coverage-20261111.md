@@ -26,7 +26,7 @@ melt on their plateau.
 | batch3-diverse:th-004 | paraffin wax melting range; warning above it |
 | batch3-diverse:po-009 | PE / PP melting ranges; blend warning above them |
 
-Counts: boiling.no_data 205, boiling.reported 69, melting.no_data 172, melting.range 5, melting.reported 97.
+Counts: boiling.no_data 206, boiling.reported 69, melting.no_data 173, melting.range 5, melting.reported 97.
 
 ## Melting ranges
 
@@ -135,6 +135,7 @@ Counts: boiling.no_data 205, boiling.reported 69, melting.no_data 172, melting.r
 | HCl | liquid | no_data | no_data | — |
 | HClO | aqueous | no_data | no_data | — |
 | HCrO4- | aqueous | no_data | no_data | — |
+| HF | aqueous | no_data | no_data | — |
 | HI | liquid | no_data | no_data | — |
 | HNO3 | liquid | no_data | no_data | — |
 | HPO4-2 | aqueous | no_data | no_data | — |

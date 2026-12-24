@@ -2,3 +2,19 @@
 # log K at which this database's own activity model saturates a pure
 # solution of the salt at its measured solubility.
 PHASES
+Halite
+        NaCl = Na+ + Cl-
+        log_k 1.423
+        delta_h 3.7 kJ
+Melanterite
+        FeSO4:7H2O = Fe+2 + SO4-2 + 7 H2O
+        log_k -2.417
+        delta_h 12.1 kJ
+Mirabilite
+        Na2SO4:10H2O = 2 Na+ + SO4-2 + 10 H2O
+        log_k -1.118
+        delta_h 79.5 kJ
+Kalicinite
+        KHCO3 = K+ + H+ + CO3-2
+        log_k -9.727
+        delta_h 34.9 kJ

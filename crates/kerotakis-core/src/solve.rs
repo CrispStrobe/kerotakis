@@ -4139,8 +4139,22 @@ fn fold_passes(events: Vec<Event>) -> Vec<Event> {
         if folded {
             continue;
         }
-        if matches!(event, Event::SolutionCharacterized { .. }) {
-            out.retain(|seen| !matches!(seen, Event::SolutionCharacterized { .. }));
+        // One warming, not one for every pass.
+        let characterized = |seen: &Event| matches!(seen, Event::SolutionCharacterized { .. });
+        if let (
+            Some(Event::TemperatureChanged {
+                vessel: v, to: t, ..
+            }),
+            Event::TemperatureChanged { vessel, from, to },
+        ) = (out.iter_mut().rev().find(|e| !characterized(e)), &event)
+        {
+            if v == vessel && t == from {
+                *t = *to;
+                continue;
+            }
+        }
+        if characterized(&event) {
+            out.retain(|seen| !characterized(seen));
         }
         out.push(event);
     }
@@ -4227,10 +4241,15 @@ fn couple_phases_in_passes(
     }
 
     for pass in 0..MAX_PASSES {
+        let mut made_room = false;
         if chemistry.applies(vessel) {
             let checkpoint = vessel.clone();
             match chemistry.equilibrate(vessel) {
                 Ok(mut more) => {
+                    made_room = more.iter().any(|event| {
+                        matches!(event, Event::Dissolved { species, .. }
+                            if crate::solubility::has_room_for_more(vessel, &species.0))
+                    });
                     events.append(&mut more);
                     activity_at_liquidus(chemistry, vessel);
                 }
@@ -4379,7 +4398,11 @@ fn couple_phases_in_passes(
                     annotate_last_water_boundary(&mut events, liquidus);
                 }
             }
-            return Ok(events);
+            // An acid or another salt can take away what has dissolved; then
+            // more goes in, until the solid is gone or the solution full.
+            if !made_room || pass + 1 == MAX_PASSES {
+                return Ok(events);
+            }
         }
         // This pass has charged its heat and the ice has paid its own.
         heat_is_charged(vessel);

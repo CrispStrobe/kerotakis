@@ -18,7 +18,7 @@ not a measured zero coefficient. Partition rows and their sources are in
 `docs/separation-coverage-20261109.md` (I2: K = 85; aqueous solubility Hartley & Campbell,
 J. Chem. Soc. Trans. 93 (1908) 741-745, doi:10.1039/CT9089300741).
 
-Counts: ion-stays-aqueous 55, neutral-refused 210, partitions 9.
+Counts: ion-stays-aqueous 55, neutral-refused 211, partitions 9.
 
 | class | species | basis |
 |---|---|---|
@@ -143,6 +143,7 @@ Counts: ion-stays-aqueous 55, neutral-refused 210, partitions 9.
 | neutral-refused | HBr | — |
 | neutral-refused | HCl | — |
 | neutral-refused | HClO | — |
+| neutral-refused | HF | — |
 | neutral-refused | HI | — |
 | neutral-refused | HNO3 | — |
 | neutral-refused | K | — |

@@ -714,6 +714,7 @@ pub fn foreign_phase_definition(name: &str, db_tag: &str) -> Option<String> {
         .get_or_init(|| {
             DB_TAGS
                 .iter()
+                .chain(&["sit"])
                 .map(|tag| (*tag, borrowed_phases(tag)))
                 .collect()
         })
@@ -847,6 +848,9 @@ pub const PROTONATION_SPLITS: &[(&str, &[(&str, &str)])] = &[
         ],
     ),
     ("N(-3)", &[("NH3", "NH3"), ("NH4+", "NH4+")]),
+    // pKa 3.2. A fluoride in strong acid is hydrogen fluoride, which is what
+    // burns, and what lets more of the salt dissolve.
+    ("F", &[("HF", "HF"), ("F-", "F-")]),
     // Acetate. The consequence is larger than the row: booking the whole
     // element total as `CH3COO-` left undissociated acetic acid out of the
     // ledger entirely, and two curated reactions name it as a reactant —
@@ -3410,10 +3414,10 @@ mod tests {
     fn phase_coverage_reports_how_little_the_datasets_share() {
         let c = phase_coverage();
         assert_eq!(c.total, 712, "distinct minerals across all three datasets");
-        assert_eq!(c.shared, 24, "minerals every dataset defines");
+        assert_eq!(c.shared, 25, "minerals every dataset defines");
         assert_eq!(
             c.per_database,
-            vec![("wateq4f", 300), ("minteq.v4", 574), ("pitzer", 69)]
+            vec![("wateq4f", 300), ("minteq.v4", 574), ("pitzer", 70)]
         );
         // Gases are excluded, and one of them would otherwise land in the
         // shared count: all three datasets define CO2(g). Counting phases

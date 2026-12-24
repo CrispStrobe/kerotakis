@@ -108,8 +108,9 @@ fn the_tranche_only_grows_deliberately() {
         // 132 -> 136 for four more of that family: 2-butanol, butanoic
         // acid, isoamyl acetate and ethyl formate.
         //
-        // 136 -> 137 for silicic acid, which books dissolved silica.
-        137,
+        // 136 -> 138 for silicic acid, which books dissolved silica, and for
+        // dissolved hydrogen fluoride.
+        138,
         "structures were added or removed — update this pin and say why \
          in the same commit"
     );

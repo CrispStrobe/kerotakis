@@ -13840,7 +13840,12 @@ fn project_gas_aware_components(
                 ));
             }
             for (key, coefficient) in &mineral.elements {
-                *targets.entry(key.clone()).or_default() +=
+                // sit.dat has cobalt as `Co`, the phase of another database
+                // holds `Co(2)` (`activity_routes::apply_aliases`).
+                let plain = unique_keys
+                    .get(redox_base(key))
+                    .filter(|routed| !keys.contains(key) && !routed.contains('('));
+                *targets.entry(plain.unwrap_or(key).clone()).or_default() +=
                     (*initial - final_amount) * *coefficient;
             }
         } else {

@@ -1538,6 +1538,10 @@
           "phase": "Teschemacherite"
         },
         {
+          "database": "pitzer",
+          "phase": "Teschemacherite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Teschemacherite"
         }

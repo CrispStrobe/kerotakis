@@ -329,6 +329,10 @@ Mascagnite
         (NH4)2SO4 = 2 NH4+ + SO4-2
         delta_h 6.56 kJ
         -analytic 23.735 -0.0374007 -3737.51
+Teschemacherite
+        NH4HCO3 = NH4+ + HCO3-
+        log_k 0.4
+        delta_h 24.9 kJ
 NH3(g)
         NH3 = NH3
         log_k 1.77

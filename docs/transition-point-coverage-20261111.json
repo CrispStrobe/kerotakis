@@ -1,9 +1,9 @@
 {
   "schema": "kerotakis.transition-point-coverage.v2",
   "counts": {
-    "boiling.no_data": 205,
+    "boiling.no_data": 206,
     "boiling.reported": 69,
-    "melting.no_data": 172,
+    "melting.no_data": 173,
     "melting.range": 5,
     "melting.reported": 97
   },
@@ -1563,6 +1563,16 @@
     },
     {
       "species": "HCrO4-",
+      "standard_phase": "aqueous",
+      "melting": {
+        "basis": "no_data"
+      },
+      "boiling": {
+        "basis": "no_data"
+      }
+    },
+    {
+      "species": "HF",
       "standard_phase": "aqueous",
       "melting": {
         "basis": "no_data"

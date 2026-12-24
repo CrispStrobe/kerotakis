@@ -408,7 +408,10 @@ impl DbIndex {
                     }
                 }
                 "phases" => {
-                    if !line.starts_with([' ', '\t']) {
+                    // sit.dat writes the equation at column 0 like the name
+                    // before it, so it is the `=` that tells them apart.
+                    let equation = pending_phase.is_some() && line.contains('=');
+                    if !line.starts_with([' ', '\t']) && !equation {
                         // Phase name line (column 0).
                         pending_phase = Some(first.to_string());
                         last_inserted = None;
@@ -732,20 +735,8 @@ fn parse_phase_equation(line: &str, idx: &DbIndex, name: &str) -> Option<PhaseIn
     // Elements moved into solution: read the RHS master species.
     let mut elements: Vec<(String, f64)> = Vec::new();
     let mut products: Vec<(String, f64)> = Vec::new();
-    for term in rhs.split(" + ") {
-        let term = term.trim();
-        if term.is_empty() {
-            continue;
-        }
-        let mut parts = term.split_whitespace();
-        let (coeff, species) = match (parts.next(), parts.next()) {
-            (Some(c), Some(s)) => match c.parse::<f64>() {
-                Ok(n) => (n, s),
-                Err(_) => (1.0, c),
-            },
-            (Some(s), None) => (1.0, s),
-            _ => continue,
-        };
+    for (coeff, species) in reaction_terms(rhs) {
+        let species = species.as_str();
         // `H+` and `OH-` are real products and are priced (H+ at zero,
         // being a master species; OH- is not), even though they carry no
         // ELEMENT into solution. Water and electrons are the basis.

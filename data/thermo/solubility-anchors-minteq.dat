@@ -2,13 +2,17 @@
 # log K at which this database's own activity model saturates a pure
 # solution of the salt at its measured solubility.
 PHASES
+Goslarite
+        ZnSO4:7H2O = Zn+2 + SO4-2 + 7 H2O
+        log_k -1.852
+        delta_h 14.2 kJ
 Halite
         NaCl = Na+ + Cl-
         log_k 2.727
         delta_h 3.7 kJ
 Melanterite
         FeSO4:7H2O = Fe+2 + SO4-2 + 7 H2O
-        log_k -2.778
+        log_k -2.135
         delta_h 20.5 kJ
 Mirabilite
         Na2SO4:10H2O = 2 Na+ + SO4-2 + 10 H2O
@@ -16,20 +20,20 @@ Mirabilite
         delta_h 79.4 kJ
 MnCl2:4H2O
         MnCl2:4H2O = Mn+2 + 2 Cl- + 4 H2O
-        log_k -2.380
+        log_k -0.048
         delta_h -10.8 kJ
 Retgersite
         NiSO4:6H2O = Ni+2 + SO4-2 + 6 H2O
-        log_k -2.224
+        log_k -1.948
         delta_h 4.6 kJ
 Teschemacherite
         NH4HCO3 = NH4+ + HCO3-
-        log_k 0.366
+        log_k 0.373
         delta_h 24.9 kJ
-        -analytic 5.9811 0 -1674.06
+        -analytic 6.0329 0 -1687.60
 Zn(NO3)2:6H2O
         Zn(NO3)2:6H2O = Zn+2 + 2 NO3- + 6 H2O
-        log_k -0.191
+        log_k 0.687
         delta_h 24.6 kJ
 Ba(OH)2:8H2O
         Ba(OH)2:8H2O + 2 H+ = Ba+2 + 10 H2O
@@ -37,11 +41,11 @@ Ba(OH)2:8H2O
         delta_h -54.3 kJ
 CoCl2:6H2O
         CoCl2:6H2O = Co+2 + 2 Cl- + 6 H2O
-        log_k -2.337
+        log_k 0.107
         delta_h 8.1 kJ
 CoSO4
         CoSO4 = Co+2 + SO4-2
-        log_k -2.562
+        log_k -2.066
         delta_h -79.3 kJ
 K-Alum
         KAl(SO4)2:12H2O = K+ + Al+3 + 2 SO4-2 + 12 H2O
@@ -49,15 +53,15 @@ K-Alum
         delta_h 30.2 kJ
 K2Cr2O7
         K2Cr2O7 + H2O = 2 CrO4-2 + 2 K+ + 2 H+
-        log_k -17.470
+        log_k -14.787
         delta_h 80.8 kJ
-        -analytic -13.7417 0 -1111.61
+        -analytic 28.2667 0 -12836.56
 K2CrO4
         K2CrO4 = CrO4-2 + 2 K+
-        log_k -0.288
+        log_k 0.851
         delta_h 18.3 kJ
-        -analytic 0.0129 0 -89.69
+        -analytic 3.2134 0 -704.50
 Na2CrO4
         Na2CrO4 = CrO4-2 + 2 Na+
-        log_k 0.002
+        log_k 1.647
         delta_h -19.6 kJ

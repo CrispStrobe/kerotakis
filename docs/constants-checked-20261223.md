@@ -253,7 +253,7 @@ Left out because sources disagree or none was found: sodium disulfite (8.6 again
 
 From the three curves the crystals of the acids get a constant on `minteq.v4.dat`: the undissociated part of the saturated solution times the acid's own constant, fitted as A + C/T + D log₁₀ T. Benzoic acid lies within 5 % of each reading, salicylic within 6.5, phthalic within 0.3. The slope of the benzoic curve at 25 °C is a heat of solution of 24.0 kJ/mol; the calorimeter has 27.2.
 
-Not used to make them, and met by them: benzoic acid in 1, 2, 3 and 4 g/L of sodium acetate at 25 °C dissolves to 4.65, 5.70, 6.70 and 7.60 g/L (Noyes and Chapin 1898, Philip 1905, in Seidell p. 134), and the engine is within 3 % of each. A 0.05 mol/kg solution of potassium hydrogen phthalate reads pH 3.99; the standard is 4.005. Not met: common salt lowers the solubility of benzoic acid by a sixth at 0.5 mol/L, and the engine leaves it unchanged, because the database has no salting-out for this molecule.
+Not used to make them, and met by them: benzoic acid in 1, 2, 3 and 4 g/L of sodium acetate at 25 °C dissolves to 4.65, 5.70, 6.70 and 7.60 g/L (Noyes and Chapin 1898, Philip 1905, in Seidell p. 134), and the engine is within 3 % of each. A 0.05 mol/kg solution of potassium hydrogen phthalate reads pH 3.99; the standard is 4.005. Common salt lowers the solubility of benzoic acid by a sixth at 0.5 mol/L; the engine gives a tenth (see the next but one section).
 
 Any other molecular solid of the bulk shelf dissolves up to the one figure its row has, and where the row has a heat of solution too, that is the slope with temperature. How far this holds away from 20 °C was not checked.
 
@@ -271,3 +271,23 @@ Any other molecular solid of the bulk shelf dissolves up to the one figure its r
 Tenth-molar vitamin C reads pH 2.6. A saturated aspirin solution reads pH 2.6 too, and baking soda takes the tablet up with a fizz. For neither acid was a heat of ionisation found, so their constants do not move with temperature.
 
 A silicate falls apart into its oxides, as a borate does: metasilicate gives one silicic acid and two hydroxides. Acid drops the silica as gel, which is written with two molecules of water and holds far more in the beaker. Quartz neither dissolves nor grows. Dissolved silica is counted as single molecules; commercial water glass (3.3 SiO₂ to one Na₂O) is mostly chains, so that bottle is not on the shelf.
+
+## The activity equation of `minteq.v4.dat` (2026-12-24)
+
+The constants of MINTEQA2 version 4 were brought to zero ionic strength with the Davies equation ([User Manual Supplement, EPA 1999](https://www.epa.gov/sites/default/files/documents/SUPPLE1.PDF), section 5.2), and the Davies equation is what the program uses with them. The PHREEQC translation gives 1152 species a line `-gamma 0 0`. In PHREEQC that line does not mean "no parameters": it [selects the WATEQ equation](https://water.usgs.gov/water-resources/software/PHREEQC/documentation/phreeqc3-html/phreeqc3-50.htm) with an ion size and a slope of zero, a limiting law that never turns round. At 2 mol/L the activity coefficient of an ion of charge 3 came out as 10⁻⁶ and that of its partner of charge 1 as 0.2, so highly charged complexes grew without bound; hydrochloric acid turned silver phosphate into a dissolved chloride complex instead of silver chloride. The lines are left out when the file is loaded, and PHREEQC then uses the Davies equation. The vendored file is not touched. Neutral molecules get the usual 0.1 I.
+
+What this changed: silver phosphate and hydrochloric acid give silver chloride, salt lowers the solubility of the organic acids, and the constants fitted to measured solubilities on this file moved with it (`solubility-anchors-minteq.dat`).
+
+| constant | value | source |
+| --- | --- | --- |
+| Na⁺ + PO₄³⁻ = NaPO₄²⁻ | log K 1.49 | `sit.dat` (97MAR/SMI, NIST critical constants) |
+| K⁺ + PO₄³⁻ = KPO₄²⁻ | log K 1.30 | the same |
+| hydrogen fluoride, dissolved | formation enthalpy −320.08 kJ/mol | NBS tables (Wagman and others 1982) |
+
+`minteq.v4.dat` pairs sodium and potassium with hydrogen phosphate only, taken from the same constants, so lye could not take the last proton. A tenth-molar solution of trisodium phosphate now reads pH 12.15, where it was 12.31.
+
+## Solids that acid takes up, and the cobalt route (2026-12-24)
+
+A solid that is less soluble than what was put in dissolves up to its limit; if an acid then uses up what it gave, there is room for more. The chemistry and the solids are now gone through again until neither changes. Strontium hydroxide, sodium oxalate, silver sulfate and sodium fluoride dissolve whole in enough hydrochloric acid.
+
+Strong cobalt chloride solutions are solved on `sit.dat`. Its phases stand in the first column of the file and were not read, so cobalt carbonate gave no gas and lye no hydroxide. They are read now, and a solid that only another database has is borrowed on the condition that holds everywhere else: it falls apart into ions both files have. `pitzer.dat` has the interaction of ammonium with hydrogencarbonate but not the crystal; the crystal is set from the same solubilities as in the other two files.

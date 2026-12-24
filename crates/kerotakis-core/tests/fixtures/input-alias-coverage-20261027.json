@@ -1141,6 +1141,11 @@
       "source": "name:de"
     },
     {
+      "alias": "Kieselsäure",
+      "canonical": "H4SiO4",
+      "source": "name:de"
+    },
+    {
       "alias": "Kohlenmonoxid",
       "canonical": "CO",
       "source": "name:de"
@@ -2078,6 +2083,11 @@
     {
       "alias": "acide phosphorique",
       "canonical": "H3PO4",
+      "source": "name:fr"
+    },
+    {
+      "alias": "acide silicique",
+      "canonical": "H4SiO4",
       "source": "name:fr"
     },
     {
@@ -3021,6 +3031,11 @@
       "source": "name:en"
     },
     {
+      "alias": "dissolved hydrogen fluoride",
+      "canonical": "HF",
+      "source": "name:en"
+    },
+    {
       "alias": "dissolved hydrogen sulfide",
       "canonical": "H2S(aq)",
       "source": "name:en"
@@ -3066,6 +3081,11 @@
       "source": "ion-name:fr"
     },
     {
+      "alias": "fluorure d'hydrogène dissous",
+      "canonical": "HF",
+      "source": "name:fr"
+    },
+    {
       "alias": "flüssiger Stickstoff",
       "canonical": "liquid_nitrogen",
       "source": "name:de"
@@ -3078,6 +3098,11 @@
     {
       "alias": "gebleichtes Haarpigment (oxidiert)",
       "canonical": "hair_pigment_ox",
+      "source": "name:de"
+    },
+    {
+      "alias": "gelöster Fluorwasserstoff",
+      "canonical": "HF",
       "source": "name:de"
     },
     {
@@ -4524,6 +4549,11 @@
       "alias": "saccharose",
       "canonical": "sucrose",
       "source": "name:fr"
+    },
+    {
+      "alias": "silicic acid",
+      "canonical": "H4SiO4",
+      "source": "name:en"
     },
     {
       "alias": "silicon dioxide",

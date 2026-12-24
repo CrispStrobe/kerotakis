@@ -122,6 +122,7 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("Sn+4", 30.5),
     // Anions.
     aq("F-", -332.63),
+    aq("HF", -320.08),
     aq("Cl-", -167.159),
     aq("Br-", -121.55),
     aq("I-", -55.19),
