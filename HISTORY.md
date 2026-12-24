@@ -38,6 +38,12 @@ the NBS tables. Lithium hydroxide dissolves.
 **Copper hydroxide falls fresh.** Its solubility is that of the fresh solid (log K 9.36,
 Hidmi and Edwards 1999), so excess ammonia takes all of it into solution.
 
+**Metals react beside a fizz.** The electron balance refused every answer in which carbon
+dioxide left, so metals that could react stood side by side unreacted. And where all was
+oxidised already, the search for a potential ran to its ceiling and never came to rest;
+now it stops where the balance is met. Sixteen of 145 mixtures of a metal salt, a
+carbonate and iron(III) or aluminium had no answer; three are left.
+
 ## 2026-12-23
 
 **Pieces of metal take their time in acid.** A nail lost half its iron the moment it

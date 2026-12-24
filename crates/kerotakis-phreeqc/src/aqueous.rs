@@ -1238,6 +1238,8 @@ struct PeSearch {
     last_sum: Option<f64>,
     saw_below: bool,
     saw_above: bool,
+    /// The balance is met, but no couple is there to set the pe.
+    unpoised: bool,
     mid: f64,
 }
 
@@ -1575,6 +1577,33 @@ mod pe_authority_tests {
         .unwrap();
         assert_eq!(legacy.entries[0].pe_authority, PeAuthority::Unwitnessed);
         assert!(legacy.neutralisation_kj_per_mol.is_empty());
+    }
+
+    /// Carbon dioxide that fizzes off takes no electrons of iron or copper with
+    /// it; oxygen would, and an unreadable gas is refused.
+    #[test]
+    fn a_fizz_leaves_the_electron_count_alone() {
+        let row = |cells: &[&str]| cells.iter().map(|c| c.to_string()).collect::<Vec<_>>();
+        let columns = row(&["Fe(2)", "Fe(3)"]);
+        let gas = |name: &str| {
+            solid_oxidation_delta(
+                &[row(&[name]), row(&["6.0e-5"])],
+                &[(name.to_string(), 0.0, 0.0)],
+                &columns,
+            )
+        };
+        assert_eq!(gas("CO2(g)"), Some(0.0));
+        assert_eq!(gas("O2(g)"), None);
+        assert_eq!(gas("nonsense"), None);
+    }
+
+    #[test]
+    fn a_pe_needs_one_element_in_two_states() {
+        let row = |cells: &[&str]| cells.iter().map(|c| c.to_string()).collect::<Vec<_>>();
+        let columns = row(&["Fe(2)", "Fe(3)", "Mn(2)"]);
+        let couple = |cells: &[&str]| holds_a_couple(&[columns.clone(), row(cells)], &columns);
+        assert!(couple(&["1e-4", "2e-6", "0"]));
+        assert!(!couple(&["1e-13", "2e-6", "1e-3"]));
     }
 
     #[test]
@@ -2610,7 +2639,11 @@ impl PhreeqcEquilibrator {
                 let warm_residual = warm
                     .last_sum
                     .map_or(f64::INFINITY, |s| (s - coupling.target).abs());
-                if warm.saw_below && warm.saw_above && warm_residual <= residual_tol {
+                if warm.saw_below
+                    && warm.saw_above
+                    && !warm.unpoised
+                    && warm_residual <= residual_tol
+                {
                     warm
                 } else {
                     self.bisect_pe(vessel, problem, db_tag, coupling, FULL.0, FULL.1, root_tol)?
@@ -2648,6 +2681,7 @@ impl PhreeqcEquilibrator {
             last_sum,
             saw_below,
             saw_above,
+            unpoised,
             mid,
         } = search;
         // A narrowed bracket is not a struck balance. When the root lies
@@ -2712,7 +2746,7 @@ impl PhreeqcEquilibrator {
             detail: "the electron balance did not converge".to_string(),
         })?;
         let mut out = Rc::unwrap_or_clone(rc);
-        out.pe_undetermined = !(saw_below && saw_above);
+        out.pe_undetermined = unpoised || !(saw_below && saw_above);
         if !out.pe_undetermined {
             // Only a genuinely bracketed root seeds the next warm start; an
             // asymptotic equivalence point has no pe worth starting from.
@@ -2750,6 +2784,7 @@ impl PhreeqcEquilibrator {
         // the Illinois weighting that stops one stale end from pinning it.
         let (mut r_lo, mut r_hi): (Option<f64>, Option<f64>) = (None, None);
         let mut last_side: Option<bool> = None;
+        let mut unpoised = false;
         // Failed evaluations have no residual sign. Keep the valid bounds
         // unchanged and try dyadic interior points: midpoint, quarters,
         // eighths, sixteenths. Both sides of a numerical hole are explored.
@@ -2804,6 +2839,16 @@ impl PhreeqcEquilibrator {
             if env_redox() {
                 eprintln!("  pe={mid:.3} sum={sum:.6e} target={:.6e}", coupling.target);
             }
+            // Where everything is already in its highest (or lowest) state, the
+            // balance is met by a moderate pe and flat beyond it: its exact root
+            // is at infinity, or set by traces. Chasing it ran to the ceiling,
+            // where the engine makes oxygen by the mole per kilogram and no two
+            // passes agree. Such a balance is met, and has no pe of its own.
+            let off = (sum - coupling.target).abs();
+            let steady =
+                last_sum.is_some_and(|before| (sum - before).abs() <= 1e-9 * coupling.scale);
+            unpoised = !holds_a_couple(&out.selected, &coupling.columns)
+                && (off <= 1e-8 * coupling.scale || (steady && off <= 1e-4 * coupling.scale));
             last_sum = Some(sum);
             best = Some(out);
             let residual = sum - coupling.target;
@@ -2831,6 +2876,9 @@ impl PhreeqcEquilibrator {
             if (sum - coupling.target).abs() <= residual_tol {
                 break;
             }
+            if unpoised {
+                break;
+            }
             if hi - lo < 1e-9 {
                 break;
             }
@@ -2840,6 +2888,7 @@ impl PhreeqcEquilibrator {
             last_sum,
             saw_below,
             saw_above,
+            unpoised,
             mid,
         })
     }
@@ -7358,7 +7407,20 @@ fn canonical_physical_delta(
             .map(|species| species.activity)
     };
     let mut stable = true;
-    stable &= stable_optional_coordinate(before_info.pe, after_info.pe, 1e-6)?;
+    // Traces set the pe where no element holds two oxidation states above what
+    // can be told apart here. It then wanders between passes, or is withheld by
+    // one of them, while the composition below, which must still agree, stands.
+    let poised = |info: &SolutionInfo| {
+        info.redox.iter().any(|a| {
+            a.molality > molality
+                && info.redox.iter().any(|b| {
+                    b.element == a.element && b.oxidation != a.oxidation && b.molality > molality
+                })
+        })
+    };
+    if poised(before_info) && poised(after_info) {
+        stable &= stable_optional_coordinate(before_info.pe, after_info.pe, 1e-6)?;
+    }
     let redox_coordinates =
         |info: &SolutionInfo| -> Result<BTreeMap<(String, i32), f64>, SolveError> {
             let mut coordinates = BTreeMap::new();
@@ -15479,7 +15541,16 @@ fn solid_oxidation_delta(
         if moved == 0.0 {
             continue;
         }
-        let phase = derived::phase_by_name(name)?;
+        let Some(phase) = derived::phase_by_name(name) else {
+            // A gas has no entry. Carbon dioxide that fizzes off carries no
+            // electrons of the coupled elements; oxygen or hydrogen would.
+            let gas = kerotakis_core::stoich::parse_formula(name.strip_suffix("(g)")?).ok()?;
+            let carries_electrons = gas.counts.len() == 1 || gas.counts.keys().any(|e| coupled(e));
+            if carries_electrons {
+                return None;
+            }
+            continue;
+        };
         for (element, coefficient) in &phase.elements {
             if !coupled(element) {
                 continue;
@@ -15501,6 +15572,29 @@ fn solved_water_kg(rows: &[Vec<String>]) -> Option<f64> {
     let i = header.iter().position(|h| h == "mass_H2O")?;
     let kg: f64 = last.get(i)?.parse().ok()?;
     (kg.is_finite() && kg > 0.0).then_some(kg)
+}
+
+/// Whether any coupled element is held in two oxidation states, each above what
+/// two passes can tell apart. Only then does the solution set its own pe.
+fn holds_a_couple(rows: &[Vec<String>], columns: &[String]) -> bool {
+    let (Some(header), Some(last)) = (rows.first(), rows.last()) else {
+        return false;
+    };
+    let present: Vec<&str> = columns
+        .iter()
+        .filter(|column| {
+            header
+                .iter()
+                .position(|h| h == *column)
+                .and_then(|i| last.get(i)?.parse::<f64>().ok())
+                .is_some_and(|molality| molality > 1e-10)
+        })
+        .filter_map(|column| column.split('(').next())
+        .collect();
+    present
+        .iter()
+        .enumerate()
+        .any(|(i, element)| present[..i].contains(element))
 }
 
 /// Σ (oxidation state × moles) read back from a solved distribution.

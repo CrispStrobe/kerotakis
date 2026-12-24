@@ -3377,9 +3377,13 @@ listed for one experiment.
       solids lie within a few powers of ten of each other and the blue's constant
       comes from one table. Find a measured constant with its ionic strength. Done
       when `iron-two-ferrocyanide-left-standing` holds.
-- [ ] **Iron(III) with carbonate in open air.** `CuSO4` or `MnSO4` 1 mmol, `NaHCO3`
-      2 mmol, `FeCl3` 0.2 mmol in 50 mL: "did not close within 12 passes". Also
-      before the oxygen work. Done when a sweep over such mixtures has no error.
+- [ ] **Permanganate and dichromate beside a carbonate.** 18 of 56 mixtures of two
+      redox salts, a carbonate and an acid have no answer: the charge ledger does not
+      close, or the electrons do not balance below pe 17. Iron(II) with ammonium
+      hydrogencarbonate fails the first way too. Done when such a sweep has no error.
+- [ ] **Heat beside barium hydroxide.** Barium sulfate falling from it frees the
+      hydroxide that was bound as BaOH+; the balance takes that for hydroxide from
+      nowhere and gives no heat. Done when bound hydroxide counts on both sides.
 - [ ] **Heat of iron(II) ferrocyanide**: read its formation enthalpy in the
       original, then price its air oxidation. Iron(II) hydroxide is priced.
 
