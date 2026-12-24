@@ -3308,7 +3308,8 @@ is removed, each stays out of the other's area and merges small and often.
   - [ ] **The oxide skin of aluminium, second part.** Which oxidants get through is done
         (`oxide_skin.rs`). Left: the delay until acid is through, how pits spread over
         the surface, the hydrogen beside the copper, and the pitting potentials in
-        nitrate and perchlorate. Done for each when it has a source.
+        nitrate and perchlorate. In alkali: zinc has no rate, and the room does not cool
+        the liquid while the metal dissolves. Done for each when it has a source.
   - [ ] **Borax** is on `claude/inspiring-galileo-t50eyw`; nothing to do here.
   - [ ] **Iron(II) and tin(II) with nitrous acid.** The step is named, not taken: no rate
         in acid was found, and the brown nitrosyl complex is not in the registry. Done

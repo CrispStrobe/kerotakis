@@ -1684,6 +1684,7 @@ pub const METAL_OUTSIDE_SERIES_KEY: &str = "not-modeled.metal-outside-series";
 const ACID_ON_PIECES_KEY: &str = "not-modeled.acid-on-pieces";
 const PLATING_ON_PIECES_KEY: &str = "not-modeled.displacement-on-pieces";
 const CLOSED_SKIN_KEY: &str = "inert.closed-oxide-skin";
+const WHOLE_SKIN_KEY: &str = "inert.whole-oxide-skin";
 const WEAK_ION_KEY: &str = "inert.ion-too-weak-for-oxide-skin";
 
 /// Whether [`metals_outside_the_series`] says this sentence, and so decides
@@ -1695,6 +1696,7 @@ pub(crate) fn owns_sentence(shape: &str) -> bool {
         PLATING_ON_PIECES_KEY,
         CLOSED_SKIN_KEY,
         WEAK_ION_KEY,
+        WHOLE_SKIN_KEY,
     ]
     .iter()
     .any(|key| shape.starts_with(key))
@@ -1796,6 +1798,26 @@ pub fn metals_outside_the_series(vessel: &mut Vessel) -> Vec<Event> {
             continue;
         }
         if crate::kinetics::consumes(vessel, &metal) {
+            continue;
+        }
+        if crate::oxide_skin::covers(&metal.0) && crate::oxide_skin::lasts(vessel) {
+            let reason = Phrase::new(
+                WHOLE_SKIN_KEY,
+                "{name} stays as the metal: its oxide skin keeps the water off it, and nothing here opens that skin",
+                vec![("name".to_string(), Slot::term("species", name))],
+            );
+            let shape = reason.shape();
+            if !vessel.honesty_said.contains(&shape) {
+                vessel.honesty_said.push(shape);
+                events.push(Event::Inert {
+                    vessel: vessel.id,
+                    species: metal.clone(),
+                    why: reason.render(Locale::EN),
+                    computed: true,
+                    spent: None,
+                    reason: Some(reason),
+                });
+            }
             continue;
         }
         let reason = Phrase::new(

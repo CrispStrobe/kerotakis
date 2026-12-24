@@ -67,6 +67,16 @@ fn pitting_potential(vessel: &Vessel) -> Option<f64> {
         .min_by(f64::total_cmp)
 }
 
+/// Whether water leaves the skin alone: the oxide is stable from pH 4 to 8.3
+/// (Pourbaix diagram as given in NPTEL course 113108051, lecture 7, read in a search
+/// extract; others say 9).
+pub(crate) fn lasts(vessel: &Vessel) -> bool {
+    vessel
+        .solution
+        .as_ref()
+        .is_some_and(|solution| (4.0..=8.3).contains(&solution.ph))
+}
+
 /// Whether there is a halide that could open the skin.
 pub(crate) fn has_opener(vessel: &Vessel) -> bool {
     pitting_potential(vessel).is_some()

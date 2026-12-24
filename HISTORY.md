@@ -24,6 +24,11 @@ tin and lead plate out in salt water, zinc does not, and in sulfate nothing does
 Iron(III) chloride etches foil, iron(III) sulfate does not. The ions arrive by diffusion, as
 for the other metals; that is an upper bound, because real attack spreads from pits.
 
+**Foil in lye takes its time.** Alkali finished any aluminium on contact. Pieces now lose
+what their surface loses at a measured rate (0.64 um a minute on each side in 2 M at 30 C,
+52.5 kJ/mol), and the heat of the reaction speeds it up. Powder still goes at once.
+In plain water the bench says that the oxide skin protects the metal.
+
 **Foam has the whole beaker.** It ran over at the 250 mL mark; the rim of that beaker is
 at 0.33 L (ISO 3819, table 1). The scene and the event now ask the same table.
 
