@@ -13219,14 +13219,9 @@ fn project_gas_aware_components(
         if !FAST_REDOX.contains(&base) {
             return;
         }
-        let state = tagged_state(key)
+        let state = oxidation_state(key)
             .map(|state| state.to_string())
-            .unwrap_or_else(|| {
-                derived::booking_ion(base)
-                    .and_then(|ion| kerotakis_core::stoich::parse_formula(ion).ok())
-                    .map(|formula| (formula.charge as i32).to_string())
-                    .unwrap_or_default()
-            });
+            .unwrap_or_default();
         fast_states
             .entry(base.to_string())
             .or_default()
@@ -13358,10 +13353,119 @@ fn project_gas_aware_components(
             }
         }
     }
+    let oxygen_moves = problem
+        .external_gases
+        .iter()
+        .map(|gas| gas.species.as_str())
+        .chain(problem.gases.iter().map(|(_, species, _)| species.as_str()))
+        .any(|species| matches!(species, "O2" | "H2"));
+    if !oxygen_moves {
+        return_electrons_from_water(&targets, &grouped_bases, new_ions, new_phases);
+    }
     if let Some((phase_index, _, corrected_amount)) = exhausted_endpoint {
         new_phases[phase_index].1 = corrected_amount;
     }
     Ok(true)
+}
+
+/// Oxidation state a component key stands for: its tag, or for a bare element
+/// the charge of the ion it is booked as.
+fn oxidation_state(key: &str) -> Option<i32> {
+    tagged_state(key).or_else(|| {
+        derived::booking_ion(redox_base(key))
+            .and_then(|ion| kerotakis_core::stoich::parse_formula(ion).ok())
+            .map(|formula| formula.charge as i32)
+    })
+}
+
+/// Largest share of a fast-redox element that water may have oxidised or
+/// reduced before it counts as a reaction and not as a trace.
+const WATER_REDOX_TRACE: f64 = 1e-5;
+
+/// Fast couples keep their electrons as they keep their atoms.
+///
+/// At the potential iron(II) sets over its hydroxide the solve also holds a
+/// trace of hydrogen (about 1e-10 mol in a beaker), made from water by
+/// oxidising as much metal. That hydrogen is not booked, so its electrons go
+/// back to the couple they came from. A larger difference is left as it is:
+/// the charge ledger then refuses the solve.
+fn return_electrons_from_water(
+    targets: &BTreeMap<String, f64>,
+    bases: &BTreeSet<String>,
+    ions: &mut [(String, f64)],
+    solids: &mut [(String, f64)],
+) {
+    let held = |key: &str, amount: f64| {
+        (bases.contains(redox_base(key)))
+            .then(|| oxidation_state(key).map(|state| f64::from(state) * amount))
+            .flatten()
+            .unwrap_or(0.0)
+    };
+    let before: f64 = targets.iter().map(|(key, n)| held(key, *n)).sum();
+    let after: f64 = ions.iter().map(|(key, n)| held(key, *n)).sum();
+    let lost = after - before;
+    let metal: f64 = ions
+        .iter()
+        .filter(|(key, _)| bases.contains(redox_base(key)))
+        .map(|(_, n)| *n)
+        .sum();
+    if !lost.is_finite() || lost == 0.0 || lost.abs() > WATER_REDOX_TRACE * metal {
+        return;
+    }
+    // Into the dissolved state that lost most, from the state that gained:
+    // its hydroxide first, so that the dissolved trace stays at saturation.
+    let gained_from = |from: &str, to: &str| -> Option<f64> {
+        if redox_base(from) != redox_base(to) || !bases.contains(redox_base(from)) {
+            return None;
+        }
+        let step = oxidation_state(from)? - oxidation_state(to)?;
+        (step != 0 && lost / f64::from(step) > 0.0).then(|| lost / f64::from(step))
+    };
+    let hydroxide = |phase: &str| match derived::phase_by_name(phase)?.elements.as_slice() {
+        [(key, coefficient)] if *coefficient > 0.0 => Some((key.clone(), *coefficient)),
+        _ => None,
+    };
+    let mut best: Option<(usize, f64)> = None;
+    for (index, (to, amount)) in ions.iter().enumerate() {
+        let moved = ions
+            .iter()
+            .map(|(key, _)| key.clone())
+            .chain(
+                solids
+                    .iter()
+                    .filter_map(|(p, _)| hydroxide(p))
+                    .map(|(key, _)| key),
+            )
+            .find_map(|from| gained_from(&from, to));
+        if let Some(moved) = moved {
+            if best.is_none_or(|(held, _)| *amount > ions[held].1) {
+                best = Some((index, moved));
+            }
+        }
+    }
+    let Some((to, moved)) = best else {
+        return;
+    };
+    let target = ions[to].0.clone();
+    let mut left = moved;
+    for (phase, amount) in solids.iter_mut() {
+        let Some((key, coefficient)) = hydroxide(phase) else {
+            continue;
+        };
+        if left > 0.0 && gained_from(&key, &target).is_some_and(|m| m == moved) {
+            let taken = left.min((*amount * coefficient).max(0.0));
+            *amount -= taken / coefficient;
+            left -= taken;
+        }
+    }
+    for (from, amount) in ions.iter_mut() {
+        if left > 0.0 && gained_from(from, &target).is_some_and(|m| m == moved) {
+            let taken = left.min(*amount);
+            *amount -= taken;
+            left -= taken;
+        }
+    }
+    ions[to].1 += moved - left;
 }
 
 #[cfg(test)]
@@ -13982,6 +14086,39 @@ mod gas_component_projection_tests {
         .unwrap());
         assert!((amount(&inward, "C") - 0.023).abs() < 1e-16);
         assert!((amount(&inward, "Acetate") - 0.005).abs() < 1e-16);
+    }
+
+    /// Water takes a trace of electrons from iron(II) in the solve; the couple
+    /// gets them back. A real loss is not papered over.
+    #[test]
+    fn electrons_a_trace_of_hydrogen_took_go_back_to_the_metal() {
+        let targets: BTreeMap<String, f64> =
+            [("Fe(2)".to_string(), 9e-4), ("Fe(3)".to_string(), 1e-4)].into();
+        let bases: BTreeSet<String> = ["Fe".to_string()].into();
+        for (lost, kept) in [(1.6e-10, true), (-3e-10, true), (1e-6, false)] {
+            let mut ions = vec![
+                ("Fe(2)".to_string(), 9e-4 - lost),
+                ("Fe(3)".to_string(), 1e-4 + lost),
+                ("Na".to_string(), 1e-3),
+            ];
+            super::return_electrons_from_water(&targets, &bases, &mut ions, &mut []);
+            let off = (ions[0].1 - 9e-4).abs();
+            assert_eq!(off < 1e-15, kept, "{lost}: {off}");
+            assert!((ions[0].1 + ions[1].1 - 1e-3).abs() < 1e-15);
+            assert_eq!(ions[2].1, 1e-3);
+        }
+        // The hydroxide took more iron(III) than there was: it gives it back.
+        let targets: BTreeMap<String, f64> =
+            [("Fe(2)".to_string(), 1e-3), ("Fe(3)".to_string(), -1e-10)].into();
+        let mut ions = vec![
+            ("Fe(2)".to_string(), 1e-3 - 1.5e-10),
+            ("Fe(3)".to_string(), 5e-11),
+        ];
+        let mut solids = vec![("Ferrihydrite".to_string(), 3e-5)];
+        super::return_electrons_from_water(&targets, &bases, &mut ions, &mut solids);
+        assert!((ions[0].1 - 1e-3).abs() < 1e-15, "{:?}", ions);
+        assert_eq!(ions[1].1, 5e-11);
+        assert!((solids[0].1 - (3e-5 - 1.5e-10)).abs() < 1e-16);
     }
 
     #[test]

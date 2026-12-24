@@ -718,20 +718,6 @@ pub const REACTIONS: &[CuratedReaction] = &[
         aqueous_overlap: None,
         reactant_phases: None,
     },
-    // corpus B: hydrogen peroxide oxidises solid iron(II) hydroxide to
-    // brown iron(III) hydroxide on the damp paper/electrode spot.
-    CuratedReaction {
-        equation: "2 Fe(OH)₂ + H₂O₂ → 2 Fe(OH)₃",
-        reactants: &[("Fe(OH)2", 2.0), ("H2O2", 1.0)],
-        products: &[("Fe(OH)3", 2.0, Phase::Solid)],
-        solvent: None,
-        min_temp_k: None,
-        catalyst: None,
-        acid_protons: None,
-        post_aqueous: None,
-        aqueous_overlap: None,
-        reactant_phases: None,
-    },
     // corpus B: hot copper(II) oxide with ammonium chloride is reduced to
     // metallic copper; the small volatile copper(II) chloride fraction
     // colours the flame green. Balanced:
