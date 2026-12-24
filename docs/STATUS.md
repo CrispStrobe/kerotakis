@@ -58,9 +58,9 @@ General models from measured tables; every number and its source is in
   their melt, so a melt takes more room than its solid.
 - **Lye, lime and buffers**: strong caustic alkalis have a pH; slaked lime is less
   soluble hot; carbonate buffers read their certified pH.
-- **Chlorates by their measured solubility** (2026-12-24): with the chlorate ion of its own (#1010), potassium and
-  sodium chlorate dissolve and crystallise by the curve of the International Critical Tables, vol. IV (1928). The
-  held-out case `potassium-chlorate-crystallises` holds.
+- **Chlorates and iodate by their measured solubility** (2026-12-24): with ions of their own (#1010, #1011), potassium
+  and sodium chlorate and potassium iodate dissolve and crystallise by the curve of the International Critical Tables, vol. IV (1928). The
+  held-out case `potassium-chlorate-crystallises` holds. Every registered salt now has a role in solution.
 - **Closed-carbon law, version 2** (2026-12-24): the fleet's independent check of baking soda in water still asked for
   the ion pair that puts the NBS carbonate buffer at pH 9.87. It now has the pair of the current `phreeqc.dat`;
   version 1 stays with its evidence ([audit](../audits/carbonate-pair-revision-20261224/README.md)).
@@ -137,7 +137,7 @@ General models from measured tables; every number and its source is in
 - **Colour**: dilute copper(II) from a measured spectrum. Nickel solutions are green, they
   were colourless; cobalt chloride stays red until the acid is strong, then turns blue.
 
-Open: potassium and sodium chlorate wait for their ion; no curve was found for
+Open: no curve was found for
 tripotassium phosphate, aluminium, iron(III) and chromium nitrates, chromium
 chloride, copper acetate or iron(III) sulfate. Lead(II) hydroxide lies in acid and lye unchanged, because
 the pure solid is not established (IUPAC 2009); what lye throws out of a lead salt is the
@@ -219,8 +219,8 @@ overstated what the models predict. Changes:
   Three full grades in corpus B have no single basis. In corpus C, 17 scripts are
   themselves faulty and 8 cannot be asked of the bench; the last grade before this
   one had 118 full.
-- **The grader's variants** are `tests/heldout/independent.toml`: 240 cases, of
-  which 199 hold and 41 are known gaps. They replace impressions of coverage.
+- **The grader's variants** are `tests/heldout/independent.toml`: 240 cases when written, of
+  which 199 held and 41 were known gaps; 291 cases now, all hold (2026-12-24). They replace impressions of coverage.
 - **Salts and minerals**: a salt without a solubility datum follows the ion rules;
   32 sourced solubilities bound the rest between 10 and 35 °C; minerals dissolve at
   published rates; hydrates form only below their melting point.
