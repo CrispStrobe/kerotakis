@@ -83,16 +83,14 @@ fn reachable_after_a_solve(reaction: &curated::CuratedReaction) -> bool {
 /// Reactions the aqueous readback renames out of reach, and why each one
 /// is allowed to stay that way.
 ///
-/// An unreachable reaction is not automatically a defect, and the two
-/// permanganate rows show the established answer: a second entry written
-/// in the names the beaker actually holds — `MnO₄⁻` where the shelf bottle
-/// says `KMnO4`. The original entry is then dead code, but the capability
+/// An unreachable reaction is not automatically a defect, and the bleach
+/// rows show the established answer: a second entry written in the names the
+/// beaker actually holds — `ClO⁻` where the shelf bottle says `NaOCl`. The original entry is then dead code, but the capability
 /// is intact and the experiment works.
 ///
 /// This is a hand-kept list rather than an inferred one on purpose. Sibling
-/// coverage cannot be detected by comparing products — the two permanganate
-/// pairs differ by their spectator potassium (`KOH` against `OH⁻`, `K⁺`
-/// against nothing) — and any rule loose enough to match those would also
+/// coverage cannot be detected by comparing products — such pairs differ by
+/// their spectators (`NaOH` against `OH⁻`) — and any rule loose enough to match those would also
 /// match reactions that are not each other's substitutes. A wrong automatic
 /// answer here reads as coverage that does not exist, so the reason is
 /// written out instead, and the test below makes sure the list cannot go
@@ -100,15 +98,8 @@ fn reachable_after_a_solve(reaction: &curated::CuratedReaction) -> bool {
 const KNOWN_UNREACHABLE: &[(&str, &str)] = &[
     (
         "4 KMnO4 + 3 C₂H₅OH → 4 MnO₂↓ + 3 CH₃COOH + 4 KOH + H₂O",
-        "covered: the `4 MnO₄⁻ + 3 C₂H₅OH` row fires in its place, on the ion \
-         the vessel holds after the solve. This entry is dead code and the \
-         experiment works.",
-    ),
-    (
-        "2 KMnO₄ + 5 H₂C₂O₄ → 2 Mn²⁺ + 2 K⁺ + 10 CO₂↑ + 2 H₂O + 6 OH⁻",
-        "covered: the `2 MnO₄⁻ + 5 H₂C₂O₄` row fires in its place. Verified by \
-         running it — permanganate and oxalic acid decolourise and evolve \
-         0.02 mol of CO₂.",
+        "covered: this is the reaction under neat ethanol. In water the rate \
+         `permanganate-ethanol` in `kinetics` takes the ion, over minutes.",
     ),
     (
         "NaOCl + 2 HCl → Cl2↑ + NaCl + H2O",
@@ -242,7 +233,7 @@ fn every_curated_reaction_can_still_fire_in_water() {
          in and nothing coming out:\n{}\n\n\
          Either give the species a protonation split so the reactant survives \
          (see PROTONATION_SPLITS), add a sibling written in the names the \
-         vessel holds after a solve (see the two MnO₄⁻ rows), or add it to \
+         vessel holds after a solve (see the ClO⁻ rows), or add it to \
          KNOWN_UNREACHABLE with the reason it can be neither.",
         lost.join("\n")
     );

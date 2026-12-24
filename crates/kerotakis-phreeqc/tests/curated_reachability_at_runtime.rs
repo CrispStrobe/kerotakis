@@ -187,6 +187,12 @@ fn native_carbonate_acetic_fizz_when_added_in(order: &[(&str, f64)]) -> bool {
 /// failures — a list of things the harness above is not equipped to build.
 const NOT_POSED: &[(&str, &str)] = &[
     (
+        "4 KMnO4 + 3 C₂H₅OH → 4 MnO₂↓ + 3 CH₃COOH + 4 KOH + H₂O",
+        "the reaction under neat ethanol, and this harness starts with water. \
+     There the measured rate `permanganate-ethanol` has it and needs time to \
+     pass, which `held-out` cases check in both orders.",
+    ),
+    (
         "NaOCl + Cl⁻ + 2 H⁺ → Cl2↑ + Na⁺ + H₂O",
         "one of its three reagents is the vessel's acidity, which is not a \
      species and so is not in `reactants` for this harness to add. Adding \

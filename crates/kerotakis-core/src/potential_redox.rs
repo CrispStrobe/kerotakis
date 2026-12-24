@@ -2630,7 +2630,13 @@ mod tests {
     /// the ends beyond them.
     #[test]
     fn iodide_constant_follows_its_measured_points() {
-        for (ph, k) in [(5.0, 29.0), (7.0, 6.9), (10.0, 2.7), (2.0, 29.0), (13.0, 2.7)] {
+        for (ph, k) in [
+            (5.0, 29.0),
+            (7.0, 6.9),
+            (10.0, 2.7),
+            (2.0, 29.0),
+            (13.0, 2.7),
+        ] {
             assert!((iodide_k(ph) / k - 1.0).abs() < 0.01, "pH {ph}");
         }
     }
