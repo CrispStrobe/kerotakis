@@ -448,6 +448,7 @@ pub(crate) fn aqueous_enthalpy(key: &str, db_tag: &str) -> Option<f64> {
         "S2O3-2" => "Thiosulfate-2",
         "ClO3-" => "Chlorate-",
         "ClO4-" => "Perchlorate-",
+        "IO3-" => "Iodate-",
         other => other,
     };
     if key == "water" || key == "H2O" {

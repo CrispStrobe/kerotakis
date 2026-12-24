@@ -1607,8 +1607,57 @@ fn floor(route: &Route) -> f64 {
     }
 }
 
-/// [`extent`], held to what can reach a metal in the time of this step.
+/// Iodate with iodide goes as k [H+]2 [IO3-] [I-]2: 3.0e8 per M4 and second at
+/// 25 C and ionic strength 1 (doi:10.1039/J19680002096, 1968,
+/// of which only the abstract was read). Without acid it takes days, which is
+/// what makes the iodine clock wait.
+const IODATE_ON_IODIDE_K: f64 = 3.0e8;
+/// Handling takes about this long, s: what is faster is over when it is done.
+const HANDLING_SECONDS: f64 = 60.0;
+
+/// Dissociation constant of acetic acid at 25 C.
+const ACETIC_ACID_KA: f64 = 1.75e-5;
+
+/// Hydrogen ions (mol/L) from acid poured in this step, which no solve has seen:
+/// strong acid gives all of its own, acetic acid what it does alone in water.
+fn unsolved_acid_molar(vessel: &Vessel, litres: f64) -> f64 {
+    let strong = crate::strong_reserve::certified_literal_acid_protons(vessel) / litres;
+    let vinegar: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == "CH3COOH" && p.phase == Phase::Liquid)
+        .map(|p| p.moles.0)
+        .sum();
+    strong + (ACETIC_ACID_KA * vinegar / litres).sqrt()
+}
+
+/// Whether this route needs longer than the step lasts. Only for a route whose
+/// rate is known; the others take no time.
+fn takes_too_long(vessel: &Vessel, route: &Route) -> bool {
+    if route.oxidant != "IO3-/I2" {
+        return false;
+    }
+    let litres = vessel.liquid_volume().0;
+    if litres <= 0.0 {
+        return false;
+    }
+    let iodide =
+        vessel.moles_of(&SpeciesId::new("I-")).0 + vessel.moles_of(&SpeciesId::new("KI")).0;
+    let iodide = iodide / litres;
+    let solved = vessel.solution.as_ref().map_or_else(
+        || (-vessel.solute_charge).max(0.0) / litres,
+        |solution| 10f64.powf(-solution.ph),
+    );
+    let hydrogen = solved.max(unsolved_acid_molar(vessel, litres));
+    let share_per_second = IODATE_ON_IODIDE_K * (hydrogen * iodide).powi(2);
+    share_per_second * HANDLING_SECONDS.max(vessel.step_seconds) < 1.0
+}
+
+/// [`extent`], held to what can happen in the time of this step.
 fn extent_now(vessel: &Vessel, route: &Route) -> f64 {
+    if takes_too_long(vessel, route) {
+        return 0.0;
+    }
     let x = extent(vessel, route);
     let (ox, red) = pair(route);
     if x <= 0.0 || !is_metal(red) {

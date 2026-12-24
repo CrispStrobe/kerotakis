@@ -1365,6 +1365,7 @@ impl Bench {
             crate::food::sequester_hardness_after_solve(vessel, &mut events);
             vessel.zero_time_dose = false;
             vessel.metal_reach.clear();
+            vessel.step_seconds = 0.0;
             vessel.step_start = None;
             vessel.heat_input = None;
             vessel.ignition = false;
@@ -2106,6 +2107,7 @@ impl Bench {
                     ))
                 }
             }
+            vessel.step_seconds = seconds;
             crate::potential_redox::expose_metals(vessel, seconds, tip_speed);
             crate::displacement::expose_metals(vessel, seconds, tip_speed);
         }

@@ -668,10 +668,12 @@ pub fn build_row(ho: &Half, hr: &Half, ox_form: &str, red_form: &str) -> Option<
         products.push(("water".into(), w_net, Phase::Liquid));
     }
     let acid_protons = h_net.max(0.0);
+    if h_net < 0.0 {
+        products.push(("H+".into(), -h_net, Phase::Aqueous));
+    }
 
     // Element and charge closure, with consumed protons on the left and
-    // released protons on the right (the ledger keeps released ones as
-    // charge, so they are not deposited).
+    // released protons among the products.
     let mut left: Vec<(String, f64)> = reactants.clone();
     if water_in > 0.0 {
         left.push(("water".into(), water_in));
@@ -679,10 +681,7 @@ pub fn build_row(ho: &Half, hr: &Half, ox_form: &str, red_form: &str) -> Option<
     if acid_protons > 0.0 {
         left.push(("H+".into(), acid_protons));
     }
-    let mut right: Vec<(String, f64)> = products.iter().map(|(k, n, _)| (k.clone(), *n)).collect();
-    if h_net < 0.0 {
-        right.push(("H+".into(), -h_net));
-    }
+    let right: Vec<(String, f64)> = products.iter().map(|(k, n, _)| (k.clone(), *n)).collect();
     if !balanced(&left, &right) {
         return None;
     }
@@ -694,10 +693,7 @@ pub fn build_row(ho: &Half, hr: &Half, ox_form: &str, red_form: &str) -> Option<
     if acid_protons > 0.0 {
         lhs.push(term(acid_protons, "H+"));
     }
-    let mut rhs: Vec<String> = products.iter().map(|(k, n, _)| term(*n, k)).collect();
-    if h_net < 0.0 {
-        rhs.push(term(-h_net, "H+"));
-    }
+    let rhs: Vec<String> = products.iter().map(|(k, n, _)| term(*n, k)).collect();
     reactants.retain(|(_, n)| *n > 0.0);
     Some(Row {
         equation: format!("{} → {}", lhs.join(" + "), rhs.join(" + ")),

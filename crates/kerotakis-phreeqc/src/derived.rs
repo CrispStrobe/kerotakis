@@ -441,6 +441,8 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     ("Hypochlorite", "ClO-"),
     ("Chlorate", "ClO3-"),
     ("Perchlorate", "ClO4-"),
+    // Without a split, as thiosulfate: only strong acid protonates it.
+    ("Iodate", "IO3-"),
     // Thiosulfate's master species in the borrowed block is
     // `Thiosulfate-2`, which PHREEQC insists on because a master species
     // must contain its element's name; the registry - and every chemist -
@@ -1735,6 +1737,7 @@ fn soluble_by_ion_rules(contribution: &[(String, f64)]) -> Option<bool> {
         let m = base(metal);
         match anion {
             "N(5)" | "Acetate" | "Chlorate" | "Perchlorate" => true,
+            "Iodate" => !matches!(m.as_str(), "Ag" | "Pb" | "Ca" | "Sr" | "Ba"),
             "Cl" | "Br" | "I" => !matches!(m.as_str(), "Ag" | "Pb"),
             "F" => !matches!(m.as_str(), "Pb" | "Fe" | "Mg" | "Ca" | "Sr" | "Ba"),
             "S(6)" => !matches!(m.as_str(), "Ag" | "Pb" | "Ca" | "Sr" | "Ba"),
@@ -2179,31 +2182,33 @@ fn extract_thiosulfate(counts: &mut BTreeMap<String, f64>) -> Option<f64> {
     Some(1.0)
 }
 
-/// Chlorate and perchlorate: chlorine with exactly three or four oxygens each,
-/// beside simple cations and at most the one proton of the free acid. A basic
+/// Chlorate, perchlorate and iodate: a halogen with exactly three or four oxygens
+/// each, beside simple cations and at most the one proton of the free acid. A basic
 /// chloride has hydrogen for its oxygens and stays out.
 fn extract_halogen_oxyanion(counts: &mut BTreeMap<String, f64>) -> Option<(&'static str, f64)> {
     let count = |el: &str| counts.get(el).copied().unwrap_or(0.0);
-    let (chlorine, oxygen, hydrogen) = (count("Cl"), count("O"), count("H"));
-    if chlorine < 1.0 {
+    let halogen = if count("I") >= 1.0 { "I" } else { "Cl" };
+    let (central, oxygen, hydrogen) = (count(halogen), count("O"), count("H"));
+    if central < 1.0 {
         return None;
     }
-    let element = match oxygen / chlorine {
-        3.0 => "Chlorate",
-        4.0 => "Perchlorate",
+    let element = match (halogen, oxygen / central) {
+        ("Cl", 3.0) => "Chlorate",
+        ("Cl", 4.0) => "Perchlorate",
+        ("I", 3.0) => "Iodate",
         _ => return None,
     };
     let cations = |el: &String| CATION_RESIDUE.contains(&el.as_str());
     let others = counts
         .keys()
-        .filter(|el| !["Cl", "O", "H"].contains(&el.as_str()));
+        .filter(|el| ![halogen, "O", "H"].contains(&el.as_str()));
     let salt = others.clone().all(cations);
-    if !salt || hydrogen > 0.0 && (hydrogen != chlorine || others.count() > 0) {
+    if !salt || hydrogen > 0.0 && (hydrogen != central || others.count() > 0) {
         return None;
     }
-    counts.remove("Cl");
+    counts.remove(halogen);
     counts.remove("O");
-    Some((element, chlorine))
+    Some((element, central))
 }
 
 /// Tetrathionate, by an exact rule disjoint from thiosulfate and sulfite:
