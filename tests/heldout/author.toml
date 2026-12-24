@@ -1716,3 +1716,138 @@ add v1 egg_white 5g
 look v1
 """
 text = ["denatured and coagulated"]
+
+[[case]]
+id = "permanganate-with-manganese-neutral"
+status = "holds"
+why = "Guyard's reaction: 2 permanganate and 3 manganese(II) give 5 manganese dioxide, brown and at once in water without acid; the water turns acid."
+script = """
+add v1 water 100mL
+add v1 KMnO4 0.0002mol
+add v1 MnSO4 0.0003mol
+"""
+ph = { min = 2.2, max = 2.7 }
+absent = ["could not solve", "failed"]
+[[case.amount]]
+species = "MnO2"
+min = 0.00049
+[[case.amount]]
+species = "MnO4-"
+max = 1e-06
+
+[[case]]
+id = "permanganate-with-manganese-in-soda"
+status = "holds"
+why = "The same in washing soda: the dioxide forms and the solver has an answer."
+script = """
+add v1 water 100mL
+add v1 Na2CO3 0.002mol
+add v1 MnSO4 0.0003mol
+add v1 KMnO4 0.0002mol
+"""
+absent = ["could not solve", "failed"]
+[[case.amount]]
+species = "MnO2"
+min = 0.00049
+
+[[case]]
+id = "permanganate-with-manganese-in-acid-keeps"
+status = "holds"
+why = "In acid the rate is (123 + 184 [H+]) [Mn]^2 [MnO4-] per minute (Rosseinsky and Nicol 1965): with 3 mmol/L of manganese(II) more than 97 % of the permanganate is there after ten minutes, so a pink end point stands."
+script = """
+add v1 water 100mL
+add v1 H2SO4 0.05mol
+add v1 KMnO4 0.0002mol
+add v1 MnSO4 0.0003mol
+wait 10min
+"""
+[[case.amount]]
+species = "MnO4-"
+min = 0.000194
+
+[[case]]
+id = "permanganate-sulfite-neutral-brown"
+status = "holds"
+why = "Without acid permanganate stops at manganese dioxide: 2 MnO4- + 3 SO3-2 + H2O to 2 MnO2 + 3 SO4-2 + 2 OH-. The solution turns alkaline."
+script = """
+add v1 water 100mL
+add v1 KMnO4 0.0002mol
+add v1 Na2SO3 0.0003mol
+"""
+ph = { min = 11.0, max = 11.5 }
+[[case.amount]]
+species = "MnO2"
+min = 0.00019
+[[case.amount]]
+species = "SO4-2"
+min = 0.00029
+
+[[case]]
+id = "permanganate-iodide-neutral"
+status = "holds"
+why = "Iodide without acid: 6.9 per M and second at pH 7 and 2.7 at pH 10 (Environ. Sci. Technol. 2016), so 6 mmol/L take a minute or so and give manganese dioxide, no manganese(II)."
+script = """
+add v1 water 100mL
+add v1 KMnO4 0.0002mol
+add v1 KI 0.0006mol
+wait 10min
+"""
+[[case.amount]]
+species = "MnO2"
+min = 0.00018
+[[case.amount]]
+species = "Mn+2"
+max = 1e-06
+
+[[case]]
+id = "oxalate-titration-permanganate-first"
+status = "holds"
+why = "2 permanganate take 5 oxalate, whatever was poured first: 0.3 mmol of oxalate uses 0.12 mmol."
+script = """
+add v1 water 100mL
+add v1 H2SO4 0.02mol
+add v1 KMnO4 0.0002mol
+add v1 Na2C2O4 0.0003mol
+wait 10min
+"""
+absent = ["could not solve", "failed"]
+[[case.amount]]
+species = "MnO4-"
+min = 0.000078
+max = 0.000082
+[[case.amount]]
+species = "Mn+2"
+min = 0.000118
+max = 0.000122
+
+[[case]]
+id = "oxalic-acid-is-its-own-acid"
+status = "holds"
+why = "Oxalic acid in excess brings the hydrogen ions the reaction needs."
+script = """
+add v1 water 100mL
+add v1 H2C2O4 0.005mol
+add v1 KMnO4 0.0002mol
+"""
+[[case.amount]]
+species = "Mn+2"
+min = 0.000199
+[[case.amount]]
+species = "H2C2O4"
+min = 0.00449
+max = 0.00451
+
+[[case]]
+id = "neutral-oxalate-keeps-permanganate"
+status = "holds"
+why = "Without acid the titration does not run: sodium oxalate leaves permanganate purple for hours."
+script = """
+add v1 water 100mL
+add v1 KMnO4 0.0002mol
+add v1 Na2C2O4 0.0003mol
+wait 10min
+"""
+absent = ["could not solve", "failed"]
+[[case.amount]]
+species = "MnO4-"
+min = 0.000199

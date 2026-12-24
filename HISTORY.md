@@ -62,6 +62,16 @@ iodide with permanganate, dichromate or iodate did nothing when acid was added l
 route that the solved acid sets free now runs in the same step: in 54 mixtures both
 orders give the same iodine, bromine, iron and temperature (21 differed).
 
+**Permanganate stops at the dioxide without acid.** The step to manganese dioxide is a
+couple of its own, its potential taken from the two beside it. Manganese(II), iodide and
+sulfite turn neutral or alkaline permanganate brown; in acid manganese(II) leaves it alone
+for hours (Rosseinsky and Nicol 1965). Such mixtures had no answer or stood unreacted.
+
+**Oxalate by its potential.** The listed reaction ran only if oxalate was there first and
+left hydroxide in acid, so the titration failed the other way round. Now the order does not
+matter, oxalic acid brings its own hydrogen ions, and neutral oxalate leaves permanganate
+alone.
+
 **Nitrous acid with peroxide, urea and ammonium.** Each at its measured rate. The rate laws
 ask for the protonated share of nitrite, one table for every acid-base pair of which the
 registry holds only the total. Whatever takes nitrous acid faster than it falls apart

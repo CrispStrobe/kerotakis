@@ -3380,12 +3380,18 @@ listed for one experiment.
       solids lie within a few powers of ten of each other and the blue's constant
       comes from one table. Find a measured constant with its ionic strength. Done
       when `iron-two-ferrocyanide-left-standing` holds.
-- [ ] **Permanganate with manganese(II) gives manganese dioxide.** The aqueous solve is
-      never offered the dioxide, so away from strong acid it makes manganate, which has no
-      ion in the registry, and the charge ledger does not close. Wanted: the couple
-      MnO4-/MnO2 in `potential_redox`, with a rate from a source, slow in strong acid,
-      where the pink end point of a titration has to stand for minutes. Done when 56
-      mixtures of two redox salts, a carbonate and an acid have no solver error (18 had).
+- [ ] **Six mixtures of two redox salts and soda have no answer.** Of 56 (eight salts in
+      pairs, with and without acid) five hold manganese(II) sulfate and one iron(II) with
+      sulfite. The charge misses by 1e-10 to 1e-7 eq in the ion readback of `aqueous.rs`,
+      so this waits for `claude/inspiring-galileo-t50eyw`. Done when all 56 have one.
+- [ ] **Permanganate without acid, second part.** Thiosulfate, nitrite and vitamin C are
+      named, not taken: no rate or product was found for neutral water. Manganate should
+      fall apart into permanganate and the dioxide below pH 13. The dependence of the
+      manganese(II) rate on hydroxide is an assumption between pH 1 and 7. Done when each
+      has a source.
+- [ ] **The speed of permanganate with oxalate.** Cold, it takes minutes to start and then
+      speeds up on its own manganese(II); here it is instant and says so. Done when an open
+      source gives the constants of both steps.
 - [ ] **Heat beside barium hydroxide.** Barium sulfate falling from it frees the
       hydroxide that was bound as BaOH+; the balance takes that for hydroxide from
       nowhere and gives no heat. Done when bound hydroxide counts on both sides.
