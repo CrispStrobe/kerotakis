@@ -3,15 +3,15 @@
     "lesson": "cabbage-rainbow",
     "vessels": [
       {
-        "boiling-k": "373.56",
+        "boiling-k": "373.25",
         "temperature-k": "298.15",
         "vessel-id": "0",
         "label": "beaker v1: The liquid is red and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days.",
         "liquids": [
           {
             "species": "solution",
-            "srgb": "98,0,28",
-            "volume-l": "0.105884"
+            "srgb": "101,0,30",
+            "volume-l": "0.110681"
           }
         ],
         "solids": [],
@@ -26,7 +26,7 @@
           {
             "species": "solution",
             "srgb": "60,0,51",
-            "volume-l": "0.109729"
+            "volume-l": "0.109880"
           }
         ],
         "solids": [],
@@ -40,8 +40,8 @@
         "liquids": [
           {
             "species": "solution",
-            "srgb": "8,0,164",
-            "volume-l": "0.110006"
+            "srgb": "4,0,168",
+            "volume-l": "0.110607"
           }
         ],
         "solids": [],
@@ -49,14 +49,14 @@
       },
       {
         "boiling-k": "373.55",
-        "temperature-k": "300.29",
+        "temperature-k": "300.31",
         "vessel-id": "3",
         "label": "beaker v4: The liquid is yellow-green and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days.",
         "liquids": [
           {
             "species": "solution",
             "srgb": "51,134,128",
-            "volume-l": "0.110079"
+            "volume-l": "0.110039"
           }
         ],
         "solids": [],
@@ -64,14 +64,14 @@
       },
       {
         "boiling-k": "374.04",
-        "temperature-k": "307.87",
+        "temperature-k": "307.93",
         "vessel-id": "4",
         "label": "beaker v5: The liquid is yellow and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days.",
         "liquids": [
           {
             "species": "solution",
             "srgb": "255,255,108",
-            "volume-l": "0.110349"
+            "volume-l": "0.109927"
           }
         ],
         "solids": [],
@@ -91,7 +91,7 @@
           {
             "species": "solution",
             "srgb": "255,255,255",
-            "volume-l": "0.103790"
+            "volume-l": "0.103796"
           }
         ],
         "solids": [],
@@ -106,7 +106,7 @@
           {
             "species": "solution",
             "srgb": "255,255,255",
-            "volume-l": "0.090774"
+            "volume-l": "0.090778"
           }
         ],
         "solids": [],
@@ -121,22 +121,22 @@
           {
             "species": "solution",
             "srgb": "255,255,255",
-            "volume-l": "0.007535"
+            "volume-l": "0.007536"
           }
         ],
         "solids": [],
         "facts": []
       },
       {
-        "boiling-k": "376.70",
-        "temperature-k": "376.70",
+        "boiling-k": "377.44",
+        "temperature-k": "377.44",
         "vessel-id": "3",
         "label": "beaker v4: The liquid is colourless and clear, bubbles of gas are rising through it.",
         "liquids": [
           {
             "species": "solution",
             "srgb": "255,255,255",
-            "volume-l": "0.092326"
+            "volume-l": "0.099237"
           }
         ],
         "solids": [],
@@ -177,30 +177,30 @@
     "lesson": "slime",
     "vessels": [
       {
-        "boiling-k": "374.11",
+        "boiling-k": "374.12",
         "temperature-k": "298.15",
         "vessel-id": "0",
-        "label": "beaker v1: The liquid is white and so cloudy you cannot see through it.",
+        "label": "beaker v1: The liquid is colourless and clear.",
         "liquids": [
           {
             "species": "solution",
             "srgb": "255,255,255",
-            "volume-l": "0.140914"
+            "volume-l": "0.150657"
           }
         ],
         "solids": [],
         "facts": []
       },
       {
-        "boiling-k": "374.12",
+        "boiling-k": "374.13",
         "temperature-k": "298.15",
         "vessel-id": "1",
-        "label": "beaker v2: The liquid is white and so cloudy you cannot see through it. A translucent cohesive gel contains 15% of the PVA polymer.",
+        "label": "beaker v2: The liquid is colourless and clear. A translucent cohesive gel contains 15% of the PVA polymer.",
         "liquids": [
           {
             "species": "solution",
             "srgb": "255,255,255",
-            "volume-l": "0.140914"
+            "volume-l": "0.150808"
           }
         ],
         "solids": [],
@@ -212,15 +212,15 @@
         ]
       },
       {
-        "boiling-k": "374.13",
+        "boiling-k": "374.22",
         "temperature-k": "298.15",
         "vessel-id": "2",
-        "label": "beaker v3: The liquid is white and so cloudy you cannot see through it. A translucent cohesive gel contains 95% of the PVA polymer.",
+        "label": "beaker v3: The liquid is colourless and clear. A translucent cohesive gel contains 95% of the PVA polymer.",
         "liquids": [
           {
             "species": "solution",
             "srgb": "255,255,255",
-            "volume-l": "0.140914"
+            "volume-l": "0.152131"
           }
         ],
         "solids": [],
@@ -293,7 +293,7 @@
           {
             "species": "solution",
             "srgb": "220,195,191",
-            "volume-l": "0.100001"
+            "volume-l": "0.100002"
           }
         ],
         "solids": [
@@ -317,25 +317,25 @@
         ]
       },
       {
-        "boiling-k": "367.30",
+        "boiling-k": "367.31",
         "temperature-k": "298.16",
         "vessel-id": "3",
         "label": "beaker v4: The liquid is brown and cloudy, the iron turns reddish-brown in places where it rusts, there is grey iron and reddish brown iron(III) oxide (hematite) at the bottom. 32% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
         "liquids": [
           {
             "species": "solution",
-            "srgb": "193,148,141",
-            "volume-l": "0.100000"
+            "srgb": "193,149,142",
+            "volume-l": "0.100923"
           }
         ],
         "solids": [
           {
-            "moles": "0.012232",
+            "moles": "0.012234",
             "species": "Fe",
             "srgb": "120,120,125"
           },
           {
-            "moles": "0.002837",
+            "moles": "0.002836",
             "species": "Fe2O3",
             "srgb": "145,66,54"
           }
@@ -344,7 +344,7 @@
           {
             "kind": "corrosion-readout persistent-readout",
             "text": "Fe · metal in oxide 32%",
-            "corroded-fraction": "0.3169"
+            "corroded-fraction": "0.3168"
           }
         ]
       }

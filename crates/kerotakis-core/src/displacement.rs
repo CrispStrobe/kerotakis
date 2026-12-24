@@ -2494,14 +2494,20 @@ impl Equilibrator for DisplacementEquilibrator {
     }
 
     fn chemistry_applies(&self, vessel: &Vessel) -> bool {
-        self.inner.chemistry_applies(vessel)
-            || ((Self::has_series_metal(vessel) || Self::has_amphoteric_metal(vessel))
-                && kgw(vessel) > 0.0)
+        applies_over(&*self.inner, vessel)
     }
 
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
         over(&mut *self.inner, vessel)
     }
+}
+
+/// Whether [`over`] has something to do: the solver has, or a metal in water.
+pub fn applies_over(inner: &dyn Equilibrator, vessel: &Vessel) -> bool {
+    inner.chemistry_applies(vessel)
+        || ((DisplacementEquilibrator::has_series_metal(vessel)
+            || DisplacementEquilibrator::has_amphoteric_metal(vessel))
+            && kgw(vessel) > 0.0)
 }
 
 /// Run an aqueous solver with the metallic state on top. This is the

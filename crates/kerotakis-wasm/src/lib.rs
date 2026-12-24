@@ -1091,48 +1091,22 @@ impl Equilibrator for CombinedSolver<'_> {
         &mut self,
         vessel: &mut kerotakis_core::Vessel,
     ) -> Result<Vec<Event>, kerotakis_core::SolveError> {
-        let mut events = Vec::new();
-
-        // Keep the browser's routing identical to the native stack: physical
-        // mixing, curated and thermal chemistry first; aqueous/ice phase
-        // coupling next; the honesty pass last. Running the whole
-        // Rust stack after the cached aqueous answer let the thermal pass
-        // overwrite the heat of precipitation. The next lesson step then
-        // described a state that had never existed during pre-warming, so a
-        // perfectly curated result looked like a cache miss on device.
-        let aqueous_at = self
+        // The order is kerotakis-stack's. Running the whole Rust stack after
+        // the cached aqueous answer once let the thermal pass overwrite the
+        // heat of precipitation, and running corrosion before it made the
+        // browser read the solution of the step before.
+        let at = self
             .stack
             .solvers
-            .iter()
-            .position(|solver| solver.name() == "honesty")
-            .unwrap_or(self.stack.solvers.len());
-        // Use the native route transaction, validation and boundary bookkeeping
-        // for both installed stages and the borrowed, phase-coupled adapter.
-        self.stack.begin_equilibration();
+            .len()
+            .saturating_sub(kerotakis_stack::SOLVERS_AFTER_AQUEOUS);
         let mut aqueous = BrowserPhaseCoupled {
             inner: BrowserAqueous {
                 inner: &mut *self.aqueous,
             },
         };
-        // The borrowed adapter participates in the same typed overlap
-        // ownership selection as an installed native aqueous route.
-        events.extend(self.stack.equilibrate_range_with_external_aqueous(
-            0..aqueous_at,
-            vessel,
-            &mut aqueous,
-        )?);
-        if self.stack.aqueous_overlap_refused() {
-            return Ok(events);
-        }
-        events.extend(self.stack.equilibrate_external(&mut aqueous, vessel));
-        if self.stack.aqueous_overlap_refused() {
-            return Ok(events);
-        }
-        events.extend(
-            self.stack
-                .equilibrate_range(aqueous_at..self.stack.solvers.len(), vessel)?,
-        );
-        Ok(events)
+        self.stack
+            .equilibrate_with_external_aqueous(at, &mut aqueous, vessel)
     }
 }
 
@@ -1158,7 +1132,7 @@ impl Equilibrator for BrowserAqueous<'_> {
     }
 
     fn chemistry_applies(&self, vessel: &kerotakis_core::Vessel) -> bool {
-        self.inner.chemistry_applies(vessel)
+        kerotakis_core::displacement::applies_over(&*self.inner, vessel)
     }
 
     fn equilibrate(

@@ -657,6 +657,39 @@ impl SolverStack {
         )
     }
 
+    /// Start a pass. No solid sublimes and no gas is given off at a
+    /// temperature the ice beside them has not let the vessel reach.
+    fn begin_on(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
+        self.begin_equilibration();
+        if overheated_ice(vessel) {
+            settle_states_first(&mut StateEquilibrator, vessel)
+        } else {
+            Ok(Vec::new())
+        }
+    }
+
+    /// The whole pass for a host that lends its aqueous solver, which runs
+    /// before the solver at index `at`. What an installed one would do, in the
+    /// same order.
+    pub fn equilibrate_with_external_aqueous(
+        &mut self,
+        at: usize,
+        aqueous: &mut dyn Equilibrator,
+        vessel: &mut Vessel,
+    ) -> Result<Vec<Event>, SolveError> {
+        let mut events = self.begin_on(vessel)?;
+        events.extend(self.equilibrate_range_with_external_aqueous(0..at, vessel, aqueous)?);
+        if self.aqueous_overlap_refused() {
+            return Ok(events);
+        }
+        events.extend(self.equilibrate_external(aqueous, vessel));
+        if self.aqueous_overlap_refused() {
+            return Ok(events);
+        }
+        events.extend(self.equilibrate_range(at..self.solvers.len(), vessel)?);
+        Ok(events)
+    }
+
     // Numeric acceptance is shared with complete cloned proposals. Element
     // balance and strict owner coverage are explicit route-policy contracts.
     fn validate_result(
@@ -877,14 +910,7 @@ impl Equilibrator for SolverStack {
     }
 
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
-        self.begin_equilibration();
-        // No solid sublimes and no gas is given off at a temperature the ice
-        // beside them has not let the vessel reach.
-        let mut events = if overheated_ice(vessel) {
-            settle_states_first(&mut StateEquilibrator, vessel)?
-        } else {
-            Vec::new()
-        };
+        let mut events = self.begin_on(vessel)?;
         events.extend(self.equilibrate_range(0..self.solvers.len(), vessel)?);
         Ok(events)
     }

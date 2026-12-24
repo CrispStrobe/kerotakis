@@ -30,7 +30,7 @@ test("prepared databases and pinned definitions use isolated engine instances", 
         async () => { throw new Error("must not load raw upstream database"); },
         (tag) => { prepared.push(tag); return `prepared:${tag}`; },
     );
-    assert.equal(prepared.length, 3);
+    assert.equal(prepared.length, 4);
     assert.equal(native.loaded.length, 6);
     const ordinary = "SOLUTION 1\nEND\n";
     const pinned = "SOLUTION_SPECIES\nFe+2 = Fe+3 + e-\n log_k 50\nEND\n";
@@ -41,6 +41,31 @@ test("prepared databases and pinned definitions use isolated engine instances", 
     assert.equal(computations.length, 3);
     assert.equal(computations[0][0], computations[2][0]);
     assert.notEqual(computations[0][0], computations[1][0]);
+});
+
+test("a database is loaded when first needed, and an unknown one is refused", async () => {
+    const native = nativeDouble();
+    const pool = await PhreeqcPool.create(
+        async () => native.module, undefined, (tag) => `prepared:${tag}`,
+    );
+    const texts = () => native.loaded.map(([, text]) => text);
+    assert.ok(!texts().includes("prepared:sit"));
+    pool.solve("sit", "SOLUTION 1\nEND\n");
+    pool.solve("sit", "SOLUTION 1\nEND\n");
+    assert.equal(texts().filter((text) => text === "prepared:sit").length, 1);
+    assert.throws(() => pool.solve("llnl", "SOLUTION 1\nEND\n"), /no database llnl/);
+});
+
+test("water held back from oxidising stays out of the other solves", async () => {
+    const native = nativeDouble();
+    const pool = await PhreeqcPool.create(
+        async () => native.module, undefined, (tag) => tag,
+    );
+    pool.solve("wateq4f", "SOLUTION_SPECIES\n Fe+2 = Fe+3 + e-\nEND\n");
+    pool.solve("wateq4f",
+        "SOLUTION_SPECIES\n 2 H2O = O2 + 4 H+ + 4 e-\n log_k -300 # water oxidation held\nEND\n");
+    const ids = native.runs.filter(([, input]) => !input.startsWith("DELETE")).map(([id]) => id);
+    assert.notEqual(ids[0], ids[1]);
 });
 
 test("openLab obtains the namespace from the Rust host", async () => {

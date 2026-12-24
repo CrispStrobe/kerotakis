@@ -15626,7 +15626,7 @@ struct RedoxCoupling {
 const WATER_OXIDATION_PE_CEILING: f64 = 17.0;
 
 /// The O(0) redefinition itself; also the marker `engine_for` routes on.
-const WATER_OXIDATION_HOLD: &str =
+pub(crate) const WATER_OXIDATION_HOLD: &str =
     "    2 H2O = O2 + 4 H+ + 4 e-\n        log_k -300 # water oxidation held";
 
 /// pe per volt at 25 °C: F / (R T ln 10) = 1 / 0.05916 V.

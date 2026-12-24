@@ -58,6 +58,11 @@ General models from measured tables; every number and its source is in
   their melt, so a melt takes more room than its solid.
 - **Lye, lime and buffers**: strong caustic alkalis have a pH; slaked lime is less
   soluble hot; carbonate buffers read their certified pH.
+- **Browser and desktop answer alike** (2026-12-24): all 522 held-out scripts were run through the wasm bench with
+  the wasm PHREEQC and through `kero`. 515 told the same story at first, 520 now. The browser had no `sit.dat` and
+  took another database for it, ran corrosion before the aqueous solver, and missed the melting of ice before a flame.
+  The two left lie far outside the databases' range (15 mol/kg zinc chloride, 50 % lye) and differ in late digits.
+  `tools/test-browser-parity.mjs` keeps eight scripts of it in the hosted wasm job.
 - **Minerals in strong solutions**: carbonates and hydroxides `pitzer.dat` does not
   list keep the constant of a sister database, so barium carbonate stays solid.
 - **Volume of a solution**: what is dissolved takes room. The bench's litres used

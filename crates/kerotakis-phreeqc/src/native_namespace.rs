@@ -242,6 +242,24 @@ pub(crate) fn selected(db: &IsolatedDatabase, mut rows: Vec<Vec<String>>) -> Vec
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The browser runs these databases through `web/kerotakis.mjs`. One it
+    /// does not list cannot be solved there.
+    #[test]
+    fn the_browser_bridge_knows_every_database() {
+        let bridge = include_str!("../../../web/kerotakis.mjs");
+        for tag in ["wateq4f", "minteq.v4", "pitzer", "sit"] {
+            assert!(database(tag).is_ok(), "{tag}");
+            assert!(
+                bridge.contains(&format!("\"{tag}\": \"{tag}.dat\"")),
+                "{tag}"
+            );
+        }
+        let marker = crate::aqueous::WATER_OXIDATION_HOLD.split('#').nth(1);
+        let marker = marker.expect("the hold ends in its comment").trim();
+        assert!(bridge.contains(marker), "{marker}");
+    }
+
     fn fixture() -> IsolatedDatabase {
         IsolatedDatabase {
             database: vec![],

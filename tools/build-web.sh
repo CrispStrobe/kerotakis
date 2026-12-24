@@ -53,7 +53,8 @@ cp "$ROOT"/web/privacy.*.html "$ROOT"/web/manifest.*.webmanifest "$OUT/"
 
 cp "$ROOT/vendor/iphreeqc/database/wateq4f.dat" \
    "$ROOT/vendor/iphreeqc/database/minteq.v4.dat" \
-   "$ROOT/vendor/iphreeqc/database/pitzer.dat" "$OUT/db/"
+   "$ROOT/vendor/iphreeqc/database/pitzer.dat" \
+   "$ROOT/vendor/iphreeqc/database/sit.dat" "$OUT/db/"
 
 echo "== lessons for the app's player"
 mkdir -p "$OUT/lessons"
