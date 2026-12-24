@@ -17,6 +17,23 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-23
 
+**Pieces of metal take their time in acid.** A nail lost half its iron the moment it
+touched 1 mol/L acid, because every piece counted as powder. Iron and zinc now dissolve
+at their measured rates over the surface the piece really has. A metal without such a
+rate, like magnesium ribbon, dissolves as fast as the acid gets to it: the film model
+counts the field that holds protons back, the weight of the salt that gathers at the
+metal, and the stirring by the hydrogen. It meets 9 rates measured in still hydrochloric
+acid between 0.02 and 1.1 mol/L (Roald, Lehigh University 1950) within 40 %. Weak acids
+are slower because their molecules are. The bench says when a piece needs waiting.
+Ribbon, strip and foil keep their area until they are gone, wire and nails get thinner.
+Aluminium now dissolves in hydrochloric acid, at a rate that goes with acid and chloride
+(Hassan and Zaafarany 2013), so vinegar still leaves foil alone.
+
+**A reagent that has just run out no longer stops the clock.** Rounding could leave it
+4e-25 mol above the mark, and the next solve ended before it had moved: peroxide on
+manganese dioxide failed for some amounts and not for others. It is no longer watched
+that close to the mark.
+
 **Two lines of work joined.** Main and this branch had modelled the same gaps apart
 from each other. One model is kept per question: solubility curves, the borax table and
 the limit on dissolving from main; flash points, surface tension, ion volumes, oxalate

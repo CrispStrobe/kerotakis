@@ -218,6 +218,7 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row("Fe", Phase::Solid, 0.0, ELEMENT),
     row("Cu", Phase::Solid, 0.0, ELEMENT),
     row("Zn", Phase::Solid, 0.0, ELEMENT),
+    row("Al", Phase::Solid, 0.0, ELEMENT),
     row("O2", Phase::Gas, 0.0, ELEMENT),
     row("Cl2", Phase::Gas, 0.0, ELEMENT),
     row("H2", Phase::Gas, 0.0, ELEMENT),

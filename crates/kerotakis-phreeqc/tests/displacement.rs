@@ -965,8 +965,8 @@ fn a_genuinely_unpriced_step_still_states_the_refusal() {
     assert!((vessel(&bench).temperature.0 - 298.15).abs() < 1e-6);
 }
 
-/// Every elemental metal the series does not list — aluminium in acid
-/// (in alkali it now dissolves), and whichever others the registry holds — says by
+/// Every elemental metal the series does not list — aluminium in sulfuric acid
+/// (in alkali and hydrochloric acid it dissolves), and whichever others the registry holds — says by
 /// name that its dissolution is not computed, once, instead of sitting in
 /// the beaker as a silent "nothing happens".
 #[test]
@@ -985,16 +985,13 @@ fn metals_outside_the_series_say_so_once() {
         unlisted.contains(&"Al"),
         "aluminium is the class's anchor case"
     );
-    let said = |events: &[Event]| {
+    let said = |events: &[Event], key: &str| {
         events
             .iter()
-            .filter(|e| {
-                matches!(e, Event::NotYetModeled { reason: Some(r), .. }
-                if r.key == "not-modeled.metal-outside-series")
-            })
+            .filter(|e| matches!(e, Event::NotYetModeled { reason: Some(r), .. } if r.key == key))
             .count()
     };
-    for medium in ["NaOH", "HCl"] {
+    for medium in ["NaOH", "HCl", "H2SO4"] {
         // Aluminium in sodium hydroxide is no longer outside the model:
         // `amphoteric` dissolves it (pinned in `metal_reactivity.rs`).
         let quiet = unlisted
@@ -1006,10 +1003,21 @@ fn metals_outside_the_series_say_so_once() {
             add(&mut bench, &mut stack, "water", 5.55);
             add(&mut bench, &mut stack, medium, 0.05);
             let first = add(&mut bench, &mut stack, metal, 0.005);
-            assert_eq!(said(&first), 1, "{metal} in {medium}: {first:?}");
+            // Aluminium has a measured rate in hydrochloric acid, so there the
+            // bench says that it takes time.
+            let key = if medium == "HCl" && *metal == "Al" {
+                "not-modeled.acid-on-pieces"
+            } else {
+                "not-modeled.metal-outside-series"
+            };
+            assert_eq!(said(&first, key), 1, "{metal} in {medium}: {first:?}");
             // An echo is not news.
             let again = add(&mut bench, &mut stack, "water", 0.5);
-            assert_eq!(said(&again), 0, "{metal} in {medium} repeated: {again:?}");
+            assert_eq!(
+                said(&again, key),
+                0,
+                "{metal} in {medium} repeated: {again:?}"
+            );
             // And no reaction is invented for it.
             assert!((moles_of(&bench, metal, Phase::Solid) - 0.005).abs() < 1e-12);
         }

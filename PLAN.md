@@ -3305,9 +3305,15 @@ is removed, each stays out of the other's area and merges small and often.
   readback in `aqueous.rs` alone.
 - **Everything else:** metals in acid, open air and gases, missing species. Each item
   is a general model in its own pull request, branched from main:
-  - [ ] **Metals in acid.** Done when `zinc-in-excess-acid-sets-the-gas`,
-        `ribbon-in-weak-acid-is-slower` and `foil-in-hydrochloric-acid`
-        (`foundations.toml`) hold, and foil in vinegar still keeps its skin.
+  - [ ] **Air under water.** Rusting and the other slow oxidations take oxygen from the
+        gas as if it were at the metal. It has to cross the surface first: with the
+        film `clock.rs` uses for carbon dioxide about 0.5 mmol a day in a still
+        beaker. Limit the sum of them by it, stirring included, but not for damp metal
+        that is not covered. Done when `zinc-in-excess-acid-sets-the-gas`
+        (`foundations.toml`) holds and the rusting lesson still tells salt from tap
+        water.
+  - [ ] **The oxide skin of aluminium.** Foil in hydrochloric acid starts at once; the
+        delay until the acid is through has no source yet. Done when it has one.
   - [ ] **Oxides that react with water.** Barium oxide does nothing in water. Done
         when one rule decides for every such oxide in the registry.
   - [ ] **Chlorate as an ion.** Done when potassium chlorate dissolves as ions; its

@@ -265,6 +265,7 @@ mod tests {
         for (id, expected) in [
             ("zinc-acid-dissolution", 153.89),
             ("iron-acid-dissolution", 89.1),
+            ("aluminium-acid-dissolution", 1062.0),
             ("iron-corrosion", 1648.4),
             ("thiosulfate-acid", -69.64),
             ("iodide-peroxide-clock", 247.51),

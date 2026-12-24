@@ -104,7 +104,10 @@ fn the_tranche_only_grows_deliberately() {
         // isopropanol, 1-propanol, 1-butanol and 1-pentanol with their
         // acetates, propanoic acid with its ethyl ester, and salicylic
         // acid with its methyl ester (oil of wintergreen).
-        132,
+        //
+        // 132 -> 136 for four more of that family: 2-butanol, butanoic
+        // acid, isoamyl acetate and ethyl formate.
+        136,
         "structures were added or removed — update this pin and say why \
          in the same commit"
     );

@@ -20,8 +20,8 @@ use kerotakis_data::{
     IdentityRecord, Interval, MaterialBasis, MaterialComponent, MaterialConfidence,
     MaterialExpansionPolicy, MaterialGeometry, MaterialPhysicalForm, MaterialRecipe, MaterialRole,
     Method, ModelParameterRecord, ModelSubject, NumericRecord, OpticalRecord, Phase, PhaseProperty,
-    PhaseThermodynamicRecord, RegistryDocument, SourceLane, SourceRecord, SpectralSample,
-    Uncertainty, Unit,
+    PhaseThermodynamicRecord, PieceShape, RegistryDocument, SourceLane, SourceRecord,
+    SpectralSample, Uncertainty, Unit,
 };
 
 const IMPORT_METHOD: &str = "verbatim export from kerotakis_core::species::REGISTRY";
@@ -1018,6 +1018,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                 shape: Some(shape.to_string()),
                 surface_area_m2: None,
                 characteristic_length_m: None,
+                piece: PieceShape::Grain,
             }),
         },
         roles: Vec::new(),
@@ -1034,12 +1035,13 @@ fn export_material_recipes(document: &mut RegistryDocument) {
         evidence: evidence(),
     };
     // The size the rate models read: the sphere of the same surface per volume.
-    let sized = |mut recipe: MaterialRecipe, sphere_m: f64, estimate: &str| {
+    let sized = |mut recipe: MaterialRecipe, piece: PieceShape, sphere_m: f64, estimate: &str| {
         if let MaterialPhysicalForm::CompositeObject {
             geometry: Some(geometry),
         } = &mut recipe.physical_form
         {
             geometry.characteristic_length_m = Some(sphere_m);
+            geometry.piece = piece;
         }
         recipe.lot_assumptions.push(format!(
             "{estimate}, an estimate; reaction rates use the sphere of the same surface per volume, and `grind` sets another size"
@@ -2434,6 +2436,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("moulded bar".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![
@@ -2798,6 +2801,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("broken chips".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: Some(0.005),
+                    piece: PieceShape::Grain,
                 }),
             },
             ..familiar_solid(
@@ -2822,6 +2826,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                 &["magnesium strip"],
                 &["represented as clean elemental magnesium; surface oxide and reaction-rate effects wait for the surface-state model"],
             ),
+            PieceShape::Sheet,
             6.0e-4,
             "ribbon taken as 0.2 mm thick",
         ),
@@ -2836,6 +2841,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                 &["zinc sheet"],
                 &["represented as clean elemental zinc; galvanised coatings and alloying are not implied"],
             ),
+            PieceShape::Sheet,
             1.5e-3,
             "strip taken as 0.5 mm thick",
         ),
@@ -2850,6 +2856,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                 &["iron nail"],
                 &["represented as elemental iron; ordinary steel nails, coatings and corrosion products require alloy and surface-state recipes"],
             ),
+            PieceShape::Wire,
             3.75e-3,
             "nail taken as 2.5 mm thick",
         ),
@@ -2877,6 +2884,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("porous bundle of fine metal fibres".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -2904,9 +2912,11 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                 &["bare copper wire"],
                 &["represented as bare elemental copper; insulation, lacquer and alloying are omitted"],
             ),
+            PieceShape::Wire,
             1.5e-3,
             "wire taken as 1 mm thick",
         ),
+        sized(
         familiar_solid(
             "household/aluminium-foil",
             "aluminium_foil",
@@ -2915,7 +2925,11 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             "thin foil",
             &["Alufolie", "Aluminiumfolie"],
             &["aluminum foil", "tin foil"],
-            &["represented as elemental aluminium inventory; the native oxide layer and passivation kinetics are not yet modeled, so the engine must retain its explicit reaction boundary"],
+            &["represented as elemental aluminium inventory; the delay while acid gets through the native oxide layer is not modelled"],
+        ),
+            PieceShape::Sheet,
+            4.8e-5,
+            "foil taken as 0.016 mm thick",
         ),
         MaterialRecipe {
             id: "household/paraffin-candle-wax".to_string(),
@@ -2942,6 +2956,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("moulded block".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -2999,6 +3014,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("wrinkled dried grape".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![MaterialRole::ConservedUnresolvedSolid {
@@ -3047,6 +3063,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("thin sheet".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -3290,6 +3307,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("flat pane fragment".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![
@@ -3331,6 +3349,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("thick-walled tube or crucible".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![
@@ -3369,6 +3388,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("beaker or test-tube wall".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![
@@ -3407,6 +3427,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("bottle-wall fragment".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![
@@ -3445,6 +3466,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("hexagonal prism with terminated point".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![
@@ -3482,6 +3504,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("fired dish or evaporating basin".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![
@@ -3519,6 +3542,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("glazed tile or mug fragment".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![
@@ -3556,6 +3580,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("porous stone".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -3620,6 +3645,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("spoon, rod or sheet".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -3656,6 +3682,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("sheet or nail with a bright spangled coat".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -3691,6 +3718,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("painted bar or railing section".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -3752,6 +3780,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("a polished wafer chip".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![
@@ -3791,6 +3820,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("a polished wafer chip".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![
@@ -3838,6 +3868,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("whole fruit".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -3878,6 +3909,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("whole tuber".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -3919,6 +3951,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("whole bulb of concentric layers".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -3959,6 +3992,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("dense head of leaves".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -3998,6 +4032,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("slice of an open-crumb loaf".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -4036,6 +4071,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("dried extruded strand".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -4946,6 +4982,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("split log".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -5053,6 +5090,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("cut of muscle".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![MaterialRole::PeroxidaseSource {
@@ -5136,6 +5174,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("a single broad leaf".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -5179,6 +5218,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("a submerged shoot".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -5257,6 +5297,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("a swollen seed with an emerging radicle".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -5298,6 +5339,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("a ribbed stalk".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -5339,6 +5381,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("a limp leaf".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -5381,6 +5424,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("a peeled epidermal strip".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -5416,6 +5460,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("a moulded sheet or offcut".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![heat_response(1.82, Some(403.15), 673.15, "A moulded high-density polyethylene article. 130 C is the CRYSTALLINE MELT, and it is the threshold this bench uses because it is the one a hot-air gun or a pan of oil actually reaches and the one that lets the object be reshaped. Polyethylene's glass transition is far below room temperature and is not modelled at all; for the amorphous thermoplastics - polystyrene, PVC, acrylic - it is the glass transition rather than a melt that does this job, and this row does not speak for them. Crystallinity, molecular weight and any plasticiser move the melt by tens of kelvin. The 400 C figure is the onset of thermal decomposition and not a boiling point; no degradation product is named, and no viscosity, no rate of flow and no mould-filling behaviour is claimed.")],
@@ -5455,6 +5500,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("a cured moulded block".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![
@@ -5572,6 +5618,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("a sealed cylindrical cell".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![
@@ -5618,6 +5665,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("a cast lead post".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),
@@ -5801,6 +5849,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("fresh fruit flesh".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![MaterialRole::EnzymeSource {
@@ -6081,7 +6130,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             bulk_density: None,
             components: vec![component("CaCO3", 0.50), component("citric_acid", 0.30), component("sucrose", 0.20)],
             unresolved_fraction: Some(FractionRange { lower: 0.0, upper: 0.0 }),
-            physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("round tablet".to_string()), surface_area_m2: None, characteristic_length_m: None }) },
+            physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("round tablet".to_string()), surface_area_m2: None, characteristic_length_m: None, piece: PieceShape::Grain }) },
             roles: Vec::new(),
             preparation: Some("unbranded effervescent calcium tablet surrogate: calcium carbonate, citric acid and sugar".to_string()),
             lot_assumptions: vec![
@@ -6131,7 +6180,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             bulk_density: Some(density(0.55)),
             components: vec![component("cellulose", 0.50), component("water", 0.10)],
             unresolved_fraction: Some(FractionRange { lower: 0.40, upper: 0.40 }),
-            physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("thin wooden stick".to_string()), surface_area_m2: None, characteristic_length_m: None }) },
+            physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("thin wooden stick".to_string()), surface_area_m2: None, characteristic_length_m: None, piece: PieceShape::Grain }) },
             roles: Vec::new(),
             preparation: Some("unbranded wooden splint surrogate: half cellulose, a little moisture and the lignin/hemicellulose remainder conserved".to_string()),
             lot_assumptions: vec![
@@ -6160,7 +6209,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             bulk_density: Some(density(7.85)),
             components: Vec::new(),
             unresolved_fraction: Some(FractionRange { lower: 1.0, upper: 1.0 }),
-            physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("thin steel sewing needle".to_string()), surface_area_m2: None, characteristic_length_m: Some(0.04) }) },
+            physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("thin steel sewing needle".to_string()), surface_area_m2: None, characteristic_length_m: Some(0.04), piece: PieceShape::Wire }) },
             roles: vec![MaterialRole::SurfaceTensionObject { support_length_m_per_gram: 0.13, piece_g: Some(0.3), surfactant_propelled: false, self_propelled: false }],
             preparation: Some("unbranded steel sewing needle surrogate for the floating-needle surface-tension demonstration".to_string()),
             lot_assumptions: vec![
@@ -6185,7 +6234,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             bulk_density: Some(density(7.85)),
             components: Vec::new(),
             unresolved_fraction: Some(FractionRange { lower: 1.0, upper: 1.0 }),
-            physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("thin flat razor blade".to_string()), surface_area_m2: None, characteristic_length_m: Some(0.04) }) },
+            physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("thin flat razor blade".to_string()), surface_area_m2: None, characteristic_length_m: Some(0.04), piece: PieceShape::Sheet }) },
             roles: vec![MaterialRole::SurfaceTensionObject { support_length_m_per_gram: 0.25, piece_g: None, surfactant_propelled: false, self_propelled: false }],
             preparation: Some("unbranded steel razor blade surrogate for floating with a paper-clip cargo and sinking after detergent is added".to_string()),
             lot_assumptions: vec![
@@ -6209,7 +6258,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             bulk_density: Some(density(7.85)),
             components: Vec::new(),
             unresolved_fraction: Some(FractionRange { lower: 1.0, upper: 1.0 }),
-            physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("bent steel wire paper clip".to_string()), surface_area_m2: None, characteristic_length_m: Some(0.03) }) },
+            physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("bent steel wire paper clip".to_string()), surface_area_m2: None, characteristic_length_m: Some(0.03), piece: PieceShape::Wire }) },
             roles: vec![MaterialRole::SurfaceTensionObject { support_length_m_per_gram: 0.0, piece_g: None, surfactant_propelled: false, self_propelled: false }],
             preparation: Some("unbranded steel paper clip surrogate: cargo placed on a floating razor blade; it adds weight without adding surface-tension support".to_string()),
             lot_assumptions: vec![
@@ -6233,7 +6282,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             bulk_density: Some(density(0.55)),
             components: Vec::new(),
             unresolved_fraction: Some(FractionRange { lower: 1.0, upper: 1.0 }),
-            physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("small paper matchsticks".to_string()), surface_area_m2: None, characteristic_length_m: Some(0.05) }) },
+            physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("small paper matchsticks".to_string()), surface_area_m2: None, characteristic_length_m: Some(0.05), piece: PieceShape::Grain }) },
             roles: vec![MaterialRole::SurfaceTensionObject { support_length_m_per_gram: 0.50, piece_g: None, surfactant_propelled: true, self_propelled: false }],
             preparation: Some("small paper matchsticks floating as a loose fleet on a water basin".to_string()),
             lot_assumptions: vec![
@@ -6257,7 +6306,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             bulk_density: Some(density(0.35)),
             components: Vec::new(),
             unresolved_fraction: Some(FractionRange { lower: 1.0, upper: 1.0 }),
-            physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("small notched matchbox carrying a piece of soap".to_string()), surface_area_m2: None, characteristic_length_m: Some(0.05) }) },
+            physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("small notched matchbox carrying a piece of soap".to_string()), surface_area_m2: None, characteristic_length_m: Some(0.05), piece: PieceShape::Grain }) },
             roles: vec![MaterialRole::SurfaceTensionObject { support_length_m_per_gram: 0.25, piece_g: None, surfactant_propelled: false, self_propelled: true }],
             preparation: Some("a notched matchbox with a piece of soap jammed into the notch, floated on a water basin".to_string()),
             lot_assumptions: vec![
@@ -6373,7 +6422,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
             bulk_density: Some(density(8.0)),
             components: Vec::new(),
             unresolved_fraction: Some(FractionRange { lower: 1.0, upper: 1.0 }),
-            physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("small round coin".to_string()), surface_area_m2: None, characteristic_length_m: Some(0.02) }) },
+            physical_form: MaterialPhysicalForm::CompositeObject { geometry: Some(MaterialGeometry { shape: Some("small round coin".to_string()), surface_area_m2: None, characteristic_length_m: Some(0.02), piece: PieceShape::Grain }) },
             roles: vec![MaterialRole::ConservedUnresolvedSolid { srgb: [190, 170, 95], colour_word: "gold-coloured".to_string() }],
             preparation: Some("unbranded metal coin surrogate for the candle-jar basin demonstration".to_string()),
             lot_assumptions: vec![
@@ -6467,6 +6516,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("thin steel blade".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![
@@ -6778,6 +6828,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("small round grape berry".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![MaterialRole::CoherentObject, MaterialRole::BrowningSurface],
@@ -7082,6 +7133,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("thin fresh root slice".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: vec![MaterialRole::PeroxidaseSource {
@@ -7114,6 +7166,7 @@ fn export_material_recipes(document: &mut RegistryDocument) {
                     shape: Some("small pressed cube".to_string()),
                     surface_area_m2: None,
                     characteristic_length_m: None,
+                    piece: PieceShape::Grain,
                 }),
             },
             roles: Vec::new(),

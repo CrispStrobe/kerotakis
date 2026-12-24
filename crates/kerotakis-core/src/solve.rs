@@ -4509,7 +4509,7 @@ impl Equilibrator for HonestyEquilibrator {
         // through every return below, or it is news again every step.
         let carried: Vec<String> = previously_said
             .iter()
-            .filter(|shape| shape.starts_with(crate::displacement::METAL_OUTSIDE_SERIES_KEY))
+            .filter(|shape| crate::displacement::owns_sentence(shape))
             .cloned()
             .collect();
         vessel.honesty_said.clone_from(&carried);

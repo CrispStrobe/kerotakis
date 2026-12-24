@@ -541,6 +541,37 @@ pub struct MaterialGeometry {
     pub surface_area_m2: Option<f64>,
     #[serde(default)]
     pub characteristic_length_m: Option<f64>,
+    /// How the piece shrinks while something eats it.
+    #[serde(default, skip_serializing_if = "PieceShape::is_grain")]
+    pub piece: PieceShape,
+}
+
+/// What a solid piece looks like to a reaction at its surface.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PieceShape {
+    /// About as long as wide and thick: shrinks from every side.
+    #[default]
+    Grain,
+    /// A wire or a nail: gets thinner and keeps its length.
+    Wire,
+    /// A ribbon, a strip or a foil: gets thinner and keeps its area.
+    Sheet,
+}
+
+impl PieceShape {
+    pub fn is_grain(&self) -> bool {
+        *self == Self::Grain
+    }
+
+    /// Exponent of the surface in the amount that is left.
+    pub fn surface_exponent(self) -> f64 {
+        match self {
+            Self::Grain => 2.0 / 3.0,
+            Self::Wire => 0.5,
+            Self::Sheet => 0.0,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

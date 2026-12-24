@@ -735,6 +735,17 @@ fn bound_protons(vessel: &Vessel) -> f64 {
         .sum()
 }
 
+/// Share of the unspent acidity that sits on undissociated molecules.
+pub(crate) fn bound_acid_share(vessel: &Vessel) -> f64 {
+    let bound = bound_protons(vessel);
+    let all = unspent_acidity(vessel);
+    if all > 0.0 {
+        (bound / all).min(1.0)
+    } else {
+        0.0
+    }
+}
+
 /// Σ z·n over the dissolved portions. Historically the whole of the
 /// vessel's unspent acidity; now the dissociated part of it, with
 /// `bound_protons` carrying the rest.
@@ -910,6 +921,26 @@ fn nobler_ions<'a>(
         .filter(|ox| oxidant_available(vessel, ox) > crate::OBSERVABLE_MOLES)
 }
 
+/// The hydrogen couple, when there is acid that `red` can take but only as fast
+/// as it gets to a piece. Not for a metal whose own rate in acid is known.
+fn acid_on_its_way(vessel: &Vessel, red: &Couple) -> Option<&'static Couple> {
+    let acid = couple_of_ion(HYDROGEN_ION)?;
+    (acid.e0_volts > red.e0_volts
+        && crate::kinetics::acid_dissolution_row(red.reduced).is_none()
+        && oxidant_available(vessel, acid) > 0.0
+        && clears_hydrogen_barrier(vessel, acid, red))
+    .then_some(acid)
+}
+
+/// Whether hydrogen forms on this metal in this acid, judged for metal without
+/// its ion around it.
+fn clears_hydrogen_barrier(vessel: &Vessel, acid: &Couple, red: &Couple) -> bool {
+    let (activity, _) = activity_of(vessel, HYDROGEN_ION).unwrap_or((1.0, false));
+    let e_h =
+        acid.e0_volts + nernst_slope(vessel.temperature) * activity.max(f64::MIN_POSITIVE).log10();
+    e_h - red.e0_volts > hydrogen_overpotential(red.reduced)
+}
+
 /// Before the solve of a timed step: how much of each metal ion gets to the
 /// larger pieces of a less noble metal (`Vessel::metal_reach`).
 pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64, tip_speed_m_s: f64) {
@@ -917,7 +948,7 @@ pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64, tip_speed_m_s: f6
     for red in SERIES.iter().filter(|c| {
         c.reduced_phase == Phase::Solid && crate::metal_attack::in_pieces(vessel, c.reduced)
     }) {
-        for ox in nobler_ions(vessel, red) {
+        for ox in nobler_ions(vessel, red).chain(acid_on_its_way(vessel, red)) {
             let metal = (red.reduced, ions_per_metal(ox, red));
             match attacks.iter_mut().find(|(o, _)| o.oxidised == ox.oxidised) {
                 Some((_, metals)) => metals.push(metal),
@@ -1076,6 +1107,15 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
             // barrier is not worth a sentence that reads as contradicting
             // the plating printed above it.
             let already_reacted = done.iter().any(|d| d.reductant.reduced == red.reduced);
+            // Pieces of a metal with such a row dissolve by it alone, however
+            // strong the acid: it is their surface that is slow.
+            if rate_owned
+                && crate::metal_attack::in_pieces(vessel, red.reduced)
+                && crate::metal_attack::powder_moles(vessel, red.reduced) <= TRACE
+            {
+                settled.push((red.reduced, ox.oxidised));
+                continue;
+            }
             if driving <= eta && already_reacted {
                 settled.push((red.reduced, ox.oxidised));
                 continue;
@@ -1177,11 +1217,10 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
             0.5 * (lo + hi)
         };
         settled.push((red.reduced, ox.oxidised));
-        // Metal ions have to diffuse to a strip or a nail; powder has them.
+        // Metal ions and acid have to diffuse to a strip or a nail; powder has
+        // them.
         let mut held_back = false;
-        let xi = if ox.reduced_phase == Phase::Solid
-            && crate::metal_attack::in_pieces(vessel, red.reduced)
-        {
+        let xi = if crate::metal_attack::in_pieces(vessel, red.reduced) {
             let ions_per_electron = ox.oxidised_per_reduced / ox.electrons;
             let powder = crate::metal_attack::powder_moles(vessel, red.reduced) * red.electrons;
             let reach = crate::metal_attack::allowance(vessel, ox.oxidised, red.reduced)
@@ -1414,6 +1453,21 @@ pub fn bystanders(vessel: &Vessel, just_plated: &[&str]) -> Vec<Event> {
             ));
             continue;
         }
+        // Nor is a piece that acid is still getting to, or whose measured rate
+        // in acid the clock runs.
+        let acid_attacks = acid
+            && crate::metal_attack::in_pieces(vessel, c.reduced)
+            && couple_of_ion(HYDROGEN_ION).is_some_and(|h| {
+                oxidant_available(vessel, h) > 0.0 && clears_hydrogen_barrier(vessel, h, c)
+            });
+        if acid_attacks {
+            events.push(Event::not_modeled(
+                vessel.id,
+                crate::ops::NotModelledCause::RateNotModelled,
+                acid_on_pieces(name),
+            ));
+            continue;
+        }
         // The most noble ion of *another* metal in the glass that this
         // metal CANNOT take — the negative cell of the series grid.
         //
@@ -1606,6 +1660,22 @@ pub fn bystanders(vessel: &Vessel, just_plated: &[&str]) -> Vec<Event> {
 /// The phrase key of [`metals_outside_the_series`], which the honesty pass
 /// carries across steps so the sentence is said once.
 pub const METAL_OUTSIDE_SERIES_KEY: &str = "not-modeled.metal-outside-series";
+const ACID_ON_PIECES_KEY: &str = "not-modeled.acid-on-pieces";
+
+/// Whether [`metals_outside_the_series`] says this sentence, and so decides
+/// when it may be said again.
+pub(crate) fn owns_sentence(shape: &str) -> bool {
+    shape.starts_with(METAL_OUTSIDE_SERIES_KEY) || shape.starts_with(ACID_ON_PIECES_KEY)
+}
+
+/// A metal that acid dissolves over time, before any time has passed.
+fn acid_on_pieces(name: &str) -> Phrase {
+    Phrase::new(
+        "not-modeled.acid-on-pieces",
+        "{name} in pieces of this size takes time to dissolve in this acid, so it takes waiting or stirring; its oxide film and the warming at its surface are not modelled",
+        vec![("name".to_string(), Slot::term("species", name))],
+    )
+}
 
 /// An elemental metal the activity series does not list, standing in a
 /// characterised solution.
@@ -1636,20 +1706,32 @@ pub fn metals_outside_the_series(vessel: &mut Vessel) -> Vec<Event> {
         .map(|p| p.species.clone())
         .collect();
     if metals.is_empty() {
-        vessel
-            .honesty_said
-            .retain(|shape| !shape.starts_with(METAL_OUTSIDE_SERIES_KEY));
+        vessel.honesty_said.retain(|shape| !owns_sentence(shape));
     }
     for metal in metals {
-        if crate::curated::consumes(vessel, &metal)
-            || crate::kinetics::consumes(vessel, &metal)
-            || crate::amphoteric::owns(vessel, &metal.0)
-        {
+        if crate::curated::consumes(vessel, &metal) || crate::amphoteric::owns(vessel, &metal.0) {
             continue;
         }
         let name = species::lookup(&metal)
             .map(|d| d.name)
             .unwrap_or(metal.0.as_str());
+        // The clock dissolves it at a measured rate: nothing shows until then.
+        if crate::kinetics::acid_dissolution_row(&metal.0).is_some_and(|row| row.can_run(vessel)) {
+            let reason = acid_on_pieces(name);
+            let shape = reason.shape();
+            if !vessel.honesty_said.contains(&shape) {
+                vessel.honesty_said.push(shape);
+                events.push(Event::not_modeled(
+                    vessel.id,
+                    crate::ops::NotModelledCause::RateNotModelled,
+                    reason,
+                ));
+            }
+            continue;
+        }
+        if crate::kinetics::consumes(vessel, &metal) {
+            continue;
+        }
         let reason = Phrase::new(
             "not-modeled.metal-outside-series",
             "{name} is a metal this lab's activity series does not list, so whether it dissolves here — in acid, in alkali as aluminium and zinc can, or not at all — is not computed. It is left as the metal, and no hydrogen is made for it",

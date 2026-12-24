@@ -308,6 +308,7 @@ fn addition_lots_are_provenance_not_a_second_owned_inventory() {
         hydrated_at: None,
         source: Some("audit bottle".into()),
         particle_size_um: None,
+        piece: Default::default(),
         suspended_fraction: None,
         heat_denatured: false,
     });
