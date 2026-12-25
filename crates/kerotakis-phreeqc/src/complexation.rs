@@ -706,10 +706,82 @@ pub fn append_pitzer(database: &[u8]) -> Vec<u8> {
             SODA_HYDRATES_PITZER,
             AMMONIUM_PITZER,
             ADDED_ANIONS_PITZER,
+            OXIDANTS_PITZER,
             SILICA_GEL,
         ],
     )
 }
+
+/// Chromate, nitrite and the two hexacyanoferrates in concentrated brines.
+/// Without them 0.02 mol/kg of potassium chromate moved strong potash to a
+/// dataset for dilute water, 2 pH units and 38 degrees away.
+///
+/// Salts: May et al. 2011 as tabulated in pyEQL, see [`ADDED_ANIONS_PITZER`].
+/// Protonations and heats are minteq.v4's (chromate, nitrite) and those of
+/// `shipped-complex-borrows-minteq.dat` (hexacyanoferrates); its ion pairs
+/// with sodium and potassium stay out, being part of the coefficients.
+const OXIDANTS_PITZER: &[u8] = b"
+SOLUTION_MASTER_SPECIES
+Cr         CrO4-2    1  Cr       51.996
+Cr(6)      CrO4-2    1  Cr
+N(3)       NO2-      0  14.0067
+Ferrocyanide Ferrocyanide-4 0 211.95 211.95
+Ferricyanide Ferricyanide-3 0 211.95 211.95
+SOLUTION_SPECIES
+CrO4-2 = CrO4-2
+        log_k 0
+CrO4-2 + H+ = HCrO4-
+        log_k 6.51
+        delta_h 2 kJ
+CrO4-2 + 2 H+ = H2CrO4
+        log_k 6.4188
+        delta_h 39 kJ
+2 CrO4-2 + 2 H+ = Cr2O7-2 + H2O
+        log_k 14.56
+        delta_h -15 kJ
+CrO4-2 + Cl- + 2 H+ = CrO3Cl- + H2O
+        log_k 7.3086
+        delta_h 0 kJ
+CrO4-2 + SO4-2 + 2 H+ = CrO3SO4-2 + H2O
+        log_k 8.9937
+        delta_h 0 kJ
+NH4+ + 2 H2O = NO2- + 8 H+ + 6 e-
+        log_k -90.507
+        delta_h 143.295 kcal
+Ferrocyanide-4 = Ferrocyanide-4
+        log_k 0
+H+ + Ferrocyanide-4 = H(Ferrocyanide)-3
+        log_k 4.31
+2 H+ + Ferrocyanide-4 = H2(Ferrocyanide)-2
+        log_k 6.71
+Ferricyanide-3 = Ferricyanide-3
+        log_k 0
+PITZER
+-B0
+  Na+    CrO4-2         0.06437
+  K+     CrO4-2         0.0758
+  Li+    NO2-           0.1283
+  Na+    NO2-           0.05978
+  K+     NO2-           0.01526
+  K+     Ferrocyanide-4 0.6452
+  K+     Ferricyanide-3 0.3531
+-B1
+  Na+    CrO4-2         1.544
+  K+     CrO4-2         1.177
+  Li+    NO2-           0.382
+  Na+    NO2-           0.144
+  K+     NO2-           0.007462
+  K+     Ferrocyanide-4 8.844
+  K+     Ferricyanide-3 3.903
+-C0
+  Na+    CrO4-2         0.009028
+  K+     CrO4-2         -0.00079
+  Li+    NO2-           -0.00447
+  Na+    NO2-           -0.00422
+  K+     NO2-           -0.00078
+  K+     Ferrocyanide-4 -0.1768
+  K+     Ferricyanide-3 -0.05288
+";
 
 /// Acids of which a brine may hold a little, with the constants they have on
 /// minteq.v4 (oxalate: [`OXALATE`], [`OXALATE_CITED`]; iodate: `lib.rs`).

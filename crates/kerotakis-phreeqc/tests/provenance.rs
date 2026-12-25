@@ -128,13 +128,13 @@ fn every_dataset_is_asked_and_all_saturate_brine_at_the_measured_solubility() {
 
 #[test]
 fn a_dataset_that_cannot_express_the_question_says_so() {
-    // The brine dataset has no chromium (silver it has since 2026-12-25): it must
+    // The brine dataset has no chromium(III) (silver it has since 2026-12-25): it must
     // decline explicitly rather than be skipped or, worse, answer wrongly.
     let mut eq = PhreeqcEquilibrator::new().expect("engine");
     let mut bench = Bench::new();
     let v = VesselId(0);
     add(&mut bench, &mut eq, v, "water", 55.51);
-    add(&mut bench, &mut eq, v, "K2CrO4", 0.01);
+    add(&mut bench, &mut eq, v, "CrCl3", 0.01);
 
     let vessel = bench.vessel(v).unwrap().clone();
     let paths = eq.compare_paths(&vessel);

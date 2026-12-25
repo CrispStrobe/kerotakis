@@ -160,6 +160,7 @@ const NONE_M: f64 = 1e-9;
 fn ion_key(element: &str) -> &str {
     match element {
         "N(5)" | "N(+5)" => "N(5)",
+        "N(3)" | "N(+3)" => "N(3)",
         other => crate::ligand_routing::base(other),
     }
 }
@@ -598,15 +599,15 @@ mod tests {
     fn the_listed_cations_are_those_with_coefficients() {
         // The measured ones, without the estimates of `charge_analogs`.
         let measured = crate::complexation::append_pitzer(b"END\n");
-        let text = String::from_utf8_lossy(&measured);
-        let b0 = text.rsplit("-B0").next().unwrap();
-        let b0 = b0.split("-B1").next().unwrap();
+        let pairs = crate::charge_analogs::measured_pairs(&measured);
         for anion in &table().added_anions {
             let stem = match anion.element.as_str() {
                 "N(5)" => "NO3-",
                 "P" => "PO4",
                 "I" => "I-",
                 "F" => "F-",
+                "Cr" => "CrO4-2",
+                "N(3)" => "NO2-",
                 name => name,
             };
             for cation in table().ions.keys().filter(|c| *c != "H" && *c != "OH") {
@@ -614,10 +615,7 @@ mod tests {
                     continue;
                 }
                 let ion = if cation == "N" { "NH4+" } else { cation };
-                let has = b0.lines().any(|line| {
-                    let mut words = line.split_whitespace();
-                    let first = words.next().unwrap_or("");
-                    let second = words.next().unwrap_or("");
+                let has = pairs.iter().any(|(first, second)| {
                     first.trim_end_matches(|c: char| "+2".contains(c)) == ion.trim_end_matches('+')
                         && second.contains(stem)
                 });

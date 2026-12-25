@@ -110,14 +110,62 @@ fn defined_ions(database: &[u8]) -> BTreeSet<String> {
         .collect()
 }
 
+/// An ion of charge three or four has no type to take a median of, and
+/// electrostatics alone is worst for it. Measured with one alkali metal, it
+/// takes that value with the others too: potassium's for sodium.
+fn own_values(
+    brine: &[u8],
+    pairs: &BTreeSet<(String, String)>,
+    defined: &BTreeSet<String>,
+) -> [String; 3] {
+    const ALKALIS: [&str; 4] = ["K+", "Na+", "NH4+", "Li+"];
+    let mut tables = [const { String::new() }; 3];
+    for ion in defined.iter().filter(|ion| charge(ion) < -LARGEST_CHARGE) {
+        let has = |cation: &str| pairs.contains(&(cation.to_string(), ion.clone()));
+        let Some(known) = ALKALIS.iter().find(|cation| has(cation)) else {
+            continue;
+        };
+        for (table, name) in tables.iter_mut().zip(["-B0", "-B1", "-C0"]) {
+            let Some(value) = coefficient(brine, name, known, ion) else {
+                continue;
+            };
+            for other in ALKALIS.iter().filter(|cation| !has(cation)) {
+                table.push_str(&format!("  {other} {ion} {value}\n"));
+            }
+        }
+    }
+    tables
+}
+
+/// The value at 25 C of a pair, as the dataset writes it.
+fn coefficient(database: &[u8], table: &str, cation: &str, anion: &str) -> Option<String> {
+    let mut here = false;
+    let mut found = None;
+    for (section, line) in lines(database) {
+        if section != "pitzer" {
+            here = false;
+        } else if line.starts_with('-') {
+            here = line.eq_ignore_ascii_case(table);
+        } else if here {
+            let words: Vec<&str> = line.split_whitespace().collect();
+            if words.len() > 2 && words[0] == cation && words[1] == anion {
+                found = Some(words[2].to_string());
+            }
+        }
+    }
+    found
+}
+
 /// Give every ion without coefficients those of its charge type.
 pub fn append_to(brine: &[u8]) -> Vec<u8> {
-    let measured: BTreeSet<String> = measured_pairs(brine)
-        .into_iter()
+    let pairs = measured_pairs(brine);
+    let measured: BTreeSet<String> = pairs
+        .iter()
+        .cloned()
         .flat_map(|(one, other)| [one, other])
         .collect();
     let defined = defined_ions(brine);
-    let mut tables = [const { String::new() }; 3];
+    let mut tables = own_values(brine, &pairs, &defined);
     for ion in defined.difference(&measured) {
         let own = charge(ion);
         for other in MAJOR.iter().filter(|other| charge(other) * own < 0) {
@@ -165,6 +213,11 @@ mod tests {
         assert!(!text.contains("AgCl4-3"));
         assert!(text.contains("Cu(CO3)2-2 Na+ 0.0631"));
         assert!(text.contains("Sulfite-2 K+ 0.0631"));
+        assert!(
+            text.contains("Na+ Ferrocyanide-4 0.6452"),
+            "potassium's value"
+        );
+        assert!(!text.contains("K+ Ferrocyanide-4 8.844\n  K+ Ferrocyanide-4"));
         for own in ["\n  SO4-2 ", "\n  HPO4-2 ", "\n  I- ", "\n  Citrate-3 "] {
             let given = text
                 .lines()
