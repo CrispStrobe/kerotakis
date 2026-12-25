@@ -1970,7 +1970,7 @@
       "v1: heat of mixing released 292.4 J",
       "v2: new vessel",
       "v2: 25.0 °C → 31.8 °C",
-      "v1 → v2: 0.030355 mol ethanol + 0.011286 mol methanol + 0.262359 mol water; 370.69 K → 370.94 K; 1 stage(s); 12.236 kJ latent heat. Ideal-liquid Raoult/Rayleigh approximation with constant-latent Clausius-Clapeyron pressures, bounded within 40 K of every normal boiling point. USCG CHRIS June 1999 fields 9.2/9.3/9.12 for additional solvents; existing water/ethanol latent-reference data. Activity coefficients, azeotropes and dissolved-solute boiling shifts are not predicted. Dissolved solids without registered volatility are treated as nonvolatile. Stage enrichment uses a total-reflux composition cascade as a separation approximation, not a literal operating column. Reported energy counts only withdrawn condensate latent heat, excluding reflux/reboiler circulation and sensible heating. Sensible condensate mixing uses the source temperature.",
+      "v1 → v2: 0.087 mol ethanol + 0.015 mol methanol + 0.202 mol water over; the pot boiled at 88.7 °C and climbed to 91.2 °C as the more volatile part left",
       "v3: new vessel",
       "v3: +3.5500 mol water",
       "v3: +0.2000 mol ethanol",
@@ -1986,17 +1986,17 @@
       {
         "contents": [
           {
-            "moles": 0.16964513,
+            "moles": 0.11251571,
             "phase": "Liquid",
             "species": "ethanol"
           },
           {
-            "moles": 0.03871413,
+            "moles": 0.03536462,
             "phase": "Liquid",
             "species": "methanol"
           },
           {
-            "moles": 3.28764074,
+            "moles": 3.34811968,
             "phase": "Liquid",
             "species": "water"
           }
@@ -2008,17 +2008,17 @@
       {
         "contents": [
           {
-            "moles": 0.03035487,
+            "moles": 0.08748429,
             "phase": "Liquid",
             "species": "ethanol"
           },
           {
-            "moles": 0.01128587,
+            "moles": 0.01463538,
             "phase": "Liquid",
             "species": "methanol"
           },
           {
-            "moles": 0.26235926,
+            "moles": 0.20188032,
             "phase": "Liquid",
             "species": "water"
           }
@@ -2030,17 +2030,17 @@
       {
         "contents": [
           {
-            "moles": 0.14154233,
+            "moles": 0.05003404,
             "phase": "Liquid",
             "species": "ethanol"
           },
           {
-            "moles": 0.02922188,
+            "moles": 0.02220817,
             "phase": "Liquid",
             "species": "methanol"
           },
           {
-            "moles": 3.02123579,
+            "moles": 3.11975778,
             "phase": "Liquid",
             "species": "water"
           }
@@ -2052,17 +2052,17 @@
       {
         "contents": [
           {
-            "moles": 0.05845767,
+            "moles": 0.14996596,
             "phase": "Liquid",
             "species": "ethanol"
           },
           {
-            "moles": 0.02077812,
+            "moles": 0.02779183,
             "phase": "Liquid",
             "species": "methanol"
           },
           {
-            "moles": 0.52876421,
+            "moles": 0.43024222,
             "phase": "Liquid",
             "species": "water"
           }
@@ -7915,24 +7915,24 @@
       "v1: heat of mixing absorbed 94.0 J",
       "v2: new vessel",
       "v2: 25.0 °C → 30.8 °C",
-      "v1 → v2: 0.058907 mol isopropanol + 0.138644 mol methanol + 0.502448 mol water; 366.75 K → 368.45 K; 1 stage(s); 27.672 kJ latent heat. Ideal-liquid Raoult/Rayleigh approximation with constant-latent Clausius-Clapeyron pressures, bounded within 40 K of every normal boiling point. USCG CHRIS June 1999 fields 9.2/9.3/9.12 for additional solvents; existing water/ethanol latent-reference data. Activity coefficients, azeotropes and dissolved-solute boiling shifts are not predicted. Dissolved solids without registered volatility are treated as nonvolatile. Stage enrichment uses a total-reflux composition cascade as a separation approximation, not a literal operating column. Reported energy counts only withdrawn condensate latent heat, excluding reflux/reboiler circulation and sensible heating. Sensible condensate mixing uses the source temperature."
+      "v1 → v2: 0.163 mol isopropanol + 0.157 mol methanol + 0.380 mol water over; the pot boiled at 83.4 °C and climbed to 88.8 °C as the more volatile part left"
     ],
     "lesson": "three-components-one-cut.lab",
     "vessels": [
       {
         "contents": [
           {
-            "moles": 0.14109274,
+            "moles": 0.03676095,
             "phase": "Liquid",
             "species": "isopropanol"
           },
           {
-            "moles": 0.16135565,
+            "moles": 0.14339395,
             "phase": "Liquid",
             "species": "methanol"
           },
           {
-            "moles": 2.49755161,
+            "moles": 2.61984509,
             "phase": "Liquid",
             "species": "water"
           }
@@ -7944,17 +7944,17 @@
       {
         "contents": [
           {
-            "moles": 0.05890726,
+            "moles": 0.16323905,
             "phase": "Liquid",
             "species": "isopropanol"
           },
           {
-            "moles": 0.13864435,
+            "moles": 0.15660605,
             "phase": "Liquid",
             "species": "methanol"
           },
           {
-            "moles": 0.50244839,
+            "moles": 0.38015491,
             "phase": "Liquid",
             "species": "water"
           }

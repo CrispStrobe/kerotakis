@@ -15,6 +15,43 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ---
 
+## 2026-12-25
+
+**An answer no longer depends on what was solved before.** A solve that holds an element
+in one oxidation state redefines species in the engine, and such definitions stay for the
+life of an engine instance. One instance served all of them, so the pin of an earlier solve
+reached a later one that left the element free: iron held in two states lost all its
+iron(III). Every set of redefinitions now has its own instance, in the terminal and in the
+browser, eight at most.
+
+**All 56 mixtures of two redox salts with soda have an answer** (four had none: iron(II)
+with manganese(II), with and without acid, dichromate with manganese(II) in acid, iron(II)
+with sulfite). Besides the pins: a trial of the electron search made methane from soda;
+the search climbed above the potential water allows although the balance was met; what an
+accepted balance misses was judged by a second, tighter limit; and a potential that ends
+with its couple was an error instead of another round.
+
+**What a step makes may boil or freeze within it.** The record of how a step began counts
+such a change as already paid. For matter the step itself had made, that left less than
+none of one phase, and the whole answer was refused: copper won from its oxide by zinc,
+and permanganate heated with alcohol. Now no substance may stand below zero, all its
+phases together. One of two copies of the correction is gone; it dropped such matter.
+
+**Five more oxides meet water.** Strontium, potassium, phosphorus(V), sulfur(VI) and
+chromium(VI) oxide, with heats from the NBS tables. The rule that made barium hydroxide
+now also takes products that are liquids, sulfuric and phosphoric acid. Chromium(VI) oxide
+has no acid of its own to become and dissolves as chromate and protons. The oxides that
+leave strong lye or acid carry a hazard class; sodium, lithium and barium oxide had none.
+
+**A neat liquid acid gives its heat of dissolving** wherever its formation enthalpy is
+known. Phosphoric acid had none.
+
+**Hydroxide paired with its metal counts.** BaOH+ and SrOH+ were left out of two sums.
+The solubility let 15 % too much strontium hydroxide in, a little in each round, and the
+heat balance took the hydroxide for neutralised, so that the crystals warmed the water they
+should cool. Barium sulfate falling from barium hydroxide now has its heat. The pairs are
+priced by minteq.v4, which has the NIST values.
+
 ## 2026-12-24
 
 **Aluminium and its oxide skin.** Aluminium was left out of the activity series, so foil

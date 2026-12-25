@@ -605,7 +605,7 @@ source = "seidell-1919"
 
 [[salt]]
 # Printed as per cent of SrO in the solution.
-dissolves = "Sr(OH)2·8H2O"
+dissolves = "Sr(OH)2"
 crystal = "Sr(OH)2·8H2O"
 ions = [["Sr+2", 1], ["OH-", 2]]
 moles_per_kg = [[0, 0.0339], [10, 0.0466], [20, 0.0662], [30, 0.0977], [40, 0.145], [50, 0.211], [60, 0.303], [70, 0.442], [80, 0.686], [90, 1.35], [100, 2.3]]

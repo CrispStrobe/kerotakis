@@ -31,7 +31,7 @@ test("prepared databases and pinned definitions use isolated engine instances", 
         (tag) => { prepared.push(tag); return `prepared:${tag}`; },
     );
     assert.equal(prepared.length, 4);
-    assert.equal(native.loaded.length, 6);
+    assert.equal(native.loaded.length, 3);
     const ordinary = "SOLUTION 1\nEND\n";
     const pinned = "SOLUTION_SPECIES\nFe+2 = Fe+3 + e-\n log_k 50\nEND\n";
     pool.solve("wateq4f", ordinary);
@@ -66,6 +66,26 @@ test("water held back from oxidising stays out of the other solves", async () =>
         "SOLUTION_SPECIES\n 2 H2O = O2 + 4 H+ + 4 e-\n log_k -300 # water oxidation held\nEND\n");
     const ids = native.runs.filter(([, input]) => !input.startsWith("DELETE")).map(([id]) => id);
     assert.notEqual(ids[0], ids[1]);
+});
+
+test("pins of one solve never reach another with other pins", async () => {
+    const native = nativeDouble();
+    const pool = await PhreeqcPool.create(
+        async () => native.module, undefined, (tag) => tag,
+    );
+    const pins = (k) => `SOLUTION_SPECIES\n    Fe+2 = Fe+3 + e-\n    log_k ${k}\nSOLUTION 1\nEND\n`;
+    const manganese = "SOLUTION_SPECIES\n    Mn+2 = Mn+3 + e-\n    log_k -50\nSOLUTION 1\nEND\n";
+    for (const input of [pins(1), manganese, pins(1)]) pool.solve("wateq4f", input);
+    const ids = native.runs.filter(([, input]) => !input.startsWith("DELETE")).map(([id]) => id);
+    assert.equal(ids[0], ids[2]);
+    assert.notEqual(ids[0], ids[1]);
+    // The number of instances stays bounded, and one taken over is reloaded.
+    for (let k = 2; k < 30; k++) pool.solve("wateq4f", pins(k));
+    assert.equal(pool.redefined.size, 8);
+    const loads = native.loaded.length;
+    pool.solve("wateq4f", manganese);
+    assert.equal(native.loaded.length, loads + 1);
+    assert.equal(new Set(native.loaded.map(([id]) => id)).size, 3 + 8);
 });
 
 test("openLab obtains the namespace from the Rust host", async () => {

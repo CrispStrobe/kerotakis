@@ -46,6 +46,7 @@ SOURCES = {
     "wikipedia-pboh2": "Wikipedia, infobox of the substance's own article (lead(II) hydroxide 7.41 g/cm3, and likewise the others), mostly citing the CRC Handbook; secondary quotation.",
     "nist-chris-acetates": "Isopropyl acetate. Liquid heat capacity 196.6 J/(mol K) at 298.15 K (Fuchs 1979): NIST Chemistry WebBook, SRD 69, https://webbook.nist.gov/cgi/cbook.cgi?ID=C108214 . Specific gravity 0.874 at 20 C and boiling point 361.7 K: USCG CHRIS manual, sheet IAC, https://cameochemicals.noaa.gov/chris/IAC.pdf . Read as search excerpts, 2026-12-23. The WebBook's melting point (241.85 K) contradicts other handbooks and is not carried.",
     "dibromides": "Densities 1.79 and 1.74 g/cm3: supplier listings, https://www.chemicalbook.com/ChemicalProductProperty_EN_CB2277103.htm and https://chemicalbook.com/ChemicalProductProperty_EN_CB3232628.htm . Melting point of (1,2-dibromoethyl)benzene 346.2 K: NIST Chemistry WebBook, SRD 69, https://webbook.nist.gov/cgi/cbook.cgi?ID=C93527&Mask=4 . Read as search excerpts, 2026-12-24.",
+    "icsc": "ILO/WHO International Chemical Safety Cards, density and transitions: potassium oxide 0769, phosphorus pentoxide 0545, sulfur trioxide 1202 (beta form), chromium(VI) oxide 1194, https://chemicalsafety.ilo.org/dyn/icsc/showcard.display?p_card_id=1194&p_version=2&p_lang=en , read 2026-12-25.",
     "vogel-flame": "Characteristic flame colour of the cation: G. Svehla, Vogel's Qualitative Inorganic Analysis, 7th ed. (1996), flame tests.",
 }
 
@@ -179,6 +180,8 @@ def build():
             t["density"] = tier("secondary_quoted", "dibromides")
         elif dt == "W":
             t["density"] = tier("secondary_quoted", "wikipedia-pboh2")
+        elif dt == "I":
+            t["density"] = tier("secondary_quoted", "icsc")
         elif dt.startswith("E:"):
             t["density"] = tier("estimated", "crc-97", dt[2:])
         else:
@@ -206,7 +209,7 @@ def build():
             t["formation_enthalpy"] = tier("primary" if source else "secondary_quoted", source or "nbs-1982-via-crc")
         mp, bp, dec = num(r["mp"]), num(r["bp"]), num(r["dec"])
         if any(v is not None for v in (mp, bp, dec)):
-            t["transitions"] = tier("secondary_quoted", {"N": "nist-chris-acetates", "B": "dibromides"}.get(dt, "crc-97"))
+            t["transitions"] = tier("secondary_quoted", {"N": "nist-chris-acetates", "B": "dibromides", "I": "icsc"}.get(dt, "crc-97"))
         if r["flame"]:
             t["flame_colour"] = tier("secondary_quoted", "vogel-flame")
         # `5.9@seidell-1919` names a source other than the CRC default.

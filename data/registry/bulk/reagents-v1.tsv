@@ -2,7 +2,7 @@
 #   python3 tools/registry_bulk.py
 # to regenerate data/registry/bulk-reagents-v1.json and the generated locale blocks.
 # Columns (tab separated). Empty cell = not curated.
-#  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W = secondary-quoted (Wikipedia citing primary), N = secondary-quoted (NIST WebBook and USCG CHRIS), B = secondary-quoted (the dibromides)
+#  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W = secondary-quoted (Wikipedia citing primary), N = secondary-quoted (NIST WebBook and USCG CHRIS), B = secondary-quoted (the dibromides), I = secondary-quoted (ILO/WHO International Chemical Safety Cards)
 #  cp J/(mol K) at 298.15 K and dhf kJ/mol: NBS/Wagman 1982 values as reproduced in the CRC Handbook (secondary-quoted),
 #     or value@nbs-1982 where the table itself was read.
 #     A solid with no cp is charged by Kopp's rule at runtime (estimated tier, learner note already shipped).
@@ -50,6 +50,7 @@ Na3C6H5O7·2H2O	trisodium citrate dihydrate	Trinatriumcitrat-Dihydrat	citrate tr
 sodium_benzoate	sodium benzoate	Natriumbenzoat	benzoate de sodium	NaC7H5O2	s	1.44	S						bright yellow	white	62.9		-3.3@ict-5-1929
 KF	potassium fluoride	Kaliumfluorid	fluorure de potassium	KF	s	2.48	S	49.04	-567.27	1131			lilac	white	94.9	
 KIO4	potassium periodate	Kaliumperiodat	periodate de potassium	KIO4	s	3.62	S						lilac	white	0.42	
+K2O	potassium oxide	Kaliumoxid	oxyde de potassium	K2O	s	2.3	I		-361.5@nbs-1982			623	lilac	grey			
 K2CO3	potassium carbonate	Kaliumcarbonat	carbonate de potassium	K2CO3	s	2.29	S	114.43	-1151.02	1164			lilac	white	111	
 KHCO3	potassium hydrogen carbonate	Kaliumhydrogencarbonat	hydrogénocarbonate de potassium	KHCO3	s	2.17	S		-963.2			373	lilac	white	33.7	Kalicinite
 KClO4	potassium perchlorate	Kaliumperchlorat	perchlorate de potassium	KClO4	s	2.52	S	112.38	-432.75			673	lilac	white	1.7	
@@ -83,6 +84,7 @@ CaC2O4·H2O	calcium oxalate monohydrate	Calciumoxalat-Monohydrat	oxalate de calc
 CaSO3	calcium sulfite	Calciumsulfit	sulfite de calcium	CaSO3	s	2.5	S						brick red	white	0.0043	Calcium_sulfite_anhydrous
 CaSO4	calcium sulfate (anhydrite)	Calciumsulfat (Anhydrit)	sulfate de calcium (anhydrite)	CaSO4	s	2.96	S	99.66	-1434.11	1733			brick red	white	0.205	Anhydrite
 CaC2	calcium carbide	Calciumcarbid	carbure de calcium	CaC2	s	2.22	S	62.72	-59.8	2433			brick red	grey		
+SrO	strontium oxide	Strontiumoxid	oxyde de strontium	SrO	s	4.7	W	45.02@nbs-1982	-592.0@nbs-1982				crimson red	white			
 SrCl2	strontium chloride	Strontiumchlorid	chlorure de strontium	SrCl2	s	3.05	S	75.6	-828.9	1147			crimson red	white	53.8	
 SrCl2·6H2O	strontium chloride hexahydrate	Strontiumchlorid-Hexahydrat	chlorure de strontium hexahydraté	SrCl2·6H2O	s	1.93	S		-2623.8@nbs-1982				crimson red	colourless to white crystals	52.9@seidell-1919	
 SrCO3	strontium carbonate	Strontiumcarbonat	carbonate de strontium	SrCO3	s	3.5	S	81.42	-1220.1			1767	crimson red	white	0.00011	Strontianite
@@ -92,6 +94,7 @@ BaO	barium oxide	Bariumoxid	oxyde de baryum	BaO	s	5.72	S	47.78	-553.5	2246			app
 Ba(NO3)2	barium nitrate	Bariumnitrat	nitrate de baryum	Ba(NO3)2	s	3.24	S	151.38	-992.07	863			apple green	white	10.5	
 BaCl2·2H2O	barium chloride dihydrate	Bariumchlorid-Dihydrat	chlorure de baryum dihydraté	BaCl2·2H2O	s	3.1	S		-1460.13@nbs-1982				apple green	colourless to white crystals	35.7@seidell-1919	
 Ba(OH)2·8H2O	barium hydroxide octahydrate	Bariumhydroxid-Octahydrat	hydroxyde de baryum octahydraté	Ba(OH)2·8H2O	s	2.18	S		-3342.2@nbs-1982	351			apple green	white	3.89@seidell-1919	Ba(OH)2:8H2O
+Sr(OH)2	strontium hydroxide	Strontiumhydroxid	hydroxyde de strontium	Sr(OH)2	s	3.625	W		-959.0@nbs-1982				crimson red	white			
 Sr(OH)2·8H2O	strontium hydroxide octahydrate	Strontiumhydroxid-Octahydrat	hydroxyde de strontium octahydraté	Sr(OH)2·8H2O	s	1.9	S		-3352.2@nbs-1982				crimson red	white		
 AlCl3	aluminium chloride	Aluminiumchlorid	chlorure d'aluminium	AlCl3	s	2.48	S	91.84	-704.2					white	45.8	
 AlCl3·6H2O	aluminium chloride hexahydrate	Aluminiumchlorid-Hexahydrat	chlorure d'aluminium hexahydraté	AlCl3·6H2O	s	2.4	S		-2691.6@nbs-1982					colourless to white crystals	45.8	
@@ -149,6 +152,9 @@ SnCl2·2H2O	tin(II) chloride dihydrate	Zinn(II)-chlorid-Dihydrat	chlorure d'éta
 Sn	tin	Zinn	étain	Sn	s	7.287	S	26.99	0	505.08	2875			silvery white		declined: the metals of the activity series react by displacement (core::displacement), not by an equilibrium with the element
 SnO2	tin(IV) oxide	Zinn(IV)-oxid	oxyde d'étain(IV)	SnO2	s	6.95	S	52.59	-580.7	1903				white		SnO2
 TiO2	titanium dioxide (rutile)	Titandioxid (Rutil)	dioxyde de titane (rutile)	TiO2	s	4.23	S	55.02	-944.0	2116				white		
+P4O10	phosphorus(V) oxide	Phosphor(V)-oxid	oxyde de phosphore(V)	P4O10	s	2.4	I	211.71@nbs-1982	-2984.0@nbs-1982	613				white			
+SO3	sulfur trioxide	Schwefeltrioxid	trioxyde de soufre	SO3	s	1.9	I		-454.51@nbs-1982	306	317.95			white			
+CrO3	chromium(VI) oxide	Chrom(VI)-oxid	oxyde de chrome(VI)	CrO3	s	2.7	I		-589.5@nbs-1982	470		523		dark red crystals	166@seidell-1919	declined: freely soluble (166 g/100 g), never a bench precipitate; the measured solubility says when crystals stay
 B2O3	boron trioxide	Bortrioxid	trioxyde de bore	B2O3	s	2.46	S	62.93	-1272.77	723				white		
 Bi(NO3)3·5H2O	bismuth(III) nitrate pentahydrate	Bismut(III)-nitrat-Pentahydrat	nitrate de bismuth(III) pentahydraté	Bi(NO3)3·5H2O	s	2.83	S							white		
 Bi2O3	bismuth(III) oxide	Bismut(III)-oxid	oxyde de bismuth(III)	Bi2O3	s	8.9	S	113.51	-573.88	1090				pale yellow		

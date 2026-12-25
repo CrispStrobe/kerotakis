@@ -3316,9 +3316,6 @@ is removed, each stays out of the other's area and merges small and often.
         when both react at a sourced rate.
   - [ ] **Longer alcohols with chromic acid, propanols with permanganate.** The step is
         named, not taken. Done when a source gives their constants.
-  - [ ] **More oxides with water.** Strontium, potassium, phosphorus(V), sulfur(VI) and
-        chromium(VI) oxide are not in the registry. Done when they are, with their
-        hydroxide or acid, and `oxide_hydration` lists them.
   - [ ] **Rust in plain water.** A nail in water without salt loses 0.10 mm a year here;
         the S235 steel of Materials 2024, 17, 5979 lost 0.05 over the first weeks. The
         share of the oxygen limit it takes (0.29) is that steel's on the first day. Done
@@ -3384,12 +3381,9 @@ listed for one experiment.
       solids lie within a few powers of ten of each other and the blue's constant
       comes from one table. Find a measured constant with its ionic strength. Done
       when `iron-two-ferrocyanide-left-standing` holds.
-- [ ] **Six mixtures of two redox salts and soda have no answer.** Of 56 (eight salts in
-      pairs, with and without acid) five hold manganese(II) sulfate and one iron(II) with
-      sulfite. The charge misses by 1e-10 to 1e-7 eq in the ion readback of `aqueous.rs`,
-      so this waits for `claude/inspiring-galileo-t50eyw`. Done when all 56 have one.
-- [ ] **Permanganate without acid, second part.** Vitamin C waits for its acidity
-      (`claude/inspiring-galileo-t50eyw`), which decides how far permanganate goes.
+- [ ] **Permanganate without acid, second part.** Vitamin C has its acidity now
+      but no open source for what it takes near neutral: the kinetic papers found
+      (2026-12-25) are all in strong acid. Until one is read, the lab names the gap.
       Manganate should fall apart into permanganate and the dioxide below pH 13. The
       manganese(II) rate's dependence on hydroxide is an assumption between pH 1 and 7. In
       acid, thiosulfate gives sulfate and tetrathionate in unknown shares, so it is named
@@ -3400,14 +3394,11 @@ listed for one experiment.
 - [ ] **The speed of permanganate with oxalate.** Cold, it takes minutes to start and then
       speeds up on its own manganese(II); here it is instant and says so. Done when an open
       source gives the constants of both steps.
-- [ ] **Heat beside barium hydroxide.** Barium sulfate falling from it frees the
-      hydroxide that was bound as BaOH+; the balance takes that for hydroxide from
-      nowhere and gives no heat. Done when bound hydroxide counts on both sides.
 - [ ] **Heat of iron(II) ferrocyanide**: read its formation enthalpy in the
       original, then price its air oxidation. Iron(II) hydroxide is priced.
 
 - [ ] **Salts still without a decomposition.** Strontium carbonate and potassium
-      persulfate wait for strontium oxide and sulfur trioxide in the registry,
+      persulfate can use the strontium oxide and sulfur trioxide now in the registry,
       nickel carbonate for a formation enthalpy, atacamite and brochantite for
       a step-by-step path. All but nickel carbonate say so when heated. Done when
       each leaves its oxide or simpler salt, or says why not.

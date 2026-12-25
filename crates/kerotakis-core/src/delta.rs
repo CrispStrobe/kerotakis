@@ -631,10 +631,7 @@ impl StateDelta {
                 || start.free_hydroxide < 0.0
                 || !start.free_proton.is_finite()
                 || start.free_proton < 0.0
-                || start
-                    .contents
-                    .iter()
-                    .any(|p| !p.moles.0.is_finite() || p.moles.0 < 0.0)
+                || !start.is_an_inventory()
                 || start.gas_out.iter().any(|(_, n)| !n.0.is_finite())
             {
                 errors.push(DeltaError::InvalidState {

@@ -1225,33 +1225,21 @@ pub struct PhreeqcEquilibrator {
     #[cfg(feature = "engine")]
     organic: Phreeqc,
     /// pitzer.dat: the specific-ion-interaction model, the right tool for
-    /// Instances whose loaded database has been *pinned*: an input that
-    /// redefines a couple (the state pins of `build_input_at`) rewrites
-    /// the loaded database for the lifetime of the IPhreeqc instance, so
-    /// those inputs run here and the pristine instances above never see a
-    /// redefinition — the coupled bisection depends on the database's own
-    /// couples. Every pinned input re-emits the pins for each fast-redox
-    /// element it contains, so a stale pin for an element present is
-    /// overwritten and a stale pin for an absent element has nothing to
-    /// act on. Lazily created on first pinned input.
+    /// Instances whose loaded database has been *redefined*: an input with a
+    /// `SOLUTION_SPECIES` block (the state pins and holds of
+    /// `build_input_at`) rewrites the loaded database for the lifetime of the
+    /// IPhreeqc instance. So each set of redefinitions of a database has an
+    /// instance of its own, and neither the pristine instances above nor
+    /// another set ever sees it. One instance for all of them kept the pins
+    /// of an earlier solve: iron held in two states is deliberately not
+    /// pinned, and the pin before it turned all of it into iron(II). The last
+    /// used is at the end; `REDEFINED_INSTANCES` of them are kept.
     #[cfg(feature = "engine")]
-    pinned_inorganic: Option<Phreeqc>,
-    #[cfg(feature = "engine")]
-    pinned_organic: Option<Phreeqc>,
-    #[cfg(feature = "engine")]
-    pinned_brine: Option<Phreeqc>,
+    redefined: Vec<((String, String), Phreeqc)>,
     /// sit.dat, reached only through `activity_routes`; loaded lazily on
     /// the first routed pose so no other problem pays for it.
     #[cfg(feature = "engine")]
     sit: Option<Phreeqc>,
-    #[cfg(feature = "engine")]
-    pinned_sit: Option<Phreeqc>,
-    /// Instances, per database, for coupled trials above the water ceiling
-    /// (`water_oxidation_hold_block`): their redefinition of O(0) must
-    /// never reach an ordinary or pinned input, where the atmospheric
-    /// O2(g) pe depends on the database's own oxygen couple.
-    #[cfg(feature = "engine")]
-    water_held: std::collections::HashMap<String, Phreeqc>,
     /// concentrated brines — but it only knows the major-ion elements.
     #[cfg(feature = "engine")]
     brine: Phreeqc,
@@ -2529,42 +2517,32 @@ impl PhreeqcEquilibrator {
     /// told apart, so everything above this — routing, the redox
     /// bisection, the caching — is written once and behaves identically in
     /// a terminal and in a browser tab.
-    /// The instance an input runs on: pinned inputs (they carry a
-    /// `SOLUTION_SPECIES` redefinition) get the pinned sibling of the
-    /// routed database's instance — see the field docs.
+    /// The instance an input runs on: one that redefines species gets the
+    /// instance of exactly those redefinitions — see the field docs.
     #[cfg(feature = "engine")]
     fn engine_for(&mut self, db_tag: &str, input: &str) -> Result<&mut Phreeqc, SolveError> {
-        if input.contains(WATER_OXIDATION_HOLD) {
-            if !self.water_held.contains_key(db_tag) {
-                let engine =
-                    load_native_database(db_tag).map_err(|e| SolveError::NotConverged {
-                        reason: Some(Box::new(AqueousReason::PinnedInstanceLoadFailed.phrase())),
-                        solver: "phreeqc-aqueous".to_string(),
-                        detail: format!("could not load a water-held engine instance: {e}"),
-                    })?;
-                self.water_held.insert(db_tag.to_string(), engine);
-            }
-            Ok(self.water_held.get_mut(db_tag).expect("just created"))
-        } else if input.contains("SOLUTION_SPECIES") {
-            let slot = match db_tag {
-                "minteq.v4" => &mut self.pinned_organic,
-                "pitzer" => &mut self.pinned_brine,
-                "sit" => &mut self.pinned_sit,
-                _ => &mut self.pinned_inorganic,
-            };
-            if slot.is_none() {
-                *slot =
-                    Some(
+        let definitions = species_redefinitions(input);
+        if !definitions.is_empty() {
+            let key = (db_tag.to_string(), definitions);
+            let entry = match self.redefined.iter().position(|(held, _)| *held == key) {
+                Some(index) => self.redefined.remove(index),
+                None => {
+                    let engine =
                         load_native_database(db_tag).map_err(|e| SolveError::NotConverged {
                             reason: Some(Box::new(
                                 AqueousReason::PinnedInstanceLoadFailed.phrase(),
                             )),
                             solver: "phreeqc-aqueous".to_string(),
                             detail: format!("could not load a pinned engine instance: {e}"),
-                        })?,
-                    );
-            }
-            Ok(slot.as_mut().expect("just created"))
+                        })?;
+                    if self.redefined.len() >= REDEFINED_INSTANCES {
+                        self.redefined.remove(0);
+                    }
+                    (key, engine)
+                }
+            };
+            self.redefined.push(entry);
+            Ok(&mut self.redefined.last_mut().expect("just pushed").1)
         } else if db_tag == "sit" {
             if self.sit.is_none() {
                 self.sit =
@@ -2730,7 +2708,7 @@ impl PhreeqcEquilibrator {
         // lets a run of failures march the search into it.
         const FULL: (f64, f64) = (-10.0, WATER_OXIDATION_PE_CEILING);
         // The tolerance the balance is finally judged by.
-        let residual_tol = 1e-9_f64.max(1e-4 * coupling.scale);
+        let residual_tol = 1e-9_f64.max(ELECTRON_BALANCE_SHARE * coupling.scale);
         // The precision a bracketed root is located to, which is a
         // different thing. Stopping the moment the verdict tolerance was
         // met (OPT-7) returned a root anywhere inside it, at a point that
@@ -2810,7 +2788,13 @@ impl PhreeqcEquilibrator {
         // the purple of permanganate past the end point of a titration.
         // The search continues above the ceiling with water's own
         // oxidation held out of the solve (`build_input_at`).
-        let search = if top > FULL.1 && search.saw_below && !search.saw_above {
+        // Not where the balance is met already: with every element in its
+        // highest or lowest state (chromate beside manganese(II)) nothing is
+        // left over, and up there the search only made permanganate.
+        let met = search.last_sum.is_some_and(|sum| {
+            (sum - coupling.target).abs() <= ELECTRON_BALANCE_MET * coupling.scale
+        });
+        let search = if top > FULL.1 && search.saw_below && !search.saw_above && !met {
             let above = self.bisect_pe(vessel, problem, db_tag, coupling, FULL.1, top, root_tol)?;
             // Electrons a coupled element carries into a solid (iron(III)
             // hydroxide once an acid-starved flask's pH climbs) are part of
@@ -2999,7 +2983,8 @@ impl PhreeqcEquilibrator {
             let steady =
                 last_sum.is_some_and(|before| (sum - before).abs() <= 1e-9 * coupling.scale);
             unpoised = !holds_a_couple(&out.selected, &coupling.columns)
-                && (off <= 1e-8 * coupling.scale || (steady && off <= 1e-4 * coupling.scale));
+                && (off <= ELECTRON_BALANCE_MET * coupling.scale
+                    || (steady && off <= ELECTRON_BALANCE_SHARE * coupling.scale));
             last_sum = Some(sum);
             best = Some(out);
             let residual = sum - coupling.target;
@@ -3076,12 +3061,8 @@ impl PhreeqcEquilibrator {
             inorganic,
             organic,
             brine,
-            pinned_inorganic: None,
-            pinned_organic: None,
-            pinned_brine: None,
+            redefined: Vec::new(),
             sit: None,
-            pinned_sit: None,
-            water_held: std::collections::HashMap::new(),
             cache: std::collections::HashMap::new(),
             cache_hits: 0,
             trial_cache: std::collections::HashMap::new(),
@@ -6869,6 +6850,12 @@ impl Equilibrator for PhreeqcEquilibrator {
             *vessel = before_inventory;
             return abandoned(error);
         }
+        // The next balance starts from this distribution, so all of it does.
+        vessel.bound_heat_j = Some(enthalpy::bound_heat_j(
+            &cached.speciation,
+            solvent_kgw_out,
+            db_tag,
+        ));
         vessel.refresh_pressure();
 
         events.extend(reference_complex_boundary(vessel, &cached.speciation));
@@ -7988,6 +7975,19 @@ fn molality_tolerance(solvent_kg: Option<f64>) -> f64 {
     }
 }
 
+/// Whether a solution reports a fast-redox element in two oxidation states,
+/// each above what two passes can tell apart (compare `holds_a_couple`).
+fn reports_a_couple(info: &kerotakis_core::SolutionInfo) -> bool {
+    let held = || {
+        info.redox
+            .iter()
+            .filter(|state| state.molality > 1e-10)
+            .map(|state| state.element.as_str())
+            .filter(|element| FAST_REDOX.contains(element))
+    };
+    held().any(|element| held().filter(|other| *other == element).count() > 1)
+}
+
 fn canonical_physical_delta(
     before: &Vessel,
     after: &Vessel,
@@ -8077,6 +8077,14 @@ fn canonical_physical_delta(
             .map(|species| species.activity)
     };
     let mut stable = true;
+    // A pass that used up the last of a couple leaves no potential to compare
+    // with the one before: not settled yet, and the next pass tells. Without
+    // such a change a potential that comes or goes is an error.
+    if before_info.pe.is_some() != after_info.pe.is_some()
+        && reports_a_couple(before_info) != reports_a_couple(after_info)
+    {
+        return Ok(false);
+    }
     stable &= stable_optional_coordinate(before_info.pe, after_info.pe, 1e-6)?;
     let redox_coordinates =
         |info: &SolutionInfo| -> Result<BTreeMap<(String, i32), f64>, SolveError> {
@@ -10194,6 +10202,12 @@ impl PhreeqcEquilibrator {
             ph,
         );
         refresh_measured_coordinates(vessel, &cached.rows, &cached.speciation, solvent_kg)?;
+        // As in a mixed solution: the next balance starts from all of this.
+        vessel.bound_heat_j = Some(enthalpy::bound_heat_j(
+            &cached.speciation,
+            solvent_kg,
+            setup.db_tag,
+        ));
         let Some(info) = vessel.solution.as_mut() else {
             return Ok(());
         };
@@ -14049,7 +14063,7 @@ fn opaque_clock_stock_known(vessel: &Vessel, solved: impl Fn(&str) -> bool) -> b
 fn project_gas_aware_components(
     vessel: &Vessel,
     problem: &Problem,
-    new_ions: &mut [(String, f64)],
+    new_ions: &mut Vec<(String, f64)>,
     new_phases: &mut [(String, f64)],
     new_gases: &[(String, String, f64)],
     owner: ComponentCertificate,
@@ -14395,7 +14409,7 @@ fn project_gas_aware_components(
         .chain(problem.gases.iter().map(|(_, species, _)| species.as_str()))
         .any(|species| matches!(species, "O2" | "H2"));
     if !oxygen_moves {
-        return_electrons_from_water(&targets, &grouped_bases, new_ions, new_phases);
+        return_electrons_from_water(&targets, &grouped_bases, new_ions, new_phases, problem.kgw);
     }
     if let Some((phase_index, _, corrected_amount)) = exhausted_endpoint {
         new_phases[phase_index].1 = corrected_amount;
@@ -14413,22 +14427,37 @@ fn oxidation_state(key: &str) -> Option<i32> {
     })
 }
 
-/// Largest share of a fast-redox element that water may have oxidised or
-/// reduced before it counts as a reaction and not as a trace.
-const WATER_REDOX_TRACE: f64 = 1e-5;
+/// Share of the electron budget of the dissolved fast-redox elements a
+/// balance may miss and still count as struck. The search is judged by it, and
+/// what an accepted answer misses is settled by it: with two limits the ledger
+/// refused what the search had accepted.
+const ELECTRON_BALANCE_SHARE: f64 = 1e-4;
+
+/// The share it may miss and count as met exactly, so that no other
+/// potential can do better.
+const ELECTRON_BALANCE_MET: f64 = 1e-8;
+
+/// Electrons water may have given or taken, mol per kg of water, before that
+/// counts as a reaction and not as a trace. Iron(II) hydroxide beside
+/// iron(III) hydroxide holds some nanomoles of dissolved hydrogen per litre.
+/// It is dissolved in the water, so it does not depend on how much of the
+/// metal is dissolved: nearly all of it can be hydroxide.
+const WATER_REDOX_TRACE: f64 = 1e-7;
 
 /// Fast couples keep their electrons as they keep their atoms.
 ///
 /// At the potential iron(II) sets over its hydroxide the solve also holds a
 /// trace of hydrogen (about 1e-10 mol in a beaker), made from water by
 /// oxidising as much metal. That hydrogen is not booked, so its electrons go
-/// back to the couple they came from. A larger difference is left as it is:
+/// back to the couple they came from, and so do those an accepted balance of
+/// several couples still misses. A larger difference is left as it is:
 /// the charge ledger then refuses the solve.
 fn return_electrons_from_water(
     targets: &BTreeMap<String, f64>,
     bases: &BTreeSet<String>,
-    ions: &mut [(String, f64)],
+    ions: &mut Vec<(String, f64)>,
     solids: &mut [(String, f64)],
+    water_kg: f64,
 ) {
     let held = |key: &str, amount: f64| {
         (bases.contains(redox_base(key)))
@@ -14439,13 +14468,23 @@ fn return_electrons_from_water(
     let before: f64 = targets.iter().map(|(key, n)| held(key, *n)).sum();
     let after: f64 = ions.iter().map(|(key, n)| held(key, *n)).sum();
     let lost = after - before;
-    let metal: f64 = ions
+    // Every fast element, not only those in two states: they share one budget.
+    let budget: f64 = ions
         .iter()
-        .filter(|(key, _)| bases.contains(redox_base(key)))
-        .map(|(_, n)| *n)
+        .filter(|(key, _)| FAST_REDOX.contains(&redox_base(key)))
+        .filter_map(|(key, n)| Some(f64::from(oxidation_state(key)?).abs() * n))
         .sum();
-    if !lost.is_finite() || lost == 0.0 || lost.abs() > WATER_REDOX_TRACE * metal {
+    let trace = (ELECTRON_BALANCE_SHARE * budget).max(WATER_REDOX_TRACE * water_kg);
+    if !lost.is_finite() || lost == 0.0 || lost.abs() > trace {
         return;
+    }
+    // A state whose last trace the solve used up is not read back, and can
+    // still get its electrons.
+    let read = ions.len();
+    for key in targets.keys().filter(|key| bases.contains(redox_base(key))) {
+        if !ions[..read].iter().any(|(held, _)| held == key) {
+            ions.push((key.clone(), 0.0));
+        }
     }
     // Into the dissolved state that lost most, from the state that gained:
     // its hydroxide first, so that the dissolved trace stays at saturation.
@@ -14479,6 +14518,7 @@ fn return_electrons_from_water(
         }
     }
     let Some((to, moved)) = best else {
+        ions.truncate(read);
         return;
     };
     let target = ions[to].0.clone();
@@ -14501,6 +14541,11 @@ fn return_electrons_from_water(
         }
     }
     ions[to].1 += moved - left;
+    let mut index = 0;
+    ions.retain(|(_, amount)| {
+        index += 1;
+        index <= read || *amount > 0.0
+    });
 }
 
 #[cfg(test)]
@@ -14603,7 +14648,7 @@ mod gas_component_projection_tests {
     fn project(
         vessel: &Vessel,
         problem: &Problem,
-        new_ions: &mut [(String, f64)],
+        new_ions: &mut Vec<(String, f64)>,
         new_phases: &[(String, f64)],
         new_gases: &[(String, String, f64)],
         certified_reentry: bool,
@@ -15196,12 +15241,19 @@ mod gas_component_projection_tests {
                 ("Fe(3)".to_string(), 1e-4 + lost),
                 ("Na".to_string(), 1e-3),
             ];
-            super::return_electrons_from_water(&targets, &bases, &mut ions, &mut []);
+            super::return_electrons_from_water(&targets, &bases, &mut ions, &mut [], 0.1);
             let off = (ions[0].1 - 9e-4).abs();
             assert_eq!(off < 1e-15, kept, "{lost}: {off}");
             assert!((ions[0].1 + ions[1].1 - 1e-3).abs() < 1e-15);
             assert_eq!(ions[2].1, 1e-3);
         }
+        // The solve used up the last trace of iron(III): it comes back.
+        let traces: BTreeMap<String, f64> =
+            [("Fe(2)".to_string(), 1e-3), ("Fe(3)".to_string(), 1e-8)].into();
+        let mut ions = vec![("Fe(2)".to_string(), 1e-3 + 1e-8)];
+        super::return_electrons_from_water(&traces, &bases, &mut ions, &mut [], 0.1);
+        assert_eq!(ions[1].0, "Fe(3)");
+        assert!((ions[1].1 - 1e-8).abs() < 1e-18 && (ions[0].1 - 1e-3).abs() < 1e-15);
         // The hydroxide took more iron(III) than there was: it gives it back.
         let targets: BTreeMap<String, f64> =
             [("Fe(2)".to_string(), 1e-3), ("Fe(3)".to_string(), -1e-10)].into();
@@ -15210,7 +15262,7 @@ mod gas_component_projection_tests {
             ("Fe(3)".to_string(), 5e-11),
         ];
         let mut solids = vec![("Ferrihydrite".to_string(), 3e-5)];
-        super::return_electrons_from_water(&targets, &bases, &mut ions, &mut solids);
+        super::return_electrons_from_water(&targets, &bases, &mut ions, &mut solids, 0.1);
         assert!((ions[0].1 - 1e-3).abs() < 1e-15, "{:?}", ions);
         assert_eq!(ions[1].1, 5e-11);
         assert!((solids[0].1 - (3e-5 - 1.5e-10)).abs() < 1e-16);
@@ -16178,8 +16230,32 @@ struct RedoxCoupling {
 /// nothing an ordinary solve can stand on lives higher.
 const WATER_OXIDATION_PE_CEILING: f64 = 17.0;
 
-/// The O(0) redefinition itself; also the marker `engine_for` routes on.
-pub(crate) const WATER_OXIDATION_HOLD: &str =
+/// How many redefined instances of the databases are kept loaded. One
+/// experiment uses two to four; the browser keeps as many.
+#[cfg(any(test, feature = "engine"))]
+pub(crate) const REDEFINED_INSTANCES: usize = 8;
+
+/// The species definitions an input carries: every `SOLUTION_SPECIES` block,
+/// up to the next line that starts with a keyword. `web/kerotakis.mjs` reads them
+/// the same way.
+#[cfg(feature = "engine")]
+fn species_redefinitions(input: &str) -> String {
+    let mut inside = false;
+    let mut definitions = String::new();
+    for line in input.lines() {
+        let word = line.split(' ').next().unwrap_or(line);
+        if word.len() > 2 && word.chars().all(|c| c.is_ascii_uppercase() || c == '_') {
+            inside = word == "SOLUTION_SPECIES";
+        } else if inside {
+            definitions.push_str(line.trim());
+            definitions.push('\n');
+        }
+    }
+    definitions
+}
+
+/// The O(0) redefinition itself.
+const WATER_OXIDATION_HOLD: &str =
     "    2 H2O = O2 + 4 H+ + 4 e-\n        log_k -300 # water oxidation held";
 
 /// pe per volt at 25 °C: F / (R T ln 10) = 1 / 0.05916 V.
@@ -16299,15 +16375,27 @@ fn held_split_isolation_block(held: &HeldRedoxSplit, db_tag: &str) -> Option<Str
     if block.is_empty() {
         return None;
     }
+    block.push_str(methane_hold(db_tag));
+    Some(block)
+}
+
+/// The redefinition that keeps carbonate from turning into methane, or
+/// nothing where the database's masters are not the ones it is written for.
+///
+/// Carbonate is a slow couple in every solve (`FAST_REDOX`), a coupled one
+/// too. Left free there, a trial at low pe made methane from the soda in the
+/// beaker, the solution turned strongly alkaline, iron(III) dissolved again
+/// as Fe(OH)4-, and the electron balance of iron(II) beside manganese(II) had
+/// no root at all.
+fn methane_hold(db_tag: &str) -> &'static str {
     let masters = &derived::index_for(db_tag).masters;
     if masters.get("C").is_some_and(|m| m.species == "CO3-2")
         && masters.get("C(-4)").is_some_and(|m| m.species == "CH4")
     {
-        block.push_str(
-            "    CO3-2 + 10 H+ + 8 e- = CH4 + 3 H2O\n        log_k -300 # methane held\n",
-        );
+        "    CO3-2 + 10 H+ + 8 e- = CH4 + 3 H2O\n        log_k -300 # methane held\n"
+    } else {
+        ""
     }
-    Some(block)
 }
 
 /// The charge of a master species that is the bare cation of `base` —
@@ -17304,6 +17392,11 @@ fn build_input_at(
     // A trial above the water ceiling exists only for a water-inert
     // oxidant in excess (`WATER_INERT_OXIDANTS`); water's oxidation is held.
     if let Some((pe, coupling)) = couple {
+        let held = methane_hold(db_tag);
+        if !held.is_empty() {
+            input.push_str("SOLUTION_SPECIES\n");
+            input.push_str(held);
+        }
         if pe > WATER_OXIDATION_PE_CEILING && coupling.water_inert_ceiling.is_some() {
             input.push_str(&water_oxidation_hold_block(db_tag));
         }

@@ -1513,3 +1513,47 @@ mod water_inert_oxidant_tests {
         );
     }
 }
+
+#[cfg(all(test, feature = "engine"))]
+mod redefined_instance_tests {
+    use super::{species_redefinitions, PhreeqcEquilibrator, REDEFINED_INSTANCES};
+
+    fn input(definitions: &str) -> String {
+        format!(
+            "{definitions}SOLUTION 1\n    pH 5\n    pe 4\n    Fe(2) 1e-3\n    Fe(3) 1e-6\n    Cl 3e-3 charge\n\
+             EQUILIBRIUM_PHASES 1\n    Gypsum 0 0\n\
+             SELECTED_OUTPUT\n    -reset false\n    -high_precision true\n    -totals Fe(2) Fe(3)\nEND\n"
+        )
+    }
+
+    /// Iron held in two states is not pinned. A solve before it, whose iron
+    /// was, must not turn its iron(III) into iron(II).
+    #[test]
+    fn an_answer_does_not_depend_on_what_was_pinned_before() {
+        let iron = input("SOLUTION_SPECIES\n    Fe+2 = Fe+3 + 1 e-\n        log_k -50\n");
+        let manganese = input("SOLUTION_SPECIES\n    Mn+2 = Mn+3 + 1 e-\n        log_k -50\n");
+        let ferric = |solver: &mut PhreeqcEquilibrator, input: &str| -> f64 {
+            let out = solver.run_raw("wateq4f", input).expect("solves");
+            let column = out.selected[0].iter().position(|h| h == "Fe(3)").unwrap();
+            out.selected.last().unwrap()[column].parse().unwrap()
+        };
+        let mut fresh = PhreeqcEquilibrator::new().unwrap();
+        let alone = ferric(&mut fresh, &manganese);
+        assert!(alone > 1e-9, "{alone}");
+        let mut used = PhreeqcEquilibrator::new().unwrap();
+        let pinned = ferric(&mut used, &iron);
+        assert!(pinned < 1e-20, "{pinned}");
+        assert_eq!(ferric(&mut used, &manganese), alone);
+        assert_eq!(used.redefined.len(), 2);
+        assert!(used.redefined.len() <= REDEFINED_INSTANCES);
+    }
+
+    #[test]
+    fn only_species_definitions_choose_the_instance() {
+        let plain = "PHASES\nX\n    NaCl = Na+ + Cl-\nSOLUTION 1\n    Na 1\n";
+        assert_eq!(species_redefinitions(plain), "");
+        let twice =
+            "SOLUTION_SPECIES\n    a\n        b\nPHASES\n    c\nSOLUTION_SPECIES\n    d\nEND\n";
+        assert_eq!(species_redefinitions(twice), "a\nb\nd\n");
+    }
+}

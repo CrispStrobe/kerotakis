@@ -35,13 +35,21 @@ const WARM = ["wateq4f", "minteq.v4", "pitzer"];
 
 /// Which instance of a database an input belongs to. DELETE clears numbered
 /// reactants, not definitions, so an input that defines species of its own
-/// must not touch the pristine instance, nor one that holds water's oxidation
-/// back the instance of the others. The native pool keeps the same three.
-const WATER_HOLD = "# water oxidation held";
-function variantOf(input) {
-    if (input.includes(WATER_HOLD)) return "#held";
-    return input.includes("SOLUTION_SPECIES") ? "#pinned" : "";
+/// must not touch the pristine instance, nor that of any other definitions:
+/// it would leave its pins there. The native pool reads them the same way.
+function definitionsOf(input) {
+    let inside = false;
+    const definitions = [];
+    for (const line of input.split("\n")) {
+        const keyword = /^[A-Z_]{3,}(?= |$)/.exec(line);
+        if (keyword) inside = keyword[0] === "SOLUTION_SPECIES";
+        else if (inside) definitions.push(line.trim());
+    }
+    return definitions.join("\n");
 }
+
+/// How many redefined instances are kept, as in the native pool.
+const REDEFINED_INSTANCES = 8;
 
 /// One IPhreeqc instance per database, because loading a database resets
 /// the instance — and the router picks a database per vessel state, so
@@ -52,6 +60,8 @@ class PhreeqcPool {
         this.api = api;
         this.texts = texts;
         this.instances = {};
+        // Database and definitions to instance; the last used is at the end.
+        this.redefined = new Map();
     }
 
     static async create(createIPhreeqc, loadDatabase, preparedDatabase) {
@@ -102,22 +112,37 @@ class PhreeqcPool {
                 : await loadDatabase(file);
         }
         const pool = new PhreeqcPool(mod, api, texts);
-        for (const tag of WARM) {
-            pool.instance(tag, "");
-            pool.instance(tag, "#pinned");
-        }
+        for (const tag of WARM) pool.instance(tag, "");
         return pool;
     }
 
-    /// The instance of a database and variant, loaded on first use.
-    instance(dbTag, variant) {
-        const key = dbTag + variant;
-        if (this.instances[key] !== undefined) return this.instances[key];
+    /// The instance of a database and definitions, loaded on first use.
+    instance(dbTag, definitions) {
+        if (definitions === "") {
+            this.instances[dbTag] ??= this.load(dbTag);
+            return this.instances[dbTag];
+        }
+        const key = `${dbTag}\n${definitions}`;
+        let id = this.redefined.get(key);
+        this.redefined.delete(key);
+        if (id === undefined) {
+            // Loading a database resets an instance, so the oldest is reused.
+            const [oldest] = this.redefined;
+            const full = this.redefined.size >= REDEFINED_INSTANCES;
+            if (full) this.redefined.delete(oldest[0]);
+            id = this.load(dbTag, full ? oldest[1] : undefined);
+        }
+        this.redefined.set(key, id);
+        return id;
+    }
+
+    /// Load a database into a new instance, or into one no longer needed.
+    load(dbTag, reused) {
         const text = this.texts[dbTag];
         // Another database would answer, with other constants.
         if (text === undefined) throw new Error(`no database ${dbTag} in this build`);
-        const id = this.api.create();
-        if (id < 0) throw new Error(`CreateIPhreeqc failed for ${key}`);
+        const id = reused ?? this.api.create();
+        if (id < 0) throw new Error(`CreateIPhreeqc failed for ${dbTag}`);
         // No filesystem in this build; everything is strings in memory.
         this.api.outputFileOn(id, 0);
         this.api.errorFileOn(id, 0);
@@ -135,13 +160,12 @@ class PhreeqcPool {
         // before every run for safety. Getting this wrong yields empty
         // selected output with no error at all.
         this.api.selectedStringOn(id, 1);
-        this.instances[key] = id;
         return id;
     }
 
     /// The solver hook the Rust bench calls. Synchronous by necessity.
     solve(dbTag, input) {
-        const id = this.instance(dbTag, variantOf(input));
+        const id = this.instance(dbTag, definitionsOf(input));
         // Instances are pooled across vessels. Clear numbered solutions and
         // reactants in a separate run so a populated SURFACE 1 cannot leak
         // into the next cell, while the real run retains one clean selected-

@@ -1,5 +1,5 @@
 //! Oxides that take up water: barium oxide to barium hydroxide, boron trioxide
-//! to boric acid.
+//! to boric acid, sulfur trioxide to sulfuric acid.
 //!
 //! One rule. The partner is the registry's hydroxide or oxoacid whose formula is
 //! the oxide plus whole waters, the amounts follow from the two formulas, and the
@@ -10,6 +10,8 @@
 //! Thermodynamics cannot tell them from corundum, whose hydroxide is as stable and
 //! which lies in water for years. Quicklime and magnesia are not listed: the
 //! aqueous solver has both the oxide and the hydroxide and answers for them.
+//! Chromium(VI) oxide is not listed either: its acid exists only in solution, so
+//! it dissolves as chromate and protons there.
 
 use crate::ops::Event;
 use crate::species::{self, Phase};
@@ -20,7 +22,7 @@ use std::collections::BTreeMap;
 
 /// Oxides that water turns into hydroxide or acid within minutes: those of the
 /// alkali metals and the heavier alkaline earths, and the anhydrides of acids.
-pub const TAKES_WATER: &[&str] = &["Li2O", "Na2O", "BaO", "B2O3"];
+pub const TAKES_WATER: &[&str] = &["Li2O", "Na2O", "K2O", "SrO", "BaO", "B2O3", "P4O10", "SO3"];
 
 /// `oxide + waters H2O -> products product`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -35,8 +37,9 @@ pub struct Hydration {
 
 fn atoms(key: &str) -> Option<BTreeMap<String, f64>> {
     let data = species::lookup_key(key)?;
-    // A hydrate is its salt with water of crystallisation, not a partner.
-    if data.formula.contains('·') || data.standard_phase != Phase::Solid {
+    // A hydrate is its salt with water of crystallisation, not a partner; the
+    // acids of sulfur and phosphorus are liquids.
+    if data.formula.contains('·') || !matches!(data.standard_phase, Phase::Solid | Phase::Liquid) {
         return None;
     }
     let formula = crate::stoich::parse_formula(data.formula).ok()?;
@@ -73,7 +76,7 @@ pub fn hydrations() -> &'static [Hydration] {
 
 fn hydration(oxide: &'static str) -> Option<Hydration> {
     let x = atoms(oxide)?;
-    let solid = |key: &str| crate::formation::enthalpy_kj(key, Phase::Solid);
+    let own = |key: &str| crate::formation::enthalpy_kj(key, phase_of(key)?);
     let water = crate::formation::enthalpy_kj("water", Phase::Liquid)?;
     species::all_species()
         .into_iter()
@@ -81,7 +84,7 @@ fn hydration(oxide: &'static str) -> Option<Hydration> {
         .filter(|key| *key != oxide)
         .filter_map(|product| {
             let (waters, products) = made_of(&x, &atoms(product)?)?;
-            let heat = products * solid(product)? - solid(oxide)? - waters * water;
+            let heat = products * own(product)? - own(oxide)? - waters * water;
             Some(Hydration {
                 oxide,
                 product,
@@ -92,6 +95,10 @@ fn hydration(oxide: &'static str) -> Option<Hydration> {
         })
         // Metaboric acid takes one water, boric acid three: in water, the last.
         .max_by(|a, b| a.waters.total_cmp(&b.waters))
+}
+
+fn phase_of(key: &str) -> Option<Phase> {
+    species::lookup_key(key).map(|data| data.standard_phase)
 }
 
 fn amount(vessel: &Vessel, key: &str, phase: Phase) -> f64 {
@@ -144,7 +151,7 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
         vessel.deposit(
             SpeciesId::new(h.product),
             Moles(x * h.products),
-            Phase::Solid,
+            phase_of(h.product).unwrap_or(Phase::Solid),
         );
         // Its heat is charged here, so the step's balance starts from the product.
         if let Some(start) = vessel.step_start.as_mut() {
@@ -188,6 +195,10 @@ mod tests {
             ("Na₂O + H₂O → 2 NaOH", -151.0),
             ("Li₂O + H₂O → 2 LiOH", -86.0),
             ("B₂O₃ + 3 H₂O → 2 H₃BO₃", -58.0),
+            ("SrO + H₂O → Sr(OH)₂", -81.0),
+            ("K₂O + H₂O → 2 KOH", -202.0),
+            ("SO₃ + H₂O → H₂SO₄", -74.0),
+            ("P₄O₁₀ + 6 H₂O → 4 H₃PO₄", -369.0),
         ] {
             assert!(
                 found

@@ -2074,6 +2074,8 @@ fn bulk_freely_soluble(s: &species::SpeciesData, indexes: [&DbIndex; 3]) -> bool
     let by_rule = contribution.as_deref().and_then(|ions| {
         soluble_by_ion_rules(ions).or_else(|| alkali_hydroxide(&base).then_some(true))
     });
+    // The oxide of an acid has no cation for those rules to judge either.
+    let is_known = by_rule.is_some() || (contribution.is_some() && one_element_oxide(&base));
     let measured = kerotakis_core::precision::solubility_g_per_100g_20c(s.key).or_else(|| {
         kerotakis_core::precision::bulk_registry()
             .iter()
@@ -2085,7 +2087,7 @@ fn bulk_freely_soluble(s: &species::SpeciesData, indexes: [&DbIndex; 3]) -> bool
         // A measured solubility says nothing about ions: a sugar has one too.
         // One with a measured curve is bounded by that, however little it is.
         Some(g) => {
-            by_rule.is_some()
+            is_known
                 && (g >= FREELY_SOLUBLE_G_PER_100G
                     || kerotakis_core::solubility::row_for(s.key).is_some())
         }
@@ -2095,6 +2097,12 @@ fn bulk_freely_soluble(s: &species::SpeciesData, indexes: [&DbIndex; 3]) -> bool
                 || (contribution.is_some() && kerotakis_core::solubility::row_for(s.key).is_some())
         }
     }
+}
+
+/// An oxide of one element, with no hydrogen.
+fn one_element_oxide(formula: &str) -> bool {
+    parse_formula(formula)
+        .is_some_and(|f| f.len() == 2 && f.contains_key("O") && !f.contains_key("H"))
 }
 
 /// A hydroxide of an alkali metal: a strong base, freely soluble. Its ions
@@ -2329,6 +2337,7 @@ fn extract_hypochlorite(counts: &mut BTreeMap<String, f64>) -> Option<f64> {
 ///
 /// Silicon(IV) follows the same rule with two oxygens to each: sodium
 /// metasilicate is `Na2O` and `SiO2`, and gives silicic acid and two hydroxides.
+/// Chromium(VI) oxide follows it with three; chromium(III) oxide has too few.
 fn extract_acid_oxide(
     counts: &mut BTreeMap<String, f64>,
     element: &str,
@@ -2855,12 +2864,12 @@ fn contribution_from_counts(
     // yielded more than one, which is right for glucose-as-three-acetates
     // and wrong for B2O3-as-two-borons. See `extract_acid_oxide` for why this
     // is not an `oxyanion_groups` row and for what it excludes.
-    for (element, oxygens) in [("B", 1.5), ("Si", 2.0)] {
+    for (element, oxygens, booked) in [("B", 1.5, "B"), ("Si", 2.0, "Si"), ("Cr", 3.0, "Cr(6)")] {
         if let Some(n) = extract_acid_oxide(&mut counts, element, oxygens) {
-            if !indexes.iter().any(|idx| idx.has_element(element)) {
+            if !indexes.iter().any(|idx| idx.has_element(booked)) {
                 return None;
             }
-            contrib.push((element.to_string(), n));
+            contrib.push((booked.to_string(), n));
         }
     }
 

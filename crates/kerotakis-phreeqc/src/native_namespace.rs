@@ -255,9 +255,11 @@ mod tests {
                 "{tag}"
             );
         }
-        let marker = crate::aqueous::WATER_OXIDATION_HOLD.split('#').nth(1);
-        let marker = marker.expect("the hold ends in its comment").trim();
-        assert!(bridge.contains(marker), "{marker}");
+        // Both pools give each set of species definitions its own instance
+        // and keep as many of them.
+        let kept = crate::aqueous::REDEFINED_INSTANCES;
+        assert!(bridge.contains(&format!("const REDEFINED_INSTANCES = {kept};")));
+        assert!(bridge.contains("this.instance(dbTag, definitionsOf(input))"));
     }
 
     fn fixture() -> IsolatedDatabase {
