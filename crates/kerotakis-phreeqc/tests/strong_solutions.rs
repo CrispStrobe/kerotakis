@@ -611,3 +611,24 @@ fn citric_acid_beside_salts_matches_measured_water_activities() {
         assert!(mean < 0.005 && *max < 0.02, "{salt} {mixed}: {mean} {max}");
     }
 }
+
+/// All of the acid is used up here, so only a little gas leaves; whether it
+/// does cannot hang on which side of 1 mol/kg the ions add up to.
+#[test]
+fn spent_acid_gives_off_a_little_gas_at_any_strength() {
+    for acid in ["CH3COOH", "HCl", "HNO3"] {
+        for n in [0.02, 0.05, 0.08, 0.15] {
+            let (_, said) = run(&format!(
+                "add v1 water 100mL\nadd v1 {acid} {n}mol\nadd v1 Na2CO3 {n}mol"
+            ));
+            let gas: f64 = said
+                .iter()
+                .filter_map(|e| match e {
+                    Event::GasEvolved { species, moles, .. } if species.0 == "CO2" => Some(moles.0),
+                    _ => None,
+                })
+                .sum();
+            assert!(gas > 1e-4 && gas < 0.1 * n, "{acid} {n}: {gas} mol");
+        }
+    }
+}

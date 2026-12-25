@@ -256,6 +256,22 @@ fn prepare_carbonate(before: &Vessel, supplied: &Vessel) -> Option<Dose> {
     })
 }
 
+/// Whether the solution is one its activity model was made for: 1 mol/kgw for
+/// the Debye-Hueckel datasets, and for the ion-interaction model the range its
+/// coefficients were measured in, which the solver itself watches.
+fn within_its_model(solved: &Vessel, info: &crate::vessel::SolutionInfo) -> bool {
+    let ion_interaction = info.provenance.as_ref().is_some_and(|p| {
+        p.model
+            .starts_with(crate::states::ION_INTERACTION_MODEL_PREFIX)
+    });
+    info.ionic_strength.is_finite()
+        && if ion_interaction {
+            solved.activity_range_refusal.is_none()
+        } else {
+            info.ionic_strength <= 1.0
+        }
+}
+
 impl Dose {
     pub(crate) fn extent(self, solved: &Vessel, events: &[Event]) -> Option<f64> {
         let info = solved.solution.as_ref()?;
@@ -269,8 +285,7 @@ impl Dose {
         };
         if info.scope != SolutionScope::Complete
             || !self.gas.medium(solved)
-            || !info.ionic_strength.is_finite()
-            || info.ionic_strength > 1.0
+            || !within_its_model(solved, info)
             || !no_parcel(solved)
             || !above_room
             || events.iter().any(|e| blocking(self.gas, e))
