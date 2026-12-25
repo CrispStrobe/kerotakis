@@ -616,6 +616,9 @@ fn fixed_gap_reasons() -> Vec<(&'static str, String)> {
     const SOURCES: &[(&str, &str)] = &[
         ("bench.rs", include_str!("../src/bench.rs")),
         ("solve.rs", include_str!("../src/solve.rs")),
+        ("solve/state.rs", include_str!("../src/solve/state.rs")),
+        ("solve/phase.rs", include_str!("../src/solve/phase.rs")),
+        ("solve/honesty.rs", include_str!("../src/solve/honesty.rs")),
         ("selectivity.rs", include_str!("../src/selectivity.rs")),
         ("gas_tests.rs", include_str!("../src/gas_tests.rs")),
         ("displacement.rs", include_str!("../src/displacement.rs")),

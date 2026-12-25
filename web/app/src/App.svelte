@@ -51,7 +51,7 @@
   import RemoveVesselDialog from "./lib/components/RemoveVesselDialog.svelte";
   import BenchGateDialog from "./lib/components/BenchGateDialog.svelte";
   import QuestBar from "./lib/components/QuestBar.svelte";
-  import { i18n, t } from "./lib/i18n.svelte";
+  import { availableLocales, formatLocale, i18n, t } from "./lib/i18n.svelte";
   import { wasteStationAction } from "./lib/wasteStation";
   import { registerText } from "./lib/registerText";
   import { instrumentSurface } from "./lib/instrumentSurface.svelte";
@@ -139,7 +139,7 @@
         : null;
   let persistenceNotice = $state<string | null>(initialPersistenceNotice);
   const savedLocale = appSaveRepository ? readSharedSetting(appSaveRepository, "locale") : undefined;
-  if ((savedLocale === "en" || savedLocale === "de") && savedLocale !== i18n.locale) {
+  if (typeof savedLocale === "string" && availableLocales().some((l) => l.code === savedLocale) && savedLocale !== i18n.locale) {
     i18n.setLocale(savedLocale);
   }
   onMount(() => appSaveRepository
@@ -944,7 +944,7 @@
   const wasteReceipt = $derived.by(() => {
     const taken = session.lastDiscard;
     if (!taken) return null;
-    const numberLocale = i18n.locale === "de" ? "de-DE" : "en-GB";
+    const numberLocale = formatLocale();
     const count = taken.species.length + taken.materials.length;
     return t("The waste container took {grams} g from v{vessel} — {moles} mol across {count} substance(s).", {
       grams: taken.gramsTotal.toLocaleString(numberLocale, { maximumFractionDigits: 2 }),

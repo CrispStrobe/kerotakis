@@ -80,6 +80,9 @@ COMPOSERS = [
     ROOT / "crates/kerotakis-core/src/salt_decomposition.rs",
     ROOT / "crates/kerotakis-core/src/iodine_chemistry.rs",
     ROOT / "crates/kerotakis-core/src/solve.rs",
+    ROOT / "crates/kerotakis-core/src/solve/state.rs",
+    ROOT / "crates/kerotakis-core/src/solve/phase.rs",
+    ROOT / "crates/kerotakis-core/src/solve/honesty.rs",
     ROOT / "crates/kerotakis-core/src/nonaqueous.rs",
     # I18N-11. `scene.rs` composes the sentences the WEB bench paints from
     # — the caption under a drawn vessel and its accessibility text — and
