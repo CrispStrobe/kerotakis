@@ -94,6 +94,7 @@ COMPOSERS = [
     ROOT / "crates/kerotakis-core/src/clock.rs",
     ROOT / "crates/kerotakis-core/src/family.rs",
     ROOT / "crates/kerotakis-core/src/bench.rs",
+    ROOT / "crates/kerotakis-core/src/bench/titrate.rs",
     # I18N-12. `corrosion.rs` composes four verdicts and three clauses;
     # `chart.rs` names the axes and the title of a drawn curve. Both were
     # finished English until a French transcript showed them, and both
