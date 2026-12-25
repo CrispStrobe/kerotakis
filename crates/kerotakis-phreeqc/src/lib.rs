@@ -788,23 +788,30 @@ K+ + HCO3- = KHCO3
     /// Its heat, 127 kJ/mol taken up, is the wrong way round: the NBS formation
     /// heats and `minteq.v4.dat` have 96 given off. So is that of the first
     /// salt after it, 73 against 11 given off, and the phosphate's is 109 off.
+    /// Nickel carbonate's `-9.94 kcal` (`-41.589 kJ`, copied into `minteq.v4.dat`)
+    /// rests on the superseded pre-2002 formation enthalpy; Wallner, Preis &
+    /// Gamsjäger (2002, `-713.4 kJ/mol`) with NBS `Ni+2` (`-54.0`) and `CO3-2`
+    /// (`-677.14`) gives `-17.74 kJ/mol`.
     const WATEQ4F_VALUES: &[Value] = &[
         ("Ni+2 + CO3-2 = NiCO3", LOG_K, 4.5718),
         ("Ni+2 + 2 CO3-2 = Ni(CO3)2-2", LOG_K, 6.2),
+        ("NiCO3 = Ni+2 + CO3-2", HEAT, -17.74),
         ("Ni(OH)2 + 2 H+ = Ni+2 + 2 H2O", LOG_K, 12.794),
         ("Ni(OH)2 + 2 H+ = Ni+2 + 2 H2O", HEAT, -95.96),
         ("MnCl2:4H2O = Mn+2 + 2 Cl- + 4 H2O", HEAT, -11.0),
         ("Mn3(PO4)2 = 3 Mn+2 + 2 PO4-3", HEAT, -100.3),
     ];
 
-    /// Heats in `minteq.v4.dat` that the NBS formation heats contradict, by
-    /// 150 kJ/mol for copper(I) oxide, where `wateq4f.dat` agrees with them.
+    /// Heats in `minteq.v4.dat` that the NBS/reviewed formation heats contradict,
+    /// by 150 kJ/mol for copper(I) oxide, where `wateq4f.dat` agrees with them.
     /// The magnesium phosphate's is a zero that stands for none. Magnesite's
-    /// is from `wateq4f.dat`; the NBS solid gives off more.
+    /// is from `wateq4f.dat`; the NBS solid gives off more. `NiCO3` matches
+    /// Wallner, Preis & Gamsjäger (2002) as above.
     const MINTEQ_VALUES: &[Value] = &[
         ("Cu2O + 2 H+ = 2 Cu+ + H2O", HEAT, 26.13),
         ("Mg3(PO4)2 = 3 Mg+2 + 2 PO4-3", HEAT, -176.4),
         ("Mn3(PO4)2 = 3 Mn+2 + 2 PO4-3", HEAT, -100.3),
+        ("NiCO3 = Ni+2 + CO3-2", HEAT, -17.74),
         ("PbF2 = Pb+2 + 2 F-", HEAT, -3.0),
         ("MgCO3 = Mg+2 + CO3-2", HEAT, -25.81),
     ];

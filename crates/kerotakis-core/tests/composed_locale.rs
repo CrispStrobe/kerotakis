@@ -142,6 +142,10 @@ const COMPOSERS: &[(&str, &str)] = &[
     ("clock.rs", include_str!("../src/clock.rs")),
     ("family.rs", include_str!("../src/family.rs")),
     ("bench.rs", include_str!("../src/bench.rs")),
+    (
+        "electrolyse.rs",
+        include_str!("../src/bench/electrolyse.rs"),
+    ),
     ("titrate.rs", include_str!("../src/bench/titrate.rs")),
     // I18N-12. Corrosion composed four verdicts and three clauses as
     // finished `format!`s until a French transcript printed "nothing
