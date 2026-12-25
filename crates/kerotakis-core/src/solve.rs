@@ -661,7 +661,9 @@ impl SolverStack {
     /// temperature the ice beside them has not let the vessel reach.
     fn begin_on(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
         self.begin_equilibration();
-        if overheated_ice(vessel) {
+        if crate::cold_brine::owns(vessel) {
+            Ok(crate::cold_brine::settle(vessel))
+        } else if overheated_ice(vessel) {
             settle_states_first(&mut StateEquilibrator, vessel)
         } else {
             Ok(Vec::new())

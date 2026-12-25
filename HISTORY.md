@@ -17,6 +17,13 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-25
 
+**Mixed brines have a lowest point of their own.** Ice, crystals and liquid are shared out
+by least Gibbs energy with the ColdChem model, and the heat of the vessel picks the
+temperature; no point of a mixture is stored. Table salt forms its dihydrate in the cold.
+What it taught: at −60 °C the model's energy is not convex for very strong brines, and a
+Newton step judged by its slope alone went round in circles. Each step has to lower the
+energy itself.
+
 **The rule covers calcium, magnesium, strontium, barium, manganese and iron(II) too.** The
 brine dataset has these metals, but says nothing of calcium beside phosphate or of iron(II)
 beside hydroxide. It now takes a reaction where it has neither a coefficient nor a complex

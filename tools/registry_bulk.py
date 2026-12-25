@@ -49,6 +49,8 @@ SOURCES = {
     "dibromides": "Densities 1.79 and 1.74 g/cm3: supplier listings, https://www.chemicalbook.com/ChemicalProductProperty_EN_CB2277103.htm and https://chemicalbook.com/ChemicalProductProperty_EN_CB3232628.htm . Melting point of (1,2-dibromoethyl)benzene 346.2 K: NIST Chemistry WebBook, SRD 69, https://webbook.nist.gov/cgi/cbook.cgi?ID=C93527&Mask=4 . Read as search excerpts, 2026-12-24.",
     "icsc": "ILO/WHO International Chemical Safety Cards, density and transitions: potassium oxide 0769, phosphorus pentoxide 0545, sulfur trioxide 1202 (beta form), chromium(VI) oxide 1194, https://chemicalsafety.ilo.org/dyn/icsc/showcard.display?p_card_id=1194&p_version=2&p_lang=en , read 2026-12-25.",
     "wikipedia-pyrosulfates": "Wikipedia, 'Potassium pyrosulfate' and 'Sodium pyrosulfate', infobox density, melting and decomposition points, read 2026-12-25; secondary quotation.",
+    "coldchem": "Heat of solution from the slope of the solubility product, J. D. Toner and D. C. Catling, A low-temperature aqueous thermodynamic model for the Na-K-Ca-Mg-Cl-SO4 system (data/thermo/coldchem.dat, distributed with PHREEQC), read at 25 C, taken from the ions and the water of nbs-1982: docs/constants-checked-20261223.md. Melting points: where the same model changes the crystal of the saturated solution.",
+    "frezchem": "Molar volumes of the low-temperature minerals in frezchem.dat, distributed with PHREEQC (USGS User Rights Notice).",
     "vogel-flame": "Characteristic flame colour of the cation: G. Svehla, Vogel's Qualitative Inorganic Analysis, 7th ed. (1996), flame tests.",
 }
 
@@ -186,6 +188,8 @@ def build():
             t["density"] = tier("secondary_quoted", "wikipedia-pyrosulfates")
         elif dt == "I":
             t["density"] = tier("secondary_quoted", "icsc")
+        elif dt == "F":
+            t["density"] = tier("secondary_quoted", "frezchem")
         elif dt.startswith("E:"):
             t["density"] = tier("estimated", "crc-97", dt[2:])
         else:
@@ -211,9 +215,12 @@ def build():
         dhf = num(cell)
         if dhf is not None:
             t["formation_enthalpy"] = tier("primary" if source else "secondary_quoted", source or "nbs-1982-via-crc")
-        mp, bp, dec = num(r["mp"]), num(r["bp"]), num(r["dec"])
+        mp_cell, _, mp_source = r["mp"].partition("@")
+        if mp_source and mp_source not in SOURCES:
+            sys.exit(f"{key}: unknown melting point source {mp_source}")
+        mp, bp, dec = num(mp_cell), num(r["bp"]), num(r["dec"])
         if any(v is not None for v in (mp, bp, dec)):
-            t["transitions"] = tier("secondary_quoted", {"N": "nist-chris-acetates", "B": "dibromides", "I": "icsc", "P": "wikipedia-pyrosulfates"}.get(dt, "crc-97"))
+            t["transitions"] = tier("secondary_quoted", mp_source or {"N": "nist-chris-acetates", "B": "dibromides", "I": "icsc", "P": "wikipedia-pyrosulfates"}.get(dt, "crc-97"))
         if r["flame"]:
             t["flame_colour"] = tier("secondary_quoted", "vogel-flame")
         # `5.9@seidell-1919` names a source other than the CRC default.

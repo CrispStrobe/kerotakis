@@ -249,6 +249,9 @@ pub fn vessel_transitions(
     let (cold, measured) = crate::cryohydrate::guide(vessel, activity, particles);
     if vessel.temperature.0 <= crate::states::WATER_FREEZING_K {
         let (mut t, route) = crate::states::transitions_with(cold, measured, pressure_kpa);
+        if let Some(freezing_k) = crate::cold_brine::freezing_k(vessel) {
+            t.freezing_k = freezing_k;
+        }
         BoilingCurve::of(vessel, &t).apply(&mut t);
         return (t, route);
     }

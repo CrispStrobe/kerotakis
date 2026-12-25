@@ -3301,7 +3301,7 @@ is removed, each stays out of the other's area and merges small and often.
 - **`claude/hydrates-*`:** boiling, heat capacity and heats of solutions, solubility and
   crystallising, volumes, melts and freezing. Next there, in this order:
   1. [ ] **The hydrates that still do not melt**, below ("The strong melts of hydrates").
-  2. [ ] **The dihydrate of table salt and the lowest point of a mixture**, below
+  2. [x] **The dihydrate of table salt and the lowest point of a mixture** (2026-12-25), below
         ("Lowest freezing points, third part").
 - **Everything else:** strong mixtures and traces in them (`feat/strong-*`), metals in
   acid, open air and gases, missing species. Each item is a general model in its own pull request, branched from main:
@@ -3359,15 +3359,16 @@ Ordered by how many graded scripts each would settle. "Closes" names cases in
 those hold without an edit to them, the other cases still hold, and no reaction is
 listed for one experiment.
 
-- [ ] **Lowest freezing points, third part.** 59 salts and molecules stop where
-      ice and crystals come out together (`cryohydrate.rs`), and 23 solutes follow
-      a whole measured course (`freezing_curve.rs`), International Critical Tables
-      IV. A brine takes up all the cold it is given. Open: sodium chloride,
-      bromide and iodide crystallise dry in place of their dihydrates, and some
-      nitrates with six waters in place of nine; mixtures of salts have no lowest
-      point of their own and keep the general limit of -21.1 C. Done: the
-      dihydrate of salt forms below 0.1 C, and one mixture (sodium and potassium
-      chloride) stops where it was measured to.
+- [x] **Lowest freezing points, third part** (2026-12-25, `cold_brine.rs`).
+      Mixtures of the chlorides and sulfates of sodium, potassium, calcium and
+      magnesium settle by least Gibbs energy with the ColdChem model. Salt with
+      potassium chloride stops at -23.1 C (measured -22.9), and the dihydrate of
+      salt forms below 0.17 C (measured 0.1).
+- [ ] **Lowest freezing points, fourth part.** Open: sodium bromide and iodide
+      crystallise dry in place of their dihydrates, some nitrates with six waters
+      in place of nine; double salts such as carnallite are not on the shelf, so
+      the single salts stand in; mixtures with any other ion keep the general
+      limit of -21.1 C. Done for each when it has a source.
 - [x] **Heats of dilution for more salts** (2026-12-25, nine: both iron
       chlorides, nickel sulfate, copper chloride, ammonium sulfate and acetate, zinc acetate, the nitrates of
       lead and manganese; `docs/constants-checked-20261223.md`). Neither the

@@ -507,3 +507,22 @@ Ammonium sulfate with 10 waters and lead nitrate with 40 to 200 are Thomsen's (*
 ## Zinc ammines (2026-12-25)
 
 The four constants are differences of formation Gibbs energies in the NBS tables of 1982 (pp. 2-138 and 2-141): log K 2.13, 4.37, 6.61 and 8.56. They replace those of llnl.dat (2.05, 4.26, 6.47 and 8.37). The heat of the fourth was already from the same tables. Ammonia still dissolves too little zinc hydroxide: 0.013 mol/L at 1.9 N, where 0.062 was measured; another preparation gave 0.089 at 1.3 N (Bonsdorff 1904, in Seidell 1919, p. 752).
+
+## Cold brines (2026-12-25)
+
+Mixtures of the chlorides and sulfates of sodium, potassium, calcium and magnesium below the freezing point of water follow the ColdChem model of Toner and Catling, distributed with PHREEQC (`data/thermo/coldchem.dat`, unchanged). No lowest point is stored. Computed and measured, °C:
+
+| Salts | Computed | Measured |
+|---|---|---|
+| NaCl | −21.1 | −21.1 |
+| KCl | −10.7 | −10.7 |
+| MgCl2 | −33.2 | −33.5 |
+| CaCl2 | −50.5 | −50.5 |
+| NaCl + KCl | −23.1 | −22.9 |
+| NaCl + MgCl2 | −35.3 | −35 |
+| NaCl + CaCl2 | −51.4 | −52 |
+| Dry salt to dihydrate | 0.17 | 0.1 |
+
+Single salts keep their measured points in `cryohydrate.rs`. Four hydrates came to the shelf: NaCl·2H2O, MgCl2·8H2O, MgCl2·12H2O and MgSO4·11H2O. Their heats of formation are not measured ones: they are the NBS heats of the ions and water less the heat of dissolving that the model gives at 25 °C.
+
+**Limits.** Double salts such as carnallite are not on the shelf, so single salts crystallise in their place. The pH of a cold mixture is not given.

@@ -54,8 +54,13 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
 - **Phenol, naphthol, vanillin, paracetamol and aniline** dissolve in lye or acid
   by their own constants; twelve more solutes have a measured share between water
   and an organic liquid.
-- Mixtures of salts, and salts without a measurement, keep the general end of
-  the model at −21.1 °C, which is named.
+- **Mixtures of sodium, potassium, calcium and magnesium chlorides and sulfates**
+  settle by one model of cold brines (`cold_brine.rs`): table salt with potassium
+  chloride stops at −23.1 °C (measured −22.9).
+- **Table salt crystallises with two waters below 0.17 °C** (measured 0.1), and those
+  crystals fall apart into dry salt and brine when it gets warmer.
+- Mixtures with other ions, and salts without a measurement, keep the general end
+  of the model at −21.1 °C, which is named.
 - Values, sources, stand-in crystals and limits:
   `docs/constants-checked-20261223.md`.
 

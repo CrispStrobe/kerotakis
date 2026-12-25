@@ -240,6 +240,10 @@ pub(super) fn undissolved_phase_of(solute: &SpeciesId) -> Phase {
 /// run to show could not happen. It now reads the limit at the vessel's own
 /// temperature and answers in both directions.
 pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
+    // Ice, crystals and solution of a cold brine are settled together.
+    if crate::cold_brine::owns(vessel) {
+        return Vec::new();
+    }
     let water_moles = vessel
         .contents
         .iter()
