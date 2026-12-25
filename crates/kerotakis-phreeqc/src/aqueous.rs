@@ -564,13 +564,14 @@ fn activity_route_ceiling_caveat(
     )
 }
 
-/// Whether a forced replay may land on `tag`: the two reviewed default
-/// routes, or a database selected by a reviewed
-/// [`crate::activity_routes`] row — and in every case only when the
+/// Whether a forced replay may land on `tag`: the three reviewed primary
+/// routes (`wateq4f`, `minteq.v4`, `pitzer`), or a database selected by a
+/// reviewed [`crate::activity_routes`] row — and in every case only when the
 /// native fingerprint of its exact bytes is available, so a replay binds
 /// the same database the original pose used. Unknown names stay refused.
 fn replay_route_reviewed(tag: &str) -> bool {
-    (matches!(tag, "pitzer" | "wateq4f") || crate::activity_routes::route_for_db(tag).is_some())
+    (matches!(tag, "pitzer" | "wateq4f" | "minteq.v4")
+        || crate::activity_routes::route_for_db(tag).is_some())
         && crate::native_namespace::fingerprint(tag).is_ok()
 }
 
@@ -580,16 +581,18 @@ fn replay_transition_reviewed(from: &str, to: &str) -> bool {
 }
 
 /// Whether a forced replay's measured ionic strength is inside the routed
-/// model's domain. wateq4f: 0..=1 mol/kgw. Pitzer and the activity-route
-/// databases: any finite non-negative value — above an activity route's
-/// validity ceiling the pose is kept and carries the
+/// model's domain. wateq4f and minteq.v4: 0..=1 mol/kgw. Pitzer and the
+/// activity-route databases: any finite non-negative value — above an
+/// activity route's validity ceiling the pose is kept and carries the
 /// `routing.activity-route-above-validity-ceiling` caveat instead.
 fn replay_answer_in_domain(tag: &str, measured: Option<f64>) -> bool {
     if !replay_route_reviewed(tag) {
         return false;
     }
     match tag {
-        "wateq4f" => measured.is_some_and(|mu| mu.is_finite() && (0.0..=1.0).contains(&mu)),
+        "wateq4f" | "minteq.v4" => {
+            measured.is_some_and(|mu| mu.is_finite() && (0.0..=1.0).contains(&mu))
+        }
         _ => measured.is_some_and(|mu| mu.is_finite() && mu >= 0.0),
     }
 }
@@ -9224,7 +9227,9 @@ impl PhreeqcEquilibrator {
                     .all(|gas| target.has_phase(&gas.phase));
             if !transition_is_reviewed
                 || !original_is_representable
-                || needs_extended
+                || (needs_extended
+                    && requested != "minteq.v4"
+                    && !(requested == "pitzer" && pitzer_capable))
                 || needs_silver_ammine(&problem.elements)
                 || ligand_route.blocks(requested)
                 || !problem.surfaces.is_empty()
