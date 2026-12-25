@@ -1,4 +1,4 @@
-# Kerotakis current state — 2026-11-21
+# Kerotakis current state — 2026-12-24
 
 **2026-11-14 reviewed delivery follow-through:** [Historical coverage](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/working-experiments-20261114-reviewed-sp012.json) is426/468 originals,42remaining,430catalog entries with all429 predecessor objects exact. [The actual predecessor failures and scoped review](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/pr882-reviewed-followups-20261114/README.md) preserve both platform artifacts and full original expectations. Only six lesson blocks and25 mass lines are updated;107 lesson blocks and every other scene line remain exact. Finite-owned-dose successor controls retain all genuine unsupported-stock/phase and atomic rollback cases and add strict signed-clock/overdraw checks. Runtime chemistry, routing and1e-10component/charge bounds are unchanged. Corrected-head full platform/preflight/fleet and successor-test execution remain required before readiness. Proper selector/floor guards passed on predecessor439 on both platforms, not on PR883; the zero-match filter earns no control credit. Historical qualifications do not depend on this delivery gate.
 
@@ -6,6 +6,30 @@
 
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
+
+## Two liquids in one beaker, and the end of dissolving (2026-12-25)
+
+- **Layers**: any of 32 liquids that do not mix with water makes a layer of its
+  own, where only hexane did. Three measured facts decide: how much of it water
+  takes up, how much water it takes up, and how much ethanol makes one liquid
+  of both. The denser one lies below, so chloroform, dichloromethane and
+  bromine come out of the stopcock first, and aniline sinks in water and floats
+  on brine. Little ether dissolves; more of it makes a layer.
+- **Solutes between them** go by measured coefficients: iodine (violet below)
+  and caffeine into chloroform, acetic acid into ether, and what the group
+  model can spell into the other alkanes, cyclohexane and benzene. Where
+  nothing is on file the beaker says so and counts it as dissolved in water.
+- Two layers becoming one is an event of its own (`layers_united`).
+- **Boiling together**: two or more volatile liquids in an open vessel boil at
+  one temperature, below that of either where they do not mix (toluene and water
+  at 85 °C), and it climbs as the more volatile one leaves. Checked against
+  eleven of Lecat's mixtures with water that the model had not seen: 1.1 K off
+  on average, 2.6 K at worst.
+- Hartshorn in hot water dissolves and loses its gases from the solution. Only
+  dry it goes straight to gas.
+- **An end to dissolving** for 14 more salts, and for all bulk reagents at other
+  temperatures than 20 °C, carried there by their heat of dissolving.
+- Values, sources and limits: `docs/constants-checked-20261223.md`.
 
 ## The 1.0.1 app and the open branches taken in (2026-12-24)
 
@@ -35,7 +59,7 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
   having seen them (`bulk_solubility.rs`).
 - The acceptance corpus runs on a local binary:
   `python3 tools/acceptance_corpus.py local --binary B --out DIR`. 128 of its
-  145 cases hold. Its expectations are unchanged; some that fail give less heat
+  145 cases held on 2026-12-24, 129 a day later. Its expectations are unchanged; some that fail give less heat
   than a real crucible needs, and others mark open gaps.
 
 ## Simulated foam, gas and flame on the bench (2026-12-23)
@@ -88,6 +112,10 @@ General models from measured tables; every number and its source is in
 - **Liquids** (`volumetrics.rs`): expansion with heat, and volume and heat of
   mixing for measured pairs. A millilitre holds what it does at its own
   temperature. Distillate arrives mixed and does not warm its flask.
+- **Distillation** (2026-12-25) uses the same mixtures model as boiling
+  (`co_boiling.rs`): a column stops where vapour and liquid are alike, and steam
+  carries over a liquid that does not mix with water, toluene at 84.8 °C. A
+  component may be used up during a cut.
 - **Melts** (`melts.rs`): molten salts lower one another's melting point; heats of
   fusion for 19 salts. Molten salts, sulfur and eight metals have the density of
   their melt, so a melt takes more room than its solid.

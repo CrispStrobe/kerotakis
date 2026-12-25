@@ -194,6 +194,47 @@ Beyond the last reading the logarithm keeps the slope of the last two, up to 150
 
 The temperature above which a hydrate no longer comes out is the lower of its melting point in the registry and the point where its saturated solution holds no more water for each salt than the crystal does.
 
+## Liquids that do not mix with water (`data/solutions/water-immiscible-v1.toml`, 2026-12-25)
+
+| what | value | source |
+| --- | --- | --- |
+| solubility in water of 32 liquids, and of water in them where measured | per cent by mass, at one or several temperatures | International Critical Tables, vol. III (1928); Seidell, 2nd ed. (1919); single facts from the ILO safety cards and the US Coast Guard's CHRIS sheets |
+| ethanol that makes half a gram of the liquid and half a gram of water one solution | grams, at 0 °C | Bonner (1910), in Seidell |
+| iodine, chloroform/water | 130 at 25 °C (126 to 135 over a tenfold range) | Herz and Kurzer (1910), in Seidell, p. 333 |
+| caffeine, chloroform/water | 21.1 | Marden (1914), in Seidell, p. 187 |
+| acetic acid, diethyl ether/water | 0.55 at 18 °C | de Kolossovsky (1911), in Seidell, p. 13 |
+
+Estimates, and how far off they are where a measurement exists:
+
+- For a liquid without a reading of Bonner's the ethanol follows from its solubility in water, through a curve laid through eleven of his liquids. Nine lie within a quarter of it; for benzaldehyde and isobutanol the curve asks for half as much again as was measured.
+- How the ethanol changes with the proportions of liquid and water is the mean over his series. Twelve readings at other proportions than equal parts lie within 20 % of what the two together give.
+- Methanol, acetone, acetic acid and the other liquids that mix with water count as ethanol, gram for gram. Nothing was found to check that against.
+- Several organic liquids in one layer each dissolve in the water by their share of the layer (Raoult).
+
+Not covered: salts, which drive the liquids further apart; the water an organic layer takes with it through the stopcock; and what is dissolved in a layer for which no coefficient was measured. That last one is said in the beaker, and everything then counts as dissolved in the water.
+
+## Mixtures that boil together (`co_boiling.rs`, 2026-12-25)
+
+Each liquid adds its own vapour pressure times its activity, and the pot boils where the sum meets the air. For water and a liquid that does not mix with it, the two measured solubilities fix van Laar's equation; other mixtures use the group model (UNIFAC). The lowest-boiling mixtures with water that Lecat measured (1918, in International Critical Tables, vol. III, p. 318) took no part in it and are the check:
+
+| with water | boils at, °C, measured | model | mole % water in the vapour, measured | model |
+| --- | --- | --- | --- | --- |
+| ethanol | 78.15 | 78.2 | 10.6 | 12.5 |
+| 1-propanol | 87.72 | 88.5 | 56.8 | 59.2 |
+| 2-propanol | 80.37 | 80.1 | 31.5 | 32.4 |
+| tert-butanol | 79.91 | 77.6 | 35.4 | 42.1 |
+| 1-butanol | 92.25 | 94.9 | 71 | 82.0 |
+| 2-butanol | 88.5 | 90.4 | 66 | 68.5 |
+| butanone | 73.45 | 74.8 | 33 | 36.9 |
+| ethyl acetate | 70.4 | 71.1 | 24 | 33.0 |
+| diethyl ether | 34.15 | 34.2 | 5 | 6.0 |
+| benzene | 69.25 | 68.8 | 29.6 | 30.2 |
+| toluene | 84.1 | 84.9 | 55.6 | 57.4 |
+
+The temperatures are 1.1 K off on average and 2.6 K at worst; the vapour has up to 11 mole % too much water. For toluene the table prints 44.4 % water. That must be the toluene, because the vapour pressure of water at 84 °C alone makes 55 %.
+
+Not covered: closed vessels, and acids, which have measured boiling curves of their own.
+
 ## Heats of solution in the databases against the formation heats (2026-12-24)
 
 Every solid that has both was compared: the heat its database writes, and the one that follows from the NBS formation enthalpies of the solid and its ions. That gives 201 pairs over four databases. All but six solids agree within 20 kJ/mol, three quarters of the pairs within 4. The six are corrected in the databases the engine loads (`WATEQ4F_VALUES`, `MINTEQ_VALUES` in `lib.rs`), so that the heat of the step and the change of solubility with temperature follow the same number:

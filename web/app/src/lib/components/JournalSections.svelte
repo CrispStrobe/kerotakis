@@ -10,7 +10,7 @@
     report: "Lab report",
     entries: "observations",
   };
-  const defaults: Record<Section, number> = { details: 38, result: 24, report: 32, entries: 62 };
+  const defaults: Record<Section, number> = { details: 18, result: 26, report: 24, entries: 86 };
   const storageKey = "kerotakis.journal-section-sizes.v1";
   const minHeight = 60;
 
@@ -156,9 +156,10 @@
   }
   .journal-region[hidden] { display: none; }
   .journal-region.compact { flex: none; min-height: 0; }
+  #journal-section-result:not(.compact) { min-height: 82px; }
   .journal-region > :global(.inspector),
   .journal-region > :global(.feed) { flex: 1; min-height: 0; max-height: none; }
-  .journal-region > :global(.result-card) { max-height: none; margin-block: .35rem; }
+  .journal-region > :global(.result-card) { max-height: none; margin-block: 3px; }
   .journal-region > :global(.result-card[open]) { flex-grow: 1; }
   .journal-region :global(.result-body) { max-height: none; }
   .section-divider {
@@ -173,6 +174,9 @@
   .section-grip span { width: 26px; height: 6px; border-block: 1px solid var(--dim); }
   .section-grip:hover, .section-grip:focus-visible { background: color-mix(in srgb, var(--primary) 10%, var(--surface-raised)); }
   .section-toggle { min-width: 34px; min-height: 22px; border: 0; padding: 0 .45rem; color: var(--ink); background: transparent; font: inherit; cursor: pointer; }
+  /* Chrome, in px: the arrow comes from a fallback font whose own line box
+     made each divider 95 px tall at 200% text. */
+  .section-toggle [aria-hidden] { display: block; height: 16px; overflow: hidden; font-size: 16px; line-height: 16px; }
   .section-toggle:hover, .section-toggle:focus-visible { color: var(--primary); }
   .folded .section-toggle { width: 100%; min-height: 30px; display: flex; align-items: center; justify-content: space-between; font-size: .73rem; }
   .dragging { cursor: row-resize; user-select: none; }

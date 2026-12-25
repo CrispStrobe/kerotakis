@@ -212,6 +212,22 @@ fn a_candle_over_water_under_a_jar_goes_out_at_the_limiting_fraction() {
     assert!(phase_moles(&bench, "water", Phase::Liquid) > 10.0);
 }
 
+/// Alcohol vapour in a jar burns until the oxygen is too little, and the
+/// remainder is told once: not that it stopped, and then that it never caught.
+#[test]
+fn a_flame_that_goes_out_is_told_of_once() {
+    let (_bench, events) = run(&["add v1 ethanol 0.001mol", "seal v1 1L", "ignite v1"]);
+    let told: Vec<f64> = events
+        .iter()
+        .filter_map(|e| match e {
+            Event::FlameStarved { burned, .. } => Some(burned.0),
+            _ => None,
+        })
+        .collect();
+    assert!(told.len() <= 1, "{told:?}");
+    assert!(told.iter().all(|burned| *burned > 0.0), "{told:?}");
+}
+
 /// A 1 g candle sealed in a 500 mL jar must not start from 1200 K and
 /// burst it: the burn starts at room temperature.
 #[test]

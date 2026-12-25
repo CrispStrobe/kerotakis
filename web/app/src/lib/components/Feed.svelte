@@ -1,6 +1,6 @@
 <script lang="ts">
   import { typesetFormulaTokens } from "../formula";
-  import { i18n, t } from "../i18n.svelte";
+  import { formatLocale, t } from "../i18n.svelte";
   import type { ProvenanceReport } from "../provenance";
   import type { FeedEntry } from "../session.svelte";
   import Chart from "./Chart.svelte";
@@ -146,7 +146,7 @@
       <article class="user-note">
         <header>
           <strong>{t("my note")}</strong>
-          {#if entry.createdAt}<time datetime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString(i18n.locale === "de" ? "de-DE" : "en-GB")}</time>{/if}
+          {#if entry.createdAt}<time datetime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString(formatLocale())}</time>{/if}
           {#if entry.createdAt && oneditnote}
             <button aria-label={t("edit note")} onclick={() => { editing = entry.createdAt!; editText = entry.text; }}>✎</button>
           {/if}

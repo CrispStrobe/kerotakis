@@ -100,6 +100,7 @@ const CLASSIFICATIONS: Record<string, string> = {
   decayed: "radioactive decay",
   burst: "vessel failure",
   layers_formed: "phase separation",
+  layers_united: "mixing",
   emulsion_changed: "emulsification",
   dissolved: "dissolution",
   dissolved_in_solvent: "dissolution",
@@ -146,7 +147,7 @@ const REACTION_CLASSES: Record<string, string> = {
 const PRIORITY = [
   "burst", "org_reacted", "electrolysed", "precipitated", "plated",
   "gas_evolved", "gas_absorbed", "gas_contained", "distilled", "filtered", "drained", "extracted",
-  "chromatographed", "layers_formed", "emulsion_changed", "decayed", "heat_of_mixing",
+  "chromatographed", "layers_formed", "layers_united", "emulsion_changed", "decayed", "heat_of_mixing",
   "measured", "state_changed", "temperature_changed", "energy_transferred", "centrifuged",
   "stirred", "mixed", "transported", "gravity_settled", "ground", "irradiated", "dissolved", "dissolved_in_solvent",
   // Below every reaction and every reading, above "added": a disposal is

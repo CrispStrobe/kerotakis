@@ -1896,17 +1896,53 @@ fn soluble_by_ion_rules(contribution: &[(String, f64)]) -> Option<bool> {
     )
 }
 
-/// Up to here a bulk row's room-temperature solubility bounds it.
+/// The temperature a bulk row's solubility is given near.
+const ROOM_SOLUBILITY_K: f64 = 293.15;
+/// Up to here a room-temperature solubility bounds a salt whose heat of
+/// dissolving is not known.
 const WARMEST_ROOM_K: f64 = 308.15;
+
+/// How much more of a salt its solution holds at `kelvin` than at room
+/// temperature: d ln s / dT = dH / (nu R T^2), with the heat of dissolving of
+/// one mole and the `nu` ions it makes. The heat is that at great dilution
+/// and the solution is not, so this is an estimate, held within the change
+/// that a steep salt such as alum shows between ice and steam.
+///
+/// A salt that warms its water is saturated beside a hydrate, or is one that
+/// holds nearly the same at every temperature, as aluminium chloride does.
+/// Its own heat is mostly that of the water going on, so it says nothing of
+/// the slope, and the figure stands as it is.
+fn solubility_ratio(key: &str, ions: f64, kelvin: f64) -> Option<f64> {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+    static HEATS: OnceLock<Mutex<HashMap<String, Option<f64>>>> = OnceLock::new();
+    const STEEPEST: f64 = 30.0;
+    let known = HEATS.get_or_init(Default::default);
+    let cached = known.lock().ok()?.get(key).copied();
+    let heat_kj = match cached {
+        Some(heat) => heat,
+        None => {
+            let heat = crate::enthalpy::dissolution_enthalpy_kj(key);
+            known.lock().ok()?.insert(key.to_string(), heat);
+            heat
+        }
+    }?;
+    let gas = kerotakis_core::constants::GAS_CONSTANT;
+    let slope = heat_kj.max(0.0) * 1000.0 / (ions * gas);
+    let ratio = (slope * (1.0 / ROOM_SOLUBILITY_K - 1.0 / kelvin)).exp();
+    Some(ratio.clamp(1.0 / STEEPEST, STEEPEST))
+}
 
 /// Moles of a bulk salt that its solution has no room for.
 ///
 /// A bulk salt without a database phase dissolves by formula, with nothing
 /// in the solver to stop it. Its sourced solubility near 20 °C (g of
-/// anhydrous salt per 100 g water) does, up to 35 °C. Hotter there is no
-/// datum and the salt dissolves freely. Colder the same figure stands: a salt
-/// that chills its water holds less there, never more, and letting go of the
-/// bound sent such salts to -40 °C. What counts as
+/// anhydrous salt per 100 g water) does, carried to the temperature of the
+/// solution by the salt's own heat of dissolving. Where that is not known,
+/// the same figure stands in the cold, since a salt that chills its water
+/// holds less there, never more, and letting go of the bound sent such salts
+/// to -40 °C; above 35 °C such a
+/// salt dissolves freely. What counts as
 /// already dissolved is the amount of the salt the solution's ions make up,
 /// so a common ion does not lower the bound. A hydrate brings its own water.
 ///
@@ -1915,7 +1951,7 @@ pub(crate) fn undissolvable_moles(vessel: &kerotakis_core::vessel::Vessel, key: 
     if let Some(moles) = kerotakis_core::solubility::undissolvable_moles(vessel, key) {
         return moles;
     }
-    if vessel.temperature.0 > WARMEST_ROOM_K || !kerotakis_core::precision::is_bulk(key) {
+    if !kerotakis_core::precision::is_bulk(key) {
         return 0.0;
     }
     let (Some(grams), Some(DerivedRole::Dissolves(elements)), Some(data)) = (
@@ -1924,6 +1960,13 @@ pub(crate) fn undissolvable_moles(vessel: &kerotakis_core::vessel::Vessel, key: 
         species::lookup_key(key),
     ) else {
         return 0.0;
+    };
+    let ions = elements.iter().map(|(_, count)| count).sum();
+    let kelvin = vessel.temperature.0;
+    let ratio = match solubility_ratio(key, ions, kelvin) {
+        Some(ratio) => ratio,
+        None if kelvin <= WARMEST_ROOM_K => 1.0,
+        None => return 0.0,
     };
     let water_molar_mass = kerotakis_core::constants::WATER_MOLAR_MASS_G_PER_MOL;
     let hydrate_water_g = split_hydrate(data.formula).1 * water_molar_mass;
@@ -1953,7 +1996,7 @@ pub(crate) fn undissolvable_moles(vessel: &kerotakis_core::vessel::Vessel, key: 
         }
     }
     let dissolved = dissolved.into_iter().fold(f64::INFINITY, f64::min);
-    let fraction = grams / 100.0;
+    let fraction = grams * ratio / 100.0;
     // Dissolving x moles needs (dissolved + x) salt_g <= fraction * water,
     // and the water grows by x moles of hydrate water.
     let per_mole = salt_g - fraction * hydrate_water_g;

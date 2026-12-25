@@ -49,6 +49,7 @@ const COMPOSERS: &[(&str, &str)] = &[
         include_str!("../src/nitrogen_oxides.rs"),
     ),
     ("haloform.rs", include_str!("../src/haloform.rs")),
+    ("layers.rs", include_str!("../src/layers.rs")),
     ("dry_reactions.rs", include_str!("../src/dry_reactions.rs")),
     (
         "nitrate_decomposition.rs",
@@ -124,6 +125,9 @@ const COMPOSERS: &[(&str, &str)] = &[
     ("amphoteric.rs", include_str!("../src/amphoteric.rs")),
     ("displacement.rs", include_str!("../src/displacement.rs")),
     ("solve.rs", include_str!("../src/solve.rs")),
+    ("state.rs", include_str!("../src/solve/state.rs")),
+    ("phase.rs", include_str!("../src/solve/phase.rs")),
+    ("honesty.rs", include_str!("../src/solve/honesty.rs")),
     ("nonaqueous.rs", include_str!("../src/nonaqueous.rs")),
     ("render.rs", include_str!("../src/render.rs")),
     ("halogen_redox.rs", include_str!("../src/halogen_redox.rs")),
@@ -138,6 +142,7 @@ const COMPOSERS: &[(&str, &str)] = &[
     ("clock.rs", include_str!("../src/clock.rs")),
     ("family.rs", include_str!("../src/family.rs")),
     ("bench.rs", include_str!("../src/bench.rs")),
+    ("titrate.rs", include_str!("../src/bench/titrate.rs")),
     // I18N-12. Corrosion composed four verdicts and three clauses as
     // finished `format!`s until a French transcript printed "nothing
     // rusts in this vessel" in the middle of French prose.

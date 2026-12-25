@@ -162,6 +162,26 @@ class I18n {
 export const i18n = new I18n();
 export const t = (message: string, vars?: Vars) => i18n.t(message, vars);
 
+const FORMAT_LOCALES: Record<string, string> = {
+  en: "en-GB",
+  de: "de-DE",
+  fr: "fr-FR",
+};
+
+const SPEECH_LOCALES: Record<string, string> = {
+  en: "en-US",
+  de: "de-DE",
+  fr: "fr-FR",
+};
+
+/** BCP-47 tag for Intl number/date formatting (en-GB, de-DE, fr-FR, or the tag itself). */
+export const formatLocale = (locale: Locale = i18n.locale): string =>
+  FORMAT_LOCALES[locale] ?? locale;
+
+/** BCP-47 tag for browser SpeechRecognition.lang (en-US, de-DE, fr-FR, or the tag itself). */
+export const speechLocale = (locale: Locale = i18n.locale): string =>
+  SPEECH_LOCALES[locale] ?? locale;
+
 /**
  * Does `locale` have a translation for this exact source string?
  *

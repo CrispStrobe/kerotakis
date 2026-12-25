@@ -150,7 +150,12 @@ step "starch amylase coverage"; python3 tools/starch_amylase_coverage.py --check
 step "transport ledger coverage"; python3 tools/transport_ledger_coverage.py --check
 step "transport source-withdrawal coverage"; python3 tools/transport_source_withdrawal_coverage.py --check
 step "solid reagent / ion partition coverage"; python3 tools/solid_reagent_ion_partition_coverage.py --check
-step "solid reagent / ion partition coverage"; python3 tools/solid_reagent_ion_partition_coverage.py --check
+step "activity-model range coverage"; python3 tools/activity_range_coverage.py --check
+step "chromophore coverage"; python3 tools/chromophore_coverage.py --check
+step "halogen redox coverage"; python3 tools/halogen_redox_coverage.py --check
+step "iodine clock kinetics coverage"; python3 tools/iodine_clock_kinetics_coverage.py --check
+step "peroxide-iodide-acid partition coverage"; python3 tools/peroxide_iodide_acid_partition_coverage.py --check
+step "stocking phase coverage"; python3 tools/stocking_phase_coverage.py --check
 step "iodine observables coverage"; python3 tools/iodine_observables_coverage.py --check
 step "mineral rate table"; python3 tools/mineral_rates.py --check
 step "transition-point coverage"; python3 tools/transition_point_coverage.py --check

@@ -116,9 +116,16 @@ fn reaction(vessel: &Vessel, events: &mut Vec<Event>, equation: &str) {
 /// Whether the dry/solid household reactions in this module have work to do.
 pub fn solid_chemistry_fires(vessel: &Vessel) -> bool {
     let dry_ammonia = dry_ammonia_ready(vessel);
-    let hartshorn_heat =
-        solid(vessel, "(NH4)2CO3") > TRACE && vessel.temperature.0 >= HARTSHORN_DECOMPOSITION_K;
-    dry_ammonia || hartshorn_heat
+    dry_ammonia || hot_dry_hartshorn(vessel) > TRACE
+}
+
+/// Hartshorn hot enough to come apart as a solid. Water dissolves it first,
+/// and what then leaves is the solution's to say.
+fn hot_dry_hartshorn(vessel: &Vessel) -> f64 {
+    if vessel.temperature.0 < HARTSHORN_DECOMPOSITION_K || has_liquid_water(vessel) {
+        return 0.0;
+    }
+    solid(vessel, "(NH4)2CO3")
 }
 
 /// The dry mixture only releases its surface-contact share once the tube is
@@ -184,8 +191,8 @@ pub fn apply_solid_chemistry(vessel: &mut Vessel, events: &mut Vec<Event>) -> bo
         }
     }
 
-    let hartshorn = solid(vessel, "(NH4)2CO3");
-    if hartshorn > TRACE && vessel.temperature.0 >= HARTSHORN_DECOMPOSITION_K {
+    let hartshorn = hot_dry_hartshorn(vessel);
+    if hartshorn > TRACE {
         withdraw(vessel, "(NH4)2CO3", hartshorn, &[Phase::Solid]);
         emit_gas(vessel, "NH3", 2.0 * hartshorn, events);
         emit_gas(vessel, "CO2", hartshorn, events);
