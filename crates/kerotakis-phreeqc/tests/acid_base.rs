@@ -532,9 +532,14 @@ fn vinegar_and_baking_soda_fizz_in_water() {
         (co2 + retained_inorganic_carbon - 0.05).abs() <= 1e-10,
         "bicarbonate carbon must close: gas {co2}, retained {retained_inorganic_carbon}"
     );
+    // Sodium acetate and bicarbonate of this strength lie inside the range of
+    // the ion-interaction model, which answers since 2026-12-25; the hold was
+    // for the dilute-water model it had before.
+    assert!(!activity_domain_is_held(state));
     assert!(
-        activity_domain_is_held(state),
-        "this concentrated protocol must retain its typed activity-domain hold"
+        state.activity_range_refusal.is_none(),
+        "{:?}",
+        state.activity_range_refusal
     );
 }
 

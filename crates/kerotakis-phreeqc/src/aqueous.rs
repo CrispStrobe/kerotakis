@@ -765,7 +765,7 @@ fn sulfur_dioxide_headspace_boundary(vessel: &Vessel, problem: &Problem) -> Opti
         kerotakis_core::ops::NotModelledCause::ModelBoundary,
         Phrase::new(
             "not-modeled.so2-finite-headspace",
-            "Sulfur dioxide in this sealed headspace is equilibrated with the solution using the Goldberg and Parker (1985) NBS values for its solubility and first dissociation, on the minteq.v4 route only. The solve speciates dissolved sulfur(IV) without turning it into sulfate or sulfide; those redox reactions are handled separately. {temperature} Gas transfer is an equilibrium boundary, not a time-dependent absorption model, and an open vessel keeps its dissolved sulfur dioxide rather than losing it to the air.",
+            "Sulfur dioxide in this sealed headspace is equilibrated with the solution using the Goldberg and Parker (1985) NBS values for its solubility and first dissociation. The solve speciates dissolved sulfur(IV) without turning it into sulfate or sulfide; those redox reactions are handled separately. {temperature} Gas transfer is an equilibrium boundary, not a time-dependent absorption model, and an open vessel keeps its dissolved sulfur dioxide rather than losing it to the air.",
             vec![("temperature".to_string(), Slot::phrase(temperature))],
         ),
     ))
@@ -8852,19 +8852,26 @@ impl PhreeqcEquilibrator {
             && problem.exchanges.is_empty()
             && problem.solid_solutions.is_empty()
         {
-            (
-                "pitzer",
+            // A measured quantity, not a word: German writes
+            // ~16,0 mol/kgw and the separator is the reader's.
+            let molality = Slot::number(format!("{potential_molality:.1}"));
+            let routing = if crate::activity_range::holds_an_unmeasured_trace(
+                &activity_route_totals(&problem, vessel.temperature.0),
+                problem.kgw,
+            ) {
+                Phrase::new(
+                    "routing.concentrated-with-unmeasured-trace",
+                    "chosen because the solution is concentrated (~{molality} mol/kgw), where the ion-interaction model is the valid one; a small part of what is dissolved has no measured interaction coefficients, so its own acid strength is approximate here",
+                    vec![("molality".to_string(), molality)],
+                )
+            } else {
                 Phrase::new(
                     "routing.concentrated-ion-interaction",
                     "chosen because the solution is concentrated (~{molality} mol/kgw), where the ion-interaction model is the valid one",
-                    // A measured quantity, not a word: German writes
-                    // ~16,0 mol/kgw and the separator is the reader's.
-                    vec![(
-                        "molality".to_string(),
-                        Slot::number(format!("{potential_molality:.1}")),
-                    )],
-                ),
-            )
+                    vec![("molality".to_string(), molality)],
+                )
+            };
+            ("pitzer", routing)
         } else if needs_extended {
             (
                 "minteq.v4",
@@ -9624,6 +9631,14 @@ impl PhreeqcEquilibrator {
                     );
                 }
             }
+        }
+        // It has the element, and still no value for the pair: what it says
+        // of such a mixture is no better than what it would be asked about.
+        if crate::activity_range::lacks_a_pair(&dissolved, solved_kgw) {
+            return decline(
+                SecondaryDisposition::Declined(SecondaryDecline::Unsupported),
+                "pitzer.dat lacks the interaction of a pair dissolved here",
+            );
         }
         let posed: f64 = dissolved.iter().map(|(_, n)| n).sum::<f64>() / solved_kgw;
         if !posed.is_finite() {

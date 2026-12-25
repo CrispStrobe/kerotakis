@@ -1414,7 +1414,12 @@ fn newly_guided_kids_rows_keep_their_evidence() {
             // the 0.1 I of the Davies equation, so the acetate solution holds
             // a sixth less carbon dioxide than water does, 0.7 mmol of the 59
             // in the bottle. Salt solutions are measured to do that.
-            &["287.26 kPa", "1482.85 mL", "100.00 kPa"],
+            // 286.10 kPa and 1481.04 mL on 2026-12-25: at 1 mol/kg of acetate
+            // the ion-interaction dataset answers, with coefficients measured
+            // for sodium acetate and bicarbonate. A third of a millimole more
+            // carbon dioxide stays in the liquid at first, and it cools by
+            // 0.1 K more.
+            &["286.10 kPa", "1481.04 mL", "100.00 kPa"],
         ),
         (
             "grinding-rate-boundary.lab",

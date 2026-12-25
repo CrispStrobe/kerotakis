@@ -65,8 +65,8 @@ both from wateq4f; NH3 link Δlog K 2.2e-4, ΔΔH 0.21 kJ/mol; H2 link identical
 | `HgBr(g)` | refused (minteq.v4: linking-species-absent `Hg2+2`) | native | refused (minteq.v4: linking-species-absent `Hg2+2`) |
 | `HgBr2(g)` | refused (minteq.v4: linking-species-absent `Hg(OH)2`) | native | refused (minteq.v4: linking-species-absent `Hg(OH)2`) |
 | `HgCl(g)` | refused (minteq.v4: linking-species-absent `Hg2+2`) | native | refused (minteq.v4: linking-species-absent `Hg2+2`) |
-| `HgF(g)` | refused (minteq.v4: linking-species-absent `Hg2+2`) | native | refused (minteq.v4: linking-species-absent `F-`) |
-| `HgF2(g)` | refused (minteq.v4: linking-species-absent `Hg(OH)2`) | native | refused (minteq.v4: linking-species-absent `F-`) |
+| `HgF(g)` | refused (minteq.v4: linking-species-absent `Hg2+2`) | native | refused (minteq.v4: linking-species-absent `Hg2+2`) |
+| `HgF2(g)` | refused (minteq.v4: linking-species-absent `Hg(OH)2`) | native | refused (minteq.v4: linking-species-absent `Hg(OH)2`) |
 | `HgI(g)` | refused (minteq.v4: linking-species-absent `Hg2+2`) | native | refused (minteq.v4: linking-species-absent `Hg2+2`) |
 | `HgI2(g)` | refused (minteq.v4: linking-species-absent `Hg(OH)2`) | native | refused (minteq.v4: linking-species-absent `Hg(OH)2`) |
 | `Mtg(g)` | refused (phreeqc: linking-species-absent `Mtg`; pitzer: linking-species-absent `Mtg`) | refused (phreeqc: linking-species-absent `Mtg`; pitzer: linking-species-absent `Mtg`) | native |
@@ -78,7 +78,7 @@ both from wateq4f; NH3 link Δlog K 2.2e-4, ΔΔH 0.21 kJ/mol; H2 link identical
 | `Ntg(g)` | refused (phreeqc: linking-species-absent `Ntg`; pitzer: linking-species-absent `Ntg`) | refused (phreeqc: linking-species-absent `Ntg`; pitzer: linking-species-absent `Ntg`) | native |
 | `O2(g)` | native | native | refused (wateq4f: linking-species-absent `O2`; phreeqc: linking-species-absent `O2`; minteq.v4: no-linking-aqueous-species) |
 | `Oxg(g)` | refused (phreeqc: linking-species-absent `Oxg`; pitzer: linking-species-absent `Oxg`) | refused (phreeqc: linking-species-absent `Oxg`; pitzer: linking-species-absent `Oxg`) | native |
-| `SO2(g)` | refused (no-reviewed-donor-definition) | native | refused (no-reviewed-donor-definition) |
+| `SO2(g)` | refused (no-reviewed-donor-definition) | native | native |
 
 ## Finite headspace coupling to aqueous acid/base (#834 siblings)
 
@@ -92,7 +92,7 @@ headspace inventory: no Henry exchange and no acid/base suppression.
 | `CO2(g)` | yes | coupled | coupled | coupled |
 | `HBr(g)` | yes | coupled | coupled | coupled |
 | `H2S(g)` | no (inert inventory) | phase defined, not posed | phase defined, not posed | no phase |
-| `SO2(g)` | yes | refused (gas-phase-unavailable) | coupled | refused (gas-phase-unavailable) |
+| `SO2(g)` | yes | refused (gas-phase-unavailable) | coupled | coupled |
 | `HCl(g)` | no (inert inventory) | no phase | no phase | no phase |
 | `Cl2(g)` | no (inert inventory) | no phase | no phase | no phase |
 
@@ -105,9 +105,9 @@ Remaining gaps (not changed here; each needs reviewed data and closure controls)
 - `HCl(g)`, `Cl2(g)`: no vendored USGS database defines the phase. They need a
   reviewed Henry-law source (as HBr used Sander 2023) with an explicit standard-state
   conversion; `Cl2` also needs Cl(0)/hypochlorite redox ownership.
-- `SO2(g)` (2026-11-19, branch fix/so2-gas-slice-20261119): **native on minteq.v4 only,
-  finite headspaces only; refused typed on wateq4f and pitzer** (`gas-phase-unavailable`;
-  neither defines S(IV), and any Sulfite vessel routes to minteq.v4 anyway).
+- `SO2(g)` (2026-11-19, branch fix/so2-gas-slice-20261119): **native on minteq.v4 and,
+  since 2026-12-25, on pitzer (a strong solution with a little sulfite); finite headspaces
+  only; refused typed on wateq4f** (`gas-phase-unavailable`; it defines no S(IV)).
   - Data: `data/thermo/goldberg-parker-1985-so2.dat`, Goldberg and Parker, J. Res. NBS 90
     (1985) 341, Table 9, p. 353 (298.15 K, 1 bar). (A) SO2(aq)+H2O = H+ + HSO3-:
     dG 10.60, dH -17.80 kJ/mol, log K -1.85704. (D) SO2(g) = SO2(aq): dG -0.51,
