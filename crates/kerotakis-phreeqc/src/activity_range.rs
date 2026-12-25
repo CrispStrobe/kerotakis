@@ -179,6 +179,10 @@ pub fn lacks_a_pair(totals: &[(String, f64)], kgw: f64) -> bool {
     unfitted
         || table.added_anions.iter().any(|anion| {
             let held = molality(&anion.element);
+            // Without any coefficient it is a trace or nothing, its acid too.
+            if anion.cations.is_empty() && held > PAIR_MATTERS_M {
+                return true;
+            }
             held > NONE_M
                 && table.ions.iter().any(|(cation, charge)| {
                     let beside = molality(cation);
@@ -522,6 +526,8 @@ mod tests {
         assert!(!lacks(&[("K", 5.0), ("Fe(2)", 1e-4), ("N(5)", 1.0)]));
         assert!(!lacks(&[("N(-3)", 5.0), ("N(5)", 5.0)]), "ammonium nitrate");
         assert!(lacks(&[("N(-3)", 5.0), ("Citrate", 1.0)]));
+        assert!(!lacks(&[("Oxalate", 0.05)]) && !lacks(&[("K", 5.0), ("Oxalate", 0.05)]));
+        assert!(lacks(&[("Oxalate", 1.2)]), "the acid by itself");
     }
 
     #[test]

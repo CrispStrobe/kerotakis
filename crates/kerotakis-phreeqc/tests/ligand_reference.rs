@@ -6,10 +6,11 @@ use kerotakis_phreeqc::{databases, Phreeqc};
 fn concentrated_ligand_feed_discloses_activity_model_fallback() {
     use kerotakis_core::*;
     let mut eq = kerotakis_phreeqc::PhreeqcEquilibrator::new().unwrap();
+    // Oxalate: thiocyanate has measured coefficients since 2026-12-25.
     for amount in [0.001, 0.6] {
         let mut vessel = Vessel::new(VesselId(0), "beaker");
         vessel.deposit(SpeciesId::new("water"), Moles(55.5), Phase::Liquid);
-        vessel.deposit(SpeciesId::new("KSCN"), Moles(amount), Phase::Aqueous);
+        vessel.deposit(SpeciesId::new("K2C2O4·H2O"), Moles(amount), Phase::Aqueous);
         eq.equilibrate(&mut vessel).unwrap();
         let routing = &vessel
             .solution
