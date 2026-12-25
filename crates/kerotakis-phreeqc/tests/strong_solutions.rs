@@ -561,6 +561,7 @@ fn no_acid_raises_the_ph_of_strong_potash() {
 /// The coefficients come from the rows with one salt alone, and with the acid
 /// beside sodium chloride, nitrate and sulfate; the 106 mixtures of acid and
 /// sodium citrate were fitted by nothing.
+#[cfg(feature = "engine")]
 #[test]
 fn citric_acid_beside_salts_matches_measured_water_activities() {
     let table = include_str!("../../../data/thermo/citrate-water-activity.csv");
