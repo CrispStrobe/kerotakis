@@ -1663,3 +1663,59 @@ mod heterogeneous_tests {
         assert!(flux > 0.0 && flux < 1e-3);
     }
 }
+
+/// What boils or breaks on the way is of the moment, not of the end of the
+/// wait: a mixture with a second liquid, and a bottle that cannot hold its gas.
+#[test]
+fn boiling_mixtures_and_closed_glass_do_not_depend_on_the_cut() {
+    let run = |spirit: bool, pieces: usize| {
+        let mut contents = vec![
+            ("H2O2", 0.1, Phase::Liquid),
+            ("water", 0.2, Phase::Liquid),
+            ("MnO2", 0.001, Phase::Solid),
+        ];
+        if spirit {
+            contents.push(("ethanol", 0.17, Phase::Liquid));
+        }
+        let mut v = vessel_with(&contents, 25.0);
+        if !spirit {
+            v.headspace = crate::vessel::Headspace::Sealed {
+                volume: crate::units::Liters(0.5),
+            };
+            v.refresh_pressure();
+        }
+        let mut events = Vec::new();
+        for _ in 0..pieces {
+            advance_with_context_thermally_coupled_excluding(
+                &mut v,
+                120.0 / pieces as f64,
+                KineticContext::default(),
+                &[],
+                &mut events,
+            )
+            .unwrap();
+        }
+        let burst = events
+            .iter()
+            .filter(|e| matches!(e, crate::ops::Event::Burst { .. }))
+            .count();
+        let routed = events
+            .iter()
+            .filter(|e| matches!(e, crate::ops::Event::BoilingPointRouted { .. }))
+            .count();
+        assert!(routed <= pieces, "{routed} boiling points told");
+        let liquid =
+            phase_moles(&v, "water", Phase::Liquid) + phase_moles(&v, "ethanol", Phase::Liquid);
+        (v.temperature.0, liquid, burst)
+    };
+    for spirit in [true, false] {
+        let (whole_t, whole_n, whole_burst) = run(spirit, 1);
+        let (cut_t, cut_n, cut_burst) = run(spirit, 12);
+        assert_eq!(
+            (whole_burst, cut_burst),
+            if spirit { (0, 0) } else { (1, 1) }
+        );
+        assert!((whole_t - cut_t).abs() < 1.0, "{whole_t} against {cut_t} K");
+        assert!((whole_n - cut_n).abs() < 5e-3, "{whole_n} against {cut_n}");
+    }
+}

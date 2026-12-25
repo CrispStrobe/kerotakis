@@ -401,8 +401,8 @@ pub const ROWS: &[Row] = &[
         gases: &[("CO2", 1.0)],
         onset: Onset::Cited(573.15),
         catalyst: None,
-        heat_j_per_mol: 80_191.0,
-        source: "NiCO3 -713.4 +- 1.6 kJ/mol from its solubility: H. Wallner, W. Preis, H. Gamsjäger, Thermochim. Acta 382 (2002) 289-296, doi:10.1016/S0040-6031(01)00754-7 (abstract, read as a search excerpt 2026-12-25); NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2): NiO -239.7, CO2(g) -393.509. Onset: the usual temperature for this kind of solid (Estimate).",
+        heat_j_per_mol: 56_341.0,
+        source: "The solid this bench holds is the precipitated one of the databases (log K -6.87): minteq.v4 gives -41.589 kJ/mol for its dissolution, and with Ni2+ -54.0 and CO3-2 -677.14 of the NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2) that is a formation enthalpy of -689.55 kJ/mol; NiO -239.7, CO2(g) -393.509. The entropy that goes with it and the tables' Gibbs energies, 167 J/(mol K), is a carbonate's. Crystalline gaspeite is another solid (-713.4 kJ/mol). Onset: the usual temperature for this kind of solid (Estimate).",
     },
 ];
 
@@ -812,7 +812,7 @@ mod tests {
             );
             checked.push(row.salt);
         }
-        for salt in ["KHSO4", "NaHSO4", "K2S2O8", "SrCO3", "NiCO3"] {
+        for salt in ["KHSO4", "NaHSO4", "K2S2O8", "SrCO3"] {
             assert!(checked.contains(&salt), "{salt} not checked: {checked:?}");
         }
     }

@@ -57,6 +57,16 @@ impl Default for IntegrationOptions {
     }
 }
 
+/// Where a solve hands the vessel back before its time is up, for a caller
+/// that settles phases, or the glass, in between.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct StopAt {
+    /// The contents have warmed or cooled by this much, K.
+    pub change_k: Option<f64>,
+    /// The gas in a closed vessel of fixed volume presses this hard, Pa.
+    pub pressure_pa: Option<f64>,
+}
+
 /// Diagnostics from adaptive integration.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct IntegrationStatistics {
@@ -86,6 +96,10 @@ pub struct IntegrationReport<'a> {
     pub room_joules: f64,
     /// Water that boiled away on the way, mol, and its boiling point, K.
     pub steam: Option<(f64, f64)>,
+    /// Seconds solved; the rest had no reaction left, unless it stopped.
+    pub elapsed: f64,
+    /// It handed back at one of the [`StopAt`] marks.
+    pub stopped: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -213,6 +227,36 @@ impl<'a> ExtentSystem<'a> {
             .map(|(index, enthalpy)| -enthalpy * states[index])
             .sum::<f64>()
             - self.taken_by_room(states)
+    }
+
+    /// Pressure of the gas under a lid of fixed volume, Pa; zero elsewhere.
+    fn pressure_pa<X>(&self, states: &X) -> f64
+    where
+        X: Index<usize, Output = f64>,
+    {
+        let crate::vessel::Headspace::Sealed { volume } = self.vessel.headspace else {
+            return 0.0;
+        };
+        if volume.0 <= 0.0 {
+            return 0.0;
+        }
+        let made: f64 = self
+            .reactions
+            .iter()
+            .enumerate()
+            .map(|(index, reaction)| {
+                let gas: f64 = reaction
+                    .stoichiometry
+                    .iter()
+                    .filter(|term| term.phase == Phase::Gas)
+                    .map(|term| term.coefficient)
+                    .sum();
+                gas * states[index]
+            })
+            .sum();
+        let t = self.temperature(states);
+        self.vessel.sealed_pressure_at(t)
+            + made * 1000.0 * crate::constants::GAS_CONSTANT * t / volume.0
     }
 
     /// The rate of [`Self::joules_kept`], W.
@@ -976,7 +1020,17 @@ pub fn advance_network_with_context_and_options<'a>(
     options: IntegrationOptions,
     context: KineticContext,
 ) -> Result<IntegrationReport<'a>, IntegrationError> {
-    advance_network_with_heats(vessel, seconds, network, options, context, &[], 0.0, false)
+    advance_network_with_heats(
+        vessel,
+        seconds,
+        network,
+        options,
+        context,
+        &[],
+        0.0,
+        false,
+        StopAt::default(),
+    )
 }
 
 /// As [`advance_network_with_context_and_options`], with each reaction's
@@ -998,6 +1052,7 @@ pub(super) fn advance_network_with_heats<'a>(
     enthalpies: &[f64],
     room_w_per_k: f64,
     water_boils: bool,
+    stop: StopAt,
 ) -> Result<IntegrationReport<'a>, IntegrationError> {
     if !seconds.is_finite() || seconds < 0.0 {
         return Err(IntegrationError::InvalidDuration(seconds));
@@ -1011,6 +1066,8 @@ pub(super) fn advance_network_with_heats<'a>(
             room_seconds: 0.0,
             room_joules: 0.0,
             steam: None,
+            elapsed: 0.0,
+            stopped: false,
         });
     }
 
@@ -1040,6 +1097,7 @@ pub(super) fn advance_network_with_heats<'a>(
             &heats,
             room_w_per_k,
             water_boils,
+            stop,
         )?;
         let extents = report
             .extents
@@ -1056,9 +1114,13 @@ pub(super) fn advance_network_with_heats<'a>(
             room_seconds: report.room_seconds,
             room_joules: report.room_joules,
             steam: report.steam,
+            elapsed: report.elapsed,
+            stopped: report.stopped,
         });
     }
 
+    let came_in_at = vessel.temperature.0;
+    let mut stopped = false;
     let mut room_joules = 0.0;
     let boils_at = |vessel: &Vessel, dry_mol: f64| {
         (water_boils && phase_moles(vessel, "water", Phase::Liquid) > dry_mol)
@@ -1145,12 +1207,17 @@ pub(super) fn advance_network_with_heats<'a>(
         let watched = monitored.len().max(1);
         // Free: the boiling point. Boiling: the end of the surplus of heat,
         // and enough steam gone to change the volume.
-        let root_count = watched
+        let marks = watched
             + match boiling_k {
                 Some(_) if boiling => 2,
                 Some(_) => 1,
                 None => 0,
             };
+        let pressure_limit = stop
+            .pressure_pa
+            .filter(|limit| system.pressure_pa(&zero) < *limit);
+        let root_count =
+            marks + usize::from(stop.change_k.is_some()) + usize::from(pressure_limit.is_some());
         let batch_joules = STEAM_SHARE * water_now * crate::states::WATER_H_VAP - steam_joules;
         let initial_step = options.initial_step_seconds.min(remaining);
         let problem = OdeBuilder::<NalgebraMat<f64>>::new()
@@ -1186,6 +1253,14 @@ pub(super) fn advance_network_with_heats<'a>(
                         output[watched + 1] = batch_joules - root_system.joules_kept(x);
                     } else if let Some(k) = boiling_k {
                         output[watched] = k + BOIL_REACHED_K - root_system.temperature(x);
+                    }
+                    let mut mark = marks;
+                    if let Some(change) = stop.change_k {
+                        output[mark] = change - (root_system.temperature(x) - came_in_at).abs();
+                        mark += 1;
+                    }
+                    if let Some(limit) = pressure_limit {
+                        output[mark] = 1.0 - root_system.pressure_pa(x) / limit;
                     }
                 },
                 root_count,
@@ -1300,6 +1375,7 @@ pub(super) fn advance_network_with_heats<'a>(
             _ => None,
         };
         stopped_boiling = boiling && root == Some(0);
+        stopped = root.is_some_and(|index| index + watched >= marks);
         if let (true, Some(k)) = (boiling, boiling_k) {
             steam_joules += joules;
             boil_off(vessel, &mut steam_joules, &mut steam, k);
@@ -1350,7 +1426,7 @@ pub(super) fn advance_network_with_heats<'a>(
             });
         }
         elapsed += advanced;
-        if matches!(stop_reason, OdeSolverStopReason::TstopReached) {
+        if stopped || matches!(stop_reason, OdeSolverStopReason::TstopReached) {
             break;
         }
     }
@@ -1364,7 +1440,7 @@ pub(super) fn advance_network_with_heats<'a>(
     }
 
     // With nothing left that uses it, the water fills up with oxygen again.
-    if vessel.oxygen_deficit > 0.0 {
+    if vessel.oxygen_deficit > 0.0 && !stopped {
         let left = vessel.oxygen_deficit
             * (-oxygen_exchange_per_s(vessel, context) * (seconds - elapsed).max(0.0)).exp();
         vessel.oxygen_deficit = if left > 1e-6 { left } else { 0.0 };
@@ -1393,6 +1469,8 @@ pub(super) fn advance_network_with_heats<'a>(
         room_seconds: if room_w_per_k > 0.0 { elapsed } else { 0.0 },
         room_joules,
         steam,
+        elapsed,
+        stopped,
     })
 }
 

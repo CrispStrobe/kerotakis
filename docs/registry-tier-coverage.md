@@ -503,7 +503,7 @@ Entries: 517 (279 curated, 238 bulk). Required-field tiers: estimated 332, prima
 | bulk | `Fe3(PO4)2·8H2O` | iron(II) phosphate octahydrate | primary | secondary_quoted | estimated |  |
 | bulk | `FePO4·2H2O` | iron(III) phosphate dihydrate | primary | secondary_quoted | estimated | formation_enthalpy: primary |
 | bulk | `MnS` | manganese(II) sulfide | primary | secondary_quoted | estimated | formation_enthalpy: primary |
-| bulk | `NiCO3` | nickel(II) carbonate | primary | secondary_quoted | estimated | formation_enthalpy: secondary_quoted |
+| bulk | `NiCO3` | nickel(II) carbonate | primary | secondary_quoted | estimated |  |
 | bulk | `NiS` | nickel(II) sulfide | primary | secondary_quoted | estimated | formation_enthalpy: primary |
 | bulk | `CoS` | cobalt(II) sulfide | primary | secondary_quoted | estimated | formation_enthalpy: primary |
 | bulk | `PbBr2` | lead(II) bromide | primary | secondary_quoted | estimated | formation_enthalpy: primary |

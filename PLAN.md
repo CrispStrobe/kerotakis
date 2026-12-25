@@ -3386,12 +3386,6 @@ listed for one experiment.
       to its rim (ISO 3819). The dome of water still stands on the 250 mL mark, because
       no script can fill to the rim without knowing its volume, and the other pieces are
       estimates. Done when a verb fills to the rim and domes use it.
-- [ ] **Splitting a wait must not change it: closed vessels and other liquids.**
-      Open water now boils inside the kinetic solve, and waits agree to 0.2 K. A
-      sealed vessel, or a mixture with ethanol or another liquid that boils,
-      still releases its heat first and boils afterwards: 0.1 mol of peroxide
-      under 500 mL ends at 56 °C after one wait of 10 min and at 49 °C after 20
-      short ones. Done: both kinds agree within 1 K.
 - [ ] **Changing database must not move the pH backwards.** Adding acid to
       concentrated potassium carbonate raises the pH where the route changes from
       pitzer to minteq.v4. Done: pH falls monotonically over the switch.
