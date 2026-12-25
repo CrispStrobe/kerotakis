@@ -147,6 +147,11 @@ pub struct AddedAnion {
 /// ammonium carbonate came out at pH 14 with none.
 const PAIR_MATTERS_M: f64 = 0.1;
 
+/// The share of all that is dissolved up to which a metal without coefficients
+/// is a trace: the dilute models are still fair where a tenth of a mole of it
+/// is more than that.
+const METAL_SHARE: f64 = 0.05;
+
 /// Less than this of an ion is none.
 const NONE_M: f64 = 1e-9;
 
@@ -171,6 +176,22 @@ pub fn lacks_a_pair(totals: &[(String, f64)], kgw: f64) -> bool {
             .sum();
         moles / kgw
     };
+    // A metal without coefficients may be there as a trace only.
+    let dissolved: f64 = totals
+        .iter()
+        .filter(|(e, _)| !matches!(e.as_str(), "H" | "O"))
+        .map(|(_, moles)| moles / kgw)
+        .sum();
+    let trace = PAIR_MATTERS_M.min(METAL_SHARE * dissolved);
+    if crate::brine_metals::elements().any(|metal| molality(metal) > trace) {
+        return true;
+    }
+    if crate::brine_metals::left_out()
+        .iter()
+        .any(|(metal, ligand)| molality(metal) > NONE_M && molality(ion_key(ligand)) > NONE_M)
+    {
+        return true;
+    }
     let table = table();
     let unfitted = table
         .unfitted_pairs
@@ -202,15 +223,17 @@ pub fn lacks_a_pair(totals: &[(String, f64)], kgw: f64) -> bool {
 /// Whether some of what is dissolved has no interaction coefficients at all:
 /// [`lacks_a_pair`] admits only a little of it.
 pub fn holds_an_unmeasured_trace(totals: &[(String, f64)], kgw: f64) -> bool {
-    table()
-        .added_anions
-        .iter()
-        .filter(|anion| anion.cations.is_empty())
-        .any(|anion| {
-            totals
-                .iter()
-                .any(|(e, n)| ion_key(e) == anion.element && n / kgw > NONE_M)
-        })
+    let holds = |element: &str| {
+        totals
+            .iter()
+            .any(|(e, n)| ion_key(e) == element && n / kgw > NONE_M)
+    };
+    crate::brine_metals::elements().any(holds)
+        || table()
+            .added_anions
+            .iter()
+            .filter(|anion| anion.cations.is_empty())
+            .any(|anion| holds(&anion.element))
 }
 
 pub fn table() -> &'static Table {
@@ -539,10 +562,31 @@ mod tests {
         assert_eq!(at(&[("N", 15.0), ("N(5)", 15.0)]), None);
     }
 
+    #[test]
+    fn a_metal_is_admitted_as_a_trace_without_its_highly_charged_complexes() {
+        let lacks = |pairs: &[(&str, f64)]| {
+            let totals: Vec<(String, f64)> =
+                pairs.iter().map(|(e, m)| (e.to_string(), *m)).collect();
+            lacks_a_pair(&totals, 1.0)
+        };
+        let brine = [("Na", 4.0), ("Cl", 4.0)];
+        let with = |more: &[(&str, f64)]| lacks(&[&brine[..], more].concat());
+        assert!(!with(&[("Cu(2)", 0.02)]) && !with(&[("Ag", 0.02)]));
+        assert!(with(&[("Cu(2)", 0.2)]), "a fifth of a mole is no trace");
+        assert!(
+            lacks(&[("Na", 0.5), ("Cl", 0.5), ("Zn", 0.08)]),
+            "nor is 8 %"
+        );
+        assert!(with(&[("Ag", 0.02), ("Thiosulfate", 0.05)]));
+        assert!(!with(&[("Zn", 0.02), ("Acetate", 0.05)]));
+    }
+
     /// Every added anion with a coefficient in the dataset, and no other.
     #[test]
     fn the_listed_cations_are_those_with_coefficients() {
-        let text = String::from_utf8_lossy(crate::databases::pitzer());
+        // The measured ones, without the estimates of `charge_analogs`.
+        let measured = crate::complexation::append_pitzer(b"END\n");
+        let text = String::from_utf8_lossy(&measured);
         let b0 = text.rsplit("-B0").next().unwrap();
         let b0 = b0.split("-B1").next().unwrap();
         for anion in &table().added_anions {

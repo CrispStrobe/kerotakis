@@ -3385,19 +3385,24 @@ listed for one experiment.
       to its rim (ISO 3819). The dome of water still stands on the 250 mL mark, because
       no script can fill to the rim without knowing its volume, and the other pieces are
       estimates. Done when a verb fills to the rim and domes use it.
-- [ ] **Strong mixtures, third part: traces of metals.** Anions with measured
-      coefficients (`ADDED_ANIONS_PITZER`) and up to 0.1 mol/kg of eleven acids without
-      (`TRACE_ACIDS_PITZER`) keep a strong solution on `pitzer.dat`. A pinch of a metal
-      it lacks (Ag, Cu, Zn, Pb, Ni, Al, Cd, Co, Sn), of iron(III), chromate, sulfide,
-      nitrite or ferrocyanide still moves the whole solution: to wateq4f (strong potash
-      from pH 12.6 to 11.4) or to minteq.v4, whose Davies equation at 9 mol/kg turns
-      77 % of the carbonate into bicarbonate (pH 14.7, and 40 degrees colder).
-      Way: take every reaction of a dilute dataset that closes over the ions the brine
-      dataset knows, by rule and not by hand; let the metal in only as a small part of
-      the solution. Sulfides and arsenates stay outside.
-      Also left: calcium, magnesium and iron beside phosphate, acetate or citrate, whose
-      complexes only minteq.v4 has; ammonium beside phosphate, acetate and citrate; more
-      than 0.1 mol/kg of the eleven acids. No added coefficient changes with temperature.
+- [ ] **Strong mixtures, third part: what still moves a brine.** Anions with measured
+      coefficients (`ADDED_ANIONS_PITZER`), up to 0.1 mol/kg of eleven acids without
+      (`TRACE_ACIDS_PITZER`) and a little of nine metals (`brine_metals`: Ag, Al, Cd, Co,
+      Cu, Ni, Pb, Sn, Zn) keep a strong solution on `pitzer.dat`. Still left: a pinch of
+      iron(III), manganese, chromate, sulfide, nitrite, ferrocyanide or tin(IV) moves the
+      whole solution to a dataset for dilute water, whose activity model is far off there
+      (potash from pH 12.6 to 11.4, or to 14.7 and 40 degrees colder).
+      Calcium, magnesium and iron beside phosphate, acetate or citrate have their complexes
+      only in minteq.v4: the rule of `brine_metals` can fetch them.
+      Also left: ammonium beside phosphate, acetate and citrate; more than 0.1 mol/kg of
+      the eleven acids; complexes of charge three and more, for which two salts are too
+      few to estimate from (`charge_analogs`). Copper in strong potash is about 0.4 of a
+      pH unit low, since `Cu(OH)4-2` has an approximate constant. No added coefficient
+      changes with temperature.
+      Silver chloride rises with salt as measured (Schierholz 1890 in Seidell, 15 C: 0.19,
+      1.55 and 9.7 mmol/kg at 1.9, 3.8 and 5.9 mol/kg NaCl), where the dilute dataset lets
+      it fall, but is about five times too soluble: `AgCl3-2` wants a constant and
+      coefficients fitted to such curves, and so may the other chloride complexes.
       Done: 2 mmol of each registry substance in 5 mol/kg potash and in brine makes no
       jump of pH or warmth that the substance itself does not cause.
 - [ ] **Prussian blue or iron(III) hydroxide.** Iron(II) ferrocyanide left standing

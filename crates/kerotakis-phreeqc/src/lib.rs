@@ -19,6 +19,8 @@ pub mod activity_range;
 pub mod activity_routes;
 mod aqueous;
 pub mod aqueous_gases;
+mod brine_metals;
+pub mod charge_analogs;
 pub mod complexation;
 pub mod continuation_acceptance;
 pub mod crystallisation_route;
@@ -688,8 +690,12 @@ SOLUTION_SPECIES
                     super::complexation::TRACE_ACIDS_PITZER,
                 ],
             );
+            let with_metals =
+                super::brine_metals::append_to(&with_traces, wateq4f_base(), minteq_v4_base());
             super::aqueous_gases::as_real_gases(&super::aqueous_gases::append_to(
-                &super::aqueous_gases::sulfur_dioxide::append_to(&with_traces),
+                &super::aqueous_gases::sulfur_dioxide::append_to(
+                    &super::charge_analogs::append_to(&with_metals),
+                ),
             ))
         })
     }

@@ -9,6 +9,10 @@
       "minteq.v4": [
         "Ag(Acetate)",
         "Ag(Acetate)2-"
+      ],
+      "pitzer": [
+        "Ag(Acetate)",
+        "Ag(Acetate)2-"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -54,6 +58,11 @@
         "AgBr2-",
         "AgBr3-2"
       ],
+      "pitzer": [
+        "AgBr",
+        "AgBr2-",
+        "AgBr3-2"
+      ],
       "wateq4f": [
         "AgBr",
         "AgBr2-",
@@ -90,6 +99,11 @@
         "AgCl2-",
         "AgCl3-2",
         "AgCl4-3"
+      ],
+      "pitzer": [
+        "AgCl",
+        "AgCl2-",
+        "AgCl3-2"
       ],
       "wateq4f": [
         "AgCl",
@@ -189,6 +203,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "AgF"
+      ],
+      "pitzer": [
         "AgF"
       ],
       "wateq4f": [
@@ -300,6 +317,11 @@
         "AgI3-2",
         "AgI4-3"
       ],
+      "pitzer": [
+        "AgI",
+        "AgI2-",
+        "AgI3-2"
+      ],
       "wateq4f": [
         "AgI",
         "AgI2-",
@@ -350,6 +372,10 @@
       "minteq.v4": [
         "Ag(NH3)2+",
         "AgNH3+"
+      ],
+      "pitzer": [
+        "Ag(NH3)2+",
+        "AgNH3+"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -383,6 +409,9 @@
       "minteq.v4": [
         "AgNO3"
       ],
+      "pitzer": [
+        "AgNO3"
+      ],
       "wateq4f": [
         "AgNO3"
       ]
@@ -412,6 +441,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Ag(OH)2-",
+        "AgOH"
+      ],
+      "pitzer": [
         "Ag(OH)2-",
         "AgOH"
       ],
@@ -467,6 +500,9 @@
       "minteq.v4": [
         "AgSO4-"
       ],
+      "pitzer": [
+        "AgSO4-"
+      ],
       "wateq4f": [
         "AgSO4-"
       ]
@@ -514,6 +550,9 @@
       "minteq.v4": [
         "Ag(Thiosulfate)-",
         "Ag(Thiosulfate)2-3"
+      ],
+      "pitzer": [
+        "Ag(Thiosulfate)-"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -589,6 +628,10 @@
         "Al(Citrate)",
         "Al(Citrate)2-3",
         "AlH(Citrate)+"
+      ],
+      "pitzer": [
+        "Al(Citrate)",
+        "AlH(Citrate)+"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -618,6 +661,12 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "AlF+2",
+        "AlF2+",
+        "AlF3",
+        "AlF4-"
+      ],
+      "pitzer": [
         "AlF+2",
         "AlF2+",
         "AlF3",
@@ -676,6 +725,12 @@
         "Al(OH)4-",
         "AlOH+2"
       ],
+      "pitzer": [
+        "Al(OH)2+",
+        "Al(OH)3",
+        "Al(OH)4-",
+        "AlOH+2"
+      ],
       "wateq4f": [
         "Al(OH)2+",
         "Al(OH)3",
@@ -697,6 +752,10 @@
         "Al(Oxalate)+",
         "Al(Oxalate)2-",
         "Al(Oxalate)3-3"
+      ],
+      "pitzer": [
+        "Al(Oxalate)+",
+        "Al(Oxalate)2-"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -728,6 +787,11 @@
         "Al(SO4)2-",
         "AlSO4+"
       ],
+      "pitzer": [
+        "Al(SO4)2-",
+        "AlHSO4+2",
+        "AlSO4+"
+      ],
       "wateq4f": [
         "Al(SO4)2-",
         "AlHSO4+2",
@@ -745,6 +809,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Al(Tartarate)2-"
+      ],
+      "pitzer": [
         "Al(Tartarate)2-"
       ]
     },
@@ -1663,6 +1730,10 @@
       "minteq.v4": [
         "Cd(Acetate)+",
         "Cd(Acetate)2"
+      ],
+      "pitzer": [
+        "Cd(Acetate)+",
+        "Cd(Acetate)2"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -1694,6 +1765,10 @@
         "CdBr+",
         "CdBr2"
       ],
+      "pitzer": [
+        "CdBr+",
+        "CdBr2"
+      ],
       "wateq4f": [
         "CdBr+",
         "CdBr2"
@@ -1710,6 +1785,11 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Cd(CO3)2-2",
+        "CdCO3",
+        "CdHCO3+"
+      ],
+      "pitzer": [
         "Cd(CO3)2-2",
         "CdCO3",
         "CdHCO3+"
@@ -1735,6 +1815,11 @@
         "Cd(Citrate)2-4",
         "CdH(Citrate)",
         "CdH2(Citrate)+"
+      ],
+      "pitzer": [
+        "Cd(Citrate)-",
+        "CdH(Citrate)",
+        "CdH2(Citrate)+"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -1748,6 +1833,12 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "CdCl+",
+        "CdCl2",
+        "CdCl3-",
+        "CdOHCl"
+      ],
+      "pitzer": [
         "CdCl+",
         "CdCl2",
         "CdCl3-",
@@ -1839,6 +1930,10 @@
         "CdF+",
         "CdF2"
       ],
+      "pitzer": [
+        "CdF+",
+        "CdF2"
+      ],
       "wateq4f": [
         "CdF+",
         "CdF2"
@@ -1855,6 +1950,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Cd(Formate)+"
+      ],
+      "pitzer": [
         "Cd(Formate)+"
       ]
     },
@@ -1948,6 +2046,10 @@
         "CdI+",
         "CdI2"
       ],
+      "pitzer": [
+        "CdI+",
+        "CdI2"
+      ],
       "wateq4f": [
         "CdI+",
         "CdI2"
@@ -2018,6 +2120,11 @@
         "Cd(NH3)2+2",
         "Cd(NH3)4+2"
       ],
+      "pitzer": [
+        "Cd(NH3)+2",
+        "Cd(NH3)2+2",
+        "Cd(NH3)4+2"
+      ],
       "wateq4f": [
         "Cd(NH3)+2",
         "Cd(NH3)2+2",
@@ -2035,6 +2142,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Cd(NO3)2",
+        "CdNO3+"
+      ],
+      "pitzer": [
         "Cd(NO3)2",
         "CdNO3+"
       ],
@@ -2075,6 +2186,12 @@
         "Cd2OH+3",
         "CdOH+"
       ],
+      "pitzer": [
+        "Cd(OH)2",
+        "Cd(OH)3-",
+        "Cd(OH)4-2",
+        "CdOH+"
+      ],
       "wateq4f": [
         "Cd(OH)2",
         "Cd(OH)3-",
@@ -2094,6 +2211,10 @@
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
+        "Cd(Oxalate)",
+        "Cd(Oxalate)2-2"
+      ],
+      "pitzer": [
         "Cd(Oxalate)",
         "Cd(Oxalate)2-2"
       ]
@@ -2182,6 +2303,10 @@
         "Cd(SO4)2-2",
         "CdSO4"
       ],
+      "pitzer": [
+        "Cd(SO4)2-2",
+        "CdSO4"
+      ],
       "wateq4f": [
         "Cd(SO4)2-2",
         "CdSO4"
@@ -2243,6 +2368,10 @@
       "minteq.v4": [
         "Cd(Tartarate)",
         "Cd(Tartarate)2-2"
+      ],
+      "pitzer": [
+        "Cd(Tartarate)",
+        "Cd(Tartarate)2-2"
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
@@ -2273,6 +2402,10 @@
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
+        "Co(Acetate)+",
+        "Co(Acetate)2"
+      ],
+      "pitzer": [
         "Co(Acetate)+",
         "Co(Acetate)2"
       ]
@@ -2319,6 +2452,10 @@
       "minteq.v4": [
         "CoCO3",
         "CoHCO3+"
+      ],
+      "pitzer": [
+        "CoCO3",
+        "CoHCO3+"
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
@@ -2332,6 +2469,11 @@
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
+        "Co(Citrate)-",
+        "CoH2Citrate+",
+        "CoHCitrate"
+      ],
+      "pitzer": [
         "Co(Citrate)-",
         "CoH2Citrate+",
         "CoHCitrate"
@@ -2350,6 +2492,12 @@
       "minteq.v4": [
         "CoCl+",
         "CoCl+2",
+        "CoCl2",
+        "CoCl3-",
+        "CoCl4-2"
+      ],
+      "pitzer": [
+        "CoCl+",
         "CoCl2",
         "CoCl3-",
         "CoCl4-2"
@@ -2418,6 +2566,9 @@
     "complexes": {
       "minteq.v4": [
         "CoF+"
+      ],
+      "pitzer": [
+        "CoF+"
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
@@ -2431,6 +2582,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Co(Formate)+",
+        "Co(Formate)2"
+      ],
+      "pitzer": [
         "Co(Formate)+",
         "Co(Formate)2"
       ]
@@ -2501,6 +2656,13 @@
         "Co(NH3)4+2",
         "Co(NH3)5+2",
         "Co(NH3)6OH+2"
+      ],
+      "pitzer": [
+        "Co(NH3)+2",
+        "Co(NH3)2+2",
+        "Co(NH3)3+2",
+        "Co(NH3)4+2",
+        "Co(NH3)5+2"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -2528,6 +2690,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Co(NO3)2",
+        "CoNO3+"
+      ],
+      "pitzer": [
         "Co(NO3)2",
         "CoNO3+"
       ]
@@ -2567,6 +2733,13 @@
         "CoOH+",
         "CoOH+2",
         "CoOOH-"
+      ],
+      "pitzer": [
+        "Co(OH)2",
+        "Co(OH)3-",
+        "Co(OH)4-2",
+        "CoOH+",
+        "CoOOH-"
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
@@ -2582,6 +2755,10 @@
       "minteq.v4": [
         "Co(Oxalate)",
         "Co(Oxalate)2-2"
+      ],
+      "pitzer": [
+        "Co(Oxalate)",
+        "Co(Oxalate)2-2"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -2595,6 +2772,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "CoHPO4"
+      ],
+      "pitzer": [
         "CoHPO4"
       ]
     },
@@ -2655,6 +2835,9 @@
     "complexes": {
       "minteq.v4": [
         "CoSO4"
+      ],
+      "pitzer": [
+        "CoSO4"
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
@@ -2697,6 +2880,11 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Co(Tartarate)",
+        "Co(Tartarate)2-2",
+        "CoH(Tartarate)+"
+      ],
+      "pitzer": [
         "Co(Tartarate)",
         "Co(Tartarate)2-2",
         "CoH(Tartarate)+"
@@ -3023,6 +3211,11 @@
         "Cu(Acetate)+",
         "Cu(Acetate)2",
         "Cu(Acetate)3-"
+      ],
+      "pitzer": [
+        "Cu(Acetate)+",
+        "Cu(Acetate)2",
+        "Cu(Acetate)3-"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -3068,6 +3261,11 @@
         "CuCO3",
         "CuHCO3+"
       ],
+      "pitzer": [
+        "Cu(CO3)2-2",
+        "CuCO3",
+        "CuHCO3+"
+      ],
       "wateq4f": [
         "Cu(CO3)2-2",
         "CuCO3",
@@ -3090,6 +3288,12 @@
         "Cu2(Citrate)2-2",
         "CuH(Citrate)",
         "CuH2(Citrate)+"
+      ],
+      "pitzer": [
+        "Cu(Citrate)-",
+        "Cu2(Citrate)2-2",
+        "CuH(Citrate)",
+        "CuH2(Citrate)+"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -3109,6 +3313,12 @@
         "CuCl2-",
         "CuCl3-",
         "CuCl3-2",
+        "CuCl4-2"
+      ],
+      "pitzer": [
+        "CuCl+",
+        "CuCl2",
+        "CuCl3-",
         "CuCl4-2"
       ],
       "wateq4f": [
@@ -3180,6 +3390,9 @@
       "minteq.v4": [
         "CuF+"
       ],
+      "pitzer": [
+        "CuF+"
+      ],
       "wateq4f": [
         "CuF+"
       ]
@@ -3195,6 +3408,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Cu(Formate)+"
+      ],
+      "pitzer": [
         "Cu(Formate)+"
       ]
     },
@@ -3343,6 +3559,13 @@
         "Cu(NH3)5+2",
         "CuNH3+2"
       ],
+      "pitzer": [
+        "Cu(NH3)2+2",
+        "Cu(NH3)3+2",
+        "Cu(NH3)4+2",
+        "Cu(NH3)5+2",
+        "CuNH3+2"
+      ],
       "wateq4f": [
         "Cu(NH3)2+2",
         "Cu(NH3)3+2",
@@ -3377,6 +3600,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Cu(NO3)2",
+        "CuNO3+"
+      ],
+      "pitzer": [
         "Cu(NO3)2",
         "CuNO3+"
       ]
@@ -3415,6 +3642,13 @@
         "Cu2(OH)2+2",
         "CuOH+"
       ],
+      "pitzer": [
+        "Cu(OH)2",
+        "Cu(OH)3-",
+        "Cu(OH)4-2",
+        "Cu2(OH)2+2",
+        "CuOH+"
+      ],
       "wateq4f": [
         "Cu(OH)2",
         "Cu(OH)3-",
@@ -3434,6 +3668,10 @@
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
+        "Cu(Oxalate)",
+        "Cu(Oxalate)2-2"
+      ],
+      "pitzer": [
         "Cu(Oxalate)",
         "Cu(Oxalate)2-2"
       ]
@@ -3513,6 +3751,9 @@
       "minteq.v4": [
         "CuSO4"
       ],
+      "pitzer": [
+        "CuSO4"
+      ],
       "wateq4f": [
         "CuSO4"
       ]
@@ -3544,6 +3785,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Cu(Tartarate)",
+        "CuH(Tartarate)+"
+      ],
+      "pitzer": [
         "Cu(Tartarate)",
         "CuH(Tartarate)+"
       ]
@@ -5400,6 +5645,10 @@
       "minteq.v4": [
         "Ni(Acetate)+",
         "Ni(Acetate)2"
+      ],
+      "pitzer": [
+        "Ni(Acetate)+",
+        "Ni(Acetate)2"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -5427,6 +5676,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "NiBr+"
+      ],
+      "pitzer": [
         "NiBr+"
       ],
       "wateq4f": [
@@ -5461,6 +5713,11 @@
         "NiCO3",
         "NiHCO3+"
       ],
+      "pitzer": [
+        "Ni(CO3)2-2",
+        "NiCO3",
+        "NiHCO3+"
+      ],
       "wateq4f": [
         "Ni(CO3)2-2",
         "NiCO3",
@@ -5483,6 +5740,11 @@
         "NiH(Citrate)",
         "NiH(Citrate)2-3",
         "NiH2(Citrate)+"
+      ],
+      "pitzer": [
+        "Ni(Citrate)-",
+        "NiH(Citrate)",
+        "NiH2(Citrate)+"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -5496,6 +5758,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "NiCl+",
+        "NiCl2"
+      ],
+      "pitzer": [
         "NiCl+",
         "NiCl2"
       ],
@@ -5598,6 +5864,9 @@
       "minteq.v4": [
         "NiF+"
       ],
+      "pitzer": [
+        "NiF+"
+      ],
       "wateq4f": [
         "NiF+"
       ]
@@ -5613,6 +5882,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Ni(Formate)+"
+      ],
+      "pitzer": [
         "Ni(Formate)+"
       ]
     },
@@ -5710,6 +5982,11 @@
         "Ni(NH3)2+2",
         "Ni(NH3)6+2",
         "NiNH3+2"
+      ],
+      "pitzer": [
+        "Ni(NH3)2+2",
+        "Ni(NH3)6+2",
+        "NiNH3+2"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -5723,6 +6000,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "NiNO3+"
+      ],
+      "pitzer": [
         "NiNO3+"
       ]
     },
@@ -5757,6 +6037,11 @@
         "Ni(OH)3-",
         "NiOH+"
       ],
+      "pitzer": [
+        "Ni(OH)2",
+        "Ni(OH)3-",
+        "NiOH+"
+      ],
       "wateq4f": [
         "Ni(OH)2",
         "Ni(OH)3-",
@@ -5774,6 +6059,10 @@
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
+        "Ni(Oxalate)",
+        "Ni(Oxalate)2-2"
+      ],
+      "pitzer": [
         "Ni(Oxalate)",
         "Ni(Oxalate)2-2"
       ]
@@ -5838,6 +6127,10 @@
         "Ni(SO4)2-2",
         "NiSO4"
       ],
+      "pitzer": [
+        "Ni(SO4)2-2",
+        "NiSO4"
+      ],
       "wateq4f": [
         "Ni(SO4)2-2",
         "NiSO4"
@@ -5883,6 +6176,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Ni(Tartarate)",
+        "NiH(Tartarate)+"
+      ],
+      "pitzer": [
         "Ni(Tartarate)",
         "NiH(Tartarate)+"
       ]
@@ -5931,6 +6228,10 @@
       "minteq.v4": [
         "Pb(Acetate)+",
         "Pb(Acetate)2"
+      ],
+      "pitzer": [
+        "Pb(Acetate)+",
+        "Pb(Acetate)2"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -5958,6 +6259,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "PbBr+",
+        "PbBr2"
+      ],
+      "pitzer": [
         "PbBr+",
         "PbBr2"
       ],
@@ -5995,6 +6300,11 @@
         "PbCO3",
         "PbHCO3+"
       ],
+      "pitzer": [
+        "Pb(CO3)2-2",
+        "PbCO3",
+        "PbHCO3+"
+      ],
       "wateq4f": [
         "Pb(CO3)2-2",
         "PbCO3",
@@ -6014,6 +6324,9 @@
       "minteq.v4": [
         "Pb(Citrate)-",
         "Pb(Citrate)2-4"
+      ],
+      "pitzer": [
+        "Pb(Citrate)-"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -6027,6 +6340,12 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "PbCl+",
+        "PbCl2",
+        "PbCl3-",
+        "PbCl4-2"
+      ],
+      "pitzer": [
         "PbCl+",
         "PbCl2",
         "PbCl3-",
@@ -6086,6 +6405,12 @@
         "PbF3-",
         "PbF4-2"
       ],
+      "pitzer": [
+        "PbF+",
+        "PbF2",
+        "PbF3-",
+        "PbF4-2"
+      ],
       "wateq4f": [
         "PbF+",
         "PbF2",
@@ -6104,6 +6429,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Pb(Formate)+"
+      ],
+      "pitzer": [
         "Pb(Formate)+"
       ]
     },
@@ -6152,6 +6480,10 @@
         "PbI+",
         "PbI2"
       ],
+      "pitzer": [
+        "PbI+",
+        "PbI2"
+      ],
       "wateq4f": [
         "PbI+",
         "PbI2"
@@ -6184,6 +6516,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Pb(NO3)2",
+        "PbNO3+"
+      ],
+      "pitzer": [
         "Pb(NO3)2",
         "PbNO3+"
       ],
@@ -6225,6 +6561,13 @@
         "Pb4(OH)4+4",
         "PbOH+"
       ],
+      "pitzer": [
+        "Pb(OH)2",
+        "Pb(OH)3-",
+        "Pb(OH)4-2",
+        "Pb3(OH)4+2",
+        "PbOH+"
+      ],
       "wateq4f": [
         "Pb(OH)2",
         "Pb(OH)3-",
@@ -6245,6 +6588,10 @@
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
+        "Pb(Oxalate)",
+        "Pb(Oxalate)2-2"
+      ],
+      "pitzer": [
         "Pb(Oxalate)",
         "Pb(Oxalate)2-2"
       ]
@@ -6313,6 +6660,10 @@
         "Pb(SO4)2-2",
         "PbSO4"
       ],
+      "pitzer": [
+        "Pb(SO4)2-2",
+        "PbSO4"
+      ],
       "wateq4f": [
         "Pb(SO4)2-2",
         "PbSO4"
@@ -6329,6 +6680,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Pb(Tartarate)"
+      ],
+      "pitzer": [
         "Pb(Tartarate)"
       ]
     },
@@ -6389,6 +6743,11 @@
         "Sn(Acetate)+",
         "Sn(Acetate)2",
         "Sn(Acetate)3-"
+      ],
+      "pitzer": [
+        "Sn(Acetate)+",
+        "Sn(Acetate)2",
+        "Sn(Acetate)3-"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -6405,6 +6764,11 @@
         "SnBr+",
         "SnBr2",
         "SnBr3-"
+      ],
+      "pitzer": [
+        "SnBr+",
+        "SnBr2",
+        "SnBr3-"
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
@@ -6418,6 +6782,11 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "SnCl+",
+        "SnCl2",
+        "SnCl3-"
+      ],
+      "pitzer": [
         "SnCl+",
         "SnCl2",
         "SnCl3-"
@@ -6453,6 +6822,11 @@
         "SnF+",
         "SnF2",
         "SnF3-"
+      ],
+      "pitzer": [
+        "SnF+",
+        "SnF2",
+        "SnF3-"
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
@@ -6466,6 +6840,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "SnNO3+"
+      ],
+      "pitzer": [
         "SnNO3+"
       ]
     },
@@ -6481,6 +6858,9 @@
     "complexes": {
       "minteq.v4": [
         "Sn(OH)3-"
+      ],
+      "pitzer": [
+        "Sn(OH)3-"
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
@@ -6494,6 +6874,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Sn(Tartarate)"
+      ],
+      "pitzer": [
         "Sn(Tartarate)"
       ]
     },
@@ -7356,6 +7739,10 @@
       "minteq.v4": [
         "Zn(Acetate)+",
         "Zn(Acetate)2"
+      ],
+      "pitzer": [
+        "Zn(Acetate)+",
+        "Zn(Acetate)2"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -7383,6 +7770,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "ZnBr+",
+        "ZnBr2"
+      ],
+      "pitzer": [
         "ZnBr+",
         "ZnBr2"
       ],
@@ -7419,6 +7810,11 @@
         "ZnCO3",
         "ZnHCO3+"
       ],
+      "pitzer": [
+        "Zn(CO3)2-2",
+        "ZnCO3",
+        "ZnHCO3+"
+      ],
       "wateq4f": [
         "Zn(CO3)2-2",
         "ZnCO3",
@@ -7440,6 +7836,11 @@
         "Zn(Citrate)2-4",
         "ZnH(Citrate)",
         "ZnH2(Citrate)+"
+      ],
+      "pitzer": [
+        "Zn(Citrate)-",
+        "ZnH(Citrate)",
+        "ZnH2(Citrate)+"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -7453,6 +7854,13 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "ZnCl+",
+        "ZnCl2",
+        "ZnCl3-",
+        "ZnCl4-2",
+        "ZnOHCl"
+      ],
+      "pitzer": [
         "ZnCl+",
         "ZnCl2",
         "ZnCl3-",
@@ -7543,6 +7951,9 @@
       "minteq.v4": [
         "ZnF+"
       ],
+      "pitzer": [
+        "ZnF+"
+      ],
       "wateq4f": [
         "ZnF+"
       ]
@@ -7558,6 +7969,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Zn(Formate)+"
+      ],
+      "pitzer": [
         "Zn(Formate)+"
       ]
     },
@@ -7620,6 +8034,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "ZnI+",
+        "ZnI2"
+      ],
+      "pitzer": [
         "ZnI+",
         "ZnI2"
       ],
@@ -7689,6 +8107,12 @@
         "Zn(NH3)3+2",
         "Zn(NH3)4+2"
       ],
+      "pitzer": [
+        "Zn(NH3)+2",
+        "Zn(NH3)2+2",
+        "Zn(NH3)3+2",
+        "Zn(NH3)4+2"
+      ],
       "wateq4f": [
         "Zn(NH3)+2",
         "Zn(NH3)2+2",
@@ -7707,6 +8131,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Zn(NO3)2",
+        "ZnNO3+"
+      ],
+      "pitzer": [
         "Zn(NO3)2",
         "ZnNO3+"
       ]
@@ -7743,6 +8171,12 @@
         "Zn(OH)4-2",
         "ZnOH+"
       ],
+      "pitzer": [
+        "Zn(OH)2",
+        "Zn(OH)3-",
+        "Zn(OH)4-2",
+        "ZnOH+"
+      ],
       "wateq4f": [
         "Zn(OH)2",
         "Zn(OH)3-",
@@ -7761,6 +8195,10 @@
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
+        "Zn(Oxalate)",
+        "Zn(Oxalate)2-2"
+      ],
+      "pitzer": [
         "Zn(Oxalate)",
         "Zn(Oxalate)2-2"
       ]
@@ -7862,6 +8300,10 @@
         "Zn(SO4)2-2",
         "ZnSO4"
       ],
+      "pitzer": [
+        "Zn(SO4)2-2",
+        "ZnSO4"
+      ],
       "wateq4f": [
         "Zn(SO4)2-2",
         "ZnSO4"
@@ -7908,6 +8350,11 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Zn(Tartarate)",
+        "Zn(Tartarate)2-2",
+        "ZnH(Tartarate)+"
+      ],
+      "pitzer": [
         "Zn(Tartarate)",
         "Zn(Tartarate)2-2",
         "ZnH(Tartarate)+"

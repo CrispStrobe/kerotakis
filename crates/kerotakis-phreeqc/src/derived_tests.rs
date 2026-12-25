@@ -431,14 +431,17 @@ fn phase_table_is_derived() {
 /// silica gel, which is in all three, 713 with fresh
 /// copper(II) hydroxide, 714 with silver iodate, 719 with phenol,
 /// 2-naphthol, vanillin, paracetamol and liquid aniline.
+///
+/// Shared 25 → 110 on 2026-12-25: pitzer takes the solids of nine metals from
+/// the other two (`brine_metals`).
 #[test]
 fn phase_coverage_reports_how_little_the_datasets_share() {
     let c = phase_coverage();
     assert_eq!(c.total, 719, "distinct minerals across all three datasets");
-    assert_eq!(c.shared, 25, "minerals every dataset defines");
+    assert_eq!(c.shared, 110, "minerals every dataset defines");
     assert_eq!(
         c.per_database,
-        vec![("wateq4f", 301), ("minteq.v4", 581), ("pitzer", 70)]
+        vec![("wateq4f", 301), ("minteq.v4", 581), ("pitzer", 226)]
     );
     // Gases are excluded, and one of them would otherwise land in the
     // shared count: all three datasets define CO2(g). Counting phases
@@ -468,8 +471,8 @@ fn phase_coverage_reports_how_little_the_datasets_share() {
     );
     // The point the renderer needs to be able to make: agreement is the
     // exception, so three answers are partly about three different
-    // shelves of admissible solids.
-    assert!(c.shared * 10 < c.total);
+    // shelves of admissible solids. One in six since the brines have metals.
+    assert!(c.shared * 5 < c.total);
 }
 
 #[test]

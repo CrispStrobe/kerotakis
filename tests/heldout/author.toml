@@ -2545,3 +2545,47 @@ add v1 NaH2PO4 0.1mol
 add v1 Na2HPO4 0.1mol
 """
 ph = { min = 5.8, max = 6.75 }
+
+[[case]]
+id = "little-copper-sulfate-in-strong-brine"
+status = "holds"
+why = "Copper(II) is a weak acid (pK near 7.5), so 0.04 mol/kg has a pH near 4.5, and strong brine lowers it by some tenths. Nothing there reduces it: copper(I) chloride and acid would need a metal or a sulfite."
+script = """
+add v1 water 100mL
+add v1 NaCl 0.4mol
+add v1 CuSO4 0.004mol
+"""
+ph = { min = 3.2, max = 5.2 }
+
+[[case]]
+id = "little-alum-metal-in-strong-brine"
+status = "holds"
+why = "Aluminium has a pK near 5, so 0.04 mol/kg has a pH near 3.2 in water; the chloride of a strong brine does not bind it."
+script = """
+add v1 water 100mL
+add v1 NaCl 0.4mol
+add v1 AlCl3 0.004mol
+"""
+ph = { min = 2.3, max = 3.8 }
+
+[[case]]
+id = "little-zinc-sulfate-in-strong-brine"
+status = "holds"
+why = "Zinc has a pK near 9, so 0.04 mol/kg has a pH near 5.2 in water, a little lower in brine."
+script = """
+add v1 water 100mL
+add v1 NaCl 0.4mol
+add v1 ZnSO4 0.004mol
+"""
+ph = { min = 4.2, max = 6.8 }
+
+[[case]]
+id = "zinc-goes-into-strong-lye"
+status = "holds"
+why = "Zinc hydroxide dissolves in 3 mol/kg of sodium hydroxide as zincate; 0.004 mol takes 0.016 of 0.3 mol of hydroxide, which leaves the pH where it was."
+script = """
+add v1 water 100mL
+add v1 NaOH 0.3mol
+add v1 ZnSO4 0.004mol
+"""
+ph = { min = 13.3, max = 15.0 }

@@ -1,0 +1,331 @@
+//! Metals that `pitzer.dat` lacks, for the little of them a brine may hold.
+//!
+//! A pinch of a copper salt used to move a whole strong solution to a dataset
+//! for dilute water, whose activity model is wrong at that strength by far
+//! more than the pinch matters. Here the brine dataset gets the metal instead.
+//!
+//! Nothing is chosen by hand: of the dataset for dilute water, every species
+//! and every solid is taken whose reaction closes over the ions the brine
+//! dataset has, the metal, and the species taken before it. What needs an ion
+//! it lacks (sulfides, arsenates) or electrons is left where it is. Constants
+//! and heats are the donor's own. Interaction coefficients are not known but
+//! estimated from the charge (`charge_analogs`), so species of a charge above
+//! two stay out, and `activity_range` admits a metal only as a trace.
+
+use std::collections::BTreeSet;
+
+use std::sync::OnceLock;
+
+use crate::charge_analogs::{charge, LARGEST_CHARGE, MAJOR};
+
+/// The metals: element, and the ion its reactions are written on. wateq4f is
+/// asked first, as it is for dilute water; minteq.v4 gives the metals and the
+/// complexes (acetate, citrate, sulfite) that wateq4f does not have.
+const METALS: &[(&str, &str)] = &[
+    ("Ag", "Ag+"),
+    ("Al", "Al+3"),
+    ("Cd", "Cd+2"),
+    ("Co", "Co+2"),
+    ("Cu", "Cu+2"),
+    ("Ni", "Ni+2"),
+    ("Pb", "Pb+2"),
+    ("Sn", "Sn(OH)2"),
+    ("Zn", "Zn+2"),
+];
+
+/// The charge the ions above stand for, where a dataset knows others too.
+const STATES: &[&str] = &["Cu(+2)", "Co(2)"];
+
+/// Every element this module gives the brine dataset.
+pub fn elements() -> impl Iterator<Item = &'static str> {
+    METALS.iter().map(|(element, _)| *element)
+}
+
+static LEFT_OUT: OnceLock<BTreeSet<(String, String)>> = OnceLock::new();
+
+/// Pairs of a metal and a ligand, as elements, of which a species was left out
+/// for its charge. Silver goes into thiosulfate as `Ag(S2O3)2-3`; without it
+/// the brine dataset has no say in that. What a brine itself is made of is not
+/// counted: chloride has the lower complexes too.
+pub fn left_out() -> &'static BTreeSet<(String, String)> {
+    crate::databases::pitzer();
+    LEFT_OUT.get_or_init(BTreeSet::new)
+}
+
+#[derive(Default, Clone)]
+struct Entry {
+    /// The line that names a solid; none for a species.
+    name: Option<String>,
+    equation: String,
+    options: Vec<String>,
+}
+
+/// Species names of one side of a reaction, without their coefficients.
+fn terms(side: &str) -> Vec<String> {
+    side.split_whitespace()
+        .filter(|token| *token != "+")
+        .filter_map(|token| {
+            let bare = token.trim_start_matches(|c: char| c.is_ascii_digit() || c == '.');
+            (!bare.is_empty()).then(|| bare.to_string())
+        })
+        .collect()
+}
+
+/// (masters as (element, line), species, solids) of a dataset.
+fn read(database: &[u8]) -> (Vec<(String, String)>, Vec<Entry>, Vec<Entry>) {
+    let text = String::from_utf8_lossy(database);
+    let (mut masters, mut species, mut solids) = (Vec::new(), Vec::new(), Vec::new());
+    let mut section = "";
+    let mut name: Option<String> = None;
+    for raw in text.lines() {
+        let line = raw.split('#').next().unwrap_or("").trim_end();
+        let word = line.trim();
+        if word.is_empty() {
+            continue;
+        }
+        if word.len() > 3
+            && word.chars().all(|c| c.is_ascii_uppercase() || c == '_')
+            && !line.starts_with(char::is_whitespace)
+        {
+            section = match word {
+                "SOLUTION_MASTER_SPECIES" => "masters",
+                "SOLUTION_SPECIES" => "species",
+                "PHASES" => "solids",
+                _ => "",
+            };
+            name = None;
+            continue;
+        }
+        let entries = match section {
+            "masters" => {
+                if let Some(element) = word.split_whitespace().next() {
+                    masters.push((element.to_string(), word.to_string()));
+                }
+                continue;
+            }
+            "species" => &mut species,
+            "solids" => &mut solids,
+            _ => continue,
+        };
+        if word.contains(" = ") {
+            entries.push(Entry {
+                name: name.take(),
+                equation: word.to_string(),
+                options: Vec::new(),
+            });
+        } else if section == "solids" && !line.starts_with(char::is_whitespace) {
+            name = word.split_whitespace().next().map(str::to_string);
+        } else if let Some(last) = entries.last_mut() {
+            last.options.push(word.to_string());
+        }
+    }
+    (masters, species, solids)
+}
+
+fn sides(equation: &str) -> (Vec<String>, Vec<String>) {
+    let (left, right) = equation.split_once(" = ").unwrap_or((equation, ""));
+    (terms(left), terms(right))
+}
+
+/// What `donor` says of `metals`, as far as `brine` can hold it and does not
+/// have it already.
+fn taken_from(
+    donor: &[u8],
+    brine: &[u8],
+    metals: &[(&str, &str)],
+    left_out: &mut BTreeSet<(String, String)>,
+) -> Vec<u8> {
+    let (brine_masters, brine_species, brine_solids) = read(brine);
+    let (masters, species, solids) = read(donor);
+    let mut known: BTreeSet<String> = ["H2O", "H+"].map(str::to_string).into();
+    for entry in &brine_species {
+        known.extend(sides(&entry.equation).1.into_iter().take(1));
+    }
+    // Datasets define the electron like an ion. With it copper(II) would turn
+    // into copper(I) chloride and acid with nothing there to reduce it.
+    known.remove("e-");
+    let named: BTreeSet<&str> = brine_solids
+        .iter()
+        .filter_map(|entry| entry.name.as_deref())
+        .collect();
+    // The same solid under another name would be offered twice.
+    let formulas: BTreeSet<String> = brine_solids
+        .iter()
+        .filter_map(|entry| sides(&entry.equation).0.into_iter().next())
+        .collect();
+    let mut metal_species: BTreeSet<String> = BTreeSet::new();
+    let mut out = String::from("\nSOLUTION_MASTER_SPECIES\n");
+    let mut identities = String::new();
+    for (element, ion) in metals {
+        if brine_masters.iter().any(|(name, _)| name == element) {
+            metal_species.insert(ion.to_string());
+            continue;
+        }
+        let Some(line) = masters.iter().find(|(name, _)| name == element) else {
+            continue;
+        };
+        let weight = line.1.split_whitespace().last().expect("a formula weight");
+        out.push_str(&format!("    {element} {ion} 0 {weight} {weight}\n"));
+        // Metals with more than one charge are asked for by it.
+        if let Some(state) = STATES.iter().find(|state| state.starts_with(element)) {
+            out.push_str(&format!("    {state} {ion} 0 {element}\n"));
+        }
+        identities.push_str(&format!("{ion} = {ion}\n    log_k 0\n"));
+        known.insert(ion.to_string());
+        metal_species.insert(ion.to_string());
+    }
+    out.push_str("SOLUTION_SPECIES\n");
+    out.push_str(&identities);
+    let write = |out: &mut String, entry: &Entry| {
+        if let Some(name) = &entry.name {
+            out.push_str(name);
+            out.push('\n');
+        }
+        out.push_str(&format!("    {}\n", entry.equation));
+        for option in &entry.options {
+            out.push_str(&format!("    {option}\n"));
+        }
+    };
+    // A complex may be written on another one, so go on until none is added.
+    let mut left: Vec<&Entry> = species.iter().collect();
+    loop {
+        let before = left.len();
+        left.retain(|entry| {
+            let (from, to) = sides(&entry.equation);
+            let Some(made) = to.first() else {
+                return true;
+            };
+            let closes = !known.contains(made)
+                && charge(made).abs() <= LARGEST_CHARGE
+                && from.iter().any(|term| metal_species.contains(term))
+                && from.iter().chain(&to[1..]).all(|term| known.contains(term));
+            if closes {
+                write(&mut out, entry);
+                known.insert(made.clone());
+                metal_species.insert(made.clone());
+            }
+            !closes
+        });
+        if left.len() == before {
+            break;
+        }
+    }
+    for entry in left {
+        let (from, to) = sides(&entry.equation);
+        let too_charged = to
+            .first()
+            .is_some_and(|made| !known.contains(made) && charge(made).abs() > LARGEST_CHARGE);
+        if !too_charged || !from.iter().all(|term| known.contains(term)) {
+            continue;
+        }
+        let metal = metals
+            .iter()
+            .find(|(_, ion)| from.iter().any(|term| term == ion));
+        let ligand = brine_masters.iter().find(|(_, line)| {
+            line.split_whitespace().nth(1).is_some_and(|ion| {
+                charge(ion) != 0
+                    && !metals.iter().any(|(_, metal)| *metal == ion)
+                    && !MAJOR.contains(&ion)
+                    && from.iter().any(|term| term == ion)
+            })
+        });
+        if let (Some((metal, _)), Some((ligand, _))) = (metal, ligand) {
+            left_out.insert((metal.to_string(), ligand.clone()));
+        }
+    }
+    out.push_str("PHASES\n");
+    for entry in &solids {
+        let (from, to) = sides(&entry.equation);
+        let name = entry.name.as_deref().unwrap_or("");
+        let closes = !name.is_empty()
+            && !name.ends_with("(g)")
+            && !named.contains(name)
+            && from
+                .first()
+                .is_none_or(|formula| !formulas.contains(formula))
+            && to.iter().any(|term| metal_species.contains(term))
+            && from
+                .iter()
+                .skip(1)
+                .chain(&to)
+                .all(|term| known.contains(term));
+        if closes {
+            write(&mut out, entry);
+        }
+    }
+    out.into_bytes()
+}
+
+/// `brine` with the metals of the two datasets for dilute water.
+pub fn append_to(brine: &[u8], wateq4f: &[u8], minteq: &[u8]) -> Vec<u8> {
+    let mut out = brine.to_vec();
+    let mut left_out = BTreeSet::new();
+    for donor in [wateq4f, minteq] {
+        let block = taken_from(donor, &out, METALS, &mut left_out);
+        out = crate::complexation::insert_before_end(&out, &[&block]);
+    }
+    let _ = LEFT_OUT.set(left_out);
+    let (masters, ..) = read(&out);
+    for (element, _) in METALS {
+        assert!(
+            masters.iter().any(|(name, _)| name == element),
+            "no dataset for dilute water has {element}"
+        );
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_metal_brings_what_closes_and_nothing_else() {
+        let brine = b"SOLUTION_MASTER_SPECIES\nCl Cl- 0 35 35\nSOLUTION_SPECIES\ne- = e-\n log_k 0\nCl- = Cl-\n log_k 0\nH2O = OH- + H+\n log_k -14\nEND\n";
+        let donor = b"SOLUTION_MASTER_SPECIES\nCu Cu+2 0 63.5 63.5\nSOLUTION_SPECIES\nCu+2 + 2 Cl- = CuCl2\n log_k 1 # why\nCuCl2 + Cl- = CuCl3-\n log_k 2\nCu+2 + HS- = CuHS+\n log_k 9\nCu+2 + e- = Cu+\n log_k 2.7\nCu+ + 2 Cl- = CuCl2-\n log_k 5.5\nPHASES\nCuMetal\n Cu = Cu+2 + 2 e-\n log_k -11\nTolbachite\n CuCl2 = Cu+2 + 2 Cl-\n log_k 3\nCovellite\n CuS + H+ = Cu+2 + HS-\n log_k -22\nEND\n";
+        let text = String::from_utf8(taken_from(
+            donor,
+            brine,
+            &[("Cu", "Cu+2")],
+            &mut BTreeSet::new(),
+        ))
+        .unwrap();
+        for wanted in [
+            "Cu Cu+2 0 63.5 63.5",
+            "= CuCl2\n",
+            "= CuCl3-\n",
+            "Tolbachite",
+        ] {
+            assert!(text.contains(wanted), "{wanted} in {text}");
+        }
+        for foreign in ["HS-", "e-", "CuCl2-", "CuMetal", "Covellite", "why"] {
+            assert!(!text.contains(foreign), "{foreign} in {text}");
+        }
+    }
+
+    /// A metal keeps its charge in the finished dataset.
+    #[test]
+    fn no_metal_of_the_brines_changes_its_charge() {
+        let (_, species, solids) = read(crate::databases::pitzer());
+        for entry in species.iter().chain(&solids) {
+            let (from, to) = sides(&entry.equation);
+            let all: Vec<_> = from.iter().chain(&to).collect();
+            let has_metal = METALS
+                .iter()
+                .any(|(_, ion)| all.iter().any(|term| *term == ion));
+            assert!(
+                !has_metal || all.iter().all(|term| *term != "e-"),
+                "{}",
+                entry.equation
+            );
+        }
+        for reduced in ["Cu+", "CuCl3-2", "Co+3", "Sn+4"] {
+            assert!(
+                species
+                    .iter()
+                    .all(|entry| !sides(&entry.equation).1.iter().any(|t| t == reduced)),
+                "{reduced}"
+            );
+        }
+    }
+}
