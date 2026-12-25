@@ -91,7 +91,7 @@ fn nh4cl_measured_solubility_and_cooling_crystallisation() {
     let from = v.temperature.0;
     let mut end = v.clone();
     end.temperature = Kelvin(v.temperature_after(-800.0));
-    let cooled = hmix::let_crystals_out(&mut end);
+    let cooled = kerotakis_core::hmix::let_crystals_out(&mut end);
     let moles: f64 = cooled.iter().map(|out| out.moles.0).sum();
     assert!(moles > 0.01, "{cooled:?}");
     assert!(end.temperature.0 < from, "{}", end.temperature.0);

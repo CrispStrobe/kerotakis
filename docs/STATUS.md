@@ -26,7 +26,9 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
   (potassium and sodium nitrate, potassium bromide, iodide and permanganate,
   silver and lead nitrate) did so only when cooled by hand: hot saturated
   saltpetre left overnight stayed at 9.6 mol/kg where 3.7 is its limit. Their
-  curves now serve the one rule all other salts follow.
+  curves now serve the one rule all other salts follow, and `cool` follows it
+  too: a strong citric acid solution chilled by one large dose used to pass its
+  crystals and stand liquid at −39 °C; it comes to −10 °C with half of it out.
 - A step of heating or cooling is told by its first and last temperature, no
   longer by one the vessel never had ("25 °C → 257 °C" for a melt at 58 °C).
 - Alums, iron(III) salts, barium hydroxide and Rochelle salt still say that

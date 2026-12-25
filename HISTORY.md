@@ -50,7 +50,15 @@ its melting point or heat is lost.
 **Hot solutions left standing crystallise, whatever the salt.** Potassium nitrate and six
 more kept a solubility ledger of their own that only the `cool` command asked; left to cool
 in the room they stayed dissolved at two and a half times their limit. Their points now feed
-the common table. Found by reading a lesson's output after changing it.
+the common table. Found by reading a lesson's output after changing it. The command has no
+path of its own any more: chilled in one dose, a solution of any salt lets its crystals out
+and closes the balance on the temperature they hold the rest at.
+
+**Checks that finish.** Main had published nothing for a day. Jobs that run on `always()`
+ignore cancelling, so the tests of superseded runs stayed in the queue for hours with the
+newest run behind them, and every merge cancelled the run before it. The tests took 84
+minutes on the runner; at optimisation level 1 the whole suite takes 13 here, and 6 more to
+build. What it taught: time a job's wait and its work apart before making the work faster.
 
 **An answer no longer depends on what was solved before.** A solve that holds an element
 in one oxidation state redefines species in the engine, and such definitions stay for the

@@ -3300,19 +3300,12 @@ is removed, each stays out of the other's area and merges small and often.
 
 - **`claude/hydrates-*`:** boiling, heat capacity and heats of solutions, solubility and
   crystallising, volumes, melts and freezing. Next there, in this order:
-  1. [ ] **One solubility rule.** The curves of `crystallisation.rs` feed the common
-        table since 2026-12-25, but `cool` still has a path of its own for them
-        (`cool_with_crystallisation`), which refuses mixtures and stops at the ends of a
-        curve. Done: that path is gone, cooling by hand and standing in the cold leave
-        the same crystals at the same temperature, and saltpetre comes out beside table
-        salt.
-  2. [ ] **Heats of dilution for more salts**, below (Thomsen's table).
-  3. [ ] **The hydrates that still do not melt**, below ("The strong melts of hydrates").
-  4. [ ] **The dihydrate of table salt and the lowest point of a mixture**, below
+  1. [ ] **Heats of dilution for more salts**, below (Thomsen's table).
+  2. [ ] **The hydrates that still do not melt**, below ("The strong melts of hydrates").
+  3. [ ] **The dihydrate of table salt and the lowest point of a mixture**, below
         ("Lowest freezing points, third part").
 - **Everything else:** strong mixtures and traces in them (`feat/strong-*`), metals in
-  acid, open air and gases, missing species. Each item
-  is a general model in its own pull request, branched from main:
+  acid, open air and gases, missing species. Each item is a general model in its own pull request, branched from main:
   - [ ] **The oxide skin of aluminium, second part.** Which oxidants get through is done
         (`oxide_skin.rs`). Left: the delay until acid is through, how pits spread over
         the surface, the hydrogen beside the copper, and the pitting potentials in

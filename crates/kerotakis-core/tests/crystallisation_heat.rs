@@ -47,7 +47,7 @@ fn cool(v: &Vessel, joules: f64) -> Option<Cooled> {
     end.temperature = Kelvin(v.temperature_after(-joules));
     let crystals = hmix::let_crystals_out(&mut end);
     let moles: f64 = crystals.iter().map(|out| out.moles.0).sum();
-    (!crystals.is_empty()).then(|| Cooled {
+    (!crystals.is_empty()).then_some(Cooled {
         final_k: end.temperature.0,
         moles,
         heat_j: moles * 35_479.4,
