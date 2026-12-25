@@ -23,7 +23,7 @@ Anything else is a whole-step refusal (`not-modeled.aqueous-heat-unpriced`) nami
 | minteq.v4 | 22 | 42 |
 | pitzer | 13 | 22 |
 
-Priced after this change: wateq4f 91/157, minteq.v4 114/157, pitzer 46/157.
+Priced after this change: wateq4f 91/157, minteq.v4 114/157, pitzer 62/157.
 
 The "before" column counts the routes that were already owned at ef9e9632 (curated, the CaO hydration row, the routed neutral mineral); those paths are unchanged, so it is read off this table rather than recomputed.
 
@@ -55,9 +55,9 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `C` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
 | `CHI3` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `Ca` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
-| `Ca(CH3COO)2` | refused: a dissociation product the routed database does not define | curated | refused: a dissociation product the routed database does not define |
+| `Ca(CH3COO)2` | refused: a dissociation product the routed database does not define | curated | curated |
 | `Ca(OH)2` | curated | curated | curated |
-| `Ca3(PO4)2` | reference:minteq.v4:Ca3(PO4)2(beta) | routed | refused: a reaction species is not defined on the routed database |
+| `Ca3(PO4)2` | reference:minteq.v4:Ca3(PO4)2(beta) | routed | reference:minteq.v4:Ca3(PO4)2(beta) |
 | `CaCO3` | routed | routed | routed |
 | `CaCl2` | curated | curated | curated |
 | `CaO` | hydration:llnl.dat:Ca(OH)2 | hydration:llnl.dat:Ca(OH)2 | hydration:llnl.dat:Ca(OH)2 |
@@ -82,9 +82,9 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `FeCl3` | formation | reference:llnl.dat:Molysite | formation |
 | `FeS` | reference:llnl.dat:Troilite | refused: the reviewed phase states an exact-zero enthalpy placeholder | refused: the reviewed phase states no 25 C dissolution enthalpy |
 | `FeSO4` | reference:llnl.dat:FeSO4 | formation | reference:llnl.dat:FeSO4 |
-| `H2C2O4` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
+| `H2C2O4` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | formation |
 | `H3BO3` | routed | routed | reference:pitzer:Boric_acid |
-| `I2` | formation | formation | molecular:registry |
+| `I2` | formation | formation | formation |
 | `K` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
 | `K2Cr2O7` | refused: a reaction species is not defined on the routed database | reference:minteq.v4:K2Cr2O7 | refused: a reaction species is not defined on the routed database |
 | `K2CrO4` | refused: a reaction species is not defined on the routed database | routed | refused: a reaction species is not defined on the routed database |
@@ -93,13 +93,13 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `K4Fe(CN)6` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `KBr` | curated | curated | curated |
 | `KCl` | curated | curated | curated |
-| `KClO3` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
+| `KClO3` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | formation |
 | `KHSO4` | formation | formation | formation |
-| `KI` | formation | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
-| `KIO3` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
+| `KI` | formation | formation | formation |
+| `KIO3` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | formation |
 | `KMnO4` | curated | curated | refused: a dissociation product the routed database does not define |
 | `KNO2` | formation | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
-| `KNO3` | reference:llnl.dat:Niter | reference:llnl.dat:Niter | refused: a product's convention differs between the reviewed source and the routed database |
+| `KNO3` | reference:llnl.dat:Niter | reference:llnl.dat:Niter | reference:llnl.dat:Niter |
 | `KOH` | curated | curated | curated |
 | `Mg` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
 | `Mg(OH)2` | reference:wateq4f:Brucite | reference:minteq.v4:Brucite | routed |
@@ -114,10 +114,10 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `Na2B4O7` | formation | formation | formation |
 | `Na2CO3` | curated | curated | curated |
 | `Na2S` | formation | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
-| `Na2S2O3` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
-| `Na2SO3` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
+| `Na2S2O3` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | formation |
+| `Na2SO3` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | formation |
 | `Na2SO4` | curated | curated | curated |
-| `Na3PO4` | curated | curated | refused: a dissociation product the routed database does not define |
+| `Na3PO4` | curated | curated | curated |
 | `NaBr` | reference:llnl.dat:NaBr | reference:llnl.dat:NaBr | reference:llnl.dat:NaBr |
 | `NaCl` | curated | curated | curated |
 | `NaHCO3` | curated | curated | curated |
@@ -125,7 +125,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `NaHSO4` | formation | formation | formation |
 | `NaNO2` | formation | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `NaNO3` | formation | formation | formation |
-| `NaOAc` | refused: a dissociation product the routed database does not define | curated | refused: a dissociation product the routed database does not define |
+| `NaOAc` | refused: a dissociation product the routed database does not define | curated | curated |
 | `NaOH` | curated | curated | curated |
 | `Ni(OH)2` | reference:wateq4f:Ni(OH)2 | reference:minteq.v4:Ni(OH)2 | refused: a reaction species is not defined on the routed database |
 | `PE` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
@@ -153,7 +153,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `ZnSO4` | curated | curated | refused: a dissociation product the routed database does not define |
 | `activated_charcoal` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
 | `antlerite` | refused: the reviewed phase states no 25 C dissolution enthalpy | refused: the reviewed phase states an exact-zero enthalpy placeholder | refused: the reviewed phase states no 25 C dissolution enthalpy |
-| `ascorbic_acid` | refused: a dissociation product the routed database does not define | curated | refused: a dissociation product the routed database does not define |
+| `ascorbic_acid` | refused: a dissociation product the routed database does not define | curated | curated |
 | `atacamite` | reference:wateq4f:Atacamite | reference:minteq.v4:Atacamite | refused: a reaction species is not defined on the routed database |
 | `bischofite` | formation | formation | formation |
 | `brochantite` | reference:minteq.v4:Brochantite | reference:minteq.v4:Brochantite | refused: the reviewed phase states no 25 C dissolution enthalpy |
@@ -161,7 +161,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `cellulose` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `chalcanthite` | reference:wateq4f:Chalcanthite | reference:minteq.v4:Chalcanthite | refused: a reaction species is not defined on the routed database |
 | `chlorophyll` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
-| `citric_acid` | refused: a dissociation product the routed database does not define | curated | refused: a dissociation product the routed database does not define |
+| `citric_acid` | refused: a dissociation product the routed database does not define | curated | curated |
 | `cobalt_nitrate_hexahydrate` | refused: no vendored USGS database writes a dissolution reaction for this solid | formation | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `dehydroascorbic_acid` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `diamond` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
@@ -173,11 +173,11 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `gypsum` | reference:wateq4f:Gypsum | reference:minteq.v4:Gypsum | reference:wateq4f:Gypsum |
 | `hair_pigment` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `hair_pigment_ox` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
-| `hydroxylapatite` | reference:wateq4f:Hydroxyapatite | reference:wateq4f:Hydroxyapatite | refused: a reaction species is not defined on the routed database |
+| `hydroxylapatite` | reference:wateq4f:Hydroxyapatite | reference:wateq4f:Hydroxyapatite | reference:wateq4f:Hydroxyapatite |
 | `lactose` | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution |
 | `langite` | reference:wateq4f:Langite | reference:minteq.v4:Langite | refused: a reaction species is not defined on the routed database |
 | `luminol` | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution |
-| `malic_acid` | refused: a dissociation product the routed database does not define | curated | refused: a dissociation product the routed database does not define |
+| `malic_acid` | refused: a dissociation product the routed database does not define | curated | curated |
 | `maltose` | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution |
 | `naphthalene` | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution |
 | `nylon` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
@@ -185,7 +185,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `paraffin` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `starch` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `sucrose` | molecular:registry | molecular:registry | molecular:registry |
-| `tartaric_acid` | refused: a dissociation product the routed database does not define | curated | refused: a dissociation product the routed database does not define |
+| `tartaric_acid` | refused: a dissociation product the routed database does not define | curated | curated |
 | `uranium` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
 | `urea` | molecular:registry | molecular:registry | molecular:registry |
 

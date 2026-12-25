@@ -121,7 +121,7 @@
   },
   "Ca(CH3COO)2": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "refused: a dissociation product the routed database does not define"
   },
   "Ca(OH)2": {
@@ -131,7 +131,7 @@
   },
   "Ca3(PO4)2": {
     "minteq.v4": "routed",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:minteq.v4:Ca3(PO4)2(beta)",
     "wateq4f": "reference:minteq.v4:Ca3(PO4)2(beta)"
   },
   "CaCO3": {
@@ -256,7 +256,7 @@
   },
   "H2C2O4": {
     "minteq.v4": "formation",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "formation",
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "H3BO3": {
@@ -266,7 +266,7 @@
   },
   "I2": {
     "minteq.v4": "formation",
-    "pitzer": "molecular:registry",
+    "pitzer": "formation",
     "wateq4f": "formation"
   },
   "K": {
@@ -311,7 +311,7 @@
   },
   "KClO3": {
     "minteq.v4": "formation",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "formation",
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "KHSO4": {
@@ -321,12 +321,12 @@
   },
   "KI": {
     "minteq.v4": "formation",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "formation",
     "wateq4f": "formation"
   },
   "KIO3": {
     "minteq.v4": "formation",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "formation",
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "KMnO4": {
@@ -341,7 +341,7 @@
   },
   "KNO3": {
     "minteq.v4": "reference:llnl.dat:Niter",
-    "pitzer": "refused: a product's convention differs between the reviewed source and the routed database",
+    "pitzer": "reference:llnl.dat:Niter",
     "wateq4f": "reference:llnl.dat:Niter"
   },
   "KOH": {
@@ -416,12 +416,12 @@
   },
   "Na2S2O3": {
     "minteq.v4": "formation",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "formation",
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "Na2SO3": {
     "minteq.v4": "formation",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "formation",
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "Na2SO4": {
@@ -431,7 +431,7 @@
   },
   "Na3PO4": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "curated"
   },
   "NaBr": {
@@ -471,7 +471,7 @@
   },
   "NaOAc": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "refused: a dissociation product the routed database does not define"
   },
   "NaOH": {
@@ -611,7 +611,7 @@
   },
   "ascorbic_acid": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "refused: a dissociation product the routed database does not define"
   },
   "atacamite": {
@@ -651,7 +651,7 @@
   },
   "citric_acid": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "refused: a dissociation product the routed database does not define"
   },
   "cobalt_nitrate_hexahydrate": {
@@ -711,7 +711,7 @@
   },
   "hydroxylapatite": {
     "minteq.v4": "reference:wateq4f:Hydroxyapatite",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:wateq4f:Hydroxyapatite",
     "wateq4f": "reference:wateq4f:Hydroxyapatite"
   },
   "lactose": {
@@ -731,7 +731,7 @@
   },
   "malic_acid": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "refused: a dissociation product the routed database does not define"
   },
   "maltose": {
@@ -771,7 +771,7 @@
   },
   "tartaric_acid": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "refused: a dissociation product the routed database does not define"
   },
   "uranium": {

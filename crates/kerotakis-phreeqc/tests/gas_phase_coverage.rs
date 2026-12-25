@@ -145,12 +145,13 @@ fn negatives_stay_refused_with_their_reason() {
     // Pitzer has reduced nitrogen since the ammonium coefficients came in.
     assert_eq!(row("NH3(g)", "pitzer").status, GasStatus::Native);
     // Bench gases no vendored database defines.
-    // SO2(g) is native on minteq.v4 through the Goldberg-Parker slice
-    // (2026-11-19) and refused on the routes without an S(IV) basis.
-    assert_ne!(row("SO2(g)", "minteq.v4").status, GasStatus::Refused);
-    for route in ["wateq4f", "pitzer"] {
-        assert_eq!(row("SO2(g)", route).status, GasStatus::Refused, "{route}");
+    // SO2(g) is native where sulfite is, through the Goldberg-Parker slice
+    // (minteq.v4 2026-11-19, pitzer 2026-12-25), and refused on the route
+    // without an S(IV) basis.
+    for route in ["minteq.v4", "pitzer"] {
+        assert_eq!(row("SO2(g)", route).status, GasStatus::Native, "{route}");
     }
+    assert_eq!(row("SO2(g)", "wateq4f").status, GasStatus::Refused);
     for gas in ["Cl2(g)", "CO(g)", "He(g)"] {
         for route in gas_phases::ROUTES {
             let r = row(gas, route);

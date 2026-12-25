@@ -115,8 +115,32 @@ fn ideal_gas(vessel: &Vessel) {
     assert!((ratio - 1.0).abs() < 1e-5, "PV/nRT = {ratio}");
 }
 
-fn minteq_reference_energy_j(vessel: &Vessel) -> f64 {
-    // Printed MINTEQ reference-reaction enthalpies, kJ/mol. These are
+/// Reference-reaction enthalpies as a dataset prints them, kJ/mol.
+struct PrintedHeats {
+    bicarbonate: f64,
+    dissolved_co2: f64,
+    co2_gas: f64,
+    water: f64,
+}
+
+const MINTEQ: PrintedHeats = PrintedHeats {
+    bicarbonate: -14.6,
+    dissolved_co2: -23.76,
+    co2_gas: -4.06,
+    water: 55.81,
+};
+
+/// `pitzer.dat`: -3.561 and -5.738 kcal, the gas 20.19 kJ above what it
+/// dissolves to, and the slope of water's `-analytic` line at 25 C.
+const PITZER: PrintedHeats = PrintedHeats {
+    bicarbonate: -3.561 * 4.184,
+    dissolved_co2: -5.738 * 4.184,
+    co2_gas: -5.738 * 4.184 + 20.19,
+    water: 56.36,
+};
+
+fn reference_energy_j(vessel: &Vessel, printed: &PrintedHeats) -> f64 {
+    // Printed reference-reaction enthalpies, kJ/mol. These are
     // independently priced in the saved audit; no production heat helper
     // is used here. The two analytical H/O coordinates carry no heat.
     let stock: f64 = vessel
@@ -128,11 +152,11 @@ fn minteq_reference_energy_j(vessel: &Vessel) -> f64 {
                 | ("water", Phase::Liquid)
                 | ("N2" | "O2", Phase::Gas) => 0.0,
                 ("CH3COOH", Phase::Aqueous) => 0.41,
-                ("HCO3-", Phase::Aqueous) => -14.6,
-                ("CO2(aq)", Phase::Aqueous) => -23.76,
-                ("CO2", Phase::Gas) => -4.06,
+                ("HCO3-", Phase::Aqueous) => printed.bicarbonate,
+                ("CO2(aq)", Phase::Aqueous) => printed.dissolved_co2,
+                ("CO2", Phase::Gas) => printed.co2_gas,
                 ("NaHCO3", Phase::Solid) => {
-                    -14.6
+                    printed.bicarbonate
                         - species::lookup(&p.species)
                             .unwrap()
                             .dissolution_enthalpy_kj
@@ -146,7 +170,7 @@ fn minteq_reference_energy_j(vessel: &Vessel) -> f64 {
     // Sodium held by acetate, 12 kJ/mol in MINTEQ, is not counted here since
     // 2026-12-24: the measured heat of dilution of sodium acetate, which
     // `in_solution` below takes in, already holds it.
-    (stock + vessel.free_hydroxide * 55.81) * 1000.0
+    (stock + vessel.free_hydroxide * printed.water) * 1000.0
 }
 
 fn integrated_sensible_j(vessel: &Vessel, from: f64, to: f64) -> f64 {
@@ -185,15 +209,22 @@ fn integrated_sensible_j(vessel: &Vessel, from: f64, to: f64) -> f64 {
 }
 
 fn balloon_heat(mut before: Vessel, after: &Vessel, new_soda: bool) {
-    assert!(after
+    let dataset = &after
         .solution
         .as_ref()
         .unwrap()
         .provenance
         .as_ref()
         .expect("original balloon native provenance")
-        .dataset
-        .starts_with("minteq.v4"));
+        .dataset;
+    // A mole of acetate in a kilogram of water is a strong solution, which
+    // the ion-interaction dataset answers since 2026-12-25.
+    let printed = if dataset.starts_with("pitzer.dat") {
+        &PITZER
+    } else {
+        assert!(dataset.starts_with("minteq.v4"), "{dataset}");
+        &MINTEQ
+    };
     // Both sides use the boundary in force during this equilibrium step.
     // This checks the declared model, not an unrepresented controller work path.
     before.headspace = after.headspace;
@@ -207,7 +238,7 @@ fn balloon_heat(mut before: Vessel, after: &Vessel, new_soda: bool) {
             Phase::Solid,
         );
     }
-    let chemical_heat = minteq_reference_energy_j(&before) - minteq_reference_energy_j(after);
+    let chemical_heat = reference_energy_j(&before, printed) - reference_energy_j(after, printed);
     let sensible = integrated_sensible_j(after, 298.15, after.temperature.0) - initial_sensible;
     // What the dissolved salts hold: heat of dilution, and what they take from
     // the heat capacity of the water around them.

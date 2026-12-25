@@ -680,3 +680,30 @@ fn a_pinch_of_an_acid_or_its_salt_does_not_cool_strong_potash() {
         );
     }
 }
+
+/// A closed brine with soda holds carbon dioxide beside the other gas.
+#[test]
+fn a_closed_brine_holds_carbon_dioxide_beside_another_acid_gas() {
+    for (salt, acid, gas) in [("Na2SO3", "HCl", "SO2"), ("NaCl", "HBr", "CO2")] {
+        let (bench, said) = run(&format!(
+            "add v1 water 100mL\nadd v1 NaCl 0.4mol\nadd v1 {salt} 0.004mol\nadd v1 NaHCO3 0.002mol\nseal v1 200mL\nadd v1 {acid} 0.012mol"
+        ));
+        assert!(
+            !said.iter().any(|e| matches!(e, Event::SolverFailed { .. })),
+            "{said:?}"
+        );
+        let above = |key: &str| -> f64 {
+            bench.vessels[0]
+                .contents
+                .iter()
+                .filter(|p| p.species.0 == key && p.phase == Phase::Gas)
+                .map(|p| p.moles.0)
+                .sum()
+        };
+        assert!(
+            above("CO2") > 1e-4 && above(gas) > 1e-5,
+            "{gas}: {}",
+            above(gas)
+        );
+    }
+}

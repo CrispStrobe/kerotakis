@@ -53,6 +53,8 @@ the model in use, not by 1 mol/kg for all.
 A little sulfite, thiosulfate, hypochlorite, iodate or organic acid no longer moves a
 strong solution to the dilute datasets either: two millimoles had cooled strong potash by
 40 degrees, because the Davies equation at 9 mol/kg turned its carbonate into bicarbonate.
+A closed brine with soda and hydrogen bromide had no answer at all, because the engine mixes
+no ideal with real gases; the two gases added to that dataset have critical constants now.
 
 **What boils or breaks during a wait does so at its moment.** A wait whose contents
 passed a boiling or melting point was solved to its end first and paid the latent heat

@@ -688,8 +688,8 @@ SOLUTION_SPECIES
                     super::complexation::TRACE_ACIDS_PITZER,
                 ],
             );
-            super::aqueous_gases::append_to(&super::aqueous_gases::sulfur_dioxide::append_to(
-                &with_traces,
+            super::aqueous_gases::as_real_gases(&super::aqueous_gases::append_to(
+                &super::aqueous_gases::sulfur_dioxide::append_to(&with_traces),
             ))
         })
     }

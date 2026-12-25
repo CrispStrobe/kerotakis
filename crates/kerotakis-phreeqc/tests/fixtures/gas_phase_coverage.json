@@ -920,7 +920,12 @@
         "refusal": "linking-species-absent",
         "links": [
           {
-            "species": "F-"
+            "species": "F-",
+            "log_k_delta": 0.0,
+            "delta_h_delta_kj": 0.0
+          },
+          {
+            "species": "Hg2+2"
           }
         ]
       }
@@ -963,7 +968,12 @@
         "refusal": "linking-species-absent",
         "links": [
           {
-            "species": "F-"
+            "species": "F-",
+            "log_k_delta": 0.0,
+            "delta_h_delta_kj": 0.0
+          },
+          {
+            "species": "Hg(OH)2"
           }
         ]
       }
@@ -1470,13 +1480,7 @@
   {
     "gas": "SO2(g)",
     "route": "pitzer",
-    "status": "refused",
-    "attempts": [
-      {
-        "donor": "",
-        "refusal": "no-reviewed-donor-definition",
-        "links": []
-      }
-    ]
+    "status": "native",
+    "attempts": []
   }
 ]

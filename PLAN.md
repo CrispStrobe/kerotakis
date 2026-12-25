@@ -3385,20 +3385,21 @@ listed for one experiment.
       to its rim (ISO 3819). The dome of water still stands on the 250 mL mark, because
       no script can fill to the rim without knowing its volume, and the other pieces are
       estimates. Done when a verb fills to the rim and domes use it.
-- [ ] **Strong mixtures, second part.** Nitrate, phosphate, acetate, formate,
-      citrate, iodide, fluoride, thiocyanate, chlorate and perchlorate keep a strong
-      solution on `pitzer.dat` (`ADDED_ANIONS_PITZER`).
-      Left: calcium, magnesium and iron beside phosphate, acetate or citrate, whose
-      complexes only minteq.v4 has; ammonium beside phosphate, acetate and citrate;
-      tartrate and oxalate. None of the added coefficients changes with temperature.
-      A pinch of a heavy metal still moves a whole brine to the dilute datasets.
-      Worst: sulfite, thiosulfate, hypochlorite, iodate, lactate, oxalate, malate or
-      ascorbate moves strong potash to minteq.v4, whose Davies equation at 9 mol/kg
-      turns 77 % of the carbonate into bicarbonate; pH 14.7, and 40 degrees colder.
-      Done: `kero_pinch_scan`, 2 mmol of each registry substance in potash and in
-      brine, finds no jump of pH or warmth that the substance itself does not cause
-      (at the boil, steam carries out carbon dioxide and the pH rises, with or
-      without more acid; that is no jump).
+- [ ] **Strong mixtures, third part: traces of metals.** Anions with measured
+      coefficients (`ADDED_ANIONS_PITZER`) and up to 0.1 mol/kg of eleven acids without
+      (`TRACE_ACIDS_PITZER`) keep a strong solution on `pitzer.dat`. A pinch of a metal
+      it lacks (Ag, Cu, Zn, Pb, Ni, Al, Cd, Co, Sn), of iron(III), chromate, sulfide,
+      nitrite or ferrocyanide still moves the whole solution: to wateq4f (strong potash
+      from pH 12.6 to 11.4) or to minteq.v4, whose Davies equation at 9 mol/kg turns
+      77 % of the carbonate into bicarbonate (pH 14.7, and 40 degrees colder).
+      Way: take every reaction of a dilute dataset that closes over the ions the brine
+      dataset knows, by rule and not by hand; let the metal in only as a small part of
+      the solution. Sulfides and arsenates stay outside.
+      Also left: calcium, magnesium and iron beside phosphate, acetate or citrate, whose
+      complexes only minteq.v4 has; ammonium beside phosphate, acetate and citrate; more
+      than 0.1 mol/kg of the eleven acids. No added coefficient changes with temperature.
+      Done: 2 mmol of each registry substance in 5 mol/kg potash and in brine makes no
+      jump of pH or warmth that the substance itself does not cause.
 - [ ] **Prussian blue or iron(III) hydroxide.** Iron(II) ferrocyanide left standing
       in air turns blue; here its iron ends as hydroxide at pH 3.8, because the two
       solids lie within a few powers of ten of each other and the blue's constant

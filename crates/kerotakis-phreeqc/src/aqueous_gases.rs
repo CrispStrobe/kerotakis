@@ -20,6 +20,43 @@ pub fn append_to(database: &[u8]) -> Vec<u8> {
     bytes
 }
 
+/// Critical temperature (K), critical pressure (atm) and acentric factor of
+/// the gases added here. `pitzer.dat` treats its own gases by Peng and
+/// Robinson, and PHREEQC refuses a headspace that mixes these with ideal ones:
+/// a closed brine with soda and one of the two had no answer.
+///
+/// J. F. Mathews, Chem. Rev. 72 (1972) 71 (doi 10.1021/cr60275a004), and the acentric factors of the
+/// appendix to PSRK revision 4, both as tabulated in the `chemicals` library
+/// (MIT); neither paper was read. NIST lists 430.34 K for sulfur dioxide.
+const CRITICAL: &[(&str, f64, f64, f64)] = &[
+    ("SO2(g)", 430.8, 77.81, 0.251),
+    ("HBr(g)", 363.2, 84.4, 0.063),
+];
+
+/// Give the gases added here their critical constants; for a database whose
+/// own gases have them.
+pub fn as_real_gases(database: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(database.len() + 80 * CRITICAL.len());
+    let mut constants = None;
+    let mut placed = 0;
+    for line in database.split_inclusive(|b| *b == b'\n') {
+        out.extend_from_slice(line);
+        let text = String::from_utf8_lossy(line);
+        if let Some(found) = CRITICAL.iter().find(|(gas, ..)| *gas == text.trim_end()) {
+            constants = Some(found);
+        } else if text.trim_start().starts_with("delta_h") {
+            if let Some((_, t, p, omega)) = constants.take() {
+                out.extend_from_slice(
+                    format!("    -T_c {t}\n    -P_c {p}\n    -Omega {omega}\n").as_bytes(),
+                );
+                placed += 1;
+            }
+        }
+    }
+    assert_eq!(placed, CRITICAL.len(), "a gas is missing from the database");
+    out
+}
+
 /// Reviewed neutral S(IV) + SO2(g) slice for minteq.v4's `Sulfite`
 /// pseudo-element (Goldberg and Parker 1985, Table 9), appended to the
 /// minteq.v4 and pitzer routes, which define `Sulfite`. Wiring:
@@ -180,6 +217,31 @@ mod tests {
                 crate::gas_phases::GasStatus::Refused
             };
             assert_eq!(row.status, expected, "{}", row.route);
+        }
+    }
+
+    /// PHREEQC answers no headspace that mixes ideal and real gases, so a
+    /// database must state critical constants for all of those it is posed
+    /// with, or for none.
+    #[test]
+    fn a_headspace_never_mixes_ideal_and_real_gases() {
+        for (route, database, real) in [
+            ("wateq4f", crate::databases::wateq4f(), false),
+            ("minteq.v4", crate::databases::minteq_v4(), false),
+            ("pitzer", crate::databases::pitzer(), true),
+        ] {
+            let text = String::from_utf8_lossy(database);
+            let lines: Vec<&str> = text.lines().collect();
+            for (gas, _) in crate::derived::finite_headspace_gases() {
+                let Some(at) = lines.iter().position(|line| line.trim_end() == *gas) else {
+                    continue;
+                };
+                let stated = lines[at + 1..]
+                    .iter()
+                    .take_while(|line| line.starts_with(char::is_whitespace))
+                    .any(|line| line.trim_start().starts_with("-T_c"));
+                assert_eq!(stated, real, "{gas} on {route}");
+            }
         }
     }
 
