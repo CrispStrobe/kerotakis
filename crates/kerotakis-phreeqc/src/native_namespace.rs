@@ -15,7 +15,12 @@ pub(crate) fn database(tag: &str) -> Result<&'static IsolatedDatabase, String> {
         "sit" => (&SIT, crate::databases::sit()),
         _ => return Err(format!("unknown native database {tag}")),
     };
-    slot.get_or_init(|| crate::redox_isolation::transform(bytes))
+    // The brines hold every state of a metal, but no reaction between them.
+    let more: &[&str] = match tag {
+        "pitzer" => crate::brine_metals::SEPARATE,
+        _ => &[],
+    };
+    slot.get_or_init(|| crate::redox_isolation::transform_with(bytes, more))
         .as_ref()
         .map_err(Clone::clone)
 }
@@ -58,7 +63,8 @@ fn solid_formula(db: &IsolatedDatabase, word: &str, ions: &str) -> String {
         .filter(|(state, component)| state.contains('(') && ions.contains(component.as_str()))
         .map(|(_, component)| (component.clone(), 1.0))
         .collect();
-    crate::redox_isolation::rename_formula(word, &states).unwrap_or_else(|_| word.into())
+    let separate: Vec<&str> = db.separate.iter().map(String::as_str).collect();
+    crate::redox_isolation::rename_formula(word, &states, &separate).unwrap_or_else(|_| word.into())
 }
 
 pub(crate) fn input(db: &IsolatedDatabase, source: &str) -> String {
@@ -89,7 +95,7 @@ pub(crate) fn input(db: &IsolatedDatabase, source: &str) -> String {
         if first == "-totals" {
             let mut selected = BTreeSet::new();
             for token in tokens {
-                if matches!(token, "N" | "S") && db.totals.contains_key(token) {
+                if db.separate.iter().any(|e| e == token) && db.totals.contains_key(token) {
                     for (key, internal) in &db.totals {
                         if key.starts_with(&format!("{token}(")) {
                             selected.insert(internal.clone());
@@ -195,7 +201,7 @@ pub(crate) fn selected(db: &IsolatedDatabase, mut rows: Vec<Vec<String>>) -> Vec
             trimmed.into()
         };
     }
-    for element in ["N", "S"] {
+    for element in &db.separate {
         let expected: BTreeSet<_> = db
             .totals
             .iter()
@@ -224,7 +230,7 @@ pub(crate) fn selected(db: &IsolatedDatabase, mut rows: Vec<Vec<String>>) -> Vec
         if columns.is_empty() {
             continue;
         }
-        rows[0].push(element.into());
+        rows[0].push(element.clone());
         for row in rows.iter_mut().skip(1) {
             let sum: Option<f64> = columns
                 .iter()
@@ -264,6 +270,7 @@ mod tests {
 
     fn fixture() -> IsolatedDatabase {
         IsolatedDatabase {
+            separate: vec!["N".into(), "S".into()],
             database: vec![],
             totals: BTreeMap::from([
                 ("N".into(), "Noxfive".into()),

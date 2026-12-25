@@ -2710,3 +2710,76 @@ add v1 NaNO2 0.04mol
 add v1 HCl 0.02mol
 """
 ph = { min = 2.4, max = 3.6 }
+
+[[case]]
+id = "little-iron-three-in-strong-brine"
+status = "holds"
+why = "0.02 mol/kg of iron(III) with a pK of 2.2 gives pH 2.1 in water. Chloride of 4 mol/kg binds most of the iron, which takes up to two powers of ten off the hydrolysis: near 3."
+script = """
+add v1 water 100mL
+add v1 NaCl 0.4mol
+add v1 FeCl3 0.002mol
+"""
+ph = { min = 1.9, max = 3.5 }
+
+[[case]]
+id = "ammonia-brings-iron-three-down-from-strong-brine"
+status = "holds"
+why = "0.002 mol of iron(III) needs 0.006 of the 0.02 mol of ammonia. The hydroxide does not go into ammonia, and chloride has no hold on it at pH 9."
+script = """
+add v1 water 100mL
+add v1 NaCl 0.4mol
+add v1 FeCl3 0.002mol
+add v1 NH3 0.02mol
+"""
+ph = { min = 9.0, max = 10.3 }
+amount = [{ species = "Fe(OH)3", min = 0.00199, max = 0.002001 }]
+
+[[case]]
+id = "permanganate-stays-in-neutral-brine"
+status = "holds"
+why = "Permanganate takes chlorine out of chloride in acid only. It is the anion of a strong acid and leaves the pH near 7."
+script = """
+add v1 water 100mL
+add v1 NaCl 0.4mol
+add v1 KMnO4 0.002mol
+"""
+ph = { min = 5.5, max = 8.0 }
+amount = [{ species = "MnO4-", min = 0.00199, max = 0.002001 }]
+
+[[case]]
+id = "permanganate-takes-iron-two-in-acid-brine"
+status = "holds"
+why = "Five iron(II) to one permanganate: 0.001 mol takes just the 0.005 mol there are, salt or no salt."
+script = """
+add v1 water 100mL
+add v1 NaCl 0.4mol
+add v1 HCl 0.03mol
+add v1 FeSO4 0.005mol
+add v1 KMnO4 0.001mol
+"""
+amount = [{ species = "Fe+3", min = 0.0049, max = 0.005001 }, { species = "Mn+2", min = 0.00098, max = 0.001001 }]
+
+[[case]]
+id = "little-sulfide-in-strong-potash"
+status = "holds"
+why = "Sulfide takes a proton from water at once (pK of hydrosulfide 17) and gives 0.002 mol of hydroxide, about 0.02 mol/kg beside the 0.05 that strong potash has of itself: up by some tenths at most."
+script = """
+add v1 water 100mL
+add v1 K2CO3 0.5mol
+add v1 Na2S 0.002mol
+"""
+celsius = { min = 50.0, max = 70.0 }
+ph = { min = 12.4, max = 13.2 }
+
+[[case]]
+id = "copper-sulfide-comes-down-from-strong-brine"
+status = "holds"
+why = "Copper sulfide has a solubility product near 10^-36; no chloride complex undoes that. One of sulfide takes one of copper."
+script = """
+add v1 water 100mL
+add v1 NaCl 0.4mol
+add v1 CuSO4 0.002mol
+add v1 Na2S 0.002mol
+"""
+amount = [{ species = "CuS", min = 0.00198, max = 0.002001 }]

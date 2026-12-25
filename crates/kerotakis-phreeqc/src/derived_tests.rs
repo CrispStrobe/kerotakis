@@ -438,10 +438,10 @@ fn phase_table_is_derived() {
 fn phase_coverage_reports_how_little_the_datasets_share() {
     let c = phase_coverage();
     assert_eq!(c.total, 719, "distinct minerals across all three datasets");
-    assert_eq!(c.shared, 122, "minerals every dataset defines");
+    assert_eq!(c.shared, 140, "minerals every dataset defines");
     assert_eq!(
         c.per_database,
-        vec![("wateq4f", 301), ("minteq.v4", 581), ("pitzer", 267)]
+        vec![("wateq4f", 301), ("minteq.v4", 581), ("pitzer", 311)]
     );
     // Gases are excluded, and one of them would otherwise land in the
     // shared count: all three datasets define CO2(g). Counting phases

@@ -379,32 +379,27 @@
   {
     "gas": "H2S(g)",
     "route": "pitzer",
-    "status": "refused",
+    "status": "imported",
     "attempts": [
       {
         "donor": "wateq4f",
-        "refusal": "linking-species-absent",
+        "refusal": "gas-equation-of-state-differs",
         "links": [
           {
-            "species": "H2S"
+            "species": "H2S",
+            "log_k_delta": 0.0,
+            "delta_h_delta_kj": 0.0
           }
         ]
       },
       {
         "donor": "phreeqc",
-        "refusal": "linking-species-absent",
+        "refusal": null,
         "links": [
           {
-            "species": "HS-"
-          }
-        ]
-      },
-      {
-        "donor": "minteq.v4",
-        "refusal": "linking-species-absent",
-        "links": [
-          {
-            "species": "HS-"
+            "species": "HS-",
+            "log_k_delta": 0.0,
+            "delta_h_delta_kj": 2.842170943040401e-14
           }
         ]
       }

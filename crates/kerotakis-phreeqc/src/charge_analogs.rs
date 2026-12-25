@@ -54,6 +54,13 @@ pub fn charge(name: &str) -> i32 {
     }
 }
 
+/// Whether measured salts say something of an ion of this charge: cations up
+/// to three (the chlorides of aluminium, iron and chromium among them), anions
+/// up to [`LARGEST_CHARGE`].
+pub(crate) fn can_be_estimated(name: &str) -> bool {
+    (-LARGEST_CHARGE..=3).contains(&charge(name))
+}
+
 /// Every line of the dataset with content, under its section's name.
 fn lines(database: &[u8]) -> Vec<(&'static str, String)> {
     let text = String::from_utf8_lossy(database);

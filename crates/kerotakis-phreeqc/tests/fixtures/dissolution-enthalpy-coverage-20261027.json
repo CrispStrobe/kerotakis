@@ -206,7 +206,7 @@
   },
   "CuS": {
     "minteq.v4": "reference:minteq.v4:Covellite",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:pitzer:Covellite",
     "wateq4f": "reference:wateq4f:Covellite"
   },
   "CuSO4": {
@@ -236,7 +236,7 @@
   },
   "Fe3O4": {
     "minteq.v4": "reference:minteq.v4:Magnetite",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:pitzer:Magnetite",
     "wateq4f": "reference:wateq4f:Magnetite"
   },
   "FeCl3": {
@@ -246,7 +246,7 @@
   },
   "FeS": {
     "minteq.v4": "refused: the reviewed phase states an exact-zero enthalpy placeholder",
-    "pitzer": "refused: the reviewed phase states no 25 C dissolution enthalpy",
+    "pitzer": "reference:llnl.dat:Troilite",
     "wateq4f": "reference:llnl.dat:Troilite"
   },
   "FeSO4": {
@@ -331,7 +331,7 @@
   },
   "KMnO4": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "curated"
   },
   "KNO2": {
@@ -411,7 +411,7 @@
   },
   "Na2S": {
     "minteq.v4": "formation",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "formation",
     "wateq4f": "formation"
   },
   "Na2S2O3": {
@@ -541,7 +541,7 @@
   },
   "PbS": {
     "minteq.v4": "reference:minteq.v4:Galena",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:pitzer:Galena",
     "wateq4f": "reference:wateq4f:Galena"
   },
   "PbSO4": {
@@ -551,7 +551,7 @@
   },
   "Prussian_blue": {
     "minteq.v4": "formation",
-    "pitzer": "refused: the reviewed phase states no 25 C dissolution enthalpy",
+    "pitzer": "formation",
     "wateq4f": "refused: the reviewed phase states no 25 C dissolution enthalpy"
   },
   "S": {
@@ -591,7 +591,7 @@
   },
   "ZnS": {
     "minteq.v4": "reference:minteq.v4:Sphalerite",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:pitzer:Sphalerite",
     "wateq4f": "reference:wateq4f:Sphalerite"
   },
   "ZnSO4": {

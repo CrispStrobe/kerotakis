@@ -17,6 +17,16 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-25
 
+**Sulfide and the higher states of iron, chromium and manganese stay in the strong model.**
+A pinch of iron(III) hydroxide or permanganate took strong potash from pH 12.6 to 11.5. The
+brine dataset now holds each state as a component of its own, as all datasets do with
+nitrogen and sulfur (`redox_isolation`, now by a list), so nothing turns into another by
+itself; a mixture whose states could exchange electrons goes to the dilute datasets, which
+have the reaction. Metal sulfides came along by the rule for metals. What it taught: all
+unit tests passed while no such solution could be solved, because the hold on a state
+rewrites a reaction that is no longer there; and a scan that compares numbers must say
+where there is none.
+
 **Chromate, nitrite, ferrocyanide and ferricyanide stay in the strong model.** Their
 potassium salts, and sodium's with the first two, have measured coefficients (May et al.
 2011, as tabulated in pyEQL), so whole solutions of them are covered and not just traces;

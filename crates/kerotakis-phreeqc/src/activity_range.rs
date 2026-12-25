@@ -162,6 +162,11 @@ fn ion_key(element: &str) -> &str {
         "N(5)" | "N(+5)" => "N(5)",
         "N(3)" | "N(+3)" => "N(3)",
         "S(-2)" => "S(-2)",
+        "Fe(3)" | "Fe(+3)" => "Fe(3)",
+        "Cr(3)" => "Cr(3)",
+        "Mn(3)" => "Mn(3)",
+        "Mn(6)" => "Mn(6)",
+        "Mn(7)" => "Mn(7)",
         other => crate::ligand_routing::base(other),
     }
 }

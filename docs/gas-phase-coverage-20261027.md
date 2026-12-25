@@ -53,7 +53,7 @@ both from wateq4f; NH3 link Δlog K 2.2e-4, ΔΔH 0.21 kJ/mol; H2 link identical
 | `Cl2(g)` | refused (no-reviewed-donor-definition) | refused (no-reviewed-donor-definition) | refused (no-reviewed-donor-definition) |
 | `H2(g)` | native | **imported** from wateq4f | refused (wateq4f: linking-species-absent `H2`; phreeqc: linking-species-absent `H2`) |
 | `H2O(g)` | native | refused (wateq4f: no-linking-aqueous-species; phreeqc: no-linking-aqueous-species; pitzer: no-linking-aqueous-species) | native |
-| `H2S(g)` | native | native | refused (wateq4f: linking-species-absent `H2S`; phreeqc: linking-species-absent `HS-`; minteq.v4: linking-species-absent `HS-`) |
+| `H2S(g)` | native | native | **imported** from phreeqc |
 | `H2Se(g)` | refused (minteq.v4: linking-log-k-outside-tolerance `HSe-`) | native | refused (minteq.v4: linking-species-absent `HSe-`) |
 | `H2Sg(g)` | refused (phreeqc: linking-species-absent `HSg-`; pitzer: linking-species-absent `HSg-`) | refused (phreeqc: linking-species-absent `HSg-`; pitzer: linking-species-absent `HSg-`) | native |
 | `HBr(g)` | native | native | native |
@@ -91,7 +91,7 @@ headspace inventory: no Henry exchange and no acid/base suppression.
 | `NH3(g)` | yes | coupled | coupled | coupled |
 | `CO2(g)` | yes | coupled | coupled | coupled |
 | `HBr(g)` | yes | coupled | coupled | coupled |
-| `H2S(g)` | no (inert inventory) | phase defined, not posed | phase defined, not posed | no phase |
+| `H2S(g)` | no (inert inventory) | phase defined, not posed | phase defined, not posed | phase defined, not posed |
 | `SO2(g)` | yes | refused (gas-phase-unavailable) | coupled | coupled |
 | `HCl(g)` | no (inert inventory) | no phase | no phase | no phase |
 | `Cl2(g)` | no (inert inventory) | no phase | no phase | no phase |
@@ -101,7 +101,8 @@ Remaining gaps (not changed here; each needs reviewed data and closure controls)
 - `H2S(g)`: phases exist on wateq4f and minteq.v4, but posing it couples reduced
   sulfur to pe (sulfate ⇄ sulfide) the same way unrestricted N2/O2 would nitrate room
   air; it needs a redox-isolated S(-2) capability before being added to
-  `EQUILIBRIUM_GASES`. Pitzer has no reduced sulfur outside the uncoupled `H2Sg`.
+  `EQUILIBRIUM_GASES`. Pitzer has a little sulfide and this phase since 2026-12-25,
+  beside its own uncoupled `H2Sg`.
 - `HCl(g)`, `Cl2(g)`: no vendored USGS database defines the phase. They need a
   reviewed Henry-law source (as HBr used Sander 2023) with an explicit standard-state
   conversion; `Cl2` also needs Cl(0)/hypochlorite redox ownership.

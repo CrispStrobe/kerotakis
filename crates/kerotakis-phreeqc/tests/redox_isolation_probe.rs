@@ -28,12 +28,13 @@ fn phase_headers(bytes: &[u8]) -> Vec<String> {
 
 #[test]
 fn transformed_databases_load_natively() {
-    for (tag, bytes) in [
-        ("wateq", databases::wateq4f()),
-        ("minteq", databases::minteq_v4()),
-        ("pitzer", databases::pitzer()),
+    for (tag, bytes, more) in [
+        ("wateq", databases::wateq4f(), &[][..]),
+        ("minteq", databases::minteq_v4(), &[][..]),
+        ("pitzer", databases::pitzer(), &["Cr", "Fe", "Mn"][..]),
     ] {
-        let db = redox_isolation::transform(bytes).unwrap_or_else(|e| panic!("{tag}: {e}"));
+        let db =
+            redox_isolation::transform_with(bytes, more).unwrap_or_else(|e| panic!("{tag}: {e}"));
         assert!(!db.totals.is_empty());
         assert!(!db.species.is_empty());
         let physical = kerotakis_phreeqc::dbindex::DbIndex::parse(bytes);
@@ -61,7 +62,7 @@ fn isolated_totals_survive_native_batch_and_mix_at_arbitrary_pe() {
         ("wateq", databases::wateq4f()),
         ("minteq", databases::minteq_v4()),
     ] {
-        let db = redox_isolation::transform(bytes).unwrap();
+        let db = redox_isolation::transform_with(bytes, &[]).unwrap();
         let ammonium = &db.totals["N(-3)"];
         let nitrate = &db.totals["N(5)"];
         let sulfate = &db.totals["S(6)"];
@@ -94,7 +95,7 @@ fn sulfate_mineral_feed_does_not_reduce_while_ammonia_complexes() {
         ("wateq", databases::wateq4f()),
         ("minteq", databases::minteq_v4()),
     ] {
-        let db = redox_isolation::transform(bytes).unwrap();
+        let db = redox_isolation::transform_with(bytes, &[]).unwrap();
         let mut engine = Phreeqc::with_database(&db.database).unwrap();
         let ammonia = &db.totals["N(-3)"];
         let sulfate = &db.totals["S(6)"];
@@ -125,7 +126,7 @@ fn open_beaker_oxygen_does_not_oxidise_sulfide_and_the_room_sink_strips_only_h2s
         ("wateq", databases::wateq4f()),
         ("minteq", databases::minteq_v4()),
     ] {
-        let db = redox_isolation::transform(bytes).unwrap();
+        let db = redox_isolation::transform_with(bytes, &[]).unwrap();
         let sulfate = &db.totals["S(6)"];
         let sulfide = &db.totals["S(-2)"];
         let punch = format!("SELECTED_OUTPUT\n -reset false\n -high_precision true\nUSER_PUNCH\n -headings sulfate sulfide\n10 PUNCH TOT(\"{sulfate}\")*TOT(\"water\"), TOT(\"{sulfide}\")*TOT(\"water\")\n");

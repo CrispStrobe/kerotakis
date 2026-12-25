@@ -9,14 +9,14 @@
 //! dataset has, the metal, and the species taken before it. What needs an ion
 //! it lacks (sulfides, arsenates) or electrons is left where it is. Constants
 //! and heats are the donor's own. Interaction coefficients are not known but
-//! estimated from the charge (`charge_analogs`), so species of a charge above
-//! two stay out, and `activity_range` admits a metal only as a trace.
+//! estimated from the charge (`charge_analogs`), so species of a charge no
+//! measured salt has stay out, and `activity_range` admits a metal only as a trace.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use std::sync::OnceLock;
 
-use crate::charge_analogs::{charge, LARGEST_CHARGE, MAJOR};
+use crate::charge_analogs::{can_be_estimated, charge, MAJOR};
 
 /// The metals: element, and the ion its reactions are written on. wateq4f is
 /// asked first, as it is for dilute water; minteq.v4 gives the metals and the
@@ -50,9 +50,32 @@ const OWN: &[(&str, &str)] = &[
 /// The charge the ions above stand for, where a dataset knows others too.
 const STATES: &[&str] = &["Cu(+2)", "Co(2)", "Fe(2)", "Mn(2)"];
 
-/// Every element this module gives the brine dataset.
+/// Other oxidation states of the metals, on the ions their datasets write them
+/// on. Each is a component of its own ([`SEPARATE`]): nothing turns into another
+/// here, and a mixture that would react is left to the datasets that have the
+/// reaction (`aqueous`).
+const OTHER_STATES: &[(&str, &str)] = &[
+    ("Fe(3)", "Fe+3"),
+    ("Cr(3)", "Cr(OH)2+"),
+    ("Mn(3)", "Mn+3"),
+    ("Mn(6)", "MnO4-2"),
+    ("Mn(7)", "MnO4-"),
+];
+
+/// The metals with more than one state in the brine dataset.
+pub const SEPARATE: &[&str] = &["Cr", "Fe", "Mn"];
+
+/// Every element, or state of one, this module gives the brine dataset.
 pub fn elements() -> impl Iterator<Item = &'static str> {
-    METALS.iter().map(|(element, _)| *element)
+    METALS
+        .iter()
+        .chain(OTHER_STATES)
+        .map(|(element, _)| *element)
+}
+
+/// The name of a state without the sign some datasets write: `Fe(+3)`.
+fn unsigned(name: &str) -> String {
+    name.replace("(+", "(")
 }
 
 static LEFT_OUT: OnceLock<BTreeSet<(String, String)>> = OnceLock::new();
@@ -276,9 +299,32 @@ fn taken_from(
             }
             continue;
         }
-        let Some(line) = masters.iter().find(|(name, _)| name == element) else {
+        let Some(line) = masters.iter().find(|(name, _)| unsigned(name) == *element) else {
             continue;
         };
+        if let Some((base, _)) = element.split_once('(') {
+            // Defined from the state the dataset has, with electrons. The
+            // reaction names the state; it is never run (`redox_isolation`).
+            let couple = species.iter().find(|entry| {
+                let (from, to) = sides(&entry.equation);
+                to.first().is_some_and(|made| made == ion)
+                    && from.iter().chain(&to[1..]).any(|term| term == "e-")
+                    && from
+                        .iter()
+                        .chain(&to[1..])
+                        .all(|term| term == "e-" || known.contains(term))
+            });
+            if let Some(couple) = couple {
+                out.push_str(&format!("    {element} {ion} 0 {base}\n"));
+                identities.push_str(&format!("{}\n", couple.equation));
+                for option in &couple.options {
+                    identities.push_str(&format!("    {option}\n"));
+                }
+                known.insert(ion.to_string());
+                metal_species.insert(ion.to_string());
+            }
+            continue;
+        }
         let weight = line.1.split_whitespace().last().expect("a formula weight");
         out.push_str(&format!("    {element} {ion} 0 {weight} {weight}\n"));
         // Metals with more than one charge are asked for by it.
@@ -314,7 +360,7 @@ fn taken_from(
                 && !partners(&from, &[])
                     .iter()
                     .any(|pair| described.contains(pair))
-                && charge(made).abs() <= LARGEST_CHARGE
+                && can_be_estimated(made)
                 && from.iter().any(|term| metal_species.contains(term))
                 && from.iter().chain(&to[1..]).all(|term| known.contains(term));
             if closes {
@@ -332,7 +378,7 @@ fn taken_from(
         let (from, to) = sides(&entry.equation);
         let too_charged = to
             .first()
-            .is_some_and(|made| !known.contains(made) && charge(made).abs() > LARGEST_CHARGE);
+            .is_some_and(|made| !known.contains(made) && !can_be_estimated(made));
         if !too_charged || !from.iter().all(|term| known.contains(term)) {
             continue;
         }
@@ -361,6 +407,10 @@ fn taken_from(
             && from
                 .first()
                 .is_none_or(|formula| !formulas.contains(formula))
+            // Clays written `(HNaK)0.09…` cannot be counted by their states.
+            && from
+                .first()
+                .is_none_or(|formula| crate::redox_isolation::composition(formula).is_some())
             && to.iter().any(|term| metal_species.contains(term))
             && !partners(&[], &to)
                 .iter()
@@ -382,14 +432,14 @@ pub fn append_to(brine: &[u8], wateq4f: &[u8], minteq: &[u8]) -> Vec<u8> {
     let mut out = brine.to_vec();
     let mut left_out = BTreeSet::new();
     let described = described(brine, &read(brine).1);
-    let metals = [METALS, OWN].concat();
+    let metals = [METALS, OWN, OTHER_STATES].concat();
     for donor in [wateq4f, minteq] {
         let block = taken_from(donor, &out, &metals, &described, &mut left_out);
         out = crate::complexation::insert_before_end(&out, &[&block]);
     }
     let _ = LEFT_OUT.set(left_out);
     let (masters, ..) = read(&out);
-    for (element, _) in METALS {
+    for (element, _) in METALS.iter().chain(OTHER_STATES) {
         assert!(
             masters.iter().any(|(name, _)| name == element),
             "no dataset for dilute water has {element}"
