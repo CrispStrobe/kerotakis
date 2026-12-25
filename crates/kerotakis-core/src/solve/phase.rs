@@ -346,28 +346,7 @@ pub(super) fn settle_states_first(
     let before = vessel.contents.clone();
     let events = states.equilibrate(vessel)?;
     if let Some(start) = vessel.step_start.as_mut() {
-        let mut contents = start.contents.clone();
-        contents.extend(vessel.contents.iter().cloned());
-        let mut merged: Vec<crate::vessel::Portion> = Vec::new();
-        for portion in contents {
-            match merged
-                .iter_mut()
-                .find(|p| p.species == portion.species && p.phase == portion.phase)
-            {
-                Some(there) => there.moles.0 += portion.moles.0,
-                None => merged.push(portion),
-            }
-        }
-        for gone in before {
-            if let Some(there) = merged
-                .iter_mut()
-                .find(|p| p.species == gone.species && p.phase == gone.phase)
-            {
-                there.moles.0 -= gone.moles.0;
-            }
-        }
-        merged.retain(|p| p.moles.0 > 0.0);
-        start.contents = merged;
+        start.rebase(&before, &vessel.contents);
     }
     Ok(events)
 }

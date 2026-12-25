@@ -1480,6 +1480,24 @@ impl StepStart {
         self.contents.retain(|p| p.moles.0.abs() > 1e-15);
     }
 
+    /// Whether the contents are finite and hold no less than nothing of any
+    /// substance. One phase of it may stand below zero after [`Self::rebase`]:
+    /// liquid that a reaction of this step made and that boiled or froze was
+    /// not there at the start, and the other phase holds as much more.
+    pub fn is_an_inventory(&self) -> bool {
+        /// What adding and taking away the same moles may leave.
+        const ROUNDING: f64 = 1e-12;
+        self.contents.iter().all(|portion| {
+            let all: f64 = self
+                .contents
+                .iter()
+                .filter(|other| other.species == portion.species)
+                .map(|other| other.moles.0)
+                .sum();
+            portion.moles.0.is_finite() && all >= -ROUNDING
+        })
+    }
+
     /// The snapshot's ledger with every already-paid change applied: the
     /// state from which the REMAINING, unpaid part of the step begins.
     pub fn contents_after_paid(&self) -> Vec<Portion> {
@@ -2924,4 +2942,36 @@ pub fn residue_molar(data: &species::SpeciesData, phase: Phase, dry: bool) -> Op
         return None;
     }
     crate::heat_capacity::kopp_solid_heat_capacity(data.formula)
+}
+
+#[cfg(test)]
+mod step_start_tests {
+    use super::*;
+    use crate::vessel::VesselId;
+
+    fn portion(key: &str, moles: f64, phase: Phase) -> Portion {
+        Portion {
+            species: SpeciesId::new(key),
+            moles: Moles(moles),
+            phase,
+        }
+    }
+
+    /// Copper won and frozen within one step: the freezing is paid, so the
+    /// start has it as solid instead of as liquid, and no more copper.
+    #[test]
+    fn a_change_of_state_of_what_the_step_made_leaves_an_inventory() {
+        let mut start = StepStart::capture(&Vessel::new(VesselId(0), "crucible"));
+        start.rebase(
+            &[portion("Cu", 0.1, Phase::Liquid)],
+            &[portion("Cu", 0.1, Phase::Solid)],
+        );
+        assert_eq!(start.contents.len(), 2);
+        assert!(start.is_an_inventory());
+        // Less copper than none is still refused, and so is no number.
+        start.rebase(&[portion("Cu", 0.01, Phase::Solid)], &[]);
+        assert!(!start.is_an_inventory());
+        start.contents = vec![portion("Zn", f64::NAN, Phase::Solid)];
+        assert!(!start.is_an_inventory());
+    }
 }

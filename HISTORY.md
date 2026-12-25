@@ -31,6 +31,12 @@ the search climbed above the potential water allows although the balance was met
 accepted balance misses was judged by a second, tighter limit; and a potential that ends
 with its couple was an error instead of another round.
 
+**What a step makes may boil or freeze within it.** The record of how a step began counts
+such a change as already paid. For matter the step itself had made, that left less than
+none of one phase, and the whole answer was refused: copper won from its oxide by zinc,
+and permanganate heated with alcohol. Now no substance may stand below zero, all its
+phases together. One of two copies of the correction is gone; it dropped such matter.
+
 **Five more oxides meet water.** Strontium, potassium, phosphorus(V), sulfur(VI) and
 chromium(VI) oxide, with heats from the NBS tables. The rule that made barium hydroxide
 now also takes products that are liquids, sulfuric and phosphoric acid. Chromium(VI) oxide
