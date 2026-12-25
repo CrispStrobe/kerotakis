@@ -97,6 +97,61 @@ pub fn settled_heat(vessel: &Vessel) -> Option<SolutionHeat> {
     })
 }
 
+/// Settle a vessel in which salt has dissolved or crystallised by a table,
+/// at one temperature and without the aqueous engine: the crystals' own heat
+/// and what the solution holds then. `before` is the vessel before that.
+///
+/// Returns whether the heat is known. Where it is not, the vessel keeps its
+/// temperature, and what its solution holds is booked without one, so that no
+/// later step takes that part for a change.
+pub fn settle_dissolved_by_table(before: &Vessel, vessel: &mut Vessel) -> bool {
+    let solid = |v: &Vessel, key: &SpeciesId| -> f64 {
+        v.contents
+            .iter()
+            .filter(|p| p.phase == Phase::Solid && p.species == *key)
+            .map(|p| p.moles.0)
+            .sum()
+    };
+    let mut solids: Vec<&SpeciesId> = Vec::new();
+    for portion in before.contents.iter().chain(&vessel.contents) {
+        if portion.phase == Phase::Solid && !solids.contains(&&portion.species) {
+            solids.push(&portion.species);
+        }
+    }
+    let mut released = Some(0.0);
+    for key in solids {
+        let grown = solid(vessel, key) - solid(before, key);
+        if grown.abs() > 1e-12 {
+            let heat = crate::crystallisation::dissolution_enthalpy_kj(&key.0);
+            released = released
+                .zip(heat)
+                .map(|(sum, kj)| sum + 1000.0 * kj * grown);
+        }
+    }
+    let measured = crate::electrolyte::Solutes::of(vessel).is_some_and(|s| s.heat_was_measured());
+    let Some(held) = settled_heat(vessel) else {
+        return false;
+    };
+    let Some(released) = released.filter(|_| measured) else {
+        vessel.set_solution_heat(held);
+        return false;
+    };
+    if matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic)
+        && vessel.heat_capacity() > 0.0
+    {
+        // The heats are those at 25 C, so each side is warmed from there.
+        let standard = crate::units::Kelvin::STANDARD.0;
+        let from = vessel.temperature.0;
+        let was = before.energy_between(standard, from) + before.excess_enthalpy_j;
+        vessel.set_solution_heat(held);
+        let is = vessel.energy_between(standard, from) + held.held_j;
+        vessel.temperature = crate::units::Kelvin(vessel.temperature_after(released + was - is));
+    } else {
+        vessel.set_solution_heat(held);
+    }
+    true
+}
+
 /// The parts of a bottled liquid as they stand in the bottle, and the heat, J,
 /// they still hold there against endless dilution.
 ///

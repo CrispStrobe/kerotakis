@@ -433,3 +433,11 @@ These meet the tables they are made from, so they check the reading and not the 
 **Crystals that stand in for others.** Where the real crystal is not on the shelf, the nearest one is taken: dry sodium chloride, bromide and iodide for their dihydrates, six waters for nine in the nitrates of cobalt, nickel, copper (three) and magnesium, bischofite and epsomite for the crystals with twelve waters, dry glucose for its hydrate. The temperature and the strength of the solution are the measured ones; how much ice is left at the end, and the heat, are a little off.
 
 **Not computed.** Crystals beside ice for acids, lyes and alcohols past the end of their courses; mixtures of two salts at their own common lowest point; iron(III) chloride, zinc chloride, sodium hydroxide and lithium hydroxide as crystals from the cold, for want of a heat or of the hydrate.
+
+## Calcium chloride past the equations (2026-12-25)
+
+The solubility is Seidell's (p. 196). The heat of its solution ran to 25 waters for each mole; with 10 and 20 it now follows Thomsen (*Thermochemistry*, 1908, p. 87), joined at 100 waters to the NBS row. His reading at 200 waters, 3515 cal, does not fit his own neighbours or NBS and is not used; 2515 would.
+
+Where a salt dissolves by the table because the equations have ended, the heat is booked if the crystal's heat of solution and the dilution of its ions were both measured. Beyond the strongest solution measured the last value stands, so 12 mol/kg of calcium chloride may be too warm by some kilojoules per mole. Where either is missing the temperature stays and that is said.
+
+A pH that is outside the fitted range is not shown, and it now drives no acid out with the steam either: 132 g of calcium chloride in 100 g of water used to lose a tenth of its chloride as hydrogen chloride.

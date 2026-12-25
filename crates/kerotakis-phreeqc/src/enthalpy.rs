@@ -1743,7 +1743,11 @@ mod tests {
                     .expect("analytical relabelling cannot suppress known reaction heat");
                 assert!((combined - neutralisation).abs() < 1e-10);
             }
-            assert!(species_enthalpy("KSCN", Phase::Solid, db).is_err());
+            // The crystal has its own formation enthalpy since 2026-12-25:
+            // it takes 24.22 kJ/mol to dissolve (NBS 1982).
+            let crystal = species_enthalpy("KSCN", Phase::Solid, db).unwrap();
+            assert!((crystal + 24.22).abs() < 0.02, "{db}: {crystal}");
+            assert!(species_enthalpy("NaHSO3", Phase::Solid, db).is_err());
             for complex in [
                 "Fe(SCN)+2",
                 "Fe(SCN)2+",
@@ -1840,7 +1844,7 @@ mod tests {
             let second = heat_released_j(&intermediate, 0.0, &precipitated, 0.0, &[], db).unwrap();
             assert!((direct - first - second).abs() < 1e-9, "{db}: Hess cycle");
             assert!(species_enthalpy("unregistered_carbonate", Phase::Solid, db).is_err());
-            assert!(species_enthalpy("KSCN", Phase::Solid, db).is_err());
+            assert!(species_enthalpy("NaHSO3", Phase::Solid, db).is_err());
         }
     }
 
@@ -1897,7 +1901,7 @@ mod tests {
         );
         // Existing curated values and honest unknowns retain their paths.
         assert!((species_enthalpy("NaCl", Phase::Solid, DB).unwrap() + 3.88).abs() < 1e-9);
-        assert!(species_enthalpy("KSCN", Phase::Solid, DB).is_err());
+        assert!(species_enthalpy("NaHSO3", Phase::Solid, DB).is_err());
         assert!(species_enthalpy("CaCO3", Phase::Solid, "unknown-db").is_err());
     }
 

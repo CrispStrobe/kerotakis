@@ -881,6 +881,12 @@ impl Solutes {
         }
     }
 
+    /// Whether the heats of diluting all its ions were measured.
+    pub fn heat_was_measured(&self) -> bool {
+        self.pairs()
+            .all(|(cation, anion, _)| heat_was_measured(cation, anion))
+    }
+
     /// Heat this solution would still give off on diluting it without limit,
     /// J, were `water` moles of its water left.
     pub fn relative_enthalpy_j(&self, water: f64) -> f64 {

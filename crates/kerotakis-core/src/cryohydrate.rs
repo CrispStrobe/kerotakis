@@ -605,7 +605,7 @@ mod tests {
     /// Enthalpy above the elements in solution at 25 C, J.
     fn enthalpy(v: &Vessel, row: &Cryohydrate, ions: &[(SpeciesId, f64)]) -> f64 {
         let fusion = crate::water_fusion::enthalpy_down_to(row.kelvin, row.kelvin).unwrap();
-        v.energy_between(row.kelvin, v.temperature.0)
+        v.energy_between(row.kelvin, v.temperature.0) + v.solution_heat().at(row.kelvin)
             - water(v, Phase::Solid) * fusion
             - amount(v, row.salt, Phase::Solid) * heat_of_crystal(row, ions).unwrap()
     }
@@ -657,6 +657,7 @@ mod tests {
         let row = &CRYOHYDRATES[1];
         assert_eq!(row.salt, "NH4NO3");
         let mut v = vessel(&start, 222.0);
+        v.set_solution_heat(crate::hmix::settled_heat(&v).unwrap());
         let ions = of(&v).unwrap().1.ions;
         let before = enthalpy(&v, row, &ions);
         let done = settle(&mut v, |_| f64::NEG_INFINITY).unwrap();

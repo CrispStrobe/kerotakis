@@ -5632,8 +5632,9 @@ const STRONG: f64 = 6.0;
 
 /// A salt goes on dissolving where the equations have ended: iron(III)
 /// chloride at 80 C, five times the mass of the water. How much is measured, and
-/// so is what comes out again;
-/// what is in the solution and the heat of it are not known here, and said so.
+/// so is what comes out again. Its heat is that of the salt and of diluting
+/// the solution, where both were measured. What is in the solution is not known
+/// here, and said so.
 fn dissolve_past_the_equations(vessel: &mut Vessel) -> Option<Vec<Event>> {
     let mut trial = vessel.clone();
     let (species, moles, particles) = kerotakis_core::solubility::dissolve_by_table(&mut trial)?;
@@ -5661,11 +5662,6 @@ fn dissolve_past_the_equations(vessel: &mut Vessel) -> Option<Vec<Event>> {
             ),
         ],
     );
-    let reason = if particles < NO_WATER_LEFT {
-        no_answer
-    } else {
-        no_water
-    };
     let mut events = Vec::new();
     if moles.0 > 1e-9 {
         events.push(Event::Dissolved {
@@ -5677,6 +5673,27 @@ fn dissolve_past_the_equations(vessel: &mut Vessel) -> Option<Vec<Event>> {
     // Cooled, it lets go by the same table, often with all of its water.
     for out in kerotakis_core::solubility::crystallise(&mut trial) {
         events.push(out.event(vessel.id));
+    }
+    let reason = if kerotakis_core::hmix::settle_dissolved_by_table(vessel, &mut trial) {
+        Phrase::new(
+            "not-modeled.strong-solution-by-table",
+            "what is in this solution: it holds {particles} mol of dissolved particles per kilogram of water, more than the model's equations answer for. How much dissolves and the heat of it are measured; the pH and the activities are not reported",
+            vec![(
+                "particles".to_string(),
+                Slot::number(format!("{particles:.0}")),
+            )],
+        )
+    } else if particles < NO_WATER_LEFT {
+        no_answer
+    } else {
+        no_water
+    };
+    if (trial.temperature.0 - vessel.temperature.0).abs() > 0.01 {
+        events.push(Event::TemperatureChanged {
+            vessel: vessel.id,
+            from: vessel.temperature,
+            to: trial.temperature,
+        });
     }
     if vessel.activity_range_refusal.as_ref() != Some(&reason) {
         events.push(Event::not_modeled(

@@ -729,11 +729,13 @@ fn a_mole_of_sugar_raises_the_boiling_point_by_half_a_degree() {
         "the elevation is K_b itself at one molal: {:.4} K",
         transitions.boiling_elevation()
     );
-    // And the other end of the same particle count: a non-electrolyte
-    // depresses the freezing point by K_f, four times as far.
+    // The other end is measured. K_f alone would make it 1.86 K, as in a very
+    // weak solution; at one molal sugar has lowered it by 2.06 (International
+    // Critical Tables IV, 1928, pp. 254-263). Changed 2026-12-25 from 1.86, which
+    // the particle count gave.
     assert!(
-        (transitions.freezing_depression() - 1.86).abs() < 0.05,
-        "the same one molal depresses freezing by K_f = 1.86 K: {:.4} K",
+        (transitions.freezing_depression() - 2.06).abs() < 0.02,
+        "one molal of sucrose lowers freezing by 2.06 K: {:.4} K",
         transitions.freezing_depression()
     );
 }

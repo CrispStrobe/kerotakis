@@ -78,6 +78,10 @@ fn walk(dir: &Path, crates: &Path, out: &mut BTreeMap<String, usize>) {
             if !rel.contains("/src/") {
                 continue;
             }
+            // A test module in a file of its own, as `#[cfg(test)]` below.
+            if rel.ends_with("/tests.rs") || rel.ends_with("_tests.rs") {
+                continue;
+            }
             let text = std::fs::read_to_string(&path).unwrap();
             let body = text.split("#[cfg(test)]").next().unwrap_or("");
             let n = body.matches(".withdraw(").count();
