@@ -80,6 +80,9 @@ COMPOSERS = [
     ROOT / "crates/kerotakis-core/src/salt_decomposition.rs",
     ROOT / "crates/kerotakis-core/src/iodine_chemistry.rs",
     ROOT / "crates/kerotakis-core/src/solve.rs",
+    ROOT / "crates/kerotakis-core/src/solve/state.rs",
+    ROOT / "crates/kerotakis-core/src/solve/phase.rs",
+    ROOT / "crates/kerotakis-core/src/solve/honesty.rs",
     ROOT / "crates/kerotakis-core/src/nonaqueous.rs",
     ROOT / "crates/kerotakis-core/src/layers.rs",
     # I18N-11. `scene.rs` composes the sentences the WEB bench paints from
@@ -96,6 +99,7 @@ COMPOSERS = [
     ROOT / "crates/kerotakis-core/src/family.rs",
     ROOT / "crates/kerotakis-core/src/bench.rs",
     ROOT / "crates/kerotakis-core/src/bench/titrate.rs",
+    ROOT / "crates/kerotakis-core/src/layers.rs",
     # I18N-12. `corrosion.rs` composes four verdicts and three clauses;
     # `chart.rs` names the axes and the title of a drawn curve. Both were
     # finished English until a French transcript showed them, and both

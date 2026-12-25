@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { SceneVessel } from "../host/EngineHost";
-  import { i18n, t } from "../i18n.svelte";
+  import { formatLocale, t } from "../i18n.svelte";
 
   let {
     vessel,
@@ -38,7 +38,7 @@
   const empty = $derived(vessel.mass_g <= 1e-9);
   const onlyVessel = $derived(vesselCount <= 1);
   const volumeMl = $derived((vessel.liquid?.volume_l ?? 0) * 1000);
-  const locale = $derived(i18n.locale === "de" ? "de-DE" : "en-GB");
+  const locale = $derived(formatLocale());
   const amount = $derived(
     [
       volumeMl > 0

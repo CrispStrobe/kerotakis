@@ -156,7 +156,8 @@ def english_paths() -> dict[str, Source]:
     for f in sorted(CODEX.glob("*.toml")):
         if f.name == "concepts.toml":
             continue
-        doc = tomllib.load(open(f, "rb"))
+        with open(f, "rb") as fh:
+            doc = tomllib.load(fh)
         for section in ("reaction", "model"):
             for entry in doc.get(section, []):
                 found: dict[str, str] = {}

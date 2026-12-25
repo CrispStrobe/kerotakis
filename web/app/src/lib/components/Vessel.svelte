@@ -44,7 +44,7 @@
     STIR_READOUT_MS,
     VENT_WISP_MS } from "../magnitudes";
   import { gasTestLabel } from "../gasTests";
-  import { i18n, t } from "../i18n.svelte";
+  import { formatLocale, t } from "../i18n.svelte";
   import DeployedApparatus from "./DeployedApparatus.svelte";
   import ApparatusAssembly from "./ApparatusAssembly.svelte";
   import { APPARATUS } from "../apparatus";
@@ -56,13 +56,31 @@
   import type { WebGpuMetricsRegistry } from "../webGpuMetricsRegistry";
   import VesselFx from "./VesselFx.svelte";
   import { profileFor, WALL_THICKNESS } from "../fx/glassProfile";
-  import { flamePlan, foamTarget, gasSource, grainFall, parseColour, vapourPlan, type FxPlan, type Rgb } from "../fx/fxPlan";
+  import { flamePlan, foamTarget, gasSource, grainFall, parseColour, vapourPlan, type FxPlan } from "../fx/fxPlan";
   import { enzymeReadouts } from "../persistentReadouts";
   import { corrosionReadouts } from "../corrosionReadouts";
   import { adsorptionReadouts } from "../adsorptionReadouts";
   import { partitionReadouts } from "../partitionReadouts";
   import ToolIcon from "./ToolIcon.svelte";
   import Effervescence from "./Effervescence.svelte";
+  import {
+    buildRim,
+    buildSheenPaths,
+    buildSurfaceLip,
+    computeFoamHeight,
+    computePaintedLayers,
+    computeStackedLayers,
+    liquidOpacity,
+    rgb,
+    scatter,
+    selectNewestInstrumentReadout,
+    surfaceColourX,
+    surfaceParticleX as computeSurfaceParticleX,
+    unitRgb as unit,
+    wavelengthColour,
+    wavelengthFromUnit,
+    type InstrumentReadout,
+  } from "./vesselHelpers";
 
   let {
     vessel,
@@ -279,16 +297,8 @@
    * for one number. Where a glyph IS the unit ("mL", "kJ") the unit is not
    * printed twice.
    */
-  type InstrumentReadout = {
-    effect: Effect;
-    kind: string;
-    glyph: string;
-    digits: number;
-    unit: string;
-    value: number | undefined;
-  };
-  const instrumentReadout = $derived.by(() => {
-    const candidates: (InstrumentReadout | undefined)[] = [
+  const instrumentReadout = $derived.by(() =>
+    selectNewestInstrumentReadout([
       thermometerEffect === undefined ? undefined
         : { effect: thermometerEffect, kind: "thermometer", glyph: "🌡", digits: 1, unit: "°C", value: thermometerEffect.reading ?? tempC },
       phProbeEffect === undefined ? undefined
@@ -307,32 +317,11 @@
         : { effect: uvvisEffect, kind: "uvvis", glyph: "λ", digits: 3, unit: "AU", value: uvvisEffect.reading ?? 0 },
       geigerEffect === undefined ? undefined
         : { effect: geigerEffect, kind: "geiger_counter", glyph: "Bq", digits: 2, unit: "Bq", value: geigerEffect.reading ?? 0 },
-    ];
-    let newest: (InstrumentReadout & { value: number }) | undefined;
-    for (const candidate of candidates) {
-      if (!candidate || candidate.value === undefined) continue;
-      const live = { ...candidate, value: candidate.value };
-      if (!newest || live.effect.at >= newest.effect.at) newest = live;
-    }
-    return newest;
-  });
+    ] satisfies (InstrumentReadout | undefined)[]),
+  );
 
-  function surfaceParticleX(index: number, count: number, cleared: number): number {
-    const gap = Math.max(0, Math.min(0.94, cleared));
-    if (gap < 0.001) return INNER_X + ((index + 0.5) / count) * INNER_W;
-    const right = index % 2 === 1;
-    const rank = Math.floor(index / 2);
-    const perSide = Math.ceil(count / 2);
-    const bandWidth = INNER_W * (1 - gap) / 2;
-    const offset = ((rank + 0.5) / perSide) * bandWidth;
-    return right ? INNER_X + INNER_W - offset : INNER_X + offset;
-  }
-
-  function surfaceColourX(index: number, count: number, spread: number): number {
-    const centreOffset = (index - (count - 1) / 2) * 3.2;
-    const direction = index % 2 === 0 ? -1 : 1;
-    return 50 + centreOffset + direction * Math.max(0, Math.min(1, spread)) * (22 + (index % 3) * 4);
-  }
+  const surfaceParticleX = (index: number, count: number, cleared: number) =>
+    computeSurfaceParticleX(INNER_X, INNER_W, index, count, cleared);
 
   let dropReady = $state(false);
   /** A just-landed drop ripples once — pouring is an action, not a teleport. */
@@ -366,23 +355,7 @@
     vessel.liquid ? fillHeight(geom, vessel.liquid.volume_l) : 0,
   );
   const electrodes = $derived(electrodeLayout(geom, liquidH));
-  const foamH = $derived.by(() => {
-    if (!vessel.foam || vessel.foam.volume_liters <= 0) return 0;
-    const heightToRim = Math.max(0, BOTTOM_Y - liquidH - geom.rimY);
-    if (vessel.foam.overflow_liters > 0) return heightToRim;
-    const liquidVolume = vessel.liquid?.volume_l ?? 0;
-    const combined = fillHeight(
-      geom,
-      Math.min(FULL_AT_L, liquidVolume + vessel.foam.volume_liters),
-      0,
-    );
-    // The usual fill drawing reserves freeboard for a clear meniscus.
-    // Use it as the modeled foam approaches capacity; a spill starts at the rim.
-    const freeboard = BOTTOM_Y - FULL_H - geom.rimY;
-    const foamShare = Math.min(1, vessel.foam.volume_liters / Math.max(1e-9, FULL_AT_L - liquidVolume));
-    const levelIncrease = combined - fillHeight(geom, liquidVolume, 0) + freeboard * foamShare;
-    return Math.max(0, Math.min(heightToRim, levelIncrease));
-  });
+  const foamH = $derived(computeFoamHeight(geom, liquidH, vessel.liquid?.volume_l ?? 0, vessel.foam));
   let previousFoamHeight = 0;
   let foamStartScale = $state(0.04);
   $effect.pre(() => {
@@ -402,38 +375,6 @@
   const effervescence = $derived(picturedGas
     ? effervescenceStrength(picturedGas, vessel.liquid?.volume_l ?? 0, vessel.temperature_k, vessel.pressure_pa)
     : vessel.bubbling ? 0.1 : 0);
-  /**
-   * A stable per-cell fraction in [0,1), from the cell's index alone.
-   *
-   * GUI-128. The foam head used to be a coloured rectangle with cells on
-   * a lattice — `(i * 17) % width` — so every foam in the app had the
-   * same bubbles in the same places, in rows. This scatters them, and it
-   * does it from the index rather than from `Math.random()` for two
-   * reasons: a random scatter re-rolls on every reactive redraw and the
-   * foam twitches, and the server-rendered tests could not assert
-   * anything about a picture that is different every time.
-   *
-   * The multipliers are irrational and one PER AXIS, which is the part
-   * that took a photograph to get right. The first draft salted a single
-   * golden-ratio sequence with an additive offset per axis — and an
-   * additive offset of one sequence is the SAME sequence, so x and y were
-   * perfectly correlated and every bubble landed on one diagonal band
-   * through the middle of the head. A scatter that is a line is a lattice
-   * wearing a different hat.
-   *
-   * So each axis gets its own irrational. The first two are the R2
-   * sequence (the plastic number and its square), which is the standard
-   * low-discrepancy pair for filling a rectangle: successive indices land
-   * far apart in BOTH axes rather than drifting into a stripe.
-   */
-  const SCATTER_AXES = [
-    0.7548776662466927, 0.5698402909980532, 0.6180339887498949, 0.3247179572447460,
-    0.8191725133961644, 0.4301597090019467, 0.2451223338516541, 0.9061372198963032,
-  ];
-  const scatter = (i: number, axis = 0): number => {
-    const x = (i + 1) * SCATTER_AXES[axis % SCATTER_AXES.length]!;
-    return x - Math.floor(x);
-  };
   const foamOverflow = $derived(vessel.foam?.overflow_liters ?? 0);
   const foamColour = $derived(vessel.foam?.srgb ?? [245, 245, 245] as [number, number, number]);
   function startFoamParticle(node: SVGAnimationElement, delay: number) {
@@ -471,28 +412,9 @@
   // The layer stack in pixels, bottom-up: each layer's share of the
   // total height is its share of the total volume, so the drawn split
   // IS the computed split. Falls back to one layer for older scenes.
-  const stackedLayers = $derived.by(() => {
-    if (!vessel.liquid || liquidH <= 0) return [];
-    const source =
-      vessel.layers && vessel.layers.length > 0
-        ? vessel.layers
-        : [
-            {
-              species: "solution",
-              name: t("solution"),
-              volume_l: vessel.liquid.volume_l,
-              srgb: vessel.liquid.srgb,
-              colour_word: vessel.liquid.colour_word,
-            },
-          ];
-    const total = source.reduce((s, l) => s + l.volume_l, 0) || 1;
-    let bottom = BOTTOM_Y;
-    return source.map((l) => {
-      const h = (l.volume_l / total) * liquidH;
-      bottom -= h;
-      return { ...l, y: bottom, h };
-    });
-  });
+  const stackedLayers = $derived(
+    computeStackedLayers(vessel.liquid, vessel.layers, liquidH, BOTTOM_Y, t("solution")),
+  );
   const emulsionProfile = $derived.by(() => {
     const effect = emulsifyEffect;
     const playback = effect?.emulsion?.playback;
@@ -536,20 +458,7 @@
     emulsionProfile && emulsionFrame?.at === emulsionProfile.effect.at
       ? { ...emulsionProfile.playback, progress: emulsionFrame.progress } : null,
   );
-  const paintedLayers = $derived.by(() => {
-    const host = stackedLayers[0];
-    if (!emulsionAnimation || !host) return stackedLayers;
-    const { oil, oilAfterL, beforeL, afterL, progress } = emulsionAnimation;
-    const pixelsPerL = host.h / host.volume_l;
-    const offset = (afterL - beforeL) * pixelsPerL * (1 - progress);
-    const oilLayer = stackedLayers.find((layer) => layer.species === oil.species);
-    const others = stackedLayers.slice(oilLayer ? 2 : 1);
-    return [
-      { ...host, y: host.y + offset, h: Math.max(0, host.h - offset) },
-      { ...oil, volume_l: oilAfterL, y: oilLayer?.y ?? host.y, h: Math.max(0, (oilLayer?.h ?? 0) + offset) },
-      ...others,
-    ];
-  });
+  const paintedLayers = $derived(computePaintedLayers(stackedLayers, emulsionAnimation));
   const paintedCloudiness = $derived.by(() => {
     const final = vessel.liquid?.cloudiness ?? 0;
     return emulsionAnimation
@@ -587,15 +496,6 @@
   const persistentCorrosionReadouts = $derived(corrosionReadouts(vessel.corrosion));
   const persistentAdsorptionReadouts = $derived(adsorptionReadouts(vessel.adsorption));
   const persistentPartitionReadouts = $derived(partitionReadouts(vessel.partition));
-  const rgb = (c: [number, number, number]) => `rgb(${c[0]},${c[1]},${c[2]})`;
-  // The engine's srgb is TRANSMITTED light: pure water transmits white,
-  // and painting that as an opaque white block is the wrong physics on
-  // screen. Opacity follows how much the liquid tints — colourless water
-  // reads as glassy, saturated permanganate as nearly solid colour.
-  const liquidOpacity = (c: [number, number, number]) => {
-    const tint = 1 - Math.min(c[0], c[1], c[2]) / 255;
-    return 0.16 + 0.78 * tint;
-  };
   const tempC = $derived(vessel.temperature_k - 273.15);
   const phReading = $derived(
     vessel.badges.reduce<number | undefined>(
@@ -604,19 +504,10 @@
     ),
   );
   const formatReading = (value: number, digits: number) =>
-    value.toLocaleString(i18n.locale === "de" ? "de-DE" : "en-GB", {
+    value.toLocaleString(formatLocale(), {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     });
-  const wavelengthFromUnit = (unit?: string) => {
-    const value = unit?.match(/([\d.]+)\s*nm/i)?.[1];
-    return value ? Number(value) : null;
-  };
-  const wavelengthColour = (wavelength: number | null) => {
-    if (wavelength === null) return "var(--instrument)";
-    const clamped = Math.min(740, Math.max(380, wavelength));
-    return `hsl(${270 - ((clamped - 380) / 360) * 270} 88% 54%)`;
-  };
   const sealed = $derived(vessel.boundary !== "open");
   // Engine wire tags, not words: the badge showed "pressure_controlled" raw. Values reuse the keys the lids above already translate.
   // Combustion is event-authoritative; temperature still owns glow/steam.
@@ -842,32 +733,12 @@
     if (named !== undefined) foamHalfLifeS = named;
   });
   /** Highlights run down the drawn wall, so a flask's follow its shoulders. */
-  const sheenPaths = $derived.by(() => {
-    const glass = profileFor(geom);
-    const run = (from: number, to: number, x: (y: number) => number): string =>
-      Array.from({ length: 15 }, (_, i) => from + ((to - from) * i) / 14)
-        .map((y, i) => `${i === 0 ? "M" : "L"} ${x(y).toFixed(2)} ${y.toFixed(2)}`)
-        .join(" ");
-    const top = glass.rimY;
-    return {
-      left: run(top + 5, BOTTOM_Y - 8, (y) => glass.left(y) + 3.5),
-      right: run(top + 10, BOTTOM_Y - 14, (y) => glass.right(y) - 4),
-    };
-  });
+  const sheenPaths = $derived(buildSheenPaths(geom, BOTTOM_Y));
   /** The mouth of the glass, as the ring it is. */
-  const rim = $derived.by(() => {
-    const glass = profileFor(geom);
-    const rx = (glass.rimRight - glass.rimLeft) / 2 + 1;
-    return { cx: (glass.rimLeft + glass.rimRight) / 2, y: glass.rimY, rx, ry: Math.min(2.4, rx * 0.12 + 0.6) };
-  });
+  const rim = $derived(buildRim(geom));
   /** A layer's surface between the walls at its own height. */
-  const surfaceLip = (y: number, h: number): { lens: string; near: string } => {
-    const glass = profileFor(geom);
-    const [l, r] = [glass.left(y + 0.5), glass.right(y + 0.5)];
-    const dip = Math.min(2.6, h * 0.45, (r - l) * 0.09);
-    const near = `M ${l} ${y} Q ${(l + r) / 2} ${y + dip * 2} ${r} ${y}`;
-    return { near, lens: `${near} Q ${(l + r) / 2} ${y - dip * 1.2} ${l} ${y} Z` };
-  };
+  const surfaceLip = (y: number, h: number): { lens: string; near: string } =>
+    buildSurfaceLip(geom, y, h);
   /** A product is on no shelf, but the engine's scene has its colour. */
   const grainColour = (effect: Effect): string | undefined => {
     const made = vessel.solids.find((solid) => solid.species === effect.species)?.srgb;
@@ -875,7 +746,6 @@
   };
   /** The suspended solid's own colour: lead iodide is a yellow cloud. */
   const cloudFill = $derived(`rgb(${cloudColour(vessel).join(",")})`);
-  const unit = (c: readonly [number, number, number]): Rgb => [c[0] / 255, c[1] / 255, c[2] / 255];
   /** The old gesture, for a pour that is not acted out: never after one that was. */
   const carriedOut = new Set<number>();
   const rocking = $derived.by(() => {

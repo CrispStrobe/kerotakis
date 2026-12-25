@@ -528,5 +528,9 @@ fn all_integration_test_files_are_wired() {
             }
         }
     }
-    assert!(missing.is_empty(), "unwired integration test files in {}: {missing:?} — add them to tests/suite.rs or Cargo.toml [[test]]", dir.display());
+    assert!(
+        missing.is_empty(),
+        "unwired integration test files in {}: {missing:?} — add them to tests/suite.rs or Cargo.toml [[test]]",
+        dir.display()
+    );
 }

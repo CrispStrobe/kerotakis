@@ -1,6 +1,6 @@
 <script lang="ts">
   import { scrollCue } from "../scrollCue";
-  import { i18n, t } from "../i18n.svelte";
+  import { formatLocale, t } from "../i18n.svelte";
   import { vesselQuickActions } from "../directActions";
 
   let {
@@ -76,7 +76,7 @@
     <span class="selection-copy">
       <small>{t("selected target")}</small>
       <strong>{t(label)} · {v}</strong>
-      <span class="vitals">{volumeMl.toLocaleString(i18n.locale === "de" ? "de-DE" : "en-GB", { maximumFractionDigits: 1 })} mL · {temperatureC.toLocaleString(i18n.locale === "de" ? "de-DE" : "en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} °C</span>
+      <span class="vitals">{volumeMl.toLocaleString(formatLocale(), { maximumFractionDigits: 1 })} mL · {temperatureC.toLocaleString(formatLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} °C</span>
       <span class="contents" title={contentLabel}>{contentLabel}</span>
     </span>
   </div>
