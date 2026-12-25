@@ -3381,12 +3381,9 @@ listed for one experiment.
       solids lie within a few powers of ten of each other and the blue's constant
       comes from one table. Find a measured constant with its ionic strength. Done
       when `iron-two-ferrocyanide-left-standing` holds.
-- [ ] **Six mixtures of two redox salts and soda have no answer.** Of 56 (eight salts in
-      pairs, with and without acid) five hold manganese(II) sulfate and one iron(II) with
-      sulfite. The charge misses by 1e-10 to 1e-7 eq in the ion readback of `aqueous.rs`,
-      so this waits for `claude/inspiring-galileo-t50eyw`. Done when all 56 have one.
-- [ ] **Permanganate without acid, second part.** Vitamin C waits for its acidity
-      (`claude/inspiring-galileo-t50eyw`), which decides how far permanganate goes.
+- [ ] **Permanganate without acid, second part.** Vitamin C has its acidity now
+      but no open source for what it takes near neutral: the kinetic papers found
+      (2026-12-25) are all in strong acid. Until one is read, the lab names the gap.
       Manganate should fall apart into permanganate and the dioxide below pH 13. The
       manganese(II) rate's dependence on hydroxide is an assumption between pH 1 and 7. In
       acid, thiosulfate gives sulfate and tetrathionate in unknown shares, so it is named

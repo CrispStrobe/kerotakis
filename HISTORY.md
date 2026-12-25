@@ -17,6 +17,20 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-25
 
+**An answer no longer depends on what was solved before.** A solve that holds an element
+in one oxidation state redefines species in the engine, and such definitions stay for the
+life of an engine instance. One instance served all of them, so the pin of an earlier solve
+reached a later one that left the element free: iron held in two states lost all its
+iron(III). Every set of redefinitions now has its own instance, in the terminal and in the
+browser, eight at most.
+
+**All 56 mixtures of two redox salts with soda have an answer** (four had none: iron(II)
+with manganese(II), with and without acid, dichromate with manganese(II) in acid, iron(II)
+with sulfite). Besides the pins: a trial of the electron search made methane from soda;
+the search climbed above the potential water allows although the balance was met; what an
+accepted balance misses was judged by a second, tighter limit; and a potential that ends
+with its couple was an error instead of another round.
+
 **Five more oxides meet water.** Strontium, potassium, phosphorus(V), sulfur(VI) and
 chromium(VI) oxide, with heats from the NBS tables. The rule that made barium hydroxide
 now also takes products that are liquids, sulfuric and phosphoric acid. Chromium(VI) oxide

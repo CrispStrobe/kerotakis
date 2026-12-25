@@ -2328,3 +2328,75 @@ add v1 Ba(OH)2·8H2O 0.009mol
 add v1 Na2SO4 0.009mol
 """
 celsius = { min = 24.2, max = 24.7 }
+
+[[case]]
+id = "iron-two-beside-manganese-two-in-soda"
+status = "holds"
+why = "Neither ion can oxidise the other. Both carbonates are nearly insoluble (log K -10.5 to -10.9 for FeCO3, -11.1 for MnCO3, wateq4f), so 1 mmol of soda leaves hardly any manganese dissolved, and all of it stays manganese(II). Air turns the iron(II) carbonate slowly to hydroxide."
+script = """
+add v1 water 100mL
+add v1 FeSO4 0.0003mol
+add v1 MnSO4 0.0003mol
+add v1 Na2CO3 0.001mol
+wait 10min
+"""
+[[case.amount]]
+species = "MnCO3"
+min = 0.00029
+max = 0.0003001
+[[case.amount]]
+species = "Mn+2"
+max = 0.00001
+
+[[case]]
+id = "iron-two-beside-manganese-two-in-little-acid"
+status = "holds"
+why = "Neither ion can oxidise the other. 1 mmol of acid turns the carbonate into hydrogencarbonate, which keeps the iron dissolved near pH 6.4; air takes only a few per cent of it in ten minutes there (Singer and Stumm 1970)."
+script = """
+add v1 water 100mL
+add v1 FeSO4 0.0003mol
+add v1 MnSO4 0.0003mol
+add v1 Na2CO3 0.001mol
+add v1 HCl 0.001mol
+wait 10min
+"""
+[[case.amount]]
+species = "Fe+2"
+min = 0.00027
+max = 0.0003001
+
+[[case]]
+id = "dichromate-beside-manganese-two"
+status = "holds"
+why = "Dichromate (1.36 V in acid, far less near neutral) cannot make permanganate (1.51 V) from manganese(II): all the chromium stays chromium(VI) and nothing turns purple."
+script = """
+add v1 water 100mL
+add v1 K2Cr2O7 0.0003mol
+add v1 MnSO4 0.0003mol
+add v1 Na2CO3 0.001mol
+add v1 HCl 0.001mol
+wait 10min
+"""
+[[case.amount]]
+species = "MnO4-"
+max = 0.0000000001
+[[case.amount]]
+species = "HCrO4-"
+min = 0.0001
+max = 0.0006
+
+[[case]]
+id = "iron-two-beside-sulfite-in-soda"
+status = "holds"
+why = "Sulfite does not reduce iron(II). Air oxidises iron(II) hydroxide to iron(III) hydroxide, four to one oxygen, and the rest stays."
+script = """
+add v1 water 100mL
+add v1 FeSO4 0.0003mol
+add v1 Na2SO3 0.0003mol
+add v1 Na2CO3 0.001mol
+wait 10min
+"""
+[[case.amount]]
+species = "SO3-2"
+min = 0.00028
+max = 0.0003001
